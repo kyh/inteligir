@@ -13,8 +13,7 @@ import { pageGraph } from "#lib/structured-data";
 
 export const metadata = pageMetadata(PAGES.home);
 
-const CTA_PILL =
-  "inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-medium shadow-lg";
+const CTA_PILL = "inline-flex items-center gap-2 rounded-full px-6 py-3 text-subtitle shadow-lg";
 
 const MacLogoIcon = ({ className }: { className?: string }) => (
   <svg className={className} viewBox="0 0 1024 1024" fill="currentColor" aria-hidden>
@@ -57,7 +56,9 @@ const HomePage = () => (
           <MacLogoIcon className="size-5 shrink-0" />
           Download for Mac
         </a>
-        <span className="text-center text-xs text-foreground/60">Invite required during beta</span>
+        <span className="text-center text-caption text-muted-foreground">
+          Invite required during beta
+        </span>
       </div>
       <footer>
         <nav aria-label="Site" className="sr-only">

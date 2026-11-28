@@ -130,7 +130,7 @@ const MermaidPreview = ({ code }: { code: string }) => {
       {failure === null ? null : (
         <div className="mb-1 rounded-md border border-destructive/40 bg-destructive/10 px-2 py-1 text-body text-destructive">
           <p>
-            <span className="font-medium">{failure.where}</span> {failure.reason}
+            <span className="font-semibold">{failure.where}</span> {failure.reason}
           </p>
           {failure.snippet === "" ? null : (
             <div className="mt-1 overflow-x-auto font-mono whitespace-pre text-caption">

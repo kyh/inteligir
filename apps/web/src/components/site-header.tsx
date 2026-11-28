@@ -51,7 +51,7 @@ export const SiteHeader = () => (
   <header className="fixed top-4 right-4 z-50 flex items-center gap-1">
     <a
       href={LIBRARY_PAGE_PATH}
-      className="flex h-9 items-center rounded-full bg-accent px-4 text-sm font-medium text-foreground transition-colors hover:bg-accent/80"
+      className="flex h-9 items-center rounded-full bg-tint px-4 text-body text-foreground transition-colors duration-80 hover:bg-[var(--tint-hover)]"
     >
       Open your library
     </a>
@@ -61,7 +61,7 @@ export const SiteHeader = () => (
       target="_blank"
       rel="noreferrer"
       aria-label="GitHub"
-      className="flex size-9 items-center justify-center rounded-full bg-accent text-foreground transition-colors hover:bg-accent/80"
+      className="flex size-9 items-center justify-center rounded-full bg-tint text-foreground transition-colors duration-80 hover:bg-[var(--tint-hover)]"
     >
       <GithubIcon className="size-4" />
     </a>
@@ -70,7 +70,7 @@ export const SiteHeader = () => (
       target="_blank"
       rel="noreferrer"
       aria-label="X (Twitter)"
-      className="flex size-9 items-center justify-center rounded-full bg-accent text-foreground transition-colors hover:bg-accent/80"
+      className="flex size-9 items-center justify-center rounded-full bg-tint text-foreground transition-colors duration-80 hover:bg-[var(--tint-hover)]"
     >
       <XIcon className="size-4" />
     </a>

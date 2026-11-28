@@ -50,7 +50,7 @@ export const HtmlElement = (props: PlateElementProps) => {
       aria-pressed={mode === target}
       className={
         mode === target
-          ? "text-body font-medium text-foreground"
+          ? "text-body font-semibold text-foreground"
           : "text-body text-muted-foreground hover:text-foreground"
       }
       onClick={() => {

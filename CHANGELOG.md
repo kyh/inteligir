@@ -6,7 +6,7 @@ What changed in Inteligir (the Mac app, the iPhone app, the browser extension an
 
 ### New
 
-- **Use your own Anthropic key with the agent**: paste it in Settings › Account and the agent answers up to 200 turns a day on it, billed to your Anthropic account instead of the daily allowance. Only its last four characters are shown again, and Remove goes back to the allowance.
+- **Use your own Anthropic key with the agent**: paste it in Settings › Agent and the agent answers up to 200 turns a day on it, billed to your Anthropic account instead of the daily allowance. Only its last four characters are shown again, and Remove goes back to the allowance.
 - **What you save files itself**: a page, link or file you save to Unsorted is summed up in a couple of sentences, shown on its card and in Info, then moved into the folder or list it clearly belongs in and given tags you already use, following your filing rules. Nothing moves when no folder fits, and nothing you filed yourself is touched. Turning the agent off in Settings turns this off too.
 - **Search finds the words in a screenshot or photo**: a picture you add has its words read a moment later, and when it has any they sit beside it to correct, like a PDF's; ⌘P, the agent and export read them too. Read the text again in Info reads them afresh.
 - **Change the words in a PDF**: open a PDF and choose Edit text, click a line and type, then Save. The old words are taken out of the page and yours are written in the same place, size and colour, in the PDF's own font where your computer has it (Chrome asks once to use your fonts; elsewhere it's the closest of Helvetica, Times or Courier). Download edited PDF saves the new file, the original is kept, and Revert to the original goes back to it. Search, the agent and export read the edited words. The iPhone app shows PDFs but doesn't edit them yet.
@@ -15,7 +15,7 @@ What changed in Inteligir (the Mac app, the iPhone app, the browser extension an
 - **Saved views**: in ⌘P, choose Show every match to see a search's results in the grid. Then, or on any kind you narrowed to, choose Save view… to keep it under Views in the sidebar on every Mac and browser you sign in to. The iPhone app doesn't show views yet.
 - **Highlight what matters**: select words in a saved page, a PDF's text or a note and press ⌘⇧H, or the highlighter in the toolbar; typing `==words==` highlights too. The agent, a connected assistant and an export see your highlights. Reading a page again replaces its text, highlights in it included.
 - **Triage with one key**: in the grid, press M to move what you selected, T to tag it, and P to pin or unpin it.
-- **Bring your browser's bookmarks in**: export them from Chrome, Arc, Edge, Safari or Firefox and choose Import browser bookmarks… in Settings › Import. Each lands as a saved link in a folder named after the one it sat in, dated when you bookmarked it, with its tags; the browser's own Bookmarks bar and Other bookmarks folders are left out, and bookmarklets are skipped.
+- **Bring your browser's bookmarks in**: export them from Chrome, Arc, Edge, Safari or Firefox and choose Import… beside Browser bookmarks in Settings › Import. Each lands as a saved link in a folder named after the one it sat in, dated when you bookmarked it, with its tags; the browser's own Bookmarks bar and Other bookmarks folders are left out, and bookmarklets are skipped.
 - **Search finds the words inside a PDF**: a PDF you add or save from a link has its text read a moment later, shown under it, and ⌘P, the agent and a connected assistant search and read it like a saved page. A PDF that is only pictures of pages has no text to find.
 - **Lists sit in the sidebar beside folders**: choose New list inside… on a folder for a list of its own; a folder holds folders, lists and anything else, and a list holds anything but a folder or list.
 - **A note can hold notes**, and a saved link or file can be filed under a note; a folder lists everything filed anywhere under it.
@@ -39,6 +39,7 @@ What changed in Inteligir (the Mac app, the iPhone app, the browser extension an
 - **Creating an account emails you a code too**: fill in your name, email and invite code, then enter the code we send.
 - **Deleting your account asks for a code we email you** instead of your password.
 - **A fresh look across the app**: a blue accent marks focus, selected text and switches that are on, icons are redrawn in one consistent set, labels keep their width as they change weight, secondary and delete buttons are softer tints, and text, buttons, fields and menus are a size larger and roomier.
+- **Settings is one tidy column**: each setting is a row with what it does underneath and its switch or button on the right, the agent's settings have a section of their own, Theme sits under Appearance, and the sections on the left show where you are as you scroll. In the sidebar, Search is the first row (⌘P), and Deleted and Settings sit at the bottom.
 
 ## 0.7.0 — 2026-11-20
 

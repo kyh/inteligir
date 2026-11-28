@@ -2,8 +2,10 @@ import { KIND_LABELS } from "@repo/client/library-labels";
 import { shownTitle } from "@repo/contract/items/item-name";
 import type { Reading } from "@repo/contract/library/item-reading";
 import type { PropertyValue } from "@repo/contract/library/library-item";
+import { Badge } from "@repo/ui/components/badge";
 import { Button } from "@repo/ui/components/button";
 import { Switch } from "@repo/ui/components/switch";
+import { cn } from "@repo/ui/lib/cn";
 import { formatCount } from "@repo/ui/lib/plural";
 import { useIsMutating, useMutation, useQuery } from "@tanstack/react-query";
 import { z } from "zod";
@@ -17,9 +19,22 @@ import { PropertiesPanel } from "./properties-panel";
 
 const DATE_TIME = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
-const Row = ({ label, children }: { label: string; children: React.ReactNode }) => (
-  <div className="flex items-baseline gap-3 py-1">
-    <dt className="w-24 shrink-0 text-caption text-muted-foreground">{label}</dt>
+const Row = ({
+  label,
+  control = false,
+  children,
+}: {
+  label: string;
+  control?: boolean;
+  children: React.ReactNode;
+}) => (
+  <div
+    className={cn(
+      "grid grid-cols-[6rem_1fr] gap-3 py-1",
+      control ? "items-center" : "items-baseline",
+    )}
+  >
+    <dt className="truncate text-caption text-muted-foreground">{label}</dt>
     <dd className="m-0 min-w-0 flex-1 text-body break-words select-text">{children}</dd>
   </div>
 );
@@ -154,9 +169,7 @@ export const InfoTab = ({ itemId }: { itemId: string }) => {
             <Row label="Tags">
               <span className="flex flex-wrap items-center gap-1.5">
                 {fields.tags.map((tag) => (
-                  <span key={tag} className="rounded bg-muted px-1.5 text-caption">
-                    #{tag}
-                  </span>
+                  <Badge key={tag}>#{tag}</Badge>
                 ))}
                 <Button
                   variant="ghost"
@@ -166,6 +179,17 @@ export const InfoTab = ({ itemId }: { itemId: string }) => {
                 >
                   Tag…
                 </Button>
+              </span>
+            </Row>
+            <Row label="Pinned" control>
+              <span className="-ml-2.5 flex">
+                <Switch
+                  aria-label="Pinned"
+                  checked={fields.pinnedAt !== null}
+                  onCheckedChange={(pinned) => {
+                    pin.mutate({ ids: [id], pinned });
+                  }}
+                />
               </span>
             </Row>
             {fields.deletedAt === null
@@ -185,13 +209,6 @@ export const InfoTab = ({ itemId }: { itemId: string }) => {
               }}
             />
           ) : null}
-          <Switch
-            label="Pinned"
-            checked={fields.pinnedAt !== null}
-            onCheckedChange={(pinned) => {
-              pin.mutate({ ids: [id], pinned });
-            }}
-          />
           {isUrlItem(fields) ? (
             <div className="flex flex-col gap-1.5">
               <ReadFailure reading={fields.reading} />

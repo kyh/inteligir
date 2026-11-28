@@ -26,8 +26,8 @@ const EDITOR_CLASS = cn(
   TYPESET_DOCS,
   "group/editor relative w-full overflow-x-hidden break-words whitespace-pre-wrap",
   "min-h-full pt-4 focus-visible:outline-none",
-  "placeholder:text-muted-foreground/80",
-  "**:data-slate-placeholder:top-[auto] **:data-slate-placeholder:text-muted-foreground/80 **:data-slate-placeholder:opacity-100!",
+  "placeholder:text-muted-foreground",
+  "**:data-slate-placeholder:top-[auto] **:data-slate-placeholder:text-muted-foreground **:data-slate-placeholder:opacity-100!",
 );
 
 const EditorChunk: RenderChunkFn = ({ attributes, children, lowest }) =>

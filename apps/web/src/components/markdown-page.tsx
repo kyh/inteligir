@@ -15,7 +15,7 @@ const WideTable = ({ node: _node, ...props }: ComponentProps<"table"> & ExtraPro
 
 export const MarkdownPage = ({ markdown }: { markdown: string }) => (
   <main className="mx-auto w-full max-w-2xl px-6 pt-16 pb-24">
-    <Link href="/" className="text-sm font-medium tracking-tight">
+    <Link href="/" className="text-subtitle font-semibold">
       {siteConfig.name}
     </Link>
     <article className="typeset">

@@ -30,6 +30,9 @@
   --text-body--line-height: 20px;
   --text-caption: 12px;
   --text-caption--line-height: 16px;
+  /* Fluid's three weights: normal 400 for text, semibold 550 for headings and what is selected,
+     bold 700 for the display role alone */
+  --font-weight-semibold: 550;
   --font-heading: var(--font-sans);
   --font-sans: var(--font-body);
   --font-mono: var(--font-code);

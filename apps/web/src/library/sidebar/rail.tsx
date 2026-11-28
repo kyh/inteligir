@@ -1,5 +1,5 @@
 import type { LibraryScope } from "@repo/contract/library-scope";
-import { Button } from "@repo/ui/components/button";
+import { CommandShortcut } from "@repo/ui/components/command";
 import {
   SidebarContent,
   SidebarFooter,
@@ -17,6 +17,7 @@ import {
   SidebarMenuItem,
 } from "@repo/ui/components/sidebar-menu";
 import { Tooltip } from "@repo/ui/components/tooltip";
+import { hotkeyCaps, platformShortcutModifier } from "@repo/ui/lib/hotkey-spelling";
 import { formatCount } from "@repo/ui/lib/plural";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -39,12 +40,24 @@ import { isViewAt, libraryHref, scopeAddress, viewAddress } from "../library-add
 import { useLibraryAddress } from "../library-history";
 import { useLibraryCommands } from "../library/library-commands";
 import { usePref, windowLayout } from "../prefs";
+import { hotkeyFor } from "../shortcuts";
 import { LibraryTree, opensElsewhere } from "./library-tree";
 
 export interface RailProps {
   readonly scope: LibraryScope;
   readonly openItem: string | null;
 }
+
+const SEARCH_HOTKEY = hotkeyFor("open-palette");
+
+const SearchChord = () =>
+  SEARCH_HOTKEY === null ? null : (
+    <CommandShortcut
+      aria-hidden
+      className="opacity-0 transition-opacity duration-80 group-data-lit/menu-item:opacity-100"
+      caps={hotkeyCaps(SEARCH_HOTKEY, platformShortcutModifier())}
+    />
+  );
 
 const Count = ({ count }: { count: number }) => (
   <SidebarMenuBadge>{formatCount(count)}</SidebarMenuBadge>
@@ -179,25 +192,24 @@ export const Rail = ({ scope, openItem }: RailProps) => {
   return (
     <>
       <SidebarHeader>
-        <div className="flex items-center gap-1 pr-1.5">
-          <p className="m-0 min-w-0 flex-1 truncate px-2 text-subtitle font-medium">Library</p>
-          <Button
-            variant="ghost"
-            size="icon-compact"
-            className="size-6 shrink-0"
-            aria-label="Search"
-            onClick={() => {
-              commands.openPalette();
-            }}
-          >
-            <SearchIcon />
-          </Button>
-        </div>
+        <p className="m-0 flex h-8 min-w-0 items-center truncate px-2 text-subtitle font-semibold">
+          Library
+        </p>
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>Library</SidebarGroupLabel>
           <SidebarMenu aria-label="Library">
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                icon={SearchIcon}
+                onClick={() => {
+                  commands.openPalette();
+                }}
+              >
+                Search
+                <SearchChord />
+              </SidebarMenuButton>
+            </SidebarMenuItem>
             <SidebarMenuItem>
               <ScopeLink
                 target={{ kind: "all" }}
@@ -265,35 +277,30 @@ export const Rail = ({ scope, openItem }: RailProps) => {
           </SidebarGroupLabel>
           {tagsOpen ? <TagRows scope={scope} openItem={openItem} /> : null}
         </SidebarGroup>
-        <SidebarGroup>
-          <SidebarMenu aria-label="Deleted">
-            <SidebarMenuItem>
-              <ScopeLink
-                target={{ kind: "deleted" }}
-                scope={scope}
-                openItem={openItem}
-                icon={Trash2Icon}
-              >
-                Deleted
-              </ScopeLink>
-            </SidebarMenuItem>
-          </SidebarMenu>
-        </SidebarGroup>
       </SidebarContent>
       <SidebarFooter>
-        <div className="flex items-center justify-end gap-1 pr-1.5">
-          <Button
-            variant="ghost"
-            size="icon-compact"
-            className="size-6 shrink-0"
-            aria-label="Settings"
-            onClick={() => {
-              commands.openSettings();
-            }}
-          >
-            <SettingsIcon />
-          </Button>
-        </div>
+        <SidebarMenu aria-label="Deleted and Settings">
+          <SidebarMenuItem>
+            <ScopeLink
+              target={{ kind: "deleted" }}
+              scope={scope}
+              openItem={openItem}
+              icon={Trash2Icon}
+            >
+              Deleted
+            </ScopeLink>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              icon={SettingsIcon}
+              onClick={() => {
+                commands.openSettings();
+              }}
+            >
+              Settings
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
       </SidebarFooter>
     </>
   );

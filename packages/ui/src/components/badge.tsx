@@ -9,7 +9,7 @@ import { cn } from "@repo/ui/lib/cn";
 const Badge = ({ children }: { children: ReactNode }) => (
   <span
     className={cn(
-      "inline-flex h-5 items-center gap-1 whitespace-nowrap border border-border px-2 text-caption font-medium text-foreground",
+      "inline-flex h-5 items-center gap-1 whitespace-nowrap border border-border px-2 text-caption text-foreground",
       radius.item,
     )}
   >

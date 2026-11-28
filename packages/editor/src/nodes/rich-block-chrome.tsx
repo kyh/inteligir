@@ -24,9 +24,7 @@ const RichBlockCard = ({
     className="group/richblock relative my-2 rounded-md border border-border bg-muted/20"
   >
     <div className="flex items-center gap-1 border-b border-border/60 px-2 py-1">
-      <span className="font-mono text-caption tracking-wide text-muted-foreground uppercase select-none">
-        {label}
-      </span>
+      <span className="text-caption text-muted-foreground select-none">{label}</span>
       <span className="flex-1" />
       <span className="flex items-center gap-2 opacity-0 transition-opacity group-hover/richblock:opacity-100 pointer-coarse:opacity-100">
         {actions}

@@ -9,7 +9,7 @@ import { startImport, stopImport, useImportRun } from "../import/import-run";
 import type { ImportRun } from "../import/import-run";
 import { IMPORT_PICKS, IMPORT_SOURCES } from "../import/import-sources";
 import type { ImportSource } from "../import/import-sources";
-import { Row, SectionHeading } from "./settings-chrome";
+import { Row, Section } from "./settings-chrome";
 
 export const importSentence = (run: Exclude<ImportRun, { kind: "idle" }>) => {
   switch (run.kind) {
@@ -58,64 +58,62 @@ const ImportRow = () => {
   const running = run.kind === "reading" || run.kind === "landing";
 
   return (
-    <Row label="Import">
-      <div className="flex flex-col gap-1.5">
-        <div className="flex flex-wrap gap-1.5">
-          {IMPORT_SOURCES.map((option) => (
-            <Button
-              key={option}
-              variant="secondary"
-              disabled={running || !online}
-              onClick={() => {
-                setSource(option);
+    <>
+      {IMPORT_SOURCES.map((option) => (
+        <Row
+          key={option}
+          label={IMPORT_PICKS[option].title}
+          description={IMPORT_PICKS[option].hint}
+        >
+          <Button
+            variant="secondary"
+            aria-label={IMPORT_PICKS[option].label}
+            disabled={running || !online}
+            onClick={() => {
+              setSource(option);
 
-                if (pickerRef.current !== null) {
-                  pickerRef.current.accept = IMPORT_PICKS[option].accept;
-                  pickerRef.current.click();
-                }
-              }}
-            >
-              {IMPORT_PICKS[option].label}
+              if (pickerRef.current !== null) {
+                pickerRef.current.accept = IMPORT_PICKS[option].accept;
+                pickerRef.current.click();
+              }
+            }}
+          >
+            Import…
+          </Button>
+        </Row>
+      ))}
+      <input
+        ref={pickerRef}
+        type="file"
+        hidden
+        aria-label="The file to import"
+        onChange={(event) => {
+          const [file] = event.currentTarget.files ?? [];
+          event.currentTarget.value = "";
+
+          if (file !== undefined) {
+            startImport({ file, source }, cloud.onSessionEnd);
+          }
+        }}
+      />
+      {online && run.kind === "idle" ? null : (
+        <div className="flex min-h-9 items-center gap-2 py-2">
+          <p className="m-0 text-body text-muted-foreground" data-import-state={run.kind}>
+            {run.kind === "idle" ? NEEDS_CONNECTION : importSentence(run)}
+          </p>
+          {running ? (
+            <Button variant="ghost" onClick={stopImport}>
+              Stop
             </Button>
-          ))}
+          ) : null}
         </div>
-        <input
-          ref={pickerRef}
-          type="file"
-          hidden
-          aria-label="The file to import"
-          onChange={(event) => {
-            const [file] = event.currentTarget.files ?? [];
-            event.currentTarget.value = "";
-
-            if (file !== undefined) {
-              startImport({ file, source }, cloud.onSessionEnd);
-            }
-          }}
-        />
-        {online ? null : <p className="m-0 text-body text-muted-foreground">{NEEDS_CONNECTION}</p>}
-        {run.kind === "idle" ? null : (
-          <div className="flex items-center gap-2">
-            <p className="m-0 text-body text-muted-foreground" data-import-state={run.kind}>
-              {importSentence(run)}
-            </p>
-            {running ? (
-              <Button variant="ghost" onClick={stopImport}>
-                Stop
-              </Button>
-            ) : null}
-          </div>
-        )}
-      </div>
-    </Row>
+      )}
+    </>
   );
 };
 
 export const ImportSection = () => (
-  <section id="import" className="scroll-mt-10 space-y-2">
-    <SectionHeading>Import</SectionHeading>
-    <dl className="space-y-3">
-      <ImportRow />
-    </dl>
-  </section>
+  <Section id="import" title="Import">
+    <ImportRow />
+  </Section>
 );

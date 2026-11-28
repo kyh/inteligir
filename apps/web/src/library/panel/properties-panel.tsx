@@ -71,8 +71,8 @@ const PropertyRow = ({
   onCommit: (value: PropertyValue) => void;
   onRemove: () => void;
 }) => (
-  <div className="group grid grid-cols-[9rem_1fr] items-start gap-2">
-    <span className="truncate pt-1 text-body text-muted-foreground" title={prop.key}>
+  <div className="group grid grid-cols-[6rem_1fr] items-start gap-3">
+    <span className="truncate pt-1.5 text-caption text-muted-foreground" title={prop.key}>
       {prop.key}
     </span>
     <div className="flex items-start gap-1">
@@ -152,15 +152,19 @@ const AddForm = ({
         aria-label="Type"
         value={kind}
         onValueChange={setKind}
-        className="flex-wrap"
+        className="flex w-full"
       >
         {KINDS.map((option) => (
-          <RadioGroupItem key={option.kind} value={option.kind} className="px-2 py-0.5 text-body">
+          <RadioGroupItem
+            key={option.kind}
+            value={option.kind}
+            className="flex-1 justify-center px-1.5"
+          >
             {option.label}
           </RadioGroupItem>
         ))}
       </RadioGroup>
-      <div className="grid grid-cols-[9rem_1fr] items-center gap-2">
+      <div className="grid grid-cols-[6rem_1fr] items-center gap-3">
         <Input
           ref={nameInput}
           autoFocus
@@ -253,7 +257,7 @@ export const PropertiesPanel = ({
           onClick={() => {
             setAdding(true);
           }}
-          className="flex items-center gap-1 rounded-[6px] px-1.5 py-1 text-body text-muted-foreground transition-colors hover:bg-hover hover:text-foreground"
+          className="-mx-1.5 flex items-center gap-1.5 self-start rounded-[6px] px-1.5 py-1 text-body text-muted-foreground transition-colors duration-80 hover:bg-hover hover:text-foreground"
         >
           <PlusIcon className="size-3.5" />
           Add property

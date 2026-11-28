@@ -542,7 +542,7 @@ const SidebarGroupLabel = ({
         data-sidebar="group-label"
         onClick={onClick}
         className={cn(
-          "flex h-8 w-full shrink-0 cursor-pointer items-center gap-2 px-2 text-left text-muted-foreground/70 outline-none select-none",
+          "flex h-8 w-full shrink-0 cursor-pointer items-center gap-2 px-2 text-left text-muted-foreground outline-none select-none",
           "transition-colors duration-80 hover:text-muted-foreground focus-visible:text-muted-foreground",
           "focus-visible:ring-1 focus-visible:ring-focus-ring",
           radius.item,
@@ -561,7 +561,7 @@ const SidebarGroupLabel = ({
       ref={composeRefs(ref)}
       data-sidebar="group-label"
       className={cn(
-        "flex h-8 shrink-0 items-center gap-2 px-2 text-muted-foreground/70 outline-none",
+        "flex h-8 shrink-0 items-center gap-2 px-2 text-muted-foreground outline-none",
         "text-caption",
         className,
       )}

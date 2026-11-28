@@ -6,7 +6,7 @@ import { usePageLibrary } from "../cloud/library-context";
 import { useOnline } from "../cloud/needs-connection";
 import { startExport, stopExport, useExportRun } from "../export/export-run";
 import type { ExportRun } from "../export/export-run";
-import { Row, SectionHeading } from "./settings-chrome";
+import { Row, Section } from "./settings-chrome";
 
 export const exportSentence = (run: Exclude<ExportRun, { kind: "idle" }>) => {
   switch (run.kind) {
@@ -53,45 +53,39 @@ const ExportRow = () => {
   const running = run.kind === "listing" || run.kind === "writing";
 
   return (
-    <Row label="Export">
-      <div className="flex flex-col gap-1.5">
-        <div className="flex flex-wrap gap-1.5">
-          <Button
-            variant="secondary"
-            disabled={running || !online}
-            onClick={() => {
-              void startExport(cloud.onSessionEnd);
-            }}
-          >
-            Export the library…
-          </Button>
+    <>
+      <Row
+        label="Export the library"
+        description="Every item as a Markdown file, with the files it holds, which Import reads back."
+      >
+        <Button
+          variant="secondary"
+          disabled={running || !online}
+          onClick={() => {
+            void startExport(cloud.onSessionEnd);
+          }}
+        >
+          Export…
+        </Button>
+      </Row>
+      {online && run.kind === "idle" ? null : (
+        <div className="flex min-h-9 items-center gap-2 py-2">
+          <p className="m-0 text-body text-muted-foreground" data-export-state={run.kind}>
+            {run.kind === "idle" ? NEEDS_CONNECTION : exportSentence(run)}
+          </p>
+          {running ? (
+            <Button variant="ghost" onClick={stopExport}>
+              Stop
+            </Button>
+          ) : null}
         </div>
-        <p className="m-0 text-body text-muted-foreground">
-          Every item as a Markdown file, with the files it holds, which Import reads back.
-        </p>
-        {online ? null : <p className="m-0 text-body text-muted-foreground">{NEEDS_CONNECTION}</p>}
-        {run.kind === "idle" ? null : (
-          <div className="flex items-center gap-2">
-            <p className="m-0 text-body text-muted-foreground" data-export-state={run.kind}>
-              {exportSentence(run)}
-            </p>
-            {running ? (
-              <Button variant="ghost" onClick={stopExport}>
-                Stop
-              </Button>
-            ) : null}
-          </div>
-        )}
-      </div>
-    </Row>
+      )}
+    </>
   );
 };
 
 export const ExportSection = () => (
-  <section id="export" className="scroll-mt-10 space-y-2">
-    <SectionHeading>Export</SectionHeading>
-    <dl className="space-y-3">
-      <ExportRow />
-    </dl>
-  </section>
+  <Section id="export" title="Export">
+    <ExportRow />
+  </Section>
 );

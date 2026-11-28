@@ -77,33 +77,34 @@ export const UpdatesRow = () => {
   const state = useDesktopUpdates();
 
   if (state === null) {
-    return (
-      <Row label="Updates">
-        <span className="text-subtitle text-muted-foreground">Updates come with the Mac app.</span>
-      </Row>
-    );
+    return <Row label="Updates" description="Updates come with the Mac app." />;
   }
 
   const { button, status } = rowWords(state);
 
   return (
-    <Row label="Updates">
-      <span className="flex items-center gap-2">
-        {button === null ? null : (
-          <Button
-            variant="tertiary"
-            onClick={() => {
-              void moveUpdate(button.move);
-            }}
-          >
-            {button.label}
-          </Button>
-        )}
-        <span className="text-subtitle text-muted-foreground">{status}</span>
-      </span>
-      {"message" in state ? (
-        <span className="mt-1 block text-body text-destructive">{state.message}</span>
-      ) : null}
+    <Row
+      label="Updates"
+      description={
+        "message" in state ? (
+          <>
+            <span>{status}</span> <span className="text-destructive">{state.message}</span>
+          </>
+        ) : (
+          status
+        )
+      }
+    >
+      {button === null ? undefined : (
+        <Button
+          variant="secondary"
+          onClick={() => {
+            void moveUpdate(button.move);
+          }}
+        >
+          {button.label}
+        </Button>
+      )}
     </Row>
   );
 };

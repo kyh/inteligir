@@ -6,12 +6,9 @@ export const SpellcheckRow = () => {
   const [enabled, setEnabled] = usePref(devicePrefs, "spellcheck");
 
   return (
-    <Row label="Spell check">
-      <span className="flex items-center gap-2">
+    <Row label="Spell check" description="Underlines misspellings as you write.">
+      <span className="-mr-2.5 flex">
         <Switch aria-label="Spell check" checked={enabled} onCheckedChange={setEnabled} />
-        <span className="text-subtitle text-muted-foreground">
-          {enabled ? "Underlines misspellings as you write." : "Off."}
-        </span>
       </span>
     </Row>
   );

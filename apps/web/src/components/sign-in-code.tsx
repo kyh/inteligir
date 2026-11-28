@@ -10,7 +10,7 @@ import { AuthError, CONNECTION_FAILED } from "#components/auth-shell";
 type Refusal = string | null;
 
 const LINK_BUTTON =
-  "text-xs text-muted-foreground underline underline-offset-4 disabled:opacity-50";
+  "text-caption text-muted-foreground underline underline-offset-4 disabled:opacity-50";
 
 /** The second step of signing in or up: the code mailed to `email`, typed into digit boxes. */
 export const SignInCode = ({
@@ -49,7 +49,7 @@ export const SignInCode = ({
 
   return (
     <div className="grid gap-4">
-      <p className="text-center text-sm text-muted-foreground">
+      <p className="text-center text-body text-muted-foreground">
         We sent a {SIGN_IN_CODE_LENGTH}-digit code to{" "}
         <span className="text-foreground">{email}</span>.
       </p>
@@ -67,7 +67,7 @@ export const SignInCode = ({
       />
       <AuthError message={error} />
       {resent ? (
-        <output className="block text-center text-xs text-muted-foreground">
+        <output className="block text-center text-caption text-muted-foreground">
           Sent a new code.
         </output>
       ) : null}

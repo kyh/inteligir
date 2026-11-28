@@ -281,7 +281,7 @@ const LibraryBody = ({ scope, listing, kind, words, selection }: LibraryBodyProp
       )}
       {page.total === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-1 p-8 text-center">
-          <p className="m-0 text-subtitle font-medium">{empty.title}</p>
+          <p className="m-0 text-subtitle font-semibold">{empty.title}</p>
           <p className="m-0 text-body text-muted-foreground">{empty.body}</p>
         </div>
       ) : (
@@ -339,7 +339,7 @@ export const LibraryView = ({
   return (
     <div className="flex h-full min-h-0 flex-col" data-library-scope={scope.kind}>
       <TopBar className="px-4">
-        <h1 className="m-0 truncate text-title font-medium">{title}</h1>
+        <h1 className="m-0 truncate text-title font-semibold">{title}</h1>
         {total === null ? null : (
           <span className="text-body text-muted-foreground tabular-nums">{formatCount(total)}</span>
         )}

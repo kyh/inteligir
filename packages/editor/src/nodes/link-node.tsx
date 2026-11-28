@@ -33,7 +33,7 @@ const PopoverButton = ({
     size="icon-compact"
     title={title}
     onClick={onClick}
-    className="rounded-md text-foreground/80"
+    className="rounded-md text-muted-foreground hover:text-foreground"
   >
     {children}
   </Button>
@@ -132,7 +132,7 @@ export const LinkElement = (props: PlateElementProps) => {
               <button
                 type="button"
                 onClick={applyDraft}
-                className="flex items-center rounded-md px-2 py-1 text-body font-medium text-primary transition-colors hover:bg-primary/10"
+                className="flex items-center rounded-md px-2 py-1 text-body text-primary transition-colors hover:bg-primary/10"
               >
                 Apply
               </button>

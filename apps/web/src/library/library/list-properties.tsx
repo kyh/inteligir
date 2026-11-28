@@ -332,7 +332,7 @@ export const ListProperties = ({
         Properties
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 gap-3">
-        <p className="m-0 text-subtitle font-medium">Properties</p>
+        <p className="m-0 text-subtitle font-semibold">Properties</p>
         {list.properties.length === 0 ? (
           <p className="m-0 text-body text-muted-foreground">
             Give this list’s notes properties to fill in and group by.

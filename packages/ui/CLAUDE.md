@@ -23,6 +23,11 @@ The shared component vocabulary, its type roles and its motion.
   branch in each component; only a note's floating toolbars take the `compact` button, Fluid's
   step for dense surfaces, and the note is not chrome, its prose in em off the appearance dials.
   `packages/ui/src/styles/globals.css`.
+- **Text takes Fluid's three weights and two colors: normal, `font-semibold` (550) for headings
+  and what is selected, `font-bold` for the display role alone, in foreground or muted, with no
+  tracking, uppercase or opacity step.** Hierarchy comes from the role and the weight, and a
+  weight or tint picked per screen drifts; a guard fails a breach in the chrome.
+  `tools/repo-guards/src/type-roles.test.ts`.
 - **Dark is the screen's, so every print is light.** The `dark` variant and both dark palettes sit
   inside `@media not print`, since a printer skips backgrounds and dark's light ink would land on
   white paper. `packages/ui/src/styles/globals.css`.

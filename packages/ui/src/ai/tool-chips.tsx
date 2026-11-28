@@ -117,12 +117,7 @@ const ToolChip = ({
             />
           ) : null}
         </span>
-        <span
-          className={cn(
-            "shrink-0 text-body font-medium",
-            failed ? "text-destructive" : "text-foreground",
-          )}
-        >
+        <span className={cn("shrink-0 text-body", failed ? "text-destructive" : "text-foreground")}>
           {label}
         </span>
         {use.kind === "running" ? (

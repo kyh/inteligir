@@ -72,7 +72,7 @@ const LoadingState = ({
       {...props}
     >
       <LoaderGrid />
-      <span className="bui-shimmer-text text-subtitle font-medium">{label}</span>
+      <span className="bui-shimmer-text text-subtitle">{label}</span>
       <span className="font-mono text-body text-ink-3 tabular-nums">{elapsed}</span>
     </div>
   );

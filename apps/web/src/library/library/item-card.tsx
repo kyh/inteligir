@@ -91,7 +91,7 @@ const GlyphTile = ({ row }: { row: ListedItem }) => {
     <div aria-hidden="true" className="flex size-full flex-col items-center justify-center gap-1">
       <FileKindIcon name={name} className="size-9 text-muted-foreground" strokeWidth={1.25} />
       {extension === "" ? null : (
-        <span className="text-caption font-medium text-muted-foreground">{extension}</span>
+        <span className="text-caption text-muted-foreground">{extension}</span>
       )}
     </div>
   );
@@ -136,7 +136,7 @@ const CoverArea = ({ row }: { row: ListedItem }) => {
   if (row.fields.kind === "note") {
     return row.card.preview === "" ? (
       <div aria-hidden="true" className="flex size-full items-center justify-center">
-        <FileTextIcon className="size-8 text-muted-foreground/60" strokeWidth={1.25} />
+        <FileTextIcon className="size-8 text-muted-foreground" strokeWidth={1.25} />
       </div>
     ) : (
       <p className="m-0 line-clamp-6 px-3 py-2.5 text-body break-words text-muted-foreground">

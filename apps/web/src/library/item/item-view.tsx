@@ -50,7 +50,7 @@ const TitleField = ({
     <input
       aria-label="Title"
       spellCheck={false}
-      className="min-w-0 flex-1 truncate bg-transparent text-title font-medium outline-none"
+      className="min-w-0 flex-1 truncate bg-transparent text-title font-semibold outline-none"
       value={draft ?? title}
       placeholder={placeholder}
       onChange={(event) => {

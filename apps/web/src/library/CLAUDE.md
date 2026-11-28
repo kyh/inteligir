@@ -128,6 +128,10 @@ links; `shell/desktop-bridge.ts` the Mac app's update.
   words ride beside the item as `?find=` until its find bar is on them, and Settings is a layer over
   the inert workspace, since a view held beside the address is one Back cannot reach and a page of
   its own unmounts the item. `apps/web/src/library/library-history.ts`.
+- **Settings is one column of Fluid's setting rows beside a section rail.** A row is its label and
+  what it does on the left and one control on the right, a list or a field stacked under it, and
+  the rail lights the section scrolled to, since a label column beside stacked controls leaves the
+  controls ragged and the headings cramped. `apps/web/src/library/settings/settings-chrome.tsx`.
 - **What the tab remembers is a field of a persisted store, by whose it is.** The device's (the
   site's theme, the dials, spell check) reach every window, the window's layout opens the next, and
   the account's id goes with the account, each a zod field behind `usePref`, since a pref nothing

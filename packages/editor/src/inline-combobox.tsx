@@ -255,7 +255,7 @@ export const InlineCombobox = <Row extends PickerRow>({
                     items={group.items}
                   >
                     {group.group === undefined ? null : (
-                      <Autocomplete.GroupLabel className="mt-1.5 mb-2 px-3 text-caption font-medium text-muted-foreground">
+                      <Autocomplete.GroupLabel className="mt-1.5 mb-2 px-3 text-caption text-muted-foreground">
                         {group.group}
                       </Autocomplete.GroupLabel>
                     )}
