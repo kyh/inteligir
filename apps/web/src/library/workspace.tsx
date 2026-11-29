@@ -252,7 +252,7 @@ export const Workspace = ({ scope, kind, words, openItem, covered }: WorkspacePr
                 {dropInto === null ? null : (
                   <div
                     aria-live="polite"
-                    className="pointer-events-none absolute inset-3 z-20 flex items-center justify-center rounded-xl border-2 border-dashed border-primary/50 bg-background/80 text-title font-medium text-foreground"
+                    className="pointer-events-none absolute inset-3 z-20 flex items-center justify-center rounded-xl border-2 border-dashed border-primary/50 bg-background/80 text-title font-semibold text-foreground"
                   >
                     Drop to save to {dropInto}
                   </div>

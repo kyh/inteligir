@@ -275,7 +275,7 @@ const OTPInput = ({
               <div
                 key={index}
                 className={cn(
-                  "flex h-[var(--otp-cell-h)] w-[var(--otp-cell-w)] items-center justify-center overflow-hidden rounded-lg border font-mono text-title font-medium tabular-nums backdrop-blur-sm",
+                  "flex h-[var(--otp-cell-h)] w-[var(--otp-cell-w)] items-center justify-center overflow-hidden rounded-lg border font-mono text-title tabular-nums backdrop-blur-sm",
                   "transition-[border-color,background-color,color,box-shadow] duration-150",
                   group && index === groupAt && "ml-3",
                   CELL_TONE[tone],

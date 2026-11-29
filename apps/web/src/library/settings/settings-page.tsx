@@ -1,8 +1,18 @@
 import { Button } from "@repo/ui/components/button";
-import { Separator } from "@repo/ui/components/separator";
+import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@repo/ui/components/sidebar-menu";
 import { useTheme } from "@repo/ui/lib/theme";
 import type { Theme } from "@repo/ui/lib/theme";
-import { ArrowLeft as ArrowLeftIcon } from "@untitledui/icons";
+import {
+  ArrowLeft as ArrowLeftIcon,
+  Download01 as ImportIcon,
+  Edit05 as EditorIcon,
+  InfoCircle as AboutIcon,
+  Palette as AppearanceIcon,
+  Stars02 as AgentIcon,
+  Upload01 as ExportIcon,
+  User01 as UserIcon,
+} from "@untitledui/icons";
+import { useState } from "react";
 
 import { LICENSES_PATH } from "#lib/site-config";
 import {
@@ -16,7 +26,7 @@ import { devicePrefs, usePref } from "../prefs";
 import { AccountSection } from "./account-section";
 import { ExportSection } from "./export-section";
 import { ImportSection } from "./import-section";
-import { ChoiceRow, Row, SectionHeading } from "./settings-chrome";
+import { ChoiceRow, Row, Section } from "./settings-chrome";
 import { SpellcheckRow } from "./spellcheck-row";
 import { UpdatesRow } from "./updates-row";
 
@@ -27,120 +37,174 @@ const THEMES: readonly { value: Theme; label: string }[] = [
 ];
 
 const NAV = [
-  { id: "account", label: "Account" },
-  { id: "import", label: "Import" },
-  { id: "export", label: "Export" },
-  { id: "editor", label: "Editor" },
-  { id: "about", label: "About" },
+  { icon: UserIcon, id: "account", label: "Account" },
+  { icon: AgentIcon, id: "agent", label: "Agent" },
+  { icon: ImportIcon, id: "import", label: "Import" },
+  { icon: ExportIcon, id: "export", label: "Export" },
+  { icon: AppearanceIcon, id: "appearance", label: "Appearance" },
+  { icon: EditorIcon, id: "editor", label: "Editor" },
+  { icon: AboutIcon, id: "about", label: "About" },
 ] as const;
 
-const EditorSection = () => {
+type SectionId = (typeof NAV)[number]["id"];
+
+const LANDS_WITHIN_PX = 96;
+
+const sectionInView = (main: HTMLElement) => {
+  const atEnd = main.scrollTop + main.clientHeight >= main.scrollHeight - 2;
+  const top = main.getBoundingClientRect().top + LANDS_WITHIN_PX;
+  let shown: SectionId = NAV[0].id;
+
+  for (const entry of NAV) {
+    const section = main.querySelector(`#${entry.id}`);
+
+    if (atEnd || (section !== null && section.getBoundingClientRect().top <= top)) {
+      shown = entry.id;
+    }
+  }
+
+  return shown;
+};
+
+const AppearanceSection = () => {
   const { theme, setTheme } = useTheme();
-  const [appearance, setAppearance] = usePref(devicePrefs, "appearance");
 
   return (
-    <section id="editor" className="scroll-mt-10 space-y-2">
-      <SectionHeading>Editor</SectionHeading>
-      <dl className="space-y-1.5">
-        <Row label="Theme">
-          <ChoiceRow label="Theme" options={THEMES} value={theme} onChange={setTheme} />
-        </Row>
-        <Row label="Editor font">
-          <ChoiceRow
-            label="Editor font"
-            options={EDITOR_FONTS}
-            value={appearance.font}
-            onChange={(font) => {
-              setAppearance({ ...appearance, font });
-            }}
-          />
-        </Row>
-        <Row label="Text size">
-          <ChoiceRow
-            label="Text size"
-            options={EDITOR_SIZES}
-            value={appearance.size}
-            onChange={(size) => {
-              setAppearance({ ...appearance, size });
-            }}
-          />
-        </Row>
-        <Row label="Line height">
-          <ChoiceRow
-            label="Line height"
-            options={EDITOR_LEADINGS}
-            value={appearance.leading}
-            onChange={(leading) => {
-              setAppearance({ ...appearance, leading });
-            }}
-          />
-        </Row>
-        <Row label="Measure">
-          <ChoiceRow
-            label="Measure"
-            options={EDITOR_MEASURES}
-            value={appearance.measure}
-            onChange={(measure) => {
-              setAppearance({ ...appearance, measure });
-            }}
-          />
-        </Row>
-        <SpellcheckRow />
-      </dl>
-    </section>
+    <Section id="appearance" title="Appearance">
+      <Row label="Theme" description="System follows your device's light or dark setting.">
+        <ChoiceRow label="Theme" options={THEMES} value={theme} onChange={setTheme} />
+      </Row>
+    </Section>
   );
 };
 
-export const SettingsPage = () => (
-  <div className="flex h-full min-h-0">
-    <nav
-      className="flex w-48 shrink-0 flex-col gap-0.5 border-r border-border p-3"
-      aria-label="Settings"
-    >
-      <Button
-        variant="ghost"
-        className="mb-2 justify-start"
-        onClick={() => {
-          libraryGoes.closeSettings();
-        }}
+const EditorSection = () => {
+  const [appearance, setAppearance] = usePref(devicePrefs, "appearance");
+
+  return (
+    <Section id="editor" title="Editor">
+      <Row label="Font">
+        <ChoiceRow
+          label="Editor font"
+          options={EDITOR_FONTS}
+          value={appearance.font}
+          onChange={(font) => {
+            setAppearance({ ...appearance, font });
+          }}
+        />
+      </Row>
+      <Row label="Text size">
+        <ChoiceRow
+          label="Text size"
+          options={EDITOR_SIZES}
+          value={appearance.size}
+          onChange={(size) => {
+            setAppearance({ ...appearance, size });
+          }}
+        />
+      </Row>
+      <Row label="Line height">
+        <ChoiceRow
+          label="Line height"
+          options={EDITOR_LEADINGS}
+          value={appearance.leading}
+          onChange={(leading) => {
+            setAppearance({ ...appearance, leading });
+          }}
+        />
+      </Row>
+      <Row label="Line width" description="How wide a note's text runs.">
+        <ChoiceRow
+          label="Measure"
+          options={EDITOR_MEASURES}
+          value={appearance.measure}
+          onChange={(measure) => {
+            setAppearance({ ...appearance, measure });
+          }}
+        />
+      </Row>
+      <SpellcheckRow />
+    </Section>
+  );
+};
+
+export const SettingsPage = () => {
+  const [shown, setShown] = useState<SectionId>(NAV[0].id);
+
+  return (
+    <div className="flex h-full min-h-0">
+      <nav
+        className="flex w-52 shrink-0 flex-col gap-4 border-r border-border bg-hover p-2 max-sm:hidden"
+        aria-label="Settings"
       >
-        <ArrowLeftIcon />
-        Library
-      </Button>
-      {NAV.map((entry) => (
         <Button
-          key={entry.id}
           variant="ghost"
-          className="justify-start text-muted-foreground"
+          className="justify-start self-start"
           onClick={() => {
-            document.querySelector(`#${entry.id}`)?.scrollIntoView();
+            libraryGoes.closeSettings();
           }}
         >
-          {entry.label}
+          <ArrowLeftIcon />
+          Library
         </Button>
-      ))}
-    </nav>
-    <main className="min-w-0 flex-1 space-y-6 overflow-y-auto px-8 py-6" data-settings>
-      <h1 className="m-0 text-title font-medium">Settings</h1>
-      <AccountSection />
-      <Separator />
-      <ImportSection />
-      <Separator />
-      <ExportSection />
-      <Separator />
-      <EditorSection />
-      <Separator />
-      <section id="about" className="scroll-mt-10 space-y-2 pb-16">
-        <SectionHeading>About</SectionHeading>
-        <dl className="space-y-1.5">
-          <UpdatesRow />
-          <Row label="Licenses">
-            <a href={LICENSES_PATH} target="_blank" rel="noopener noreferrer" className="underline">
-              Open-source software Inteligir is built on
-            </a>
-          </Row>
-        </dl>
-      </section>
-    </main>
-  </div>
-);
+        <SidebarMenu aria-label="Sections">
+          {NAV.map((entry) => (
+            <SidebarMenuItem key={entry.id}>
+              <SidebarMenuButton
+                icon={entry.icon}
+                isActive={shown === entry.id}
+                onClick={() => {
+                  document.querySelector(`#${entry.id}`)?.scrollIntoView();
+                }}
+              >
+                {entry.label}
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          ))}
+        </SidebarMenu>
+      </nav>
+      <main
+        className="min-w-0 flex-1 overflow-y-auto"
+        data-settings
+        onScroll={(event) => {
+          setShown(sectionInView(event.currentTarget));
+        }}
+      >
+        <div className="mx-auto flex w-full max-w-2xl flex-col gap-10 px-6 pt-10 pb-24 sm:px-10">
+          <div className="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="-ml-2 sm:hidden"
+              aria-label="Back to the library"
+              onClick={() => {
+                libraryGoes.closeSettings();
+              }}
+            >
+              <ArrowLeftIcon />
+            </Button>
+            <h1 className="m-0 text-display font-bold">Settings</h1>
+          </div>
+          <AccountSection />
+          <ImportSection />
+          <ExportSection />
+          <AppearanceSection />
+          <EditorSection />
+          <Section id="about" title="About">
+            <UpdatesRow />
+            <Row label="Licenses">
+              <a
+                href={LICENSES_PATH}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-muted-foreground underline underline-offset-4 transition-colors duration-80 hover:text-foreground"
+              >
+                Open-source software Inteligir is built on
+              </a>
+            </Row>
+          </Section>
+        </div>
+      </main>
+    </div>
+  );
+};

@@ -105,7 +105,7 @@ export const MentionChip = ({ itemId, title }: { itemId: string; title: string }
       <HoverCardContent className="max-h-72 overflow-y-auto p-0">
         <button
           type="button"
-          className="block w-full px-3 pt-2.5 pb-1 text-left text-body font-medium hover:underline"
+          className="block w-full px-3 pt-2.5 pb-1 text-left text-body font-semibold hover:underline"
           onClick={() => {
             closePreview();
             openItem(resolved);

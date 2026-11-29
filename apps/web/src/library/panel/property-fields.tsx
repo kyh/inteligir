@@ -205,7 +205,7 @@ export const TagsField = ({
         }}
         placeholder={value.length === 0 ? "Empty" : ""}
         aria-label={label}
-        className="min-w-16 flex-1 bg-transparent text-body outline-none placeholder:text-muted-foreground/60"
+        className="min-w-16 flex-1 bg-transparent text-body outline-none placeholder:text-muted-foreground"
       />
     </div>
   );

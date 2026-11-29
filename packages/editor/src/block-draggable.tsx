@@ -151,7 +151,7 @@ const Draggable = ({ id, ...props }: PlateElementProps & { id: string }) => {
           tabIndex={-1}
           onClick={insertBelow}
           title="Add block below"
-          className="flex size-5 items-center justify-center rounded-md text-muted-foreground/70 hover:bg-accent hover:text-foreground"
+          className="flex size-5 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
         >
           <PlusIcon className="size-4" />
         </button>

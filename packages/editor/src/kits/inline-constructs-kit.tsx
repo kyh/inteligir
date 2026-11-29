@@ -24,7 +24,7 @@ const FormulaPillElement = (props: PlateElementProps) => {
           contentEditable={false}
           draggable={false}
           title={entryTextOf(pillOf(props.element))}
-          className="cursor-pointer rounded-sm bg-accent px-1 font-medium text-accent-foreground tabular-nums"
+          className="cursor-pointer rounded-sm bg-accent px-1 text-accent-foreground tabular-nums"
         >
           {stringProp(props.element, "display")}
         </PopoverTrigger>

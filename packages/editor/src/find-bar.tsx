@@ -389,7 +389,7 @@ const OpenFindBar = () => {
               cycleFindMatch(editor, event.shiftKey ? -1 : 1);
             }
           }}
-          className="w-40 bg-transparent text-subtitle outline-none placeholder:text-muted-foreground/60"
+          className="w-40 bg-transparent text-subtitle outline-none placeholder:text-muted-foreground"
         />
         {shownChips.map(({ label, option }) => (
           <Tooltip key={option} content="Match any case, anywhere in a word">
@@ -451,7 +451,7 @@ const OpenFindBar = () => {
                 replaceActiveMatch(editor);
               }
             }}
-            className="w-40 bg-transparent text-subtitle outline-none placeholder:text-muted-foreground/60"
+            className="w-40 bg-transparent text-subtitle outline-none placeholder:text-muted-foreground"
           />
           <Tooltip content="Replace (Enter)">
             <button

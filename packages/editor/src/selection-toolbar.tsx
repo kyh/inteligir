@@ -110,16 +110,16 @@ const IconButton = ({
     aria-pressed={pressed}
     onMouseDown={onMouseDown}
     onClick={onClick}
-    className="rounded-md text-foreground/80 aria-pressed:bg-accent aria-pressed:text-accent-foreground"
+    className="rounded-md text-muted-foreground hover:text-foreground aria-pressed:bg-accent aria-pressed:text-accent-foreground"
   >
     {children}
   </Button>
 );
 
 const TurnIntoTrigger = ({ children }: { children: ReactNode }) => (
-  <DropdownMenuTrigger className="flex h-7 items-center gap-1 rounded-md px-2 text-body font-medium text-foreground/90 transition-colors hover:bg-accent [&_svg]:size-3.5">
+  <DropdownMenuTrigger className="flex h-7 items-center gap-1 rounded-md px-2 text-body text-foreground transition-colors hover:bg-accent [&_svg]:size-3.5">
     {children}
-    <ChevronDownIcon className="!size-3 text-muted-foreground/70" />
+    <ChevronDownIcon className="!size-3 text-muted-foreground" />
   </DropdownMenuTrigger>
 );
 

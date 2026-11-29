@@ -20,7 +20,9 @@ describe("Settings' sections", () => {
     const scrolled = vi.spyOn(Element.prototype, "scrollIntoView");
 
     fireEvent.click(
-      within(screen.getByRole("navigation", { name: "Settings" })).getByText("Editor"),
+      within(screen.getByRole("navigation", { name: "Settings" })).getByRole("button", {
+        name: "Editor",
+      }),
     );
 
     expect(scrolled.mock.contexts).toContain(document.querySelector("#editor"));

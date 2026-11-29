@@ -16,7 +16,7 @@ import { CellAnswer } from "../cloud/needs-connection";
 import type { CloudWire } from "../cloud/v1";
 import { relativeTimeLabel, useNow } from "../relative-time";
 import { FILING_RULES_TEXT } from "./filing-rules";
-import { Row, SectionHeading } from "./settings-chrome";
+import { Row, Section } from "./settings-chrome";
 
 const ACCOUNT_FRESH_MS = 30_000;
 
@@ -45,12 +45,12 @@ const DevicesRow = () => {
   );
 
   return (
-    <Row label="Devices">
+    <Row label="Devices" description="Everywhere you're signed in." stacked>
       <CellAnswer query={devices} failed="The devices couldn't be read.">
         {(data) => (
-          <ul className="m-0 flex list-none flex-col gap-1 p-0" aria-label="Devices">
+          <ul className="m-0 flex list-none flex-col p-0" aria-label="Devices">
             {data.devices.map((device) => (
-              <li key={device.id} className="flex items-center gap-2">
+              <li key={device.id} className="flex h-9 items-center gap-2">
                 <span className="truncate">{device.name}</span>
                 <span className="text-caption text-muted-foreground">
                   {relativeTimeLabel(device.lastSeenAt, nowMs)}
@@ -96,17 +96,18 @@ const AssistantsRow = () => {
   );
 
   return (
-    <Row label="Connected assistants">
-      <CellAnswer query={assistants} failed="The connected assistants couldn't be read.">
-        {(data) =>
-          data.assistants.length === 0 ? (
-            <span className="text-muted-foreground">
-              None. Claude or ChatGPT can reach your library once you connect it.
-            </span>
-          ) : (
-            <ul className="m-0 flex list-none flex-col gap-1 p-0" aria-label="Connected assistants">
+    <CellAnswer query={assistants} failed="The connected assistants couldn't be read.">
+      {(data) =>
+        data.assistants.length === 0 ? (
+          <Row
+            label="Connected assistants"
+            description="None. Claude or ChatGPT can reach your library once you connect it."
+          />
+        ) : (
+          <Row label="Connected assistants" stacked>
+            <ul className="m-0 flex list-none flex-col p-0" aria-label="Connected assistants">
               {data.assistants.map((assistant) => (
-                <li key={assistant.grantId} className="flex items-center gap-2">
+                <li key={assistant.grantId} className="flex h-9 items-center gap-2">
                   <span className="truncate">{assistant.clientName}</span>
                   <span className="text-caption text-muted-foreground">
                     {assistant.scopes.includes("library") ? "Reads and changes" : "Reads only"}
@@ -124,10 +125,10 @@ const AssistantsRow = () => {
                 </li>
               ))}
             </ul>
-          )
-        }
-      </CellAnswer>
-    </Row>
+          </Row>
+        )
+      }
+    </CellAnswer>
   );
 };
 
@@ -152,10 +153,17 @@ const AgentRow = () => {
   const asked = setEnabled.isPending ? setEnabled.variables.enabled : null;
 
   return (
-    <Row label="Built-in agent">
-      <CellAnswer query={status} failed="The built-in agent's state couldn't be read.">
-        {(data) => (
-          <div className="flex flex-col gap-1">
+    <CellAnswer query={status} failed="The built-in agent's state couldn't be read.">
+      {(data) => (
+        <Row
+          label="Built-in agent"
+          description={
+            data.enabled
+              ? `${String(data.turnsLeft)} turns left today; more at ${TIME.format(data.resetsAt)}.`
+              : "Off: it answers nothing, and your conversations stay readable."
+          }
+        >
+          <span className="-mr-2.5 flex">
             <Switch
               aria-label="Built-in agent"
               checked={asked ?? data.enabled}
@@ -164,15 +172,10 @@ const AgentRow = () => {
                 setEnabled.mutate({ enabled });
               }}
             />
-            <span className="text-caption text-muted-foreground">
-              {data.enabled
-                ? `${String(data.turnsLeft)} turns left today; more at ${TIME.format(data.resetsAt)}.`
-                : "Off: it answers nothing, and your conversations stay readable."}
-            </span>
-          </div>
-        )}
-      </CellAnswer>
-    </Row>
+          </span>
+        </Row>
+      )}
+    </CellAnswer>
   );
 };
 
@@ -201,10 +204,14 @@ const ModelKeyRow = () => {
   );
 
   return (
-    <Row label="Your Anthropic key">
-      <CellAnswer query={held} failed="Your key couldn't be read.">
-        {(data) =>
-          data.hint === null ? (
+    <CellAnswer query={held} failed="Your key couldn't be read.">
+      {(data) =>
+        data.hint === null ? (
+          <Row
+            label="Your Anthropic key"
+            description="Optional. With your own key the agent answers up to 200 turns a day, billed to your Anthropic account."
+            stacked
+          >
             <form
               className="flex flex-col gap-1"
               onSubmit={(event) => {
@@ -239,37 +246,34 @@ const ModelKeyRow = () => {
                   Save
                 </Button>
               </div>
-              <span
-                className="text-caption text-muted-foreground"
-                role={wrong === null ? undefined : "alert"}
-              >
-                {wrong ??
-                  "Optional. With your own key the agent answers up to 200 turns a day, billed to your Anthropic account."}
-              </span>
+              {wrong === null ? null : (
+                <span className="text-caption text-destructive" role="alert">
+                  {wrong}
+                </span>
+              )}
             </form>
-          ) : (
-            <div className="flex flex-col gap-1">
-              <div className="flex items-center gap-2">
-                <span>Ending …{data.hint}</span>
-                <Button
-                  variant="ghost"
-                  className="ml-auto"
-                  disabled={save.isPending}
-                  onClick={() => {
-                    save.mutate({ key: null });
-                  }}
-                >
-                  Remove
-                </Button>
-              </div>
-              <span className="text-caption text-muted-foreground">
-                The agent runs on your key, up to 200 turns a day, billed to your Anthropic account.
-              </span>
-            </div>
-          )
-        }
-      </CellAnswer>
-    </Row>
+          </Row>
+        ) : (
+          <Row
+            label="Your Anthropic key"
+            description="The agent runs on your key, up to 200 turns a day, billed to your Anthropic account."
+          >
+            <span className="flex items-center gap-2">
+              <span className="text-muted-foreground">Ending …{data.hint}</span>
+              <Button
+                variant="secondary"
+                disabled={save.isPending}
+                onClick={() => {
+                  save.mutate({ key: null });
+                }}
+              >
+                Remove
+              </Button>
+            </span>
+          </Row>
+        )
+      }
+    </CellAnswer>
   );
 };
 
@@ -324,20 +328,18 @@ const FilingRulesRow = () => {
   );
 
   return (
-    <Row label="Filing rules">
-      <div className="flex flex-col items-start gap-1">
-        <Button
-          variant="secondary"
-          onClick={() => {
-            setOpen(true);
-          }}
-        >
-          Edit filing rules…
-        </Button>
-        <span className="text-caption text-muted-foreground">
-          How the agent files and tags what you save, and what Tidy my library follows.
-        </span>
-      </div>
+    <Row
+      label="Filing rules"
+      description="How the agent files and tags what you save, and what Tidy my library follows."
+    >
+      <Button
+        variant="secondary"
+        onClick={() => {
+          setOpen(true);
+        }}
+      >
+        Edit filing rules…
+      </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-2xl">
           <DialogTitle>Filing rules</DialogTitle>
@@ -391,10 +393,12 @@ const DeleteAccount = () => {
   const complete = typed.length === SIGN_IN_CODE_LENGTH;
 
   return (
-    <>
+    <Row
+      label="Delete account"
+      description="Your library, its files and your conversations, for good."
+    >
       <Button
         variant="destructive"
-        className="self-start"
         onClick={() => {
           setOpen(true);
         }}
@@ -456,7 +460,7 @@ const DeleteAccount = () => {
           )}
         </DialogContent>
       </Dialog>
-    </>
+    </Row>
   );
 };
 
@@ -476,35 +480,31 @@ export const AccountSection = () => {
   });
 
   return (
-    <section id="account" className="scroll-mt-10 space-y-2">
-      <SectionHeading>Account</SectionHeading>
-      <dl className="space-y-3">
-        <Row label="Signed in as">
-          <span className="select-text">
-            {account.name === "" ? account.email : `${account.name} (${account.email})`}
-          </span>
+    <>
+      <Section id="account" title="Account">
+        <Row
+          label={account.name === "" ? "Signed in" : account.name}
+          description={<span className="select-text">{account.email}</span>}
+        >
+          <Button
+            variant="secondary"
+            disabled={signOut.isPending}
+            onClick={() => {
+              signOut.mutate();
+            }}
+          >
+            Sign out
+          </Button>
         </Row>
         <DevicesRow />
         <AssistantsRow />
+        <DeleteAccount />
+      </Section>
+      <Section id="agent" title="Agent">
         <AgentRow />
         <ModelKeyRow />
         <FilingRulesRow />
-        <Row label="">
-          <div className="flex flex-col gap-2">
-            <Button
-              variant="secondary"
-              className="self-start"
-              disabled={signOut.isPending}
-              onClick={() => {
-                signOut.mutate();
-              }}
-            >
-              Sign out
-            </Button>
-            <DeleteAccount />
-          </div>
-        </Row>
-      </dl>
-    </section>
+      </Section>
+    </>
   );
 };

@@ -75,7 +75,7 @@ const MediaCardTitle = ({
     ref={ref}
     data-slot="media-card-title"
     className={cn(
-      "m-0 line-clamp-2 text-subtitle font-medium break-words text-foreground",
+      "m-0 line-clamp-2 text-subtitle font-semibold break-words text-foreground",
       className,
     )}
     {...props}

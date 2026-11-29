@@ -88,7 +88,7 @@ export const MentionInputElement = (props: PlateElementProps) => {
             <>
               <FilePlusIcon className="mr-2 text-muted-foreground" />
               <span>
-                Create <span className="font-medium">{row.title}</span>
+                Create <span className="font-semibold">{row.title}</span>
               </span>
             </>
           )

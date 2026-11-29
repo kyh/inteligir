@@ -365,7 +365,7 @@ export const AgentPanel = ({ viewContext, flushOpen }: AgentPanelProps) => {
   return (
     <div className="flex h-full min-h-0 flex-col" data-agent-panel>
       <div className="flex h-10 shrink-0 items-center gap-1 px-2">
-        {threadId === null && <span className="px-1 text-body font-medium">Conversations</span>}
+        {threadId === null && <span className="px-1 text-body font-semibold">Conversations</span>}
         <Button
           variant="ghost"
           size="icon"

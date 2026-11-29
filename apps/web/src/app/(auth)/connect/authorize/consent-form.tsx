@@ -66,7 +66,7 @@ export const ConsentForm = ({ ask, email }: { ask: Ask; email: string }) => {
       subtitle={`You're signed in as ${email}.`}
       footer="To stop it, Disconnect it in Settings › Account › Connected assistants: its access ends at once."
     >
-      <form onSubmit={onSubmit} className="grid gap-4 text-sm">
+      <form onSubmit={onSubmit} className="grid gap-4 text-body">
         <p>
           {changes
             ? `${name} will be able to search and read everything in your library, save links, write notes and change your items.`

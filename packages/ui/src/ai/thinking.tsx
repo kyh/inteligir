@@ -52,11 +52,9 @@ const Thinking = ({
         </svg>
         <output className="contents">
           {working ? (
-            <span className="bui-shimmer-text text-subtitle font-medium whitespace-nowrap">
-              {label}
-            </span>
+            <span className="bui-shimmer-text text-subtitle whitespace-nowrap">{label}</span>
           ) : (
-            <span className="animate-in fade-in text-subtitle font-medium whitespace-nowrap text-muted-foreground">
+            <span className="animate-in fade-in text-subtitle whitespace-nowrap text-muted-foreground">
               {doneLabel}
             </span>
           )}

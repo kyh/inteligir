@@ -8,7 +8,7 @@ interface RenderCrashProps {
 export const RenderCrash = ({ error, retry }: RenderCrashProps) => (
   <div className="flex min-h-dvh items-center justify-center p-6">
     <div className="max-w-lg space-y-3">
-      <h1 className="text-title font-medium">Something went wrong showing your library.</h1>
+      <h1 className="text-title font-semibold">Something went wrong showing your library.</h1>
       <p className="text-subtitle text-muted-foreground">
         Anything that reached your library is safe there. Try again, or reload the page.
       </p>

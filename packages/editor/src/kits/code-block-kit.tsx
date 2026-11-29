@@ -77,7 +77,7 @@ const CodeBlockElement = (props: PlateElementProps) => {
       {lang !== undefined && lang !== "" ? (
         <span
           contentEditable={false}
-          className="absolute top-1.5 right-2 font-sans text-caption tracking-wide text-muted-foreground/80 uppercase opacity-0 transition-opacity select-none group-hover/code:opacity-100"
+          className="absolute top-1.5 right-2 font-sans text-caption text-muted-foreground opacity-0 transition-opacity select-none group-hover/code:opacity-100"
         >
           {lang}
         </span>

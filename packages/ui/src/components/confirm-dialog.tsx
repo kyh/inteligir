@@ -104,7 +104,7 @@ export const ConfirmDialogHost = () => {
                 <DialogCard popupProps={popupProps} className="grid w-full max-w-xs gap-6" />
               )}
             >
-              <AlertDialog.Title className="text-center font-heading text-title font-medium">
+              <AlertDialog.Title className="text-center font-heading text-title font-semibold">
                 {options?.title}
               </AlertDialog.Title>
               {options?.body !== undefined && (

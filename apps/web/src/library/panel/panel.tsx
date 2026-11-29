@@ -36,7 +36,7 @@ export const Panel = ({ itemId, viewContext, flushOpen }: PanelProps) => {
       }}
       className="flex h-full min-h-0 flex-col"
     >
-      <TabsList className="h-9 shrink-0 px-2">
+      <TabsList className="h-12 shrink-0 px-2">
         <TabsTrigger value="info">Info</TabsTrigger>
         <TabsTrigger value="agent">Agent</TabsTrigger>
       </TabsList>

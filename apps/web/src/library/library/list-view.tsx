@@ -297,7 +297,7 @@ const ListGroup = ({
           <button
             type="button"
             aria-expanded={!closed}
-            className="flex min-w-0 items-center gap-1.5 rounded-lg px-1 text-caption font-medium text-muted-foreground outline-none hover:text-foreground"
+            className="flex min-w-0 items-center gap-1.5 rounded-lg px-1 text-caption text-muted-foreground outline-none hover:text-foreground"
             onClick={() => {
               setClosed(!closed);
             }}
@@ -446,7 +446,7 @@ export const ListView = ({ listId, rows, total, openItem }: ListViewProps) => {
   return (
     <div className="flex h-full min-h-0 flex-col" data-list-view={listId}>
       <TopBar className="px-4">
-        <h1 className="m-0 truncate text-title font-medium">{title}</h1>
+        <h1 className="m-0 truncate text-title font-semibold">{title}</h1>
         {total === null ? null : (
           <span className="text-body text-muted-foreground tabular-nums">{formatCount(total)}</span>
         )}
@@ -466,7 +466,7 @@ export const ListView = ({ listId, rows, total, openItem }: ListViewProps) => {
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-6">
         {rows.length === 0 && !grouped ? (
           <div className="flex flex-col items-center justify-center gap-1 p-8 text-center">
-            <p className="m-0 text-subtitle font-medium">This list is empty</p>
+            <p className="m-0 text-subtitle font-semibold">This list is empty</p>
             <p className="m-0 text-body text-muted-foreground">
               Add a note, or move items here, and they show in its groups.
             </p>
