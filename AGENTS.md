@@ -75,7 +75,7 @@ the phone, the extension and the Mac shell; `CONTEXT.md` is the glossary and
 apps/web               * the one Next.js app: the site, the cloud's routes, crons and health check, the built-in agent (agent/); the library tab (src/library *)
 apps/desktop           * the Mac app: an Electron window on the site's /library, its origin pin, menu and updater
 apps/mobile            * the iPhone app: native lists, the share sheet, the editor in an Expo DOM component
-apps/cli               * the `inteligir` command: a thin client of the connector, signing in by OAuth with PKCE
+apps/cli               * the `inteligir` command: the tools tagged for the connector, over /v1 by oRPC, signed in by a device code
 apps/extension         * the Chromium extension: Save to /v1 on the browser's own sign-in
 packages/contract      * the client-safe /v1 contract and the library model every end parses
 packages/service       * the cloud's code apps/web serves: accounts, /v1, the library, files, jobs, the fill, the connector, the agent's tools and limits

@@ -3,24 +3,10 @@ import { homedir } from "node:os";
 import path from "node:path";
 import { z } from "zod";
 
-const tokensSchema = z.looseObject({
-  access_token: z.string(),
-  expires_in: z.number().optional(),
-  issuer: z.string().optional(),
-  refresh_token: z.string().optional(),
-  scope: z.string().optional(),
-  token_type: z.string(),
-});
-
-const clientSchema = z.looseObject({
-  client_id: z.string(),
-  issuer: z.string().optional(),
-});
-
 const heldSchema = z.object({
-  client: clientSchema.optional(),
+  bearer: z.string().min(1),
+  email: z.string(),
   site: z.url(),
-  tokens: tokensSchema.optional(),
 });
 
 export type Held = z.infer<typeof heldSchema>;

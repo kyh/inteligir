@@ -1,8 +1,8 @@
 {
   "name": "@repo/cli",
-  "version": "0.1.0",
+  "version": "0.7.0",
   "private": true,
-  "description": "The inteligir command: a thin client of the library's connector, signing in by OAuth with PKCE and calling whatever tools the connector lists.",
+  "description": "The inteligir command: the library's tools as commands, over the same contract the apps call, signed in by a code you allow on the site.",
   "bin": {
     "inteligir": "./dist/inteligir.js"
   },
@@ -18,17 +18,21 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
-  "dependencies": {
-    "@modelcontextprotocol/client": "catalog:",
-    "zod": "catalog:"
-  },
   "devDependencies": {
     "@kyh/tsconfig": "catalog:",
+    "@orpc/client": "catalog:",
+    "@orpc/contract": "catalog:",
+    "@orpc/server": "catalog:",
     "@repo/contract": "workspace:*",
+    "@repo/service": "workspace:*",
     "@types/node": "catalog:",
+    "citty": "catalog:",
+    "consola": "catalog:",
+    "msw": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
-    "vitest": "catalog:"
+    "vitest": "catalog:",
+    "zod": "catalog:"
   },
   "engines": {
     "node": ">=24"

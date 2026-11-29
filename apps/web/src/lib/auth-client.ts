@@ -1,9 +1,11 @@
 import { oauthProviderClient } from "@better-auth/oauth-provider/client";
 import { signInCodeRefusal } from "@repo/contract/account/account-schema";
 import { createAuthClient } from "better-auth/client";
-import { emailOTPClient } from "better-auth/client/plugins";
+import { deviceAuthorizationClient, emailOTPClient } from "better-auth/client/plugins";
 
-export const authClient = createAuthClient({ plugins: [emailOTPClient(), oauthProviderClient()] });
+export const authClient = createAuthClient({
+  plugins: [deviceAuthorizationClient(), emailOTPClient(), oauthProviderClient()],
+});
 
 export const AUTH_FALLBACK_ERROR = "Something went wrong — try again.";
 

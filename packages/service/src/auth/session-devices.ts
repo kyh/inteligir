@@ -1,3 +1,4 @@
+import { COMMAND_CLIENT_ID } from "@repo/contract/command-sign-in";
 import { session } from "@repo/db/auth-schema";
 import { db } from "@repo/db/drizzle-client";
 import type { InternalAdapter } from "better-auth";
@@ -52,8 +53,13 @@ export const deviceNameOf = (userAgent: string | null) => {
     return "iPhone";
   }
 
-  const browser = firstNamed(userAgent, BROWSERS);
   const system = firstNamed(userAgent, SYSTEMS);
+
+  if (userAgent.startsWith(`${COMMAND_CLIENT_ID}/`)) {
+    return system === null ? "The inteligir command" : `The inteligir command on ${system}`;
+  }
+
+  const browser = firstNamed(userAgent, BROWSERS);
 
   if (browser === null) {
     return system === "Mac" && userAgent.includes("AppleWebKit/")

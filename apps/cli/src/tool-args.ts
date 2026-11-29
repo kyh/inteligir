@@ -1,5 +1,10 @@
-import type { Tool } from "@modelcontextprotocol/client";
+import { randomUUID } from "node:crypto";
+
+import type { ArgsDef, ParsedArgs } from "citty";
 import { z } from "zod";
+
+import { OP_ID } from "./command-tools";
+import type { CommandTool, InputProperty } from "./command-tools";
 
 export class UsageError extends Error {
   constructor(message: string) {
@@ -8,36 +13,56 @@ export class UsageError extends Error {
   }
 }
 
-const toolInputsSchema = z.looseObject({
-  properties: z
-    .record(
-      z.string(),
-      z.looseObject({
-        anyOf: z.array(z.looseObject({ type: z.string().optional() })).optional(),
-        type: z.union([z.string(), z.array(z.string())]).optional(),
-      }),
-    )
-    .optional(),
-  required: z.array(z.string()).optional(),
-});
+const INPUT_FLAG = "input";
 
-export type InputProperty = NonNullable<z.infer<typeof toolInputsSchema>["properties"]>[string];
+const typesOf = (property: InputProperty) => {
+  const listed = property.anyOf?.flatMap(({ type }) => (type === undefined ? [] : [type])) ?? [];
+
+  if (listed.length > 0) {
+    return listed;
+  }
+
+  return [property.type ?? []].flat();
+};
+
+const takesOnly = (property: InputProperty, kind: string) => {
+  const types = typesOf(property).filter((type) => type !== "null");
+
+  return types.length === 1 && types[0] === kind;
+};
+
+const kindOf = (property: InputProperty) => typesOf(property).join(" or ") || "any";
+
+const firstLine = (text: string | undefined) => (text ?? "").split("\n", 1)[0] ?? "";
+
+export const toolFlags = (tool: CommandTool) => {
+  const flags: ArgsDef = {};
+
+  for (const [name, property] of Object.entries(tool.properties)) {
+    const optional = tool.required.includes(name) ? "" : ", optional";
+    const about = firstLine(property.description);
+    const description = `${about === "" ? "" : `${about} `}(${kindOf(property)}${optional})`;
+
+    flags[name] = takesOnly(property, "boolean")
+      ? { description, type: "boolean" }
+      : { description, type: "string", valueHint: takesOnly(property, "string") ? "text" : "json" };
+  }
+
+  flags[INPUT_FLAG] = {
+    description: "Every argument at once, as one JSON object",
+    type: "string",
+    valueHint: "json",
+  };
+
+  return flags;
+};
 
 const argumentsSchema = z.record(z.string(), z.json());
 
-type ToolArguments = z.infer<typeof argumentsSchema>;
+const givenSchema = z.record(z.string(), z.union([z.string(), z.boolean()]).optional());
 
-export const toolInputs = (inputSchema: Tool["inputSchema"]) => {
-  const parsed = toolInputsSchema.safeParse(inputSchema);
-
-  return parsed.success ? parsed.data : { properties: {}, required: [] };
-};
-
-const takesText = (type: string | readonly string[] | undefined) =>
-  type === "string" || (Array.isArray(type) && type.length === 1 && type[0] === "string");
-
-const valueOf = (raw: string, type: string | readonly string[] | undefined) => {
-  if (takesText(type)) {
+const valueOf = (raw: string, property: InputProperty) => {
+  if (takesOnly(property, "string")) {
     return raw;
   }
 
@@ -48,30 +73,40 @@ const valueOf = (raw: string, type: string | readonly string[] | undefined) => {
   }
 };
 
-export const toolArguments = (words: readonly string[], inputSchema: Tool["inputSchema"]) => {
-  const [first] = words;
+const wholeOf = (raw: string | boolean | undefined) => {
+  if (raw === undefined) {
+    return {};
+  }
 
-  if (words.length === 1 && first?.trimStart().startsWith("{") === true) {
-    try {
-      return argumentsSchema.parse(JSON.parse(first));
-    } catch {
-      throw new UsageError("That isn't a JSON object of arguments.");
+  try {
+    return argumentsSchema.parse(JSON.parse(String(raw)));
+  } catch {
+    throw new UsageError(`--${INPUT_FLAG} takes one JSON object of arguments.`);
+  }
+};
+
+export const toolArguments = (tool: CommandTool, flags: ParsedArgs) => {
+  const { _: _words, ...named } = flags;
+  const given = givenSchema.parse(named);
+  const args = wholeOf(given[INPUT_FLAG]);
+
+  for (const [name, property] of Object.entries(tool.properties)) {
+    const value = given[name];
+
+    if (value !== undefined) {
+      args[name] = value === true || value === false ? value : valueOf(value, property);
     }
   }
 
-  const { properties = {} } = toolInputs(inputSchema);
-  const args: ToolArguments = {};
-
-  for (const word of words) {
-    const at = word.indexOf("=");
-
-    if (at <= 0) {
-      throw new UsageError(`"${word}" isn't name=value.`);
-    }
-
-    const name = word.slice(0, at);
-    args[name] = valueOf(word.slice(at + 1), properties[name]?.type);
+  if (tool.writes) {
+    args[OP_ID] = randomUUID();
   }
 
-  return args;
+  const checked = tool.input.safeParse(args);
+
+  if (!checked.success) {
+    throw new UsageError(`${tool.name} can't take that:\n${z.prettifyError(checked.error)}`);
+  }
+
+  return checked.data;
 };
