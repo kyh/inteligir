@@ -34,7 +34,8 @@ The guards, vendored code, the toolchain's pins and the build's rules.
   only under `validateNoDynamicallyCreatedComponentsOrHooks`, which Next's
   compiler option has no slot for. `apps/web/vitest.config.ts`.
 - **A tooling pin carries its reason beside it**: `vite` is a pnpm override,
-  `@types/node` tracks `engines.node`. Why: the catalog binds only the manifests
+  `@types/node` tracks `engines.node`, the command's its own floor
+  (`apps/cli/AGENTS.md`). Why: the catalog binds only the manifests
   that spell a package. `pnpm-workspace.yaml`.
 - **drizzle-orm takes no `expo-sqlite` peer.** Why: pnpm binds an optional
   peer any workspace installs, so the phone's expo-sqlite would pull expo and
@@ -142,6 +143,11 @@ The guards, vendored code, the toolchain's pins and the build's rules.
   files keep snake_case names, and suites skip `require-await`, the unsafe-`any` rules and
   `no-empty-function` (a stub is `async` to match its port, vitest types its
   matchers `any`). `oxlint.config.ts`.
+- **The site lints under ultracite's `next` preset, with `nextjs/no-img-element`
+  off in the library tab.** Why: the preset is the framework's own rules for a
+  Next app, and a library picture is an account's file behind its session at
+  `/v1/blobs`, which `next/image`'s optimizer would fetch signed out and cache
+  for everyone. `oxlint.config.ts`.
 - **An icon-only button shows `@repo/ui`'s Tooltip, never the native `title`**,
   but the two per-block drag handles keep it. Why: one Tooltip root per block
   in a long note is a cost nobody measured. `oxlint.config.ts`.

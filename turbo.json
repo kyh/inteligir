@@ -56,9 +56,6 @@
       "cache": false,
       "dependsOn": ["@repo/extension#generate", "@repo/web#generate"]
     },
-    "format:fix": {
-      "cache": false
-    },
     "test": {
       "dependsOn": ["^topo", "generate"],
       // the suites run in parallel (four at once, or TEST_CONCURRENCY), so every vitest.config.ts
@@ -90,5 +87,5 @@
     "RATE_LIMIT_DISABLED",
     "RESEND_API_KEY"
   ],
-  "globalPassThroughEnv": ["CI", "npm_lifecycle_event"]
+  "globalPassThroughEnv": ["CI"]
 }

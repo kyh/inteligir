@@ -35,6 +35,10 @@ connector).
   missing sign-in or a build under the floor exits 2.** A script pipes the
   answer to `jq` or takes one id with no `jq`, and tells a refusal from a typo.
   `apps/cli/src/output.ts`.
+- **It runs on Node 24 and up, so its `@types/node` is its own `^24`, not the
+  catalog's.** The repo's scripts run on the Node 26 pnpm downloads, but the
+  command runs on a person's own, and types newer than that floor let a
+  25+-only API typecheck here and throw there. `apps/cli/package.json`.
 - **It names itself `command` in `x-inteligir-build`, at the root's version, so
   `/v1`'s floor turns an old one away.** A contract change behind the floor
   then breaks the command the way it breaks the apps, with "Update it".

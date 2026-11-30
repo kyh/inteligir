@@ -7,7 +7,8 @@ its own map, and `docs/releasing.md` every step that is the owner's.
 
 ## Prerequisites
 
-- Node 26, pnpm 12 (`corepack enable` reads the root `packageManager`)
+- pnpm 12, installed as [pnpm.io/installation](https://pnpm.io/installation) says; it downloads
+  the Node 26 the root `devEngines.runtime` names and runs every script on it
 - `pnpm install` at the repo root (workspace-wide), then `pnpm bootstrap`
   (§ Running). Restart `pnpm dev:web` after editing `.env`: the dev server
   watches only `apps/web`'s own env files.
@@ -179,7 +180,7 @@ knip runs once, over every workspace. On its own it is
 `.wxt/tsconfig.json` its `generate` task writes, so a bare `pnpm knip` on a
 fresh checkout sees none of the extension's suites and calls the exports they
 use unused. Lint, oxlint over ultracite's core, react, anti-slop and landmines
-presets, is `pnpm turbo run //#lint` on its own for the same reason: its
+presets and its next preset for `apps/web`, is `pnpm turbo run //#lint` on its own for the same reason: its
 type-aware pass reads the site's route types and the extension's
 `.wxt/tsconfig.json`, which their `generate` tasks write.
 

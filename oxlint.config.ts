@@ -2,6 +2,7 @@ import { defineConfig } from "oxlint";
 import antiSlop from "ultracite/oxlint/anti-slop";
 import core from "ultracite/oxlint/core";
 import landmines from "ultracite/oxlint/landmines";
+import next from "ultracite/oxlint/next";
 import react from "ultracite/oxlint/react";
 
 const tests = ["**/test-support/**", "**/*.test.ts", "**/*.test.tsx"];
@@ -196,8 +197,14 @@ export default defineConfig({
   extends: [core, react, antiSlop, landmines],
   jsPlugins: landmines.jsPlugins,
   options: { denyWarnings: true, reportUnusedDisableDirectives: "error", typeAware: true },
-  ignorePatterns: [...(core.ignorePatterns ?? []), ".agents", ".claude", ".wxt"],
+  ignorePatterns: [...(core.ignorePatterns ?? []), ".agents", ".claude", ".codex", ".wxt"],
   overrides: [
+    { files: ["apps/web/**"], plugins: next.plugins, rules: next.rules },
+    {
+      files: ["apps/web/src/library/**"],
+      plugins: next.plugins,
+      rules: { "nextjs/no-img-element": "off" },
+    },
     {
       files: ["**/*.js", "**/*.mjs", "**/*.cjs"],
       rules: {

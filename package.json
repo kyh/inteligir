@@ -18,7 +18,7 @@
     "dev:mobile": "turbo run dev -F @repo/mobile",
     "dev:web": "turbo watch dev -F @repo/web...",
     "format": "oxfmt --check",
-    "format:fix": "oxfmt --write && turbo run format:fix",
+    "format:fix": "oxfmt --write",
     "knip": "knip",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",

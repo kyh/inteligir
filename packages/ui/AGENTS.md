@@ -6,7 +6,7 @@ The shared component vocabulary, its type roles and its motion.
 
 - **Every component has a surface that draws it** (owner decision). A component or export nothing
   draws is deleted, not held for a coming surface, since git keeps it; knip finds one.
-  `knip.json`.
+  `knip.jsonc`.
 - **`@repo/ui` reaches no oRPC module, as the editor does not.** The phone's DOM bundle loads both,
   so lint refuses `@orpc/*` and `@repo/contract/rpc/` here too.
   `oxlint.config.ts`.

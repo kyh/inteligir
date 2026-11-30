@@ -25,7 +25,7 @@
     "@orpc/server": "catalog:",
     "@repo/contract": "workspace:*",
     "@repo/service": "workspace:*",
-    "@types/node": "catalog:",
+    "@types/node": "^24.19.2",
     "citty": "catalog:",
     "consola": "catalog:",
     "msw": "catalog:",
