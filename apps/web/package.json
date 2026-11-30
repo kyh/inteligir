@@ -20,7 +20,7 @@
     "start": "pnpm with-env next start -p 5174",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "with-env": "dotenv -e ../../.env.local -e ../../.env --"
+    "with-env": "dotenv -e ../../.env.database -e ../../.env --"
   },
   "dependencies": {
     "@better-auth/oauth-provider": "catalog:",

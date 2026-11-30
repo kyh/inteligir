@@ -55,7 +55,7 @@ vercel.json      the functions' region and the crons
 ## Testing and the dev loop
 
 `pnpm dev:web` runs `next dev` on 5174, and `pnpm --filter @repo/web build`
-then `start` serve the built app there; both read the root `.env.local`, then
+then `start` serve the built app there; both read the root `.env.database`, then
 `.env`. `next build` must list `/library*` and `/app/*` as `ƒ`, never `◐`: a
 partial prerender writes its shell's scripts without the nonce. This app's
 suites are three vitest projects (`vitest.config.ts`): `site`, under node, and

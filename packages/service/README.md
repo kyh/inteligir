@@ -73,7 +73,7 @@ a page's session through `src/lib/auth-server.ts`.
 ## Seed
 
 ```bash
-pnpm db:seed    # into the database POSTGRES_URL names (.env.local); no server needed, safe to run again
+pnpm db:seed    # into the database POSTGRES_URL names (.env.database); no server needed, safe to run again
 ```
 
 It makes `dev@inteligir.local` and the open invite `DEV-INVITE`; the account

@@ -21,7 +21,7 @@ pnpm dev:mobile         # apps/mobile: expo start, in a terminal (turbo refuses 
                         #   needs `expo start --tunnel`, since the note editor needs a secure
                         #   context plain http over the network is not (apps/mobile/README.md § Dev)
 pnpm bootstrap          # .env, local Postgres, its schema and the seeded login; safe to run again, --dry-run prints it
-pnpm dev:web            # apps/web: next dev on :5174 (pinned), over the Postgres .env.local names
+pnpm dev:web            # apps/web: next dev on :5174 (pinned), over the Postgres .env.database names
 pnpm sign-in-code       # A fresh sign-in code for dev@inteligir.local (or the email given), mailing nothing
 pnpm cli <args>         # apps/cli: builds and runs the inteligir command (sign-in --site http://localhost:5174 for pnpm dev:web's app)
 pnpm dev:extension      # apps/extension: WXT's dev loop, rebuilding and reloading on change; it connects to pnpm dev:web's app
@@ -40,7 +40,7 @@ The databases' commands are `@repo/db`'s (`packages/db/README.md`). Postgres
 runs on its own, with no app server:
 
 ```bash
-pnpm db:start                                   # local Postgres 17 on 54622 (Supabase's native runtime), its URL into .env.local
+pnpm db:start                                   # local Postgres 17 on 54622 (Supabase's native runtime), its URL into .env.database
 pnpm db:push                                    # sql/extensions.sql, then the Postgres schema, after an edit to it
 pnpm --filter @repo/db push:check               # a second push plans nothing, as CI asks
 pnpm --filter @repo/db studio                   # browse local Postgres (Drizzle Studio)
@@ -66,7 +66,7 @@ fresh `BETTER_AUTH_SECRET` when there is none, starts local Postgres
 (`pnpm db:start`) unless one already answers where `POSTGRES_URL` points, then
 runs `pnpm db:push` and `pnpm db:seed` (`AGENTS.md` § Seeded login). Worktrees
 share the one local Postgres on 54622, so a second worktree's bootstrap reuses
-the first's, writing its URL into `.env.local` when no env file of its own names
+the first's, writing its URL into `.env.database` when no env file of its own names
 one, as an `.env` copied from another checkout does not. Run again, it changes nothing already there; `--dry-run` prints
 the steps and does none of them.
 

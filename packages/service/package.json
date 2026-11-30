@@ -27,8 +27,8 @@
     "./rpc/v1-rpc": "./src/rpc/v1-rpc.ts"
   },
   "scripts": {
-    "seed": "dotenv -e ../../.env.local -e ../../.env -- tsx src/seed.ts",
-    "sign-in-code": "dotenv -e ../../.env.local -e ../../.env -- tsx src/sign-in-code.ts",
+    "seed": "dotenv -e ../../.env.database -e ../../.env -- tsx src/seed.ts",
+    "sign-in-code": "dotenv -e ../../.env.database -e ../../.env -- tsx src/sign-in-code.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },

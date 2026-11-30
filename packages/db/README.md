@@ -26,7 +26,7 @@ drizzle.config.ts          Postgres, on POSTGRES_URL_NON_POOLING ?? POSTGRES_URL
 ## Scripts
 
 ```bash
-pnpm db:start                                # local Postgres 17 on 54622, its pooler on 54629; writes POSTGRES_URL to the root .env.local
+pnpm db:start                                # local Postgres 17 on 54622, its pooler on 54629; writes POSTGRES_URL to the root .env.database
 pnpm db:push                                 # sql/extensions.sql, then drizzle-kit push
 pnpm --filter @repo/db push:check            # a second push must plan nothing
 pnpm --filter @repo/db studio                # Drizzle Studio on local Postgres
@@ -35,7 +35,7 @@ pnpm --filter @repo/db status               # whether Postgres answers where POS
 pnpm --filter @repo/db stop                 # local Postgres stopped, from the checkout that started it
 ```
 
-The scripts read the root `.env.local`, then `.env`, and a variable already set
+The scripts read the root `.env.database`, then `.env`, and a variable already set
 beats both.
 
 > **Never run `push:remote` (`pnpm db:push-remote`).** It reads the root
