@@ -84,6 +84,10 @@ The guards, vendored code, the toolchain's pins and the build's rules.
   case, so a suite that needs a document is a `*.test.tsx` even with no JSX.
   Why: an environment and an unmount spelled per file are forgotten per file,
   and landmines leaves no vitest docblock. `packages/ui/vitest.config.ts`.
+- **A jsdom project runs node with `--no-experimental-webstorage`.** Why: Node
+  26 has a `localStorage` of its own, undefined with no `--localstorage-file`,
+  and vitest's jsdom leaves a global node already has, so a suite would read
+  node's. `apps/web/vitest.config.ts`.
 - **Every tsconfig extends `@kyh/tsconfig/base.json` or its `dom.json`, as
   kyh/init's do** (owner decision), adding only what its runtime needs, and no
   `lib` equal to its preset's, the Mac WebKit's ES2023 ceiling in

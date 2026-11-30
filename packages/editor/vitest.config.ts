@@ -41,6 +41,7 @@ export default defineConfig({
         test: {
           environment: "jsdom",
           exclude: [...configDefaults.exclude, TYPING_BUDGET],
+          execArgv: ["--no-experimental-webstorage"],
           include: ["src/**/*.test.tsx"],
           name: "editor-dom",
           setupFiles: DOM_SETUP,
@@ -52,7 +53,7 @@ export default defineConfig({
         plugins: [reactCompiler()],
         test: {
           environment: "jsdom",
-          execArgv: ["--max-old-space-size=4096"],
+          execArgv: ["--max-old-space-size=4096", "--no-experimental-webstorage"],
           include: [TYPING_BUDGET],
           name: "editor-budget",
           setupFiles: DOM_SETUP,
