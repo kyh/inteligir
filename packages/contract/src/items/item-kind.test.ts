@@ -12,7 +12,7 @@ import {
   UNKNOWN_FILE_TYPE,
   URL_ITEM_KINDS,
   WEB_URL_RULE,
-} from "./item-kind";
+} from "./item-kind.ts";
 
 describe("item kinds", () => {
   it("names every kind once, the url kinds among them", () => {

@@ -6,8 +6,8 @@ import type { DbExecutor } from "@repo/db/drizzle-client";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 
-import { deriveSecret } from "../derive-secret";
-import type { WriteScope } from "../library/library-store";
+import { deriveSecret } from "../derive-secret.ts";
+import type { WriteScope } from "../library/library-store.ts";
 
 export const modelKeyAnswerSchema = z.object({ hint: z.string().nullable() });
 

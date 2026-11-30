@@ -6,10 +6,10 @@ import { dbSuite } from "@repo/db/test-database";
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 
-import { makeAccount } from "../test-support/library.fixture";
-import { emptyDeletedAccounts } from "./deleted-account-files";
-import { accountFilesPrefix } from "./file-landing";
-import { FILE_STORE } from "./file-store-of";
+import { makeAccount } from "../test-support/library.fixture.ts";
+import { emptyDeletedAccounts } from "./deleted-account-files.ts";
+import { accountFilesPrefix } from "./file-landing.ts";
+import { FILE_STORE } from "./file-store-of.ts";
 
 const BYTES = new TextEncoder().encode("bytes");
 const MINUTE_MS = 60_000;

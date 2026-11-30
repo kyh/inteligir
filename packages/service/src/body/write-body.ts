@@ -4,10 +4,10 @@ import { BODY_MAX_BYTES, bodyBytes } from "@repo/contract/library/library-wire";
 import type { bodyWriteSchema } from "@repo/contract/library/library-wire";
 import type { z } from "zod";
 
-import { landItem } from "../library/library-landing";
-import { refuse } from "../library/library-refusal";
-import { readItemRow, readItemWhole } from "../library/library-rows";
-import type { WriteScope } from "../library/library-store";
+import { landItem } from "../library/library-landing.ts";
+import { refuse } from "../library/library-refusal.ts";
+import { readItemRow, readItemWhole } from "../library/library-rows.ts";
+import type { WriteScope } from "../library/library-store.ts";
 
 type BodyWrite = z.output<typeof bodyWriteSchema>;
 

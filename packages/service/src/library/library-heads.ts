@@ -1,7 +1,7 @@
 import type { DbExecutor } from "@repo/db/drizzle-client";
 import { setTimeout as sleep } from "node:timers/promises";
 
-import { libraryHead } from "./library-rows";
+import { libraryHead } from "./library-rows.ts";
 
 const HEAD_POLL_MS = 1000;
 

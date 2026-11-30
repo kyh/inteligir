@@ -15,11 +15,11 @@ import type {
 } from "@orpc/server";
 import { z } from "zod";
 
-import type { LibraryContext } from "../library/library-access";
-import { TAGGED_ROWS } from "../library/library-tools";
-import { errorFields } from "../log";
-import { libraryRouter } from "../rpc/library-router";
-import type { agentCallOutcomeSchema } from "../agent/thread-events";
+import type { LibraryContext } from "../library/library-access.ts";
+import { TAGGED_ROWS } from "../library/library-tools.ts";
+import { errorFields } from "../log.ts";
+import { libraryRouter } from "../rpc/library-router.ts";
+import type { agentCallOutcomeSchema } from "../agent/thread-events.ts";
 
 const AGENT_RESULT_MAX_CHARS = 40_000;
 

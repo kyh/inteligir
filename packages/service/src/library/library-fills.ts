@@ -1,7 +1,7 @@
 import type { LibraryItemFields } from "@repo/contract/library/library-item";
 
-import type { FillJob } from "./fill-job";
-import type { WriteScope } from "./library-store";
+import type { FillJob } from "./fill-job.ts";
+import type { WriteScope } from "./library-store.ts";
 
 interface Landed {
   readonly id: string;

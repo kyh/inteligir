@@ -19,7 +19,7 @@ import {
   writeValue,
 } from "@repo/editor/test-support/markdown-meaning.test-utils";
 
-import { AGENT_SYSTEM_PROMPT } from "./agent-prompt";
+import { AGENT_SYSTEM_PROMPT } from "./agent-prompt.ts";
 
 const FENCE_OPEN = /^(?<fence>`{3,}|~{3,})(?<info>[^`\s]*)/u;
 const HEADING = /^(?<level>#{1,6}) (?<title>.+)$/u;

@@ -1,6 +1,6 @@
 import { createHmac, hkdfSync, timingSafeEqual } from "node:crypto";
 
-import { env } from "../env";
+import { env } from "../env.ts";
 
 interface Signer {
   readonly sign: (text: string) => string;

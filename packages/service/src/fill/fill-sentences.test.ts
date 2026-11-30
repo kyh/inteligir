@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { failureOf, fileOnlyLinked } from "./fill-sentences";
+import { failureOf, fileOnlyLinked } from "./fill-sentences.ts";
 
 describe("the fill's sentences", () => {
   it("says each failure the way the item does", () => {

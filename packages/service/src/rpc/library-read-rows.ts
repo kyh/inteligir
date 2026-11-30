@@ -2,11 +2,11 @@ import { answerCard } from "@repo/contract/library/library-index";
 import { NotFoundError } from "@repo/contract/rpc/v1-errors";
 import { db } from "@repo/db/drizzle-client";
 
-import { DIALECT_SPEC } from "../agent/agent-prompt";
-import { reading } from "../library/library-access";
-import { libraryChanges } from "../library/library-changes";
-import { libraryHeads } from "../library/library-heads";
-import { namedFiles, settleNotes } from "../library/library-imports";
+import { DIALECT_SPEC } from "../agent/agent-prompt.ts";
+import { reading } from "../library/library-access.ts";
+import { libraryChanges } from "../library/library-changes.ts";
+import { libraryHeads } from "../library/library-heads.ts";
+import { namedFiles, settleNotes } from "../library/library-imports.ts";
 import {
   listingChildren,
   listingPage,
@@ -14,12 +14,12 @@ import {
   listingTitles,
   readLibrary,
   relatedItems,
-} from "../library/library-listing";
-import { savedViews } from "../library/saved-views";
-import { libraryOutline, listItems, readItemView, searchItems } from "../library/library-reads";
-import { readItemRow, readItemWhole } from "../library/library-rows";
-import type { StoredItem } from "../library/library-rows";
-import { undoableTurns } from "../library/library-undo";
+} from "../library/library-listing.ts";
+import { savedViews } from "../library/saved-views.ts";
+import { libraryOutline, listItems, readItemView, searchItems } from "../library/library-reads.ts";
+import { readItemRow, readItemWhole } from "../library/library-rows.ts";
+import type { StoredItem } from "../library/library-rows.ts";
+import { undoableTurns } from "../library/library-undo.ts";
 
 const itemRow = ({ card, fields, id, seq, updatedAt }: StoredItem) => ({
   card: answerCard(card),

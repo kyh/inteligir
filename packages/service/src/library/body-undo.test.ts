@@ -8,9 +8,9 @@ import { dbSuite } from "@repo/db/test-database";
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 
-import { libraryAs, personalLibrary } from "../test-support/library.fixture";
-import { sealTurnSet } from "./turn-sets";
-import { mintLibraryId } from "./library-ids";
+import { libraryAs, personalLibrary } from "../test-support/library.fixture.ts";
+import { sealTurnSet } from "./turn-sets.ts";
+import { mintLibraryId } from "./library-ids.ts";
 
 const NOTHING_LEFT = { kept: [], next: null, refused: [], reverted: [] };
 

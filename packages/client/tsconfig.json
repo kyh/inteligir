@@ -1,6 +1,7 @@
 {
   "extends": "@kyh/tsconfig/base.json",
   "compilerOptions": {
+    "allowImportingTsExtensions": true,
     // WebWorker, not DOM: timers with no document, as on every client this loads in
     "lib": ["ES2023", "WebWorker"],
     "types": []

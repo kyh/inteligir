@@ -1,5 +1,5 @@
-import type { LibraryItemFields } from "./library-item";
-import type { LibraryBlock } from "./library-nodes";
+import type { LibraryItemFields } from "./library-item.ts";
+import type { LibraryBlock } from "./library-nodes.ts";
 
 export type Reading = LibraryItemFields["reading"];
 

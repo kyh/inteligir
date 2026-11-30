@@ -1,6 +1,6 @@
-import { devUploadOf } from "./dev-upload-signature";
-import { DISK_FILE_STORE } from "./file-store-of";
-import { plainText } from "./plain-text";
+import { devUploadOf } from "./dev-upload-signature.ts";
+import { DISK_FILE_STORE } from "./file-store-of.ts";
+import { plainText } from "./plain-text.ts";
 
 export const devFilesRoute = async (request: Request) => {
   if (DISK_FILE_STORE === null) {

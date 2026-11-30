@@ -5,26 +5,26 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { emptySessionView, foldEvents } from "eve/events";
 import type { Fact, Progress } from "eve/events";
 
-import { mockStep, mockUsageOf } from "../agent/mock-directives";
-import type { MockStep } from "../agent/mock-directives";
-import { principalOf } from "../agent/eve-admission";
+import { mockStep, mockUsageOf } from "../agent/mock-directives.ts";
+import type { MockStep } from "../agent/mock-directives.ts";
+import { principalOf } from "../agent/eve-admission.ts";
 import {
   agentTools,
   callerFilingRules,
   limitEveFact,
   recordEveFact,
   runAgentTool,
-} from "../eve/eve-agent";
-import { eveOperationId } from "../agent/eve-token";
+} from "../eve/eve-agent.ts";
+import { eveOperationId } from "../agent/eve-token.ts";
 import type {
   AgentCaller,
   AgentMessage,
   AgentPlatform,
   AgentSessionCreated,
   AgentStreamEvent,
-} from "../agent/platform";
-import { AgentPlatformError } from "../agent/platform";
-import type { AgentRuntime } from "../agent/runtime";
+} from "../agent/platform.ts";
+import { AgentPlatformError } from "../agent/platform.ts";
+import type { AgentRuntime } from "../agent/runtime.ts";
 
 const LIMITED = new Set<Fact["type"]>([
   "call.settled",

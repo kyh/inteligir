@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { serveCron } from "./cron";
+import { serveCron } from "./cron.ts";
 
 const call = (authorization?: string) =>
   new Request("http://localhost/api/cron/agent", {

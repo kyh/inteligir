@@ -7,15 +7,15 @@ import { getIP } from "better-auth/api";
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 
-import { AUTH_RATE_WINDOW_SECONDS, callerRateKey, RATE_WINDOWS } from "../rate-limit";
+import { AUTH_RATE_WINDOW_SECONDS, callerRateKey, RATE_WINDOWS } from "../rate-limit.ts";
 import {
   authFetch,
   authPost,
   CALLER_IP_HEADER,
   ORIGIN,
-} from "../test-support/auth-requests.test-utils";
-import { clientIpOptions } from "../client-ip";
-import { OAUTH_REGISTER_WINDOW_SECONDS } from "./oauth";
+} from "../test-support/auth-requests.test-utils.ts";
+import { clientIpOptions } from "../client-ip.ts";
+import { OAUTH_REGISTER_WINDOW_SECONDS } from "./oauth.ts";
 
 const ATTEMPT_CAP = 20;
 

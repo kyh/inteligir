@@ -12,24 +12,24 @@ import { item, purgedItem } from "@repo/db/library-schema";
 import { and, eq, isNotNull, isNull, notExists, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
-import { dropItemFiles, fileOf } from "./file-names";
-import { stampEntryThreads } from "./library-change-sets";
-import { noteBlocksOf } from "./library-codec";
-import { askAutoFile } from "./auto-file-job";
-import { askFills } from "./library-fills";
+import { dropItemFiles, fileOf } from "./file-names.ts";
+import { stampEntryThreads } from "./library-change-sets.ts";
+import { noteBlocksOf } from "./library-codec.ts";
+import { askAutoFile } from "./auto-file-job.ts";
+import { askFills } from "./library-fills.ts";
 import { compareText } from "@repo/contract/library/order-key";
 
-import { mintLibraryId } from "./library-ids";
-import { containersUnder, parentOfTarget } from "./library-parents";
-import { landNewItems } from "./library-landing";
-import type { LiveItemRow, NewItem } from "./library-landing";
-import { refuse, RefusedWriteError } from "./library-refusal";
-import { readItem, STORED_ITEM_COLUMNS, tagsOf } from "./library-rows";
-import type { StoredItem } from "./library-rows";
-import type { WriteScope } from "./library-store";
-import { landFields } from "./library-writes";
-import { askFileTextAgain, readsText } from "./file-text-job";
-import { anyOf } from "./set-sql";
+import { mintLibraryId } from "./library-ids.ts";
+import { containersUnder, parentOfTarget } from "./library-parents.ts";
+import { landNewItems } from "./library-landing.ts";
+import type { LiveItemRow, NewItem } from "./library-landing.ts";
+import { refuse, RefusedWriteError } from "./library-refusal.ts";
+import { readItem, STORED_ITEM_COLUMNS, tagsOf } from "./library-rows.ts";
+import type { StoredItem } from "./library-rows.ts";
+import type { WriteScope } from "./library-store.ts";
+import { landFields } from "./library-writes.ts";
+import { askFileTextAgain, readsText } from "./file-text-job.ts";
+import { anyOf } from "./set-sql.ts";
 
 export const landNew = async (scope: WriteScope, made: NewItem) => {
   const [landed] = await landNewItems(scope, [made]);

@@ -3,8 +3,8 @@ import type { BodyBlock } from "@repo/contract/library/derive-item";
 import { libraryItemFieldsSchema } from "@repo/contract/library/library-item";
 import type { LibraryItemFields } from "@repo/contract/library/library-item";
 
-import { applyInverse, composeInverse } from "./inverse-ops";
-import type { InverseOp } from "./inverse-ops";
+import { applyInverse, composeInverse } from "./inverse-ops.ts";
+import type { InverseOp } from "./inverse-ops.ts";
 
 export type SetEntry =
   | { readonly kind: "made"; readonly fields: LibraryItemFields }

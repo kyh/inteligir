@@ -1,4 +1,4 @@
-import type { HopFetch } from "../fill/page-fetch";
+import type { HopFetch } from "../fill/page-fetch.ts";
 
 export type Route = () => Response | Promise<Response>;
 

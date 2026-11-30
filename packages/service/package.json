@@ -63,7 +63,7 @@
     "@orpc/client": "catalog:",
     "@types/node": "catalog:",
     "dotenv-cli": "catalog:",
-    "tsx": "catalog:",
+    "tsx": "^4.23.15",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

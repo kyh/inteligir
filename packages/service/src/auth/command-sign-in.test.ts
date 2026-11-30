@@ -12,8 +12,8 @@ import {
   ORIGIN,
   sessionOf,
   signUpUser,
-} from "../test-support/auth-requests.test-utils";
-import { listSessionDevices } from "./session-devices";
+} from "../test-support/auth-requests.test-utils.ts";
+import { listSessionDevices } from "./session-devices.ts";
 
 const COMMAND_USER_AGENT = "inteligir-command/0.7.0 (Macintosh)";
 

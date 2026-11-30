@@ -4,21 +4,21 @@ import type { ClientContext, ClientLink } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
 import { implement, withEventMeta } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
-import { V1_BLOBS_PATH } from "../library/library-blobs";
-import { viewsWith, viewsWithout } from "../library/saved-views";
-import type { SavedView } from "../library/saved-views";
-import { deferred } from "../deferred";
-import type { AgentEvent } from "../library/agent-events";
-import type { bodyWriteSchema, listedItemSchema } from "../library/library-wire";
+import { V1_BLOBS_PATH } from "../library/library-blobs.ts";
+import { viewsWith, viewsWithout } from "../library/saved-views.ts";
+import type { SavedView } from "../library/saved-views.ts";
+import { deferred } from "../deferred.ts";
+import type { AgentEvent } from "../library/agent-events.ts";
+import type { bodyWriteSchema, listedItemSchema } from "../library/library-wire.ts";
 import {
   BODY_MAX_BYTES,
   bodyBytes,
   liveItemRowSchema,
   threadEventRowSchema,
-} from "../library/library-wire";
-import { organizedSchema } from "../rpc/library-contract";
-import { v1Contract, V1_RPC_PATH } from "../rpc/v1-contract";
-import type { V1Client } from "../rpc/v1-contract";
+} from "../library/library-wire.ts";
+import { organizedSchema } from "../rpc/library-contract.ts";
+import { v1Contract, V1_RPC_PATH } from "../rpc/v1-contract.ts";
+import type { V1Client } from "../rpc/v1-contract.ts";
 import {
   BlobMismatchError,
   BlobMissingError,
@@ -27,29 +27,29 @@ import {
   PayloadTooLargeError,
   UnauthorizedError,
   V1_ERROR_STATUS_MAP,
-} from "../rpc/v1-errors";
-import { canHoldChildren, isContainerKind, UNKNOWN_FILE_TYPE } from "../items/item-kind";
-import type { ItemKind } from "../items/item-kind";
-import { urlKey } from "../items/item-url";
-import { canonicalJson, sameJson } from "../library/canonical-json";
-import { NEW_LIST, renamedProperties } from "../library/list-settings";
-import { itemFilesOf, lineOf, organized, parentRefusal } from "../library/cell-rules";
-import type { OrganizeInput, ParentReader, ParentTarget } from "../library/cell-rules";
-import { applyPropertyOps } from "../library/field-ops";
-import { takesRead, withPage, withReading } from "../library/item-reading";
-import type { ReadPage } from "../library/item-reading";
-import type { PropertyOp } from "../library/field-ops";
-import { compareText } from "../library/order-key";
-import { deriveBody, deriveItem, sameBody } from "../library/derive-item";
-import type { BodyBlock } from "../library/derive-item";
-import { fileSha } from "../library/file-sha";
+} from "../rpc/v1-errors.ts";
+import { canHoldChildren, isContainerKind, UNKNOWN_FILE_TYPE } from "../items/item-kind.ts";
+import type { ItemKind } from "../items/item-kind.ts";
+import { urlKey } from "../items/item-url.ts";
+import { canonicalJson, sameJson } from "../library/canonical-json.ts";
+import { NEW_LIST, renamedProperties } from "../library/list-settings.ts";
+import { itemFilesOf, lineOf, organized, parentRefusal } from "../library/cell-rules.ts";
+import type { OrganizeInput, ParentReader, ParentTarget } from "../library/cell-rules.ts";
+import { applyPropertyOps } from "../library/field-ops.ts";
+import { takesRead, withPage, withReading } from "../library/item-reading.ts";
+import type { ReadPage } from "../library/item-reading.ts";
+import type { PropertyOp } from "../library/field-ops.ts";
+import { compareText } from "../library/order-key.ts";
+import { deriveBody, deriveItem, sameBody } from "../library/derive-item.ts";
+import type { BodyBlock } from "../library/derive-item.ts";
+import { fileSha } from "../library/file-sha.ts";
 import {
   blankItemFields,
   fileFields,
   noteFields,
   pageFields,
   stubFields,
-} from "../library/item-makes";
+} from "../library/item-makes.ts";
 import {
   answerCard,
   itemListing,
@@ -58,15 +58,15 @@ import {
   listedItem,
   listingPageOf,
   sweptIds,
-} from "../library/library-index";
-import type { ItemListing, SearchHits } from "../library/library-index";
-import { libraryItemFieldsSchema } from "../library/library-item";
-import type { LibraryItemFields } from "../library/library-item";
-import { uuidV7 } from "../library/uuid-v7";
-import { mulberry32 } from "./seeded-random.test-utils";
+} from "../library/library-index.ts";
+import type { ItemListing, SearchHits } from "../library/library-index.ts";
+import { libraryItemFieldsSchema } from "../library/library-item.ts";
+import type { LibraryItemFields } from "../library/library-item.ts";
+import { uuidV7 } from "../library/uuid-v7.ts";
+import { mulberry32 } from "./seeded-random.test-utils.ts";
 import { z } from "zod";
 
-import type { V1Transport } from "../rpc/call-outcome";
+import type { V1Transport } from "../rpc/call-outcome.ts";
 
 type LiveRow = z.infer<typeof liveItemRowSchema>;
 

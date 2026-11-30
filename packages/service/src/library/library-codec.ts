@@ -13,9 +13,9 @@ import type { LookupAnswers, LookupAsks } from "@repo/editor/headless/codec/one-
 import { readBody } from "@repo/editor/headless/codec/read-body";
 import { and, arrayOverlaps, eq, inArray, isNull, or } from "drizzle-orm";
 
-import { errorFields } from "../log";
-import { refuse } from "./library-refusal";
-import type { WriteScope } from "./library-store";
+import { errorFields } from "../log.ts";
+import { refuse } from "./library-refusal.ts";
+import type { WriteScope } from "./library-store.ts";
 
 const titledOf = async (db: DbExecutor, accountId: string, keys: readonly string[]) => {
   const rows =

@@ -20,26 +20,32 @@ import videoPage from "@repo/page-reader/test-support/corpus/video-page.html?raw
 import { and, eq } from "drizzle-orm";
 import { expect, it, vi } from "vitest";
 
-import { fileOf } from "../library/file-names";
-import { FILE_STORE } from "../files/file-store-of";
-import { releaseUnnamedFiles } from "../files/file-release";
-import { drainJobs } from "../jobs/drain-jobs";
-import { JOB_RUNS, leasedRun } from "../jobs/job-kinds";
-import { sealTurnSet } from "../library/turn-sets";
-import { readItemWhole } from "../library/library-rows";
-import { filePage, htmlPage, pngOf, redirect, serveWeb } from "../test-support/fill-web.test-utils";
+import { fileOf } from "../library/file-names.ts";
+import { FILE_STORE } from "../files/file-store-of.ts";
+import { releaseUnnamedFiles } from "../files/file-release.ts";
+import { drainJobs } from "../jobs/drain-jobs.ts";
+import { JOB_RUNS, leasedRun } from "../jobs/job-kinds.ts";
+import { sealTurnSet } from "../library/turn-sets.ts";
+import { readItemWhole } from "../library/library-rows.ts";
+import {
+  filePage,
+  htmlPage,
+  pngOf,
+  redirect,
+  serveWeb,
+} from "../test-support/fill-web.test-utils.ts";
 import {
   libraryAs,
   makeAccount,
   personalLibrary,
   seedItem,
   sessionPrincipal,
-} from "../test-support/library.fixture";
-import type { FillJob } from "../library/fill-job";
-import { fillRun } from "./fill-run";
-import { oembedEndpoint } from "./oembed";
-import { pageFetch } from "./page-fetch";
-import { notSettling } from "../test-support/settling-jobs.test-utils";
+} from "../test-support/library.fixture.ts";
+import type { FillJob } from "../library/fill-job.ts";
+import { fillRun } from "./fill-run.ts";
+import { oembedEndpoint } from "./oembed.ts";
+import { pageFetch } from "./page-fetch.ts";
+import { notSettling } from "../test-support/settling-jobs.test-utils.ts";
 
 const CORPUS = {
   "bare-title": bareTitle,

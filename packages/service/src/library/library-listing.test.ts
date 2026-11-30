@@ -5,9 +5,9 @@ import { noteFixture, paragraph } from "@repo/contract/test-support/library-item
 import { dbSuite } from "@repo/db/test-database";
 import { expect, it } from "vitest";
 
-import { signInPhone, signUpUser, userIdOf } from "../test-support/auth-requests.test-utils";
-import { personalLibrary, seedFolder, seedItem } from "../test-support/library.fixture";
-import { extensionHeaders, phoneHeaders, v1Link } from "../test-support/v1-link.test-utils";
+import { signInPhone, signUpUser, userIdOf } from "../test-support/auth-requests.test-utils.ts";
+import { personalLibrary, seedFolder, seedItem } from "../test-support/library.fixture.ts";
+import { extensionHeaders, phoneHeaders, v1Link } from "../test-support/v1-link.test-utils.ts";
 
 const SAVED_AT = Date.UTC(2026, 9, 1);
 const LINK = "https://example.com/durian";

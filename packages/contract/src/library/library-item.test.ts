@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { libraryItemFieldsSchema } from "./library-item";
-import { ITEM_FIELD_CAPS } from "../items/item-field-caps";
-import { noteFixture } from "../test-support/library-items.test-utils";
+import { libraryItemFieldsSchema } from "./library-item.ts";
+import { ITEM_FIELD_CAPS } from "../items/item-field-caps.ts";
+import { noteFixture } from "../test-support/library-items.test-utils.ts";
 
 describe("an item's fields", () => {
   it("hold a note, a saved link and a file", () => {

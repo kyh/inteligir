@@ -7,13 +7,13 @@ import { fetch as undiciFetch } from "undici";
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 
-import { dispatchedFetch, pageFetch } from "./page-fetch";
+import { dispatchedFetch, pageFetch } from "./page-fetch.ts";
 import {
   isPrivateAddress,
   PrivateAddressError,
   publicDispatcher,
   vettedLookup,
-} from "./public-dispatcher";
+} from "./public-dispatcher.ts";
 
 const answering =
   (...addresses: readonly string[]) =>

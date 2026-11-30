@@ -1,10 +1,10 @@
 import path from "node:path";
 
-import { env } from "../env";
-import { blobFileStore } from "./blob-file-store";
-import { diskFileStore } from "./disk-file-store";
-import type { DiskFileStore } from "./disk-file-store";
-import type { FileStore } from "./file-store";
+import { env } from "../env.ts";
+import { blobFileStore } from "./blob-file-store.ts";
+import { diskFileStore } from "./disk-file-store.ts";
+import type { DiskFileStore } from "./disk-file-store.ts";
+import type { FileStore } from "./file-store.ts";
 
 type FileStoreMode =
   | { readonly kind: "blob"; readonly token: string }

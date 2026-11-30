@@ -6,9 +6,9 @@ import path from "node:path";
 
 import { afterAll, describe, expect, inject, it, vi } from "vitest";
 
-import { blobFileStore } from "./blob-file-store";
-import { diskFileStore } from "./disk-file-store";
-import type { FileStore } from "./file-store";
+import { blobFileStore } from "./blob-file-store.ts";
+import { diskFileStore } from "./disk-file-store.ts";
+import type { FileStore } from "./file-store.ts";
 
 const DAY_MS = 86_400_000;
 const HOUR_MS = 3_600_000;

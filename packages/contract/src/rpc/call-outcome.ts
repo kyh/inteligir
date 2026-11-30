@@ -2,10 +2,10 @@ import { createORPCClient, onError } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
 import { RetryAfterLinkPlugin } from "@orpc/client/plugins";
 
-import { refusalText } from "./refusal-text";
-import { V1_RPC_PATH } from "./v1-contract";
-import type { V1Client } from "./v1-contract";
-import { isOrpcError } from "./v1-errors";
+import { refusalText } from "./refusal-text.ts";
+import { V1_RPC_PATH } from "./v1-contract.ts";
+import type { V1Client } from "./v1-contract.ts";
+import { isOrpcError } from "./v1-errors.ts";
 
 export interface V1Transport {
   readonly origin: string;

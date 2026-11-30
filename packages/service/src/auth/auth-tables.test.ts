@@ -4,7 +4,7 @@ import { getAuthTables } from "better-auth/db";
 import { getColumns, is, Table } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
-import { getAuth, getSignUpAuth } from "./auth";
+import { getAuth, getSignUpAuth } from "./auth.ts";
 
 const drizzleTables = new Map<string, Table>(
   Object.entries(authSchema).flatMap(([key, value]) => (is(value, Table) ? [[key, value]] : [])),

@@ -26,7 +26,7 @@ catalog:
   "@expo/plist": ~0.8.1
   # the body face: @repo/ui declares it, and the site preloads its Latin file
   "@fontsource-variable/inter": ^5.3.0
-  # every workspace's tsconfig extends its base.json or dom.json, as kyh/init's do
+  # every workspace's tsconfig extends its base.json, dom.json or node.json, as kyh/init's do
   "@kyh/tsconfig": ^1.4.0
   # sha256 for a block's hash: pure and synchronous, so the cell's transaction, the page and the
   # phone compute one hash with no platform crypto
@@ -169,9 +169,6 @@ catalog:
   # output move between releases; a bump re-runs `pnpm db:start`
   supabase: 2.122.1
   tailwindcss: ^4.3.5
-  # runs a script whose imports name no extension, the seed's among them, which node's own type
-  # stripping refuses
-  tsx: ^4.23.15
   typescript: ^7.0.2
   # the fill's fetch on Node: its own `fetch`, matched to the Agent whose lookup refuses private
   # addresses, where Node's global fetch runs an older undici beside it

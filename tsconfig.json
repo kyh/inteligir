@@ -1,7 +1,6 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",
-  // the root's own scripts: node runs bootstrap.ts as it is, tsx runs smoke.ts
-  "extends": "@kyh/tsconfig/base.json",
+  "extends": "@kyh/tsconfig/node.json",
   "compilerOptions": {
     "types": ["node"]
   },

@@ -1,7 +1,7 @@
 import type { TextOffset } from "@repo/editor/headless/knowledge/text-matches";
 
-import { stemToken, tokenize } from "./search-query";
-import type { SearchQueryTerm } from "./search-query";
+import { stemToken, tokenize } from "./search-query.ts";
+import type { SearchQueryTerm } from "./search-query.ts";
 
 const EXCERPT_BEFORE = 40;
 const EXCERPT_AFTER = 80;

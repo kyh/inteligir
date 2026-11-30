@@ -3,7 +3,7 @@ import { setImmediate as nextTask } from "node:timers/promises";
 import { DrizzleQueryError } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 
-import { scheduleBackground } from "./background";
+import { scheduleBackground } from "./background.ts";
 
 describe("work run after a response", () => {
   it("logs a failed query's statement and never its parameters", async () => {

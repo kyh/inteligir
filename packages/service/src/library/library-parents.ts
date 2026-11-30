@@ -9,10 +9,10 @@ import { FOLDER_NAME_MAX, folderPathNames } from "@repo/contract/library/library
 import { item } from "@repo/db/library-schema";
 import { and, eq, inArray, or } from "drizzle-orm";
 
-import { mintLibraryId } from "./library-ids";
-import { landNewItems } from "./library-landing";
-import { refuse } from "./library-refusal";
-import type { WriteScope } from "./library-store";
+import { mintLibraryId } from "./library-ids.ts";
+import { landNewItems } from "./library-landing.ts";
+import { refuse } from "./library-refusal.ts";
+import type { WriteScope } from "./library-store.ts";
 
 interface HeldParent extends ParentNode {
   readonly id: string;

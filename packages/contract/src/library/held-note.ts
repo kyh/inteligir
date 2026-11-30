@@ -1,4 +1,4 @@
-import type { BodyBlock } from "./derive-item";
+import type { BodyBlock } from "./derive-item.ts";
 
 export interface HeldNote {
   readonly blocks: readonly BodyBlock[];

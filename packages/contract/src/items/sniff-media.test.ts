@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { heifOf, pngOf } from "../test-support/picture-heads.test-utils";
-import { pixelSize, sniffMedia } from "./sniff-media";
+import { heifOf, pngOf } from "../test-support/picture-heads.test-utils.ts";
+import { pixelSize, sniffMedia } from "./sniff-media.ts";
 
 const bytes = (...values: number[]) => new Uint8Array(values) satisfies Uint8Array;
 

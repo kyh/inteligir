@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { oembedEndpoint, parseOEmbed, youTubeStills } from "./oembed";
+import { oembedEndpoint, parseOEmbed, youTubeStills } from "./oembed.ts";
 
 type Answer = Readonly<Record<string, string | number | string[]>>;
 

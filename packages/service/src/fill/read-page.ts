@@ -13,13 +13,13 @@ import {
 } from "@repo/contract/items/link-fill";
 import { sniffMedia } from "@repo/contract/items/sniff-media";
 
-import { decodeText } from "./decode-text";
-import type { FillJob } from "../library/fill-job";
-import type { FillLanding } from "./fill-landing";
-import { failureOf, fileOnlyLinked, PAGE_UNREACHED, TEXT_NOT_SAVED } from "./fill-sentences";
-import { OEMBED_MAX_BYTES, oembedEndpoint, parseOEmbed, youTubeStills } from "./oembed";
-import type { OEmbed } from "./oembed";
-import type { FetchedPage, PageFetch } from "./page-fetch";
+import { decodeText } from "./decode-text.ts";
+import type { FillJob } from "../library/fill-job.ts";
+import type { FillLanding } from "./fill-landing.ts";
+import { failureOf, fileOnlyLinked, PAGE_UNREACHED, TEXT_NOT_SAVED } from "./fill-sentences.ts";
+import { OEMBED_MAX_BYTES, oembedEndpoint, parseOEmbed, youTubeStills } from "./oembed.ts";
+import type { OEmbed } from "./oembed.ts";
+import type { FetchedPage, PageFetch } from "./page-fetch.ts";
 
 const PAGE_ACCEPT = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8";
 

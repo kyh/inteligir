@@ -4,8 +4,8 @@ import { PHONE_ORIGIN } from "@repo/contract/origin";
 import { dbSuite } from "@repo/db/test-database";
 import { expect, it } from "vitest";
 
-import { signInPhone, signUpUser } from "../test-support/auth-requests.test-utils";
-import { blobUrlOf, fileOf, sendFile, sha256Hex } from "../test-support/file-uploads.test-utils";
+import { signInPhone, signUpUser } from "../test-support/auth-requests.test-utils.ts";
+import { blobUrlOf, fileOf, sendFile, sha256Hex } from "../test-support/file-uploads.test-utils.ts";
 import {
   buildHeaders,
   extensionHeaders,
@@ -13,9 +13,9 @@ import {
   pageHeaders,
   phoneHeaders,
   v1Link,
-} from "../test-support/v1-link.test-utils";
-import { mintLibraryId } from "../library/library-ids";
-import { fileReadRoute } from "./file-read-route";
+} from "../test-support/v1-link.test-utils.ts";
+import { mintLibraryId } from "../library/library-ids.ts";
+import { fileReadRoute } from "./file-read-route.ts";
 
 const TEN = "0123456789";
 

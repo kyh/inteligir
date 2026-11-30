@@ -1,10 +1,10 @@
-import { deploymentAgentRuntime } from "../agent/runtime";
-import { getAuth } from "../auth/auth";
-import { listAssistants, revokeAssistant } from "../auth/connected-assistants";
-import { deleteAccountUnderSession } from "../auth/delete-account";
-import { listSessionDevices, revokeSessionDevice } from "../auth/session-devices";
-import { spendHolderBudget } from "../rate-limit";
-import { os } from "./orpc";
+import { deploymentAgentRuntime } from "../agent/runtime.ts";
+import { getAuth } from "../auth/auth.ts";
+import { listAssistants, revokeAssistant } from "../auth/connected-assistants.ts";
+import { deleteAccountUnderSession } from "../auth/delete-account.ts";
+import { listSessionDevices, revokeSessionDevice } from "../auth/session-devices.ts";
+import { spendHolderBudget } from "../rate-limit.ts";
+import { os } from "./orpc.ts";
 
 export const accountRouter = {
   assistants: {

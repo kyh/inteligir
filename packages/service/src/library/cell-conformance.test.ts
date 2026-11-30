@@ -2,10 +2,10 @@ import { cellConformance } from "@repo/contract/test-support/cell-conformance.te
 import { dbSuite } from "@repo/db/test-database";
 import { expect } from "vitest";
 
-import { drainJobs } from "../jobs/drain-jobs";
-import { JOB_RUNS } from "../jobs/job-kinds";
-import { putTo, sha256Hex } from "../test-support/file-uploads.test-utils";
-import { personalLibrary } from "../test-support/library.fixture";
+import { drainJobs } from "../jobs/drain-jobs.ts";
+import { JOB_RUNS } from "../jobs/job-kinds.ts";
+import { putTo, sha256Hex } from "../test-support/file-uploads.test-utils.ts";
+import { personalLibrary } from "../test-support/library.fixture.ts";
 
 const NO_FILL = async () => {
   throw new Error("a shared case left a fill due, which reads the web");

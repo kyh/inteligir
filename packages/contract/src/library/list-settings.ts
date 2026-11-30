@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-import type { JsonValue } from "./canonical-json";
-import type { ListSettings } from "./library-item";
+import type { JsonValue } from "./canonical-json.ts";
+import type { ListSettings } from "./library-item.ts";
 
 export const NEW_LIST: ListSettings = {
   groupBy: "Status",

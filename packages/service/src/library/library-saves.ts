@@ -8,18 +8,18 @@ import type { LibraryBlock } from "@repo/contract/library/library-nodes";
 import { liveItemRowSchema } from "@repo/contract/library/library-wire";
 import { z } from "zod";
 
-import { withArticle } from "./article-body";
-import { askAutoFile } from "./auto-file-job";
-import { noteBlocksOf } from "./library-codec";
-import { askFills } from "./library-fills";
-import { parentOfTarget } from "./library-parents";
-import { mintLibraryId } from "./library-ids";
-import { landNew } from "./library-items";
-import { landItem } from "./library-landing";
-import type { LiveItemRow } from "./library-landing";
-import { liveItemAt, readBodyFacts, readItemWhole } from "./library-rows";
-import type { WriteScope } from "./library-store";
-import { liveRowOf } from "./library-writes";
+import { withArticle } from "./article-body.ts";
+import { askAutoFile } from "./auto-file-job.ts";
+import { noteBlocksOf } from "./library-codec.ts";
+import { askFills } from "./library-fills.ts";
+import { parentOfTarget } from "./library-parents.ts";
+import { mintLibraryId } from "./library-ids.ts";
+import { landNew } from "./library-items.ts";
+import { landItem } from "./library-landing.ts";
+import type { LiveItemRow } from "./library-landing.ts";
+import { liveItemAt, readBodyFacts, readItemWhole } from "./library-rows.ts";
+import type { WriteScope } from "./library-store.ts";
+import { liveRowOf } from "./library-writes.ts";
 
 export const savedSchema = z.object({ created: z.boolean(), item: liveItemRowSchema });
 

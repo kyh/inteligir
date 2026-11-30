@@ -1,12 +1,12 @@
 import { z } from "zod";
 
-import { itemScopeSchema, LIBRARY_SELECTION_MAX, libraryScopeSchema } from "../library-scope";
-import { CONTAINER_KINDS, ITEM_KINDS } from "../items/item-kind";
-import { utf8ByteLength } from "../bytes";
-import { itemCardSchema } from "./derive-item";
-import { instant, libraryItemFieldsSchema } from "./library-item";
-import { libraryBlockSchema, librarySectionSchema, storableBlockSchema } from "./library-nodes";
-import { listingSortSchema } from "./listing-sort";
+import { itemScopeSchema, LIBRARY_SELECTION_MAX, libraryScopeSchema } from "../library-scope.ts";
+import { CONTAINER_KINDS, ITEM_KINDS } from "../items/item-kind.ts";
+import { utf8ByteLength } from "../bytes.ts";
+import { itemCardSchema } from "./derive-item.ts";
+import { instant, libraryItemFieldsSchema } from "./library-item.ts";
+import { libraryBlockSchema, librarySectionSchema, storableBlockSchema } from "./library-nodes.ts";
+import { listingSortSchema } from "./listing-sort.ts";
 
 export const idSchema = z.uuid();
 export const newIdSchema = z.uuidv7();

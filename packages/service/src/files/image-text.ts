@@ -2,7 +2,7 @@ import { FILL_LIMITS } from "@repo/contract/items/link-fill";
 import { sniffMedia } from "@repo/contract/items/sniff-media";
 import { APICallError, generateText } from "ai";
 
-import { gatewayReachable } from "../agent/availability";
+import { gatewayReachable } from "../agent/availability.ts";
 
 const READER_MODEL = "anthropic/claude-haiku-5.5";
 

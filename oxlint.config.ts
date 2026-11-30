@@ -211,6 +211,12 @@ export default defineConfig({
       rules: { "nextjs/no-img-element": "off" },
     },
     {
+      files: ["scripts/**", "packages/{contract,db,service}/**", "apps/{desktop,web}/scripts/**"],
+      rules: {
+        "import/extensions": ["error", "always", { checkTypeImports: true, ignorePackages: true }],
+      },
+    },
+    {
       files: ["**/*.js", "**/*.mjs", "**/*.cjs"],
       rules: {
         "typescript/no-unsafe-argument": "off",

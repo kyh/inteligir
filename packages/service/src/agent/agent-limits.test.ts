@@ -10,14 +10,14 @@ import { beforeEach, describe, expect, it } from "vitest";
 import {
   createFakeAgentPlatform,
   fakeAgentRuntime,
-} from "../test-support/fake-agent-platform.test-utils";
-import type { FakeAgentPlatform } from "../test-support/fake-agent-platform.test-utils";
-import { makeAccount, personalLibrary } from "../test-support/library.fixture";
-import { caughtUp, readStream, shownOf } from "../test-support/thread-reads.test-utils";
-import { costMicroUsdOf } from "./agent-model";
-import { deleteAgentThread, sendToAgent } from "./agent-sessions";
-import { threadOf } from "./agent-threads";
-import type { AgentRuntime } from "./runtime";
+} from "../test-support/fake-agent-platform.test-utils.ts";
+import type { FakeAgentPlatform } from "../test-support/fake-agent-platform.test-utils.ts";
+import { makeAccount, personalLibrary } from "../test-support/library.fixture.ts";
+import { caughtUp, readStream, shownOf } from "../test-support/thread-reads.test-utils.ts";
+import { costMicroUsdOf } from "./agent-model.ts";
+import { deleteAgentThread, sendToAgent } from "./agent-sessions.ts";
+import { threadOf } from "./agent-threads.ts";
+import type { AgentRuntime } from "./runtime.ts";
 
 const OWN_KEY = `sk-ant-api03-${"k".repeat(40)}`;
 

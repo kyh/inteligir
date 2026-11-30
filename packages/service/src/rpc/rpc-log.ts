@@ -1,6 +1,6 @@
 import { isOrpcError, V1_ERROR_STATUS_MAP } from "@repo/contract/rpc/v1-errors";
 
-import { errorFields } from "../log";
+import { errorFields } from "../log.ts";
 
 const statusOf = (code: string) =>
   Object.entries(V1_ERROR_STATUS_MAP).find(([mapped]) => mapped === code)?.[1];

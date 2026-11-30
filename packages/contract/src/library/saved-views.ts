@@ -1,9 +1,9 @@
 import { z } from "zod";
 
-import { ITEM_FIELD_CAPS } from "../items/item-field-caps";
-import { itemScopeSchema } from "../library-scope";
-import { kindsSchema } from "./library-wire";
-import { compareText } from "./order-key";
+import { ITEM_FIELD_CAPS } from "../items/item-field-caps.ts";
+import { itemScopeSchema } from "../library-scope.ts";
+import { kindsSchema } from "./library-wire.ts";
+import { compareText } from "./order-key.ts";
 
 const SAVED_VIEWS_MAX = 50;
 

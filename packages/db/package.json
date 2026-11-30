@@ -24,7 +24,7 @@
     "studio": "pnpm with-env drizzle-kit studio",
     "test": "dotenv -e ../../.env.database -- vitest run",
     "test-url": "dotenv -e ../../.env.database -e ../../.env -- node scripts/test-url.ts",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p scripts",
+    "typecheck": "tsc --noEmit",
     "with-env": "dotenv -e ../../.env.database -e ../../.env --"
   },
   "dependencies": {

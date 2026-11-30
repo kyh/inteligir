@@ -5,18 +5,18 @@ import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
-import { V1_RPC_PATH, v1Contract } from "./v1-contract";
-import type { V1Client } from "./v1-contract";
-import { refusalResponse } from "../test-support/refusal-response.test-utils";
+import { V1_RPC_PATH, v1Contract } from "./v1-contract.ts";
+import type { V1Client } from "./v1-contract.ts";
+import { refusalResponse } from "../test-support/refusal-response.test-utils.ts";
 import {
   BlobMismatchError,
   ClientOutdatedError,
   QuotaError,
   TooManyRequestsError,
   V1_ERROR_STATUS_MAP,
-} from "./v1-errors";
-import { outcomeOf, sessionEndOf, sharedFailure, uploadBlob } from "./call-outcome";
-import type { CallOutcome, SessionEnd, V1Transport } from "./call-outcome";
+} from "./v1-errors.ts";
+import { outcomeOf, sessionEndOf, sharedFailure, uploadBlob } from "./call-outcome.ts";
+import type { CallOutcome, SessionEnd, V1Transport } from "./call-outcome.ts";
 
 const CHANGE_REFUSED = "Your library couldn't take this change.";
 const ORIGIN = "http://localhost:5174";

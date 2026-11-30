@@ -7,14 +7,14 @@ import { opAnswer } from "@repo/db/library-schema";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 
-import { answer } from "../library/library-access";
-import { mintLibraryId } from "../library/library-ids";
-import { priorAnswer, writeLibrary } from "../library/library-store";
-import type { LibraryWriter } from "../library/library-store";
-import { errorFields } from "../log";
-import { nextDayAt, refuseSendPastLimits, turnsLeftToday } from "./agent-limits";
-import { agentEnabled, switchedSchema, writeAgentEnabled } from "./agent-preference";
-import type { ThreadRow } from "./agent-threads";
+import { answer } from "../library/library-access.ts";
+import { mintLibraryId } from "../library/library-ids.ts";
+import { priorAnswer, writeLibrary } from "../library/library-store.ts";
+import type { LibraryWriter } from "../library/library-store.ts";
+import { errorFields } from "../log.ts";
+import { nextDayAt, refuseSendPastLimits, turnsLeftToday } from "./agent-limits.ts";
+import { agentEnabled, switchedSchema, writeAgentEnabled } from "./agent-preference.ts";
+import type { ThreadRow } from "./agent-threads.ts";
 import {
   openThread,
   purgeThreadRow,
@@ -23,10 +23,10 @@ import {
   retireThread,
   startedSession,
   threadOf,
-} from "./agent-threads";
-import type { AgentCaller, AgentMessage, AgentPlatform } from "./platform";
-import { AgentPlatformError, isSessionEnded } from "./platform";
-import type { AgentRuntime } from "./runtime";
+} from "./agent-threads.ts";
+import type { AgentCaller, AgentMessage, AgentPlatform } from "./platform.ts";
+import { AgentPlatformError, isSessionEnded } from "./platform.ts";
+import type { AgentRuntime } from "./runtime.ts";
 
 const TITLE_MAX_CHARS = 80;
 

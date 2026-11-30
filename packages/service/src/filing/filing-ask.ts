@@ -1,7 +1,7 @@
 import { APICallError, generateText, Output } from "ai";
 import { z } from "zod";
 
-import { gatewayReachable } from "../agent/availability";
+import { gatewayReachable } from "../agent/availability.ts";
 
 const FILER_MODEL = "anthropic/claude-haiku-5.5";
 

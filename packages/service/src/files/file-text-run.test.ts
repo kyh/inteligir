@@ -4,15 +4,15 @@ import { dbSuite } from "@repo/db/test-database";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
-import { drainJobs } from "../jobs/drain-jobs";
-import { JOB_RUNS } from "../jobs/job-kinds";
-import { mintLibraryId } from "../library/library-ids";
-import { readItemWhole } from "../library/library-rows";
-import { personalLibrary } from "../test-support/library.fixture";
-import { keepFile } from "./keep-file";
-import { transcriptParagraphs } from "./image-text";
-import { pdfParagraphs } from "./pdf-text";
-import { notSettling } from "../test-support/settling-jobs.test-utils";
+import { drainJobs } from "../jobs/drain-jobs.ts";
+import { JOB_RUNS } from "../jobs/job-kinds.ts";
+import { mintLibraryId } from "../library/library-ids.ts";
+import { readItemWhole } from "../library/library-rows.ts";
+import { personalLibrary } from "../test-support/library.fixture.ts";
+import { keepFile } from "./keep-file.ts";
+import { transcriptParagraphs } from "./image-text.ts";
+import { pdfParagraphs } from "./pdf-text.ts";
+import { notSettling } from "../test-support/settling-jobs.test-utils.ts";
 
 const pageOf = (lines: readonly string[]) =>
   lines.map((line, at) => `BT /F1 12 Tf 20 ${String(700 - at * 40)} Td (${line}) Tj ET`).join("\n");

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { checkNoteName } from "./note-name.test-utils";
-import type { NoteNameVerdict } from "./note-name.test-utils";
+import { checkNoteName } from "./note-name.test-utils.ts";
+import type { NoteNameVerdict } from "./note-name.test-utils.ts";
 
 type Row =
   | { input: string; ok: true; name?: string }

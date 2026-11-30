@@ -6,9 +6,9 @@ import { isOrpcError } from "@repo/contract/rpc/v1-errors";
 import { createORPCClient } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
 
-import { env } from "../env";
-import { handleV1Rpc } from "../rpc/v1-rpc";
-import { ORIGIN, sessionTokenOf } from "./auth-requests.test-utils";
+import { env } from "../env.ts";
+import { handleV1Rpc } from "../rpc/v1-rpc.ts";
+import { ORIGIN, sessionTokenOf } from "./auth-requests.test-utils.ts";
 
 const { major, minor, patch } = env.MIN_CLIENT_BUILD;
 

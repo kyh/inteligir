@@ -1,6 +1,6 @@
 import type { DerivedItem } from "@repo/contract/library/derive-item";
 
-import { stemToken, tokenize } from "./search-query";
+import { stemToken, tokenize } from "./search-query.ts";
 
 export type SearchText = DerivedItem["search"] & { readonly body: string };
 

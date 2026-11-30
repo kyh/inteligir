@@ -2,9 +2,9 @@ import { COMMON_ERROR_STATUS_MAP, ORPCError } from "@orpc/client";
 import { error, oc } from "@orpc/contract";
 import { z } from "zod";
 
-import { SIGN_IN_CODE_REFUSED } from "../account/account-schema";
-import { shaSchema } from "../library/library-item";
-import { editRefusalSchema } from "../library/library-wire";
+import { SIGN_IN_CODE_REFUSED } from "../account/account-schema.ts";
+import { shaSchema } from "../library/library-item.ts";
+import { editRefusalSchema } from "../library/library-wire.ts";
 
 export const isOrpcError = (cause: unknown): cause is ORPCError<string, unknown> =>
   cause instanceof ORPCError;

@@ -28,11 +28,11 @@ import { PgTable } from "drizzle-orm/pg-core";
 import { expect, it, vi } from "vitest";
 import { z } from "zod";
 
-import { makeAccount, seedItem } from "../test-support/library.fixture";
-import { refuse } from "./library-refusal";
-import { itemRowOf } from "./library-rows";
-import { withAccountLock, writeLibrary } from "./library-store";
-import type { WriteScope } from "./library-store";
+import { makeAccount, seedItem } from "../test-support/library.fixture.ts";
+import { refuse } from "./library-refusal.ts";
+import { itemRowOf } from "./library-rows.ts";
+import { withAccountLock, writeLibrary } from "./library-store.ts";
+import type { WriteScope } from "./library-store.ts";
 
 const NO_OP = undefined;
 const PERSON = { kind: "person" } as const;

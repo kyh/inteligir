@@ -4,9 +4,9 @@ import { CONNECTOR_CONSENT_PATH } from "@repo/contract/connector";
 import { expect } from "vitest";
 import { z } from "zod";
 
-import { CONNECTOR_RESOURCE, OAUTH_ISSUER } from "../auth/oauth-auth";
-import { handleConnectorRequest } from "../mcp/connector-server";
-import { authFetch, ORIGIN } from "./auth-requests.test-utils";
+import { CONNECTOR_RESOURCE, OAUTH_ISSUER } from "../auth/oauth-auth.ts";
+import { handleConnectorRequest } from "../mcp/connector-server.ts";
+import { authFetch, ORIGIN } from "./auth-requests.test-utils.ts";
 
 const registeredSchema = z.object({ client_id: z.string() });
 const answeredSchema = z.object({ redirect: z.literal(true), url: z.string() });

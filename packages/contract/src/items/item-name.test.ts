@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { checkNoteName } from "../test-support/note-name.test-utils";
-import { itemNameFromTitle, itemNameFromUrl, shownTitle, UNTITLED } from "./item-name";
-import { mulberry32, pick } from "../test-support/seeded-random.test-utils";
+import { checkNoteName } from "../test-support/note-name.test-utils.ts";
+import { itemNameFromTitle, itemNameFromUrl, shownTitle, UNTITLED } from "./item-name.ts";
+import { mulberry32, pick } from "../test-support/seeded-random.test-utils.ts";
 
 describe(shownTitle, () => {
   it.each([

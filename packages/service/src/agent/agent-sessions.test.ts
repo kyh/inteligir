@@ -12,14 +12,14 @@ import { beforeEach, expect, it } from "vitest";
 import {
   createFakeAgentPlatform,
   fakeAgentRuntime,
-} from "../test-support/fake-agent-platform.test-utils";
-import type { FakeAgentPlatform } from "../test-support/fake-agent-platform.test-utils";
-import { personalLibrary } from "../test-support/library.fixture";
-import { caughtUp, readStream, rowsOf } from "../test-support/thread-reads.test-utils";
-import { runAgentCron } from "../eve/agent-cron";
-import { mintLibraryId } from "../library/library-ids";
-import { cancelAgentTurn, deleteAgentThread, sendToAgent } from "./agent-sessions";
-import type { AgentRuntime } from "./runtime";
+} from "../test-support/fake-agent-platform.test-utils.ts";
+import type { FakeAgentPlatform } from "../test-support/fake-agent-platform.test-utils.ts";
+import { personalLibrary } from "../test-support/library.fixture.ts";
+import { caughtUp, readStream, rowsOf } from "../test-support/thread-reads.test-utils.ts";
+import { runAgentCron } from "../eve/agent-cron.ts";
+import { mintLibraryId } from "../library/library-ids.ts";
+import { cancelAgentTurn, deleteAgentThread, sendToAgent } from "./agent-sessions.ts";
+import type { AgentRuntime } from "./runtime.ts";
 
 const CREATE_NOTE = 'call create_note {"markdown":"Water the **garden**.","title":"Garden"}';
 

@@ -6,11 +6,11 @@ import { expect, it } from "vitest";
 import {
   createFakeAgentPlatform,
   fakeAgentRuntime,
-} from "../test-support/fake-agent-platform.test-utils";
-import { personalLibrary } from "../test-support/library.fixture";
-import { deleteAgentThread, sendToAgent } from "./agent-sessions";
-import { admitEveRequest, eveCallerOf } from "./eve-admission";
-import { eveOperationId, mintEveToken } from "./eve-token";
+} from "../test-support/fake-agent-platform.test-utils.ts";
+import { personalLibrary } from "../test-support/library.fixture.ts";
+import { deleteAgentThread, sendToAgent } from "./agent-sessions.ts";
+import { admitEveRequest, eveCallerOf } from "./eve-admission.ts";
+import { eveOperationId, mintEveToken } from "./eve-token.ts";
 
 const threadOfOwn = async () => {
   const { accountId } = await personalLibrary();

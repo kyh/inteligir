@@ -1,9 +1,9 @@
 import type { z } from "zod";
 
-import { isContainerKind } from "../items/item-kind";
-import type { ItemKind } from "../items/item-kind";
-import type { containerCountSchema } from "./library-wire";
-import { compareText } from "./order-key";
+import { isContainerKind } from "../items/item-kind.ts";
+import type { ItemKind } from "../items/item-kind.ts";
+import type { containerCountSchema } from "./library-wire.ts";
+import { compareText } from "./order-key.ts";
 
 type ContainerCount = z.infer<typeof containerCountSchema>;
 

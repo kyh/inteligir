@@ -10,17 +10,17 @@ import { bearer } from "better-auth/plugins/bearer";
 import { deviceAuthorization } from "better-auth/plugins/device-authorization";
 import { emailOTP } from "better-auth/plugins/email-otp";
 
-import { keepDeletedAccountSessions } from "../agent/deleted-account-sessions";
-import { APP_URL, DEPLOYMENT_ORIGIN } from "../app-url";
-import { startBackground } from "../background";
-import { env } from "../env";
-import { AUTH_RATE_WINDOW_SECONDS } from "../rate-limit";
-import { CLIENT_IP } from "../client-ip";
-import { forgetInviteRedeemer } from "./invite-codes";
-import { oauthPlugins } from "./oauth";
-import { EMAIL_MODE, emailModeWarning } from "./send-email";
-import { capSessions } from "./session-devices";
-import { sendSignInCode } from "./sign-in-code-email";
+import { keepDeletedAccountSessions } from "../agent/deleted-account-sessions.ts";
+import { APP_URL, DEPLOYMENT_ORIGIN } from "../app-url.ts";
+import { startBackground } from "../background.ts";
+import { env } from "../env.ts";
+import { AUTH_RATE_WINDOW_SECONDS } from "../rate-limit.ts";
+import { CLIENT_IP } from "../client-ip.ts";
+import { forgetInviteRedeemer } from "./invite-codes.ts";
+import { oauthPlugins } from "./oauth.ts";
+import { EMAIL_MODE, emailModeWarning } from "./send-email.ts";
+import { capSessions } from "./session-devices.ts";
+import { sendSignInCode } from "./sign-in-code-email.ts";
 
 const sendsEmail = EMAIL_MODE.kind !== "off";
 

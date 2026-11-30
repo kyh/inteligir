@@ -4,8 +4,8 @@ import type { DbExecutor } from "@repo/db/drizzle-client";
 import { libraryState } from "@repo/db/library-schema";
 import { eq } from "drizzle-orm";
 
-import { refuse } from "./library-refusal";
-import type { WriteScope } from "./library-store";
+import { refuse } from "./library-refusal.ts";
+import type { WriteScope } from "./library-store.ts";
 
 export const savedViews = async (db: DbExecutor, accountId: string) => {
   const [row] = await db

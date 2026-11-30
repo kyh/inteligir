@@ -4,9 +4,16 @@ import { dbSuite } from "@repo/db/test-database";
 import { inArray } from "drizzle-orm";
 import { expect, it } from "vitest";
 
-import { signUpUser, userIdOf } from "../test-support/auth-requests.test-utils";
-import { connectAssistant, registerAssistant } from "../test-support/connector-grants.test-utils";
-import { listAssistants, pruneUnnamedRegistrations, revokeAssistant } from "./connected-assistants";
+import { signUpUser, userIdOf } from "../test-support/auth-requests.test-utils.ts";
+import {
+  connectAssistant,
+  registerAssistant,
+} from "../test-support/connector-grants.test-utils.ts";
+import {
+  listAssistants,
+  pruneUnnamedRegistrations,
+  revokeAssistant,
+} from "./connected-assistants.ts";
 
 const FULL = "library:read library offline_access";
 

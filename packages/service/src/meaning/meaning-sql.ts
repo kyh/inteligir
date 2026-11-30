@@ -3,7 +3,7 @@ import { item, itemMeaning } from "@repo/db/library-schema";
 import { CONTAINER_KINDS } from "@repo/contract/items/item-kind";
 import { and, asc, cosineDistance, eq, inArray, isNull, lt, ne, not } from "drizzle-orm";
 
-import { embedTexts } from "./embedder";
+import { embedTexts } from "./embedder.ts";
 
 const NEAR_DISTANCE_MAX = 0.75;
 

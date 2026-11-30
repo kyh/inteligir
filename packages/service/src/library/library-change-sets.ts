@@ -5,13 +5,13 @@ import { changeSet, changeSetBody, changeSetItem, itemBody } from "@repo/db/libr
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 
-import { holdSetFiles, releaseSetFiles } from "./file-names";
-import { inverseOpSchema } from "./inverse-ops";
-import type { InverseOp } from "./inverse-ops";
-import type { WriteScope } from "./library-store";
-import { nextEntry } from "./revert-change";
-import type { SetEntry } from "./revert-change";
-import { anyOf } from "./set-sql";
+import { holdSetFiles, releaseSetFiles } from "./file-names.ts";
+import { inverseOpSchema } from "./inverse-ops.ts";
+import type { InverseOp } from "./inverse-ops.ts";
+import type { WriteScope } from "./library-store.ts";
+import { nextEntry } from "./revert-change.ts";
+import type { SetEntry } from "./revert-change.ts";
+import { anyOf } from "./set-sql.ts";
 
 const entryRowSchema = z.union([
   z

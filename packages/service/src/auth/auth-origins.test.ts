@@ -1,7 +1,7 @@
 import { dbSuite } from "@repo/db/test-database";
 import { describe, expect, it, vi } from "vitest";
 
-import { authPost, ORIGIN } from "../test-support/auth-requests.test-utils";
+import { authPost, ORIGIN } from "../test-support/auth-requests.test-utils.ts";
 
 const DEPLOYMENT_HOST = vi.hoisted(() => {
   const host = "inteligir-a1b2c3d4e-team.vercel.app";

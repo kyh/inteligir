@@ -7,8 +7,8 @@ import {
   FILL_LIMITS,
   isPage,
   preferredText,
-} from "./link-fill";
-import { heifOf, pngOf } from "../test-support/picture-heads.test-utils";
+} from "./link-fill.ts";
+import { heifOf, pngOf } from "../test-support/picture-heads.test-utils.ts";
 
 describe("a cover candidate", () => {
   it("is a cover when its bytes are a picture of a cover's size, by the type they are", () => {

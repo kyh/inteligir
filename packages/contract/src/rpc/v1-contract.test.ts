@@ -9,12 +9,12 @@ import { RPCHandler } from "@orpc/server/fetch";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
-import { utf8ByteLength } from "../bytes";
-import type { BodyBlock } from "../library/derive-item";
-import { BODY_MAX_BYTES, itemReadSchema, liveItemRowSchema } from "../library/library-wire";
-import { V1_RPC_PATH, v1Contract } from "./v1-contract";
-import type { V1Client } from "./v1-contract";
-import { V1_CUSTOM_ERROR_STATUS, V1_ERROR_STATUS_MAP } from "./v1-errors";
+import { utf8ByteLength } from "../bytes.ts";
+import type { BodyBlock } from "../library/derive-item.ts";
+import { BODY_MAX_BYTES, itemReadSchema, liveItemRowSchema } from "../library/library-wire.ts";
+import { V1_RPC_PATH, v1Contract } from "./v1-contract.ts";
+import type { V1Client } from "./v1-contract.ts";
+import { V1_CUSTOM_ERROR_STATUS, V1_ERROR_STATUS_MAP } from "./v1-errors.ts";
 
 interface Row {
   readonly path: string;

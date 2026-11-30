@@ -35,12 +35,12 @@ import {
 import { alias } from "drizzle-orm/pg-core";
 import type { z } from "zod";
 
-import { likeLiteral, searchHits } from "../search/search-sql";
-import type { SearchHits } from "../search/search-sql";
-import { STORED_ITEM_COLUMNS, tagsOf } from "./library-rows";
-import type { StoredItem } from "./library-rows";
-import { anyOf } from "./set-sql";
-import { nearItem, nearWords } from "../meaning/meaning-sql";
+import { likeLiteral, searchHits } from "../search/search-sql.ts";
+import type { SearchHits } from "../search/search-sql.ts";
+import { STORED_ITEM_COLUMNS, tagsOf } from "./library-rows.ts";
+import type { StoredItem } from "./library-rows.ts";
+import { anyOf } from "./set-sql.ts";
+import { nearItem, nearWords } from "../meaning/meaning-sql.ts";
 
 export const readLibrary = async <T>(work: (tx: Tx) => Promise<T>) =>
   await pool.transaction(work, { accessMode: "read only", isolationLevel: "repeatable read" });

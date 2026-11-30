@@ -8,8 +8,8 @@ import {
   libraryBlockSchema,
   libraryNodeSchema,
   storableBlockSchema,
-} from "./library-nodes";
-import type { LibraryNode } from "./library-nodes";
+} from "./library-nodes.ts";
+import type { LibraryNode } from "./library-nodes.ts";
 
 const leaf = [{ text: "" }];
 const sha = "a".repeat(64);

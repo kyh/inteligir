@@ -19,7 +19,7 @@
     "prebuild": "node scripts/write-licenses.ts",
     "start": "pnpm with-env next start -p 5174",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p scripts",
     "with-env": "dotenv -e ../../.env.database -e ../../.env --"
   },
   "dependencies": {

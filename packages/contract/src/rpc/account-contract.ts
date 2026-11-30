@@ -1,13 +1,13 @@
 import { z } from "zod";
 
-import { InvalidCredentialsError, NotFoundError, signedBase } from "./v1-errors";
+import { InvalidCredentialsError, NotFoundError, signedBase } from "./v1-errors.ts";
 import {
   deleteAccountRequestSchema,
   deleteAccountResponseSchema,
   listDevicesResponseSchema,
   revokeDeviceRequestSchema,
   revokeDeviceResponseSchema,
-} from "../account/account-schema";
+} from "../account/account-schema.ts";
 
 const assistantSchema = z.object({
   clientName: z.string(),

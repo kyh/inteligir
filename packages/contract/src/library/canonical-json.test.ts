@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { canonicalJson, sameJson } from "./canonical-json";
+import { canonicalJson, sameJson } from "./canonical-json.ts";
 
 describe(canonicalJson, () => {
   it("sorts keys at every depth and leaves undefined members out", () => {

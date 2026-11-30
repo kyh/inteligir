@@ -10,12 +10,12 @@ import {
   UnauthorizedError,
 } from "@repo/contract/rpc/v1-errors";
 
-import { readSession } from "../auth/auth";
-import { env } from "../env";
-import { spendHolderBudget } from "../rate-limit";
-import type { HolderRateFamily } from "../rate-limit";
-import type { AppPrincipal, SessionDoor } from "../library/library-principal";
-import type { RpcRefusal } from "./rpc-refusal";
+import { readSession } from "../auth/auth.ts";
+import { env } from "../env.ts";
+import { spendHolderBudget } from "../rate-limit.ts";
+import type { HolderRateFamily } from "../rate-limit.ts";
+import type { AppPrincipal, SessionDoor } from "../library/library-principal.ts";
+import type { RpcRefusal } from "./rpc-refusal.ts";
 
 type Admission =
   | { readonly kind: "admitted"; readonly principal: AppPrincipal }

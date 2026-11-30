@@ -1,7 +1,7 @@
 import { shaSchema } from "@repo/contract/library/library-item";
 import { z } from "zod";
 
-import { signerFor } from "./file-keys";
+import { signerFor } from "./file-keys.ts";
 
 const uploadSealSchema = z.object({
   bytes: z.number().int().nonnegative(),

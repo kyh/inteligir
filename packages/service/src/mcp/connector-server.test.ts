@@ -6,17 +6,17 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
-import { listAssistants, revokeAssistant } from "../auth/connected-assistants";
+import { listAssistants, revokeAssistant } from "../auth/connected-assistants.ts";
 import {
   CONNECTOR_RESOURCE,
   CONNECTOR_RESOURCE_METADATA_URL,
   hashOAuthToken,
   OAUTH_TOKEN_PREFIX,
-} from "../auth/oauth-auth";
-import { TAGGED_ROWS } from "../library/library-tools";
-import { libraryRouter } from "../rpc/library-router";
-import { CONNECTOR_SKILLS, connectorSkillCatalog } from "./connector-skills";
-import { signUpUser, userIdOf } from "../test-support/auth-requests.test-utils";
+} from "../auth/oauth-auth.ts";
+import { TAGGED_ROWS } from "../library/library-tools.ts";
+import { libraryRouter } from "../rpc/library-router.ts";
+import { CONNECTOR_SKILLS, connectorSkillCatalog } from "./connector-skills.ts";
+import { signUpUser, userIdOf } from "../test-support/auth-requests.test-utils.ts";
 import {
   connectAssistant,
   connectorFetch,
@@ -24,7 +24,7 @@ import {
   refreshTokens,
   rpc,
   tokensOf,
-} from "../test-support/connector-grants.test-utils";
+} from "../test-support/connector-grants.test-utils.ts";
 
 const FULL = "library:read library offline_access";
 const READ_ONLY = "library:read offline_access";

@@ -12,8 +12,8 @@ import {
   signInPhone,
   signUpUser,
   userIdOf,
-} from "../test-support/auth-requests.test-utils";
-import { pageHeaders, phoneHeaders, v1Link } from "../test-support/v1-link.test-utils";
+} from "../test-support/auth-requests.test-utils.ts";
+import { pageHeaders, phoneHeaders, v1Link } from "../test-support/v1-link.test-utils.ts";
 
 const DAY_MS = 86_400_000;
 

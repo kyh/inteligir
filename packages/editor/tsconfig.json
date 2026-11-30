@@ -2,6 +2,7 @@
   // the stdlib of the Mac's WebKit 16.6 and iOS 16.4: each app's bundler lowers syntax, never stdlib
   "extends": "@kyh/tsconfig/dom.json",
   "compilerOptions": {
+    "allowImportingTsExtensions": true,
     "jsx": "react-jsx",
     // the markdown suites read their fixtures off disk
     "types": ["node"]

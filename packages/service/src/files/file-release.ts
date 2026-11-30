@@ -3,11 +3,11 @@ import { changeSetFile, file, itemFile } from "@repo/db/library-schema";
 import { and, eq, lt, notExists, sql } from "drizzle-orm";
 import { z } from "zod";
 
-import { askJobs } from "../library/job-queue";
-import type { JobRun } from "../library/job-queue";
-import { idleAccounts } from "../library/idle-accounts";
-import { anyOf } from "../library/set-sql";
-import { FILE_STORE } from "./file-store-of";
+import { askJobs } from "../library/job-queue.ts";
+import type { JobRun } from "../library/job-queue.ts";
+import { idleAccounts } from "../library/idle-accounts.ts";
+import { anyOf } from "../library/set-sql.ts";
+import { FILE_STORE } from "./file-store-of.ts";
 
 const UNNAMED_HOLD_MS = 24 * 60 * 60_000;
 

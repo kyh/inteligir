@@ -1,6 +1,6 @@
 import { after } from "next/server";
 
-import { errorFields } from "./log";
+import { errorFields } from "./log.ts";
 
 const guarded = (task: () => Promise<void>, label: string) => async () => {
   try {

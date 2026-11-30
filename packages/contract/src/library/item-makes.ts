@@ -1,6 +1,6 @@
-import { fileKindOf, fileKindOfMime } from "../items/item-kind";
-import { cleanUrl, kindForUrl } from "../items/item-url";
-import type { LibraryItemFields } from "./library-item";
+import { fileKindOf, fileKindOfMime } from "../items/item-kind.ts";
+import { cleanUrl, kindForUrl } from "../items/item-url.ts";
+import type { LibraryItemFields } from "./library-item.ts";
 
 interface Filing {
   readonly parentId: string | null;

@@ -9,10 +9,10 @@ import { eq } from "drizzle-orm";
 import { expect } from "vitest";
 import { z } from "zod";
 
-import { APP_URL } from "../app-url";
-import { handleAuthRequest } from "../auth/auth-route";
-import { handleInviteSignUp, handleSignUpCode } from "../auth/invite";
-import { mintSignInCode } from "../auth/sign-in-code";
+import { APP_URL } from "../app-url.ts";
+import { handleAuthRequest } from "../auth/auth-route.ts";
+import { handleInviteSignUp, handleSignUpCode } from "../auth/invite.ts";
+import { mintSignInCode } from "../auth/sign-in-code.ts";
 
 export const ORIGIN = APP_URL;
 

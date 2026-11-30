@@ -1,7 +1,7 @@
-import { utf8ByteLength } from "../bytes";
-import { extensionsOfType } from "./item-kind";
-import type { SniffedMedia } from "./sniff-media";
-import { urlHost, urlLastSegment } from "./item-url";
+import { utf8ByteLength } from "../bytes.ts";
+import { extensionsOfType } from "./item-kind.ts";
+import type { SniffedMedia } from "./sniff-media.ts";
+import { urlHost, urlLastSegment } from "./item-url.ts";
 
 const NAME_MAX_CHARS = 120;
 

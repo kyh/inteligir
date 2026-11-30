@@ -10,16 +10,16 @@ import { item, itemBody, itemSearch, itemTag } from "@repo/db/library-schema";
 import { and, eq, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
-import type { JobRun } from "./job-queue";
-import { searchVectorOf } from "../search/search-vector";
-import { sweepParent } from "./library-parents";
-import { mintLibraryId } from "./library-ids";
-import { purgeItems, restoreDeleted } from "./library-items";
-import { sweptItems } from "./library-listing";
-import { STORED_ITEM_COLUMNS, tagRowsOf } from "./library-rows";
-import { writeLibrary } from "./library-store";
-import type { WriteScope } from "./library-store";
-import { anyOf, chunksOf, textArray } from "./set-sql";
+import type { JobRun } from "./job-queue.ts";
+import { searchVectorOf } from "../search/search-vector.ts";
+import { sweepParent } from "./library-parents.ts";
+import { mintLibraryId } from "./library-ids.ts";
+import { purgeItems, restoreDeleted } from "./library-items.ts";
+import { sweptItems } from "./library-listing.ts";
+import { STORED_ITEM_COLUMNS, tagRowsOf } from "./library-rows.ts";
+import { writeLibrary } from "./library-store.ts";
+import type { WriteScope } from "./library-store.ts";
+import { anyOf, chunksOf, textArray } from "./set-sql.ts";
 
 const SWEEP_LOT = 1000;
 const TAG_CHUNK = 500;

@@ -2,6 +2,7 @@
   // the stdlib of the programs that bundle it; the DOM is the host's (linkedom)
   "extends": "@kyh/tsconfig/dom.json",
   "compilerOptions": {
+    "allowImportingTsExtensions": true,
     // the suite reads its corpus off disk
     "types": ["node"]
   },

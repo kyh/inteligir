@@ -11,11 +11,11 @@ import {
 } from "@repo/contract/rpc/v1-errors";
 import { implement, ORPCError, os } from "@orpc/server";
 
-import { changesLibrary, libraryActorOf } from "./library-principal";
-import type { LibraryPrincipal } from "./library-principal";
-import type { LibraryRefusal, LibraryResult } from "./library-refusal";
-import type { JobKick, LibraryWriter } from "./library-store";
-import { libraryTools } from "./library-tools";
+import { changesLibrary, libraryActorOf } from "./library-principal.ts";
+import type { LibraryPrincipal } from "./library-principal.ts";
+import type { LibraryRefusal, LibraryResult } from "./library-refusal.ts";
+import type { JobKick, LibraryWriter } from "./library-store.ts";
+import { libraryTools } from "./library-tools.ts";
 
 export interface LibraryContext {
   readonly principal: LibraryPrincipal;

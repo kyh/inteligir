@@ -5,7 +5,7 @@ import {
   isLoopbackName,
   isPrivateUseName,
   namesPrivateSpace,
-} from "./host-names";
+} from "./host-names.ts";
 
 describe(isLoopbackName, () => {
   it("names localhost and every name under it, in any case and with a trailing dot", () => {

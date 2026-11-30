@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { inlineTagSpans } from "./tag-grammar";
+import { inlineTagSpans } from "./tag-grammar.ts";
 
 const tagsIn = (text: string) => inlineTagSpans(text).map(({ tag }) => tag);
 

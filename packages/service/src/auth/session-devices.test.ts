@@ -20,14 +20,14 @@ import {
   signInWithCode,
   signUpUser,
   userIdOf,
-} from "../test-support/auth-requests.test-utils";
-import { getAuth } from "./auth";
+} from "../test-support/auth-requests.test-utils.ts";
+import { getAuth } from "./auth.ts";
 import {
   deviceNameOf,
   listSessionDevices,
   MAX_SESSIONS_PER_ACCOUNT,
   revokeSessionDevice,
-} from "./session-devices";
+} from "./session-devices.ts";
 
 const DAY_MS = 86_400_000;
 

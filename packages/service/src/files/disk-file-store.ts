@@ -3,9 +3,9 @@ import path from "node:path";
 
 import { z } from "zod";
 
-import { devUploadUrl } from "./dev-upload-signature";
-import { UNKEPT_TTL_DAYS } from "./file-store";
-import type { ByteRange, FileStore, StoredObject } from "./file-store";
+import { devUploadUrl } from "./dev-upload-signature.ts";
+import { UNKEPT_TTL_DAYS } from "./file-store.ts";
+import type { ByteRange, FileStore, StoredObject } from "./file-store.ts";
 
 const DAY_MS = 86_400_000;
 const READ_CHUNK_BYTES = 256 * 1024;

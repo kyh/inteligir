@@ -1,6 +1,6 @@
-import { blankItemFields } from "../library/item-makes";
-import type { LibraryItemFields } from "../library/library-item";
-import type { LibraryBlock } from "../library/library-nodes";
+import { blankItemFields } from "../library/item-makes.ts";
+import type { LibraryItemFields } from "../library/library-item.ts";
+import type { LibraryBlock } from "../library/library-nodes.ts";
 
 export const noteFixture = (overrides: Partial<LibraryItemFields> = {}) =>
   ({

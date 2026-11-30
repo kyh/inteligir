@@ -71,9 +71,22 @@ The guards, vendored code, the toolchain's pins and the build's rules.
 - **No type assertion, and no escape comment** (owner decision):
   `assertionStyle: "never"`, tests included. Why: a cast is a claim nothing
   checks, where a library's own guard or schema narrows. `oxlint.config.ts`.
-- **A release script is TypeScript node runs as it stands**, checked under
-  `nodenext`, `erasableSyntaxOnly` and `verbatimModuleSyntax`. Why: a bad
-  import fails the typecheck, not the release. `apps/desktop/scripts/tsconfig.json`.
+- **A script is TypeScript node runs as it stands**, in a program on
+  `@kyh/tsconfig/node.json` (`NodeNext`, `erasableSyntaxOnly`,
+  `verbatimModuleSyntax`, as Node's TypeScript page recommends): the root's
+  `scripts/`, `@repo/db`, `@repo/contract`, and the `scripts/` program of the
+  site and the Mac app. Why: a bad import or an enum fails the typecheck, not
+  the release. `apps/desktop/scripts/tsconfig.json`.
+- **A relative import carries its `.ts` in the root's `scripts/`,
+  `@repo/contract`, `@repo/db` and `@repo/service`, which lint holds
+  (`import/extensions`), and a program that loads their sources allows the
+  specifier.** Why: node strips types and resolves nothing, so `./file` fails
+  where a bundler would find it. `oxlint.config.ts`.
+- **`@repo/service` resolves as a bundler, and `tsx` runs its seed and its
+  sign-in code.** Why: its program reaches `@repo/editor`'s and
+  `@repo/page-reader`'s sources, whose imports name no extension, and both
+  scripts load `next/server`, which node's ESM resolver refuses from a package
+  with no `exports` map. `packages/service/tsconfig.json`.
 - **A test sits beside the module it tests
   (`*.test.ts`, never `*.spec.ts`), and shared test code in `test-support/` as
   `*.test-utils.ts`, seed data as `*.fixture.ts`, which only a suite imports.**
@@ -89,8 +102,9 @@ The guards, vendored code, the toolchain's pins and the build's rules.
   26 has a `localStorage` of its own, undefined with no `--localstorage-file`,
   and vitest's jsdom leaves a global node already has, so a suite would read
   node's. `apps/web/vitest.config.ts`.
-- **Every tsconfig extends `@kyh/tsconfig/base.json` or its `dom.json`, as
-  kyh/init's do** (owner decision), adding only what its runtime needs, and no
+- **Every tsconfig extends `@kyh/tsconfig/base.json`, its `dom.json` or its
+  `node.json`, as kyh/init's do** (owner decision), adding only what its
+  runtime needs, and no
   `lib` equal to its preset's, the Mac WebKit's ES2023 ceiling in
   `apps/web/tsconfig.json`. Why: a second base beside the template's drifts
   from it.

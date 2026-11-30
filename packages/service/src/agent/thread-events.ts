@@ -2,7 +2,7 @@ import type { AgentEvent, TurnEndReason } from "@repo/contract/library/agent-eve
 import type { CallSettled, Fact, JsonValue, Progress, TurnSettled } from "eve/events";
 import { z } from "zod";
 
-import type { TurnStop } from "./agent-limits";
+import type { TurnStop } from "./agent-limits.ts";
 
 export interface KeptTurn {
   readonly number: number;

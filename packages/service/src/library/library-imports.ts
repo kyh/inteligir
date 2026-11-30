@@ -6,14 +6,14 @@ import { item, itemFile, purgedItem } from "@repo/db/library-schema";
 import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 
-import { askFills } from "./library-fills";
-import { parentOfTarget } from "./library-parents";
-import { mintLibraryId } from "./library-ids";
-import { restoreDeleted } from "./library-items";
-import { landNewItems } from "./library-landing";
-import type { NewItem } from "./library-landing";
-import type { WriteScope } from "./library-store";
-import { anyOf } from "./set-sql";
+import { askFills } from "./library-fills.ts";
+import { parentOfTarget } from "./library-parents.ts";
+import { mintLibraryId } from "./library-ids.ts";
+import { restoreDeleted } from "./library-items.ts";
+import { landNewItems } from "./library-landing.ts";
+import type { NewItem } from "./library-landing.ts";
+import type { WriteScope } from "./library-store.ts";
+import { anyOf } from "./set-sql.ts";
 
 type ImportedItem = z.infer<typeof importedItemSchema>;
 

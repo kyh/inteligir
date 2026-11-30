@@ -1,7 +1,7 @@
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 
-import { relations } from "./drizzle-relations";
+import { relations } from "./drizzle-relations.ts";
 
 const connectionString = process.env.POSTGRES_URL;
 

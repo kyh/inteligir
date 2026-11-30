@@ -7,9 +7,9 @@ import {
 import { fetch as undiciFetch } from "undici";
 import type { Dispatcher } from "undici";
 
-import { statusFailure } from "./fill-sentences";
-import type { FetchFailure, FetchRefusal } from "./fill-sentences";
-import { PrivateAddressError, publicDispatcher } from "./public-dispatcher";
+import { statusFailure } from "./fill-sentences.ts";
+import type { FetchFailure, FetchRefusal } from "./fill-sentences.ts";
+import { PrivateAddressError, publicDispatcher } from "./public-dispatcher.ts";
 
 export interface PageRequest {
   readonly url: string;

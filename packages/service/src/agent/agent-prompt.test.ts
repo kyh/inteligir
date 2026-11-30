@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { AGENT_SYSTEM_PROMPT } from "./agent-prompt";
+import { AGENT_SYSTEM_PROMPT } from "./agent-prompt.ts";
 
 const SYSTEM_MAX_CHARS = 100_000;
 

@@ -3,9 +3,9 @@ import { Client, ClientError, SessionNotActiveError } from "eve/client";
 import type { ReconnectOptions, SessionStreamEvent } from "eve/client";
 import { z } from "zod";
 
-import { APP_URL } from "../app-url";
-import type { EveTokenSubject } from "./eve-token";
-import { eveOperationId, mintEveToken } from "./eve-token";
+import { APP_URL } from "../app-url.ts";
+import type { EveTokenSubject } from "./eve-token.ts";
+import { eveOperationId, mintEveToken } from "./eve-token.ts";
 
 export type AgentCaller = Omit<EveTokenSubject, "eveSessionId">;
 

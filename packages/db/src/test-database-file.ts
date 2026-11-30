@@ -1,7 +1,7 @@
 import postgres from "postgres";
 import { afterAll, inject } from "vitest";
-import { withDatabase } from "./run-databases";
-import { cloneName } from "./test-database";
+import { withDatabase } from "./run-databases.ts";
+import { cloneName } from "./test-database.ts";
 
 const databases = inject("testDatabases");
 

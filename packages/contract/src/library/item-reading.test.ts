@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { blankItemFields, stubFields } from "./item-makes";
-import { readingAfter, takesRead, withReading } from "./item-reading";
-import type { Reading, ReadingEvent } from "./item-reading";
-import { libraryItemFieldsSchema } from "./library-item";
-import type { LibraryItemFields } from "./library-item";
-import { paragraph } from "../test-support/library-items.test-utils";
+import { blankItemFields, stubFields } from "./item-makes.ts";
+import { readingAfter, takesRead, withReading } from "./item-reading.ts";
+import type { Reading, ReadingEvent } from "./item-reading.ts";
+import { libraryItemFieldsSchema } from "./library-item.ts";
+import type { LibraryItemFields } from "./library-item.ts";
+import { paragraph } from "../test-support/library-items.test-utils.ts";
 
 const AT = 1_700_000_000_000;
 const LATER = AT + 60_000;
