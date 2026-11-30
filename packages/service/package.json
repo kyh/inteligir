@@ -29,7 +29,7 @@
   "scripts": {
     "seed": "dotenv -e ../../.env.database -e ../../.env -- tsx src/seed.ts",
     "sign-in-code": "dotenv -e ../../.env.database -e ../../.env -- tsx src/sign-in-code.ts",
-    "test": "vitest run",
+    "test": "dotenv -e ../../.env.database -- vitest run",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

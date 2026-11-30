@@ -105,7 +105,9 @@ Docker: local Postgres is Supabase's native runtime (macOS 14+ on Apple
 silicon, or Linux). The root `.env`, which bootstrap writes from
 `.env.example`, is the one env file you edit (restart `pnpm dev:web` after an
 edit); `pnpm db:start` writes local Postgres's URL to `.env.database`, which the
-app and every script read first. Worktrees share one local Postgres on 54622:
+app and every script read first, and `TEST_POSTGRES_URL` beside it, the server
+the database suites make their own databases on, so a plain `pnpm test` runs
+them (unset they skip, and under `CI` they fail instead). Worktrees share one local Postgres on 54622:
 bootstrap reuses it when it already answers, naming it in the worktree's
 `.env.database`, and `pnpm --filter @repo/db status` says whether it does. `curl localhost:5174/api/health`
 answers 200 once the database does; `pnpm bootstrap --dry-run` prints the steps.
@@ -132,7 +134,7 @@ Sign-up stays invite-only: `DEV-INVITE` opens one more account at
 a minute on asking for a code and on signing in with one, and `/v1` 1,200 calls a minute per session; a script making
 several users or looping on `/v1` sets `RATE_LIMIT_DISABLED=true` in `.env`. A mailed code lands in `pnpm dev:web`'s
 log. **Never run `pnpm db:push-remote` (`@repo/db`'s `push:remote`)**: it
-pushes the PRODUCTION Postgres. Drive the site with agent-browser
+pushes the PRODUCTION Postgres, after printing its plan and a typed `yes`. Drive the site with agent-browser
 (`.agents/skills/agent-browser`).
 
 Agents working in parallel each pass their own `--session <name>` to `agent-browser`, or they share one browser. Locate by `snapshot -i` refs or `find role … --name`, never `find text`, which can match a hidden duplicate label. A background tab gets no animation frames, so menus won't open: `agent-browser tab keep live` fixes it.

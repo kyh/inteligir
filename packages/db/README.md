@@ -19,14 +19,14 @@ src/run-databases.ts       a run's template database pushed once, its clones and
 src/test-database*.ts      dbSuite, and the vitest globalSetup and setup file that give each suite file a database
 sql/extensions.sql         the extensions push applies before the schema
 supabase/                  local Supabase: Postgres and its pooler alone, natively, no Docker
-scripts/                   push, its second-push check, reset and status
+scripts/                   push, its second-push check, reset, status and the suites' URL
 drizzle.config.ts          Postgres, on POSTGRES_URL_NON_POOLING ?? POSTGRES_URL
 ```
 
 ## Scripts
 
 ```bash
-pnpm db:start                                # local Postgres 17 on 54622, its pooler on 54629; writes POSTGRES_URL to the root .env.database
+pnpm db:start                                # local Postgres 17 on 54622, its pooler on 54629; writes POSTGRES_URL and TEST_POSTGRES_URL to the root .env.database
 pnpm db:push                                 # sql/extensions.sql, then drizzle-kit push
 pnpm --filter @repo/db push:check            # a second push must plan nothing
 pnpm --filter @repo/db studio                # Drizzle Studio on local Postgres
@@ -39,18 +39,24 @@ The scripts read the root `.env.database`, then `.env`, and a variable already s
 beats both.
 
 > **Never run `push:remote` (`pnpm db:push-remote`).** It reads the root
-> `.env.production.local` and pushes the PRODUCTION Postgres.
+> `.env.production.local` and pushes the PRODUCTION Postgres: it prints the plan
+> (`push --explain`, a dry run that applies nothing, `sql/extensions.sql`
+> included) and applies only after a typed `yes`.
 
 ## Testing
 
 A suite that reaches Postgres is a `dbSuite`, which runs only with `TEST_POSTGRES_URL` set: the run makes `<its database>__<run>template`
 on that server, pushes into it once, gives each suite file a clone as its
-`POSTGRES_URL`, and drops them all as it ends. A workspace takes the same with
+`POSTGRES_URL`, and drops them all as it ends. `pnpm db:start` writes it into
+the root `.env.database` (`scripts/test-url.ts`), which the `test` script loads,
+so the suites run after a bootstrap; unset they skip, and under `CI` the helper
+throws instead. A workspace takes the same with
 `globalSetup: ["@repo/db/test-database"]` and
 `setupFiles: ["@repo/db/test-database-file"]` in its `vitest.config.ts`.
 
 ```bash
-TEST_POSTGRES_URL=postgres://postgres:postgres@127.0.0.1:54622/wt_<name> pnpm --filter @repo/db test
+pnpm --filter @repo/db test                                                                             # on the server .env.database names
+TEST_POSTGRES_URL=postgres://postgres:postgres@127.0.0.1:54622/<name> pnpm --filter @repo/db test       # on one of your own
 ```
 
 `schema-rls.test.ts` fails while any table of the pushed schema leaves row-level

@@ -41,7 +41,7 @@ The databases' commands are `@repo/db`'s (`packages/db/README.md`). Postgres
 runs on its own, with no app server:
 
 ```bash
-pnpm db:start                                   # local Postgres 17 on 54622 (Supabase's native runtime), its URL into .env.database
+pnpm db:start                                   # local Postgres 17 on 54622 (Supabase's native runtime), its URL and the suites' TEST_POSTGRES_URL into .env.database
 pnpm db:push                                    # sql/extensions.sql, then the Postgres schema, after an edit to it
 pnpm --filter @repo/db push:check               # a second push plans nothing, as CI asks
 pnpm --filter @repo/db studio                   # browse local Postgres (Drizzle Studio)
@@ -53,11 +53,17 @@ pnpm db:seed                                    # the dev account and DEV-INVITE
 A suite under `dbSuite` (`@repo/db/test-database`) runs only with
 `TEST_POSTGRES_URL` set, on a server that names: the run pushes the schema once
 into a template there and gives each suite file a clone of it, all named
-`<the URL's database>__…` and dropped as the run ends, so each worktree names
-its own (`postgres://postgres:postgres@127.0.0.1:54622/wt_<name>`).
+`<the URL's database>__<the run>…` and dropped as the run ends, so worktrees
+share one server and one name. `pnpm db:start` and `pnpm bootstrap` write it
+into `.env.database` (`…54622/suites`), which the `@repo/db` and
+`@repo/service` `test` scripts load, so after a bootstrap a plain `pnpm test`
+runs them; a shell's own value wins. Unset, the suites skip; under `CI` an
+unset one fails the run. `pnpm --filter @repo/db stop` leaves the file, so with
+Postgres stopped they fail to connect: `pnpm db:start`.
 
 Never `pnpm db:push-remote` (`@repo/db`'s `push:remote`): it pushes the
-PRODUCTION Postgres (`AGENTS.md` § Seeded login).
+PRODUCTION Postgres (`AGENTS.md` § Seeded login). It prints the plan
+(`drizzle-kit push --explain`, a dry run) and applies only after a typed `yes`.
 
 ## Running
 
@@ -209,7 +215,7 @@ Every workspace answers `pnpm --filter <name> test`; each suite's own file
 header says what it pins, and `tools/repo-guards` holds the one rule that
 spans workspaces and no tool checks: product words. The cloud's suites are
 `@repo/service`'s, under node, a database suite on its own clone of a pushed
-template once `TEST_POSTGRES_URL` names a server (`packages/service/README.md`
-§ Testing); `@repo/web`'s are the site's under node and the library tab's under
+template on the server `TEST_POSTGRES_URL` names, which `pnpm db:start` writes
+(`packages/service/README.md` § Testing); `@repo/web`'s are the site's under node and the library tab's under
 jsdom. A suite that reads generated types (the extension's) needs its
 workspace's `generate` first, which `turbo run` does.

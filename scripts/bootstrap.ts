@@ -59,10 +59,10 @@ const createEnv = () => {
   console.log("  ✓ .env created");
 };
 
-const postgresUrlIn = (name: string) =>
-  fs.existsSync(envFile(name))
-    ? parseEnv(fs.readFileSync(envFile(name), "utf-8")).POSTGRES_URL
-    : undefined;
+const envIn = (name: string) =>
+  fs.existsSync(envFile(name)) ? parseEnv(fs.readFileSync(envFile(name), "utf-8")) : {};
+
+const postgresUrlIn = (name: string) => envIn(name).POSTGRES_URL;
 
 const postgresUrl = () => {
   const dotEnv = fs.existsSync(envFile(".env")) ? ".env" : ".env.example";
@@ -81,6 +81,13 @@ const postgresUrl = () => {
   return { url: new URL(example), named: false };
 };
 
+const appendToEnvDatabase = (line: string) => {
+  const file = envFile(".env.database");
+  const kept = fs.existsSync(file) ? fs.readFileSync(file, "utf-8") : "";
+  const separator = kept === "" || kept.endsWith("\n") ? "" : "\n";
+  fs.writeFileSync(file, `${kept}${separator}${line}\n`);
+};
+
 const namePostgresUrl = (url: URL) => {
   if (DRY_RUN) {
     console.log(`  [dry-run] write POSTGRES_URL=${url.href} into .env.database`);
@@ -88,11 +95,25 @@ const namePostgresUrl = (url: URL) => {
     return;
   }
 
-  const file = envFile(".env.database");
-  const kept = fs.existsSync(file) ? fs.readFileSync(file, "utf-8") : "";
-  const separator = kept === "" || kept.endsWith("\n") ? "" : "\n";
-  fs.writeFileSync(file, `${kept}${separator}POSTGRES_URL=${url.href}\n`);
+  appendToEnvDatabase(`POSTGRES_URL=${url.href}`);
   console.log("  ✓ .env.database names it");
+};
+
+const TEST_URL_COMMAND = "pnpm --silent --filter @repo/db test-url";
+
+const nameTestPostgresUrl = () => {
+  if (envIn(".env.database").TEST_POSTGRES_URL !== undefined) {
+    return;
+  }
+
+  if (DRY_RUN) {
+    console.log(`  [dry-run] write the line \`${TEST_URL_COMMAND}\` prints into .env.database`);
+
+    return;
+  }
+
+  appendToEnvDatabase(execSync(TEST_URL_COMMAND, { cwd: ROOT_DIR, encoding: "utf-8" }).trim());
+  console.log("  ✓ .env.database names the suites' server");
 };
 
 const answers = async ({ hostname, port }: URL) => {
@@ -119,6 +140,8 @@ const startPostgres = async () => {
     if (!named) {
       namePostgresUrl(url);
     }
+
+    nameTestPostgresUrl();
 
     return;
   }

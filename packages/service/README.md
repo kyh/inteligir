@@ -82,13 +82,14 @@ signs in with a code `pnpm sign-in-code` prints, mailing nothing.
 ## Testing
 
 One vitest project under node, with `@repo/db`'s database setup: a suite that
-reaches Postgres is a `dbSuite`, which runs only with `TEST_POSTGRES_URL` set
+reaches Postgres is a `dbSuite`, which runs on the server `TEST_POSTGRES_URL`
+names, from `.env.database` once `pnpm db:start` has run
 (`packages/db/README.md` § Testing). The account suites hand requests to the
 route handlers themselves, each from an address of its own, with the limiter on
 and mail in log mode, where a test mints a sign-in code itself (`auth/sign-in-code.ts`).
 
 ```bash
-TEST_POSTGRES_URL=postgres://postgres:postgres@127.0.0.1:54622/wt_<name> pnpm --filter @repo/service test
+pnpm --filter @repo/service test
 ```
 
 Every suite keeps its files in a folder of its own. The file store's contract

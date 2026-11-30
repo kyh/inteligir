@@ -24,6 +24,10 @@ const IDENTIFIER_MAX = 63;
 const testUrl = process.env.TEST_POSTGRES_URL;
 const configured = testUrl !== undefined && testUrl !== "";
 
+if (!configured && process.env.CI !== undefined && process.env.CI !== "") {
+  throw new Error("CI must run the database suites: set TEST_POSTGRES_URL.");
+}
+
 export const dbSuite = describe.skipIf(!configured);
 
 export const cloneName = (databases: TestDatabases) =>

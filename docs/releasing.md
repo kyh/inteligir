@@ -186,11 +186,11 @@ green: `gh run list --commit "$(git rev-parse HEAD)"`.
 
 ## 3. The cloud first
 
-1. **The schema.** From the release commit, `pnpm db:push-remote --explain`
-   prints production's plan and changes nothing but `sql/extensions.sql`'s
-   lines, each of which skips what is there. Read any drop or recreate in it
-   (`packages/db/AGENTS.md` § Postgres), then `pnpm db:push-remote`; a second
-   `--explain` plans nothing. Every push to main deploys at once, so a commit
+1. **The schema.** From the release commit, `pnpm db:push-remote` prints
+   production's plan (`drizzle-kit push --explain`, a dry run that applies
+   nothing, `sql/extensions.sql`'s lines included) and waits. Read any drop or
+   recreate in it (`packages/db/AGENTS.md` § Postgres), then type `yes` to
+   apply it, or anything else to stop; a second run plans nothing. Every push to main deploys at once, so a commit
    that reads a new schema lands after this push, or its deployment fails.
 
 2. **The cloud.** The release commit's production deployment passed its checks
