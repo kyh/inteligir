@@ -30,7 +30,6 @@
     "@pdf-lib/standard-fonts": "catalog:",
     "@repo/client": "workspace:*",
     "@repo/contract": "workspace:*",
-    "@repo/db": "workspace:*",
     "@repo/editor": "workspace:*",
     "@repo/service": "workspace:*",
     "@repo/ui": "workspace:*",
@@ -77,6 +76,7 @@
     "dotenv-cli": "catalog:",
     "jsdom": "catalog:",
     "msw": "catalog:",
+    "schema-dts": "^2.1.0",
     "tailwindcss": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"

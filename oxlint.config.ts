@@ -42,6 +42,11 @@ const ORPC_IN_RPC_FOLDER = {
   regex: "^@orpc/|(?:^|/)rpc/",
 };
 
+const DATABASE_ONLY = {
+  message: "only @repo/service reaches Postgres: call a procedure or one of its exports",
+  regex: "^@repo/db(?:/|$)",
+};
+
 const SUITES_ONLY = {
   message: "only a suite imports test-support/: its fakes reach oRPC and node",
   regex: "(?:^|/)test-support/",
@@ -139,7 +144,7 @@ const PHONE_RUNTIME_BUILT = {
 
 const restrictedImports = (patterns: readonly ImportPattern[]) => [
   "error",
-  { patterns: [SERVER_ONLY, SUITES_ONLY, ...patterns] },
+  { patterns: [SERVER_ONLY, SUITES_ONLY, DATABASE_ONLY, ...patterns] },
 ];
 
 const BROWSER_STAND_INS = [

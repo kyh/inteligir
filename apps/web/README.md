@@ -1,7 +1,7 @@
 # `@repo/web` — inteligir.com
 
 The one Next.js app, on its App Router: the site, the library tab at
-`/library`, and the cloud's routes over `@repo/service` and `@repo/db`. Its
+`/library`, and the cloud's routes over `@repo/service`. Its
 decisions are this app's [`AGENTS.md`](AGENTS.md), and the library tab's
 [`src/library/AGENTS.md`](src/library/AGENTS.md).
 

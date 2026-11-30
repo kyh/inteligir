@@ -1,4 +1,4 @@
-import { db } from "@repo/db/drizzle-client";
+import { databaseAnswers } from "@repo/service/health";
 import { connection } from "next/server";
 
 const NO_STORE = { "cache-control": "no-store" };
@@ -7,7 +7,7 @@ export const GET = async () => {
   await connection();
 
   try {
-    await db.execute("select 1");
+    await databaseAnswers();
 
     return Response.json({ ok: true }, { headers: NO_STORE });
   } catch (error) {
