@@ -99,7 +99,7 @@ pnpm dev:web                           # next dev at http://localhost:5174 (pinn
 pnpm dev                               # the Mac app's window on it
 ```
 
-Node 24 and pnpm 12 (`corepack enable`), no Vercel or Anthropic account, no
+Node 26 and pnpm 12 (`corepack enable`), no Vercel or Anthropic account, no
 Docker: local Postgres is Supabase's native runtime (macOS 14+ on Apple
 silicon, or Linux). The root `.env`, which bootstrap writes from
 `.env.example`, is the one env file you edit (restart `pnpm dev:web` after an

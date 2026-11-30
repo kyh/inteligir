@@ -48,7 +48,7 @@ catalog:
   "@tanstack/react-query-persist-client": 5.108.2
   "@types/mdast": ^4.0.4
   # tracks engines.node; newer types let a 25+-only API typecheck and throw at runtime
-  "@types/node": ^24.19.2
+  "@types/node": ^26.6.6
   "@types/react": 19.2.17
   "@types/react-dom": ^19.3.0
   "@vitejs/plugin-react": ^6.3.0
@@ -216,6 +216,9 @@ minimumReleaseAgeExclude:
 
 # an install drops a catalog entry no manifest spells any more
 catalogPrune: true
+
+# package.json says `warn` so npm and npx keep working on another Node; pnpm downloads the pinned one.
+runtimeOnFail: download
 
 blockExoticSubdeps: true
 

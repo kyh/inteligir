@@ -7,7 +7,7 @@ its own map, and `docs/releasing.md` every step that is the owner's.
 
 ## Prerequisites
 
-- Node 24, pnpm 12 (`corepack enable` reads the root `packageManager`)
+- Node 26, pnpm 12 (`corepack enable` reads the root `packageManager`)
 - `pnpm install` at the repo root (workspace-wide), then `pnpm bootstrap`
   (§ Running). Restart `pnpm dev:web` after editing `.env`: the dev server
   watches only `apps/web`'s own env files.
