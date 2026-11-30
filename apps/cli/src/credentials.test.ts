@@ -13,9 +13,9 @@ describe("the sign-in kept on this computer", () => {
     const file = credentialsPath({ XDG_CONFIG_HOME: await configHome() });
 
     const held = {
-      client: { client_id: "client-1" },
+      bearer: "token.signature",
+      email: "kai@example.test",
       site: "https://inteligir.com",
-      tokens: { access_token: "ito_a", refresh_token: "r", token_type: "Bearer" },
     };
 
     await expect(readHeld(file)).resolves.toBeNull();
@@ -31,10 +31,10 @@ describe("the sign-in kept on this computer", () => {
 
   it("reads a file it can't make sense of as signed out", async () => {
     const file = credentialsPath({ XDG_CONFIG_HOME: await configHome() });
-    await writeHeld(file, { site: "https://inteligir.com" });
+    await writeHeld(file, { bearer: "b", email: "e", site: "https://inteligir.com" });
     await writeFile(file, "{ half");
     await expect(readHeld(file)).resolves.toBeNull();
-    await writeFile(file, JSON.stringify({ site: "not an address" }));
+    await writeFile(file, JSON.stringify({ bearer: "b", email: "e", site: "not an address" }));
     await expect(readHeld(file)).resolves.toBeNull();
   });
 });

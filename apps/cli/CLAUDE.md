@@ -1,35 +1,45 @@
 # Decisions: @repo/cli
 
-The `inteligir` command: the connector's tools as commands, for a person at a
-shell or a script. It holds no tool of its own, so the library's rows tagged a
-tool are its whole surface (`packages/service/CLAUDE.md` § The connector).
+The `inteligir` command: the library's tools as commands, for a person at a
+shell or a script. It holds no tool of its own, so the contract's procedures
+tagged `mcp.tool` are its whole surface (`packages/service/CLAUDE.md` § The
+connector).
 
-- **The command is a client of `/mcp` and nothing else: it lists the
-  tools the connector serves and calls them by name, with no per-tool code.**
-  A tool added to the connector reaches the command with no release of it, and
-  the command does nothing an assistant can't (owner decision: a thin wrapper
-  over the connector). `apps/cli/src/commands.ts`.
-- **It signs in as an assistant does, by the MCP SDK's OAuth client: dynamic
-  registration as a native client, PKCE, and a code returned to a loopback
-  listener on `127.0.0.1`, any port.** The provider matches a native client's
-  loopback redirect by everything but its port (RFC 8252 § 7.3), the consent
-  page already warns a loopback grant goes to an app on this computer, and the
-  person disconnects it in Settings like any assistant.
-  `apps/cli/src/connector-auth.ts`.
+- **The command is an oRPC client of `/v1` over `@repo/contract`, as every app
+  is, and its commands are the rows tagged `mcp.tool`, with no per-tool code.**
+  The connector's tools are those rows too, so the command does what an
+  assistant does and nothing it can't (owner decision: a thin wrapper, on the
+  conventions the apps call by); a new tool reaches it in its next build.
+  `apps/cli/src/command-tools.ts`.
+- **Commands, flags and help are citty's, and what it says to a person is
+  consola's, on stderr**, as the vibedgames command's. stdout holds only the
+  answer, so a pipe reads nothing else. `apps/cli/src/commands.ts`.
+- **It signs in by a device code the person allows at `/connect/device`, held
+  as a Better Auth session's bearer.** `/v1` admits Better Auth's sessions
+  alone (`packages/service/CLAUDE.md` § Every device signs in with Better
+  Auth's own session), a code needs no listener or port, and the person signs
+  it out in Settings › Account › Devices like any device.
+  `apps/cli/src/device-sign-in.ts`.
 - **What it keeps is one file, `$XDG_CONFIG_HOME/inteligir/credentials.json`
-  (`~/.config` unset), written 0600 under a 0700 folder: the site, its client
-  registration and its tokens.** The refresh token is a month of the person's
-  library, so no other account on the machine reads it; a sign-in keeps the
-  registration, so each one adds no assistant row. `apps/cli/src/credentials.ts`.
-- **An argument is `name=value`, read as text where the tool's input schema
-  says a string and as JSON elsewhere, or one JSON object whole.** A title of
-  `42` stays text, and a list or a number needs no quoting rules of our own.
-  `apps/cli/src/tool-args.ts`.
-- **A tool's structured answer prints as JSON, its refusal goes to stderr with
-  exit 1, and a usage error or a missing sign-in exits 2.** A script pipes the
-  answer to `jq` and tells a refusal from a typo.
-  `apps/cli/src/commands.ts`.
-- **It ships as one file Vite bundles, `dist/inteligir.js`, with the contract
-  inlined and the SDK and zod as dependencies.** The contract is TypeScript
-  Node won't strip under `node_modules`, and a publish names only what npm can
-  install. `apps/cli/vite.config.ts`.
+  (`~/.config` unset), written 0600 under a 0700 folder: the site, the email
+  and the bearer.** The bearer is the person's library for as long as a session
+  lasts, so no other account on the machine reads it.
+  `apps/cli/src/credentials.ts`.
+- **A tool's flags are its input schema's properties: text where the schema
+  says a string, JSON elsewhere, or `--input` one JSON object whole, and a
+  write's `opId` is the command's to fill.** A title of `42` stays text, a list
+  or a number needs no quoting rules of our own, and a retry of one run stays
+  one write. `apps/cli/src/tool-args.ts`.
+- **An answer prints as JSON, a string bare, and `--field` prints one value by
+  a dotted path; a refusal goes to stderr with exit 1, and a usage error, a
+  missing sign-in or a build under the floor exits 2.** A script pipes the
+  answer to `jq` or takes one id with no `jq`, and tells a refusal from a typo.
+  `apps/cli/src/output.ts`.
+- **It names itself `command` in `x-inteligir-build`, at the root's version, so
+  `/v1`'s floor turns an old one away.** A contract change behind the floor
+  then breaks the command the way it breaks the apps, with "Update it".
+  `apps/cli/src/product.ts`.
+- **It ships as one file Vite bundles, `dist/inteligir.js`, with every
+  dependency inlined.** The contract and the tool rows are TypeScript Node
+  won't strip under `node_modules`, and one file installs with nothing beside
+  it. `apps/cli/vite.config.ts`.

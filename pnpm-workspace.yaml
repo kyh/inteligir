@@ -12,9 +12,6 @@ catalog:
   "@orpc/mcp": 2.0.0-beta.50
   "@orpc/server": 2.0.0-beta.50
   "@orpc/tanstack-query": 2.0.0-beta.50
-  # exact: the inteligir command signs in and calls tools with the client the connector's server
-  # is pinned beside
-  "@modelcontextprotocol/client": 2.4.0
   # exact: @orpc/mcp's peer, whose tool annotations the library's tools carry
   "@modelcontextprotocol/server": 2.4.0
   # the React Compiler, react.dev's Vite path: @vitejs/plugin-react's `reactCompilerPreset` run by
@@ -70,6 +67,10 @@ catalog:
   better-auth: 1.7.27
   cn: ^0.4.0
   # what the shared packages call that the phone's Hermes lacks (Array.prototype.toSorted)
+  # the inteligir command's commands, flags and help, as the vibedgames command's
+  citty: ^0.2.2
+  # the inteligir command's messages to a person: prompts, spinners and errors on stderr
+  consola: ^3.4.2
   core-js: ^3.51.0
   # exact: 0.x output moves between patches; the fill corpus pins it
   defuddle: 0.19.5

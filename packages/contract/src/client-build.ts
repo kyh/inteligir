@@ -1,6 +1,6 @@
 export const CLIENT_BUILD_HEADER = "x-inteligir-build";
 
-type ClientPlatform = "extension" | "mobile";
+type ClientPlatform = "command" | "extension" | "mobile";
 
 export interface ClientBuild {
   version: string;

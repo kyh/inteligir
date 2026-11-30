@@ -67,6 +67,11 @@ DOM (`oxlint.config.ts`).
   extension rides the browser's sign-in, its cookie's signed value as a bearer).
   A credential of our own is a second secret, verifier and list.
   `packages/service/src/auth/auth.ts`.
+- **The `inteligir` command signs in by Better Auth's device code, for its own
+  client id alone, and the door signs the session token it hands back.** The
+  plugin returns the raw token, which `bearer({ requireSignature })` refuses,
+  so the door hands the command the cookie's signed value, as the extension
+  holds. `packages/service/src/auth/auth-route.ts`.
 - **The limiter counts in Postgres's `rate_limit`, and the app's own windows on
   that table never outlast Better Auth's 60 s.** In memory a count is per
   instance; Better Auth prunes a row older than its longest window, which would

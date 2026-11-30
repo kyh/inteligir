@@ -1,11 +1,13 @@
 import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2";
 import { expo } from "@better-auth/expo";
 import { SIGN_IN_CODE_LENGTH } from "@repo/contract/account/account-schema";
+import { COMMAND_CLIENT_ID, COMMAND_DEVICE_PATH } from "@repo/contract/command-sign-in";
 import { PHONE_ORIGIN } from "@repo/contract/origin";
 import { db } from "@repo/db/drizzle-client";
 import { betterAuth } from "better-auth";
 import { APIError, createAuthMiddleware, formCsrfMiddleware, isAPIError } from "better-auth/api";
 import { bearer } from "better-auth/plugins/bearer";
+import { deviceAuthorization } from "better-auth/plugins/device-authorization";
 import { emailOTP } from "better-auth/plugins/email-otp";
 
 import { keepDeletedAccountSessions } from "../agent/deleted-account-sessions";
@@ -31,6 +33,8 @@ const SIGN_IN_CODE_PATH = "/sign-in/email-otp";
 const SIGN_IN_CODE_SECONDS = 5 * 60;
 
 const FRESH_SESSION_SECONDS = 60;
+
+const DEVICE_POLLS_A_MINUTE = 20;
 
 const guardSignInCodes = createAuthMiddleware(async (endpoint) => {
   if (endpoint.path === SIGN_IN_CODE_PATH) {
@@ -84,6 +88,12 @@ const createAuth = (disableSignUp: boolean) =>
     },
     plugins: [
       bearer({ requireSignature: true }),
+      deviceAuthorization({
+        expiresIn: "10m",
+        interval: "5s",
+        validateClient: (clientId) => clientId === COMMAND_CLIENT_ID,
+        verificationUri: COMMAND_DEVICE_PATH,
+      }),
       expo(),
       emailOTP({
         disableSignUp,
@@ -98,7 +108,10 @@ const createAuth = (disableSignUp: boolean) =>
       ...oauthPlugins(),
     ],
     rateLimit: {
-      customRules: { "/get-session": false },
+      customRules: {
+        "/device/token": { max: DEVICE_POLLS_A_MINUTE, window: 60 },
+        "/get-session": false,
+      },
       enabled: !env.RATE_LIMIT_DISABLED,
       max: 10,
       storage: "database",

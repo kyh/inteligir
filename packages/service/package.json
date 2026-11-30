@@ -21,6 +21,7 @@
     "./files/dev-files-route": "./src/files/dev-files-route.ts",
     "./jobs/drain-jobs": "./src/jobs/drain-jobs.ts",
     "./jobs/housekeeping": "./src/jobs/housekeeping.ts",
+    "./library/library-tools": "./src/library/library-tools.ts",
     "./mcp/connector-server": "./src/mcp/connector-server.ts",
     "./rpc/file-read-route": "./src/rpc/file-read-route.ts",
     "./rpc/v1-rpc": "./src/rpc/v1-rpc.ts"

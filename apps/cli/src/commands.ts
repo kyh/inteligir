@@ -1,49 +1,54 @@
-import { randomUUID } from "node:crypto";
-import { parseArgs } from "node:util";
-
-import {
-  Client,
-  StreamableHTTPClientTransport,
-  UnauthorizedError,
-} from "@modelcontextprotocol/client";
-import type { OAuthClientProvider } from "@modelcontextprotocol/client";
+import { shownCode } from "@repo/contract/command-sign-in";
 import { PRODUCTION_CLOUD_ORIGIN } from "@repo/contract/origin";
+import { sessionEndOf } from "@repo/contract/rpc/call-outcome";
+import { isOrpcError } from "@repo/contract/rpc/v1-errors";
+import { defineCommand, renderUsage, runCommand } from "citty";
+import type { ArgsDef, CommandDef, ParsedArgs } from "citty";
+import { z } from "zod";
+import type { ConsolaInstance } from "consola";
 
-import {
-  connectorOf,
-  keptProvider,
-  listenForCallback,
-  SignInNeededError,
-  signedInProvider,
-} from "./connector-auth";
+import { COMMAND_TOOLS } from "./command-tools";
+import type { CommandTool } from "./command-tools";
 import { credentialsPath, forgetHeld, readHeld, writeHeld } from "./credentials";
 import type { Held } from "./credentials";
-import { toolInputs, toolArguments, UsageError } from "./tool-args";
-import type { InputProperty } from "./tool-args";
-
-const CLIENT_INFO = { name: "inteligir", version: "1" } as const;
+import { askDeviceCode, awaitBearer, SignInError, signedInEmail } from "./device-sign-in";
+import { libraryLink } from "./library-link";
+import { printable } from "./output";
+import type { Answer } from "./output";
+import { VERSION } from "./product";
+import { toolArguments, toolFlags, UsageError } from "./tool-args";
 
 export interface Io {
   readonly env: NodeJS.ProcessEnv;
-  readonly out: (text: string) => void;
-  readonly err: (text: string) => void;
+  readonly fetch: typeof fetch;
   readonly open: (url: URL) => void;
-  readonly transport: (
-    connector: URL,
-    provider: OAuthClientProvider,
-  ) => StreamableHTTPClientTransport;
+  readonly out: (text: string) => void;
+  readonly say: ConsolaInstance;
+  readonly userAgent: string;
+  readonly wait: (ms: number) => Promise<void>;
 }
 
-const USAGE = `inteligir: your library, from the command line.
+class SignedOutError extends Error {
+  constructor() {
+    super("You're signed out. Run `inteligir sign-in` first.");
+    this.name = "SignedOutError";
+  }
+}
 
-  inteligir sign-in [--site <address>]   sign in, in your browser
-  inteligir sign-out                     forget the sign-in kept on this computer
-  inteligir tools                        list what you can call
-  inteligir help <tool>                  say what a tool takes
-  inteligir <tool> [name=value ...]      call a tool, or pass it one JSON object
+const JSON_FLAG: ArgsDef = { json: { description: "Print the answer as JSON", type: "boolean" } };
 
-Values are read as JSON where a tool takes a number, a list or a yes/no,
-and as text otherwise: inteligir search_library query="garden plans"`;
+const SIGN_IN_FLAGS: ArgsDef = {
+  ...JSON_FLAG,
+  site: { description: "The site to sign in to", type: "string", valueHint: "address" },
+};
+
+const FIELD_FLAG: ArgsDef = {
+  field: {
+    description: "Print one value of the JSON answer, by a dotted path like items[0].id",
+    type: "string",
+    valueHint: "path",
+  },
+};
 
 const siteOf = (raw: string | undefined) => {
   const site = raw ?? PRODUCTION_CLOUD_ORIGIN;
@@ -55,235 +60,265 @@ const siteOf = (raw: string | undefined) => {
   return new URL(site).origin;
 };
 
-const signIn = async (io: Io, words: readonly string[]) => {
-  const { values } = parseArgs({
-    args: [...words],
-    options: { site: { type: "string" } },
-    strict: true,
-  });
+const heldOrSignedOut = async (io: Io) => {
+  const held = await readHeld(credentialsPath(io.env));
 
-  const site = siteOf(values.site ?? io.env.INTELIGIR_SITE);
-  const file = credentialsPath(io.env);
-  const prior = await readHeld(file);
+  if (held === null) {
+    throw new SignedOutError();
+  }
 
-  const held: Held =
-    prior?.site === site && prior.client !== undefined ? { client: prior.client, site } : { site };
+  return held;
+};
 
-  const state = randomUUID();
-  const { redirected, redirectUrl } = await listenForCallback(state);
-  const connector = connectorOf(site);
+const printAnswer = (io: Io, answer: Answer, field: string | null) => {
+  io.out(printable(answer, field));
+};
 
-  const provider = keptProvider({
-    authorize: (url) => {
-      io.err(`Opening your browser to sign in. If it doesn't open, visit:\n${url.href}`);
-      io.open(url);
+const JSON_AND_FIELD_FLAGS: ArgsDef = { ...JSON_FLAG, ...FIELD_FLAG };
+
+const flagsSchema = z.object({
+  field: z.string().optional(),
+  json: z.boolean().optional(),
+  site: z.string().optional(),
+});
+
+const flagsOf = (args: ParsedArgs) => flagsSchema.parse(args);
+
+const signIn = (io: Io) =>
+  defineCommand({
+    args: SIGN_IN_FLAGS,
+    meta: { description: "Sign in, by a code you allow on the site", name: "sign-in" },
+    run: async ({ args }) => {
+      const flags = flagsOf(args);
+      const site = siteOf(flags.site ?? io.env.INTELIGIR_SITE);
+      const ask = await askDeviceCode(io, site);
+      const page = new URL(ask.verification_uri_complete);
+
+      io.say.box(`Your code: ${shownCode(ask.user_code)}`);
+      io.say.info(`Opening ${page.href} to allow it. If it doesn't open, visit it yourself.`);
+      io.open(page);
+      io.say.start("Waiting for you to allow it…");
+
+      const bearer = await awaitBearer(io, site, ask);
+      const email = (await signedInEmail(io, site, bearer)) ?? "";
+      const held = { bearer, email, site } satisfies Held;
+      await writeHeld(credentialsPath(io.env), held);
+
+      if (flags.json === true) {
+        printAnswer(io, { email, site }, null);
+      } else {
+        io.say.success(`Signed in to ${site} as ${email}.`);
+      }
     },
-    held,
-    redirectUrl,
-    save: async (next) => {
-      await writeHeld(file, next);
+  });
+
+const signOut = (io: Io) =>
+  defineCommand({
+    meta: {
+      description: "Sign out on this computer, and end its sign-in on the site",
+      name: "sign-out",
     },
-    state,
+    run: async () => {
+      const file = credentialsPath(io.env);
+      const held = await readHeld(file);
+
+      if (held !== null) {
+        try {
+          await io.fetch(new URL("/api/auth/sign-out", held.site), {
+            headers: { authorization: `Bearer ${held.bearer}`, "user-agent": io.userAgent },
+            method: "POST",
+          });
+        } catch {
+          io.say.warn("The site couldn't be reached, so only this computer forgets the sign-in.");
+        }
+      }
+
+      await forgetHeld(file);
+      io.say.success("Signed out.");
+    },
   });
 
-  const asking = io.transport(connector, provider);
+const whoami = (io: Io) =>
+  defineCommand({
+    args: JSON_AND_FIELD_FLAGS,
+    meta: { description: "Say who you're signed in as", name: "whoami" },
+    run: async ({ args }) => {
+      const flags = flagsOf(args);
+      const held = await heldOrSignedOut(io);
+      const email = await signedInEmail(io, held.site, held.bearer);
 
-  try {
-    await new Client(CLIENT_INFO).connect(asking);
-  } catch (error) {
-    if (!(error instanceof UnauthorizedError)) {
-      throw error;
-    }
-  }
+      if (email === null) {
+        throw new SignedOutError();
+      }
 
-  await asking.finishAuth(await redirected());
-  const client = new Client(CLIENT_INFO);
-  await client.connect(io.transport(connector, provider));
-  await client.close();
-  io.out(`Signed in to ${site}.`);
-};
+      const answer = { email, site: held.site };
 
-const signOut = async (io: Io) => {
-  await forgetHeld(credentialsPath(io.env));
-  io.out(
-    "Signed out on this computer. To cut it off everywhere, disconnect it in Settings › Account › Connected assistants.",
-  );
-};
-
-const connected = async (io: Io) => {
-  const file = credentialsPath(io.env);
-  const held = await readHeld(file);
-
-  if (held?.tokens === undefined) {
-    throw new SignInNeededError();
-  }
-
-  const provider = signedInProvider(held, async (next) => {
-    await writeHeld(file, next);
+      if (flags.json === true || flags.field !== undefined) {
+        printAnswer(io, answer, flags.field ?? null);
+      } else {
+        io.out(`${email} on ${held.site}`);
+      }
+    },
   });
 
-  const client = new Client(CLIENT_INFO);
+const listTools = (io: Io) =>
+  defineCommand({
+    args: JSON_FLAG,
+    meta: { description: "List the tools you can run", name: "tools" },
+    run: ({ args }) => {
+      if (flagsOf(args).json === true) {
+        printAnswer(
+          io,
+          COMMAND_TOOLS.map(({ description, name, title, writes }) => ({
+            description,
+            name,
+            title,
+            writes,
+          })),
+          null,
+        );
 
-  try {
-    await client.connect(io.transport(connectorOf(held.site), provider));
-  } catch (error) {
-    throw error instanceof UnauthorizedError ? new SignInNeededError() : error;
+        return;
+      }
+
+      const width = Math.max(...COMMAND_TOOLS.map(({ name }) => name.length));
+
+      for (const { name, title } of COMMAND_TOOLS) {
+        io.out(`${name.padEnd(width)}  ${title}`);
+      }
+    },
+  });
+
+const runTool = (io: Io, tool: CommandTool) =>
+  defineCommand({
+    args: { ...toolFlags(tool), ...FIELD_FLAG },
+    meta: { description: tool.title, name: tool.name },
+    run: async ({ args }) => {
+      const input = toolArguments(tool, args);
+      const held = await heldOrSignedOut(io);
+
+      const answer = z
+        .json()
+        .parse(await libraryLink(held, io).call([...tool.path], input, { context: {} }));
+
+      printAnswer(io, answer, flagsOf(args).field ?? null);
+    },
+  });
+
+const subCommandsOf = (io: Io) =>
+  new Map<string, CommandDef>([
+    ["sign-in", signIn(io)],
+    ["sign-out", signOut(io)],
+    ["tools", listTools(io)],
+    ["whoami", whoami(io)],
+    ...COMMAND_TOOLS.map((tool) => [tool.name, runTool(io, tool)] satisfies [string, CommandDef]),
+  ]);
+
+const mainOf = (subCommands: ReadonlyMap<string, CommandDef>) =>
+  defineCommand({
+    meta: {
+      description: "Your library from the command line: search, read, save and write.",
+      name: "inteligir",
+      version: VERSION,
+    },
+    subCommands: Object.fromEntries(subCommands),
+  });
+
+const HELP_FLAGS = new Set(["--help", "-h"]);
+
+interface Refusal {
+  readonly code: number;
+  readonly message: string | null;
+}
+
+const refusalOf = (io: Io, error: Error) => {
+  if (error instanceof UsageError || error instanceof SignedOutError) {
+    return { code: 2, message: error.message } satisfies Refusal;
   }
 
-  return client;
-};
-
-const firstSentence = (text: string | undefined) => {
-  const line = (text ?? "").split("\n", 1)[0] ?? "";
-  const end = line.search(/[.:]\s/u);
-
-  return end === -1 ? line : line.slice(0, end + 1);
-};
-
-const kindOf = (property: InputProperty | undefined) => {
-  const types = property?.anyOf?.flatMap(({ type }) => (type === undefined ? [] : [type])) ?? [];
-
-  if (types.length > 0) {
-    return types.join(" or ");
+  if (error instanceof SignInError) {
+    return { code: 1, message: error.message } satisfies Refusal;
   }
 
-  const { type } = property ?? {};
+  const end = sessionEndOf(error);
 
-  return Array.isArray(type) ? type.join(" or ") : (type ?? "any");
-};
-
-const listTools = async (io: Io, client: Client) => {
-  const { tools } = await client.listTools();
-  const width = Math.max(...tools.map(({ name }) => name.length));
-
-  for (const tool of tools.toSorted((a, b) => a.name.localeCompare(b.name))) {
-    io.out(`${tool.name.padEnd(width)}  ${firstSentence(tool.description)}`);
-  }
-};
-
-const toolNamed = async (client: Client, name: string) => {
-  const { tools } = await client.listTools();
-  const tool = tools.find((listed) => listed.name === name);
-
-  if (tool === undefined) {
-    throw new UsageError(`There's no tool named "${name}". Run \`inteligir tools\` to list them.`);
+  if (end === "outdated") {
+    return {
+      code: 2,
+      message: "This inteligir command is too old for your library. Update it.",
+    } satisfies Refusal;
   }
 
-  return tool;
-};
-
-const describeTool = async (io: Io, client: Client, name: string) => {
-  const tool = await toolNamed(client, name);
-  const { properties = {}, required = [] } = toolInputs(tool.inputSchema);
-  io.out(tool.description ?? tool.name);
-
-  const names = Object.keys(properties);
-
-  if (names.length > 0) {
-    io.out("");
+  if (end !== null) {
+    return { code: 2, message: new SignedOutError().message } satisfies Refusal;
   }
 
-  for (const property of names) {
-    io.out(
-      `  ${property}${required.includes(property) ? "" : "?"}: ${kindOf(properties[property])}`,
-    );
-  }
-};
-
-const callTool = async (io: Io, client: Client, name: string, words: readonly string[]) => {
-  const tool = await toolNamed(client, name);
-  const result = await client.callTool({ arguments: toolArguments(words, tool.inputSchema), name });
-
-  const text = result.content.flatMap((block) => (block.type === "text" ? [block.text] : []));
-
-  if (result.isError === true) {
-    io.err(text.join("\n") || `${name} failed.`);
-
-    return 1;
+  if (isOrpcError(error)) {
+    return { code: 1, message: error.message } satisfies Refusal;
   }
 
-  io.out(
-    result.structuredContent === undefined
-      ? text.join("\n")
-      : JSON.stringify(result.structuredContent, null, 2),
-  );
-
-  return 0;
-};
-
-const withClient = async <T>(io: Io, work: (client: Client) => Promise<T>) => {
-  const client = await connected(io);
-
-  try {
-    return await work(client);
-  } finally {
-    await client.close();
+  if (error.name === "CLIError") {
+    return {
+      code: 2,
+      message: `${error.message}. Run \`inteligir --help\` for what it takes.`,
+    } satisfies Refusal;
   }
+
+  if (error instanceof TypeError) {
+    return {
+      code: 1,
+      message: "Your library couldn't be reached. Check your connection.",
+    } satisfies Refusal;
+  }
+
+  io.say.error(error);
+
+  return { code: 1, message: null } satisfies Refusal;
 };
 
 export const run = async (io: Io, argv: readonly string[]) => {
-  const [command, ...rest] = argv;
+  const subCommands = subCommandsOf(io);
+  const main = mainOf(subCommands);
+  const [first] = argv;
+
+  if (argv.some((word) => HELP_FLAGS.has(word))) {
+    const sub = first === undefined ? undefined : subCommands.get(first);
+    const tool = COMMAND_TOOLS.find(({ name }) => name === first);
+    io.out(sub === undefined ? await renderUsage(main) : await renderUsage(sub, main));
+
+    if (tool !== undefined) {
+      io.out(`${tool.description}\n`);
+    }
+
+    return 0;
+  }
+
+  if (first === undefined) {
+    io.out(await renderUsage(main));
+
+    return 0;
+  }
+
+  if (argv.length === 1 && first === "--version") {
+    io.out(VERSION);
+
+    return 0;
+  }
 
   try {
-    switch (command) {
-      case undefined:
-      case "--help":
-      case "-h": {
-        io.out(USAGE);
+    await runCommand(main, { rawArgs: [...argv] });
 
-        return 0;
-      }
-
-      case "sign-in": {
-        await signIn(io, rest);
-
-        return 0;
-      }
-
-      case "sign-out": {
-        await signOut(io);
-
-        return 0;
-      }
-
-      case "tools": {
-        await withClient(io, async (client) => {
-          await listTools(io, client);
-        });
-
-        return 0;
-      }
-
-      case "help": {
-        const [name] = rest;
-
-        if (name === undefined) {
-          io.out(USAGE);
-
-          return 0;
-        }
-
-        await withClient(io, async (client) => {
-          await describeTool(io, client, name);
-        });
-
-        return 0;
-      }
-
-      default: {
-        return await withClient(io, async (client) => await callTool(io, client, command, rest));
-      }
-    }
+    return 0;
   } catch (error) {
-    if (error instanceof UsageError || error instanceof SignInNeededError) {
-      io.err(error.message);
+    const { code, message } = refusalOf(
+      io,
+      error instanceof Error ? error : new Error(String(error)),
+    );
 
-      return 2;
+    if (message !== null) {
+      io.say.error(message);
     }
 
-    throw error;
+    return code;
   }
 };
-
-export const defaultTransport = (connector: URL, provider: OAuthClientProvider) =>
-  new StreamableHTTPClientTransport(connector, { authProvider: provider });

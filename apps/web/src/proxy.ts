@@ -2,6 +2,7 @@ import { getSessionCookie } from "better-auth/cookies";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
+import { COMMAND_DEVICE_PATH } from "@repo/contract/command-sign-in";
 import { CONNECTOR_CONSENT_PATH } from "@repo/contract/connector";
 import { LIBRARY_PAGE_PATH } from "@repo/contract/library-page";
 
@@ -15,6 +16,7 @@ const NONCE_DOCUMENTS: ReadonlySet<string> = new Set([
   "/app/sign-in",
   "/app/sign-up",
   CONNECTOR_CONSENT_PATH,
+  COMMAND_DEVICE_PATH,
 ]);
 
 const SIGNED_IN_ONLY = (pathname: string) =>
@@ -73,6 +75,7 @@ export const config = {
     "/app/sign-in",
     "/app/sign-up",
     "/connect/authorize",
+    "/connect/device",
     {
       has: [{ key: "accept", type: "header", value: ".*[Mm][Aa][Rr][Kk][Dd][Oo][Ww][Nn].*" }],
       source:

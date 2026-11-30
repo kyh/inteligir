@@ -484,6 +484,11 @@ On production's `/mcp`, signed in to an account there.
 - **A reconnect**: an assistant connected before a change to the connector's
   sign-in (its issuer, its tokens' store) asks to connect again once, reads and
   edits after Allow, and shows once under Connected assistants.
+- **The `inteligir` command**: a build of `apps/cli` run as `inteligir sign-in`
+  against production opens `/connect/device` with its code filled in, Allow
+  signs it in, `inteligir search_library --query …` answers, it shows in
+  Settings › Account › Devices, and Sign out there makes its next call say
+  it's signed out.
 
 ### The built-in agent
 

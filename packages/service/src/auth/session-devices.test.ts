@@ -215,6 +215,7 @@ dbSuite("the account's devices, its sessions", () => {
 describe("a session's name", () => {
   it("is read from the user agent it signed in with", () => {
     expect(deviceNameOf(PHONE_USER_AGENT)).toBe("iPhone");
+    expect(deviceNameOf("inteligir-command/0.7.0 (Linux)")).toBe("The inteligir command on Linux");
     expect(deviceNameOf(BROWSER_USER_AGENT)).toBe("Chrome on Mac");
     expect(
       deviceNameOf(

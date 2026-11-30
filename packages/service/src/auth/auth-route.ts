@@ -1,6 +1,16 @@
+import { makeSignature } from "better-auth/crypto";
+import { z } from "zod";
+
 import { getAuth, withoutAuthToken } from "./auth";
 
+const DEVICE_TOKEN_ROUTE = "POST /api/auth/device/token";
+
 const CLIENT_ROUTES: ReadonlySet<string> = new Set([
+  "GET /api/auth/device",
+  "POST /api/auth/device/approve",
+  "POST /api/auth/device/code",
+  "POST /api/auth/device/deny",
+  DEVICE_TOKEN_ROUTE,
   "GET /api/auth/get-session",
   "GET /api/auth/oauth2/authorize",
   "POST /api/auth/oauth2/consent",
@@ -12,13 +22,37 @@ const CLIENT_ROUTES: ReadonlySet<string> = new Set([
   "POST /api/auth/sign-out",
 ]);
 
-const isClientRoute = (method: string, pathname: string) =>
-  CLIENT_ROUTES.has(`${method} ${pathname}`);
+const grantedSchema = z.looseObject({ access_token: z.string().min(1) });
+
+const signedBearer = async (token: string) => {
+  const { secret } = await getAuth().$context;
+
+  return encodeURIComponent(`${token}.${await makeSignature(token, secret)}`);
+};
+
+const withSignedBearer = async (answer: Response) => {
+  if (!answer.ok) {
+    return answer satisfies Response;
+  }
+
+  const granted = grantedSchema.parse(await answer.json());
+  const headers = new Headers(answer.headers);
+  headers.delete("content-length");
+
+  return Response.json(
+    { ...granted, access_token: await signedBearer(granted.access_token) },
+    { headers, status: answer.status },
+  ) satisfies Response;
+};
 
 export const handleAuthRequest = async (request: Request) => {
-  if (!isClientRoute(request.method, new URL(request.url).pathname)) {
+  const route = `${request.method} ${new URL(request.url).pathname}`;
+
+  if (!CLIENT_ROUTES.has(route)) {
     return new Response("not found", { status: 404 });
   }
 
-  return withoutAuthToken(await getAuth().handler(request));
+  const answer = withoutAuthToken(await getAuth().handler(request));
+
+  return route === DEVICE_TOKEN_ROUTE ? await withSignedBearer(answer) : answer;
 };

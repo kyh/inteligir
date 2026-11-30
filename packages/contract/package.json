@@ -8,6 +8,7 @@
     "./account/account-schema": "./src/account/account-schema.ts",
     "./bytes": "./src/bytes.ts",
     "./client-build": "./src/client-build.ts",
+    "./command-sign-in": "./src/command-sign-in.ts",
     "./connector": "./src/connector.ts",
     "./deferred": "./src/deferred.ts",
     "./extension/extension-identity": "./src/extension/extension-identity.ts",
