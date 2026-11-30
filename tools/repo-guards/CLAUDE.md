@@ -84,10 +84,11 @@ The guards, vendored code, the toolchain's pins and the build's rules.
   case, so a suite that needs a document is a `*.test.tsx` even with no JSX.
   Why: an environment and an unmount spelled per file are forgotten per file,
   and landmines leaves no vitest docblock. `packages/ui/vitest.config.ts`.
-- **Every tsconfig extends `@kyh/tsconfig/base.json`, as kyh/init's do** (owner
-  decision), adding only what its runtime needs, and no `lib` equal to the
-  base's, the Mac WebKit's ES2023 ceiling in `apps/web/tsconfig.json`. Why: a
-  second base beside the template's drifts from it.
+- **Every tsconfig extends `@kyh/tsconfig/base.json` or its `dom.json`, as
+  kyh/init's do** (owner decision), adding only what its runtime needs, and no
+  `lib` equal to its preset's, the Mac WebKit's ES2023 ceiling in
+  `apps/web/tsconfig.json`. Why: a second base beside the template's drifts
+  from it.
 - **Lint reads types**: oxlint runs type-aware after the `generate` tasks, an
   unused disable directive is an error, and a rule stays off only with its
   reason here or in a disable directive's `-- why`. Why: the unsafe-`any` and

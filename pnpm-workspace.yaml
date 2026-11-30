@@ -26,8 +26,8 @@ catalog:
   "@expo/plist": ~0.8.1
   # the body face: @repo/ui declares it, and the site preloads its Latin file
   "@fontsource-variable/inter": ^5.3.0
-  # every workspace's tsconfig extends its base.json, as kyh/init's do
-  "@kyh/tsconfig": ^1.3.0
+  # every workspace's tsconfig extends its base.json or dom.json, as kyh/init's do
+  "@kyh/tsconfig": ^1.4.0
   # sha256 for a block's hash: pure and synchronous, so the cell's transaction, the page and the
   # phone compute one hash with no platform crypto
   "@noble/hashes": ^2.4.0
@@ -213,6 +213,7 @@ minimumReleaseAge: 1440
 # day old; an install drops by itself one the lockfile no longer resolves
 minimumReleaseAgeExcludePrune: true
 minimumReleaseAgeExclude:
+  - "@kyh/tsconfig@1.4.0"
 
 # an install drops a catalog entry no manifest spells any more
 catalogPrune: true

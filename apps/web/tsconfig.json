@@ -1,8 +1,7 @@
 {
-  "extends": "@kyh/tsconfig/base.json",
+  // the Mac app's WebKit 16.6 stdlib: the build lowers syntax, never stdlib
+  "extends": "@kyh/tsconfig/dom.json",
   "compilerOptions": {
-    // the Mac app's WebKit 16.6 stdlib: the build lowers syntax, never stdlib
-    "lib": ["ES2023", "dom", "dom.iterable"],
     "jsx": "react-jsx",
     "types": ["node"],
     "plugins": [{ "name": "next" }]
