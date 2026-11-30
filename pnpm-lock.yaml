@@ -574,6 +574,9 @@ importers:
       ultracite:
         specifier: ^8.3.0
         version: 8.3.0(oxfmt@0.72.0)(oxlint@1.94.0(oxlint-tsgolint@7.0.2007))
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
 
   apps/cli:
     devDependencies:

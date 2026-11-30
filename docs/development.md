@@ -82,7 +82,11 @@ pass: `/api/health`, the home page's static policy, `/privacy`, `/library`'s
 `CRON_SECRET`, a 426 below the build floor, a signed-in call through the
 extension's door and the phone's, and a file of its own each run sent by
 reserve, PUT and settle to whichever store the app keeps, then read back whole
-and as `bytes=0-9` and `bytes=-1`. It signs in as the seeded login, on codes `pnpm sign-in-code` mints in the
+and as `bytes=0-9` and `bytes=-1`, then a connector connected by OAuth
+(registered, consented, its code traded) whose token carries MCPJam's
+conformance suites (protocol, MCP Apps, Tasks) over `/mcp` on 2026-07-28 and
+2025-11-25, failing on a failed check or a run MCPJam calls incomplete; the
+CLI comes from `pnpm dlx` at the version `scripts/mcp-conformance.ts` pins. It signs in as the seeded login, on codes `pnpm sign-in-code` mints in the
 local database, so with `SMOKE_URL` it checks only that deployment's signed-out
 legs, `VERCEL_AUTOMATION_BYPASS_SECRET` carrying it past the deployment's
 protection. On CI a leg that cannot run fails rather than skips.
