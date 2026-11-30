@@ -4,7 +4,7 @@ Postgres: Better Auth's tables, the invite codes, every account's library and
 the built-in agent's threads, the drizzle client over `POSTGRES_URL`, the push
 of its schema and of the extensions the schema leans on, the local Supabase
 that runs it, and the suites' databases. Why each ships as it does is this package's
-[`CLAUDE.md`](CLAUDE.md).
+[`AGENTS.md`](AGENTS.md).
 
 ## Layout
 

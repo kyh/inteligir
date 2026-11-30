@@ -1,7 +1,7 @@
 # @repo/cli
 
 The `inteligir` command: your library's tools, from a shell. Its decisions are
-this package's [`CLAUDE.md`](CLAUDE.md), and the repo's commands
+this package's [`AGENTS.md`](AGENTS.md), and the repo's commands
 `docs/development.md`.
 
 ```sh

@@ -112,7 +112,7 @@ export const CardGrid = ({
     onScrollOffsetRef.current = onScrollOffset;
   });
 
-  // oxlint-disable-next-line react/incompatible-library -- the one component the compiler skips: the virtualizer is a mutable instance read in render, and the cells under it stay compiled (CLAUDE.md § The card grid is virtualized by uniform rows)
+  // oxlint-disable-next-line react/incompatible-library -- the one component the compiler skips: the virtualizer is a mutable instance read in render, and the cells under it stay compiled (AGENTS.md § The card grid is virtualized by uniform rows)
   const virtualizer = useVirtualizer<HTMLDivElement, HTMLDivElement>({
     count: rowCount,
     estimateSize: () => rowHeight,

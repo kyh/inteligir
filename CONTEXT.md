@@ -1,6 +1,6 @@
 # CONTEXT.md — the domain glossary
 
-What the words mean. The decision files (the `CLAUDE.md` beside each
+What the words mean. The decision files (the `AGENTS.md` beside each
 workspace's code) record **why a choice was made**; this records **what a term
 names**, where it lives, and the neighbouring concept it gets confused with.
 

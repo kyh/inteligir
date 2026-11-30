@@ -87,7 +87,7 @@ packages/ui            * the shared components on Base UI
 tools/repo-guards      * the fitness test over the repo's product words
 ```
 
-`*` marks a `CLAUDE.md` holding the workspace's decisions. The product's only
+`*` marks an `AGENTS.md` holding the workspace's decisions. The product's only
 command line is `inteligir`, the connector's tools as commands (`pnpm cli
 tools` from the repo); drive the site in a browser, `/v1` with curl.
 
@@ -173,10 +173,10 @@ production, which waits for CI's `check`.
 - **No `any`, no non-null `!`, no type assertions, no escape comment**: parse
   or narrow. Kebab-case filenames. Illegal states unrepresentable.
 - **Lint is a clean gate over ultracite with landmines**: no prose comments
-  (a reason goes in a `CLAUDE.md` bullet or the commit; a dangerous recurring
+  (a reason goes in an `AGENTS.md` bullet or the commit; a dangerous recurring
   footgun gets one `// WARNING:` line), no annotated return types (`satisfies`
   or a typed variable), real implementations in suites, MSW for the network, no
-  sleeps or raised timeouts. The exceptions and why: `tools/repo-guards/CLAUDE.md`.
+  sleeps or raised timeouts. The exceptions and why: `tools/repo-guards/AGENTS.md`.
 - **`@repo/contract` is client-safe and platform-neutral**: no node, react,
   server or drizzle import, and its model no `crypto` global.
 - **knip is a CI gate, in one pass**: every file reachable, every export
@@ -188,15 +188,15 @@ production, which waits for CI's `check`.
 
 ## Across workspaces
 
-- **`/v1` breaks only behind the client build floor** (`packages/service/CLAUDE.md`).
-- **The UI is `@repo/ui`'s, under the React Compiler** (`packages/ui/CLAUDE.md`,
-  `tools/repo-guards/CLAUDE.md`).
-- **A value has one spelling**: a key binding (`packages/editor/CLAUDE.md`), a
-  preference and a library scope (`apps/web/src/library/CLAUDE.md`).
-- **The library model is the contract's** (`packages/contract/CLAUDE.md`).
+- **`/v1` breaks only behind the client build floor** (`packages/service/AGENTS.md`).
+- **The UI is `@repo/ui`'s, under the React Compiler** (`packages/ui/AGENTS.md`,
+  `tools/repo-guards/AGENTS.md`).
+- **A value has one spelling**: a key binding (`packages/editor/AGENTS.md`), a
+  preference and a library scope (`apps/web/src/library/AGENTS.md`).
+- **The library model is the contract's** (`packages/contract/AGENTS.md`).
 
 ## Decisions
 
-A decision is a bullet in the `CLAUDE.md` nearest its code: a bold rule, one
-line of why, one path, cited as `CLAUDE.md § <its title>`. Before raising a
+A decision is a bullet in the `AGENTS.md` nearest its code: a bold rule, one
+line of why, one path, cited as `AGENTS.md § <its title>`. Before raising a
 finding, read the declines register [#912](https://github.com/kyh/inteligir/issues/912).

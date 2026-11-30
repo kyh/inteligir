@@ -2,8 +2,8 @@
 
 The one Next.js app, on its App Router: the site, the library tab at
 `/library`, and the cloud's routes over `@repo/service` and `@repo/db`. Its
-decisions are this app's [`CLAUDE.md`](CLAUDE.md), and the library tab's
-[`src/library/CLAUDE.md`](src/library/CLAUDE.md).
+decisions are this app's [`AGENTS.md`](AGENTS.md), and the library tab's
+[`src/library/AGENTS.md`](src/library/AGENTS.md).
 
 ## Layout
 

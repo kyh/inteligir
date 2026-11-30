@@ -30,7 +30,7 @@ const breaches = () =>
     );
 
 describe("the chrome's type", () => {
-  it("draws text in Fluid's roles, weights and two colors (packages/ui/CLAUDE.md § Components)", () => {
+  it("draws text in Fluid's roles, weights and two colors (packages/ui/AGENTS.md § Components)", () => {
     expect(breaches()).toStrictEqual([]);
   });
 });

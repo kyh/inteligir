@@ -4,7 +4,7 @@ The cloud's code, which `apps/web` serves: the environment it reads, one zod
 schema in `src/env.ts`, accounts on Better Auth over Postgres, the connector,
 `/v1/rpc`, the library's reads and writes on Postgres, its files, jobs and
 fills, and the built-in agent's side of eve.
-Its decisions are this package's [`CLAUDE.md`](CLAUDE.md).
+Its decisions are this package's [`AGENTS.md`](AGENTS.md).
 
 ## Layout
 

@@ -2,7 +2,7 @@
 
 The `inteligir` command: the library's tools as commands, for a person at a
 shell or a script. It holds no tool of its own, so the contract's procedures
-tagged `mcp.tool` are its whole surface (`packages/service/CLAUDE.md` § The
+tagged `mcp.tool` are its whole surface (`packages/service/AGENTS.md` § The
 connector).
 
 - **The command is an oRPC client of `/v1` over `@repo/contract`, as every app
@@ -16,7 +16,7 @@ connector).
   answer, so a pipe reads nothing else. `apps/cli/src/commands.ts`.
 - **It signs in by a device code the person allows at `/connect/device`, held
   as a Better Auth session's bearer.** `/v1` admits Better Auth's sessions
-  alone (`packages/service/CLAUDE.md` § Every device signs in with Better
+  alone (`packages/service/AGENTS.md` § Every device signs in with Better
   Auth's own session), a code needs no listener or port, and the person signs
   it out in Settings › Account › Devices like any device.
   `apps/cli/src/device-sign-in.ts`.

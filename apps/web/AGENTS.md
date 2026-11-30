@@ -2,8 +2,8 @@
 
 The one Next.js app: the site, the library tab at `/library` and the cloud's
 routes over `@repo/service`. The cloud's decisions are
-`packages/service/CLAUDE.md`'s, and the library tab's
-`apps/web/src/library/CLAUDE.md`'s.
+`packages/service/AGENTS.md`'s, and the library tab's
+`apps/web/src/library/AGENTS.md`'s.
 
 ## The app
 
