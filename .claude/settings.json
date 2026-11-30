@@ -27,13 +27,7 @@
       "Bash(pnpm verify:*)",
       "Bash(pnpm dev:*)"
     ],
-    "deny": [
-      "Bash(*push-remote*)",
-      "Bash(*push:remote*)",
-      "Read(.env.production*)",
-      "Bash(pnpm * studio:remote*)",
-      "Bash(pnpm studio:remote*)"
-    ]
+    "deny": ["Bash(*push-remote*)", "Bash(*push:remote*)", "Read(.env.production*)"]
   },
   "hooks": {
     "SessionStart": [
