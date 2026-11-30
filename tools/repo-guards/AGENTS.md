@@ -54,6 +54,10 @@ The guards, vendored code, the toolchain's pins and the build's rules.
   by name, and `typescript` is web's too. `pnpm-workspace.yaml`.
 - **A turbo cache key names everything its output reads.** Why: a hit replays
   the output with no error, and the smoke and `package:*` ship it. `apps/web/turbo.json`.
+- **`turbo.json` keeps its comments under the `.json` name, where knip's
+  config became `knip.jsonc`.** Why: Turborepo documents `turbo.jsonc` for the
+  root file alone, and how Vercel finds one is undocumented, so the rename
+  waits for a deployment that proves it. `turbo.json`.
 - **A changed file counts for every task whose inputs name it**, under
   `futureFlags.affectedUsingTaskInputs`. Why: an edit to the legal texts alone
   rebuilds the site, and `verify:affected` lints and knips a change in any workspace,

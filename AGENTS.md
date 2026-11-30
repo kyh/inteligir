@@ -85,6 +85,7 @@ packages/page-reader   * a saved page read into an item, over linkedom on every 
 packages/client        * what the tab and the phone share above the contract: what moved, labels, the agent's threads; a waiting save, the extension's too
 packages/ui            * the shared components on Base UI
 tools/repo-guards      * the fitness test over the repo's product words
+.agents/skills           practices-*: the upstream practice behind each convention, with its link
 ```
 
 `*` marks an `AGENTS.md` holding the workspace's decisions. The product's only
@@ -166,6 +167,14 @@ production, which waits for CI's `check`.
 
 ## Rules that matter
 
+- **Follow the upstream guide, and record it.** A convention here follows a
+  tool's own documented practice. The `practices-*` skills (`.agents/skills/`,
+  one per area: tooling, drizzle, better-auth, orpc, nextjs, ui, testing) say
+  how this repo does each thing and link the public page it follows; they load
+  when you work in that area. Read the linked page before building, since the
+  link is the source of truth. Adding or changing a convention means adding or
+  changing its row in the same commit. No row without a link. A decision of the
+  product's own stays a bullet in the nearest `AGENTS.md` (§ Decisions).
 - **`pnpm format:fix` before the gates, commit after.**
 - **A change a user can notice updates `CHANGELOG.md`'s `## Unreleased`** in
   the same task, saying what to do about a behaviour that changed or went away.
@@ -175,7 +184,8 @@ production, which waits for CI's `check`.
   words (`tools/repo-guards/src/product-words.test.ts`).
 - **No `any`, no non-null `!`, no type assertions, no escape comment**: parse
   or narrow. Kebab-case filenames. Illegal states unrepresentable.
-- **Lint is a clean gate over ultracite with landmines**: no prose comments
+- **Lint is a clean gate over ultracite with landmines, and its next preset
+  for `apps/web`**: no prose comments
   (a reason goes in an `AGENTS.md` bullet or the commit; a dangerous recurring
   footgun gets one `// WARNING:` line), no annotated return types (`satisfies`
   or a typed variable), real implementations in suites, MSW for the network, no
