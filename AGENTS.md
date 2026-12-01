@@ -190,6 +190,15 @@ production, which waits for CI's `check`.
   footgun gets one `// WARNING:` line), no annotated return types (`satisfies`
   or a typed variable), real implementations in suites, MSW for the network, no
   sleeps or raised timeouts. The exceptions and why: `tools/repo-guards/AGENTS.md`.
+- **Imports name the file, through `#/`, never tsconfig `paths`.** An app's
+  alias is `"#/*": "./src/*"` in its `package.json` `imports` (`apps/web`,
+  `apps/mobile`); code imports `#/lib/site-config.ts`, and relative imports
+  carry `.ts`/`.tsx` too (`import/extensions`; off in `apps/mobile`, whose
+  Metro platform suffixes need extensionless relative imports). Another
+  workspace goes through its `exports`. Node runs no `.tsx`: what a script or
+  plain-`node` module loads is `.ts`, and no tsx loader exists
+  ([Node: subpath imports](https://nodejs.org/api/packages.html#subpath-imports),
+  [Node: TypeScript](https://nodejs.org/docs/latest-v26.x/api/typescript.html)).
 - **`@repo/contract` is client-safe and platform-neutral**: no node, react,
   server or drizzle import, and its model no `crypto` global.
 - **knip is a CI gate, in one pass**: every file reachable, every export
