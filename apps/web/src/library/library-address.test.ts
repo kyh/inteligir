@@ -6,7 +6,7 @@ import {
   parseLibraryAddress,
   scopeAddress,
   viewAddress,
-} from "./library-address";
+} from "./library-address.ts";
 
 const FOLDER = "01a0f4c2-c400-78d9-a955-7935ec13d6d5";
 

@@ -1,7 +1,7 @@
 import type { FileKind } from "@repo/contract/items/item-kind";
 import { titleKey } from "@repo/contract/library/derive-item";
 
-import type { LibraryLookup } from "./library-links";
+import type { LibraryLookup } from "./library-links.ts";
 
 export interface LookupAsks {
   readonly titleKeys: ReadonlySet<string>;

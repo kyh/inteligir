@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { CONNECTION_FAILED, settleAuthSubmit, submitView } from "./auth-shell";
+import { CONNECTION_FAILED, settleAuthSubmit, submitView } from "./auth-shell.tsx";
 
 const FORM = new FormData();
 

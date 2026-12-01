@@ -6,7 +6,7 @@ import { z } from "zod";
 
 import type { V1Client } from "@repo/contract/rpc/v1-contract";
 
-import { threadQueries } from "./thread-queries";
+import { threadQueries } from "./thread-queries.ts";
 
 const asked = z.object({ cursor: z.number().optional() });
 

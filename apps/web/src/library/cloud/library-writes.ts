@@ -19,13 +19,13 @@ import type {
   QueryKey,
 } from "@tanstack/react-query";
 
-import { UnwritableTextError } from "../item/pdf/text-edits";
-import type { TextEdit } from "../item/pdf/text-edits";
-import type { ListedItem } from "./library-queries";
-import { newId } from "./new-id";
-import { uploadFile } from "./library-files";
-import type { FileCloud } from "./library-files";
-import type { CloudWire } from "./v1";
+import { UnwritableTextError } from "../item/pdf/text-edits.ts";
+import type { TextEdit } from "../item/pdf/text-edits.ts";
+import type { ListedItem } from "./library-queries.ts";
+import { newId } from "./new-id.ts";
+import { uploadFile } from "./library-files.ts";
+import type { FileCloud } from "./library-files.ts";
+import type { CloudWire } from "./v1.ts";
 
 type Outputs = InferClientOutputs<V1Client>["library"];
 
@@ -552,8 +552,8 @@ export const libraryWrites = ({
       mutationOptions({
         mutationFn: async ({ bytes, edits, id }: EditedPdf) => {
           const [{ savedVersion }, { tabFonts }] = await Promise.all([
-            import("../item/pdf/pdf-save"),
-            import("../item/pdf/system-fonts"),
+            import("../item/pdf/pdf-save.ts"),
+            import("../item/pdf/system-fonts.ts"),
           ]);
 
           const saved = await savedVersion(bytes, edits, { fontFor: tabFonts.choose, strip: true });

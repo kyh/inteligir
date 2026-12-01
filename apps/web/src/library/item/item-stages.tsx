@@ -2,10 +2,10 @@ import type { LibraryItemFields } from "@repo/contract/library/library-item";
 import { shownFileSha } from "@repo/contract/library/library-item";
 import { LinkExternal01 as ExternalLinkIcon } from "@untitledui/icons";
 
-import { fileUrl } from "../cloud/library-files";
-import { readingNotice } from "../library/item-labels";
-import { PdfStage } from "./pdf/pdf-stage";
-import { SaveFile } from "./save-file";
+import { fileUrl } from "../cloud/library-files.ts";
+import { readingNotice } from "../library/item-labels.ts";
+import { PdfStage } from "./pdf/pdf-stage.tsx";
+import { SaveFile } from "./save-file.tsx";
 
 export const FilePane = ({ fields, title }: { fields: LibraryItemFields; title: string }) =>
   fields.originalSha === null ? null : (

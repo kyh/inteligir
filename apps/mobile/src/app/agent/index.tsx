@@ -2,9 +2,9 @@ import { Stack } from "expo-router";
 import { FlatList, Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { EMPTY_WORDS, statusWords } from "@repo/client/thread-entries";
-import { useThreads } from "@/runtime/library-hooks";
-import { openAgent } from "@/lib/routes";
-import { screenStyle, useTheme } from "@/lib/theme";
+import { useThreads } from "#/runtime/library-hooks.ts";
+import { openAgent } from "#/lib/routes.ts";
+import { screenStyle, useTheme } from "#/lib/theme.ts";
 
 const ConversationsScreen = () => {
   const theme = useTheme();

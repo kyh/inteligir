@@ -94,7 +94,7 @@ const NOTE_PAGE_PLATFORM = {
 
 const NOTE_PAGE_WALL = {
   message: "the phone's note page imports nothing of the app outside page/ (page-host.ts)",
-  regex: "^(?:\\.\\./|@/)",
+  regex: "^(?:\\.\\./|#/)",
 };
 
 const DESKTOP_BRIDGE = "apps/web/src/library/shell/desktop-bridge.ts";
@@ -120,13 +120,13 @@ const WORKER_PLATFORM = {
 const NEW_ID = "apps/web/src/library/cloud/new-id.ts";
 
 const IMPORT_WORKER_WALL = {
-  group: ["../**", "!../cloud/new-id", "./import-run"],
+  group: ["../**", "!../cloud/new-id.ts", "./import-run.ts"],
   message:
     "the import worker leaves import/ only for cloud/new-id.ts, and never loads import-run.ts",
 };
 
 const EXPORT_WORKER_WALL = {
-  group: ["../**", "./export-run"],
+  group: ["../**", "./export-run.ts"],
   message: "the export worker reaches nothing of the app outside export/, and never export-run.ts",
 };
 
@@ -145,7 +145,7 @@ const PHONE_NO_DOM = {
 
 const PHONE_RUNTIME_BUILT = {
   message: "only the root layout builds the phone's runtime; read it with useRuntime()",
-  regex: "(?:^@/runtime|/runtime)/app-runtime$",
+  regex: "(?:^#/runtime|/runtime)/app-runtime(?:\\.ts)?$",
 };
 
 const restrictedImports = (patterns: readonly ImportPattern[]) => [
@@ -217,10 +217,8 @@ export default defineConfig({
       rules: { "nextjs/no-img-element": "off" },
     },
     {
-      files: ["scripts/**", "packages/{contract,db,service}/**", "apps/{desktop,web}/scripts/**"],
-      rules: {
-        "import/extensions": ["error", "always", { checkTypeImports: true, ignorePackages: true }],
-      },
+      files: ["apps/mobile/**"],
+      rules: { "import/extensions": "off" },
     },
     {
       files: ["**/*.js", "**/*.mjs", "**/*.cjs"],
@@ -432,6 +430,7 @@ export default defineConfig({
   ],
   rules: {
     "anti-slop/require-safety-comment-for-type-assertion": "off",
+    "import/extensions": ["error", "always", { checkTypeImports: true, ignorePackages: true }],
     "landmines-testing/no-fixed-sleep": ["error", { allow: WAITED_OUT }],
     "landmines-testing/no-flake-masking": ["error", { allow: SLOW_SUITES }],
     "no-restricted-imports": restrictedImports([]),

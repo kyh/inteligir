@@ -27,13 +27,13 @@ import { lfOnly } from "@repo/editor/headless/markdown/md-read";
 import type { MarkdownRefusal } from "@repo/editor/headless/markdown/md-read";
 import type { WikiReach, WikiTarget } from "@repo/editor/headless/markdown/remark-wiki-import";
 
-import { factsOf, readFrontmatter, titleOf } from "./item-fields";
-import { importItem } from "./item-markdown";
-import type { FoundFile, ImportedItem } from "./item-markdown";
-import { mdLinkTarget, mdLinkUrl } from "./link-extract";
-import { buildResolver } from "./link-resolve";
-import type { TargetResolver } from "./link-resolve";
-import type { LinkedItem } from "./read-blocks";
+import { factsOf, readFrontmatter, titleOf } from "./item-fields.ts";
+import { importItem } from "./item-markdown.ts";
+import type { FoundFile, ImportedItem } from "./item-markdown.ts";
+import { mdLinkTarget, mdLinkUrl } from "./link-extract.ts";
+import { buildResolver } from "./link-resolve.ts";
+import type { TargetResolver } from "./link-resolve.ts";
+import type { LinkedItem } from "./read-blocks.ts";
 
 type ImportPathKind = "doc" | "file" | "skipped";
 

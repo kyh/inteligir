@@ -3,8 +3,8 @@ import { Button } from "@repo/ui/components/button";
 import { Spinner } from "@repo/ui/components/spinner";
 import { Suspense, use, useState, useTransition } from "react";
 
-import type { HeldSaves, Outcome, Status, WorkerAsks } from "../../messages";
-import { outcomeLine } from "../../outcome-copy";
+import type { HeldSaves, Outcome, Status, WorkerAsks } from "../../messages.ts";
+import { outcomeLine } from "../../outcome-copy.ts";
 
 const UNSUPPORTED: Outcome = { kind: "refused", reason: "unsupported-page" };
 

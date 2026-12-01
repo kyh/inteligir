@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { UsageError } from "./tool-args";
+import { UsageError } from "./tool-args.ts";
 
 export type Answer = z.infer<ReturnType<typeof z.json>>;
 

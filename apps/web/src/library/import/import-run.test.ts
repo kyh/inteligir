@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import type { ImportAsk, ImportNews } from "./import-news";
-import { createImportStore, IMPORT_BROKE, importAfter, importUnloadAsks } from "./import-run";
-import type { ImportRun, ImportThread, ThreadEars } from "./import-run";
+import type { ImportAsk, ImportNews } from "./import-news.ts";
+import { createImportStore, IMPORT_BROKE, importAfter, importUnloadAsks } from "./import-run.ts";
+import type { ImportRun, ImportThread, ThreadEars } from "./import-run.ts";
 
 const NONE = { added: 0, alreadySaved: 0, unreadable: 0 };
 const ASK: ImportAsk = { file: new Blob(["url\n"]), source: "raindrop" };

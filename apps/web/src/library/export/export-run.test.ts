@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import type { ExportAsk, ExportNews } from "./export-news";
+import type { ExportAsk, ExportNews } from "./export-news.ts";
 import {
   createExportStore,
   EXPORT_BROKE,
   exportAfter,
   exportFileName,
   exportUnloadAsks,
-} from "./export-run";
-import type { ExportRun, ExportTarget, ExportThread, ThreadEars } from "./export-run";
+} from "./export-run.ts";
+import type { ExportRun, ExportTarget, ExportThread, ThreadEars } from "./export-run.ts";
 
 const COUNTS = { filesMissing: 0, items: 2, propertiesLeftOut: 0 };
 

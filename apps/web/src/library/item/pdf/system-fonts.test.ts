@@ -5,7 +5,7 @@ import fontkit from "@pdf-lib/fontkit";
 import { StandardFonts } from "pdf-lib";
 import { describe, expect, it } from "vitest";
 
-import { matchFace, standardFor, systemFontChooser } from "./system-fonts";
+import { matchFace, standardFor, systemFontChooser } from "./system-fonts.ts";
 
 const fontFile = (name: string) =>
   new Uint8Array(

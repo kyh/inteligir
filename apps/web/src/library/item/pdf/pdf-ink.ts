@@ -1,4 +1,4 @@
-import type { Color } from "./text-edits";
+import type { Color } from "./text-edits.ts";
 
 const BLACK: Color = { blue: 0, green: 0, red: 0 };
 const WHITE: Color = { blue: 1, green: 1, red: 1 };

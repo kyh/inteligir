@@ -4,7 +4,7 @@ import { CONTINUE, SKIP, visit } from "unist-util-visit";
 
 import { mentionLink } from "@repo/editor/headless/markdown/md-rules";
 
-import { isMdastRoot } from "./mdast-nodes";
+import { isMdastRoot } from "./mdast-nodes.ts";
 
 export interface WikiTarget {
   readonly target: string;

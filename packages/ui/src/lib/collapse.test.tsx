@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { Collapse } from "./collapse";
+import { Collapse } from "./collapse.tsx";
 
 describe(Collapse, () => {
   it("makes a closed fold inert, so the controls it clips leave the tab order with the accessibility tree", () => {

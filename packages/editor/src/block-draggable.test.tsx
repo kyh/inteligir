@@ -7,7 +7,7 @@ import type { Value } from "platejs";
 import type { PlateEditor } from "platejs/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { EditorHarness } from "./test-support/editor-harness.test-utils";
+import { EditorHarness } from "./test-support/editor-harness.test-utils.tsx";
 
 const ROW_HEIGHT = 40;
 const ROW_SELECTOR = ".group\\/block";

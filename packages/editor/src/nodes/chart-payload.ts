@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import type { Parse } from "./rich-block-chrome";
+import type { Parse } from "./rich-block-chrome.tsx";
 
 const NAMED_COLORS = new Set([
   "black",

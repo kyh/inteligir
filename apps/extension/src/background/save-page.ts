@@ -11,14 +11,14 @@ import { uuidV7 } from "@repo/contract/library/uuid-v7";
 import { QuotaError } from "@repo/contract/rpc/v1-errors";
 import { readHtml } from "@repo/page-reader/read-html";
 
-import type { CapturedPage } from "../capture/captured-page";
-import type { Outcome, OutcomeReason } from "../messages";
-import { CAPTURE_DEADLINE_MS, COVER_TRIES } from "./capture-tab";
-import { sendFile } from "./cloud";
-import type { Cloud, Saved } from "./cloud";
-import { accountGone, keepSave, linkOf, sendKept } from "./save-queue";
-import type { QueuedSave } from "./save-queue";
-import type { Session, SignIn } from "./sign-in";
+import type { CapturedPage } from "../capture/captured-page.ts";
+import type { Outcome, OutcomeReason } from "../messages.ts";
+import { CAPTURE_DEADLINE_MS, COVER_TRIES } from "./capture-tab.ts";
+import { sendFile } from "./cloud.ts";
+import type { Cloud, Saved } from "./cloud.ts";
+import { accountGone, keepSave, linkOf, sendKept } from "./save-queue.ts";
+import type { QueuedSave } from "./save-queue.ts";
+import type { Session, SignIn } from "./sign-in.ts";
 
 export interface SaveDeps {
   readonly cloud: (session: Session) => Cloud;

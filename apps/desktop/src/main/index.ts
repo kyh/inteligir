@@ -4,11 +4,11 @@ import path from "node:path";
 import { app, dialog, ipcMain } from "electron";
 import type { BrowserWindow, IpcMainInvokeEvent } from "electron";
 
-import { channelOf, COMMANDS } from "../shared/bridge";
-import type { BridgeEvent, Command, EventPayloads, UpdateState } from "../shared/bridge";
-import { installMenu } from "./menu";
-import { createUpdater } from "./updater";
-import { createMainWindow, pinNavigation, reloadWindow, showWindow } from "./window";
+import { channelOf, COMMANDS } from "../shared/bridge.ts";
+import type { BridgeEvent, Command, EventPayloads, UpdateState } from "../shared/bridge.ts";
+import { installMenu } from "./menu.ts";
+import { createUpdater } from "./updater.ts";
+import { createMainWindow, pinNavigation, reloadWindow, showWindow } from "./window.ts";
 
 const development = !app.isPackaged;
 const APP_NAME = development ? "Inteligir (Dev)" : "Inteligir";

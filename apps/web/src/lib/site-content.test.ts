@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { PAGES } from "./page-meta";
+import { PAGES } from "./page-meta.ts";
 import {
   aboutMarkdown,
   contactMarkdown,
@@ -8,9 +8,9 @@ import {
   llmsTxt,
   notFoundMarkdown,
   SITEMAP_PATHS,
-} from "./site-content";
-import { siteConfig } from "./site-config";
-import { siteGraph } from "./structured-data";
+} from "./site-content.ts";
+import { siteConfig } from "./site-config.ts";
+import { siteGraph } from "./structured-data.ts";
 
 const MIN_CHARS = 500;
 

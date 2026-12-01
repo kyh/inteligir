@@ -7,13 +7,13 @@ import { toast } from "@repo/ui/components/sonner";
 import { plural } from "@repo/ui/lib/plural";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import { useLibraryWrites, usePageLibrary } from "../cloud/library-context";
-import type { SaveInto } from "../cloud/library-writes";
-import { runBulk } from "./bulk-actions";
-import type { BulkRun } from "./bulk-actions";
-import type { CapturedLink } from "./capture/capture-payload";
-import type { Target } from "./library-selection";
-import { newId } from "../cloud/new-id";
+import { useLibraryWrites, usePageLibrary } from "../cloud/library-context.tsx";
+import type { SaveInto } from "../cloud/library-writes.ts";
+import { runBulk } from "./bulk-actions.ts";
+import type { BulkRun } from "./bulk-actions.ts";
+import type { CapturedLink } from "./capture/capture-payload.ts";
+import type { Target } from "./library-selection.ts";
+import { newId } from "../cloud/new-id.ts";
 
 export interface TagChange {
   readonly add: readonly string[];

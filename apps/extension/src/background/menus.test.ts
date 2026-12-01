@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { bytesOfDataUrl, MENU_ITEMS, menuAction } from "./menus";
+import { bytesOfDataUrl, MENU_ITEMS, menuAction } from "./menus.ts";
 
 describe("the right-click Save", () => {
   it("offers one item per thing a person points at", () => {

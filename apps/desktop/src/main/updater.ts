@@ -1,8 +1,8 @@
 import electronUpdater from "electron-updater";
 
-import type { UpdateState } from "../shared/bridge";
-import { apply, percentOf, wire } from "./update-session";
-import type { Phase, UpdateEvent } from "./update-session";
+import type { UpdateState } from "../shared/bridge.ts";
+import { apply, percentOf, wire } from "./update-session.ts";
+import type { Phase, UpdateEvent } from "./update-session.ts";
 
 const messageOf = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause));
 

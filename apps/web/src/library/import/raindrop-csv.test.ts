@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { RAINDROP_EXPORT as FIXTURE } from "../test-support/raindrop-export.test-utils";
-import { planBookmarks } from "./bookmark-plan";
-import { parseRaindropCsv, parseRaindropHighlights } from "./raindrop-csv";
+import { RAINDROP_EXPORT as FIXTURE } from "../test-support/raindrop-export.test-utils.ts";
+import { planBookmarks } from "./bookmark-plan.ts";
+import { parseRaindropCsv, parseRaindropHighlights } from "./raindrop-csv.ts";
 
 const NOW = Date.UTC(2026, 9, 17, 9, 0, 0);
 

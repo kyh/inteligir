@@ -3,8 +3,8 @@ import type { LibraryScope } from "@repo/contract/library-scope";
 import type { SavedView } from "@repo/contract/library/saved-views";
 import { useSyncExternalStore } from "react";
 
-import { libraryHref, parseLibraryAddress, scopeAddress, viewAddress } from "./library-address";
-import type { LibraryAddress } from "./library-address";
+import { libraryHref, parseLibraryAddress, scopeAddress, viewAddress } from "./library-address.ts";
+import type { LibraryAddress } from "./library-address.ts";
 
 interface Shown {
   readonly href: string;

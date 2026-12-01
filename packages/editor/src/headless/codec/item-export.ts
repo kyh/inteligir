@@ -22,11 +22,11 @@ import type { LibrarySection } from "@repo/contract/library/library-nodes";
 import { headlessEditor, serializeNote } from "@repo/editor/headless/codec/markdown-doc";
 import { ARTICLE_SECTION_KEY } from "@repo/editor/headless/markdown/md-rules";
 
-import { writeFrontmatter } from "./item-fields";
-import { mdLinkUrl } from "./link-extract";
-import { leaf } from "./slate-leaves";
-import { writeBlocks } from "./write-blocks";
-import type { WritePorts, WrittenFile } from "./write-blocks";
+import { writeFrontmatter } from "./item-fields.ts";
+import { mdLinkUrl } from "./link-extract.ts";
+import { leaf } from "./slate-leaves.ts";
+import { writeBlocks } from "./write-blocks.ts";
+import type { WritePorts, WrittenFile } from "./write-blocks.ts";
 
 export interface ExportItem {
   readonly id: string;

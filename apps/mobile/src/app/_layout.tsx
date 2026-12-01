@@ -6,12 +6,12 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { Text, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { ShareInbox } from "@/screens/share-inbox";
-import { appRuntime } from "@/runtime/app-runtime";
-import type { PhoneSession } from "@/runtime/compose-runtime";
-import { LibraryContext } from "@/runtime/library-hooks";
-import { RuntimeContext, useRuntime, useSession } from "@/runtime/runtime-context";
-import { useTheme } from "@/lib/theme";
+import { ShareInbox } from "#/screens/share-inbox.tsx";
+import { appRuntime } from "#/runtime/app-runtime.ts";
+import type { PhoneSession } from "#/runtime/compose-runtime.ts";
+import { LibraryContext } from "#/runtime/library-hooks.ts";
+import { RuntimeContext, useRuntime, useSession } from "#/runtime/runtime-context.ts";
+import { useTheme } from "#/lib/theme.ts";
 
 import "../styles.css";
 

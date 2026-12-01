@@ -2,7 +2,7 @@ import { createFakeCell } from "@repo/contract/test-support/fake-cell.test-utils
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { QuickLook } from "./quick-look";
+import { QuickLook } from "./quick-look.tsx";
 
 describe("a look at a card", () => {
   it("is called Untitled for an item with no title and no words", async () => {

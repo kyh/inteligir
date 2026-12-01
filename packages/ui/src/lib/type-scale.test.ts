@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { cn, TYPE_ROLES } from "./cn";
+import { cn, TYPE_ROLES } from "./cn.ts";
 
 const CSS = path.resolve(import.meta.dirname, "../styles/globals.css");
 

@@ -12,7 +12,7 @@ import {
   rewrite,
 } from "@repo/editor/test-support/markdown-meaning.test-utils";
 
-import { EditorHarness } from "./test-support/editor-harness.test-utils";
+import { EditorHarness } from "./test-support/editor-harness.test-utils.tsx";
 
 const callout = GROUPS.flatMap(({ items }) => items).find((item) => item.value === "callout");
 

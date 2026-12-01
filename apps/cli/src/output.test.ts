@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { printable } from "./output";
-import { UsageError } from "./tool-args";
+import { printable } from "./output.ts";
+import { UsageError } from "./tool-args.ts";
 
 const ANSWER = {
   hits: [

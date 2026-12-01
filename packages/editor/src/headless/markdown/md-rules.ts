@@ -47,10 +47,10 @@ import {
   containerDirectiveSchema,
   formulaAttributesSchema,
   textDirectiveSchema,
-} from "./directive-names";
-import type { ContainerDirectiveName, TextDirectiveName } from "./directive-names";
-import { isFlow, nestInLists } from "./mdast-lists";
-import type { FlowContent } from "./mdast-lists";
+} from "./directive-names.ts";
+import type { ContainerDirectiveName, TextDirectiveName } from "./directive-names.ts";
+import { isFlow, nestInLists } from "./mdast-lists.ts";
+import type { FlowContent } from "./mdast-lists.ts";
 
 type WideMdRule = NonNullable<MdRules[string]>;
 

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { TagsField } from "./property-fields";
+import { TagsField } from "./property-fields.tsx";
 
 const mount = (value: string[]) => {
   const onCommit = vi.fn<(next: string[]) => void>();

@@ -7,8 +7,8 @@ import {
   filesPayload,
   isEmptyPayload,
   payloadFrom,
-} from "./capture-payload";
-import type { TransferLike } from "./capture-payload";
+} from "./capture-payload.ts";
+import type { TransferLike } from "./capture-payload.ts";
 
 interface FakeTransfer {
   data?: Record<string, string>;

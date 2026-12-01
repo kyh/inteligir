@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { shippedFiles, sourceOf, workspaces } from "./repo";
+import { shippedFiles, sourceOf, workspaces } from "./repo.ts";
 
 const CHROME = ["@repo/editor", "@repo/ui", "@repo/web"] as const;
 

@@ -8,16 +8,16 @@ import type { FileKind } from "@repo/contract/items/item-kind";
 import { deriveBody, titleKey } from "@repo/contract/library/derive-item";
 import type { BodyBlock } from "@repo/contract/library/derive-item";
 
-import { generateDoc } from "../../test-support/markdown-doc-generator.test-utils";
-import { editItemView } from "../body/item-edit";
-import type { EditOutcome, ViewEdit } from "../body/item-edit";
-import { itemView } from "./item-view";
-import { libraryLinks } from "./library-links";
-import type { LibraryLookup } from "./library-links";
-import { readInOneRound } from "./one-round-lookup";
-import type { LookupAnswers, LookupAsks } from "./one-round-lookup";
-import { readBody } from "./read-body";
-import type { BodyRead } from "./read-body";
+import { generateDoc } from "../../test-support/markdown-doc-generator.test-utils.ts";
+import { editItemView } from "../body/item-edit.ts";
+import type { EditOutcome, ViewEdit } from "../body/item-edit.ts";
+import { itemView } from "./item-view.ts";
+import { libraryLinks } from "./library-links.ts";
+import type { LibraryLookup } from "./library-links.ts";
+import { readInOneRound } from "./one-round-lookup.ts";
+import type { LookupAnswers, LookupAsks } from "./one-round-lookup.ts";
+import { readBody } from "./read-body.ts";
+import type { BodyRead } from "./read-body.ts";
 
 const FIXTURES = fileURLToPath(new URL("../../test-support/fixtures/", import.meta.url));
 

@@ -10,7 +10,7 @@ import { cn } from "@repo/ui/lib/cn";
 import { useFrozen, useRichBlocksLocked } from "@repo/editor/nodes/rich-block-lock";
 import { stringProp } from "@repo/editor/headless/node-props";
 
-import { LockedContent } from "./rich-block-chrome";
+import { LockedContent } from "./rich-block-chrome.tsx";
 
 const MIN_PCT = 10;
 

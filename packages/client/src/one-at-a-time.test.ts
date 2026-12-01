@@ -1,7 +1,7 @@
 import { deferred } from "@repo/contract/deferred";
 import { describe, expect, it } from "vitest";
 
-import { oneAtATime } from "./one-at-a-time";
+import { oneAtATime } from "./one-at-a-time.ts";
 
 describe(oneAtATime, () => {
   it("runs one pass at a time, and exactly one more for every ask made while one ran", async () => {

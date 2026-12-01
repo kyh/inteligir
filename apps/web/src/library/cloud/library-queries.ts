@@ -4,7 +4,7 @@ import { keepPreviousData, skipToken } from "@tanstack/react-query";
 import type { listedItemSchema, listingPageInputSchema } from "@repo/contract/library/library-wire";
 import type { z } from "zod";
 
-import type { CloudWire } from "./v1";
+import type { CloudWire } from "./v1.ts";
 
 export type ListedItem = z.infer<typeof listedItemSchema>;
 

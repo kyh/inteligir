@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { mdastOf } from "../../test-support/mdast-of.test-utils";
+import { mdastOf } from "../../test-support/mdast-of.test-utils.ts";
 
 const LONG_LINES = 4000;
 const SHORT_LINES = LONG_LINES / 8;

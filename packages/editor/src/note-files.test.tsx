@@ -3,7 +3,7 @@ import type { Value } from "platejs";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { getEditorHostIo } from "@repo/editor/host-io";
-import { EditorHarness } from "./test-support/editor-harness.test-utils";
+import { EditorHarness } from "./test-support/editor-harness.test-utils.tsx";
 import {
   FILES_ORIGIN,
   installFakeEditorHost,

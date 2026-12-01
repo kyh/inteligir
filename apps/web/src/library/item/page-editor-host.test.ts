@@ -8,11 +8,11 @@ import { createFakeCell } from "@repo/contract/test-support/fake-cell.test-utils
 import { onlineManager } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
 
-import { libraryQueries } from "../cloud/library-queries";
-import { createPageQueryClient } from "../cloud/v1";
-import type { LibraryGoes } from "../library-history";
-import { createWorkspaceStore } from "../workspace-store";
-import { installPageEditorHost } from "./page-editor-host";
+import { libraryQueries } from "../cloud/library-queries.ts";
+import { createPageQueryClient } from "../cloud/v1.ts";
+import type { LibraryGoes } from "../library-history.ts";
+import { createWorkspaceStore } from "../workspace-store.ts";
+import { installPageEditorHost } from "./page-editor-host.ts";
 
 const PLANS = "0199a4c2-0000-7000-8000-0000000000c1";
 const GONE = "0199a4c2-0000-7000-8000-0000000000c2";

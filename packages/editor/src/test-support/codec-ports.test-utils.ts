@@ -2,9 +2,9 @@ import { fileKindOf } from "@repo/contract/items/item-kind";
 import type { LibraryBlock } from "@repo/contract/library/library-nodes";
 import type { WikiReach, WikiTarget } from "@repo/editor/headless/markdown/remark-wiki-import";
 
-import type { FoundFile, ImportPorts } from "../headless/codec/item-markdown";
-import type { LinkedItem } from "../headless/codec/read-blocks";
-import type { WritePorts, WrittenFile } from "../headless/codec/write-blocks";
+import type { FoundFile, ImportPorts } from "../headless/codec/item-markdown.ts";
+import type { LinkedItem } from "../headless/codec/read-blocks.ts";
+import type { WritePorts, WrittenFile } from "../headless/codec/write-blocks.ts";
 
 export const CODEC_NOW = 1_780_004_800_000;
 

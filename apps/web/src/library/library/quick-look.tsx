@@ -5,11 +5,11 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@repo/ui/
 import { platformShortcutModifier } from "@repo/ui/lib/hotkey-spelling";
 import type { KeyboardEvent } from "react";
 
-import { useNow } from "../relative-time";
-import { fileUrl } from "../cloud/library-files";
-import { cardMeta, coverOf, readingNotice } from "./item-labels";
-import { shortcutFor } from "../shortcuts";
-import type { ListedItem } from "../cloud/library-queries";
+import { useNow } from "../relative-time.ts";
+import { fileUrl } from "../cloud/library-files.ts";
+import { cardMeta, coverOf, readingNotice } from "./item-labels.ts";
+import { shortcutFor } from "../shortcuts.ts";
+import type { ListedItem } from "../cloud/library-queries.ts";
 
 export interface QuickLookProps {
   readonly row: ListedItem | null;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildResolver, wikiNameKeys } from "./link-resolve";
+import { buildResolver, wikiNameKeys } from "./link-resolve.ts";
 import { basenamePath, extnamePath, normalizePath } from "@repo/contract/knowledge/folder-path";
 import { mulberry32, pick } from "@repo/contract/test-support/seeded-random.test-utils";
 

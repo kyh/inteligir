@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 
-import { desktopBridge } from "./shell/desktop-bridge";
-import type { DesktopBridge, DesktopUpdateState } from "./shell/desktop-bridge";
+import { desktopBridge } from "./shell/desktop-bridge.ts";
+import type { DesktopBridge, DesktopUpdateState } from "./shell/desktop-bridge.ts";
 
 type UpdatesSnapshot = DesktopUpdateState | null;
 

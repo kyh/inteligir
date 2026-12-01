@@ -11,12 +11,12 @@ import {
 } from "react-native";
 import type { TextInputProps } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useLoginState, useRuntime, useSession } from "@/runtime/runtime-context";
-import { screenStyle, useTheme } from "@/lib/theme";
+import { useLoginState, useRuntime, useSession } from "#/runtime/runtime-context.ts";
+import { screenStyle, useTheme } from "#/lib/theme.ts";
 import { SIGN_IN_CODE_LENGTH } from "@repo/contract/account/account-schema";
-import { formReady, returnOf } from "@/login/sign-in-fields";
-import type { SignInDoor, SignInField } from "@/login/sign-in-fields";
-import { TextButton } from "@/ui/text-button";
+import { formReady, returnOf } from "#/login/sign-in-fields.ts";
+import type { SignInDoor, SignInField } from "#/login/sign-in-fields.ts";
+import { TextButton } from "#/ui/text-button.tsx";
 
 const FIELD_CLASS =
   "rounded-lg border border-input bg-card px-4 py-3 text-16 text-foreground placeholder:text-muted-foreground";

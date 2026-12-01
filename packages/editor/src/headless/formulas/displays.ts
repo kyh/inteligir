@@ -1,6 +1,6 @@
-import { evaluateExpression, parseExpression } from "./expression";
-import type { ExpressionNode } from "./expression";
-import { formatResult } from "./format-result";
+import { evaluateExpression, parseExpression } from "./expression.ts";
+import type { ExpressionNode } from "./expression.ts";
+import { formatResult } from "./format-result.ts";
 
 export interface Pill {
   readonly name?: string | undefined;

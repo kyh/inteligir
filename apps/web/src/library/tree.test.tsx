@@ -3,10 +3,10 @@ import type { FakeCell } from "@repo/contract/test-support/fake-cell.test-utils"
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { forgetAccountStorage } from "./cloud/account-storage";
-import { windowLayout } from "./prefs";
-import { fakePageLibrary } from "./test-support/fake-page-library.test-utils";
-import { addressed, openedOver, renderLibraryAt } from "./test-support/library-page.test-utils";
+import { forgetAccountStorage } from "./cloud/account-storage.ts";
+import { windowLayout } from "./prefs.ts";
+import { fakePageLibrary } from "./test-support/fake-page-library.test-utils.tsx";
+import { addressed, openedOver, renderLibraryAt } from "./test-support/library-page.test-utils.tsx";
 
 const pageAt = async (entry: string, cell: FakeCell) => {
   forgetAccountStorage();

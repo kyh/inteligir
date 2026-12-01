@@ -11,7 +11,7 @@ import {
   railWindow,
   TOC_RAIL_CAP,
 } from "@repo/editor/toc";
-import { EditorHarness } from "./test-support/editor-harness.test-utils";
+import { EditorHarness } from "./test-support/editor-harness.test-utils.tsx";
 
 const h = (type: "h1" | "h2" | "h3", text: string) => ({ children: [{ text }], type });
 const p = (text: string) => ({ children: [{ text }], type: "p" });

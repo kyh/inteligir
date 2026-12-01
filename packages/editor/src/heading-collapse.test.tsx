@@ -7,7 +7,7 @@ import { z } from "zod";
 
 import { forgetHeadingFolds } from "@repo/editor/heading-collapse";
 
-import { EditorHarness } from "./test-support/editor-harness.test-utils";
+import { EditorHarness } from "./test-support/editor-harness.test-utils.tsx";
 
 const STORAGE_KEY = "inteligir.collapsed-headings";
 

@@ -1,9 +1,9 @@
 import { CONNECTOR_PATH } from "@repo/contract/connector";
 import { EXTENSION_STORE_URL } from "@repo/contract/extension/extension-identity";
 import { LIBRARY_PAGE_PATH } from "@repo/contract/library-page";
-import { LEGAL_DOCS } from "#lib/legal-docs";
-import { PAGES } from "#lib/page-meta";
-import { LICENSES_PATH, siteConfig } from "#lib/site-config";
+import { LEGAL_DOCS } from "#/lib/legal-docs.ts";
+import { PAGES } from "#/lib/page-meta.ts";
+import { LICENSES_PATH, siteConfig } from "#/lib/site-config.ts";
 
 const { contact, downloadUrl, github, name, url } = siteConfig;
 const libraryUrl = `${url}${LIBRARY_PAGE_PATH}`;

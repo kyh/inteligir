@@ -3,26 +3,26 @@ import { browser } from "wxt/browser";
 import type { Browser, PublicPath } from "wxt/browser";
 import { defineBackground } from "wxt/utils/define-background";
 
-import type { ExtensionRequest, HeldSaves, Outcome, Status, WorkerAnswer } from "../messages";
-import { showOutcome, showSaving } from "../background/badge";
-import { captureTab, fetchCover } from "../background/capture-tab";
-import { cloudOf } from "../background/cloud";
-import { cloudOrigin } from "../background/connection";
-import { ownPagesListener } from "../background/listeners";
-import { MENU_ITEMS, menuAction } from "../background/menus";
-import type { MenuContext } from "../background/menus";
-import { saveAddress, savePicture, saveTab } from "../background/save-page";
-import type { SaveDeps, TabFacts } from "../background/save-page";
+import type { ExtensionRequest, HeldSaves, Outcome, Status, WorkerAnswer } from "../messages.ts";
+import { showOutcome, showSaving } from "../background/badge.ts";
+import { captureTab, fetchCover } from "../background/capture-tab.ts";
+import { cloudOf } from "../background/cloud.ts";
+import { cloudOrigin } from "../background/connection.ts";
+import { ownPagesListener } from "../background/listeners.ts";
+import { MENU_ITEMS, menuAction } from "../background/menus.ts";
+import type { MenuContext } from "../background/menus.ts";
+import { saveAddress, savePicture, saveTab } from "../background/save-page.ts";
+import type { SaveDeps, TabFacts } from "../background/save-page.ts";
 import {
   discardSave,
   heldSaves,
   retrySave,
   SEND_ALARM,
   sendQueued,
-} from "../background/save-queue";
-import type { SendDeps } from "../background/save-queue";
-import { cloudSignIn, heldSignIn, saveSignIn, setsSession } from "../background/sign-in";
-import type { Session } from "../background/sign-in";
+} from "../background/save-queue.ts";
+import type { SendDeps } from "../background/save-queue.ts";
+import { cloudSignIn, heldSignIn, saveSignIn, setsSession } from "../background/sign-in.ts";
+import type { Session } from "../background/sign-in.ts";
 
 const WELCOME_PAGE = "/welcome.html" satisfies PublicPath;
 

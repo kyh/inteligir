@@ -19,13 +19,13 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import { useState } from "react";
 import { useStore } from "zustand";
 
-import { TIDY_LABEL } from "../agent/tidy-library";
-import { useLibraryQueries, usePageLibrary } from "../cloud/library-context";
-import { cellStanding } from "../cloud/needs-connection";
-import { useLibraryCommands } from "../library/library-commands";
-import type { ListedItem } from "../cloud/library-queries";
-import { hotkeyFor } from "../shortcuts";
-import type { ShortcutIn } from "../shortcuts";
+import { TIDY_LABEL } from "../agent/tidy-library.ts";
+import { useLibraryQueries, usePageLibrary } from "../cloud/library-context.tsx";
+import { cellStanding } from "../cloud/needs-connection.tsx";
+import { useLibraryCommands } from "../library/library-commands.tsx";
+import type { ListedItem } from "../cloud/library-queries.ts";
+import { hotkeyFor } from "../shortcuts.ts";
+import type { ShortcutIn } from "../shortcuts.ts";
 
 type WindowAction = ShortcutIn<"window">["action"];
 

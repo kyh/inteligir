@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { mdLinkTarget, mdLinkUrl } from "./link-extract";
+import { mdLinkTarget, mdLinkUrl } from "./link-extract.ts";
 
 describe(mdLinkUrl, () => {
   it("writes a path `mdLinkTarget` reads back as itself", () => {

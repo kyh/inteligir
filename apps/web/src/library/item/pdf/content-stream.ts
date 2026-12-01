@@ -7,7 +7,7 @@ import {
   OPEN_BRACKET,
   OPEN_PAREN,
   SLASH,
-} from "./content-lexer";
+} from "./content-lexer.ts";
 
 export type Operand =
   | { readonly kind: "array"; readonly items: readonly Operand[] }

@@ -6,7 +6,7 @@ import type { PlateEditor } from "platejs/react";
 import { createRef } from "react";
 import { describe, expect, it } from "vitest";
 
-import { EditorHarness } from "./test-support/editor-harness.test-utils";
+import { EditorHarness } from "./test-support/editor-harness.test-utils.tsx";
 
 const STYLES = path.join(import.meta.dirname, "styles.css");
 

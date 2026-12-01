@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { saveFolderOf, scopeTitle } from "./library-labels";
+import { saveFolderOf, scopeTitle } from "./library-labels.ts";
 
 const FOLDER = "0199a4c2-0000-7000-8000-0000000000f1";
 

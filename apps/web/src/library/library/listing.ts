@@ -1,8 +1,8 @@
 import type { LibraryScope } from "@repo/contract/library-scope";
 import type { ItemKind } from "@repo/contract/items/item-kind";
 
-import type { ListingQuery } from "../cloud/library-queries";
-import type { LibrarySort } from "../prefs";
+import type { ListingQuery } from "../cloud/library-queries.ts";
+import type { LibrarySort } from "../prefs.ts";
 
 export interface LibraryFilter {
   readonly scope: LibraryScope;

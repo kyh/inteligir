@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { lettersKept } from "./markdown-doc";
+import { lettersKept } from "./markdown-doc.ts";
 
 describe(lettersKept, () => {
   it("is the share of the source's letters and digits the written text still holds", () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildResolver } from "./link-resolve";
+import { buildResolver } from "./link-resolve.ts";
 
 describe("resolveWiki — precedence", () => {
   it("exact path beats basename", () => {

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { libraryTextSchema } from "@repo/contract/library/library-nodes";
 
-import { leaf, MARK_KEYS, marksOf, tidyInlines } from "./slate-leaves";
+import { leaf, MARK_KEYS, marksOf, tidyInlines } from "./slate-leaves.ts";
 
 describe("a line of Slate text as the codec holds it", () => {
   it("names every mark the vocabulary's text carries, and nothing else", () => {

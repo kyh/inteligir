@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { undoSentence } from "./undo-answer";
+import { undoSentence } from "./undo-answer.ts";
 
 describe("what an undo says", () => {
   it("says when a later change was kept where it overlapped", () => {

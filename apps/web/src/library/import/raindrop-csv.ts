@@ -1,8 +1,8 @@
 import { isWebUrl } from "@repo/contract/items/item-url";
 import Papa from "papaparse";
 
-import { bookmarkReader } from "./bookmark-reader";
-import type { BookmarkHighlight, BookmarkParse, BookmarkRow } from "./bookmark-plan";
+import { bookmarkReader } from "./bookmark-reader.ts";
+import type { BookmarkHighlight, BookmarkParse, BookmarkRow } from "./bookmark-plan.ts";
 
 type RaindropParse = BookmarkParse<"not-csv" | "no-url-column">;
 

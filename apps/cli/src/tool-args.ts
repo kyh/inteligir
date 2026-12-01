@@ -3,8 +3,8 @@ import { randomUUID } from "node:crypto";
 import type { ArgsDef, ParsedArgs } from "citty";
 import { z } from "zod";
 
-import { OP_ID } from "./command-tools";
-import type { CommandTool, InputProperty } from "./command-tools";
+import { OP_ID } from "./command-tools.ts";
+import type { CommandTool, InputProperty } from "./command-tools.ts";
 
 export class UsageError extends Error {
   constructor(message: string) {

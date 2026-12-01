@@ -28,11 +28,11 @@ import {
 import { useState } from "react";
 import type { ComponentProps, MouseEvent, ReactNode } from "react";
 
-import { useLibraryQueries } from "../cloud/library-context";
-import { libraryHref, scopeAddress } from "../library-address";
-import { useLibraryCommands } from "../library/library-commands";
-import { usePref, windowLayout } from "../prefs";
-import type { ContainerNode } from "../library/folder-paths";
+import { useLibraryQueries } from "../cloud/library-context.tsx";
+import { libraryHref, scopeAddress } from "../library-address.ts";
+import { useLibraryCommands } from "../library/library-commands.tsx";
+import { usePref, windowLayout } from "../prefs.ts";
+import type { ContainerNode } from "../library/folder-paths.ts";
 
 const INDENT_PX = 12;
 const ROW_START_PX = 22;

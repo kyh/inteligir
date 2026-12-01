@@ -7,9 +7,9 @@ import { V1_RPC_PATH } from "@repo/contract/rpc/v1-contract";
 import type { V1Client } from "@repo/contract/rpc/v1-contract";
 import { z } from "zod";
 
-import type { Cloud, FileCreate, LinkSave, PageSave, Saved } from "../cloud";
-import type { Connection } from "../connection";
-import type { Session, SignIn } from "../sign-in";
+import type { Cloud, FileCreate, LinkSave, PageSave, Saved } from "../cloud.ts";
+import type { Connection } from "../connection.ts";
+import type { Session, SignIn } from "../sign-in.ts";
 
 export const SESSION: Session = {
   bearer: "session-token.signature",

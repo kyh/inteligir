@@ -3,13 +3,13 @@ import type { ComponentProps } from "react";
 import Markdown from "react-markdown";
 import type { ExtraProps } from "react-markdown";
 
-import { HeroOrb } from "#components/hero-orb";
-import { JsonLd } from "#components/json-ld";
-import { PAGES } from "#lib/page-meta";
-import { pageMetadata } from "#lib/page-metadata";
-import { siteConfig } from "#lib/site-config";
-import { homeMarkdown } from "#lib/site-content";
-import { pageGraph } from "#lib/structured-data";
+import { HeroOrb } from "#/components/hero-orb.tsx";
+import { JsonLd } from "#/components/json-ld.tsx";
+import { PAGES } from "#/lib/page-meta.ts";
+import { pageMetadata } from "#/lib/page-metadata.ts";
+import { siteConfig } from "#/lib/site-config.ts";
+import { homeMarkdown } from "#/lib/site-content.ts";
+import { pageGraph } from "#/lib/structured-data.ts";
 
 export const metadata = pageMetadata(PAGES.home);
 

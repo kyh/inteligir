@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { APPEARANCE_DEFAULTS, EDITOR_FONTS, appearanceTokens } from "./appearance-options";
+import { APPEARANCE_DEFAULTS, EDITOR_FONTS, appearanceTokens } from "./appearance-options.ts";
 
 describe("the appearance dials", () => {
   it("leave every token to the stylesheet at their defaults", () => {

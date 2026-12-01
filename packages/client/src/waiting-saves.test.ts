@@ -3,10 +3,10 @@ import { deferred } from "@repo/contract/deferred";
 import { describe, expect, it, test } from "vitest";
 import { z } from "zod";
 
-import { memoryKv } from "./test-support/memory-kv.test-utils";
-import type { MemoryKv } from "./test-support/memory-kv.test-utils";
-import { savesWaiting, waitingSaves } from "./waiting-saves";
-import type { WaitingSave } from "./waiting-saves";
+import { memoryKv } from "./test-support/memory-kv.test-utils.ts";
+import type { MemoryKv } from "./test-support/memory-kv.test-utils.ts";
+import { savesWaiting, waitingSaves } from "./waiting-saves.ts";
+import type { WaitingSave } from "./waiting-saves.ts";
 
 const NOW = 1_700_000_000_000;
 const FIRST = "0190a000-0000-7000-8000-0000000000a1";

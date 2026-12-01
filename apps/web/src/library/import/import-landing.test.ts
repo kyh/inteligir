@@ -2,8 +2,8 @@ import { blankItemFields, importedFields } from "@repo/contract/library/item-mak
 import { paragraph } from "@repo/contract/test-support/library-items.test-utils";
 import { describe, expect, it } from "vitest";
 
-import { createBatcher, freshTally } from "./import-landing";
-import type { ImportCell, ImportedItem } from "./import-landing";
+import { createBatcher, freshTally } from "./import-landing.ts";
+import type { ImportCell, ImportedItem } from "./import-landing.ts";
 
 const keepingCell = () => {
   const batches: ImportedItem[][] = [];

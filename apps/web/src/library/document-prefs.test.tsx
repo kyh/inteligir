@@ -1,8 +1,8 @@
 import { afterEach, expect, it } from "vitest";
 
-import { APPEARANCE_DEFAULTS } from "./appearance-options";
-import { followDevicePrefs } from "./document-prefs";
-import { devicePrefs } from "./prefs";
+import { APPEARANCE_DEFAULTS } from "./appearance-options.ts";
+import { followDevicePrefs } from "./document-prefs.ts";
+import { devicePrefs } from "./prefs.ts";
 
 afterEach(() => {
   devicePrefs.setState(devicePrefs.getInitialState(), true);

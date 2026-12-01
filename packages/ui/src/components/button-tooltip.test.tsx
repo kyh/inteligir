@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { Button } from "./button";
+import { Button } from "./button.tsx";
 
 beforeEach(() => {
   vi.useFakeTimers();

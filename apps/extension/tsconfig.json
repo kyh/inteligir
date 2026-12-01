@@ -1,9 +1,7 @@
 {
-  "extends": ["@kyh/tsconfig/base.json", "./.wxt/tsconfig.json"],
+  "extends": "@kyh/tsconfig/dom.json",
   "compilerOptions": {
-    // Chrome 148's language, not WXT's ESNext
-    "target": "ES2023",
-    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "allowImportingTsExtensions": true,
     "jsx": "react-jsx"
   },
   "include": ["src", ".wxt/wxt.d.ts", "wxt.config.ts", "vitest.config.ts", "worker-conditions.ts"]

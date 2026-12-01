@@ -6,8 +6,12 @@ import type { TElement } from "platejs";
 
 import { FORMULA_PILL_KEY } from "@repo/editor/headless/dialect-node-keys";
 
-import { meaningOf, readValue, writeValue } from "../../test-support/markdown-meaning.test-utils";
-import { lettersKept } from "./markdown-doc";
+import {
+  meaningOf,
+  readValue,
+  writeValue,
+} from "../../test-support/markdown-meaning.test-utils.ts";
+import { lettersKept } from "./markdown-doc.ts";
 
 const FIXTURES = fileURLToPath(new URL("../../test-support/fixtures/", import.meta.url));
 

@@ -21,12 +21,12 @@ import { Plus as PlusIcon } from "@untitledui/icons";
 import { useEffect, useRef } from "react";
 import { useStore } from "zustand";
 
-import { useLibraryQueries, usePageLibrary } from "../cloud/library-context";
+import { useLibraryQueries, usePageLibrary } from "../cloud/library-context.tsx";
 import { refusalText } from "@repo/contract/rpc/refusal-text";
-import { relativeTimeLabel, useNow } from "../relative-time";
-import { TIDY_LABEL, TIDY_PLACEHOLDER, TIDY_VIEW_CONTEXT, tidyMessage } from "./tidy-library";
-import { announceUndo } from "./undo-answer";
-import { UNDO_SCOPE, undoToEnd, useUndoWaits } from "./undo-queue";
+import { relativeTimeLabel, useNow } from "../relative-time.ts";
+import { TIDY_LABEL, TIDY_PLACEHOLDER, TIDY_VIEW_CONTEXT, tidyMessage } from "./tidy-library.ts";
+import { announceUndo } from "./undo-answer.ts";
+import { UNDO_SCOPE, undoToEnd, useUndoWaits } from "./undo-queue.ts";
 
 export interface AgentPanelProps {
   readonly viewContext: () => AgentViewContext | undefined;

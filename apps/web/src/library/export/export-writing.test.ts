@@ -5,9 +5,9 @@ import { noteFixture, paragraph } from "@repo/contract/test-support/library-item
 import { BlobReader, TextWriter, ZipReader } from "@zip.js/zip.js/lib/zip-core-native.js";
 import { describe, expect, it } from "vitest";
 
-import type { ExportCell, WholeItem } from "./export-cell";
-import type { ExportNews } from "./export-news";
-import { EXPORT_INTERRUPTED, exportLibrary } from "./export-writing";
+import type { ExportCell, WholeItem } from "./export-cell.ts";
+import type { ExportNews } from "./export-news.ts";
+import { EXPORT_INTERRUPTED, exportLibrary } from "./export-writing.ts";
 
 const PICTURE = "a".repeat(64);
 const NOTES_FILE = "b".repeat(64);

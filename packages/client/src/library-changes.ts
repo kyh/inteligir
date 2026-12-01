@@ -4,8 +4,8 @@ import type { QueryClient } from "@tanstack/query-core";
 import { deferred } from "@repo/contract/deferred";
 import type { V1Client } from "@repo/contract/rpc/v1-contract";
 
-import { invalidateMoved } from "./library-cache";
-import type { ItemsMoved, V1Queries } from "./library-cache";
+import { invalidateMoved } from "./library-cache.ts";
+import type { ItemsMoved, V1Queries } from "./library-cache.ts";
 
 const BEAT_MS = 60_000;
 

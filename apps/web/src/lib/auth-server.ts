@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 
-import { signedInLanding } from "#lib/next-path";
+import { signedInLanding } from "#/lib/next-path.ts";
 
 export const getSession = cache(async () => await readSession(await headers()));
 

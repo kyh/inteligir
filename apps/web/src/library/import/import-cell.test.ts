@@ -7,9 +7,9 @@ import { RPCHandler } from "@orpc/server/fetch";
 import { BlobWriter, Uint8ArrayReader, ZipWriter } from "@zip.js/zip.js/lib/zip-core-native.js";
 import { describe, expect, it } from "vitest";
 
-import { importCellOver } from "./import-cell";
-import type { ImportNews } from "./import-news";
-import { readImport } from "./import-reading";
+import { importCellOver } from "./import-cell.ts";
+import type { ImportNews } from "./import-news.ts";
+import { readImport } from "./import-reading.ts";
 
 const ORIGIN = "http://localhost:5174";
 const encoder = new TextEncoder();

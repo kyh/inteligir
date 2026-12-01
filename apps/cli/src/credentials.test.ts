@@ -4,7 +4,7 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { credentialsPath, forgetHeld, readHeld, writeHeld } from "./credentials";
+import { credentialsPath, forgetHeld, readHeld, writeHeld } from "./credentials.ts";
 
 const configHome = async () => await mkdtemp(path.join(tmpdir(), "inteligir-cli-"));
 

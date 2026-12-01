@@ -1,5 +1,5 @@
-import type { Operand, Operation } from "./content-stream";
-import type { FontMetrics } from "./pdf-fonts";
+import type { Operand, Operation } from "./content-stream.ts";
+import type { FontMetrics } from "./pdf-fonts.ts";
 
 type Matrix = readonly [number, number, number, number, number, number];
 

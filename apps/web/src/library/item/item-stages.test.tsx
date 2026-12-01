@@ -3,10 +3,10 @@ import { toast, Toaster } from "@repo/ui/components/sonner";
 import { fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ThemeProvider } from "#components/theme-provider";
+import { ThemeProvider } from "#/components/theme-provider.tsx";
 
-import { fakePageLibrary, renderOnLibrary } from "../test-support/fake-page-library.test-utils";
-import { FileStage } from "./item-stages";
+import { fakePageLibrary, renderOnLibrary } from "../test-support/fake-page-library.test-utils.tsx";
+import { FileStage } from "./item-stages.tsx";
 
 const SHA = "c".repeat(64);
 const BYTES = new Uint8Array([7, 8, 9]);

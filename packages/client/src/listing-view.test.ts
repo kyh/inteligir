@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { listingView } from "./listing-view";
+import { listingView } from "./listing-view.ts";
 
 const COUNTS = {
   audio: 0,

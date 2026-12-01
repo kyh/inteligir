@@ -6,7 +6,7 @@ import type { PlateEditor } from "platejs/react";
 import { parseMarkdown } from "@repo/editor/headless/codec/markdown-doc";
 import { installFakeEditorHost } from "@repo/editor/test-support/fake-editor-host.test-utils";
 
-import { EditorHarness } from "./test-support/editor-harness.test-utils";
+import { EditorHarness } from "./test-support/editor-harness.test-utils.tsx";
 
 const NOTE = [
   "| a | b |",

@@ -22,7 +22,7 @@ import { useState } from "react";
 import type { KeyboardEvent } from "react";
 import { z } from "zod";
 
-import { useLibraryWrites } from "../cloud/library-context";
+import { useLibraryWrites } from "../cloud/library-context.tsx";
 
 type ListProperty = ListSettings["properties"][number];
 

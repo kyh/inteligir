@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { parseMarkdown, serializeNote } from "@repo/editor/headless/codec/markdown-doc";
 import { installFakeEditorHost } from "@repo/editor/test-support/fake-editor-host.test-utils";
 
-import { EditorHarness } from "../test-support/editor-harness.test-utils";
+import { EditorHarness } from "../test-support/editor-harness.test-utils.tsx";
 
 const NOTE = [
   'price :formula[5]{name="price" source="5"}',

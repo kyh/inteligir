@@ -3,10 +3,10 @@ import { createPlateEditor } from "platejs/react";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
-import { EDITOR_SHORTCUTS } from "./editor-shortcuts";
-import { BasicMarksKit } from "./kits/basic-marks-kit";
-import { EDITOR_KIT } from "./kits/editor-kit";
-import { MARK_SHORTCUTS, markPluginShortcuts, markShortcut } from "./mark-shortcuts";
+import { EDITOR_SHORTCUTS } from "./editor-shortcuts.ts";
+import { BasicMarksKit } from "./kits/basic-marks-kit.tsx";
+import { EDITOR_KIT } from "./kits/editor-kit.ts";
+import { MARK_SHORTCUTS, markPluginShortcuts, markShortcut } from "./mark-shortcuts.ts";
 
 const toggleShortcutSchema = z.object({ keys: z.string() }).nullish();
 

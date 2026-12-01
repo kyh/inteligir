@@ -12,11 +12,11 @@ import {
 } from "pdf-lib";
 import { describe, expect, it } from "vitest";
 
-import { readOperations } from "./content-stream";
-import type { Operand } from "./content-stream";
-import { savedVersion } from "./pdf-save";
-import type { FontChoice, TextEdit } from "./text-edits";
-import type { FontFacts } from "./pdf-fonts";
+import { readOperations } from "./content-stream.ts";
+import type { Operand } from "./content-stream.ts";
+import { savedVersion } from "./pdf-save.ts";
+import type { FontChoice, TextEdit } from "./text-edits.ts";
+import type { FontFacts } from "./pdf-fonts.ts";
 
 const SIZE = 12;
 const LEFT = 50;

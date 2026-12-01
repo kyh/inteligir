@@ -3,10 +3,14 @@ import type { Descendant, TElement, TText } from "platejs";
 
 import { ALERT_VARIANTS, storableBlockSchema } from "@repo/contract/library/library-nodes";
 
-import { schemaPairs, usedPairs } from "../../test-support/library-node-pairs.test-utils";
-import { meaningOf, readValue, writeValue } from "../../test-support/markdown-meaning.test-utils";
-import { parseMarkdown, parseMarkdownSections } from "../codec/markdown-doc";
-import { ARTICLE_SECTION_KEY } from "./md-rules";
+import { schemaPairs, usedPairs } from "../../test-support/library-node-pairs.test-utils.ts";
+import {
+  meaningOf,
+  readValue,
+  writeValue,
+} from "../../test-support/markdown-meaning.test-utils.ts";
+import { parseMarkdown, parseMarkdownSections } from "../codec/markdown-doc.ts";
+import { ARTICLE_SECTION_KEY } from "./md-rules.ts";
 
 type Marks = Partial<
   Record<"bold" | "code" | "highlight" | "italic" | "strikethrough" | "underline", true>

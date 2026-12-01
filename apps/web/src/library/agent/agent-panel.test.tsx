@@ -8,17 +8,17 @@ import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
-import { PausedWrites } from "../cloud/needs-connection";
-import { usePageLibrary } from "../cloud/library-context";
-import type { PageLibrary } from "../cloud/library-context";
-import { fakePageLibrary, renderOnLibrary } from "../test-support/fake-page-library.test-utils";
+import { PausedWrites } from "../cloud/needs-connection.tsx";
+import { usePageLibrary } from "../cloud/library-context.tsx";
+import type { PageLibrary } from "../cloud/library-context.tsx";
+import { fakePageLibrary, renderOnLibrary } from "../test-support/fake-page-library.test-utils.tsx";
 import type {
   CellCall,
   ThreadEventRow,
   ThreadRow,
-} from "../test-support/fake-page-library.test-utils";
-import { AgentPanel } from "./agent-panel";
-import { TIDY_LABEL, TIDY_PLACEHOLDER, TIDY_VIEW_CONTEXT, tidyMessage } from "./tidy-library";
+} from "../test-support/fake-page-library.test-utils.tsx";
+import { AgentPanel } from "./agent-panel.tsx";
+import { TIDY_LABEL, TIDY_PLACEHOLDER, TIDY_VIEW_CONTEXT, tidyMessage } from "./tidy-library.ts";
 
 afterEach(() => {
   vi.restoreAllMocks();

@@ -1,9 +1,9 @@
 import { Alert, Text, View } from "react-native";
 import { useSyncExternalStore } from "react";
 import { savesWaiting } from "@repo/client/waiting-saves";
-import type { WaitingShare } from "@/items/share-outbox";
-import { useLibrary } from "@/runtime/library-hooks";
-import { TextButton } from "@/ui/text-button";
+import type { WaitingShare } from "#/items/share-outbox.ts";
+import { useLibrary } from "#/runtime/library-hooks.ts";
+import { TextButton } from "#/ui/text-button.tsx";
 
 const FRAME = "gap-2 rounded-lg border border-border bg-card p-3";
 

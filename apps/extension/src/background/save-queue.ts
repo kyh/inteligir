@@ -6,10 +6,10 @@ import type { CallOutcome } from "@repo/contract/rpc/call-outcome";
 import { browser } from "wxt/browser";
 import { z } from "zod";
 
-import type { HeldSaves } from "../messages";
-import type { Cloud, LinkSave } from "./cloud";
-import { forgetConnection, readConnection } from "./connection";
-import type { Session, SignIn } from "./sign-in";
+import type { HeldSaves } from "../messages.ts";
+import type { Cloud, LinkSave } from "./cloud.ts";
+import { forgetConnection, readConnection } from "./connection.ts";
+import type { Session, SignIn } from "./sign-in.ts";
 
 export const SEND_ALARM = "send-saves";
 const RETRY_MINUTES = 0.5;

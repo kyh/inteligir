@@ -2,9 +2,9 @@ import { createHash } from "node:crypto";
 
 import { describe, expect, it } from "vitest";
 
-import { noFlashThemeScript } from "#library/no-flash-theme";
+import { noFlashThemeScript } from "#/library/no-flash-theme.ts";
 
-import { libraryPolicy, mintNonce, SITE_POLICY } from "./document-policy";
+import { libraryPolicy, mintNonce, SITE_POLICY } from "./document-policy.ts";
 
 const SITE = new URL("https://www.inteligir.com/library");
 

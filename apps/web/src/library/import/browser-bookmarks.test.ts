@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { planBookmarks } from "./bookmark-plan";
-import { parseBookmarksHtml } from "./browser-bookmarks";
+import { planBookmarks } from "./bookmark-plan.ts";
+import { parseBookmarksHtml } from "./browser-bookmarks.ts";
 
 const CHROME = `<!DOCTYPE NETSCAPE-Bookmark-file-1>
 <!-- This is an automatically generated file. -->

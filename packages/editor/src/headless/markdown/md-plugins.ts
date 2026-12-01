@@ -38,9 +38,9 @@ import {
   containerDirectiveSchema,
   formulaAttributesSchema,
   textDirectiveSchema,
-} from "./directive-names";
-import { nestInLists } from "./mdast-lists";
-import { isMdastRoot } from "./mdast-nodes";
+} from "./directive-names.ts";
+import { nestInLists } from "./mdast-lists.ts";
+import { isMdastRoot } from "./mdast-nodes.ts";
 
 declare module "mdast" {
   interface BlockquoteData {

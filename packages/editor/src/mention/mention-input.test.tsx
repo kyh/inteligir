@@ -10,7 +10,7 @@ import { serializeNote } from "@repo/editor/headless/codec/markdown-doc";
 import { MENTION_PICKER_MAX_ROWS } from "@repo/editor/mention/mention-input";
 import { installFakeEditorHost } from "@repo/editor/test-support/fake-editor-host.test-utils";
 
-import { EditorHarness } from "../test-support/editor-harness.test-utils";
+import { EditorHarness } from "../test-support/editor-harness.test-utils.tsx";
 
 const LIBRARY_NOTES = 5000;
 

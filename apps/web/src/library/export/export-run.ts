@@ -2,9 +2,9 @@ import type { SessionEnd } from "@repo/contract/rpc/call-outcome";
 import { saveBlob } from "@repo/ui/lib/save-blob";
 import { useEffect, useSyncExternalStore } from "react";
 
-import type { TabSession, TabSessionStore } from "../cloud/library-context";
-import { exportNewsSchema } from "./export-news";
-import type { ExportAsk, ExportCounts, ExportNews } from "./export-news";
+import type { TabSession, TabSessionStore } from "../cloud/library-context.tsx";
+import { exportNewsSchema } from "./export-news.ts";
+import type { ExportAsk, ExportCounts, ExportNews } from "./export-news.ts";
 
 declare global {
   interface Window {

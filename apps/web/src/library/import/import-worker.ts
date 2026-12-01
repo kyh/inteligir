@@ -2,10 +2,10 @@ import type { SessionEnd, V1Transport } from "@repo/contract/rpc/call-outcome";
 import { configure } from "@zip.js/zip.js/lib/zip-core-native.js";
 import { z } from "zod";
 
-import { importCellOver } from "./import-cell";
-import { importAskSchema } from "./import-news";
-import type { ImportNews } from "./import-news";
-import { readImport } from "./import-reading";
+import { importCellOver } from "./import-cell.ts";
+import { importAskSchema } from "./import-news.ts";
+import type { ImportNews } from "./import-news.ts";
+import { readImport } from "./import-reading.ts";
 
 z.config({ jitless: true });
 

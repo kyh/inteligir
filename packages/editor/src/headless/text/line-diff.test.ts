@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { diffLines } from "./line-diff";
-import type { DiffHunk, DiffLinesOptions } from "./line-diff";
+import { diffLines } from "./line-diff.ts";
+import type { DiffHunk, DiffLinesOptions } from "./line-diff.ts";
 
 const apply = (base: readonly string[], side: readonly string[], hunks: readonly DiffHunk[]) => {
   const out: string[] = [];

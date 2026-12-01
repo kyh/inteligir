@@ -4,9 +4,9 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import type { Browser } from "wxt/browser";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 
-import { keepConnection, readConnection } from "./connection";
-import { cloudSignIn, heldSignIn, saveSignIn, setsSession } from "./sign-in";
-import { keptAs } from "./test-support/fake-cloud.test-utils";
+import { keepConnection, readConnection } from "./connection.ts";
+import { cloudSignIn, heldSignIn, saveSignIn, setsSession } from "./sign-in.ts";
+import { keptAs } from "./test-support/fake-cloud.test-utils.ts";
 
 const SITE = "https://www.inteligir.com";
 const LOCAL = "http://localhost:5174";

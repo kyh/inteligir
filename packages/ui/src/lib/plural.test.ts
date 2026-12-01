@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatCount, plural } from "./plural";
+import { formatCount, plural } from "./plural.ts";
 
 describe("a count in product copy", () => {
   it("groups thousands, alone and before its noun", () => {

@@ -1,10 +1,10 @@
 import { webNoteBlocks } from "@repo/editor/headless/codec/item-markdown";
 
-import { newId } from "../cloud/new-id";
-import { bookmarkFields, highlightBlocks, planBookmarks } from "./bookmark-plan";
-import type { BookmarkParse } from "./bookmark-plan";
-import { createBatcher, importFolder, ImportStoppedError } from "./import-landing";
-import type { ImportReader } from "./import-landing";
+import { newId } from "../cloud/new-id.ts";
+import { bookmarkFields, highlightBlocks, planBookmarks } from "./bookmark-plan.ts";
+import type { BookmarkParse } from "./bookmark-plan.ts";
+import { createBatcher, importFolder, ImportStoppedError } from "./import-landing.ts";
+import type { ImportReader } from "./import-landing.ts";
 
 interface BookmarkFormat<Reason extends string> {
   readonly parse: (text: string) => BookmarkParse<Reason>;

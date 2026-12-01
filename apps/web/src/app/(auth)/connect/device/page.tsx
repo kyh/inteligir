@@ -5,10 +5,10 @@ import { z } from "zod";
 
 import { COMMAND_DEVICE_PATH } from "@repo/contract/command-sign-in";
 
-import { getSession } from "#lib/auth-server";
-import { signInHref } from "#lib/next-path";
+import { getSession } from "#/lib/auth-server.ts";
+import { signInHref } from "#/lib/next-path.ts";
 
-import { DeviceForm } from "./device-form";
+import { DeviceForm } from "./device-form.tsx";
 
 export const metadata: Metadata = { title: "Sign in the inteligir command" };
 

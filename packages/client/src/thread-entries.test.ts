@@ -3,8 +3,8 @@ import type { threadEventRowSchema } from "@repo/contract/library/library-wire";
 import type { z } from "zod";
 import { describe, expect, it } from "vitest";
 
-import { conversationOf, endingWords, sendRefusalWords, statusWords } from "./thread-entries";
-import type { ThreadBlock } from "./thread-entries";
+import { conversationOf, endingWords, sendRefusalWords, statusWords } from "./thread-entries.ts";
+import type { ThreadBlock } from "./thread-entries.ts";
 
 const THREAD = "0199a4c2-0000-7000-8000-000000000001";
 

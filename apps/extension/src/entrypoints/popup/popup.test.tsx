@@ -2,7 +2,7 @@ import { deferred } from "@repo/contract/deferred";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, test } from "vitest";
 
-import { OUTCOME_REASONS } from "../../messages";
+import { OUTCOME_REASONS } from "../../messages.ts";
 import type {
   ExtensionRequest,
   HeldSaves,
@@ -11,10 +11,10 @@ import type {
   RefusedSave,
   Status,
   WorkerAsks,
-} from "../../messages";
-import { outcomeLine } from "../../outcome-copy";
-import { Welcome } from "../welcome/app";
-import { Popup, saveOpenedTab } from "./app";
+} from "../../messages.ts";
+import { outcomeLine } from "../../outcome-copy.ts";
+import { Welcome } from "../welcome/app.tsx";
+import { Popup, saveOpenedTab } from "./app.tsx";
 
 afterEach(cleanup);
 

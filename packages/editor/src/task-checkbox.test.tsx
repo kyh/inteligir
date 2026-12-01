@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { parseMarkdown } from "@repo/editor/headless/codec/markdown-doc";
 
-import { EditorHarness } from "./test-support/editor-harness.test-utils";
+import { EditorHarness } from "./test-support/editor-harness.test-utils.tsx";
 
 const valueOf = (md: string) => {
   const parsed = parseMarkdown(md);

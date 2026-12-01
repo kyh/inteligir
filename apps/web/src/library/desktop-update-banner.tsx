@@ -4,9 +4,9 @@ import { Download01 as DownloadIcon, RefreshCw01 as RotateCwIcon } from "@untitl
 import { useEffect } from "react";
 import type { ReactNode } from "react";
 
-import { moveUpdate, useDesktopUpdates } from "./desktop-updates";
-import type { UpdateMove } from "./desktop-updates";
-import type { DesktopUpdateState } from "./shell/desktop-bridge";
+import { moveUpdate, useDesktopUpdates } from "./desktop-updates.ts";
+import type { UpdateMove } from "./desktop-updates.ts";
+import type { DesktopUpdateState } from "./shell/desktop-bridge.ts";
 
 const ID = "desktop-update";
 

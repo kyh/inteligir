@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readTextFile, shippedFiles, sourceOf, workspaces } from "./repo";
+import { readTextFile, shippedFiles, sourceOf, workspaces } from "./repo.ts";
 
 const SURFACES = [
   "@repo/client",

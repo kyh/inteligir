@@ -11,11 +11,11 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
-import { EVERY_ORIGIN } from "@/editor/web-view-policy";
-import { useFileUri, useItem } from "@/runtime/library-hooks";
-import { firstParam } from "@/lib/routes";
-import { sameDocument } from "@/lib/same-document";
-import { screenStyle, useTheme } from "@/lib/theme";
+import { EVERY_ORIGIN } from "#/editor/web-view-policy.ts";
+import { useFileUri, useItem } from "#/runtime/library-hooks.ts";
+import { firstParam } from "#/lib/routes.ts";
+import { sameDocument } from "#/lib/same-document.ts";
+import { screenStyle, useTheme } from "#/lib/theme.ts";
 
 const CENTERED = "grow basis-0 items-center justify-center";
 

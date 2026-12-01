@@ -16,10 +16,10 @@ import {
   fieldValue,
   leaveForm,
   useAuthSubmit,
-} from "#components/auth-shell";
-import { SignInCode } from "#components/sign-in-code";
-import { AUTH_FALLBACK_ERROR } from "#lib/auth-client";
-import { authPageHref, signedInLanding } from "#lib/next-path";
+} from "#/components/auth-shell.tsx";
+import { SignInCode } from "#/components/sign-in-code.tsx";
+import { AUTH_FALLBACK_ERROR } from "#/lib/auth-client.ts";
+import { authPageHref, signedInLanding } from "#/lib/next-path.ts";
 
 const refusalSchema = z.looseObject({ message: z.string().min(1) });
 

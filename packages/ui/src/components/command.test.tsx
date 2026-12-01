@@ -9,8 +9,8 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-} from "./command";
-import type { CommandRow, CommandRowGroup } from "./command";
+} from "./command.tsx";
+import type { CommandRow, CommandRowGroup } from "./command.tsx";
 
 const Palette = ({ groups }: { groups: readonly CommandRowGroup[] }) => {
   const [query, setQuery] = useState("");

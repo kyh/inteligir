@@ -5,7 +5,7 @@ import rehypeSlug from "rehype-slug";
 import remarkGfm from "remark-gfm";
 import { describe, expect, it } from "vitest";
 
-import { LEGAL_DOCS } from "./legal-docs";
+import { LEGAL_DOCS } from "./legal-docs.ts";
 
 const { privacy, terms } = LEGAL_DOCS;
 

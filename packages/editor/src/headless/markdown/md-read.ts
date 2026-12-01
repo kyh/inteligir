@@ -10,7 +10,7 @@ import { remarkWikiImport } from "@repo/editor/headless/markdown/remark-wiki-imp
 import type { WikiResolve } from "@repo/editor/headless/markdown/remark-wiki-import";
 import { numberProp } from "@repo/editor/headless/node-props";
 
-import { isMdastRoot } from "./mdast-nodes";
+import { isMdastRoot } from "./mdast-nodes.ts";
 
 export type MarkdownRefusal = { kind: "too-deep" } | { kind: "failed"; error: Error };
 

@@ -6,13 +6,13 @@ import type { BodyBlock } from "@repo/contract/library/derive-item";
 import { BLOCK_MAX_BYTES, LIST_MAX_INDENT } from "@repo/contract/library/library-nodes";
 import type { LibraryBlock } from "@repo/contract/library/library-nodes";
 
-import { pretendLibrary, withoutId } from "../../test-support/codec-ports.test-utils";
-import { editItemView } from "./item-edit";
-import type { EditPorts } from "./item-edit";
-import { importItem } from "../codec/item-markdown";
-import { libraryLinks } from "../codec/library-links";
-import { itemView, viewPage } from "../codec/item-view";
-import type { BodyChange } from "./body-change";
+import { pretendLibrary, withoutId } from "../../test-support/codec-ports.test-utils.ts";
+import { editItemView } from "./item-edit.ts";
+import type { EditPorts } from "./item-edit.ts";
+import { importItem } from "../codec/item-markdown.ts";
+import { libraryLinks } from "../codec/library-links.ts";
+import { itemView, viewPage } from "../codec/item-view.ts";
+import type { BodyChange } from "./body-change.ts";
 
 const OTHER_ID = "0195f3a0-5c1e-7000-8000-0000000000c1";
 

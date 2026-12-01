@@ -10,7 +10,7 @@ import {
 } from "@repo/contract/library/library-wire";
 import type { z } from "zod";
 
-import type { ImportCounts } from "./import-news";
+import type { ImportCounts } from "./import-news.ts";
 
 export type ImportedItem = z.infer<typeof importedItemSchema>;
 

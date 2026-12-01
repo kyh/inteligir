@@ -7,7 +7,7 @@ import { isImeComposing } from "@repo/ui/lib/ime";
 import { XClose as XIcon } from "@untitledui/icons";
 import { useState } from "react";
 
-import type { TypedProperty } from "./item-properties";
+import type { TypedProperty } from "./item-properties.ts";
 
 export type PropertyKind = Exclude<TypedProperty["type"], "unsupported">;
 

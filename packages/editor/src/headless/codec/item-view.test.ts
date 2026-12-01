@@ -9,10 +9,10 @@ import type {
   LibrarySection,
 } from "@repo/contract/library/library-nodes";
 
-import { parseMarkdownSections } from "./markdown-doc";
-import { editItemView } from "../body/item-edit";
-import type { EditPorts } from "../body/item-edit";
-import { itemView, viewPage } from "./item-view";
+import { parseMarkdownSections } from "./markdown-doc.ts";
+import { editItemView } from "../body/item-edit.ts";
+import type { EditPorts } from "../body/item-edit.ts";
+import { itemView, viewPage } from "./item-view.ts";
 
 const line = (text: string) => ({ children: [{ text }], type: "p" }) satisfies LibraryNode;
 

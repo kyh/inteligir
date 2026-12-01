@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { SESSION_READ_MS } from "#lib/auth-client";
-import type { SessionState } from "#lib/auth-client";
-import { signInHref } from "#lib/next-path";
+import { SESSION_READ_MS } from "#/lib/auth-client.ts";
+import type { SessionState } from "#/lib/auth-client.ts";
+import { signInHref } from "#/lib/next-path.ts";
 
-import { createTabSession } from "./library-tab";
+import { createTabSession } from "./library-tab.ts";
 
 const HERE = { pathname: "/library", search: "?item=0199a4c2-0000-7000-8000-0000000000e1" };
 

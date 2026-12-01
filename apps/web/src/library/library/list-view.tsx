@@ -37,13 +37,13 @@ import type { IconComponent } from "@repo/ui/lib/icon";
 import { useEffect, useEffectEvent, useState } from "react";
 import { z } from "zod";
 
-import { useLibraryQueries, useLibraryWrites } from "../cloud/library-context";
-import { shortcutFor } from "../shortcuts";
-import { TopBar } from "../top-bar";
-import { ListProperties } from "./list-properties";
-import { useLibraryCommands } from "./library-commands";
-import { useLibraryVerbs } from "./library-verbs";
-import type { ListedItem } from "../cloud/library-queries";
+import { useLibraryQueries, useLibraryWrites } from "../cloud/library-context.tsx";
+import { shortcutFor } from "../shortcuts.ts";
+import { TopBar } from "../top-bar.tsx";
+import { ListProperties } from "./list-properties.tsx";
+import { useLibraryCommands } from "./library-commands.tsx";
+import { useLibraryVerbs } from "./library-verbs.ts";
+import type { ListedItem } from "../cloud/library-queries.ts";
 
 const KIND_ICONS = {
   audio: MusicIcon,

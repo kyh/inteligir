@@ -3,7 +3,7 @@ import { Activity, Profiler, useState } from "react";
 import type { ProfilerOnRenderCallback } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { rowBox } from "../lib/row-box";
+import { rowBox } from "../lib/row-box.ts";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,8 +12,13 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "./dropdown-menu";
-import { SidebarMenu, SidebarMenuAction, SidebarMenuButton, SidebarMenuItem } from "./sidebar-menu";
+} from "./dropdown-menu.tsx";
+import {
+  SidebarMenu,
+  SidebarMenuAction,
+  SidebarMenuButton,
+  SidebarMenuItem,
+} from "./sidebar-menu.tsx";
 
 const ROW_HEIGHT = 28;
 const ROW_WIDTH = 200;

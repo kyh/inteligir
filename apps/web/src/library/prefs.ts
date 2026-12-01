@@ -9,8 +9,8 @@ import type { StateStorage } from "zustand/middleware";
 import { createStore } from "zustand/vanilla";
 import type { StoreApi } from "zustand/vanilla";
 
-import { appearanceSchema } from "./appearance-options";
-import { DEVICE_PREFS } from "./no-flash-theme";
+import { appearanceSchema } from "./appearance-options.ts";
+import { DEVICE_PREFS } from "./no-flash-theme.ts";
 
 const quietly = (touch: (storage: Storage) => void) => {
   try {

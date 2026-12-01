@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { foldTitle, rankTitles } from "./rank-titles";
+import { foldTitle, rankTitles } from "./rank-titles.ts";
 
 const ranked = (titles: readonly string[], query: string) =>
   rankTitles(

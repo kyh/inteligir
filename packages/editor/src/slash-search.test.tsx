@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { GROUPS } from "@repo/editor/slash-items";
 import { installFakeEditorHost } from "@repo/editor/test-support/fake-editor-host.test-utils";
 
-import { EditorHarness } from "./test-support/editor-harness.test-utils";
+import { EditorHarness } from "./test-support/editor-harness.test-utils.tsx";
 
 const rowLabelled = (label: string) => {
   const row = GROUPS.flatMap((group) => group.items).find((item) => item.label === label);

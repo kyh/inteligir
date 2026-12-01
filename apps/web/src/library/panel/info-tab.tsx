@@ -10,12 +10,12 @@ import { formatCount } from "@repo/ui/lib/plural";
 import { useIsMutating, useMutation, useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 
-import { useLibraryQueries, useLibraryWrites, usePageLibrary } from "../cloud/library-context";
-import { CellAnswer, cellStanding } from "../cloud/needs-connection";
-import { isUrlItem, readsFileText } from "../library/item-labels";
-import { useLibraryCommands } from "../library/library-commands";
-import { folderPaths } from "../library/folder-paths";
-import { PropertiesPanel } from "./properties-panel";
+import { useLibraryQueries, useLibraryWrites, usePageLibrary } from "../cloud/library-context.tsx";
+import { CellAnswer, cellStanding } from "../cloud/needs-connection.tsx";
+import { isUrlItem, readsFileText } from "../library/item-labels.ts";
+import { useLibraryCommands } from "../library/library-commands.tsx";
+import { folderPaths } from "../library/folder-paths.ts";
+import { PropertiesPanel } from "./properties-panel.tsx";
 
 const DATE_TIME = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 

@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import { importedFieldsSchema } from "@repo/contract/library/library-item";
 import { ITEM_FIELD_CAPS } from "@repo/contract/items/item-field-caps";
-import { RAINDROP_EXPORT as FIXTURE } from "../test-support/raindrop-export.test-utils";
-import { bookmarkFields, highlightBlocks, planBookmarks, toTagName } from "./bookmark-plan";
-import { parseRaindropCsv } from "./raindrop-csv";
+import { RAINDROP_EXPORT as FIXTURE } from "../test-support/raindrop-export.test-utils.ts";
+import { bookmarkFields, highlightBlocks, planBookmarks, toTagName } from "./bookmark-plan.ts";
+import { parseRaindropCsv } from "./raindrop-csv.ts";
 
 const NOW = Date.UTC(2026, 9, 17, 9, 0, 0);
 

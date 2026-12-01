@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import type { Box } from "./pdf-strip";
+import type { Box } from "./pdf-strip.ts";
 
 export interface PdfLine {
   readonly box: Box;

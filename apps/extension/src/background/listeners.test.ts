@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { browser } from "wxt/browser";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 
-import type { ExtensionRequest, WorkerAnswer } from "../messages";
-import { ownPagesListener } from "./listeners";
+import type { ExtensionRequest, WorkerAnswer } from "../messages.ts";
+import { ownPagesListener } from "./listeners.ts";
 
 beforeEach(() => {
   fakeBrowser.reset();

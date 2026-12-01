@@ -5,11 +5,11 @@ import type { FakeCell } from "@repo/contract/test-support/fake-cell.test-utils"
 import { InfiniteQueryObserver, MutationObserver } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
 
-import { newId } from "./new-id";
-import { fakePageLibrary } from "../test-support/fake-page-library.test-utils";
-import { libraryQueries } from "./library-queries";
-import { libraryWrites, organizedOverlay } from "./library-writes";
-import { createPageQueryClient } from "./v1";
+import { newId } from "./new-id.ts";
+import { fakePageLibrary } from "../test-support/fake-page-library.test-utils.tsx";
+import { libraryQueries } from "./library-queries.ts";
+import { libraryWrites, organizedOverlay } from "./library-writes.ts";
+import { createPageQueryClient } from "./v1.ts";
 
 describe(organizedOverlay, () => {
   it("lays a tag change over a row as the cell makes it, case by case", () => {

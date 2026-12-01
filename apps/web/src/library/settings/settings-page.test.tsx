@@ -1,8 +1,8 @@
 import { fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { openedOver, renderLibraryAt } from "../test-support/library-page.test-utils";
-import { fakePageLibrary } from "../test-support/fake-page-library.test-utils";
+import { openedOver, renderLibraryAt } from "../test-support/library-page.test-utils.tsx";
+import { fakePageLibrary } from "../test-support/fake-page-library.test-utils.tsx";
 
 afterEach(() => {
   vi.restoreAllMocks();

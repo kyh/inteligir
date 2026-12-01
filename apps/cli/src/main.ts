@@ -4,8 +4,8 @@ import { setTimeout } from "node:timers/promises";
 
 import { createConsola } from "consola";
 
-import { run } from "./commands";
-import { userAgentOf } from "./product";
+import { run } from "./commands.ts";
+import { userAgentOf } from "./product.ts";
 
 const OPENERS: Readonly<Partial<Record<NodeJS.Platform, readonly string[]>>> = {
   darwin: ["open"],

@@ -7,13 +7,13 @@ import { pageUnsentNotes } from "@repo/editor/item/unsent-notes";
 import { MutationObserver, onlineManager, QueryObserver } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 
-import { fileUrl, readFile, uploadFile } from "../cloud/library-files";
-import type { FileCloud } from "../cloud/library-files";
-import { libraryQueries } from "../cloud/library-queries";
-import { libraryWrites } from "../cloud/library-writes";
-import type { CloudWire } from "../cloud/v1";
-import type { LibraryGoes } from "../library-history";
-import type { WorkspaceStore } from "../workspace-store";
+import { fileUrl, readFile, uploadFile } from "../cloud/library-files.ts";
+import type { FileCloud } from "../cloud/library-files.ts";
+import { libraryQueries } from "../cloud/library-queries.ts";
+import { libraryWrites } from "../cloud/library-writes.ts";
+import type { CloudWire } from "../cloud/v1.ts";
+import type { LibraryGoes } from "../library-history.ts";
+import type { WorkspaceStore } from "../workspace-store.ts";
 
 interface PageEditorPorts {
   readonly wire: CloudWire;

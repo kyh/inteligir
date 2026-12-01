@@ -4,11 +4,14 @@ import { toast, Toaster } from "@repo/ui/components/sonner";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ThemeProvider } from "#components/theme-provider";
+import { ThemeProvider } from "#/components/theme-provider.tsx";
 
-import { fakePageLibrary, renderHookOnLibrary } from "../test-support/fake-page-library.test-utils";
-import type { CellCall } from "../test-support/fake-page-library.test-utils";
-import { useLibraryVerbs } from "./library-verbs";
+import {
+  fakePageLibrary,
+  renderHookOnLibrary,
+} from "../test-support/fake-page-library.test-utils.tsx";
+import type { CellCall } from "../test-support/fake-page-library.test-utils.tsx";
+import { useLibraryVerbs } from "./library-verbs.ts";
 
 afterEach(() => {
   vi.restoreAllMocks();

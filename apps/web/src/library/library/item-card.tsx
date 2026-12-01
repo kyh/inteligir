@@ -21,10 +21,10 @@ import {
 import { useState } from "react";
 import type { KeyboardEvent, MouseEvent } from "react";
 
-import { fileUrl } from "../cloud/library-files";
-import { cardMeta, coverOf, fileExtensionLabel } from "./item-labels";
-import type { MenuOpener } from "./item-menu";
-import type { ListedItem } from "../cloud/library-queries";
+import { fileUrl } from "../cloud/library-files.ts";
+import { cardMeta, coverOf, fileExtensionLabel } from "./item-labels.ts";
+import type { MenuOpener } from "./item-menu.tsx";
+import type { ListedItem } from "../cloud/library-queries.ts";
 
 export interface ItemCardProps {
   readonly row: ListedItem;

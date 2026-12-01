@@ -1,8 +1,8 @@
 import { PAGE_MAX } from "@repo/contract/library/library-wire";
 import type { V1Client } from "@repo/contract/rpc/v1-contract";
 
-import type { V1Queries } from "./library-cache";
-import { threadStream } from "./thread-stream";
+import type { V1Queries } from "./library-cache.ts";
+import { threadStream } from "./thread-stream.ts";
 
 export const threadQueries = ({
   client,

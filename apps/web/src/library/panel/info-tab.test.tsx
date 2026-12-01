@@ -8,8 +8,8 @@ import {
   fakePageLibrary,
   renderOnLibrary,
   spyCommands,
-} from "../test-support/fake-page-library.test-utils";
-import { InfoTab } from "./info-tab";
+} from "../test-support/fake-page-library.test-utils.tsx";
+import { InfoTab } from "./info-tab.tsx";
 
 afterEach(() => {
   vi.restoreAllMocks();

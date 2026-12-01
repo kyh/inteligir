@@ -2,7 +2,7 @@ import { agentViewContextSchema } from "@repo/contract/library/library-wire";
 import { LIBRARY_SELECTION_MAX } from "@repo/contract/library-scope";
 import { describe, expect, it } from "vitest";
 
-import { composerPlaceholder, sendInput, viewContextOf } from "./agent-send";
+import { composerPlaceholder, sendInput, viewContextOf } from "./agent-send.ts";
 
 const ITEM = "0199a4c2-0000-7000-8000-0000000000a1";
 const THREAD = "0199a4c2-0000-7000-8000-000000000001";

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { folderPaths } from "./folder-paths";
+import { folderPaths } from "./folder-paths.ts";
 
 const folder = (id: string, title: string, parentId: string | null) => ({
   id,

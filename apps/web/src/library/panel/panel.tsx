@@ -3,10 +3,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@repo/ui/components/ta
 import { z } from "zod";
 import { useStore } from "zustand";
 
-import { AgentPanel } from "../agent/agent-panel";
-import { usePageLibrary } from "../cloud/library-context";
-import { PANEL_TABS } from "../workspace-store";
-import { InfoTab } from "./info-tab";
+import { AgentPanel } from "../agent/agent-panel.tsx";
+import { usePageLibrary } from "../cloud/library-context.tsx";
+import { PANEL_TABS } from "../workspace-store.ts";
+import { InfoTab } from "./info-tab.tsx";
 
 const panelTabSchema = z.enum(PANEL_TABS);
 

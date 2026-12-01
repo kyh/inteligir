@@ -1,5 +1,5 @@
-import { appearanceTokens } from "./appearance-options";
-import { devicePrefs } from "./prefs";
+import { appearanceTokens } from "./appearance-options.ts";
+import { devicePrefs } from "./prefs.ts";
 
 export const followDevicePrefs = (root: HTMLElement) => {
   const apply = () => {

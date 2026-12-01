@@ -2,8 +2,8 @@ import { z } from "zod";
 
 import { isIsoDate } from "@repo/contract/iso-date";
 
-import type { PageFacts } from "./page-facts";
-import { resolveWebUrl } from "./web-url";
+import type { PageFacts } from "./page-facts.ts";
+import { resolveWebUrl } from "./web-url.ts";
 
 export interface ExtractedMeta {
   title: string;

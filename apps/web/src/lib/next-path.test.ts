@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import { LIBRARY_PAGE_PATH } from "@repo/contract/library-page";
 
-import { authPageHref, authPageSearchSchema, internalNextPath, signedInLanding } from "./next-path";
+import {
+  authPageHref,
+  authPageSearchSchema,
+  internalNextPath,
+  signedInLanding,
+} from "./next-path.ts";
 
 describe("the sign-in return path", () => {
   it("carries a same-document path's query through unchanged", () => {

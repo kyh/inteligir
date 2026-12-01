@@ -11,13 +11,13 @@ import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
-import { forgetAccountStorage } from "./cloud/account-storage";
-import { newId } from "./cloud/new-id";
-import { windowLayout } from "./prefs";
-import { layOutCardGrids } from "./test-support/card-grid-layout.test-utils";
-import { addressed, openedOver, renderLibraryAt } from "./test-support/library-page.test-utils";
-import { fakePageLibrary } from "./test-support/fake-page-library.test-utils";
-import type { CellCall } from "./test-support/fake-page-library.test-utils";
+import { forgetAccountStorage } from "./cloud/account-storage.ts";
+import { newId } from "./cloud/new-id.ts";
+import { windowLayout } from "./prefs.ts";
+import { layOutCardGrids } from "./test-support/card-grid-layout.test-utils.ts";
+import { addressed, openedOver, renderLibraryAt } from "./test-support/library-page.test-utils.tsx";
+import { fakePageLibrary } from "./test-support/fake-page-library.test-utils.tsx";
+import type { CellCall } from "./test-support/fake-page-library.test-utils.tsx";
 
 afterEach(() => {
   onlineManager.setOnline(true);

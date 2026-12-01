@@ -10,7 +10,7 @@ import { cn } from "@repo/ui/lib/cn";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/popover";
 
-import { useEditPopover } from "./edit-popover";
+import { useEditPopover } from "./edit-popover.ts";
 
 const Calendar = lazy(
   async () =>

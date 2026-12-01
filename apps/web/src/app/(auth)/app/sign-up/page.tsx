@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
-import { skipWhenSignedIn } from "#lib/auth-server";
-import { authPageSearchSchema } from "#lib/next-path";
+import { skipWhenSignedIn } from "#/lib/auth-server.ts";
+import { authPageSearchSchema } from "#/lib/next-path.ts";
 
-import { SignUpForm } from "./sign-up-form";
+import { SignUpForm } from "./sign-up-form.tsx";
 
 export const metadata: Metadata = { title: "Create an account" };
 

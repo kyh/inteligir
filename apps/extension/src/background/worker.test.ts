@@ -6,11 +6,11 @@ import { browser } from "wxt/browser";
 import type { Browser } from "wxt/browser";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 
-import worker from "../entrypoints/background";
-import type { ExtensionRequest, WorkerAnswer } from "../messages";
-import { keepConnection } from "./connection";
-import { keepSave, queuedSaves, SEND_ALARM } from "./save-queue";
-import { KEPT, SESSION } from "./test-support/fake-cloud.test-utils";
+import worker from "../entrypoints/background.ts";
+import type { ExtensionRequest, WorkerAnswer } from "../messages.ts";
+import { keepConnection } from "./connection.ts";
+import { keepSave, queuedSaves, SEND_ALARM } from "./save-queue.ts";
+import { KEPT, SESSION } from "./test-support/fake-cloud.test-utils.ts";
 
 const WAITING = {
   id: "01900000-0000-7000-8000-000000000001",

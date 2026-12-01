@@ -1,7 +1,7 @@
 import { forgetHeadingFolds } from "@repo/editor/heading-collapse";
 import { forgetUnsentNotes } from "@repo/editor/item/unsent-notes";
 
-import { accountPrefs } from "../prefs";
+import { accountPrefs } from "../prefs.ts";
 
 const startOver = (accountId: string | null) => {
   accountPrefs.setState({ ...accountPrefs.getInitialState(), accountId }, true);

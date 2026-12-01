@@ -9,7 +9,7 @@ import { z } from "zod";
 
 import { stringProp } from "@repo/editor/headless/node-props";
 
-import { MARK_KEYS, isText, leaf, marksOf, tidyInlines } from "./slate-leaves";
+import { MARK_KEYS, isText, leaf, marksOf, tidyInlines } from "./slate-leaves.ts";
 
 export interface LibraryFile {
   readonly sha: string;

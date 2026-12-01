@@ -5,10 +5,10 @@ import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { Page } from "react-pdf";
 
-import { cssColor, inkOf } from "./pdf-ink";
-import { linesOf } from "./pdf-lines";
-import type { PdfLine } from "./pdf-lines";
-import type { Color } from "./text-edits";
+import { cssColor, inkOf } from "./pdf-ink.ts";
+import { linesOf } from "./pdf-lines.ts";
+import type { PdfLine } from "./pdf-lines.ts";
+import type { Color } from "./text-edits.ts";
 
 export interface LineEdit {
   readonly background: Color;

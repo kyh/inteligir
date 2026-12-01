@@ -1,8 +1,8 @@
 import remarkParse from "remark-parse";
 import { unified } from "unified";
 
-import { MD_REMARK_PLUGINS } from "../headless/markdown/md-plugins";
-import { isMdastRoot } from "../headless/markdown/mdast-nodes";
+import { MD_REMARK_PLUGINS } from "../headless/markdown/md-plugins.ts";
+import { isMdastRoot } from "../headless/markdown/mdast-nodes.ts";
 
 const processor = unified().use(remarkParse).use(MD_REMARK_PLUGINS).freeze();
 

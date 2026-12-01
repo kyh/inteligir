@@ -6,9 +6,9 @@ import type { ConfirmOptions } from "@repo/ui/components/confirm-dialog";
 import { useEffect } from "react";
 import type { RefObject } from "react";
 
-import { usePageLibrary } from "../cloud/library-context";
-import type { TabSession } from "../cloud/library-context";
-import { guardLeaves } from "../library-history";
+import { usePageLibrary } from "../cloud/library-context.tsx";
+import type { TabSession } from "../cloud/library-context.tsx";
+import { guardLeaves } from "../library-history.ts";
 
 const holdsInTime = async (note: Pick<OpenNote, "holds">) => {
   const late = deferred<false>();

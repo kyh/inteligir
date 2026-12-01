@@ -7,16 +7,16 @@ import type { ArgsDef, CommandDef, ParsedArgs } from "citty";
 import { z } from "zod";
 import type { ConsolaInstance } from "consola";
 
-import { COMMAND_TOOLS } from "./command-tools";
-import type { CommandTool } from "./command-tools";
-import { credentialsPath, forgetHeld, readHeld, writeHeld } from "./credentials";
-import type { Held } from "./credentials";
-import { askDeviceCode, awaitBearer, SignInError, signedInEmail } from "./device-sign-in";
-import { libraryLink } from "./library-link";
-import { printable } from "./output";
-import type { Answer } from "./output";
-import { VERSION } from "./product";
-import { toolArguments, toolFlags, UsageError } from "./tool-args";
+import { COMMAND_TOOLS } from "./command-tools.ts";
+import type { CommandTool } from "./command-tools.ts";
+import { credentialsPath, forgetHeld, readHeld, writeHeld } from "./credentials.ts";
+import type { Held } from "./credentials.ts";
+import { askDeviceCode, awaitBearer, SignInError, signedInEmail } from "./device-sign-in.ts";
+import { libraryLink } from "./library-link.ts";
+import { printable } from "./output.ts";
+import type { Answer } from "./output.ts";
+import { VERSION } from "./product.ts";
+import { toolArguments, toolFlags, UsageError } from "./tool-args.ts";
 
 export interface Io {
   readonly env: NodeJS.ProcessEnv;

@@ -1,7 +1,7 @@
 import { assert, describe, test } from "vitest";
 
-import { apply, percentOf, wire } from "./update-session";
-import type { Phase, Step, UpdateEvent } from "./update-session";
+import { apply, percentOf, wire } from "./update-session.ts";
+import type { Phase, Step, UpdateEvent } from "./update-session.ts";
 
 const AVAILABLE: Phase = { kind: "available", version: "1.2.3" };
 const DOWNLOADING: Phase = { kind: "downloading", percent: 7, retrying: null, version: "1.2.3" };

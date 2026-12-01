@@ -4,9 +4,9 @@ import type { ComponentProps } from "react";
 import { createPortal } from "react-dom";
 import { describe, expect, it, vi } from "vitest";
 
-import { CardGrid } from "./card-grid";
-import type { CardGridHandle } from "./card-grid";
-import { MediaCard, mediaCardHeight } from "./media-card";
+import { CardGrid } from "./card-grid.tsx";
+import type { CardGridHandle } from "./card-grid.tsx";
+import { MediaCard, mediaCardHeight } from "./media-card.tsx";
 
 const RECT = { height: 600, width: 800 };
 

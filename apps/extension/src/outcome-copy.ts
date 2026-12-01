@@ -1,6 +1,6 @@
 import type { WaitsFor } from "@repo/contract/rpc/call-outcome";
 
-import type { Outcome, OutcomeReason } from "./messages";
+import type { Outcome, OutcomeReason } from "./messages.ts";
 
 interface OutcomeLine {
   readonly text: string;

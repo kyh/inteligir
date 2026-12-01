@@ -11,8 +11,8 @@ import {
 } from "@repo/contract/rpc/v1-errors";
 import { describe, expect, it } from "vitest";
 
-import { uploadFile } from "./library-files";
-import type { FileCloud } from "./library-files";
+import { uploadFile } from "./library-files.ts";
+import type { FileCloud } from "./library-files.ts";
 
 const pageCloud = (transport: V1Transport) => {
   const ended: SessionEnd[] = [];

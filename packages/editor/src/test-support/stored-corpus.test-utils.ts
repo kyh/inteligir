@@ -8,8 +8,8 @@ import type { LibraryBlock } from "@repo/contract/library/library-nodes";
 
 import { blockOfElement } from "@repo/editor/headless/body/element-block";
 
-import { generateDoc } from "./markdown-doc-generator.test-utils";
-import { readValue } from "./markdown-meaning.test-utils";
+import { generateDoc } from "./markdown-doc-generator.test-utils.ts";
+import { readValue } from "./markdown-meaning.test-utils.ts";
 
 const FIXTURES = fileURLToPath(new URL("fixtures/", import.meta.url));
 
