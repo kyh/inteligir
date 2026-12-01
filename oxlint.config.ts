@@ -30,6 +30,12 @@ const SERVICE_PLATFORM = {
   regex: PAGE_ONLY,
 };
 
+const SERVICE_WITHOUT_NEXT = {
+  message:
+    "seed and sign-in-code run @repo/service on plain node: apps/web passes it Next's after()",
+  regex: "^next(?:/|$)",
+};
+
 const NO_ORPC_IN_PAGE = {
   message: "the editor, @repo/ui and the phone's note page reach no oRPC module",
   regex: "^(?:@orpc/|@repo/contract/rpc/)",
@@ -395,7 +401,7 @@ export default defineConfig({
       rules: {
         "no-restricted-imports": [
           "error",
-          { patterns: [SUITES_ONLY, SERVICE_PLATFORM, HEADLESS_ALONE] },
+          { patterns: [SUITES_ONLY, SERVICE_PLATFORM, SERVICE_WITHOUT_NEXT, HEADLESS_ALONE] },
         ],
       },
     },

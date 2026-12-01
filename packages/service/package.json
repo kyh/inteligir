@@ -16,6 +16,7 @@
     "./auth/consent-request": "./src/auth/consent-request.ts",
     "./auth/invite": "./src/auth/invite.ts",
     "./auth/oauth-discovery": "./src/auth/oauth-discovery.ts",
+    "./background": "./src/background.ts",
     "./eve/agent-cron": "./src/eve/agent-cron.ts",
     "./eve/eve-agent": "./src/eve/eve-agent.ts",
     "./files/dev-files-route": "./src/files/dev-files-route.ts",
@@ -28,8 +29,8 @@
     "./rpc/v1-rpc": "./src/rpc/v1-rpc.ts"
   },
   "scripts": {
-    "seed": "dotenv -e ../../.env.database -e ../../.env -- tsx src/seed.ts",
-    "sign-in-code": "dotenv -e ../../.env.database -e ../../.env -- tsx src/sign-in-code.ts",
+    "seed": "dotenv -e ../../.env.database -e ../../.env -- node src/seed.ts",
+    "sign-in-code": "dotenv -e ../../.env.database -e ../../.env -- node src/sign-in-code.ts",
     "test": "dotenv -e ../../.env.database -- vitest run",
     "typecheck": "tsc --noEmit"
   },
@@ -50,7 +51,6 @@
     "better-auth": "catalog:",
     "drizzle-orm": "catalog:",
     "eve": "catalog:",
-    "next": "catalog:",
     "platejs": "catalog:",
     "resend": "catalog:",
     "stemmer": "catalog:",
@@ -63,7 +63,6 @@
     "@orpc/client": "catalog:",
     "@types/node": "catalog:",
     "dotenv-cli": "catalog:",
-    "tsx": "^4.23.15",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

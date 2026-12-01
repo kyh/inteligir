@@ -86,11 +86,15 @@ The guards, vendored code, the toolchain's pins and the build's rules.
   (`import/extensions`), and a program that loads their sources allows the
   specifier.** Why: node strips types and resolves nothing, so `./file` fails
   where a bundler would find it. `oxlint.config.ts`.
-- **`@repo/service` resolves as a bundler, and `tsx` runs its seed and its
-  sign-in code.** Why: its program reaches `@repo/editor`'s and
-  `@repo/page-reader`'s sources, whose imports name no extension, and both
-  scripts load `next/server`, which node's ESM resolver refuses from a package
-  with no `exports` map. `packages/service/tsconfig.json`.
+- **`@repo/service` resolves as a bundler, and plain node runs its seed and
+  its sign-in code.** Why: its program reaches `@repo/editor`'s and
+  `@repo/page-reader`'s sources, whose imports name no extension; neither
+  script reaches them. `packages/service/tsconfig.json`.
+- **`@repo/service` imports nothing from `next`: apps/web's `register()` hands
+  it `after()`, through a global.** Why: node's ESM resolver refuses
+  `next/server` from a package with no `exports` map, and Next bundles
+  instrumentation apart from its routes, so a module variable would not reach
+  them. `apps/web/src/instrumentation.ts`, `oxlint.config.ts`.
 - **A test sits beside the module it tests
   (`*.test.ts`, never `*.spec.ts`), and shared test code in `test-support/` as
   `*.test-utils.ts`, seed data as `*.fixture.ts`, which only a suite imports.**
