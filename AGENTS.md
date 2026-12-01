@@ -202,7 +202,7 @@ production, which waits for CI's `check`.
 - **`@repo/contract` is client-safe and platform-neutral**: no node, react,
   server or drizzle import, and its model no `crypto` global.
 - **knip is a CI gate, in one pass**: every file reachable, every export
-  imported. Alone it is `pnpm turbo run //#knip`, after the extension's types.
+  imported. Alone it is `pnpm knip`.
 - **The record is the decision files and GitHub Issues**, never `plans/`.
 - **Work lands on main in small verified commits, with no held branch or PR**;
   tooling goes in a commit of its own.
