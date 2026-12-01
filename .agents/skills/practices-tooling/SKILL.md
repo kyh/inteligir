@@ -69,10 +69,11 @@ How this repo does it, and the public guide each choice follows. Each row is a c
 
 ## GitHub Actions
 
-| Practice                                                        | Where                      | Upstream                                                                                                                       |
-| --------------------------------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| CI runs with a read-only token (`permissions: contents: read`). | `.github/workflows/ci.yml` | [Workflow syntax: permissions](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#permissions) |
-| Checkout does not persist credentials; no CI step pushes.       | `.github/workflows/ci.yml` | [actions/checkout](https://github.com/actions/checkout)                                                                        |
+| Practice                                                                                                              | Where                      | Upstream                                                                                                                              |
+| --------------------------------------------------------------------------------------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| CI runs with a read-only token (`permissions: contents: read`).                                                       | `.github/workflows/ci.yml` | [Workflow syntax: permissions](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#permissions)        |
+| Checkout does not persist credentials; no CI step pushes.                                                             | `.github/workflows/ci.yml` | [actions/checkout](https://github.com/actions/checkout)                                                                               |
+| Each `uses:` is pinned to a full commit SHA with its version in a comment. Bumps are by hand; there is no Dependabot. | `.github/workflows/*.yml`  | [Security hardening: third-party actions](https://docs.github.com/en/actions/reference/security/secure-use#using-third-party-actions) |
 
 ## Agent instructions
 
