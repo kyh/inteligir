@@ -9,14 +9,14 @@ import { and, count, eq, isNotNull, isNull } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { z } from "zod";
 
-import { drainJobs } from "../jobs/drain-jobs";
-import { personalLibrary } from "../test-support/library.fixture";
-import { mintLibraryId } from "./library-ids";
-import { landNewItems } from "./library-landing";
-import type { NewItem } from "./library-landing";
-import { writeLibrary } from "./library-store";
-import { sweepLotSchema } from "./library-sweeps";
-import { notSettling } from "../test-support/settling-jobs.test-utils";
+import { drainJobs } from "../jobs/drain-jobs.ts";
+import { personalLibrary } from "../test-support/library.fixture.ts";
+import { mintLibraryId } from "./library-ids.ts";
+import { landNewItems } from "./library-landing.ts";
+import type { NewItem } from "./library-landing.ts";
+import { writeLibrary } from "./library-store.ts";
+import { sweepLotSchema } from "./library-sweeps.ts";
+import { notSettling } from "../test-support/settling-jobs.test-utils.ts";
 
 const PERSON = { kind: "person" } as const;
 const SAVED_AT = 1_700_000_000_000;

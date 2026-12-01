@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { excerptAround, passageIn, termMatch } from "./search-excerpt";
-import { planSearchQuery } from "./search-query";
+import { excerptAround, passageIn, termMatch } from "./search-excerpt.ts";
+import { planSearchQuery } from "./search-query.ts";
 
 const passageOf = (text: string, query: string) =>
   passageIn(text, termMatch(planSearchQuery(query)[0]?.terms ?? []));

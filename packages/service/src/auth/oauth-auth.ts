@@ -6,8 +6,8 @@ import { db } from "@repo/db/drizzle-client";
 import { getConfirmationJkt } from "better-auth/oauth2";
 import { and, eq } from "drizzle-orm";
 
-import { APP_URL } from "../app-url";
-import type { ConnectorPrincipal, LibraryScope } from "../library/library-principal";
+import { APP_URL } from "../app-url.ts";
+import type { ConnectorPrincipal, LibraryScope } from "../library/library-principal.ts";
 
 export const CONNECTOR_RESOURCE = `${APP_URL}${CONNECTOR_PATH}`;
 

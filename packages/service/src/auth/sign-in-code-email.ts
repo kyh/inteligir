@@ -1,5 +1,5 @@
-import type { EmailMessage } from "./send-email";
-import { deliverEmail } from "./send-email";
+import type { EmailMessage } from "./send-email.ts";
+import { deliverEmail } from "./send-email.ts";
 
 export const composeSignInCodeEmail = (to: string, code: string) =>
   ({

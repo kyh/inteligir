@@ -5,7 +5,7 @@ and a right-click Save that read the page you're on with `@repo/page-reader`
 and save it to your library over `/v1`, under the browser's own sign-in to the
 site, keeping a save the cloud did not answer until it lands and one the library
 refused until you try it again or let it go (`@repo/client`'s waiting saves).
-Its decisions are this app's [`CLAUDE.md`](CLAUDE.md).
+Its decisions are this app's [`AGENTS.md`](AGENTS.md).
 
 ## Layout
 

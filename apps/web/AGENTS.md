@@ -2,8 +2,8 @@
 
 The one Next.js app: the site, the library tab at `/library` and the cloud's
 routes over `@repo/service`. The cloud's decisions are
-`packages/service/CLAUDE.md`'s, and the library tab's
-`apps/web/src/library/CLAUDE.md`'s.
+`packages/service/AGENTS.md`'s, and the library tab's
+`apps/web/src/library/AGENTS.md`'s.
 
 ## The app
 
@@ -14,6 +14,21 @@ routes over `@repo/service`. The cloud's decisions are
 - **`/api/health` answers 200 only once the database has, and per request.** A
   liveness that skips the database passes a deployment with none, and a
   prerendered one answers from the build. `apps/web/src/app/api/health/route.ts`.
+- **The app reaches Postgres through `@repo/service` alone, the health check
+  too, and lint refuses `@repo/db` anywhere else.** One package then holds
+  every query, its lock and its transaction, and a route cannot grow one beside
+  them. `oxlint.config.ts`.
+- **A render error outside the library tab shows `app/error.tsx`, and one in
+  the root layout `app/global-error.tsx`, which draws its own `<html>`.** Both
+  sit above every route group's layout, so each links the site's sheet itself,
+  as `not-found.tsx` does, and neither adds an inline script a nonce document
+  would refuse. `apps/web/src/components/site-crash.tsx`.
+- **The site's headers turn off the camera, the microphone, the location and
+  ad topics (`Permissions-Policy`).** No page asks for one, so an embed or an
+  injected script cannot either. `apps/web/next.config.ts`.
+- **JSON-LD is typed by `schema-dts`.** A property Schema.org does not have, or
+  a value of the wrong shape, fails the typecheck instead of a validator
+  nobody runs. `apps/web/src/lib/structured-data.ts`.
 - **A sign-in or sign-up lands in the library unless something asked it back,
   and the site links the library.** Only a document load opens the account just
   signed in to. `apps/web/src/lib/next-path.ts`.

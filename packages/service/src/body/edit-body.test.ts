@@ -12,10 +12,10 @@ import { and, eq, sql } from "drizzle-orm";
 import { expect, it, vi } from "vitest";
 import { z } from "zod";
 
-import { libraryAs, personalLibrary } from "../test-support/library.fixture";
-import { mintLibraryId } from "../library/library-ids";
-import { writeLibrary } from "../library/library-store";
-import { writeBody } from "./write-body";
+import { libraryAs, personalLibrary } from "../test-support/library.fixture.ts";
+import { mintLibraryId } from "../library/library-ids.ts";
+import { writeLibrary } from "../library/library-store.ts";
+import { writeBody } from "./write-body.ts";
 
 const PERSON = { kind: "person" } as const;
 

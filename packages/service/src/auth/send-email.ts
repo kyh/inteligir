@@ -3,8 +3,8 @@ import { randomUUID } from "node:crypto";
 import type { ErrorResponse } from "resend";
 import { Resend } from "resend";
 
-import { env } from "../env";
-import { errorFields } from "../log";
+import { env } from "../env.ts";
+import { errorFields } from "../log.ts";
 
 export type EmailMode =
   | { readonly kind: "resend"; readonly apiKey: string; readonly from: string }

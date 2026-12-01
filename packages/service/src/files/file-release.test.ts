@@ -16,13 +16,13 @@ import { dbSuite } from "@repo/db/test-database";
 import { and, asc, eq } from "drizzle-orm";
 import { expect, it, vi } from "vitest";
 
-import { drainJobs } from "../jobs/drain-jobs";
-import { withAccountLock } from "../library/library-store";
-import { fileOf } from "../test-support/file-uploads.test-utils";
-import { makeAccount, seedFile, seedItem } from "../test-support/library.fixture";
-import { RELEASE_RUN, releaseUnnamedFiles } from "./file-release";
-import { FILE_STORE } from "./file-store-of";
-import { keepFile } from "./keep-file";
+import { drainJobs } from "../jobs/drain-jobs.ts";
+import { withAccountLock } from "../library/library-store.ts";
+import { fileOf } from "../test-support/file-uploads.test-utils.ts";
+import { makeAccount, seedFile, seedItem } from "../test-support/library.fixture.ts";
+import { RELEASE_RUN, releaseUnnamedFiles } from "./file-release.ts";
+import { FILE_STORE } from "./file-store-of.ts";
+import { keepFile } from "./keep-file.ts";
 
 const HOUR_MS = 60 * 60_000;
 const NOW = Date.now();

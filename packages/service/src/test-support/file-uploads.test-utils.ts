@@ -4,11 +4,11 @@ import { V1_BLOBS_PATH } from "@repo/contract/library/library-blobs";
 import { uploadBlob } from "@repo/contract/rpc/call-outcome";
 import type { V1Transport } from "@repo/contract/rpc/call-outcome";
 
-import { DEV_FILES_PATH } from "../files/dev-upload-signature";
-import { devFilesRoute } from "../files/dev-files-route";
-import { fileReadRoute } from "../rpc/file-read-route";
-import { handleV1Rpc } from "../rpc/v1-rpc";
-import { ORIGIN } from "./auth-requests.test-utils";
+import { DEV_FILES_PATH } from "../files/dev-upload-signature.ts";
+import { devFilesRoute } from "../files/dev-files-route.ts";
+import { fileReadRoute } from "../rpc/file-read-route.ts";
+import { handleV1Rpc } from "../rpc/v1-rpc.ts";
+import { ORIGIN } from "./auth-requests.test-utils.ts";
 
 export const sha256Hex = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
 

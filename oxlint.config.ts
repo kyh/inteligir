@@ -2,6 +2,7 @@ import { defineConfig } from "oxlint";
 import antiSlop from "ultracite/oxlint/anti-slop";
 import core from "ultracite/oxlint/core";
 import landmines from "ultracite/oxlint/landmines";
+import next from "ultracite/oxlint/next";
 import react from "ultracite/oxlint/react";
 
 const tests = ["**/test-support/**", "**/*.test.ts", "**/*.test.tsx"];
@@ -29,6 +30,12 @@ const SERVICE_PLATFORM = {
   regex: PAGE_ONLY,
 };
 
+const SERVICE_WITHOUT_NEXT = {
+  message:
+    "seed and sign-in-code run @repo/service on plain node: apps/web passes it Next's after()",
+  regex: "^next(?:/|$)",
+};
+
 const NO_ORPC_IN_PAGE = {
   message: "the editor, @repo/ui and the phone's note page reach no oRPC module",
   regex: "^(?:@orpc/|@repo/contract/rpc/)",
@@ -39,6 +46,11 @@ const RPC_FOLDER = "packages/contract/src/rpc/**";
 const ORPC_IN_RPC_FOLDER = {
   message: "only packages/contract/src/rpc/ reaches oRPC: a page loads the rest of the contract",
   regex: "^@orpc/|(?:^|/)rpc/",
+};
+
+const DATABASE_ONLY = {
+  message: "only @repo/service reaches Postgres: call a procedure or one of its exports",
+  regex: "^@repo/db(?:/|$)",
 };
 
 const SUITES_ONLY = {
@@ -138,7 +150,7 @@ const PHONE_RUNTIME_BUILT = {
 
 const restrictedImports = (patterns: readonly ImportPattern[]) => [
   "error",
-  { patterns: [SERVER_ONLY, SUITES_ONLY, ...patterns] },
+  { patterns: [SERVER_ONLY, SUITES_ONLY, DATABASE_ONLY, ...patterns] },
 ];
 
 const BROWSER_STAND_INS = [
@@ -196,8 +208,20 @@ export default defineConfig({
   extends: [core, react, antiSlop, landmines],
   jsPlugins: landmines.jsPlugins,
   options: { denyWarnings: true, reportUnusedDisableDirectives: "error", typeAware: true },
-  ignorePatterns: [...(core.ignorePatterns ?? []), ".agents", ".claude", ".wxt"],
+  ignorePatterns: [...(core.ignorePatterns ?? []), ".agents", ".claude", ".codex", ".wxt"],
   overrides: [
+    { files: ["apps/web/**"], plugins: next.plugins, rules: next.rules },
+    {
+      files: ["apps/web/src/library/**"],
+      plugins: next.plugins,
+      rules: { "nextjs/no-img-element": "off" },
+    },
+    {
+      files: ["scripts/**", "packages/{contract,db,service}/**", "apps/{desktop,web}/scripts/**"],
+      rules: {
+        "import/extensions": ["error", "always", { checkTypeImports: true, ignorePackages: true }],
+      },
+    },
     {
       files: ["**/*.js", "**/*.mjs", "**/*.cjs"],
       rules: {
@@ -377,7 +401,7 @@ export default defineConfig({
       rules: {
         "no-restricted-imports": [
           "error",
-          { patterns: [SUITES_ONLY, SERVICE_PLATFORM, HEADLESS_ALONE] },
+          { patterns: [SUITES_ONLY, SERVICE_PLATFORM, SERVICE_WITHOUT_NEXT, HEADLESS_ALONE] },
         ],
       },
     },

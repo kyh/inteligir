@@ -1,9 +1,9 @@
 import { z } from "zod";
 
-import { isIsoDate } from "../iso-date";
-import { canonicalJson } from "./canonical-json";
-import { utf8ByteLength } from "../bytes";
-import { shaSchema } from "./library-item";
+import { isIsoDate } from "../iso-date.ts";
+import { canonicalJson } from "./canonical-json.ts";
+import { utf8ByteLength } from "../bytes.ts";
+import { shaSchema } from "./library-item.ts";
 
 const LIBRARY_SECTIONS = ["note", "article"] as const;
 export const librarySectionSchema = z.enum(LIBRARY_SECTIONS);

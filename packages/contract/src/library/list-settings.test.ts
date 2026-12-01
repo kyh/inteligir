@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import type { JsonValue } from "./canonical-json";
-import { listSettingsSchema } from "./library-item";
-import { groupsOf, NEW_LIST, renamedProperties } from "./list-settings";
+import type { JsonValue } from "./canonical-json.ts";
+import { listSettingsSchema } from "./library-item.ts";
+import { groupsOf, NEW_LIST, renamedProperties } from "./list-settings.ts";
 
 const row = (id: string, status?: string) => {
   const properties: Record<string, JsonValue> = status === undefined ? {} : { Status: status };

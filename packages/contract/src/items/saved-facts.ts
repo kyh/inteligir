@@ -1,4 +1,4 @@
-import { ITEM_FIELD_CAPS } from "./item-field-caps";
+import { ITEM_FIELD_CAPS } from "./item-field-caps.ts";
 
 interface SavedFacts {
   readonly author: string | null;

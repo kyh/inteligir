@@ -19,7 +19,7 @@ import {
   signInWithCode,
   signUp,
   signUpUser,
-} from "../test-support/auth-requests.test-utils";
+} from "../test-support/auth-requests.test-utils.ts";
 
 const UNLISTED_AUTH_ROUTES = [
   ["GET", "/list-sessions"],

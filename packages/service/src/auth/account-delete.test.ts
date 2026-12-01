@@ -5,14 +5,14 @@ import { dbSuite } from "@repo/db/test-database";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { runAgentCron } from "../eve/agent-cron";
-import { sendToAgent } from "../agent/agent-sessions";
-import type { AgentRuntime } from "../agent/runtime";
+import { runAgentCron } from "../eve/agent-cron.ts";
+import { sendToAgent } from "../agent/agent-sessions.ts";
+import type { AgentRuntime } from "../agent/runtime.ts";
 import {
   createFakeAgentPlatform,
   fakeAgentRuntime,
-} from "../test-support/fake-agent-platform.test-utils";
-import type { FakeAgentPlatform } from "../test-support/fake-agent-platform.test-utils";
+} from "../test-support/fake-agent-platform.test-utils.ts";
+import type { FakeAgentPlatform } from "../test-support/fake-agent-platform.test-utils.ts";
 
 import {
   cookieHeaderOf,
@@ -24,8 +24,8 @@ import {
   signUp,
   signUpUser,
   userIdOf,
-} from "../test-support/auth-requests.test-utils";
-import { deleteAccountUnderSession } from "./delete-account";
+} from "../test-support/auth-requests.test-utils.ts";
+import { deleteAccountUnderSession } from "./delete-account.ts";
 
 const mailedCode = async (cookie: string) => {
   const signedIn = await sessionOf({ cookie });

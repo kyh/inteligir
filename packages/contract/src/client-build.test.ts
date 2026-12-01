@@ -5,8 +5,8 @@ import {
   meetsBuildFloor,
   parseClientBuildHeader,
   parseReleaseVersion,
-} from "./client-build";
-import type { ClientBuild } from "./client-build";
+} from "./client-build.ts";
+import type { ClientBuild } from "./client-build.ts";
 
 const BUILD: ClientBuild = { platform: "mobile", version: "0.7.0" };
 const SENT = "0.7.0+mobile";

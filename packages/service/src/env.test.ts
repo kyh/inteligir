@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
-import { ENV_KEYS, parseEnv } from "./env";
+import { ENV_KEYS, parseEnv } from "./env.ts";
 
 const TURBO_ONLY = ["NODE_ENV"];
 const EXAMPLE_ONLY = ["POSTGRES_URL_NON_POOLING"];

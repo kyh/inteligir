@@ -1,4 +1,4 @@
-import { safeDecode } from "../text/safe-decode";
+import { safeDecode } from "../text/safe-decode.ts";
 
 const holdsSpaceOrControl = (value: string) => {
   for (const ch of value) {

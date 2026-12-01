@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { planSearchQuery, stemToken, tokenize } from "./search-query";
+import { planSearchQuery, stemToken, tokenize } from "./search-query.ts";
 
 const plans = (query: string) =>
   planSearchQuery(query).map((planned) =>

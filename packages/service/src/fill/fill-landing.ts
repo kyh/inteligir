@@ -7,15 +7,15 @@ import type { LibraryBlock } from "@repo/contract/library/library-nodes";
 import { db } from "@repo/db/drizzle-client";
 import { z } from "zod";
 
-import { withArticle } from "../library/article-body";
-import { foldReading } from "../library/library-change-sets";
-import { landItem } from "../library/library-landing";
-import { readItemRow, readItemWhole } from "../library/library-rows";
-import type { StoredItem } from "../library/library-rows";
-import type { LibraryWriter, WriteScope } from "../library/library-store";
-import { writeLibrary } from "../library/library-store";
-import type { FillJob } from "../library/fill-job";
-import { TEXT_NOT_SAVED } from "./fill-sentences";
+import { withArticle } from "../library/article-body.ts";
+import { foldReading } from "../library/library-change-sets.ts";
+import { landItem } from "../library/library-landing.ts";
+import { readItemRow, readItemWhole } from "../library/library-rows.ts";
+import type { StoredItem } from "../library/library-rows.ts";
+import type { LibraryWriter, WriteScope } from "../library/library-store.ts";
+import { writeLibrary } from "../library/library-store.ts";
+import type { FillJob } from "../library/fill-job.ts";
+import { TEXT_NOT_SAVED } from "./fill-sentences.ts";
 
 export type FillLanding =
   | {

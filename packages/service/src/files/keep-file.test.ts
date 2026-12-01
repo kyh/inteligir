@@ -4,11 +4,11 @@ import { dbSuite } from "@repo/db/test-database";
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 
-import { env } from "../env";
-import { fileOf } from "../test-support/file-uploads.test-utils";
-import { makeAccount, seedFile } from "../test-support/library.fixture";
-import { FILE_STORE } from "./file-store-of";
-import { keepFile } from "./keep-file";
+import { env } from "../env.ts";
+import { fileOf } from "../test-support/file-uploads.test-utils.ts";
+import { makeAccount, seedFile } from "../test-support/library.fixture.ts";
+import { FILE_STORE } from "./file-store-of.ts";
+import { keepFile } from "./keep-file.ts";
 
 dbSuite(keepFile, () => {
   it("keeps the bytes for good under their sha, once, and holds them a day each time it answers them", async () => {

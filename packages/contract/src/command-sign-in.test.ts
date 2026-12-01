@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { shownCode, typedCode } from "./command-sign-in";
+import { shownCode, typedCode } from "./command-sign-in.ts";
 
 describe(shownCode, () => {
   it("splits an eight-letter code in two, however it was typed", () => {

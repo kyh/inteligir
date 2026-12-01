@@ -18,14 +18,14 @@
     "dev:mobile": "turbo run dev -F @repo/mobile",
     "dev:web": "turbo watch dev -F @repo/web...",
     "format": "oxfmt --check",
-    "format:fix": "oxfmt --write && turbo run format:fix",
+    "format:fix": "oxfmt --write",
     "knip": "knip",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
     "package:desktop": "turbo run package --filter=@repo/desktop",
     "package:extension": "turbo run zip --filter=@repo/extension",
     "prepare": "git config core.hooksPath .githooks || true",
-    "smoke": "tsx scripts/smoke.ts",
+    "smoke": "node scripts/smoke.ts",
     "test": "turbo run test --concurrency=${TEST_CONCURRENCY:-4}",
     "testflight:mobile": "pnpm --filter @repo/mobile testflight",
     "typecheck": "tsc --noEmit && turbo run typecheck",
@@ -43,13 +43,19 @@
     "oxfmt": "^0.72.0",
     "oxlint": "^1.94.0",
     "oxlint-tsgolint": "catalog:",
-    "tsx": "catalog:",
     "turbo": "^2.11.13",
     "typescript": "catalog:",
     "ultracite": "^8.3.0"
   },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "26.x",
+      "onFail": "warn"
+    }
+  },
   "engines": {
-    "node": "24.x"
+    "node": "26.x"
   },
   "packageManager": "pnpm@12.23.0"
 }

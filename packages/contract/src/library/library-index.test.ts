@@ -1,12 +1,18 @@
 import { describe, expect, it } from "vitest";
 import type { z } from "zod";
 
-import type { LibraryScope } from "../library-scope";
-import { blankItemFields } from "./item-makes";
-import { itemListing, itemSummary, LibraryIndex, listingPageOf, sweptIds } from "./library-index";
-import type { ItemListing, ListingQuery, ListingRow } from "./library-index";
-import type { LibraryItemFields } from "./library-item";
-import { listingPageInputSchema } from "./library-wire";
+import type { LibraryScope } from "../library-scope.ts";
+import { blankItemFields } from "./item-makes.ts";
+import {
+  itemListing,
+  itemSummary,
+  LibraryIndex,
+  listingPageOf,
+  sweptIds,
+} from "./library-index.ts";
+import type { ItemListing, ListingQuery, ListingRow } from "./library-index.ts";
+import type { LibraryItemFields } from "./library-item.ts";
+import { listingPageInputSchema } from "./library-wire.ts";
 
 const row = (id: string, overrides: Partial<ListingRow> = {}) =>
   ({

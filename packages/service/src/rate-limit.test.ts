@@ -6,7 +6,7 @@ import { dbSuite } from "@repo/db/test-database";
 import { eq } from "drizzle-orm";
 import { afterEach, expect, it, vi } from "vitest";
 
-import { holderRateKey, RATE_WINDOWS, spendHolderBudget } from "./rate-limit";
+import { holderRateKey, RATE_WINDOWS, spendHolderBudget } from "./rate-limit.ts";
 
 const { max, windowMs } = RATE_WINDOWS.accountDelete;
 
@@ -105,7 +105,7 @@ dbSuite("a window", () => {
   it("counts nothing while RATE_LIMIT_DISABLED is true", async () => {
     vi.stubEnv("RATE_LIMIT_DISABLED", "true");
     vi.resetModules();
-    const disabled = await import("./rate-limit");
+    const disabled = await import("./rate-limit.ts");
     const holderId = randomUUID();
 
     for (let spend = 0; spend <= max; spend += 1) {

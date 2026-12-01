@@ -2,10 +2,10 @@ import type { DbExecutor } from "@repo/db/drizzle-client";
 import { file, itemBody } from "@repo/db/library-schema";
 import { eq, sql } from "drizzle-orm";
 
-import { env } from "../env";
-import { refuse } from "./library-refusal";
-import type { LibraryRefusal } from "./library-refusal";
-import type { WriteScope } from "./library-store";
+import { env } from "../env.ts";
+import { refuse } from "./library-refusal.ts";
+import type { LibraryRefusal } from "./library-refusal.ts";
+import type { WriteScope } from "./library-store.ts";
 
 const bytesUsed = async (tx: DbExecutor, accountId: string) => {
   const [files, bodies] = await Promise.all([

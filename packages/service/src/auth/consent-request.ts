@@ -3,10 +3,10 @@ import { oauthClient } from "@repo/db/auth-schema";
 import { db } from "@repo/db/drizzle-client";
 import { eq } from "drizzle-orm";
 
-import type { LibraryScope } from "../library/library-principal";
-import { getAuth } from "./auth";
-import { assistantIdentity, libraryScopesOf } from "./oauth-auth";
-import type { AssistantIdentity } from "./oauth-auth";
+import type { LibraryScope } from "../library/library-principal.ts";
+import { getAuth } from "./auth.ts";
+import { assistantIdentity, libraryScopesOf } from "./oauth-auth.ts";
+import type { AssistantIdentity } from "./oauth-auth.ts";
 
 export type ConsentRequest =
   | {

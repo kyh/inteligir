@@ -8,8 +8,8 @@ import { dbSuite } from "@repo/db/test-database";
 import { asc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
-import { makeAccount, seedItem } from "../test-support/library.fixture";
-import { linkRowsOf, readItem } from "./library-rows";
+import { makeAccount, seedItem } from "../test-support/library.fixture.ts";
+import { linkRowsOf, readItem } from "./library-rows.ts";
 
 dbSuite("an item's rows", () => {
   it("read back as the item they were written from, times and JSON whole", async () => {

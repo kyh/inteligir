@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { CONNECTOR_SKILLS, connectorSkillCatalog } from "./connector-skills";
+import { CONNECTOR_SKILLS, connectorSkillCatalog } from "./connector-skills.ts";
 
 const sha256 = async (text: string) => {
   const digest = new Uint8Array(

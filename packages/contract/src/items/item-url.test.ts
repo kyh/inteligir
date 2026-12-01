@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { cleanUrl, isWebUrl, kindForUrl, urlHost, urlKey, urlSearchText } from "./item-url";
+import { cleanUrl, isWebUrl, kindForUrl, urlHost, urlKey, urlSearchText } from "./item-url.ts";
 
 describe(isWebUrl, () => {
   it.each([

@@ -1,10 +1,10 @@
 import type { z } from "zod";
 
-import { canHoldChildren, isContainerKind } from "../items/item-kind";
-import type { ItemKind } from "../items/item-kind";
-import type { LibraryScope } from "../library-scope";
-import type { ItemCard } from "./derive-item";
-import type { LibraryItemFields } from "./library-item";
+import { canHoldChildren, isContainerKind } from "../items/item-kind.ts";
+import type { ItemKind } from "../items/item-kind.ts";
+import type { LibraryScope } from "../library-scope.ts";
+import type { ItemCard } from "./derive-item.ts";
+import type { LibraryItemFields } from "./library-item.ts";
 import type {
   itemSummarySchema,
   listedItemSchema,
@@ -12,11 +12,11 @@ import type {
   sweptSchema,
   tagCountSchema,
   treeChildrenSchema,
-} from "./library-wire";
-import { TREE_CHILDREN_MAX } from "./library-wire";
-import { listingSortSchema } from "./listing-sort";
-import { compareTreeNodes, ItemTree } from "./item-tree";
-import { compareText } from "./order-key";
+} from "./library-wire.ts";
+import { TREE_CHILDREN_MAX } from "./library-wire.ts";
+import { listingSortSchema } from "./listing-sort.ts";
+import { compareTreeNodes, ItemTree } from "./item-tree.ts";
+import { compareText } from "./order-key.ts";
 
 export interface ListingRow {
   readonly id: string;

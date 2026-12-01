@@ -1,0 +1,20 @@
+---
+name: practices-better-auth
+description: How this repo does better-auth and the public docs each convention follows (the auth instance, its route, base URL, sign-in codes and rate limiting). Use before changing how better-auth is set up or where its URL and client IP come from, so the change follows the current upstream guide.
+---
+
+# better-auth practices
+
+How this repo does it, and the public guide each choice follows. Each row is a convention, where it lives, and the upstream page that documents it.
+
+- **Read the linked page before you build.** The link is the source of truth, not the row. If upstream has moved on, follow upstream and update the row.
+- **Change the row with the code.** Adopting, dropping or changing a convention changes its row in the same commit.
+- **No row without a link.** Where upstream is silent, the row says what the choice rests on instead.
+
+| Practice                                                                                                                                                                                                                             | Where                                                                                    | Upstream                                                                                                                                      |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| The Next route hands requests through `toNextJsHandler`, to a function that answers only the listed client routes and then calls the instance's handler.                                                                             | `apps/web/src/app/api/auth/[...all]/route.ts`, `packages/service/src/auth/auth-route.ts` | [Next.js integration](https://www.better-auth.com/docs/integrations/next)                                                                     |
+| The instance is built on first use (`getAuth()`), not at module load, so importing server code never constructs it during a build. better-auth's docs are silent on lazy construction; the handler they document accepts it.         | `packages/service/src/auth/auth.ts`                                                      | [Next.js integration](https://www.better-auth.com/docs/integrations/next)                                                                     |
+| `baseURL` is always set: `APP_URL` when the deployer names one, else the deployment's own URL, never inferred from a request.                                                                                                        | `packages/service/src/app-url.ts`, `packages/service/src/auth/auth.ts`                   | [Options](https://www.better-auth.com/docs/reference/options)                                                                                 |
+| Sign-in is the `emailOTP` plugin at its documented defaults: six digits and five minutes, which the code states, and the plugin's own three tries. `getAuth()` signs nobody up; the invite's route uses a second instance that does. | `packages/service/src/auth/auth.ts`                                                      | [Email OTP](https://www.better-auth.com/docs/plugins/email-otp)                                                                               |
+| Rate limits are stored in the database, with a rule per path where the default is wrong. The client IP comes only from headers the platform sets on every request, and only on Vercel, which overwrites `x-forwarded-for`.           | `packages/service/src/auth/auth.ts`, `packages/service/src/client-ip.ts`                 | [Rate limit](https://www.better-auth.com/docs/concepts/rate-limit), [Vercel request headers](https://vercel.com/docs/headers/request-headers) |

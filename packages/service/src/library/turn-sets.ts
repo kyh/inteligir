@@ -2,9 +2,9 @@ import type { DbExecutor, Tx } from "@repo/db/drizzle-client";
 import { changeSet } from "@repo/db/library-schema";
 import { and, eq, isNull } from "drizzle-orm";
 
-import { mintLibraryId } from "./library-ids";
-import type { TurnActor } from "./library-principal";
-import { refuse } from "./library-refusal";
+import { mintLibraryId } from "./library-ids.ts";
+import type { TurnActor } from "./library-principal.ts";
+import { refuse } from "./library-refusal.ts";
 
 type TurnKey = Pick<TurnActor, "threadId" | "turn">;
 

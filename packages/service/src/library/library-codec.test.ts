@@ -5,8 +5,8 @@ import { paragraph } from "@repo/contract/test-support/library-items.test-utils"
 import { dbSuite } from "@repo/db/test-database";
 import { expect, it } from "vitest";
 
-import { libraryAs, personalLibrary } from "../test-support/library.fixture";
-import { mintLibraryId } from "./library-ids";
+import { libraryAs, personalLibrary } from "../test-support/library.fixture.ts";
+import { mintLibraryId } from "./library-ids.ts";
 
 type Library = ReturnType<typeof libraryAs>;
 

@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { expect, test } from "vitest";
-import { db } from "./drizzle-client";
-import { dbSuite } from "./test-database";
+import { db } from "./drizzle-client.ts";
+import { dbSuite } from "./test-database.ts";
 
 dbSuite("the pushed schema", () => {
   test("turns row-level security on for every table", async () => {

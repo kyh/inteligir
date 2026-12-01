@@ -5,13 +5,13 @@ contract on `/v1/rpc` (`account.*` answered over Better Auth, `library.*` by the
 account's library cell), the plain-HTTP routes it names, the build every
 request names, the browser extension's identity, and the library model both
 ends validate against. Its decisions are this package's
-[`CLAUDE.md`](CLAUDE.md).
+[`AGENTS.md`](AGENTS.md).
 
 ## Why it exists
 
 `/v1` is a deployment answering installs that may be months stale, so every
 client and the service compile against one spelling of it, and it breaks only
-behind the client build floor (`packages/service/CLAUDE.md` § The wire). It
+behind the client build floor (`packages/service/AGENTS.md` § The wire). It
 loads in the Mac's and the browser's page, on node and in React Native, so it
 names no platform, no workspace and no markdown parser, and no client bundles
 the service's code, `@repo/db`'s drizzle, MCP or OpenAPI (`oxlint.config.ts`).

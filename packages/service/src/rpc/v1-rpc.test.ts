@@ -3,10 +3,10 @@ import { db } from "@repo/db/drizzle-client";
 import { dbSuite } from "@repo/db/test-database";
 import { afterEach, expect, it, vi } from "vitest";
 
-import { getAuth } from "../auth/auth";
-import { holderRateKey, RATE_WINDOWS } from "../rate-limit";
-import { signInPhone, signUpUser, userIdOf } from "../test-support/auth-requests.test-utils";
-import { buildHeaders, phoneHeaders, v1Link, v1Post } from "../test-support/v1-link.test-utils";
+import { getAuth } from "../auth/auth.ts";
+import { holderRateKey, RATE_WINDOWS } from "../rate-limit.ts";
+import { signInPhone, signUpUser, userIdOf } from "../test-support/auth-requests.test-utils.ts";
+import { buildHeaders, phoneHeaders, v1Link, v1Post } from "../test-support/v1-link.test-utils.ts";
 
 afterEach(() => {
   vi.restoreAllMocks();

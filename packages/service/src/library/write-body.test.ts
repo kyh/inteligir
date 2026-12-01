@@ -10,10 +10,10 @@ import { dbSuite } from "@repo/db/test-database";
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 
-import { signUpUser } from "../test-support/auth-requests.test-utils";
-import { personalLibrary, seedFile } from "../test-support/library.fixture";
-import { pageHeaders, v1Link } from "../test-support/v1-link.test-utils";
-import { mintLibraryId } from "./library-ids";
+import { signUpUser } from "../test-support/auth-requests.test-utils.ts";
+import { personalLibrary, seedFile } from "../test-support/library.fixture.ts";
+import { pageHeaders, v1Link } from "../test-support/v1-link.test-utils.ts";
+import { mintLibraryId } from "./library-ids.ts";
 
 const SAVED_AT = 1_700_000_000_000;
 const SHA = "b".repeat(64);

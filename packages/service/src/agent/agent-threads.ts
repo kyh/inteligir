@@ -5,10 +5,10 @@ import type { DbExecutor, Tx } from "@repo/db/drizzle-client";
 import { and, asc, desc, eq, gt, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
-import { takeLibraryHead } from "../library/library-store";
-import type { TurnStop } from "./agent-limits";
-import type { ThreadPosition } from "./thread-events";
-import { cursorOf } from "./thread-events";
+import { takeLibraryHead } from "../library/library-store.ts";
+import type { TurnStop } from "./agent-limits.ts";
+import type { ThreadPosition } from "./thread-events.ts";
+import { cursorOf } from "./thread-events.ts";
 
 export type ThreadRow = typeof agentThread.$inferSelect;
 

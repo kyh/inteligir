@@ -16,11 +16,11 @@ import { item, itemBody, itemLink, itemSearch, itemTag, purgedItem } from "@repo
 import { settledBody } from "@repo/editor/headless/formulas/pill-nodes";
 import { and, eq, isNull, ne } from "drizzle-orm";
 
-import { missingFiles, nameItemFiles, nameNewItemFiles } from "./file-names";
-import { recordBody, recordLanding } from "./library-change-sets";
-import { holdRoomFor } from "./library-quota";
-import { refuse } from "./library-refusal";
-import type { LibraryRefusal, LibraryResult } from "./library-refusal";
+import { missingFiles, nameItemFiles, nameNewItemFiles } from "./file-names.ts";
+import { recordBody, recordLanding } from "./library-change-sets.ts";
+import { holdRoomFor } from "./library-quota.ts";
+import { refuse } from "./library-refusal.ts";
+import type { LibraryRefusal, LibraryResult } from "./library-refusal.ts";
 import {
   bodyRowOf,
   itemRowOf,
@@ -28,12 +28,12 @@ import {
   readBodyFacts,
   searchRowOf,
   tagRowsOf,
-} from "./library-rows";
-import type { StoredItem } from "./library-rows";
-import type { WriteScope } from "./library-store";
-import { askMeaning } from "./meaning-job";
-import { askFileTexts } from "./file-text-job";
-import { anyOf, chunksOf } from "./set-sql";
+} from "./library-rows.ts";
+import type { StoredItem } from "./library-rows.ts";
+import type { WriteScope } from "./library-store.ts";
+import { askMeaning } from "./meaning-job.ts";
+import { askFileTexts } from "./file-text-job.ts";
+import { anyOf, chunksOf } from "./set-sql.ts";
 
 export interface LiveItemRow {
   readonly card: ItemCard;

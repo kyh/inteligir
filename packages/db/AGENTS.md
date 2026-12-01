@@ -19,9 +19,17 @@ and the suites' databases it ships into.
   it drops the old and creates the new, a drop its plan refuses unattended, so
   the integrator runs that production push. `packages/db/src/library-schema.ts`.
 - **An extension the schema leans on is a line of `sql/extensions.sql`, which
-  `push` applies before drizzle-kit's.** drizzle-kit declares no extension, and
-  a schema naming `unaccent` or a trigram index fails its push without it.
-  `packages/db/scripts/push.ts`.
+  `push` applies before drizzle-kit's, and prints without applying under
+  `--explain`.** drizzle-kit declares no extension, and a schema naming
+  `unaccent` or a trigram index fails its push without it; a dry run that
+  wrote one would not be one. `packages/db/scripts/push.ts`.
+- **A production push prints its plan and applies only after a typed `yes`.**
+  A push has no migration file to review, so the plan on the screen is the
+  review, and one command cannot skip it. `packages/db/package.json`.
+- **`pnpm db:start` writes `TEST_POSTGRES_URL` beside `POSTGRES_URL`, and under
+  `CI` an unset one throws.** A suite skipped for want of a variable reports
+  green, so a fresh clone's `pnpm test` and CI both run the database suites or
+  say why not. `packages/db/src/test-database.ts`.
 - **The client runs `prepare: false`.** Production reaches Postgres through
   Supabase's transaction pooler, which hands each transaction any server
   connection, where a statement prepared on another is missing; drizzle-kit

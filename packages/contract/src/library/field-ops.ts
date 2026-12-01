@@ -1,9 +1,9 @@
 import { z } from "zod";
 
-import { sameJson } from "./canonical-json";
-import type { JsonValue } from "./canonical-json";
-import { propertyKeySchema } from "./library-item";
-import type { LibraryItemFields } from "./library-item";
+import { sameJson } from "./canonical-json.ts";
+import type { JsonValue } from "./canonical-json.ts";
+import { propertyKeySchema } from "./library-item.ts";
+import type { LibraryItemFields } from "./library-item.ts";
 
 const listKey = (op: "aliases" | "tags") => (entry: string) =>
   op === "tags" ? entry.toLowerCase() : entry;

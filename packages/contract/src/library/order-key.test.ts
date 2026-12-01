@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { compareText, isOrdKey, ordBetween } from "./order-key";
-import { mulberry32 } from "../test-support/seeded-random.test-utils";
+import { compareText, isOrdKey, ordBetween } from "./order-key.ts";
+import { mulberry32 } from "../test-support/seeded-random.test-utils.ts";
 
 describe(isOrdKey, () => {
   it("accepts every key the library mints, splitting gaps at random (seeded)", () => {

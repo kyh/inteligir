@@ -26,7 +26,7 @@ import {
   vector,
 } from "drizzle-orm/pg-core";
 
-import { user } from "./auth-schema";
+import { user } from "./auth-schema.ts";
 
 const TAG_ORIGINS = [
   "field",

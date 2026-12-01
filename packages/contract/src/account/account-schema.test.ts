@@ -4,7 +4,7 @@ import {
   SIGN_IN_CODE_LENGTH,
   signUpCodeRequestSchema,
   signUpRequestSchema,
-} from "./account-schema";
+} from "./account-schema.ts";
 
 describe("account deletion request", () => {
   it("asks for a code mailed to the account, and nothing else", () => {

@@ -6,13 +6,13 @@ import { dbSuite } from "@repo/db/test-database";
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 
-import { holderRateKey, RATE_WINDOWS } from "../rate-limit";
+import { holderRateKey, RATE_WINDOWS } from "../rate-limit.ts";
 import {
   sessionOf,
   sessionTokenOf,
   signInPhone,
   signUpUser,
-} from "../test-support/auth-requests.test-utils";
+} from "../test-support/auth-requests.test-utils.ts";
 import {
   buildHeaders,
   extensionHeaders,
@@ -21,7 +21,7 @@ import {
   phoneHeaders,
   v1Link,
   v1Post,
-} from "../test-support/v1-link.test-utils";
+} from "../test-support/v1-link.test-utils.ts";
 
 const OUTDATED = { code: "CLIENT_OUTDATED", defined: true, status: 426 };
 const SIGNED_OUT = { code: "UNAUTHORIZED", defined: true, status: 401 };

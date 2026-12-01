@@ -2,10 +2,10 @@ import { agentDeletedAccountSession, agentThread } from "@repo/db/agent-schema";
 import { db } from "@repo/db/drizzle-client";
 import { and, asc, eq, gte, isNotNull, sql } from "drizzle-orm";
 
-import { errorFields } from "../log";
-import { EVE_SESSION_IDLE_MS } from "./agent-model";
-import type { AgentPlatform } from "./platform";
-import type { AgentRuntime } from "./runtime";
+import { errorFields } from "../log.ts";
+import { EVE_SESSION_IDLE_MS } from "./agent-model.ts";
+import type { AgentPlatform } from "./platform.ts";
+import type { AgentRuntime } from "./runtime.ts";
 
 type KeptSession = typeof agentDeletedAccountSession.$inferSelect;
 

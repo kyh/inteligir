@@ -1,11 +1,11 @@
 import { db } from "@repo/db/drizzle-client";
 
-import { pruneUnnamedRegistrations } from "../auth/connected-assistants";
-import { serveCron } from "../cron";
-import { env } from "../env";
-import { emptyDeletedAccounts } from "../files/deleted-account-files";
-import { releaseUnnamedFiles } from "../files/file-release";
-import { pruneChangeSets, pruneOpAnswers } from "../library/library-prunes";
+import { pruneUnnamedRegistrations } from "../auth/connected-assistants.ts";
+import { serveCron } from "../cron.ts";
+import { env } from "../env.ts";
+import { emptyDeletedAccounts } from "../files/deleted-account-files.ts";
+import { releaseUnnamedFiles } from "../files/file-release.ts";
+import { pruneChangeSets, pruneOpAnswers } from "../library/library-prunes.ts";
 
 const STORE_SWEEP_MS = 240_000;
 

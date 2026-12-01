@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import type { LibraryItemFields } from "@repo/contract/library/library-item";
 import { noteFixture } from "@repo/contract/test-support/library-items.test-utils";
 import { mulberry32, pick } from "@repo/contract/test-support/seeded-random.test-utils";
-import { applyInverse, composeInverse, inverseOpSchema, SCALAR_FIELDS } from "./inverse-ops";
-import type { InverseOp } from "./inverse-ops";
+import { applyInverse, composeInverse, inverseOpSchema, SCALAR_FIELDS } from "./inverse-ops.ts";
+import type { InverseOp } from "./inverse-ops.ts";
 
 const applied = (fields: LibraryItemFields, ops: readonly InverseOp[]) => {
   const outcome = applyInverse(fields, ops);

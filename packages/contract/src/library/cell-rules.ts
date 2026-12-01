@@ -1,7 +1,7 @@
-import { canHoldKind } from "../items/item-kind";
-import type { ItemKind } from "../items/item-kind";
-import { mergeListField } from "./field-ops";
-import type { LibraryItemFields } from "./library-item";
+import { canHoldKind } from "../items/item-kind.ts";
+import type { ItemKind } from "../items/item-kind.ts";
+import { mergeListField } from "./field-ops.ts";
+import type { LibraryItemFields } from "./library-item.ts";
 
 export interface ParentNode {
   readonly kind: ItemKind;

@@ -6,14 +6,14 @@ import { db } from "@repo/db/drizzle-client";
 import { file } from "@repo/db/library-schema";
 import { z } from "zod";
 
-import { holdRoomFor, roomRefusalFor } from "../library/library-quota";
-import type { LibraryResult } from "../library/library-refusal";
-import { writeLibrary } from "../library/library-store";
-import type { LibraryWriter } from "../library/library-store";
-import { touchFile } from "../library/file-names";
-import { FILE_STORE } from "./file-store-of";
-import type { UploadTicket } from "./file-store";
-import { openUpload, sealUpload } from "./upload-seal";
+import { holdRoomFor, roomRefusalFor } from "../library/library-quota.ts";
+import type { LibraryResult } from "../library/library-refusal.ts";
+import { writeLibrary } from "../library/library-store.ts";
+import type { LibraryWriter } from "../library/library-store.ts";
+import { touchFile } from "../library/file-names.ts";
+import { FILE_STORE } from "./file-store-of.ts";
+import type { UploadTicket } from "./file-store.ts";
+import { openUpload, sealUpload } from "./upload-seal.ts";
 
 const UPLOAD_WINDOW_MS = 60 * 60 * 1000;
 

@@ -37,6 +37,7 @@ export default defineConfig({
         ],
         test: {
           environment: "jsdom",
+          execArgv: ["--no-experimental-webstorage"],
           include: ["src/capture/**/*.test.ts", "src/entrypoints/**/*.test.tsx"],
           name: "extension-pages",
         },

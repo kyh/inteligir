@@ -1,9 +1,9 @@
 import { APIError } from "better-auth/api";
 import { applySetCookies } from "better-auth/cookies";
 
-import { endDeletedAccountSessions } from "../agent/deleted-account-sessions";
-import type { AgentRuntime } from "../agent/runtime";
-import { getAuth, readSession } from "./auth";
+import { endDeletedAccountSessions } from "../agent/deleted-account-sessions.ts";
+import type { AgentRuntime } from "../agent/runtime.ts";
+import { getAuth, readSession } from "./auth.ts";
 
 interface AccountDeletion {
   readonly accountId: string;

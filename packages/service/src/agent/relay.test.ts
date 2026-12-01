@@ -6,14 +6,14 @@ import { beforeEach, expect, it } from "vitest";
 import {
   createFakeAgentPlatform,
   fakeAgentRuntime,
-} from "../test-support/fake-agent-platform.test-utils";
-import type { FakeAgentPlatform } from "../test-support/fake-agent-platform.test-utils";
-import { personalLibrary } from "../test-support/library.fixture";
-import type { Streamed } from "../test-support/thread-reads.test-utils";
-import { caughtUp, readStream, rowsOf, shownOf } from "../test-support/thread-reads.test-utils";
-import { deleteAgentThread, sendToAgent } from "./agent-sessions";
-import { followThread } from "./relay";
-import type { AgentRuntime } from "./runtime";
+} from "../test-support/fake-agent-platform.test-utils.ts";
+import type { FakeAgentPlatform } from "../test-support/fake-agent-platform.test-utils.ts";
+import { personalLibrary } from "../test-support/library.fixture.ts";
+import type { Streamed } from "../test-support/thread-reads.test-utils.ts";
+import { caughtUp, readStream, rowsOf, shownOf } from "../test-support/thread-reads.test-utils.ts";
+import { deleteAgentThread, sendToAgent } from "./agent-sessions.ts";
+import { followThread } from "./relay.ts";
+import type { AgentRuntime } from "./runtime.ts";
 
 const CREATE_NOTE = 'call create_note {"markdown":"Plant the beans.","title":"Beans"}';
 

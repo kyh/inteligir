@@ -8,7 +8,7 @@ enabled = false
 
 [db]
 # Off the CLI's default block (54321–54329) and dataembed's (54520–54529), which other local stacks
-# on this machine hold. `pnpm db:start` writes the URL into .env.local, so nothing else names it.
+# on this machine hold. `pnpm db:start` writes the URL into .env.database, so nothing else names it.
 port = 54622
 shadow_port = 54620
 # The major production and CI's postgres:17 run; the native runtime runs 15 and 17.

@@ -2,7 +2,7 @@ import { isLibraryToolName, LIBRARY_TOOLS } from "@repo/contract/library/agent-t
 import { expect, it } from "vitest";
 import { z } from "zod";
 
-import { TAGGED_ROWS } from "./library-tools";
+import { TAGGED_ROWS } from "./library-tools.ts";
 
 const EXPLICIT_HINTS = z.union([
   z.object({ openWorldHint: z.boolean(), readOnlyHint: z.literal(true), title: z.string() }),

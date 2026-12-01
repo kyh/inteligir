@@ -9,6 +9,10 @@ import { SITE_POLICY } from "./src/lib/document-policy";
 
 const SITE_HEADERS = [
   { key: "Content-Security-Policy", value: SITE_POLICY },
+  {
+    key: "Permissions-Policy",
+    value: "camera=(), microphone=(), geolocation=(), browsing-topics=()",
+  },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },

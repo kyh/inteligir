@@ -2,7 +2,7 @@ import { shownFileSha } from "@repo/contract/library/library-item";
 import type { LibraryItemFields } from "@repo/contract/library/library-item";
 import { z } from "zod";
 
-import type { WriteScope } from "./library-store";
+import type { WriteScope } from "./library-store.ts";
 
 export const fileTextJobSchema = z.strictObject({
   again: z.boolean().default(false),

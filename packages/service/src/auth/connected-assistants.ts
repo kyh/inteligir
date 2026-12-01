@@ -8,7 +8,7 @@ import { db } from "@repo/db/drizzle-client";
 import type { Tx } from "@repo/db/drizzle-client";
 import { and, desc, eq, lt, notExists } from "drizzle-orm";
 
-import { assistantIdentity, libraryScopesOf } from "./oauth-auth";
+import { assistantIdentity, libraryScopesOf } from "./oauth-auth.ts";
 
 export const listAssistants = async (userId: string) => {
   const rows = await db

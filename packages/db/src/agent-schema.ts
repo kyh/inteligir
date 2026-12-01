@@ -17,7 +17,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 
-import { user } from "./auth-schema";
+import { user } from "./auth-schema.ts";
 
 const TURN_STOPS = ["allowance", "budget", "steps"] as const;
 

@@ -7,7 +7,7 @@ import {
   isOsLitterPath,
   wikiLinkName,
   wikiLinkPath,
-} from "./doc-file";
+} from "./doc-file.ts";
 
 describe("what counts as a doc", () => {
   it("names every extension the index and the listing carry", () => {

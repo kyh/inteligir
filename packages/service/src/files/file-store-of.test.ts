@@ -2,7 +2,7 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { fileStoreModeOf } from "./file-store-of";
+import { fileStoreModeOf } from "./file-store-of.ts";
 
 describe("the store a deployment keeps files in", () => {
   const folder = { BLOB_READ_WRITE_TOKEN: undefined, FILE_STORE_DIR: ".data/files" };

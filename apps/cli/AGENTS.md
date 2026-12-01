@@ -2,7 +2,7 @@
 
 The `inteligir` command: the library's tools as commands, for a person at a
 shell or a script. It holds no tool of its own, so the contract's procedures
-tagged `mcp.tool` are its whole surface (`packages/service/CLAUDE.md` § The
+tagged `mcp.tool` are its whole surface (`packages/service/AGENTS.md` § The
 connector).
 
 - **The command is an oRPC client of `/v1` over `@repo/contract`, as every app
@@ -16,7 +16,7 @@ connector).
   answer, so a pipe reads nothing else. `apps/cli/src/commands.ts`.
 - **It signs in by a device code the person allows at `/connect/device`, held
   as a Better Auth session's bearer.** `/v1` admits Better Auth's sessions
-  alone (`packages/service/CLAUDE.md` § Every device signs in with Better
+  alone (`packages/service/AGENTS.md` § Every device signs in with Better
   Auth's own session), a code needs no listener or port, and the person signs
   it out in Settings › Account › Devices like any device.
   `apps/cli/src/device-sign-in.ts`.
@@ -35,6 +35,10 @@ connector).
   missing sign-in or a build under the floor exits 2.** A script pipes the
   answer to `jq` or takes one id with no `jq`, and tells a refusal from a typo.
   `apps/cli/src/output.ts`.
+- **It runs on Node 24 and up, so its `@types/node` is its own `^24`, not the
+  catalog's.** The repo's scripts run on the Node 26 pnpm downloads, but the
+  command runs on a person's own, and types newer than that floor let a
+  25+-only API typecheck here and throw there. `apps/cli/package.json`.
 - **It names itself `command` in `x-inteligir-build`, at the root's version, so
   `/v1`'s floor turns an old one away.** A contract change behind the floor
   then breaks the command the way it breaks the apps, with "Update it".

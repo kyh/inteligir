@@ -23,6 +23,7 @@ export default defineConfig({
         ],
         test: {
           environment: "jsdom",
+          execArgv: ["--no-experimental-webstorage"],
           include: ["src/**/*.test.tsx"],
           name: "ui-dom",
           setupFiles: [

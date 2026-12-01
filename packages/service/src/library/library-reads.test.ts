@@ -10,7 +10,7 @@ import { noteFixture, paragraph } from "@repo/contract/test-support/library-item
 import { dbSuite } from "@repo/db/test-database";
 import { expect, it } from "vitest";
 
-import { personalLibrary, seedItem } from "../test-support/library.fixture";
+import { personalLibrary, seedItem } from "../test-support/library.fixture.ts";
 
 const SAVED_AT = Date.UTC(2026, 9, 1);
 

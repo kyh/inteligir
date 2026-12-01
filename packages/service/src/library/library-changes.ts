@@ -5,7 +5,7 @@ import { item, purgedItem } from "@repo/db/library-schema";
 import { and, asc, eq, gt, inArray } from "drizzle-orm";
 import type { z } from "zod";
 
-import { savedViews } from "./saved-views";
+import { savedViews } from "./saved-views.ts";
 
 type LibraryMoved = z.infer<typeof libraryMovedSchema>;
 

@@ -9,12 +9,18 @@ import { blankItemFields } from "@repo/contract/library/item-makes";
 import { file, item, itemBody, itemLink, itemSearch, itemTag } from "@repo/db/library-schema";
 import { createRouterClient } from "@orpc/server";
 
-import type { LibraryPrincipal } from "../library/library-principal";
-import { mintLibraryId } from "../library/library-ids";
-import type { JobKick } from "../library/library-store";
-import { bodyRowOf, itemRowOf, linkRowsOf, searchRowOf, tagRowsOf } from "../library/library-rows";
-import type { StoredItem } from "../library/library-rows";
-import { libraryRouter } from "../rpc/library-router";
+import type { LibraryPrincipal } from "../library/library-principal.ts";
+import { mintLibraryId } from "../library/library-ids.ts";
+import type { JobKick } from "../library/library-store.ts";
+import {
+  bodyRowOf,
+  itemRowOf,
+  linkRowsOf,
+  searchRowOf,
+  tagRowsOf,
+} from "../library/library-rows.ts";
+import type { StoredItem } from "../library/library-rows.ts";
+import { libraryRouter } from "../rpc/library-router.ts";
 
 export const makeAccount = async () => {
   const id = randomUUID();

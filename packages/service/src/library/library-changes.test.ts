@@ -3,13 +3,13 @@ import { noteFixture, paragraph } from "@repo/contract/test-support/library-item
 import { dbSuite } from "@repo/db/test-database";
 import { expect, it } from "vitest";
 
-import { deleteAgentThread, sendToAgent } from "../agent/agent-sessions";
+import { deleteAgentThread, sendToAgent } from "../agent/agent-sessions.ts";
 import {
   createFakeAgentPlatform,
   fakeAgentRuntime,
-} from "../test-support/fake-agent-platform.test-utils";
-import { createFolder, personalLibrary, seedItem } from "../test-support/library.fixture";
-import { mintLibraryId } from "./library-ids";
+} from "../test-support/fake-agent-platform.test-utils.ts";
+import { createFolder, personalLibrary, seedItem } from "../test-support/library.fixture.ts";
+import { mintLibraryId } from "./library-ids.ts";
 
 const SAVED_AT = 1_700_000_000_000;
 

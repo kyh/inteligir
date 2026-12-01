@@ -1,4 +1,4 @@
-import { basenamePath, extnamePath } from "./folder-path";
+import { basenamePath, extnamePath } from "./folder-path.ts";
 
 const DOC_EXTENSIONS = new Set([".md", ".markdown", ".mdx", ".txt"]);
 

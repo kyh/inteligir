@@ -1,9 +1,9 @@
 # `@repo/web` — inteligir.com
 
 The one Next.js app, on its App Router: the site, the library tab at
-`/library`, and the cloud's routes over `@repo/service` and `@repo/db`. Its
-decisions are this app's [`CLAUDE.md`](CLAUDE.md), and the library tab's
-[`src/library/CLAUDE.md`](src/library/CLAUDE.md).
+`/library`, and the cloud's routes over `@repo/service`. Its
+decisions are this app's [`AGENTS.md`](AGENTS.md), and the library tab's
+[`src/library/AGENTS.md`](src/library/AGENTS.md).
 
 ## Layout
 
@@ -55,7 +55,7 @@ vercel.json      the functions' region and the crons
 ## Testing and the dev loop
 
 `pnpm dev:web` runs `next dev` on 5174, and `pnpm --filter @repo/web build`
-then `start` serve the built app there; both read the root `.env.local`, then
+then `start` serve the built app there; both read the root `.env.database`, then
 `.env`. `next build` must list `/library*` and `/app/*` as `ƒ`, never `◐`: a
 partial prerender writes its shell's scripts without the nonce. This app's
 suites are three vitest projects (`vitest.config.ts`): `site`, under node, and

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { applyPropertyOps, mergeListField, propertyOpSchema } from "./field-ops";
-import type { PropertyOp } from "./field-ops";
-import { ITEM_FIELD_CAPS } from "../items/item-field-caps";
-import type { LibraryItemFields } from "./library-item";
-import { noteFixture } from "../test-support/library-items.test-utils";
+import { applyPropertyOps, mergeListField, propertyOpSchema } from "./field-ops.ts";
+import type { PropertyOp } from "./field-ops.ts";
+import { ITEM_FIELD_CAPS } from "../items/item-field-caps.ts";
+import type { LibraryItemFields } from "./library-item.ts";
+import { noteFixture } from "../test-support/library-items.test-utils.ts";
 
 describe(mergeListField, () => {
   it("merges two writers' tags as a set, case folded, so both land", () => {

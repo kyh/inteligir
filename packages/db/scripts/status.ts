@@ -21,7 +21,7 @@ const report = async (url: string) => {
 const url = process.env.POSTGRES_URL;
 
 if (url === undefined || url === "") {
-  console.error("No POSTGRES_URL in the shell, .env.local or .env: run `pnpm bootstrap`.");
+  console.error("No POSTGRES_URL in the shell, .env.database or .env: run `pnpm bootstrap`.");
   process.exitCode = 1;
 } else {
   await report(url);

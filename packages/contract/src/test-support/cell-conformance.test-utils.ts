@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import type { BodyBlock } from "../library/derive-item";
-import { ITEM_FIELD_CAPS } from "../items/item-field-caps";
-import { newIdSchema } from "../library/library-wire";
-import type { LibraryBlock } from "../library/library-nodes";
-import type { SavedView } from "../library/saved-views";
-import type { V1Client } from "../rpc/v1-contract";
-import { isOrpcError } from "../rpc/v1-errors";
-import { paragraph } from "./library-items.test-utils";
+import type { BodyBlock } from "../library/derive-item.ts";
+import { ITEM_FIELD_CAPS } from "../items/item-field-caps.ts";
+import { newIdSchema } from "../library/library-wire.ts";
+import type { LibraryBlock } from "../library/library-nodes.ts";
+import type { SavedView } from "../library/saved-views.ts";
+import type { V1Client } from "../rpc/v1-contract.ts";
+import { isOrpcError } from "../rpc/v1-errors.ts";
+import { paragraph } from "./library-items.test-utils.ts";
 
 type Library = V1Client["library"];
 

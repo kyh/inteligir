@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { deliverEmail, emailModeOf, emailModeWarning } from "./send-email";
-import { composeSignInCodeEmail } from "./sign-in-code-email";
+import { deliverEmail, emailModeOf, emailModeWarning } from "./send-email.ts";
+import { composeSignInCodeEmail } from "./sign-in-code-email.ts";
 
 const UNSET = { EMAIL_FROM: undefined, EMAIL_MODE: undefined, RESEND_API_KEY: undefined };
 const SENDER = "inteligir <hello@custom-domain.example>";

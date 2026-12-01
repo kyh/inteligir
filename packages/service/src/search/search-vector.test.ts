@@ -4,8 +4,8 @@ import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
-import { searchVectorOf } from "./search-vector";
-import type { SearchText } from "./search-vector";
+import { searchVectorOf } from "./search-vector.ts";
+import type { SearchText } from "./search-vector.ts";
 
 const text = (fields: Partial<SearchText>) =>
   ({

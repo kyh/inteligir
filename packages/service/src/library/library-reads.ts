@@ -17,10 +17,10 @@ import { viewPage } from "@repo/editor/headless/codec/item-view";
 import { and, eq, exists, isNull, ne, or, sql } from "drizzle-orm";
 import type { z } from "zod";
 
-import { searchHits } from "../search/search-sql";
-import { listingItems, listingScopes } from "./library-listing";
-import { readItemWhole } from "./library-rows";
-import type { StoredItem } from "./library-rows";
+import { searchHits } from "../search/search-sql.ts";
+import { listingItems, listingScopes } from "./library-listing.ts";
+import { readItemWhole } from "./library-rows.ts";
+import type { StoredItem } from "./library-rows.ts";
 
 type ItemSummary = z.infer<typeof itemSummarySchema>;
 

@@ -41,6 +41,7 @@ export default defineConfig({
         extends: true,
         test: {
           environment: "jsdom",
+          execArgv: ["--no-experimental-webstorage"],
           include: ["src/library/**/*.test.tsx"],
           name: "library-dom",
         },

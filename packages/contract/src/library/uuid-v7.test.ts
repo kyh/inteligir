@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
-import { uuidV7 } from "./uuid-v7";
+import { uuidV7 } from "./uuid-v7.ts";
 
 const v7 = z.uuidv7();
 

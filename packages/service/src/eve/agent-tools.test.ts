@@ -5,9 +5,9 @@ import type { LibraryToolName } from "@repo/contract/library/agent-tools";
 import { dbSuite } from "@repo/db/test-database";
 import { expect, it } from "vitest";
 
-import type { LibraryPrincipal } from "../library/library-principal";
-import { makeAccount } from "../test-support/library.fixture";
-import { AGENT_TOOLS, agentOpId, callAgentTool } from "./agent-tools";
+import type { LibraryPrincipal } from "../library/library-principal.ts";
+import { makeAccount } from "../test-support/library.fixture.ts";
+import { AGENT_TOOLS, agentOpId, callAgentTool } from "./agent-tools.ts";
 
 const toolNamed = (name: LibraryToolName) => {
   const tool = AGENT_TOOLS.find((each) => each.name === name);

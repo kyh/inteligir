@@ -1,14 +1,14 @@
-import { keepFile } from "../files/keep-file";
-import type { JobRun } from "../library/job-queue";
-import type { LibraryWriter } from "../library/library-store";
-import { fillJobSchema } from "../library/fill-job";
-import type { FillJob } from "../library/fill-job";
-import { fillWaits, landFill } from "./fill-landing";
-import { PAGE_UNREACHED } from "./fill-sentences";
-import { fetchPage } from "./page-fetch";
-import type { PageFetch } from "./page-fetch";
-import { readPage } from "./read-page";
-import type { ReadPorts } from "./read-page";
+import { keepFile } from "../files/keep-file.ts";
+import type { JobRun } from "../library/job-queue.ts";
+import type { LibraryWriter } from "../library/library-store.ts";
+import { fillJobSchema } from "../library/fill-job.ts";
+import type { FillJob } from "../library/fill-job.ts";
+import { fillWaits, landFill } from "./fill-landing.ts";
+import { PAGE_UNREACHED } from "./fill-sentences.ts";
+import { fetchPage } from "./page-fetch.ts";
+import type { PageFetch } from "./page-fetch.ts";
+import { readPage } from "./read-page.ts";
+import type { ReadPorts } from "./read-page.ts";
 
 const FILL_TRIES = 4;
 

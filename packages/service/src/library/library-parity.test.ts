@@ -13,8 +13,8 @@ import { dbSuite } from "@repo/db/test-database";
 import { expect, it } from "vitest";
 
 import type { LibraryItemFields } from "@repo/contract/library/library-item";
-import { makeAccount, seedItem } from "../test-support/library.fixture";
-import { listingChildren, listingItems, listingScopes, listingTitles } from "./library-listing";
+import { makeAccount, seedItem } from "../test-support/library.fixture.ts";
+import { listingChildren, listingItems, listingScopes, listingTitles } from "./library-listing.ts";
 
 const SAVED_AT = Date.UTC(2026, 9, 1);
 const ITEMS = 500;

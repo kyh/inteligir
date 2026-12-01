@@ -7,7 +7,8 @@ its own map, and `docs/releasing.md` every step that is the owner's.
 
 ## Prerequisites
 
-- Node 24, pnpm 12 (`corepack enable` reads the root `packageManager`)
+- pnpm 12, installed as [pnpm.io/installation](https://pnpm.io/installation) says; it downloads
+  the Node 26 the root `devEngines.runtime` names and runs every script on it
 - `pnpm install` at the repo root (workspace-wide), then `pnpm bootstrap`
   (§ Running). Restart `pnpm dev:web` after editing `.env`: the dev server
   watches only `apps/web`'s own env files.
@@ -21,7 +22,7 @@ pnpm dev:mobile         # apps/mobile: expo start, in a terminal (turbo refuses 
                         #   needs `expo start --tunnel`, since the note editor needs a secure
                         #   context plain http over the network is not (apps/mobile/README.md § Dev)
 pnpm bootstrap          # .env, local Postgres, its schema and the seeded login; safe to run again, --dry-run prints it
-pnpm dev:web            # apps/web: next dev on :5174 (pinned), over the Postgres .env.local names
+pnpm dev:web            # apps/web: next dev on :5174 (pinned), over the Postgres .env.database names
 pnpm sign-in-code       # A fresh sign-in code for dev@inteligir.local (or the email given), mailing nothing
 pnpm cli <args>         # apps/cli: builds and runs the inteligir command (sign-in --site http://localhost:5174 for pnpm dev:web's app)
 pnpm dev:extension      # apps/extension: WXT's dev loop, rebuilding and reloading on change; it connects to pnpm dev:web's app
@@ -40,7 +41,7 @@ The databases' commands are `@repo/db`'s (`packages/db/README.md`). Postgres
 runs on its own, with no app server:
 
 ```bash
-pnpm db:start                                   # local Postgres 17 on 54622 (Supabase's native runtime), its URL into .env.local
+pnpm db:start                                   # local Postgres 17 on 54622 (Supabase's native runtime), its URL and the suites' TEST_POSTGRES_URL into .env.database
 pnpm db:push                                    # sql/extensions.sql, then the Postgres schema, after an edit to it
 pnpm --filter @repo/db push:check               # a second push plans nothing, as CI asks
 pnpm --filter @repo/db studio                   # browse local Postgres (Drizzle Studio)
@@ -52,11 +53,17 @@ pnpm db:seed                                    # the dev account and DEV-INVITE
 A suite under `dbSuite` (`@repo/db/test-database`) runs only with
 `TEST_POSTGRES_URL` set, on a server that names: the run pushes the schema once
 into a template there and gives each suite file a clone of it, all named
-`<the URL's database>__…` and dropped as the run ends, so each worktree names
-its own (`postgres://postgres:postgres@127.0.0.1:54622/wt_<name>`).
+`<the URL's database>__<the run>…` and dropped as the run ends, so worktrees
+share one server and one name. `pnpm db:start` and `pnpm bootstrap` write it
+into `.env.database` (`…54622/suites`), which the `@repo/db` and
+`@repo/service` `test` scripts load, so after a bootstrap a plain `pnpm test`
+runs them; a shell's own value wins. Unset, the suites skip; under `CI` an
+unset one fails the run. `pnpm --filter @repo/db stop` leaves the file, so with
+Postgres stopped they fail to connect: `pnpm db:start`.
 
 Never `pnpm db:push-remote` (`@repo/db`'s `push:remote`): it pushes the
-PRODUCTION Postgres (`AGENTS.md` § Seeded login).
+PRODUCTION Postgres (`AGENTS.md` § Seeded login). It prints the plan
+(`drizzle-kit push --explain`, a dry run) and applies only after a typed `yes`.
 
 ## Running
 
@@ -66,7 +73,7 @@ fresh `BETTER_AUTH_SECRET` when there is none, starts local Postgres
 (`pnpm db:start`) unless one already answers where `POSTGRES_URL` points, then
 runs `pnpm db:push` and `pnpm db:seed` (`AGENTS.md` § Seeded login). Worktrees
 share the one local Postgres on 54622, so a second worktree's bootstrap reuses
-the first's, writing its URL into `.env.local` when no env file of its own names
+the first's, writing its URL into `.env.database` when no env file of its own names
 one, as an `.env` copied from another checkout does not. Run again, it changes nothing already there; `--dry-run` prints
 the steps and does none of them.
 
@@ -146,9 +153,9 @@ their storage holds.
 | Extension dev server (`pnpm dev:extension`)                                | 3000, or the first free port to 3010 (WXT's own probe)                                                                                                                                  |
 | The Mac app's WebKit store (the site's cookie, the tab's prefs)            | `~/Library/WebKit/com.inteligir.desktop/` and `~/Library/HTTPStorages/com.inteligir.desktop/`; a debug shell's under `com.inteligir.desktop.dev`                                        |
 | The extension's account (email, its cookie's SHA-256), waiting saves       | the browser's extension storage (`storage.local`), kept from the pages it scripts; the session is the site's cookie in the browser's own jar                                            |
-| The iPhone's kept reads, the shares it waits on, its files                 | expo-sqlite's key-value store, out of the iCloud backup; files in the purgeable `Paths.cache`; Better Auth's session cookie in the Keychain, this device only (`apps/mobile/CLAUDE.md`) |
+| The iPhone's kept reads, the shares it waits on, its files                 | expo-sqlite's key-value store, out of the iCloud backup; files in the purgeable `Paths.cache`; Better Auth's session cookie in the Keychain, this device only (`apps/mobile/AGENTS.md`) |
 | Local Postgres (`pnpm db:start`)                                           | 54622, its transaction pooler 54629; its files in the Supabase CLI's own store, `~/.supabase/stacks`                                                                                    |
-| Accounts, sessions (every device's sign-in), invites                       | Local Postgres's `postgres` database; the suites' throwaway databases beside it (`wt_<name>__…`)                                                                                        |
+| Accounts, sessions (every device's sign-in), invites                       | Local Postgres's `postgres` database; the suites' throwaway databases beside it (`suites__…`)                                                                                           |
 | Every account's library: items, bodies, search, folders, jobs, change sets | Local Postgres's `postgres` database (`packages/db/src/library-schema.ts`)                                                                                                              |
 | The built-in agent's threads, turns, events and spend                      | the same database (`packages/db/src/agent-schema.ts`); eve's own sessions, its build beside them, in `apps/web/.eve`                                                                    |
 | Connected assistants' clients, consents and tokens                         | the same database, Better Auth's OAuth provider's tables (`packages/db/src/auth-schema.ts`)                                                                                             |
@@ -179,7 +186,7 @@ knip runs once, over every workspace. On its own it is
 `.wxt/tsconfig.json` its `generate` task writes, so a bare `pnpm knip` on a
 fresh checkout sees none of the extension's suites and calls the exports they
 use unused. Lint, oxlint over ultracite's core, react, anti-slop and landmines
-presets, is `pnpm turbo run //#lint` on its own for the same reason: its
+presets and its next preset for `apps/web`, is `pnpm turbo run //#lint` on its own for the same reason: its
 type-aware pass reads the site's route types and the extension's
 `.wxt/tsconfig.json`, which their `generate` tasks write.
 
@@ -189,11 +196,9 @@ and `DEV-INVITE` there, so a Better Auth change that breaks a fresh clone's
 first sign-in goes red; then it starts the build `verify` made on `next start`,
 which serves eve's agent, here on the mock model, and runs `pnpm smoke` against it
 signed in as that account, so a green `verify` is not a green CI. CI's
-`verify` covers the shell too, under node. The Mac and Windows packs run on
-GitHub only in `.github/workflows/desktop-release.yml`, unsigned, on a published
-release and by hand (`gh workflow run desktop-release.yml --ref <branch>`),
-never on a push or a PR: a macOS runner bills about ten times a Linux one and a
-Windows runner twice. Each step CI adds on top of
+`verify` covers the shell too, under node. No native app builds on GitHub:
+the Mac app and the phone build, sign and ship from the owner's machine
+(`docs/releasing.md`). Each step CI adds on top of
 `pnpm verify` carries the reason `verify` cannot run it as a comment beside it
 in `.github/workflows/ci.yml`.
 
@@ -208,7 +213,7 @@ Every workspace answers `pnpm --filter <name> test`; each suite's own file
 header says what it pins, and `tools/repo-guards` holds the one rule that
 spans workspaces and no tool checks: product words. The cloud's suites are
 `@repo/service`'s, under node, a database suite on its own clone of a pushed
-template once `TEST_POSTGRES_URL` names a server (`packages/service/README.md`
-§ Testing); `@repo/web`'s are the site's under node and the library tab's under
+template on the server `TEST_POSTGRES_URL` names, which `pnpm db:start` writes
+(`packages/service/README.md` § Testing); `@repo/web`'s are the site's under node and the library tab's under
 jsdom. A suite that reads generated types (the extension's) needs its
 workspace's `generate` first, which `turbo run` does.

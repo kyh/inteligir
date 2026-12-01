@@ -4,13 +4,13 @@ import { db } from "@repo/db/drizzle-client";
 import { dbSuite } from "@repo/db/test-database";
 import { expect, it } from "vitest";
 
-import { drainJobs } from "../jobs/drain-jobs";
-import { JOB_RUNS, leasedRun } from "../jobs/job-kinds";
-import { mintLibraryId } from "../library/library-ids";
-import { readItem } from "../library/library-rows";
-import { createFolder, personalLibrary } from "../test-support/library.fixture";
-import { autoFileRun } from "./auto-file-run";
-import type { FilingAnswer, FilingAsk } from "./filing-ask";
+import { drainJobs } from "../jobs/drain-jobs.ts";
+import { JOB_RUNS, leasedRun } from "../jobs/job-kinds.ts";
+import { mintLibraryId } from "../library/library-ids.ts";
+import { readItem } from "../library/library-rows.ts";
+import { createFolder, personalLibrary } from "../test-support/library.fixture.ts";
+import { autoFileRun } from "./auto-file-run.ts";
+import type { FilingAnswer, FilingAsk } from "./filing-ask.ts";
 
 const SETTLED_MS = 60_000;
 

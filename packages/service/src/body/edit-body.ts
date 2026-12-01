@@ -7,13 +7,13 @@ import { BASE_KIT } from "@repo/editor/headless/kits/base-kit";
 import { createSlateEditor } from "platejs";
 import { z } from "zod";
 
-import { editOutcomeOf } from "../library/library-codec";
-import { refuse } from "../library/library-refusal";
-import type { LibraryResult } from "../library/library-refusal";
-import { readItemWhole } from "../library/library-rows";
-import { priorAnswer, writeLibrary } from "../library/library-store";
-import type { LibraryWriter } from "../library/library-store";
-import { writeBody } from "./write-body";
+import { editOutcomeOf } from "../library/library-codec.ts";
+import { refuse } from "../library/library-refusal.ts";
+import type { LibraryResult } from "../library/library-refusal.ts";
+import { readItemWhole } from "../library/library-rows.ts";
+import { priorAnswer, writeLibrary } from "../library/library-store.ts";
+import type { LibraryWriter } from "../library/library-store.ts";
+import { writeBody } from "./write-body.ts";
 
 const EDIT_TRIES = 2;
 

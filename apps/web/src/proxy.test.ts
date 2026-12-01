@@ -127,9 +127,17 @@ describe("the site's headers", () => {
     expect(headers.get("x-robots-tag")).toBeNull();
   });
 
+  it("turn off the camera, the microphone, the location and ad topics, which no page asks for", async () => {
+    const headers = await policyAt("/library");
+    expect(headers.get("permissions-policy")).toBe(
+      "camera=(), microphone=(), geolocation=(), browsing-topics=()",
+    );
+  });
+
   it("leave a library file to set its own", async () => {
     const headers = await policyAt("/v1/blobs/abc");
     expect(headers.get("content-security-policy")).toBeNull();
+    expect(headers.get("permissions-policy")).toBeNull();
     expect(headers.get("x-content-type-options")).toBeNull();
   });
 

@@ -1,4 +1,4 @@
-import { utf8ByteLength } from "../bytes";
+import { utf8ByteLength } from "../bytes.ts";
 
 type NoteNameReason =
   | "empty"

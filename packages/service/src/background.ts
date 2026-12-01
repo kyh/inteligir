@@ -1,6 +1,23 @@
-import { after } from "next/server";
+import { errorFields } from "./log.ts";
 
-import { errorFields } from "./log";
+type Defer = (task: () => Promise<void>) => void;
+
+declare global {
+  // WARNING: a module variable set in apps/web's register() never reaches its routes, which Next bundles apart
+  var deferServiceBackground: Defer | undefined;
+}
+
+export const deferBackgroundWith = (after: Defer) => {
+  globalThis.deferServiceBackground = after;
+};
+
+const defer: Defer = (task) => {
+  if (globalThis.deferServiceBackground === undefined) {
+    void task();
+  } else {
+    globalThis.deferServiceBackground(task);
+  }
+};
 
 const guarded = (task: () => Promise<void>, label: string) => async () => {
   try {
@@ -14,7 +31,7 @@ export const scheduleBackground = (task: () => Promise<void>, label: string) => 
   const run = guarded(task, label);
 
   try {
-    after(run);
+    defer(run);
   } catch {
     void run();
   }
@@ -24,7 +41,7 @@ export const startBackground = (task: () => Promise<void>, label: string) => {
   const running = guarded(task, label)();
 
   try {
-    after(async () => {
+    defer(async () => {
       await running;
     });
   } catch {

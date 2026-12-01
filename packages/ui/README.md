@@ -6,7 +6,7 @@ once and this repo's own now. The library tab, the editor, the phone's editor
 page, the site and the extension's pages draw it. It stays a leaf, with no
 `@repo/*` runtime dependency, and consumers import path exports such as
 `@repo/ui/components/button` and `@repo/ui/globals.css`. Its decisions are this
-package's [`CLAUDE.md`](CLAUDE.md).
+package's [`AGENTS.md`](AGENTS.md).
 
 ## Layout
 

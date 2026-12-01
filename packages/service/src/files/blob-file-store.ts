@@ -13,8 +13,8 @@ import {
   setTtl,
 } from "@vercel/blob";
 
-import { UNKEPT_TTL_DAYS } from "./file-store";
-import type { ByteRange, FileStore } from "./file-store";
+import { UNKEPT_TTL_DAYS } from "./file-store.ts";
+import type { ByteRange, FileStore } from "./file-store.ts";
 
 const PAGE = 1000;
 

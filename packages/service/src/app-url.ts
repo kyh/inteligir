@@ -1,4 +1,4 @@
-import { env } from "./env";
+import { env } from "./env.ts";
 
 const VERCEL_PRODUCTION_URL =
   process.env.VERCEL_PROJECT_PRODUCTION_URL === undefined

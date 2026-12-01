@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { decodeText } from "./decode-text";
+import { decodeText } from "./decode-text.ts";
 
 const latin1 = (text: string) =>
   Uint8Array.from(text, (character) => character.codePointAt(0) ?? 0);

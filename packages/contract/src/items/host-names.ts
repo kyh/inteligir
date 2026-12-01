@@ -1,4 +1,4 @@
-import { urlHost } from "./item-url";
+import { urlHost } from "./item-url.ts";
 
 export const isLoopbackName = (host: string) => {
   const name = host.toLowerCase().replace(/\.$/u, "");

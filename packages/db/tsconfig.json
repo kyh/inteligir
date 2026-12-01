@@ -1,8 +1,7 @@
 {
-  "extends": "@kyh/tsconfig/base.json",
+  "extends": "@kyh/tsconfig/node.json",
   "compilerOptions": {
-    // drizzle-kit loads the configs under node; the scripts node runs are a program of their own
     "types": ["node"]
   },
-  "include": ["src", "*.ts"]
+  "include": ["src", "scripts", "*.ts"]
 }

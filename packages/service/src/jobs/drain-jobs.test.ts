@@ -5,12 +5,12 @@ import { eq } from "drizzle-orm";
 import { expect, it, vi } from "vitest";
 import { z } from "zod";
 
-import { makeAccount } from "../test-support/library.fixture";
-import { drainJobs } from "./drain-jobs";
-import { JOB_RUNS, leasedRun } from "./job-kinds";
-import type { JobRuns } from "./job-kinds";
-import type { JobRun } from "../library/job-queue";
-import { askJobs } from "../library/job-queue";
+import { makeAccount } from "../test-support/library.fixture.ts";
+import { drainJobs } from "./drain-jobs.ts";
+import { JOB_RUNS, leasedRun } from "./job-kinds.ts";
+import type { JobRuns } from "./job-kinds.ts";
+import type { JobRun } from "../library/job-queue.ts";
+import { askJobs } from "../library/job-queue.ts";
 
 const BUDGET_MS = 10_000;
 

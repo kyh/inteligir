@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import type { WriteScope } from "./library-store";
+import type { WriteScope } from "./library-store.ts";
 
 export const autoFileJobSchema = z.strictObject({ itemId: z.string().min(1).max(128) });
 

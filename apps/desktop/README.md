@@ -1,12 +1,12 @@
 # @repo/desktop — the Mac app
 
 A window on the library tab the site serves at `/library`
-([`apps/web/src/library`](../web/src/library/CLAUDE.md)), with a menu and
+([`apps/web/src/library`](../web/src/library/AGENTS.md)), with a menu and
 electron-updater. The shell is Electron: a main process and a sandboxed preload
 around the site, bundled by electron-vite and packed by electron-builder. It
 bundles no page and runs no server, and keeps nothing of the library: the page
 signs in, reads and writes as a browser tab does, so the app needs a
-connection. Its decisions are this app's [`CLAUDE.md`](CLAUDE.md).
+connection. Its decisions are this app's [`AGENTS.md`](AGENTS.md).
 
 ## Layout
 

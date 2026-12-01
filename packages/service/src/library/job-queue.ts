@@ -4,7 +4,7 @@ import type { jobKind } from "@repo/db/library-schema";
 import { and, asc, eq, lte, sql } from "drizzle-orm";
 import type { z } from "zod";
 
-import { chunksOf } from "./set-sql";
+import { chunksOf } from "./set-sql.ts";
 
 export type JobKind = (typeof jobKind.enumValues)[number];
 

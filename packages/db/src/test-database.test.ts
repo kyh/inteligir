@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { expect, inject, test } from "vitest";
-import { db } from "./drizzle-client";
-import { dbSuite } from "./test-database";
+import { db } from "./drizzle-client.ts";
+import { dbSuite } from "./test-database.ts";
 
 dbSuite("a suite file's database", () => {
   test("is a clone of the run's template, its own", async () => {

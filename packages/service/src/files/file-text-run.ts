@@ -4,20 +4,20 @@ import type { LibraryBlock } from "@repo/contract/library/library-nodes";
 import { db } from "@repo/db/drizzle-client";
 import { z } from "zod";
 
-import { withArticle } from "../library/article-body";
-import { fileOf } from "../library/file-names";
-import { foldReading } from "../library/library-change-sets";
-import type { JobRun } from "../library/job-queue";
-import { landItem } from "../library/library-landing";
-import { readItemWhole } from "../library/library-rows";
-import type { StoredItem } from "../library/library-rows";
-import type { LibraryWriter, WriteScope } from "../library/library-store";
-import { writeLibrary } from "../library/library-store";
-import { fileTextJobSchema } from "../library/file-text-job";
-import type { FileTextJob } from "../library/file-text-job";
-import { FILE_STORE } from "./file-store-of";
-import { imageParagraphs } from "./image-text";
-import { pdfParagraphs } from "./pdf-text";
+import { withArticle } from "../library/article-body.ts";
+import { fileOf } from "../library/file-names.ts";
+import { foldReading } from "../library/library-change-sets.ts";
+import type { JobRun } from "../library/job-queue.ts";
+import { landItem } from "../library/library-landing.ts";
+import { readItemWhole } from "../library/library-rows.ts";
+import type { StoredItem } from "../library/library-rows.ts";
+import type { LibraryWriter, WriteScope } from "../library/library-store.ts";
+import { writeLibrary } from "../library/library-store.ts";
+import { fileTextJobSchema } from "../library/file-text-job.ts";
+import type { FileTextJob } from "../library/file-text-job.ts";
+import { FILE_STORE } from "./file-store-of.ts";
+import { imageParagraphs } from "./image-text.ts";
+import { pdfParagraphs } from "./pdf-text.ts";
 
 const landedSchema = z.enum(["landed", "stale"]);
 

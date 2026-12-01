@@ -1,17 +1,17 @@
-import { answer, reading, writing } from "../library/library-access";
-import { writeLibrary } from "../library/library-store";
-import { readFilingRules, rulesSchema, writeFilingRules } from "./agent-preference";
+import { answer, reading, writing } from "../library/library-access.ts";
+import { writeLibrary } from "../library/library-store.ts";
+import { readFilingRules, rulesSchema, writeFilingRules } from "./agent-preference.ts";
 import {
   agentStatus,
   cancelAgentTurn,
   deleteAgentThread,
   sendToAgent,
   setAgentEnabled,
-} from "./agent-sessions";
-import { listThreads } from "./agent-threads";
-import { modelKeyAnswerSchema, heldKeyHint, writeModelKey } from "./model-key";
-import { followThread } from "./relay";
-import { deploymentAgentRuntime } from "./runtime";
+} from "./agent-sessions.ts";
+import { listThreads } from "./agent-threads.ts";
+import { modelKeyAnswerSchema, heldKeyHint, writeModelKey } from "./model-key.ts";
+import { followThread } from "./relay.ts";
+import { deploymentAgentRuntime } from "./runtime.ts";
 
 export const agentReadRows = {
   events: reading.agent.events.handler(

@@ -9,20 +9,20 @@ import { and, asc, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { z } from "zod";
 
-import { openThread } from "../agent/agent-threads";
+import { openThread } from "../agent/agent-threads.ts";
 import {
   libraryAs,
   makeAccount,
   personalLibrary,
   seedFile,
   seedItem,
-} from "../test-support/library.fixture";
-import { sealTurnSet } from "./turn-sets";
-import { pruneChangeSets, pruneOpAnswers } from "./library-prunes";
-import { mintLibraryId } from "./library-ids";
-import { landItem } from "./library-landing";
-import { readItem } from "./library-rows";
-import { withAccountLock, writeLibrary } from "./library-store";
+} from "../test-support/library.fixture.ts";
+import { sealTurnSet } from "./turn-sets.ts";
+import { pruneChangeSets, pruneOpAnswers } from "./library-prunes.ts";
+import { mintLibraryId } from "./library-ids.ts";
+import { landItem } from "./library-landing.ts";
+import { readItem } from "./library-rows.ts";
+import { withAccountLock, writeLibrary } from "./library-store.ts";
 
 const DAY_MS = 24 * 60 * 60_000;
 const SHA = "c".repeat(64);

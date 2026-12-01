@@ -31,6 +31,7 @@ What changed in Inteligir (the Mac app, the iPhone app, the browser extension an
 
 ### Changed
 
+- **A page of inteligir.com that fails to show says so, with Try again and Reload**, instead of the browser's blank error page; sign-in and the pages that connect an assistant do too.
 - **inteligir.com says what Inteligir is now**: a personal workspace for notes, plans and saved pages, made for one person rather than a team. Nothing in the app changed with it.
 - **Deleting a folder deletes the folders and lists inside it**, which Deleted lists and restores; the notes and saved things in it show in Unsorted.
 - **What another device changed shows in about a second**, not up to 15 seconds later: a save, move, tag or delete made elsewhere appears in the window or app you have in front almost at once.

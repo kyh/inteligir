@@ -6,7 +6,7 @@ labels, the built-in agent's conversation logic, and the queue the phone and the
 extension keep a save in until the cloud takes it. It names no platform and no UI, so each
 device draws the same rows, words and sends its own way (the tab with
 `@repo/ui`, the phone with React Native). Its decisions are this package's
-[`CLAUDE.md`](CLAUDE.md).
+[`AGENTS.md`](AGENTS.md).
 
 ## Layout
 

@@ -9,16 +9,16 @@ import { beforeEach, expect, it } from "vitest";
 import {
   createFakeAgentPlatform,
   fakeAgentRuntime,
-} from "../test-support/fake-agent-platform.test-utils";
-import type { FakeAgentPlatform } from "../test-support/fake-agent-platform.test-utils";
-import { personalLibrary } from "../test-support/library.fixture";
-import { caughtUp, readStream, shownOf } from "../test-support/thread-reads.test-utils";
-import type { LibraryWriter } from "../library/library-store";
-import { filingRulesFor } from "./agent-preference";
-import { ownModelKey } from "./model-key";
-import { sendToAgent, setAgentEnabled } from "./agent-sessions";
-import { threadOf } from "./agent-threads";
-import type { AgentRuntime } from "./runtime";
+} from "../test-support/fake-agent-platform.test-utils.ts";
+import type { FakeAgentPlatform } from "../test-support/fake-agent-platform.test-utils.ts";
+import { personalLibrary } from "../test-support/library.fixture.ts";
+import { caughtUp, readStream, shownOf } from "../test-support/thread-reads.test-utils.ts";
+import type { LibraryWriter } from "../library/library-store.ts";
+import { filingRulesFor } from "./agent-preference.ts";
+import { ownModelKey } from "./model-key.ts";
+import { sendToAgent, setAgentEnabled } from "./agent-sessions.ts";
+import { threadOf } from "./agent-threads.ts";
+import type { AgentRuntime } from "./runtime.ts";
 
 const CREATE_NOTE = 'call create_note {"markdown":"Water the garden.","title":"Garden"}';
 

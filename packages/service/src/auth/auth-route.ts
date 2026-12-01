@@ -1,7 +1,7 @@
 import { makeSignature } from "better-auth/crypto";
 import { z } from "zod";
 
-import { getAuth, withoutAuthToken } from "./auth";
+import { getAuth, withoutAuthToken } from "./auth.ts";
 
 const DEVICE_TOKEN_ROUTE = "POST /api/auth/device/token";
 

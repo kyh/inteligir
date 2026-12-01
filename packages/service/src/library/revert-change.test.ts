@@ -5,8 +5,8 @@ import { noteFixture, paragraph } from "@repo/contract/test-support/library-item
 import { mulberry32, pick } from "@repo/contract/test-support/seeded-random.test-utils";
 import { describe, expect, it } from "vitest";
 
-import { nextEntry, revertChangeSets, revertItemChange } from "./revert-change";
-import type { BodyEntry, ItemBack, ItemEntry, ItemNow, ItemRevert } from "./revert-change";
+import { nextEntry, revertChangeSets, revertItemChange } from "./revert-change.ts";
+import type { BodyEntry, ItemBack, ItemEntry, ItemNow, ItemRevert } from "./revert-change.ts";
 
 const AT = 1_800_000_000_000;
 

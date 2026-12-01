@@ -2,15 +2,15 @@ import { V1_BLOBS_NAME_PARAM } from "@repo/contract/library/library-blobs";
 import { SHA256_HEX_RE } from "@repo/contract/library/library-item";
 import { db } from "@repo/db/drizzle-client";
 
-import { logUnhandled } from "../log";
-import { admit } from "./admit";
-import type { SessionDoor } from "../library/library-principal";
-import { rpcFault, rpcRefusal } from "./rpc-refusal";
-import { fileOf, servedNameOf } from "../library/file-names";
-import type { HeldFile } from "../library/file-names";
-import { FILE_STORE } from "../files/file-store-of";
-import { plainText } from "../files/plain-text";
-import type { ByteRange } from "../files/file-store";
+import { logUnhandled } from "../log.ts";
+import { admit } from "./admit.ts";
+import type { SessionDoor } from "../library/library-principal.ts";
+import { rpcFault, rpcRefusal } from "./rpc-refusal.ts";
+import { fileOf, servedNameOf } from "../library/file-names.ts";
+import type { HeldFile } from "../library/file-names.ts";
+import { FILE_STORE } from "../files/file-store-of.ts";
+import { plainText } from "../files/plain-text.ts";
+import type { ByteRange } from "../files/file-store.ts";
 
 const BLOB_PATH = /^\/v1\/blobs\/(?<sha>[^/]+)$/u;
 

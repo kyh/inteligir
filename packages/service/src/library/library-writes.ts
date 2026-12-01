@@ -5,12 +5,12 @@ import type { LibraryItemFields } from "@repo/contract/library/library-item";
 import { liveItemRowSchema } from "@repo/contract/library/library-wire";
 import { z } from "zod";
 
-import { landItem } from "./library-landing";
-import type { LiveItemRow } from "./library-landing";
-import { refuse } from "./library-refusal";
-import { readItem } from "./library-rows";
-import type { StoredItem } from "./library-rows";
-import type { WriteScope } from "./library-store";
+import { landItem } from "./library-landing.ts";
+import type { LiveItemRow } from "./library-landing.ts";
+import { refuse } from "./library-refusal.ts";
+import { readItem } from "./library-rows.ts";
+import type { StoredItem } from "./library-rows.ts";
+import type { WriteScope } from "./library-store.ts";
 
 export interface PropertyWrite {
   readonly itemId: string;

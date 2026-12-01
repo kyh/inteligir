@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import type { WriteScope } from "./library-store";
+import type { WriteScope } from "./library-store.ts";
 
 export const meaningJobSchema = z.strictObject({});
 

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { ITEM_FIELD_CAPS } from "./items/item-field-caps";
+import { ITEM_FIELD_CAPS } from "./items/item-field-caps.ts";
 
 const ITEM_SCOPES = [
   z.object({ kind: z.literal("all") }),

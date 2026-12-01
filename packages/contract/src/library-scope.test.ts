@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { itemScopeSchema, libraryScopeSchema, listedScope } from "./library-scope";
-import type { LibraryScope } from "./library-scope";
+import { itemScopeSchema, libraryScopeSchema, listedScope } from "./library-scope.ts";
+import type { LibraryScope } from "./library-scope.ts";
 
 describe("a library scope", () => {
   it("is all of the library, Unsorted, a folder by its id, a tag or Deleted", () => {

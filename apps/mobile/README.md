@@ -5,7 +5,7 @@ The account's library on the iPhone, online first: it reads the cloud through
 in `@repo/editor` inside an Expo DOM component and saves it whole, keeps a share
 from another app in its outbox until it lands, and draws the built-in agent from
 `@repo/client`. Expo and expo-router, styled with nativewind. Its decisions are
-this app's [`CLAUDE.md`](CLAUDE.md).
+this app's [`AGENTS.md`](AGENTS.md).
 
 ## Why it is built this way
 

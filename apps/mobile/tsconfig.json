@@ -1,6 +1,7 @@
 {
   "extends": ["@kyh/tsconfig/base.json", "expo/tsconfig.base"],
   "compilerOptions": {
+    "allowImportingTsExtensions": true,
     // Hermes's language, not Expo's ESNext; React Native's globals use the DOM types
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "moduleSuffixes": [".ios", ".native", ""],

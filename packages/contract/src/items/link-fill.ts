@@ -1,6 +1,6 @@
-import { kindForUrl } from "./item-url";
-import { pixelSize, sniffMedia } from "./sniff-media";
-import type { PixelSize } from "./sniff-media";
+import { kindForUrl } from "./item-url.ts";
+import { pixelSize, sniffMedia } from "./sniff-media.ts";
+import type { PixelSize } from "./sniff-media.ts";
 
 const MiB = 1024 * 1024;
 

@@ -85,9 +85,10 @@ packages/page-reader   * a saved page read into an item, over linkedom on every 
 packages/client        * what the tab and the phone share above the contract: what moved, labels, the agent's threads; a waiting save, the extension's too
 packages/ui            * the shared components on Base UI
 tools/repo-guards      * the fitness test over the repo's product words
+.agents/skills           practices-*: the upstream practice behind each convention, with its link
 ```
 
-`*` marks a `CLAUDE.md` holding the workspace's decisions. The product's only
+`*` marks an `AGENTS.md` holding the workspace's decisions. The product's only
 command line is `inteligir`, the connector's tools as commands (`pnpm cli
 tools` from the repo); drive the site in a browser, `/v1` with curl.
 
@@ -99,14 +100,17 @@ pnpm dev:web                           # next dev at http://localhost:5174 (pinn
 pnpm dev                               # the Mac app's window on it
 ```
 
-Node 24 and pnpm 12 (`corepack enable`), no Vercel or Anthropic account, no
+pnpm 12 alone ([pnpm.io/installation](https://pnpm.io/installation)), which downloads Node 26
+for the scripts; no Vercel or Anthropic account, no
 Docker: local Postgres is Supabase's native runtime (macOS 14+ on Apple
 silicon, or Linux). The root `.env`, which bootstrap writes from
 `.env.example`, is the one env file you edit (restart `pnpm dev:web` after an
-edit); `pnpm db:start` writes local Postgres's URL to `.env.local`, which the
-app and every script read first. Worktrees share one local Postgres on 54622:
+edit); `pnpm db:start` writes local Postgres's URL to `.env.database`, which the
+app and every script read first, and `TEST_POSTGRES_URL` beside it, the server
+the database suites make their own databases on, so a plain `pnpm test` runs
+them (unset they skip, and under `CI` they fail instead). Worktrees share one local Postgres on 54622:
 bootstrap reuses it when it already answers, naming it in the worktree's
-`.env.local`, and `pnpm --filter @repo/db status` says whether it does. `curl localhost:5174/api/health`
+`.env.database`, and `pnpm --filter @repo/db status` says whether it does. `curl localhost:5174/api/health`
 answers 200 once the database does; `pnpm bootstrap --dry-run` prints the steps.
 
 ### Seeded login
@@ -131,10 +135,10 @@ Sign-up stays invite-only: `DEV-INVITE` opens one more account at
 a minute on asking for a code and on signing in with one, and `/v1` 1,200 calls a minute per session; a script making
 several users or looping on `/v1` sets `RATE_LIMIT_DISABLED=true` in `.env`. A mailed code lands in `pnpm dev:web`'s
 log. **Never run `pnpm db:push-remote` (`@repo/db`'s `push:remote`)**: it
-pushes the PRODUCTION Postgres. Drive the site with agent-browser
+pushes the PRODUCTION Postgres, after printing its plan and a typed `yes`. Drive the site with agent-browser
 (`.agents/skills/agent-browser`).
 
-Each session gets its own browser: the SessionStart hook sets `AGENT_BROWSER_SESSION` to the session's id, and the SessionEnd hook closes every browser named after it. The SubagentStart hook tells each subagent a `--session` of its own, named after the session's, so SessionEnd closes those too. Locate by `snapshot -i` refs or `find role … --name`, never `find text`, which can match a hidden duplicate label. A background tab gets no animation frames, so menus won't open: `agent-browser tab keep live` fixes it.
+Agents working in parallel each pass their own `--session <name>` to `agent-browser`, or they share one browser. Locate by `snapshot -i` refs or `find role … --name`, never `find text`, which can match a hidden duplicate label. A background tab gets no animation frames, so menus won't open: `agent-browser tab keep live` fixes it.
 
 ## Verify a change
 
@@ -163,6 +167,14 @@ production, which waits for CI's `check`.
 
 ## Rules that matter
 
+- **Follow the upstream guide, and record it.** A convention here follows a
+  tool's own documented practice. The `practices-*` skills (`.agents/skills/`,
+  one per area: tooling, drizzle, better-auth, orpc, nextjs, ui, testing) say
+  how this repo does each thing and link the public page it follows; they load
+  when you work in that area. Read the linked page before building, since the
+  link is the source of truth. Adding or changing a convention means adding or
+  changing its row in the same commit. No row without a link. A decision of the
+  product's own stays a bullet in the nearest `AGENTS.md` (§ Decisions).
 - **`pnpm format:fix` before the gates, commit after.**
 - **A change a user can notice updates `CHANGELOG.md`'s `## Unreleased`** in
   the same task, saying what to do about a behaviour that changed or went away.
@@ -172,11 +184,12 @@ production, which waits for CI's `check`.
   words (`tools/repo-guards/src/product-words.test.ts`).
 - **No `any`, no non-null `!`, no type assertions, no escape comment**: parse
   or narrow. Kebab-case filenames. Illegal states unrepresentable.
-- **Lint is a clean gate over ultracite with landmines**: no prose comments
-  (a reason goes in a `CLAUDE.md` bullet or the commit; a dangerous recurring
+- **Lint is a clean gate over ultracite with landmines, and its next preset
+  for `apps/web`**: no prose comments
+  (a reason goes in an `AGENTS.md` bullet or the commit; a dangerous recurring
   footgun gets one `// WARNING:` line), no annotated return types (`satisfies`
   or a typed variable), real implementations in suites, MSW for the network, no
-  sleeps or raised timeouts. The exceptions and why: `tools/repo-guards/CLAUDE.md`.
+  sleeps or raised timeouts. The exceptions and why: `tools/repo-guards/AGENTS.md`.
 - **`@repo/contract` is client-safe and platform-neutral**: no node, react,
   server or drizzle import, and its model no `crypto` global.
 - **knip is a CI gate, in one pass**: every file reachable, every export
@@ -185,18 +198,21 @@ production, which waits for CI's `check`.
 - **Work lands on main in small verified commits, with no held branch or PR**;
   tooling goes in a commit of its own.
 - **Edit your surface's smoke list in `docs/releasing.md` § 5** for what no agent can run.
+- **Native apps release from the owner's machine.** CI checks and tests only.
+  Mac app: `pnpm package:desktop` signs with the local Developer ID. Phone:
+  `pnpm testflight:mobile` (EAS). Steps: `docs/releasing.md`.
 
 ## Across workspaces
 
-- **`/v1` breaks only behind the client build floor** (`packages/service/CLAUDE.md`).
-- **The UI is `@repo/ui`'s, under the React Compiler** (`packages/ui/CLAUDE.md`,
-  `tools/repo-guards/CLAUDE.md`).
-- **A value has one spelling**: a key binding (`packages/editor/CLAUDE.md`), a
-  preference and a library scope (`apps/web/src/library/CLAUDE.md`).
-- **The library model is the contract's** (`packages/contract/CLAUDE.md`).
+- **`/v1` breaks only behind the client build floor** (`packages/service/AGENTS.md`).
+- **The UI is `@repo/ui`'s, under the React Compiler** (`packages/ui/AGENTS.md`,
+  `tools/repo-guards/AGENTS.md`).
+- **A value has one spelling**: a key binding (`packages/editor/AGENTS.md`), a
+  preference and a library scope (`apps/web/src/library/AGENTS.md`).
+- **The library model is the contract's** (`packages/contract/AGENTS.md`).
 
 ## Decisions
 
-A decision is a bullet in the `CLAUDE.md` nearest its code: a bold rule, one
-line of why, one path, cited as `CLAUDE.md § <its title>`. Before raising a
+A decision is a bullet in the `AGENTS.md` nearest its code: a bold rule, one
+line of why, one path, cited as `AGENTS.md § <its title>`. Before raising a
 finding, read the declines register [#912](https://github.com/kyh/inteligir/issues/912).

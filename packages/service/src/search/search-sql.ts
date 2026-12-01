@@ -5,10 +5,10 @@ import { item, itemBody, itemSearch } from "@repo/db/library-schema";
 import { findTextOffsets } from "@repo/editor/headless/knowledge/text-matches";
 import { and, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 
-import { passageIn, termMatch } from "./search-excerpt";
-import { planSearchQuery } from "./search-query";
-import type { SearchQueryPlan, SearchQueryTerm } from "./search-query";
-import { BODY_WEIGHT, lexemeLiteral } from "./search-vector";
+import { passageIn, termMatch } from "./search-excerpt.ts";
+import { planSearchQuery } from "./search-query.ts";
+import type { SearchQueryPlan, SearchQueryTerm } from "./search-query.ts";
+import { BODY_WEIGHT, lexemeLiteral } from "./search-vector.ts";
 
 export type SearchSide = "live" | "deleted";
 

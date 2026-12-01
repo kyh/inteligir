@@ -23,7 +23,7 @@ import { dbSuite } from "@repo/db/test-database";
 import { and, asc, count, eq, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
-import { signUpUser, userIdOf } from "../test-support/auth-requests.test-utils";
+import { signUpUser, userIdOf } from "../test-support/auth-requests.test-utils.ts";
 import {
   createFolder,
   libraryAs,
@@ -32,9 +32,9 @@ import {
   seedFile,
   seedItem,
   sessionPrincipal,
-} from "../test-support/library.fixture";
-import { pageHeaders, v1Link } from "../test-support/v1-link.test-utils";
-import { mintLibraryId } from "../library/library-ids";
+} from "../test-support/library.fixture.ts";
+import { pageHeaders, v1Link } from "../test-support/v1-link.test-utils.ts";
+import { mintLibraryId } from "../library/library-ids.ts";
 
 const SAVED_AT = 1_700_000_000_000;
 const SHA = "a".repeat(64);

@@ -1,7 +1,7 @@
 import type { RouterContractClient } from "@orpc/contract";
 
-import { accountContract } from "./account-contract";
-import { libraryContract } from "./library-contract";
+import { accountContract } from "./account-contract.ts";
+import { libraryContract } from "./library-contract.ts";
 
 export const V1_RPC_PATH = "/v1/rpc";
 

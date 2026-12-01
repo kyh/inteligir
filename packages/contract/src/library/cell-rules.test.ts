@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import type { ItemKind } from "../items/item-kind";
-import { organized, parentRefusal } from "./cell-rules";
-import type { ParentReader } from "./cell-rules";
-import { noteFixture } from "../test-support/library-items.test-utils";
+import type { ItemKind } from "../items/item-kind.ts";
+import { organized, parentRefusal } from "./cell-rules.ts";
+import type { ParentReader } from "./cell-rules.ts";
+import { noteFixture } from "../test-support/library-items.test-utils.ts";
 
 const TOP = "01890a5d-ac96-774b-bcce-b302099a8001";
 const UNDER = "01890a5d-ac96-774b-bcce-b302099a8002";

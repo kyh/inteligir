@@ -1,4 +1,4 @@
-import { env } from "../env";
+import { env } from "../env.ts";
 
 export const agentMockModelOn = () => env.AGENT_MOCK_MODEL && process.env.VERCEL !== "1";
 

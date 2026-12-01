@@ -1,8 +1,8 @@
 import { eventIterator } from "@orpc/contract";
 import { z } from "zod";
 
-import { isContainerKind, ITEM_KINDS } from "../items/item-kind";
-import { propertyOpSchema } from "../library/field-ops";
+import { isContainerKind, ITEM_KINDS } from "../items/item-kind.ts";
+import { propertyOpSchema } from "../library/field-ops.ts";
 import {
   importedFieldsSchema,
   libraryItemFieldsSchema,
@@ -10,11 +10,11 @@ import {
   listSettingsSchema,
   propertyKeySchema,
   shaSchema,
-} from "../library/library-item";
-import { ITEM_FIELD_CAPS } from "../items/item-field-caps";
-import { storableBlockSchema } from "../library/library-nodes";
-import { listingSortSchema } from "../library/listing-sort";
-import { savedViewSchema, savedViewsSchema } from "../library/saved-views";
+} from "../library/library-item.ts";
+import { ITEM_FIELD_CAPS } from "../items/item-field-caps.ts";
+import { storableBlockSchema } from "../library/library-nodes.ts";
+import { listingSortSchema } from "../library/listing-sort.ts";
+import { savedViewSchema, savedViewsSchema } from "../library/saved-views.ts";
 
 import {
   AgentBudgetError,
@@ -27,7 +27,7 @@ import {
   PayloadTooLargeError,
   QuotaError,
   signedBase,
-} from "./v1-errors";
+} from "./v1-errors.ts";
 import {
   agentViewContextSchema,
   bodyVersionSchema,
@@ -68,7 +68,7 @@ import {
   threadStreamEventSchema,
   treeChildrenSchema,
   WRITE_OPS_MAX,
-} from "../library/library-wire";
+} from "../library/library-wire.ts";
 
 const CREATED_KINDS = ["note", "folder", "list"] as const;
 

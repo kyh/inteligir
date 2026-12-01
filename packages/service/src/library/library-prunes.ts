@@ -3,9 +3,9 @@ import type { Tx } from "@repo/db/drizzle-client";
 import { changeSet, changeSetFile, changeSetItem, file, opAnswer } from "@repo/db/library-schema";
 import { and, eq, inArray, isNotNull, isNull, lt, notExists, or, sql } from "drizzle-orm";
 
-import { idleAccounts } from "./idle-accounts";
-import { takeLibraryHead } from "./library-store";
-import { anyOf } from "./set-sql";
+import { idleAccounts } from "./idle-accounts.ts";
+import { takeLibraryHead } from "./library-store.ts";
+import { anyOf } from "./set-sql.ts";
 
 const DAY_MS = 24 * 60 * 60_000;
 const UNDO_REACH_MS = 7 * DAY_MS;

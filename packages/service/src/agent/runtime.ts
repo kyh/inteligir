@@ -1,7 +1,7 @@
-import { startBackground } from "../background";
-import { agentAvailable } from "./availability";
-import type { AgentPlatform } from "./platform";
-import { deploymentAgentPlatform } from "./platform";
+import { startBackground } from "../background.ts";
+import { agentAvailable } from "./availability.ts";
+import type { AgentPlatform } from "./platform.ts";
+import { deploymentAgentPlatform } from "./platform.ts";
 
 export interface AgentRuntime {
   readonly background: (task: () => Promise<void>, label: string) => void;

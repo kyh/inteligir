@@ -6,14 +6,14 @@ import { dbSuite } from "@repo/db/test-database";
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 
-import { env } from "../env";
-import { mintLibraryId } from "../library/library-ids";
-import { buildHeaders, phoneHeaders, v1Link } from "../test-support/v1-link.test-utils";
-import { signInPhone, signUpUser, userIdOf } from "../test-support/auth-requests.test-utils";
-import { fileOf, putTo, sendFile } from "../test-support/file-uploads.test-utils";
-import { personalLibrary, seedFile } from "../test-support/library.fixture";
-import { releaseUnnamedFiles } from "./file-release";
-import { FILE_STORE } from "./file-store-of";
+import { env } from "../env.ts";
+import { mintLibraryId } from "../library/library-ids.ts";
+import { buildHeaders, phoneHeaders, v1Link } from "../test-support/v1-link.test-utils.ts";
+import { signInPhone, signUpUser, userIdOf } from "../test-support/auth-requests.test-utils.ts";
+import { fileOf, putTo, sendFile } from "../test-support/file-uploads.test-utils.ts";
+import { personalLibrary, seedFile } from "../test-support/library.fixture.ts";
+import { releaseUnnamedFiles } from "./file-release.ts";
+import { FILE_STORE } from "./file-store-of.ts";
 
 const TEN = "0123456789";
 

@@ -10,17 +10,17 @@ import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
-import { landItem } from "../library/library-landing";
-import { readItem } from "../library/library-rows";
-import { writeLibrary } from "../library/library-store";
+import { landItem } from "../library/library-landing.ts";
+import { readItem } from "../library/library-rows.ts";
+import { writeLibrary } from "../library/library-store.ts";
 import {
   createFolder,
   makeAccount,
   personalLibrary,
   seedItem,
-} from "../test-support/library.fixture";
-import { planSearchQuery } from "./search-query";
-import { bodyTsqueryOf, isPrintableAscii, likeLiteral, tsqueryOf } from "./search-sql";
+} from "../test-support/library.fixture.ts";
+import { planSearchQuery } from "./search-query.ts";
+import { bodyTsqueryOf, isPrintableAscii, likeLiteral, tsqueryOf } from "./search-sql.ts";
 
 const SAVED_AT = Date.UTC(2026, 9, 1);
 

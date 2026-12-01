@@ -14,8 +14,8 @@ import { item, itemBody, itemTag, libraryState } from "@repo/db/library-schema";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 
-import { searchVectorOf } from "../search/search-vector";
-import type { SearchText } from "../search/search-vector";
+import { searchVectorOf } from "../search/search-vector.ts";
+import type { SearchText } from "../search/search-vector.ts";
 
 export interface StoredItem {
   readonly id: string;

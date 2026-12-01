@@ -1,6 +1,6 @@
-import { DEFAULT_ATTACHMENTS_FOLDER } from "../knowledge/asset-name";
-import { isDocPath, isDotEntryPath } from "../knowledge/doc-file";
-import { extnamePath } from "../knowledge/folder-path";
+import { DEFAULT_ATTACHMENTS_FOLDER } from "../knowledge/asset-name.ts";
+import { isDocPath, isDotEntryPath } from "../knowledge/doc-file.ts";
+import { extnamePath } from "../knowledge/folder-path.ts";
 
 export const ITEM_KINDS = [
   "note",

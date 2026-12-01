@@ -8,10 +8,10 @@ import { db } from "@repo/db/drizzle-client";
 import { dbSuite } from "@repo/db/test-database";
 import { expect, it } from "vitest";
 
-import { openThread } from "../agent/agent-threads";
-import { libraryAs, personalLibrary, seedItem } from "../test-support/library.fixture";
-import { sealTurnSet } from "./turn-sets";
-import { mintLibraryId } from "./library-ids";
+import { openThread } from "../agent/agent-threads.ts";
+import { libraryAs, personalLibrary, seedItem } from "../test-support/library.fixture.ts";
+import { sealTurnSet } from "./turn-sets.ts";
+import { mintLibraryId } from "./library-ids.ts";
 
 const NOTHING_LEFT = { kept: [], next: null, refused: [], reverted: [] };
 

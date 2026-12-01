@@ -16,15 +16,16 @@
   "scripts": {
     "push": "pnpm with-env node scripts/push.ts",
     "push:check": "pnpm with-env node scripts/check-push.ts",
-    "push:remote": "dotenv -e ../../.env.production.local -- node scripts/push.ts",
+    "push:remote": "dotenv -e ../../.env.production.local -- sh -c 'node scripts/push.ts --explain && printf \"Apply the plan above to PRODUCTION? Type yes: \" && read answer && [ \"$answer\" = yes ] && node scripts/push.ts'",
     "reset": "(pnpm --silent status || pnpm start) && pnpm with-env node scripts/reset.ts",
-    "start": "supabase start --runtime native && supabase status --env --output-format text --override-name DB_URL=POSTGRES_URL > ../../.env.local",
+    "start": "supabase start --runtime native && supabase status --env --output-format text --override-name DB_URL=POSTGRES_URL > ../../.env.database && pnpm --silent test-url >> ../../.env.database",
     "status": "pnpm with-env node scripts/status.ts",
     "stop": "supabase stop",
     "studio": "pnpm with-env drizzle-kit studio",
-    "test": "vitest run",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p scripts",
-    "with-env": "dotenv -e ../../.env.local -e ../../.env --"
+    "test": "dotenv -e ../../.env.database -- vitest run",
+    "test-url": "dotenv -e ../../.env.database -e ../../.env -- node scripts/test-url.ts",
+    "typecheck": "tsc --noEmit",
+    "with-env": "dotenv -e ../../.env.database -e ../../.env --"
   },
   "dependencies": {
     "@repo/contract": "workspace:*",

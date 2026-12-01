@@ -2,8 +2,8 @@ import { inviteCode, user } from "@repo/db/auth-schema";
 import { db } from "@repo/db/drizzle-client";
 import { eq } from "drizzle-orm";
 
-import { getSignUpAuth } from "./auth/auth";
-import { mintSignInCode } from "./auth/sign-in-code";
+import { getSignUpAuth } from "./auth/auth.ts";
+import { mintSignInCode } from "./auth/sign-in-code.ts";
 
 const DEV_ACCOUNT = { email: "dev@inteligir.local", name: "Dev" };
 const DEV_INVITE = "DEV-INVITE";

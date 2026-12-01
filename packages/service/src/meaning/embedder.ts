@@ -1,8 +1,8 @@
 import { MEANING_DIMENSIONS } from "@repo/db/library-schema";
 import { embedMany } from "ai";
 
-import { gatewayReachable } from "../agent/availability";
-import { isStopword, stemToken, tokenize } from "../search/search-query";
+import { gatewayReachable } from "../agent/availability.ts";
+import { isStopword, stemToken, tokenize } from "../search/search-query.ts";
 
 const GATEWAY_MODEL = "openai/text-embedding-3-small";
 

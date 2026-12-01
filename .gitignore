@@ -48,6 +48,7 @@ yarn-error.log*
 # local env files
 .env
 .env*.local
+.env.database
 
 # typescript
 *.tsbuildinfo
@@ -59,6 +60,3 @@ yarn-error.log*
 .claude/scheduled_tasks.lock
 .claude/worktrees
 .playwright-mcp
-
-# next dev writes these for coding agents; agent docs live at the root
-apps/*/AGENTS.md

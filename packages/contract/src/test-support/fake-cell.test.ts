@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import type { BodyBlock } from "../library/derive-item";
-import { fileSha } from "../library/file-sha";
-import { uploadBlob } from "../rpc/call-outcome";
-import { BlobMissingError } from "../rpc/v1-errors";
-import { cellConformance } from "./cell-conformance.test-utils";
-import { createFakeCell } from "./fake-cell.test-utils";
+import type { BodyBlock } from "../library/derive-item.ts";
+import { fileSha } from "../library/file-sha.ts";
+import { uploadBlob } from "../rpc/call-outcome.ts";
+import { BlobMissingError } from "../rpc/v1-errors.ts";
+import { cellConformance } from "./cell-conformance.test-utils.ts";
+import { createFakeCell } from "./fake-cell.test-utils.ts";
 
 cellConformance(async (run) => {
   const { client, transport } = createFakeCell().device("laptop");

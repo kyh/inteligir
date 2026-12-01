@@ -56,15 +56,14 @@
       "cache": false,
       "dependsOn": ["@repo/extension#generate", "@repo/web#generate"]
     },
-    "format:fix": {
-      "cache": false
-    },
     "test": {
       "dependsOn": ["^topo", "generate"],
       // the suites run in parallel (four at once, or TEST_CONCURRENCY), so every vitest.config.ts
       // caps its own maxWorkers: uncapped pools exhaust the machine and kill workers mid-run
       "cache": false,
-      // the Postgres the database suites clone theirs on (@repo/db/test-database); unset, they skip
+      // the Postgres the database suites clone theirs on (@repo/db/test-database), when a shell
+      // names one: the test scripts load .env.database's themselves. Unset, they skip, and fail
+      // under CI
       "passThroughEnv": ["TEST_POSTGRES_URL"]
     }
   },
@@ -90,5 +89,5 @@
     "RATE_LIMIT_DISABLED",
     "RESEND_API_KEY"
   ],
-  "globalPassThroughEnv": ["CI", "npm_lifecycle_event"]
+  "globalPassThroughEnv": ["CI"]
 }

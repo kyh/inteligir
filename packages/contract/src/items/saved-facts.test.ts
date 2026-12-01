@@ -1,7 +1,7 @@
-import { ITEM_FIELD_CAPS } from "./item-field-caps";
+import { ITEM_FIELD_CAPS } from "./item-field-caps.ts";
 import { describe, expect, it } from "vitest";
 
-import { fieldLine, savedFacts } from "./saved-facts";
+import { fieldLine, savedFacts } from "./saved-facts.ts";
 
 describe("a page's facts as an item keeps them", () => {
   it("trims each, clips it to its field's cap, and keeps nothing for a blank one", () => {

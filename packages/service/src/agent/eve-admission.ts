@@ -1,9 +1,9 @@
 import { z } from "zod";
 
-import { threadOf } from "./agent-threads";
-import type { AgentCaller } from "./platform";
-import type { EveTokenSubject } from "./eve-token";
-import { eveOperationId, verifyEveToken } from "./eve-token";
+import { threadOf } from "./agent-threads.ts";
+import type { AgentCaller } from "./platform.ts";
+import type { EveTokenSubject } from "./eve-token.ts";
+import { eveOperationId, verifyEveToken } from "./eve-token.ts";
 
 const ISSUER = "inteligir";
 

@@ -5,20 +5,20 @@ import { itemSearch, job } from "@repo/db/library-schema";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 
-import { agentEnabled, filingRulesFor } from "../agent/agent-preference";
-import { autoFileJobSchema } from "../library/auto-file-job";
-import type { AutoFileJob } from "../library/auto-file-job";
-import type { JobRun } from "../library/job-queue";
-import { listingScopes } from "../library/library-listing";
-import { readItem } from "../library/library-rows";
-import type { StoredItem } from "../library/library-rows";
-import type { LibraryWriter } from "../library/library-store";
-import { writeLibrary } from "../library/library-store";
-import { landFields } from "../library/library-writes";
+import { agentEnabled, filingRulesFor } from "../agent/agent-preference.ts";
+import { autoFileJobSchema } from "../library/auto-file-job.ts";
+import type { AutoFileJob } from "../library/auto-file-job.ts";
+import type { JobRun } from "../library/job-queue.ts";
+import { listingScopes } from "../library/library-listing.ts";
+import { readItem } from "../library/library-rows.ts";
+import type { StoredItem } from "../library/library-rows.ts";
+import type { LibraryWriter } from "../library/library-store.ts";
+import { writeLibrary } from "../library/library-store.ts";
+import { landFields } from "../library/library-writes.ts";
 import { ITEM_FIELD_CAPS } from "@repo/contract/items/item-field-caps";
 
-import { askFiling } from "./filing-ask";
-import type { FilingAnswer, FilingAsk } from "./filing-ask";
+import { askFiling } from "./filing-ask.ts";
+import type { FilingAnswer, FilingAsk } from "./filing-ask.ts";
 
 const AUTO_FILE_TRIES = 6;
 

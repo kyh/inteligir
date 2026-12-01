@@ -5,7 +5,7 @@ import { db } from "@repo/db/drizzle-client";
 import type { DbExecutor } from "@repo/db/drizzle-client";
 import { and, eq, gte, lt, sql } from "drizzle-orm";
 
-import { ownModelKey } from "./model-key";
+import { ownModelKey } from "./model-key.ts";
 
 const AGENT_DAY_TURNS = 2;
 

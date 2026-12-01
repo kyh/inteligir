@@ -4,13 +4,13 @@ import { item, itemMeaning, itemSearch } from "@repo/db/library-schema";
 import { and, eq, isNull, ne, notInArray, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
-import type { JobRun } from "../library/job-queue";
-import { askMeaning, meaningJobSchema } from "../library/meaning-job";
-import type { MeaningJob } from "../library/meaning-job";
-import type { LibraryWriter } from "../library/library-store";
-import { writeLibrary } from "../library/library-store";
-import { anyOf } from "../library/set-sql";
-import { embedTexts, MEANING_TEXT_MAX } from "./embedder";
+import type { JobRun } from "../library/job-queue.ts";
+import { askMeaning, meaningJobSchema } from "../library/meaning-job.ts";
+import type { MeaningJob } from "../library/meaning-job.ts";
+import type { LibraryWriter } from "../library/library-store.ts";
+import { writeLibrary } from "../library/library-store.ts";
+import { anyOf } from "../library/set-sql.ts";
+import { embedTexts, MEANING_TEXT_MAX } from "./embedder.ts";
 
 const BATCH = 64;
 

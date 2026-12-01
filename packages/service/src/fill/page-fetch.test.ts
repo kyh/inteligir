@@ -2,11 +2,11 @@ import { setTimeout } from "node:timers/promises";
 
 import { describe, expect, it } from "vitest";
 
-import { htmlPage, redirect, serveWeb } from "../test-support/fill-web.test-utils";
-import { pageFetch } from "./page-fetch";
-import type { HopFetch, PageRequest } from "./page-fetch";
-import { PrivateAddressError } from "./public-dispatcher";
-import { readPage } from "./read-page";
+import { htmlPage, redirect, serveWeb } from "../test-support/fill-web.test-utils.ts";
+import { pageFetch } from "./page-fetch.ts";
+import type { HopFetch, PageRequest } from "./page-fetch.ts";
+import { PrivateAddressError } from "./public-dispatcher.ts";
+import { readPage } from "./read-page.ts";
 
 const readerOver = (fetch: HopFetch) => pageFetch({ deadlineMs: 20_000, fetch });
 

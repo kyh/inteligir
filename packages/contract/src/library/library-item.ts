@@ -1,12 +1,12 @@
 import { z } from "zod";
 
-import { isTagName } from "../knowledge/tag-grammar";
-import { ITEM_KINDS } from "../items/item-kind";
-import { ITEM_FIELD_CAPS } from "../items/item-field-caps";
-import { isWebUrl } from "../items/item-url";
-import { canonicalJson } from "./canonical-json";
-import { utf8ByteLength } from "../bytes";
-import type { JsonValue } from "./canonical-json";
+import { isTagName } from "../knowledge/tag-grammar.ts";
+import { ITEM_KINDS } from "../items/item-kind.ts";
+import { ITEM_FIELD_CAPS } from "../items/item-field-caps.ts";
+import { isWebUrl } from "../items/item-url.ts";
+import { canonicalJson } from "./canonical-json.ts";
+import { utf8ByteLength } from "../bytes.ts";
+import type { JsonValue } from "./canonical-json.ts";
 
 export const SHA256_HEX_RE = /^[0-9a-f]{64}$/u;
 export const shaSchema = z.string().regex(SHA256_HEX_RE);

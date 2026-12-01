@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-import type { UploadAsk } from "./file-store";
-import { signerFor } from "./file-keys";
+import type { UploadAsk } from "./file-store.ts";
+import { signerFor } from "./file-keys.ts";
 
 export const DEV_FILES_PATH = "/api/dev/files";
 

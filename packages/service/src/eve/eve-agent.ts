@@ -10,15 +10,15 @@ import type { AnyColumn } from "drizzle-orm";
 import type { Fact, Progress, SessionView, TurnSettled } from "eve/events";
 import type { ToolModelOutput } from "eve/tools";
 
-import { sealTurnSet } from "../library/turn-sets";
-import { takeLibraryHead } from "../library/library-store";
-import type { TurnStop, UsageAt } from "../agent/agent-limits";
-import { AGENT_TURN_STEPS, bookTurn, chargeSpend } from "../agent/agent-limits";
-import { agentEnabled, filingRulesFor } from "../agent/agent-preference";
-import { costMicroUsdOf, WEB_SEARCH_MICRO_USD } from "../agent/agent-model";
-import type { AgentCallOutcome, AgentTool } from "./agent-tools";
-import { AGENT_TOOLS, callAgentTool } from "./agent-tools";
-import type { TurnAt } from "../agent/agent-threads";
+import { sealTurnSet } from "../library/turn-sets.ts";
+import { takeLibraryHead } from "../library/library-store.ts";
+import type { TurnStop, UsageAt } from "../agent/agent-limits.ts";
+import { AGENT_TURN_STEPS, bookTurn, chargeSpend } from "../agent/agent-limits.ts";
+import { agentEnabled, filingRulesFor } from "../agent/agent-preference.ts";
+import { costMicroUsdOf, WEB_SEARCH_MICRO_USD } from "../agent/agent-model.ts";
+import type { AgentCallOutcome, AgentTool } from "./agent-tools.ts";
+import { AGENT_TOOLS, callAgentTool } from "./agent-tools.ts";
+import type { TurnAt } from "../agent/agent-threads.ts";
 import {
   keepTurn,
   moveThread,
@@ -26,10 +26,10 @@ import {
   threadOf,
   turnIs,
   turnOf,
-} from "../agent/agent-threads";
-import { eveCallerOf } from "../agent/eve-admission";
-import { shownEvent, turnEndedEvent, turnOutcomeOf } from "../agent/thread-events";
-import { ownModelKey } from "../agent/model-key";
+} from "../agent/agent-threads.ts";
+import { eveCallerOf } from "../agent/eve-admission.ts";
+import { shownEvent, turnEndedEvent, turnOutcomeOf } from "../agent/thread-events.ts";
+import { ownModelKey } from "../agent/model-key.ts";
 
 type EveAuth = Parameters<typeof eveCallerOf>[0];
 

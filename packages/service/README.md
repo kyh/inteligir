@@ -4,7 +4,7 @@ The cloud's code, which `apps/web` serves: the environment it reads, one zod
 schema in `src/env.ts`, accounts on Better Auth over Postgres, the connector,
 `/v1/rpc`, the library's reads and writes on Postgres, its files, jobs and
 fills, and the built-in agent's side of eve.
-Its decisions are this package's [`CLAUDE.md`](CLAUDE.md).
+Its decisions are this package's [`AGENTS.md`](AGENTS.md).
 
 ## Layout
 
@@ -73,7 +73,7 @@ a page's session through `src/lib/auth-server.ts`.
 ## Seed
 
 ```bash
-pnpm db:seed    # into the database POSTGRES_URL names (.env.local); no server needed, safe to run again
+pnpm db:seed    # into the database POSTGRES_URL names (.env.database); no server needed, safe to run again
 ```
 
 It makes `dev@inteligir.local` and the open invite `DEV-INVITE`; the account
@@ -82,13 +82,14 @@ signs in with a code `pnpm sign-in-code` prints, mailing nothing.
 ## Testing
 
 One vitest project under node, with `@repo/db`'s database setup: a suite that
-reaches Postgres is a `dbSuite`, which runs only with `TEST_POSTGRES_URL` set
+reaches Postgres is a `dbSuite`, which runs on the server `TEST_POSTGRES_URL`
+names, from `.env.database` once `pnpm db:start` has run
 (`packages/db/README.md` § Testing). The account suites hand requests to the
 route handlers themselves, each from an address of its own, with the limiter on
 and mail in log mode, where a test mints a sign-in code itself (`auth/sign-in-code.ts`).
 
 ```bash
-TEST_POSTGRES_URL=postgres://postgres:postgres@127.0.0.1:54622/wt_<name> pnpm --filter @repo/service test
+pnpm --filter @repo/service test
 ```
 
 Every suite keeps its files in a folder of its own. The file store's contract

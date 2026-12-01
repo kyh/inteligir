@@ -5,9 +5,9 @@ import { dbSuite } from "@repo/db/test-database";
 import { asc, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 
-import { makeAccount } from "../test-support/library.fixture";
-import { askJobs, finishJob, leaseJobs, retryJob } from "./job-queue";
-import type { JobAsk } from "./job-queue";
+import { makeAccount } from "../test-support/library.fixture.ts";
+import { askJobs, finishJob, leaseJobs, retryJob } from "./job-queue.ts";
+import type { JobAsk } from "./job-queue.ts";
 
 const SECOND = 1000;
 const START = 1_700_000_000_000;

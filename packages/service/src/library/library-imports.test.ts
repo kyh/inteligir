@@ -11,16 +11,16 @@ import type { ImportEntry } from "@repo/editor/headless/codec/import-plan";
 import { and, asc, count, eq, isNull, ne } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 
-import { env } from "../env";
+import { env } from "../env.ts";
 import {
   libraryAs,
   makeAccount,
   personalLibrary,
   seedFile,
   sessionPrincipal,
-} from "../test-support/library.fixture";
-import { mintLibraryId } from "./library-ids";
-import { notSettling } from "../test-support/settling-jobs.test-utils";
+} from "../test-support/library.fixture.ts";
+import { mintLibraryId } from "./library-ids.ts";
+import { notSettling } from "../test-support/settling-jobs.test-utils.ts";
 
 type Library = Awaited<ReturnType<typeof personalLibrary>>["library"];
 

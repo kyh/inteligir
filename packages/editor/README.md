@@ -3,7 +3,7 @@
 The item editor: Plate saving a note's body whole, the dialect's markdown
 on Plate's stock reader and writer, and the headless codec an import, an
 export and the agent read and write an item through. Its decisions are this
-package's [`CLAUDE.md`](CLAUDE.md).
+package's [`AGENTS.md`](AGENTS.md).
 
 ## Why it exists
 

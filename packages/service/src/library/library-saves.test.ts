@@ -6,12 +6,12 @@ import { dbSuite } from "@repo/db/test-database";
 import { and, asc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
-import { env } from "../env";
-import { signUpUser, userIdOf } from "../test-support/auth-requests.test-utils";
-import { personalLibrary, seedFile, seedItem } from "../test-support/library.fixture";
-import { extensionHeaders, v1Link } from "../test-support/v1-link.test-utils";
-import { mintLibraryId } from "./library-ids";
-import { notSettling } from "../test-support/settling-jobs.test-utils";
+import { env } from "../env.ts";
+import { signUpUser, userIdOf } from "../test-support/auth-requests.test-utils.ts";
+import { personalLibrary, seedFile, seedItem } from "../test-support/library.fixture.ts";
+import { extensionHeaders, v1Link } from "../test-support/v1-link.test-utils.ts";
+import { mintLibraryId } from "./library-ids.ts";
+import { notSettling } from "../test-support/settling-jobs.test-utils.ts";
 
 const SAVED_AT = 1_700_000_000_000;
 const PDF_SHA = "b".repeat(64);

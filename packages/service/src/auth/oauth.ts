@@ -9,7 +9,7 @@ import {
   CONNECTOR_SCOPES,
   hashOAuthToken,
   OAUTH_TOKEN_PREFIX,
-} from "./oauth-auth";
+} from "./oauth-auth.ts";
 
 const DAY_SECONDS = 86_400;
 

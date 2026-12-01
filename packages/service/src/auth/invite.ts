@@ -7,9 +7,9 @@ import type { SignUpRequest } from "@repo/contract/account/account-schema";
 import { APIError } from "better-auth/api";
 import type { z } from "zod";
 
-import { spendCallerBudget } from "../rate-limit";
-import { getSignUpAuth, withoutAuthToken } from "./auth";
-import { claimInvite, inviteOpen, releaseInvite } from "./invite-codes";
+import { spendCallerBudget } from "../rate-limit.ts";
+import { getSignUpAuth, withoutAuthToken } from "./auth.ts";
+import { claimInvite, inviteOpen, releaseInvite } from "./invite-codes.ts";
 
 const INVITE_REFUSED = "That invite code doesn't work.";
 const ACCOUNT_EXISTS = "An account already uses that email. Sign in instead.";

@@ -1,15 +1,15 @@
 import { z } from "zod";
 
-import { itemNameFromUrl } from "../items/item-name";
-import { urlKey, urlSearchText } from "../items/item-url";
-import { inlineTagSpans } from "../knowledge/tag-grammar";
-import { clipSnippet } from "../text/clip-text";
-import { sameJson } from "./canonical-json";
-import { utf8ByteLength } from "../bytes";
-import { ITEM_FIELD_CAPS } from "../items/item-field-caps";
-import type { LibraryItemFields } from "./library-item";
-import { collectFileShas } from "./library-nodes";
-import type { LibraryBlock, LibraryElement, LibraryNode, LibrarySection } from "./library-nodes";
+import { itemNameFromUrl } from "../items/item-name.ts";
+import { urlKey, urlSearchText } from "../items/item-url.ts";
+import { inlineTagSpans } from "../knowledge/tag-grammar.ts";
+import { clipSnippet } from "../text/clip-text.ts";
+import { sameJson } from "./canonical-json.ts";
+import { utf8ByteLength } from "../bytes.ts";
+import { ITEM_FIELD_CAPS } from "../items/item-field-caps.ts";
+import type { LibraryItemFields } from "./library-item.ts";
+import { collectFileShas } from "./library-nodes.ts";
+import type { LibraryBlock, LibraryElement, LibraryNode, LibrarySection } from "./library-nodes.ts";
 
 const PREVIEW_MAX = 140;
 const SHOWN_LINE_MAX = 100;

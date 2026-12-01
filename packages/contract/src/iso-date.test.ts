@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatIsoDate, isIsoDate, parseIsoDate } from "./iso-date";
+import { formatIsoDate, isIsoDate, parseIsoDate } from "./iso-date.ts";
 
 describe(formatIsoDate, () => {
   it("zero-pads iso date components (local time)", () => {

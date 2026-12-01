@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import postgres from "postgres";
 import { describe } from "vitest";
 import type { TestProject } from "vitest/node";
-import { dropDatabases, pushSchema, withDatabase } from "./run-databases";
+import { dropDatabases, pushSchema, withDatabase } from "./run-databases.ts";
 
 interface TestDatabases {
   /** the server's own `postgres` database, where the run's are made and dropped */
@@ -23,6 +23,10 @@ const IDENTIFIER_MAX = 63;
 
 const testUrl = process.env.TEST_POSTGRES_URL;
 const configured = testUrl !== undefined && testUrl !== "";
+
+if (!configured && process.env.CI !== undefined && process.env.CI !== "") {
+  throw new Error("CI must run the database suites: set TEST_POSTGRES_URL.");
+}
 
 export const dbSuite = describe.skipIf(!configured);
 
