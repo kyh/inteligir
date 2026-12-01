@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { importSentence } from "./import-section";
+import { importSentence } from "./import-section.tsx";
 
 const NONE = { added: 0, alreadySaved: 0, unreadable: 0 };
 

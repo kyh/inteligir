@@ -4,8 +4,8 @@ import { refusalText } from "@repo/contract/rpc/refusal-text";
 import { exportWriter, heldShas } from "@repo/editor/headless/codec/item-export";
 import { BlobReader, TextReader, ZipWriter } from "@zip.js/zip.js/lib/zip-core-native.js";
 
-import type { ContainerNode, ExportCell, WholeItem } from "./export-cell";
-import type { ExportAsk, ExportCounts, ExportNews } from "./export-news";
+import type { ContainerNode, ExportCell, WholeItem } from "./export-cell.ts";
+import type { ExportAsk, ExportCounts, ExportNews } from "./export-news.ts";
 
 export const EXPORT_INTERRUPTED = "The export stopped before it finished. Try again.";
 

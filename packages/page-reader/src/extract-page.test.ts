@@ -7,9 +7,9 @@ import { FILL_LIMITS } from "@repo/contract/items/link-fill";
 import { deriveBody } from "@repo/contract/library/derive-item";
 import type { LibraryBlock, LibraryNode } from "@repo/contract/library/library-nodes";
 
-import { extractPage } from "./extract-page";
-import { readHtml } from "./read-html";
-import { longPage } from "./test-support/long-page.test-utils";
+import { extractPage } from "./extract-page.ts";
+import { readHtml } from "./read-html.ts";
+import { longPage } from "./test-support/long-page.test-utils.ts";
 
 const SCRIPT_SCHEME = ["java", "script:"].join("");
 

@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { displaysOf } from "./displays";
-import { evaluateExpression, isPillName, namesIn, parseExpression, renameIn } from "./expression";
-import { formatResult } from "./format-result";
+import { displaysOf } from "./displays.ts";
+import {
+  evaluateExpression,
+  isPillName,
+  namesIn,
+  parseExpression,
+  renameIn,
+} from "./expression.ts";
+import { formatResult } from "./format-result.ts";
 
 const evaluate = (source: string) => {
   const tree = parseExpression(source);

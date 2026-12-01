@@ -3,7 +3,7 @@ import { Profiler } from "react";
 import type { ProfilerOnRenderCallback } from "react";
 import { describe, expect, it, vi } from "vitest";
 
-import { StreamingText } from "./streaming-text";
+import { StreamingText } from "./streaming-text.tsx";
 
 describe(StreamingText, () => {
   it("commits a text change once when the caller grows the text itself", () => {

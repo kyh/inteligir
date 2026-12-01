@@ -4,8 +4,8 @@ import type { LibraryBlock, LibrarySection } from "@repo/contract/library/librar
 import { headlessEditor, serializeNote } from "@repo/editor/headless/codec/markdown-doc";
 import { writtenInList } from "@repo/editor/headless/markdown/md-rules";
 
-import { writeBlocks } from "./write-blocks";
-import type { WritePorts, WrittenFile } from "./write-blocks";
+import { writeBlocks } from "./write-blocks.ts";
+import type { WritePorts, WrittenFile } from "./write-blocks.ts";
 
 interface ViewPorts {
   readonly title: (itemId: string) => string | null;

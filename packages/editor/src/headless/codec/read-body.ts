@@ -5,10 +5,10 @@ import { parseMarkdown } from "@repo/editor/headless/codec/markdown-doc";
 import type { MarkdownRead } from "@repo/editor/headless/markdown/md-read";
 import type { WikiResolve } from "@repo/editor/headless/markdown/remark-wiki-import";
 
-import { nameDrafts } from "./name-blocks";
-import type { NamedBlocks } from "./name-blocks";
-import { readBlocks } from "./read-blocks";
-import type { ReadPorts } from "./read-blocks";
+import { nameDrafts } from "./name-blocks.ts";
+import type { NamedBlocks } from "./name-blocks.ts";
+import { readBlocks } from "./read-blocks.ts";
+import type { ReadPorts } from "./read-blocks.ts";
 
 export interface BodyPorts {
   readonly links: ReadPorts;

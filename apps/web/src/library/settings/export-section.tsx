@@ -2,11 +2,11 @@ import { NEEDS_CONNECTION } from "@repo/contract/needs-connection";
 import { Button } from "@repo/ui/components/button";
 import { formatCount, plural } from "@repo/ui/lib/plural";
 
-import { usePageLibrary } from "../cloud/library-context";
-import { useOnline } from "../cloud/needs-connection";
-import { startExport, stopExport, useExportRun } from "../export/export-run";
-import type { ExportRun } from "../export/export-run";
-import { Row, Section } from "./settings-chrome";
+import { usePageLibrary } from "../cloud/library-context.tsx";
+import { useOnline } from "../cloud/needs-connection.tsx";
+import { startExport, stopExport, useExportRun } from "../export/export-run.ts";
+import type { ExportRun } from "../export/export-run.ts";
+import { Row, Section } from "./settings-chrome.tsx";
 
 export const exportSentence = (run: Exclude<ExportRun, { kind: "idle" }>) => {
   switch (run.kind) {

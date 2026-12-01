@@ -14,8 +14,8 @@ import { getLiveEditor } from "@repo/editor/live-editor";
 import { installFakeEditorHost } from "@repo/editor/test-support/fake-editor-host.test-utils";
 import type { FakeEditorHostOptions } from "@repo/editor/test-support/fake-editor-host.test-utils";
 
-import { memoryNotes } from "../test-support/memory-notes.test-utils";
-import type { MemoryNotes } from "../test-support/memory-notes.test-utils";
+import { memoryNotes } from "../test-support/memory-notes.test-utils.ts";
+import type { MemoryNotes } from "../test-support/memory-notes.test-utils.ts";
 import {
   ItemEditor,
   KEEP_MINE,
@@ -23,10 +23,10 @@ import {
   NOTICES,
   OFFLINE_KEEPS,
   SHOW_LATEST,
-} from "./item-editor";
-import type { OpenNote } from "./item-editor";
-import { SAVE_PAUSE_MS } from "./note-save";
-import { PASTE_MAX_BYTES, PASTE_REFUSED } from "./paste-cap";
+} from "./item-editor.tsx";
+import type { OpenNote } from "./item-editor.tsx";
+import { SAVE_PAUSE_MS } from "./note-save.ts";
+import { PASTE_MAX_BYTES, PASTE_REFUSED } from "./paste-cap.ts";
 
 const { toast } = await import("@repo/ui/components/sonner");
 

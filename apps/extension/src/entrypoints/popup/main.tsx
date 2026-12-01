@@ -2,9 +2,9 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { browser } from "wxt/browser";
 
-import { askWorker } from "../../messages";
+import { askWorker } from "../../messages.ts";
 import "../../styles/globals.css";
-import { Popup, saveOpenedTab } from "./app";
+import { Popup, saveOpenedTab } from "./app.tsx";
 
 const container = document.querySelector("#root");
 

@@ -1,8 +1,8 @@
 import type { PlateElementProps } from "platejs/react";
 import { useState } from "react";
 
-import { DegradedPayloadView, RichBlock } from "./rich-block-chrome";
-import type { Parse } from "./rich-block-chrome";
+import { DegradedPayloadView, RichBlock } from "./rich-block-chrome.tsx";
+import type { Parse } from "./rich-block-chrome.tsx";
 
 type HtmlMode = "source" | "preview";
 

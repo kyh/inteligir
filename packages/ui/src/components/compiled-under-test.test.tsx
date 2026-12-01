@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { Toaster } from "./sonner";
+import { Toaster } from "./sonner.tsx";
 
 test("holds the React Compiler's output for @repo/ui's components", () => {
   expect(

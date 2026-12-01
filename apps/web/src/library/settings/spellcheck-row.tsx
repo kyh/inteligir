@@ -1,6 +1,6 @@
 import { Switch } from "@repo/ui/components/switch";
-import { devicePrefs, usePref } from "../prefs";
-import { Row } from "./settings-chrome";
+import { devicePrefs, usePref } from "../prefs.ts";
+import { Row } from "./settings-chrome.tsx";
 
 export const SpellcheckRow = () => {
   const [enabled, setEnabled] = usePref(devicePrefs, "spellcheck");

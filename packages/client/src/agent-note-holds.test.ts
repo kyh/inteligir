@@ -2,8 +2,8 @@ import { QueryClient } from "@tanstack/query-core";
 import type { AgentEvent } from "@repo/contract/library/agent-events";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { AGENT_HOLD_MS, followNoteEdits, openNoteEdits } from "./agent-note-holds";
-import type { NoteEditMove } from "./agent-note-holds";
+import { AGENT_HOLD_MS, followNoteEdits, openNoteEdits } from "./agent-note-holds.ts";
+import type { NoteEditMove } from "./agent-note-holds.ts";
 
 const THREAD = "0199a4c2-0000-7000-8000-0000000000e1";
 const OTHER_THREAD = "0199a4c2-0000-7000-8000-0000000000e2";

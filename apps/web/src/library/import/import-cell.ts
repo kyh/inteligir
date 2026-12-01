@@ -3,8 +3,8 @@ import type { SessionEnd, V1Transport } from "@repo/contract/rpc/call-outcome";
 import { fileSha } from "@repo/contract/library/file-sha";
 import { isOrpcError, QuotaError } from "@repo/contract/rpc/v1-errors";
 
-import { ImportStoppedError, LIBRARY_FULL } from "./import-landing";
-import type { ImportCell } from "./import-landing";
+import { ImportStoppedError, LIBRARY_FULL } from "./import-landing.ts";
+import type { ImportCell } from "./import-landing.ts";
 
 export const importCellOver = (transport: V1Transport, onSessionEnd: (end: SessionEnd) => void) => {
   const client = v1Client(transport, onSessionEnd);

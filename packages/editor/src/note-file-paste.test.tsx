@@ -15,7 +15,7 @@ import {
 } from "@repo/editor/test-support/fake-editor-host.test-utils";
 import type { FakeEditorHostOptions } from "@repo/editor/test-support/fake-editor-host.test-utils";
 
-import { EditorHarness } from "./test-support/editor-harness.test-utils";
+import { EditorHarness } from "./test-support/editor-harness.test-utils.tsx";
 
 const { toast } = await import("@repo/ui/components/sonner");
 

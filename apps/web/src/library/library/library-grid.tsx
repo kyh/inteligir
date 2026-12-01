@@ -7,17 +7,17 @@ import { useRef, useState } from "react";
 import type { KeyboardEvent, MouseEvent } from "react";
 import { useStore } from "zustand";
 
-import { useNow } from "../relative-time";
-import { ItemCard } from "./item-card";
-import { ItemMenu } from "./item-menu";
-import type { ItemMenuState, MenuOpener } from "./item-menu";
-import { useLibraryCommands } from "./library-commands";
-import { shortcutFor } from "../shortcuts";
-import type { ShortcutIn } from "../shortcuts";
-import { isSelected, selectedIn, targetOf } from "./library-selection";
-import type { LibrarySelectionStore, MoveDelta, Shown } from "./library-selection";
-import { QuickLook } from "./quick-look";
-import type { ListedItem } from "../cloud/library-queries";
+import { useNow } from "../relative-time.ts";
+import { ItemCard } from "./item-card.tsx";
+import { ItemMenu } from "./item-menu.tsx";
+import type { ItemMenuState, MenuOpener } from "./item-menu.tsx";
+import { useLibraryCommands } from "./library-commands.tsx";
+import { shortcutFor } from "../shortcuts.ts";
+import type { ShortcutIn } from "../shortcuts.ts";
+import { isSelected, selectedIn, targetOf } from "./library-selection.ts";
+import type { LibrarySelectionStore, MoveDelta, Shown } from "./library-selection.ts";
+import { QuickLook } from "./quick-look.tsx";
+import type { ListedItem } from "../cloud/library-queries.ts";
 
 const MIN_CELL_WIDTH = 200;
 

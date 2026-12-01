@@ -1,13 +1,13 @@
 import type { SessionEnd } from "@repo/contract/rpc/call-outcome";
 import { createContext, useContext, useEffect } from "react";
 
-import type { FileCloud } from "./library-files";
-import { libraryQueries } from "./library-queries";
-import { libraryWrites } from "./library-writes";
-import type { SignedIn } from "#lib/auth-client";
+import type { FileCloud } from "./library-files.ts";
+import { libraryQueries } from "./library-queries.ts";
+import { libraryWrites } from "./library-writes.ts";
+import type { SignedIn } from "#/lib/auth-client.ts";
 import type { LibraryChanges } from "@repo/client/library-changes";
-import type { WorkspaceStore } from "../workspace-store";
-import type { CloudWire } from "./v1";
+import type { WorkspaceStore } from "../workspace-store.ts";
+import type { CloudWire } from "./v1.ts";
 
 export type LeaveReason = "signed-out" | "deleted";
 

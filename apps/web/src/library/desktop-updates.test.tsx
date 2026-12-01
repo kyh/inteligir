@@ -1,10 +1,10 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { desktopBridge } from "./shell/desktop-bridge";
-import type { DesktopBridge, DesktopUpdateState } from "./shell/desktop-bridge";
-import { createUpdatesStore } from "./desktop-updates";
-import { underShell } from "./test-support/desktop-shell.test-utils";
+import { desktopBridge } from "./shell/desktop-bridge.ts";
+import type { DesktopBridge, DesktopUpdateState } from "./shell/desktop-bridge.ts";
+import { createUpdatesStore } from "./desktop-updates.ts";
+import { underShell } from "./test-support/desktop-shell.test-utils.ts";
 
 afterEach(() => {
   vi.unstubAllGlobals();

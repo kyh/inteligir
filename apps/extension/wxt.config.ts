@@ -9,8 +9,8 @@ import { defineConfig } from "wxt";
 import { z } from "zod";
 
 import product from "../../package.json" with { type: "json" };
-import { DEV_CLOUD_ORIGIN, extensionManifest, flavorOfMode } from "./src/manifest";
-import { WORKER_CONDITIONS } from "./worker-conditions";
+import { DEV_CLOUD_ORIGIN, extensionManifest, flavorOfMode } from "./src/manifest.ts";
+import { WORKER_CONDITIONS } from "./worker-conditions.ts";
 
 const { version } = product;
 

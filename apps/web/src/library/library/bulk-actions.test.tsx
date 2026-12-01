@@ -2,7 +2,7 @@ import { createORPCErrorFromJson } from "@orpc/client";
 import { toast } from "@repo/ui/components/sonner";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { runBulk } from "./bulk-actions";
+import { runBulk } from "./bulk-actions.ts";
 
 afterEach(() => {
   vi.restoreAllMocks();

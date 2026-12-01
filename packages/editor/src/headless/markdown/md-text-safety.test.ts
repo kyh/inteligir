@@ -7,7 +7,7 @@ import {
   readValue,
   rewrite,
   writeValue,
-} from "../../test-support/markdown-meaning.test-utils";
+} from "../../test-support/markdown-meaning.test-utils.ts";
 
 const paragraph = (text: string) => [{ children: [{ text }], type: "p" }] satisfies TElement[];
 

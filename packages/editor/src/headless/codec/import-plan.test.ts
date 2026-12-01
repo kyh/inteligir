@@ -7,7 +7,7 @@ import type { ImportedFields } from "@repo/contract/library/library-item";
 import { collectFileShas } from "@repo/contract/library/library-nodes";
 import type { LibraryBlock, LibraryNode } from "@repo/contract/library/library-nodes";
 
-import { CODEC_NOW, withoutId } from "../../test-support/codec-ports.test-utils";
+import { CODEC_NOW, withoutId } from "../../test-support/codec-ports.test-utils.ts";
 import { basenamePath, dirnamePath } from "@repo/contract/knowledge/folder-path";
 
 import {
@@ -17,8 +17,8 @@ import {
   planFileItems,
   planImport,
   unwrapExport,
-} from "./import-plan";
-import type { ImportEntry, PlanIds } from "./import-plan";
+} from "./import-plan.ts";
+import type { ImportEntry, PlanIds } from "./import-plan.ts";
 
 const PROJECT_ID = "0195f3a0-5c1e-7000-8000-00000000000a";
 const PAGE_ID = "0195f3a0-5c1e-7000-8000-00000000000b";

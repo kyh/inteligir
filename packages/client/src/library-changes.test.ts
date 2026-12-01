@@ -4,8 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createFakeCell } from "@repo/contract/test-support/fake-cell.test-utils";
 
-import { createLibraryChanges } from "./library-changes";
-import type { ItemsMoved } from "./library-cache";
+import { createLibraryChanges } from "./library-changes.ts";
+import type { ItemsMoved } from "./library-cache.ts";
 
 const BEAT_MS = 60_000;
 

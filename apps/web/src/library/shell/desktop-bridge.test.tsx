@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { desktopBridge } from "./desktop-bridge";
-import type { DesktopUpdateState } from "./desktop-bridge";
-import { underShell as standIn } from "../test-support/desktop-shell.test-utils";
+import { desktopBridge } from "./desktop-bridge.ts";
+import type { DesktopUpdateState } from "./desktop-bridge.ts";
+import { underShell as standIn } from "../test-support/desktop-shell.test-utils.ts";
 
 afterEach(() => {
   vi.unstubAllGlobals();

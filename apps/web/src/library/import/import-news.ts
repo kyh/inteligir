@@ -1,7 +1,7 @@
 import type { SessionEnd } from "@repo/contract/rpc/call-outcome";
 import { z } from "zod";
 
-import { IMPORT_SOURCES } from "./import-sources";
+import { IMPORT_SOURCES } from "./import-sources.ts";
 
 export const importAskSchema = z.strictObject({
   file: z.instanceof(Blob),

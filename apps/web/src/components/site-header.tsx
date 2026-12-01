@@ -6,8 +6,8 @@ import { useTheme } from "@repo/ui/lib/theme";
 import { Button } from "@repo/ui/components/button";
 import { LIBRARY_PAGE_PATH } from "@repo/contract/library-page";
 
-import { siteConfig } from "#lib/site-config";
-import { useHydrated } from "#lib/use-hydrated";
+import { siteConfig } from "#/lib/site-config.ts";
+import { useHydrated } from "#/lib/use-hydrated.ts";
 
 const GithubIcon = ({ className }: { className?: string }) => (
   <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden>

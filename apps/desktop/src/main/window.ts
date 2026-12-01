@@ -4,8 +4,8 @@ import path from "node:path";
 import { app, BrowserWindow, shell } from "electron";
 import type { WebContents } from "electron";
 
-import { APP_ORIGIN_ARG } from "../shared/bridge";
-import { classify, opensExternally, reloadTarget, savePathOf } from "./navigation";
+import { APP_ORIGIN_ARG } from "../shared/bridge.ts";
+import { classify, opensExternally, reloadTarget, savePathOf } from "./navigation.ts";
 
 const openExternally = async (url: string) => {
   try {

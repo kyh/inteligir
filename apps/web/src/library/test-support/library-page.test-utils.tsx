@@ -1,10 +1,10 @@
 import { render } from "@testing-library/react";
 
-import type { PageLibrary } from "../cloud/library-context";
-import { libraryQueries } from "../cloud/library-queries";
-import { createPageQueryClient } from "../cloud/v1";
-import { LibraryLayout } from "../library-layout";
-import type { TabOpening } from "../library-tab";
+import type { PageLibrary } from "../cloud/library-context.tsx";
+import { libraryQueries } from "../cloud/library-queries.ts";
+import { createPageQueryClient } from "../cloud/v1.ts";
+import { LibraryLayout } from "../library-layout.tsx";
+import type { TabOpening } from "../library-tab.ts";
 
 export const renderLibraryAt = (entry: string, opening: TabOpening) => {
   window.history.replaceState(null, "", entry);

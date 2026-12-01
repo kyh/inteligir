@@ -3,13 +3,13 @@ import { Button } from "@repo/ui/components/button";
 import { formatCount } from "@repo/ui/lib/plural";
 import { useRef, useState } from "react";
 
-import { useOnline } from "../cloud/needs-connection";
-import { usePageLibrary } from "../cloud/library-context";
-import { startImport, stopImport, useImportRun } from "../import/import-run";
-import type { ImportRun } from "../import/import-run";
-import { IMPORT_PICKS, IMPORT_SOURCES } from "../import/import-sources";
-import type { ImportSource } from "../import/import-sources";
-import { Row, Section } from "./settings-chrome";
+import { useOnline } from "../cloud/needs-connection.tsx";
+import { usePageLibrary } from "../cloud/library-context.tsx";
+import { startImport, stopImport, useImportRun } from "../import/import-run.ts";
+import type { ImportRun } from "../import/import-run.ts";
+import { IMPORT_PICKS, IMPORT_SOURCES } from "../import/import-sources.ts";
+import type { ImportSource } from "../import/import-sources.ts";
+import { Row, Section } from "./settings-chrome.tsx";
 
 export const importSentence = (run: Exclude<ImportRun, { kind: "idle" }>) => {
   switch (run.kind) {

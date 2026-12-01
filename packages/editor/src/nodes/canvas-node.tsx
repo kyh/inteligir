@@ -5,10 +5,10 @@ import type { ComponentProps, PointerEvent as ReactPointerEvent } from "react";
 
 import { cn } from "@repo/ui/lib/cn";
 
-import { clearCanvasGrid, paintCanvasCells, strokeSegmentCells } from "./canvas-sketch";
-import type { CanvasCell } from "./canvas-sketch";
-import { RichBlock } from "./rich-block-chrome";
-import type { Parse } from "./rich-block-chrome";
+import { clearCanvasGrid, paintCanvasCells, strokeSegmentCells } from "./canvas-sketch.ts";
+import type { CanvasCell } from "./canvas-sketch.ts";
+import { RichBlock } from "./rich-block-chrome.tsx";
+import type { Parse } from "./rich-block-chrome.tsx";
 import {
   CANVAS_COLS,
   CANVAS_ROWS,

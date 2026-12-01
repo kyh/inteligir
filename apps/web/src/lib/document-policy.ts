@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { V1_BLOBS_PATH } from "@repo/contract/library/library-blobs";
 import { DRAWING_DIRECTIVES } from "@repo/editor/drawing-policy";
 
-import { noFlashThemeScript } from "../library/no-flash-theme";
+import { noFlashThemeScript } from "../library/no-flash-theme.ts";
 
 const NONCE_BYTES = 16;
 

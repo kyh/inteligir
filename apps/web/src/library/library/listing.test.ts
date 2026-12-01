@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { listingQuery, saveTagsOf } from "./listing";
+import { listingQuery, saveTagsOf } from "./listing.ts";
 
 describe("the grid's listing query", () => {
   it("narrows to the chip's kind only when one is pressed", () => {

@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { HrElement } from "./hr-node";
+import { HrElement } from "./hr-node.tsx";
 
 test("holds the React Compiler's output for the editor's components", () => {
   expect(

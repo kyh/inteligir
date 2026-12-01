@@ -1,8 +1,8 @@
 import type { FileKind } from "@repo/contract/items/item-kind";
 import type { WikiResolve } from "@repo/editor/headless/markdown/remark-wiki-import";
 
-import { viewFileAt } from "./item-view";
-import type { LibraryFile, LinkedItem } from "./read-blocks";
+import { viewFileAt } from "./item-view.ts";
+import type { LibraryFile, LinkedItem } from "./read-blocks.ts";
 
 export interface LibraryLookup {
   readonly itemByTitle: (title: string) => string | null;

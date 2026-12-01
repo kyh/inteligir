@@ -7,8 +7,8 @@ import type { BlockContent, DefinitionContent, Table } from "mdast";
 import { FILL_LIMITS } from "@repo/contract/items/link-fill";
 import { RICH_FENCE_LANGS } from "@repo/editor/headless/fence-langs";
 
-import { DROPPED, HAST, plainParagraph, wordsOf } from "./page-words";
-import { resolveWebUrl } from "./web-url";
+import { DROPPED, HAST, plainParagraph, wordsOf } from "./page-words.ts";
+import { resolveWebUrl } from "./web-url.ts";
 
 const isWrapper = (element: Element) =>
   element.children.some((child) => child.type === "element") &&

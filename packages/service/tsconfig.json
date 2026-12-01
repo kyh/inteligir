@@ -1,8 +1,8 @@
 {
   "extends": "@kyh/tsconfig/node.json",
   "compilerOptions": {
-    // not node.json's NodeNext: the program reaches @repo/editor's and @repo/page-reader's sources,
-    // whose imports name no extension, so it resolves as the bundler that serves it does
+    // not node.json's NodeNext: the program reaches @repo/editor's headless sources, whose Plate
+    // declarations import their chunks with no extension, so it resolves as the bundler that serves it
     "module": "Preserve",
     "moduleResolution": "Bundler",
     "types": ["node"]

@@ -7,8 +7,8 @@ import "react-pdf/dist/Page/TextLayer.css";
 import { useEffect, useMemo, useState } from "react";
 import { Document, pdfjs } from "react-pdf";
 
-import { PdfPage } from "./pdf-page";
-import type { LineEdit } from "./pdf-page";
+import { PdfPage } from "./pdf-page.tsx";
+import type { LineEdit } from "./pdf-page.tsx";
 
 export type PdfShown = "failed" | "open";
 

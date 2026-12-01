@@ -2,7 +2,7 @@ import { FILL_LIMITS } from "@repo/contract/items/link-fill";
 import { browser } from "wxt/browser";
 import type { PublicPath } from "wxt/browser";
 
-import { capturedPageSchema } from "../capture/captured-page";
+import { capturedPageSchema } from "../capture/captured-page.ts";
 
 const CAPTURE_SCRIPT = "/capture.js" satisfies PublicPath;
 

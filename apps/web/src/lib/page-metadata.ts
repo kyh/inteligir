@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
-import type { PageMeta } from "#lib/page-meta";
-import { siteConfig } from "#lib/site-config";
+import type { PageMeta } from "#/lib/page-meta.ts";
+import { siteConfig } from "#/lib/site-config.ts";
 
 export const absoluteUrl = (path: string) => `${siteConfig.url}${path === "/" ? "" : path}`;
 

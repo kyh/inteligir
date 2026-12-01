@@ -10,8 +10,8 @@ import { Plus as PlusIcon } from "@untitledui/icons";
 import { useRef, useState } from "react";
 import type { ComponentProps, KeyboardEvent } from "react";
 
-import { nameRefusal, propertyOp, rowsOf } from "./item-properties";
-import type { Properties, TypedProperty } from "./item-properties";
+import { nameRefusal, propertyOp, rowsOf } from "./item-properties.ts";
+import type { Properties, TypedProperty } from "./item-properties.ts";
 import {
   CheckboxField,
   HELD,
@@ -19,8 +19,8 @@ import {
   TagsField,
   TextField,
   UnsupportedField,
-} from "./property-fields";
-import type { PropertyKind } from "./property-fields";
+} from "./property-fields.tsx";
+import type { PropertyKind } from "./property-fields.tsx";
 
 const Field = ({
   prop,

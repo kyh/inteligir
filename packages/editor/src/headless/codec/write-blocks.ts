@@ -2,9 +2,9 @@ import type { Descendant, TElement, TText } from "platejs";
 
 import type { LibraryBlock, LibraryNode } from "@repo/contract/library/library-nodes";
 
-import { INLINE_TYPES } from "./read-blocks";
-import { isText, leaf, marksOf, tidyInlines } from "./slate-leaves";
-import type { Marks } from "./slate-leaves";
+import { INLINE_TYPES } from "./read-blocks.ts";
+import { isText, leaf, marksOf, tidyInlines } from "./slate-leaves.ts";
+import type { Marks } from "./slate-leaves.ts";
 
 export interface WrittenFile {
   readonly sha: string;

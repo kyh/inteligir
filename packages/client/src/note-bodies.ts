@@ -3,7 +3,7 @@ import type { V1Client } from "@repo/contract/rpc/v1-contract";
 import { BlobMissingError, isOrpcError, NotFoundError } from "@repo/contract/rpc/v1-errors";
 import type { QueryClient } from "@tanstack/query-core";
 
-import type { V1Queries } from "./library-cache";
+import type { V1Queries } from "./library-cache.ts";
 
 type ItemAnswer = Awaited<ReturnType<V1Client["library"]["items"]["get"]>>;
 

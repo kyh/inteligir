@@ -1,6 +1,6 @@
 import { createStore } from "zustand/vanilla";
 
-import type { TagChange } from "./library-verbs";
+import type { TagChange } from "./library-verbs.ts";
 
 interface NameAsk {
   readonly title: string;

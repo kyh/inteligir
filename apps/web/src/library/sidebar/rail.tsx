@@ -35,13 +35,13 @@ import {
 import { ListPlusIcon } from "lucide-react";
 import type { ComponentProps } from "react";
 
-import { useLibraryQueries } from "../cloud/library-context";
-import { isViewAt, libraryHref, scopeAddress, viewAddress } from "../library-address";
-import { useLibraryAddress } from "../library-history";
-import { useLibraryCommands } from "../library/library-commands";
-import { usePref, windowLayout } from "../prefs";
-import { hotkeyFor } from "../shortcuts";
-import { LibraryTree, opensElsewhere } from "./library-tree";
+import { useLibraryQueries } from "../cloud/library-context.tsx";
+import { isViewAt, libraryHref, scopeAddress, viewAddress } from "../library-address.ts";
+import { useLibraryAddress } from "../library-history.ts";
+import { useLibraryCommands } from "../library/library-commands.tsx";
+import { usePref, windowLayout } from "../prefs.ts";
+import { hotkeyFor } from "../shortcuts.ts";
+import { LibraryTree, opensElsewhere } from "./library-tree.tsx";
 
 export interface RailProps {
   readonly scope: LibraryScope;

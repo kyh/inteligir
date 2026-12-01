@@ -4,8 +4,8 @@ import { describe, expect, it } from "vitest";
 import { FILL_LIMITS } from "@repo/contract/items/link-fill";
 import { articleBlocks } from "@repo/editor/headless/codec/item-markdown";
 
-import { articleMdast, articleTree } from "./article-tree";
-import { HAST, wordsOf } from "./page-words";
+import { articleMdast, articleTree } from "./article-tree.ts";
+import { HAST, wordsOf } from "./page-words.ts";
 
 const SCRIPT_SCHEME = ["java", "script:"].join("");
 

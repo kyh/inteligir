@@ -2,7 +2,7 @@ import { PRODUCTION_CLOUD_ORIGIN } from "@repo/contract/origin";
 import { browser } from "wxt/browser";
 import { z } from "zod";
 
-import { DEV_CLOUD_ORIGIN } from "../manifest";
+import { DEV_CLOUD_ORIGIN } from "../manifest.ts";
 
 const CONNECTION_KEY = "connection";
 

@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { FILL_LIMITS } from "@repo/contract/items/link-fill";
 
-import { readHtml } from "./read-html";
-import { longPage } from "./test-support/long-page.test-utils";
+import { readHtml } from "./read-html.ts";
+import { longPage } from "./test-support/long-page.test-utils.ts";
 
 const MiB = 1024 * 1024;
 const HEAP_CAP_MB = 96;

@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import type { Value } from "platejs";
 import { describe, expect, it, vi } from "vitest";
 
-import { EditorHarness } from "./test-support/editor-harness.test-utils";
+import { EditorHarness } from "./test-support/editor-harness.test-utils.tsx";
 import { installFakeEditorHost } from "@repo/editor/test-support/fake-editor-host.test-utils";
 
 const openPopover = (url: string) => {

@@ -6,7 +6,7 @@ import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { renderLibraryAt } from "./test-support/library-page.test-utils";
+import { renderLibraryAt } from "./test-support/library-page.test-utils.tsx";
 
 const LOADS_THE_PAGE_MS = 60_000;
 const DRAWS_MS = 30_000;
@@ -16,7 +16,7 @@ const SIGNED_IN = { user: { email: "owner@example.com", id: "user-1", name: "Own
 const freshTab = async () => {
   vi.resetModules();
 
-  return await import("./library-tab");
+  return await import("./library-tab.ts");
 };
 
 const openedAt = async (entry: string) => {

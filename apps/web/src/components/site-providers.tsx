@@ -2,7 +2,7 @@
 
 import { MotionPolicy } from "@repo/ui/lib/motion-policy";
 
-import { ThemeProvider } from "./theme-provider";
+import { ThemeProvider } from "./theme-provider.tsx";
 
 export const SiteProviders = ({ children }: { children: React.ReactNode }) => (
   <ThemeProvider>

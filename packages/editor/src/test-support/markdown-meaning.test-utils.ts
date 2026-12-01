@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import { canonicalJson } from "@repo/contract/library/canonical-json";
 
-import { headlessEditor, parseMarkdown, serializeNote } from "../headless/codec/markdown-doc";
+import { headlessEditor, parseMarkdown, serializeNote } from "../headless/codec/markdown-doc.ts";
 
 const markKey = (text: TText) =>
   JSON.stringify(

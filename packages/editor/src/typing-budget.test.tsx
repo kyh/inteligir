@@ -10,10 +10,10 @@ import { parseMarkdown } from "@repo/editor/headless/codec/markdown-doc";
 import { MD_STRINGIFY } from "@repo/editor/headless/markdown/md-plugins";
 import { blockId } from "@repo/editor/headless/node-props";
 import { installFakeEditorHost } from "@repo/editor/test-support/fake-editor-host.test-utils";
-import { mountNote } from "./test-support/memory-note.test-utils";
-import { memoryNotes } from "./test-support/memory-notes.test-utils";
+import { mountNote } from "./test-support/memory-note.test-utils.tsx";
+import { memoryNotes } from "./test-support/memory-notes.test-utils.ts";
 
-import { generateLongNote } from "./test-support/markdown-doc-generator.test-utils";
+import { generateLongNote } from "./test-support/markdown-doc-generator.test-utils.ts";
 
 vi.mock(import("katex"), () => ({ render: () => {} }));
 

@@ -1,8 +1,8 @@
 import { fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { fakePageLibrary, renderOnLibrary } from "../test-support/fake-page-library.test-utils";
-import { Panel } from "./panel";
+import { fakePageLibrary, renderOnLibrary } from "../test-support/fake-page-library.test-utils.tsx";
+import { Panel } from "./panel.tsx";
 
 const MESSAGE = { name: "Message the agent" };
 

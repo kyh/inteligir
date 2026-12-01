@@ -4,7 +4,7 @@ import type { Descendant, Path, SlateEditor, SplitNodeOperation, TElement } from
 import { librarySectionSchema } from "@repo/contract/library/library-nodes";
 import type { LibrarySection } from "@repo/contract/library/library-nodes";
 
-import { appliesOwnEdit } from "./own-edit";
+import { appliesOwnEdit } from "./own-edit.ts";
 
 const SECTION_KEY = "section";
 

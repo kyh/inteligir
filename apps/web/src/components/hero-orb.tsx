@@ -5,7 +5,7 @@ import { useTheme } from "@repo/ui/lib/theme";
 
 const GeometricOrb = dynamic(
   async () => {
-    const { GeometricOrb: orb } = await import("./geometric-orb");
+    const { GeometricOrb: orb } = await import("./geometric-orb.tsx");
 
     return orb;
   },

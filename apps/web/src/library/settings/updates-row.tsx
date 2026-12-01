@@ -1,8 +1,8 @@
 import { Button } from "@repo/ui/components/button";
-import type { DesktopUpdateState } from "../shell/desktop-bridge";
-import { moveUpdate, useDesktopUpdates } from "../desktop-updates";
-import type { UpdateMove } from "../desktop-updates";
-import { Row } from "./settings-chrome";
+import type { DesktopUpdateState } from "../shell/desktop-bridge.ts";
+import { moveUpdate, useDesktopUpdates } from "../desktop-updates.ts";
+import type { UpdateMove } from "../desktop-updates.ts";
+import { Row } from "./settings-chrome.tsx";
 
 interface RowWords {
   readonly status: string;

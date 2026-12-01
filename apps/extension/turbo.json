@@ -2,8 +2,8 @@
   "$schema": "https://turborepo.dev/schema.json",
   "extends": ["//"],
   "tasks": {
-    // the tsconfig and the types `wxt prepare` writes from wxt.config.ts, which the program extends
-    // and reads: typecheck and test depend on it through the root's `generate`
+    // the types `wxt prepare` writes from wxt.config.ts, which the program includes: typecheck and
+    // test depend on it through the root's `generate`
     "generate": {
       "outputs": [".wxt/**"]
     },

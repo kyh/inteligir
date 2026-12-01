@@ -9,14 +9,14 @@ import { Textarea } from "@repo/ui/components/textarea";
 import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { authClient } from "#lib/auth-client";
-import { usePageLibrary } from "../cloud/library-context";
+import { authClient } from "#/lib/auth-client.ts";
+import { usePageLibrary } from "../cloud/library-context.tsx";
 import { refusalText } from "@repo/contract/rpc/refusal-text";
-import { CellAnswer } from "../cloud/needs-connection";
-import type { CloudWire } from "../cloud/v1";
-import { relativeTimeLabel, useNow } from "../relative-time";
-import { FILING_RULES_TEXT } from "./filing-rules";
-import { Row, Section } from "./settings-chrome";
+import { CellAnswer } from "../cloud/needs-connection.tsx";
+import type { CloudWire } from "../cloud/v1.ts";
+import { relativeTimeLabel, useNow } from "../relative-time.ts";
+import { FILING_RULES_TEXT } from "./filing-rules.ts";
+import { Row, Section } from "./settings-chrome.tsx";
 
 const ACCOUNT_FRESH_MS = 30_000;
 

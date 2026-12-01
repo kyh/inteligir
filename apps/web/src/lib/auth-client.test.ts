@@ -1,7 +1,7 @@
 import { HttpResponse } from "msw";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { activeSession, keepSession, SESSION_READ_MS } from "./auth-client";
+import { activeSession, keepSession, SESSION_READ_MS } from "./auth-client.ts";
 
 const { cloud, network } = await vi.hoisted(async () => {
   const { http } = await import("msw");

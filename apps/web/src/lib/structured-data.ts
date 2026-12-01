@@ -1,8 +1,8 @@
 import type { Graph, ListItem, QuantitativeValue } from "schema-dts";
 
-import type { PageMeta } from "#lib/page-meta";
-import { absoluteUrl, pageTitle } from "#lib/page-metadata";
-import { siteConfig } from "#lib/site-config";
+import type { PageMeta } from "#/lib/page-meta.ts";
+import { absoluteUrl, pageTitle } from "#/lib/page-metadata.ts";
+import { siteConfig } from "#/lib/site-config.ts";
 
 const { contact, description, downloadUrl, github, name, twitterUrl, url } = siteConfig;
 

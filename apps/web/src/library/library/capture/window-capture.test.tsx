@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { CapturePayload } from "./capture-payload";
-import { useWindowCapture } from "./window-capture";
+import type { CapturePayload } from "./capture-payload.ts";
+import { useWindowCapture } from "./window-capture.ts";
 
 afterEach(() => {
   vi.useRealTimers();

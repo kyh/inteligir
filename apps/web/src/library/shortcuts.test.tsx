@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { hotkeyFor, shortcutFor } from "./shortcuts";
+import { hotkeyFor, shortcutFor } from "./shortcuts.ts";
 
 const key = (init: KeyboardEventInit) => new KeyboardEvent("keydown", init) satisfies KeyboardEvent;
 

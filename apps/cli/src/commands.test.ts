@@ -13,9 +13,9 @@ import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
-import { run } from "./commands";
-import { credentialsPath, readHeld, writeHeld } from "./credentials";
-import { BUILD } from "./product";
+import { run } from "./commands.ts";
+import { credentialsPath, readHeld, writeHeld } from "./credentials.ts";
+import { BUILD } from "./product.ts";
 
 const SITE = "http://localhost:5174";
 const BEARER = "session-token.signature";

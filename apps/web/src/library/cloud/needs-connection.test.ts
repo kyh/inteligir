@@ -1,7 +1,7 @@
 import { createORPCErrorFromJson } from "@orpc/client";
 import { describe, expect, it } from "vitest";
 
-import { cellStanding } from "./needs-connection";
+import { cellStanding } from "./needs-connection.tsx";
 
 const refused = (code: string) =>
   createORPCErrorFromJson({ code, data: undefined, defined: true, message: code });

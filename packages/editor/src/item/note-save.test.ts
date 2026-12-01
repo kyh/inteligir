@@ -4,11 +4,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BodyBlock } from "@repo/contract/library/derive-item";
 import { BODY_MAX_BYTES } from "@repo/contract/library/library-wire";
 
-import type { Reach } from "../host-io";
-import { memoryNotes } from "../test-support/memory-notes.test-utils";
-import type { MemoryNotes } from "../test-support/memory-notes.test-utils";
-import { NoteSaver, SAVE_MAX_WAIT_MS, SAVE_PAUSE_MS, takesNoEdit } from "./note-save";
-import type { NoteBody } from "./note-save";
+import type { Reach } from "../host-io.ts";
+import { memoryNotes } from "../test-support/memory-notes.test-utils.ts";
+import type { MemoryNotes } from "../test-support/memory-notes.test-utils.ts";
+import { NoteSaver, SAVE_MAX_WAIT_MS, SAVE_PAUSE_MS, takesNoEdit } from "./note-save.ts";
+import type { NoteBody } from "./note-save.ts";
 
 const A = "0190a000-0000-7000-8000-00000000000a";
 

@@ -6,10 +6,10 @@ import { SIGN_IN_PATH } from "@repo/contract/library-page";
 import { readConsentRequest } from "@repo/service/auth/consent-request";
 import type { ConsentRequest } from "@repo/service/auth/consent-request";
 
-import { getSession } from "#lib/auth-server";
-import { oauthQueryOf } from "#lib/oauth-query";
+import { getSession } from "#/lib/auth-server.ts";
+import { oauthQueryOf } from "#/lib/oauth-query.ts";
 
-import { ConsentForm, ConsentRefused } from "./consent-form";
+import { ConsentForm, ConsentRefused } from "./consent-form.tsx";
 
 export const metadata: Metadata = { title: "Connect an assistant" };
 

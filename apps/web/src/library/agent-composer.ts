@@ -1,4 +1,4 @@
-import { quotePassage } from "./quote-passage";
+import { quotePassage } from "./quote-passage.ts";
 
 type ComposerTarget =
   | { readonly kind: "asking"; readonly threadId: string | null }

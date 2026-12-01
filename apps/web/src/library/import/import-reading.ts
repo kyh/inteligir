@@ -1,12 +1,12 @@
 import { refusalText } from "@repo/contract/rpc/refusal-text";
 
-import { readBookmarksHtml } from "./browser-bookmarks";
-import { freshTally, ImportStoppedError } from "./import-landing";
-import type { ImportCell, ImportReader, ImportTally } from "./import-landing";
-import type { ImportAsk, ImportCounts, ImportNews } from "./import-news";
-import type { ImportSource } from "./import-sources";
-import { readMarkdownZip } from "./markdown-import";
-import { readRaindropCsv } from "./raindrop-csv";
+import { readBookmarksHtml } from "./browser-bookmarks.ts";
+import { freshTally, ImportStoppedError } from "./import-landing.ts";
+import type { ImportCell, ImportReader, ImportTally } from "./import-landing.ts";
+import type { ImportAsk, ImportCounts, ImportNews } from "./import-news.ts";
+import type { ImportSource } from "./import-sources.ts";
+import { readMarkdownZip } from "./markdown-import.ts";
+import { readRaindropCsv } from "./raindrop-csv.ts";
 
 const IMPORT_INTERRUPTED =
   "The import stopped before it finished. Choose the file again to carry on; what it added stays.";

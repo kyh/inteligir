@@ -2,6 +2,9 @@
   "name": "@repo/mobile",
   "private": true,
   "main": "expo-router/entry",
+  "imports": {
+    "#/*": "./src/*"
+  },
   "exports": {},
   "scripts": {
     "dev": "expo start",

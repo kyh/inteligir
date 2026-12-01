@@ -3,14 +3,14 @@ import { deferred } from "@repo/contract/deferred";
 import { createFakeCell } from "@repo/contract/test-support/fake-cell.test-utils";
 import { describe, expect, it, vi } from "vitest";
 
-import { libraryQueries } from "../cloud/library-queries";
-import { createPageQueryClient } from "../cloud/v1";
-import type { LibraryGoes } from "../library-history";
-import { createWorkspaceStore } from "../workspace-store";
-import { asks } from "./ask";
-import { libraryCommands } from "./library-commands";
-import type { Target } from "./library-selection";
-import type { LibraryVerbs } from "./library-verbs";
+import { libraryQueries } from "../cloud/library-queries.ts";
+import { createPageQueryClient } from "../cloud/v1.ts";
+import type { LibraryGoes } from "../library-history.ts";
+import { createWorkspaceStore } from "../workspace-store.ts";
+import { asks } from "./ask.ts";
+import { libraryCommands } from "./library-commands.tsx";
+import type { Target } from "./library-selection.ts";
+import type { LibraryVerbs } from "./library-verbs.ts";
 
 const NOTE = "0199a4c2-0000-7000-8000-0000000000d1";
 

@@ -10,12 +10,12 @@ import type { ReactNode } from "react";
 import { vi } from "vitest";
 import { z } from "zod";
 
-import { PageLibraryProvider } from "../cloud/library-context";
-import type { PageLibrary } from "../cloud/library-context";
-import { createPageQueryClient } from "../cloud/v1";
-import { LibraryCommandsContext } from "../library/library-commands";
-import type { LibraryCommands } from "../library/library-commands";
-import { createWorkspaceStore } from "../workspace-store";
+import { PageLibraryProvider } from "../cloud/library-context.tsx";
+import type { PageLibrary } from "../cloud/library-context.tsx";
+import { createPageQueryClient } from "../cloud/v1.ts";
+import { LibraryCommandsContext } from "../library/library-commands.tsx";
+import type { LibraryCommands } from "../library/library-commands.tsx";
+import { createWorkspaceStore } from "../workspace-store.ts";
 
 export type ThreadRow = z.infer<typeof threadRowSchema>;
 

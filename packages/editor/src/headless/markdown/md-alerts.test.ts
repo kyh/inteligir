@@ -8,9 +8,9 @@ import {
   readValue,
   rewrite,
   writeValue,
-} from "../../test-support/markdown-meaning.test-utils";
-import { headlessEditor } from "../codec/markdown-doc";
-import { readMarkdown } from "./md-read";
+} from "../../test-support/markdown-meaning.test-utils.ts";
+import { headlessEditor } from "../codec/markdown-doc.ts";
+import { readMarkdown } from "./md-read.ts";
 
 const quote = (text: string) =>
   ({

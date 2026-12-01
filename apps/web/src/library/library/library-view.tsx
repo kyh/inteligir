@@ -23,18 +23,18 @@ import {
 } from "@untitledui/icons";
 import { useRef } from "react";
 
-import { TIDY_LABEL } from "../agent/tidy-library";
-import { useLibraryQueries } from "../cloud/library-context";
-import { LIBRARY_SORTS } from "../prefs";
-import type { LibrarySort } from "../prefs";
-import { TopBar } from "../top-bar";
-import { filesPayload } from "./capture/capture-payload";
-import { KindChips } from "./kind-chips";
-import { useLibraryCommands } from "./library-commands";
-import { LibraryGrid } from "./library-grid";
-import type { LibrarySelectionStore } from "./library-selection";
+import { TIDY_LABEL } from "../agent/tidy-library.ts";
+import { useLibraryQueries } from "../cloud/library-context.tsx";
+import { LIBRARY_SORTS } from "../prefs.ts";
+import type { LibrarySort } from "../prefs.ts";
+import { TopBar } from "../top-bar.tsx";
+import { filesPayload } from "./capture/capture-payload.ts";
+import { KindChips } from "./kind-chips.tsx";
+import { useLibraryCommands } from "./library-commands.tsx";
+import { LibraryGrid } from "./library-grid.tsx";
+import type { LibrarySelectionStore } from "./library-selection.ts";
 import type { ListingView } from "@repo/client/listing-view";
-import type { CellStanding } from "../cloud/needs-connection";
+import type { CellStanding } from "../cloud/needs-connection.tsx";
 
 export type ListingPlaceholder = "same-scope" | "other-scope" | null;
 

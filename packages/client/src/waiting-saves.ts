@@ -1,7 +1,7 @@
 import type { CallOutcome } from "@repo/contract/rpc/call-outcome";
 import { z } from "zod";
 
-import { serialLock } from "./serial-lock";
+import { serialLock } from "./serial-lock.ts";
 
 export interface KvStorage {
   readonly getItem: (key: string) => Promise<string | null>;

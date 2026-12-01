@@ -6,11 +6,11 @@ import {
 } from "@repo/ui/components/dropdown-menu";
 import { plural } from "@repo/ui/lib/plural";
 
-import { copyText } from "../copy-text";
-import { useLibraryCommands } from "./library-commands";
-import { targetCount } from "./library-selection";
-import type { Target } from "./library-selection";
-import type { ListedItem } from "../cloud/library-queries";
+import { copyText } from "../copy-text.ts";
+import { useLibraryCommands } from "./library-commands.tsx";
+import { targetCount } from "./library-selection.ts";
+import type { Target } from "./library-selection.ts";
+import type { ListedItem } from "../cloud/library-queries.ts";
 
 export type MenuOpener = "pointer" | "key";
 

@@ -1,9 +1,9 @@
-import { JsonLd } from "#components/json-ld";
-import { MarkdownPage } from "#components/markdown-page";
-import { LEGAL_DOCS } from "#lib/legal-docs";
-import { PAGES, statedDate } from "#lib/page-meta";
-import { pageMetadata } from "#lib/page-metadata";
-import { pageGraph } from "#lib/structured-data";
+import { JsonLd } from "#/components/json-ld.tsx";
+import { MarkdownPage } from "#/components/markdown-page.tsx";
+import { LEGAL_DOCS } from "#/lib/legal-docs.ts";
+import { PAGES, statedDate } from "#/lib/page-meta.ts";
+import { pageMetadata } from "#/lib/page-metadata.ts";
+import { pageGraph } from "#/lib/structured-data.ts";
 
 const dated = { dateModified: statedDate(LEGAL_DOCS.terms) };
 

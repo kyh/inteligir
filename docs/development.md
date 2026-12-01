@@ -181,14 +181,11 @@ on past a failure to every task whose dependencies passed, so a red format
 cannot hide test regressions behind it, and `TEST_CONCURRENCY` caps how many
 tasks run at once (four by default), as it does for `pnpm test`.
 
-knip runs once, over every workspace. On its own it is
-`pnpm turbo run //#knip`: it reads the extension's program, which extends the
-`.wxt/tsconfig.json` its `generate` task writes, so a bare `pnpm knip` on a
-fresh checkout sees none of the extension's suites and calls the exports they
-use unused. Lint, oxlint over ultracite's core, react, anti-slop and landmines
-presets and its next preset for `apps/web`, is `pnpm turbo run //#lint` on its own for the same reason: its
+knip runs once, over every workspace; on its own it is `pnpm knip`. Lint,
+oxlint over ultracite's core, react, anti-slop and landmines presets and its
+next preset for `apps/web`, is `pnpm turbo run //#lint` on its own: its
 type-aware pass reads the site's route types and the extension's
-`.wxt/tsconfig.json`, which their `generate` tasks write.
+`.wxt/wxt.d.ts`, which their `generate` tasks write.
 
 CI then runs what `verify` cannot: on the schema it pushed, it runs
 `pnpm db:seed` twice, the second run having to find the dev account signing in

@@ -1,9 +1,9 @@
 import type { PlateElementProps } from "platejs/react";
 
-import { ChartGridEditor, emitChartPayload } from "./chart-grid";
-import { RichBlock } from "./rich-block-chrome";
-import { parseChartPayload } from "./chart-payload";
-import type { ChartPayload } from "./chart-payload";
+import { ChartGridEditor, emitChartPayload } from "./chart-grid.tsx";
+import { RichBlock } from "./rich-block-chrome.tsx";
+import { parseChartPayload } from "./chart-payload.ts";
+import type { ChartPayload } from "./chart-payload.ts";
 
 const W = 480;
 const H = 200;

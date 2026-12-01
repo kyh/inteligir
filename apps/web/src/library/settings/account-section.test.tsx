@@ -2,10 +2,10 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
-import type { PageLibrary } from "../cloud/library-context";
-import { fakePageLibrary, renderOnLibrary } from "../test-support/fake-page-library.test-utils";
-import type { CellCall } from "../test-support/fake-page-library.test-utils";
-import { AccountSection } from "./account-section";
+import type { PageLibrary } from "../cloud/library-context.tsx";
+import { fakePageLibrary, renderOnLibrary } from "../test-support/fake-page-library.test-utils.tsx";
+import type { CellCall } from "../test-support/fake-page-library.test-utils.tsx";
+import { AccountSection } from "./account-section.tsx";
 
 const { betterAuth, network } = await vi.hoisted(async () => {
   const { http, HttpResponse } = await import("msw");

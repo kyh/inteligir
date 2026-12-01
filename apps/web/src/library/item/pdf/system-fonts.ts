@@ -1,9 +1,9 @@
 import fontkit from "@pdf-lib/fontkit";
 import { StandardFonts } from "pdf-lib";
 
-import { collectionSize, fontInCollection, isCollection } from "./font-collection";
-import type { FontFacts } from "./pdf-fonts";
-import type { FontChoice } from "./text-edits";
+import { collectionSize, fontInCollection, isCollection } from "./font-collection.ts";
+import type { FontFacts } from "./pdf-fonts.ts";
+import type { FontChoice } from "./text-edits.ts";
 
 interface LocalFace {
   readonly family: string;

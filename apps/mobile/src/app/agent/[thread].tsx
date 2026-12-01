@@ -14,12 +14,12 @@ import {
   statusWords,
 } from "@repo/client/thread-entries";
 import type { ThreadBlock } from "@repo/client/thread-entries";
-import { useLibrary, useThreadEvents, useThreads } from "@/runtime/library-hooks";
-import { firstParam, NEW_THREAD } from "@/lib/routes";
-import { screenStyle, SPACE, useTheme } from "@/lib/theme";
-import { useFollowEnd } from "@/ui/follow-end";
-import { online } from "@/ui/needs-connection";
-import { TextButton } from "@/ui/text-button";
+import { useLibrary, useThreadEvents, useThreads } from "#/runtime/library-hooks.ts";
+import { firstParam, NEW_THREAD } from "#/lib/routes.ts";
+import { screenStyle, SPACE, useTheme } from "#/lib/theme.ts";
+import { useFollowEnd } from "#/ui/follow-end.ts";
+import { online } from "#/ui/needs-connection.ts";
+import { TextButton } from "#/ui/text-button.tsx";
 
 const contextOf = (fromItem: string | null) =>
   viewContextOf({

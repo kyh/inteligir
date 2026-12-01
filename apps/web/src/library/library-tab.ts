@@ -5,22 +5,22 @@ import { onlineManager } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 import { createStore } from "zustand/vanilla";
 
-import { activeSession, keepSession } from "#lib/auth-client";
-import type { SessionState } from "#lib/auth-client";
-import { signInHref } from "#lib/next-path";
+import { activeSession, keepSession } from "#/lib/auth-client.ts";
+import type { SessionState } from "#/lib/auth-client.ts";
+import { signInHref } from "#/lib/next-path.ts";
 
-import { claimAccountStorage, forgetAccountStorage } from "./cloud/account-storage";
+import { claimAccountStorage, forgetAccountStorage } from "./cloud/account-storage.ts";
 import type {
   LeaveReason,
   PageLibrary,
   TabSession,
   TabSessionStore,
-} from "./cloud/library-context";
-import type { FileCloud } from "./cloud/library-files";
-import { libraryQueries } from "./cloud/library-queries";
-import { createCloudWire, createPageQueryClient } from "./cloud/v1";
-import { followDevicePrefs } from "./document-prefs";
-import { createWorkspaceStore } from "./workspace-store";
+} from "./cloud/library-context.tsx";
+import type { FileCloud } from "./cloud/library-files.ts";
+import { libraryQueries } from "./cloud/library-queries.ts";
+import { createCloudWire, createPageQueryClient } from "./cloud/v1.ts";
+import { followDevicePrefs } from "./document-prefs.ts";
+import { createWorkspaceStore } from "./workspace-store.ts";
 
 type TabEnd =
   | { readonly kind: "ended"; readonly why: SessionEnd }

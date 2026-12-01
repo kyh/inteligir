@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import sitemap from "../app/sitemap";
-import { LEGAL_DOCS } from "./legal-docs";
-import { PAGES, statedDate } from "./page-meta";
-import { pageMetadata, pageTitle } from "./page-metadata";
-import { siteConfig } from "./site-config";
-import { homeMarkdown } from "./site-content";
-import { pageGraph } from "./structured-data";
+import sitemap from "../app/sitemap.ts";
+import { LEGAL_DOCS } from "./legal-docs.ts";
+import { PAGES, statedDate } from "./page-meta.ts";
+import { pageMetadata, pageTitle } from "./page-metadata.ts";
+import { siteConfig } from "./site-config.ts";
+import { homeMarkdown } from "./site-content.ts";
+import { pageGraph } from "./structured-data.ts";
 
 describe("page metadata", () => {
   it("gives every page a distinct title and description", () => {

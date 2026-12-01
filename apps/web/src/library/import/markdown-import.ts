@@ -22,8 +22,8 @@ import {
   ImportStoppedError,
   inChunks,
   inPool,
-} from "./import-landing";
-import type { ImportCell, ImportReader } from "./import-landing";
+} from "./import-landing.ts";
+import type { ImportCell, ImportReader } from "./import-landing.ts";
 
 export const NOT_A_ZIP =
   "This file isn't a zip of notes. Choose a .zip of a folder of Markdown files, such as your Obsidian folder.";

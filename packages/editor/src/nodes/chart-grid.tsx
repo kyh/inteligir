@@ -4,7 +4,7 @@ import { Tooltip } from "@repo/ui/components/tooltip";
 import { cn } from "@repo/ui/lib/cn";
 import { isImeComposing } from "@repo/ui/lib/ime";
 
-import type { ChartPayload } from "./chart-payload";
+import type { ChartPayload } from "./chart-payload.ts";
 
 interface ChartGridView {
   labels: string[];

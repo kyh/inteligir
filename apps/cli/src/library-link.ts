@@ -3,8 +3,8 @@ import { V1_RPC_PATH } from "@repo/contract/rpc/v1-contract";
 import { RPCLink } from "@orpc/client/fetch";
 import { RetryAfterLinkPlugin } from "@orpc/client/plugins";
 
-import type { Held } from "./credentials";
-import { BUILD } from "./product";
+import type { Held } from "./credentials.ts";
+import { BUILD } from "./product.ts";
 
 export const libraryLink = (held: Held, network: { fetch: typeof fetch; userAgent: string }) =>
   new RPCLink({

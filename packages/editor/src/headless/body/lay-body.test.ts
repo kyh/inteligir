@@ -6,7 +6,7 @@ import type { BodyBlock } from "@repo/contract/library/derive-item";
 import type { LibrarySection } from "@repo/contract/library/library-nodes";
 
 import { ReadOnlyGuardPlugin } from "@repo/editor/edit-guard";
-import { blockChanges } from "./block-changes";
+import { blockChanges } from "./block-changes.ts";
 import { layBody } from "@repo/editor/headless/body/lay-body";
 import { blocksOfValue, editorValueOf } from "@repo/editor/headless/body/note-blocks";
 import { BASE_KIT } from "@repo/editor/headless/kits/base-kit";

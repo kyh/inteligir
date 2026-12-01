@@ -6,8 +6,8 @@ import { http } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { cloudOf, sendFile } from "./cloud";
-import { SESSION } from "./test-support/fake-cloud.test-utils";
+import { cloudOf, sendFile } from "./cloud.ts";
+import { SESSION } from "./test-support/fake-cloud.test-utils.ts";
 
 afterEach(() => {
   vi.useRealTimers();

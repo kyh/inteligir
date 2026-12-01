@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { hotkeyCaps, spellHotkey } from "./hotkey-spelling";
+import { hotkeyCaps, spellHotkey } from "./hotkey-spelling.ts";
 
 describe("the spelling of a chord", () => {
   it("follows Apple's modifier order on a mac keyboard and words elsewhere", () => {

@@ -5,9 +5,9 @@ import { utf8ByteLength } from "@repo/contract/bytes";
 import { BLOCK_MAX_BYTES, storableBlockSchema } from "@repo/contract/library/library-nodes";
 import type { LibraryBlock } from "@repo/contract/library/library-nodes";
 
-import { libraryJsonOf, namedBlockJson } from "./read-blocks";
-import type { DraftBlock } from "./read-blocks";
-import { isText, leaf, marksOf } from "./slate-leaves";
+import { libraryJsonOf, namedBlockJson } from "./read-blocks.ts";
+import type { DraftBlock } from "./read-blocks.ts";
+import { isText, leaf, marksOf } from "./slate-leaves.ts";
 
 export interface NamedBlocks {
   readonly blocks: readonly LibraryBlock[];

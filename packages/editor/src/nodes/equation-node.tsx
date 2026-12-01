@@ -13,7 +13,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/pop
 
 import { stringProp } from "@repo/editor/headless/node-props";
 
-import { useEditPopover } from "./edit-popover";
+import { useEditPopover } from "./edit-popover.ts";
 
 const KatexView = lazy(async () => await import("@repo/editor/nodes/equation-katex"));
 

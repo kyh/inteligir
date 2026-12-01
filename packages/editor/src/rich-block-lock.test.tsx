@@ -11,7 +11,7 @@ import { parseMarkdown, serializeNote } from "@repo/editor/headless/codec/markdo
 import { GROUPS } from "@repo/editor/slash-items";
 import { installFakeEditorHost } from "@repo/editor/test-support/fake-editor-host.test-utils";
 
-import { EditorHarness } from "./test-support/editor-harness.test-utils";
+import { EditorHarness } from "./test-support/editor-harness.test-utils.tsx";
 
 const NOTE = [
   "before",

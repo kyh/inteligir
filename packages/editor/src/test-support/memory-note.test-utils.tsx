@@ -2,11 +2,11 @@ import { act, render } from "@testing-library/react";
 import type { SlateEditor } from "platejs";
 import { vi } from "vitest";
 
-import { importItem } from "../headless/codec/item-markdown";
-import { ItemEditor } from "../item/item-editor";
-import { getLiveEditor } from "../live-editor";
-import { pretendLibrary } from "./codec-ports.test-utils";
-import type { MemoryNotes } from "./memory-notes.test-utils";
+import { importItem } from "../headless/codec/item-markdown.ts";
+import { ItemEditor } from "../item/item-editor.tsx";
+import { getLiveEditor } from "../live-editor.ts";
+import { pretendLibrary } from "./codec-ports.test-utils.ts";
+import type { MemoryNotes } from "./memory-notes.test-utils.ts";
 
 const OPEN_TURNS = 100;
 

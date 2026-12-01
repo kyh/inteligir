@@ -2,8 +2,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import { EDITOR_CHUNK } from "@repo/editor/style-hooks";
 import { installFakeEditorHost } from "@repo/editor/test-support/fake-editor-host.test-utils";
-import { mountNote } from "./test-support/memory-note.test-utils";
-import { memoryNotes } from "./test-support/memory-notes.test-utils";
+import { mountNote } from "./test-support/memory-note.test-utils.tsx";
+import { memoryNotes } from "./test-support/memory-notes.test-utils.ts";
 
 const paragraphs = (count: number) =>
   `${Array.from({ length: count }, (_, index) => `Paragraph ${String(index + 1)}.`).join("\n\n")}\n`;

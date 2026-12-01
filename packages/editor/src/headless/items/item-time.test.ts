@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatItemTime, parseItemTime } from "./item-time";
+import { formatItemTime, parseItemTime } from "./item-time.ts";
 
 describe(parseItemTime, () => {
   it.each([

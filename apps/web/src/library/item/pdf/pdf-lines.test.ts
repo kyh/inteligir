@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { inkOf } from "./pdf-ink";
-import { linesOf } from "./pdf-lines";
+import { inkOf } from "./pdf-ink.ts";
+import { linesOf } from "./pdf-lines.ts";
 
 interface Extra {
   readonly hasEOL?: boolean;

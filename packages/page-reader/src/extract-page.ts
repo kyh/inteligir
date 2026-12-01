@@ -1,9 +1,9 @@
 import Defuddle from "defuddle";
 
-import { parsePage } from "./linkedom-page";
-import type { PageArgs, PageFacts } from "./page-facts";
-import { pageFactsOf, readHead } from "./page-meta";
-import type { ExtractedMeta } from "./page-meta";
+import { parsePage } from "./linkedom-page.ts";
+import type { PageArgs, PageFacts } from "./page-facts.ts";
+import { pageFactsOf, readHead } from "./page-meta.ts";
+import type { ExtractedMeta } from "./page-meta.ts";
 
 const refuseFetch: typeof fetch = async () =>
   await Promise.reject(new Error("the page reader reaches no network"));

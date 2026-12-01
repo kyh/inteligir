@@ -6,9 +6,9 @@ import { COMMAND_DEVICE_PATH } from "@repo/contract/command-sign-in";
 import { CONNECTOR_CONSENT_PATH } from "@repo/contract/connector";
 import { LIBRARY_PAGE_PATH } from "@repo/contract/library-page";
 
-import { prefersMarkdown } from "#lib/content-negotiation";
-import { libraryPolicy, mintNonce } from "#lib/document-policy";
-import { signInHref } from "#lib/next-path";
+import { prefersMarkdown } from "#/lib/content-negotiation.ts";
+import { libraryPolicy, mintNonce } from "#/lib/document-policy.ts";
+import { signInHref } from "#/lib/next-path.ts";
 
 const NONCE_DOCUMENTS: ReadonlySet<string> = new Set([
   LIBRARY_PAGE_PATH,

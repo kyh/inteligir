@@ -2,9 +2,9 @@ import type { ShortcutModifier } from "@repo/ui/lib/hotkey-spelling";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { RefObject } from "react";
 
-import { isTextEntryTarget, shortcutFor } from "../../shortcuts";
-import { isEmptyPayload, payloadFrom } from "./capture-payload";
-import type { CapturePayload } from "./capture-payload";
+import { isTextEntryTarget, shortcutFor } from "../../shortcuts.ts";
+import { isEmptyPayload, payloadFrom } from "./capture-payload.ts";
+import type { CapturePayload } from "./capture-payload.ts";
 
 export interface WindowCaptureOptions {
   enabled: boolean;

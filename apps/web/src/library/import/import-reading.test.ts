@@ -6,12 +6,12 @@ import { ITEM_FIELD_CAPS } from "@repo/contract/items/item-field-caps";
 import { BlobWriter, Uint8ArrayReader, ZipWriter } from "@zip.js/zip.js/lib/zip-core-native.js";
 import { describe, expect, it } from "vitest";
 
-import { RAINDROP_EXPORT } from "../test-support/raindrop-export.test-utils";
-import { ImportStoppedError, LIBRARY_FULL } from "./import-landing";
-import type { ImportCell, ImportedItem } from "./import-landing";
-import type { ImportNews } from "./import-news";
-import { readImport } from "./import-reading";
-import { NOT_A_ZIP, PATHS_AT_ONCE } from "./markdown-import";
+import { RAINDROP_EXPORT } from "../test-support/raindrop-export.test-utils.ts";
+import { ImportStoppedError, LIBRARY_FULL } from "./import-landing.ts";
+import type { ImportCell, ImportedItem } from "./import-landing.ts";
+import type { ImportNews } from "./import-news.ts";
+import { readImport } from "./import-reading.ts";
+import { NOT_A_ZIP, PATHS_AT_ONCE } from "./markdown-import.ts";
 
 const encoder = new TextEncoder();
 

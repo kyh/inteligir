@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { quotePassage } from "./quote-passage";
+import { quotePassage } from "./quote-passage.ts";
 
 describe("a passage the person asked the agent about", () => {
   it("is quoted on lines of its own and once", () => {

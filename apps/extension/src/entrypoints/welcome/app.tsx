@@ -1,7 +1,7 @@
 import { Spinner } from "@repo/ui/components/spinner";
 import { useEffect, useState } from "react";
 
-import type { Status, WorkerAsks } from "../../messages";
+import type { Status, WorkerAsks } from "../../messages.ts";
 
 export interface WelcomeProps {
   ask: Pick<WorkerAsks, "status">;

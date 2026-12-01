@@ -4,7 +4,7 @@ import type { BodyBlock } from "@repo/contract/library/derive-item";
 import type { HeldNote, NoteSave, NoteSaved } from "@repo/contract/library/held-note";
 import { BODY_MAX_BYTES, bodyBytes } from "@repo/contract/library/library-wire";
 
-import type { NoteHost, NoteStanding, Reach, UnsentNote, UnsentNotes } from "../host-io";
+import type { NoteHost, NoteStanding, Reach, UnsentNote, UnsentNotes } from "../host-io.ts";
 
 export interface StoredNote {
   readonly blocks: readonly BodyBlock[];

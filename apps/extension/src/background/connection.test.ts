@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { browser } from "wxt/browser";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 
-import { cloudOrigin } from "./connection";
+import { cloudOrigin } from "./connection.ts";
 
 const NAMED = "cloud-origin";
 

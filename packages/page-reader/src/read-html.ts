@@ -5,11 +5,11 @@ import { articleBlocks } from "@repo/editor/headless/codec/item-markdown";
 import type { ArticleBlocks } from "@repo/editor/headless/codec/item-markdown";
 import { lettersKept } from "@repo/editor/headless/codec/markdown-doc";
 
-import { articleMdast, articleTree } from "./article-tree";
-import { extractPage } from "./extract-page";
-import type { Rung } from "./page-facts";
-import { DOM, HAST, paragraphsTree, wordsOf } from "./page-words";
-import type { ReadHtml } from "./read-html-api";
+import { articleMdast, articleTree } from "./article-tree.ts";
+import { extractPage } from "./extract-page.ts";
+import type { Rung } from "./page-facts.ts";
+import { DOM, HAST, paragraphsTree, wordsOf } from "./page-words.ts";
+import type { ReadHtml } from "./read-html-api.ts";
 
 const KEPT_MIN = 0.97;
 

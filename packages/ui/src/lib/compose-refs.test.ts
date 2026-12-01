@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createRef } from "react";
 
-import { composeRefs } from "./compose-refs";
+import { composeRefs } from "./compose-refs.ts";
 
 describe(composeRefs, () => {
   it("writes the node into every shape a Ref can take", () => {

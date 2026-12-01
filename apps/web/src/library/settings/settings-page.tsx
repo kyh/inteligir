@@ -14,21 +14,21 @@ import {
 } from "@untitledui/icons";
 import { useState } from "react";
 
-import { LICENSES_PATH } from "#lib/site-config";
+import { LICENSES_PATH } from "#/lib/site-config.ts";
 import {
   EDITOR_FONTS,
   EDITOR_LEADINGS,
   EDITOR_MEASURES,
   EDITOR_SIZES,
-} from "../appearance-options";
-import { libraryGoes } from "../library-history";
-import { devicePrefs, usePref } from "../prefs";
-import { AccountSection } from "./account-section";
-import { ExportSection } from "./export-section";
-import { ImportSection } from "./import-section";
-import { ChoiceRow, Row, Section } from "./settings-chrome";
-import { SpellcheckRow } from "./spellcheck-row";
-import { UpdatesRow } from "./updates-row";
+} from "../appearance-options.ts";
+import { libraryGoes } from "../library-history.ts";
+import { devicePrefs, usePref } from "../prefs.ts";
+import { AccountSection } from "./account-section.tsx";
+import { ExportSection } from "./export-section.tsx";
+import { ImportSection } from "./import-section.tsx";
+import { ChoiceRow, Row, Section } from "./settings-chrome.tsx";
+import { SpellcheckRow } from "./spellcheck-row.tsx";
+import { UpdatesRow } from "./updates-row.tsx";
 
 const THEMES: readonly { value: Theme; label: string }[] = [
   { label: "System", value: "system" },

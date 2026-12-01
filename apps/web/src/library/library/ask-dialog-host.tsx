@@ -5,10 +5,10 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useStore } from "zustand";
 
-import { useLibraryQueries } from "../cloud/library-context";
-import { folderPaths } from "./folder-paths";
-import { asks, dismissAsk } from "./ask";
-import type { Ask } from "./ask";
+import { useLibraryQueries } from "../cloud/library-context.tsx";
+import { folderPaths } from "./folder-paths.ts";
+import { asks, dismissAsk } from "./ask.ts";
+import type { Ask } from "./ask.ts";
 
 const FolderForm = ({ ask }: { ask: Extract<Ask, { kind: "parent" }> }) => {
   const folders = useQuery(useLibraryQueries().scopes()).data?.containers ?? [];

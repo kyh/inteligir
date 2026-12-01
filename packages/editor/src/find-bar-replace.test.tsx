@@ -15,7 +15,7 @@ import {
   setReplaceText,
 } from "@repo/editor/find-bar";
 
-import { EditorHarness } from "./test-support/editor-harness.test-utils";
+import { EditorHarness } from "./test-support/editor-harness.test-utils.tsx";
 
 const VALUE: Value = [
   { children: [{ text: "alpha beta ALPHA gamma" }], type: "p" },

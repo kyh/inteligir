@@ -5,19 +5,19 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { Pencil01 as PencilIcon, FlipBackward as Undo2Icon } from "@untitledui/icons";
 import { lazy, Suspense, useEffect, useState } from "react";
 
-import { useLibraryWrites, usePageLibrary } from "../../cloud/library-context";
-import { readFile } from "../../cloud/library-files";
-import { newId } from "../../cloud/new-id";
-import { SaveFile } from "../save-file";
-import type { LineEdit } from "./pdf-page";
-import type { PdfShown } from "./pdf-viewer";
-import type { TextEdit } from "./text-edits";
+import { useLibraryWrites, usePageLibrary } from "../../cloud/library-context.tsx";
+import { readFile } from "../../cloud/library-files.ts";
+import { newId } from "../../cloud/new-id.ts";
+import { SaveFile } from "../save-file.tsx";
+import type { LineEdit } from "./pdf-page.tsx";
+import type { PdfShown } from "./pdf-viewer.tsx";
+import type { TextEdit } from "./text-edits.ts";
 
 const PAGE_GAP = 12;
 const MAX_WIDTH = 880;
 
 const PdfViewer = lazy(async () => {
-  const { PdfViewer: viewer } = await import("./pdf-viewer");
+  const { PdfViewer: viewer } = await import("./pdf-viewer.tsx");
 
   return { default: viewer };
 });
@@ -59,7 +59,7 @@ const textEditOf = ({ background, color, line, page, text }: LineEdit) =>
   }) satisfies TextEdit;
 
 const warmFonts = () => {
-  void import("./system-fonts").then(async ({ tabFonts }) => await tabFonts.warm());
+  void import("./system-fonts.ts").then(async ({ tabFonts }) => await tabFonts.warm());
 };
 
 export const PdfStage = ({

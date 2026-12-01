@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { exportSentence } from "./export-section";
+import { exportSentence } from "./export-section.tsx";
 
 const NONE = { filesMissing: 0, items: 0, propertiesLeftOut: 0 };
 

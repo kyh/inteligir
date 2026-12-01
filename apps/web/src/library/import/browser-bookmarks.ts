@@ -1,7 +1,7 @@
 import { isWebUrl } from "@repo/contract/items/item-url";
 
-import { bookmarkReader } from "./bookmark-reader";
-import type { BookmarkParse, BookmarkRow } from "./bookmark-plan";
+import { bookmarkReader } from "./bookmark-reader.ts";
+import type { BookmarkParse, BookmarkRow } from "./bookmark-plan.ts";
 
 type BookmarksParse = BookmarkParse<"not-bookmarks">;
 

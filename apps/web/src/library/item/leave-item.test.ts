@@ -3,7 +3,7 @@ import { deferred } from "@repo/contract/deferred";
 import type { ConfirmOptions } from "@repo/ui/components/confirm-dialog";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { leaveItem, unloadAsks } from "./leave-item";
+import { leaveItem, unloadAsks } from "./leave-item.ts";
 
 const noteThat = (holds: boolean) => ({ holds: async () => await Promise.resolve(holds) });
 

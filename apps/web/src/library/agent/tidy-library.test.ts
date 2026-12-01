@@ -1,7 +1,7 @@
 import { agentViewContextSchema } from "@repo/contract/library/library-wire";
 import { describe, expect, it } from "vitest";
 
-import { TIDY_VIEW_CONTEXT, tidyMessage } from "./tidy-library";
+import { TIDY_VIEW_CONTEXT, tidyMessage } from "./tidy-library.ts";
 
 describe("Tidy my library", () => {
   it("asks the same request whatever the library's rules, and adds what the person typed", () => {

@@ -1,5 +1,5 @@
-import { CAPTURE_HTML_MAX_CHARS } from "./captured-page";
-import type { CapturedPage } from "./captured-page";
+import { CAPTURE_HTML_MAX_CHARS } from "./captured-page.ts";
+import type { CapturedPage } from "./captured-page.ts";
 
 const KEPT_SCRIPT_TYPE = "application/ld+json";
 const LABELLED_INPUT_TYPES = new Set(["button", "image", "reset", "submit"]);

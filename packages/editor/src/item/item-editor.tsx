@@ -21,11 +21,11 @@ import { PROFILE_KITS } from "@repo/editor/kits/profile-kits";
 import { registerLiveEditor } from "@repo/editor/live-editor";
 import { OpenItemPlugin } from "@repo/editor/open-item";
 
-import { NoteSaver, takesNoEdit } from "./note-save";
-import type { NoteNotice } from "./note-save";
-import { Notice } from "./notice";
-import { PasteCapPlugin } from "./paste-cap";
-import { readCaret } from "./read-caret";
+import { NoteSaver, takesNoEdit } from "./note-save.ts";
+import type { NoteNotice } from "./note-save.ts";
+import { Notice } from "./notice.tsx";
+import { PasteCapPlugin } from "./paste-cap.ts";
+import { readCaret } from "./read-caret.ts";
 
 const CHUNK_BLOCKS = 100;
 

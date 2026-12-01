@@ -1,5 +1,5 @@
 import { Pressable, Text } from "react-native";
-import { SPACE } from "@/lib/theme";
+import { SPACE } from "#/lib/theme.ts";
 
 const SIZE_CLASS = {
   14: "text-14",

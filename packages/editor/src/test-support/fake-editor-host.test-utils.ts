@@ -4,8 +4,8 @@ import type { LibraryBlock } from "@repo/contract/library/library-nodes";
 import { installEditorHost, setLibraryTitles } from "@repo/editor/host-io";
 import type { EditorHostIo, ItemActions, LinkTarget, Reach } from "@repo/editor/host-io";
 
-import { memoryNotes } from "./memory-notes.test-utils";
-import type { MemoryNotes } from "./memory-notes.test-utils";
+import { memoryNotes } from "./memory-notes.test-utils.ts";
+import type { MemoryNotes } from "./memory-notes.test-utils.ts";
 
 type HostCall =
   | { readonly action: "openItem"; readonly args: readonly [string] }

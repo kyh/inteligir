@@ -6,8 +6,8 @@ import { compile } from "react-native-css/compiler";
 import type { MediaCondition, StyleDescriptor } from "react-native-css/compiler";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { paletteFor } from "@/lib/palette";
-import type { Palette } from "@/lib/palette";
+import { paletteFor } from "#/lib/palette.ts";
+import type { Palette } from "#/lib/palette.ts";
 
 const SHEET = path.join(import.meta.dirname, "styles.css");
 

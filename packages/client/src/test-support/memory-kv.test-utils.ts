@@ -1,4 +1,4 @@
-import type { KvStorage } from "../waiting-saves";
+import type { KvStorage } from "../waiting-saves.ts";
 
 export interface MemoryKv extends KvStorage {
   readonly held: ReadonlyMap<string, string>;

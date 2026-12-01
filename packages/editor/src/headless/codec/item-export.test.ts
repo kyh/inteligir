@@ -7,19 +7,19 @@ import { blankItemFields, importedFields } from "@repo/contract/library/item-mak
 import type { LibraryItemFields } from "@repo/contract/library/library-item";
 import type { LibrarySection } from "@repo/contract/library/library-nodes";
 
-import { CODEC_NOW, withoutId } from "../../test-support/codec-ports.test-utils";
+import { CODEC_NOW, withoutId } from "../../test-support/codec-ports.test-utils.ts";
 import {
   importPathKind,
   importPlannedDoc,
   openPlan,
   planFileItems,
   planImport,
-} from "./import-plan";
-import type { ImportEntry, PlanIds } from "./import-plan";
-import { exportWriter, heldShas } from "./item-export";
-import type { ExportedFile, ExportItem, ExportPorts } from "./item-export";
-import type { ImportedItem } from "./item-markdown";
-import { readBody } from "./read-body";
+} from "./import-plan.ts";
+import type { ImportEntry, PlanIds } from "./import-plan.ts";
+import { exportWriter, heldShas } from "./item-export.ts";
+import type { ExportedFile, ExportItem, ExportPorts } from "./item-export.ts";
+import type { ImportedItem } from "./item-markdown.ts";
+import { readBody } from "./read-body.ts";
 
 const DAY = 86_400_000;
 

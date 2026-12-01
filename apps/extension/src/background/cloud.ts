@@ -4,8 +4,8 @@ import { outcomeOf, uploadBlob, v1Client } from "@repo/contract/rpc/call-outcome
 import type { V1Transport } from "@repo/contract/rpc/call-outcome";
 import type { V1Client } from "@repo/contract/rpc/v1-contract";
 
-import { CALL_DEADLINE_MS } from "./connection";
-import type { Session } from "./sign-in";
+import { CALL_DEADLINE_MS } from "./connection.ts";
+import type { Session } from "./sign-in.ts";
 
 type Items = V1Client["library"]["items"];
 

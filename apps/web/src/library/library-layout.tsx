@@ -5,23 +5,23 @@ import { MotionPolicy } from "@repo/ui/lib/motion-policy";
 import { QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { use, useState, useSyncExternalStore } from "react";
 
-import { ThemeProvider } from "#components/theme-provider";
+import { ThemeProvider } from "#/components/theme-provider.tsx";
 
-import { PageLibraryProvider, useLibraryQueries } from "./cloud/library-context";
-import { PausedWrites } from "./cloud/needs-connection";
-import { OpenFailedPage } from "./cloud/open-failed-page";
-import { DesktopUpdateBanner } from "./desktop-update-banner";
-import { useExportUnloadAsk } from "./export/export-run";
-import { useImportUnloadAsk } from "./import/import-run";
-import { installPageEditorHost } from "./item/page-editor-host";
-import { AskDialogHost } from "./library/ask-dialog-host";
-import { LibraryCommandsProvider } from "./library/library-commands";
-import { shownScope } from "./library-address";
-import { libraryGoes, useLibraryAddress } from "./library-history";
-import { pageTab } from "./library-tab";
-import type { TabOpening } from "./library-tab";
-import { SettingsPage } from "./settings/settings-page";
-import { Workspace } from "./workspace";
+import { PageLibraryProvider, useLibraryQueries } from "./cloud/library-context.tsx";
+import { PausedWrites } from "./cloud/needs-connection.tsx";
+import { OpenFailedPage } from "./cloud/open-failed-page.tsx";
+import { DesktopUpdateBanner } from "./desktop-update-banner.tsx";
+import { useExportUnloadAsk } from "./export/export-run.ts";
+import { useImportUnloadAsk } from "./import/import-run.ts";
+import { installPageEditorHost } from "./item/page-editor-host.ts";
+import { AskDialogHost } from "./library/ask-dialog-host.tsx";
+import { LibraryCommandsProvider } from "./library/library-commands.tsx";
+import { shownScope } from "./library-address.ts";
+import { libraryGoes, useLibraryAddress } from "./library-history.ts";
+import { pageTab } from "./library-tab.ts";
+import type { TabOpening } from "./library-tab.ts";
+import { SettingsPage } from "./settings/settings-page.tsx";
+import { Workspace } from "./workspace.tsx";
 
 const TOO_OLD =
   "This browser is too old to open your library. Update it, or open the library in another browser.";

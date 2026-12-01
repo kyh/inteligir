@@ -3,8 +3,8 @@ import Link from "next/link";
 
 import { Input } from "@repo/ui/components/input";
 
-import { siteConfig } from "#lib/site-config";
-import { useHydrated } from "#lib/use-hydrated";
+import { siteConfig } from "#/lib/site-config.ts";
+import { useHydrated } from "#/lib/use-hydrated.ts";
 
 export const AuthShell = ({
   title,

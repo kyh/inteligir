@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { deferred } from "@repo/contract/deferred";
 import { createFakeCell } from "@repo/contract/test-support/fake-cell.test-utils";
 
-import { invalidateMoved, LIBRARY_WRITES, retryUnlessRefused } from "./library-cache";
+import { invalidateMoved, LIBRARY_WRITES, retryUnlessRefused } from "./library-cache.ts";
 
 const THREAD = "0199a4c2-0000-7000-8000-0000000000e1";
 

@@ -3,7 +3,7 @@ import type { OpenNote } from "@repo/editor/item/item-editor";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 
-import { usePageLibrary } from "../cloud/library-context";
+import { usePageLibrary } from "../cloud/library-context.tsx";
 
 export const useAgentHolds = (note: OpenNote | null) => {
   const queryClient = useQueryClient();

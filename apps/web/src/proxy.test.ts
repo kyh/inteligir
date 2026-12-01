@@ -7,9 +7,9 @@ import {
 import { NextRequest } from "next/server";
 import { describe, expect, it } from "vitest";
 
-import { nextConfig } from "../next.config";
-import { SITE_POLICY } from "./lib/document-policy";
-import { config, proxy } from "./proxy";
+import { nextConfig } from "../next.config.ts";
+import { SITE_POLICY } from "./lib/document-policy.ts";
+import { config, proxy } from "./proxy.ts";
 
 const ORIGIN = "http://localhost:5174";
 const MARKDOWN = { accept: "text/markdown" };

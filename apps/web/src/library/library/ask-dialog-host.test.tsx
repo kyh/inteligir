@@ -2,9 +2,9 @@ import { createFakeCell } from "@repo/contract/test-support/fake-cell.test-utils
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { fakePageLibrary, renderOnLibrary } from "../test-support/fake-page-library.test-utils";
-import { askFolder, askName, askTags } from "./ask";
-import { AskDialogHost } from "./ask-dialog-host";
+import { fakePageLibrary, renderOnLibrary } from "../test-support/fake-page-library.test-utils.tsx";
+import { askFolder, askName, askTags } from "./ask.ts";
+import { AskDialogHost } from "./ask-dialog-host.tsx";
 
 const FOLDER = { confirm: "Create", initial: "", label: "Folder name", title: "New folder" };
 const LINK = { confirm: "Save", initial: "", label: "The page's address", title: "Save a link" };

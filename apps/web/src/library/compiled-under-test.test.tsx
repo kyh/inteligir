@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { RenderCrash } from "./render-crash";
+import { RenderCrash } from "./render-crash.tsx";
 
 test("holds the React Compiler's output for the page's components", () => {
   expect(

@@ -6,7 +6,7 @@ import { blankItemFields, importedFields } from "@repo/contract/library/item-mak
 import { importedFieldsSchema } from "@repo/contract/library/library-item";
 import { ITEM_FIELD_CAPS } from "@repo/contract/items/item-field-caps";
 
-import { factsOf, itemFields, readFrontmatter, titleOf, unheldYaml } from "./item-fields";
+import { factsOf, itemFields, readFrontmatter, titleOf, unheldYaml } from "./item-fields.ts";
 
 const NOW = Date.UTC(2026, 10, 16);
 

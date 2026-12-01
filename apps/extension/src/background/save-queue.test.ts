@@ -3,13 +3,20 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { browser } from "wxt/browser";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 
-import type { Outcome, OutcomeReason } from "../messages";
-import type { Saved } from "./cloud";
-import { keepConnection, readConnection } from "./connection";
-import { saveTab } from "./save-page";
-import { heldSaves, keepSave, queuedSaves, retrySave, SEND_ALARM, sendQueued } from "./save-queue";
-import type { QueuedSave, SendDeps } from "./save-queue";
-import type { SignIn } from "./sign-in";
+import type { Outcome, OutcomeReason } from "../messages.ts";
+import type { Saved } from "./cloud.ts";
+import { keepConnection, readConnection } from "./connection.ts";
+import { saveTab } from "./save-page.ts";
+import {
+  heldSaves,
+  keepSave,
+  queuedSaves,
+  retrySave,
+  SEND_ALARM,
+  sendQueued,
+} from "./save-queue.ts";
+import type { QueuedSave, SendDeps } from "./save-queue.ts";
+import type { SignIn } from "./sign-in.ts";
 import {
   fakeCloud,
   KEPT,
@@ -20,7 +27,7 @@ import {
   SESSION,
   SIGNED_IN,
   SIGNED_OUT,
-} from "./test-support/fake-cloud.test-utils";
+} from "./test-support/fake-cloud.test-utils.ts";
 
 beforeEach(async () => {
   fakeBrowser.reset();

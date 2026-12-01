@@ -6,7 +6,7 @@ import type { LibrarySection } from "@repo/contract/library/library-nodes";
 
 import { BASE_KIT } from "@repo/editor/headless/kits/base-kit";
 
-import { blockOfElement } from "./element-block";
+import { blockOfElement } from "./element-block.ts";
 import { sectionOf, sectioned } from "@repo/editor/headless/kits/note-section";
 
 export const editorValueOf = (blocks: readonly BodyBlock[]) => {

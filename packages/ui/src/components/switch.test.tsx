@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
-import { Switch } from "./switch";
+import { Switch } from "./switch.tsx";
 
 /* oxlint-disable anti-slop/no-runtime-typeof -- feature detection over a host object: jsdom has no
    pointer capture, and the switch takes it on a press. */

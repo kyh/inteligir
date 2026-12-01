@@ -5,8 +5,8 @@ import type { V1Client } from "@repo/contract/rpc/v1-contract";
 import type { QueryClient, QueryFunctionContext } from "@tanstack/query-core";
 import { z } from "zod";
 
-import { invalidateMoved } from "./library-cache";
-import type { V1Queries } from "./library-cache";
+import { invalidateMoved } from "./library-cache.ts";
+import type { V1Queries } from "./library-cache.ts";
 
 const RECONNECT_MS = 1000;
 

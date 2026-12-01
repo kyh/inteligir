@@ -12,13 +12,13 @@ import { ArrowLeft as ArrowLeftIcon, LayoutRight as PanelRightIcon } from "@unti
 import { useEffect, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 
-import { useLibraryQueries, useLibraryWrites, usePageLibrary } from "../cloud/library-context";
-import { useLibraryCommands } from "../library/library-commands";
-import { libraryGoes, useLibraryAddress } from "../library-history";
-import { shortcutFor } from "../shortcuts";
-import { TopBar } from "../top-bar";
-import { FilePane, FileStage, ReadingNotice, SourceHeader } from "./item-stages";
-import { useAgentHolds } from "./use-agent-holds";
+import { useLibraryQueries, useLibraryWrites, usePageLibrary } from "../cloud/library-context.tsx";
+import { useLibraryCommands } from "../library/library-commands.tsx";
+import { libraryGoes, useLibraryAddress } from "../library-history.ts";
+import { shortcutFor } from "../shortcuts.ts";
+import { TopBar } from "../top-bar.tsx";
+import { FilePane, FileStage, ReadingNotice, SourceHeader } from "./item-stages.tsx";
+import { useAgentHolds } from "./use-agent-holds.ts";
 
 export interface ItemViewProps {
   readonly itemId: string;

@@ -17,10 +17,10 @@ import type { MarkdownRead } from "@repo/editor/headless/markdown/md-read";
 import { yamlCodeBlock } from "@repo/editor/headless/markdown/md-rules";
 import { stringProp } from "@repo/editor/headless/node-props";
 
-import { factsOf, itemFields, readFrontmatter, unheldYaml } from "./item-fields";
-import { readBody, storedBlocks } from "./read-body";
-import type { BodyPorts } from "./read-body";
-import type { LibraryFile, LinkedItem } from "./read-blocks";
+import { factsOf, itemFields, readFrontmatter, unheldYaml } from "./item-fields.ts";
+import { readBody, storedBlocks } from "./read-body.ts";
+import type { BodyPorts } from "./read-body.ts";
+import type { LibraryFile, LinkedItem } from "./read-blocks.ts";
 
 export interface FoundFile extends LibraryFile {
   readonly place: string;

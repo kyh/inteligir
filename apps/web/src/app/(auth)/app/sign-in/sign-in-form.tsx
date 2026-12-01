@@ -13,11 +13,11 @@ import {
   fieldValue,
   leaveForm,
   useAuthSubmit,
-} from "#components/auth-shell";
-import { SignInCode } from "#components/sign-in-code";
-import { authClient, authErrorMessage } from "#lib/auth-client";
-import { authPageHref, signedInLanding } from "#lib/next-path";
-import { siteConfig } from "#lib/site-config";
+} from "#/components/auth-shell.tsx";
+import { SignInCode } from "#/components/sign-in-code.tsx";
+import { authClient, authErrorMessage } from "#/lib/auth-client.ts";
+import { authPageHref, signedInLanding } from "#/lib/next-path.ts";
+import { siteConfig } from "#/lib/site-config.ts";
 
 const handedOffSchema = z.object({ redirect: z.literal(true), url: z.string() });
 

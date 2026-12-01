@@ -1,10 +1,10 @@
 "use client";
 
-import { SiteCrash } from "#components/site-crash";
-import { SiteProviders } from "#components/site-providers";
-import { noFlashThemeScript } from "#library/no-flash-theme";
+import { SiteCrash } from "#/components/site-crash.tsx";
+import { SiteProviders } from "#/components/site-providers.tsx";
+import { noFlashThemeScript } from "#/library/no-flash-theme.ts";
 
-import "#styles/globals.css";
+import "#/styles/globals.css";
 
 interface GlobalErrorProps {
   readonly error: unknown;

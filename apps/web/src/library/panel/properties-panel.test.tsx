@@ -3,8 +3,8 @@ import { ITEM_FIELD_CAPS } from "@repo/contract/items/item-field-caps";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import type { Properties } from "./item-properties";
-import { PropertiesPanel } from "./properties-panel";
+import type { Properties } from "./item-properties.ts";
+import { PropertiesPanel } from "./properties-panel.tsx";
 
 const mount = (properties: Properties = {}) => {
   const onWrite = vi.fn<(op: PropertyOp) => void>();

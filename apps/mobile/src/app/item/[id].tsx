@@ -10,17 +10,17 @@ import { Alert, KeyboardAvoidingView, Linking, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { UNREACHABLE } from "@repo/contract/rpc/call-outcome";
 import { shownTitle } from "@repo/contract/items/item-name";
-import NotePage from "@/editor/page/note-page";
-import { useNotePage } from "@/screens/use-note-page";
-import { EVERY_ORIGIN, loadVerdict, openWindowVerdict } from "@/editor/web-view-policy";
-import type { LoadVerdict } from "@/editor/web-view-policy";
-import { ItemInfoSheet } from "@/items/item-info-sheet";
-import type { InfoFolder } from "@/items/item-info-sheet";
-import { useItem, useLibrary, useMoveToDeleted } from "@/runtime/library-hooks";
-import { FOCUS, firstParam, openAgent } from "@/lib/routes";
-import { screenStyle, useTheme } from "@/lib/theme";
-import { UnsentBanner } from "@/library/unsent-banner";
-import { online } from "@/ui/needs-connection";
+import NotePage from "#/editor/page/note-page.tsx";
+import { useNotePage } from "#/screens/use-note-page.ts";
+import { EVERY_ORIGIN, loadVerdict, openWindowVerdict } from "#/editor/web-view-policy.ts";
+import type { LoadVerdict } from "#/editor/web-view-policy.ts";
+import { ItemInfoSheet } from "#/items/item-info-sheet.tsx";
+import type { InfoFolder } from "#/items/item-info-sheet.tsx";
+import { useItem, useLibrary, useMoveToDeleted } from "#/runtime/library-hooks.ts";
+import { FOCUS, firstParam, openAgent } from "#/lib/routes.ts";
+import { screenStyle, useTheme } from "#/lib/theme.ts";
+import { UnsentBanner } from "#/library/unsent-banner.tsx";
+import { online } from "#/ui/needs-connection.ts";
 
 const RELEASE_DEPTH = 2;
 

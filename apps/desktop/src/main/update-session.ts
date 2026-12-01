@@ -1,4 +1,4 @@
-import type { UpdateState } from "../shared/bridge";
+import type { UpdateState } from "../shared/bridge.ts";
 
 /**
  * Where the update session stands. A download reads as asked until its first bytes arrive, and a

@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { DesktopUpdateState } from "./shell/desktop-bridge";
-import { underShell as standIn } from "./test-support/desktop-shell.test-utils";
+import type { DesktopUpdateState } from "./shell/desktop-bridge.ts";
+import { underShell as standIn } from "./test-support/desktop-shell.test-utils.ts";
 
 beforeEach(() => {
   vi.resetModules();
@@ -26,10 +26,10 @@ const underShell = (answers: ReadonlyMap<string, DesktopUpdateState>) => {
 const shown = async () => {
   const [{ DesktopUpdateBanner }, { UpdatesRow }, { Toaster }, { ThemeProvider }] =
     await Promise.all([
-      import("./desktop-update-banner"),
-      import("./settings/updates-row"),
+      import("./desktop-update-banner.tsx"),
+      import("./settings/updates-row.tsx"),
       import("@repo/ui/components/sonner"),
-      import("#components/theme-provider"),
+      import("#/components/theme-provider.tsx"),
     ]);
 
   render(

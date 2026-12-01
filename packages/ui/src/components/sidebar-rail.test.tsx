@@ -2,9 +2,9 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { createRef } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { Sidebar } from "./sidebar";
-import { SidebarProvider } from "./sidebar-core";
-import type { SidebarActions } from "./sidebar-core";
+import { Sidebar } from "./sidebar.tsx";
+import { SidebarProvider } from "./sidebar-core.tsx";
+import type { SidebarActions } from "./sidebar-core.tsx";
 
 const mediaQueryList = (query: string, matches: boolean) =>
   ({

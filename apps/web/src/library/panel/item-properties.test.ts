@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { nameRefusal, propertyOp, rowsOf } from "./item-properties";
+import { nameRefusal, propertyOp, rowsOf } from "./item-properties.ts";
 
 describe("an item's properties as the panel's rows", () => {
   it("reads each property as the row its value types", () => {

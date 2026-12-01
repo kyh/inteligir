@@ -7,8 +7,8 @@ import { ElementApi } from "platejs";
 import { stringProp } from "@repo/editor/headless/node-props";
 import { installFakeEditorHost } from "@repo/editor/test-support/fake-editor-host.test-utils";
 
-import { blockOfElement } from "./headless/body/element-block";
-import { EditorHarness } from "./test-support/editor-harness.test-utils";
+import { blockOfElement } from "./headless/body/element-block.ts";
+import { EditorHarness } from "./test-support/editor-harness.test-utils.tsx";
 
 beforeAll(() => {
   Object.defineProperty(HTMLElement.prototype, "isContentEditable", {

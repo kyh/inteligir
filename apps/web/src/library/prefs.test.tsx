@@ -1,8 +1,8 @@
 import { SIDEBAR_MAX_WIDTH } from "@repo/ui/lib/sidebar-bounds";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { APPEARANCE_DEFAULTS } from "./appearance-options";
-import { accountPrefs, devicePrefs, LIST_MIN_WIDTH, windowLayout } from "./prefs";
+import { APPEARANCE_DEFAULTS } from "./appearance-options.ts";
+import { accountPrefs, devicePrefs, LIST_MIN_WIDTH, windowLayout } from "./prefs.ts";
 
 afterEach(() => {
   vi.restoreAllMocks();

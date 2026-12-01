@@ -5,7 +5,7 @@ import type { ExtraProps } from "react-markdown";
 import rehypeSlug from "rehype-slug";
 import remarkGfm from "remark-gfm";
 
-import { siteConfig } from "#lib/site-config";
+import { siteConfig } from "#/lib/site-config.ts";
 
 const WideTable = ({ node: _node, ...props }: ComponentProps<"table"> & ExtraProps) => (
   <div className="typeset-scroll">

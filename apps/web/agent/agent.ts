@@ -13,7 +13,7 @@ export default defineAgent({
   limits: { sessionTimeoutMs: EVE_SESSION_IDLE_MS, sessionUsage: false },
   model: defineDynamic(async (ctx) => {
     if (agentMockModelOn()) {
-      const { mockAgentModel } = await import("./lib/mock-model");
+      const { mockAgentModel } = await import("./lib/mock-model.ts");
 
       return { model: mockAgentModel, modelContextWindowTokens: MOCK_CONTEXT_WINDOW_TOKENS };
     }

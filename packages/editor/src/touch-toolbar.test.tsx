@@ -12,7 +12,7 @@ import { installFakeEditorHost } from "@repo/editor/test-support/fake-editor-hos
 import type { FakeEditorHostOptions } from "@repo/editor/test-support/fake-editor-host.test-utils";
 import { TOUCH_ACTIONS } from "@repo/editor/touch-toolbar";
 
-import { EditorHarness } from "./test-support/editor-harness.test-utils";
+import { EditorHarness } from "./test-support/editor-harness.test-utils.tsx";
 
 const { toast } = await import("@repo/ui/components/sonner");
 

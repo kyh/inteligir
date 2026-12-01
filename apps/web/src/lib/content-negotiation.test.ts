@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { markdownResponse, prefersMarkdown } from "./content-negotiation";
+import { markdownResponse, prefersMarkdown } from "./content-negotiation.ts";
 
 describe(prefersMarkdown, () => {
   it.each([

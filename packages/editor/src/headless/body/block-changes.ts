@@ -2,7 +2,7 @@ import { sameJson } from "@repo/contract/library/canonical-json";
 import type { BodyBlock } from "@repo/contract/library/derive-item";
 import type { LibrarySection } from "@repo/contract/library/library-nodes";
 
-import type { BodyChange } from "./body-change";
+import type { BodyChange } from "./body-change.ts";
 
 export const blockChanges = (from: readonly BodyBlock[], to: readonly BodyBlock[]) => {
   const wanted = new Set(to.map(({ block }) => block.id));

@@ -1,9 +1,9 @@
 import type { MetadataRoute } from "next";
 
-import { LEGAL_DOCS } from "#lib/legal-docs";
-import { PAGES, statedDate } from "#lib/page-meta";
-import { siteConfig } from "#lib/site-config";
-import { SITEMAP_PATHS } from "#lib/site-content";
+import { LEGAL_DOCS } from "#/lib/legal-docs.ts";
+import { PAGES, statedDate } from "#/lib/page-meta.ts";
+import { siteConfig } from "#/lib/site-config.ts";
+import { SITEMAP_PATHS } from "#/lib/site-content.ts";
 
 const STATED: ReadonlyMap<string, string | null> = new Map([
   [PAGES.privacy.path, statedDate(LEGAL_DOCS.privacy)],

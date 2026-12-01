@@ -5,7 +5,7 @@ import path from "node:path";
 
 import { LIBRARY_PAGE_PATH } from "@repo/contract/library-page";
 
-import { SITE_POLICY } from "./src/lib/document-policy";
+import { SITE_POLICY } from "./src/lib/document-policy.ts";
 
 const SITE_HEADERS = [
   { key: "Content-Security-Policy", value: SITE_POLICY },

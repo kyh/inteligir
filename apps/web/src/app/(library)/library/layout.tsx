@@ -1,8 +1,8 @@
 import { connection } from "next/server";
 
-import { LibraryRoot } from "#library/library-root";
+import { LibraryRoot } from "#/library/library-root.tsx";
 
-import "#library/styles/globals.css";
+import "#/library/styles/globals.css";
 
 export const instant = false;
 

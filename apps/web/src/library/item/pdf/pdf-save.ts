@@ -10,13 +10,13 @@ import {
 } from "pdf-lib";
 import type { PDFFont, PDFPage } from "pdf-lib";
 
-import { readOperations } from "./content-stream";
-import { fontFacts, fontMetrics } from "./pdf-fonts";
-import type { FontFacts } from "./pdf-fonts";
-import { spliced, stripText } from "./pdf-strip";
-import type { Box } from "./pdf-strip";
-import { UnwritableTextError } from "./text-edits";
-import type { Color, FontChoice, TextEdit } from "./text-edits";
+import { readOperations } from "./content-stream.ts";
+import { fontFacts, fontMetrics } from "./pdf-fonts.ts";
+import type { FontFacts } from "./pdf-fonts.ts";
+import { spliced, stripText } from "./pdf-strip.ts";
+import type { Box } from "./pdf-strip.ts";
+import { UnwritableTextError } from "./text-edits.ts";
+import type { Color, FontChoice, TextEdit } from "./text-edits.ts";
 
 const streamsOf = (page: PDFPage) => {
   const contents = page.node.Contents();

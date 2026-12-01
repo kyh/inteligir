@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { COMPOSER_START, composerAfter } from "./agent-composer";
-import type { ComposerEvent, ComposerState } from "./agent-composer";
+import { COMPOSER_START, composerAfter } from "./agent-composer.ts";
+import type { ComposerEvent, ComposerState } from "./agent-composer.ts";
 
 const THREAD = "0199a4c2-0000-7000-8000-00000000000a";
 const QUOTE = "> the passage\n\n";

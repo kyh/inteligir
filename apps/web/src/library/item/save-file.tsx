@@ -4,8 +4,8 @@ import { saveBlob } from "@repo/ui/lib/save-blob";
 import { useMutation } from "@tanstack/react-query";
 import { Download01 as DownloadIcon } from "@untitledui/icons";
 
-import { usePageLibrary } from "../cloud/library-context";
-import { readFile } from "../cloud/library-files";
+import { usePageLibrary } from "../cloud/library-context.tsx";
+import { readFile } from "../cloud/library-files.ts";
 
 export const SaveFile = ({
   label,

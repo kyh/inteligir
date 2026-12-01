@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { createLibrarySelection, selectedIn, selectionAfter, targetOf } from "./library-selection";
-import type { LibrarySelection, SelectionGesture } from "./library-selection";
+import {
+  createLibrarySelection,
+  selectedIn,
+  selectionAfter,
+  targetOf,
+} from "./library-selection.ts";
+import type { LibrarySelection, SelectionGesture } from "./library-selection.ts";
 
 const ORDER = ["a", "b", "c", "d", "e", "f", "g", "h"];
 const ROWS = ORDER.map((id) => ({ id }));

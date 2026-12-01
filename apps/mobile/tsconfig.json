@@ -4,10 +4,7 @@
     "allowImportingTsExtensions": true,
     // Hermes's language, not Expo's ESNext; React Native's globals use the DOM types
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
-    "moduleSuffixes": [".ios", ".native", ""],
-    "paths": {
-      "@/*": ["./src/*"]
-    }
+    "moduleSuffixes": [".ios", ".native", ""]
   },
   "include": ["src", "*.ts", ".expo/types/**/*.ts", "expo-env.d.ts", "nativewind-env.d.ts"]
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { findTextOffsets } from "./text-matches";
+import { findTextOffsets } from "./text-matches.ts";
 
 const LOOSE = { caseSensitive: false, wholeWord: false };
 

@@ -10,9 +10,9 @@ import {
   fakePageLibrary,
   renderOnLibrary,
   spyCommands,
-} from "../test-support/fake-page-library.test-utils";
-import type { CellCall } from "../test-support/fake-page-library.test-utils";
-import { CommandPalette } from "./command-palette";
+} from "../test-support/fake-page-library.test-utils.tsx";
+import type { CellCall } from "../test-support/fake-page-library.test-utils.tsx";
+import { CommandPalette } from "./command-palette.tsx";
 
 afterEach(() => {
   onlineManager.setOnline(true);

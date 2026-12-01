@@ -2,9 +2,9 @@ import type { SlateEditor } from "platejs";
 
 import type { BodyBlock } from "@repo/contract/library/derive-item";
 
-import { applyBodyChanges } from "./body-change";
-import { blockChanges, sectionChanges } from "./block-changes";
-import { blocksOfValue } from "./note-blocks";
+import { applyBodyChanges } from "./body-change.ts";
+import { blockChanges, sectionChanges } from "./block-changes.ts";
+import { blocksOfValue } from "./note-blocks.ts";
 import { setSection } from "@repo/editor/headless/kits/note-section";
 import { blockId } from "@repo/editor/headless/node-props";
 

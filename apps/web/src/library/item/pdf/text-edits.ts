@@ -1,6 +1,6 @@
 import type { StandardFonts } from "pdf-lib";
 
-import type { Box } from "./pdf-strip";
+import type { Box } from "./pdf-strip.ts";
 
 export interface Color {
   readonly blue: number;

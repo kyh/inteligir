@@ -14,14 +14,14 @@ import { browser } from "wxt/browser";
 import type { Browser } from "wxt/browser";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 
-import type { CapturedPage } from "../capture/captured-page";
-import type { Outcome, OutcomeReason } from "../messages";
-import { CAPTURE_DEADLINE_MS } from "./capture-tab";
-import { keepConnection, readConnection } from "./connection";
-import { saveAddress, savePicture, saveTab } from "./save-page";
-import type { SaveDeps } from "./save-page";
-import { queuedSaves, SEND_ALARM } from "./save-queue";
-import type { SignIn } from "./sign-in";
+import type { CapturedPage } from "../capture/captured-page.ts";
+import type { Outcome, OutcomeReason } from "../messages.ts";
+import { CAPTURE_DEADLINE_MS } from "./capture-tab.ts";
+import { keepConnection, readConnection } from "./connection.ts";
+import { saveAddress, savePicture, saveTab } from "./save-page.ts";
+import type { SaveDeps } from "./save-page.ts";
+import { queuedSaves, SEND_ALARM } from "./save-queue.ts";
+import type { SignIn } from "./sign-in.ts";
 import {
   fakeCloud,
   KEPT,
@@ -32,8 +32,8 @@ import {
   SESSION,
   SIGNED_IN,
   SIGNED_OUT,
-} from "./test-support/fake-cloud.test-utils";
-import type { FakeCloud } from "./test-support/fake-cloud.test-utils";
+} from "./test-support/fake-cloud.test-utils.ts";
+import type { FakeCloud } from "./test-support/fake-cloud.test-utils.ts";
 
 beforeEach(async () => {
   fakeBrowser.reset();

@@ -8,7 +8,7 @@ import { z } from "zod";
 import type { AgentEvent } from "@repo/contract/library/agent-events";
 import type { V1Client } from "@repo/contract/rpc/v1-contract";
 
-import { threadStream } from "./thread-stream";
+import { threadStream } from "./thread-stream.ts";
 
 const THREAD = "0199a4c2-0000-7000-8000-0000000000e1";
 

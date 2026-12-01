@@ -5,9 +5,13 @@ import { platformShortcutModifier } from "@repo/ui/lib/hotkey-spelling";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { forgetAccountStorage } from "../cloud/account-storage";
-import { fakePageLibrary } from "../test-support/fake-page-library.test-utils";
-import { addressed, openedOver, renderLibraryAt } from "../test-support/library-page.test-utils";
+import { forgetAccountStorage } from "../cloud/account-storage.ts";
+import { fakePageLibrary } from "../test-support/fake-page-library.test-utils.tsx";
+import {
+  addressed,
+  openedOver,
+  renderLibraryAt,
+} from "../test-support/library-page.test-utils.tsx";
 
 const pageAt = async (entry: string, cell: FakeCell) => {
   forgetAccountStorage();

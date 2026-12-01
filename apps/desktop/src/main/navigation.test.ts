@@ -1,6 +1,6 @@
 import { assert, describe, test } from "vitest";
 
-import { classify, opensExternally, reloadTarget, savePathOf } from "./navigation";
+import { classify, opensExternally, reloadTarget, savePathOf } from "./navigation.ts";
 
 const SITE = "https://www.inteligir.com/library";
 const LOCAL = "http://localhost:5174/library";

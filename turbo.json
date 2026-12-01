@@ -44,14 +44,11 @@
     "//#format": {
       "cache": false
     },
-    // knip reads each workspace's tsconfig, and the extension's extends the one `wxt prepare`
-    // writes: without it knip sees none of the extension's suites
     "//#knip": {
-      "cache": false,
-      "dependsOn": ["@repo/extension#generate"]
+      "cache": false
     },
-    // the type-aware pass reads each workspace's program: the extension's extends what its
-    // `generate` writes (`.wxt/tsconfig.json`), and the site's takes its route types from its own
+    // the type-aware pass reads each workspace's program: the extension's includes the types its
+    // `generate` writes (`.wxt/wxt.d.ts`), and the site's takes its route types from its own
     "//#lint": {
       "cache": false,
       "dependsOn": ["@repo/extension#generate", "@repo/web#generate"]

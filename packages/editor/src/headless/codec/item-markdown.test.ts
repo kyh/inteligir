@@ -9,11 +9,11 @@ import type { LibraryBlock, LibrarySection } from "@repo/contract/library/librar
 import { headlessEditor, serializeNote } from "@repo/editor/headless/codec/markdown-doc";
 import { ARTICLE_SECTION_KEY } from "@repo/editor/headless/markdown/md-rules";
 
-import { generateDoc } from "../../test-support/markdown-doc-generator.test-utils";
-import { pretendLibrary, withoutId } from "../../test-support/codec-ports.test-utils";
-import { importItem } from "./item-markdown";
-import type { ImportedItem } from "./item-markdown";
-import { writeBlocks } from "./write-blocks";
+import { generateDoc } from "../../test-support/markdown-doc-generator.test-utils.ts";
+import { pretendLibrary, withoutId } from "../../test-support/codec-ports.test-utils.ts";
+import { importItem } from "./item-markdown.ts";
+import type { ImportedItem } from "./item-markdown.ts";
+import { writeBlocks } from "./write-blocks.ts";
 
 const FIXTURES = fileURLToPath(new URL("../../test-support/fixtures/", import.meta.url));
 

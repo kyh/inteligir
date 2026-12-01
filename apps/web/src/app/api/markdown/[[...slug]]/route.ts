@@ -1,5 +1,5 @@
-import { markdownResponse } from "#lib/content-negotiation";
-import { notFoundMarkdown, pageMarkdown } from "#lib/site-content";
+import { markdownResponse } from "#/lib/content-negotiation.ts";
+import { notFoundMarkdown, pageMarkdown } from "#/lib/site-content.ts";
 
 export const GET = async (
   _request: Request,
