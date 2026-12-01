@@ -551,7 +551,7 @@ importers:
         specifier: ^6.47.0
         version: 6.47.0
       node:
-        specifier: runtime:26.x
+        specifier: runtime:26.13.1
         version: runtime:26.13.1
       oxfmt:
         specifier: ^0.72.0
