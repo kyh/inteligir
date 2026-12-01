@@ -37,13 +37,12 @@ carries, and updates.
   `apps/desktop/electron-builder.yml`, `apps/desktop/scripts/package.ts`.
 - **The app targets macOS and Windows, never Linux** (owner decision), as kyh/init's and
   dataembed's do. Windows packs with NSIS and draws no menu, since a menu there is a bar across the
-  library; it is packed but not published. `apps/desktop/electron-builder.yml`,
-  `apps/desktop/src/main/menu.ts`.
-- **A macOS and a Windows runner pack the app only on a release and by hand**
-  (`.github/workflows/desktop-release.yml`): unsigned, with no Developer ID, and never on a push or
-  a PR. Why: a macOS runner bills about ten times a Linux one and a Windows runner twice, which
-  spent the account's Actions budget, and the shell's tests already run under node in CI's
-  `verify`. `.github/workflows/desktop-release.yml`.
+  library; nothing packs or publishes it yet, since `pnpm package:desktop` packs the Mac app
+  only. `apps/desktop/electron-builder.yml`, `apps/desktop/src/main/menu.ts`.
+- **The app packs only on the owner's machine** (`pnpm package:desktop`, `docs/releasing.md`
+  § 2), as kyh/init's does; CI runs the shell's tests under node in `verify` and packs nothing.
+  Why: native releases sign with the owner's Developer ID, and a macOS runner bills about ten
+  times a Linux one. `apps/desktop/scripts/package.ts`.
 - **The .app's fuses are off for anything that runs other code as it**: running as plain Node,
   `NODE_OPTIONS`, `--inspect`, any app code but the `app.asar` whose integrity the bundle
   records, and `file://`'s extra privileges, since no page loads from a file, as Electron's

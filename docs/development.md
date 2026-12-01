@@ -196,11 +196,9 @@ and `DEV-INVITE` there, so a Better Auth change that breaks a fresh clone's
 first sign-in goes red; then it starts the build `verify` made on `next start`,
 which serves eve's agent, here on the mock model, and runs `pnpm smoke` against it
 signed in as that account, so a green `verify` is not a green CI. CI's
-`verify` covers the shell too, under node. The Mac and Windows packs run on
-GitHub only in `.github/workflows/desktop-release.yml`, unsigned, on a published
-release and by hand (`gh workflow run desktop-release.yml --ref <branch>`),
-never on a push or a PR: a macOS runner bills about ten times a Linux one and a
-Windows runner twice. Each step CI adds on top of
+`verify` covers the shell too, under node. No native app builds on GitHub:
+the Mac app and the phone build, sign and ship from the owner's machine
+(`docs/releasing.md`). Each step CI adds on top of
 `pnpm verify` carries the reason `verify` cannot run it as a comment beside it
 in `.github/workflows/ci.yml`.
 

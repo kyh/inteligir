@@ -198,6 +198,9 @@ production, which waits for CI's `check`.
 - **Work lands on main in small verified commits, with no held branch or PR**;
   tooling goes in a commit of its own.
 - **Edit your surface's smoke list in `docs/releasing.md` § 5** for what no agent can run.
+- **Native apps release from the owner's machine.** CI checks and tests only.
+  Mac app: `pnpm package:desktop` signs with the local Developer ID. Phone:
+  `pnpm testflight:mobile` (EAS). Steps: `docs/releasing.md`.
 
 ## Across workspaces
 
