@@ -47,9 +47,9 @@ the phone, the extension and the Mac shell; `CONTEXT.md` is the glossary and
   cost more than they pay.
 - **A save's write calls no model.** The extension reads its page; any other
   save lands unread for the cloud's fill job, and an embedding for meaning
-  search, a picture's words and a saved page's or file's filing, tags and
-  summary are jobs after the commit, on the gateway, the filing only while the
-  agent is on. Why: a save is instant.
+  search, a picture's words, a recording's or YouTube video's transcript and
+  a saved page's or file's filing, tags and summary are jobs after the commit,
+  on the gateway, the filing only while the agent is on. Why: a save is instant.
 - **The built-in agent is ours, on our bill**: eve's, served by the
   deployment, on Sonnet 5.5 through Vercel's AI Gateway, searching and reading
   the web without asking, a daily allowance (or the person's own Anthropic key,
