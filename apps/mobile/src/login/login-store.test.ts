@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
-import { fakePhoneAuth } from "../test-support/fake-phone-auth.test-utils";
-import type { FakePhoneAuth } from "../test-support/fake-phone-auth.test-utils";
-import { createLoginStore } from "./login-store";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { fakePhoneAuth } from "../test-support/fake-phone-auth.test-utils.ts";
+import type { FakePhoneAuth } from "../test-support/fake-phone-auth.test-utils.ts";
+import { createLoginStore } from "./login-store.ts";
 
 const REQUEST = { code: "123456", email: "ada@example.com" };
 const NEW_ACCOUNT = { ...REQUEST, inviteCode: "INVITE-1", name: "Ada" };
@@ -29,16 +30,16 @@ describe("the phone's sign-in", () => {
     const fake = fakePhoneAuth();
     const { opened, store } = storeOver(fake);
     const first = store.login(REQUEST);
-    expect(store.get()).toStrictEqual({ kind: "signing-in" });
+    assert.deepStrictEqual(store.get(), { kind: "signing-in" });
     await store.login(REQUEST);
     await first;
 
-    expect(fake.calls).toStrictEqual(["signIn"]);
-    expect(opened()).toBe(1);
-    expect(store.get()).toStrictEqual({ kind: "idle" });
+    assert.deepStrictEqual(fake.calls, ["signIn"]);
+    assert.strictEqual(opened(), 1);
+    assert.deepStrictEqual(store.get(), { kind: "idle" });
   });
 
-  it.each([
+  for (const [answer, said] of [
     [
       { code: "INVALID_OTP", kind: "refused", message: "Invalid OTP", status: 400 } as const,
       "That code didn't work. Check it, or send a new one.",
@@ -56,14 +57,16 @@ describe("the phone's sign-in", () => {
       "That didn't work. Check your connection and try again.",
     ],
     [{ kind: "unreachable" } as const, "That didn't work. Check your connection and try again."],
-  ])("says %j as %s, and opens nothing", async (answer, said) => {
-    const fake = fakePhoneAuth();
-    const { opened, store } = storeOver(fake);
-    fake.answer(answer);
-    await store.login(REQUEST);
-    expect(store.get()).toStrictEqual({ kind: "failed", message: said });
-    expect(opened()).toBe(0);
-  });
+  ] as const) {
+    it(`says ${JSON.stringify(answer)} as ${said}, and opens nothing`, async () => {
+      const fake = fakePhoneAuth();
+      const { opened, store } = storeOver(fake);
+      fake.answer(answer);
+      await store.login(REQUEST);
+      assert.deepStrictEqual(store.get(), { kind: "failed", message: said });
+      assert.strictEqual(opened(), 0);
+    });
+  }
 
   it("says a request the cloud would refuse in its own words, and sends nothing", async () => {
     const fake = fakePhoneAuth();
@@ -75,12 +78,12 @@ describe("the phone's sign-in", () => {
       [{ ...REQUEST, email: "ada@" }, "Check your email address."],
     ] as const) {
       await store.login(request);
-      expect(store.get()).toStrictEqual({ kind: "failed", message: said });
+      assert.deepStrictEqual(store.get(), { kind: "failed", message: said });
     }
 
-    await expect(store.sendSignInCode("ada@")).resolves.toBe(false);
-    expect(store.get()).toStrictEqual({ kind: "failed", message: "Check your email address." });
-    expect(fake.calls).toStrictEqual([]);
+    assert.strictEqual(await store.sendSignInCode("ada@"), false);
+    assert.deepStrictEqual(store.get(), { kind: "failed", message: "Check your email address." });
+    assert.deepStrictEqual(fake.calls, []);
   });
 
   it("signs out again when the Keychain kept no session, so none is held that cannot be used", async () => {
@@ -88,24 +91,24 @@ describe("the phone's sign-in", () => {
     fake.keepNothing();
     const { opened, store } = storeOver(fake);
     await store.login(REQUEST);
-    expect(store.get()).toStrictEqual({
+    assert.deepStrictEqual(store.get(), {
       kind: "failed",
       message: "This iPhone couldn't keep your sign-in.",
     });
-    expect(fake.calls).toStrictEqual(["signIn", "signOut"]);
-    expect(opened()).toBe(0);
+    assert.deepStrictEqual(fake.calls, ["signIn", "signOut"]);
+    assert.strictEqual(opened(), 0);
   });
 
   it("signs out again when the library does not open under it", async () => {
     const fake = fakePhoneAuth();
     const { store } = storeOver(fake, false);
     await store.login(REQUEST);
-    expect(store.get()).toStrictEqual({
+    assert.deepStrictEqual(store.get(), {
       kind: "failed",
       message: "The library on this iPhone couldn't be opened.",
     });
-    expect(fake.calls).toStrictEqual(["signIn", "signOut"]);
-    expect(fake.held()).toBeNull();
+    assert.deepStrictEqual(fake.calls, ["signIn", "signOut"]);
+    assert.strictEqual(fake.held(), null);
   });
 });
 
@@ -114,11 +117,11 @@ describe("the phone's sign-in code", () => {
     const fake = fakePhoneAuth();
     const { store } = storeOver(fake);
     const asked = store.sendSignInCode(" ada@example.com ");
-    expect(store.get()).toStrictEqual({ kind: "signing-in" });
-    await expect(store.sendSignInCode("ada@example.com")).resolves.toBe(false);
-    await expect(asked).resolves.toBe(true);
-    expect(fake.calls).toStrictEqual(["sendSignInCode"]);
-    expect(store.get()).toStrictEqual({ kind: "idle" });
+    assert.deepStrictEqual(store.get(), { kind: "signing-in" });
+    assert.strictEqual(await store.sendSignInCode("ada@example.com"), false);
+    assert.strictEqual(await asked, true);
+    assert.deepStrictEqual(fake.calls, ["sendSignInCode"]);
+    assert.deepStrictEqual(store.get(), { kind: "idle" });
   });
 
   it("is refused at sign-up in the gate's own sentence", async () => {
@@ -130,14 +133,15 @@ describe("the phone's sign-in code", () => {
       message: "That invite code doesn't work.",
       status: 403,
     });
-    await expect(
-      store.sendSignUpCode({ email: "ada@example.com", inviteCode: "INVITE-1" }),
-    ).resolves.toBe(false);
-    expect(store.get()).toStrictEqual({
+    assert.strictEqual(
+      await store.sendSignUpCode({ email: "ada@example.com", inviteCode: "INVITE-1" }),
+      false,
+    );
+    assert.deepStrictEqual(store.get(), {
       kind: "failed",
       message: "That invite code doesn't work.",
     });
-    expect(fake.calls).toStrictEqual(["sendSignUpCode"]);
+    assert.deepStrictEqual(fake.calls, ["sendSignUpCode"]);
   });
 });
 
@@ -146,9 +150,9 @@ describe("the phone's sign-up", () => {
     const fake = fakePhoneAuth();
     const { opened, store } = storeOver(fake);
     await store.signUp(NEW_ACCOUNT);
-    expect(fake.calls).toStrictEqual(["signUp"]);
-    expect(opened()).toBe(1);
-    expect(store.get()).toStrictEqual({ kind: "idle" });
+    assert.deepStrictEqual(fake.calls, ["signUp"]);
+    assert.strictEqual(opened(), 1);
+    assert.deepStrictEqual(store.get(), { kind: "idle" });
   });
 
   it("says the gate's refusal in the gate's own sentence", async () => {
@@ -161,10 +165,10 @@ describe("the phone's sign-up", () => {
       status: 403,
     });
     await store.signUp(NEW_ACCOUNT);
-    expect(store.get()).toStrictEqual({
+    assert.deepStrictEqual(store.get(), {
       kind: "failed",
       message: "That invite code doesn't work.",
     });
-    expect(opened()).toBe(0);
+    assert.strictEqual(opened(), 0);
   });
 });

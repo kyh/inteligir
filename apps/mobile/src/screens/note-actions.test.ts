@@ -4,13 +4,14 @@ import type { BodyBlock } from "@repo/contract/library/derive-item";
 import { createFakeCell } from "@repo/contract/test-support/fake-cell.test-utils";
 import type { FakeCell } from "@repo/contract/test-support/fake-cell.test-utils";
 import { paragraph } from "@repo/contract/test-support/library-items.test-utils";
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import { z } from "zod";
-import { composeRuntime } from "../runtime/compose-runtime";
-import { fakePhoneAuth } from "../test-support/fake-phone-auth.test-utils";
-import { memoryFolder } from "../test-support/memory-folder.test-utils";
+import { composeRuntime } from "../runtime/compose-runtime.ts";
+import { fakePhoneAuth } from "../test-support/fake-phone-auth.test-utils.ts";
+import { memoryFolder } from "../test-support/memory-folder.test-utils.ts";
 import { memoryKv } from "@repo/client/test-support/memory-kv.test-utils";
-import { noteActions } from "./note-actions";
+import { noteActions } from "./note-actions.ts";
 
 const NOTE = "0190a000-0000-7000-8000-0000000000a1";
 const OTHER = "0190a000-0000-7000-8000-0000000000a2";
@@ -91,10 +92,8 @@ describe("the note page's actions, as the page receives them", () => {
     await noteFiled(cell, null);
     const { actions } = await pageOver(cell);
 
-    await expect(overTheWire(actions.readItem(NOTE))).resolves.toStrictEqual([
-      paragraph("p1", "first"),
-    ]);
-    await expect(overTheWire(actions.readItem(OTHER))).resolves.toBeNull();
+    assert.deepStrictEqual(await overTheWire(actions.readItem(NOTE)), [paragraph("p1", "first")]);
+    assert.strictEqual(await overTheWire(actions.readItem(OTHER)), null);
   });
 
   it("answers the blocks it last read while there is no connection, and refuses one it never read", async () => {
@@ -105,13 +104,11 @@ describe("the note page's actions, as the page receives them", () => {
     await actions.linkTargets();
     network.setOffline(true);
 
-    await expect(overTheWire(actions.readItem(NOTE))).resolves.toStrictEqual([
-      paragraph("p1", "first"),
-    ]);
-    await expect(overTheWire(actions.linkTargets())).resolves.toStrictEqual([
+    assert.deepStrictEqual(await overTheWire(actions.readItem(NOTE)), [paragraph("p1", "first")]);
+    assert.deepStrictEqual(await overTheWire(actions.linkTargets()), [
       { id: NOTE, title: "Plans" },
     ]);
-    await expect(actions.readItem(OTHER)).rejects.toBeInstanceOf(Error);
+    await assert.rejects(actions.readItem(OTHER), Error);
   });
 
   it("reads the open note whole and saves it over the version read, a stale save refused", async () => {
@@ -120,24 +117,26 @@ describe("the note page's actions, as the page receives them", () => {
     const { actions } = await pageOver(cell);
     const typed: BodyBlock[] = [{ block: paragraph("p1", "typed"), section: "note" }];
 
-    await expect(overTheWire(actions.readNote(NOTE))).resolves.toStrictEqual({
+    assert.deepStrictEqual(await overTheWire(actions.readNote(NOTE)), {
       blocks: [{ block: paragraph("p1", "first"), section: "note" }],
       deleted: false,
       title: "Plans",
       version: 1,
     });
-    await expect(
-      overTheWire(actions.saveNote({ baseVersion: 1, blocks: typed, id: NOTE })),
-    ).resolves.toStrictEqual({ kind: "saved", version: 2 });
-    await expect(
-      overTheWire(actions.saveNote({ baseVersion: 1, blocks: [], id: NOTE })),
-    ).resolves.toStrictEqual({ kind: "stale" });
-    await expect(overTheWire(actions.noteStanding(NOTE))).resolves.toStrictEqual({
+    assert.deepStrictEqual(
+      await overTheWire(actions.saveNote({ baseVersion: 1, blocks: typed, id: NOTE })),
+      { kind: "saved", version: 2 },
+    );
+    assert.deepStrictEqual(
+      await overTheWire(actions.saveNote({ baseVersion: 1, blocks: [], id: NOTE })),
+      { kind: "stale" },
+    );
+    assert.deepStrictEqual(await overTheWire(actions.noteStanding(NOTE)), {
       deleted: false,
       version: 2,
     });
-    await expect(overTheWire(actions.noteStanding(OTHER))).resolves.toBeNull();
-    await expect(overTheWire(actions.readNote(OTHER))).resolves.toBeNull();
+    assert.strictEqual(await overTheWire(actions.noteStanding(OTHER)), null);
+    assert.strictEqual(await overTheWire(actions.readNote(OTHER)), null);
   });
 
   it("answers a save naming a file the library doesn't hold as file-missing, which no resend changes", async () => {
@@ -150,9 +149,10 @@ describe("the note page's actions, as the page receives them", () => {
       section: "note",
     };
 
-    await expect(
-      overTheWire(actions.saveNote({ baseVersion: 1, blocks: [picture], id: NOTE })),
-    ).resolves.toStrictEqual({ kind: "file-missing" });
+    assert.deepStrictEqual(
+      await overTheWire(actions.saveNote({ baseVersion: 1, blocks: [picture], id: NOTE })),
+      { kind: "file-missing" },
+    );
   });
 
   it("names every item a link can, by its id and the title it goes by", async () => {
@@ -160,7 +160,7 @@ describe("the note page's actions, as the page receives them", () => {
     await noteFiled(cell, null);
     const { actions } = await pageOver(cell);
 
-    await expect(overTheWire(actions.linkTargets())).resolves.toStrictEqual([
+    assert.deepStrictEqual(await overTheWire(actions.linkTargets()), [
       { id: NOTE, title: "Plans" },
     ]);
   });
@@ -172,10 +172,10 @@ describe("the note page's actions, as the page receives them", () => {
 
     const kept = await overTheWire(actions.keepFile(file));
 
-    expect(kept).toStrictEqual({ sha: sha256(PICTURE) });
-    expect(cell.uploads).toStrictEqual([sha256(PICTURE)]);
+    assert.deepStrictEqual(kept, { sha: sha256(PICTURE) });
+    assert.deepStrictEqual(cell.uploads, [sha256(PICTURE)]);
     network.setOffline(true);
-    await expect(overTheWire(actions.readFile(sha256(PICTURE)))).resolves.toStrictEqual(file);
+    assert.deepStrictEqual(await overTheWire(actions.readFile(sha256(PICTURE))), file);
   });
 
   it("reads a file another device sent once, and answers none for one nobody holds", async () => {
@@ -185,23 +185,22 @@ describe("the note page's actions, as the page receives them", () => {
     await mac.actions.keepFile(file);
     const { actions } = await pageOver(cell);
 
-    await expect(overTheWire(actions.readFile(sha256(PICTURE)))).resolves.toStrictEqual(file);
-    await expect(overTheWire(actions.readFile(sha256(Uint8Array.of(9))))).resolves.toBeNull();
+    assert.deepStrictEqual(await overTheWire(actions.readFile(sha256(PICTURE))), file);
+    assert.strictEqual(await overTheWire(actions.readFile(sha256(Uint8Array.of(9)))), null);
   });
 
   it("refuses a file the cloud did not take with the words why", async () => {
     const refusing = await pageOver(createFakeCell(), { changedBytes: true });
     const file = { base64: base64FromBytes(PICTURE), mediaType: "image/png" };
 
-    await expect(refusing.actions.keepFile(file)).rejects.toThrow(
+    await assert.rejects(
+      refusing.actions.keepFile(file),
       new Error("This file changed on this device before it was sent."),
     );
 
     const offline = await pageOver(createFakeCell());
     offline.network.setOffline(true);
-    await expect(offline.actions.keepFile(file)).rejects.toThrow(
-      new Error("the file was not sent: wait"),
-    );
+    await assert.rejects(offline.actions.keepFile(file), new Error("the file was not sent: wait"));
   });
 
   it("makes a note the editor moves out in the open item's folder, and answers its id", async () => {
@@ -215,15 +214,15 @@ describe("the note page's actions, as the page receives them", () => {
     );
 
     const note = cell.item(z.string().parse(made));
-    expect(note?.fields.parentId).toBe(parentId);
-    expect(note?.fields.title).toBe("Moved");
-    expect(note?.blocks).toStrictEqual([{ block: paragraph("m1", "moved"), section: "note" }]);
+    assert.strictEqual(note?.fields.parentId, parentId);
+    assert.strictEqual(note?.fields.title, "Moved");
+    assert.deepStrictEqual(note?.blocks, [{ block: paragraph("m1", "moved"), section: "note" }]);
   });
 
   it("opens a followed link's item on the stack", async () => {
     const { actions, opened } = await pageOver(createFakeCell());
 
     actions.openItem(OTHER);
-    expect(opened).toStrictEqual([OTHER]);
+    assert.deepStrictEqual(opened, [OTHER]);
   });
 });

@@ -1,4 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import assert from "node:assert/strict";
+import { afterEach, beforeEach, describe, it, mock } from "node:test";
+import { waitFor } from "@repo/contract/test-support/timers.test-utils";
 import { browser } from "wxt/browser";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 
@@ -10,7 +12,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  vi.restoreAllMocks();
+  mock.restoreAll();
 });
 
 const answersOf = () => {
@@ -45,11 +47,11 @@ describe("the extension's own pages", () => {
 
   it("are answered what they ask, once the answer is ready", async () => {
     const { answers, respond } = answersOf();
-    expect(listener({ type: "status" }, POPUP, respond)).toBe(true);
-    await vi.waitFor(() => {
-      expect(answers).toStrictEqual([SIGNED_OUT_STATUS]);
+    assert.strictEqual(listener({ type: "status" }, POPUP, respond), true);
+    await waitFor(() => {
+      assert.deepStrictEqual(answers, [SIGNED_OUT_STATUS]);
     });
-    expect(asked).toStrictEqual([{ type: "status" }]);
+    assert.deepStrictEqual(asked, [{ type: "status" }]);
   });
 
   it("are answered a failure when the work behind the answer failed", async () => {
@@ -60,9 +62,9 @@ describe("the extension's own pages", () => {
     });
 
     const { answers, respond } = answersOf();
-    expect(failing({ type: "status" }, POPUP, respond)).toBe(true);
-    await vi.waitFor(() => {
-      expect(answers).toStrictEqual([{ kind: "refused", reason: "failed" }]);
+    assert.strictEqual(failing({ type: "status" }, POPUP, respond), true);
+    await waitFor(() => {
+      assert.deepStrictEqual(answers, [{ kind: "refused", reason: "failed" }]);
     });
   });
 
@@ -88,10 +90,14 @@ describe("the extension's own pages", () => {
     const { answers, respond } = answersOf();
 
     for (const [sender, message] of refused) {
-      expect(listener(message, sender, respond), JSON.stringify([sender, message])).toBe(false);
+      assert.strictEqual(
+        listener(message, sender, respond),
+        false,
+        JSON.stringify([sender, message]),
+      );
     }
 
-    expect(answers).toStrictEqual([]);
-    expect(asked).toStrictEqual([]);
+    assert.deepStrictEqual(answers, []);
+    assert.deepStrictEqual(asked, []);
   });
 });

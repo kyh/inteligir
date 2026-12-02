@@ -6,11 +6,13 @@ import { paragraph } from "@repo/contract/test-support/library-items.test-utils"
 import { getEditorHostActions, getEditorHostIo, libraryTitles } from "@repo/editor/host-io";
 import type { UnsentNote } from "@repo/contract/library/unsent-note";
 import type { OpenNote } from "@repo/editor/item/item-editor";
-import { describe, expect, it, vi } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it, mock } from "node:test";
+import { isDeepStrictEqual } from "node:util";
 import { deferred } from "@repo/contract/deferred";
-import { nextTask } from "../../test-support/async.test-utils";
-import { installPageHost } from "./page-host";
-import type { NoteState, PageProps, Settled } from "./page-host";
+import { nextTask } from "../../test-support/async.test-utils.ts";
+import { installPageHost } from "./page-host.ts";
+import type { NoteState, PageProps, Settled } from "./page-host.ts";
 
 const NOTE = "0190a000-0000-7000-8000-0000000000a1";
 const OTHER = "0190a000-0000-7000-8000-0000000000a2";
@@ -86,8 +88,8 @@ const noteThat = (start: { readonly unsaved: boolean }) => {
   const listeners = new Set<() => void>();
 
   const note: OpenNote = {
-    agentEdited: vi.fn<OpenNote["agentEdited"]>(),
-    agentEditing: vi.fn<OpenNote["agentEditing"]>(),
+    agentEdited: mock.fn(),
+    agentEditing: mock.fn(),
     holds: async () => await holds.promise,
     itemId: NOTE,
     subscribe: (listener) => {
@@ -120,24 +122,27 @@ describe("the note page's host", () => {
     const { first, host } = pageOver();
     const { notes } = getEditorHostIo();
     const save = { baseVersion: 3, blocks: HELD.blocks, id: NOTE };
-    const heard = vi.fn<(standing: { version: number; deleted: boolean }) => void>();
+    const heard = mock.fn();
     const stop = notes.follow(NOTE, heard);
 
-    await expect(notes.read(NOTE)).resolves.toStrictEqual(HELD);
-    await expect(notes.save(save, false)).resolves.toStrictEqual({ kind: "saved", version: 4 });
+    assert.deepStrictEqual(await notes.read(NOTE), HELD);
+    assert.deepStrictEqual(await notes.save(save, false), { kind: "saved", version: 4 });
     host.follow({ ...first, moved: { ids: [OTHER], seq: 1 } });
     await nextTask();
-    expect(heard).not.toHaveBeenCalled();
+    assert.strictEqual(heard.mock.callCount(), 0);
     host.follow({ ...first, moved: { ids: [NOTE], seq: 2 } });
     await nextTask();
-    expect(heard).toHaveBeenCalledExactlyOnceWith({ deleted: false, version: 4 });
+    assert.deepStrictEqual(
+      heard.mock.calls.map((call) => call.arguments),
+      [[{ deleted: false, version: 4 }]],
+    );
     stop();
   });
 
   it("reaches the library through the actions native handed it last", async () => {
     const { first, host, opened } = pageOver();
     const io = getEditorHostIo();
-    await expect(io.readItemBlocks(NOTE)).resolves.toStrictEqual([paragraph("p1", "first")]);
+    assert.deepStrictEqual(await io.readItemBlocks(NOTE), [paragraph("p1", "first")]);
 
     host.follow({
       ...first,
@@ -145,13 +150,14 @@ describe("the note page's host", () => {
       readNote: async () => await Promise.resolve(null),
     });
 
-    await expect(io.readItemBlocks(NOTE)).resolves.toBeNull();
-    await expect(io.notes.read(NOTE)).resolves.toBeNull();
-    await expect(
-      getEditorHostActions().items.createNote({ blocks: [], title: "Moved" }),
-    ).resolves.toBe(OTHER);
+    assert.strictEqual(await io.readItemBlocks(NOTE), null);
+    assert.strictEqual(await io.notes.read(NOTE), null);
+    assert.strictEqual(
+      await getEditorHostActions().items.createNote({ blocks: [], title: "Moved" }),
+      OTHER,
+    );
     io.openItem(OTHER);
-    expect(opened).toStrictEqual([OTHER]);
+    assert.deepStrictEqual(opened, [OTHER]);
   });
 
   it("sends a pasted file as base64, and draws a file from one native read for the page's life", async () => {
@@ -162,25 +168,30 @@ describe("the note page's host", () => {
       readFile: async () => await Promise.resolve({ base64: "AQID", mediaType: "audio/mp4" }),
     } satisfies Pick<PageProps, "keepFile" | "readFile">;
 
-    const keepFile = vi.spyOn(native, "keepFile");
-    const readFile = vi.spyOn(native, "readFile");
+    const keepFile = mock.method(native, "keepFile");
+    const readFile = mock.method(native, "readFile");
     host.follow({ ...first, ...native });
     const io = getEditorHostIo();
 
-    await expect(io.keepFile(Uint8Array.from([1, 2, 3]), "image/png")).resolves.toStrictEqual({
+    assert.deepStrictEqual(await io.keepFile(Uint8Array.from([1, 2, 3]), "image/png"), {
       sha: "s",
     });
-    expect(keepFile).toHaveBeenCalledWith({ base64: "AQID", mediaType: "image/png" });
+    assert.ok(
+      keepFile.mock.calls.some((call) =>
+        isDeepStrictEqual(call.arguments, [{ base64: "AQID", mediaType: "image/png" }]),
+      ),
+    );
     const [src, again] = await Promise.all([io.fileSrc("s"), io.fileSrc("s")]);
-    expect(again).toBe(src);
-    await expect(io.fileSrc("s")).resolves.toBe(src);
-    expect(readFile).toHaveBeenCalledOnce();
+    assert.strictEqual(again, src);
+    assert.strictEqual(await io.fileSrc("s"), src);
+    assert.strictEqual(readFile.mock.callCount(), 1);
     const blob = resolveObjectURL(src);
-    expect(blob?.type).toBe("audio/mp4");
-    expect(new Uint8Array((await blob?.arrayBuffer()) ?? [])).toStrictEqual(
+    assert.strictEqual(blob?.type, "audio/mp4");
+    assert.deepStrictEqual(
+      new Uint8Array((await blob?.arrayBuffer()) ?? []),
       bytesFromBase64("AQID"),
     );
-    expect(io.readFile).toBeNull();
+    assert.strictEqual(io.readFile, null);
   });
 
   it("refuses a file the phone holds no copy of, and reads it again when next asked", async () => {
@@ -200,9 +211,9 @@ describe("the note page's host", () => {
 
     host.follow({ ...first, readFile });
 
-    await expect(getEditorHostIo().fileSrc("s")).rejects.toThrow(Error);
-    await expect(getEditorHostIo().fileSrc("s")).rejects.toThrow(Error);
-    expect(reads).toBe(2);
+    await assert.rejects(getEditorHostIo().fileSrc("s"), Error);
+    await assert.rejects(getEditorHostIo().fileSrc("s"), Error);
+    assert.strictEqual(reads, 2);
   });
 
   it("keeps a note's unsent typing through native, and reads first what native handed it", () => {
@@ -210,16 +221,16 @@ describe("the note page's host", () => {
     const { notes } = getEditorHostIo();
     const typed = { baseBlocks: HELD.blocks, baseVersion: 3, blocks: HELD.blocks, title: "Plans" };
 
-    expect(notes.unsent.read(NOTE)).toBeNull();
+    assert.strictEqual(notes.unsent.read(NOTE), null);
     host.follow({ ...first, itemId: OTHER, unsent: typed });
-    expect(notes.unsent.read(OTHER)).toStrictEqual(typed);
-    expect(notes.unsent.write(NOTE, typed)).toBe(true);
-    expect(notes.unsent.read(NOTE)).toStrictEqual(typed);
+    assert.deepStrictEqual(notes.unsent.read(OTHER), typed);
+    assert.strictEqual(notes.unsent.write(NOTE, typed), true);
+    assert.deepStrictEqual(notes.unsent.read(NOTE), typed);
     notes.unsent.write(NOTE, null);
-    expect(notes.unsent.read(NOTE)).toBeNull();
+    assert.strictEqual(notes.unsent.read(NOTE), null);
     host.follow({ ...first, unsent: typed });
-    expect(notes.unsent.read(NOTE)).toBeNull();
-    expect(keptByNative).toStrictEqual([
+    assert.strictEqual(notes.unsent.read(NOTE), null);
+    assert.deepStrictEqual(keptByNative, [
       [NOTE, typed],
       [NOTE, null],
     ]);
@@ -228,32 +239,36 @@ describe("the note page's host", () => {
   it("tells the note the moment native says there is no connection", () => {
     const { first, host } = pageOver();
     const { notes } = getEditorHostIo();
-    const heard = vi.fn<() => void>();
+    const heard = mock.fn();
     notes.reach.subscribe(heard);
 
     host.follow({ ...first, offline: false });
-    expect(heard).not.toHaveBeenCalled();
+    assert.strictEqual(heard.mock.callCount(), 0);
     host.follow({ ...first, offline: true });
 
-    expect(notes.reach.get()).toBe(false);
-    expect(heard).toHaveBeenCalledOnce();
+    assert.strictEqual(notes.reach.get(), false);
+    assert.strictEqual(heard.mock.callCount(), 1);
   });
 
   it("reads the library's titles once it draws, and again when another item moves", async () => {
     const { first, host, reads, retitle } = pageOver();
     host.follow(first);
     await nextTask();
-    expect(libraryTitles.getState().targets).toMatchObject([{ id: NOTE, title: "Plans" }]);
+    assert.strictEqual(libraryTitles.getState().targets.length, 1);
+    assert.partialDeepStrictEqual(libraryTitles.getState().targets, [{ id: NOTE, title: "Plans" }]);
 
     host.follow({ ...first, moved: { ids: [NOTE], seq: 1 } });
     await nextTask();
-    expect(reads()).toBe(1);
+    assert.strictEqual(reads(), 1);
 
     retitle([{ id: OTHER, title: "Later" }]);
     host.follow({ ...first, moved: { ids: [OTHER], seq: 2 } });
     await nextTask();
-    expect(reads()).toBe(2);
-    expect(libraryTitles.getState().targets).toMatchObject([{ id: OTHER, title: "Later" }]);
+    assert.strictEqual(reads(), 2);
+    assert.strictEqual(libraryTitles.getState().targets.length, 1);
+    assert.partialDeepStrictEqual(libraryTitles.getState().targets, [
+      { id: OTHER, title: "Later" },
+    ]);
   });
 
   it("reads the titles again once it missed a signal or native could not say which items moved", async () => {
@@ -263,12 +278,12 @@ describe("the note page's host", () => {
 
     host.follow({ ...first, moved: { ids: [NOTE], seq: 2 } });
     await nextTask();
-    expect(reads()).toBe(2);
+    assert.strictEqual(reads(), 2);
 
     host.follow({ ...first, moved: { ids: [NOTE], seq: 2 } });
     host.follow({ ...first, moved: { ids: null, seq: 3 } });
     await nextTask();
-    expect(reads()).toBe(3);
+    assert.strictEqual(reads(), 3);
   });
 
   it("tells native its note is being edited only while an edit may not be held, once each time that turns", () => {
@@ -283,25 +298,25 @@ describe("the note page's host", () => {
     open.turn(false);
     host.noteIs(null);
 
-    expect(states).toStrictEqual(["none", "reading", "editing", "reading", "none"]);
-    expect(open.listeners.size).toBe(0);
+    assert.deepStrictEqual(states, ["none", "reading", "editing", "reading", "none"]);
+    assert.strictEqual(open.listeners.size, 0);
   });
 
   it("answers a leave's ask once the open note holds every edit made here", async () => {
     const { answers, first, host } = pageOver();
     host.follow({ ...first, settle: 1 });
     await nextTask();
-    expect(answers).toStrictEqual([{ ask: 1, holds: true }]);
+    assert.deepStrictEqual(answers, [{ ask: 1, holds: true }]);
 
     const open = noteThat({ unsaved: true });
     host.noteIs(open.note);
     host.follow({ ...first, settle: 2 });
     await nextTask();
-    expect(answers).toHaveLength(1);
+    assert.strictEqual(answers.length, 1);
     open.answer(false);
     await nextTask();
 
-    expect(answers).toStrictEqual([
+    assert.deepStrictEqual(answers, [
       { ask: 1, holds: true },
       { ask: 2, holds: false },
     ]);

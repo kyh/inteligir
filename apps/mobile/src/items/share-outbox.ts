@@ -1,11 +1,11 @@
 import { oneAtATime } from "@repo/client/one-at-a-time";
 import { waitingSaves } from "@repo/client/waiting-saves";
 import type { KvStorage, WaitingSave } from "@repo/client/waiting-saves";
-import { createExternalStore } from "../lib/external-store";
-import type { ReadableStore } from "../lib/external-store";
-import type { PhoneSaves } from "./phone-saves";
-import { shareSaveSchema } from "./share-payload";
-import type { ShareSave } from "./share-payload";
+import { createExternalStore } from "../lib/external-store.ts";
+import type { ReadableStore } from "../lib/external-store.ts";
+import type { PhoneSaves } from "./phone-saves.ts";
+import { shareSaveSchema } from "./share-payload.ts";
+import type { ShareSave } from "./share-payload.ts";
 
 export type WaitingShare = WaitingSave<ShareSave>;
 

@@ -4,18 +4,20 @@ import { refusalResponse } from "@repo/contract/test-support/refusal-response.te
 import { QuotaError } from "@repo/contract/rpc/v1-errors";
 import { http } from "msw";
 import { setupServer } from "msw/node";
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import assert from "node:assert/strict";
+import { after, afterEach, before, describe, it, mock } from "node:test";
+import { advanceTimers } from "@repo/contract/test-support/timers.test-utils";
 
 import { cloudOf, sendFile } from "./cloud.ts";
 import { SESSION } from "./test-support/fake-cloud.test-utils.ts";
 
 afterEach(() => {
-  vi.useRealTimers();
+  mock.timers.reset();
 });
 
 const network = setupServer();
 
-beforeAll(() => {
+before(() => {
   network.listen({ onUnhandledRequest: "error" });
 });
 
@@ -23,7 +25,7 @@ afterEach(() => {
   network.resetHandlers();
 });
 
-afterAll(() => {
+after(() => {
   network.close();
 });
 
@@ -68,49 +70,51 @@ const cloudAnswering = (script: Script = {}) => {
   return asked;
 };
 
-const keepAwake = vi.fn<() => void>();
+const keepAwake = mock.fn();
 
 describe("the extension's calls to its cloud", () => {
   it("send a file's bytes to the store the cloud names, with none of the session's credentials", async () => {
     const asked = cloudAnswering();
     const bytes = new Uint8Array([1, 2, 3]);
-    await expect(
-      sendFile(cloudOf(SESSION, "0.6.0", keepAwake), bytes, "image/png"),
-    ).resolves.toStrictEqual({ answer: fileSha(bytes), kind: "landed" });
+    assert.deepStrictEqual(
+      await sendFile(cloudOf(SESSION, "0.6.0", keepAwake), bytes, "image/png"),
+      { answer: fileSha(bytes), kind: "landed" },
+    );
     const [reserve, put, settle] = asked;
-    expect(new URL(reserve?.url ?? "").pathname).toBe("/v1/rpc/library/files/reserve");
-    expect(reserve?.headers.get("authorization")).toBe(`Bearer ${SESSION.bearer}`);
-    expect(reserve?.headers.get("x-inteligir-build")).toBe("0.6.0+extension");
-    expect(reserve?.signal.aborted).toBe(false);
-    expect(put?.method).toBe("PUT");
-    expect(put?.url).toBe(STORE_URL);
-    expect(put?.credentials).toBe("omit");
-    expect(put?.headers.get("authorization")).toBeNull();
-    expect(put?.headers.get("content-type")).toBe("image/png");
-    expect(new URL(settle?.url ?? "").pathname).toBe("/v1/rpc/library/files/settle");
+    assert.strictEqual(new URL(reserve?.url ?? "").pathname, "/v1/rpc/library/files/reserve");
+    assert.strictEqual(reserve?.headers.get("authorization"), `Bearer ${SESSION.bearer}`);
+    assert.strictEqual(reserve?.headers.get("x-inteligir-build"), "0.6.0+extension");
+    assert.strictEqual(reserve?.signal.aborted, false);
+    assert.strictEqual(put?.method, "PUT");
+    assert.strictEqual(put?.url, STORE_URL);
+    assert.strictEqual(put?.credentials, "omit");
+    assert.strictEqual(put?.headers.get("authorization"), null);
+    assert.strictEqual(put?.headers.get("content-type"), "image/png");
+    assert.strictEqual(new URL(settle?.url ?? "").pathname, "/v1/rpc/library/files/settle");
   });
 
   it("keep the worker awake while a file's bytes go, and no longer", async () => {
-    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
-    keepAwake.mockClear();
+    mock.timers.enable();
+    keepAwake.mock.resetCalls();
     cloudAnswering({
       storing: async () => {
-        await vi.advanceTimersByTimeAsync(12_000);
+        await advanceTimers(12_000);
       },
     });
     await sendFile(cloudOf(SESSION, "0.6.0", keepAwake), new Uint8Array([1]), "image/png");
-    expect(keepAwake).toHaveBeenCalledTimes(2);
-    await vi.advanceTimersByTimeAsync(60_000);
-    expect(keepAwake).toHaveBeenCalledTimes(2);
+    assert.strictEqual(keepAwake.mock.callCount(), 2);
+    await advanceTimers(60_000);
+    assert.strictEqual(keepAwake.mock.callCount(), 2);
   });
 
   it("read a file the cloud refused as a call's refusal, by its code and in the cloud's words", async () => {
     cloudAnswering({
       settle: () => refusalResponse(new QuotaError({ data: { bytesCap: 1, bytesUsed: 1 } })),
     });
-    await expect(
-      sendFile(cloudOf(SESSION, "0.6.0", keepAwake), new Uint8Array([1]), "image/png"),
-    ).resolves.toStrictEqual({ code: "QUOTA", kind: "refused", message: "Your library is full." });
+    assert.deepStrictEqual(
+      await sendFile(cloudOf(SESSION, "0.6.0", keepAwake), new Uint8Array([1]), "image/png"),
+      { code: "QUOTA", kind: "refused", message: "Your library is full." },
+    );
   });
 
   it("sign every call to the library the same way", async () => {
@@ -122,8 +126,8 @@ describe("the extension's calls to its cloud", () => {
       .saveLink({ id: "x", opId: "y", url: "https://example.test" })
       .catch(() => null);
     const [call] = asked;
-    expect(new URL(call?.url ?? "").pathname).toBe("/v1/rpc/library/items/saveLink");
-    expect(call?.headers.get("authorization")).toBe(`Bearer ${SESSION.bearer}`);
-    expect(call?.headers.get("x-inteligir-build")).toBe("0.6.0+extension");
+    assert.strictEqual(new URL(call?.url ?? "").pathname, "/v1/rpc/library/items/saveLink");
+    assert.strictEqual(call?.headers.get("authorization"), `Bearer ${SESSION.bearer}`);
+    assert.strictEqual(call?.headers.get("x-inteligir-build"), "0.6.0+extension");
   });
 });

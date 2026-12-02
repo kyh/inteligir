@@ -4,7 +4,7 @@ import { PHONE_ORIGIN } from "@repo/contract/origin";
 import type { V1Transport } from "@repo/contract/rpc/call-outcome";
 import { V1_BLOBS_PATH } from "@repo/contract/library/library-blobs";
 import { keptFileType } from "@repo/contract/items/item-kind";
-import type { HeldFile } from "../files/file-cache";
+import type { HeldFile } from "../files/file-cache.ts";
 
 export const phoneTransport = (args: {
   readonly origin: string;

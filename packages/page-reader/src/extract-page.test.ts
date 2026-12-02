@@ -116,6 +116,7 @@ describe("page meta", () => {
       site: null,
       title: "A page with only a title",
     });
+    assert.deepStrictEqual(extracted("bare-title").facts.images, []);
   });
 
   it("finds the oEmbed discovery link and a video's description", () => {

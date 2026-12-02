@@ -218,10 +218,6 @@ export default defineConfig({
       rules: { "nextjs/no-img-element": "off" },
     },
     {
-      files: ["apps/mobile/**"],
-      rules: { "import/extensions": "off" },
-    },
-    {
       files: ["**/*.js", "**/*.mjs", "**/*.cjs"],
       rules: {
         "typescript/no-unsafe-argument": "off",

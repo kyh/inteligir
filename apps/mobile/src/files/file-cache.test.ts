@@ -1,10 +1,12 @@
-import { describe, expect, it, vi } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { waitFor } from "@repo/contract/test-support/timers.test-utils";
 import { deferred } from "@repo/contract/deferred";
 import type { PixelSize } from "@repo/contract/items/sniff-media";
-import { memoryFolder } from "../test-support/memory-folder.test-utils";
-import type { MemoryFolder } from "../test-support/memory-folder.test-utils";
-import { createFileCache } from "./file-cache";
-import type { FileCachePorts, HeldFile } from "./file-cache";
+import { memoryFolder } from "../test-support/memory-folder.test-utils.ts";
+import type { MemoryFolder } from "../test-support/memory-folder.test-utils.ts";
+import { createFileCache } from "./file-cache.ts";
+import type { FileCachePorts, HeldFile } from "./file-cache.ts";
 
 const SHA_A = "a".repeat(64);
 const SHA_B = "b".repeat(64);
@@ -67,43 +69,45 @@ describe("the phone's copy of the library's files", () => {
     const { asked, cache, folder, served } = cacheOver();
     served.set(SHA_A, bytesOf(10));
 
-    await expect(cache.fileUri(SHA_A)).resolves.toBe(`memory://${SHA_A}`);
-    await expect(cache.fileUri(SHA_A)).resolves.toBe(`memory://${SHA_A}`);
-    expect(asked).toStrictEqual([SHA_A]);
-    expect(folder.held().toSorted()).toStrictEqual([SHA_A, `${SHA_A}.type`]);
+    assert.strictEqual(await cache.fileUri(SHA_A), `memory://${SHA_A}`);
+    assert.strictEqual(await cache.fileUri(SHA_A), `memory://${SHA_A}`);
+    assert.deepStrictEqual(asked, [SHA_A]);
+    assert.deepStrictEqual(folder.held().toSorted(), [SHA_A, `${SHA_A}.type`]);
   });
 
   it("answers a file for the editor page, kept once fetched, and nothing for one the cloud lacks", async () => {
     const { asked, cache, served } = cacheOver();
     served.set(SHA_B, bytesOf(12, PNG));
 
-    await expect(cache.heldFile(SHA_B)).resolves.toStrictEqual({
+    assert.deepStrictEqual(await cache.heldFile(SHA_B), {
       bytes: bytesOf(12, PNG),
       mime: "image/png",
     });
-    await expect(cache.heldFile(SHA_B)).resolves.toStrictEqual({
+    assert.deepStrictEqual(await cache.heldFile(SHA_B), {
       bytes: bytesOf(12, PNG),
       mime: "image/png",
     });
-    await expect(cache.heldFile(SHA_C)).resolves.toBeNull();
-    expect(asked).toStrictEqual([SHA_B, SHA_C]);
+    assert.strictEqual(await cache.heldFile(SHA_C), null);
+    assert.deepStrictEqual(asked, [SHA_B, SHA_C]);
   });
 
   it("keeps each file's type: kept as it was sent, fetched and drawn again", async () => {
     const { asked, cache, served } = cacheOver();
     const clip = bytesOf(6);
     await cache.keep(SHA_A, { bytes: clip, mime: "video/quicktime" });
-    await expect(cache.heldFile(SHA_A)).resolves.toStrictEqual({
+    assert.deepStrictEqual(await cache.heldFile(SHA_A), {
       bytes: clip,
       mime: "video/quicktime",
     });
 
     served.set(SHA_B, { bytes: bytesOf(6), mime: "video/mp4" });
-    await expect(cache.heldFile(SHA_B)).resolves.toMatchObject({ mime: "video/mp4" });
-    await expect(cache.heldFile(SHA_B), "drawn again from the phone's copy").resolves.toMatchObject(
+    assert.partialDeepStrictEqual(await cache.heldFile(SHA_B), { mime: "video/mp4" });
+    assert.partialDeepStrictEqual(
+      await cache.heldFile(SHA_B),
       { mime: "video/mp4" },
+      "drawn again from the phone's copy",
     );
-    expect(asked, "what the phone sent is never downloaded").toStrictEqual([SHA_B]);
+    assert.deepStrictEqual(asked, [SHA_B], "what the phone sent is never downloaded");
   });
 
   it("answers nothing for a file the cloud holds none of, or cannot be reached for", async () => {
@@ -117,8 +121,8 @@ describe("the phone's copy of the library's files", () => {
       },
     });
 
-    await expect(cache.fileUri(SHA_A)).resolves.toBeNull();
-    await expect(cache.fileUri(SHA_B)).resolves.toBeNull();
+    assert.strictEqual(await cache.fileUri(SHA_A), null);
+    assert.strictEqual(await cache.fileUri(SHA_B), null);
   });
 
   it("fetches a file the OS purged again", async () => {
@@ -127,8 +131,8 @@ describe("the phone's copy of the library's files", () => {
     await cache.fileUri(SHA_A);
     await folder.clear();
 
-    await expect(cache.fileUri(SHA_A)).resolves.toBe(`memory://${SHA_A}`);
-    expect(asked).toStrictEqual([SHA_A, SHA_A]);
+    assert.strictEqual(await cache.fileUri(SHA_A), `memory://${SHA_A}`);
+    assert.deepStrictEqual(asked, [SHA_A, SHA_A]);
   });
 
   it("lands nothing fetched for an account the phone left while it came", async () => {
@@ -139,8 +143,8 @@ describe("the phone's copy of the library's files", () => {
     await cache.clear();
     answer.resolve({ bytes: bytesOf(4), mime: "image/png" });
 
-    await expect(drawing).resolves.toBeNull();
-    expect(folder.held()).toStrictEqual([]);
+    assert.strictEqual(await drawing, null);
+    assert.deepStrictEqual(folder.held(), []);
   });
 
   it("draws a cover from the kept file by the size its header names, whatever its file's size", async () => {
@@ -148,18 +152,18 @@ describe("the phone's copy of the library's files", () => {
     served.set(SHA_A, bytesOf(4 * 1024 * 1024, pngHead(7000, 7000)));
     served.set(SHA_B, bytesOf(100, pngHead(30_000, 30_000)));
 
-    await expect(cache.coverUri(SHA_A)).resolves.toBe(`memory://${SHA_A}`);
-    await expect(cache.coverUri(SHA_B), "more than a phone may decode").resolves.toBeNull();
-    await expect(cache.coverUri(SHA_B), "asked again, for the same answer").resolves.toBeNull();
-    expect(asked, "kept, so asking again downloads nothing").toStrictEqual([SHA_A, SHA_B]);
-    expect(folder.held()).toContain(SHA_B);
+    assert.strictEqual(await cache.coverUri(SHA_A), `memory://${SHA_A}`);
+    assert.strictEqual(await cache.coverUri(SHA_B), null, "more than a phone may decode");
+    assert.strictEqual(await cache.coverUri(SHA_B), null, "asked again, for the same answer");
+    assert.deepStrictEqual(asked, [SHA_A, SHA_B], "kept, so asking again downloads nothing");
+    assert.ok(folder.held().includes(SHA_B));
   });
 
   it("draws no GIF as a cover, whose frames a row would decode whole", async () => {
     const { cache, served } = cacheOver();
     served.set(SHA_A, bytesOf(100, GIF));
 
-    await expect(cache.coverUri(SHA_A)).resolves.toBeNull();
+    assert.strictEqual(await cache.coverUri(SHA_A), null);
   });
 
   it("asks the system for the size of a picture whose header names none, and draws it within the same cap", async () => {
@@ -177,9 +181,9 @@ describe("the phone's copy of the library's files", () => {
     served.set(SHA_B, bytesOf(100, AVIF));
     served.set(SHA_C, bytesOf(100, AVIF));
 
-    await expect(cache.coverUri(SHA_A)).resolves.toBe(`memory://${SHA_A}`);
-    await expect(cache.coverUri(SHA_B)).resolves.toBeNull();
-    await expect(cache.coverUri(SHA_C), "no picture the system reads").resolves.toBeNull();
+    assert.strictEqual(await cache.coverUri(SHA_A), `memory://${SHA_A}`);
+    assert.strictEqual(await cache.coverUri(SHA_B), null);
+    assert.strictEqual(await cache.coverUri(SHA_C), null, "no picture the system reads");
   });
 
   it("judges a cover once: its verdict is kept beside it, for the next launch too", async () => {
@@ -198,10 +202,10 @@ describe("the phone's copy of the library's files", () => {
     await cache.coverUri(SHA_B);
 
     const relaunched = cacheOver({ measure }, folder);
-    await expect(relaunched.cache.coverUri(SHA_A)).resolves.toBe(`memory://${SHA_A}`);
-    await expect(relaunched.cache.coverUri(SHA_B)).resolves.toBeNull();
-    expect(measured).toStrictEqual([`memory://${SHA_A}`]);
-    expect(relaunched.asked).toStrictEqual([]);
+    assert.strictEqual(await relaunched.cache.coverUri(SHA_A), `memory://${SHA_A}`);
+    assert.strictEqual(await relaunched.cache.coverUri(SHA_B), null);
+    assert.deepStrictEqual(measured, [`memory://${SHA_A}`]);
+    assert.deepStrictEqual(relaunched.asked, []);
   });
 
   it("judges a file kept with no verdict from its bytes, as a photo this phone sent is", async () => {
@@ -209,9 +213,9 @@ describe("the phone's copy of the library's files", () => {
     await cache.keep(SHA_A, { bytes: bytesOf(100, pngHead(640, 400)), mime: "image/png" });
     await cache.keep(SHA_B, { bytes: bytesOf(100, pngHead(30_000, 30_000)), mime: "image/png" });
 
-    await expect(cache.coverUri(SHA_A)).resolves.toBe(`memory://${SHA_A}`);
-    await expect(cache.coverUri(SHA_B)).resolves.toBeNull();
-    expect(asked).toStrictEqual([]);
+    assert.strictEqual(await cache.coverUri(SHA_A), `memory://${SHA_A}`);
+    assert.strictEqual(await cache.coverUri(SHA_B), null);
+    assert.deepStrictEqual(asked, []);
   });
 
   it("keeps no verdict the system could not give, and asks again", async () => {
@@ -230,8 +234,8 @@ describe("the phone's copy of the library's files", () => {
 
     served.set(SHA_A, bytesOf(100, AVIF));
 
-    await expect(cache.coverUri(SHA_A)).rejects.toThrow("busy");
-    await expect(cache.coverUri(SHA_A)).resolves.toBe(`memory://${SHA_A}`);
+    await assert.rejects(cache.coverUri(SHA_A), /busy/u);
+    assert.strictEqual(await cache.coverUri(SHA_A), `memory://${SHA_A}`);
   });
 
   it("keeps no verdict for an account the phone left while its cover was measured", async () => {
@@ -240,14 +244,14 @@ describe("the phone's copy of the library's files", () => {
     served.set(SHA_A, bytesOf(100, AVIF));
 
     const drawing = cache.coverUri(SHA_A);
-    await vi.waitFor(() => {
-      expect(folder.held()).toContain(SHA_A);
+    await waitFor(() => {
+      assert.ok(folder.held().includes(SHA_A));
     });
     await cache.clear();
     size.resolve({ height: 400, width: 640 });
 
-    await expect(drawing).resolves.toBeNull();
-    expect(folder.held()).toStrictEqual([]);
+    assert.strictEqual(await drawing, null);
+    assert.deepStrictEqual(folder.held(), []);
   });
 
   it("fetches a file once however many screens ask for it at once", async () => {
@@ -265,11 +269,11 @@ describe("the phone's copy of the library's files", () => {
     const drawing = [cache.fileUri(SHA_A), cache.fileUri(SHA_A), cache.coverUri(SHA_A)];
     answer.resolve({ bytes: bytesOf(24, pngHead(640, 400)), mime: "image/png" });
 
-    await expect(Promise.all(drawing)).resolves.toStrictEqual([
+    assert.deepStrictEqual(await Promise.all(drawing), [
       `memory://${SHA_A}`,
       `memory://${SHA_A}`,
       `memory://${SHA_A}`,
     ]);
-    expect(asked).toStrictEqual([SHA_A]);
+    assert.deepStrictEqual(asked, [SHA_A]);
   });
 });
