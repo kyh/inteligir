@@ -19,7 +19,7 @@ import { useState } from "react";
 import { usePageLibrary, useLibraryQueries } from "../cloud/library-context.tsx";
 import { CellAnswer, useOnline } from "../cloud/needs-connection.tsx";
 import { askFolder } from "../library/ask.ts";
-import { folderPaths } from "../library/folder-paths.ts";
+import { folderPaths } from "@repo/client/folder-paths";
 import { relativeTimeLabel, useNow } from "../relative-time.ts";
 import { Row, Section } from "./settings-chrome.tsx";
 
