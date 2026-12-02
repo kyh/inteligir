@@ -154,6 +154,7 @@ interface SendInput {
   readonly opId?: string | undefined;
   readonly text: string;
   readonly threadId?: string | undefined;
+  readonly title?: string | undefined;
   readonly viewContext?: z.infer<typeof agentViewContextSchema> | undefined;
 }
 
@@ -192,7 +193,7 @@ export const sendToAgent = async (
     (await openThread(accountId, {
       id: opId ?? mintLibraryId(now),
       now,
-      title: titleOf(input.text),
+      title: titleOf(input.title ?? input.text),
     }));
 
   if (row === null) {

@@ -44,7 +44,12 @@ const BYPASS: HeaderMap =
     ? {}
     : { "x-vercel-protection-bypass": VERCEL_AUTOMATION_BYPASS_SECRET };
 
-const CRON_PATHS = ["/api/cron/agent", "/api/cron/housekeeping", "/api/cron/jobs"];
+const CRON_PATHS = [
+  "/api/cron/agent",
+  "/api/cron/housekeeping",
+  "/api/cron/jobs",
+  "/api/cron/routines",
+];
 
 const BUILD = clientBuildHeaders({ platform: "mobile", version: manifest.version });
 const STALE_BUILD = clientBuildHeaders({ platform: "mobile", version: "0.0.1" });

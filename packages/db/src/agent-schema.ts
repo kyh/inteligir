@@ -1,4 +1,6 @@
 import { TURN_END_REASONS } from "@repo/contract/library/agent-events";
+import { ROUTINE_RUN_STATUSES, ROUTINE_TRIGGERS } from "@repo/contract/library/routines";
+import type { RoutineWhen } from "@repo/contract/library/routines";
 import { THREAD_STATUSES } from "@repo/contract/library/library-wire";
 import { sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
@@ -27,6 +29,8 @@ export const agentThreadStatus = pgEnum("agent_thread_status", THREAD_STATUSES);
 export const agentTurnOutcome = pgEnum("agent_turn_outcome", TURN_END_REASONS);
 export const agentTurnStop = pgEnum("agent_turn_stop", TURN_STOPS);
 export const agentUsageKind = pgEnum("agent_usage_kind", USAGE_KINDS);
+export const agentRoutineTrigger = pgEnum("agent_routine_trigger", ROUTINE_TRIGGERS);
+export const agentRoutineRunStatus = pgEnum("agent_routine_run_status", ROUTINE_RUN_STATUSES);
 
 const ms = (name: string) => bigint(name, { mode: "number" });
 
@@ -158,4 +162,53 @@ export const agentDeletedAccountSession = pgTable.withRLS(
     triedAt: ms("tried_at"),
   },
   (table) => [index("agent_deleted_account_session_account").on(table.accountId)],
+);
+
+export const agentRoutine = pgTable.withRLS(
+  "agent_routine",
+  {
+    accountId: accountId(),
+    createdAt: ms("created_at").notNull(),
+    id: text("id").notNull(),
+    instruction: text("instruction").notNull(),
+    name: text("name").notNull(),
+    nextRunAt: ms("next_run_at"),
+    paused: boolean("paused").notNull(),
+    savesSeenThrough: ms("saves_seen_through").notNull(),
+    timeZone: text("time_zone").notNull(),
+    updatedAt: ms("updated_at").notNull(),
+    when: jsonb("when").$type<RoutineWhen>().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.accountId, table.id] }),
+    index("agent_routine_due")
+      .on(table.nextRunAt)
+      .where(sql`not ${table.paused} and ${table.nextRunAt} is not null`),
+    index("agent_routine_saves")
+      .on(table.accountId)
+      .where(sql`not ${table.paused} and ${table.when}->>'kind' = 'newSaves'`),
+  ],
+);
+
+export const agentRoutineRun = pgTable.withRLS(
+  "agent_routine_run",
+  {
+    accountId: text("account_id").notNull(),
+    at: ms("at").notNull(),
+    error: text("error"),
+    id: text("id").notNull(),
+    routineId: text("routine_id").notNull(),
+    status: agentRoutineRunStatus("status").notNull(),
+    threadId: text("thread_id"),
+    trigger: agentRoutineTrigger("trigger").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.accountId, table.id] }),
+    foreignKey({
+      columns: [table.accountId, table.routineId],
+      foreignColumns: [agentRoutine.accountId, agentRoutine.id],
+      name: "agent_routine_run_routine_fk",
+    }).onDelete("cascade"),
+    index("agent_routine_run_listed").on(table.accountId, table.routineId, table.at.desc()),
+  ],
 );
