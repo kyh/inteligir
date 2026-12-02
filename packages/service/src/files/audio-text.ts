@@ -5,7 +5,6 @@ import { spokenParagraphs } from "./spoken-text.ts";
 
 const TRANSCRIBER_MODEL = "openai/gpt-transcribe";
 
-/** The transcriber takes one upload up to 25 MB. */
 const AUDIO_BYTES_MAX = 25_000_000;
 
 export const audioParagraphs = async (bytes: Uint8Array) => {

@@ -74,7 +74,6 @@ const paragraphBlocks = (paragraphs: readonly string[]) =>
     (text) => ({ children: [{ text }], id: crypto.randomUUID(), type: "p" }) satisfies LibraryBlock,
   );
 
-/** A video's article as it stands, its old transcript, if any, replaced by the new one. */
 const withTranscript = (blocks: readonly BodyBlock[], paragraphs: readonly string[]) => {
   const article = articleBlocksOf(blocks);
   const at = transcriptAt(article);
