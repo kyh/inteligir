@@ -4,7 +4,7 @@ import { getMcpToolMeta, mcp } from "@orpc/mcp";
 import type { McpToolMeta } from "@orpc/mcp";
 import { walkProcedureContractsSync } from "@orpc/server";
 
-const { guide, items, organize, search } = libraryContract;
+const { feeds, guide, items, organize, search } = libraryContract;
 
 const READ = { openWorldHint: false, readOnlyHint: true } as const;
 const ADDS = { destructiveHint: false, openWorldHint: false } as const;
@@ -17,6 +17,35 @@ const tagTool = ({ annotations, ...meta }: ToolTag) =>
 
 export const libraryTools = {
   ...libraryContract,
+  feeds: {
+    ...feeds,
+    follow: feeds.follow.meta(
+      tagTool({
+        annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: true },
+        description:
+          "Follows a feed: a site or its RSS, Atom or JSON feed, a YouTube channel or playlist, or an Are.na channel. Its newest posts are saved as links within the hour and new ones as they appear, filed under the parent given or left in Unsorted. Following one already followed only changes where its posts are filed.",
+        name: "follow_feed",
+        title: "Follow a feed",
+      }),
+    ),
+    list: feeds.list.meta(
+      tagTool({
+        annotations: READ,
+        description:
+          "Lists the feeds the library follows: each one's id, title, kind, address, where its posts are filed, how many it has saved, when it was last checked and why that check failed, if it did.",
+        name: "list_feeds",
+        title: "List followed feeds",
+      }),
+    ),
+    unfollow: feeds.unfollow.meta(
+      tagTool({
+        annotations: { ...CHANGES, idempotentHint: true },
+        description: "Stops following a feed. The posts it already saved stay in the library.",
+        name: "unfollow_feed",
+        title: "Unfollow a feed",
+      }),
+    ),
+  },
   guide: guide.meta(
     mcp.tool({
       annotations: { ...READ, title: "Read the writing guide" },

@@ -84,6 +84,8 @@ catalog:
   # exact: the built-in agent's framework (apps/web/agent), whose session store strands a session on
   # any upgrade off Vercel Workflow, and whose docs the agent's code is written against
   eve: 1.0.0
+  # a followed feed's posts: RSS, Atom, RDF and JSON Feed read into one shape, and OPML
+  feedsmith: ^3.1.0
   # a block's order key, between two neighbours, with no renumbering
   fractional-indexing: ^4.0.0
   # the range `expo` itself pins: the phone's babel.config.js names the preset, and Babel resolves

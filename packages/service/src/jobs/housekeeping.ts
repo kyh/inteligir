@@ -3,6 +3,7 @@ import { db } from "@repo/db/drizzle-client";
 import { pruneUnnamedRegistrations } from "../auth/connected-assistants.ts";
 import { serveCron } from "../cron.ts";
 import { env } from "../env.ts";
+import { askMissingChecks } from "../feeds/feed-store.ts";
 import { emptyDeletedAccounts } from "../files/deleted-account-files.ts";
 import { releaseUnnamedFiles } from "../files/file-release.ts";
 import { pruneChangeSets, pruneOpAnswers } from "../library/library-prunes.ts";
@@ -16,8 +17,9 @@ const runHousekeeping = async () => {
   const opAnswers = await db.transaction(async (tx) => await pruneOpAnswers(tx, now));
   const registrations = await pruneUnnamedRegistrations(now);
   const deletedAccounts = await emptyDeletedAccounts(now + STORE_SWEEP_MS);
+  const feeds = await askMissingChecks(db, now);
 
-  return { changeSets, deletedAccounts, files, opAnswers, registrations };
+  return { changeSets, deletedAccounts, feeds, files, opAnswers, registrations };
 };
 
 export const serveHousekeeping = async (request: Request) =>
