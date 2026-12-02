@@ -108,9 +108,9 @@ export const libraryReadRows = {
       async ({ context }) =>
         await readLibrary(async (tx) => {
           const { accountId } = context.library;
-          const { views } = await savedViews(tx, accountId);
+          const { rules, views } = await savedViews(tx, accountId);
 
-          return { ...(await listingScopes(tx, accountId)), views };
+          return { ...(await listingScopes(tx, accountId)), rules, views };
         }),
     ),
     titles: reading.listing.titles.handler(

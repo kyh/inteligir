@@ -1,5 +1,5 @@
 import { canonicalJson } from "@repo/contract/library/canonical-json";
-import { organized } from "@repo/contract/library/cell-rules";
+import { inboxStateOf, organized, snoozeOf } from "@repo/contract/library/cell-rules";
 import { deriveItem } from "@repo/contract/library/derive-item";
 import type { DerivedItem } from "@repo/contract/library/derive-item";
 import { libraryItemFieldsSchema } from "@repo/contract/library/library-item";
@@ -10,7 +10,11 @@ import { item, itemBody, itemSearch, itemTag } from "@repo/db/library-schema";
 import { and, eq, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
+import type { InboxMove } from "@repo/contract/library/cell-rules";
+
 import type { JobRun } from "./job-queue.ts";
+import { ruleLanding } from "./library-rule-landing.ts";
+import { askWakes } from "./wake-job.ts";
 import { searchVectorOf } from "../search/search-vector.ts";
 import { sweepParent } from "./library-parents.ts";
 import { mintLibraryId } from "./library-ids.ts";
@@ -68,17 +72,24 @@ const pinMoves = (pinned: boolean | undefined) => {
   return pinned ? isNull(item.pinnedAt) : isNotNull(item.pinnedAt);
 };
 
-const place = async (
-  scope: WriteScope,
-  ids: readonly string[],
-  parentId: string | null | undefined,
-  pinned: boolean | undefined,
-) => {
+const inboxOf = (move: InboxMove | undefined) =>
+  move === undefined ? undefined : inboxStateOf(move);
+
+interface Placing {
+  readonly parentId: string | null | undefined;
+  readonly pinned: boolean | undefined;
+  readonly inbox: InboxMove | undefined;
+}
+
+const place = async (scope: WriteScope, ids: readonly string[], placing: Placing) => {
   const { accountId, now, tx } = scope;
+  const { parentId, pinned } = placing;
+  const inbox = inboxOf(placing.inbox);
 
   const moves = or(
     parentId === undefined ? undefined : sql`${item.parentId} is distinct from ${parentId}`,
     pinMoves(pinned),
+    inbox === undefined ? undefined : sql`${item.inbox} <> ${JSON.stringify(inbox)}::jsonb`,
   );
 
   if (moves === undefined) {
@@ -95,7 +106,7 @@ const place = async (
   const seq = await scope.seq();
   await tx
     .update(item)
-    .set({ parentId, pinnedAt: pinnedAtOf(pinned, now), seq, updatedAt: now })
+    .set({ inbox, parentId, pinnedAt: pinnedAtOf(pinned, now), seq, updatedAt: now })
     .where(moving);
 };
 
@@ -204,26 +215,52 @@ const askLots = async (scope: WriteScope, ids: readonly string[], change: TagCha
   );
 };
 
+const tagsUnderParent = async (scope: WriteScope, parentId: string | null | undefined) => {
+  if (parentId === null || parentId === undefined) {
+    return [] satisfies string[];
+  }
+
+  const ruled = await ruleLanding(scope);
+
+  return ruled === null ? [] : ruled.tagsUnder(parentId);
+};
+
+const changeTags = async (scope: WriteScope, ids: readonly string[], change: TagChange) => {
+  if (ids.length > SWEEP_LOT) {
+    await askLots(scope, ids, change);
+
+    return [] satisfies string[];
+  }
+
+  return await retag(scope, ids, change);
+};
+
 const organizeSwept = async (
   scope: WriteScope,
   ids: readonly string[],
   verb: Extract<SweepVerb, { kind: "organize" }>,
 ) => {
-  const { addTags, parent, pinned, removeTags } = verb;
+  const { addTags, inbox, parent, pinned, removeTags } = verb;
   const filed = await sweepParent(scope, parent, ids);
-  await place(scope, filed.ids, filed.parentId, pinned);
+  await place(scope, filed.ids, { inbox, parentId: filed.parentId, pinned });
+
+  const snoozeUntil = snoozeOf(inbox);
+
+  if (snoozeUntil !== null) {
+    await askWakes(scope, filed.ids, snoozeUntil);
+  }
+
+  const folderTags = await tagsUnderParent(scope, filed.parentId);
+
+  if (folderTags.length > 0) {
+    await changeTags(scope, filed.ids, { addTags: [...folderTags] });
+  }
 
   if (addTags === undefined && removeTags === undefined) {
     return [] satisfies string[];
   }
 
-  if (ids.length > SWEEP_LOT) {
-    await askLots(scope, ids, { addTags, removeTags });
-
-    return [] satisfies string[];
-  }
-
-  return await retag(scope, ids, { addTags, removeTags });
+  return await changeTags(scope, ids, { addTags, removeTags });
 };
 
 export const sweepItems = async (

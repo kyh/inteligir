@@ -12,6 +12,8 @@ interface NameAsk {
 
 interface FolderAsk {
   readonly count: number;
+  readonly title?: string;
+  readonly holdsNone?: boolean;
 }
 
 interface TagsAsk {

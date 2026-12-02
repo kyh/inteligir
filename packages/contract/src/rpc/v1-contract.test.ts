@@ -334,6 +334,7 @@ describe("the library's wire", () => {
         deletedAt: null,
         description: null,
         editedSha: null,
+        inbox: { state: "done" },
         parentId: null,
         kind: "note",
         lang: null,

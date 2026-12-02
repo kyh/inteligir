@@ -42,6 +42,8 @@ const TOOL_WORDS = {
   list_items: "Looked through the library",
   list_tags_and_folders: "Read the folders and tags",
   organize_items: "Filed items",
+  rename_tag: "Renamed a tag",
+  delete_tag: "Deleted a tag",
   read_item: "Read an item",
   save_link: "Saved a link",
   search_library: "Searched the library",

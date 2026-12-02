@@ -16,6 +16,7 @@ export const blankItemFields = (savedAt: number) =>
     deletedAt: null,
     description: null,
     editedSha: null,
+    inbox: { state: "done" },
     parentId: null,
     kind: "note",
     lang: null,
@@ -102,6 +103,10 @@ export const fileFields = (
 
 export const importedFields = ({
   deletedAt: _deletedAt,
+  inbox: _inbox,
   parentId: _parentId,
   ...fields
 }: LibraryItemFields) => fields;
+
+export const savedNew = (fields: LibraryItemFields) =>
+  ({ ...fields, inbox: { state: "new" } }) satisfies LibraryItemFields;

@@ -45,6 +45,10 @@ export const scopeTitle = (
       return all;
     }
 
+    case "inbox": {
+      return "Inbox";
+    }
+
     case "unsorted": {
       return "Unsorted";
     }

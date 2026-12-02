@@ -24,6 +24,11 @@ const spyVerbs = () => {
     createFolder: vi.fn<LibraryVerbs["createFolder"]>(),
     createNote: async () => await Promise.resolve(NOTE),
     deleteFolder: vi.fn<LibraryVerbs["deleteFolder"]>(),
+    inbox: vi.fn<LibraryVerbs["inbox"]>(),
+    removeRule: vi.fn<LibraryVerbs["removeRule"]>(),
+    removeTag: vi.fn<LibraryVerbs["removeTag"]>(),
+    renameTag: vi.fn<LibraryVerbs["renameTag"]>(),
+    saveRule: vi.fn<LibraryVerbs["saveRule"]>(),
     move: async () => {
       heard.move.resolve();
       await Promise.resolve();
@@ -68,6 +73,7 @@ const commandsAt = async (
   const goes = {
     closeItem: vi.fn<LibraryGoes["closeItem"]>(),
     now: () => ({
+      filter: {},
       find: null,
       kind: null,
       openItem: null,
@@ -80,6 +86,7 @@ const commandsAt = async (
       opened.resolve();
     },
     openSettings: vi.fn<LibraryGoes["openSettings"]>(),
+    showFilter: vi.fn<LibraryGoes["showFilter"]>(),
     showKind: vi.fn<LibraryGoes["showKind"]>(),
     showScope: vi.fn<LibraryGoes["showScope"]>(),
     showView: vi.fn<LibraryGoes["showView"]>(),

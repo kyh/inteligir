@@ -5,6 +5,8 @@ import type { ItemKind } from "../items/item-kind.ts";
 import type { LibraryScope } from "../library-scope.ts";
 import type { ItemCard } from "./derive-item.ts";
 import type { LibraryItemFields } from "./library-item.ts";
+import { onSite, savedSince } from "./listing-filter.ts";
+import type { ListingFilter } from "./listing-filter.ts";
 import type {
   itemSummarySchema,
   listedItemSchema,
@@ -29,6 +31,7 @@ export interface ListingRow {
   readonly updatedAt: number;
   readonly pinnedAt: number | null;
   readonly deletedAt: number | null;
+  readonly inbox: LibraryItemFields["inbox"];
 }
 
 type ListingSort = z.infer<typeof listingSortSchema>;
@@ -41,6 +44,9 @@ export interface ListingQuery {
   readonly tag?: string;
   readonly parentId?: string | null;
   readonly pinned?: boolean;
+  readonly inbox?: boolean;
+  readonly site?: string;
+  readonly highlighted?: boolean;
   readonly sinceMs?: number;
   readonly beforeMs?: number;
   readonly order:
@@ -129,10 +135,19 @@ export const treeChildrenOf = (
 export const compareTagCounts = (a: TagCount, b: TagCount) =>
   b.items - a.items || compareText(a.tag.toLowerCase(), b.tag.toLowerCase());
 
+const inInbox = (row: Pick<ListingRow, "deletedAt" | "inbox" | "kind">) =>
+  row.deletedAt === null && row.inbox.state === "new" && !isContainerKind(row.kind);
+
 export class LibraryIndex<R extends ListingRow> {
   private readonly entries = new Map<string, Entry<R>>();
   private readonly sorted = new Map<string, readonly string[]>();
   private held: ItemTree | null = null;
+
+  private readonly highlighted: (row: R) => boolean;
+
+  constructor(highlighted: (row: R) => boolean = () => false) {
+    this.highlighted = highlighted;
+  }
 
   upsert(row: R) {
     const prior = this.entries.get(row.id)?.row;
@@ -225,6 +240,7 @@ export class LibraryIndex<R extends ListingRow> {
   scopes() {
     const direct = new Map<string, number>();
     const tags = new Map<string, TagCount>();
+    let inbox = 0;
     let total = 0;
     let unsorted = 0;
     let untagged = 0;
@@ -235,6 +251,10 @@ export class LibraryIndex<R extends ListingRow> {
       }
 
       total += 1;
+
+      if (inInbox(row)) {
+        inbox += 1;
+      }
 
       if (row.tags.length === 0) {
         untagged += 1;
@@ -272,6 +292,7 @@ export class LibraryIndex<R extends ListingRow> {
     return {
       deleted,
       containers: this.tree().containers(direct),
+      inbox,
       tags: [...tags.values()].toSorted(compareTagCounts),
       total,
       unsorted,
@@ -319,6 +340,15 @@ export class LibraryIndex<R extends ListingRow> {
       (within === null || (parentId !== null && within.has(parentId))) &&
       (query.tag === undefined || inTagFamily(entry.tagKeys, query.tag)) &&
       (query.pinned === undefined || (row.pinnedAt !== null) === query.pinned) &&
+      this.narrows(row, query)
+    );
+  }
+
+  private narrows(row: R, query: ListingQuery) {
+    return (
+      (query.inbox !== true || inInbox(row)) &&
+      (query.site === undefined || onSite(row.url, query.site)) &&
+      (query.highlighted !== true || this.highlighted(row)) &&
       (query.sinceMs === undefined || row.savedAt >= query.sinceMs) &&
       (query.beforeMs === undefined || row.savedAt < query.beforeMs)
     );
@@ -387,6 +417,7 @@ export const itemListing = (
     fields: item.fields,
     parentId: item.fields.parentId,
     id: item.id,
+    inbox: item.fields.inbox,
     kind: item.fields.kind,
     pinnedAt: item.fields.pinnedAt,
     savedAt: item.fields.savedAt,
@@ -423,35 +454,32 @@ export interface SearchHits {
   readonly passage: (id: string) => string | null;
 }
 
+type ScopeQuery = Pick<ListingQuery, "deleted" | "inbox" | "parentId" | "tag">;
+
 export const scopeFilter = (scope: LibraryScope) => {
   switch (scope.kind) {
     case "all": {
-      return { deleted: false } satisfies Pick<ListingQuery, "deleted" | "parentId" | "tag">;
+      return { deleted: false } satisfies ScopeQuery;
+    }
+
+    case "inbox": {
+      return { deleted: false, inbox: true } satisfies ScopeQuery;
     }
 
     case "unsorted": {
-      return { deleted: false, parentId: null } satisfies Pick<
-        ListingQuery,
-        "deleted" | "parentId" | "tag"
-      >;
+      return { deleted: false, parentId: null } satisfies ScopeQuery;
     }
 
     case "parent": {
-      return { deleted: false, parentId: scope.parentId } satisfies Pick<
-        ListingQuery,
-        "deleted" | "parentId" | "tag"
-      >;
+      return { deleted: false, parentId: scope.parentId } satisfies ScopeQuery;
     }
 
     case "tag": {
-      return { deleted: false, tag: scope.tag } satisfies Pick<
-        ListingQuery,
-        "deleted" | "parentId" | "tag"
-      >;
+      return { deleted: false, tag: scope.tag } satisfies ScopeQuery;
     }
 
     case "deleted": {
-      return { deleted: true } satisfies Pick<ListingQuery, "deleted" | "parentId" | "tag">;
+      return { deleted: true } satisfies ScopeQuery;
     }
 
     default: {
@@ -460,17 +488,26 @@ export const scopeFilter = (scope: LibraryScope) => {
   }
 };
 
+export const filterQuery = (filter: ListingFilter | undefined, now: number) =>
+  ({
+    highlighted: filter?.highlighted,
+    sinceMs: savedSince(filter?.savedWithin, now),
+    site: filter?.site,
+  }) satisfies Pick<ListingQuery, "highlighted" | "sinceMs" | "site">;
+
 export const listingPageOf = <R extends ListingRow>(
   index: LibraryIndex<R>,
   input: z.output<typeof listingPageInputSchema>,
   search: (words: string, deleted: boolean) => SearchHits,
   whole: (row: R) => ItemListing,
+  now: number,
 ) => {
   const filter = scopeFilter(input.scope);
   const hits = input.words === undefined ? null : search(input.words, filter.deleted);
 
   const page = index.items({
     ...filter,
+    ...filterQuery(input.filter, now),
     kinds: input.kinds,
     limit: input.limit,
     offset: input.cursor,
@@ -490,12 +527,14 @@ export const listingPageOf = <R extends ListingRow>(
 export const sweptIds = <R extends ListingRow>(
   index: LibraryIndex<R>,
   swept: z.infer<typeof sweptSchema>,
+  now: number,
 ) => {
   const except = new Set(swept.except);
 
   return index
     .items({
       ...scopeFilter(swept.scope),
+      ...filterQuery(swept.filter, now),
       kinds: swept.kinds,
       limit: Number.MAX_SAFE_INTEGER,
       offset: 0,

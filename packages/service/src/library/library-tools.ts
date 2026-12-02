@@ -4,7 +4,7 @@ import { getMcpToolMeta, mcp } from "@orpc/mcp";
 import type { McpToolMeta } from "@orpc/mcp";
 import { walkProcedureContractsSync } from "@orpc/server";
 
-const { guide, items, organize, search } = libraryContract;
+const { guide, items, organize, search, tags } = libraryContract;
 
 const READ = { openWorldHint: false, readOnlyHint: true } as const;
 const ADDS = { destructiveHint: false, openWorldHint: false } as const;
@@ -102,6 +102,27 @@ export const libraryTools = {
           "Lists the folders and lists as a tree, and every tag, each with how many items it holds.",
         name: "list_tags_and_folders",
         title: "List tags and folders",
+      }),
+    ),
+  },
+  tags: {
+    ...tags,
+    remove: tags.remove.meta(
+      tagTool({
+        annotations: { ...CHANGES, idempotentHint: true },
+        description:
+          "Takes a tag off every item that has it, including each #tag written in an item's text, where the word stays without its #. Tags nested under it stay. The answer counts the items changed.",
+        name: "delete_tag",
+        title: "Delete a tag",
+      }),
+    ),
+    rename: tags.rename.meta(
+      tagTool({
+        annotations: { ...CHANGES, idempotentHint: true },
+        description:
+          "Renames a tag on every item that has it, with the tags nested under it, including each #tag written in an item's text. Renaming to a tag that already exists merges the two. The answer counts the items changed.",
+        name: "rename_tag",
+        title: "Rename a tag",
       }),
     ),
   },

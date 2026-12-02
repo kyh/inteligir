@@ -70,6 +70,7 @@ const rowOf = (id: string, fields: LibraryItemFields, blocks: BodyBlock[], updat
   return {
     deletedAt: fields.deletedAt,
     id,
+    inbox: fields.inbox,
     kind: fields.kind,
     parentId: fields.parentId,
     pinnedAt: fields.pinnedAt,
@@ -119,10 +120,25 @@ const parentOf = (rand: () => number, parents: readonly string[]) => {
   return roll < 0.95 ? pick(rand, parents) : idOf(rand);
 };
 
+const ADDRESSES = [
+  "https://github.com/a",
+  "https://www.github.com/b",
+  "https://gist.github.com/c",
+  "https://notgithub.com/d",
+  "https://x.com/e",
+] as const;
+
+const INBOXES = [
+  { state: "new" },
+  { state: "done" },
+  { state: "snoozed", until: SAVED_AT },
+] as const satisfies readonly LibraryItemFields["inbox"][];
+
 const randomLibrary = async (seed: number) => {
   const rand = mulberry32(seed);
   const accountId = await makeAccount();
-  const index = new LibraryIndex<ListingRow>();
+  const highlighted = new Set<string>();
+  const index = new LibraryIndex<ListingRow>((row) => highlighted.has(row.id));
   const folderIds = await randomParents(accountId, rand, index);
   const ids: string[] = [];
 
@@ -130,6 +146,8 @@ const randomLibrary = async (seed: number) => {
     const id = idOf(rand);
     const kind = pick(rand, ITEM_KINDS);
     const savedAt = SAVED_AT + Math.floor(rand() * 60) * 1000;
+
+    const marked = chance(rand, 0.2);
 
     const blocks: BodyBlock[] = [
       {
@@ -139,17 +157,30 @@ const randomLibrary = async (seed: number) => {
         ),
         section: "note",
       },
+      ...(marked
+        ? [
+            {
+              block: { children: [{ highlight: true, text: "kept" }], id: "p2", type: "p" },
+              section: "article",
+            } satisfies BodyBlock,
+          ]
+        : []),
     ];
+
+    if (marked) {
+      highlighted.add(id);
+    }
 
     const fields = noteFixture({
       deletedAt: chance(rand, 0.15) ? savedAt + 1 : null,
+      inbox: pick(rand, INBOXES),
       kind,
       parentId: parentOf(rand, folderIds),
       pinnedAt: chance(rand, 0.1) ? savedAt : null,
       savedAt,
       tags: [...new Set(Array.from({ length: Math.floor(rand() * 4) }, () => pick(rand, TAGS)))],
       title: `${pick(rand, TITLES)}${chance(rand, 0.5) ? ` ${String(n % 7)}` : ""}`,
-      url: kind === "link" && chance(rand, 0.5) ? `https://example.com/${String(n)}` : null,
+      url: kind === "link" && chance(rand, 0.5) ? `${pick(rand, ADDRESSES)}/${String(n)}` : null,
     });
 
     const updatedAt = savedAt + Math.floor(rand() * 30) * 1000;
@@ -195,6 +226,7 @@ dbSuite("the SQL listing beside the library model's", () => {
 
       const scopes: LibraryScope[] = [
         { kind: "all" },
+        { kind: "inbox" },
         { kind: "unsorted" },
         { kind: "deleted" },
         ...[...folderIds, idOf(rand)].map(
@@ -245,6 +277,11 @@ dbSuite("the SQL listing beside the library model's", () => {
         { sinceMs: SAVED_AT + 20_000 },
         { beforeMs: SAVED_AT + 30_000, sinceMs: SAVED_AT + 10_000 },
         { parentId, pinned: false, tag: "read" },
+        { site: "github.com" },
+        { site: "twitter.com" },
+        { site: "gist.github.com" },
+        { highlighted: true },
+        { highlighted: true, inbox: true, site: "github.com" },
       ]) {
         await expectAlike(query({ ...filters, kinds: ["note", "link"] }), JSON.stringify(filters));
       }

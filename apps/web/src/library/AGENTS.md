@@ -89,7 +89,7 @@ links; `shell/desktop-bridge.ts` the Mac app's update.
   change each answer a promise as `confirm()` does, the form mounted with its ask, since a dialog
   state per verb lets two stand at once and a draft outlive the ask it was typed for.
   `apps/web/src/library/library/ask.ts`.
-- **The rail chooses the library's scope.** Library, Folders, Tags and Deleted, each row a link to
+- **The rail chooses the library's scope.** Inbox, Library, Folders, Tags and Deleted, each row a link to
   a scope and all but Deleted with the cell's count, a plain click moving the tab and any other the
   browser's, and a waiting call is the layout's one notice, since an online tab has nothing queued
   to report. Folders lists the scopes' containers, folders and lists both, each a scope of its own.
@@ -122,7 +122,7 @@ links; `shell/desktop-bridge.ts` the Mac app's update.
   which holds the window's pref above 768px and a sheet's open below it, since a write of the pref
   alone opens nothing in a narrow window. `apps/web/src/library/workspace-store.ts`.
 - **Where the tab is rides the URL, and Settings covers a workspace that stays mounted.** The scope
-  (`?scope=unsorted`, `?folder=<id>`, `?tag=<name>`), the kind, a search's words (`?q=`) and the open item are flat
+  (`?scope=unsorted`, `?folder=<id>`, `?tag=<name>`), the kind, the filter (`?saved=`, `?site=`, `?highlights=1`), a search's words (`?q=`) and the open item are flat
   parameters, each move a shallow `pushState` Next renders nothing for, so Back and Forward walk
   them, a link opens them and a bare `/library` is All items; a kind replaces its entry, a search's
   words ride beside the item as `?find=` until its find bar is on them, and Settings is a layer over

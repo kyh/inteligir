@@ -1,11 +1,13 @@
 export const LIBRARY_TOOLS = {
   create_note: { reads: false },
   delete_items: { reads: false },
+  delete_tag: { reads: false },
   edit_item: { reads: false },
   list_items: { reads: true },
   list_tags_and_folders: { reads: true },
   organize_items: { reads: false },
   read_item: { reads: true },
+  rename_tag: { reads: false },
   save_link: { reads: false },
   search_library: { reads: true },
 } as const;

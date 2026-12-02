@@ -31,6 +31,7 @@ const fields = (patch: Partial<LibraryItemFields>) =>
     originalName: null,
     originalSha: null,
     pinnedAt: null,
+    inbox: { state: "done" },
     properties: {},
     published: null,
     reading: { state: "none" },

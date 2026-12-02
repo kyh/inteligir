@@ -26,7 +26,8 @@ import { writeLibrary } from "../library/library-store.ts";
 import { sweepItems, sweptAnswerSchema } from "../library/library-sweeps.ts";
 import { undoTurns } from "../library/library-undo.ts";
 import { landedSchema, landPropertyOps } from "../library/library-writes.ts";
-import { removeView, saveView } from "../library/saved-views.ts";
+import { removeRule, removeView, saveRule, saveView } from "../library/saved-views.ts";
+import { moveTag, retaggedSchema } from "../library/library-tags.ts";
 
 const ids = z.array(z.string());
 const changedSchema = z.object({ addressHeld: ids, changed: ids, missing: ids });
@@ -216,6 +217,46 @@ export const libraryWriteRows = {
       ),
     ),
   ),
+  rules: {
+    remove: writing.rules.remove.handler(async ({ context, input }) =>
+      answer(
+        await writeLibrary(
+          context.library,
+          { answer: seqSchema, opId: input.opId },
+          async (scope) => await removeRule(scope, input.id),
+        ),
+      ),
+    ),
+    save: writing.rules.save.handler(async ({ context, input }) =>
+      answer(
+        await writeLibrary(
+          context.library,
+          { answer: seqSchema, opId: input.opId },
+          async (scope) => await saveRule(scope, input.rule),
+        ),
+      ),
+    ),
+  },
+  tags: {
+    remove: writing.tags.remove.handler(async ({ context, input }) =>
+      answer(
+        await writeLibrary(
+          context.library,
+          { answer: retaggedSchema, opId: input.opId },
+          async (scope) => await moveTag(scope, { from: input.tag, to: null }),
+        ),
+      ),
+    ),
+    rename: writing.tags.rename.handler(async ({ context, input }) =>
+      answer(
+        await writeLibrary(
+          context.library,
+          { answer: retaggedSchema, opId: input.opId },
+          async (scope) => await moveTag(scope, { from: input.from, to: input.to }),
+        ),
+      ),
+    ),
+  },
   views: {
     remove: writing.views.remove.handler(async ({ context, input }) =>
       answer(

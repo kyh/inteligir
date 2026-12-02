@@ -7,6 +7,7 @@ import type {
 } from "@repo/contract/library/derive-item";
 import type { LibraryItemFields } from "@repo/contract/library/library-item";
 import type { SavedView } from "@repo/contract/library/saved-views";
+import type { LibraryRule } from "@repo/contract/library/library-rules";
 import { sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import {
@@ -33,7 +34,15 @@ const TAG_ORIGINS = [
   "inline",
 ] as const satisfies readonly DerivedItem["tags"][number]["origin"][];
 
-const JOB_KINDS = ["fill", "auto-file", "file-release", "file-text", "meaning", "sweep"] as const;
+const JOB_KINDS = [
+  "fill",
+  "auto-file",
+  "file-release",
+  "file-text",
+  "meaning",
+  "sweep",
+  "wake",
+] as const;
 
 export const itemKind = pgEnum("item_kind", ITEM_KINDS);
 export const tagOrigin = pgEnum("tag_origin", TAG_ORIGINS);
@@ -55,6 +64,7 @@ export const libraryState = pgTable.withRLS("library_state", {
     .primaryKey()
     .references(() => user.id, { onDelete: "cascade" }),
   head: ms("head").default(0).notNull(),
+  rules: jsonb("rules").$type<LibraryRule[]>().default([]).notNull(),
   views: jsonb("views").$type<SavedView[]>().default([]).notNull(),
   viewsSeq: ms("views_seq").default(0).notNull(),
 });
@@ -71,6 +81,7 @@ export const item = pgTable.withRLS(
     deletedAt: ms("deleted_at"),
     description: text("description"),
     editedSha: text("edited_sha"),
+    inbox: jsonb("inbox").$type<LibraryItemFields["inbox"]>().default({ state: "done" }).notNull(),
     parentId: text("parent_id"),
     id: text("id").notNull(),
     kind: itemKind("kind").notNull(),
@@ -123,6 +134,9 @@ export const item = pgTable.withRLS(
         table.id,
       )
       .where(sql`${table.deletedAt} is null`),
+    index("item_inbox")
+      .on(table.accountId, table.savedAt.desc().nullsFirst(), table.id)
+      .where(sql`${table.deletedAt} is null and ${table.inbox}->>'state' = 'new'`),
     index("item_deleted")
       .on(table.accountId, table.deletedAt.desc().nullsFirst(), table.id)
       .where(sql`${table.deletedAt} is not null`),

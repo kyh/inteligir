@@ -20,6 +20,7 @@ const row = (id: string, overrides: Partial<ListingRow> = {}) =>
     deletedAt: null,
     parentId: null,
     id,
+    inbox: { state: "done" },
     kind: "note",
     pinnedAt: null,
     savedAt: 0,
@@ -154,6 +155,7 @@ describe(LibraryIndex.name, () => {
         { id: "work", items: 2, kind: "folder", parentId: null, title: "Work" },
         { id: "plans", items: 1, kind: "folder", parentId: "work", title: "Plans" },
       ],
+      inbox: 0,
       tags: [
         { items: 1, tag: "read" },
         { items: 1, tag: "Read/later" },
@@ -289,7 +291,7 @@ const pageOf = (
   index: LibraryIndex<ItemListing>,
   input: z.input<typeof listingPageInputSchema>,
   search: Parameters<typeof listingPageOf>[2] = noSearch,
-) => listingPageOf(index, listingPageInputSchema.parse(input), search, whole);
+) => listingPageOf(index, listingPageInputSchema.parse(input), search, whole, 0);
 
 describe(listingPageOf.name, () => {
   it("pages a scope from where the last page ended, counting each kind", () => {
@@ -391,16 +393,22 @@ describe(listingPageOf.name, () => {
 describe(sweptIds.name, () => {
   it("names every item its scope lists, narrowed to its kinds, but those left out", () => {
     const index = filled();
-    assert.deepStrictEqual(sweptIds(index, { except: ["old"], scope: { kind: "all" } }), [
+    assert.deepStrictEqual(sweptIds(index, { except: ["old"], scope: { kind: "all" } }, 0), [
       "pinned",
       "new",
       "link",
     ]);
     assert.deepStrictEqual(
-      sweptIds(index, { except: [], kinds: ["link"], scope: { parentId: "work", kind: "parent" } }),
+      sweptIds(
+        index,
+        { except: [], kinds: ["link"], scope: { parentId: "work", kind: "parent" } },
+        0,
+      ),
       ["link"],
     );
-    assert.deepStrictEqual(sweptIds(index, { except: [], scope: { kind: "deleted" } }), ["binned"]);
+    assert.deepStrictEqual(sweptIds(index, { except: [], scope: { kind: "deleted" } }, 0), [
+      "binned",
+    ]);
   });
 });
 

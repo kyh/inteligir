@@ -6,6 +6,10 @@ What changed in Inteligir (the Mac app, the iPhone app, the browser extension an
 
 ### New
 
+- **An inbox for what you save**: every page, link or file you save waits in Inbox at the top of the sidebar, wherever it was filed, until you mark it Done or snooze it until later today, tomorrow or next week from its menu. A snoozed save comes back on time, and notes you write yourself skip the inbox.
+- **Rename, merge or delete a tag** from its menu in the sidebar. A rename takes the tags nested under it along and changes the `#tags` written in your notes too; renaming to a tag you already use, or Merge into…, puts the two together. Delete takes it off every item and leaves what you wrote in notes as plain words.
+- **Narrow any listing**: Filter in the toolbar shows only what you saved in the last day, week, month or year, only items with highlights, or only saves from a site such as github.com. Save view… keeps the filter.
+- **Sorting rules**: in Settings › Sorting, send saves from a site straight to a folder, and give whatever lands in a folder, or in a folder inside it, a tag. The iPhone app doesn't show the inbox, filters or rules yet.
 - **The `inteligir` command signs in with a code**: `inteligir sign-in` shows a code and opens inteligir.com, where you allow it; it then runs any of the library's tools by name, with `--json` and `--field` for scripts, and shows in Settings › Account › Devices, where you sign it out. Run `inteligir sign-in` again if you signed it in before.
 - **Use your own Anthropic key with the agent**: paste it in Settings › Agent and the agent answers up to 200 turns a day on it, billed to your Anthropic account instead of the daily allowance. Only its last four characters are shown again, and Remove goes back to the allowance.
 - **What you save files itself**: a page, link or file you save to Unsorted is summed up in a couple of sentences, shown on its card and in Info, then moved into the folder or list it clearly belongs in and given tags you already use, following your filing rules. Nothing moves when no folder fits, and nothing you filed yourself is touched. Turning the agent off in Settings turns this off too.

@@ -8,16 +8,22 @@ import { formatCount } from "@repo/ui/lib/plural";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@repo/ui/components/dropdown-menu";
 import type { LibraryScope } from "@repo/contract/library-scope";
+import { isFiltered, SAVED_WITHIN } from "@repo/contract/library/listing-filter";
+import type { ListingFilter, SavedWithin } from "@repo/contract/library/listing-filter";
 import { useQuery } from "@tanstack/react-query";
 import {
   SwitchVertical01 as ArrowDownUpIcon,
+  Check as CheckIcon,
+  FilterFunnel01 as FilterIcon,
   Plus as PlusIcon,
   XClose as XIcon,
 } from "@untitledui/icons";
@@ -60,6 +66,7 @@ export interface LibraryViewProps {
   readonly listing: LibraryListing;
   readonly kind: ItemKind | null;
   readonly words: string | null;
+  readonly filter: ListingFilter;
   readonly sort: LibrarySort;
   readonly onSortChange: (sort: LibrarySort) => void;
   readonly selection: LibrarySelectionStore;
@@ -76,6 +83,13 @@ const emptyWords = (scope: LibraryScope) => {
       return {
         body: "What you delete waits here until you empty it.",
         title: "Nothing deleted",
+      } satisfies EmptyWords;
+    }
+
+    case "inbox": {
+      return {
+        body: "New saves wait here until you mark them done or snooze them.",
+        title: "Inbox zero",
       } satisfies EmptyWords;
     }
 
@@ -210,6 +224,120 @@ const SortMenu = ({
   </DropdownMenu>
 );
 
+const WITHIN_LABELS = {
+  day: "Last 24 hours",
+  month: "Last 30 days",
+  week: "Last 7 days",
+  year: "Last year",
+} satisfies Record<SavedWithin, string>;
+
+const ANY_TIME = "any";
+
+const withinNamed = (value: string) => SAVED_WITHIN.find((within) => within === value);
+
+const without = (filter: ListingFilter, key: keyof ListingFilter) => {
+  const { [key]: _dropped, ...kept } = filter;
+
+  return kept satisfies ListingFilter;
+};
+
+const FilterMenu = ({ filter }: { filter: ListingFilter }) => {
+  const commands = useLibraryCommands();
+  const on = isFiltered(filter);
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={<Button variant={on ? "secondary" : "ghost"} aria-label="Filter the library" />}
+      >
+        <FilterIcon />
+        Filter
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>Saved</DropdownMenuLabel>
+          <DropdownMenuRadioGroup
+            value={filter.savedWithin ?? ANY_TIME}
+            onValueChange={(value) => {
+              const within = withinNamed(value);
+
+              commands.showFilter(
+                within === undefined
+                  ? without(filter, "savedWithin")
+                  : { ...filter, savedWithin: within },
+              );
+            }}
+          >
+            <DropdownMenuRadioItem value={ANY_TIME}>Any time</DropdownMenuRadioItem>
+            {SAVED_WITHIN.map((within) => (
+              <DropdownMenuRadioItem key={within} value={within}>
+                {WITHIN_LABELS[within]}
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          onClick={() => {
+            commands.showFilter(
+              filter.highlighted === true
+                ? without(filter, "highlighted")
+                : { ...filter, highlighted: true },
+            );
+          }}
+        >
+          With highlights
+          {filter.highlighted === true ? <CheckIcon className="ml-auto" /> : null}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onClick={() => {
+            commands.askSite(filter);
+          }}
+        >
+          {filter.site === undefined ? "From a site…" : `From ${filter.site}…`}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+};
+
+const FilterChip = ({ label, onClear }: { label: string; onClear: () => void }) => (
+  <span className="flex min-w-0 shrink-0 items-center gap-0.5 rounded-md bg-muted py-0.5 pr-0.5 pl-2 text-body">
+    <span className="truncate">{label}</span>
+    <Button
+      variant="ghost"
+      size="icon"
+      className="size-5 shrink-0"
+      aria-label={`Clear ${label}`}
+      onClick={onClear}
+    >
+      <XIcon />
+    </Button>
+  </span>
+);
+
+const FilterChips = ({ filter }: { filter: ListingFilter }) => {
+  const commands = useLibraryCommands();
+
+  const clear = (key: keyof ListingFilter) => () => {
+    commands.showFilter(without(filter, key));
+  };
+
+  return (
+    <>
+      {filter.savedWithin === undefined ? null : (
+        <FilterChip label={WITHIN_LABELS[filter.savedWithin]} onClear={clear("savedWithin")} />
+      )}
+      {filter.site === undefined ? null : (
+        <FilterChip label={filter.site} onClear={clear("site")} />
+      )}
+      {filter.highlighted === true ? (
+        <FilterChip label="With highlights" onClear={clear("highlighted")} />
+      ) : null}
+    </>
+  );
+};
+
 const Skeleton = () => (
   <div className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-4 p-4" aria-busy>
     {SKELETON_CARDS.map((key) => (
@@ -220,12 +348,14 @@ const Skeleton = () => (
 
 type LibraryBodyProps = Pick<
   LibraryViewProps,
-  "scope" | "listing" | "kind" | "words" | "selection"
+  "scope" | "listing" | "kind" | "words" | "filter" | "selection"
 >;
+
+const FILTERED_EMPTY = { body: "Nothing here fits those filters.", title: "No matches" };
 
 const NO_MATCH = { body: "Nothing here holds those words.", title: "No matches" };
 
-const LibraryBody = ({ scope, listing, kind, words, selection }: LibraryBodyProps) => {
+const LibraryBody = ({ scope, listing, kind, words, filter, selection }: LibraryBodyProps) => {
   const commands = useLibraryCommands();
   const { standing, more, placeholder } = listing;
 
@@ -266,7 +396,11 @@ const LibraryBody = ({ scope, listing, kind, words, selection }: LibraryBodyProp
     return <Skeleton />;
   }
 
-  const empty = words === null ? emptyWords(scope) : NO_MATCH;
+  let empty = words === null ? emptyWords(scope) : NO_MATCH;
+
+  if (words === null && isFiltered(filter)) {
+    empty = FILTERED_EMPTY;
+  }
 
   return (
     <>
@@ -287,7 +421,7 @@ const LibraryBody = ({ scope, listing, kind, words, selection }: LibraryBodyProp
       ) : (
         <LibraryGrid
           listing={page}
-          shown={placeholder === null && words === null ? { kind, scope } : null}
+          shown={placeholder === null && words === null ? { filter, kind, scope } : null}
           selection={selection}
           onNearEnd={more}
         />
@@ -323,6 +457,7 @@ export const LibraryView = ({
   listing,
   kind,
   words,
+  filter,
   sort,
   onSortChange,
   selection,
@@ -344,8 +479,9 @@ export const LibraryView = ({
           <span className="text-body text-muted-foreground tabular-nums">{formatCount(total)}</span>
         )}
         {words === null ? null : <WordsChip words={words} />}
+        <FilterChips filter={filter} />
         <div className="ml-auto flex items-center gap-1.5">
-          {scope.kind !== "deleted" && (words !== null || kind !== null) ? (
+          {scope.kind !== "deleted" && (words !== null || kind !== null || isFiltered(filter)) ? (
             <Button
               variant="ghost"
               onClick={() => {
@@ -365,6 +501,7 @@ export const LibraryView = ({
               {TIDY_LABEL}
             </Button>
           ) : null}
+          {scope.kind === "deleted" ? null : <FilterMenu filter={filter} />}
           <SortMenu sort={sort} onSortChange={onSortChange} />
           {scope.kind === "deleted" ? (
             <Button
@@ -386,6 +523,7 @@ export const LibraryView = ({
         listing={listing}
         kind={kind}
         words={words}
+        filter={filter}
         selection={selection}
       />
     </div>

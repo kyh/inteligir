@@ -27,6 +27,7 @@ const fields = (patch: Partial<LibraryItemFields>) =>
     originalName: "minutes.txt",
     originalSha: SHA,
     pinnedAt: null,
+    inbox: { state: "done" },
     properties: {},
     published: null,
     reading: { state: "none" },

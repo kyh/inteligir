@@ -33,6 +33,7 @@ import type { StoredItem } from "./library-rows.ts";
 import type { WriteScope } from "./library-store.ts";
 import { askMeaning } from "./meaning-job.ts";
 import { askFileTexts } from "./file-text-job.ts";
+import { ruleLanding } from "./library-rule-landing.ts";
 import { anyOf, chunksOf } from "./set-sql.ts";
 
 export interface LiveItemRow {
@@ -221,8 +222,21 @@ const replaceSearch = async (
     });
 };
 
-export const landItem = async (scope: WriteScope, landing: Landing) => {
+const ruledLanding = async (scope: WriteScope, landing: Landing) => {
+  const { before, fields } = landing;
+
+  if (fields.parentId === null || fields.parentId === before.fields.parentId) {
+    return landing;
+  }
+
+  const ruled = await ruleLanding(scope);
+
+  return ruled === null ? landing : { ...landing, fields: ruled.fields(fields, before.fields) };
+};
+
+export const landItem = async (scope: WriteScope, asked: Landing) => {
   const { accountId, now, tx } = scope;
+  const landing = await ruledLanding(scope, asked);
   const { before, fields, itemId } = landing;
   const { derived, files, landed, priorFiles } = await checkLanding(scope, landing);
   const setId = await scope.set();
@@ -473,13 +487,22 @@ export const landNewItems: (
   made: readonly NewItem[],
 ) => Promise<LibraryResult<LiveItemRow>[]> = async (
   scope: WriteScope,
-  made: readonly NewItem[],
+  asked: readonly NewItem[],
 ) => {
   const { accountId, now, tx } = scope;
 
-  if (made.length === 0) {
+  if (asked.length === 0) {
     return [] satisfies LibraryResult<LiveItemRow>[];
   }
+
+  const ruled = await ruleLanding(scope);
+
+  const made =
+    ruled === null
+      ? asked
+      : asked.map(
+          (each) => ({ ...each, fields: ruled.fields(each.fields, null) }) satisfies NewItem,
+        );
 
   const held = await heldKeys(scope, made);
   const checked = made.map((each) => candidateOf(accountId, each, held));

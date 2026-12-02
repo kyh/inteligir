@@ -455,6 +455,10 @@ DOM (`oxlint.config.ts`).
   save stays instant and free of a model, a folder or tag nobody made is a
   guess the person never asked for, and an import is the person's own filing,
   so it asks none. `packages/service/src/filing/auto-file-run.ts`.
+- **A snooze asks one `wake` job per item, `wake:<id>`, for its time, and the wake makes
+  the item new only if it still waits on that same time.** A later snooze or a done
+  replaces or outlives the job, so a stale wake changes nothing.
+  `packages/service/src/library/wake-job.ts`.
 - **A filing moves only an item still in Unsorted, and writes its summary as
   `description` only over the one it read.** The person filing meanwhile wins,
   and a page's own description is a machine's guess the summary betters.

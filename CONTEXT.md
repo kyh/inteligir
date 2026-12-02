@@ -214,6 +214,17 @@ a deleted item, or no folder, list or note (the `unsorted` scope of
 lands when the screen shows no folder. Not a folder: an item stays Unsorted
 until it is filed, whatever it is tagged.
 
+**Inbox** — the saves still waiting on the person: an item's `inbox` field is
+new, snoozed until a time, or done (`@repo/contract/library/library-item`).
+A page, link or file saved one at a time lands new, a note written or an item
+imported lands done, and the `inbox` scope lists the new ones wherever they are
+filed. A snooze asks a `wake` job for its time, which makes it new again.
+
+**sorting rule** — a rule on the account's `library_state` row
+(`@repo/contract/library/library-rules`): a site rule files a new save from that
+site, or a subdomain of it, into its folder; a tag rule tags whatever lands in
+its folder or under it. Not the filing rules, which are the agent's text.
+
 **parent** — the item an item is filed under, by its `parentId`: a folder, a
 list or a note, as `canHoldKind` allows (`@repo/contract/items/item-kind`),
 never the item itself or one under it (`parentRefusal`,

@@ -26,6 +26,10 @@ import type { LibraryVerbs } from "./library-verbs.ts";
 import { saveTagsOf } from "./listing.ts";
 import { newId } from "../cloud/new-id.ts";
 import type { SavedView } from "@repo/contract/library/saved-views";
+import { isFiltered, siteKeyOf } from "@repo/contract/library/listing-filter";
+import type { ListingFilter } from "@repo/contract/library/listing-filter";
+import type { InboxMove } from "@repo/contract/library/cell-rules";
+import { isTagName } from "@repo/contract/knowledge/tag-grammar";
 
 const DELETE_ASKS_OVER = 50;
 
@@ -36,6 +40,7 @@ interface CommandPorts {
     | "now"
     | "openItem"
     | "openSettings"
+    | "showFilter"
     | "showKind"
     | "showScope"
     | "showView"
@@ -50,6 +55,14 @@ interface CommandPorts {
 const FOLDER_NAME = { initial: "", label: "Folder name" };
 
 const LIST_NAME = { initial: "", label: "List name" };
+
+const typedTag = (typed: string) => typed.trim().replace(/^#/u, "");
+
+const refuseTag = (typed: string) =>
+  isTagName(typedTag(typed)) ? null : "Use letters, numbers, - or _, with / to nest";
+
+const refuseSite = (typed: string) =>
+  siteKeyOf(typed) === null ? "Type a site like github.com" : null;
 
 const press =
   <Args extends unknown[]>(flow: (...args: Args) => Promise<void>) =>
@@ -82,10 +95,30 @@ export const libraryCommands = ({ goes, queryClient, verbs, wire, workspace }: C
     }
   };
 
+  const heldTags = () =>
+    (queryClient.getQueryData(wire.orpc.library.listing.scopes.queryKey())?.tags ?? []).map(
+      ({ tag }) => tag,
+    );
+
   return {
     askAgent: () => {
       workspace.revealPanel("agent");
     },
+    askSite: press(async (filter: ListingFilter) => {
+      const typed = await askName({
+        confirm: "Show",
+        initial: filter.site ?? "",
+        label: "Site",
+        refuse: refuseSite,
+        title: "Show saves from a site",
+      });
+
+      const site = typed === null ? null : siteKeyOf(typed);
+
+      if (site !== null) {
+        goes.showFilter({ ...filter, site });
+      }
+    }),
     askSaveLink: press(async () => {
       const address = await askName({
         confirm: "Save",
@@ -103,6 +136,18 @@ export const libraryCommands = ({ goes, queryClient, verbs, wire, workspace }: C
     closeItem: () => {
       goes.closeItem();
     },
+    deleteTag: press(async (tag: string) => {
+      const sure = await confirm({
+        body: `It comes off every item that holds it. #${tag} written in a note stays as plain words.`,
+        confirmLabel: "Delete tag",
+        destructive: true,
+        title: `Delete the tag #${tag}?`,
+      });
+
+      if (sure) {
+        verbs.removeTag(tag);
+      }
+    }),
     deleteFolder: press(async (parentId: string, name: string, kind: ContainerKind = "folder") => {
       const sure = await confirm({
         body: "Its items move to Unsorted.",
@@ -121,6 +166,26 @@ export const libraryCommands = ({ goes, queryClient, verbs, wire, workspace }: C
 
       if (count > 0) {
         await purge({ count, kind: "scope", swept: { except: [], scope: { kind: "deleted" } } });
+      }
+    }),
+    inbox: press(async (target: Target, move: InboxMove) => {
+      await verbs.inbox(target, move);
+    }),
+    mergeTag: press(async (tag: string) => {
+      const held = heldTags().filter((other) => other.toLowerCase() !== tag.toLowerCase());
+      const known = new Set(held.map((other) => other.toLowerCase()));
+
+      const typed = await askName({
+        confirm: "Merge",
+        initial: "",
+        label: "The tag to keep",
+        refuse: (name) =>
+          known.has(typedTag(name).toLowerCase()) ? null : "Type a tag your library already uses",
+        title: `Merge #${tag} into another tag`,
+      });
+
+      if (typed !== null) {
+        verbs.renameTag(tag, typedTag(typed));
       }
     }),
     move: press(async (target: Target) => {
@@ -202,7 +267,23 @@ export const libraryCommands = ({ goes, queryClient, verbs, wire, workspace }: C
         verbs.renameFolder(parentId, next);
       }
     }),
+    removeRule: verbs.removeRule,
     removeView: verbs.removeView,
+    renameTag: press(async (tag: string) => {
+      const typed = await askName({
+        confirm: "Rename",
+        initial: tag,
+        label: "Tag name",
+        refuse: refuseTag,
+        title: `Rename #${tag}`,
+      });
+
+      const next = typed === null ? tag : typedTag(typed);
+
+      if (next !== tag) {
+        verbs.renameTag(tag, next);
+      }
+    }),
     restore: press(verbs.restore),
     save: (payload: CapturePayload) => {
       for (const sentence of payload.refused) {
@@ -213,8 +294,51 @@ export const libraryCommands = ({ goes, queryClient, verbs, wire, workspace }: C
       void verbs.addFiles(payload.files, into());
     },
     saveLink,
+    addSiteRule: press(async () => {
+      const typed = await askName({
+        confirm: "Next",
+        initial: "",
+        label: "Site",
+        refuse: refuseSite,
+        title: "File saves from a site",
+      });
+
+      const site = typed === null ? null : siteKeyOf(typed);
+
+      const picked =
+        site === null
+          ? null
+          : await askFolder({ count: 1, holdsNone: false, title: `File saves from ${site} in` });
+
+      if (site !== null && picked !== null && picked.parentId !== null) {
+        verbs.saveRule({ id: newId(), kind: "site", parentId: picked.parentId, site });
+      }
+    }),
+    addTagRule: press(async () => {
+      const picked = await askFolder({ count: 1, holdsNone: false, title: "Tag what lands in" });
+
+      const typed =
+        picked === null
+          ? null
+          : await askName({
+              confirm: "Save",
+              initial: "",
+              label: "Tag",
+              refuse: refuseTag,
+              title: "The tag it gets",
+            });
+
+      if (picked !== null && picked.parentId !== null && typed !== null) {
+        verbs.saveRule({
+          id: newId(),
+          kind: "tag",
+          parentId: picked.parentId,
+          tag: typedTag(typed),
+        });
+      }
+    }),
     saveView: press(async () => {
-      const { kind, scope, words } = goes.now();
+      const { filter, kind, scope, words } = goes.now();
 
       if (scope.kind === "deleted") {
         return;
@@ -241,8 +365,13 @@ export const libraryCommands = ({ goes, queryClient, verbs, wire, workspace }: C
         view.words = words;
       }
 
+      if (isFiltered(filter)) {
+        view.filter = filter;
+      }
+
       verbs.saveView(view);
     }),
+    showFilter: goes.showFilter,
     showKind: goes.showKind,
     showScope: goes.showScope,
     showView: goes.showView,

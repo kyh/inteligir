@@ -136,6 +136,8 @@ dbSuite("what the apps read of the library", () => {
         { id: projects, items: 1, kind: "folder", parentId: null, title: "Projects" },
         { id: garden, items: 1, kind: "folder", parentId: projects, title: "Garden" },
       ],
+      inbox: 0,
+      rules: [],
       tags: [
         { items: 2, tag: "HOME" },
         { items: 2, tag: "Work" },

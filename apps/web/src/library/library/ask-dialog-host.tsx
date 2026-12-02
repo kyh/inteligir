@@ -12,14 +12,15 @@ import type { Ask } from "./ask.ts";
 
 const FolderForm = ({ ask }: { ask: Extract<Ask, { kind: "parent" }> }) => {
   const folders = useQuery(useLibraryQueries().scopes()).data?.containers ?? [];
+  const none = ask.holdsNone === false ? [] : [{ id: null, label: "No folder (Unsorted)" }];
 
   return (
     <>
       <DialogTitle>
-        {ask.count === 1 ? "Move to" : `Move ${String(ask.count)} items to`}
+        {ask.title ?? (ask.count === 1 ? "Move to" : `Move ${String(ask.count)} items to`)}
       </DialogTitle>
       <div className="flex max-h-80 flex-col gap-0.5 overflow-y-auto">
-        {[{ id: null, label: "No folder (Unsorted)" }, ...folderPaths(folders)].map((choice) => (
+        {[...none, ...folderPaths(folders)].map((choice) => (
           <Button
             key={choice.id ?? "none"}
             variant="ghost"
