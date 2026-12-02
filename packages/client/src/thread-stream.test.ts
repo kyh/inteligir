@@ -10,7 +10,7 @@ import { z } from "zod";
 import type { AgentEvent } from "@repo/contract/library/agent-events";
 import type { V1Client } from "@repo/contract/rpc/v1-contract";
 
-import { threadStream } from "./thread-stream.ts";
+import { followedThreadSchema, threadStream } from "./thread-stream.ts";
 
 const THREAD = "0199a4c2-0000-7000-8000-0000000000e1";
 
@@ -148,9 +148,11 @@ describe("a conversation followed as it happens", () => {
 
     stop();
     assert.strictEqual(asked[0]?.signal?.aborted, true);
-    assert.partialDeepStrictEqual(queryClient.getQueryData(follow(THREAD).queryKey), {
-      rows: [{ eventId: "1:1:0" }],
-    });
+    const followed = followedThreadSchema.parse(queryClient.getQueryData(follow(THREAD).queryKey));
+    assert.deepStrictEqual(
+      followed.rows.map(({ eventId }) => eventId),
+      ["1:1:0"],
+    );
   });
 
   it("asks again what a live event moved: the thread's place and its Undo, and the library", async () => {

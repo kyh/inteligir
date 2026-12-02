@@ -151,7 +151,7 @@ export const cellConformance = (withHost: WithHost) => {
 
         await library.items.delete({ ids: [id] });
         const deleted = await library.items.get({ id });
-        assert.notStrictEqual(deleted.fields.deletedAt, null);
+        assert.ok(Number.isFinite(deleted.fields.deletedAt));
         const stranger = newId();
         assert.strictEqual(await codeOf(library.items.get({ id: stranger })), "NOT_FOUND");
         assert.strictEqual(await codeOf(library.items.row({ id: stranger })), "NOT_FOUND");
@@ -852,8 +852,8 @@ export const cellConformance = (withHost: WithHost) => {
         assert.deepStrictEqual(sweptFields.tags, ["Spring", "done"]);
         assert.strictEqual(fullFields.parentId, reading);
         assert.deepStrictEqual(fullFields.tags, TAGS_AT_CAP);
-        assert.notStrictEqual(sweptFields.pinnedAt, null);
-        assert.notStrictEqual(fullFields.pinnedAt, null);
+        assert.ok(Number.isFinite(sweptFields.pinnedAt));
+        assert.ok(Number.isFinite(fullFields.pinnedAt));
         const { fields: keptFields } = await library.items.get({ id: kept });
         assert.partialDeepStrictEqual(keptFields, { parentId: null, pinnedAt: null });
         assert.deepStrictEqual(keptFields.tags, ["field"]);
@@ -933,7 +933,7 @@ export const cellConformance = (withHost: WithHost) => {
           fields: { deletedAt: null },
         });
         const earlierRow = await library.items.row({ id: earlier });
-        assert.notStrictEqual(earlierRow.fields.deletedAt, null);
+        assert.ok(Number.isFinite(earlierRow.fields.deletedAt));
       });
     });
 
