@@ -101,15 +101,14 @@ The guards, vendored code, the toolchain's pins and the build's rules.
   Why: those names are all a config, and landmines' `colocated-tests` and
   `test-file-names`, read to tell a test from a source, and a fake reaches oRPC
   and node, which one import would bring onto a page. `oxlint.config.ts`.
-- **A DOM suite is a `*.test.tsx`**, in `@repo/ui`, the library tab and the
-  editor: its vitest project sets jsdom and a setup file unmounts after each
+- **A DOM suite is a `*.test.tsx`**, in the editor alone: its vitest project sets jsdom and a setup file unmounts after each
   case, so a suite that needs a document is a `*.test.tsx` even with no JSX.
   Why: an environment and an unmount spelled per file are forgotten per file,
-  and landmines leaves no vitest docblock. `packages/ui/vitest.config.ts`.
+  and landmines leaves no vitest docblock. `packages/editor/vitest.config.ts`.
 - **A jsdom project runs node with `--no-experimental-webstorage`.** Why: Node
   26 has a `localStorage` of its own, undefined with no `--localstorage-file`,
   and vitest's jsdom leaves a global node already has, so a suite would read
-  node's. `packages/ui/vitest.config.ts`.
+  node's. `packages/editor/vitest.config.ts`.
 - **Every tsconfig extends `@kyh/tsconfig/base.json`, its `dom.json` or its
   `node.json`, as kyh/init's do** (owner decision), adding only what its
   runtime needs, and no
