@@ -164,7 +164,7 @@
     "./styles.css": "./src/styles-entry.css"
   },
   "scripts": {
-    "test": "vitest run",
+    "test": "node --test --test-concurrency=2 --max-old-space-size=512 \"src/**/*.test.ts\" && vitest run",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

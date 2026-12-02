@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import type { Descendant, TElement, TText } from "platejs";
 
 import { ALERT_VARIANTS, storableBlockSchema } from "@repo/contract/library/library-nodes";
@@ -637,26 +638,30 @@ const unstorable = (value: readonly TElement[]) =>
   });
 
 describe("a value written and read back", () => {
-  it.each(VALUE_ROWS)("keeps $node", ({ expected, value }) => {
-    const written = writeValue(value);
-    const read = readValue(written);
-    expect(meaningOf(read)).toBe(meaningOf(expected ?? value));
-    expect(unstorable(read)).toStrictEqual([]);
-    expect(writeValue(read)).toBe(written);
-  });
+  for (const { expected, node, value } of VALUE_ROWS) {
+    it(`keeps ${node}`, () => {
+      const written = writeValue(value);
+      const read = readValue(written);
+      assert.strictEqual(meaningOf(read), meaningOf(expected ?? value));
+      assert.deepStrictEqual(unstorable(read), []);
+      assert.strictEqual(writeValue(read), written);
+    });
+  }
 });
 
 describe("markdown read, then written and read again", () => {
-  it.each(MARKDOWN_ROWS)("reads $node", ({ expected, md }) => {
-    const read = readValue(md);
-    expect(meaningOf(read)).toBe(meaningOf(expected));
-    expect(unstorable(read)).toStrictEqual([]);
-    expect(meaningOf(readValue(writeValue(read)))).toBe(meaningOf(expected));
-  });
+  for (const { expected, md, node } of MARKDOWN_ROWS) {
+    it(`reads ${node}`, () => {
+      const read = readValue(md);
+      assert.strictEqual(meaningOf(read), meaningOf(expected));
+      assert.deepStrictEqual(unstorable(read), []);
+      assert.strictEqual(meaningOf(readValue(writeValue(read))), meaningOf(expected));
+    });
+  }
 
   it("refuses a list one level deeper than an item holds", () => {
     const md = Array.from({ length: 129 }, (_, index) => `${"  ".repeat(index)}- x`).join("\n");
-    expect(parseMarkdown(md)).toStrictEqual({ ok: false, reason: { kind: "too-deep" } });
+    assert.deepStrictEqual(parseMarkdown(md), { ok: false, reason: { kind: "too-deep" } });
   });
 });
 
@@ -676,8 +681,8 @@ describe("an item's page", () => {
       throw new Error(read.reason.kind);
     }
 
-    expect(meaningOf(read.sections.note)).toBe(meaningOf([p(t("my note"))]));
-    expect(meaningOf(read.sections.article ?? [])).toBe(meaningOf(page));
+    assert.strictEqual(meaningOf(read.sections.note), meaningOf([p(t("my note"))]));
+    assert.strictEqual(meaningOf(read.sections.article ?? []), meaningOf(page));
   });
 });
 
@@ -707,13 +712,17 @@ describe("the matrix", () => {
       usedPairs(expected, used);
     }
 
-    expect(
+    assert.deepStrictEqual(
       schemaPairs().filter((pair) => !used.has(pair) && !NOT_IN_MATRIX.has(pair)),
-    ).toStrictEqual([]);
+      [],
+    );
   });
 
   it("excuses only pairs the node set names", () => {
     const pairs = new Set(schemaPairs());
-    expect([...NOT_IN_MATRIX.keys()].filter((pair) => !pairs.has(pair))).toStrictEqual([]);
+    assert.deepStrictEqual(
+      [...NOT_IN_MATRIX.keys()].filter((pair) => !pairs.has(pair)),
+      [],
+    );
   });
 });

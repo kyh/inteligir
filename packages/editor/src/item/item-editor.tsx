@@ -69,7 +69,7 @@ interface FollowedNote extends OpenNote {
 }
 
 const followNote = (itemId: string, host: NoteHost) => {
-  const saver = new NoteSaver(itemId, host);
+  const saver = new NoteSaver(itemId, host, { document, window });
   const keeping = new Set<Promise<void>>();
   const listeners = new Set<() => void>();
 

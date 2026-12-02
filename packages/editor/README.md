@@ -63,10 +63,10 @@ licenses/        Plate's licence, for the nodes and chrome vendored from it
 pnpm --filter @repo/editor test
 ```
 
-Two vitest projects: `editor` (node, `*.test.ts`, a 512MB heap) for the
-grammar, the codec, the matrix and the corpus (`md-matrix.test.ts`,
-`md-corpus.test.ts` over `src/test-support/fixtures/`, never formatted); and
-`editor-dom` (jsdom, `*.test.tsx`) for the components, compiled by the React
-Compiler as the shipped page is. Component tests drive the DOM with
+`node --test` (`*.test.ts`, a 512MB heap) for the grammar, the codec, the
+matrix and the corpus (`md-matrix.test.ts`, `md-corpus.test.ts` over
+`src/test-support/fixtures/`, never formatted); then vitest's `editor-dom`
+(jsdom, `*.test.tsx`) for every suite that loads a component, the kits included,
+since Node runs no JSX, compiled by the React Compiler as the shipped page is. Component tests drive the DOM with
 `fireEvent`; `typing-budget.test.tsx` holds typing in a 10k-line note to its
 recorded budget.

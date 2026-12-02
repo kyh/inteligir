@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import type { BodyBlock } from "@repo/contract/library/derive-item";
 import { BLOCK_MAX_BYTES, LIST_MAX_INDENT } from "@repo/contract/library/library-nodes";
@@ -183,7 +184,7 @@ describe("an edit beside a pill", () => {
       portsWith(),
     );
 
-    expect(edited).toMatchObject({
+    assert.partialDeepStrictEqual(edited, {
       changes: [{ block: { children: [{ text: "four of them" }] }, kind: "put" }],
       kind: "changed",
     });
@@ -191,18 +192,18 @@ describe("an edit beside a pill", () => {
 
   it("lands a pill's new source with the label it was written under, for the note to settle", () => {
     const edited = editedTo(storedOf(ORDER), 'source="price*3"', 'source="price*4"');
-    expect(JSON.stringify(edited)).toContain('"display":"15","name":"total","source":"price*4"');
+    assert.ok(JSON.stringify(edited).includes('"display":"15","name":"total","source":"price*4"'));
   });
 });
 
 describe("the agent's view of an item", () => {
   it("writes a link with its item's live title and id", () => {
-    expect(textOf(storedOf(NOTE))).toContain(`[Other note](mention:${OTHER_ID})`);
+    assert.ok(textOf(storedOf(NOTE)).includes(`[Other note](mention:${OTHER_ID})`));
   });
 
   it("turns down text no block can store, naming the edit, and leaves the block it would replace", () => {
     const fence = `\`\`\`inteligir-html\n${"x".repeat(BLOCK_MAX_BYTES)}\n\`\`\`\n`;
-    expect(
+    assert.deepStrictEqual(
       editItemView(
         storedOf("One.\n\nTwo.\n"),
         [
@@ -211,7 +212,8 @@ describe("the agent's view of an item", () => {
         ],
         portsWith(),
       ),
-    ).toStrictEqual({ kind: "refused", refusal: { edit: 1, kind: "unstorable" } });
+      { kind: "refused", refusal: { edit: 1, kind: "unstorable" } },
+    );
   });
 
   it("places every block where its group's text reads back as it", { timeout: 90_000 }, () => {
@@ -222,26 +224,29 @@ describe("the agent's view of an item", () => {
       const view = itemView(blocks, portsWith());
 
       for (const group of view.groups) {
-        expect(group.text.trim(), file).not.toBe("");
-        expect(view.markdown.slice(group.start, group.start + group.text.length), file).toBe(
+        assert.notStrictEqual(group.text.trim(), "", file);
+        assert.strictEqual(
+          view.markdown.slice(group.start, group.start + group.text.length),
           group.text,
+          file,
         );
       }
 
       const note = view.markdown.slice(0, view.noteEnd);
       const whole = editItemView(blocks, [{ newText: note, oldText: note }], portsWith());
-      expect(whole.kind === "changed" ? whole.changes : whole, file).toStrictEqual([]);
+      assert.deepStrictEqual(whole.kind === "changed" ? whole.changes : whole, [], file);
     }
   });
 
   it("pages by block range, a list kept whole", () => {
     const blocks = storedOf(NOTE);
     const page = viewPage(blocks, portsWith(), unbounded(0, 2));
-    expect(page).toMatchObject({ from: 0, to: 2, total: 7 });
-    expect(page.markdown).toBe(
+    assert.partialDeepStrictEqual(page, { from: 0, to: 2, total: 7 });
+    assert.strictEqual(
+      page.markdown,
       `# Plan\n\nFirst paragraph links [Other note](mention:${OTHER_ID}) and stays.\n`,
     );
-    expect(viewPage(blocks, portsWith(), unbounded(4, 1))).toMatchObject({
+    assert.partialDeepStrictEqual(viewPage(blocks, portsWith(), unbounded(4, 1)), {
       from: 3,
       markdown: "- one\n- two\n- three\n",
       to: 6,
@@ -264,8 +269,9 @@ describe("the agent's view of an item", () => {
     ].join("\n");
 
     const blocks = storedOf(text);
-    expect(textOf(blocks)).toBe("My note.\n\n:::article\n\nThe page.\n\n:::\n");
-    expect(viewPage(blocks, portsWith(), unbounded(1, 1)).markdown).toBe(
+    assert.strictEqual(textOf(blocks), "My note.\n\n:::article\n\nThe page.\n\n:::\n");
+    assert.strictEqual(
+      viewPage(blocks, portsWith(), unbounded(1, 1)).markdown,
       ":::article\n\nThe page.\n\n:::\n",
     );
   });
@@ -286,12 +292,14 @@ describe("an edit made on the view", () => {
     }
 
     const last = blocks.find((stored) => JSON.stringify(stored.block).includes("Last line"));
-    expect(outcome.changes).toStrictEqual([
-      expect.objectContaining({ base: last?.block, kind: "put" }),
-    ]);
+    assert.strictEqual(outcome.changes.length, 1);
+    assert.partialDeepStrictEqual(outcome.changes, [{ base: last?.block, kind: "put" }]);
     const after = landed(blocks, outcome.changes);
-    expect(after.map(({ block }) => block.id)).toStrictEqual(blocks.map(({ block }) => block.id));
-    expect(textOf(after)).toContain("Last line, edited.");
+    assert.deepStrictEqual(
+      after.map(({ block }) => block.id),
+      blocks.map(({ block }) => block.id),
+    );
+    assert.ok(textOf(after).includes("Last line, edited."));
   });
 
   it("inserts a new block after the one it follows", () => {
@@ -307,21 +315,23 @@ describe("an edit made on the view", () => {
       throw new Error(outcome.kind);
     }
 
-    expect(outcome.changes).toStrictEqual([
-      expect.objectContaining({ afterId: blocks[1]?.block.id, kind: "insertAfter" }),
+    assert.strictEqual(outcome.changes.length, 1);
+    assert.partialDeepStrictEqual(outcome.changes, [
+      { afterId: blocks[1]?.block.id, kind: "insertAfter" },
     ]);
     const after = landed(blocks, outcome.changes);
     const order = after.map((stored) => JSON.stringify(stored.block.children).slice(0, 30));
-    expect(order[2]).toContain("A new paragraph.");
-    expect(textOf(after)).toContain("and stays.\n\nA new paragraph.\n\nSecond");
+    assert.match(order[2] ?? "", /A new paragraph\./u);
+    assert.ok(textOf(after).includes("and stays.\n\nA new paragraph.\n\nSecond"));
   });
 
   it("drops a block it deleted", () => {
     const blocks = storedOf(NOTE);
     const outcome = editItemView(blocks, [{ newText: "", oldText: "\n\nLast line." }], portsWith());
-    expect(
+    assert.deepStrictEqual(
       outcome.kind === "changed" ? outcome.changes.map((change) => change.kind) : outcome,
-    ).toStrictEqual(["drop"]);
+      ["drop"],
+    );
   });
 
   it("reads a list again whole, and puts only the item it changed", () => {
@@ -332,33 +342,35 @@ describe("an edit made on the view", () => {
       throw new Error(outcome.kind);
     }
 
-    expect(outcome.changes).toHaveLength(1);
-    expect(JSON.stringify(outcome.changes[0])).toContain("TWO");
+    assert.strictEqual(outcome.changes.length, 1);
+    assert.ok(JSON.stringify(outcome.changes[0]).includes("TWO"));
   });
 
   it("refuses new text that nests deeper than the editor reads, losing no block", () => {
     const blocks = storedOf(NOTE);
 
     for (const depth of [1500, 12_000]) {
-      expect(
+      assert.deepStrictEqual(
         editItemView(
           blocks,
           [{ newText: `${"> ".repeat(depth)}x`, oldText: "Last line." }],
           portsWith(),
         ),
+        { kind: "refused", refusal: { edit: 0, kind: "too-deep" } },
         String(depth),
-      ).toStrictEqual({ kind: "refused", refusal: { edit: 0, kind: "too-deep" } });
+      );
     }
   });
 
   it("refuses a list nested past what the writer holds, in a few bytes as in many", () => {
-    expect(
+    assert.deepStrictEqual(
       editItemView(
         storedOf(NOTE),
         [{ newText: `${"- ".repeat(LIST_MAX_INDENT + 1)}x`, oldText: "Last line." }],
         portsWith(),
       ),
-    ).toStrictEqual({ kind: "refused", refusal: { edit: 0, kind: "too-deep" } });
+      { kind: "refused", refusal: { edit: 0, kind: "too-deep" } },
+    );
   });
 
   it("keeps the item a link it did not change names, and finds one written by title", () => {
@@ -376,7 +388,7 @@ describe("an edit made on the view", () => {
 
     const written = outcome.changes.map((change) => ("block" in change ? change.block : null));
     const links = JSON.stringify(written).match(new RegExp(OTHER_ID, "gu")) ?? [];
-    expect(links).toHaveLength(2);
+    assert.strictEqual(links.length, 2);
   });
 
   it("keeps Obsidian's `^ref`, `%%` and `==` the text they are through an edit of their block", () => {
@@ -398,7 +410,7 @@ describe("an edit made on the view", () => {
       throw new Error(outcome.kind);
     }
 
-    expect(textBlocks(landed(blocks, outcome.changes))).toStrictEqual([
+    assert.deepStrictEqual(textBlocks(landed(blocks, outcome.changes)), [
       "The area is r ^2 and x==1==y and 50%% or 60%%",
       "Ending on r ^2",
       "^kept",
@@ -418,7 +430,7 @@ describe("an edit made on the view", () => {
       throw new Error(outcome.kind);
     }
 
-    expect(JSON.stringify(outcome.changes)).toContain("==x== literal");
+    assert.ok(JSON.stringify(outcome.changes).includes("==x== literal"));
   });
 
   it("lands a web image an edit writes in a list as the embed it is", () => {
@@ -434,7 +446,7 @@ describe("an edit made on the view", () => {
       throw new Error(outcome.kind);
     }
 
-    expect(JSON.stringify(outcome.changes)).toContain('"url":"https://a.b/c.png"');
+    assert.ok(JSON.stringify(outcome.changes).includes('"url":"https://a.b/c.png"'));
   });
 
   it("keeps the spellings an edit writes the text they are, the last edit's alone", () => {
@@ -456,20 +468,28 @@ describe("an edit made on the view", () => {
       throw new Error(outcome.kind);
     }
 
-    expect(outcome.changes).toHaveLength(1);
-    expect(JSON.stringify(outcome.changes[0])).toContain(
-      '"text":" and ==stays== twice %%hidden%% here. ^named"',
+    assert.strictEqual(outcome.changes.length, 1);
+    assert.ok(
+      JSON.stringify(outcome.changes[0]).includes(
+        '"text":" and ==stays== twice %%hidden%% here. ^named"',
+      ),
     );
   });
 
   it("refuses an old text it cannot place once", () => {
     const blocks = storedOf(NOTE);
-    expect(editItemView(blocks, [{ newText: "x", oldText: "absent" }], portsWith())).toMatchObject({
-      refusal: { kind: "missing" },
-    });
-    expect(editItemView(blocks, [{ newText: "x", oldText: "- t" }], portsWith())).toMatchObject({
-      refusal: { count: 2, kind: "ambiguous" },
-    });
+    assert.partialDeepStrictEqual(
+      editItemView(blocks, [{ newText: "x", oldText: "absent" }], portsWith()),
+      {
+        refusal: { kind: "missing" },
+      },
+    );
+    assert.partialDeepStrictEqual(
+      editItemView(blocks, [{ newText: "x", oldText: "- t" }], portsWith()),
+      {
+        refusal: { count: 2, kind: "ambiguous" },
+      },
+    );
   });
 
   it("reads an edit that starts between two blocks over both of them", () => {
@@ -485,8 +505,12 @@ describe("an edit made on the view", () => {
       throw new Error(outcome.kind);
     }
 
-    expect(outcome.changes.map((change) => change.kind)).toStrictEqual(["put"]);
-    expect(textOf(landed(blocks, outcome.changes))).toBe(
+    assert.deepStrictEqual(
+      outcome.changes.map((change) => change.kind),
+      ["put"],
+    );
+    assert.strictEqual(
+      textOf(landed(blocks, outcome.changes)),
       textOf(blocks).replace("Last line.", "Last line, edited."),
     );
   });
@@ -521,42 +545,49 @@ describe("an edit made on the view", () => {
       throw new Error(outcome.kind);
     }
 
-    expect(outcome.changes.map((change) => change.kind)).toStrictEqual([
-      "insertAfter",
-      "insertAfter",
-    ]);
-    expect(textOf(landed(blocks, outcome.changes))).toBe(
+    assert.deepStrictEqual(
+      outcome.changes.map((change) => change.kind),
+      ["insertAfter", "insertAfter"],
+    );
+    assert.strictEqual(
+      textOf(landed(blocks, outcome.changes)),
       "Note.\n\nMy summary.\n\n- A point\n\n:::article\n\nPage.\n\n:::\n",
     );
   });
 
-  it.each([
+  for (const [where, text, read] of [
     ["a page the item holds alone", PAGE_ONLY, "My summary.\n\n:::article\n\nPage.\n\n:::\n"],
     ["an item that holds nothing", "", "My summary.\n"],
-  ])("writes a note into %s", (_name, text, read) => {
-    const blocks = storedOf(text);
-    const outcome = editItemView(blocks, [{ newText: "My summary.", oldText: "" }], portsWith());
+  ] as const) {
+    it(`writes a note into ${where}`, () => {
+      const blocks = storedOf(text);
+      const outcome = editItemView(blocks, [{ newText: "My summary.", oldText: "" }], portsWith());
 
-    if (outcome.kind !== "changed") {
-      throw new Error(outcome.kind);
-    }
+      if (outcome.kind !== "changed") {
+        throw new Error(outcome.kind);
+      }
 
-    expect(outcome.changes).toStrictEqual([
-      expect.objectContaining({ afterId: null, kind: "insertAfter", section: "note" }),
-    ]);
-    expect(textOf(landed(blocks, outcome.changes))).toBe(read);
-  });
+      assert.strictEqual(outcome.changes.length, 1);
+      assert.partialDeepStrictEqual(outcome.changes, [
+        { afterId: null, kind: "insertAfter", section: "note" },
+      ]);
+      assert.strictEqual(textOf(landed(blocks, outcome.changes)), read);
+    });
+  }
 
   it("turns down an old text that reaches the article, and counts one only in the note", () => {
     const blocks = storedOf(WITH_NOTE.replace("Page.", "Page. Note. Note."));
 
     for (const oldText of ["Page.", ":::article", "Note.\n\n:::article\n\nPage.", "Note. Note."]) {
-      expect(editItemView(blocks, [{ newText: "x", oldText }], portsWith()), oldText).toStrictEqual(
+      assert.deepStrictEqual(
+        editItemView(blocks, [{ newText: "x", oldText }], portsWith()),
         { kind: "refused", refusal: { edit: 0, kind: "section" } },
+        oldText,
       );
     }
 
-    expect(textOf(editedTo(blocks, "Note.", "Note, edited."))).toBe(
+    assert.strictEqual(
+      textOf(editedTo(blocks, "Note.", "Note, edited.")),
       "Note, edited.\n\n:::article\n\nPage. Note. Note.\n\n:::\n",
     );
   });
@@ -575,8 +606,11 @@ describe("an edit made on the view", () => {
       portsWith(),
     );
 
-    expect(outcome).toMatchObject({ changes: [{ blockId: blocks.at(-1)?.block.id, kind: "put" }] });
-    expect(outcome.kind === "changed" ? outcome.changes : outcome).toHaveLength(1);
+    assert.partialDeepStrictEqual(outcome, {
+      changes: [{ blockId: blocks.at(-1)?.block.id, kind: "put" }],
+    });
+    assert.ok(outcome.kind === "changed");
+    assert.strictEqual(outcome.changes.length, 1);
   });
 
   it("applies each edit to the text the ones before it left", () => {
@@ -595,7 +629,7 @@ describe("an edit made on the view", () => {
       throw new Error(outcome.kind);
     }
 
-    expect(textOf(landed(blocks, outcome.changes))).toContain("Final words.");
+    assert.ok(textOf(landed(blocks, outcome.changes)).includes("Final words."));
   });
 });
 
@@ -604,15 +638,16 @@ describe("a footnote, its definition in another block", () => {
     const blocks = storedOf("One[^a] word.\n\nTwo.\n\n[^a]: secret\n");
     const whole = JSON.stringify([...blocks.values()].map(({ block }) => withoutId(block)));
     const after = editedTo(blocks, "word.", "word!");
-    expect(JSON.stringify([...after.values()].map(({ block }) => withoutId(block)))).toBe(
+    assert.strictEqual(
+      JSON.stringify([...after.values()].map(({ block }) => withoutId(block))),
       whole.replace("word.", "word!"),
     );
-    expect(textOf(after)).toBe("One\\[^a] word!\n\nTwo.\n\n\\[^a]: secret\n");
+    assert.strictEqual(textOf(after), "One\\[^a] word!\n\nTwo.\n\n\\[^a]: secret\n");
   });
 });
 
 describe("a link or an equation in a table cell", () => {
-  it.each([
+  for (const [_label, table] of [
     ["a link", "| a | b |\n| - | - |\n| [[Other note]] | word |\n"],
     [
       "an aliased link",
@@ -628,14 +663,17 @@ describe("a link or an equation in a table cell", () => {
 | ![[Other note\|300]] | word |
 `,
     ],
-  ])("keeps %s and its row through an edit of the next cell", (_label, table) => {
-    const blocks = storedOf(table);
-    const before = cellsOf(blocks);
-    expect(before).toContain(OTHER_ID);
-    expect(withoutIds(cellsOf(editedTo(blocks, "word", "changed")))).toBe(
-      withoutIds(before).replace("word", "changed"),
-    );
-  });
+  ] as const) {
+    it(`keeps ${_label} and its row through an edit of the next cell`, () => {
+      const blocks = storedOf(table);
+      const before = cellsOf(blocks);
+      assert.ok(before.includes(OTHER_ID));
+      assert.strictEqual(
+        withoutIds(cellsOf(editedTo(blocks, "word", "changed"))),
+        withoutIds(before).replace("word", "changed"),
+      );
+    });
+  }
 
   describe("a person's two lines in a cell", () => {
     const LINES = "| a | b |\n| - | - |\n| one<br/>two | some words here |\n";
@@ -644,8 +682,8 @@ describe("a link or an equation in a table cell", () => {
     it("stay two lines through an edit of the next cell", () => {
       const blocks = storedOf(LINES);
       const after = cellsOf(editedTo(blocks, "words", "changed"));
-      expect(after).toContain(LINE_CELL);
-      expect(after).not.toContain('"source"');
+      assert.ok(after.includes(LINE_CELL));
+      assert.ok(!after.includes('"source"'));
     });
   });
 
@@ -669,9 +707,9 @@ describe("a link or an equation in a table cell", () => {
 
     const blocks: BodyBlock[] = [{ block: table, section: "note" }];
     const row = cellsOf(editedTo(blocks, "word", "changed"));
-    expect(row.match(/"type":"t[dh]"/gu)).toHaveLength(2);
-    expect(row).toContain('"code":true');
-    expect(row).toContain('"text":"changed"');
+    assert.strictEqual(row.match(/"type":"t[dh]"/gu)?.length, 2);
+    assert.ok(row.includes('"code":true'));
+    assert.ok(row.includes('"text":"changed"'));
   });
 
   it("keeps an equation's pipes in its cell through an edit of the next cell", () => {
@@ -681,8 +719,9 @@ describe("a link or an equation in a table cell", () => {
 `);
 
     const before = cellsOf(blocks);
-    expect(before).toContain(String.raw`|x| + \\Vert y`);
-    expect(withoutIds(cellsOf(editedTo(blocks, "word", "changed")))).toBe(
+    assert.ok(before.includes(String.raw`|x| + \\Vert y`));
+    assert.strictEqual(
+      withoutIds(cellsOf(editedTo(blocks, "word", "changed"))),
       withoutIds(before).replace("word", "changed"),
     );
   });
@@ -709,21 +748,23 @@ describe("what an edit writes", () => {
 
   it("writes no group of the article for an edit it places in the note", () => {
     const { asked, ports } = askingPorts();
-    expect(
+    assert.partialDeepStrictEqual(
       editItemView(NOTE_AND_PAGE, [{ newText: "Note, edited.", oldText: "Note." }], ports),
-    ).toMatchObject({ kind: "changed" });
-    expect(asked).not.toContain(LINKED_ID);
+      { kind: "changed" },
+    );
+    assert.ok(!asked.includes(LINKED_ID));
   });
 
   it("writes the article only to answer an old text it holds as `section`", () => {
     const { asked, ports } = askingPorts();
-    expect(
+    assert.deepStrictEqual(
       editItemView(
         NOTE_AND_PAGE,
         [{ newText: "x", oldText: `[Linked](mention:${LINKED_ID}) passage.` }],
         ports,
       ),
-    ).toStrictEqual({ kind: "refused", refusal: { edit: 0, kind: "section" } });
-    expect(asked).toContain(LINKED_ID);
+      { kind: "refused", refusal: { edit: 0, kind: "section" } },
+    );
+    assert.ok(asked.includes(LINKED_ID));
   });
 });

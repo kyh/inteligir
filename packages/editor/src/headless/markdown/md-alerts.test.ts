@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import type { TElement } from "platejs";
 
 import { ALERT_VARIANTS } from "@repo/contract/library/library-nodes";
@@ -19,26 +20,30 @@ const quote = (text: string) =>
   }) satisfies TElement;
 
 describe("an alert", () => {
-  it.each(ALERT_VARIANTS)("reads `[!%s]` in either case as the quote's alert", (variant) => {
-    const md = `> [!${variant}]\n> Body.\n`;
+  for (const variant of ALERT_VARIANTS) {
+    it(`reads \`[!${variant}]\` in either case as the quote's alert`, () => {
+      const md = `> [!${variant}]\n> Body.\n`;
 
-    for (const written of [md, `> [!${variant.toLowerCase()}]\n> Body.\n`]) {
-      expect(readValue(written)).toStrictEqual([{ ...quote("Body."), alert: variant }]);
-      expect(rewrite(written)).toBe(md);
-    }
-  });
+      for (const written of [md, `> [!${variant.toLowerCase()}]\n> Body.\n`]) {
+        assert.deepStrictEqual(readValue(written), [{ ...quote("Body."), alert: variant }]);
+        assert.strictEqual(rewrite(written), md);
+      }
+    });
+  }
 
   it("reads alike where Obsidian's links are read", () => {
     const md = "> [!NOTE]\n> Body.\n";
     const read = readMarkdown(headlessEditor(), md, { wiki: () => null });
-    expect(read).toStrictEqual({ ok: true, value: readValue(md) });
+    assert.deepStrictEqual(read, { ok: true, value: readValue(md) });
   });
 
   it("puts the marker on a line of its own, whatever stood beside it", () => {
-    expect(rewrite("> [!WARNING] Words on its line.\n")).toBe(
+    assert.strictEqual(
+      rewrite("> [!WARNING] Words on its line.\n"),
       "> [!WARNING]\n> Words on its line.\n",
     );
-    expect(rewrite("> [!CAUTION]\n>\n> One.\n>\n> Two.\n")).toBe(
+    assert.strictEqual(
+      rewrite("> [!CAUTION]\n>\n> One.\n>\n> Two.\n"),
       "> [!CAUTION]\n> One.\n>\n> Two.\n",
     );
   });
@@ -46,18 +51,19 @@ describe("an alert", () => {
   it("escapes a marker no alert has, so it stays the text it is", () => {
     const value = readValue("> [!NOPE]\n> Body.\n");
     const written = writeValue(value);
-    expect(written).toBe("> \\[!NOPE]\\\n> Body.\n");
-    expect(meaningOf(readValue(written))).toBe(meaningOf(value));
+    assert.strictEqual(written, "> \\[!NOPE]\\\n> Body.\n");
+    assert.strictEqual(meaningOf(readValue(written)), meaningOf(value));
   });
 
   it("keeps a marker typed into a quote the words it is", () => {
     const written = writeValue([quote("[!NOTE] typed")]);
-    expect(written).toBe("> \\[!NOTE] typed\n");
-    expect(readValue(written)).toStrictEqual([quote("[!NOTE] typed")]);
+    assert.strictEqual(written, "> \\[!NOTE] typed\n");
+    assert.deepStrictEqual(readValue(written), [quote("[!NOTE] typed")]);
   });
 
   it("escapes a marker typed outside a quote", () => {
-    expect(writeValue([{ children: [{ text: "[!NOTE] typed" }], type: "p" }])).toBe(
+    assert.strictEqual(
+      writeValue([{ children: [{ text: "[!NOTE] typed" }], type: "p" }]),
       "\\[!NOTE] typed\n",
     );
   });

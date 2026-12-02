@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import { parse } from "yaml";
 import { z } from "zod";
 
@@ -43,11 +44,13 @@ const ALIAS_BOMB = [
 ].join("\n");
 
 describe("a file's frontmatter, read once", () => {
-  it.each([null, "", "   \n  "])("reads %j as none", (yaml) => {
-    expect(readFrontmatter(yaml)).toStrictEqual({ kind: "none" });
-  });
+  for (const yaml of [null, "", "   \n  "]) {
+    it(`reads ${JSON.stringify(yaml)} as none`, () => {
+      assert.deepStrictEqual(readFrontmatter(yaml), { kind: "none" });
+    });
+  }
 
-  it.each([
+  for (const [_what, yaml] of [
     ["malformed", "a: [1, 2\nb: :\n"],
     ["a key named twice", "a: 1\na: 2\n"],
     ["a list at the root", "- a\n- b\n"],
@@ -55,15 +58,17 @@ describe("a file's frontmatter, read once", () => {
     ["a comment alone", "# nothing\n"],
     ["an alias to an anchor never set", "a: *nope\n"],
     ["more aliases than the parser follows", ALIAS_BOMB],
-  ])("keeps a block that is no YAML mapping, %s, as written", (_what, yaml) => {
-    expect(readFrontmatter(yaml)).toStrictEqual({ kind: "invalid", yaml });
-  });
+  ] as const) {
+    it(`keeps a block that is no YAML mapping, ${_what}, as written`, () => {
+      assert.deepStrictEqual(readFrontmatter(yaml), { kind: "invalid", yaml });
+    });
+  }
 
   it("reads a file with no block, or one that is not YAML, as a blank note by its name", () => {
     const blank = { ...blankItemFields(NOW), title: "Name" };
-    expect(fieldsOf(null)).toStrictEqual(blank);
-    expect(fieldsOf("key: [unclosed\n")).toStrictEqual(blank);
-    expect(fieldsOf("status: active\n")).toStrictEqual({
+    assert.deepStrictEqual(fieldsOf(null), blank);
+    assert.deepStrictEqual(fieldsOf("key: [unclosed\n"), blank);
+    assert.deepStrictEqual(fieldsOf("status: active\n"), {
       ...blank,
       properties: { status: "active" },
     });
@@ -78,7 +83,7 @@ describe("a file's frontmatter, read once", () => {
       "key: ''\n'': empty\n",
     ]) {
       const fields = importedFields(fieldsOf(yaml));
-      expect(importedFieldsSchema.safeParse(fields).error?.issues).toBeUndefined();
+      assert.strictEqual(importedFieldsSchema.safeParse(fields).error?.issues, undefined);
     }
   });
 
@@ -97,7 +102,7 @@ describe("a file's frontmatter, read once", () => {
       ].join("\n"),
     );
 
-    expect(facts.properties).toStrictEqual({
+    assert.deepStrictEqual(facts.properties, {
       count: 3,
       due: "2026-07-01",
       empty: null,
@@ -112,25 +117,28 @@ describe("a file's frontmatter, read once", () => {
 
 describe("the keys an item's fields are read from", () => {
   it("folds the kind, and leaves one no item is a property", () => {
-    expect(said("kind: ' LINK '\n").fields.kind).toBe("link");
-    expect(said("kind: bookmark\n")).toMatchObject({
+    assert.strictEqual(said("kind: ' LINK '\n").fields.kind, "link");
+    assert.partialDeepStrictEqual(said("kind: bookmark\n"), {
       fields: { kind: "note" },
       properties: { kind: "bookmark" },
     });
-    expect(said("kind: 5\n")).toMatchObject({ fields: { kind: "note" }, properties: { kind: 5 } });
+    assert.partialDeepStrictEqual(said("kind: 5\n"), {
+      fields: { kind: "note" },
+      properties: { kind: 5 },
+    });
   });
 
   it("keeps only a web url an item holds, as written, and any kind may carry one", () => {
-    expect(said("url: ftp://a.com\n")).toMatchObject({
+    assert.partialDeepStrictEqual(said("url: ftp://a.com\n"), {
       fields: { url: null },
       properties: { url: "ftp://a.com" },
     });
-    expect(said("url: https://a.com/x?utm_source=y\n")).toMatchObject({
+    assert.partialDeepStrictEqual(said("url: https://a.com/x?utm_source=y\n"), {
       fields: { kind: "note", url: "https://a.com/x?utm_source=y" },
       properties: {},
     });
     const long = `https://a.com/${"x".repeat(ITEM_FIELD_CAPS.url)}`;
-    expect(said(`url: ${long}\n`)).toMatchObject({
+    assert.partialDeepStrictEqual(said(`url: ${long}\n`), {
       fields: { url: null },
       properties: { url: long },
     });
@@ -149,16 +157,16 @@ describe("the keys an item's fields are read from", () => {
       ].join("\n"),
     );
 
-    expect(facts.fields).toMatchObject({
+    assert.partialDeepStrictEqual(facts.fields, {
       author: "Steph Ango, Kai",
       description: "A page.",
       lang: "en",
       published: "2023",
       site: "Example",
     });
-    expect(facts.properties).toStrictEqual({});
-    expect(said("author: '[[Ada]]'\n").fields.author).toBe("Ada");
-    expect(said("author: [Ada, 2]\n")).toMatchObject({
+    assert.deepStrictEqual(facts.properties, {});
+    assert.strictEqual(said("author: '[[Ada]]'\n").fields.author, "Ada");
+    assert.partialDeepStrictEqual(said("author: [Ada, 2]\n"), {
       fields: { author: null },
       properties: { author: ["Ada", 2] },
     });
@@ -166,19 +174,20 @@ describe("the keys an item's fields are read from", () => {
 
   it("cuts a line to what a field holds, between characters", () => {
     const { site } = said(`site: a${"😀".repeat(ITEM_FIELD_CAPS.line)}\n`).fields;
-    expect(site).toBe(`a${"😀".repeat((ITEM_FIELD_CAPS.line - 2) / 2)}`);
-    expect(titleOf(said(""), `  ${"n".repeat(ITEM_FIELD_CAPS.line + 1)}`)).toHaveLength(
+    assert.strictEqual(site, `a${"😀".repeat((ITEM_FIELD_CAPS.line - 2) / 2)}`);
+    assert.strictEqual(
+      titleOf(said(""), `  ${"n".repeat(ITEM_FIELD_CAPS.line + 1)}`).length,
       ITEM_FIELD_CAPS.line,
     );
   });
 
   it("reads the item's own id and instant, and keeps neither as a property", () => {
-    expect(said("id: ' abc '\nsaved: 2026-10-17\n")).toMatchObject({
+    assert.partialDeepStrictEqual(said("id: ' abc '\nsaved: 2026-10-17\n"), {
       id: "abc",
       properties: {},
       savedAt: Date.UTC(2026, 9, 17),
     });
-    expect(said("id: 42\nsaved: someday\n")).toMatchObject({
+    assert.partialDeepStrictEqual(said("id: 42\nsaved: someday\n"), {
       id: null,
       properties: {},
       savedAt: null,
@@ -186,16 +195,16 @@ describe("the keys an item's fields are read from", () => {
   });
 
   it("keeps an id or an instant that does not read as YAML, in the file's order", () => {
-    expect(unheldOf("saved: someday\nstatus: active\nid: 42\n")).toStrictEqual({
+    assert.deepStrictEqual(unheldOf("saved: someday\nstatus: active\nid: 42\n"), {
       id: 42,
       saved: "someday",
     });
-    expect(unheldOf("saved: 1965-01-01\n")).toStrictEqual({ saved: "1965-01-01" });
-    expect(unheldYaml(readFrontmatter("id: abc\nsaved: 2026-10-17\n"))).toBeNull();
+    assert.deepStrictEqual(unheldOf("saved: 1965-01-01\n"), { saved: "1965-01-01" });
+    assert.strictEqual(unheldYaml(readFrontmatter("id: abc\nsaved: 2026-10-17\n")), null);
   });
 
   it("saves an item at the import's instant where `saved:` is before 1970", () => {
-    expect(fieldsOf("saved: 1965-01-01\npinned: true\n")).toMatchObject({
+    assert.partialDeepStrictEqual(fieldsOf("saved: 1965-01-01\npinned: true\n"), {
       pinnedAt: NOW,
       properties: {},
       savedAt: NOW,
@@ -203,61 +212,67 @@ describe("the keys an item's fields are read from", () => {
   });
 
   it("pins by a checkbox alone, as of when the item was saved", () => {
-    expect(fieldsOf("pinned: true\nsaved: 2026-10-17\n")).toMatchObject({
+    assert.partialDeepStrictEqual(fieldsOf("pinned: true\nsaved: 2026-10-17\n"), {
       pinnedAt: Date.UTC(2026, 9, 17),
       properties: {},
     });
-    expect(fieldsOf("pinned: true\n").pinnedAt).toBe(NOW);
-    expect(fieldsOf("pinned: false\n")).toMatchObject({ pinnedAt: null, properties: {} });
-    expect(fieldsOf("pinned: yes\n")).toMatchObject({
+    assert.strictEqual(fieldsOf("pinned: true\n").pinnedAt, NOW);
+    assert.partialDeepStrictEqual(fieldsOf("pinned: false\n"), { pinnedAt: null, properties: {} });
+    assert.partialDeepStrictEqual(fieldsOf("pinned: yes\n"), {
       pinnedAt: null,
       properties: { pinned: "yes" },
     });
   });
 
   it("takes a `title:`, an empty one among them, over the file's name", () => {
-    expect(fieldsOf("title: Home\n")).toMatchObject({ properties: {}, title: "Home" });
-    expect(fieldsOf('title: ""\n')).toMatchObject({ properties: {}, title: "" });
-    expect(fieldsOf("title: 5\n")).toMatchObject({ properties: { title: 5 }, title: "Name" });
+    assert.partialDeepStrictEqual(fieldsOf("title: Home\n"), { properties: {}, title: "Home" });
+    assert.partialDeepStrictEqual(fieldsOf('title: ""\n'), { properties: {}, title: "" });
+    assert.partialDeepStrictEqual(fieldsOf("title: 5\n"), {
+      properties: { title: 5 },
+      title: "Name",
+    });
   });
 });
 
 describe("a file's aliases", () => {
   it("reads a list in order, or one bare string", () => {
-    expect(aliasesOf("aliases:\n  - Retro\n  - Post-mortem\n")).toStrictEqual([
+    assert.deepStrictEqual(aliasesOf("aliases:\n  - Retro\n  - Post-mortem\n"), [
       "Retro",
       "Post-mortem",
     ]);
-    expect(aliasesOf("aliases: Retro\n")).toStrictEqual(["Retro"]);
-    expect(aliasesOf("aliases: 2026-07-15\n")).toStrictEqual(["2026-07-15"]);
+    assert.deepStrictEqual(aliasesOf("aliases: Retro\n"), ["Retro"]);
+    assert.deepStrictEqual(aliasesOf("aliases: 2026-07-15\n"), ["2026-07-15"]);
   });
 
   it("reads Obsidian's older `alias:` only where no `aliases:` is", () => {
-    expect(aliasesOf("alias: Retro\n")).toStrictEqual(["Retro"]);
-    expect(said("aliases: [A]\nalias: B\n")).toMatchObject({
+    assert.deepStrictEqual(aliasesOf("alias: Retro\n"), ["Retro"]);
+    assert.partialDeepStrictEqual(said("aliases: [A]\nalias: B\n"), {
       fields: { aliases: ["A"] },
       properties: { alias: "B" },
     });
   });
 
   it("keeps the first of a spelling, and leaves what is no name a property", () => {
-    expect(said("aliases:\n  - ' Padded '\n  - ''\n  - padded\n  - Other\n")).toMatchObject({
-      fields: { aliases: ["Padded", "Other"] },
-      properties: { aliases: [""] },
-    });
-    expect(said("aliases: [1, two]\n")).toMatchObject({
+    assert.partialDeepStrictEqual(
+      said("aliases:\n  - ' Padded '\n  - ''\n  - padded\n  - Other\n"),
+      {
+        fields: { aliases: ["Padded", "Other"] },
+        properties: { aliases: [""] },
+      },
+    );
+    assert.partialDeepStrictEqual(said("aliases: [1, two]\n"), {
       fields: { aliases: ["two"] },
       properties: { aliases: [1] },
     });
-    expect(said("aliases: 42\n")).toMatchObject({
+    assert.partialDeepStrictEqual(said("aliases: 42\n"), {
       fields: { aliases: [] },
       properties: { aliases: 42 },
     });
-    expect(said("aliases: {a: b}\n")).toMatchObject({
+    assert.partialDeepStrictEqual(said("aliases: {a: b}\n"), {
       fields: { aliases: [] },
       properties: { aliases: { a: "b" } },
     });
-    expect(said("aliases:\n")).toMatchObject({ fields: { aliases: [] }, properties: {} });
+    assert.partialDeepStrictEqual(said("aliases:\n"), { fields: { aliases: [] }, properties: {} });
   });
 
   it("takes no more than an item holds, and leaves the rest", () => {
@@ -266,7 +281,7 @@ describe("a file's aliases", () => {
       (_, index) => `a${String(index)}`,
     );
 
-    expect(said(`aliases: [${names.join(", ")}]\n`)).toMatchObject({
+    assert.partialDeepStrictEqual(said(`aliases: [${names.join(", ")}]\n`), {
       fields: { aliases: names.slice(0, ITEM_FIELD_CAPS.listEntries) },
       properties: { aliases: names.slice(ITEM_FIELD_CAPS.listEntries) },
     });
@@ -276,29 +291,29 @@ describe("a file's aliases", () => {
     const yaml = `aliases: [${LONG_ALIASES.join(", ")}]\n`;
     const { aliases } = said(yaml).fields;
     const fit = Math.floor((ITEM_FIELD_CAPS.listBytes - 1) / (LINE + 3));
-    expect(aliases).toStrictEqual(LONG_ALIASES.slice(0, fit));
-    expect(unheldOf(yaml)).toStrictEqual({ aliases: LONG_ALIASES.slice(fit) });
+    assert.deepStrictEqual(aliases, LONG_ALIASES.slice(0, fit));
+    assert.deepStrictEqual(unheldOf(yaml), { aliases: LONG_ALIASES.slice(fit) });
   });
 });
 
 describe("a file's tags", () => {
   it("reads a list in order, or one bare string, a leading `#` left off", () => {
-    expect(tagsOf("tags:\n  - meta\n  - demo\n")).toStrictEqual(["meta", "demo"]);
-    expect(tagsOf('tags: ["#alpha", beta, Alpha]\n')).toStrictEqual(["alpha", "beta"]);
-    expect(tagsOf("tags: single\n")).toStrictEqual(["single"]);
-    expect(tagsOf("tags: '#hashed'\n")).toStrictEqual(["hashed"]);
+    assert.deepStrictEqual(tagsOf("tags:\n  - meta\n  - demo\n"), ["meta", "demo"]);
+    assert.deepStrictEqual(tagsOf('tags: ["#alpha", beta, Alpha]\n'), ["alpha", "beta"]);
+    assert.deepStrictEqual(tagsOf("tags: single\n"), ["single"]);
+    assert.deepStrictEqual(tagsOf("tags: '#hashed'\n"), ["hashed"]);
   });
 
   it("reads only what an inline `#` could spell, and leaves the rest a property", () => {
-    expect(said("tags: [2026, reading list, ok]\n")).toMatchObject({
+    assert.partialDeepStrictEqual(said("tags: [2026, reading list, ok]\n"), {
       fields: { tags: ["ok"] },
       properties: { tags: [2026, "reading list"] },
     });
-    expect(said('tags: ["2026", ok]\n')).toMatchObject({
+    assert.partialDeepStrictEqual(said('tags: ["2026", ok]\n'), {
       fields: { tags: ["ok"] },
       properties: { tags: ["2026"] },
     });
-    expect(said("tags: 2026\n")).toMatchObject({
+    assert.partialDeepStrictEqual(said("tags: 2026\n"), {
       fields: { tags: [] },
       properties: { tags: 2026 },
     });
@@ -306,7 +321,7 @@ describe("a file's tags", () => {
 
   it("leaves a tag past a line a property", () => {
     const tag = "a".repeat(LINE);
-    expect(said(`tags: [${tag}, ${PAST_A_LINE}]\n`)).toMatchObject({
+    assert.partialDeepStrictEqual(said(`tags: [${tag}, ${PAST_A_LINE}]\n`), {
       fields: { tags: [tag] },
       properties: { tags: [PAST_A_LINE] },
     });
@@ -316,15 +331,15 @@ describe("a file's tags", () => {
 describe("the keys no property holds", () => {
   it("keeps a key that is no property's as YAML that reads back to it", () => {
     const yaml = `status: active\n${PAST_A_LINE}: value\n'': empty\n`;
-    expect(said(yaml).properties).toStrictEqual({ status: "active" });
-    expect(unheldOf(yaml)).toStrictEqual({ "": "empty", [PAST_A_LINE]: "value" });
+    assert.deepStrictEqual(said(yaml).properties, { status: "active" });
+    assert.deepStrictEqual(unheldOf(yaml), { "": "empty", [PAST_A_LINE]: "value" });
   });
 
   it("keeps a `__proto__` key, which no property holds, as YAML, and a value naming one as written", () => {
     const front = readFrontmatter("__proto__: polluted\nstatus: active\n");
-    expect(factsOf(front).properties).toStrictEqual({ status: "active" });
-    expect(unheldYaml(front)).toBe("__proto__: polluted");
-    expect(said("meta: { __proto__: 1, a: 2 }\n").properties).toStrictEqual({
+    assert.deepStrictEqual(factsOf(front).properties, { status: "active" });
+    assert.strictEqual(unheldYaml(front), "__proto__: polluted");
+    assert.deepStrictEqual(said("meta: { __proto__: 1, a: 2 }\n").properties, {
       meta: "{ __proto__: 1, a: 2 }",
     });
   });
@@ -332,19 +347,19 @@ describe("the keys no property holds", () => {
   it("keeps the keys past what the properties' bytes hold, in the file's order", () => {
     const big = "x".repeat(ITEM_FIELD_CAPS.propertiesBytes / 2);
     const yaml = `first: ${big}\nsecond: ${big}\nthird: small\n`;
-    expect(said(yaml).properties).toStrictEqual({ first: big, third: "small" });
-    expect(unheldOf(yaml)).toStrictEqual({ second: big });
+    assert.deepStrictEqual(said(yaml).properties, { first: big, third: "small" });
+    assert.deepStrictEqual(unheldOf(yaml), { second: big });
   });
 
   it("keeps nothing as YAML where every key is held, and a block that is not YAML whole", () => {
-    expect(unheldYaml(readFrontmatter(null))).toBeNull();
-    expect(unheldYaml(readFrontmatter("status: active\n"))).toBeNull();
-    expect(unheldYaml(readFrontmatter("a: [1\n"))).toBe("a: [1\n");
+    assert.strictEqual(unheldYaml(readFrontmatter(null)), null);
+    assert.strictEqual(unheldYaml(readFrontmatter("status: active\n")), null);
+    assert.strictEqual(unheldYaml(readFrontmatter("a: [1\n")), "a: [1\n");
   });
 });
 
 describe("where a file's page stands", () => {
-  it.each([
+  for (const [yaml, reading] of [
     ["kind: link\nurl: https://a.com\n", { at: null, state: "pending" }],
     ["url: https://a.com\n", { state: "none" }],
     ["url: https://a.com\nfetched: 2026-05-01\n", { at: Date.UTC(2026, 4, 1), state: "read" }],
@@ -353,23 +368,27 @@ describe("where a file's page stands", () => {
       { at: Date.UTC(2026, 4, 1), error: "Gone", state: "failed" },
     ],
     ["url: https://a.com\nfetch-error: Gone\n", { at: null, error: "Gone", state: "failed" }],
-  ])("reads %j", (yaml, reading) => {
-    expect(said(yaml)).toMatchObject({ properties: {}, reading });
-  });
+  ] as const) {
+    it(`reads ${JSON.stringify(yaml)}`, () => {
+      assert.partialDeepStrictEqual(said(yaml), { properties: {}, reading });
+    });
+  }
 
   it("keeps what a file with no address says of a reading as properties", () => {
     const yaml = "kind: link\nfetched: 2026-05-01\nfetch-error: Gone\n";
-    expect(said(yaml)).toMatchObject({
+    assert.partialDeepStrictEqual(said(yaml), {
       properties: { "fetch-error": "Gone", fetched: "2026-05-01" },
       reading: { state: "none" },
     });
-    expect(fieldsOf(yaml).reading).toStrictEqual({ state: "none" });
+    assert.deepStrictEqual(fieldsOf(yaml).reading, { state: "none" });
   });
 
-  it.each(["someday", "1965-01-01"])("keeps a `fetched: %s`, no instant, a property", (fetched) => {
-    expect(said(`kind: link\nurl: https://a.com\nfetched: ${fetched}\n`)).toMatchObject({
-      properties: { fetched },
-      reading: { at: null, state: "pending" },
+  for (const fetched of ["someday", "1965-01-01"]) {
+    it(`keeps a \`fetched: ${fetched}\`, no instant, a property`, () => {
+      assert.partialDeepStrictEqual(said(`kind: link\nurl: https://a.com\nfetched: ${fetched}\n`), {
+        properties: { fetched },
+        reading: { at: null, state: "pending" },
+      });
     });
-  });
+  }
 });

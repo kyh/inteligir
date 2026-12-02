@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import { ElementApi, KEYS, NodeApi } from "platejs";
 import type { TElement } from "platejs";
 
@@ -88,39 +89,44 @@ const counts = (value: readonly TElement[]) => {
   return { links, media };
 };
 
-describe.each(CORPUS)("$name", ({ md, name }) => {
-  const first = readValue(md);
-  const written = writeValue(first);
-  const second = readValue(written);
-
-  it("keeps the letters it wrote", () => {
-    expect(lettersKept(md, written)).toBeGreaterThanOrEqual(KEPT_BELOW_ALL.get(name) ?? 1);
-  });
-
-  it("reads back the links and the media it read", () => {
-    expect(counts(second)).toStrictEqual(counts(first));
-  });
-
-  it("writes its own fixpoint, which reads back as itself", () => {
-    expect(writeValue(second)).toBe(written);
-    expect(meaningOf(readValue(writeValue(second)))).toBe(meaningOf(second));
-  });
-});
-
-describe.each([...VOIDS_HELD])("%s", (name, held) => {
-  it("reads the voids it is written to hold as their nodes, and reads them back", () => {
-    const md = CORPUS.find((file) => file.name === name)?.md ?? "";
+for (const { md, name } of CORPUS) {
+  describe(name, () => {
     const first = readValue(md);
-    expect(voidsIn(first)).toStrictEqual(held.toSorted());
-    expect(voidsIn(readValue(writeValue(first)))).toStrictEqual(held.toSorted());
+    const written = writeValue(first);
+    const second = readValue(written);
+
+    it("keeps the letters it wrote", () => {
+      assert.ok(lettersKept(md, written) >= (KEPT_BELOW_ALL.get(name) ?? 1));
+    });
+
+    it("reads back the links and the media it read", () => {
+      assert.deepStrictEqual(counts(second), counts(first));
+    });
+
+    it("writes its own fixpoint, which reads back as itself", () => {
+      assert.strictEqual(writeValue(second), written);
+      assert.strictEqual(meaningOf(readValue(writeValue(second))), meaningOf(second));
+    });
   });
-});
+}
+
+for (const [name, held] of VOIDS_HELD) {
+  describe(name, () => {
+    it("reads the voids it is written to hold as their nodes, and reads them back", () => {
+      const md = CORPUS.find((file) => file.name === name)?.md ?? "";
+      const first = readValue(md);
+      assert.deepStrictEqual(voidsIn(first), held.toSorted());
+      assert.deepStrictEqual(voidsIn(readValue(writeValue(first))), held.toSorted());
+    });
+  });
+}
 
 describe("the corpus", () => {
   it("holds every file it keeps fewer letters of, and every file it names a void for", () => {
     const names = new Set(CORPUS.map(({ name }) => name));
-    expect(
+    assert.deepStrictEqual(
       [...KEPT_BELOW_ALL.keys(), ...VOIDS_HELD.keys()].filter((name) => !names.has(name)),
-    ).toStrictEqual([]);
+      [],
+    );
   });
 });

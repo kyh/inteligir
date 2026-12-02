@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import { createSlateEditor } from "platejs";
 import type { TElement } from "platejs";
 
@@ -38,21 +39,25 @@ describe("a note's body as an editor holds it", () => {
   it("reads every node, mark and prop the library persists, in order and section", () => {
     const used = new Set<string>();
     usedPairs(CORPUS, used);
-    expect(schemaPairs().filter((pair) => !used.has(pair))).toStrictEqual([]);
-    expect(
+    assert.deepStrictEqual(
+      schemaPairs().filter((pair) => !used.has(pair)),
+      [],
+    );
+    assert.deepStrictEqual(
       blocksOfValue(SECTIONED.map(({ block, section }) => sectioned(block, section))),
-    ).toStrictEqual(SECTIONED);
+      SECTIONED,
+    );
   });
 
   it("reads back every block an editor holds as it was opened, in order and section", () => {
-    expect(HELD.length).toBeGreaterThan(CORPUS.length / 2);
-    expect(blocksOfValue(editorValueOf(HELD))).toStrictEqual(HELD);
+    assert.ok(HELD.length > CORPUS.length / 2);
+    assert.deepStrictEqual(blocksOfValue(editorValueOf(HELD)), HELD);
   });
 
   it("opens a block of every type with all the model lets it carry, and reads it back unchanged", () => {
     const listed = LISTED.map((block) => ({ block, section: "note" }) satisfies BodyBlock);
-    expect(new Set(listed.map(({ block }) => block.type)).size).toBe(listed.length);
-    expect(blocksOfValue(editorValueOf(listed))).toStrictEqual(listed);
+    assert.strictEqual(new Set(listed.map(({ block }) => block.type)).size, listed.length);
+    assert.deepStrictEqual(blocksOfValue(editorValueOf(listed)), listed);
   });
 
   it("opens a block an editor would rewrite as the editor holds it", () => {
@@ -63,26 +68,29 @@ describe("a note's body as an editor holds it", () => {
       ]),
     );
 
-    expect(held.map(({ block }) => block.type)).toStrictEqual(["column_group", "p"]);
-    expect(held[0]?.block).toStrictEqual(columns("40%", "60%"));
+    assert.deepStrictEqual(
+      held.map(({ block }) => block.type),
+      ["column_group", "p"],
+    );
+    assert.deepStrictEqual(held[0]?.block, columns("40%", "60%"));
   });
 
   it("opens in an editor that reads every block as it was opened and finds nothing to fix", () => {
     const value = editorValueOf(SECTIONED);
     const editor = opened(value);
     editor.tf.normalize({ force: true });
-    expect(editor.operations).toStrictEqual([]);
-    expect(blocksOfValue(editor.children)).toStrictEqual(blocksOfValue(value));
+    assert.deepStrictEqual(editor.operations, []);
+    assert.deepStrictEqual(blocksOfValue(editor.children), blocksOfValue(value));
     const raw = opened([sectioned(columns("100%"), "note")]);
     raw.tf.normalize({ force: true });
-    expect(raw.operations).not.toStrictEqual([]);
+    assert.notDeepStrictEqual(raw.operations, []);
   });
 
   it("opens a note with no blocks as one empty paragraph of the person's", () => {
     const [only, ...rest] = blocksOfValue(editorValueOf([]));
-    expect(rest).toStrictEqual([]);
-    expect(only?.section).toBe("note");
-    expect(only?.block).toMatchObject({ children: [{ text: "" }], type: "p" });
+    assert.deepStrictEqual(rest, []);
+    assert.strictEqual(only?.section, "note");
+    assert.partialDeepStrictEqual(only?.block, { children: [{ text: "" }], type: "p" });
   });
 
   it("reads a block around a picker open in it, and leaves out what no store takes", () => {
@@ -101,8 +109,8 @@ describe("a note's body as an editor holds it", () => {
     );
     editor.tf.insertText("que", { at: [0, 1, 0], voids: true });
     editor.tf.insertNodes({ children: [{ text: "x" }], type: "not_a_block" }, { at: [1] });
-    expect(editor.children[0]?.children).toHaveLength(3);
-    expect(blocksOfValue(editor.children)).toStrictEqual([
+    assert.strictEqual(editor.children[0]?.children.length, 3);
+    assert.deepStrictEqual(blocksOfValue(editor.children), [
       {
         block: { children: [{ text: "before after" }], id: "typed", type: "p" },
         section: "note",

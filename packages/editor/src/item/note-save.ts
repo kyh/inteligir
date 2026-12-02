@@ -56,9 +56,21 @@ const earliest = (a: number | null, b: number | null) => {
   return b === null ? a : Math.min(a, b);
 };
 
+interface PageTarget {
+  readonly addEventListener: (type: string, listener: () => void) => void;
+  readonly removeEventListener: (type: string, listener: () => void) => void;
+}
+
+/** The page a note is open on: its visibility and the events that end a stay on it. */
+export interface NotePage {
+  readonly document: PageTarget & { readonly visibilityState: DocumentVisibilityState };
+  readonly window: PageTarget;
+}
+
 export class NoteSaver {
   private readonly itemId: string;
   private readonly host: NoteHost;
+  private readonly page: NotePage;
   private readonly listeners = new Set<() => void>();
   private current: NoteView = { kind: "opening", stalled: false };
   private started = false;
@@ -86,9 +98,10 @@ export class NoteSaver {
   private readonly waiters = new Set<() => void>();
   private readonly stops: (() => void)[] = [];
 
-  constructor(itemId: string, host: NoteHost) {
+  constructor(itemId: string, host: NoteHost, page: NotePage) {
     this.itemId = itemId;
     this.host = host;
+    this.page = page;
   }
 
   readonly view = () => this.current;
@@ -770,6 +783,8 @@ export class NoteSaver {
   }
 
   private onPage() {
+    const { document, window } = this.page;
+
     const hidden = () => {
       if (document.visibilityState === "hidden") {
         this.flush();

@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { cn, TYPE_ROLES } from "./cn.ts";
 
@@ -14,16 +15,18 @@ describe("the type-scale utilities", () => {
       (match) => match.groups?.role,
     );
 
-    expect(new Set(declared)).toStrictEqual(new Set(TYPE_ROLES));
+    assert.deepStrictEqual(new Set(declared), new Set(TYPE_ROLES));
   });
 
   it("survive a merge beside a text colour", () => {
     for (const role of TYPE_ROLES) {
-      expect(cn(`text-${role}`, "text-muted-foreground"), role).toBe(
+      assert.strictEqual(
+        cn(`text-${role}`, "text-muted-foreground"),
         `text-${role} text-muted-foreground`,
+        role,
       );
     }
 
-    expect(cn("text-caption", "text-title")).toBe("text-title");
+    assert.strictEqual(cn("text-caption", "text-title"), "text-title");
   });
 });

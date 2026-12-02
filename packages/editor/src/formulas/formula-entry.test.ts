@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { entryTextOf, pillFromEntry } from "@repo/editor/formulas/formula-entry";
 
@@ -6,39 +7,39 @@ const NONE: ReadonlySet<string> = new Set();
 
 describe("what an entry spells", () => {
   it("is a formula, with or without the = a person may lead it with", () => {
-    expect(pillFromEntry("2+2", NONE)).toStrictEqual({ source: "2+2" });
-    expect(pillFromEntry(" =1000*12 ", NONE)).toStrictEqual({ source: "1000*12" });
+    assert.deepStrictEqual(pillFromEntry("2+2", NONE), { source: "2+2" });
+    assert.deepStrictEqual(pillFromEntry(" =1000*12 ", NONE), { source: "1000*12" });
   });
 
   it("is a named pill, whose source is a formula or any text", () => {
-    expect(pillFromEntry("budget=5000", NONE)).toStrictEqual({ name: "budget", source: "5000" });
-    expect(pillFromEntry("time = 9am", NONE)).toStrictEqual({ name: "time", source: "9am" });
+    assert.deepStrictEqual(pillFromEntry("budget=5000", NONE), { name: "budget", source: "5000" });
+    assert.deepStrictEqual(pillFromEntry("time = 9am", NONE), { name: "time", source: "9am" });
   });
 
   it("is a formula over names only when a pill holds every one of them", () => {
     const names = new Set(["price", "qty"]);
-    expect(pillFromEntry("price*qty", names)).toStrictEqual({ source: "price*qty" });
-    expect(pillFromEntry("price*tax", names)).toBeNull();
-    expect(pillFromEntry("hello", NONE)).toBeNull();
-    expect(pillFromEntry("hello", new Set(["hello"]))).toStrictEqual({ source: "hello" });
+    assert.deepStrictEqual(pillFromEntry("price*qty", names), { source: "price*qty" });
+    assert.strictEqual(pillFromEntry("price*tax", names), null);
+    assert.strictEqual(pillFromEntry("hello", NONE), null);
+    assert.deepStrictEqual(pillFromEntry("hello", new Set(["hello"])), { source: "hello" });
   });
 
   it("names a pill ahead of the ones it reads", () => {
-    expect(pillFromEntry("total=price*qty", NONE)).toStrictEqual({
+    assert.deepStrictEqual(pillFromEntry("total=price*qty", NONE), {
       name: "total",
       source: "price*qty",
     });
   });
 
   it("is no pill for prose, a name with nothing after it, or nothing at all", () => {
-    expect(pillFromEntry("hello world", NONE)).toBeNull();
-    expect(pillFromEntry("total=", NONE)).toBeNull();
-    expect(pillFromEntry("2+2|4", NONE)).toBeNull();
-    expect(pillFromEntry("  ", NONE)).toBeNull();
+    assert.strictEqual(pillFromEntry("hello world", NONE), null);
+    assert.strictEqual(pillFromEntry("total=", NONE), null);
+    assert.strictEqual(pillFromEntry("2+2|4", NONE), null);
+    assert.strictEqual(pillFromEntry("  ", NONE), null);
   });
 
   it("reads back from a pill as it was typed", () => {
-    expect(entryTextOf({ name: "budget", source: "5000" })).toBe("budget=5000");
-    expect(entryTextOf({ source: "2+2" })).toBe("2+2");
+    assert.strictEqual(entryTextOf({ name: "budget", source: "5000" }), "budget=5000");
+    assert.strictEqual(entryTextOf({ source: "2+2" }), "2+2");
   });
 });

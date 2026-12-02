@@ -2,7 +2,8 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import type { FileKind } from "@repo/contract/items/item-kind";
 import { deriveBody, titleKey } from "@repo/contract/library/derive-item";
@@ -228,29 +229,28 @@ const editsOver = (view: ReturnType<typeof itemView>, md: string, other: string)
 };
 
 describe("a lookup read in one round", () => {
-  it.each(NAMING)("reads $name as the library answering each ask at once does", async ({ md }) => {
-    const off: string[] = [];
+  for (const { md, name } of NAMING) {
+    it(`reads ${name} as the library answering each ask at once does`, async () => {
+      const off: string[] = [];
 
-    for (const library of LIBRARIES) {
-      const wrong = await offBy(bodyOf(md), library);
+      for (const library of LIBRARIES) {
+        const wrong = await offBy(bodyOf(md), library);
 
-      if (wrong !== null) {
-        off.push(`over ${library.name}: ${wrong}`);
+        if (wrong !== null) {
+          off.push(`over ${library.name}: ${wrong}`);
+        }
       }
-    }
 
-    expect(off).toStrictEqual([]);
-  });
+      assert.deepStrictEqual(off, []);
+    });
+  }
 
-  it.each(
-    EVEN_NAMING.map((input, at, all) => ({
-      ...input,
-      other: all[(at + 1) % all.length]?.md ?? "",
-      withArticle: at % 2 === 1,
-    })),
-  )(
-    "reads an agent's edit of $name as one answered at once does, once its view's links are known",
-    async ({ md, other, withArticle }) => {
+  for (const { md, name, other, withArticle } of EVEN_NAMING.map((input, at, all) => ({
+    ...input,
+    other: all[(at + 1) % all.length]?.md ?? "",
+    withArticle: at % 2 === 1,
+  }))) {
+    it(`reads an agent's edit of ${name} as one answered at once does, once its view's links are known`, async () => {
       const off: string[] = [];
 
       for (const library of LIBRARIES.slice(0, 2)) {
@@ -292,7 +292,7 @@ describe("a lookup read in one round", () => {
         }
       }
 
-      expect(off).toStrictEqual([]);
-    },
-  );
+      assert.deepStrictEqual(off, []);
+    });
+  }
 });

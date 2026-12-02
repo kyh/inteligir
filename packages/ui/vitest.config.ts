@@ -7,9 +7,6 @@ export default defineConfig({
     maxWorkers: 2,
     projects: [
       {
-        test: { include: ["src/**/*.test.ts"], name: "ui" },
-      },
-      {
         plugins: [
           viteReact(),
           babel({

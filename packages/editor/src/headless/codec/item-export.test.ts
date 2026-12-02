@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { fileKindOfMime, UNKNOWN_FILE_TYPE } from "@repo/contract/items/item-kind";
 import { dirnamePath } from "@repo/contract/knowledge/folder-path";
@@ -310,81 +311,89 @@ describe("an export read back by the import is the same library", () => {
   const files = exported(LIBRARY);
   const back = reimport(files);
 
-  it.each(LIBRARY.flatMap((item) => (item === ODD ? [] : [[item.fields.title, item] as const])))(
-    "%j: the same fields, folder, body and links",
-    (_title, item) => {
+  for (const item of LIBRARY.filter((one) => one !== ODD)) {
+    it(`${JSON.stringify(item.fields.title)}: the same fields, folder, body and links`, () => {
       const read = back.find((one) => one.itemId === item.id);
-      expect(read?.path).toBe(exportedOf(files, item.id).path);
-      expect(dirnamePath(read?.path ?? "")).toBe(item.folder.join("/"));
-      expect(read === undefined ? null : contentOf(read.item)).toStrictEqual(
+      assert.strictEqual(read?.path, exportedOf(files, item.id).path);
+      assert.strictEqual(dirnamePath(read?.path ?? ""), item.folder.join("/"));
+      assert.deepStrictEqual(
+        read === undefined ? null : contentOf(read.item),
         landed(
           item === NOTE ? { ...item, blocks: blocks("note", noteBody("The old plan")) } : item,
         ),
       );
-    },
-  );
+    });
+  }
 
   it("writes every item's file where the import reads a note, and every file where it reads one", () => {
     for (const file of files) {
-      expect(importPathKind(file.path)).toBe("doc");
+      assert.strictEqual(importPathKind(file.path), "doc");
 
       for (const held of file.files) {
-        expect(importPathKind(held.path)).toBe("file");
+        assert.strictEqual(importPathKind(held.path), "file");
       }
     }
   });
 
   it("holds every file the library's items hold, and lands none as an item of its own", () => {
     const written = new Set(files.flatMap((file) => file.files.map((held) => held.sha)));
-    expect(written).toStrictEqual(new Set(LIBRARY.flatMap(heldShas)));
+    assert.deepStrictEqual(written, new Set(LIBRARY.flatMap(heldShas)));
     const attached = new Set(back.flatMap(({ item }) => heldShas(item)));
     const originals = new Set(back.flatMap(({ item }) => item.fields.originalSha ?? []));
     const plan = planImport(entriesOf(files), IDS);
-    expect(planFileItems(plan, { attached, originals }, IDS, CODEC_NOW)).toStrictEqual([]);
+    assert.deepStrictEqual(planFileItems(plan, { attached, originals }, IDS, CODEC_NOW), []);
   });
 
   it("names each file for what the item calls it, with an extension of its bytes' type", () => {
-    const paths = files.flatMap((file) => file.files.map((held) => held.path));
-    expect(paths).toStrictEqual(
-      expect.arrayContaining([
-        `assets/${"a".repeat(16)}/Image.jpg`,
-        `assets/${"b".repeat(16)}/Q3 report.pdf`,
-        `assets/covers/${HELD["cover.webp"].sha}.webp`,
-        `assets/${"d".repeat(16)}/Board deck 2026.pdf`,
-        `assets/${"e".repeat(16)}/whiteboard.png`,
-        `assets/${"f".repeat(16)}/Video.mp4`,
-      ]),
-    );
-    expect(exportedOf(files, NOTE_ID).text).toContain(
-      `![The team](../../assets/${"a".repeat(16)}/Image.jpg)`,
+    const paths = new Set(files.flatMap((file) => file.files.map((held) => held.path)));
+
+    for (const path of [
+      `assets/${"a".repeat(16)}/Image.jpg`,
+      `assets/${"b".repeat(16)}/Q3 report.pdf`,
+      `assets/covers/${HELD["cover.webp"].sha}.webp`,
+      `assets/${"d".repeat(16)}/Board deck 2026.pdf`,
+      `assets/${"e".repeat(16)}/whiteboard.png`,
+      `assets/${"f".repeat(16)}/Video.mp4`,
+    ]) {
+      assert.ok(paths.has(path), path);
+    }
+
+    assert.ok(
+      exportedOf(files, NOTE_ID).text.includes(
+        `![The team](../../assets/${"a".repeat(16)}/Image.jpg)`,
+      ),
     );
   });
 
   it("tells a title another item's file goes by apart, case aside, and says the title", () => {
     const twin = exportedOf(files, TWIN_ID);
-    expect(twin.path).toBe("Projects/Q4 plans/launch plan 2.md");
-    expect(twin.text).toContain("\ntitle: launch plan\n");
-    expect(exportedOf(files, NOTE_ID).text).not.toContain("\ntitle:");
+    assert.strictEqual(twin.path, "Projects/Q4 plans/launch plan 2.md");
+    assert.ok(twin.text.includes("\ntitle: launch plan\n"));
+    assert.ok(!exportedOf(files, NOTE_ID).text.includes("\ntitle:"));
   });
 
   it("names a file a disk takes, its folders too, and keeps the title as written", () => {
     const odd = exportedOf(files, ODD_ID);
-    expect(odd.path).toBe("hidden/__MACOSX (folder)/Q3 - results - next.md");
+    assert.strictEqual(odd.path, "hidden/__MACOSX (folder)/Q3 - results - next.md");
     const read = back.find((one) => one.itemId === ODD_ID);
-    expect(read?.item.fields.title).toBe("Q3: results / next?");
-    expect(read === undefined ? null : contentOf(read.item).blocks).toStrictEqual(
+    assert.strictEqual(read?.item.fields.title, "Q3: results / next?");
+    assert.deepStrictEqual(
+      read === undefined ? null : contentOf(read.item).blocks,
       landed(ODD).blocks,
     );
   });
 
   it("names an unread address's file as its card does, and keeps it untitled", () => {
     const gone = exportedOf(files, GONE_ID);
-    expect(gone.path).toMatch(/^Reading\/example\.com - gone\.md$/u);
-    expect(gone.text).toContain('\ntitle: ""\n');
+    assert.match(gone.path, /^Reading\/example\.com - gone\.md$/u);
+    assert.ok(gone.text.includes('\ntitle: ""\n'));
   });
 
   it("spells no property it could not read back", () => {
-    expect(files.map((file) => file.leftOut)).toStrictEqual(LIBRARY.map(() => 0));
+    assert.deepStrictEqual(
+      files.map((file) => file.leftOut),
+      LIBRARY.map(() => 0),
+    );
   });
 });
 
@@ -408,11 +417,11 @@ describe("a property no key of the file can spell", () => {
       title: "Keys",
     });
 
-    expect(file.leftOut).toBe(2);
-    expect(file.text.match(/^id:/gmu)).toHaveLength(1);
-    expect(file.text).not.toContain("url:");
-    expect(item?.fields.url).toBeNull();
-    expect(item?.fields.properties).toStrictEqual({ kept: "yes" });
+    assert.strictEqual(file.leftOut, 2);
+    assert.strictEqual(file.text.match(/^id:/gmu)?.length, 1);
+    assert.ok(!file.text.includes("url:"));
+    assert.strictEqual(item?.fields.url, null);
+    assert.deepStrictEqual(item?.fields.properties, { kept: "yes" });
   });
 
   it("joins a list's own entries where the list's field could not read it", () => {
@@ -422,9 +431,9 @@ describe("a property no key of the file can spell", () => {
       title: "Lists",
     });
 
-    expect(file.leftOut).toBe(0);
-    expect(file.text.match(/^tags:/gmu)).toHaveLength(1);
-    expect(item?.fields.tags).toStrictEqual(["work"]);
-    expect(item?.fields.properties).toStrictEqual({ tags: ["reading list", "2026"] });
+    assert.strictEqual(file.leftOut, 0);
+    assert.strictEqual(file.text.match(/^tags:/gmu)?.length, 1);
+    assert.deepStrictEqual(item?.fields.tags, ["work"]);
+    assert.deepStrictEqual(item?.fields.properties, { tags: ["reading list", "2026"] });
   });
 });

@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { buildResolver, wikiNameKeys } from "./link-resolve.ts";
 import { basenamePath, extnamePath, normalizePath } from "@repo/contract/knowledge/folder-path";
@@ -143,8 +144,10 @@ describe("link-resolve — bucket Tier 3 equals the full-scan oracle", () => {
         target = `missing-dir/${target}`;
       }
 
-      expect(resolver.resolveWiki(target), `target: ${JSON.stringify(target)}`).toBe(
+      assert.strictEqual(
+        resolver.resolveWiki(target),
         oracleResolveWiki(paths, target),
+        `target: ${JSON.stringify(target)}`,
       );
     }
   });
@@ -175,8 +178,10 @@ describe("link-resolve — bucket Tier 3 equals the full-scan oracle", () => {
     ];
 
     for (const target of targets) {
-      expect(resolver.resolveWiki(target), `target: ${JSON.stringify(target)}`).toBe(
+      assert.strictEqual(
+        resolver.resolveWiki(target),
         oracleResolveWiki(paths, target),
+        `target: ${JSON.stringify(target)}`,
       );
     }
   });
@@ -209,10 +214,11 @@ describe("link-resolve — a bare name answers to exactly the paths filed under 
     for (const name of names) {
       for (const path of paths) {
         const filed = wikiNameKeys(path).some((key) => key.toLowerCase() === name.toLowerCase());
-        expect(
+        assert.strictEqual(
           buildResolver([path]).resolveWiki(name),
+          filed ? path : null,
           `name ${JSON.stringify(name)}, path ${JSON.stringify(path)}`,
-        ).toBe(filed ? path : null);
+        );
       }
     }
   });

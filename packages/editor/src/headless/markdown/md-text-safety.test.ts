@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import { NodeApi } from "platejs";
 import type { TElement } from "platejs";
 
@@ -67,29 +68,35 @@ const PASTED = [
 ];
 
 describe("text a person types", () => {
-  it.each(TYPED)("keeps %j the text it is through a write and a read", (text) => {
-    const written = writeValue(paragraph(text));
-    expect(meaningOf(readValue(written))).toBe(meaningOf(paragraph(text)));
-    expect(rewrite(written)).toBe(written);
-  });
+  for (const text of TYPED) {
+    it(`keeps ${JSON.stringify(text)} the text it is through a write and a read`, () => {
+      const written = writeValue(paragraph(text));
+      assert.strictEqual(meaningOf(readValue(written)), meaningOf(paragraph(text)));
+      assert.strictEqual(rewrite(written), written);
+    });
+  }
 
-  it.each(TYPED_URLS)("keeps the words of %j, its url read back as a link", (text) => {
-    const back = readValue(writeValue(paragraph(text)));
-    expect(back.map((block) => NodeApi.string(block)).join("")).toBe(text);
-    expect(JSON.stringify(back)).toContain('"type":"a"');
-  });
+  for (const text of TYPED_URLS) {
+    it(`keeps the words of ${JSON.stringify(text)}, its url read back as a link`, () => {
+      const back = readValue(writeValue(paragraph(text)));
+      assert.strictEqual(back.map((block) => NodeApi.string(block)).join(""), text);
+      assert.ok(JSON.stringify(back).includes('"type":"a"'));
+    });
+  }
 
   it("escapes a `:` inside a line only before a construct the dialect reads", () => {
     for (const text of TYPED.filter((typed) => !typed.startsWith("::"))) {
-      expect(writeValue(paragraph(text)), text).not.toMatch(/\\:(?!(?:date|formula)\\?[[{])/u);
+      assert.doesNotMatch(writeValue(paragraph(text)), /\\:(?!(?:date|formula)\\?[[{])/u, text);
     }
   });
 });
 
 describe("markdown a person pastes", () => {
-  it.each(PASTED)("reads %j as the text it is", (md) => {
-    expect(meaningOf(readValue(md))).toBe(meaningOf(paragraph(md)));
-  });
+  for (const md of PASTED) {
+    it(`reads ${JSON.stringify(md)} as the text it is`, () => {
+      assert.strictEqual(meaningOf(readValue(md)), meaningOf(paragraph(md)));
+    });
+  }
 });
 
 const pill = (type: string, props: Record<string, string>) =>
@@ -124,35 +131,37 @@ describe("a label", () => {
       },
     ]);
 
-    expect(written).toContain(":date[2026-08-22]");
-    expect(written).toContain(":formula[1,000.50]");
-    expect(written).toContain(":tab[Q3 - plan (draft)]");
+    assert.ok(written.includes(":date[2026-08-22]"));
+    assert.ok(written.includes(":formula[1,000.50]"));
+    assert.ok(written.includes(":tab[Q3 - plan (draft)]"));
   });
 
-  it.each(LABELS)("keeps %j in a pill's display and a tab's label", (label) => {
-    const value: TElement[] = [
-      {
-        children: [
-          { text: "" },
-          pill("formulaPill", { display: label, source: label }),
-          { text: "" },
-        ],
-        type: "p",
-      },
-      {
-        children: [
-          {
-            children: [{ children: [{ text: "x" }], type: "p" }],
-            label,
-            type: "tab_panel",
-          },
-        ],
-        type: "tab_group",
-      },
-    ];
+  for (const label of LABELS) {
+    it(`keeps ${JSON.stringify(label)} in a pill's display and a tab's label`, () => {
+      const value: TElement[] = [
+        {
+          children: [
+            { text: "" },
+            pill("formulaPill", { display: label, source: label }),
+            { text: "" },
+          ],
+          type: "p",
+        },
+        {
+          children: [
+            {
+              children: [{ children: [{ text: "x" }], type: "p" }],
+              label,
+              type: "tab_panel",
+            },
+          ],
+          type: "tab_group",
+        },
+      ];
 
-    const written = writeValue(value);
-    expect(meaningOf(readValue(written))).toBe(meaningOf(value));
-    expect(rewrite(written)).toBe(written);
-  });
+      const written = writeValue(value);
+      assert.strictEqual(meaningOf(readValue(written)), meaningOf(value));
+      assert.strictEqual(rewrite(written), written);
+    });
+  }
 });

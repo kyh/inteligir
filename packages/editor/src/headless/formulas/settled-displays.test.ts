@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import { createSlateEditor } from "platejs";
 import type { SlateEditor, TElement } from "platejs";
 
@@ -52,30 +53,30 @@ describe("a pill's display in the editor that changes one", () => {
     const editor = editorOver(ORDER);
     editor.tf.insertNodes(pillNode({ source: "total+1" }), { at: [0, 0] });
 
-    expect(shown(editor)).toStrictEqual(["16", "5", "3", "15"]);
-    expect(editor.history.undos).toHaveLength(1);
+    assert.deepStrictEqual(shown(editor), ["16", "5", "3", "15"]);
+    assert.strictEqual(editor.history.undos.length, 1);
     editor.undo();
-    expect(shown(editor)).toStrictEqual(["5", "3", "15"]);
+    assert.deepStrictEqual(shown(editor), ["5", "3", "15"]);
   });
 
   it("follows a source every pill that reads it, in the edit's one undo step", () => {
     const editor = editorOver(ORDER);
     setSource(editor, "price", "6");
 
-    expect(shown(editor)).toStrictEqual(["6", "3", "18"]);
-    expect(editor.history.undos).toHaveLength(1);
+    assert.deepStrictEqual(shown(editor), ["6", "3", "18"]);
+    assert.strictEqual(editor.history.undos.length, 1);
     editor.undo();
-    expect(shown(editor)).toStrictEqual(["5", "3", "15"]);
-    expect(editor.history.undos).toHaveLength(0);
+    assert.deepStrictEqual(shown(editor), ["5", "3", "15"]);
+    assert.strictEqual(editor.history.undos.length, 0);
     editor.redo();
-    expect(shown(editor)).toStrictEqual(["6", "3", "18"]);
+    assert.deepStrictEqual(shown(editor), ["6", "3", "18"]);
   });
 
   it("is the reader's own source once the pill it names is gone", () => {
     const editor = editorOver(ORDER);
     editor.tf.removeNodes({ at: [0] });
 
-    expect(shown(editor)).toStrictEqual(["3", "price*qty"]);
+    assert.deepStrictEqual(shown(editor), ["3", "price*qty"]);
   });
 
   it("reads the first pill of a name again once a move changes which that is", () => {
@@ -87,16 +88,16 @@ describe("a pill's display in the editor that changes one", () => {
 
     editor.tf.moveNodes({ at: [1], to: [0] });
 
-    expect(shown(editor)).toStrictEqual(["2", "1", "20"]);
+    assert.deepStrictEqual(shown(editor), ["2", "1", "20"]);
   });
 
   it("is asked of no pill by typing, which touches none", () => {
     const editor = editorOver([line("sum", { name: "sum", source: "1+2" }, "?")]);
     editor.tf.insertText("so ", { at: { offset: 0, path: [0, 0] } });
 
-    expect(shown(editor)).toStrictEqual(["?"]);
+    assert.deepStrictEqual(shown(editor), ["?"]);
     setSource(editor, "sum", "1+3");
-    expect(shown(editor)).toStrictEqual(["4"]);
+    assert.deepStrictEqual(shown(editor), ["4"]);
   });
 });
 
@@ -108,9 +109,9 @@ describe("a pill's display in a body laid from elsewhere", () => {
     const elsewhere = editorOver(ORDER);
     setSource(elsewhere, "price", "6");
 
-    expect(layBody(here, stored(elsewhere))).toBe(true);
-    expect(shown(here)).toStrictEqual(["6", "3", "18"]);
-    expect(here.history.undos).toHaveLength(0);
+    assert.strictEqual(layBody(here, stored(elsewhere)), true);
+    assert.deepStrictEqual(shown(here), ["6", "3", "18"]);
+    assert.strictEqual(here.history.undos.length, 0);
   });
 
   it("is derived again where a source changed elsewhere meets one changed here, outside the undo", () => {
@@ -125,13 +126,13 @@ describe("a pill's display in a body laid from elsewhere", () => {
       throw new Error("three blocks");
     }
 
-    expect(layBody(here, [price, qty, total])).toBe(true);
-    expect(shown(here)).toStrictEqual(["6", "4", "24"]);
-    expect(here.history.undos).toHaveLength(1);
+    assert.strictEqual(layBody(here, [price, qty, total]), true);
+    assert.deepStrictEqual(shown(here), ["6", "4", "24"]);
+    assert.strictEqual(here.history.undos.length, 1);
     here.undo();
-    expect(shown(here)).toStrictEqual(["6", "3", "18"]);
+    assert.deepStrictEqual(shown(here), ["6", "3", "18"]);
     here.redo();
-    expect(shown(here)).toStrictEqual(["6", "4", "24"]);
+    assert.deepStrictEqual(shown(here), ["6", "4", "24"]);
   });
 });
 
@@ -157,15 +158,15 @@ describe("a pill's display in a new item's blocks as a caller sent them", () => 
     ];
 
     const settled = settledBody(body);
-    expect(displays(settled)).toStrictEqual([["5"], ["3"], ["15"]]);
-    expect(settled?.[2]).toStrictEqual({ block: total, section: "article" });
-    expect(settled?.[0]).toBe(body[0]);
-    expect(settled?.[1]).toBe(body[1]);
+    assert.deepStrictEqual(displays(settled), [["5"], ["3"], ["15"]]);
+    assert.deepStrictEqual(settled?.[2], { block: total, section: "article" });
+    assert.strictEqual(settled?.[0], body[0]);
+    assert.strictEqual(settled?.[1], body[1]);
   });
 
   it("leaves a body whose pills all show what their sources give as it is", () => {
     const body = ORDER.map((block) => ({ block, section: "note" }) satisfies BodyBlock);
-    expect(settledBody(body)).toBe(body);
+    assert.strictEqual(settledBody(body), body);
   });
 
   it("is refused as no body when settling grows a block past what one holds", () => {
@@ -181,11 +182,12 @@ describe("a pill's display in a new item's blocks as a caller sent them", () => 
       type: "p",
     });
 
-    expect(
+    assert.strictEqual(
       settledBody([
         { block: long, section: "note" },
         { block: reader, section: "note" },
       ]),
-    ).toBeNull();
+      null,
+    );
   });
 });

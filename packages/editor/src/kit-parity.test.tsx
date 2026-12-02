@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { ElementApi, KEYS, createSlateEditor } from "platejs";
 import type { AnyPluginConfig, Descendant, SlateEditor, TElement } from "platejs";
@@ -26,7 +26,7 @@ import { SelectionToolbarKit } from "@repo/editor/selection-toolbar";
 import { TocKit } from "@repo/editor/toc";
 import { TouchToolbarKit } from "@repo/editor/touch-toolbar";
 
-const FIXTURES = fileURLToPath(new URL("test-support/fixtures/corpus/", import.meta.url));
+const FIXTURES = path.join(import.meta.dirname, "test-support/fixtures/corpus/");
 
 const VOCABULARY_PLUGIN_KEYS = [
   KEYS.column,

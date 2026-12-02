@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { frontmatterYaml } from "@repo/editor/headless/markdown/frontmatter";
 
@@ -14,8 +15,10 @@ const NOTE_HEADERS = {
 } satisfies Record<string, string>;
 
 describe("the frontmatter block is the one the scan reads", () => {
-  it.each(Object.entries(NOTE_HEADERS))("%s: its yaml is the scan's yaml node", (_, src) => {
-    const [first] = mdastOf(src).children;
-    expect(frontmatterYaml(src)).toBe(first?.type === "yaml" ? first.value : null);
-  });
+  for (const [_, src] of Object.entries(NOTE_HEADERS)) {
+    it(`${_}: its yaml is the scan's yaml node`, () => {
+      const [first] = mdastOf(src).children;
+      assert.strictEqual(frontmatterYaml(src), first?.type === "yaml" ? first.value : null);
+    });
+  }
 });
