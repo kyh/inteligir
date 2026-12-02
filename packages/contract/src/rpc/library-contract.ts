@@ -16,6 +16,7 @@ import { ITEM_FIELD_CAPS } from "../items/item-field-caps.ts";
 import { storableBlockSchema } from "../library/library-nodes.ts";
 import { listingSortSchema } from "../library/listing-sort.ts";
 import { savedViewSchema, savedViewsSchema } from "../library/saved-views.ts";
+import { routineInputSchema, routineRowSchema, routineRunSchema } from "../library/routines.ts";
 
 import {
   AgentBudgetError,
@@ -777,6 +778,34 @@ const agentContract = {
     ),
 };
 
+const routinesContract = {
+  list: signedBase.output(z.object({ routines: z.array(routineRowSchema) })),
+
+  runs: signedBase
+    .errors({ [NotFoundError.code]: NotFoundError })
+    .input(z.strictObject({ id: idSchema }))
+    .output(z.object({ runs: z.array(routineRunSchema) })),
+
+  save: signedBase
+    .errors({ [PayloadTooLargeError.code]: PayloadTooLargeError })
+    .input(z.strictObject({ opId, routine: routineInputSchema }))
+    .output(routineRowSchema),
+
+  setPaused: signedBase
+    .errors({ [NotFoundError.code]: NotFoundError })
+    .input(z.strictObject({ id: idSchema, opId, paused: z.boolean() }))
+    .output(routineRowSchema),
+
+  remove: signedBase
+    .input(z.strictObject({ id: idSchema, opId }))
+    .output(z.object({ removed: z.boolean() })),
+
+  run: signedBase
+    .errors({ [NotFoundError.code]: NotFoundError })
+    .input(z.strictObject({ id: idSchema, opId }))
+    .output(routineRunSchema),
+};
+
 const viewsContract = {
   remove: signedBase
     .input(z.strictObject({ id: idSchema, opId }))
@@ -846,6 +875,7 @@ export const libraryContract = {
   items: itemsContract,
   listing: listingContract,
   organize: organizeContract,
+  routines: routinesContract,
 
   search: signedBase
     .input(searchInputSchema)

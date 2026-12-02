@@ -422,8 +422,8 @@ Nothing drives the phone headless; check these by hand.
   `script-src 'self' 'unsafe-inline'`, and `curl -sI <deployment>/v1/blobs/<sha>`
   only the file's own policy.
 - **The crons on Vercel**: the project's Cron Jobs tab lists `/api/cron/jobs`
-  every minute, `/api/cron/housekeeping` hourly and `/api/cron/agent` every 15
-  minutes, each run answering 200 in the logs; a file in Deleted emptied a day
+  every minute, `/api/cron/housekeeping` hourly, `/api/cron/agent` every 15
+  minutes and `/api/cron/routines` every minute, each run answering 200 in the logs; a file in Deleted emptied a day
   ago is gone from the Blob store.
 
 ### The library in a browser tab

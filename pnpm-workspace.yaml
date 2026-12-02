@@ -22,6 +22,8 @@ catalog:
   "@rolldown/plugin-babel": ^0.2.4
   "@types/babel__core": ^7.20.5
   babel-plugin-react-compiler: ^1.0.0
+  # a routine's next run: a wall-clock time in the person's time zone as an instant, across DST
+  "@date-fns/tz": ^1.5.0
   "@expo/metro-runtime": ~57.0.16
   "@expo/plist": ~0.8.1
   # the body face: @repo/ui declares it, and the site preloads its Latin file

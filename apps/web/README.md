@@ -43,6 +43,7 @@ vercel.json      the functions' region and the crons
 | `/api/cron/jobs`                                   | Vercel Cron, every minute: drains every account's due jobs                  |
 | `/api/cron/housekeeping`                           | Vercel Cron, hourly: prunes change sets and op answers, releases files      |
 | `/api/cron/agent`                                  | Vercel Cron, every 15 minutes: the agent's stranded turns and threads       |
+| `/api/cron/routines`                               | Vercel Cron, every minute: starts each due routine as a conversation        |
 | `/api/*`                                           | a JSON 404                                                                  |
 | `/v1/rpc/*`                                        | `/v1`'s one wire, POST alone (`@repo/service`'s `rpc/v1-rpc.ts`)            |
 | `/v1/rpc/library/agent/events`                     | a thread's events as one stream, cut at 280 s for the device to pick up     |
