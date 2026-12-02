@@ -2,6 +2,7 @@ import { eventIterator } from "@orpc/contract";
 import { z } from "zod";
 
 import { isContainerKind, ITEM_KINDS } from "../items/item-kind.ts";
+import { feedAddressSchema, feedRowSchema } from "../library/feeds.ts";
 import { propertyOpSchema } from "../library/field-ops.ts";
 import {
   importedFieldsSchema,
@@ -24,6 +25,7 @@ import {
   BlobMissingError,
   ConflictError,
   EditRefusedError,
+  FeedRefusedError,
   NotFoundError,
   PayloadTooLargeError,
   QuotaError,
@@ -815,12 +817,53 @@ const viewsContract = {
     .output(z.object({ seq: seqSchema })),
 };
 
+const feedsContract = {
+  check: signedBase
+    .errors({ [NotFoundError.code]: NotFoundError })
+    .input(z.strictObject({ id: idSchema.describe("The feed's id, as list_feeds gave it.") }))
+    .output(z.object({ asked: z.literal(true) })),
+
+  follow: signedBase
+    .errors({
+      [FeedRefusedError.code]: FeedRefusedError,
+      [NotFoundError.code]: NotFoundError,
+    })
+    .input(
+      z.strictObject({
+        address: feedAddressSchema.describe(
+          "The web address to follow: a site or its feed (RSS, Atom or JSON Feed), a YouTube channel or playlist, or an Are.na channel.",
+        ),
+        opId,
+        parentId: idSchema
+          .nullable()
+          .optional()
+          .describe(
+            "The id (a UUID) of a folder, list or note its new posts are filed under, as list_tags_and_folders gave it; omit or null for Unsorted.",
+          ),
+      }),
+    )
+    .output(z.object({ created: z.boolean(), feed: feedRowSchema })),
+
+  file: signedBase
+    .errors({ [NotFoundError.code]: NotFoundError })
+    .input(z.strictObject({ id: idSchema, opId, parentId: idSchema.nullable() }))
+    .output(z.object({ feed: feedRowSchema })),
+
+  list: signedBase.output(z.object({ feeds: z.array(feedRowSchema) })),
+
+  unfollow: signedBase
+    .input(z.strictObject({ id: idSchema.describe("The feed's id, as list_feeds gave it."), opId }))
+    .output(z.object({ removed: z.boolean() })),
+};
+
 export const libraryContract = {
   agent: agentContract,
 
   changes: signedBase
     .input(z.strictObject({ after: seqSchema.optional() }))
     .output(z.object({ head: seqSchema, moved: libraryMovedSchema.nullable() })),
+
+  feeds: feedsContract,
 
   files: filesContract,
 

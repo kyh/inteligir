@@ -12,6 +12,7 @@ import {
   changeSetBody,
   changeSetFile,
   changeSetItem,
+  feed,
   file,
   item,
   itemFile,
@@ -434,6 +435,15 @@ const fillLibrary = async (accountId: string) => {
       kind: "fill",
       payload: { itemId: note.id },
       runAt: 1,
+    });
+    await tx.insert(feed).values({
+      accountId,
+      addedAt: 1,
+      address: "https://notes.example/",
+      id: randomUUID(),
+      kind: "rss",
+      source: "https://notes.example/feed.xml",
+      title: "Field Notes",
     });
     await tx.insert(itemMeaning).values({
       accountId,

@@ -53,6 +53,7 @@
     "better-auth": "catalog:",
     "drizzle-orm": "catalog:",
     "eve": "catalog:",
+    "feedsmith": "catalog:",
     "platejs": "catalog:",
     "resend": "catalog:",
     "stemmer": "catalog:",

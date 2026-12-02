@@ -1,6 +1,7 @@
 import { importedItemSchema } from "@repo/contract/rpc/library-contract";
 import type { IMPORT_STANDINGS } from "@repo/contract/library/library-wire";
 import { utf8ByteLength } from "@repo/contract/bytes";
+import { fileSha } from "@repo/contract/library/file-sha";
 import {
   BODY_MAX_BYTES,
   bodyBytes,
@@ -61,6 +62,21 @@ export const freshTally = () =>
     total: null,
     unreadable: 0,
   }) satisfies ImportTally;
+
+const encoder = new TextEncoder();
+
+export const importItemId = (fingerprint: string, path: string) => {
+  const hex = fileSha(encoder.encode(`${fingerprint}\n${path}`));
+  const variant = "89ab".charAt(Number.parseInt(hex.charAt(16), 16) % 4);
+
+  return [
+    hex.slice(0, 8),
+    hex.slice(8, 12),
+    `8${hex.slice(13, 16)}`,
+    `${variant}${hex.slice(17, 20)}`,
+    hex.slice(20, 32),
+  ].join("-");
+};
 
 const BATCH_MAX_BYTES = 4 * 1024 * 1024;
 

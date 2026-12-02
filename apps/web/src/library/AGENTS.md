@@ -50,6 +50,10 @@ links; `shell/desktop-bridge.ts` the Mac app's update.
   a bookmark file is only a parse into `BookmarkRow`s for `bookmarkReader`.** The id's records fail
   to compile until the button and the reader are there, and a second bookmark format would
   otherwise copy the plan, its duplicates and its batches. `apps/web/src/library/import/import-sources.ts`.
+- **An export that comes as a zip is read through `exportFiles`, the entries a format wants or
+  the one file chosen, and its notes ride `bookmarkReader` as `NoteRow`s under an id hashed from
+  their key.** A person picks the zip or the one file inside it alike, and a note with no address
+  has nothing else to dedupe it by when chosen again. `apps/web/src/library/import/export-files.ts`.
 - **An export is written in the tab, on a module worker, as the zip an import reads.** It lists
   every live item, reads each whole a few ahead and writes it by the codec with the files it holds
   from `/v1/blobs`, so Stop or closing the tab, which the browser asks about, leaves no zip; written

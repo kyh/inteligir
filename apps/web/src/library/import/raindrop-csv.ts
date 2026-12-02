@@ -1,7 +1,7 @@
 import { isWebUrl } from "@repo/contract/items/item-url";
 import Papa from "papaparse";
 
-import { bookmarkReader } from "./bookmark-reader.ts";
+import { bookmarkReader, fromText } from "./bookmark-reader.ts";
 import type { BookmarkHighlight, BookmarkParse, BookmarkRow } from "./bookmark-plan.ts";
 
 type RaindropParse = BookmarkParse<"not-csv" | "no-url-column">;
@@ -140,7 +140,7 @@ export const parseRaindropCsv = (text: string) => {
 };
 
 export const readRaindropCsv = bookmarkReader({
-  parse: parseRaindropCsv,
+  parse: fromText(parseRaindropCsv),
   unreadable: {
     empty: "This file has no bookmarks in it.",
     "no-url-column":
