@@ -17,7 +17,7 @@ const REFUSAL_COPY = {
   failed: { signIn: false, text: "Couldn't save this page" },
 } satisfies Record<OutcomeReason, OutcomeLine>;
 
-const SAVED = "Saved to Unsorted";
+const SAVED = "Saved to your inbox";
 const ALREADY_SAVED = "Already in your library";
 
 const WAITING_COPY = {

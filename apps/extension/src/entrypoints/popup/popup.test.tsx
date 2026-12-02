@@ -118,10 +118,10 @@ const press = async (name: string, row: HTMLElement) => {
 };
 
 describe("the popup", () => {
-  it("saves the tab it opened over, says it landed in Unsorted with its title, and links the library", async () => {
+  it("saves the tab it opened over, says it landed in the inbox with its title, and links the library", async () => {
     const { ask, asked } = worker(signedIn, [saved(true)]);
     await openPopup(ask);
-    await expect(screen.findByText("Saved to Unsorted")).resolves.toBeTruthy();
+    await expect(screen.findByText("Saved to your inbox")).resolves.toBeTruthy();
     expect(screen.getByText("File over app")).toBeTruthy();
     expect(screen.getByText("Open your library").closest("a")?.getAttribute("href")).toBe(
       LIBRARY_URL,
@@ -156,7 +156,7 @@ describe("the popup", () => {
     });
     await expect(screen.findByText("Saving…")).resolves.toBeTruthy();
     held.resolve();
-    await expect(screen.findByText("Saved to Unsorted")).resolves.toBeTruthy();
+    await expect(screen.findByText("Saved to your inbox")).resolves.toBeTruthy();
     expect(screen.queryByText("Saving…")).toBeNull();
   });
 
@@ -220,7 +220,7 @@ describe("the popup's refused saves", () => {
 
   it("lists nothing while the library refused nothing", async () => {
     await openPopup(worker(signedIn, [saved(true)]).ask);
-    await screen.findByText("Saved to Unsorted");
+    await screen.findByText("Saved to your inbox");
     expect(screen.queryByRole("list")).toBeNull();
   });
 

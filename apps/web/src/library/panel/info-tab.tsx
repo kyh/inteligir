@@ -18,6 +18,8 @@ import { useLibraryCommands } from "../library/library-commands-context.tsx";
 import { folderPaths } from "../library/folder-paths.ts";
 import { PropertiesPanel } from "./properties-panel.tsx";
 
+const NO_FOLDER = "No folder";
+
 const DATE_TIME = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
 const Row = ({
@@ -90,7 +92,7 @@ const ParentName = ({ parentId }: { readonly parentId: string | null }) => {
   const parent = read.data;
 
   if (parentId === null) {
-    return "Unsorted";
+    return NO_FOLDER;
   }
 
   if (held !== undefined) {
@@ -98,7 +100,7 @@ const ParentName = ({ parentId }: { readonly parentId: string | null }) => {
   }
 
   if (parent === undefined || parent.fields.deletedAt !== null) {
-    return asked && parent === undefined && !read.isError ? "…" : "Unsorted";
+    return asked && parent === undefined && !read.isError ? "…" : NO_FOLDER;
   }
 
   const above = parent.fields.parentId === null ? undefined : paths.get(parent.fields.parentId);

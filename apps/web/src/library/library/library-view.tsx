@@ -29,7 +29,6 @@ import {
 } from "@untitledui/icons";
 import { useRef } from "react";
 
-import { TIDY_LABEL } from "../agent/tidy-library.ts";
 import { useLibraryQueries } from "../cloud/library-context.tsx";
 import { LIBRARY_SORTS } from "../prefs.ts";
 import type { LibrarySort } from "../prefs.ts";
@@ -90,13 +89,6 @@ const emptyWords = (scope: LibraryScope) => {
       return {
         body: "New saves wait here until you mark them done or snooze them.",
         title: "Inbox zero",
-      } satisfies EmptyWords;
-    }
-
-    case "unsorted": {
-      return {
-        body: "Everything here is in a folder.",
-        title: "Nothing unsorted",
       } satisfies EmptyWords;
     }
 
@@ -464,7 +456,6 @@ export const LibraryView = ({
 }: LibraryViewProps) => {
   const commands = useLibraryCommands();
   const counts = useQuery(useLibraryQueries().scopes()).data;
-  const tidyOffered = counts !== undefined && counts.unsorted + counts.untagged > 0;
 
   const total =
     listing.standing.kind === "answered" && listing.placeholder !== "other-scope"
@@ -489,16 +480,6 @@ export const LibraryView = ({
               }}
             >
               Save view…
-            </Button>
-          ) : null}
-          {tidyOffered && scope.kind !== "deleted" ? (
-            <Button
-              variant="ghost"
-              onClick={() => {
-                commands.startTidy();
-              }}
-            >
-              {TIDY_LABEL}
             </Button>
           ) : null}
           {scope.kind === "deleted" ? null : <FilterMenu filter={filter} />}

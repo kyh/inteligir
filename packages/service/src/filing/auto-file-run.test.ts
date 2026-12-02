@@ -102,7 +102,7 @@ dbSuite("filing a saved page", () => {
     });
   });
 
-  it("keeps where the person filed it meanwhile, and a folder nobody made stays unsorted", async () => {
+  it("keeps where the person filed it meanwhile, and a folder nobody made leaves it in no folder", async () => {
     const { accountId, library } = await kitchen();
     const reading = await createFolder(library, "Later");
     const filed = await library.items.save(pageSave("https://example.com/filed", "Soup."));

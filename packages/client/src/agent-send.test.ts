@@ -31,14 +31,14 @@ describe("the screen a message leaves from", () => {
     const context = viewContextOf({
       kind: "link",
       openItem: null,
-      scope: { kind: "unsorted" },
+      scope: { kind: "inbox" },
       selected: { count: 8512, ids: ids(LIBRARY_SELECTION_MAX + 3) },
     });
 
     assert.deepStrictEqual(context, {
       itemIds: ids(LIBRARY_SELECTION_MAX),
       kinds: ["link"],
-      scope: { kind: "unsorted" },
+      scope: { kind: "inbox" },
       selected: 8512,
       surface: "library",
     });

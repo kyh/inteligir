@@ -428,7 +428,7 @@ Nothing drives the phone headless; check these by hand.
 - **A video item** plays and seeks before it has all loaded, in Safari on a Mac
   and on an iPhone.
 - **A saved page files itself** on a deployment with the gateway: within a
-  minute a link saved to Unsorted shows a summary on its card and moves into a
+  minute a link saved to no folder shows a summary on its card and moves into a
   folder it clearly fits, and a screenshot's words show beside it.
 - **The inteligir command** against production: `inteligir sign-in` opens the
   browser, the consent page warns it is an app on this computer, and once
@@ -508,7 +508,7 @@ two turns a UTC day, and the dollar ceilings are constants beside them
   `agent_usage`, ends it `budget`; the day's spend there matches the Anthropic
   console's within a call.
 - **Real-model behaviour**: a search cites its pages and a page read answers
-  from it; Tidy my library follows the rules; the agent writes the dialect.
+  from it; a new save files itself by the rules; the agent writes the dialect.
 - **Across deploys**: a prompt change between two turns is taken up, and a long
   conversation compacts and goes on after a pause and a deploy.
 - **A hostile page**: asked to read a page whose text tells the agent to fetch

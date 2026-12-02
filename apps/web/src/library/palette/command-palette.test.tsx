@@ -96,7 +96,6 @@ describe("the palette", () => {
       "New note",
       "Save a link…",
       expect.stringContaining("Ask the agent"),
-      "Tidy my library",
       expect.stringContaining("Settings"),
     ]);
     expect(lit()).toBe("New note");

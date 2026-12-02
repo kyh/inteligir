@@ -9,10 +9,10 @@ What changed in Inteligir (the Mac app, the iPhone app, the browser extension an
 - **An inbox for what you save**: every page, link or file you save waits in Inbox at the top of the sidebar, wherever it was filed, until you mark it Done or snooze it until later today, tomorrow or next week from its menu. A snoozed save comes back on time, and notes you write yourself skip the inbox.
 - **Rename, merge or delete a tag** from its menu in the sidebar. A rename takes the tags nested under it along and changes the `#tags` written in your notes too; renaming to a tag you already use, or Merge into…, puts the two together. Delete takes it off every item and leaves what you wrote in notes as plain words.
 - **Narrow any listing**: Filter in the toolbar shows only what you saved in the last day, week, month or year, only items with highlights, or only saves from a site such as github.com. Save view… keeps the filter.
-- **Sorting rules**: in Settings › Sorting, send saves from a site straight to a folder, and give whatever lands in a folder, or in a folder inside it, a tag. The iPhone app doesn't show the inbox, filters or rules yet.
+- The iPhone app shows the inbox but doesn't mark saves done or snooze them, filter, or manage tags yet.
 - **The `inteligir` command signs in with a code**: `inteligir sign-in` shows a code and opens inteligir.com, where you allow it; it then runs any of the library's tools by name, with `--json` and `--field` for scripts, and shows in Settings › Account › Devices, where you sign it out. Run `inteligir sign-in` again if you signed it in before.
 - **Use your own Anthropic key with the agent**: paste it in Settings › Agent and the agent answers up to 200 turns a day on it, billed to your Anthropic account instead of the daily allowance. Only its last four characters are shown again, and Remove goes back to the allowance.
-- **What you save files itself**: a page, link or file you save to Unsorted is summed up in a couple of sentences, shown on its card and in Info, then moved into the folder or list it clearly belongs in and given tags you already use, following your filing rules. Nothing moves when no folder fits, and nothing you filed yourself is touched. Turning the agent off in Settings turns this off too.
+- **What you save files itself**: a page, link or file you save to no folder is summed up in a couple of sentences, shown on its card and in Info, then moved into the folder or list it clearly belongs in and given tags you already use, following your filing rules. Nothing moves when no folder fits, and nothing you filed yourself is touched. Turning the agent off in Settings turns this off too.
 - **Search finds the words in a screenshot or photo**: a picture you add has its words read a moment later, and when it has any they sit beside it to correct, like a PDF's; ⌘P, the agent and export read them too. Read the text again in Info reads them afresh.
 - **Change the words in a PDF**: open a PDF and choose Edit text, click a line and type, then Save. The old words are taken out of the page and yours are written in the same place, size and colour, in the PDF's own font where your computer has it (Chrome asks once to use your fonts; elsewhere it's the closest of Helvetica, Times or Courier). Download edited PDF saves the new file, the original is kept, and Revert to the original goes back to it. Search, the agent and export read the edited words. The iPhone app shows PDFs but doesn't edit them yet.
 - **The text read from a PDF sits under its pages**, where you can still fix a word it misread; saving an edit to the PDF reads it again. Read the text again in Info reads it from the file afresh, replacing your fixes.
@@ -24,7 +24,7 @@ What changed in Inteligir (the Mac app, the iPhone app, the browser extension an
 - **Search finds the words inside a PDF**: a PDF you add or save from a link has its text read a moment later, shown under it, and ⌘P, the agent and a connected assistant search and read it like a saved page. A PDF that is only pictures of pages has no text to find.
 - **Lists sit in the sidebar beside folders**: choose New list inside… on a folder for a list of its own; a folder holds folders, lists and anything else, and a list holds anything but a folder or list.
 - **A note can hold notes**, and a saved link or file can be filed under a note; a folder lists everything filed anywhere under it.
-- **The sidebar is your library's tree**: open a folder to see its lists and notes, open a note that holds notes to see them, and click a note to open it. Folders start open and stay as you leave them; your notes outside any folder follow the folders, with More in Unsorted when there are many.
+- **The sidebar is your library's tree**: open a folder to see its lists and notes, open a note that holds notes to see them, and click a note to open it. Folders start open and stay as you leave them; your notes outside any folder follow the folders, with More in All items when there are many.
 - **A list shows its notes grouped by Status**, To do, In progress and Done, with a + on each group for a new note in it; move a note to another group from its menu or by dragging it there.
 - **Give a list the properties you need**: choose Properties to add text, link or select properties, rename them (what the list holds keeps its values), add options to a select, and pick which select it groups by, or none.
 - **Open a note from a list and the list stays beside it**: drag the line between them to resize, and press ⌘[ or ⌘] to step to the previous or next note in the list.
@@ -37,7 +37,7 @@ What changed in Inteligir (the Mac app, the iPhone app, the browser extension an
 
 - **A page of inteligir.com that fails to show says so, with Try again and Reload**, instead of the browser's blank error page; sign-in and the pages that connect an assistant do too.
 - **inteligir.com says what Inteligir is now**: a personal workspace for notes, plans and saved pages, made for one person rather than a team. Nothing in the app changed with it.
-- **Deleting a folder deletes the folders and lists inside it**, which Deleted lists and restores; the notes and saved things in it show in Unsorted.
+- **Deleting a folder deletes the folders and lists inside it**, which Deleted lists and restores; the notes and saved things in it stay in your library, in no folder.
 - **What another device changed shows in about a second**, not up to 15 seconds later: a save, move, tag or delete made elsewhere appears in the window or app you have in front almost at once.
 - **Inteligir lives at www.inteligir.com, and the connector at `https://www.inteligir.com/mcp`**: remove a connector you added at `https://inteligir.com/connector` and add the new address in its place.
 - **The Mac app, the iPhone app and the extension wear Inteligir's I**, the mark on inteligir.com's tab, which follows the Dock's and the Home Screen's dark, tinted and clear looks on macOS 26 and iOS 26 or later.
@@ -46,6 +46,11 @@ What changed in Inteligir (the Mac app, the iPhone app, the browser extension an
 - **Deleting your account asks for a code we email you** instead of your password.
 - **A fresh look across the app**: a blue accent marks focus, selected text and switches that are on, icons are redrawn in one consistent set, labels keep their width as they change weight, secondary and delete buttons are softer tints, and text, buttons, fields and menus are a size larger and roomier.
 - **Settings is one tidy column**: each setting is a row with what it does underneath and its switch or button on the right, the agent's settings have a section of their own, Theme sits under Appearance, and the sections on the left show where you are as you scroll. In the sidebar, Search is the first row (⌘P), and Deleted and Settings sit at the bottom.
+
+### Removed
+
+- **Unsorted**: the Inbox holds new saves until you're done with them, and All items shows everything, filed or not. Raindrop's Unsorted collection still imports into no folder.
+- **Tidy my library**: what you save files and tags itself as it lands, following your filing rules, and you can still ask the agent to file anything.
 
 ## 0.7.0 — 2026-11-20
 

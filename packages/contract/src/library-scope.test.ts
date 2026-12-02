@@ -5,10 +5,10 @@ import { itemScopeSchema, libraryScopeSchema, listedScope } from "./library-scop
 import type { LibraryScope } from "./library-scope.ts";
 
 describe("a library scope", () => {
-  it("is all of the library, Unsorted, a folder by its id, a tag or Deleted", () => {
+  it("is all of the library, the inbox, a folder by its id, a tag or Deleted", () => {
     const scopes: LibraryScope[] = [
       { kind: "all" },
-      { kind: "unsorted" },
+      { kind: "inbox" },
       { parentId: "01a0f4c2-c400-78d9-a955-7935ec13d6d5", kind: "parent" },
       { kind: "tag", tag: "design" },
       { kind: "deleted" },
@@ -39,7 +39,8 @@ describe("a library scope", () => {
 
   it("never names Deleted where it lists items, since nothing there is a library item", () => {
     assert.strictEqual(itemScopeSchema.validate({ kind: "deleted" }), false);
-    assert.strictEqual(itemScopeSchema.validate({ kind: "unsorted" }), true);
+    assert.strictEqual(itemScopeSchema.validate({ kind: "inbox" }), true);
+    assert.strictEqual(libraryScopeSchema.validate({ kind: "unsorted" }), false);
   });
 });
 

@@ -96,7 +96,7 @@ describe("a command's ask", () => {
     await expect(picked.answer).resolves.toStrictEqual({ parentId });
 
     const none = asked(async () => await askFolder({ count: 1 }));
-    fireEvent.click(await screen.findByRole("button", { name: "No folder (Unsorted)" }));
+    fireEvent.click(await screen.findByRole("button", { name: "No folder" }));
     await expect(none.answer).resolves.toStrictEqual({ parentId: null });
   });
 

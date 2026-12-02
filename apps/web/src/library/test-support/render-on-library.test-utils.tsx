@@ -13,13 +13,10 @@ export const spyCommands = () =>
   ({
     askAgent: vi.fn<LibraryCommands["askAgent"]>(),
     askSaveLink: vi.fn<LibraryCommands["askSaveLink"]>(),
-    addSiteRule: vi.fn<LibraryCommands["addSiteRule"]>(),
-    addTagRule: vi.fn<LibraryCommands["addTagRule"]>(),
     askSite: vi.fn<LibraryCommands["askSite"]>(),
     deleteTag: vi.fn<LibraryCommands["deleteTag"]>(),
     inbox: vi.fn<LibraryCommands["inbox"]>(),
     mergeTag: vi.fn<LibraryCommands["mergeTag"]>(),
-    removeRule: vi.fn<LibraryCommands["removeRule"]>(),
     renameTag: vi.fn<LibraryCommands["renameTag"]>(),
     showFilter: vi.fn<LibraryCommands["showFilter"]>(),
     closeItem: vi.fn<LibraryCommands["closeItem"]>(),
@@ -47,7 +44,6 @@ export const spyCommands = () =>
     showScope: vi.fn<LibraryCommands["showScope"]>(),
     showView: vi.fn<LibraryCommands["showView"]>(),
     showWords: vi.fn<LibraryCommands["showWords"]>(),
-    startTidy: vi.fn<LibraryCommands["startTidy"]>(),
     tag: vi.fn<LibraryCommands["tag"]>(),
   }) satisfies LibraryCommands;
 

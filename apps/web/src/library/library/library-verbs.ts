@@ -1,6 +1,5 @@
 import type { InferClientInputs } from "@orpc/client";
 import type { InboxMove } from "@repo/contract/library/cell-rules";
-import type { LibraryRule } from "@repo/contract/library/library-rules";
 import { BULK_ITEMS_MAX } from "@repo/contract/library/library-wire";
 import type { SavedView } from "@repo/contract/library/saved-views";
 import { refusalText } from "@repo/contract/rpc/refusal-text";
@@ -84,24 +83,6 @@ export const useLibraryVerbs = () => {
         toast.error(refusalText(error, "The tag couldn't be deleted."));
       },
       onSettled: readLibraryAgain,
-    }),
-  );
-
-  const saveRule = useMutation(
-    orpc.library.rules.save.mutationOptions({
-      onError: (error) => {
-        toast.error(refusalText(error, "The rule couldn't be saved."));
-      },
-      onSettled: readScopesAgain,
-    }),
-  );
-
-  const removeRule = useMutation(
-    orpc.library.rules.remove.mutationOptions({
-      onError: (error) => {
-        toast.error(refusalText(error, "The rule couldn't be deleted."));
-      },
-      onSettled: readScopesAgain,
     }),
   );
 
@@ -332,9 +313,6 @@ export const useLibraryVerbs = () => {
     deleteFolder: (parentId: string) => {
       writeContainers.mutate({ id: parentId, op: "delete" });
     },
-    removeRule: (id: string) => {
-      removeRule.mutate({ id, opId: newId() });
-    },
     removeTag: (tag: string) => {
       removeTag.mutate(
         { opId: newId(), tag },
@@ -354,9 +332,6 @@ export const useLibraryVerbs = () => {
           },
         },
       );
-    },
-    saveRule: (rule: LibraryRule) => {
-      saveRule.mutate({ opId: newId(), rule });
     },
     removeView: (id: string) => {
       removeView.mutate({ id, opId: newId() });

@@ -105,8 +105,7 @@ const scopeParams = (scope: LibraryScope) => {
     }
 
     case "deleted":
-    case "inbox":
-    case "unsorted": {
+    case "inbox": {
       return [["scope", scope.kind]];
     }
 

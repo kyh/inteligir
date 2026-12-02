@@ -178,7 +178,7 @@ export const Workspace = ({ scope, kind, words, filter, openItem, covered }: Wor
 
   const { catcherRef, dropInto } = useWindowCapture({
     enabled: !covered,
-    into: () => (scope.kind === "parent" ? scopeName : "Unsorted"),
+    into: () => (scope.kind === "parent" ? scopeName : "your inbox"),
     modifier,
     onCapture: commands.save,
   });

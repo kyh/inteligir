@@ -93,10 +93,6 @@ random bytes and fresh ids are injected.
 - **The inbox is a field of the item, apart from its place.** Filing moves a save, so a
   place-based inbox empties itself the moment a rule or the agent files it; a field keeps it
   waiting until the person says done. `packages/contract/src/library/item-makes.ts`.
-- **Sorting rules ride `library_state` beside the views, and land in the one landing every write
-  makes.** A rule read at each save, move and sweep files and tags the same way whoever wrote,
-  and saving one moves the head so every device's Settings follows.
-  `packages/contract/src/library/library-rules.ts`.
 - **A tag rename moves its family and the `#tags` in notes, outside code; a delete moves only the
   tag and leaves its words.** A rename that left `#work` in a note would bring the old tag back
   on the next derive. `packages/contract/src/library/derive-item.ts`.

@@ -15,7 +15,6 @@ import { ITEM_FIELD_CAPS } from "../items/item-field-caps.ts";
 import { storableBlockSchema } from "../library/library-nodes.ts";
 import { listingSortSchema } from "../library/listing-sort.ts";
 import { savedViewSchema, savedViewsSchema } from "../library/saved-views.ts";
-import { libraryRuleSchema, libraryRulesSchema } from "../library/library-rules.ts";
 
 import {
   AgentBudgetError,
@@ -588,11 +587,8 @@ const listingContract = {
       deleted: count,
       containers: z.array(containerCountSchema),
       inbox: count,
-      rules: libraryRulesSchema,
       tags: z.array(tagCountSchema),
       total: count,
-      unsorted: count,
-      untagged: count,
       views: savedViewsSchema,
     }),
   ),
@@ -815,20 +811,6 @@ const tagsContract = {
     .output(z.object({ items: count })),
 };
 
-const rulesContract = {
-  remove: signedBase
-    .input(z.strictObject({ id: idSchema, opId }))
-    .output(z.object({ seq: seqSchema })),
-
-  save: signedBase
-    .errors({
-      [NotFoundError.code]: NotFoundError,
-      [PayloadTooLargeError.code]: PayloadTooLargeError,
-    })
-    .input(z.strictObject({ opId, rule: libraryRuleSchema }))
-    .output(z.object({ seq: seqSchema })),
-};
-
 const viewsContract = {
   remove: signedBase
     .input(z.strictObject({ id: idSchema, opId }))
@@ -857,8 +839,6 @@ export const libraryContract = {
   items: itemsContract,
   listing: listingContract,
   organize: organizeContract,
-
-  rules: rulesContract,
 
   search: signedBase
     .input(searchInputSchema)

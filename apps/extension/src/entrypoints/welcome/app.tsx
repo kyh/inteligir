@@ -97,7 +97,7 @@ export const Welcome = ({ ask }: WelcomeProps) => {
       <Account status={status} />
       <p className="text-body text-muted-foreground">
         Click the Inteligir button in the toolbar to save the page you&rsquo;re on, or right-click a
-        page, a link or an image. Everything you save lands in Unsorted.
+        page, a link or an image. Everything you save waits in your inbox.
       </p>
     </main>
   );

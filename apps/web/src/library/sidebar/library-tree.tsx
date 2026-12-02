@@ -22,7 +22,6 @@ import {
   DotsHorizontal as EllipsisIcon,
   File04 as FileTextIcon,
   Folder as FolderIcon,
-  Inbox01 as InboxIcon,
   List as ListIcon,
 } from "@untitledui/icons";
 import { useState } from "react";
@@ -289,8 +288,8 @@ const NoteRows = ({
       })}
       {parentId === null && answer.more ? (
         <SidebarMenuItem>
-          <ScopeRow target={{ kind: "unsorted" }} icon={InboxIcon} style={indentOf(depth)}>
-            More in Unsorted
+          <ScopeRow target={{ kind: "all" }} icon={EllipsisIcon} style={indentOf(depth)}>
+            More in All items
           </ScopeRow>
         </SidebarMenuItem>
       ) : null}

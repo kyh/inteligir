@@ -459,7 +459,7 @@ DOM (`oxlint.config.ts`).
   the item new only if it still waits on that same time.** A later snooze or a done
   replaces or outlives the job, so a stale wake changes nothing.
   `packages/service/src/library/wake-job.ts`.
-- **A filing moves only an item still in Unsorted, and writes its summary as
+- **A filing moves only an item still in no folder, and writes its summary as
   `description` only over the one it read.** The person filing meanwhile wins,
   and a page's own description is a machine's guess the summary betters.
   `packages/service/src/filing/auto-file-run.ts`.

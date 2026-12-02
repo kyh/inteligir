@@ -76,10 +76,10 @@ const tagsAfter = (tags: string[], input: OrganizeInput) => {
   return mergeListField("tags", tags, tags, [...kept, ...added]);
 };
 
-export const withTags = (held: readonly string[], added: readonly string[]) => {
+const uniqueTags = (tags: readonly string[]) => {
   const seen = new Set<string>();
 
-  return [...held, ...added].filter((tag) => {
+  return tags.filter((tag) => {
     const key = tagKey(tag);
 
     if (seen.has(key)) {
@@ -95,10 +95,7 @@ export const withTags = (held: readonly string[], added: readonly string[]) => {
 export const retaggedFields = (fields: LibraryItemFields, move: TagMove) =>
   ({
     ...fields,
-    tags: withTags(
-      fields.tags.flatMap((tag) => movedTag(tag, move) ?? []),
-      [],
-    ),
+    tags: uniqueTags(fields.tags.flatMap((tag) => movedTag(tag, move) ?? [])),
   }) satisfies LibraryItemFields;
 
 const pinnedAtAfter = (held: number | null, pinned: boolean | undefined, now: number) => {

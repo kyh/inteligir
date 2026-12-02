@@ -227,7 +227,6 @@ dbSuite("the SQL listing beside the library model's", () => {
       const scopes: LibraryScope[] = [
         { kind: "all" },
         { kind: "inbox" },
-        { kind: "unsorted" },
         { kind: "deleted" },
         ...[...folderIds, idOf(rand)].map(
           (parentId) =>

@@ -13,11 +13,11 @@ describe("what a device calls a scope", () => {
       scopeTitle({ parentId: FOLDER, kind: "parent" }, folders, "Library"),
       "Reading",
     );
-    assert.strictEqual(scopeTitle({ kind: "unsorted" }, folders, "Library"), "Unsorted");
+    assert.strictEqual(scopeTitle({ kind: "inbox" }, folders, "Library"), "Inbox");
     assert.strictEqual(scopeTitle({ kind: "tag", tag: "papers" }, [], "Library"), "#papers");
   });
 
-  it("saves where a folder is shown, and in Unsorted from every other scope", () => {
+  it("saves where a folder is shown, and in no folder from every other scope", () => {
     assert.strictEqual(saveFolderOf({ parentId: FOLDER, kind: "parent" }), FOLDER);
     assert.strictEqual(saveFolderOf({ kind: "tag", tag: "papers" }), null);
   });

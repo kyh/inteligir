@@ -13,7 +13,6 @@ import { z } from "zod";
 import type { InboxMove } from "@repo/contract/library/cell-rules";
 
 import type { JobRun } from "./job-queue.ts";
-import { ruleLanding } from "./library-rule-landing.ts";
 import { askWakes } from "./wake-job.ts";
 import { searchVectorOf } from "../search/search-vector.ts";
 import { sweepParent } from "./library-parents.ts";
@@ -215,26 +214,6 @@ const askLots = async (scope: WriteScope, ids: readonly string[], change: TagCha
   );
 };
 
-const tagsUnderParent = async (scope: WriteScope, parentId: string | null | undefined) => {
-  if (parentId === null || parentId === undefined) {
-    return [] satisfies string[];
-  }
-
-  const ruled = await ruleLanding(scope);
-
-  return ruled === null ? [] : ruled.tagsUnder(parentId);
-};
-
-const changeTags = async (scope: WriteScope, ids: readonly string[], change: TagChange) => {
-  if (ids.length > SWEEP_LOT) {
-    await askLots(scope, ids, change);
-
-    return [] satisfies string[];
-  }
-
-  return await retag(scope, ids, change);
-};
-
 const organizeSwept = async (
   scope: WriteScope,
   ids: readonly string[],
@@ -250,17 +229,17 @@ const organizeSwept = async (
     await askWakes(scope, filed.ids, snoozeUntil);
   }
 
-  const folderTags = await tagsUnderParent(scope, filed.parentId);
-
-  if (folderTags.length > 0) {
-    await changeTags(scope, filed.ids, { addTags: [...folderTags] });
-  }
-
   if (addTags === undefined && removeTags === undefined) {
     return [] satisfies string[];
   }
 
-  return await changeTags(scope, ids, { addTags, removeTags });
+  if (ids.length > SWEEP_LOT) {
+    await askLots(scope, ids, { addTags, removeTags });
+
+    return [] satisfies string[];
+  }
+
+  return await retag(scope, ids, { addTags, removeTags });
 };
 
 export const sweepItems = async (

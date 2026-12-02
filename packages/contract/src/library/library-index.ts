@@ -242,8 +242,6 @@ export class LibraryIndex<R extends ListingRow> {
     const tags = new Map<string, TagCount>();
     let inbox = 0;
     let total = 0;
-    let unsorted = 0;
-    let untagged = 0;
 
     for (const row of this.rowsOf(this.membersSorted(false, "saved"))) {
       if (isContainerKind(row.kind)) {
@@ -254,10 +252,6 @@ export class LibraryIndex<R extends ListingRow> {
 
       if (inInbox(row)) {
         inbox += 1;
-      }
-
-      if (row.tags.length === 0) {
-        untagged += 1;
       }
 
       const counted = new Set<string>();
@@ -274,9 +268,7 @@ export class LibraryIndex<R extends ListingRow> {
 
       const parentId = this.tree().liveParentOf(row.parentId, row.id);
 
-      if (parentId === null) {
-        unsorted += 1;
-      } else {
+      if (parentId !== null) {
         direct.set(parentId, (direct.get(parentId) ?? 0) + 1);
       }
     }
@@ -295,8 +287,6 @@ export class LibraryIndex<R extends ListingRow> {
       inbox,
       tags: [...tags.values()].toSorted(compareTagCounts),
       total,
-      unsorted,
-      untagged,
     };
   }
 
@@ -464,10 +454,6 @@ export const scopeFilter = (scope: LibraryScope) => {
 
     case "inbox": {
       return { deleted: false, inbox: true } satisfies ScopeQuery;
-    }
-
-    case "unsorted": {
-      return { deleted: false, parentId: null } satisfies ScopeQuery;
     }
 
     case "parent": {

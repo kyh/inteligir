@@ -6,8 +6,6 @@ import { implement, withEventMeta } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
 import { V1_BLOBS_PATH } from "../library/library-blobs.ts";
 import { viewsWith, viewsWithout } from "../library/saved-views.ts";
-import { ruledFields, rulesWith, rulesWithout } from "../library/library-rules.ts";
-import type { LibraryRule } from "../library/library-rules.ts";
 import type { SavedView } from "../library/saved-views.ts";
 import { deferred } from "../deferred.ts";
 import type { AgentEvent } from "../library/agent-events.ts";
@@ -163,7 +161,6 @@ export const createFakeCell = () => {
   let signedOut = false;
   let views: SavedView[] = [];
   let viewsSeq = 0;
-  let rules: LibraryRule[] = [];
   const items = new Map<string, CellItem>();
   const tombstones = new Map<string, number>();
 
@@ -310,14 +307,12 @@ export const createFakeCell = () => {
     }
   };
 
-  const land = (id: string, asked: LibraryItemFields, blocks: readonly BodyBlock[]) => {
-    const prior = items.get(id);
-    const fields = ruledFields(asked, prior?.fields ?? null, rules, parents);
-
+  const land = (id: string, fields: LibraryItemFields, blocks: readonly BodyBlock[]) => {
     if (!libraryItemFieldsSchema.validate(fields)) {
       throw new PayloadTooLargeError();
     }
 
+    const prior = items.get(id);
     const named = prior === undefined ? [] : filesOf(prior.fields, prior.blocks);
     needsBlobs(filesOf(fields, blocks).filter((sha) => !named.includes(sha)));
     head += 1;
@@ -955,44 +950,9 @@ export const createFakeCell = () => {
         ),
         scopes: os.library.listing.scopes.handler(() => ({
           ...listing().scopes(),
-          rules,
           views,
         })),
         titles: os.library.listing.titles.handler(() => listing().titles()),
-      },
-      rules: {
-        remove: os.library.rules.remove.handler(({ input }) =>
-          once(input.opId, seqAnswerSchema, () => {
-            if (rules.some(({ id }) => id === input.id)) {
-              head += 1;
-              viewsSeq = head;
-              rules = rulesWithout(rules, input.id);
-            }
-
-            return { seq: head };
-          }),
-        ),
-        save: os.library.rules.save.handler(({ input }) =>
-          once(input.opId, seqAnswerSchema, () => {
-            const folder = items.get(input.rule.parentId)?.fields;
-
-            if (folder === undefined || folder.deletedAt !== null || folder.kind !== "folder") {
-              throw new NotFoundError();
-            }
-
-            const next = rulesWith(rules, input.rule);
-
-            if (next === null) {
-              throw new PayloadTooLargeError();
-            }
-
-            head += 1;
-            viewsSeq = head;
-            rules = next;
-
-            return { seq: head };
-          }),
-        ),
       },
       tags: {
         remove: os.library.tags.remove.handler(({ input }) =>

@@ -419,7 +419,6 @@ export const listingScopes = async (db: DbExecutor, accountId: string) => {
   let deleted = 0;
   let inbox = 0;
   let total = 0;
-  let unsortedItems = 0;
 
   for (const row of byParent) {
     deleted += row.deleted;
@@ -428,8 +427,6 @@ export const listingScopes = async (db: DbExecutor, accountId: string) => {
 
     if (row.parentId !== null && tree.has(row.parentId)) {
       direct.set(row.parentId, row.live);
-    } else {
-      unsortedItems += row.live;
     }
   }
 
@@ -446,20 +443,12 @@ export const listingScopes = async (db: DbExecutor, accountId: string) => {
     .where(liveTags)
     .groupBy(itemTag.tagKey);
 
-  const [tagged] = await db
-    .select({ items: countDistinct(itemTag.itemId) })
-    .from(itemTag)
-    .innerJoin(item, itemOfTag)
-    .where(liveTags);
-
   return {
     containers: tree.containers(direct),
     deleted,
     inbox,
     tags: tags.toSorted(compareTagCounts),
     total,
-    unsorted: unsortedItems,
-    untagged: total - (tagged?.items ?? 0),
   };
 };
 

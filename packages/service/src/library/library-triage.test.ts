@@ -4,10 +4,9 @@ import { job } from "@repo/db/library-schema";
 import { dbSuite } from "@repo/db/test-database";
 import { and, eq } from "drizzle-orm";
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
 import { it } from "node:test";
 
-import { createFolder, personalLibrary } from "../test-support/library.fixture.ts";
+import { personalLibrary } from "../test-support/library.fixture.ts";
 import { mintLibraryId } from "./library-ids.ts";
 import { WAKE_RUN } from "./wake-job.ts";
 
@@ -16,7 +15,7 @@ const INBOX = { limit: 50, scope: { kind: "inbox" } } as const;
 const titlesOf = (page: { readonly items: readonly { readonly card: { title: string } }[] }) =>
   page.items.map(({ card }) => card.title);
 
-dbSuite("the inbox, tag moves and filing rules", () => {
+dbSuite("the inbox, tag moves and listing filters", () => {
   it("keeps a save in the inbox until it is done, and wakes a snoozed one when its time comes", async () => {
     const { accountId, library } = await personalLibrary();
     const first = await library.items.saveLink({ title: "First", url: "https://a.test/1" });
@@ -84,39 +83,6 @@ dbSuite("the inbox, tag moves and filing rules", () => {
     const removed = await library.items.read({ id: item.id });
     assert.deepStrictEqual(removed.fields.tags.toSorted(), ["home"]);
     assert.match(removed.view.markdown, /Read job later, see #job\/clients/u);
-  });
-
-  it("files a save from a site into its folder, and tags whatever lands in a folder", async () => {
-    const { library } = await personalLibrary();
-    const code = await createFolder(library, "Code");
-    const inner = await createFolder(library, "Tools", { parentId: code });
-
-    await library.rules.save({
-      rule: { id: randomUUID(), kind: "site", parentId: inner, site: "github.com" },
-    });
-    await library.rules.save({
-      rule: { id: randomUUID(), kind: "tag", parentId: code, tag: "dev" },
-    });
-
-    const repo = await library.items.saveLink({ url: "https://www.github.com/kyh/inteligir" });
-    assert.strictEqual(repo.item.fields.parentId, inner);
-    assert.deepStrictEqual(repo.item.fields.tags, ["dev"]);
-
-    const elsewhere = await library.items.saveLink({ url: "https://notgithub.com/x" });
-    assert.strictEqual(elsewhere.item.fields.parentId, null);
-
-    const { items } = await library.items.organize({
-      ids: [elsewhere.item.id],
-      parent: { id: code },
-    });
-
-    assert.deepStrictEqual(items[0]?.tags, ["dev"]);
-
-    const { rules } = await library.listing.scopes();
-    assert.deepStrictEqual(
-      rules.map((rule) => rule.kind),
-      ["tag", "site"],
-    );
   });
 
   it("filters a listing by site, highlights and how recently it was saved", async () => {

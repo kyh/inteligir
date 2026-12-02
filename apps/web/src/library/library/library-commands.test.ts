@@ -27,10 +27,8 @@ const spyVerbs = () => {
     createNote: mock.fn<LibraryVerbs["createNote"]>(async () => await Promise.resolve(NOTE)),
     deleteFolder: mock.fn<LibraryVerbs["deleteFolder"]>(),
     inbox: mock.fn<LibraryVerbs["inbox"]>(),
-    removeRule: mock.fn<LibraryVerbs["removeRule"]>(),
     removeTag: mock.fn<LibraryVerbs["removeTag"]>(),
     renameTag: mock.fn<LibraryVerbs["renameTag"]>(),
-    saveRule: mock.fn<LibraryVerbs["saveRule"]>(),
     move: mock.fn<LibraryVerbs["move"]>(async () => {
       heard.move.resolve();
       await Promise.resolve();
@@ -212,15 +210,5 @@ describe("a command", () => {
       goes.closeItem.mock.calls.map(({ arguments: args }) => args),
       [[{ unasked: true }]],
     );
-  });
-
-  it("opens the panel on the agent with a Tidy's request waiting", async () => {
-    const { commands, workspace } = await commandsAt();
-
-    commands.startTidy();
-
-    const { composer, panelTab } = workspace.store.getState();
-    assert.deepStrictEqual(composer.target, { kind: "tidying" });
-    assert.strictEqual(panelTab, "agent");
   });
 });

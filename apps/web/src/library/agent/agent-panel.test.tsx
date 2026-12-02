@@ -19,7 +19,6 @@ import type {
   ThreadRow,
 } from "../test-support/fake-page-library.test-utils.ts";
 import { AgentPanel } from "./agent-panel.tsx";
-import { TIDY_LABEL, TIDY_PLACEHOLDER, TIDY_VIEW_CONTEXT, tidyMessage } from "./tidy-library.ts";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -61,10 +60,6 @@ const onThread = (library: PageLibrary) => {
   return library;
 };
 
-const tidyPanel = (
-  <AgentPanel viewContext={() => ({ itemId: THREAD, surface: "item" })} flushOpen={writesNothing} />
-);
-
 const callsTo = (calls: readonly CellCall[], path: string) =>
   calls.flatMap((call) => (call.path === path ? [call.input] : []));
 
@@ -84,8 +79,7 @@ const Moving = ({ to }: { to: string | null }) => {
       <button
         type="button"
         onClick={() => {
-          const { target } = workspace.store.getState().composer;
-          const here = target.kind === "asking" && target.threadId === THREAD;
+          const here = workspace.store.getState().composer.threadId === THREAD;
           workspace.compose({ kind: "chose", threadId: here ? to : THREAD });
         }}
       >
@@ -653,50 +647,6 @@ describe("the agent panel's conversation", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Undo this turn" }));
     await waitFor(() => {
       expect(said).toHaveBeenCalledWith(expect.stringMatching(words));
-    });
-  });
-
-  it("sends Tidy my library from Unsorted, with nothing typed, and lets the request go once sent", async () => {
-    const { calls, library } = fakePageLibrary({
-      answer: () => ({ status: "running", threadId: THREAD }),
-    });
-
-    library.workspace.compose({ kind: "tidy" });
-    renderOnLibrary(tidyPanel, library);
-    expect(screen.getByText(TIDY_LABEL)).toBeDefined();
-    fireEvent.click(screen.getByRole("button", { name: "Send" }));
-    await waitFor(() => {
-      expect(library.workspace.store.getState().composer.target).toStrictEqual({
-        kind: "asking",
-        threadId: THREAD,
-      });
-    });
-    expect(callsTo(calls, "library.agent.send")).toStrictEqual([
-      { text: tidyMessage(""), viewContext: TIDY_VIEW_CONTEXT },
-    ]);
-    expect(screen.queryByText(TIDY_LABEL)).toBeNull();
-  });
-
-  it("sends Tidy my library as a new conversation from Unsorted, with what the person adds, whatever is open", async () => {
-    const { calls, library } = fakePageLibrary({
-      answer: (call) =>
-        call.path === "library.agent.send"
-          ? { status: "running", threadId: OTHER_THREAD }
-          : undefined,
-      events: oneFinishedTurn,
-      threads: [thread],
-    });
-
-    library.workspace.compose({ kind: "tidy" });
-    renderOnLibrary(tidyPanel, library);
-    fireEvent.change(screen.getByPlaceholderText(TIDY_PLACEHOLDER), {
-      target: { value: " Skip recipes " },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Send" }));
-    await waitFor(() => {
-      expect(callsTo(calls, "library.agent.send")).toStrictEqual([
-        { text: tidyMessage("Skip recipes"), viewContext: TIDY_VIEW_CONTEXT },
-      ]);
     });
   });
 });

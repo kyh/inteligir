@@ -19,7 +19,6 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import { useState } from "react";
 import { useStore } from "zustand";
 
-import { TIDY_LABEL } from "../agent/tidy-library.ts";
 import { useLibraryQueries, usePageLibrary } from "../cloud/library-context.tsx";
 import { cellStanding } from "../cloud/cell-standing.ts";
 import { useLibraryCommands } from "../library/library-commands-context.tsx";
@@ -180,7 +179,6 @@ export const CommandPalette = () => {
         verb("new-note", "New note", commands.newNote),
         verb("ask-save-link", "Save a link…", commands.askSaveLink),
         verb("ask-agent", "Ask the agent", commands.askAgent, "open-agent"),
-        verb("tidy", TIDY_LABEL, commands.startTidy),
         verb("settings", "Settings", commands.openSettings, "open-settings"),
       ],
     },

@@ -32,7 +32,6 @@ import {
   DotsHorizontal as MoreIcon,
   FilterLines as FilterIcon,
   FolderPlus as FolderPlusIcon,
-  FolderQuestion as UnsortedIcon,
   Hash01 as HashIcon,
   Inbox01 as InboxIcon,
   LayersThree01 as LibraryIcon,
@@ -277,17 +276,6 @@ export const Rail = ({ scope, openItem }: RailProps) => {
               >
                 All items
                 <Count count={scopes?.total ?? 0} />
-              </ScopeLink>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-              <ScopeLink
-                target={{ kind: "unsorted" }}
-                scope={scope}
-                openItem={openItem}
-                icon={UnsortedIcon}
-              >
-                Unsorted
-                <Count count={scopes?.unsorted ?? 0} />
               </ScopeLink>
             </SidebarMenuItem>
           </SidebarMenu>

@@ -161,8 +161,6 @@ describe(LibraryIndex.name, () => {
         { items: 1, tag: "Read/later" },
       ],
       total: 5,
-      unsorted: 3,
-      untagged: 3,
     });
   });
 
@@ -194,7 +192,7 @@ describe(LibraryIndex.name, () => {
     );
   });
 
-  it("lists nothing under a folder no longer live, and what was in it as unsorted", () => {
+  it("lists nothing under a folder no longer live, and what was in it at the top", () => {
     const index = filled();
     index.upsert(row("work", { deletedAt: 3, kind: "folder", title: "Work" }));
     assert.deepStrictEqual(ids(index, { parentId: "work" }), []);
@@ -208,7 +206,7 @@ describe(LibraryIndex.name, () => {
     index.upsert(row("bin", { deletedAt: 6, kind: "folder", title: "Bin" }));
     assert.deepStrictEqual(ids(index), ["pinned", "new", "link", "old"]);
     assert.deepStrictEqual(ids(index, { deleted: true }), ["binned", "bin"]);
-    assert.partialDeepStrictEqual(index.scopes(), { deleted: 2, total: 4, unsorted: 2 });
+    assert.partialDeepStrictEqual(index.scopes(), { deleted: 2, total: 4 });
   });
 
   it("lists a note's place in the tree: the notes right under a parent, saying which hold more", () => {
@@ -325,7 +323,7 @@ describe(listingPageOf.name, () => {
     assert.strictEqual(last.cursor, null);
   });
 
-  it("lists what a scope names: every item, Unsorted, a folder with what is under it, a tag, or Deleted", () => {
+  it("lists what a scope names: every item, a folder with what is under it, a tag, or Deleted", () => {
     const index = answering();
     const fruit = "01a0f4c2-c400-78d9-a955-7935ec13d6d5";
     const red = "01a0f4c2-c400-78d9-a955-7935ec13d6d6";
@@ -338,7 +336,6 @@ describe(listingPageOf.name, () => {
       pageOf(index, { limit: 10, scope }).items.map(({ card }) => card.title);
 
     assert.deepStrictEqual(titles({ kind: "all" }), ["durian", "Banana", "Apple", "Cherry"]);
-    assert.deepStrictEqual(titles({ kind: "unsorted" }), ["durian", "Banana", "Cherry"]);
     assert.deepStrictEqual(titles({ parentId: fruit, kind: "parent" }), ["Apple"]);
     assert.deepStrictEqual(titles({ kind: "tag", tag: "fruit" }), ["Apple"]);
     assert.deepStrictEqual(titles({ kind: "deleted" }), ["Elder"]);

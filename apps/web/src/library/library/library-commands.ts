@@ -41,7 +41,7 @@ interface CommandPorts {
     | "showWords"
   >;
   readonly verbs: LibraryVerbs;
-  readonly workspace: Pick<WorkspaceStore, "compose" | "revealPanel" | "setPaletteOpen">;
+  readonly workspace: Pick<WorkspaceStore, "revealPanel" | "setPaletteOpen">;
   readonly queryClient: Pick<QueryClient, "getQueryData">;
   readonly wire: Pick<CloudWire, "orpc">;
 }
@@ -144,7 +144,7 @@ export const libraryCommands = ({ goes, queryClient, verbs, wire, workspace }: C
     }),
     deleteFolder: press(async (parentId: string, name: string, kind: ContainerKind = "folder") => {
       const sure = await confirm({
-        body: "Its items move to Unsorted.",
+        body: "Its items stay in your library, in no folder.",
         confirmLabel: kind === "list" ? "Delete list" : "Delete folder",
         destructive: true,
         title: `Delete the ${kind} “${name}”?`,
@@ -261,7 +261,6 @@ export const libraryCommands = ({ goes, queryClient, verbs, wire, workspace }: C
         verbs.renameFolder(parentId, next);
       }
     }),
-    removeRule: verbs.removeRule,
     removeView: verbs.removeView,
     renameTag: press(async (tag: string) => {
       const typed = await askName({
@@ -288,49 +287,6 @@ export const libraryCommands = ({ goes, queryClient, verbs, wire, workspace }: C
       void verbs.addFiles(payload.files, into());
     },
     saveLink,
-    addSiteRule: press(async () => {
-      const typed = await askName({
-        confirm: "Next",
-        initial: "",
-        label: "Site",
-        refuse: refuseSite,
-        title: "File saves from a site",
-      });
-
-      const site = typed === null ? null : siteKeyOf(typed);
-
-      const picked =
-        site === null
-          ? null
-          : await askFolder({ count: 1, holdsNone: false, title: `File saves from ${site} in` });
-
-      if (site !== null && picked !== null && picked.parentId !== null) {
-        verbs.saveRule({ id: newId(), kind: "site", parentId: picked.parentId, site });
-      }
-    }),
-    addTagRule: press(async () => {
-      const picked = await askFolder({ count: 1, holdsNone: false, title: "Tag what lands in" });
-
-      const typed =
-        picked === null
-          ? null
-          : await askName({
-              confirm: "Save",
-              initial: "",
-              label: "Tag",
-              refuse: refuseTag,
-              title: "The tag it gets",
-            });
-
-      if (picked !== null && picked.parentId !== null && typed !== null) {
-        verbs.saveRule({
-          id: newId(),
-          kind: "tag",
-          parentId: picked.parentId,
-          tag: typedTag(typed),
-        });
-      }
-    }),
     saveView: press(async () => {
       const { filter, kind, scope, words } = goes.now();
 
@@ -370,10 +326,6 @@ export const libraryCommands = ({ goes, queryClient, verbs, wire, workspace }: C
     showScope: goes.showScope,
     showView: goes.showView,
     showWords: goes.showWords,
-    startTidy: () => {
-      workspace.compose({ kind: "tidy" });
-      workspace.revealPanel("agent");
-    },
     tag: press(async (target: Target, carried: readonly (readonly string[])[]) => {
       const [first = [], ...rest] = carried;
       const held = first.filter((tag) => rest.every((tags) => tags.includes(tag)));
