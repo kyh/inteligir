@@ -176,6 +176,14 @@ export const ItemView = ({ itemId, onNote }: ItemViewProps) => {
                   it again.
                 </p>
               ) : null}
+              {(held.fields.kind === "audio" || held.fields.kind === "video") &&
+              held.fields.originalSha !== null &&
+              held.card.words > 0 ? (
+                <p className="m-0 px-8 pt-4 text-caption text-muted-foreground">
+                  What&apos;s said in this recording, which search and the agent read. Fix anything
+                  it misheard right here.
+                </p>
+              ) : null}
             </>
           )}
           <ItemEditor
