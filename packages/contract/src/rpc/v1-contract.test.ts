@@ -79,6 +79,8 @@ const LIBRARY_READS = new Set([
   "listing.titles",
   "organize.outline",
   "organize.suggest",
+  "routines.list",
+  "routines.runs",
   "search",
 ]);
 

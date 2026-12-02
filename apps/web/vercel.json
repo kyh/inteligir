@@ -4,6 +4,7 @@
   "crons": [
     { "path": "/api/cron/agent", "schedule": "*/15 * * * *" },
     { "path": "/api/cron/housekeeping", "schedule": "0 * * * *" },
-    { "path": "/api/cron/jobs", "schedule": "* * * * *" }
+    { "path": "/api/cron/jobs", "schedule": "* * * * *" },
+    { "path": "/api/cron/routines", "schedule": "* * * * *" }
   ]
 }
