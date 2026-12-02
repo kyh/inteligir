@@ -8,7 +8,8 @@ import { itemReadSchema } from "@repo/contract/library/library-wire";
 import { isOrpcError } from "@repo/contract/rpc/v1-errors";
 import { noteFixture, paragraph } from "@repo/contract/test-support/library-items.test-utils";
 import { dbSuite } from "@repo/db/test-database";
-import { expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { it } from "node:test";
 
 import { personalLibrary, seedItem } from "../test-support/library.fixture.ts";
 
@@ -55,28 +56,28 @@ dbSuite("what the library answers a read of one item", () => {
     });
 
     const whole = await library.items.read({ id });
-    expect(whole.view).toStrictEqual({
+    assert.deepStrictEqual(whole.view, {
       from: 0,
       markdown: "First line.\n\nSecond line.\n\nThird line.\n",
       to: 3,
       total: 3,
     });
-    expect(whole.fields).toMatchObject({
+    assert.partialDeepStrictEqual(whole.fields, {
       deletedAt: null,
       kind: "note",
       savedAt: new Date(SAVED_AT).toISOString(),
       tags: ["Reading"],
       title: "Three lines",
     });
-    expect(whole.fields.aliases).toBeUndefined();
+    assert.strictEqual(whole.fields.aliases, undefined);
 
     const page = await library.items.read({ count: 1, from: 1, id });
-    expect(page.view).toStrictEqual({ from: 1, markdown: "Second line.\n", to: 2, total: 3 });
+    assert.deepStrictEqual(page.view, { from: 1, markdown: "Second line.\n", to: 2, total: 3 });
     const detailed = await library.items.read({ id, responseFormat: "detailed" });
-    expect(detailed.fields).toMatchObject({ aliases: [], properties: {} });
-    await expect(codeOf(library.items.read({ id: randomUUID() }))).resolves.toBe("NOT_FOUND");
+    assert.partialDeepStrictEqual(detailed.fields, { aliases: [], properties: {} });
+    assert.strictEqual(await codeOf(library.items.read({ id: randomUUID() })), "NOT_FOUND");
     const { library: stranger } = await personalLibrary();
-    await expect(codeOf(stranger.items.read({ id }))).resolves.toBe("NOT_FOUND");
+    assert.strictEqual(await codeOf(stranger.items.read({ id })), "NOT_FOUND");
   });
 
   it("ends a page before the block that would carry it past what one read carries, one block alone its own page", async () => {
@@ -89,9 +90,9 @@ dbSuite("what the library answers a read of one item", () => {
     });
 
     const first = await library.items.read({ id });
-    expect(first.view).toMatchObject({ from: 0, to: 2, total: 4 });
-    expect(first.view.markdown).toBe(`${long}\n\n${long}\n`);
-    await expect(library.items.read({ from: 2, id })).resolves.toMatchObject({
+    assert.partialDeepStrictEqual(first.view, { from: 0, to: 2, total: 4 });
+    assert.strictEqual(first.view.markdown, `${long}\n\n${long}\n`);
+    assert.partialDeepStrictEqual(await library.items.read({ from: 2, id }), {
       view: { from: 2, to: 4 },
     });
     const longest = "word ".repeat(4000).trim();
@@ -101,7 +102,7 @@ dbSuite("what the library answers a read of one item", () => {
       fields: noteFixture({ title: "Longest" }),
     });
 
-    await expect(library.items.read({ id: alone.id })).resolves.toMatchObject({
+    assert.partialDeepStrictEqual(await library.items.read({ id: alone.id }), {
       view: { from: 0, markdown: `${longest}\n`, to: 1, total: 2 },
     });
   });
@@ -114,7 +115,7 @@ dbSuite("what the library answers a read of one item", () => {
       fields: noteFixture({ deletedAt: SAVED_AT + 1 }),
     });
 
-    await expect(library.items.read({ id })).resolves.toMatchObject({
+    assert.partialDeepStrictEqual(await library.items.read({ id }), {
       fields: { deletedAt: new Date(SAVED_AT + 1).toISOString() },
     });
   });
@@ -153,7 +154,7 @@ dbSuite("what the library answers a read of one item", () => {
 
       const { id } = await seedItem(accountId, { fields: { ...fields, reading } });
       const answer = await library.items.read({ id });
-      expect(itemReadSchema.parse(answer).fields.reading).toStrictEqual(read);
+      assert.deepStrictEqual(itemReadSchema.parse(answer).fields.reading, read);
     }
   });
 
@@ -165,16 +166,16 @@ dbSuite("what the library answers a read of one item", () => {
       fields: noteFixture({ savedAt: SAVED_AT, tags: ["garden"], title: "Beans" }),
     });
 
-    await expect(library.items.read({ id })).resolves.toMatchObject({
+    assert.partialDeepStrictEqual(await library.items.read({ id }), {
       fields: { tags: ["garden"] },
       view: { markdown: "Plant the #beans in spring.\n" },
     });
-    await expect(library.items.list({})).resolves.toMatchObject({
+    assert.partialDeepStrictEqual(await library.items.list({}), {
       items: [{ id, tags: ["beans", "garden"] }],
     });
     await library.items.organize({ ids: [id], removeTags: ["garden", "beans"] });
-    await expect(library.items.read({ id })).resolves.toMatchObject({ fields: { tags: [] } });
-    await expect(library.items.list({})).resolves.toMatchObject({
+    assert.partialDeepStrictEqual(await library.items.read({ id }), { fields: { tags: [] } });
+    assert.partialDeepStrictEqual(await library.items.list({}), {
       items: [{ id, tags: ["beans"] }],
     });
   });
@@ -226,15 +227,16 @@ dbSuite("what the library answers a read of one item", () => {
     });
 
     const hub = await library.items.read({ id });
-    expect(hub.view.markdown).toBe(
+    assert.strictEqual(
+      hub.view.markdown,
       `See [New name](mention:${renamed.id}).\n\nSee [Binned](mention:${gone.id}).\n\n` +
         `See [Purged](mention:${purged}).\n\nSee [Hub](mention:${id}).\n`,
     );
-    expect(hub.links).toStrictEqual({
+    assert.deepStrictEqual(hub.links, {
       in: [{ id: into.id, title: "Alpha" }],
       out: [{ id: renamed.id, title: "New name" }],
     });
-    await expect(library.items.read({ id: page.id })).resolves.toMatchObject({
+    assert.partialDeepStrictEqual(await library.items.read({ id: page.id }), {
       links: { in: [{ id: byAddress.id, title: "Beta" }], out: [] },
     });
   });
@@ -256,7 +258,7 @@ dbSuite("what the library answers a read of one item", () => {
     });
 
     const recent = await library.search({ query: "heron", savedAfter: "2026-10-01" });
-    expect(recent.hits).toStrictEqual([
+    assert.deepStrictEqual(recent.hits, [
       {
         id,
         kind: "note",
@@ -267,7 +269,8 @@ dbSuite("what the library answers a read of one item", () => {
       },
     ]);
     const older = await library.search({ query: "heron", savedBefore: "2026-09-30" });
-    expect(older.hits).toMatchObject([{ id: titled.id, snippet: title.slice(0, 160) }]);
+    assert.strictEqual(older.hits.length, 1);
+    assert.partialDeepStrictEqual(older.hits, [{ id: titled.id, snippet: title.slice(0, 160) }]);
 
     const detailed = await library.search({
       query: "heron",
@@ -275,6 +278,7 @@ dbSuite("what the library answers a read of one item", () => {
       savedBefore: "2026-09-30",
     });
 
-    expect(detailed.hits).toMatchObject([{ id: titled.id, snippet: title }]);
+    assert.strictEqual(detailed.hits.length, 1);
+    assert.partialDeepStrictEqual(detailed.hits, [{ id: titled.id, snippet: title }]);
   });
 });

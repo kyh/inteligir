@@ -1,6 +1,7 @@
 import path from "node:path";
 
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { fileStoreModeOf } from "./file-store-of.ts";
 
@@ -11,7 +12,7 @@ describe("the store a deployment keeps files in", () => {
     const keyed = { ...folder, BLOB_READ_WRITE_TOKEN: "vercel_blob_rw_x" };
 
     for (const onVercel of [true, false]) {
-      expect(fileStoreModeOf(keyed, onVercel)).toStrictEqual({
+      assert.deepStrictEqual(fileStoreModeOf(keyed, onVercel), {
         kind: "blob",
         token: "vercel_blob_rw_x",
       });
@@ -19,10 +20,10 @@ describe("the store a deployment keeps files in", () => {
   });
 
   it("is a folder off Vercel, and nowhere on it, where a folder is one instance's", () => {
-    expect(fileStoreModeOf(folder, false)).toStrictEqual({
+    assert.deepStrictEqual(fileStoreModeOf(folder, false), {
       dir: path.resolve(".data/files"),
       kind: "disk",
     });
-    expect(fileStoreModeOf(folder, true)).toStrictEqual({ kind: "off" });
+    assert.deepStrictEqual(fileStoreModeOf(folder, true), { kind: "off" });
   });
 });

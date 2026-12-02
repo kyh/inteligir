@@ -4,7 +4,8 @@ import { createServer } from "node:http";
 import { promisify } from "node:util";
 
 import { fetch as undiciFetch } from "undici";
-import { afterEach, describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { afterEach, describe, it } from "node:test";
 import { z } from "zod";
 
 import { dispatchedFetch, pageFetch } from "./page-fetch.ts";
@@ -26,7 +27,7 @@ const lookUp = async (addresses: readonly string[], options: LookupOptions = {})
   await promisify(vettedLookup(answering(...addresses)))("pages.example", options);
 
 describe("an address a name resolves to", () => {
-  it.each([
+  for (const address of [
     "10.0.0.1",
     "127.0.0.1",
     "169.254.169.254",
@@ -42,40 +43,38 @@ describe("an address a name resolves to", () => {
     "fec0::1",
     "fe80::1%en0",
     "not an address",
-  ])("refuses %s", (address) => {
-    expect(isPrivateAddress(address)).toBe(true);
-  });
+  ]) {
+    it(`refuses ${address}`, () => {
+      assert.strictEqual(isPrivateAddress(address), true);
+    });
+  }
 
-  it.each(["93.184.216.34", "2606:4700:4700::1111", "::ffff:93.184.216.34"])(
-    "passes %s",
-    (address) => {
-      expect(isPrivateAddress(address)).toBe(false);
-    },
-  );
+  for (const address of ["93.184.216.34", "2606:4700:4700::1111", "::ffff:93.184.216.34"]) {
+    it(`passes ${address}`, () => {
+      assert.strictEqual(isPrivateAddress(address), false);
+    });
+  }
 });
 
 describe("the vetted lookup", () => {
-  it.each([["10.0.0.1"], ["::ffff:127.0.0.1"], ["169.254.169.254"]])(
-    "refuses a name answered with %s",
-    async (address) => {
-      await expect(lookUp([address])).rejects.toBeInstanceOf(PrivateAddressError);
-    },
-  );
+  for (const [address] of [["10.0.0.1"], ["::ffff:127.0.0.1"], ["169.254.169.254"]] as const) {
+    it(`refuses a name answered with ${address}`, async () => {
+      await assert.rejects(lookUp([address]), PrivateAddressError);
+    });
+  }
 
   it("refuses a name whose answer mixes a public address with a private one", async () => {
-    await expect(lookUp(["93.184.216.34", "10.0.0.1"], { all: true })).rejects.toBeInstanceOf(
-      PrivateAddressError,
-    );
+    await assert.rejects(lookUp(["93.184.216.34", "10.0.0.1"], { all: true }), PrivateAddressError);
   });
 
   it("hands a public answer to the connect as it asked: every address, or the first", async () => {
     const both = ["93.184.216.34", "2606:4700::6810:84e5"];
-    await expect(lookUp(both, { all: true })).resolves.toStrictEqual([
+    assert.deepStrictEqual(await lookUp(both, { all: true }), [
       { address: "93.184.216.34", family: 4 },
       { address: "2606:4700::6810:84e5", family: 6 },
     ]);
-    await expect(lookUp(both)).resolves.toBe("93.184.216.34");
-    await expect(lookUp(both, { family: 6 })).resolves.toBe("2606:4700::6810:84e5");
+    assert.strictEqual(await lookUp(both), "93.184.216.34");
+    assert.strictEqual(await lookUp(both, { family: 6 }), "2606:4700::6810:84e5");
   });
 });
 
@@ -113,13 +112,19 @@ describe("the dispatcher", () => {
     closing.push(async () => {
       await dispatcher.close();
     });
-    await expect(
+    await assert.rejects(
       undiciFetch(`http://pages.example:${String(server.port)}/`, { dispatcher }),
-    ).rejects.toHaveProperty("cause", expect.any(PrivateAddressError));
-    expect(server.connections()).toBe(0);
+      (error) => {
+        assert.ok(error instanceof Error);
+        assert.ok(error.cause instanceof PrivateAddressError);
+
+        return true;
+      },
+    );
+    assert.strictEqual(server.connections(), 0);
     const reached = await undiciFetch(`http://127.0.0.1:${String(server.port)}/`);
-    await expect(reached.text()).resolves.toBe("inside");
-    expect(server.connections()).toBe(1);
+    assert.strictEqual(await reached.text(), "inside");
+    assert.strictEqual(server.connections(), 1);
   });
 
   it("is said by the read as a private network, with no try again", async () => {
@@ -128,16 +133,17 @@ describe("the dispatcher", () => {
       await dispatcher.close();
     });
     const read = pageFetch({ deadlineMs: 20_000, fetch: dispatchedFetch(dispatcher) });
-    await expect(
-      read({
+    assert.deepStrictEqual(
+      await read({
         accept: "text/html",
         maxBytes: 1024,
         overflow: "truncate",
         url: "https://pages.example/",
       }),
-    ).resolves.toStrictEqual({
-      failure: { kind: "refused", refusal: "private-network" },
-      ok: false,
-    });
+      {
+        failure: { kind: "refused", refusal: "private-network" },
+        ok: false,
+      },
+    );
   });
 });

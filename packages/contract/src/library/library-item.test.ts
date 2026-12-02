@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { libraryItemFieldsSchema } from "./library-item.ts";
 import { ITEM_FIELD_CAPS } from "../items/item-field-caps.ts";
@@ -6,8 +7,8 @@ import { noteFixture } from "../test-support/library-items.test-utils.ts";
 
 describe("an item's fields", () => {
   it("hold a note, a saved link and a file", () => {
-    expect(libraryItemFieldsSchema.validate(noteFixture())).toBe(true);
-    expect(
+    assert.strictEqual(libraryItemFieldsSchema.validate(noteFixture()), true);
+    assert.strictEqual(
       libraryItemFieldsSchema.validate(
         noteFixture({
           kind: "link",
@@ -15,15 +16,17 @@ describe("an item's fields", () => {
           url: "https://example.com/a",
         }),
       ),
-    ).toBe(true);
-    expect(
+      true,
+    );
+    assert.strictEqual(
       libraryItemFieldsSchema.validate(
         noteFixture({ kind: "file", originalName: "board.canvas", originalSha: "a".repeat(64) }),
       ),
-    ).toBe(true);
+      true,
+    );
   });
 
-  it.each([
+  for (const [what, overrides] of [
     ["an address that is not the web's", { url: "ftp://example.com" }],
     ["a tag that is not a tag", { tags: ["has space"] }],
     ["a title past a line", { title: "t".repeat(1001) }],
@@ -41,7 +44,12 @@ describe("an item's fields", () => {
     ["an original's name that holds a folder", { originalName: "assets/report.pdf" }],
     ["an original's name that is a folder's own", { originalName: ".." }],
     ["a field no column holds", { colour: "red" }],
-  ])("refuse %s", (_, overrides) => {
-    expect(libraryItemFieldsSchema.validate({ ...noteFixture(), ...overrides })).toBe(false);
-  });
+  ] as const) {
+    it(`refuse ${what}`, () => {
+      assert.strictEqual(
+        libraryItemFieldsSchema.validate({ ...noteFixture(), ...overrides }),
+        false,
+      );
+    });
+  }
 });

@@ -1,6 +1,7 @@
 import { setTimeout } from "node:timers/promises";
 
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { htmlPage, redirect, serveWeb } from "../test-support/fill-web.test-utils.ts";
 import { pageFetch } from "./page-fetch.ts";
@@ -41,38 +42,42 @@ const asking = (url: string, overrides: Partial<PageRequest> = {}) =>
   }) satisfies PageRequest;
 
 describe("what the cloud never asks", () => {
-  it.each([
+  for (const [url] of [
     ["ftp://files.example/report.pdf"],
     ["file:///etc/passwd"],
     ["data:text/html,hello"],
     ["https://pages.example:8443/post"],
     ["http://pages.example:22/"],
     ["not an address"],
-  ])("refuses %s, off the web or off its ports", async (url) => {
-    const web = serveWeb({});
-    await expect(readerOver(web.fetch)(asking(url))).resolves.toStrictEqual({
-      failure: { kind: "refused", refusal: "off-web" },
-      ok: false,
+  ] as const) {
+    it(`refuses ${url}, off the web or off its ports`, async () => {
+      const web = serveWeb({});
+      assert.deepStrictEqual(await readerOver(web.fetch)(asking(url)), {
+        failure: { kind: "refused", refusal: "off-web" },
+        ok: false,
+      });
+      assert.deepStrictEqual(web.asked, []);
     });
-    expect(web.asked).toStrictEqual([]);
-  });
+  }
 
-  it.each([
+  for (const [url] of [
     ["http://localhost/"],
     ["http://app.localhost/"],
     ["http://nas/"],
     ["http://printer.local/"],
     ["http://metadata.google.internal/"],
-  ])("refuses %s, a name for private space, as the saved address's own place", async (url) => {
-    const web = serveWeb({});
-    await expect(readerOver(web.fetch)(asking(url))).resolves.toStrictEqual({
-      failure: { kind: "refused", refusal: "private-network" },
-      ok: false,
+  ] as const) {
+    it(`refuses ${url}, a name for private space, as the saved address's own place`, async () => {
+      const web = serveWeb({});
+      assert.deepStrictEqual(await readerOver(web.fetch)(asking(url)), {
+        failure: { kind: "refused", refusal: "private-network" },
+        ok: false,
+      });
+      assert.deepStrictEqual(web.asked, []);
     });
-    expect(web.asked).toStrictEqual([]);
-  });
+  }
 
-  it.each([
+  for (const [url] of [
     ["http://93.184.216.34/post"],
     ["http://[2606:4700:4700::1111]/"],
     ["http://127.0.0.1/"],
@@ -88,21 +93,26 @@ describe("what the cloud never asks", () => {
     ["http://127.1/"],
     ["http://127.0.0.1./"],
     ["http://[::ffff:192.168.0.1]/"],
-  ])("refuses %s, an address written as numbers, wherever it points", async (url) => {
-    const web = serveWeb({});
-    await expect(readerOver(web.fetch)(asking(url))).resolves.toStrictEqual({
-      failure: { kind: "refused", refusal: "address-literal" },
-      ok: false,
+  ] as const) {
+    it(`refuses ${url}, an address written as numbers, wherever it points`, async () => {
+      const web = serveWeb({});
+      assert.deepStrictEqual(await readerOver(web.fetch)(asking(url)), {
+        failure: { kind: "refused", refusal: "address-literal" },
+        ok: false,
+      });
+      assert.deepStrictEqual(web.asked, []);
     });
-    expect(web.asked).toStrictEqual([]);
-  });
+  }
 
   it("asks a name that only holds numbers as any other name", async () => {
     const web = serveWeb({ "https://172.16.example/": htmlPage("<p>a name</p>") });
-    await expect(readerOver(web.fetch)(asking("https://172.16.example/"))).resolves.toMatchObject({
+    assert.partialDeepStrictEqual(await readerOver(web.fetch)(asking("https://172.16.example/")), {
       ok: true,
     });
-    expect(web.asked.map((hop) => hop.url)).toStrictEqual(["https://172.16.example/"]);
+    assert.deepStrictEqual(
+      web.asked.map((hop) => hop.url),
+      ["https://172.16.example/"],
+    );
   });
 
   it("drops a credential the address carries, and sends no cookie of its own", async () => {
@@ -112,12 +122,15 @@ describe("what the cloud never asks", () => {
       asking("https://someone:secret@pages.example/post"),
     );
 
-    expect(fetched.ok).toBe(true);
-    expect(web.asked.map((hop) => hop.url)).toStrictEqual(["https://pages.example/post"]);
+    assert.strictEqual(fetched.ok, true);
+    assert.deepStrictEqual(
+      web.asked.map((hop) => hop.url),
+      ["https://pages.example/post"],
+    );
     const [hop] = web.asked;
-    expect(hop?.headers.get("authorization")).toBeNull();
-    expect(hop?.headers.get("cookie")).toBeNull();
-    expect(hop?.redirect).toBe("manual");
+    assert.strictEqual(hop?.headers.get("authorization"), null);
+    assert.strictEqual(hop?.headers.get("cookie"), null);
+    assert.strictEqual(hop?.redirect, "manual");
   });
 });
 
@@ -130,15 +143,14 @@ describe("a redirect", () => {
     });
 
     const fetched = await readerOver(web.fetch)(asking("https://a.example/start"));
-    expect(fetched).toMatchObject({ ok: true, page: { url: "https://b.example/end" } });
-    expect(web.asked.map((hop) => hop.url)).toStrictEqual([
-      "https://a.example/start",
-      "https://a.example/next",
-      "https://b.example/end",
-    ]);
+    assert.partialDeepStrictEqual(fetched, { ok: true, page: { url: "https://b.example/end" } });
+    assert.deepStrictEqual(
+      web.asked.map((hop) => hop.url),
+      ["https://a.example/start", "https://a.example/next", "https://b.example/end"],
+    );
   });
 
-  it.each([
+  for (const [location, refusal] of [
     ["http://localhost/", "private-from-public"],
     ["http://router.lan/", "private-from-public"],
     ["http://nas/", "private-from-public"],
@@ -147,18 +159,23 @@ describe("a redirect", () => {
     ["http://0x7f.1/", "address-literal"],
     ["http://[::ffff:a00:5]/", "address-literal"],
     ["http://93.184.216.34/", "address-literal"],
-  ])("to %s is refused as %s, and not asked", async (location, refusal) => {
-    const web = serveWeb({ "https://a.example/start": redirect(location) });
-    await expect(readerOver(web.fetch)(asking("https://a.example/start"))).resolves.toStrictEqual({
-      failure: { kind: "refused", refusal },
-      ok: false,
+  ] as const) {
+    it(`to ${location} is refused as ${refusal}, and not asked`, async () => {
+      const web = serveWeb({ "https://a.example/start": redirect(location) });
+      assert.deepStrictEqual(await readerOver(web.fetch)(asking("https://a.example/start")), {
+        failure: { kind: "refused", refusal },
+        ok: false,
+      });
+      assert.deepStrictEqual(
+        web.asked.map((hop) => hop.url),
+        ["https://a.example/start"],
+      );
     });
-    expect(web.asked.map((hop) => hop.url)).toStrictEqual(["https://a.example/start"]);
-  });
+  }
 
   it("off the web is refused too", async () => {
     const web = serveWeb({ "https://a.example/start": redirect("ftp://a.example/file") });
-    await expect(readerOver(web.fetch)(asking("https://a.example/start"))).resolves.toStrictEqual({
+    assert.deepStrictEqual(await readerOver(web.fetch)(asking("https://a.example/start")), {
       failure: { kind: "refused", refusal: "off-web" },
       ok: false,
     });
@@ -173,11 +190,11 @@ describe("a redirect", () => {
     );
 
     const web = serveWeb(routes);
-    await expect(readerOver(web.fetch)(asking("https://loop.example/0"))).resolves.toStrictEqual({
+    assert.deepStrictEqual(await readerOver(web.fetch)(asking("https://loop.example/0")), {
       failure: { kind: "redirects" },
       ok: false,
     });
-    expect(web.asked).toHaveLength(6);
+    assert.strictEqual(web.asked.length, 6);
   });
 });
 
@@ -185,8 +202,8 @@ describe("the caps", () => {
   it("keep a page's head when it runs past its cap, and say it was cut", async () => {
     const web = serveWeb({ "https://big.example/": () => new Response("x".repeat(5000)) });
     const fetched = await readerOver(web.fetch)(asking("https://big.example/", { maxBytes: 1000 }));
-    expect(fetched).toMatchObject({ ok: true, page: { truncated: true } });
-    expect(fetched.ok && fetched.page.bytes.length).toBe(1000);
+    assert.partialDeepStrictEqual(fetched, { ok: true, page: { truncated: true } });
+    assert.strictEqual(fetched.ok && fetched.page.bytes.length, 1000);
   });
 
   it("refuse a cover past its cap, by the size declared or by the bytes counted", async () => {
@@ -206,18 +223,20 @@ describe("the caps", () => {
     });
 
     const refuse = { maxBytes: 1000, overflow: "refuse" } as const;
-    await expect(
-      readerOver(web.fetch)(asking("https://big.example/declared", refuse)),
-    ).resolves.toStrictEqual({
-      failure: { bytes: 999_999, kind: "too-large" },
-      ok: false,
-    });
-    await expect(
-      readerOver(web.fetch)(asking("https://big.example/counted", refuse)),
-    ).resolves.toStrictEqual({
-      failure: { bytes: 1400, kind: "too-large" },
-      ok: false,
-    });
+    assert.deepStrictEqual(
+      await readerOver(web.fetch)(asking("https://big.example/declared", refuse)),
+      {
+        failure: { bytes: 999_999, kind: "too-large" },
+        ok: false,
+      },
+    );
+    assert.deepStrictEqual(
+      await readerOver(web.fetch)(asking("https://big.example/counted", refuse)),
+      {
+        failure: { bytes: 1400, kind: "too-large" },
+        ok: false,
+      },
+    );
   });
 
   it("read the type and charset a page declares", async () => {
@@ -228,7 +247,7 @@ describe("the caps", () => {
         }),
     });
 
-    await expect(readerOver(web.fetch)(asking("https://pages.example/"))).resolves.toMatchObject({
+    assert.partialDeepStrictEqual(await readerOver(web.fetch)(asking("https://pages.example/")), {
       ok: true,
       page: { charset: "ISO-8859-1", mediaType: "text/html", truncated: false },
     });
@@ -242,11 +261,11 @@ describe("a page that did not answer", () => {
       "https://gone.example/": htmlPage("", 410),
     });
 
-    await expect(readerOver(web.fetch)(asking("https://gone.example/"))).resolves.toStrictEqual({
+    assert.deepStrictEqual(await readerOver(web.fetch)(asking("https://gone.example/")), {
       failure: { kind: "status", reason: "gone", status: 410, transient: false },
       ok: false,
     });
-    await expect(readerOver(web.fetch)(asking("https://busy.example/"))).resolves.toStrictEqual({
+    assert.deepStrictEqual(await readerOver(web.fetch)(asking("https://busy.example/")), {
       failure: { kind: "status", reason: "too many requests", status: 429, transient: true },
       ok: false,
     });
@@ -254,7 +273,7 @@ describe("a page that did not answer", () => {
 
   it("stops a read past its deadline, which the reading asks again later", async () => {
     const patient = pageFetch({ deadlineMs: 20, fetch: slow });
-    await expect(patient(asking("https://slow.example/"))).resolves.toStrictEqual({
+    assert.deepStrictEqual(await patient(asking("https://slow.example/")), {
       failure: { kind: "timeout" },
       ok: false,
     });
@@ -264,11 +283,11 @@ describe("a page that did not answer", () => {
       { coverHint: null, itemId: "i", url: "https://slow.example/" },
     );
 
-    expect(read).toStrictEqual({ kind: "retry", sentence: "The page took too long to answer." });
+    assert.deepStrictEqual(read, { kind: "retry", sentence: "The page took too long to answer." });
   });
 
   it("says a connection that failed as worth a later try", async () => {
-    await expect(readerOver(down)(asking("https://down.example/"))).resolves.toStrictEqual({
+    assert.deepStrictEqual(await readerOver(down)(asking("https://down.example/")), {
       failure: { kind: "unreachable" },
       ok: false,
     });
@@ -277,12 +296,13 @@ describe("a page that did not answer", () => {
 
 describe("a name that resolved into private space", () => {
   it("is said as the saved address's own place, with no try again", async () => {
-    await expect(
-      readerOver(resolvingPrivately("intranet.example"))(asking("https://intranet.example/")),
-    ).resolves.toStrictEqual({
-      failure: { kind: "refused", refusal: "private-network" },
-      ok: false,
-    });
+    assert.deepStrictEqual(
+      await readerOver(resolvingPrivately("intranet.example"))(asking("https://intranet.example/")),
+      {
+        failure: { kind: "refused", refusal: "private-network" },
+        ok: false,
+      },
+    );
   });
 
   it("is said as a public page pointing there when a redirect led to it", async () => {
@@ -290,7 +310,7 @@ describe("a name that resolved into private space", () => {
       "https://a.example/start": redirect("https://intranet.example/admin"),
     });
 
-    await expect(readerOver(fetch)(asking("https://a.example/start"))).resolves.toStrictEqual({
+    assert.deepStrictEqual(await readerOver(fetch)(asking("https://a.example/start")), {
       failure: { kind: "refused", refusal: "private-from-public" },
       ok: false,
     });

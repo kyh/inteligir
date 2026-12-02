@@ -2,7 +2,8 @@ import * as authSchema from "@repo/db/auth-schema";
 import { dbSuite } from "@repo/db/test-database";
 import { getAuthTables } from "better-auth/db";
 import { getColumns, is, Table } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { getAuth, getSignUpAuth } from "./auth.ts";
 
@@ -29,7 +30,11 @@ dbSuite("the auth tables", () => {
   for (const [name, instance] of Object.entries({ signIn: getAuth(), signUp: getSignUpAuth() })) {
     it(`hold every table and column ${name}'s instance writes`, async () => {
       const { explicitSchemaCheck } = await instance.$context;
-      expect(explicitSchemaCheck, "the drizzle adapter registers a schema check").toBeDefined();
+      assert.notStrictEqual(
+        explicitSchemaCheck,
+        undefined,
+        "the drizzle adapter registers a schema check",
+      );
       await explicitSchemaCheck?.();
     });
   }
@@ -43,7 +48,7 @@ dbSuite("the auth tables", () => {
           (property) => !known.has(property),
         );
 
-        expect(extra).toStrictEqual([]);
+        assert.deepStrictEqual(extra, []);
       });
 
       it("matches Better Auth on which columns are NOT NULL", () => {
@@ -59,7 +64,7 @@ dbSuite("the auth tables", () => {
             : [];
         });
 
-        expect(mismatched).toStrictEqual([]);
+        assert.deepStrictEqual(mismatched, []);
       });
     });
   }

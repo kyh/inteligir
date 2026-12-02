@@ -7,7 +7,8 @@ import { db } from "@repo/db/drizzle-client";
 import { itemSearch } from "@repo/db/library-schema";
 import { dbSuite } from "@repo/db/test-database";
 import { and, eq, sql } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import { z } from "zod";
 
 import { landItem } from "../library/library-landing.ts";
@@ -40,20 +41,23 @@ const note = async (
   return id;
 };
 
-describe(tsqueryOf, () => {
+describe(tsqueryOf.name, () => {
   it("asks each term by its word or its stem's shadow, a prefix while it is typed", () => {
     const [all, any] = planSearchQuery("interviewing cand");
-    expect(all === undefined ? null : tsqueryOf(all)).toBe(
+    assert.strictEqual(
+      all === undefined ? null : tsqueryOf(all),
       "('interviewing' | '~interview') & ('cand':* | '~cand')",
     );
-    expect(any === undefined ? null : tsqueryOf(any)).toBe(
+    assert.strictEqual(
+      any === undefined ? null : tsqueryOf(any),
       "('interviewing' | '~interview') | ('cand':* | '~cand')",
     );
   });
 
   it("asks the body for any term at the body's weight", () => {
     const [all] = planSearchQuery("interviewing cand");
-    expect(bodyTsqueryOf(all?.terms ?? [])).toBe(
+    assert.strictEqual(
+      bodyTsqueryOf(all?.terms ?? []),
       "('interviewing':D | '~interview':D) | ('cand':*D | '~cand':D)",
     );
   });
@@ -61,14 +65,14 @@ describe(tsqueryOf, () => {
 
 describe("a literal needle", () => {
   it("is printable ascii on one line", () => {
-    expect(isPrintableAscii("deploy now")).toBe(true);
-    expect(isPrintableAscii("acción")).toBe(false);
-    expect(isPrintableAscii("a\tb")).toBe(false);
-    expect(isPrintableAscii("a\nb")).toBe(false);
+    assert.strictEqual(isPrintableAscii("deploy now"), true);
+    assert.strictEqual(isPrintableAscii("acción"), false);
+    assert.strictEqual(isPrintableAscii("a\tb"), false);
+    assert.strictEqual(isPrintableAscii("a\nb"), false);
   });
 
   it("is matched as written, a LIKE wildcard in it no wildcard", () => {
-    expect(likeLiteral("50%_off\\")).toBe("50\\%\\_off\\\\");
+    assert.strictEqual(likeLiteral("50%_off\\"), "50\\%\\_off\\\\");
   });
 });
 
@@ -80,13 +84,19 @@ dbSuite("a search in Postgres", () => {
 
     for (const typed of ["i", "int", "interv", "interviewing"]) {
       const found = await library.search({ query: typed });
-      expect(found.hits.map(({ id }) => id)).toStrictEqual([hiring]);
+      assert.deepStrictEqual(
+        found.hits.map(({ id }) => id),
+        [hiring],
+      );
     }
 
     const byStem = await library.search({ query: "interviewer candidate" });
-    expect(byStem.hits.map(({ id }) => id)).toStrictEqual([hiring]);
-    expect(byStem.hits[0]?.snippet).toBe("Interviewing candidates this week.");
-    await expect(library.search({ query: "hire" })).resolves.toStrictEqual({
+    assert.deepStrictEqual(
+      byStem.hits.map(({ id }) => id),
+      [hiring],
+    );
+    assert.strictEqual(byStem.hits[0]?.snippet, "Interviewing candidates this week.");
+    assert.deepStrictEqual(await library.search({ query: "hire" }), {
       cursor: null,
       hits: [],
     });
@@ -99,11 +109,17 @@ dbSuite("a search in Postgres", () => {
     await note(accountId, ["Nothing to see."]);
 
     const words = await library.search({ query: "brown fox" });
-    expect(words.hits.map((hit) => hit.id)).toStrictEqual([fox]);
+    assert.deepStrictEqual(
+      words.hits.map((hit) => hit.id),
+      [fox],
+    );
     const literal = await library.search({ query: "parse_v2(" });
-    expect(literal.hits.map((hit) => hit.id)).toStrictEqual([code]);
-    expect(literal.hits[0]?.snippet).toBe("Call parse_v2(x) to read it.");
-    await expect(library.search({ kinds: ["link"], query: "fox" })).resolves.toStrictEqual({
+    assert.deepStrictEqual(
+      literal.hits.map((hit) => hit.id),
+      [code],
+    );
+    assert.strictEqual(literal.hits[0]?.snippet, "Call parse_v2(x) to read it.");
+    assert.deepStrictEqual(await library.search({ kinds: ["link"], query: "fox" }), {
       cursor: null,
       hits: [],
     });
@@ -114,7 +130,10 @@ dbSuite("a search in Postgres", () => {
     const sale = await note(accountId, ["Take 50%_off today."]);
     await note(accountId, ["Take 50 or 5000 off."]);
     const found = await library.search({ query: "50%_o" });
-    expect(found.hits.map(({ id }) => id)).toStrictEqual([sale]);
+    assert.deepStrictEqual(
+      found.hits.map(({ id }) => id),
+      [sale],
+    );
   });
 
   it("leaves a needle too short for trigrams to the words", async () => {
@@ -122,7 +141,10 @@ dbSuite("a search in Postgres", () => {
     const word = await note(accountId, ["v2 ships."]);
     await note(accountId, ["parse_v2 inside a word."]);
     const found = await library.search({ query: "v2" });
-    expect(found.hits.map(({ id }) => id)).toStrictEqual([word]);
+    assert.deepStrictEqual(
+      found.hits.map(({ id }) => id),
+      [word],
+    );
   });
 
   it("asks for every word first, then for any when none holds them all", async () => {
@@ -131,11 +153,14 @@ dbSuite("a search in Postgres", () => {
     const elephant = await note(accountId, ["An elephant."], { savedAt: SAVED_AT + 1 });
 
     const either = await library.search({ query: "brown elephant" });
-    expect(either.hits.map(({ id }) => id).toSorted()).toStrictEqual([elephant, fox].toSorted());
+    assert.deepStrictEqual(either.hits.map(({ id }) => id).toSorted(), [elephant, fox].toSorted());
 
     const both = await note(accountId, ["A brown elephant."]);
     const all = await library.search({ query: "brown elephant" });
-    expect(all.hits.map(({ id }) => id)).toStrictEqual([both]);
+    assert.deepStrictEqual(
+      all.hits.map(({ id }) => id),
+      [both],
+    );
   });
 
   it("ranks a title's hit above a body's", async () => {
@@ -143,8 +168,11 @@ dbSuite("a search in Postgres", () => {
     const body = await note(accountId, ["The roadmap is due."], { savedAt: SAVED_AT + 1 });
     const title = await note(accountId, ["Plans."], { title: "Roadmap" });
     const found = await library.search({ query: "roadmap" });
-    expect(found.hits.map(({ id }) => id)).toStrictEqual([title, body]);
-    expect(found.hits[0]?.snippet).toBe("Roadmap");
+    assert.deepStrictEqual(
+      found.hits.map(({ id }) => id),
+      [title, body],
+    );
+    assert.strictEqual(found.hits[0]?.snippet, "Roadmap");
   });
 
   it("finds an item in Deleted only from Deleted, by its words alone", async () => {
@@ -154,8 +182,11 @@ dbSuite("a search in Postgres", () => {
     await note(accountId, ["The dog barks."]);
 
     const live = await library.listing.page({ limit: 10, scope: { kind: "all" }, words: "fox" });
-    expect(live.items.map(({ id }) => id)).toStrictEqual([kept]);
-    expect(live.items[0]?.snippet).toBe("The fox naps in the sun.");
+    assert.deepStrictEqual(
+      live.items.map(({ id }) => id),
+      [kept],
+    );
+    assert.strictEqual(live.items[0]?.snippet, "The fox naps in the sun.");
 
     const deleted = await library.listing.page({
       limit: 10,
@@ -163,21 +194,27 @@ dbSuite("a search in Postgres", () => {
       words: "fox",
     });
 
-    expect(deleted.items.map(({ id }) => id)).toStrictEqual([gone]);
-    expect(deleted.items[0]?.snippet).toBe("A fox long gone.");
-    await expect(
-      library.listing.page({ limit: 10, scope: { kind: "all" }, words: "aps" }),
-    ).resolves.toMatchObject({ items: [{ id: kept, snippet: "The fox naps in the sun." }] });
-    await expect(
-      library.listing.page({ limit: 10, scope: { kind: "deleted" }, words: "ong" }),
-    ).resolves.toMatchObject({ items: [], total: 0 });
+    assert.deepStrictEqual(
+      deleted.items.map(({ id }) => id),
+      [gone],
+    );
+    assert.strictEqual(deleted.items[0]?.snippet, "A fox long gone.");
+    assert.partialDeepStrictEqual(
+      await library.listing.page({ limit: 10, scope: { kind: "all" }, words: "aps" }),
+      { items: [{ id: kept, snippet: "The fox naps in the sun." }] },
+    );
+    assert.partialDeepStrictEqual(
+      await library.listing.page({ limit: 10, scope: { kind: "deleted" }, words: "ong" }),
+      { items: [], total: 0 },
+    );
   });
 
   it("cuts a passage from what an item's fields say when its body holds no match", async () => {
     const { accountId, library } = await personalLibrary();
     const tagged = await note(accountId, ["Nothing here."], { tags: ["gardening"] });
     const found = await library.search({ query: "garden" });
-    expect(found.hits).toMatchObject([{ id: tagged, snippet: "gardening" }]);
+    assert.strictEqual(found.hits.length, 1);
+    assert.partialDeepStrictEqual(found.hits, [{ id: tagged, snippet: "gardening" }]);
   });
 
   it("reads the body of a hit only when its body's words hold a term", async () => {
@@ -194,7 +231,8 @@ dbSuite("a search in Postgres", () => {
       .set({ text: "A gardening line the body's words never held." })
       .where(and(eq(itemSearch.accountId, accountId), eq(itemSearch.itemId, titled)));
     const found = await library.search({ query: "gard" });
-    expect(new Map(found.hits.map((hit) => [hit.id, hit.snippet]))).toStrictEqual(
+    assert.deepStrictEqual(
+      new Map(found.hits.map((hit) => [hit.id, hit.snippet])),
       new Map([
         [titled, "gardening"],
         [typed, "Weeding the gardens today."],
@@ -216,14 +254,14 @@ dbSuite("a search in Postgres", () => {
       const page = await library.search({ cursor, limit: 50, query: "xyzzy" });
 
       for (const hit of page.hits) {
-        expect(hit.snippet).toContain("abcxyzzydef");
+        assert.ok(hit.snippet.includes("abcxyzzydef"));
         named.add(hit.id);
       }
 
       cursor = page.cursor ?? undefined;
     } while (cursor !== undefined);
 
-    expect(named.size).toBe(200);
+    assert.strictEqual(named.size, 200);
   });
 
   it("keeps an item's search row through a pin, a move and Deleted and back, and writes it again for a new name, tag, alias or note", async () => {
@@ -250,16 +288,16 @@ dbSuite("a search in Postgres", () => {
     await library.items.organize({ ids: [id], pinned: true });
     await library.items.organize({ ids: [id], parent: { id: parentId } });
     await library.items.delete({ ids: [id] });
-    await expect(found("planning")).resolves.toStrictEqual([]);
+    assert.deepStrictEqual(await found("planning"), []);
     await library.items.restore({ ids: [id] });
-    await expect(found("planning")).resolves.toStrictEqual([[id, "Quarterly planning."]]);
-    await expect(rowVersion()).resolves.toBe(written);
+    assert.deepStrictEqual(await found("planning"), [[id, "Quarterly planning."]]);
+    assert.strictEqual(await rowVersion(), written);
 
     await library.items.organize({ ids: [id], title: "Strategy" });
-    await expect(found("strategy")).resolves.toStrictEqual([[id, "Strategy"]]);
-    await expect(found("roadmap")).resolves.toStrictEqual([]);
+    assert.deepStrictEqual(await found("strategy"), [[id, "Strategy"]]);
+    assert.deepStrictEqual(await found("roadmap"), []);
     await library.items.organize({ addTags: ["okr"], ids: [id] });
-    await expect(found("okr")).resolves.toStrictEqual([[id, "okr"]]);
+    assert.deepStrictEqual(await found("okr"), [[id, "okr"]]);
     await writeLibrary(
       { accountId, actor: { kind: "person" } },
       { answer: z.unknown(), opId: undefined },
@@ -275,14 +313,14 @@ dbSuite("a search in Postgres", () => {
         return await landItem(scope, { before, body: null, fields, itemId: id });
       },
     );
-    await expect(found("northstar")).resolves.toStrictEqual([[id, "Strategy"]]);
+    assert.deepStrictEqual(await found("northstar"), [[id, "Strategy"]]);
     await library.items.edit({
       edits: [{ newText: "Annual budget.", oldText: "Quarterly planning." }],
       id,
     });
-    await expect(found("budget")).resolves.toStrictEqual([[id, "Annual budget."]]);
-    await expect(found("planning")).resolves.toStrictEqual([]);
-    await expect(rowVersion()).resolves.not.toBe(written);
+    assert.deepStrictEqual(await found("budget"), [[id, "Annual budget."]]);
+    assert.deepStrictEqual(await found("planning"), []);
+    assert.notStrictEqual(await rowVersion(), written);
   });
 
   it("answers no other account's items", async () => {
@@ -292,8 +330,14 @@ dbSuite("a search in Postgres", () => {
     await note(other, ["A shared word: quokka."]);
     await seedItem(other, { fields: noteFixture({ title: "quokka" }), id: randomUUID() });
     const found = await library.search({ query: "quokka" });
-    expect(found.hits.map(({ id }) => id)).toStrictEqual([mine]);
+    assert.deepStrictEqual(
+      found.hits.map(({ id }) => id),
+      [mine],
+    );
     const literal = await library.search({ query: "word: quo" });
-    expect(literal.hits.map(({ id }) => id)).toStrictEqual([mine]);
+    assert.deepStrictEqual(
+      literal.hits.map(({ id }) => id),
+      [mine],
+    );
   });
 });

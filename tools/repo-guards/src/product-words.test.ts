@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import { readTextFile, shippedFiles, sourceOf, workspaces } from "./repo.ts";
 
 const SURFACES = [
@@ -278,7 +279,7 @@ describe("product surfaces speak the person's words", () => {
       scanScript("planted", line.split("\n"), jsx).length > 0 ? [`FALSE HIT  ${line}`] : [],
     );
 
-    expect([...blind, ...noisy], `\n${[...blind, ...noisy].join("\n")}\n`).toStrictEqual([]);
+    assert.deepStrictEqual([...blind, ...noisy], [], `\n${[...blind, ...noisy].join("\n")}\n`);
   });
 
   it("no surface says vault, or an engine word", () => {
@@ -291,7 +292,7 @@ describe("product surfaces speak the person's words", () => {
           `  fix: say library or item, or the person's own words for the engine; a file that must say it is a row of ALLOWED with its reason`,
       );
 
-    expect(violations, `\n${violations.join("\n\n")}\n`).toStrictEqual([]);
+    assert.deepStrictEqual(violations, [], `\n${violations.join("\n\n")}\n`);
   });
 
   it("no ALLOWED row is stale", () => {
@@ -303,6 +304,6 @@ describe("product surfaces speak the person's words", () => {
         : [`STALE ROW  ${file}\n  it says none of the words now, so its reason is spent: ${why}`],
     );
 
-    expect(stale, `\n${stale.join("\n\n")}\n`).toStrictEqual([]);
+    assert.deepStrictEqual(stale, [], `\n${stale.join("\n\n")}\n`);
   });
 });

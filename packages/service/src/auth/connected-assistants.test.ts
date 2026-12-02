@@ -2,7 +2,8 @@ import { oauthClient } from "@repo/db/auth-schema";
 import { db } from "@repo/db/drizzle-client";
 import { dbSuite } from "@repo/db/test-database";
 import { inArray } from "drizzle-orm";
-import { expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { it } from "node:test";
 
 import { signUpUser, userIdOf } from "../test-support/auth-requests.test-utils.ts";
 import {
@@ -51,8 +52,9 @@ dbSuite("what housekeeping forgets of the assistants that registered", () => {
     const fresh = await registerAssistant("Fresh", "https://fresh.example/callback");
     await registeredDayAgo([stale, connected]);
 
-    await expect(pruneUnnamedRegistrations(Date.now())).resolves.toBe(1);
-    await expect(registered([stale, connected, fresh])).resolves.toStrictEqual(
+    assert.strictEqual(await pruneUnnamedRegistrations(Date.now()), 1);
+    assert.deepStrictEqual(
+      await registered([stale, connected, fresh]),
       new Set([connected, fresh]),
     );
   });
@@ -69,12 +71,12 @@ dbSuite("what housekeeping forgets of the assistants that registered", () => {
 
     await registeredDayAgo([clientId]);
     const [grant] = await listAssistants(userId);
-    expect(await revokeAssistant(userId, grant?.grantId ?? "")).toBe(true);
+    assert.strictEqual(await revokeAssistant(userId, grant?.grantId ?? ""), true);
 
     await pruneUnnamedRegistrations(Date.now());
-    await expect(registered([clientId])).resolves.toStrictEqual(new Set([clientId]));
+    assert.deepStrictEqual(await registered([clientId]), new Set([clientId]));
     await pruneUnnamedRegistrations(Date.now() + DAY_MS + 60_000);
-    await expect(registered([clientId])).resolves.toStrictEqual(new Set());
+    assert.deepStrictEqual(await registered([clientId]), new Set());
   });
 
   it("connects an assistant disconnected an hour ago again on the registration it kept", async () => {
@@ -89,7 +91,7 @@ dbSuite("what housekeeping forgets of the assistants that registered", () => {
 
     await registeredDayAgo([clientId]);
     const [grant] = await listAssistants(userId);
-    expect(await revokeAssistant(userId, grant?.grantId ?? "")).toBe(true);
+    assert.strictEqual(await revokeAssistant(userId, grant?.grantId ?? ""), true);
 
     await pruneUnnamedRegistrations(Date.now() + HOUR_MS);
 
@@ -100,7 +102,9 @@ dbSuite("what housekeeping forgets of the assistants that registered", () => {
       scope: FULL,
     });
 
-    expect(again.clientId).toBe(clientId);
-    await expect(listAssistants(userId)).resolves.toMatchObject([{ clientName: "Reconnected" }]);
+    assert.strictEqual(again.clientId, clientId);
+    const assistants = await listAssistants(userId);
+    assert.strictEqual(assistants.length, 1);
+    assert.partialDeepStrictEqual(assistants, [{ clientName: "Reconnected" }]);
   });
 });

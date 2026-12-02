@@ -1,0 +1,8 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": [],
+    "tsBuildInfoFile": "${configDir}/.cache/tsbuildinfo.src.json"
+  },
+  "exclude": ["src/**/*.test.ts", "src/**/test-support/**"]
+}

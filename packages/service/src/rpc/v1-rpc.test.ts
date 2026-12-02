@@ -1,7 +1,8 @@
 import { rateLimit } from "@repo/db/auth-schema";
 import { db } from "@repo/db/drizzle-client";
 import { dbSuite } from "@repo/db/test-database";
-import { afterEach, expect, it, vi } from "vitest";
+import assert from "node:assert/strict";
+import { afterEach, it, mock } from "node:test";
 
 import { getAuth } from "../auth/auth.ts";
 import { holderRateKey, RATE_WINDOWS } from "../rate-limit.ts";
@@ -9,7 +10,7 @@ import { signInPhone, signUpUser, userIdOf } from "../test-support/auth-requests
 import { buildHeaders, phoneHeaders, v1Link, v1Post } from "../test-support/v1-link.test-utils.ts";
 
 afterEach(() => {
-  vi.restoreAllMocks();
+  mock.restoreAll();
 });
 
 dbSuite("the wire past admission", () => {
@@ -17,7 +18,7 @@ dbSuite("the wire past admission", () => {
     await signUpUser("wire-paths@example.test");
     const phone = phoneHeaders(await signInPhone("wire-paths@example.test"));
     const missing = await v1Post("account/no-such-row", phone);
-    expect(missing.status).toBe(404);
+    assert.strictEqual(missing.status, 404);
 
     const huge = await v1Post(
       "account/delete",
@@ -25,7 +26,7 @@ dbSuite("the wire past admission", () => {
       JSON.stringify({ json: { password: "x".repeat(4_600_000) } }),
     );
 
-    expect(huge.status).toBe(413);
+    assert.strictEqual(huge.status, 413);
   });
 
   it("hands no other origin an answer", async () => {
@@ -34,8 +35,8 @@ dbSuite("the wire past admission", () => {
 
     for (const origin of ["https://elsewhere.example", "null"]) {
       const answer = await v1Post("account/devices/list", { ...phone, origin });
-      expect(answer.status).toBe(200);
-      expect(answer.headers.get("access-control-allow-origin"), origin).toBeNull();
+      assert.strictEqual(answer.status, 200);
+      assert.strictEqual(answer.headers.get("access-control-allow-origin"), null, origin);
     }
   });
 
@@ -56,26 +57,35 @@ dbSuite("the wire past admission", () => {
       JSON.stringify({ json: reserve }),
     );
 
-    expect(refused.status).toBe(429);
+    assert.strictEqual(refused.status, 429);
     const retryAfter = Number(refused.headers.get("retry-after"));
-    expect(retryAfter).toBeGreaterThanOrEqual(59);
-    expect(retryAfter).toBeLessThanOrEqual(61);
-    await expect(refused.json()).resolves.toMatchObject({
+    assert.ok(retryAfter >= 59);
+    assert.ok(retryAfter <= 61);
+    assert.partialDeepStrictEqual(await refused.json(), {
       json: { code: "TOO_MANY_REQUESTS", data: { retryAfterSeconds: retryAfter }, defined: true },
     });
   });
 
   it("answers a throw as the protocol's fault, never Next's own 500, and logs it", async () => {
-    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
-    vi.spyOn(getAuth().api, "getSession").mockRejectedValueOnce(new Error("Postgres is down"));
+    const logged = mock.method(console, "error", () => {});
+    mock.method(
+      getAuth().api,
+      "getSession",
+      async () => {
+        await Promise.reject(new Error("Postgres is down"));
+      },
+      { times: 1 },
+    );
     const phone = v1Link({ ...buildHeaders(), cookie: "any", "expo-origin": "inteligir://" });
-    await expect(phone.refusalOf(phone.account.devices.list())).resolves.toStrictEqual({
+    assert.deepStrictEqual(await phone.refusalOf(phone.account.devices.list()), {
       code: "INTERNAL_SERVER_ERROR",
       defined: false,
       status: 500,
     });
-    expect(logged).toHaveBeenCalledWith(
-      expect.objectContaining({ event: "unhandled-error", message: "Postgres is down" }),
+    logged.mock.restore();
+    assert.partialDeepStrictEqual(
+      logged.mock.calls.map((call) => call.arguments),
+      [[{ event: "unhandled-error", message: "Postgres is down" }]],
     );
   });
 });

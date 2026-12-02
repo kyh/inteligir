@@ -2,7 +2,9 @@ import { on } from "node:events";
 import { createORPCClient, DynamicLink } from "@orpc/client";
 import { createTanstackQueryUtils } from "@orpc/tanstack-query";
 import { QueryClient, QueryObserver } from "@tanstack/query-core";
-import { describe, expect, it, vi } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { waitFor } from "@repo/contract/test-support/timers.test-utils";
 import { z } from "zod";
 
 import type { AgentEvent } from "@repo/contract/library/agent-events";
@@ -102,14 +104,23 @@ describe("a conversation followed as it happens", () => {
     });
 
     const first = await queryClient.query(follow(THREAD));
-    expect(first.rows.map(({ eventId }) => eventId)).toStrictEqual(["1:1:0", "1:2:0"]);
-    expect(first.draft).toBe("Writing");
+    assert.deepStrictEqual(
+      first.rows.map(({ eventId }) => eventId),
+      ["1:1:0", "1:2:0"],
+    );
+    assert.strictEqual(first.draft, "Writing");
 
     stored.push(replyAt(3));
     const resumed = await queryClient.query(follow(THREAD));
-    expect(resumed.rows.map(({ eventId }) => eventId)).toStrictEqual(["1:1:0", "1:2:0", "1:3:0"]);
-    expect(resumed.draft).toBe("");
-    expect(asked.map(({ lastEventId }) => lastEventId)).toStrictEqual([undefined, "1:2:0"]);
+    assert.deepStrictEqual(
+      resumed.rows.map(({ eventId }) => eventId),
+      ["1:1:0", "1:2:0", "1:3:0"],
+    );
+    assert.strictEqual(resumed.draft, "");
+    assert.deepStrictEqual(
+      asked.map(({ lastEventId }) => lastEventId),
+      [undefined, "1:2:0"],
+    );
   });
 
   it("aborts its stream once nothing shows the thread, keeping what it read", async () => {
@@ -127,17 +138,17 @@ describe("a conversation followed as it happens", () => {
 
     const stop = shown.subscribe(() => {});
 
-    await vi.waitFor(() => {
-      expect(shown.getCurrentResult().data?.rows).toHaveLength(1);
+    await waitFor(() => {
+      assert.strictEqual(shown.getCurrentResult().data?.rows.length, 1);
     });
     feeds[0]?.send({ kind: "draft", text: "Half a rep" });
-    await vi.waitFor(() => {
-      expect(shown.getCurrentResult().data?.draft).toBe("Half a rep");
+    await waitFor(() => {
+      assert.strictEqual(shown.getCurrentResult().data?.draft, "Half a rep");
     });
 
     stop();
-    expect(asked[0]?.signal?.aborted).toBe(true);
-    expect(queryClient.getQueryData(follow(THREAD).queryKey)).toMatchObject({
+    assert.strictEqual(asked[0]?.signal?.aborted, true);
+    assert.partialDeepStrictEqual(queryClient.getQueryData(follow(THREAD).queryKey), {
       rows: [{ eventId: "1:1:0" }],
     });
   });
@@ -166,33 +177,33 @@ describe("a conversation followed as it happens", () => {
 
     const stop = shown.subscribe(() => {});
 
-    await vi.waitFor(() => {
-      expect(changesAsked()).toBe(1);
-      expect(feeds).toHaveLength(1);
+    await waitFor(() => {
+      assert.strictEqual(changesAsked(), 1);
+      assert.strictEqual(feeds.length, 1);
     });
 
     feeds[0]?.send(
       { kind: "event", row: row(1, { reason: "done", turn: 1, type: "turn.ended" }) },
       { kind: "caughtUp" },
     );
-    await vi.waitFor(() => {
-      expect(shown.getCurrentResult().data?.rows).toHaveLength(1);
+    await waitFor(() => {
+      assert.strictEqual(shown.getCurrentResult().data?.rows.length, 1);
     });
-    expect(queryClient.getQueryState(undoable)?.isInvalidated).toBe(false);
-    expect(changesAsked()).toBe(1);
+    assert.strictEqual(queryClient.getQueryState(undoable)?.isInvalidated, false);
+    assert.strictEqual(changesAsked(), 1);
 
     const result = { isError: false, summary: "Wrote it", toolUseId: "t1" };
     feeds[0]?.send({ kind: "event", row: row(2, { ...result, type: "agent.tool_result" }) });
-    await vi.waitFor(() => {
-      expect(changesAsked()).toBe(2);
+    await waitFor(() => {
+      assert.strictEqual(changesAsked(), 2);
     });
-    expect(queryClient.getQueryState(undoable)?.isInvalidated).toBe(false);
+    assert.strictEqual(queryClient.getQueryState(undoable)?.isInvalidated, false);
 
     feeds[0]?.send({ kind: "event", row: row(3, { reason: "done", turn: 2, type: "turn.ended" }) });
-    await vi.waitFor(() => {
-      expect(changesAsked()).toBe(3);
+    await waitFor(() => {
+      assert.strictEqual(changesAsked(), 3);
     });
-    expect(queryClient.getQueryState(undoable)?.isInvalidated).toBe(true);
+    assert.strictEqual(queryClient.getQueryState(undoable)?.isInvalidated, true);
     stop();
     stopChanges();
   });

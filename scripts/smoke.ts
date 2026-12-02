@@ -16,7 +16,7 @@ import type { V1Client } from "@repo/contract/rpc/v1-contract";
 import { z } from "zod";
 
 import manifest from "../package.json" with { type: "json" };
-import { mcpConformance } from "./mcp-conformance";
+import { mcpConformance } from "./mcp-conformance.ts";
 
 type HeaderMap = Readonly<Record<string, string>>;
 

@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
-import { expect, test } from "vitest";
+import assert from "node:assert/strict";
+import { test } from "node:test";
 import { db } from "./drizzle-client.ts";
 import { dbSuite } from "./test-database.ts";
 
@@ -14,6 +15,9 @@ dbSuite("the pushed schema", () => {
       "objects",
     );
 
-    expect(open.map((row) => row.relname)).toEqual([]);
+    assert.deepStrictEqual(
+      open.map((row) => row.relname),
+      [],
+    );
   });
 });

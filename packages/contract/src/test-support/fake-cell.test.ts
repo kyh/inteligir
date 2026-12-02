@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import type { BodyBlock } from "../library/derive-item.ts";
 import { fileSha } from "../library/file-sha.ts";
@@ -32,14 +33,14 @@ describe("the rows a suite seeds in the fake cell", () => {
     const gone = cell.seed.item({ deletedAt: 1 });
 
     const page = await library.listing.page({ limit: 10, scope: { kind: "all" } });
-    expect(page.items).toStrictEqual([cell.listed(id)]);
-    await expect(library.items.get({ id })).resolves.toStrictEqual(cell.held(id));
-    await expect(library.listing.scopes()).resolves.toMatchObject({
+    assert.deepStrictEqual(page.items, [cell.listed(id)]);
+    assert.deepStrictEqual(await library.items.get({ id }), cell.held(id));
+    assert.partialDeepStrictEqual(await library.listing.scopes(), {
       deleted: 1,
       containers: [{ id: reading, items: 1, kind: "folder", title: "Reading" }],
     });
-    expect(cell.held(gone).fields.deletedAt).toBe(1);
-    expect(cell.calls).toStrictEqual([
+    assert.strictEqual(cell.held(gone).fields.deletedAt, 1);
+    assert.deepStrictEqual(cell.calls, [
       "laptop library/listing/page",
       "laptop library/items/get",
       "laptop library/listing/scopes",
@@ -52,11 +53,11 @@ describe("the rows a suite seeds in the fake cell", () => {
     cell.seed.item({ deletedAt: 1, kind: "link", url });
     const held = cell.seed.item({ kind: "link", url });
 
-    expect(() => cell.seed.item({ kind: "link", url: `${url}#top` })).toThrow(
-      `a live item holds ${url}#top already`,
-    );
-    expect([...cell.items().keys()]).toHaveLength(2);
-    expect(cell.held(held).fields.deletedAt).toBeNull();
+    assert.throws(() => cell.seed.item({ kind: "link", url: `${url}#top` }), {
+      message: `a live item holds ${url}#top already`,
+    });
+    assert.strictEqual([...cell.items().keys()].length, 2);
+    assert.strictEqual(cell.held(held).fields.deletedAt, null);
   });
 
   it("refuses one naming a file whose bytes never came up, as no write could land it", () => {
@@ -68,8 +69,8 @@ describe("the rows a suite seeds in the fake cell", () => {
       section: "note",
     };
 
-    expect(() => cell.seed.item({}, [picture])).toThrow(BlobMissingError);
-    expect(() => cell.seed.item({ coverSha: sha })).toThrow(BlobMissingError);
-    expect(cell.items().size).toBe(0);
+    assert.throws(() => cell.seed.item({}, [picture]), BlobMissingError);
+    assert.throws(() => cell.seed.item({ coverSha: sha }), BlobMissingError);
+    assert.strictEqual(cell.items().size, 0);
   });
 });

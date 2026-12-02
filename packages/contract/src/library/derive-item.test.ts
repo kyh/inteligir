@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { deriveBody, deriveItem } from "./derive-item.ts";
 import type { BodyBlock } from "./derive-item.ts";
@@ -30,10 +31,10 @@ const linked: LibraryBlock = {
   type: "p",
 };
 
-describe(deriveBody, () => {
+describe(deriveBody.name, () => {
   it("reads an item link by its item's id and a url by its key, and a `[[…]]` the text it is", () => {
     const derived = derive(noteFixture(), bodyOf([linked]));
-    expect(derived.body.links).toStrictEqual([
+    assert.deepStrictEqual(derived.body.links, [
       { targetId: "item-2", targetKey: null },
       { targetId: null, targetKey: "example.com/a" },
     ]);
@@ -51,8 +52,8 @@ describe(deriveBody, () => {
     };
 
     const derived = derive(noteFixture(), bodyOf([mentioned]));
-    expect(derived.card.preview).toBe("See Other now.");
-    expect(derived.body.text).toBe("See Other now.");
+    assert.strictEqual(derived.card.preview, "See Other now.");
+    assert.strictEqual(derived.body.text, "See Other now.");
   });
 
   it("reads a link to an untitled item by its id alone", () => {
@@ -62,7 +63,7 @@ describe(deriveBody, () => {
       type: "p",
     };
 
-    expect(derive(noteFixture(), bodyOf([untitled])).body.links).toMatchObject([
+    assert.partialDeepStrictEqual(derive(noteFixture(), bodyOf([untitled])).body.links, [
       { targetId: "item-2", targetKey: null },
     ]);
   });
@@ -76,9 +77,9 @@ describe(deriveBody, () => {
       ]),
     );
 
-    expect(derived.card.preview).toBe("Words here");
-    expect(derived.card.title).toBe("Words here");
-    expect(derived.body.text).toBe("\nWords here");
+    assert.strictEqual(derived.card.preview, "Words here");
+    assert.strictEqual(derived.card.title, "Words here");
+    assert.strictEqual(derived.body.text, "\nWords here");
   });
 
   it("joins the field's tags and the body's chips, each origin once, case folded", () => {
@@ -87,7 +88,7 @@ describe(deriveBody, () => {
       bodyOf([linked, { ...linked, id: "p3" }]),
     );
 
-    expect(derived.tags).toStrictEqual([
+    assert.deepStrictEqual(derived.tags, [
       { origin: "field", tag: "work/plans" },
       { origin: "field", tag: "Read" },
       { origin: "inline", tag: "Work/plans" },
@@ -111,10 +112,10 @@ describe(deriveBody, () => {
       type: "code_block",
     };
 
-    expect(derive(noteFixture(), bodyOf([literal, fenced])).tags).toStrictEqual([
+    assert.deepStrictEqual(derive(noteFixture(), bodyOf([literal, fenced])).tags, [
       { origin: "inline", tag: "kept" },
     ]);
-    expect(derive(noteFixture(), bodyOf([literal, fenced], "article")).tags).toStrictEqual([]);
+    assert.deepStrictEqual(derive(noteFixture(), bodyOf([literal, fenced], "article")).tags, []);
   });
 
   it("reads a #tag up to a line long, as a field's tag is held, and a longer one as text", () => {
@@ -125,7 +126,7 @@ describe(deriveBody, () => {
       bodyOf([paragraph("p", `#${atLine} and #${atLine}s, not a tag`)]),
     );
 
-    expect(derived.tags).toStrictEqual([{ origin: "inline", tag: atLine }]);
+    assert.deepStrictEqual(derived.tags, [{ origin: "inline", tag: atLine }]);
   });
 
   it("reads a body's text, its files and whether it holds a page", () => {
@@ -136,32 +137,41 @@ describe(deriveBody, () => {
       ...bodyOf([image, paragraph("a", "Read.")], "article"),
     ]);
 
-    expect(derived.body.text).toBe(
+    assert.strictEqual(
+      derived.body.text,
       "See Other and [[Not Yet]], the site #Work/plans marked\n\nRead.",
     );
-    expect(derived.body.digest).toMatchObject({ article: true, files: ["a".repeat(64)] });
-    expect(derive(noteFixture(), bodyOf([linked])).body.digest.article).toBe(false);
+    assert.partialDeepStrictEqual(derived.body.digest, { article: true, files: ["a".repeat(64)] });
+    assert.strictEqual(derive(noteFixture(), bodyOf([linked])).body.digest.article, false);
   });
 
   it("names an untitled item by its first heading, else its first line", () => {
     const heading: LibraryBlock = { children: [{ text: "Plans\nfor May" }], id: "h", type: "h2" };
-    expect(
+    assert.strictEqual(
       derive(noteFixture({ title: "  " }), bodyOf([paragraph("p", "body"), heading])).card.title,
-    ).toBe("Plans");
-    expect(
+      "Plans",
+    );
+    assert.strictEqual(
       derive(noteFixture({ title: "" }), bodyOf([paragraph("p", "  first\nsecond")])).card.title,
-    ).toBe("first");
-    expect(derive(noteFixture({ title: "Named" }), bodyOf([heading])).card.title).toBe("Named");
+      "first",
+    );
+    assert.strictEqual(
+      derive(noteFixture({ title: "Named" }), bodyOf([heading])).card.title,
+      "Named",
+    );
   });
 
   it("names a saved link nobody named by its address, whatever its words say", () => {
     const link = noteFixture({ kind: "link", url: "https://stephango.com/file-over-app" });
     const words = bodyOf([paragraph("p", "First words.")]);
-    expect(derive({ ...link, title: "" }, words)).toMatchObject({
+    assert.partialDeepStrictEqual(derive({ ...link, title: "" }, words), {
       card: { title: "stephango.com - file over app" },
       search: { title: "stephango.com - file over app" },
     });
-    expect(derive({ ...link, title: "File over app" }, words).card.title).toBe("File over app");
+    assert.strictEqual(
+      derive({ ...link, title: "File over app" }, words).card.title,
+      "File over app",
+    );
   });
 
   it("cards an item: its first paragraph, its outline and its words", () => {
@@ -171,7 +181,7 @@ describe(deriveBody, () => {
       paragraph("p", "The first paragraph."),
     ]);
 
-    expect(derive(noteFixture(), blocks).card).toStrictEqual({
+    assert.deepStrictEqual(derive(noteFixture(), blocks).card, {
       outline: [{ blockId: "h", level: 1, text: "Intro" }],
       preview: "The first paragraph.",
       title: "A note",
@@ -187,9 +197,9 @@ describe(deriveBody, () => {
     ]);
 
     const derived = derive(noteFixture({ aliases: ["Alt"], title: "" }), blocks);
-    expect(derived.card.outline).toStrictEqual([{ blockId: "h2", level: 2, text: "Two" }]);
-    expect(derived.search.headings).toBe("Four\nTwo\nSix\nAlt");
-    expect(derived.card.title).toBe("Four");
+    assert.deepStrictEqual(derived.card.outline, [{ blockId: "h2", level: 2, text: "Two" }]);
+    assert.strictEqual(derived.search.headings, "Four\nTwo\nSix\nAlt");
+    assert.strictEqual(derived.card.title, "Four");
   });
 
   it("keeps a card's outline short however many and long its headings run", () => {
@@ -217,12 +227,13 @@ describe(deriveBody, () => {
     ];
 
     const { outline } = derive(noteFixture(), bodyOf(headings)).card;
-    expect(outline.length).toBeLessThan(headings.length);
-    expect(outline.map((entry) => entry.blockId)).toStrictEqual(
+    assert.ok(outline.length < headings.length);
+    assert.deepStrictEqual(
+      outline.map((entry) => entry.blockId),
       headings.slice(0, outline.length).map((block) => block.id),
     );
-    expect(Math.max(...outline.map((entry) => entry.text.length))).toBeLessThanOrEqual(100);
-    expect(outline[0]?.text).toBe(`${"w".repeat(99)}…`);
+    assert.ok(Math.max(...outline.map((entry) => entry.text.length)) <= 100);
+    assert.strictEqual(outline[0]?.text, `${"w".repeat(99)}…`);
   });
 
   it("reads a table row by cell and a code block by line, and reads nothing from a rich block", () => {
@@ -251,7 +262,7 @@ describe(deriveBody, () => {
       { children: leaf, id: "x", type: "html_block", value: "<b>hidden</b>" },
     ]);
 
-    expect(derive(noteFixture(), blocks).body.text).toBe("a\tb\none()\ntwo()\n");
+    assert.strictEqual(derive(noteFixture(), blocks).body.text, "a\tb\none()\ntwo()\n");
   });
 
   it("ranks a url item's address, site and tags as its meta", () => {
@@ -265,7 +276,7 @@ describe(deriveBody, () => {
       [],
     );
 
-    expect(derived.search.meta).toBe("example.com post\nExample\nread");
-    expect(derived.urlKey).toBe("example.com/post");
+    assert.strictEqual(derived.search.meta, "example.com post\nExample\nread");
+    assert.strictEqual(derived.urlKey, "example.com/post");
   });
 });

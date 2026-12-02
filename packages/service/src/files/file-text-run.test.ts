@@ -2,7 +2,8 @@ import { db } from "@repo/db/drizzle-client";
 import { job } from "@repo/db/library-schema";
 import { dbSuite } from "@repo/db/test-database";
 import { and, eq } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { drainJobs } from "../jobs/drain-jobs.ts";
 import { JOB_RUNS } from "../jobs/job-kinds.ts";
@@ -88,17 +89,17 @@ const drained = async (accountId: string) =>
 
 describe("a picture's transcript", () => {
   it("keeps each paragraph on one line, and none for a picture with no words", () => {
-    expect(transcriptParagraphs("Quarterly plan\n\nShip the\nexport  by Friday\n")).toStrictEqual([
-      "Quarterly plan",
-      "Ship the export by Friday",
-    ]);
-    expect(transcriptParagraphs(" NO TEXT\n")).toStrictEqual([]);
+    assert.deepStrictEqual(
+      transcriptParagraphs("Quarterly plan\n\nShip the\nexport  by Friday\n"),
+      ["Quarterly plan", "Ship the export by Friday"],
+    );
+    assert.deepStrictEqual(transcriptParagraphs(" NO TEXT\n"), []);
   });
 });
 
 dbSuite("a PDF's text", () => {
   it("reads each page's words as paragraphs", async () => {
-    await expect(pdfParagraphs(PAPER)).resolves.toStrictEqual([
+    assert.deepStrictEqual(await pdfParagraphs(PAPER), [
       "Herons wade the marsh at dawn",
       "Tidal flats feed the colony",
     ]);
@@ -107,40 +108,43 @@ dbSuite("a PDF's text", () => {
   it("leaves the bytes it reads as they were", async () => {
     const bytes = Uint8Array.from(PAPER);
     await pdfParagraphs(bytes);
-    expect(bytes).toStrictEqual(PAPER);
+    assert.deepStrictEqual(bytes, PAPER);
   });
 
   it("reads nothing from bytes that aren't a PDF", async () => {
-    await expect(
-      pdfParagraphs(new TextEncoder().encode("%PDF-1.7\nnot one")),
-    ).resolves.toStrictEqual([]);
+    assert.deepStrictEqual(await pdfParagraphs(new TextEncoder().encode("%PDF-1.7\nnot one")), []);
   });
 
   it("lands an added PDF's words as its article, so search finds words inside it", async () => {
     const { accountId, id, library } = await savedPdf(PAPER);
-    await expect(drained(accountId)).resolves.toMatchObject({ failed: 0, ran: 1 });
+    assert.partialDeepStrictEqual(await drained(accountId), { failed: 0, ran: 1 });
 
     const whole = await readItemWhole(db, accountId, id);
-    expect(whole?.blocks.filter(({ section }) => section === "article")).toMatchObject([
-      { block: { children: [{ text: "Herons wade the marsh at dawn" }], type: "p" } },
-      { block: { children: [{ text: "Tidal flats feed the colony" }], type: "p" } },
-    ]);
-    await expect(library.search({ query: "tidal colony" })).resolves.toMatchObject({
+    assert.strictEqual(whole?.blocks.filter(({ section }) => section === "article").length, 2);
+    assert.partialDeepStrictEqual(
+      whole?.blocks.filter(({ section }) => section === "article"),
+      [
+        { block: { children: [{ text: "Herons wade the marsh at dawn" }], type: "p" } },
+        { block: { children: [{ text: "Tidal flats feed the colony" }], type: "p" } },
+      ],
+    );
+    assert.partialDeepStrictEqual(await library.search({ query: "tidal colony" }), {
       hits: [{ id, kind: "pdf" }],
     });
-    await expect(
-      db
+    assert.deepStrictEqual(
+      await db
         .select()
         .from(job)
         .where(and(eq(job.accountId, accountId), notSettling)),
-    ).resolves.toHaveLength(0);
+      [],
+    );
   });
 
   it("leaves a PDF with no words as it was", async () => {
     const { accountId, id } = await savedPdf(pdfOf([[]]));
     const before = await readItemWhole(db, accountId, id);
-    await expect(drained(accountId)).resolves.toMatchObject({ failed: 0, ran: 1 });
-    await expect(readItemWhole(db, accountId, id)).resolves.toStrictEqual(before);
+    assert.partialDeepStrictEqual(await drained(accountId), { failed: 0, ran: 1 });
+    assert.deepStrictEqual(await readItemWhole(db, accountId, id), before);
   });
 
   it("reads a PDF once, never over an article it already has", async () => {
@@ -148,8 +152,8 @@ dbSuite("a PDF's text", () => {
     await drained(accountId);
     const read = await readItemWhole(db, accountId, id);
     await library.items.organize({ ids: [id], pinned: true });
-    await expect(drained(accountId)).resolves.toMatchObject({ ran: 0 });
-    await expect(readItemWhole(db, accountId, id)).resolves.toMatchObject({
+    assert.partialDeepStrictEqual(await drained(accountId), { ran: 0 });
+    assert.partialDeepStrictEqual(await readItemWhole(db, accountId, id), {
       bodyVersion: read?.bodyVersion,
     });
   });
@@ -171,21 +175,25 @@ dbSuite("a PDF's text", () => {
     });
 
     await library.items.refresh({ id });
-    await expect(drained(accountId)).resolves.toMatchObject({ failed: 0, ran: 1 });
+    assert.partialDeepStrictEqual(await drained(accountId), { failed: 0, ran: 1 });
 
     const again = await readItemWhole(db, accountId, id);
-    expect(again?.blocks.filter(({ section }) => section === "article")).toMatchObject([
-      { block: { children: [{ text: "Herons wade the marsh at dawn" }] } },
-      { block: { children: [{ text: "Tidal flats feed the colony" }] } },
-    ]);
+    assert.strictEqual(again?.blocks.filter(({ section }) => section === "article").length, 2);
+    assert.partialDeepStrictEqual(
+      again?.blocks.filter(({ section }) => section === "article"),
+      [
+        { block: { children: [{ text: "Herons wade the marsh at dawn" }] } },
+        { block: { children: [{ text: "Tidal flats feed the colony" }] } },
+      ],
+    );
   });
 
   it("reads no picture's words without a model to read them, and leaves it as it was", async () => {
     const { accountId, id } = await savedFile(PNG, "image/png", "screenshot.png");
     const before = await readItemWhole(db, accountId, id);
 
-    expect(before?.item.fields.kind).toBe("image");
-    await expect(drained(accountId)).resolves.toMatchObject({ failed: 0, ran: 1 });
-    await expect(readItemWhole(db, accountId, id)).resolves.toStrictEqual(before);
+    assert.strictEqual(before?.item.fields.kind, "image");
+    assert.partialDeepStrictEqual(await drained(accountId), { failed: 0, ran: 1 });
+    assert.deepStrictEqual(await readItemWhole(db, accountId, id), before);
   });
 });

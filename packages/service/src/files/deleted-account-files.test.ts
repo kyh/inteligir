@@ -4,7 +4,8 @@ import { user } from "@repo/db/auth-schema";
 import { db } from "@repo/db/drizzle-client";
 import { dbSuite } from "@repo/db/test-database";
 import { eq } from "drizzle-orm";
-import { expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { it } from "node:test";
 
 import { makeAccount } from "../test-support/library.fixture.ts";
 import { emptyDeletedAccounts } from "./deleted-account-files.ts";
@@ -31,13 +32,13 @@ dbSuite("emptying deleted accounts' files", () => {
     await db.delete(user).where(eq(user.id, deleted));
     deletedFiles.push(await keptFileOf(deleted));
 
-    await expect(emptyDeletedAccounts(Date.now() + MINUTE_MS)).resolves.toBe(1);
+    assert.strictEqual(await emptyDeletedAccounts(Date.now() + MINUTE_MS), 1);
 
     for (const pathname of deletedFiles) {
-      await expect(FILE_STORE.head(pathname)).resolves.toBeNull();
+      assert.strictEqual(await FILE_STORE.head(pathname), null);
     }
 
-    await expect(FILE_STORE.head(standingFile)).resolves.toMatchObject({ expiresAt: null });
-    await expect(emptyDeletedAccounts(Date.now() + MINUTE_MS)).resolves.toBe(0);
+    assert.partialDeepStrictEqual(await FILE_STORE.head(standingFile), { expiresAt: null });
+    assert.strictEqual(await emptyDeletedAccounts(Date.now() + MINUTE_MS), 0);
   });
 });

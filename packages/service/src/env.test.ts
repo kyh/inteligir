@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import { z } from "zod";
 
 import { ENV_KEYS, parseEnv } from "./env.ts";
@@ -24,88 +25,98 @@ const exampleKeys = (text: string) =>
 describe("env", () => {
   it("defaults what it may and leaves the rest unset", () => {
     const env = parseEnv({});
-    expect(env.MIN_CLIENT_BUILD).toStrictEqual({ major: 0, minor: 7, patch: 0, prerelease: false });
-    expect(env.LIBRARY_STORAGE_CAP_BYTES).toBe(1_073_741_824);
-    expect(env.EMAIL_MODE).toBeUndefined();
-    expect(env.RATE_LIMIT_DISABLED).toBe(false);
-    expect(env.APP_URL).toBeUndefined();
-    expect(env.POSTGRES_URL).toBeUndefined();
+    assert.deepStrictEqual(env.MIN_CLIENT_BUILD, {
+      major: 0,
+      minor: 7,
+      patch: 0,
+      prerelease: false,
+    });
+    assert.strictEqual(env.LIBRARY_STORAGE_CAP_BYTES, 1_073_741_824);
+    assert.strictEqual(env.EMAIL_MODE, undefined);
+    assert.strictEqual(env.RATE_LIMIT_DISABLED, false);
+    assert.strictEqual(env.APP_URL, undefined);
+    assert.strictEqual(env.POSTGRES_URL, undefined);
   });
 
   it("reads a blank secret as unset, so its feature stays off", () => {
     const blank = parseEnv({ BETTER_AUTH_SECRET: "", CRON_SECRET: "  ", RESEND_API_KEY: " " });
-    expect(blank.CRON_SECRET).toBeUndefined();
-    expect(blank.BETTER_AUTH_SECRET).toBeUndefined();
-    expect(blank.RESEND_API_KEY).toBeUndefined();
-    expect(parseEnv({ CRON_SECRET: "s3cret" }).CRON_SECRET).toBe("s3cret");
+    assert.strictEqual(blank.CRON_SECRET, undefined);
+    assert.strictEqual(blank.BETTER_AUTH_SECRET, undefined);
+    assert.strictEqual(blank.RESEND_API_KEY, undefined);
+    assert.strictEqual(parseEnv({ CRON_SECRET: "s3cret" }).CRON_SECRET, "s3cret");
   });
 
   it("runs the agent's mock model only off Vercel", () => {
-    expect(parseEnv({ AGENT_MOCK_MODEL: "true" }).AGENT_MOCK_MODEL).toBe(true);
-    expect(() => parseEnv({ AGENT_MOCK_MODEL: "true", VERCEL: "1" })).toThrow(/local runs/u);
-    expect(parseEnv({ VERCEL: "1" }).AGENT_MOCK_MODEL).toBe(false);
+    assert.strictEqual(parseEnv({ AGENT_MOCK_MODEL: "true" }).AGENT_MOCK_MODEL, true);
+    assert.throws(() => parseEnv({ AGENT_MOCK_MODEL: "true", VERCEL: "1" }), /local runs/u);
+    assert.strictEqual(parseEnv({ VERCEL: "1" }).AGENT_MOCK_MODEL, false);
   });
 
   it("keeps APP_URL to its origin", () => {
-    expect(parseEnv({ APP_URL: "https://inteligir.vercel.app/library/" }).APP_URL).toBe(
+    assert.strictEqual(
+      parseEnv({ APP_URL: "https://inteligir.vercel.app/library/" }).APP_URL,
       "https://inteligir.vercel.app",
     );
-    expect(() => parseEnv({ APP_URL: "ftp://inteligir.com" })).toThrow();
+    assert.throws(() => parseEnv({ APP_URL: "ftp://inteligir.com" }));
   });
 
   it("takes a Postgres URL alone", () => {
     const url = "postgresql://postgres:postgres@127.0.0.1:54622/postgres";
-    expect(parseEnv({ POSTGRES_URL: url }).POSTGRES_URL).toBe(url);
-    expect(() => parseEnv({ POSTGRES_URL: "mysql://127.0.0.1/db" })).toThrow();
+    assert.strictEqual(parseEnv({ POSTGRES_URL: url }).POSTGRES_URL, url);
+    assert.throws(() => parseEnv({ POSTGRES_URL: "mysql://127.0.0.1/db" }));
   });
 
   it("reads the build floor as a release version, and refuses anything else", () => {
-    expect(parseEnv({ MIN_CLIENT_BUILD: "0.9.1" }).MIN_CLIENT_BUILD).toStrictEqual({
+    assert.deepStrictEqual(parseEnv({ MIN_CLIENT_BUILD: "0.9.1" }).MIN_CLIENT_BUILD, {
       major: 0,
       minor: 9,
       patch: 1,
       prerelease: false,
     });
-    expect(() => parseEnv({ MIN_CLIENT_BUILD: "0.9" })).toThrow(/release version/u);
-    expect(() => parseEnv({ MIN_CLIENT_BUILD: "0.9.1-beta" })).toThrow(/release version/u);
+    assert.throws(() => parseEnv({ MIN_CLIENT_BUILD: "0.9" }), /release version/u);
+    assert.throws(() => parseEnv({ MIN_CLIENT_BUILD: "0.9.1-beta" }), /release version/u);
   });
 
   it("reads the storage cap as whole bytes past zero", () => {
-    expect(parseEnv({ LIBRARY_STORAGE_CAP_BYTES: "1048576" }).LIBRARY_STORAGE_CAP_BYTES).toBe(
+    assert.strictEqual(
+      parseEnv({ LIBRARY_STORAGE_CAP_BYTES: "1048576" }).LIBRARY_STORAGE_CAP_BYTES,
       1_048_576,
     );
 
     for (const spelled of ["0", "-1", "1GB", "1.5", "99999999999999999999"]) {
-      expect(() => parseEnv({ LIBRARY_STORAGE_CAP_BYTES: spelled })).toThrow();
+      assert.throws(() => parseEnv({ LIBRARY_STORAGE_CAP_BYTES: spelled }));
     }
   });
 
   it("takes only the exact words for a flag", () => {
-    expect(parseEnv({ RATE_LIMIT_DISABLED: "true" }).RATE_LIMIT_DISABLED).toBe(true);
-    expect(parseEnv({ RATE_LIMIT_DISABLED: "false" }).RATE_LIMIT_DISABLED).toBe(false);
+    assert.strictEqual(parseEnv({ RATE_LIMIT_DISABLED: "true" }).RATE_LIMIT_DISABLED, true);
+    assert.strictEqual(parseEnv({ RATE_LIMIT_DISABLED: "false" }).RATE_LIMIT_DISABLED, false);
 
     for (const spelled of ["TRUE", "1", "yes"]) {
-      expect(() => parseEnv({ RATE_LIMIT_DISABLED: spelled })).toThrow();
+      assert.throws(() => parseEnv({ RATE_LIMIT_DISABLED: spelled }));
     }
   });
 
   it("sends through Resend only with its key and a sender, and knows no other mode", () => {
-    expect(parseEnv({ EMAIL_MODE: "log" }).EMAIL_MODE).toBe("log");
-    expect(
+    assert.strictEqual(parseEnv({ EMAIL_MODE: "log" }).EMAIL_MODE, "log");
+    assert.strictEqual(
       parseEnv({ EMAIL_FROM: "a <a@example.test>", EMAIL_MODE: "resend", RESEND_API_KEY: "re_1" })
         .EMAIL_MODE,
-    ).toBe("resend");
-    expect(() => parseEnv({ EMAIL_FROM: "a <a@example.test>", EMAIL_MODE: "resend" })).toThrow(
+      "resend",
+    );
+    assert.throws(
+      () => parseEnv({ EMAIL_FROM: "a <a@example.test>", EMAIL_MODE: "resend" }),
       /RESEND_API_KEY/u,
     );
-    expect(() => parseEnv({ EMAIL_MODE: "resend", RESEND_API_KEY: "re_1" })).toThrow(/EMAIL_FROM/u);
-    expect(() => parseEnv({ EMAIL_MODE: "smtp" })).toThrow();
+    assert.throws(() => parseEnv({ EMAIL_MODE: "resend", RESEND_API_KEY: "re_1" }), /EMAIL_FROM/u);
+    assert.throws(() => parseEnv({ EMAIL_MODE: "smtp" }));
   });
 
   it("is held to turbo.json's globalEnv and .env.example, key for key", () => {
     const { globalEnv } = turboSchema.parse(JSON.parse(withoutComments(repoFile("turbo.json"))));
-    expect(globalEnv.toSorted()).toStrictEqual([...ENV_KEYS, ...TURBO_ONLY].toSorted());
-    expect(exampleKeys(repoFile(".env.example")).toSorted()).toStrictEqual(
+    assert.deepStrictEqual(globalEnv.toSorted(), [...ENV_KEYS, ...TURBO_ONLY].toSorted());
+    assert.deepStrictEqual(
+      exampleKeys(repoFile(".env.example")).toSorted(),
       [...ENV_KEYS, ...EXAMPLE_ONLY].toSorted(),
     );
   });

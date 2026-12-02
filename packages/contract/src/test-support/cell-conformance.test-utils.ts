@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import type { BodyBlock } from "../library/derive-item.ts";
 import { ITEM_FIELD_CAPS } from "../items/item-field-caps.ts";
@@ -140,18 +141,20 @@ export const cellConformance = (withHost: WithHost) => {
         const { id } = made;
         await library.items.create(made);
         const { blocks, ...row } = await library.items.get({ id });
-        expect(row).toMatchObject({ fields: { kind: "note", title: "Two lines" }, id });
-        expect(blocks.map(({ block }) => block.id)).toStrictEqual([`${id}-0`, `${id}-1`]);
-        expect(row.seq).toBeGreaterThan(0);
-        await expect(library.items.row({ id })).resolves.toStrictEqual(row);
+        assert.partialDeepStrictEqual(row, { fields: { kind: "note", title: "Two lines" }, id });
+        assert.deepStrictEqual(
+          blocks.map(({ block }) => block.id),
+          [`${id}-0`, `${id}-1`],
+        );
+        assert.ok(row.seq > 0);
+        assert.deepStrictEqual(await library.items.row({ id }), row);
 
         await library.items.delete({ ids: [id] });
-        await expect(library.items.get({ id })).resolves.toMatchObject({
-          fields: { deletedAt: expect.any(Number) },
-        });
+        const deleted = await library.items.get({ id });
+        assert.notStrictEqual(deleted.fields.deletedAt, null);
         const stranger = newId();
-        await expect(codeOf(library.items.get({ id: stranger }))).resolves.toBe("NOT_FOUND");
-        await expect(codeOf(library.items.row({ id: stranger }))).resolves.toBe("NOT_FOUND");
+        assert.strictEqual(await codeOf(library.items.get({ id: stranger })), "NOT_FOUND");
+        assert.strictEqual(await codeOf(library.items.row({ id: stranger })), "NOT_FOUND");
       });
     });
 
@@ -159,7 +162,7 @@ export const cellConformance = (withHost: WithHost) => {
       await withLaptop(async ({ library, note }) => {
         const id = await note(["Weeding the #garden, #garden again."], { tags: ["Work"] });
         const page = await library.listing.page({ limit: 10, scope: { kind: "all" } });
-        expect(page.items).toMatchObject([{ id, tags: ["Work", "garden"] }]);
+        assert.partialDeepStrictEqual(page.items, [{ id, tags: ["Work", "garden"] }]);
       });
     });
 
@@ -176,8 +179,11 @@ export const cellConformance = (withHost: WithHost) => {
           words: "FOX",
         });
 
-        expect(live.items.map(({ id }) => id)).toStrictEqual([kept]);
-        expect(live.items[0]?.snippet).toContain("fox");
+        assert.deepStrictEqual(
+          live.items.map(({ id }) => id),
+          [kept],
+        );
+        assert.match(live.items[0]?.snippet ?? "", /fox/u);
       });
     });
 
@@ -194,8 +200,11 @@ export const cellConformance = (withHost: WithHost) => {
           words: "FOX",
         });
 
-        expect(deleted.items.map(({ id }) => id)).toStrictEqual([gone]);
-        expect(deleted.items[0]?.snippet).toContain("fox");
+        assert.deepStrictEqual(
+          deleted.items.map(({ id }) => id),
+          [gone],
+        );
+        assert.match(deleted.items[0]?.snippet ?? "", /fox/u);
       });
     });
   });
@@ -204,10 +213,10 @@ export const cellConformance = (withHost: WithHost) => {
     it("mints an id as a device does for a link saved without one", async () => {
       await withLaptop(async ({ library }) => {
         const { created, item } = await library.items.saveLink({ url: "https://example.com/a" });
-        expect(created).toBe(true);
-        expect(newIdSchema.safeParse(item.id).success).toBe(true);
+        assert.strictEqual(created, true);
+        assert.strictEqual(newIdSchema.safeParse(item.id).success, true);
         const again = await library.items.saveLink({ url: "https://example.com/b" });
-        expect(again.item.id).not.toBe(item.id);
+        assert.notStrictEqual(again.item.id, item.id);
       });
     });
 
@@ -234,7 +243,7 @@ export const cellConformance = (withHost: WithHost) => {
           title: "Trip",
         });
 
-        expect(items).toMatchObject([
+        assert.partialDeepStrictEqual(items, [
           {
             parentId: reading,
             id,
@@ -243,7 +252,7 @@ export const cellConformance = (withHost: WithHost) => {
             title: "Trip",
           },
         ]);
-        await expect(library.items.get({ id })).resolves.toMatchObject({
+        assert.partialDeepStrictEqual(await library.items.get({ id }), {
           fields: { parentId: reading, tags: ["Spring", "plans"], title: "Trip" },
         });
       });
@@ -253,13 +262,15 @@ export const cellConformance = (withHost: WithHost) => {
       await withLaptop(async ({ library, newId, note }) => {
         const id = await note(["Kept."], { title: "Kept" });
 
-        await expect(
-          codeOf(library.items.organize({ ids: [id, newId()], pinned: true })),
-        ).resolves.toBe("NOT_FOUND");
-        await expect(
-          codeOf(library.items.organize({ ids: [id], parent: { id: newId() } })),
-        ).resolves.toBe("NOT_FOUND");
-        await expect(library.items.get({ id })).resolves.toMatchObject({
+        assert.strictEqual(
+          await codeOf(library.items.organize({ ids: [id, newId()], pinned: true })),
+          "NOT_FOUND",
+        );
+        assert.strictEqual(
+          await codeOf(library.items.organize({ ids: [id], parent: { id: newId() } })),
+          "NOT_FOUND",
+        );
+        assert.partialDeepStrictEqual(await library.items.get({ id }), {
           fields: { parentId: null, pinnedAt: null },
         });
       });
@@ -285,7 +296,7 @@ export const cellConformance = (withHost: WithHost) => {
           });
 
         const made = await make(list, "list", null);
-        expect(made.item.fields.list).toMatchObject({ groupBy: "Status" });
+        assert.partialDeepStrictEqual(made.item.fields.list, { groupBy: "Status" });
         const task = newId();
         await make(task, "note", list);
         await library.write({
@@ -309,19 +320,25 @@ export const cellConformance = (withHost: WithHost) => {
           renames: [{ from: "Status", to: "Stage" }],
         });
 
-        expect(renamed.item.fields.list?.groupBy).toBe("Stage");
-        await expect(library.items.get({ id: task })).resolves.toMatchObject({
+        assert.strictEqual(renamed.item.fields.list?.groupBy, "Stage");
+        assert.partialDeepStrictEqual(await library.items.get({ id: task }), {
           fields: { properties: { Stage: "Done" } },
         });
 
         const folder = newId();
         await make(folder, "folder", null);
-        await expect(
-          codeOf(library.items.setList({ id: folder, list: { groupBy: null, properties: [] } })),
-        ).resolves.toBe("CONFLICT");
-        await expect(
-          codeOf(library.items.setList({ id: newId(), list: { groupBy: null, properties: [] } })),
-        ).resolves.toBe("NOT_FOUND");
+        assert.strictEqual(
+          await codeOf(
+            library.items.setList({ id: folder, list: { groupBy: null, properties: [] } }),
+          ),
+          "CONFLICT",
+        );
+        assert.strictEqual(
+          await codeOf(
+            library.items.setList({ id: newId(), list: { groupBy: null, properties: [] } }),
+          ),
+          "NOT_FOUND",
+        );
       });
     });
 
@@ -329,23 +346,23 @@ export const cellConformance = (withHost: WithHost) => {
       await withLaptop(async ({ library, newId, note }) => {
         const id = await note(["Soon gone."]);
         const nobody = newId();
-        await expect(library.items.delete({ ids: [id, nobody] })).resolves.toStrictEqual({
+        assert.deepStrictEqual(await library.items.delete({ ids: [id, nobody] }), {
           deleted: [id],
           missing: [nobody],
         });
         const gone = await library.items.row({ id });
-        await expect(library.items.delete({ ids: [id] })).resolves.toStrictEqual({
+        assert.deepStrictEqual(await library.items.delete({ ids: [id] }), {
           deleted: [id],
           missing: [],
         });
-        await expect(library.items.row({ id })).resolves.toStrictEqual(gone);
+        assert.deepStrictEqual(await library.items.row({ id }), gone);
 
-        await expect(library.items.restore({ ids: [id, nobody] })).resolves.toStrictEqual({
+        assert.deepStrictEqual(await library.items.restore({ ids: [id, nobody] }), {
           addressHeld: [],
           missing: [nobody],
           restored: [id],
         });
-        await expect(library.items.row({ id })).resolves.toMatchObject({
+        assert.partialDeepStrictEqual(await library.items.row({ id }), {
           fields: { deletedAt: null },
         });
       });
@@ -357,7 +374,7 @@ export const cellConformance = (withHost: WithHost) => {
         const { item: first } = await library.items.saveLink({ url });
         await library.items.delete({ ids: [first.id] });
         await library.items.saveLink({ url });
-        await expect(library.items.restore({ ids: [first.id] })).resolves.toStrictEqual({
+        assert.deepStrictEqual(await library.items.restore({ ids: [first.id] }), {
           addressHeld: [first.id],
           missing: [],
           restored: [],
@@ -373,13 +390,14 @@ export const cellConformance = (withHost: WithHost) => {
         await library.items.delete({ ids: [made.id] });
         const stranger = newId();
 
-        await expect(
-          library.items.purge({ ids: [made.id, kept, stranger] }),
-        ).resolves.toStrictEqual({ missing: [kept, stranger], purged: [made.id] });
-        await expect(codeOf(library.items.get({ id: made.id }))).resolves.toBe("NOT_FOUND");
-        await expect(codeOf(library.items.row({ id: made.id }))).resolves.toBe("NOT_FOUND");
-        await expect(library.listing.scopes()).resolves.toMatchObject({ deleted: 0, total: 1 });
-        await expect(codeOf(library.items.create(made))).resolves.toBe("CONFLICT");
+        assert.deepStrictEqual(await library.items.purge({ ids: [made.id, kept, stranger] }), {
+          missing: [kept, stranger],
+          purged: [made.id],
+        });
+        assert.strictEqual(await codeOf(library.items.get({ id: made.id })), "NOT_FOUND");
+        assert.strictEqual(await codeOf(library.items.row({ id: made.id })), "NOT_FOUND");
+        assert.partialDeepStrictEqual(await library.listing.scopes(), { deleted: 0, total: 1 });
+        assert.strictEqual(await codeOf(library.items.create(made)), "CONFLICT");
       });
     });
 
@@ -388,10 +406,10 @@ export const cellConformance = (withHost: WithHost) => {
         const { item } = await library.items.saveLink({ url: "https://example.com/page" });
         const id = await note(["Mine."]);
 
-        await expect(library.items.refresh({ id: item.id })).resolves.toMatchObject({
+        assert.partialDeepStrictEqual(await library.items.refresh({ id: item.id }), {
           item: { fields: { reading: { at: null, state: "pending" } }, id: item.id },
         });
-        await expect(codeOf(library.items.refresh({ id }))).resolves.toBe("NOT_FOUND");
+        assert.strictEqual(await codeOf(library.items.refresh({ id })), "NOT_FOUND");
       });
     });
 
@@ -403,19 +421,24 @@ export const cellConformance = (withHost: WithHost) => {
           page(url, [paragraph("p1", "The fox jumps.")], ["animals"]),
         );
 
-        expect(first).toMatchObject({ created: true, item: { fields: { tags: ["animals"] } } });
+        assert.partialDeepStrictEqual(first, {
+          created: true,
+          item: { fields: { tags: ["animals"] } },
+        });
 
         const held = { created: false, item: first.item };
-        await expect(
-          library.items.save(
+        assert.deepStrictEqual(
+          await library.items.save(
             page(`${url}#top`, [paragraph("p2", "Now the fox naps.")], ["Animals", "dogs"]),
           ),
-        ).resolves.toStrictEqual(held);
-        await expect(
-          library.items.saveLink({ note: "Read this one first.", url }),
-        ).resolves.toStrictEqual(held);
+          held,
+        );
+        assert.deepStrictEqual(
+          await library.items.saveLink({ note: "Read this one first.", url }),
+          held,
+        );
         const whole = await library.items.get({ id: first.item.id });
-        expect(whole.blocks).toMatchObject([{ block: { id: "p1" }, section: "article" }]);
+        assert.partialDeepStrictEqual(whole.blocks, [{ block: { id: "p1" }, section: "article" }]);
       });
     });
 
@@ -424,12 +447,13 @@ export const cellConformance = (withHost: WithHost) => {
         const url = "https://example.com/read";
         const first = await library.items.save(page(url, [paragraph("p1", "The fox jumps.")]));
 
-        await expect(
-          library.items.save({
+        assert.deepStrictEqual(
+          await library.items.save({
             ...page(url, [paragraph("p2", "Now the fox naps.")]),
             coverSha: SHA,
           }),
-        ).resolves.toStrictEqual({ created: false, item: first.item });
+          { created: false, item: first.item },
+        );
       });
     });
 
@@ -437,12 +461,13 @@ export const cellConformance = (withHost: WithHost) => {
       await withLaptop(async ({ library, page, upload }) => {
         const url = "https://example.com/covered";
         const read = page(url, [paragraph("p1", "The fox jumps.")]);
-        await expect(
-          refusalOf(library.items.save({ ...read, coverSha: SHA })),
-        ).resolves.toStrictEqual({ code: "BLOB_MISSING", data: { shas: [SHA] } });
+        assert.deepStrictEqual(await refusalOf(library.items.save({ ...read, coverSha: SHA })), {
+          code: "BLOB_MISSING",
+          data: { shas: [SHA] },
+        });
 
         const cover = await upload(bytesOf("a cover"), PNG);
-        await expect(library.items.save({ ...read, coverSha: cover })).resolves.toMatchObject({
+        assert.partialDeepStrictEqual(await library.items.save({ ...read, coverSha: cover }), {
           created: true,
           item: { fields: { coverSha: cover, url }, id: read.id },
         });
@@ -454,13 +479,14 @@ export const cellConformance = (withHost: WithHost) => {
         const url = "https://example.com/covered-later";
         const stub = await library.items.saveLink({ url });
         const read = page(url, [paragraph("p1", "The fox jumps.")]);
-        await expect(
-          refusalOf(library.items.save({ ...read, coverSha: SHA })),
-        ).resolves.toStrictEqual({ code: "BLOB_MISSING", data: { shas: [SHA] } });
-        await expect(library.items.row({ id: stub.item.id })).resolves.toMatchObject(stub.item);
+        assert.deepStrictEqual(await refusalOf(library.items.save({ ...read, coverSha: SHA })), {
+          code: "BLOB_MISSING",
+          data: { shas: [SHA] },
+        });
+        assert.partialDeepStrictEqual(await library.items.row({ id: stub.item.id }), stub.item);
 
         const cover = await upload(bytesOf("a cover"), PNG);
-        await expect(library.items.save({ ...read, coverSha: cover })).resolves.toMatchObject({
+        assert.partialDeepStrictEqual(await library.items.save({ ...read, coverSha: cover }), {
           created: false,
           item: { fields: { coverSha: cover, reading: { state: "read" } }, id: stub.item.id },
         });
@@ -472,18 +498,14 @@ export const cellConformance = (withHost: WithHost) => {
         const url = "https://example.com/pictured";
         const unsent = [paragraph("p1", "The fox jumps."), pictureBlock("p2", SHA)];
         const missing = { code: "BLOB_MISSING", data: { shas: [SHA] } };
-        await expect(refusalOf(library.items.save(page(url, unsent)))).resolves.toStrictEqual(
-          missing,
-        );
+        assert.deepStrictEqual(await refusalOf(library.items.save(page(url, unsent))), missing);
         const stub = await library.items.saveLink({ url });
-        await expect(refusalOf(library.items.save(page(url, unsent)))).resolves.toStrictEqual(
-          missing,
-        );
-        await expect(library.items.row({ id: stub.item.id })).resolves.toMatchObject(stub.item);
+        assert.deepStrictEqual(await refusalOf(library.items.save(page(url, unsent))), missing);
+        assert.partialDeepStrictEqual(await library.items.row({ id: stub.item.id }), stub.item);
 
         const sha = await upload(bytesOf("a picture on the page"), PNG);
         await library.items.save(page(url, [pictureBlock("p2", sha)]));
-        await expect(library.items.get({ id: stub.item.id })).resolves.toMatchObject({
+        assert.partialDeepStrictEqual(await library.items.get({ id: stub.item.id }), {
           blocks: [{ block: { id: "p2", sha }, section: "article" }],
           fields: { reading: { state: "read" } },
         });
@@ -494,7 +516,7 @@ export const cellConformance = (withHost: WithHost) => {
       await withLaptop(async ({ library, page }) => {
         const url = "https://example.com/saved-later";
         const stub = await library.items.saveLink({ title: "My name for it", url });
-        await expect(library.items.save(page(url, []))).resolves.toStrictEqual({
+        assert.deepStrictEqual(await library.items.save(page(url, [])), {
           created: false,
           item: stub.item,
         });
@@ -505,7 +527,7 @@ export const cellConformance = (withHost: WithHost) => {
           note: "Words the read brought.",
         });
 
-        expect(landed).toMatchObject({
+        assert.partialDeepStrictEqual(landed, {
           created: false,
           item: {
             fields: {
@@ -518,11 +540,12 @@ export const cellConformance = (withHost: WithHost) => {
           },
         });
         const whole = await library.items.get({ id: stub.item.id });
-        expect(whole.blocks).toMatchObject([{ block: { id: "p1" }, section: "article" }]);
+        assert.partialDeepStrictEqual(whole.blocks, [{ block: { id: "p1" }, section: "article" }]);
 
-        await expect(
-          library.items.save(page(url, [paragraph("p2", "Now the fox naps.")])),
-        ).resolves.toStrictEqual({ created: false, item: landed.item });
+        assert.deepStrictEqual(
+          await library.items.save(page(url, [paragraph("p2", "Now the fox naps.")])),
+          { created: false, item: landed.item },
+        );
       });
     });
 
@@ -537,7 +560,7 @@ export const cellConformance = (withHost: WithHost) => {
           tags: [],
         });
 
-        await expect(refusalOf(library.items.createFile(fileOf(SHA)))).resolves.toStrictEqual({
+        assert.deepStrictEqual(await refusalOf(library.items.createFile(fileOf(SHA))), {
           code: "BLOB_MISSING",
           data: { shas: [SHA] },
         });
@@ -545,7 +568,7 @@ export const cellConformance = (withHost: WithHost) => {
         const sha = await upload(bytesOf("a photo of the pier"), PNG);
         const made = fileOf(sha);
         await library.items.createFile(made);
-        await expect(library.items.get({ id: made.id })).resolves.toMatchObject({
+        assert.partialDeepStrictEqual(await library.items.get({ id: made.id }), {
           blocks: [],
           fields: {
             coverSha: sha,
@@ -572,38 +595,40 @@ export const cellConformance = (withHost: WithHost) => {
           tags: [],
         });
 
-        await expect(refusalOf(library.items.saveEdited({ id, sha: SHA }))).resolves.toStrictEqual({
+        assert.deepStrictEqual(await refusalOf(library.items.saveEdited({ id, sha: SHA })), {
           code: "BLOB_MISSING",
           data: { shas: [SHA] },
         });
 
         const edited = await upload(bytesOf("%PDF-1.7 the edited"), "application/pdf");
 
-        await expect(library.items.saveEdited({ id, sha: edited })).resolves.toMatchObject({
+        assert.partialDeepStrictEqual(await library.items.saveEdited({ id, sha: edited }), {
           item: { fields: { editedSha: edited, originalSha: original }, id },
         });
-        await expect(library.items.saveEdited({ id, sha: null })).resolves.toMatchObject({
+        assert.partialDeepStrictEqual(await library.items.saveEdited({ id, sha: null }), {
           item: { fields: { editedSha: null, originalSha: original }, id },
         });
-        await expect(
-          codeOf(library.items.saveEdited({ id: await note(["Mine."]), sha: null })),
-        ).resolves.toBe("NOT_FOUND");
+        assert.strictEqual(
+          await codeOf(library.items.saveEdited({ id: await note(["Mine."]), sha: null })),
+          "NOT_FOUND",
+        );
       });
     });
 
     it("makes a note whose block names a file sent up first, and refuses one naming bytes never sent", async () => {
       await withLaptop(async ({ library, noteOf, upload }) => {
         const unsent = noteOf([]);
-        await expect(
-          refusalOf(
+        assert.deepStrictEqual(
+          await refusalOf(
             library.items.create({ ...unsent, blocks: [pictureOf(`${unsent.id}-0`, SHA)] }),
           ),
-        ).resolves.toStrictEqual({ code: "BLOB_MISSING", data: { shas: [SHA] } });
+          { code: "BLOB_MISSING", data: { shas: [SHA] } },
+        );
 
         const sha = await upload(bytesOf("a picture in a note"), PNG);
         const made = noteOf([]);
         await library.items.create({ ...made, blocks: [pictureOf(`${made.id}-0`, sha)] });
-        await expect(library.items.get({ id: made.id })).resolves.toMatchObject({
+        assert.partialDeepStrictEqual(await library.items.get({ id: made.id }), {
           blocks: [{ block: { id: `${made.id}-0`, sha, type: "img" }, section: "note" }],
         });
       });
@@ -621,19 +646,21 @@ export const cellConformance = (withHost: WithHost) => {
           section: "note",
         };
 
-        await expect(
-          library.items.saveBody({ baseVersion: 1, blocks: [kept, typed], id: made.id }),
-        ).resolves.toMatchObject({ kind: "saved", version: 2 });
-        await expect(
-          refusalOf(
+        assert.partialDeepStrictEqual(
+          await library.items.saveBody({ baseVersion: 1, blocks: [kept, typed], id: made.id }),
+          { kind: "saved", version: 2 },
+        );
+        assert.deepStrictEqual(
+          await refusalOf(
             library.items.saveBody({
               baseVersion: 2,
               blocks: [kept, typed, pictureOf(`${made.id}-2`, SHA)],
               id: made.id,
             }),
           ),
-        ).resolves.toStrictEqual({ code: "BLOB_MISSING", data: { shas: [SHA] } });
-        await expect(library.items.get({ id: made.id })).resolves.toMatchObject({
+          { code: "BLOB_MISSING", data: { shas: [SHA] } },
+        );
+        assert.partialDeepStrictEqual(await library.items.get({ id: made.id }), {
           bodyVersion: 2,
         });
       });
@@ -646,12 +673,13 @@ export const cellConformance = (withHost: WithHost) => {
         const before = await library.items.row({ id });
         const roomyBefore = await library.items.row({ id: roomy });
 
-        await expect(
-          codeOf(library.items.organize({ addTags: ["more"], ids: [roomy, id] })),
-        ).resolves.toBe("PAYLOAD_TOO_LARGE");
-        await expect(library.items.row({ id: roomy })).resolves.toStrictEqual(roomyBefore);
-        await expect(
-          codeOf(
+        assert.strictEqual(
+          await codeOf(library.items.organize({ addTags: ["more"], ids: [roomy, id] })),
+          "PAYLOAD_TOO_LARGE",
+        );
+        assert.deepStrictEqual(await library.items.row({ id: roomy }), roomyBefore);
+        assert.strictEqual(
+          await codeOf(
             library.write({
               itemId: id,
               ops: [
@@ -663,8 +691,9 @@ export const cellConformance = (withHost: WithHost) => {
               ],
             }),
           ),
-        ).resolves.toBe("PAYLOAD_TOO_LARGE");
-        await expect(library.items.row({ id })).resolves.toStrictEqual(before);
+          "PAYLOAD_TOO_LARGE",
+        );
+        assert.deepStrictEqual(await library.items.row({ id }), before);
       });
     });
 
@@ -672,9 +701,9 @@ export const cellConformance = (withHost: WithHost) => {
       await withLaptop(async ({ library, noteOf }) => {
         const made = noteOf(["Once."]);
         const first = await library.items.create({ ...made, opId: OP_ID });
-        await expect(library.items.create({ ...made, opId: OP_ID })).resolves.toStrictEqual(first);
-        await expect(codeOf(library.items.create(made))).resolves.toBe("CONFLICT");
-        await expect(library.listing.scopes()).resolves.toMatchObject({ total: 1 });
+        assert.deepStrictEqual(await library.items.create({ ...made, opId: OP_ID }), first);
+        assert.strictEqual(await codeOf(library.items.create(made)), "CONFLICT");
+        assert.partialDeepStrictEqual(await library.listing.scopes(), { total: 1 });
       });
     });
   });
@@ -688,10 +717,13 @@ export const cellConformance = (withHost: WithHost) => {
         await runDue();
 
         const near = await library.items.related({ id: pools });
-        expect(near.items.map(({ id }) => id)).toStrictEqual([rocks]);
+        assert.deepStrictEqual(
+          near.items.map(({ id }) => id),
+          [rocks],
+        );
 
         await library.items.delete({ ids: [rocks] });
-        await expect(library.items.related({ id: pools })).resolves.toStrictEqual({ items: [] });
+        assert.deepStrictEqual(await library.items.related({ id: pools }), { items: [] });
       });
     });
 
@@ -708,7 +740,10 @@ export const cellConformance = (withHost: WithHost) => {
           words: "starfish lighthouse",
         });
 
-        expect(meant.items.map(({ id }) => id)).toStrictEqual([pools]);
+        assert.deepStrictEqual(
+          meant.items.map(({ id }) => id),
+          [pools],
+        );
       });
     });
   });
@@ -734,15 +769,15 @@ export const cellConformance = (withHost: WithHost) => {
 
         await library.views.save({ view: reading });
         await library.views.save({ view: pdfs });
-        await expect(library.listing.scopes()).resolves.toMatchObject({ views: [pdfs, reading] });
-        await expect(library.changes({ after: head })).resolves.toMatchObject({
+        assert.partialDeepStrictEqual(await library.listing.scopes(), { views: [pdfs, reading] });
+        assert.partialDeepStrictEqual(await library.changes({ after: head }), {
           moved: { tree: true },
         });
 
         const renamed: SavedView = { ...reading, name: "Essays" };
         await library.views.save({ view: renamed });
         await library.views.remove({ id: pdfs.id });
-        await expect(library.listing.scopes()).resolves.toMatchObject({ views: [renamed] });
+        assert.partialDeepStrictEqual(await library.listing.scopes(), { views: [renamed] });
       });
     });
 
@@ -754,13 +789,14 @@ export const cellConformance = (withHost: WithHost) => {
           });
         }
 
-        await expect(
-          codeOf(
+        assert.strictEqual(
+          await codeOf(
             library.views.save({
               view: { id: idOf(2000), name: "One more", scope: { kind: "all" } },
             }),
           ),
-        ).resolves.toBe("PAYLOAD_TOO_LARGE");
+          "PAYLOAD_TOO_LARGE",
+        );
       });
     });
   });
@@ -782,8 +818,8 @@ export const cellConformance = (withHost: WithHost) => {
         const swept = await note(["Swept."], { tags: ["field", "Spring"] });
         const full = await note(["Full."], { tags: TAGS_AT_CAP });
 
-        await expect(
-          library.items.sweep({
+        assert.deepStrictEqual(
+          await library.items.sweep({
             except: [kept],
             scope: { kind: "all" },
             verb: {
@@ -794,17 +830,17 @@ export const cellConformance = (withHost: WithHost) => {
               removeTags: ["FIELD"],
             },
           }),
-        ).resolves.toStrictEqual({ items: 2, refused: [full] });
+          { items: 2, refused: [full] },
+        );
         await runDue();
 
-        const placed = { parentId: reading, pinnedAt: expect.any(Number) };
-        await expect(library.items.get({ id: swept })).resolves.toMatchObject({
-          fields: { ...placed, tags: ["Spring", "done"] },
-        });
-        await expect(library.items.get({ id: full })).resolves.toMatchObject({
-          fields: { ...placed, tags: TAGS_AT_CAP },
-        });
-        await expect(library.items.get({ id: kept })).resolves.toMatchObject({
+        const { fields: sweptFields } = await library.items.get({ id: swept });
+        const { fields: fullFields } = await library.items.get({ id: full });
+        assert.partialDeepStrictEqual(sweptFields, { parentId: reading, tags: ["Spring", "done"] });
+        assert.partialDeepStrictEqual(fullFields, { parentId: reading, tags: TAGS_AT_CAP });
+        assert.notStrictEqual(sweptFields.pinnedAt, null);
+        assert.notStrictEqual(fullFields.pinnedAt, null);
+        assert.partialDeepStrictEqual(await library.items.get({ id: kept }), {
           fields: { parentId: null, pinnedAt: null, tags: ["field"] },
         });
       });
@@ -817,32 +853,43 @@ export const cellConformance = (withHost: WithHost) => {
         const url = "https://example.com/swept";
         const { item: first } = await library.items.save(page(url, [paragraph("p1", "First.")]));
 
-        await expect(
-          library.items.sweep({ except: [kept], scope: { kind: "all" }, verb: { kind: "delete" } }),
-        ).resolves.toStrictEqual({ items: 2, refused: [] });
+        assert.deepStrictEqual(
+          await library.items.sweep({
+            except: [kept],
+            scope: { kind: "all" },
+            verb: { kind: "delete" },
+          }),
+          { items: 2, refused: [] },
+        );
         await runDue();
-        await expect(library.listing.scopes()).resolves.toMatchObject({ deleted: 2, total: 1 });
+        assert.partialDeepStrictEqual(await library.listing.scopes(), { deleted: 2, total: 1 });
 
         await library.items.save(page(url, [paragraph("p2", "Second.")]));
-        await expect(
-          library.items.sweep({
+        assert.deepStrictEqual(
+          await library.items.sweep({
             except: [],
             scope: { kind: "deleted" },
             verb: { kind: "restore" },
           }),
-        ).resolves.toStrictEqual({ items: 2, refused: [first.id] });
+          { items: 2, refused: [first.id] },
+        );
         await runDue();
-        await expect(library.listing.scopes()).resolves.toMatchObject({ deleted: 1, total: 3 });
-        await expect(library.items.row({ id: swept })).resolves.toMatchObject({
+        assert.partialDeepStrictEqual(await library.listing.scopes(), { deleted: 1, total: 3 });
+        assert.partialDeepStrictEqual(await library.items.row({ id: swept }), {
           fields: { deletedAt: null },
         });
 
-        await expect(
-          library.items.sweep({ except: [], scope: { kind: "deleted" }, verb: { kind: "purge" } }),
-        ).resolves.toStrictEqual({ items: 1, refused: [] });
+        assert.deepStrictEqual(
+          await library.items.sweep({
+            except: [],
+            scope: { kind: "deleted" },
+            verb: { kind: "purge" },
+          }),
+          { items: 1, refused: [] },
+        );
         await runDue();
-        await expect(library.listing.scopes()).resolves.toMatchObject({ deleted: 0, total: 3 });
-        await expect(codeOf(library.items.get({ id: first.id }))).resolves.toBe("NOT_FOUND");
+        assert.partialDeepStrictEqual(await library.listing.scopes(), { deleted: 0, total: 3 });
+        assert.strictEqual(await codeOf(library.items.get({ id: first.id })), "NOT_FOUND");
       });
     });
 
@@ -859,20 +906,20 @@ export const cellConformance = (withHost: WithHost) => {
         await library.items.save({ ...page(url, [paragraph("p2", "Second.")]), id: later });
         await library.items.delete({ ids: [later] });
 
-        await expect(
-          library.items.sweep({
+        assert.deepStrictEqual(
+          await library.items.sweep({
             except: [],
             scope: { kind: "deleted" },
             verb: { kind: "restore" },
           }),
-        ).resolves.toStrictEqual({ items: 2, refused: [earlier] });
+          { items: 2, refused: [earlier] },
+        );
         await runDue();
-        await expect(library.items.row({ id: later })).resolves.toMatchObject({
+        assert.partialDeepStrictEqual(await library.items.row({ id: later }), {
           fields: { deletedAt: null },
         });
-        await expect(library.items.row({ id: earlier })).resolves.toMatchObject({
-          fields: { deletedAt: expect.any(Number) },
-        });
+        const earlierRow = await library.items.row({ id: earlier });
+        assert.notStrictEqual(earlierRow.fields.deletedAt, null);
       });
     });
 
@@ -885,7 +932,7 @@ export const cellConformance = (withHost: WithHost) => {
         await library.items.save({ ...page(url, [paragraph("p2", "Second.")]), id: later });
         await library.items.delete({ ids: [later] });
 
-        await expect(library.items.restore({ ids: [earlier, later] })).resolves.toStrictEqual({
+        assert.deepStrictEqual(await library.items.restore({ ids: [earlier, later] }), {
           addressHeld: [earlier],
           missing: [],
           restored: [later],

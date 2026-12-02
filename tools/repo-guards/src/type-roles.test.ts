@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import { shippedFiles, sourceOf, workspaces } from "./repo.ts";
 
 const CHROME = ["@repo/editor", "@repo/ui", "@repo/web"] as const;
@@ -31,6 +32,6 @@ const breaches = () =>
 
 describe("the chrome's type", () => {
   it("draws text in Fluid's roles, weights and two colors (packages/ui/AGENTS.md § Components)", () => {
-    expect(breaches()).toStrictEqual([]);
+    assert.deepStrictEqual(breaches(), []);
   });
 });

@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { listingView } from "./listing-view.ts";
 
@@ -18,7 +19,7 @@ const rowsOf = (ids: readonly string[]) => ids.map((id) => ({ id }));
 
 describe("the pages a device read of a listing", () => {
   it("is nothing until the first page answers", () => {
-    expect(listingView([])).toBeUndefined();
+    assert.strictEqual(listingView([]), undefined);
   });
 
   it("lays the pages end to end, a row a later page answers again drawn once", () => {
@@ -27,8 +28,11 @@ describe("the pages a device read of a listing", () => {
       { items: rowsOf(["b", "c"]), kindCounts: { ...COUNTS, note: 3 }, total: 3 },
     ]);
 
-    expect(view?.items.map((row) => row.id)).toStrictEqual(["a", "b", "c"]);
-    expect(view?.total).toBe(3);
-    expect(view?.kindCounts.note).toBe(3);
+    assert.deepStrictEqual(
+      view?.items.map((row) => row.id),
+      ["a", "b", "c"],
+    );
+    assert.strictEqual(view?.total, 3);
+    assert.strictEqual(view?.kindCounts.note, 3);
   });
 });

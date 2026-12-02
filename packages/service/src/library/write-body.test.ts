@@ -8,7 +8,8 @@ import { db } from "@repo/db/drizzle-client";
 import { itemSearch } from "@repo/db/library-schema";
 import { dbSuite } from "@repo/db/test-database";
 import { and, eq } from "drizzle-orm";
-import { expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { it } from "node:test";
 
 import { signUpUser } from "../test-support/auth-requests.test-utils.ts";
 import { personalLibrary, seedFile } from "../test-support/library.fixture.ts";
@@ -63,26 +64,26 @@ dbSuite("a note's body saved over its version", () => {
     const made = noteOf([first]);
     await library.items.create(made);
     const opened = await library.items.get({ id: made.id });
-    expect(opened.bodyVersion).toBe(1);
+    assert.strictEqual(opened.bodyVersion, 1);
     const { head } = await library.changes({});
 
     const blocks = [first, line("Second.")];
     const saved = await library.items.saveBody({ baseVersion: 1, blocks, id: made.id });
-    expect(saved).toStrictEqual({ kind: "saved", seq: head + 1, version: 2 });
-    await expect(library.items.get({ id: made.id })).resolves.toMatchObject({
+    assert.deepStrictEqual(saved, { kind: "saved", seq: head + 1, version: 2 });
+    assert.partialDeepStrictEqual(await library.items.get({ id: made.id }), {
       blocks,
       bodyVersion: 2,
       seq: head + 1,
     });
-    await expect(library.items.row({ id: made.id })).resolves.toMatchObject({
+    assert.partialDeepStrictEqual(await library.items.row({ id: made.id }), {
       bodyVersion: 2,
       seq: head + 1,
     });
-    await expect(library.changes({ after: head })).resolves.toMatchObject({
+    assert.partialDeepStrictEqual(await library.changes({ after: head }), {
       head: head + 1,
       moved: { items: [{ id: made.id, seq: head + 1 }] },
     });
-    await expect(searchTextOf(accountId, made.id)).resolves.toBe("First.\nSecond.");
+    assert.strictEqual(await searchTextOf(accountId, made.id), "First.\nSecond.");
   });
 
   it("answers a second save over the same version stale, keeping the first", async () => {
@@ -92,13 +93,15 @@ dbSuite("a note's body saved over its version", () => {
     const mine = [...made.blocks, line("From the phone.")];
     const theirs = [...made.blocks, line("From the Mac.")];
 
-    await expect(
-      library.items.saveBody({ baseVersion: 1, blocks: mine, id: made.id }),
-    ).resolves.toMatchObject({ kind: "saved", version: 2 });
-    await expect(
-      library.items.saveBody({ baseVersion: 1, blocks: theirs, id: made.id }),
-    ).resolves.toStrictEqual({ kind: "stale", version: 2 });
-    await expect(library.items.get({ id: made.id })).resolves.toMatchObject({
+    assert.partialDeepStrictEqual(
+      await library.items.saveBody({ baseVersion: 1, blocks: mine, id: made.id }),
+      { kind: "saved", version: 2 },
+    );
+    assert.deepStrictEqual(
+      await library.items.saveBody({ baseVersion: 1, blocks: theirs, id: made.id }),
+      { kind: "stale", version: 2 },
+    );
+    assert.partialDeepStrictEqual(await library.items.get({ id: made.id }), {
       blocks: mine,
       bodyVersion: 2,
     });
@@ -110,10 +113,11 @@ dbSuite("a note's body saved over its version", () => {
     await library.items.create(made);
     const blocks = [...made.blocks, line("Sent twice.")];
     const saved = await library.items.saveBody({ baseVersion: 1, blocks, id: made.id });
-    await expect(
-      library.items.saveBody({ baseVersion: 1, blocks, id: made.id }),
-    ).resolves.toStrictEqual(saved);
-    await expect(library.items.row({ id: made.id })).resolves.toMatchObject({ bodyVersion: 2 });
+    assert.deepStrictEqual(
+      await library.items.saveBody({ baseVersion: 1, blocks, id: made.id }),
+      saved,
+    );
+    assert.partialDeepStrictEqual(await library.items.row({ id: made.id }), { bodyVersion: 2 });
   });
 
   it("answers a body past the cap full, and keeps the one it holds", async () => {
@@ -121,10 +125,11 @@ dbSuite("a note's body saved over its version", () => {
     const made = noteOf([line("Small.")]);
     await library.items.create(made);
     const blocks = Array.from({ length: 3 }, () => line("a".repeat(400_000)));
-    await expect(
-      library.items.saveBody({ baseVersion: 1, blocks, id: made.id }),
-    ).resolves.toStrictEqual({ kind: "full", maxBytes: BODY_MAX_BYTES });
-    await expect(library.items.get({ id: made.id })).resolves.toMatchObject({
+    assert.deepStrictEqual(await library.items.saveBody({ baseVersion: 1, blocks, id: made.id }), {
+      kind: "full",
+      maxBytes: BODY_MAX_BYTES,
+    });
+    assert.partialDeepStrictEqual(await library.items.get({ id: made.id }), {
       blocks: made.blocks,
       bodyVersion: 1,
     });
@@ -135,17 +140,19 @@ dbSuite("a note's body saved over its version", () => {
     const made = noteOf([line("Gone soon.")]);
     await library.items.create(made);
     await library.items.delete({ ids: [made.id] });
-    await expect(
-      library.items.saveBody({ baseVersion: 1, blocks: [line("Too late.")], id: made.id }),
-    ).resolves.toStrictEqual({ kind: "deleted" });
-    await expect(library.items.get({ id: made.id })).resolves.toMatchObject({
+    assert.deepStrictEqual(
+      await library.items.saveBody({ baseVersion: 1, blocks: [line("Too late.")], id: made.id }),
+      { kind: "deleted" },
+    );
+    assert.partialDeepStrictEqual(await library.items.get({ id: made.id }), {
       blocks: made.blocks,
     });
-    expect(
+    assert.strictEqual(
       await codeOf(
         library.items.saveBody({ baseVersion: 1, blocks: [], id: mintLibraryId(Date.now()) }),
       ),
-    ).toBe("NOT_FOUND");
+      "NOT_FOUND",
+    );
   });
 
   it("refuses a body naming a file the library does not hold, and saves it once it does", async () => {
@@ -159,13 +166,15 @@ dbSuite("a note's body saved over its version", () => {
     };
 
     const blocks = [...made.blocks, picture];
-    expect(await codeOf(library.items.saveBody({ baseVersion: 1, blocks, id: made.id }))).toBe(
+    assert.strictEqual(
+      await codeOf(library.items.saveBody({ baseVersion: 1, blocks, id: made.id })),
       "BLOB_MISSING",
     );
     await seedFile(accountId, SHA);
-    await expect(
-      library.items.saveBody({ baseVersion: 1, blocks, id: made.id }),
-    ).resolves.toMatchObject({ kind: "saved", version: 2 });
+    assert.partialDeepStrictEqual(
+      await library.items.saveBody({ baseVersion: 1, blocks, id: made.id }),
+      { kind: "saved", version: 2 },
+    );
   });
 
   it("lands a page's article on the body as the person last saved it, so an older save is stale", async () => {
@@ -188,19 +197,21 @@ dbSuite("a note's body saved over its version", () => {
       url,
     });
     const read = [thoughts, { block: article, section: "article" }];
-    await expect(library.items.get({ id: item.id })).resolves.toMatchObject({
+    assert.partialDeepStrictEqual(await library.items.get({ id: item.id }), {
       blocks: read,
       bodyVersion: 3,
     });
 
     const typed = [thoughts, line("Typed meanwhile.")];
-    await expect(
-      library.items.saveBody({ baseVersion: 2, blocks: typed, id: item.id }),
-    ).resolves.toStrictEqual({ kind: "stale", version: 3 });
+    assert.deepStrictEqual(
+      await library.items.saveBody({ baseVersion: 2, blocks: typed, id: item.id }),
+      { kind: "stale", version: 3 },
+    );
     const merged = [...typed, { block: article, section: "article" as const }];
-    await expect(
-      library.items.saveBody({ baseVersion: 3, blocks: merged, id: item.id }),
-    ).resolves.toMatchObject({ kind: "saved", version: 4 });
+    assert.partialDeepStrictEqual(
+      await library.items.saveBody({ baseVersion: 3, blocks: merged, id: item.id }),
+      { kind: "saved", version: 4 },
+    );
   });
 
   it("saves through /v1/rpc as a tab does", async () => {
@@ -209,11 +220,13 @@ dbSuite("a note's body saved over its version", () => {
     const made = noteOf([line("Over the wire.")]);
     await tab.library.items.create(made);
     const blocks = [...made.blocks, line("Saved over it.")];
-    await expect(
-      tab.library.items.saveBody({ baseVersion: 1, blocks, id: made.id }),
-    ).resolves.toMatchObject({ kind: "saved", version: 2 });
-    await expect(
-      tab.library.items.saveBody({ baseVersion: 1, blocks: made.blocks, id: made.id }),
-    ).resolves.toStrictEqual({ kind: "stale", version: 2 });
+    assert.partialDeepStrictEqual(
+      await tab.library.items.saveBody({ baseVersion: 1, blocks, id: made.id }),
+      { kind: "saved", version: 2 },
+    );
+    assert.deepStrictEqual(
+      await tab.library.items.saveBody({ baseVersion: 1, blocks: made.blocks, id: made.id }),
+      { kind: "stale", version: 2 },
+    );
   });
 });

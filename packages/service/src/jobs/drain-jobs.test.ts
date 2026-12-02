@@ -2,7 +2,8 @@ import { db } from "@repo/db/drizzle-client";
 import { job } from "@repo/db/library-schema";
 import { dbSuite } from "@repo/db/test-database";
 import { eq } from "drizzle-orm";
-import { expect, it, vi } from "vitest";
+import assert from "node:assert/strict";
+import { it, mock } from "node:test";
 import { z } from "zod";
 
 import { makeAccount } from "../test-support/library.fixture.ts";
@@ -72,20 +73,23 @@ dbSuite("the drain", () => {
     const accountId = await makeAccount();
     await askSweeps(accountId, ["a", "b", "c"]);
     const { runs, seen } = sweepsBy(() => "done");
-    await expect(drainJobs({ accountId, budgetMs: BUDGET_MS, runs })).resolves.toStrictEqual({
+    assert.deepStrictEqual(await drainJobs({ accountId, budgetMs: BUDGET_MS, runs }), {
       dropped: 0,
       failed: 0,
       ran: 3,
     });
-    expect(seen.map(({ ids }) => ids.join(",")).toSorted()).toStrictEqual(["a", "b", "c"]);
-    expect(seen.every((each) => each.accountId === accountId && each.attempts === 1)).toBe(true);
-    await expect(rowsOf(accountId)).resolves.toStrictEqual([]);
+    assert.deepStrictEqual(seen.map(({ ids }) => ids.join(",")).toSorted(), ["a", "b", "c"]);
+    assert.strictEqual(
+      seen.every((each) => each.accountId === accountId && each.attempts === 1),
+      true,
+    );
+    assert.deepStrictEqual(await rowsOf(accountId), []);
   });
 
   it("puts off a job whose run throws or asks to be tried again, by its backoff", async () => {
     const accountId = await makeAccount();
     await askSweeps(accountId, ["throws", "again"]);
-    const failed = vi.spyOn(console, "error");
+    const failed = mock.method(console, "error");
 
     const { runs } = sweepsBy(({ ids }) => {
       if (ids.includes("throws")) {
@@ -98,23 +102,26 @@ dbSuite("the drain", () => {
     const before = Date.now();
 
     try {
-      await expect(drainJobs({ accountId, budgetMs: BUDGET_MS, runs })).resolves.toStrictEqual({
+      assert.deepStrictEqual(await drainJobs({ accountId, budgetMs: BUDGET_MS, runs }), {
         dropped: 0,
         failed: 2,
         ran: 0,
       });
-      expect(failed).toHaveBeenCalledWith(expect.objectContaining({ event: "job-failed" }));
+      assert.partialDeepStrictEqual(
+        failed.mock.calls.map((call) => call.arguments),
+        [[{ event: "job-failed" }]],
+      );
     } finally {
-      failed.mockRestore();
+      failed.mock.restore();
     }
 
     const rows = await rowsOf(accountId);
-    expect(rows).toHaveLength(2);
+    assert.strictEqual(rows.length, 2);
 
     for (const row of rows) {
-      expect(row.attempts).toBe(1);
-      expect(row.runAt).toBeGreaterThanOrEqual(before + 30_000);
-      expect(row.runAt).toBeLessThanOrEqual(Date.now() + 30_000);
+      assert.strictEqual(row.attempts, 1);
+      assert.ok(row.runAt >= before + 30_000);
+      assert.ok(row.runAt <= Date.now() + 30_000);
     }
   });
 
@@ -125,22 +132,25 @@ dbSuite("the drain", () => {
       [{ accountId, id: "sweep:old", kind: "sweep", payload: { verb: "an older shape" } }],
       Date.now(),
     );
-    const unread = vi.spyOn(console, "error");
+    const unread = mock.method(console, "error");
     const { runs, seen } = sweepsBy(() => "done");
 
     try {
-      await expect(drainJobs({ accountId, budgetMs: BUDGET_MS, runs })).resolves.toStrictEqual({
+      assert.deepStrictEqual(await drainJobs({ accountId, budgetMs: BUDGET_MS, runs }), {
         dropped: 1,
         failed: 0,
         ran: 0,
       });
-      expect(unread).toHaveBeenCalledWith(expect.objectContaining({ event: "job-unreadable" }));
+      assert.partialDeepStrictEqual(
+        unread.mock.calls.map((call) => call.arguments),
+        [[{ event: "job-unreadable" }]],
+      );
     } finally {
-      unread.mockRestore();
+      unread.mock.restore();
     }
 
-    expect(seen).toStrictEqual([]);
-    await expect(rowsOf(accountId)).resolves.toStrictEqual([]);
+    assert.deepStrictEqual(seen, []);
+    assert.deepStrictEqual(await rowsOf(accountId), []);
   });
 
   it("tells a job's last try it is the last, and hands a job past its tries to exhausted once", async () => {
@@ -161,24 +171,29 @@ dbSuite("the drain", () => {
       await dueNow(accountId);
     }
 
-    expect(seen.map(({ attempts, final }) => ({ attempts, final }))).toStrictEqual([
-      { attempts: 1, final: false },
-      { attempts: 2, final: true },
-    ]);
-    expect(handed).toStrictEqual([[{ ids: ["stuck"] }, { accountId, attempts: 3 }]]);
-    await expect(rowsOf(accountId)).resolves.toStrictEqual([]);
+    assert.deepStrictEqual(
+      seen.map(({ attempts, final }) => ({ attempts, final })),
+      [
+        { attempts: 1, final: false },
+        { attempts: 2, final: true },
+      ],
+    );
+    assert.deepStrictEqual(handed, [[{ ids: ["stuck"] }, { accountId, attempts: 3 }]]);
+    assert.deepStrictEqual(await rowsOf(accountId), []);
   });
 
   it("leases nothing once its budget is spent", async () => {
     const accountId = await makeAccount();
     await askSweeps(accountId, ["later"]);
     const { runs } = sweepsBy(() => "done");
-    await expect(drainJobs({ accountId, budgetMs: 0, runs })).resolves.toStrictEqual({
+    assert.deepStrictEqual(await drainJobs({ accountId, budgetMs: 0, runs }), {
       dropped: 0,
       failed: 0,
       ran: 0,
     });
-    await expect(rowsOf(accountId)).resolves.toMatchObject([{ attempts: 0 }]);
+    const left = await rowsOf(accountId);
+    assert.strictEqual(left.length, 1);
+    assert.partialDeepStrictEqual(left, [{ attempts: 0 }]);
   });
 
   it("takes every account's due jobs when it names none, as the cron's does", async () => {
@@ -189,8 +204,8 @@ dbSuite("the drain", () => {
     const { runs, seen } = sweepsBy(() => "done");
     await drainJobs({ accountId: null, budgetMs: BUDGET_MS, runs });
     const ours = seen.filter(({ accountId }) => accountId === mine || accountId === theirs);
-    expect(ours.map(({ ids }) => ids.join(",")).toSorted()).toStrictEqual(["mine", "theirs"]);
-    await expect(rowsOf(mine)).resolves.toStrictEqual([]);
-    await expect(rowsOf(theirs)).resolves.toStrictEqual([]);
+    assert.deepStrictEqual(ours.map(({ ids }) => ids.join(",")).toSorted(), ["mine", "theirs"]);
+    assert.deepStrictEqual(await rowsOf(mine), []);
+    assert.deepStrictEqual(await rowsOf(theirs), []);
   });
 });

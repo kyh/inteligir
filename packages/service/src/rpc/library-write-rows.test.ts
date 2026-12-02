@@ -21,7 +21,8 @@ import {
 } from "@repo/db/library-schema";
 import { dbSuite } from "@repo/db/test-database";
 import { and, asc, count, eq, isNull } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { signUpUser, userIdOf } from "../test-support/auth-requests.test-utils.ts";
 import {
@@ -130,8 +131,11 @@ dbSuite("the library's rows that write", () => {
     const tab = v1Link(pageHeaders(cookie));
     const made = noteOf(["Through the wire."], { title: "Wired" });
     const { item: landed } = await tab.library.items.create(made);
-    expect(landed).toMatchObject({ fields: { kind: "note", title: "Wired" }, id: made.id });
-    await expect(tab.library.items.get({ id: made.id })).resolves.toStrictEqual({
+    assert.partialDeepStrictEqual(landed, {
+      fields: { kind: "note", title: "Wired" },
+      id: made.id,
+    });
+    assert.deepStrictEqual(await tab.library.items.get({ id: made.id }), {
       ...landed,
       blocks: made.blocks,
       bodyVersion: 1,
@@ -142,7 +146,7 @@ dbSuite("the library's rows that write", () => {
       .from(item)
       .where(eq(item.id, made.id));
 
-    expect(row?.accountId).toBe(await userIdOf(cookie));
+    assert.strictEqual(row?.accountId, await userIdOf(cookie));
   });
 
   describe("what a screen writes beyond its ops", () => {
@@ -152,18 +156,20 @@ dbSuite("the library's rows that write", () => {
       const { id } = made;
       await library.items.create(made);
       const { blocks, ...row } = await library.items.get({ id });
-      expect(row).toMatchObject({ fields: { kind: "note", title: "Two lines" }, id });
-      expect(blocks.map(({ block }) => block.id)).toStrictEqual([`${id}-0`, `${id}-1`]);
-      expect(row.seq).toBeGreaterThan(0);
-      await expect(library.items.row({ id })).resolves.toStrictEqual(row);
+      assert.partialDeepStrictEqual(row, { fields: { kind: "note", title: "Two lines" }, id });
+      assert.deepStrictEqual(
+        blocks.map(({ block }) => block.id),
+        [`${id}-0`, `${id}-1`],
+      );
+      assert.ok(row.seq > 0);
+      assert.deepStrictEqual(await library.items.row({ id }), row);
 
       await library.items.delete({ ids: [id] });
-      await expect(library.items.get({ id })).resolves.toMatchObject({
-        fields: { deletedAt: expect.any(Number) },
-      });
+      const deleted = await library.items.get({ id });
+      assert.notStrictEqual(deleted.fields.deletedAt, null);
       const stranger = newId();
-      await expect(codeOf(library.items.get({ id: stranger }))).resolves.toBe("NOT_FOUND");
-      await expect(codeOf(library.items.row({ id: stranger }))).resolves.toBe("NOT_FOUND");
+      assert.strictEqual(await codeOf(library.items.get({ id: stranger })), "NOT_FOUND");
+      assert.strictEqual(await codeOf(library.items.row({ id: stranger })), "NOT_FOUND");
     });
 
     it("organizes: tags case by case, a folder by its id, a pin and a title, and answers every tag the item carries", async () => {
@@ -184,10 +190,11 @@ dbSuite("the library's rows that write", () => {
         title: "Trip",
       });
 
-      expect(items).toMatchObject([
+      assert.strictEqual(items.length, 1);
+      assert.partialDeepStrictEqual(items, [
         { parentId: reading, id, pinned: true, tags: ["Spring", "later", "plans"], title: "Trip" },
       ]);
-      await expect(library.items.get({ id })).resolves.toMatchObject({
+      assert.partialDeepStrictEqual(await library.items.get({ id }), {
         fields: { parentId: reading, tags: ["Spring", "plans"], title: "Trip" },
       });
     });
@@ -197,39 +204,41 @@ dbSuite("the library's rows that write", () => {
       const id = await note(library, ["Kept."], { title: "Kept" });
       const head = await headOf(accountId);
 
-      await expect(
-        codeOf(library.items.organize({ ids: [id, newId()], pinned: true })),
-      ).resolves.toBe("NOT_FOUND");
-      await expect(
-        codeOf(library.items.organize({ ids: [id], parent: { id: newId() } })),
-      ).resolves.toBe("NOT_FOUND");
-      await expect(library.items.get({ id })).resolves.toMatchObject({
+      assert.strictEqual(
+        await codeOf(library.items.organize({ ids: [id, newId()], pinned: true })),
+        "NOT_FOUND",
+      );
+      assert.strictEqual(
+        await codeOf(library.items.organize({ ids: [id], parent: { id: newId() } })),
+        "NOT_FOUND",
+      );
+      assert.partialDeepStrictEqual(await library.items.get({ id }), {
         fields: { parentId: null, pinnedAt: null },
       });
-      expect(await headOf(accountId)).toBe(head);
+      assert.strictEqual(await headOf(accountId), head);
     });
 
     it("deletes and restores items, naming the ids it could not change, and moves none already there", async () => {
       const { library } = await personalLibrary();
       const id = await note(library, ["Soon gone."]);
       const nobody = newId();
-      await expect(library.items.delete({ ids: [id, nobody] })).resolves.toStrictEqual({
+      assert.deepStrictEqual(await library.items.delete({ ids: [id, nobody] }), {
         deleted: [id],
         missing: [nobody],
       });
       const gone = await library.items.row({ id });
-      await expect(library.items.delete({ ids: [id] })).resolves.toStrictEqual({
+      assert.deepStrictEqual(await library.items.delete({ ids: [id] }), {
         deleted: [id],
         missing: [],
       });
-      await expect(library.items.row({ id })).resolves.toStrictEqual(gone);
+      assert.deepStrictEqual(await library.items.row({ id }), gone);
 
-      await expect(library.items.restore({ ids: [id, nobody] })).resolves.toStrictEqual({
+      assert.deepStrictEqual(await library.items.restore({ ids: [id, nobody] }), {
         addressHeld: [],
         missing: [nobody],
         restored: [id],
       });
-      await expect(library.items.row({ id })).resolves.toMatchObject({
+      assert.partialDeepStrictEqual(await library.items.row({ id }), {
         fields: { deletedAt: null },
       });
     });
@@ -243,12 +252,12 @@ dbSuite("the library's rows that write", () => {
 
       const first = await seedItem(accountId, { fields: link(SAVED_AT) });
       await seedItem(accountId, { fields: link(null) });
-      await expect(library.items.restore({ ids: [first.id] })).resolves.toStrictEqual({
+      assert.deepStrictEqual(await library.items.restore({ ids: [first.id] }), {
         addressHeld: [first.id],
         missing: [],
         restored: [],
       });
-      await expect(library.items.row({ id: first.id })).resolves.toMatchObject({
+      assert.partialDeepStrictEqual(await library.items.row({ id: first.id }), {
         fields: { deletedAt: SAVED_AT },
       });
     });
@@ -261,37 +270,36 @@ dbSuite("the library's rows that write", () => {
       await library.items.delete({ ids: [made.id] });
       const stranger = newId();
 
-      await expect(library.items.purge({ ids: [made.id, kept, stranger] })).resolves.toStrictEqual({
+      assert.deepStrictEqual(await library.items.purge({ ids: [made.id, kept, stranger] }), {
         missing: [kept, stranger],
         purged: [made.id],
       });
-      await expect(codeOf(library.items.get({ id: made.id }))).resolves.toBe("NOT_FOUND");
-      await expect(codeOf(library.items.row({ id: made.id }))).resolves.toBe("NOT_FOUND");
-      expect(await itemCount(accountId)).toBe(1);
+      assert.strictEqual(await codeOf(library.items.get({ id: made.id })), "NOT_FOUND");
+      assert.strictEqual(await codeOf(library.items.row({ id: made.id })), "NOT_FOUND");
+      assert.strictEqual(await itemCount(accountId), 1);
 
       for (const table of [itemBody, itemSearch, itemTag]) {
-        await expect(
-          db.select().from(table).where(eq(table.itemId, made.id)),
-        ).resolves.toStrictEqual([]);
+        assert.deepStrictEqual(await db.select().from(table).where(eq(table.itemId, made.id)), []);
       }
 
-      await expect(
-        db
+      assert.deepStrictEqual(
+        await db
           .select({ id: purgedItem.id })
           .from(purgedItem)
           .where(eq(purgedItem.accountId, accountId)),
-      ).resolves.toStrictEqual([{ id: made.id }]);
-      await expect(codeOf(library.items.create(made))).resolves.toBe("CONFLICT");
+        [{ id: made.id }],
+      );
+      assert.strictEqual(await codeOf(library.items.create(made)), "CONFLICT");
     });
 
     it("answers a resend by its op id with what the first call answered, and an id made twice without one as a conflict", async () => {
       const { accountId, library } = await personalLibrary();
       const made = noteOf(["Once."]);
       const first = await library.items.create({ ...made, opId: OP_ID });
-      await expect(library.items.create({ ...made, opId: OP_ID })).resolves.toStrictEqual(first);
-      await expect(codeOf(library.items.create(made))).resolves.toBe("CONFLICT");
-      expect(await itemCount(accountId)).toBe(1);
-      expect(await headOf(accountId)).toBe(first.item.seq);
+      assert.deepStrictEqual(await library.items.create({ ...made, opId: OP_ID }), first);
+      assert.strictEqual(await codeOf(library.items.create(made)), "CONFLICT");
+      assert.strictEqual(await itemCount(accountId), 1);
+      assert.strictEqual(await headOf(accountId), first.item.seq);
     });
 
     it("keeps thousands of blocks as a new item's body, in reading order", async () => {
@@ -299,7 +307,8 @@ dbSuite("the library's rows that write", () => {
       const made = noteOf(Array.from({ length: 2000 }, (_, at) => `line ${String(at)}`));
       await library.items.create(made);
       const { blocks } = await library.items.get({ id: made.id });
-      expect(blocks.map(({ block }) => block.id)).toStrictEqual(
+      assert.deepStrictEqual(
+        blocks.map(({ block }) => block.id),
         made.blocks.map(({ block }) => block.id),
       );
     });
@@ -314,18 +323,20 @@ dbSuite("the library's rows that write", () => {
         blocks: [{ block: sum, section: "note" }],
       });
 
-      expect(landed.card.preview).toBe("4");
+      assert.strictEqual(landed.card.preview, "4");
       const { blocks } = await library.items.get({ id: made.id });
-      expect(blocks).toStrictEqual([{ block: pillParagraph(sum.id, "2+2", "4"), section: "note" }]);
+      assert.deepStrictEqual(blocks, [
+        { block: pillParagraph(sum.id, "2+2", "4"), section: "note" },
+      ]);
     });
 
     it("refuses a body past what one holds as too large, landing none of it", async () => {
       const { accountId, library } = await personalLibrary();
       const line = "x".repeat(BLOCK_MAX_BYTES - 1024);
       const made = noteOf(Array.from({ length: 5 }, () => line));
-      await expect(codeOf(library.items.create(made))).resolves.toBe("PAYLOAD_TOO_LARGE");
-      expect(await itemCount(accountId)).toBe(0);
-      expect(await headOf(accountId)).toBe(0);
+      assert.strictEqual(await codeOf(library.items.create(made)), "PAYLOAD_TOO_LARGE");
+      assert.strictEqual(await itemCount(accountId), 0);
+      assert.strictEqual(await headOf(accountId), 0);
     });
   });
 
@@ -337,25 +348,27 @@ dbSuite("the library's rows that write", () => {
       const shelf = await createFolder(library, "Shelf", { kind: "list", parentId: travel });
       const inShelf = await note(library, ["Read."], { parentId: shelf });
 
-      await expect(library.items.row({ id: rome })).resolves.toMatchObject({
+      assert.partialDeepStrictEqual(await library.items.row({ id: rome }), {
         fields: { kind: "folder", parentId: travel, title: "Rome" },
       });
-      await expect(library.items.row({ id: inShelf })).resolves.toMatchObject({
+      assert.partialDeepStrictEqual(await library.items.row({ id: inShelf }), {
         fields: { kind: "note", parentId: shelf },
       });
-      await expect(
-        refusalOf(createFolder(library, "Lost", { parentId: newId() })),
-      ).resolves.toMatchObject({ code: "NOT_FOUND", defined: true });
-      await expect(
-        refusalOf(createFolder(library, "Nested", { parentId: shelf })),
-      ).resolves.toMatchObject({ code: "CONFLICT", defined: true });
-      await expect(
-        refusalOf(createFolder(library, "Under a note", { kind: "list", parentId: inShelf })),
-      ).resolves.toMatchObject({ code: "CONFLICT", defined: true });
-      await expect(liveFolders(accountId)).resolves.toMatchObject([
-        { name: "Rome" },
-        { name: "Travel" },
-      ]);
+      assert.partialDeepStrictEqual(
+        await refusalOf(createFolder(library, "Lost", { parentId: newId() })),
+        { code: "NOT_FOUND", defined: true },
+      );
+      assert.partialDeepStrictEqual(
+        await refusalOf(createFolder(library, "Nested", { parentId: shelf })),
+        { code: "CONFLICT", defined: true },
+      );
+      assert.partialDeepStrictEqual(
+        await refusalOf(createFolder(library, "Under a note", { kind: "list", parentId: inShelf })),
+        { code: "CONFLICT", defined: true },
+      );
+      const folders = await liveFolders(accountId);
+      assert.strictEqual(folders.length, 2);
+      assert.partialDeepStrictEqual(folders, [{ name: "Rome" }, { name: "Travel" }]);
     });
 
     it("refuses moving a folder under itself or below, and an item under a kind that holds no such child", async () => {
@@ -365,19 +378,23 @@ dbSuite("the library's rows that write", () => {
       const idea = await note(library, ["Idea."]);
       const link = await library.items.saveLink({ url: "https://example.com/held" });
 
-      await expect(
-        refusalOf(library.items.organize({ ids: [top], parent: { id: under } })),
-      ).resolves.toMatchObject({ code: "CONFLICT", defined: true });
-      await expect(
-        refusalOf(library.items.organize({ ids: [top], parent: { id: top } })),
-      ).resolves.toMatchObject({ code: "CONFLICT", defined: true });
-      await expect(
-        refusalOf(library.items.organize({ ids: [idea], parent: { id: link.item.id } })),
-      ).resolves.toMatchObject({ code: "CONFLICT", defined: true });
-      await expect(
-        library.items.organize({ ids: [link.item.id], parent: { id: idea } }),
-      ).resolves.toMatchObject({ items: [{ id: link.item.id, parentId: idea }] });
-      await expect(library.items.organize({ ids: [under], parent: null })).resolves.toMatchObject({
+      assert.partialDeepStrictEqual(
+        await refusalOf(library.items.organize({ ids: [top], parent: { id: under } })),
+        { code: "CONFLICT", defined: true },
+      );
+      assert.partialDeepStrictEqual(
+        await refusalOf(library.items.organize({ ids: [top], parent: { id: top } })),
+        { code: "CONFLICT", defined: true },
+      );
+      assert.partialDeepStrictEqual(
+        await refusalOf(library.items.organize({ ids: [idea], parent: { id: link.item.id } })),
+        { code: "CONFLICT", defined: true },
+      );
+      assert.partialDeepStrictEqual(
+        await library.items.organize({ ids: [link.item.id], parent: { id: idea } }),
+        { items: [{ id: link.item.id, parentId: idea }] },
+      );
+      assert.partialDeepStrictEqual(await library.items.organize({ ids: [under], parent: null }), {
         items: [{ id: under, parentId: null }],
       });
     });
@@ -390,16 +407,20 @@ dbSuite("the library's rows that write", () => {
       const kept = await note(library, ["Kept."], { parentId: rome });
 
       const deleted = await library.items.delete({ ids: [travel] });
-      expect(deleted.deleted.toSorted()).toStrictEqual([travel, rome, shelf].toSorted());
-      await expect(liveFolders(accountId)).resolves.toStrictEqual([]);
-      await expect(library.items.row({ id: kept })).resolves.toMatchObject({
+      assert.deepStrictEqual(deleted.deleted.toSorted(), [travel, rome, shelf].toSorted());
+      assert.deepStrictEqual(await liveFolders(accountId), []);
+      assert.partialDeepStrictEqual(await library.items.row({ id: kept }), {
         fields: { deletedAt: null, parentId: rome },
       });
 
       const unsorted = await library.listing.page({ limit: 10, scope: { kind: "unsorted" } });
-      expect(unsorted.items.map(({ id }) => id)).toStrictEqual([kept]);
+      assert.deepStrictEqual(
+        unsorted.items.map(({ id }) => id),
+        [kept],
+      );
       const binned = await library.listing.page({ limit: 10, scope: { kind: "deleted" } });
-      expect(binned.items.map(({ id }) => id).toSorted()).toStrictEqual(
+      assert.deepStrictEqual(
+        binned.items.map(({ id }) => id).toSorted(),
         [travel, rome, shelf].toSorted(),
       );
     });
@@ -417,15 +438,17 @@ dbSuite("the library's rows that write", () => {
       });
 
       const [garden, projects] = await liveFolders(accountId);
-      expect(projects).toMatchObject({ name: "Projects", parentId: null });
-      expect(garden).toMatchObject({ name: "Garden", parentId: projects?.id });
-      expect(filed.items).toMatchObject([
+      assert.partialDeepStrictEqual(projects, { name: "Projects", parentId: null });
+      assert.partialDeepStrictEqual(garden, { name: "Garden", parentId: projects?.id });
+      assert.strictEqual(filed.items.length, 2);
+      assert.partialDeepStrictEqual(filed.items, [
         { parentId: garden?.id, id: one, pinned: true, tags: ["work"] },
         { parentId: garden?.id, id: two, pinned: true, tags: ["work"] },
       ]);
 
       await library.items.organize({ ids: [one], parent: { path: "projects/GARDEN" } });
-      await expect(liveFolders(accountId)).resolves.toHaveLength(2);
+      const folders = await liveFolders(accountId);
+      assert.strictEqual(folders.length, 2);
 
       const moved = await library.items.organize({
         ids: [one],
@@ -434,7 +457,8 @@ dbSuite("the library's rows that write", () => {
         title: "One, renamed",
       });
 
-      expect(moved.items).toMatchObject([
+      assert.strictEqual(moved.items.length, 1);
+      assert.partialDeepStrictEqual(moved.items, [
         { parentId: projects?.id, pinned: true, tags: [], title: "One, renamed" },
       ]);
     });
@@ -451,13 +475,16 @@ dbSuite("the library's rows that write", () => {
       };
 
       const { item: made } = await library.items.createNote(input);
-      expect(made.fields).toMatchObject({ kind: "note", tags: ["home"], title: "Plan" });
+      assert.partialDeepStrictEqual(made.fields, { kind: "note", tags: ["home"], title: "Plan" });
       const [journal] = await liveFolders(accountId);
-      expect(made.fields.parentId).toBe(journal?.id);
+      assert.strictEqual(made.fields.parentId, journal?.id);
       const { blocks } = await library.items.get({ id: made.id });
-      expect(blocks.map(({ section }) => section)).toStrictEqual(["note", "note"]);
-      await expect(library.items.createNote(input)).resolves.toStrictEqual({ item: made });
-      await expect(itemCount(accountId)).resolves.toBe(2);
+      assert.deepStrictEqual(
+        blocks.map(({ section }) => section),
+        ["note", "note"],
+      );
+      assert.deepStrictEqual(await library.items.createNote(input), { item: made });
+      assert.strictEqual(await itemCount(accountId), 2);
     });
 
     it("takes a path's names trimmed, and refuses one no folder can hold", async () => {
@@ -465,7 +492,8 @@ dbSuite("the library's rows that write", () => {
       const id = await note(library, ["Short."]);
 
       for (const path of [`Work/${"x".repeat(256)}`, " / "]) {
-        await expect(codeOf(library.items.organize({ ids: [id], parent: { path } }))).resolves.toBe(
+        assert.strictEqual(
+          await codeOf(library.items.organize({ ids: [id], parent: { path } })),
           "BAD_REQUEST",
         );
       }
@@ -476,8 +504,11 @@ dbSuite("the library's rows that write", () => {
       });
 
       const folders = await liveFolders(accountId);
-      expect(folders.map(({ name }) => name)).toStrictEqual(["Reading", "Work"]);
-      expect(items[0]?.parentId).toBe(folders[0]?.id);
+      assert.deepStrictEqual(
+        folders.map(({ name }) => name),
+        ["Reading", "Work"],
+      );
+      assert.strictEqual(items[0]?.parentId, folders[0]?.id);
     });
   });
 
@@ -493,8 +524,8 @@ dbSuite("the library's rows that write", () => {
         removeTags: ["Foo"],
       });
 
-      expect(respelled.items[0]?.tags).toStrictEqual(["bar", "foo"]);
-      await expect(library.items.get({ id })).resolves.toMatchObject({
+      assert.deepStrictEqual(respelled.items[0]?.tags, ["bar", "foo"]);
+      assert.partialDeepStrictEqual(await library.items.get({ id }), {
         fields: { tags: ["foo", "bar"] },
       });
     });
@@ -513,10 +544,10 @@ dbSuite("the library's rows that write", () => {
         ops: [{ base: "draft", key: "status", op: "property", value: "done" }],
       });
 
-      expect(done.item.seq).toBe(draft.item.seq + 1);
+      assert.strictEqual(done.item.seq, draft.item.seq + 1);
 
-      await expect(
-        codeOf(
+      assert.strictEqual(
+        await codeOf(
           library.write({
             itemId: id,
             ops: [
@@ -525,12 +556,16 @@ dbSuite("the library's rows that write", () => {
             ],
           }),
         ),
-      ).resolves.toBe("CONFLICT");
-      expect(await headOf(accountId)).toBe(done.item.seq);
-      await expect(propertiesOf(library, id)).resolves.toStrictEqual({ status: "done" });
-      await expect(
-        codeOf(library.write({ itemId: newId(), ops: [{ key: "a", op: "property", value: 1 }] })),
-      ).resolves.toBe("NOT_FOUND");
+        "CONFLICT",
+      );
+      assert.strictEqual(await headOf(accountId), done.item.seq);
+      assert.deepStrictEqual(await propertiesOf(library, id), { status: "done" });
+      assert.strictEqual(
+        await codeOf(
+          library.write({ itemId: newId(), ops: [{ key: "a", op: "property", value: 1 }] }),
+        ),
+        "NOT_FOUND",
+      );
     });
 
     it("merges two writers' edits to different properties with no conflict", async () => {
@@ -544,7 +579,7 @@ dbSuite("the library's rows that write", () => {
         await library.write({ itemId: id, ops: [{ key, op: "property", value }] });
       }
 
-      await expect(propertiesOf(library, id)).resolves.toStrictEqual({
+      assert.deepStrictEqual(await propertiesOf(library, id), {
         rating: "From the phone",
         status: "From the laptop",
       });
@@ -559,15 +594,16 @@ dbSuite("the library's rows that write", () => {
         ops: [{ key: "notes", op: "property", value: "x".repeat(200 * 1024) }],
       });
 
-      await expect(
-        codeOf(
+      assert.strictEqual(
+        await codeOf(
           library.write({
             itemId: id,
             ops: [{ key: "more", op: "property", value: "y".repeat(100 * 1024) }],
           }),
         ),
-      ).resolves.toBe("PAYLOAD_TOO_LARGE");
-      expect(await headOf(accountId)).toBe(held.seq);
+        "PAYLOAD_TOO_LARGE",
+      );
+      assert.strictEqual(await headOf(accountId), held.seq);
     });
   });
 
@@ -584,24 +620,25 @@ dbSuite("the library's rows that write", () => {
         tags: [],
       };
 
-      await expect(refusalOf(library.items.createFile(input))).resolves.toStrictEqual({
+      assert.deepStrictEqual(await refusalOf(library.items.createFile(input)), {
         code: "BLOB_MISSING",
         data: { shas: [SHA] },
         defined: true,
       });
       await seedFile(accountId, SHA, { mime: "image/png" });
-      await expect(library.items.createFile(input)).resolves.toMatchObject({
+      assert.partialDeepStrictEqual(await library.items.createFile(input), {
         item: {
           fields: { kind: "image", originalName: "photo.png", originalSha: SHA },
           id: input.id,
         },
       });
-      await expect(
-        db
+      assert.deepStrictEqual(
+        await db
           .select({ itemId: itemFile.itemId })
           .from(itemFile)
           .where(eq(itemFile.accountId, accountId)),
-      ).resolves.toStrictEqual([{ itemId: input.id }]);
+        [{ itemId: input.id }],
+      );
     });
 
     it("refuses a body embedding a file the library does not hold", async () => {
@@ -613,19 +650,20 @@ dbSuite("the library's rows that write", () => {
       };
 
       const made = { ...noteOf(["A picture."]), blocks: [picture] };
-      await expect(refusalOf(library.items.create(made))).resolves.toStrictEqual({
+      assert.deepStrictEqual(await refusalOf(library.items.create(made)), {
         code: "BLOB_MISSING",
         data: { shas: [SHA] },
         defined: true,
       });
       await seedFile(accountId, SHA);
       await library.items.create(made);
-      await expect(
-        db
+      assert.deepStrictEqual(
+        await db
           .select({ itemId: itemFile.itemId })
           .from(itemFile)
           .where(eq(itemFile.accountId, accountId)),
-      ).resolves.toStrictEqual([{ itemId: made.id }]);
+        [{ itemId: made.id }],
+      );
     });
 
     it("touches the files an item named as it is purged, so they wait a day for another name", async () => {
@@ -643,19 +681,20 @@ dbSuite("the library's rows that write", () => {
       await library.items.delete({ ids: [id] });
       const before = Date.now();
       await library.items.purge({ ids: [id] });
-      await expect(
-        db
+      assert.deepStrictEqual(
+        await db
           .select({ itemId: itemFile.itemId })
           .from(itemFile)
           .where(eq(itemFile.accountId, accountId)),
-      ).resolves.toStrictEqual([]);
+        [],
+      );
 
       const [held] = await db
         .select({ touchedAt: file.touchedAt })
         .from(file)
         .where(eq(file.accountId, accountId));
 
-      expect(held?.touchedAt).toBeGreaterThanOrEqual(before);
+      assert.ok((held?.touchedAt ?? 0) >= before);
     });
   });
 
@@ -666,24 +705,26 @@ dbSuite("the library's rows that write", () => {
       const id = await note(mine, ["Mine alone."], { title: "Mine" });
       const row = await mine.items.row({ id });
 
-      await expect(codeOf(theirs.items.get({ id }))).resolves.toBe("NOT_FOUND");
-      await expect(codeOf(theirs.items.row({ id }))).resolves.toBe("NOT_FOUND");
-      await expect(codeOf(theirs.items.organize({ ids: [id], pinned: true }))).resolves.toBe(
+      assert.strictEqual(await codeOf(theirs.items.get({ id })), "NOT_FOUND");
+      assert.strictEqual(await codeOf(theirs.items.row({ id })), "NOT_FOUND");
+      assert.strictEqual(
+        await codeOf(theirs.items.organize({ ids: [id], pinned: true })),
         "NOT_FOUND",
       );
-      await expect(
-        codeOf(theirs.write({ itemId: id, ops: [{ key: "a", op: "property", value: 1 }] })),
-      ).resolves.toBe("NOT_FOUND");
-      await expect(theirs.items.delete({ ids: [id] })).resolves.toStrictEqual({
+      assert.strictEqual(
+        await codeOf(theirs.write({ itemId: id, ops: [{ key: "a", op: "property", value: 1 }] })),
+        "NOT_FOUND",
+      );
+      assert.deepStrictEqual(await theirs.items.delete({ ids: [id] }), {
         deleted: [],
         missing: [id],
       });
-      await expect(theirs.items.purge({ ids: [id] })).resolves.toStrictEqual({
+      assert.deepStrictEqual(await theirs.items.purge({ ids: [id] }), {
         missing: [id],
         purged: [],
       });
-      await expect(mine.items.row({ id })).resolves.toStrictEqual(row);
-      expect(await itemCount(accountId)).toBe(1);
+      assert.deepStrictEqual(await mine.items.row({ id }), row);
+      assert.strictEqual(await itemCount(accountId), 1);
     });
 
     it("refuses every write to a grant that only reads, and reads for it", async () => {
@@ -703,20 +744,19 @@ dbSuite("the library's rows that write", () => {
         });
 
       const reader = grant(["library:read"]);
-      await expect(reader.items.row({ id: held.id })).resolves.toMatchObject({ id: held.id });
-      await expect(refusalOf(reader.items.create(noteOf(["No."])))).resolves.toMatchObject({
+      assert.partialDeepStrictEqual(await reader.items.row({ id: held.id }), { id: held.id });
+      assert.partialDeepStrictEqual(await refusalOf(reader.items.create(noteOf(["No."]))), {
         code: "FORBIDDEN",
         defined: false,
       });
-      await expect(refusalOf(reader.items.delete({ ids: [held.id] }))).resolves.toMatchObject({
+      assert.partialDeepStrictEqual(await refusalOf(reader.items.delete({ ids: [held.id] })), {
         code: "FORBIDDEN",
       });
-      expect(await itemCount(accountId)).toBe(1);
+      assert.strictEqual(await itemCount(accountId), 1);
 
       await grant(["library", "library:read"]).items.delete({ ids: [held.id] });
-      await expect(reader.items.row({ id: held.id })).resolves.toMatchObject({
-        fields: { deletedAt: expect.any(Number) },
-      });
+      const { fields } = await reader.items.row({ id: held.id });
+      assert.notStrictEqual(fields.deletedAt, null);
     });
   });
 });

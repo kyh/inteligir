@@ -14,7 +14,8 @@ import {
 } from "@repo/db/library-schema";
 import { dbSuite } from "@repo/db/test-database";
 import { and, asc, eq } from "drizzle-orm";
-import { expect, it, vi } from "vitest";
+import assert from "node:assert/strict";
+import { it, mock } from "node:test";
 
 import { drainJobs } from "../jobs/drain-jobs.ts";
 import { withAccountLock } from "../library/library-store.ts";
@@ -109,15 +110,15 @@ dbSuite("housekeeping's file release", () => {
     await heldBySet(accountId, setHeld);
     const gone = await pathnameOf(accountId, unnamed);
 
-    await expect(release()).resolves.toBeGreaterThanOrEqual(1);
-    await expect(heldShas(accountId)).resolves.toStrictEqual([itemNamed, setHeld, recent]);
+    assert.ok((await release()) >= 1);
+    assert.deepStrictEqual(await heldShas(accountId), [itemNamed, setHeld, recent]);
 
     const asked = await db
       .select({ id: job.id, kind: job.kind, payload: job.payload })
       .from(job)
       .where(eq(job.accountId, accountId));
 
-    expect(asked).toStrictEqual([
+    assert.deepStrictEqual(asked, [
       { id: `release:${gone}`, kind: "file-release", payload: { pathname: gone } },
     ]);
   });
@@ -137,35 +138,33 @@ dbSuite("housekeeping's file release", () => {
     try {
       await held.promise;
       await release();
-      await expect(heldShas(accountId)).resolves.toStrictEqual([sha]);
+      assert.deepStrictEqual(await heldShas(accountId), [sha]);
     } finally {
       holding.resolve();
       await holder;
     }
 
     await release();
-    await expect(heldShas(accountId)).resolves.toStrictEqual([]);
+    assert.deepStrictEqual(await heldShas(accountId), []);
   });
 
   it("removes the object from the store by the job the release asked", async () => {
     const accountId = await makeAccount();
     const { bytes, sha } = fileOf("a cover no item names any more");
     const kept = await keepFile({ accountId, actor: { kind: "fill" } }, bytes, "image/png");
-    expect(kept).toStrictEqual({ ok: true, value: sha });
+    assert.deepStrictEqual(kept, { ok: true, value: sha });
     const pathname = await pathnameOf(accountId, sha);
-    await expect(FILE_STORE.head(pathname)).resolves.not.toBeNull();
+    assert.notStrictEqual(await FILE_STORE.head(pathname), null);
 
     await db.update(file).set({ touchedAt: OLD }).where(eq(file.accountId, accountId));
     await release(Date.now());
-    await expect(drainJobs({ accountId, budgetMs: 10_000 })).resolves.toStrictEqual({
+    assert.deepStrictEqual(await drainJobs({ accountId, budgetMs: 10_000 }), {
       dropped: 0,
       failed: 0,
       ran: 1,
     });
-    await expect(FILE_STORE.head(pathname)).resolves.toBeNull();
-    await expect(db.select().from(job).where(eq(job.accountId, accountId))).resolves.toStrictEqual(
-      [],
-    );
+    assert.strictEqual(await FILE_STORE.head(pathname), null);
+    assert.deepStrictEqual(await db.select().from(job).where(eq(job.accountId, accountId)), []);
   });
 
   it("stops asking a removal the store keeps refusing after its tries, logged once", async () => {
@@ -177,8 +176,12 @@ dbSuite("housekeeping's file release", () => {
     await release(Date.now());
 
     const tries = releaseTries();
-    const remove = vi.spyOn(FILE_STORE, "remove").mockRejectedValue(new Error("the store is down"));
-    const logged = vi.spyOn(console, "error");
+
+    const remove = mock.method(FILE_STORE, "remove", async () => {
+      await Promise.reject(new Error("the store is down"));
+    });
+
+    const logged = mock.method(console, "error");
 
     try {
       for (let drain = 0; drain <= tries; drain += 1) {
@@ -186,19 +189,20 @@ dbSuite("housekeeping's file release", () => {
         await db.update(job).set({ runAt: Date.now() }).where(eq(job.accountId, accountId));
       }
 
-      expect(remove).toHaveBeenCalledTimes(tries);
-      expect(logged.mock.calls).toStrictEqual([
-        ...Array.from({ length: tries }, () => [expect.objectContaining({ event: "job-failed" })]),
-        [{ event: "file-release-exhausted", pathname, tries }],
-      ]);
+      assert.strictEqual(remove.mock.callCount(), tries);
+      const calls = logged.mock.calls.map((call) => call.arguments);
+      assert.strictEqual(calls.length, tries + 1);
+      assert.partialDeepStrictEqual(
+        calls.slice(0, tries),
+        Array.from({ length: tries }, () => [{ event: "job-failed" }]),
+      );
+      assert.deepStrictEqual(calls.at(-1), [{ event: "file-release-exhausted", pathname, tries }]);
     } finally {
-      remove.mockRestore();
-      logged.mockRestore();
+      remove.mock.restore();
+      logged.mock.restore();
     }
 
-    await expect(db.select().from(job).where(eq(job.accountId, accountId))).resolves.toStrictEqual(
-      [],
-    );
-    await expect(FILE_STORE.head(pathname)).resolves.not.toBeNull();
+    assert.deepStrictEqual(await db.select().from(job).where(eq(job.accountId, accountId)), []);
+    assert.notStrictEqual(await FILE_STORE.head(pathname), null);
   });
 });

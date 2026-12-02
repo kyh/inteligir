@@ -1,6 +1,8 @@
 import { createTanstackQueryUtils } from "@orpc/tanstack-query";
 import { environmentManager, focusManager, onlineManager, QueryClient } from "@tanstack/query-core";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import assert from "node:assert/strict";
+import { afterEach, beforeEach, describe, it, mock } from "node:test";
+import { advanceTimers } from "@repo/contract/test-support/timers.test-utils";
 
 import { createFakeCell } from "@repo/contract/test-support/fake-cell.test-utils";
 
@@ -12,7 +14,7 @@ const BEAT_MS = 60_000;
 const HEAD_POLL_MS = 1000;
 
 beforeEach(() => {
-  vi.useFakeTimers();
+  mock.timers.enable();
   environmentManager.setIsServer(() => false);
 });
 
@@ -20,7 +22,7 @@ afterEach(() => {
   focusManager.setFocused(undefined);
   onlineManager.setOnline(true);
   environmentManager.setIsServer(() => true);
-  vi.useRealTimers();
+  mock.timers.reset();
 });
 
 const askingTab = () => {
@@ -62,12 +64,12 @@ describe("what moved in the library, as a device asks it", () => {
     const tab = askingTab();
     await tab.mac.library.items.organize({ ids: [tab.noteId], title: "Renamed" });
     const stop = tab.changes.start();
-    await vi.advanceTimersByTimeAsync(0);
+    await advanceTimers(0);
 
-    expect(tab.asks()).toBe(1);
-    expect(tab.stale.row()).toBe(false);
-    expect(tab.stale.listing()).toBe(false);
-    expect(tab.moved).toStrictEqual([]);
+    assert.strictEqual(tab.asks(), 1);
+    assert.strictEqual(tab.stale.row(), false);
+    assert.strictEqual(tab.stale.listing(), false);
+    assert.deepStrictEqual(tab.moved, []);
     stop();
     tab.stop();
   });
@@ -75,15 +77,15 @@ describe("what moved in the library, as a device asks it", () => {
   it("marks stale the reads over what another device's write moved, and says which items", async () => {
     const tab = askingTab();
     const stop = tab.changes.start();
-    await vi.advanceTimersByTimeAsync(0);
+    await advanceTimers(0);
 
     await tab.mac.library.items.organize({ ids: [tab.noteId], title: "Renamed" });
-    await vi.advanceTimersByTimeAsync(HEAD_POLL_MS);
+    await advanceTimers(HEAD_POLL_MS);
 
-    expect(tab.asks()).toBe(2);
-    expect(tab.stale.row()).toBe(true);
-    expect(tab.stale.listing()).toBe(true);
-    expect(tab.moved).toStrictEqual([new Set([tab.noteId])]);
+    assert.strictEqual(tab.asks(), 2);
+    assert.strictEqual(tab.stale.row(), true);
+    assert.strictEqual(tab.stale.listing(), true);
+    assert.deepStrictEqual(tab.moved, [new Set([tab.noteId])]);
     stop();
     tab.stop();
   });
@@ -91,17 +93,17 @@ describe("what moved in the library, as a device asks it", () => {
   it("asks again at once when the device comes back into focus or back online", async () => {
     const tab = askingTab();
     const stop = tab.changes.start();
-    await vi.advanceTimersByTimeAsync(0);
+    await advanceTimers(0);
 
     focusManager.setFocused(false);
     focusManager.setFocused(true);
-    await vi.advanceTimersByTimeAsync(0);
-    expect(tab.asks()).toBe(2);
+    await advanceTimers(0);
+    assert.strictEqual(tab.asks(), 2);
 
     onlineManager.setOnline(false);
     onlineManager.setOnline(true);
-    await vi.advanceTimersByTimeAsync(0);
-    expect(tab.asks()).toBe(3);
+    await advanceTimers(0);
+    assert.strictEqual(tab.asks(), 3);
     stop();
     tab.stop();
   });
@@ -109,16 +111,16 @@ describe("what moved in the library, as a device asks it", () => {
   it("asks nothing while the device is in the background, and nothing once stopped", async () => {
     const tab = askingTab();
     const stop = tab.changes.start();
-    await vi.advanceTimersByTimeAsync(0);
+    await advanceTimers(0);
 
     focusManager.setFocused(false);
-    await vi.advanceTimersByTimeAsync(4 * BEAT_MS);
-    expect(tab.asks()).toBe(1);
+    await advanceTimers(4 * BEAT_MS);
+    assert.strictEqual(tab.asks(), 1);
 
     focusManager.setFocused(undefined);
     stop();
-    await vi.advanceTimersByTimeAsync(4 * BEAT_MS);
-    expect(tab.asks()).toBe(1);
+    await advanceTimers(4 * BEAT_MS);
+    assert.strictEqual(tab.asks(), 1);
     tab.stop();
   });
 
@@ -129,8 +131,8 @@ describe("what moved in the library, as a device asks it", () => {
     await tab.mac.library.items.organize({ ids: [tab.noteId], title: "Renamed" });
     await tab.changes.poll();
 
-    expect(tab.asks()).toBe(2);
-    expect(tab.stale.row()).toBe(true);
+    assert.strictEqual(tab.asks(), 2);
+    assert.strictEqual(tab.stale.row(), true);
     tab.stop();
   });
 });

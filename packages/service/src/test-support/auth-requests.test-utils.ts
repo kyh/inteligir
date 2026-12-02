@@ -6,7 +6,7 @@ import { inviteCode } from "@repo/db/auth-schema";
 import { db } from "@repo/db/drizzle-client";
 import { applySetCookies } from "better-auth/cookies";
 import { eq } from "drizzle-orm";
-import { expect } from "vitest";
+import assert from "node:assert/strict";
 import { z } from "zod";
 
 import { APP_URL } from "../app-url.ts";
@@ -109,9 +109,9 @@ export const signUpUser = async (email: string) => {
     { "user-agent": BROWSER_USER_AGENT },
   );
 
-  expect(response.status).toBe(200);
+  assert.strictEqual(response.status, 200);
   const cookie = cookieHeaderOf(response);
-  expect(cookie).toContain("session_token=");
+  assert.ok(cookie.includes("session_token="));
 
   return { cookie } satisfies { cookie: string };
 };
@@ -125,7 +125,7 @@ export const signInPhone = async (email: string) => {
     "user-agent": PHONE_USER_AGENT,
   });
 
-  expect(response.status).toBe(200);
+  assert.strictEqual(response.status, 200);
 
   return cookieHeaderOf(response);
 };

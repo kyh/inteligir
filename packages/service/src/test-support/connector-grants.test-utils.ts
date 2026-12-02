@@ -1,7 +1,7 @@
 import { createHash, generateKeyPairSync, randomBytes, randomUUID, sign } from "node:crypto";
 
 import { CONNECTOR_CONSENT_PATH } from "@repo/contract/connector";
-import { expect } from "vitest";
+import assert from "node:assert/strict";
 import { z } from "zod";
 
 import { CONNECTOR_RESOURCE, OAUTH_ISSUER } from "../auth/oauth-auth.ts";
@@ -93,7 +93,7 @@ export const registerAssistant = async (name: string, redirectUri: string) => {
     method: "POST",
   });
 
-  expect(response.status).toBe(201);
+  assert.strictEqual(response.status, 201);
 
   return registeredSchema.parse(await response.json()).client_id;
 };
@@ -131,7 +131,7 @@ export const connectAssistant = async (
   });
 
   const consentPage = new URL(asked.headers.get("location") ?? "", ORIGIN);
-  expect(consentPage.pathname).toBe(CONNECTOR_CONSENT_PATH);
+  assert.strictEqual(consentPage.pathname, CONNECTOR_CONSENT_PATH);
 
   const answered = await authFetch("/oauth2/consent", {
     body: JSON.stringify({
@@ -143,9 +143,9 @@ export const connectAssistant = async (
     method: "POST",
   });
 
-  expect(answered.status).toBe(200);
+  assert.strictEqual(answered.status, 200);
   const back = new URL(answeredSchema.parse(await answered.json()).url);
-  expect(back.searchParams.get("state")).toBe(state);
+  assert.strictEqual(back.searchParams.get("state"), state);
 
   const exchange = form({
     client_id: clientId,
@@ -163,7 +163,7 @@ export const connectAssistant = async (
       : { ...exchange, headers: { ...exchange.headers, dpop: dpop.proof("POST", TOKEN_URL) } },
   );
 
-  expect(traded.status).toBe(200);
+  assert.strictEqual(traded.status, 200);
 
   return { clientId, tokens: tokensSchema.parse(await traded.json()) } satisfies {
     readonly clientId: string;

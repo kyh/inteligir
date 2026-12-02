@@ -2,7 +2,8 @@ import { db } from "@repo/db/drizzle-client";
 import { file } from "@repo/db/library-schema";
 import { dbSuite } from "@repo/db/test-database";
 import { eq } from "drizzle-orm";
-import { expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { it } from "node:test";
 
 import { env } from "../env.ts";
 import { fileOf } from "../test-support/file-uploads.test-utils.ts";
@@ -10,29 +11,35 @@ import { makeAccount, seedFile } from "../test-support/library.fixture.ts";
 import { FILE_STORE } from "./file-store-of.ts";
 import { keepFile } from "./keep-file.ts";
 
-dbSuite(keepFile, () => {
+dbSuite(keepFile.name, () => {
   it("keeps the bytes for good under their sha, once, and holds them a day each time it answers them", async () => {
     const accountId = await makeAccount();
     const writer = { accountId, actor: { kind: "fill" as const } };
     const { bytes, sha } = fileOf("a page's cover");
-    await expect(keepFile(writer, bytes, "image/webp; q=1")).resolves.toStrictEqual({
+    assert.deepStrictEqual(await keepFile(writer, bytes, "image/webp; q=1"), {
       ok: true,
       value: sha,
     });
     const rows = await db.select().from(file).where(eq(file.accountId, accountId));
-    expect(rows).toMatchObject([{ bytes: bytes.byteLength, mime: "image/webp", sha256: sha }]);
+    assert.strictEqual(rows.length, 1);
+    assert.partialDeepStrictEqual(rows, [
+      { bytes: bytes.byteLength, mime: "image/webp", sha256: sha },
+    ]);
     const [row] = rows;
-    await expect(FILE_STORE.head(row?.pathname ?? "")).resolves.toMatchObject({ expiresAt: null });
+    assert.partialDeepStrictEqual(await FILE_STORE.head(row?.pathname ?? ""), { expiresAt: null });
 
     await db.update(file).set({ touchedAt: 1 }).where(eq(file.accountId, accountId));
     const before = Date.now();
-    await expect(keepFile(writer, bytes, "image/webp")).resolves.toStrictEqual({
+    assert.deepStrictEqual(await keepFile(writer, bytes, "image/webp"), {
       ok: true,
       value: sha,
     });
     const again = await db.select().from(file).where(eq(file.accountId, accountId));
-    expect(again).toStrictEqual(rows.map((kept) => ({ ...kept, touchedAt: expect.any(Number) })));
-    expect(again[0]?.touchedAt).toBeGreaterThanOrEqual(before);
+    assert.deepStrictEqual(
+      again.map(({ touchedAt: _, ...kept }) => kept),
+      rows.map(({ touchedAt: _, ...kept }) => kept),
+    );
+    assert.ok((again[0]?.touchedAt ?? 0) >= before);
   });
 
   it("refuses bytes past the library's room, and lets them go", async () => {
@@ -40,10 +47,14 @@ dbSuite(keepFile, () => {
     const bytesCap = env.LIBRARY_STORAGE_CAP_BYTES;
     await seedFile(accountId, "f".repeat(64), { bytes: bytesCap });
     const { bytes } = fileOf("one byte too many");
-    await expect(
-      keepFile({ accountId, actor: { kind: "fill" } }, bytes, "image/png"),
-    ).resolves.toMatchObject({ ok: false, refusal: { kind: "quota" } });
+    assert.partialDeepStrictEqual(
+      await keepFile({ accountId, actor: { kind: "fill" } }, bytes, "image/png"),
+      { ok: false, refusal: { kind: "quota" } },
+    );
     const rows = await db.select().from(file).where(eq(file.accountId, accountId));
-    expect(rows.map((row) => row.sha256)).toStrictEqual(["f".repeat(64)]);
+    assert.deepStrictEqual(
+      rows.map((row) => row.sha256),
+      ["f".repeat(64)],
+    );
   });
 });

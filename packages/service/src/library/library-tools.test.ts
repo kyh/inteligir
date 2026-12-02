@@ -1,5 +1,6 @@
 import { isLibraryToolName, LIBRARY_TOOLS } from "@repo/contract/library/agent-tools";
-import { expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { it } from "node:test";
 import { z } from "zod";
 
 import { TAGGED_ROWS } from "./library-tools.ts";
@@ -13,9 +14,9 @@ const DESCRIPTION_MAX = 4096;
 
 it("states every hint and a description a client loads whole", () => {
   for (const { path, tool } of TAGGED_ROWS) {
-    expect(EXPLICIT_HINTS.safeParse(tool.annotations).success, path.join(".")).toBe(true);
-    expect(tool.description?.length ?? 0).toBeGreaterThan(0);
-    expect(tool.description?.length ?? 0).toBeLessThanOrEqual(DESCRIPTION_MAX);
+    assert.strictEqual(EXPLICIT_HINTS.safeParse(tool.annotations).success, true, path.join("."));
+    assert.ok((tool.description?.length ?? 0) > 0);
+    assert.ok((tool.description?.length ?? 0) <= DESCRIPTION_MAX);
   }
 });
 
@@ -26,12 +27,13 @@ it("tags each of the contract's tool names once, read-only as its table says", (
       : [],
   );
 
-  expect(named.map(({ name }) => name).toSorted()).toStrictEqual(
+  assert.deepStrictEqual(
+    named.map(({ name }) => name).toSorted(),
     Object.keys(LIBRARY_TOOLS).toSorted(),
   );
 
   for (const { name, readOnly } of named) {
-    expect(readOnly, name).toBe(LIBRARY_TOOLS[name].reads);
+    assert.strictEqual(readOnly, LIBRARY_TOOLS[name].reads, name);
   }
 });
 
@@ -40,9 +42,10 @@ it("tags the guide as the one tool beyond the table, the connector's alone", () 
     ({ tool }) => tool.name === undefined || !isLibraryToolName(tool.name),
   );
 
-  expect(beyond.map(({ path, tool }) => [path.join("."), tool.name])).toStrictEqual([
-    ["guide", "read_guide"],
-  ]);
+  assert.deepStrictEqual(
+    beyond.map(({ path, tool }) => [path.join("."), tool.name]),
+    [["guide", "read_guide"]],
+  );
 });
 
 it("says on every tool answering an item's tags that a #tag in its text changes only by edit_item", () => {
@@ -52,10 +55,10 @@ it("says on every tool answering an item's tags that a #tag in its text changes 
     name !== undefined && answering.has(name) ? [{ description, name }] : [],
   );
 
-  expect(described.map(({ name }) => name).toSorted()).toStrictEqual([...answering]);
+  assert.deepStrictEqual(described.map(({ name }) => name).toSorted(), [...answering]);
 
   for (const { description, name } of described) {
-    expect(description, name).toMatch(/#tag written in (?:its|an item's) text/u);
-    expect(description, name).toMatch(/only by edit_item|only edit_item/u);
+    assert.match(description ?? "", /#tag written in (?:its|an item's) text/u, name);
+    assert.match(description ?? "", /only by edit_item|only edit_item/u, name);
   }
 });

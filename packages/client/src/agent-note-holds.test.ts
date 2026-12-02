@@ -1,6 +1,7 @@
 import { QueryClient } from "@tanstack/query-core";
 import type { AgentEvent } from "@repo/contract/library/agent-events";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import assert from "node:assert/strict";
+import { afterEach, beforeEach, describe, it, mock } from "node:test";
 
 import { AGENT_HOLD_MS, followNoteEdits, openNoteEdits } from "./agent-note-holds.ts";
 import type { NoteEditMove } from "./agent-note-holds.ts";
@@ -36,17 +37,20 @@ const eventsKey = (threadId?: string) =>
 describe("the agent's edits of a note in a conversation's events", () => {
   it("holds an edit_item call from its use until its result, by the item it edits", () => {
     const open = openNoteEdits([editing("call-1"), reading("call-2")]);
-    expect([...open]).toStrictEqual([["call-1", NOTE]]);
-    expect([...openNoteEdits([result("call-1")], open)]).toStrictEqual([]);
+    assert.deepStrictEqual([...open], [["call-1", NOTE]]);
+    assert.deepStrictEqual([...openNoteEdits([result("call-1")], open)], []);
   });
 
   it("lets every call go at the end of its turn, and passes over rows it cannot read", () => {
-    expect([...openNoteEdits([editing("call-1"), { not: "a row" }, ended()])]).toStrictEqual([]);
-    expect([
-      ...openNoteEdits([
-        row({ input: {}, name: "edit_item", toolUseId: "x", type: "agent.tool_use" }),
-      ]),
-    ]).toStrictEqual([]);
+    assert.deepStrictEqual([...openNoteEdits([editing("call-1"), { not: "a row" }, ended()])], []);
+    assert.deepStrictEqual(
+      [
+        ...openNoteEdits([
+          row({ input: {}, name: "edit_item", toolUseId: "x", type: "agent.tool_use" }),
+        ]),
+      ],
+      [],
+    );
   });
 });
 
@@ -66,7 +70,7 @@ describe("following the agent's edits across the conversations a device holds", 
   };
 
   beforeEach(() => {
-    vi.useFakeTimers();
+    mock.timers.enable();
     queryClient = new QueryClient();
     moves = [];
     stop = () => {};
@@ -75,23 +79,23 @@ describe("following the agent's edits across the conversations a device holds", 
   afterEach(() => {
     stop();
     queryClient.clear();
-    vi.useRealTimers();
+    mock.timers.reset();
   });
 
   it("tells a call as it starts and as its result lands", () => {
     follow();
     const use = editing("call-1");
     holding(THREAD, [use]);
-    expect(moves).toStrictEqual([{ callId: "call-1", itemId: NOTE, phase: "started" }]);
+    assert.deepStrictEqual(moves, [{ callId: "call-1", itemId: NOTE, phase: "started" }]);
     holding(THREAD, [use, result("call-1")]);
-    expect(moves.at(-1)).toStrictEqual({ callId: "call-1", itemId: NOTE, phase: "finished" });
+    assert.deepStrictEqual(moves.at(-1), { callId: "call-1", itemId: NOTE, phase: "finished" });
   });
 
   it("tells a call open as following begins, and never one closed before it", () => {
     holding(THREAD, [editing("call-1"), result("call-1")]);
     holding(OTHER_THREAD, [editing("call-2")]);
     follow();
-    expect(moves).toStrictEqual([{ callId: "call-2", itemId: NOTE, phase: "started" }]);
+    assert.deepStrictEqual(moves, [{ callId: "call-2", itemId: NOTE, phase: "started" }]);
   });
 
   it("reads no row twice as a reply's draft grows", () => {
@@ -100,32 +104,32 @@ describe("following the agent's edits across the conversations a device holds", 
     holding(THREAD, rows);
     queryClient.setQueryData(eventsKey(THREAD), { draft: "Work", rows });
     queryClient.setQueryData(eventsKey(THREAD), { draft: "Working", rows });
-    expect(moves).toHaveLength(1);
+    assert.strictEqual(moves.length, 1);
   });
 
   it("lets a call go a minute after it began when no result comes, and once only", () => {
     follow();
     const use = editing("call-1");
     holding(THREAD, [use]);
-    vi.advanceTimersByTime(AGENT_HOLD_MS);
-    expect(moves.at(-1)).toStrictEqual({ callId: "call-1", itemId: NOTE, phase: "finished" });
+    mock.timers.tick(AGENT_HOLD_MS);
+    assert.deepStrictEqual(moves.at(-1), { callId: "call-1", itemId: NOTE, phase: "finished" });
     holding(THREAD, [use, result("call-1")]);
-    expect(moves).toHaveLength(2);
+    assert.strictEqual(moves.length, 2);
   });
 
   it("lets every call of a conversation go once the device lets the conversation go", () => {
     follow();
     holding(THREAD, [editing("call-1")]);
     queryClient.removeQueries({ queryKey: eventsKey(THREAD) });
-    expect(moves.at(-1)).toStrictEqual({ callId: "call-1", itemId: NOTE, phase: "finished" });
+    assert.deepStrictEqual(moves.at(-1), { callId: "call-1", itemId: NOTE, phase: "finished" });
   });
 
   it("follows nothing outside the conversations' events, and stops when asked", () => {
     follow();
     queryClient.setQueryData(["library", "items"], { rows: [editing("call-9")] });
-    expect(moves).toStrictEqual([]);
+    assert.deepStrictEqual(moves, []);
     stop();
     holding(THREAD, [editing("call-1")]);
-    expect(moves).toStrictEqual([]);
+    assert.deepStrictEqual(moves, []);
   });
 });

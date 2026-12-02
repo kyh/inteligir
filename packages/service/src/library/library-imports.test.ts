@@ -9,7 +9,8 @@ import { dbSuite } from "@repo/db/test-database";
 import { importPlannedDoc, openPlan, planImport } from "@repo/editor/headless/codec/import-plan";
 import type { ImportEntry } from "@repo/editor/headless/codec/import-plan";
 import { and, asc, count, eq, isNull, ne } from "drizzle-orm";
-import { describe, expect, it, vi } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it, mock } from "node:test";
 
 import { env } from "../env.ts";
 import {
@@ -79,13 +80,13 @@ dbSuite("an import", () => {
         ],
       });
 
-      expect(notes.slice(0, 2)).toStrictEqual([
+      assert.deepStrictEqual(notes.slice(0, 2), [
         { id: held.id, standing: "held" },
         { id: deleted.id, standing: "deleted" },
       ]);
-      expect(notes[2]).toMatchObject({ standing: "held" });
-      expect(notes[2]?.id).not.toBe(fresh);
-      expect(notes[3]).toMatchObject({ standing: "new" });
+      assert.partialDeepStrictEqual(notes[2], { standing: "held" });
+      assert.notStrictEqual(notes[2]?.id, fresh);
+      assert.partialDeepStrictEqual(notes[3], { standing: "new" });
     });
 
     it("gives a note whose id a purged item kept a fresh one", async () => {
@@ -95,8 +96,8 @@ dbSuite("an import", () => {
       await library.items.delete({ ids: [gone.id] });
       await library.items.purge({ ids: [gone.id] });
       const { notes } = await library.imports.settle({ notes: [{ id: gone.id, url: null }] });
-      expect(notes[0]?.standing).toBe("new");
-      expect(notes[0]?.id).not.toBe(gone.id);
+      assert.strictEqual(notes[0]?.standing, "new");
+      assert.notStrictEqual(notes[0]?.id, gone.id);
     });
   });
 
@@ -108,10 +109,11 @@ dbSuite("an import", () => {
         await land(library, [note(title, { folder: "Projects/Specs" })]);
       }
 
-      await expect(titles(accountId)).resolves.toStrictEqual(["Alpha", "Beta"]);
-      await expect(
-        db.select().from(changeSet).where(eq(changeSet.accountId, accountId)),
-      ).resolves.toStrictEqual([]);
+      assert.deepStrictEqual(await titles(accountId), ["Alpha", "Beta"]);
+      assert.deepStrictEqual(
+        await db.select().from(changeSet).where(eq(changeSet.accountId, accountId)),
+        [],
+      );
 
       const folders = await db
         .select({ name: item.title })
@@ -119,12 +121,15 @@ dbSuite("an import", () => {
         .where(and(eq(item.accountId, accountId), eq(item.kind, "folder")))
         .orderBy(asc(item.title));
 
-      expect(folders.map((row) => row.name)).toStrictEqual(["Projects", "Specs"]);
+      assert.deepStrictEqual(
+        folders.map((row) => row.name),
+        ["Projects", "Specs"],
+      );
     });
 
     it("asks for the page of each link it lands unread, and kicks the drain that reads it", async () => {
       const accountId = await makeAccount();
-      const kickJobs = vi.fn<(kicked: string) => void>();
+      const kickJobs = mock.fn();
       const library = libraryAs(sessionPrincipal(accountId), kickJobs);
 
       const link = {
@@ -137,18 +142,22 @@ dbSuite("an import", () => {
       };
 
       await land(library, [link, note("A note")]);
-      expect(kickJobs.mock.calls).toStrictEqual([[accountId]]);
-      await expect(
-        db
+      assert.deepStrictEqual(
+        kickJobs.mock.calls.map((call) => call.arguments),
+        [[accountId]],
+      );
+      assert.deepStrictEqual(
+        await db
           .select({ id: job.id, payload: job.payload })
           .from(job)
           .where(and(eq(job.accountId, accountId), notSettling)),
-      ).resolves.toStrictEqual([
-        {
-          id: `fill:${link.id}`,
-          payload: { coverHint: link.cover, itemId: link.id, url: "https://a.example/page" },
-        },
-      ]);
+        [
+          {
+            id: `fill:${link.id}`,
+            payload: { coverHint: link.cover, itemId: link.id, url: "https://a.example/page" },
+          },
+        ],
+      );
     });
 
     it("counts an item it holds by id or address, and brings one back from Deleted", async () => {
@@ -157,14 +166,15 @@ dbSuite("an import", () => {
       const deleted = note("Deleted");
       await land(library, [held, deleted]);
       await library.items.delete({ ids: [deleted.id] });
-      await expect(
-        land(library, [
+      assert.deepStrictEqual(
+        await land(library, [
           held,
           note("Same page", { url: "https://a.example/held" }),
           { id: deleted.id, kind: "restore" },
         ]),
-      ).resolves.toStrictEqual({ added: 1, alreadySaved: 2, unreadable: 0 });
-      await expect(titles(accountId)).resolves.toStrictEqual(["Deleted", "Held"]);
+        { added: 1, alreadySaved: 2, unreadable: 0 },
+      );
+      assert.deepStrictEqual(await titles(accountId), ["Deleted", "Held"]);
     });
 
     it("lands a pill showing what its source gives, whatever display the batch sent", async () => {
@@ -172,7 +182,7 @@ dbSuite("an import", () => {
       const sum = pillParagraph(randomUUID(), "2+2", "5");
       const made = { ...note("Sums"), blocks: [{ block: sum, section: "note" as const }] };
       await land(library, [made]);
-      await expect(library.items.get({ id: made.id })).resolves.toMatchObject({
+      assert.partialDeepStrictEqual(await library.items.get({ id: made.id }), {
         blocks: [{ block: pillParagraph(sum.id, "2+2", "4"), section: "note" }],
         card: { preview: "4" },
       });
@@ -181,10 +191,14 @@ dbSuite("an import", () => {
     it("counts an item a rule refuses as unreadable, and lands the rest", async () => {
       const { accountId, library } = await personalLibrary();
       const refused = note("Refused");
-      await expect(
-        land(library, [{ ...refused, fields: { ...refused.fields, coverSha: SHA } }, note("Kept")]),
-      ).resolves.toStrictEqual({ added: 1, alreadySaved: 0, unreadable: 1 });
-      await expect(titles(accountId)).resolves.toStrictEqual(["Kept"]);
+      assert.deepStrictEqual(
+        await land(library, [
+          { ...refused, fields: { ...refused.fields, coverSha: SHA } },
+          note("Kept"),
+        ]),
+        { added: 1, alreadySaved: 0, unreadable: 1 },
+      );
+      assert.deepStrictEqual(await titles(accountId), ["Kept"]);
     });
 
     it("refuses the whole batch once the library is full, landing none of it", async () => {
@@ -192,7 +206,7 @@ dbSuite("an import", () => {
       await land(library, [note("Before")]);
       await seedFile(accountId, SHA, { bytes: env.LIBRARY_STORAGE_CAP_BYTES - 4096 });
       const long = note("Long");
-      await expect(
+      await assert.rejects(
         land(library, [
           note("Small"),
           {
@@ -200,8 +214,9 @@ dbSuite("an import", () => {
             blocks: [{ block: paragraph("long", "y".repeat(8 * 1024)), section: "note" }],
           },
         ]),
-      ).rejects.toMatchObject({ code: "QUOTA" });
-      await expect(titles(accountId)).resolves.toStrictEqual(["Before"]);
+        { code: "QUOTA" },
+      );
+      assert.deepStrictEqual(await titles(accountId), ["Before"]);
     });
   });
 
@@ -227,8 +242,8 @@ dbSuite("an import", () => {
       },
     ]);
     const answer = await library.imports.named({ shas: [SHA, ORIGINAL, LOOSE] });
-    expect(new Set(answer.named)).toStrictEqual(new Set([SHA, ORIGINAL]));
-    expect(answer.originals).toStrictEqual([ORIGINAL]);
+    assert.deepStrictEqual(new Set(answer.named), new Set([SHA, ORIGINAL]));
+    assert.deepStrictEqual(answer.originals, [ORIGINAL]);
   });
 
   it(
@@ -277,7 +292,10 @@ dbSuite("an import", () => {
       };
 
       const standings = await settle();
-      expect(standings.every(({ standing }) => standing === "new")).toBe(true);
+      assert.strictEqual(
+        standings.every(({ standing }) => standing === "new"),
+        true,
+      );
       const reader = openPlan(plan);
 
       const items = plan.docs.map((doc) => {
@@ -309,45 +327,48 @@ dbSuite("an import", () => {
         counts.unreadable += landed.unreadable;
       }
 
-      expect(counts).toStrictEqual({ added: 1000, alreadySaved: 0, unreadable: 0 });
+      assert.deepStrictEqual(counts, { added: 1000, alreadySaved: 0, unreadable: 0 });
 
       const [held] = await db
         .select({ n: count() })
         .from(item)
         .where(and(eq(item.accountId, accountId), ne(item.kind, "folder")));
 
-      expect(held?.n).toBe(1000);
+      assert.strictEqual(held?.n, 1000);
 
       const [links] = await db
         .select({ n: count() })
         .from(itemLink)
         .where(eq(itemLink.accountId, accountId));
 
-      expect(links?.n).toBe(999);
+      assert.strictEqual(links?.n, 999);
 
       const folders = await db
         .select()
         .from(item)
         .where(and(eq(item.accountId, accountId), eq(item.kind, "folder")));
 
-      expect(folders).toHaveLength(11);
+      assert.strictEqual(folders.length, 11);
 
       const tagged = await library.listing.page({
         limit: 1,
         scope: { kind: "tag", tag: "imported" },
       });
 
-      expect(tagged.total).toBe(1000);
+      assert.strictEqual(tagged.total, 1000);
 
       const again = await settle();
-      expect(again.every(({ standing }) => standing === "held")).toBe(true);
+      assert.strictEqual(
+        again.every(({ standing }) => standing === "held"),
+        true,
+      );
       const [first] = items;
 
       if (first === undefined) {
         throw new Error("no item read");
       }
 
-      await expect(land(library, [first])).resolves.toStrictEqual({
+      assert.deepStrictEqual(await land(library, [first]), {
         added: 0,
         alreadySaved: 1,
         unreadable: 0,

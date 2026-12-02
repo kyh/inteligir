@@ -1,9 +1,9 @@
+import { after } from "node:test";
 import postgres from "postgres";
-import { afterAll, inject } from "vitest";
 import { withDatabase } from "./run-databases.ts";
-import { cloneName } from "./test-database.ts";
+import { cloneName, runDatabases } from "./test-database.ts";
 
-const databases = inject("testDatabases");
+const databases = runDatabases();
 
 if (databases === null) {
   process.env.POSTGRES_URL = "postgresql://nobody@127.0.0.1:1/none";
@@ -13,7 +13,7 @@ if (databases === null) {
   await admin`create database ${admin(clone)} template ${admin(databases.template)}`;
   process.env.POSTGRES_URL = withDatabase(databases.adminUrl, clone);
 
-  afterAll(async () => {
+  after(async () => {
     await admin`drop database if exists ${admin(clone)} with (force)`;
     await admin.end();
   });

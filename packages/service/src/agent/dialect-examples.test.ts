@@ -1,6 +1,7 @@
 import { ElementApi, KEYS, NodeApi, TextApi } from "platejs";
 import type { TElement } from "platejs";
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import {
   CANVAS_BLOCK_KEY,
@@ -135,29 +136,42 @@ const leftAsWords = (md: string) => {
 
 describe("the prompt's markdown examples", () => {
   it("finds them at all", () => {
-    expect(EXAMPLES.length).toBeGreaterThan(5);
+    assert.ok(EXAMPLES.length > 5);
   });
 
-  it.each(EXAMPLES)("$site reads, keeps its meaning and letters, and settles", (example) => {
-    const value = readValue(example.body);
-    const saved = writeValue(value);
-    expect(lettersKept(example.body, saved), `${example.site} loses words on a save`).toBe(1);
-    expect(meaningOf(readValue(saved)), `${example.site} means another thing once saved`).toBe(
-      meaningOf(value),
-    );
-    expect(rewrite(saved), `${example.site} still moves on its second save`).toBe(saved);
-  });
+  for (const example of EXAMPLES) {
+    it(`${example.site} reads, keeps its meaning and letters, and settles`, () => {
+      const value = readValue(example.body);
+      const saved = writeValue(value);
+      assert.strictEqual(
+        lettersKept(example.body, saved),
+        1,
+        `${example.site} loses words on a save`,
+      );
+      assert.strictEqual(
+        meaningOf(readValue(saved)),
+        meaningOf(value),
+        `${example.site} means another thing once saved`,
+      );
+      assert.strictEqual(rewrite(saved), saved, `${example.site} still moves on its second save`);
+    });
+  }
 
-  it.each(EXAMPLES)("$site leaves no construct it spells as words", (example) => {
-    expect(leftAsWords(example.body)).toStrictEqual([]);
-  });
+  for (const example of EXAMPLES) {
+    it(`${example.site} leaves no construct it spells as words`, () => {
+      assert.deepStrictEqual(leftAsWords(example.body), []);
+    });
+  }
 
   it("together show every construct only the dialect spells", () => {
     const shown = new Set(
       EXAMPLES.flatMap((example) => [...constructsOf(readValue(example.body))]),
     );
 
-    expect(DIALECT_CONSTRUCTS.filter((construct) => !shown.has(construct))).toStrictEqual([]);
+    assert.deepStrictEqual(
+      DIALECT_CONSTRUCTS.filter((construct) => !shown.has(construct)),
+      [],
+    );
   });
 
   it("catches a construct spelled wrong", () => {
@@ -169,7 +183,10 @@ describe("the prompt's markdown examples", () => {
       "> [!NOTES]\n> Aside.",
     ];
 
-    expect(misspelled.filter((md) => leftAsWords(`${md}\n`).length === 0)).toStrictEqual([]);
-    expect(leftAsWords("`:date[2026-08-22]` and :date[2026-08-22]\n")).toStrictEqual([]);
+    assert.deepStrictEqual(
+      misspelled.filter((md) => leftAsWords(`${md}\n`).length === 0),
+      [],
+    );
+    assert.deepStrictEqual(leftAsWords("`:date[2026-08-22]` and :date[2026-08-22]\n"), []);
   });
 });

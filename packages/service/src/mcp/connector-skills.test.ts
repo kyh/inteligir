@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { CONNECTOR_SKILLS, connectorSkillCatalog } from "./connector-skills.ts";
 
@@ -16,25 +17,27 @@ describe("the connector's skills", () => {
   it("lists each skill by its SKILL.md, with every file's digest and size", async () => {
     const catalog = await connectorSkillCatalog();
 
-    expect(catalog.map(({ uri }) => uri)).toStrictEqual(
+    assert.deepStrictEqual(
+      catalog.map(({ uri }) => uri),
       CONNECTOR_SKILLS.map(({ name }) => `skill://${name}/SKILL.md`),
     );
 
     for (const skill of CONNECTOR_SKILLS) {
       const entry = catalog.find(({ uri }) => uri === `skill://${skill.name}/SKILL.md`);
+      const resources = entry?.resources ?? [];
 
-      expect(entry?.frontmatter).toStrictEqual({
+      assert.deepStrictEqual(entry?.frontmatter, {
         description: skill.description,
         name: skill.name,
       });
 
       for (const file of skill.files) {
-        const listed = entry?.resources.find(
-          ({ uri }) => uri === `skill://${skill.name}/${file.path}`,
-        );
+        const listed = resources.find(({ uri }) => uri === `skill://${skill.name}/${file.path}`);
 
-        expect(listed?.digest).toBe(await sha256(file.text));
-        expect(listed?.size).toBe(new TextEncoder().encode(file.text).byteLength);
+        assert.deepStrictEqual(
+          { digest: listed?.digest, size: listed?.size },
+          { digest: await sha256(file.text), size: new TextEncoder().encode(file.text).byteLength },
+        );
       }
     }
   });
@@ -43,16 +46,16 @@ describe("the connector's skills", () => {
     for (const skill of CONNECTOR_SKILLS) {
       const [main] = skill.files;
 
-      expect(main?.path).toBe("SKILL.md");
-      expect(main?.text.startsWith(`---\nname: ${skill.name}\ndescription: `)).toBe(true);
+      assert.strictEqual(main?.path, "SKILL.md");
+      assert.strictEqual(main?.text.startsWith(`---\nname: ${skill.name}\ndescription: `), true);
 
       const served = new Set(skill.files.map(({ path }) => path));
       const linked = [...(main?.text.matchAll(LINKED) ?? [])].map((match) => match.groups?.path);
 
-      expect(linked.length).toBeGreaterThan(0);
+      assert.ok(linked.length > 0);
 
       for (const path of linked) {
-        expect(served).toContain(path);
+        assert.ok(path !== undefined && served.has(path));
       }
     }
   });

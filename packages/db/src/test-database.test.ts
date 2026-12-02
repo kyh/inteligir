@@ -1,19 +1,20 @@
 import { sql } from "drizzle-orm";
-import { expect, inject, test } from "vitest";
+import assert from "node:assert/strict";
+import { test } from "node:test";
 import { db } from "./drizzle-client.ts";
-import { dbSuite } from "./test-database.ts";
+import { dbSuite, runDatabases } from "./test-database.ts";
 
 dbSuite("a suite file's database", () => {
   test("is a clone of the run's template, its own", async () => {
-    const databases = inject("testDatabases");
+    const databases = runDatabases();
 
     const [current] = await db.execute<{ name: string }>(
       sql`select current_database() as name`,
       "objects",
     );
 
-    expect(current?.name.slice(0, databases?.prefix.length)).toBe(databases?.prefix);
-    expect(current?.name).not.toBe(databases?.template);
+    assert.strictEqual(current?.name.slice(0, databases?.prefix.length), databases?.prefix);
+    assert.notStrictEqual(current?.name, databases?.template);
   });
 
   test("holds the extensions push applies before the schema", async () => {
@@ -22,6 +23,6 @@ dbSuite("a suite file's database", () => {
       "objects",
     );
 
-    expect(row).toEqual({ folded: "Cafe", near: true });
+    assert.deepStrictEqual(row, { folded: "Cafe", near: true });
   });
 });

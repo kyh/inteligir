@@ -10,7 +10,8 @@ import { noteFixture, paragraph } from "@repo/contract/test-support/library-item
 import { mulberry32, pick } from "@repo/contract/test-support/seeded-random.test-utils";
 import { db } from "@repo/db/drizzle-client";
 import { dbSuite } from "@repo/db/test-database";
-import { expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { it } from "node:test";
 
 import type { LibraryItemFields } from "@repo/contract/library/library-item";
 import { makeAccount, seedItem } from "../test-support/library.fixture.ts";
@@ -187,7 +188,7 @@ dbSuite("the SQL listing beside the library model's", () => {
 
       const expectAlike = async (asked: ListingQuery, label: string) => {
         const facts = pageFacts(await listingItems(db, accountId, asked));
-        expect(facts, label).toStrictEqual(pageFacts(index.items(asked)));
+        assert.deepStrictEqual(facts, pageFacts(index.items(asked)), label);
 
         return facts;
       };
@@ -266,16 +267,17 @@ dbSuite("the SQL listing beside the library model's", () => {
         }
       }
 
-      await expect(listingScopes(db, accountId)).resolves.toStrictEqual(index.scopes());
+      assert.deepStrictEqual(await listingScopes(db, accountId), index.scopes());
 
       for (const under of [null, ...folderIds, ...ids.slice(0, 40)]) {
-        await expect(
-          listingChildren(db, accountId, under),
+        assert.deepStrictEqual(
+          await listingChildren(db, accountId, under),
+          index.children(under),
           `children of ${String(under)}`,
-        ).resolves.toStrictEqual(index.children(under));
+        );
       }
 
-      await expect(listingTitles(db, accountId)).resolves.toStrictEqual(index.titles());
+      assert.deepStrictEqual(await listingTitles(db, accountId), index.titles());
     },
   );
 });

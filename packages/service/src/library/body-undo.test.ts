@@ -6,7 +6,8 @@ import { db } from "@repo/db/drizzle-client";
 import { itemSearch } from "@repo/db/library-schema";
 import { dbSuite } from "@repo/db/test-database";
 import { and, eq } from "drizzle-orm";
-import { expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { it } from "node:test";
 
 import { libraryAs, personalLibrary } from "../test-support/library.fixture.ts";
 import { sealTurnSet } from "./turn-sets.ts";
@@ -78,16 +79,16 @@ dbSuite("Undo of the built-in agent's edits of a note", () => {
     await turn.edit(made.id, "Before.", "The agent's words.");
     await turn.edit(made.id, "The agent's words.", "The agent's second words.");
     await turn.end();
-    await expect(searchTextOf(accountId, made.id)).resolves.toBe("The agent's second words.");
+    assert.strictEqual(await searchTextOf(accountId, made.id), "The agent's second words.");
 
-    await expect(library.agent.undo({ threadId, turn: 1 })).resolves.toStrictEqual({
+    assert.deepStrictEqual(await library.agent.undo({ threadId, turn: 1 }), {
       ...NOTHING_LEFT,
       reverted: [made.id],
     });
     const { blocks, fields } = await library.items.get({ id: made.id });
-    expect(fields).toMatchObject({ tags: [], title: "Plans" });
-    expect(blocks).toStrictEqual(made.blocks);
-    await expect(searchTextOf(accountId, made.id)).resolves.toBe("Before.");
+    assert.partialDeepStrictEqual(fields, { tags: [], title: "Plans" });
+    assert.deepStrictEqual(blocks, made.blocks);
+    assert.strictEqual(await searchTextOf(accountId, made.id), "Before.");
   });
 
   it("restores the body as the person last saved it before the turn", async () => {
@@ -102,7 +103,7 @@ dbSuite("Undo of the built-in agent's edits of a note", () => {
     await turn.end();
 
     await library.agent.undo({ threadId, turn: 1 });
-    await expect(library.items.get({ id: made.id })).resolves.toMatchObject({
+    assert.partialDeepStrictEqual(await library.items.get({ id: made.id }), {
       blocks: saved,
       bodyVersion: 4,
     });
@@ -124,18 +125,18 @@ dbSuite("Undo of the built-in agent's edits of a note", () => {
       id: made.id,
     });
 
-    await expect(library.agent.undo({ threadId, turn: 1 })).resolves.toStrictEqual({
+    assert.deepStrictEqual(await library.agent.undo({ threadId, turn: 1 }), {
       ...NOTHING_LEFT,
       kept: [made.id],
     });
-    await expect(textsOf(library, made.id)).resolves.toStrictEqual([
+    assert.deepStrictEqual(await textsOf(library, made.id), [
       "The agent's words.",
       "The person's words since.",
     ]);
-    await expect(library.items.row({ id: made.id })).resolves.toMatchObject({
+    assert.partialDeepStrictEqual(await library.items.row({ id: made.id }), {
       fields: { title: "Agent's plans" },
     });
-    await expect(library.agent.undoable({ threadId })).resolves.toStrictEqual({ turns: [1] });
+    assert.deepStrictEqual(await library.agent.undoable({ threadId }), { turns: [1] });
   });
 
   it("takes a conversation back newest first, each body through the turns that edited it", async () => {
@@ -152,15 +153,15 @@ dbSuite("Undo of the built-in agent's edits of a note", () => {
     await second.edit(held.id, "Second.", "Third.");
     await second.edit(made.id, "The agent's note.", "The agent's note, written again.");
     await second.end();
-    await expect(library.agent.undoable({ threadId })).resolves.toStrictEqual({ turns: [1, 2] });
+    assert.deepStrictEqual(await library.agent.undoable({ threadId }), { turns: [1, 2] });
 
-    await expect(library.agent.undo({ threadId })).resolves.toStrictEqual({
+    assert.deepStrictEqual(await library.agent.undo({ threadId }), {
       ...NOTHING_LEFT,
       reverted: [held.id, made.id].toSorted(),
     });
-    await expect(textsOf(library, held.id)).resolves.toStrictEqual(["First."]);
+    assert.deepStrictEqual(await textsOf(library, held.id), ["First."]);
     const { fields } = await library.items.row({ id: made.id });
-    expect(fields.deletedAt).not.toBeNull();
-    await expect(library.agent.undoable({ threadId })).resolves.toStrictEqual({ turns: [] });
+    assert.notStrictEqual(fields.deletedAt, null);
+    assert.deepStrictEqual(await library.agent.undoable({ threadId }), { turns: [] });
   });
 });

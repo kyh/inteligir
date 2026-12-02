@@ -4,7 +4,8 @@ import { db } from "@repo/db/drizzle-client";
 import { file, libraryState } from "@repo/db/library-schema";
 import { dbSuite } from "@repo/db/test-database";
 import { eq } from "drizzle-orm";
-import { describe, expect, it, vi } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it, mock } from "node:test";
 
 import { env } from "../env.ts";
 import { mintLibraryId } from "../library/library-ids.ts";
@@ -14,6 +15,12 @@ import { fileOf, putTo, sendFile } from "../test-support/file-uploads.test-utils
 import { personalLibrary, seedFile } from "../test-support/library.fixture.ts";
 import { releaseUnnamedFiles } from "./file-release.ts";
 import { FILE_STORE } from "./file-store-of.ts";
+
+const statusOf = async (sent: Promise<Response>) => {
+  const { status } = await sent;
+
+  return status;
+};
 
 const TEN = "0123456789";
 
@@ -54,37 +61,39 @@ dbSuite("reserve", () => {
     const { library } = await personalLibrary();
     const { sha } = fileOf(TEN);
     const upload = await reserved(library, sha, "Image/PNG; charset=binary");
-    expect(upload.url).toMatch(/^\/api\/dev\/files\?/u);
-    expect(upload.headers).toStrictEqual({ "content-type": "image/png" });
-    expect(upload.pathname).toMatch(new RegExp(`^files/[^/]+/${sha}/[^/]+$`, "u"));
+    assert.match(upload.url, /^\/api\/dev\/files\?/u);
+    assert.deepStrictEqual(upload.headers, { "content-type": "image/png" });
+    assert.match(upload.pathname, new RegExp(`^files/[^/]+/${sha}/[^/]+$`, "u"));
     const unknown = await reserved(library, sha, "not a type");
-    expect(unknown.headers).toStrictEqual({ "content-type": "application/octet-stream" });
-    expect(unknown.uploadId).not.toBe(upload.uploadId);
+    assert.deepStrictEqual(unknown.headers, { "content-type": "application/octet-stream" });
+    assert.notStrictEqual(unknown.uploadId, upload.uploadId);
   });
 
   it("answers held for a file the library holds, which is never sent again", async () => {
     const { accountId, library } = await personalLibrary();
     const { sha } = fileOf(TEN);
     await seedFile(accountId, sha);
-    await expect(
-      library.files.reserve({ bytes: 10, mime: "image/png", sha }),
-    ).resolves.toStrictEqual({ kind: "held" });
+    assert.deepStrictEqual(await library.files.reserve({ bytes: 10, mime: "image/png", sha }), {
+      kind: "held",
+    });
   });
 
   it("refuses a file past 100 MiB, and one past the library's room", async () => {
     const { accountId, library } = await personalLibrary();
     const { sha } = fileOf(TEN);
-    await expect(
+    await assert.rejects(
       library.files.reserve({ bytes: BLOB_MAX_BYTES + 1, mime: "video/mp4", sha }),
-    ).rejects.toMatchObject({
-      code: "PAYLOAD_TOO_LARGE",
-      message: "This file is larger than your library keeps.",
-    });
+      {
+        code: "PAYLOAD_TOO_LARGE",
+        message: "This file is larger than your library keeps.",
+      },
+    );
     const bytesCap = env.LIBRARY_STORAGE_CAP_BYTES;
     await seedFile(accountId, "f".repeat(64), { bytes: bytesCap });
-    await expect(
-      library.files.reserve({ bytes: 10, mime: "image/png", sha }),
-    ).rejects.toMatchObject({ code: "QUOTA", data: { bytesCap, bytesUsed: bytesCap } });
+    await assert.rejects(library.files.reserve({ bytes: 10, mime: "image/png", sha }), {
+      code: "QUOTA",
+      data: { bytesCap, bytesUsed: bytesCap },
+    });
   });
 });
 
@@ -93,24 +102,23 @@ dbSuite("settle", () => {
     const { accountId, library } = await personalLibrary();
     const { bytes, sha } = fileOf(TEN);
     const upload = await reserved(library, sha);
-    await expect(putTo(upload.url, bytes, "image/png")).resolves.toMatchObject({ status: 200 });
-    await expect(FILE_STORE.head(upload.pathname)).resolves.toMatchObject({
-      expiresAt: expect.any(Number),
-    });
+    assert.strictEqual(await statusOf(putTo(upload.url, bytes, "image/png")), 200);
+    const head = await FILE_STORE.head(upload.pathname);
+    assert.notStrictEqual(head?.expiresAt ?? null, null);
 
     const settle = { sha, uploadId: upload.uploadId };
-    await expect(library.files.settle(settle)).resolves.toStrictEqual({ kind: "kept" });
-    await expect(FILE_STORE.head(upload.pathname)).resolves.toStrictEqual({
+    assert.deepStrictEqual(await library.files.settle(settle), { kind: "kept" });
+    assert.deepStrictEqual(await FILE_STORE.head(upload.pathname), {
       bytes: 10,
       expiresAt: null,
       mime: "image/png",
     });
-    await expect(rowOf(accountId, sha)).resolves.toMatchObject({
+    assert.partialDeepStrictEqual(await rowOf(accountId, sha), {
       bytes: 10,
       mime: "image/png",
       pathname: upload.pathname,
     });
-    await expect(library.files.settle(settle)).resolves.toStrictEqual({ kind: "kept" });
+    assert.deepStrictEqual(await library.files.settle(settle), { kind: "kept" });
   });
 
   it("answers held for a copy the library came to hold, and lets the copy go", async () => {
@@ -120,14 +128,14 @@ dbSuite("settle", () => {
     const second = await reserved(library, sha);
     await putTo(first.url, bytes, "image/png");
     await putTo(second.url, bytes, "image/png");
-    await expect(library.files.settle({ sha, uploadId: first.uploadId })).resolves.toStrictEqual({
+    assert.deepStrictEqual(await library.files.settle({ sha, uploadId: first.uploadId }), {
       kind: "kept",
     });
-    await expect(library.files.settle({ sha, uploadId: second.uploadId })).resolves.toStrictEqual({
+    assert.deepStrictEqual(await library.files.settle({ sha, uploadId: second.uploadId }), {
       kind: "held",
     });
-    await expect(FILE_STORE.head(second.pathname)).resolves.toBeNull();
-    await expect(rowOf(accountId, sha)).resolves.toMatchObject({ pathname: first.pathname });
+    assert.strictEqual(await FILE_STORE.head(second.pathname), null);
+    assert.partialDeepStrictEqual(await rowOf(accountId, sha), { pathname: first.pathname });
   });
 
   it("refuses bytes that hash to another sha, or more than were reserved, and lets them go", async () => {
@@ -135,26 +143,26 @@ dbSuite("settle", () => {
     const { sha } = fileOf(TEN);
     const swapped = await reserved(library, sha);
     await putTo(swapped.url, fileOf("9876543210").bytes, "image/png");
-    await expect(library.files.settle({ sha, uploadId: swapped.uploadId })).rejects.toMatchObject({
+    await assert.rejects(library.files.settle({ sha, uploadId: swapped.uploadId }), {
       code: "BAD_REQUEST",
       message: "This file changed on this device before it was sent.",
     });
-    await expect(FILE_STORE.head(swapped.pathname)).resolves.toBeNull();
+    assert.strictEqual(await FILE_STORE.head(swapped.pathname), null);
 
     const short = await reserved(library, sha);
     await putTo(short.url, fileOf("01234").bytes, "image/png");
-    await expect(library.files.settle({ sha, uploadId: short.uploadId })).rejects.toMatchObject({
+    await assert.rejects(library.files.settle({ sha, uploadId: short.uploadId }), {
       code: "BAD_REQUEST",
     });
 
     const long = await reserved(library, sha);
     await FILE_STORE.put(long.pathname, fileOf("0123456789ab").bytes, "image/png");
-    await expect(library.files.settle({ sha, uploadId: long.uploadId })).rejects.toMatchObject({
+    await assert.rejects(library.files.settle({ sha, uploadId: long.uploadId }), {
       code: "PAYLOAD_TOO_LARGE",
       message: "This file is larger than your library keeps.",
     });
-    await expect(FILE_STORE.head(long.pathname)).resolves.toBeNull();
-    await expect(rowOf(accountId, sha)).resolves.toBeNull();
+    assert.strictEqual(await FILE_STORE.head(long.pathname), null);
+    assert.strictEqual(await rowOf(accountId, sha), null);
   });
 
   it("finds no upload it never signed, none not sent yet, and none of another account's", async () => {
@@ -163,23 +171,20 @@ dbSuite("settle", () => {
     const { bytes, sha } = fileOf(TEN);
     const upload = await reserved(library, sha);
     const notFound = { code: "NOT_FOUND" };
-    await expect(library.files.settle({ sha, uploadId: upload.uploadId })).rejects.toMatchObject(
-      notFound,
-    );
+    await assert.rejects(library.files.settle({ sha, uploadId: upload.uploadId }), notFound);
     await putTo(upload.url, bytes, "image/png");
     const [body = ""] = upload.uploadId.split(".");
 
     for (const uploadId of [`${body}.forged`, "nonsense"]) {
-      await expect(library.files.settle({ sha, uploadId })).rejects.toMatchObject(notFound);
+      await assert.rejects(library.files.settle({ sha, uploadId }), notFound);
     }
 
-    await expect(
+    await assert.rejects(
       library.files.settle({ sha: fileOf("other").sha, uploadId: upload.uploadId }),
-    ).rejects.toMatchObject(notFound);
-    await expect(
-      other.library.files.settle({ sha, uploadId: upload.uploadId }),
-    ).rejects.toMatchObject(notFound);
-    await expect(library.files.settle({ sha, uploadId: upload.uploadId })).resolves.toStrictEqual({
+      notFound,
+    );
+    await assert.rejects(other.library.files.settle({ sha, uploadId: upload.uploadId }), notFound);
+    assert.deepStrictEqual(await library.files.settle({ sha, uploadId: upload.uploadId }), {
       kind: "kept",
     });
   });
@@ -191,11 +196,11 @@ dbSuite("settle", () => {
     await putTo(upload.url, bytes, "image/png");
     const bytesCap = env.LIBRARY_STORAGE_CAP_BYTES;
     await seedFile(accountId, "f".repeat(64), { bytes: bytesCap });
-    await expect(library.files.settle({ sha, uploadId: upload.uploadId })).rejects.toMatchObject({
+    await assert.rejects(library.files.settle({ sha, uploadId: upload.uploadId }), {
       code: "QUOTA",
       data: { bytesCap, bytesUsed: bytesCap },
     });
-    await expect(FILE_STORE.head(upload.pathname)).resolves.toBeNull();
+    assert.strictEqual(await FILE_STORE.head(upload.pathname), null);
   });
 
   it("refuses an account deleted while its upload was on its way", async () => {
@@ -204,11 +209,11 @@ dbSuite("settle", () => {
     const upload = await reserved(library, sha);
     await putTo(upload.url, bytes, "image/png");
     await db.delete(user).where(eq(user.id, accountId));
-    await expect(library.files.settle({ sha, uploadId: upload.uploadId })).rejects.toMatchObject({
+    await assert.rejects(library.files.settle({ sha, uploadId: upload.uploadId }), {
       code: "GONE",
       message: "This account was deleted.",
     });
-    await expect(FILE_STORE.head(upload.pathname)).resolves.toBeNull();
+    assert.strictEqual(await FILE_STORE.head(upload.pathname), null);
   });
 });
 
@@ -217,13 +222,13 @@ dbSuite("a held answer", () => {
     const { accountId, library } = await personalLibrary();
     const { sha } = fileOf(TEN);
     await seedFile(accountId, sha, { touchedAt: 1 });
-    await expect(
-      library.files.reserve({ bytes: 10, mime: "image/png", sha }),
-    ).resolves.toStrictEqual({ kind: "held" });
+    assert.deepStrictEqual(await library.files.reserve({ bytes: 10, mime: "image/png", sha }), {
+      kind: "held",
+    });
     await housekeep(accountId);
     const savedAt = Date.now();
-    await expect(
-      library.items.createFile({
+    assert.partialDeepStrictEqual(
+      await library.items.createFile({
         parentId: null,
         id: mintLibraryId(savedAt),
         name: "photo.png",
@@ -231,7 +236,8 @@ dbSuite("a held answer", () => {
         sha,
         tags: [],
       }),
-    ).resolves.toMatchObject({ item: { fields: { originalSha: sha } } });
+      { item: { fields: { originalSha: sha } } },
+    );
   });
 
   it("holds the file a settle of a copy answers held for", async () => {
@@ -243,11 +249,11 @@ dbSuite("a held answer", () => {
     await putTo(second.url, bytes, "image/png");
     await library.files.settle({ sha, uploadId: first.uploadId });
     await db.update(file).set({ touchedAt: 1 }).where(eq(file.accountId, accountId));
-    await expect(library.files.settle({ sha, uploadId: second.uploadId })).resolves.toStrictEqual({
+    assert.deepStrictEqual(await library.files.settle({ sha, uploadId: second.uploadId }), {
       kind: "held",
     });
     await housekeep(accountId);
-    await expect(rowOf(accountId, sha)).resolves.toMatchObject({ pathname: first.pathname });
+    assert.partialDeepStrictEqual(await rowOf(accountId, sha), { pathname: first.pathname });
   });
 
   it("is an upload again once housekeeping let the file go", async () => {
@@ -255,10 +261,11 @@ dbSuite("a held answer", () => {
     const { sha } = fileOf(TEN);
     await seedFile(accountId, sha, { touchedAt: 1 });
     await housekeep(accountId);
-    await expect(rowOf(accountId, sha)).resolves.toBeNull();
-    await expect(
-      library.files.reserve({ bytes: 10, mime: "image/png", sha }),
-    ).resolves.toMatchObject({ kind: "upload" });
+    assert.strictEqual(await rowOf(accountId, sha), null);
+    assert.partialDeepStrictEqual(
+      await library.files.reserve({ bytes: 10, mime: "image/png", sha }),
+      { kind: "upload" },
+    );
   });
 });
 
@@ -266,28 +273,30 @@ dbSuite("an upload end to end", () => {
   it("lands through a device's own client, and is held the next time", async () => {
     const { accountId, phone } = await signedIn("files-device@example.test");
     const ten = fileOf(TEN);
-    await expect(sendFile(phone, ten)).resolves.toBeUndefined();
-    await expect(rowOf(accountId, ten.sha)).resolves.toMatchObject({ bytes: 10 });
-    await expect(sendFile(phone, ten)).resolves.toBeUndefined();
+    await sendFile(phone, ten);
+    assert.partialDeepStrictEqual(await rowOf(accountId, ten.sha), { bytes: 10 });
+    await sendFile(phone, ten);
     const link = v1Link(phone);
-    await expect(
-      link.library.files.reserve({ bytes: 10, mime: "image/png", sha: ten.sha }),
-    ).resolves.toStrictEqual({ kind: "held" });
+    assert.deepStrictEqual(
+      await link.library.files.reserve({ bytes: 10, mime: "image/png", sha: ten.sha }),
+      { kind: "held" },
+    );
   });
 
   it("refuses it in the wire's own errors, which a client reads as a call's", async () => {
     const { accountId, phone } = await signedIn("files-refusals@example.test");
     const ten = fileOf(TEN);
-    await expect(
-      sendFile(phone, { bytes: fileOf("9876543210").bytes, sha: ten.sha }),
-    ).rejects.toMatchObject({ code: "BAD_REQUEST", defined: true });
-    await expect(sendFile(buildHeaders(), ten)).rejects.toMatchObject({
+    await assert.rejects(sendFile(phone, { bytes: fileOf("9876543210").bytes, sha: ten.sha }), {
+      code: "BAD_REQUEST",
+      defined: true,
+    });
+    await assert.rejects(sendFile(buildHeaders(), ten), {
       code: "UNAUTHORIZED",
       defined: true,
     });
     const bytesCap = env.LIBRARY_STORAGE_CAP_BYTES;
     await seedFile(accountId, "f".repeat(64), { bytes: bytesCap });
-    await expect(sendFile(phone, ten)).rejects.toMatchObject({
+    await assert.rejects(sendFile(phone, ten), {
       code: "QUOTA",
       data: { bytesCap, bytesUsed: bytesCap },
       defined: true,
@@ -302,22 +311,23 @@ describe("the folder store's upload route", () => {
       const { library } = await personalLibrary();
       const { bytes, sha } = fileOf(TEN);
       const upload = await reserved(library, sha);
-      await expect(putTo(upload.url, bytes, "image/jpeg")).resolves.toMatchObject({ status: 403 });
-      await expect(
-        putTo(upload.url, fileOf("0123456789ab").bytes, "image/png"),
-      ).resolves.toMatchObject({ status: 413 });
+      assert.strictEqual(await statusOf(putTo(upload.url, bytes, "image/jpeg")), 403);
+      assert.strictEqual(
+        await statusOf(putTo(upload.url, fileOf("0123456789ab").bytes, "image/png")),
+        413,
+      );
       const tampered = upload.url.replace("bytes=10", "bytes=12");
-      await expect(putTo(tampered, bytes, "image/png")).resolves.toMatchObject({ status: 403 });
-      await expect(putTo(upload.url, bytes, "image/png")).resolves.toMatchObject({ status: 200 });
-      await expect(putTo(upload.url, bytes, "image/png")).resolves.toMatchObject({ status: 409 });
+      assert.strictEqual(await statusOf(putTo(tampered, bytes, "image/png")), 403);
+      assert.strictEqual(await statusOf(putTo(upload.url, bytes, "image/png")), 200);
+      assert.strictEqual(await statusOf(putTo(upload.url, bytes, "image/png")), 409);
 
       const late = await reserved(library, fileOf("late").sha);
-      vi.useFakeTimers({ now: Date.now() + 2 * 60 * 60 * 1000, toFake: ["Date"] });
+      mock.timers.enable({ apis: ["Date"], now: Date.now() + 2 * 60 * 60 * 1000 });
 
       try {
-        await expect(putTo(late.url, bytes, "image/png")).resolves.toMatchObject({ status: 403 });
+        assert.strictEqual(await statusOf(putTo(late.url, bytes, "image/png")), 403);
       } finally {
-        vi.useRealTimers();
+        mock.timers.reset();
       }
     });
   });

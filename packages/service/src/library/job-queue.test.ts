@@ -3,7 +3,8 @@ import { db } from "@repo/db/drizzle-client";
 import { job } from "@repo/db/library-schema";
 import { dbSuite } from "@repo/db/test-database";
 import { asc, eq } from "drizzle-orm";
-import { expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { it } from "node:test";
 
 import { makeAccount } from "../test-support/library.fixture.ts";
 import { askJobs, finishJob, leaseJobs, retryJob } from "./job-queue.ts";
@@ -59,18 +60,22 @@ dbSuite("the job table", () => {
     try {
       const firsts = await held.promise;
       const seconds = await leaseSweeps(accountId, START, 10);
-      expect(firsts).toHaveLength(3);
-      expect(seconds).toHaveLength(2);
-      expect(new Set([...firsts, ...seconds.map(({ id }) => id)]).size).toBe(5);
+      assert.strictEqual(firsts.length, 3);
+      assert.strictEqual(seconds.length, 2);
+      assert.strictEqual(new Set([...firsts, ...seconds.map(({ id }) => id)]).size, 5);
     } finally {
       holding.resolve();
       await first;
     }
 
     const rows = await rowsOf(accountId);
-    expect(rows.map(({ attempts }) => attempts)).toStrictEqual([1, 1, 1, 1, 1]);
-    await expect(leaseSweeps(accountId, START + 299 * SECOND)).resolves.toStrictEqual([]);
-    await expect(leaseSweeps(accountId, START + 300 * SECOND, 10)).resolves.toHaveLength(5);
+    assert.deepStrictEqual(
+      rows.map(({ attempts }) => attempts),
+      [1, 1, 1, 1, 1],
+    );
+    assert.deepStrictEqual(await leaseSweeps(accountId, START + 299 * SECOND), []);
+    const leased = await leaseSweeps(accountId, START + 300 * SECOND, 10);
+    assert.strictEqual(leased.length, 5);
   });
 
   it("leases only the account it is asked for", async () => {
@@ -78,11 +83,16 @@ dbSuite("the job table", () => {
     const theirs = await makeAccount();
     await askJobs(db, [sweepAsk(mine, 0), sweepAsk(theirs, 0)], START);
     const leased = await leaseSweeps(mine, START, 10);
-    expect(leased.map(({ accountId, id }) => ({ accountId, id }))).toStrictEqual([
-      { accountId: mine, id: "sweep:test:0" },
-    ]);
-    await expect(rowsOf(theirs)).resolves.toMatchObject([{ attempts: 0 }]);
-    await expect(rowsOf(mine)).resolves.toMatchObject([{ attempts: 1, id: "sweep:test:0" }]);
+    assert.deepStrictEqual(
+      leased.map(({ accountId, id }) => ({ accountId, id })),
+      [{ accountId: mine, id: "sweep:test:0" }],
+    );
+    const theirRows = await rowsOf(theirs);
+    assert.strictEqual(theirRows.length, 1);
+    assert.partialDeepStrictEqual(theirRows, [{ attempts: 0 }]);
+    const myRows = await rowsOf(mine);
+    assert.strictEqual(myRows.length, 1);
+    assert.partialDeepStrictEqual(myRows, [{ attempts: 1, id: "sweep:test:0" }]);
   });
 
   it("waits 30 s after a first failure, then 60 s, doubling to an hour at most", async () => {
@@ -98,13 +108,13 @@ dbSuite("the job table", () => {
       await retryJob(db, lease, now);
       const [row] = await rowsOf(accountId);
       const next = row?.runAt ?? now;
-      await expect(leaseSweeps(accountId, next - 1)).resolves.toStrictEqual([]);
+      assert.deepStrictEqual(await leaseSweeps(accountId, next - 1), []);
       waits.push((next - now) / SECOND);
       now = next;
     }
 
-    expect(runs).toStrictEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
-    expect(waits).toStrictEqual([30, 60, 120, 240, 480, 960, 1920, 3600, 3600]);
+    assert.deepStrictEqual(runs, [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    assert.deepStrictEqual(waits, [30, 60, 120, 240, 480, 960, 1920, 3600, 3600]);
   });
 
   it("keeps an ask made while the job ran, which its run's end neither drops nor puts off", async () => {
@@ -116,15 +126,16 @@ dbSuite("the job table", () => {
     await askJobs(db, [{ ...asked, payload: { ids: ["again"] } }], again);
     await finishJob(db, lease);
     await retryJob(db, lease, again);
-    await expect(rowsOf(accountId)).resolves.toStrictEqual([
+    assert.deepStrictEqual(await rowsOf(accountId), [
       { attempts: 0, id: asked.id, payload: { ids: ["again"] }, runAt: again },
     ]);
 
     const rerun = await leaseNext(accountId, again);
-    expect(rerun).toMatchObject({ attempts: lease.attempts, payload: { ids: ["again"] } });
+    assert.partialDeepStrictEqual(rerun, { attempts: lease.attempts, payload: { ids: ["again"] } });
     await finishJob(db, lease);
-    await expect(rowsOf(accountId)).resolves.toHaveLength(1);
+    const left = await rowsOf(accountId);
+    assert.strictEqual(left.length, 1);
     await finishJob(db, rerun);
-    await expect(rowsOf(accountId)).resolves.toStrictEqual([]);
+    assert.deepStrictEqual(await rowsOf(accountId), []);
   });
 });

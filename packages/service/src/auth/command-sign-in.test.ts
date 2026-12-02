@@ -3,7 +3,8 @@ import { deviceCode as deviceCodes } from "@repo/db/auth-schema";
 import { db } from "@repo/db/drizzle-client";
 import { dbSuite } from "@repo/db/test-database";
 import { eq } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import { z } from "zod";
 
 import {
@@ -67,7 +68,7 @@ const approve = async (cookie: string, userCode: string) => {
     headers: { cookie },
   });
 
-  expect(claimed.status).toBe(200);
+  assert.strictEqual(claimed.status, 200);
 
   return await authPost("/device/approve", { cookie, origin: ORIGIN }, { userCode });
 };
@@ -76,21 +77,22 @@ dbSuite("the command's sign-in", () => {
   describe("asking for a code", () => {
     it("sends the person to the site's device page with the code filled in", async () => {
       const response = await askCode(COMMAND_CLIENT_ID);
-      expect(response.status).toBe(200);
+      assert.strictEqual(response.status, 200);
       const asked = askedSchema.parse(await response.json());
 
-      expect(new URL(asked.verification_uri).pathname).toBe(COMMAND_DEVICE_PATH);
-      expect(new URL(asked.verification_uri_complete).searchParams.get("user_code")).toBe(
+      assert.strictEqual(new URL(asked.verification_uri).pathname, COMMAND_DEVICE_PATH);
+      assert.strictEqual(
+        new URL(asked.verification_uri_complete).searchParams.get("user_code"),
         asked.user_code,
       );
-      expect(asked.interval).toBe(5);
+      assert.strictEqual(asked.interval, 5);
     });
 
     it("refuses any client but the command", async () => {
       const response = await askCode("someone-else");
 
-      expect(response.status).toBe(400);
-      expect(refusedSchema.parse(await response.json()).error).toBe("invalid_client");
+      assert.strictEqual(response.status, 400);
+      assert.strictEqual(refusedSchema.parse(await response.json()).error, "invalid_client");
     });
   });
 
@@ -99,27 +101,27 @@ dbSuite("the command's sign-in", () => {
     const asked = await askedCode();
 
     const waiting = await pollToken(asked.device_code);
-    expect(waiting.status).toBe(400);
-    expect(refusedSchema.parse(await waiting.json()).error).toBe("authorization_pending");
+    assert.strictEqual(waiting.status, 400);
+    assert.strictEqual(refusedSchema.parse(await waiting.json()).error, "authorization_pending");
 
     const approved = await approve(cookie, asked.user_code);
-    expect(approved.status).toBe(200);
+    assert.strictEqual(approved.status, 200);
     await db
       .update(deviceCodes)
       .set({ lastPolledAt: new Date(Date.now() - 60_000) })
       .where(eq(deviceCodes.deviceCode, asked.device_code));
 
     const granted = await pollToken(asked.device_code);
-    expect(granted.status).toBe(200);
+    assert.strictEqual(granted.status, 200);
     const { access_token: bearer, token_type: type } = grantedSchema.parse(await granted.json());
-    expect(type).toBe("Bearer");
+    assert.strictEqual(type, "Bearer");
 
     const signedIn = await sessionOf({ authorization: `Bearer ${bearer}` });
     const person = await sessionOf({ cookie });
-    expect(signedIn?.user.id).toBe(person?.user.id);
+    assert.strictEqual(signedIn?.user.id, person?.user.id);
 
     const devices = await listSessionDevices(person?.user.id ?? "", person?.session.id ?? "");
-    expect(devices.map(({ name }) => name)).toContain("The inteligir command on Mac");
+    assert.ok(devices.map(({ name }) => name).includes("The inteligir command on Mac"));
   });
 
   it("hands back nothing a bearer reads before it is signed", async () => {
@@ -129,7 +131,7 @@ dbSuite("the command's sign-in", () => {
     const bearer = await grantedBearer(asked.device_code);
     const unsigned = decodeURIComponent(bearer).split(".")[0] ?? "";
 
-    expect(await sessionOf({ authorization: `Bearer ${unsigned}` })).toBeNull();
+    assert.strictEqual(await sessionOf({ authorization: `Bearer ${unsigned}` }), null);
   });
 
   it("gives a denied code no bearer", async () => {
@@ -145,10 +147,10 @@ dbSuite("the command's sign-in", () => {
       { userCode: asked.user_code },
     );
 
-    expect(denied.status).toBe(200);
+    assert.strictEqual(denied.status, 200);
 
     const polled = await pollToken(asked.device_code);
-    expect(polled.status).toBe(400);
-    expect(refusedSchema.parse(await polled.json()).error).toBe("access_denied");
+    assert.strictEqual(polled.status, 400);
+    assert.strictEqual(refusedSchema.parse(await polled.json()).error, "access_denied");
   });
 });

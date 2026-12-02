@@ -20,8 +20,8 @@
     "./waiting-saves": "./src/waiting-saves.ts"
   },
   "scripts": {
-    "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "test": "node --test --test-concurrency=2 --no-experimental-webstorage \"src/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.src.json"
   },
   "dependencies": {
     "@orpc/tanstack-query": "catalog:",
@@ -32,7 +32,7 @@
   "devDependencies": {
     "@kyh/tsconfig": "catalog:",
     "@orpc/client": "catalog:",
-    "typescript": "catalog:",
-    "vitest": "catalog:"
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
   }
 }

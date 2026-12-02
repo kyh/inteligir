@@ -1,7 +1,8 @@
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { dbSuite } from "@repo/db/test-database";
-import { beforeEach, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { beforeEach, it } from "node:test";
 
 import {
   createFakeAgentPlatform,
@@ -63,11 +64,11 @@ dbSuite("a thread followed as it happens", () => {
     await platform.turnsSettled();
     const kinds = read.map(({ event }) => event.kind);
     const caughtAt = kinds.indexOf("caughtUp");
-    expect(kinds.slice(0, 5)).toStrictEqual(["event", "event", "event", "event", "event"]);
-    expect(caughtAt).toBeGreaterThanOrEqual(5);
+    assert.deepStrictEqual(kinds.slice(0, 5), ["event", "event", "event", "event", "event"]);
+    assert.ok(caughtAt >= 5);
 
     const drafts = read.flatMap(({ event }) => (event.kind === "draft" ? [event.text] : []));
-    expect(drafts.join("")).toBe("x".repeat(300));
+    assert.strictEqual(drafts.join(""), "x".repeat(300));
 
     const kept = read.findIndex(
       ({ event }) => event.kind === "event" && event.row.type === "agent.message",
@@ -78,12 +79,16 @@ dbSuite("a thread followed as it happens", () => {
         index > caughtAt && each.event.kind === "event" && each.event.row.type === "agent.message",
     );
 
-    expect(kept).toBeLessThan(caughtAt);
-    expect(read.findIndex(({ event }) => event.kind === "draft")).toBeLessThan(replied);
-    expect(read.flatMap(({ event, id }) => (event.kind === "event" ? [id] : []))).toStrictEqual(
+    assert.ok(kept < caughtAt);
+    assert.ok(read.findIndex(({ event }) => event.kind === "draft") < replied);
+    assert.deepStrictEqual(
+      read.flatMap(({ event, id }) => (event.kind === "event" ? [id] : [])),
       idsOf(read),
     );
-    expect(read.some(({ event, id }) => event.kind === "draft" && id !== undefined)).toBe(false);
+    assert.strictEqual(
+      read.some(({ event, id }) => event.kind === "draft" && id !== undefined),
+      false,
+    );
   });
 
   it("shows a live turn's end once its settle is kept, so what Undo takes back counts it", async () => {
@@ -94,9 +99,10 @@ dbSuite("a thread followed as it happens", () => {
     });
 
     await follow(accountId, threadId, endsTurn(1));
-    await expect(library.agent.undoable({ threadId })).resolves.toStrictEqual({ turns: [1] });
+    assert.deepStrictEqual(await library.agent.undoable({ threadId }), { turns: [1] });
     const { threads } = await library.agent.list({});
-    expect(threads).toMatchObject([{ id: threadId, status: "idle" }]);
+    assert.strictEqual(threads.length, 1);
+    assert.partialDeepStrictEqual(threads, [{ id: threadId, status: "idle" }]);
     await platform.turnsSettled();
   });
 
@@ -117,21 +123,27 @@ dbSuite("a thread followed as it happens", () => {
     await sendToAgent(runtime, accountId, { text: "Again", threadId });
     await platform.turnsSettled();
     await sleep(1500);
-    expect(shownOf(sofar).map(({ type }) => type)).toStrictEqual(["user.message", "agent.message"]);
+    assert.deepStrictEqual(
+      shownOf(sofar).map(({ type }) => type),
+      ["user.message", "agent.message"],
+    );
 
     await release();
     const read = await reading;
     const whole = await follow(accountId, threadId, caughtUp);
-    expect(idsOf(read)).toStrictEqual(idsOf(whole));
-    expect(new Set(idsOf(read)).size).toBe(idsOf(read).length);
-    expect(shownOf(read).map(({ type }) => type)).toStrictEqual([
-      "user.message",
-      "agent.message",
-      "turn.ended",
-      "user.message",
-      "agent.message",
-      "turn.ended",
-    ]);
+    assert.deepStrictEqual(idsOf(read), idsOf(whole));
+    assert.strictEqual(new Set(idsOf(read)).size, idsOf(read).length);
+    assert.deepStrictEqual(
+      shownOf(read).map(({ type }) => type),
+      [
+        "user.message",
+        "agent.message",
+        "turn.ended",
+        "user.message",
+        "agent.message",
+        "turn.ended",
+      ],
+    );
   });
 
   it("holds a live turn's end whose turn is kept after it, and streams every event once", async () => {
@@ -152,28 +164,28 @@ dbSuite("a thread followed as it happens", () => {
     await sendToAgent(runtime, accountId, { text: "Again", threadId });
     await platform.turnsSettled();
     await sleep(500);
-    expect(shownOf(sofar).map(({ type }) => type)).toStrictEqual([
-      "user.message",
-      "agent.message",
-      "turn.ended",
-      "user.message",
-      "agent.message",
-    ]);
+    assert.deepStrictEqual(
+      shownOf(sofar).map(({ type }) => type),
+      ["user.message", "agent.message", "turn.ended", "user.message", "agent.message"],
+    );
 
     await releaseStart();
     await releaseSettle();
     const read = await reading;
     const whole = await follow(accountId, threadId, caughtUp);
-    expect(idsOf(read)).toStrictEqual(idsOf(whole));
-    expect(new Set(idsOf(read)).size).toBe(idsOf(read).length);
-    expect(shownOf(read).map(({ type }) => type)).toStrictEqual([
-      "user.message",
-      "agent.message",
-      "turn.ended",
-      "user.message",
-      "agent.message",
-      "turn.ended",
-    ]);
+    assert.deepStrictEqual(idsOf(read), idsOf(whole));
+    assert.strictEqual(new Set(idsOf(read)).size, idsOf(read).length);
+    assert.deepStrictEqual(
+      shownOf(read).map(({ type }) => type),
+      [
+        "user.message",
+        "agent.message",
+        "turn.ended",
+        "user.message",
+        "agent.message",
+        "turn.ended",
+      ],
+    );
   });
 
   it("resumes after the last id read, mid-history and mid-turn, with nothing missed or repeated", async () => {
@@ -184,7 +196,7 @@ dbSuite("a thread followed as it happens", () => {
     const firstPart = await follow(accountId, threadId, (read) => rowsOf(read).length === 2);
     const rest = await follow(accountId, threadId, caughtUp, idsOf(firstPart).at(-1));
     const whole = await follow(accountId, threadId, caughtUp);
-    expect([...idsOf(firstPart), ...idsOf(rest)]).toStrictEqual(idsOf(whole));
+    assert.deepStrictEqual([...idsOf(firstPart), ...idsOf(rest)], idsOf(whole));
 
     await sendToAgent(runtime, accountId, { text: "long 300", threadId });
 
@@ -202,13 +214,12 @@ dbSuite("a thread followed as it happens", () => {
     const after = await follow(accountId, threadId, caughtUp, idsOf(whole).at(-1));
 
     const resumed = [...idsOf(beforeCut), ...idsOf(afterCut)];
-    expect(new Set(resumed).size).toBe(resumed.length);
-    expect(resumed).toStrictEqual(idsOf(after));
-    expect(rowsOf(after).map(({ type }) => type)).toStrictEqual([
-      "user.message",
-      "agent.message",
-      "turn.ended",
-    ]);
+    assert.strictEqual(new Set(resumed).size, resumed.length);
+    assert.deepStrictEqual(resumed, idsOf(after));
+    assert.deepStrictEqual(
+      rowsOf(after).map(({ type }) => type),
+      ["user.message", "agent.message", "turn.ended"],
+    );
   });
 
   it("follows a thread into its next eve session", async () => {
@@ -221,7 +232,10 @@ dbSuite("a thread followed as it happens", () => {
     await sendToAgent(runtime, accountId, { text: "Still there?", threadId });
     const read = await reading;
     await platform.turnsSettled();
-    expect(idsOf(read).map((id) => id.split(":")[0])).toStrictEqual(["1", "1", "1", "2", "2", "2"]);
+    assert.deepStrictEqual(
+      idsOf(read).map((id) => id.split(":")[0]),
+      ["1", "1", "1", "2", "2", "2"],
+    );
   });
 
   it("ends once its thread is deleted", async () => {
@@ -240,6 +254,6 @@ dbSuite("a thread followed as it happens", () => {
     });
 
     await Promise.all(deleting);
-    expect(caughtUp(read)).toBe(true);
+    assert.strictEqual(caughtUp(read), true);
   });
 });

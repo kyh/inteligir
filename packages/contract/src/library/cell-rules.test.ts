@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import type { ItemKind } from "../items/item-kind.ts";
 import { organized, parentRefusal } from "./cell-rules.ts";
@@ -30,35 +31,35 @@ const reader: ParentReader = { item: (id) => held.get(id) ?? null };
 
 describe("a parent an item is filed under", () => {
   it("takes the root and any live parent that holds the item's kind", () => {
-    expect(parentRefusal(reader, { id: NEW, kind: "link" }, null)).toBeNull();
-    expect(parentRefusal(reader, { id: NEW, kind: "note" }, LIST)).toBeNull();
-    expect(parentRefusal(reader, { id: NEW, kind: "link" }, NOTE)).toBeNull();
-    expect(parentRefusal(reader, { id: NEW, kind: "list" }, UNDER)).toBeNull();
+    assert.strictEqual(parentRefusal(reader, { id: NEW, kind: "link" }, null), null);
+    assert.strictEqual(parentRefusal(reader, { id: NEW, kind: "note" }, LIST), null);
+    assert.strictEqual(parentRefusal(reader, { id: NEW, kind: "link" }, NOTE), null);
+    assert.strictEqual(parentRefusal(reader, { id: NEW, kind: "list" }, UNDER), null);
   });
 
   it("refuses a parent gone or deleted, under itself, or of a kind that holds no such child", () => {
-    expect(parentRefusal(reader, { id: NEW, kind: "note" }, GONE)).toBe("not-found");
-    expect(parentRefusal(reader, { id: NEW, kind: "note" }, NEW)).toBe("not-found");
-    expect(parentRefusal(reader, { id: TOP, kind: "folder" }, UNDER)).toBe("conflict");
-    expect(parentRefusal(reader, { id: NEW, kind: "folder" }, LIST)).toBe("conflict");
-    expect(parentRefusal(reader, { id: NEW, kind: "list" }, NOTE)).toBe("conflict");
+    assert.strictEqual(parentRefusal(reader, { id: NEW, kind: "note" }, GONE), "not-found");
+    assert.strictEqual(parentRefusal(reader, { id: NEW, kind: "note" }, NEW), "not-found");
+    assert.strictEqual(parentRefusal(reader, { id: TOP, kind: "folder" }, UNDER), "conflict");
+    assert.strictEqual(parentRefusal(reader, { id: NEW, kind: "folder" }, LIST), "conflict");
+    assert.strictEqual(parentRefusal(reader, { id: NEW, kind: "list" }, NOTE), "conflict");
   });
 });
 
-describe(organized, () => {
+describe(organized.name, () => {
   const fields = noteFixture({ pinnedAt: 5, tags: ["Foo", "bar"] });
 
   it("respells a tag taken out and put back where it stood, and keeps when a pin was made", () => {
     const input = { addTags: ["foo", "BAR", "new"], ids: [], pinned: true, removeTags: ["Foo"] };
-    expect(organized(fields, input, undefined, 9)).toStrictEqual({
+    assert.deepStrictEqual(organized(fields, input, undefined, 9), {
       ...fields,
       tags: ["foo", "bar", "new"],
     });
   });
 
   it("leaves what it was not asked to change", () => {
-    expect(organized(fields, { ids: [] }, undefined, 9)).toStrictEqual(fields);
-    expect(organized(fields, { ids: [], pinned: false }, null, 9)).toStrictEqual({
+    assert.deepStrictEqual(organized(fields, { ids: [] }, undefined, 9), fields);
+    assert.deepStrictEqual(organized(fields, { ids: [], pinned: false }, null, 9), {
       ...fields,
       pinnedAt: null,
     });

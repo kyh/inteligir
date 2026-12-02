@@ -6,7 +6,8 @@ import { isOrpcError } from "@repo/contract/rpc/v1-errors";
 import { noteFixture, paragraph } from "@repo/contract/test-support/library-items.test-utils";
 import { db } from "@repo/db/drizzle-client";
 import { dbSuite } from "@repo/db/test-database";
-import { expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { it } from "node:test";
 
 import { openThread } from "../agent/agent-threads.ts";
 import { libraryAs, personalLibrary, seedItem } from "../test-support/library.fixture.ts";
@@ -61,21 +62,24 @@ dbSuite("Undo of the built-in agent's turns", () => {
     const turn = turnOf(accountId, threadId, 1);
     const made = noteOf(["Before."]);
     await turn.library.items.create(made);
-    await expect(library.agent.undoable({ threadId })).resolves.toStrictEqual({ turns: [] });
-    await expect(library.agent.undo({ threadId, turn: 1 })).resolves.toStrictEqual(NOTHING_LEFT);
+    assert.deepStrictEqual(await library.agent.undoable({ threadId }), { turns: [] });
+    assert.deepStrictEqual(await library.agent.undo({ threadId, turn: 1 }), NOTHING_LEFT);
     await turn.end();
-    expect(await codeOf(turn.library.items.create(noteOf(["Late."])))).toBe("FORBIDDEN");
-    await expect(library.agent.undoable({ threadId })).resolves.toStrictEqual({ turns: [1] });
-    await expect(library.agent.undo({ threadId, turn: 1 })).resolves.toStrictEqual({
+    assert.strictEqual(await codeOf(turn.library.items.create(noteOf(["Late."]))), "FORBIDDEN");
+    assert.deepStrictEqual(await library.agent.undoable({ threadId }), { turns: [1] });
+    assert.deepStrictEqual(await library.agent.undo({ threadId, turn: 1 }), {
       ...NOTHING_LEFT,
       reverted: [made.id],
     });
     const { fields } = await library.items.row({ id: made.id });
-    expect(fields.deletedAt).not.toBeNull();
-    await expect(library.agent.undoable({ threadId })).resolves.toStrictEqual({ turns: [] });
-    await expect(library.agent.undo({ threadId, turn: 1 })).resolves.toStrictEqual(NOTHING_LEFT);
-    await expect(library.agent.undo({ threadId })).resolves.toStrictEqual(NOTHING_LEFT);
-    expect(await codeOf(library.agent.undo({ before: 2, threadId, turn: 1 }))).toBe("BAD_REQUEST");
+    assert.notStrictEqual(fields.deletedAt, null);
+    assert.deepStrictEqual(await library.agent.undoable({ threadId }), { turns: [] });
+    assert.deepStrictEqual(await library.agent.undo({ threadId, turn: 1 }), NOTHING_LEFT);
+    assert.deepStrictEqual(await library.agent.undo({ threadId }), NOTHING_LEFT);
+    assert.strictEqual(
+      await codeOf(library.agent.undo({ before: 2, threadId, turn: 1 })),
+      "BAD_REQUEST",
+    );
   });
 
   it("names the thread to every device once emptying Deleted takes its turn's last change", async () => {
@@ -87,12 +91,12 @@ dbSuite("Undo of the built-in agent's turns", () => {
     const turn = turnOf(accountId, threadId, 1);
     await turn.library.items.delete({ ids: [made.id] });
     await turn.end();
-    await expect(library.agent.undoable({ threadId })).resolves.toStrictEqual({ turns: [1] });
+    assert.deepStrictEqual(await library.agent.undoable({ threadId }), { turns: [1] });
     const { head } = await library.changes({});
     await library.items.purge({ ids: [made.id] });
     const { moved } = await library.changes({ after: head });
-    expect(moved?.threads).toStrictEqual([threadId]);
-    await expect(library.agent.undoable({ threadId })).resolves.toStrictEqual({ turns: [] });
+    assert.deepStrictEqual(moved?.threads, [threadId]);
+    assert.deepStrictEqual(await library.agent.undoable({ threadId }), { turns: [] });
   });
 
   it("takes back a conversation of more changes than one undo lands a lot at a time, whole turns each", async () => {
@@ -117,16 +121,16 @@ dbSuite("Undo of the built-in agent's turns", () => {
       await turn.end();
     }
 
-    await expect(library.agent.undo({ threadId })).resolves.toStrictEqual({
+    assert.deepStrictEqual(await library.agent.undo({ threadId }), {
       ...NOTHING_LEFT,
       next: 2,
       reverted: newer.toSorted(),
     });
-    await expect(library.agent.undo({ before: 2, threadId })).resolves.toStrictEqual({
+    assert.deepStrictEqual(await library.agent.undo({ before: 2, threadId }), {
       ...NOTHING_LEFT,
       reverted: older.toSorted(),
     });
-    await expect(library.agent.undoable({ threadId })).resolves.toStrictEqual({ turns: [] });
+    assert.deepStrictEqual(await library.agent.undoable({ threadId }), { turns: [] });
   });
 
   it("takes back a turn of more changes than a lot holds a write at a time, in one call", async () => {
@@ -151,7 +155,7 @@ dbSuite("Undo of the built-in agent's turns", () => {
     await turn.end();
 
     const sorted = ids.toSorted();
-    await expect(library.agent.undo({ threadId, turn: 1 })).resolves.toStrictEqual({
+    assert.deepStrictEqual(await library.agent.undo({ threadId, turn: 1 }), {
       ...NOTHING_LEFT,
       reverted: sorted,
     });
@@ -164,9 +168,12 @@ dbSuite("Undo of the built-in agent's turns", () => {
       }),
     );
 
-    expect(new Set(seqs).size).toBe(3);
-    expect(seqs).toStrictEqual(seqs.toSorted((a, b) => a - b));
-    await expect(library.agent.undoable({ threadId })).resolves.toStrictEqual({ turns: [] });
+    assert.strictEqual(new Set(seqs).size, 3);
+    assert.deepStrictEqual(
+      seqs,
+      seqs.toSorted((a, b) => a - b),
+    );
+    assert.deepStrictEqual(await library.agent.undoable({ threadId }), { turns: [] });
   });
 
   it("answers an undo another item's link holds back in words that say so", async () => {
@@ -177,9 +184,7 @@ dbSuite("Undo of the built-in agent's turns", () => {
     await turn.library.items.delete({ ids: [item.id] });
     await turn.end();
     await library.items.saveLink({ url });
-    await expect(
-      library.agent.undo({ threadId: turn.writer.actor.threadId, turn: 1 }),
-    ).rejects.toMatchObject({
+    await assert.rejects(library.agent.undo({ threadId: turn.writer.actor.threadId, turn: 1 }), {
       code: "CONFLICT",
       defined: true,
       message: "Another item in your library already holds this link.",
