@@ -178,6 +178,9 @@ describe("a body change applied through an editor holding the body", () => {
       { children: [{ text: "que" }], type: "slash_input" },
       { text: "after" },
     ]);
+    const picker = editor.children[0]?.children[1];
+    assert.ok(picker !== undefined && "children" in picker);
+    assert.deepStrictEqual(picker.children, [{ text: "que" }]);
   });
 
   it("inserts, drops and moves blocks by id, a batch naming a block it inserted", () => {

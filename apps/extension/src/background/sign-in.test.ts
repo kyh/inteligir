@@ -1,6 +1,7 @@
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import assert from "node:assert/strict";
+import { after, afterEach, before, beforeEach, describe, it, mock } from "node:test";
 import type { Browser } from "wxt/browser";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 
@@ -10,10 +11,6 @@ import { keptAs } from "./test-support/fake-cloud.test-utils.ts";
 
 const SITE = "https://www.inteligir.com";
 const LOCAL = "http://localhost:5174";
-
-const storeBuild = () => {
-  vi.stubEnv("MODE", "store");
-};
 
 const COOKIE = "session-token.c2lnbmF0dXJl%3D";
 const EMAIL = "reader@example.test";
@@ -64,13 +61,12 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  vi.restoreAllMocks();
-  vi.unstubAllEnvs();
+  mock.restoreAll();
 });
 
 const network = setupServer();
 
-beforeAll(() => {
+before(() => {
   network.listen({ onUnhandledRequest: "error" });
 });
 
@@ -78,24 +74,23 @@ afterEach(() => {
   network.resetHandlers();
 });
 
-afterAll(() => {
+after(() => {
   network.close();
 });
 
 describe("the browser's sign-in, asked of the cloud", () => {
   it("sends the jar's session cookie as get-session's bearer, with the browser's credentials, and keeps the account it names", async () => {
-    storeBuild();
     jarHolds({ [`${SITE} __Secure-better-auth.session_token`]: COOKIE });
     const asked = cloudAnswers(async () => sessionOf(EMAIL));
-    await expect(cloudSignIn()).resolves.toStrictEqual({
+    assert.deepStrictEqual(await cloudSignIn(SITE), {
       kind: "signed-in",
       session: { bearer: COOKIE, email: EMAIL, origin: SITE },
     });
     const [request] = asked;
-    expect(request?.url).toBe(`${SITE}/api/auth/get-session`);
-    expect(request?.headers.get("authorization")).toBe(`Bearer ${COOKIE}`);
-    expect(request?.credentials).toBe("include");
-    await expect(readConnection()).resolves.toStrictEqual(KEPT);
+    assert.strictEqual(request?.url, `${SITE}/api/auth/get-session`);
+    assert.strictEqual(request?.headers.get("authorization"), `Bearer ${COOKIE}`);
+    assert.strictEqual(request?.credentials, "include");
+    assert.deepStrictEqual(await readConnection(), KEPT);
   });
 
   it("reads the cookie Better Auth names on plain http, a local app's", async () => {
@@ -104,38 +99,36 @@ describe("the browser's sign-in, asked of the cloud", () => {
       [`${LOCAL} better-auth.session_token`]: COOKIE,
     });
     const asked = cloudAnswers(async () => sessionOf(EMAIL));
-    await expect(cloudSignIn()).resolves.toMatchObject({ kind: "signed-in" });
-    expect(asked[0]?.headers.get("authorization")).toBe(`Bearer ${COOKIE}`);
+    assert.partialDeepStrictEqual(await cloudSignIn(LOCAL), { kind: "signed-in" });
+    assert.strictEqual(asked[0]?.headers.get("authorization"), `Bearer ${COOKIE}`);
   });
 
   it("is signed out, as the account last signed in, once the site signed out or the cloud ended the session", async () => {
-    storeBuild();
     await keepConnection(KEPT);
     jarHolds({});
     const asked = cloudAnswers(async () => sessionOf(EMAIL));
-    await expect(cloudSignIn()).resolves.toStrictEqual({ email: EMAIL, kind: "signed-out" });
-    expect(asked).toStrictEqual([]);
-    vi.restoreAllMocks();
+    assert.deepStrictEqual(await cloudSignIn(SITE), { email: EMAIL, kind: "signed-out" });
+    assert.deepStrictEqual(asked, []);
+    mock.restoreAll();
     jarHolds({ [`${SITE} __Secure-better-auth.session_token`]: COOKIE });
     cloudAnswers(async () => Response.json(null));
-    await expect(cloudSignIn()).resolves.toStrictEqual({ email: EMAIL, kind: "signed-out" });
-    await expect(readConnection()).resolves.toStrictEqual(KEPT);
+    assert.deepStrictEqual(await cloudSignIn(SITE), { email: EMAIL, kind: "signed-out" });
+    assert.deepStrictEqual(await readConnection(), KEPT);
   });
 
   it("names no account where none was ever signed in", async () => {
     jarHolds({});
-    await expect(cloudSignIn()).resolves.toStrictEqual({ kind: "none" });
+    assert.deepStrictEqual(await cloudSignIn(LOCAL), { kind: "none" });
   });
 
   it("says nothing of the session when the cloud did not answer, or answered a fault of its own", async () => {
-    storeBuild();
     jarHolds({ [`${SITE} __Secure-better-auth.session_token`]: COOKIE });
     cloudAnswers(async () => await Promise.resolve(HttpResponse.error()));
-    await expect(cloudSignIn()).resolves.toBeNull();
+    assert.strictEqual(await cloudSignIn(SITE), null);
     network.resetHandlers();
     cloudAnswers(async () => new Response("down", { status: 503 }));
-    await expect(cloudSignIn()).resolves.toBeNull();
-    await expect(readConnection()).resolves.toBeNull();
+    assert.strictEqual(await cloudSignIn(SITE), null);
+    assert.strictEqual(await readConnection(), null);
   });
 });
 
@@ -144,62 +137,59 @@ const told = (name: string, cause: "explicit" | "overwrite") =>
 
 describe("a change the jar tells of", () => {
   it("is a sign-in only as a session cookie set, under either name Better Auth gives it", () => {
-    expect(told("__Secure-better-auth.session_token", "explicit")).toBe(true);
-    expect(told("better-auth.session_token", "explicit")).toBe(true);
-    expect(told("better-auth.session_token", "overwrite")).toBe(false);
-    expect(told("better-auth.dont_remember", "explicit")).toBe(false);
+    assert.strictEqual(told("__Secure-better-auth.session_token", "explicit"), true);
+    assert.strictEqual(told("better-auth.session_token", "explicit"), true);
+    assert.strictEqual(told("better-auth.session_token", "overwrite"), false);
+    assert.strictEqual(told("better-auth.dont_remember", "explicit"), false);
   });
 });
 
 describe("the sign-in a save goes under", () => {
   it("is the account's, asked of nobody, while the jar holds the cookie the cloud read it under", async () => {
-    storeBuild();
     await keepConnection(KEPT);
     jarHolds({ [`${SITE} __Secure-better-auth.session_token`]: COOKIE });
     const asked = cloudAnswers(async () => sessionOf(OTHER_EMAIL));
-    await expect(saveSignIn()).resolves.toStrictEqual({
+    assert.deepStrictEqual(await saveSignIn(SITE), {
       kind: "signed-in",
       session: { bearer: COOKIE, email: EMAIL, origin: SITE },
     });
-    expect(asked).toStrictEqual([]);
+    assert.deepStrictEqual(asked, []);
   });
 
   it("is the account the cloud names once the jar holds another cookie, never the last account under it", async () => {
-    storeBuild();
     await keepConnection(KEPT);
     jarHolds({ [`${SITE} __Secure-better-auth.session_token`]: OTHER_COOKIE });
-    await expect(heldSignIn()).resolves.toStrictEqual({ kind: "none" });
+    assert.deepStrictEqual(await heldSignIn(SITE), { kind: "none" });
     const asked = cloudAnswers(async () => sessionOf(OTHER_EMAIL));
-    await expect(saveSignIn()).resolves.toStrictEqual({
+    assert.deepStrictEqual(await saveSignIn(SITE), {
       kind: "signed-in",
       session: { bearer: OTHER_COOKIE, email: OTHER_EMAIL, origin: SITE },
     });
-    expect(asked).toHaveLength(1);
-    await expect(readConnection()).resolves.toStrictEqual(keptAs(OTHER_EMAIL, OTHER_COOKIE));
+    assert.strictEqual(asked.length, 1);
+    assert.deepStrictEqual(await readConnection(), keptAs(OTHER_EMAIL, OTHER_COOKIE));
   });
 
   it("is nobody's while the cloud has yet to say whose the jar's other cookie is, so no save goes or waits under the last account", async () => {
-    storeBuild();
     await keepConnection(KEPT);
     jarHolds({ [`${SITE} __Secure-better-auth.session_token`]: OTHER_COOKIE });
     cloudAnswers(async () => await Promise.resolve(HttpResponse.error()));
-    await expect(saveSignIn()).resolves.toStrictEqual({ kind: "none" });
-    await expect(readConnection()).resolves.toStrictEqual(KEPT);
+    assert.deepStrictEqual(await saveSignIn(SITE), { kind: "none" });
+    assert.deepStrictEqual(await readConnection(), KEPT);
   });
 
   it("is signed out when the jar holds no cookie, as the site's sign-out leaves it", async () => {
     await keepConnection(KEPT);
     jarHolds({});
-    await expect(heldSignIn()).resolves.toStrictEqual({ email: EMAIL, kind: "signed-out" });
+    assert.deepStrictEqual(await heldSignIn(LOCAL), { email: EMAIL, kind: "signed-out" });
   });
 
   it("asks the cloud once in a browser never read signed in, so a sign-in on the site saves at the first click", async () => {
     jarHolds({ [`${LOCAL} better-auth.session_token`]: COOKIE });
     const asked = cloudAnswers(async () => sessionOf(EMAIL));
-    await expect(saveSignIn()).resolves.toStrictEqual({
+    assert.deepStrictEqual(await saveSignIn(LOCAL), {
       kind: "signed-in",
       session: { bearer: COOKIE, email: EMAIL, origin: LOCAL },
     });
-    expect(asked).toHaveLength(1);
+    assert.strictEqual(asked.length, 1);
   });
 });

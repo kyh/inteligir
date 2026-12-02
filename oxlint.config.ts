@@ -155,13 +155,9 @@ const restrictedImports = (patterns: readonly ImportPattern[]) => [
 
 const BROWSER_STAND_INS = [
   "apps/extension/src/background/worker.test.ts",
-  "apps/web/src/library/desktop-update-banner.test.tsx",
-  "apps/web/src/library/desktop-updates.test.tsx",
-  "apps/web/src/library/item/item-stages.test.tsx",
-  "apps/web/src/library/shell/desktop-bridge.test.tsx",
-  "apps/web/src/library/test-support/card-grid-layout.test-utils.ts",
+  "apps/web/src/library/desktop-updates.test.ts",
+  "apps/web/src/library/shell/desktop-bridge.test.ts",
   "apps/web/src/library/test-support/desktop-shell.test-utils.ts",
-  "apps/web/src/library/workspace.test.tsx",
   "packages/editor/src/block-draggable.test.tsx",
   "packages/editor/src/headless/markdown/parse-cost.test.tsx",
   "packages/editor/src/item/note-save.test.ts",
@@ -171,8 +167,6 @@ const BROWSER_STAND_INS = [
   "packages/editor/src/typing-budget.test.tsx",
   "packages/service/src/files/file-release.test.ts",
   "packages/service/src/rpc/v1-rpc.test.ts",
-  "packages/ui/src/components/row-pills.test.tsx",
-  "packages/ui/src/components/sidebar-rail.test.tsx",
 ];
 
 const HARNESS_DRIVEN_SUITES = [
@@ -182,7 +176,6 @@ const HARNESS_DRIVEN_SUITES = [
 ];
 
 const SLOW_SUITES = {
-  "apps/web/src/library/library-layout.test.tsx": 3,
   "packages/editor/src/headless/body/item-edit.test.ts": 1,
   "packages/editor/src/headless/codec/item-markdown.test.ts": 3,
   "packages/editor/src/headless/codec/link-resolve-oracle.test.ts": 1,
@@ -194,7 +187,6 @@ const SLOW_SUITES = {
 };
 
 const WAITED_OUT = {
-  "apps/web/src/library/test-support/dom-cleanup.test-utils.ts": 2,
   "packages/service/src/agent/relay.test.ts": 2,
 };
 
@@ -215,10 +207,6 @@ export default defineConfig({
       files: ["apps/web/src/library/**"],
       plugins: next.plugins,
       rules: { "nextjs/no-img-element": "off" },
-    },
-    {
-      files: ["apps/mobile/**"],
-      rules: { "import/extensions": "off" },
     },
     {
       files: ["**/*.js", "**/*.mjs", "**/*.cjs"],

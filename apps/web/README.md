@@ -12,7 +12,7 @@ src/
   app/           the App Router's layouts, pages and route handlers; (marketing)/ the site's pages
   proxy.ts       the session-cookie gate, the nonce policy and markdown negotiation
   instrumentation-client.ts  what every page runs before it hydrates: zod with no eval
-  library/       the library tab: its code, styles and decisions, its suites under jsdom
+  library/       the library tab: its code, styles and decisions, and the suites of its logic
   components/    the site's own components
   lib/           the site's auth client, document policies, config and page markdown
 agent/           the built-in agent, eve's: its channel, hooks, tools, filing rules and mock model
@@ -58,9 +58,9 @@ vercel.json      the functions' region and the crons
 then `start` serve the built app there; both read the root `.env.database`, then
 `.env`. `next build` must list `/library*` and `/app/*` as `ƒ`, never `◐`: a
 partial prerender writes its shell's scripts without the nonce. This app's
-suites are three vitest projects (`vitest.config.ts`): `site`, under node, and
-the tab's `library` (node, `*.test.ts`) and `library-dom` (jsdom,
-`*.test.tsx`), compiled by the React Compiler as it ships. `generate` runs
+suites test its logic on `node --test` (`*.test.ts`, the site's and the tab's),
+preloading `@repo/contract`'s `?raw` loader and `src/test-support/`'s console.error
+gate; no suite renders a component, and Base UI's are trusted. `generate` runs
 `next typegen`, whose route types the app's program, its `typecheck` and the
 root's lint read.
 

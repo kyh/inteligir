@@ -4,7 +4,8 @@ import { urlKey } from "@repo/contract/items/item-url";
 import { fileSha } from "@repo/contract/library/file-sha";
 import { ITEM_FIELD_CAPS } from "@repo/contract/items/item-field-caps";
 import { BlobWriter, Uint8ArrayReader, ZipWriter } from "@zip.js/zip.js/lib/zip-core-native.js";
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { RAINDROP_EXPORT } from "../test-support/raindrop-export.test-utils.ts";
 import { ImportStoppedError, LIBRARY_FULL } from "./import-landing.ts";
@@ -179,21 +180,21 @@ describe("a zip of notes read on the device", () => {
   it("lands a vault's notes, their links and files, and its folders", async () => {
     const library = fakeCell();
     const ended = await read(library.cell, await zipOf(VAULT), "markdown");
-    expect(ended).toStrictEqual({
+    assert.deepStrictEqual(ended, {
       counts: { added: 3, alreadySaved: 0, unreadable: 0 },
       kind: "done",
     });
     const alpha = titled(library.items, "Alpha");
     const beta = titled(library.items, "Beta");
-    expect(alpha).toMatchObject({ fields: { tags: ["project"] }, folder: "Notes" });
+    assert.partialDeepStrictEqual(alpha, { fields: { tags: ["project"] }, folder: "Notes" });
     const alphaText = JSON.stringify(alpha.blocks);
-    expect(alphaText).toContain(beta.id);
-    expect(alphaText).toContain(fileSha(PNG));
-    expect(titled(library.items, "lone")).toMatchObject({
+    assert.ok(alphaText.includes(beta.id));
+    assert.ok(alphaText.includes(fileSha(PNG)));
+    assert.partialDeepStrictEqual(titled(library.items, "lone"), {
       fields: { kind: "pdf" },
       folder: "Attachments",
     });
-    expect(library.files.size).toBe(2);
+    assert.strictEqual(library.files.size, 2);
   });
 
   it("lands nothing twice when the same zip is read again", async () => {
@@ -201,11 +202,11 @@ describe("a zip of notes read on the device", () => {
     const zip = await zipOf(VAULT);
     await read(library.cell, zip, "markdown");
     const ids = [...library.items.keys()];
-    expect(await read(library.cell, zip, "markdown")).toStrictEqual({
+    assert.deepStrictEqual(await read(library.cell, zip, "markdown"), {
       counts: { added: 0, alreadySaved: 2, unreadable: 0 },
       kind: "done",
     });
-    expect([...library.items.keys()]).toStrictEqual(ids);
+    assert.deepStrictEqual([...library.items.keys()], ids);
   });
 
   it("sends up no file again that an item holds when the same zip is read again", async () => {
@@ -223,11 +224,11 @@ describe("a zip of notes read on the device", () => {
 
     const zip = await zipOf(VAULT);
     await read(counting, zip, "markdown");
-    expect(kept).toHaveLength(2);
+    assert.strictEqual(kept.length, 2);
     kept.length = 0;
 
-    expect(await read(counting, zip, "markdown")).toMatchObject({ kind: "done" });
-    expect(kept).toStrictEqual([]);
+    assert.partialDeepStrictEqual(await read(counting, zip, "markdown"), { kind: "done" });
+    assert.deepStrictEqual(kept, []);
   });
 
   it("counts a note too long to read, and lands the rest", async () => {
@@ -240,7 +241,7 @@ describe("a zip of notes read on the device", () => {
       "markdown",
     );
 
-    expect(ended).toStrictEqual({
+    assert.deepStrictEqual(ended, {
       counts: { added: 1, alreadySaved: 0, unreadable: 1 },
       kind: "done",
     });
@@ -248,7 +249,7 @@ describe("a zip of notes read on the device", () => {
 
   it("lands a note whose frontmatter holds what no field takes as written", async () => {
     const library = fakeCell();
-    expect(await read(library.cell, await zipOf(ODD_NOTES), "markdown")).toStrictEqual({
+    assert.deepStrictEqual(await read(library.cell, await zipOf(ODD_NOTES), "markdown"), {
       counts: { added: 4, alreadySaved: 0, unreadable: 0 },
       kind: "done",
     });
@@ -257,12 +258,13 @@ describe("a zip of notes read on the device", () => {
   it("keeps a few files at once, and lands them in the zip's order", async () => {
     const library = fakeCell();
     const slow = slowKeeps(library.cell);
-    expect(await read(slow.cell, await zipOf(lonePdfs(10)), "markdown")).toStrictEqual({
+    assert.deepStrictEqual(await read(slow.cell, await zipOf(lonePdfs(10)), "markdown"), {
       counts: { added: 10, alreadySaved: 0, unreadable: 0 },
       kind: "done",
     });
-    expect(slow.seen.mostAtOnce).toBe(PATHS_AT_ONCE);
-    expect([...library.items.values()].map((item) => item.fields.title)).toStrictEqual(
+    assert.strictEqual(slow.seen.mostAtOnce, PATHS_AT_ONCE);
+    assert.deepStrictEqual(
+      [...library.items.values()].map((item) => item.fields.title),
       Array.from({ length: 10 }, (_, index) => `f${String(index).padStart(2, "0")}`),
     );
   });
@@ -270,18 +272,18 @@ describe("a zip of notes read on the device", () => {
   it("keeps no file after the library refuses one as full, and lands nothing", async () => {
     const library = fakeCell();
     const slow = slowKeeps(library.cell, 2);
-    expect(await read(slow.cell, await zipOf(lonePdfs(10)), "markdown")).toMatchObject({
+    assert.partialDeepStrictEqual(await read(slow.cell, await zipOf(lonePdfs(10)), "markdown"), {
       kind: "failed",
       message: LIBRARY_FULL,
     });
-    expect(slow.seen.afterRefusal).toBe(0);
-    expect(slow.seen.calls).toBeLessThanOrEqual(2 + PATHS_AT_ONCE);
-    expect(library.items.size).toBe(0);
+    assert.strictEqual(slow.seen.afterRefusal, 0);
+    assert.ok(slow.seen.calls <= 2 + PATHS_AT_ONCE);
+    assert.strictEqual(library.items.size, 0);
   });
 
   it("stops on a file that is no zip, saying how", async () => {
     const ended = await read(fakeCell().cell, new Blob(["not a zip"]), "markdown");
-    expect(ended).toStrictEqual({
+    assert.deepStrictEqual(ended, {
       counts: { added: 0, alreadySaved: 0, unreadable: 0 },
       kind: "failed",
       message: NOT_A_ZIP,
@@ -293,11 +295,11 @@ describe("a Raindrop export read on the device", () => {
   it("lands every bookmark as an unread link, filed as Raindrop filed it", async () => {
     const library = fakeCell();
     const ended = await read(library.cell, new Blob([RAINDROP_EXPORT]), "raindrop");
-    expect(ended).toStrictEqual({
+    assert.deepStrictEqual(ended, {
       counts: { added: 6, alreadySaved: 1, unreadable: 0 },
       kind: "done",
     });
-    expect(titled(library.items, "Pasta al limone")).toMatchObject({
+    assert.partialDeepStrictEqual(titled(library.items, "Pasta al limone"), {
       fields: { reading: { at: null, state: "pending" }, tags: ["recipes", "Quick-Meals"] },
       folder: "Cooking/Weeknight",
     });
@@ -307,13 +309,13 @@ describe("a Raindrop export read on the device", () => {
     const library = fakeCell();
     const rows = Array.from({ length: 250 }, (_, index) => `https://a.example/${String(index)}`);
     await read(library.cell, new Blob([["url", ...rows].join("\n")]), "raindrop");
-    expect(library.batches).toStrictEqual([100, 100, 50]);
+    assert.deepStrictEqual(library.batches, [100, 100, 50]);
   });
 
   it("stops once the library is full, keeping what it added", async () => {
     const library = fakeCell({ roomFor: 2 });
     const ended = await read(library.cell, new Blob([RAINDROP_EXPORT]), "raindrop");
-    expect(ended).toMatchObject({ kind: "failed", message: LIBRARY_FULL });
-    expect(library.items.size).toBe(2);
+    assert.partialDeepStrictEqual(ended, { kind: "failed", message: LIBRARY_FULL });
+    assert.strictEqual(library.items.size, 2);
   });
 });

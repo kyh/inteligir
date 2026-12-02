@@ -9,7 +9,7 @@ import {
 import type { IconProps } from "@repo/ui/lib/icon";
 
 import { Button } from "@repo/ui/components/button";
-import { toast } from "@repo/ui/components/sonner";
+import { toast } from "@repo/ui/lib/toast";
 import { cn } from "@repo/ui/lib/cn";
 import { saveBlob } from "@repo/ui/lib/save-blob";
 

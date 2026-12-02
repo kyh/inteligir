@@ -3,7 +3,8 @@ import type { BodyBlock } from "@repo/contract/library/derive-item";
 import type { LibraryItemFields } from "@repo/contract/library/library-item";
 import { noteFixture, paragraph } from "@repo/contract/test-support/library-items.test-utils";
 import { BlobReader, TextWriter, ZipReader } from "@zip.js/zip.js/lib/zip-core-native.js";
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import type { ExportCell, WholeItem } from "./export-cell.ts";
 import type { ExportNews } from "./export-news.ts";
@@ -137,7 +138,7 @@ const entriesOf = async (zip: Blob) => {
   return texts satisfies ReadonlyMap<string, string>;
 };
 
-describe(exportLibrary, () => {
+describe(exportLibrary.name, () => {
   it("writes every live item and the files it holds once, filed under its folders, as it tells", async () => {
     const { cell, reads } = fakeCell();
     const told = await run(cell);
@@ -147,17 +148,18 @@ describe(exportLibrary, () => {
       throw new Error(`the export ended ${JSON.stringify(done)}`);
     }
 
-    expect(done.counts).toStrictEqual({ filesMissing: 1, items: 3, propertiesLeftOut: 0 });
-    expect(told.slice(0, -1)).toStrictEqual([
+    assert.deepStrictEqual(done.counts, { filesMissing: 1, items: 3, propertiesLeftOut: 0 });
+    assert.deepStrictEqual(told.slice(0, -1), [
       { kind: "listing" },
       { kind: "writing", total: 5, written: 0 },
       { kind: "writing", total: 5, written: 1 },
       { kind: "writing", total: 5, written: 2 },
       { kind: "writing", total: 5, written: 3 },
     ]);
-    expect(done.zip.type).toBe("application/zip");
+    assert.strictEqual(done.zip.type, "application/zip");
     const entries = await entriesOf(done.zip);
-    expect([...entries.keys()].toSorted()).toStrictEqual(
+    assert.deepStrictEqual(
+      [...entries.keys()].toSorted(),
       [
         "Projects/Q4/Launch plan.md",
         bytesFolderPath(PICTURE, "Image.png"),
@@ -166,9 +168,13 @@ describe(exportLibrary, () => {
         "Deck.md",
       ].toSorted(),
     );
-    expect(entries.get("Projects/Q4/Launch plan.md")).toContain(`(mention:${IDEAS})`);
-    expect(entries.get(bytesFolderPath(NOTES_FILE, "notes.txt"))).toBe("plain words");
-    expect(Object.fromEntries(reads)).toStrictEqual({ [NOTES_FILE]: 1, [PICTURE]: 1, [REPORT]: 1 });
+    assert.ok((entries.get("Projects/Q4/Launch plan.md") ?? "").includes(`(mention:${IDEAS})`));
+    assert.strictEqual(entries.get(bytesFolderPath(NOTES_FILE, "notes.txt")), "plain words");
+    assert.deepStrictEqual(Object.fromEntries(reads), {
+      [NOTES_FILE]: 1,
+      [PICTURE]: 1,
+      [REPORT]: 1,
+    });
   });
 
   it("files an item under a note in the note's own folder, so a note's children keep their nesting", async () => {
@@ -201,7 +207,7 @@ describe(exportLibrary, () => {
 
     const entries = await entriesOf(done.zip);
 
-    expect([...entries.keys()].toSorted()).toStrictEqual([
+    assert.deepStrictEqual([...entries.keys()].toSorted(), [
       "Projects/Trip.md",
       "Projects/Trip/Day one.md",
     ]);
@@ -209,7 +215,7 @@ describe(exportLibrary, () => {
 
   it("says it stopped short when the library can't be read to the end", async () => {
     const told = await run(fakeCell({ failOn: DECK }).cell);
-    expect(told.at(-1)).toStrictEqual({
+    assert.deepStrictEqual(told.at(-1), {
       counts: { filesMissing: 0, items: 2, propertiesLeftOut: 0 },
       kind: "failed",
       message: EXPORT_INTERRUPTED,

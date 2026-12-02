@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { isWebUrl } from "@repo/contract/items/item-url";
 import { fieldLine } from "@repo/contract/items/saved-facts";
-import { linkInText, withoutLink } from "./link-in-text";
+import { linkInText, withoutLink } from "./link-in-text.ts";
 
 export const shareSaveSchema = z.discriminatedUnion("kind", [
   z.object({

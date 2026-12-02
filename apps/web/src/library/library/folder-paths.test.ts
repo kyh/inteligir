@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { folderPaths } from "./folder-paths.ts";
 
@@ -18,27 +19,32 @@ describe("the folder rows", () => {
       folder("b", "Books", "r"),
     ]);
 
-    expect(rows.map((row) => [row.label, row.depth])).toStrictEqual([
-      ["Reading", 0],
-      ["Reading / Books", 1],
-      ["Reading / Papers", 1],
-      ["Work", 0],
-    ]);
+    assert.deepStrictEqual(
+      rows.map((row) => [row.label, row.depth]),
+      [
+        ["Reading", 0],
+        ["Reading / Books", 1],
+        ["Reading / Papers", 1],
+        ["Work", 0],
+      ],
+    );
   });
 
   it("orders titles case aside, and folders before lists", () => {
-    expect(
+    assert.deepStrictEqual(
       folderPaths([
         { ...folder("l", "Alpha", null), kind: "list" },
         folder("a", "apple", null),
         folder("b", "Banana", null),
       ]).map((row) => row.label),
-    ).toStrictEqual(["apple", "Banana", "Alpha"]);
+      ["apple", "Banana", "Alpha"],
+    );
   });
 
   it("shows a folder whose parent is not listed at the top", () => {
-    expect(folderPaths([folder("x", "Lost", "gone")]).map((row) => row.label)).toStrictEqual([
-      "Lost",
-    ]);
+    assert.deepStrictEqual(
+      folderPaths([folder("x", "Lost", "gone")]).map((row) => row.label),
+      ["Lost"],
+    );
   });
 });

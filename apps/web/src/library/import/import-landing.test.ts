@@ -1,6 +1,7 @@
 import { blankItemFields, importedFields } from "@repo/contract/library/item-makes";
 import { paragraph } from "@repo/contract/test-support/library-items.test-utils";
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { createBatcher, freshTally } from "./import-landing.ts";
 import type { ImportCell, ImportedItem } from "./import-landing.ts";
@@ -35,7 +36,7 @@ const noteOf = (id: string, blocks: number, text: string) =>
     kind: "new",
   }) satisfies ImportedItem;
 
-describe(createBatcher, () => {
+describe(createBatcher.name, () => {
   it("counts an item past what a body holds unreadable, and sends none of it", async () => {
     const { batches, cell } = keepingCell();
     const tally = freshTally();
@@ -43,10 +44,11 @@ describe(createBatcher, () => {
     await batcher.add(noteOf("1", 5, "語".repeat(150_000)));
     await batcher.add(noteOf("2", 1, "Short."));
     await batcher.flush();
-    expect(tally).toMatchObject({ added: 1, unreadable: 1 });
-    expect(batches.map((batch) => batch.map((item) => item.id))).toStrictEqual([
-      ["0190a000-0000-7000-8000-000000000002"],
-    ]);
+    assert.partialDeepStrictEqual(tally, { added: 1, unreadable: 1 });
+    assert.deepStrictEqual(
+      batches.map((batch) => batch.map((item) => item.id)),
+      [["0190a000-0000-7000-8000-000000000002"]],
+    );
   });
 
   it("sends a batch before its UTF-8 bytes pass 4 MiB", async () => {
@@ -58,6 +60,9 @@ describe(createBatcher, () => {
     }
 
     await batcher.flush();
-    expect(batches.map((batch) => batch.length)).toStrictEqual([4, 1]);
+    assert.deepStrictEqual(
+      batches.map((batch) => batch.length),
+      [4, 1],
+    );
   });
 });

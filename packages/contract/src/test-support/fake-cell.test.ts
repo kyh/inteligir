@@ -35,7 +35,9 @@ describe("the rows a suite seeds in the fake cell", () => {
     const page = await library.listing.page({ limit: 10, scope: { kind: "all" } });
     assert.deepStrictEqual(page.items, [cell.listed(id)]);
     assert.deepStrictEqual(await library.items.get({ id }), cell.held(id));
-    assert.partialDeepStrictEqual(await library.listing.scopes(), {
+    const scopes = await library.listing.scopes();
+    assert.strictEqual(scopes.containers.length, 1);
+    assert.partialDeepStrictEqual(scopes, {
       deleted: 1,
       containers: [{ id: reading, items: 1, kind: "folder", title: "Reading" }],
     });

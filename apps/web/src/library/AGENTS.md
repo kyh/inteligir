@@ -84,7 +84,7 @@ links; `shell/desktop-bridge.ts` the Mac app's update.
 - **A press is a command, made once and read by context.** Each asks or confirms first where it
   must, runs its verb and goes where it leads, one function a menu row, a chord and ⌘P call alike,
   since a verb handed down is a bag of props per screen, tested only by drawing the whole page.
-  `apps/web/src/library/library/library-commands.tsx`.
+  `apps/web/src/library/library/library-commands.ts`.
 - **A command asks through one host, and one ask stands at a time.** A name, a folder and a tag
   change each answer a promise as `confirm()` does, the form mounted with its ask, since a dialog
   state per verb lets two stand at once and a draft outlive the ask it was typed for.
@@ -232,10 +232,14 @@ links; `shell/desktop-bridge.ts` the Mac app's update.
 
 ## Suites
 
-- **A library test that logs a console.error fails.** React reports a render-phase setState, a
-  missing key or an update outside `act` only there, so a suite that just logs it stays green over
-  a defect. `apps/web/src/library/test-support/console-error-gate.test-utils.ts`.
+- **A suite tests the tab's logic, never a component** (owner decision): logic a screen needs
+  sits in a `.ts` beside it, and its suite runs on `node --test`; what a component draws or how
+  it takes a click is left to the browser, and Base UI's components are trusted. Why: a DOM
+  suite pinned markup and timing rather than behaviour, and cost more than it caught.
+  `apps/web/package.json` `test`.
+- **A test that logs a console.error fails.** A suite that just logs a defect stays green over it.
+  `apps/web/src/test-support/console-error-gate.test-utils.ts`.
 - **The tab is a route of the site, and its suites run beside the site's** (owner decision). The
-  app serves it and the Mac app's window loads it from there, its suites run under jsdom at the
-  window's own address, and `apps/web/tsconfig.json` holds it to the Mac app's WebKit stdlib.
-  `apps/web/vitest.config.ts`.
+  app serves it and the Mac app's window loads it from there, and `apps/web/tsconfig.json` holds
+  it to the Mac app's WebKit stdlib.
+  `apps/web/package.json` `test`.

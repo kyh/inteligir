@@ -13,7 +13,7 @@ import { useEffect, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 
 import { useLibraryQueries, useLibraryWrites, usePageLibrary } from "../cloud/library-context.tsx";
-import { useLibraryCommands } from "../library/library-commands.tsx";
+import { useLibraryCommands } from "../library/library-commands-context.tsx";
 import { libraryGoes, useLibraryAddress } from "../library-history.ts";
 import { shortcutFor } from "../shortcuts.ts";
 import { TopBar } from "../top-bar.tsx";

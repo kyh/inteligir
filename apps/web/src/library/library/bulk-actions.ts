@@ -1,5 +1,5 @@
 import { refusalText } from "@repo/contract/rpc/refusal-text";
-import { toast } from "@repo/ui/components/sonner";
+import { toast } from "@repo/ui/lib/toast";
 import { formatCount } from "@repo/ui/lib/plural";
 
 const chunksOf = <T>(items: readonly T[], size: number) => {

@@ -5,7 +5,8 @@ import { refusalResponse } from "@repo/contract/test-support/refusal-response.te
 import { implement } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
 import { BlobWriter, Uint8ArrayReader, ZipWriter } from "@zip.js/zip.js/lib/zip-core-native.js";
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { importCellOver } from "./import-cell.ts";
 import type { ImportNews } from "./import-news.ts";
@@ -70,7 +71,7 @@ const zipOf = async (entries: Readonly<Record<string, Uint8Array>>) => {
   return await writer.close();
 };
 
-describe(importCellOver, () => {
+describe(importCellOver.name, () => {
   it("goes on past each busy answer that names its wait, to the import's end", async () => {
     const cloud = busyFirst();
     const news: ImportNews[] = [];
@@ -92,24 +93,27 @@ describe(importCellOver, () => {
       },
     );
 
-    expect(news.at(-1)).toStrictEqual({
+    assert.deepStrictEqual(news.at(-1), {
       counts: { added: 3, alreadySaved: 0, unreadable: 0 },
       kind: "done",
     });
-    expect(ended).toStrictEqual([]);
-    expect(cloud.asked.map((path) => path.slice(V1_RPC_PATH.length + 1))).toStrictEqual([
-      "library/imports/named",
-      "library/imports/named",
-      "library/files/reserve",
-      "library/files/reserve",
-      "library/imports/settle",
-      "library/imports/settle",
-      "library/imports/land",
-      "library/imports/land",
-      "library/imports/named",
-      "library/imports/named",
-      "library/imports/land",
-      "library/imports/land",
-    ]);
+    assert.deepStrictEqual(ended, []);
+    assert.deepStrictEqual(
+      cloud.asked.map((path) => path.slice(V1_RPC_PATH.length + 1)),
+      [
+        "library/imports/named",
+        "library/imports/named",
+        "library/files/reserve",
+        "library/files/reserve",
+        "library/imports/settle",
+        "library/imports/settle",
+        "library/imports/land",
+        "library/imports/land",
+        "library/imports/named",
+        "library/imports/named",
+        "library/imports/land",
+        "library/imports/land",
+      ],
+    );
   });
 });

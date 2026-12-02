@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import type { ExportAsk, ExportNews } from "./export-news.ts";
 import {
@@ -49,20 +50,20 @@ const fakeHost = (target: ExportTarget | null = TARGET) => {
   return { closed: () => closed, delivered, sent, store, tell };
 };
 
-describe(exportAfter, () => {
+describe(exportAfter.name, () => {
   it("starts only from rest, and moves only while it runs", () => {
     const listing = exportAfter({ kind: "idle" }, { kind: "start" });
-    expect(listing).toStrictEqual({ kind: "listing" });
-    expect(exportAfter(listing, { kind: "start" })).toBe(listing);
+    assert.deepStrictEqual(listing, { kind: "listing" });
+    assert.strictEqual(exportAfter(listing, { kind: "start" }), listing);
 
     const done = exportAfter(listing, {
       kind: "heard",
       news: { counts: COUNTS, kind: "done", zip: null },
     });
 
-    expect(done).toStrictEqual({ counts: COUNTS, kind: "done" });
-    expect(exportAfter(done, { kind: "stop" })).toBe(done);
-    expect(exportAfter(done, { kind: "broke" })).toBe(done);
+    assert.deepStrictEqual(done, { counts: COUNTS, kind: "done" });
+    assert.strictEqual(exportAfter(done, { kind: "stop" }), done);
+    assert.strictEqual(exportAfter(done, { kind: "broke" }), done);
   });
 
   it("says how far it got when it stops, and fails when its thread breaks", () => {
@@ -71,45 +72,45 @@ describe(exportAfter, () => {
       { kind: "heard", news: { kind: "writing", total: 9, written: 4 } },
     );
 
-    expect(exportAfter(writing, { kind: "stop" })).toStrictEqual({ kind: "stopped", written: 4 });
-    expect(exportAfter(writing, { kind: "broke" })).toStrictEqual({
+    assert.deepStrictEqual(exportAfter(writing, { kind: "stop" }), { kind: "stopped", written: 4 });
+    assert.deepStrictEqual(exportAfter(writing, { kind: "broke" }), {
       kind: "failed",
       message: EXPORT_BROKE,
     });
   });
 });
 
-describe(createExportStore, () => {
+describe(createExportStore.name, () => {
   it("hands the thread where the zip goes, downloads a zip it hands back, and closes it at the end", async () => {
     const host = fakeHost();
     await host.store.start(() => {});
-    expect(host.sent).toStrictEqual([TARGET.ask]);
+    assert.deepStrictEqual(host.sent, [TARGET.ask]);
     host.tell({ kind: "writing", total: 2, written: 1 });
-    expect(host.closed()).toBe(0);
+    assert.strictEqual(host.closed(), 0);
     const zip = new Blob(["zip"]);
     host.tell({ counts: COUNTS, kind: "done", zip });
-    expect(host.delivered).toStrictEqual([{ name: TARGET.name, zip }]);
-    expect(host.store.get()).toStrictEqual({ counts: COUNTS, kind: "done" });
-    expect(host.closed()).toBe(1);
+    assert.deepStrictEqual(host.delivered, [{ name: TARGET.name, zip }]);
+    assert.deepStrictEqual(host.store.get(), { counts: COUNTS, kind: "done" });
+    assert.strictEqual(host.closed(), 1);
   });
 
   it("starts nothing when the person closes the picker", async () => {
     const host = fakeHost(null);
     await host.store.start(() => {});
-    expect(host.sent).toStrictEqual([]);
-    expect(host.store.get()).toStrictEqual({ kind: "idle" });
+    assert.deepStrictEqual(host.sent, []);
+    assert.deepStrictEqual(host.store.get(), { kind: "idle" });
   });
 
   it("closes the thread on Stop, downloads nothing after, and starts no second while one runs", async () => {
     const host = fakeHost();
     await host.store.start(() => {});
     await host.store.start(() => {});
-    expect(host.sent).toHaveLength(1);
+    assert.strictEqual(host.sent.length, 1);
     host.store.stop();
-    expect(host.store.get()).toStrictEqual({ kind: "stopped", written: 0 });
-    expect(host.closed()).toBe(1);
+    assert.deepStrictEqual(host.store.get(), { kind: "stopped", written: 0 });
+    assert.strictEqual(host.closed(), 1);
     host.tell({ counts: COUNTS, kind: "done", zip: new Blob(["zip"]) });
-    expect(host.delivered).toStrictEqual([]);
+    assert.deepStrictEqual(host.delivered, []);
   });
 
   it("hands a session's end to the tab, and goes on", async () => {
@@ -119,12 +120,12 @@ describe(createExportStore, () => {
       ends.push(end);
     });
     host.tell({ end: "signed-out", kind: "session-ended" });
-    expect(ends).toStrictEqual(["signed-out"]);
-    expect(host.store.get()).toStrictEqual({ kind: "listing" });
+    assert.deepStrictEqual(ends, ["signed-out"]);
+    assert.deepStrictEqual(host.store.get(), { kind: "listing" });
   });
 });
 
-describe(exportUnloadAsks, () => {
+describe(exportUnloadAsks.name, () => {
   const runs: readonly ExportRun[] = [
     { kind: "idle" },
     { kind: "listing" },
@@ -135,21 +136,25 @@ describe(exportUnloadAsks, () => {
   ];
 
   it("asks as the tab closes only while the run lists or writes", () => {
-    expect(
+    assert.deepStrictEqual(
       runs.flatMap((run) => (exportUnloadAsks(run, { kind: "live" }) ? [run.kind] : [])),
-    ).toStrictEqual(["listing", "writing"]);
+      ["listing", "writing"],
+    );
   });
 
   it("never asks once the session ended, on its way to the sign-in", () => {
     for (const run of runs) {
-      expect(exportUnloadAsks(run, { kind: "ended", why: "signed-out" })).toBe(false);
-      expect(exportUnloadAsks(run, { kind: "left" })).toBe(false);
+      assert.strictEqual(exportUnloadAsks(run, { kind: "ended", why: "signed-out" }), false);
+      assert.strictEqual(exportUnloadAsks(run, { kind: "left" }), false);
     }
   });
 });
 
-describe(exportFileName, () => {
+describe(exportFileName.name, () => {
   it("names the zip by the day on this device", () => {
-    expect(exportFileName(new Date(2026, 0, 5, 23, 59))).toBe("Inteligir library 2026-01-05.zip");
+    assert.strictEqual(
+      exportFileName(new Date(2026, 0, 5, 23, 59)),
+      "Inteligir library 2026-01-05.zip",
+    );
   });
 });

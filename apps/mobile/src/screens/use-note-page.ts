@@ -3,10 +3,10 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useOnline } from "#/ui/needs-connection.ts";
 import { useLibrary } from "#/runtime/library-hooks.ts";
 import { openItem } from "#/lib/routes.ts";
-import { noteActions } from "./note-actions";
-import { notePageLife } from "../editor/note-page-life";
-import type { NotePageLifeStore } from "../editor/note-page-life";
-import type { MovedItems, PageProps } from "../editor/page/page-host";
+import { noteActions } from "./note-actions.ts";
+import { notePageLife } from "../editor/note-page-life.ts";
+import type { NotePageLifeStore } from "../editor/note-page-life.ts";
+import type { MovedItems, PageProps } from "../editor/page/page-host.ts";
 import type { UnsentNote } from "@repo/contract/library/unsent-note";
 
 interface NotePage {

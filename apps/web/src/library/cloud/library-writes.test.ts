@@ -3,15 +3,17 @@ import { deferred } from "@repo/contract/deferred";
 import { createFakeCell } from "@repo/contract/test-support/fake-cell.test-utils";
 import type { FakeCell } from "@repo/contract/test-support/fake-cell.test-utils";
 import { InfiniteQueryObserver, MutationObserver } from "@tanstack/react-query";
-import { describe, expect, it, vi } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { waitFor } from "@repo/contract/test-support/timers.test-utils";
 
 import { newId } from "./new-id.ts";
-import { fakePageLibrary } from "../test-support/fake-page-library.test-utils.tsx";
+import { fakePageLibrary } from "../test-support/fake-page-library.test-utils.ts";
 import { libraryQueries } from "./library-queries.ts";
 import { libraryWrites, organizedOverlay } from "./library-writes.ts";
 import { createPageQueryClient } from "./v1.ts";
 
-describe(organizedOverlay, () => {
+describe(organizedOverlay.name, () => {
   it("lays a tag change over a row as the cell makes it, case by case", () => {
     const cell = createFakeCell();
     const id = cell.seed.item({ tags: ["Spring", "trips"] });
@@ -22,8 +24,8 @@ describe(organizedOverlay, () => {
       removeTags: ["TRIPS"],
     }).row(cell.listed(id));
 
-    expect(laid?.fields.tags).toStrictEqual(["Spring", "plans"]);
-    expect(laid?.tags).toStrictEqual(["Spring", "plans"]);
+    assert.deepStrictEqual(laid?.fields.tags, ["Spring", "plans"]);
+    assert.deepStrictEqual(laid?.tags, ["Spring", "plans"]);
   });
 
   it("pins, moves and retitles the item and its card", () => {
@@ -37,10 +39,10 @@ describe(organizedOverlay, () => {
       title: "Trip",
     }).item(cell.held(id));
 
-    expect(laid.fields.parentId).toBeNull();
-    expect(laid.fields.pinnedAt).not.toBeNull();
-    expect(laid.fields.title).toBe("Trip");
-    expect(laid.card.title).toBe("Trip");
+    assert.strictEqual(laid.fields.parentId, null);
+    assert.notStrictEqual(laid.fields.pinnedAt, null);
+    assert.strictEqual(laid.fields.title, "Trip");
+    assert.strictEqual(laid.card.title, "Trip");
   });
 
   it("lays an item's fields as the fake cell lands them, a tag taken out and put back respelled where it stood", async () => {
@@ -60,11 +62,11 @@ describe(organizedOverlay, () => {
     const laid = organizedOverlay(input).item(cell.held(id));
     await cell.device("laptop").client.library.items.organize(input);
 
-    expect(laid.fields.tags).toStrictEqual(["Spring", "Trips", "work", "plans"]);
-    expect(laid.fields).toStrictEqual({
-      ...cell.held(id).fields,
-      pinnedAt: expect.any(Number),
-    });
+    assert.deepStrictEqual(laid.fields.tags, ["Spring", "Trips", "work", "plans"]);
+    const { pinnedAt, ...laidRest } = laid.fields;
+    const { pinnedAt: _heldPin, ...heldRest } = cell.held(id).fields;
+    assert.deepStrictEqual(laidRest, heldRest);
+    assert.ok(Number.isFinite(pinnedAt));
   });
 
   it("keeps what the write leaves alone, and an unpinned item's pin goes", () => {
@@ -72,8 +74,8 @@ describe(organizedOverlay, () => {
     const id = cell.seed.item({ parentId: cell.seed.folder("Trips"), pinnedAt: 5, title: "Plans" });
     const row = cell.listed(id);
     const laid = organizedOverlay({ ids: [id], pinned: false }).row(row);
-    expect(laid?.fields).toStrictEqual({ ...row.fields, pinnedAt: null });
-    expect(laid?.card).toBe(row.card);
+    assert.deepStrictEqual(laid?.fields, { ...row.fields, pinnedAt: null });
+    assert.strictEqual(laid?.card, row.card);
   });
 });
 
@@ -141,14 +143,14 @@ describe("a refused write", () => {
 
     const refused = pin(first);
     const landing = pin(second);
-    await expect(refused).rejects.toThrow("The cell refused it.");
+    await assert.rejects(refused, /The cell refused it\./u);
 
-    expect(pinnedIn(screen.listed())).toStrictEqual([second]);
-    expect(screen.item(first)?.fields.pinnedAt).toBeNull();
-    expect(screen.item(second)?.fields.pinnedAt).not.toBeNull();
+    assert.deepStrictEqual(pinnedIn(screen.listed()), [second]);
+    assert.strictEqual(screen.item(first)?.fields.pinnedAt, null);
+    assert.notStrictEqual(screen.item(second)?.fields.pinnedAt, null);
     screen.land();
     await landing;
-    expect(cell.item(second)?.fields.pinnedAt).not.toBeNull();
+    assert.notStrictEqual(cell.item(second)?.fields.pinnedAt, null);
   });
 
   it("asked after one already refused, leaves that one's items as its refusal put them", async () => {
@@ -165,12 +167,12 @@ describe("a refused write", () => {
 
     const refusedFirst = pin(first);
     const refusedSecond = pin(second);
-    await expect(refusedFirst).rejects.toThrow("The cell refused it.");
-    await expect(refusedSecond).rejects.toThrow("The cell refused it.");
+    await assert.rejects(refusedFirst, /The cell refused it\./u);
+    await assert.rejects(refusedSecond, /The cell refused it\./u);
 
-    expect(pinnedIn(screen.listed())).toStrictEqual([]);
-    expect(screen.item(first)?.fields.pinnedAt).toBeNull();
-    expect(screen.item(second)?.fields.pinnedAt).toBeNull();
+    assert.deepStrictEqual(pinnedIn(screen.listed()), []);
+    assert.strictEqual(screen.item(first)?.fields.pinnedAt, null);
+    assert.strictEqual(screen.item(second)?.fields.pinnedAt, null);
   });
 
   it("lists a deleted item again where it stood, and a delete asked after it stays", async () => {
@@ -193,9 +195,10 @@ describe("a refused write", () => {
 
     const refused = remove(refusedId);
     const landing = remove(deletedId);
-    await expect(refused).rejects.toThrow("The cell refused it.");
+    await assert.rejects(refused, /The cell refused it\./u);
 
-    expect(screen.listed().map((row) => row.id)).toStrictEqual(
+    assert.deepStrictEqual(
+      screen.listed().map((row) => row.id),
       listed.filter((id) => id !== deletedId),
     );
     screen.land();
@@ -221,9 +224,12 @@ describe("a refused write", () => {
       title: "Travel",
     });
 
-    await expect(refused).rejects.toThrow("The cell refused it.");
+    await assert.rejects(refused, /The cell refused it\./u);
 
-    expect(screen.folders().map((folder) => folder.title)).toStrictEqual(["Travel"]);
+    assert.deepStrictEqual(
+      screen.folders().map((folder) => folder.title),
+      ["Travel"],
+    );
     screen.land();
     await landing;
   });
@@ -262,8 +268,8 @@ describe("a write waiting behind another", () => {
         ),
       );
 
-    await vi.waitFor(() => {
-      expect(queryClient.getQueryData(listing.queryKey)).toBeDefined();
+    await waitFor(() => {
+      assert.notStrictEqual(queryClient.getQueryData(listing.queryKey), undefined);
     });
     const writes = libraryWrites(library);
 
@@ -277,19 +283,19 @@ describe("a write waiting behind another", () => {
     const landingSecond = pin(second);
     turns[0]?.resolve();
     await landingFirst;
-    await vi.waitFor(() => {
-      expect(asked).toBe(2);
+    await waitFor(() => {
+      assert.strictEqual(asked, 2);
     });
 
-    expect(queryClient.isFetching()).toBe(0);
-    expect(pinned()).toStrictEqual(new Set([first, second]));
+    assert.strictEqual(queryClient.isFetching(), 0);
+    assert.deepStrictEqual(pinned(), new Set([first, second]));
     turns[1]?.resolve();
     await landingSecond;
-    await vi.waitFor(() => {
-      expect(queryClient.isFetching()).toBe(0);
+    await waitFor(() => {
+      assert.strictEqual(queryClient.isFetching(), 0);
     });
-    expect(pinned()).toStrictEqual(new Set([first, second]));
-    expect(cell.item(second)?.fields.pinnedAt).not.toBeNull();
+    assert.deepStrictEqual(pinned(), new Set([first, second]));
+    assert.notStrictEqual(cell.item(second)?.fields.pinnedAt, null);
     unwatch();
   });
 });
@@ -326,8 +332,8 @@ describe("what moved, asked while a write waits", () => {
     const rows = () =>
       queryClient.getQueryData(listing.queryKey)?.pages.flatMap((page) => page.items) ?? [];
 
-    await vi.waitFor(() => {
-      expect(rows()).toHaveLength(2);
+    await waitFor(() => {
+      assert.strictEqual(rows().length, 2);
     });
 
     const landing = new MutationObserver(queryClient, libraryWrites(library).organize()).mutate({
@@ -335,20 +341,20 @@ describe("what moved, asked while a write waits", () => {
       pinned: true,
     });
 
-    await vi.waitFor(() => {
-      expect(pinnedIn(rows())).toStrictEqual([mine]);
+    await waitFor(() => {
+      assert.deepStrictEqual(pinnedIn(rows()), [mine]);
     });
     await cell.device("phone").client.library.items.organize({ ids: [theirs], title: "Renamed" });
     await changes.poll();
 
-    expect(queryClient.isFetching()).toBe(0);
-    expect(pinnedIn(rows())).toStrictEqual([mine]);
+    assert.strictEqual(queryClient.isFetching(), 0);
+    assert.deepStrictEqual(pinnedIn(rows()), [mine]);
     turn.resolve();
     await landing;
-    await vi.waitFor(() => {
-      expect(rows().find((row) => row.id === theirs)?.card.title).toBe("Renamed");
+    await waitFor(() => {
+      assert.strictEqual(rows().find((row) => row.id === theirs)?.card.title, "Renamed");
     });
-    expect(pinnedIn(rows())).toStrictEqual([mine]);
+    assert.deepStrictEqual(pinnedIn(rows()), [mine]);
     unwatch();
   });
 });

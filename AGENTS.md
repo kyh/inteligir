@@ -193,8 +193,8 @@ production, which waits for CI's `check`.
 - **Imports name the file, through `#/`, never tsconfig `paths`.** An app's
   alias is `"#/*": "./src/*"` in its `package.json` `imports` (`apps/web`,
   `apps/mobile`); code imports `#/lib/site-config.ts`, and relative imports
-  carry `.ts`/`.tsx` too (`import/extensions`; off in `apps/mobile`, whose
-  Metro platform suffixes need extensionless relative imports). Another
+  carry `.ts`/`.tsx` too (`import/extensions`, `apps/mobile` included: Metro
+  resolves a named file as it is, and its suites run on Node). Another
   workspace goes through its `exports`. Node runs no `.tsx`: what a script or
   plain-`node` module loads is `.ts`, and no tsx loader exists
   ([Node: subpath imports](https://nodejs.org/api/packages.html#subpath-imports),

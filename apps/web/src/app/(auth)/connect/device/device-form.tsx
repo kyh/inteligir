@@ -5,13 +5,8 @@ import { useId } from "react";
 import { shownCode, typedCode } from "@repo/contract/command-sign-in";
 import { Button } from "@repo/ui/components/button";
 
-import {
-  AuthError,
-  AuthField,
-  AuthShell,
-  fieldValue,
-  useAuthSubmit,
-} from "#/components/auth-shell.tsx";
+import { AuthError, AuthField, AuthShell } from "#/components/auth-shell.tsx";
+import { fieldValue, useAuthSubmit } from "#/components/auth-submit.ts";
 import { authClient } from "#/lib/auth-client.ts";
 
 const NOT_A_CODE = "That code isn't waiting to sign in. Run inteligir sign-in again for a new one.";

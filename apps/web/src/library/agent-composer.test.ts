@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { COMPOSER_START, composerAfter } from "./agent-composer.ts";
 import type { ComposerEvent, ComposerState } from "./agent-composer.ts";
@@ -23,28 +24,32 @@ describe("the agent's composer", () => {
       { kind: "chose", threadId: THREAD },
     ]);
 
-    expect(typed).toStrictEqual({
+    assert.deepStrictEqual(typed, {
       quoted: 0,
       target: { kind: "asking", threadId: THREAD },
       text: "Half a thought",
     });
-    expect(
+    assert.deepStrictEqual(
       after([
         { kind: "chose", threadId: THREAD },
         { kind: "chose", threadId: null },
       ]),
-    ).toStrictEqual(COMPOSER_START);
-    expect(composerAfter(COMPOSER_START, { kind: "chose", threadId: null })).toBe(COMPOSER_START);
-    expect(composerAfter(typed, { kind: "chose", threadId: THREAD })).toBe(typed);
+      COMPOSER_START,
+    );
+    assert.strictEqual(
+      composerAfter(COMPOSER_START, { kind: "chose", threadId: null }),
+      COMPOSER_START,
+    );
+    assert.strictEqual(composerAfter(typed, { kind: "chose", threadId: THREAD }), typed);
   });
 
   it("holds a Tidy on a conversation of its own until it is sent, dropped, or one is chosen", () => {
     const tidying = after([{ kind: "chose", threadId: THREAD }, { kind: "tidy" }]);
-    expect(tidying.target).toStrictEqual({ kind: "tidying" });
-    expect(composerAfter(tidying, { kind: "tidy" })).toBe(tidying);
-    expect(composerAfter(tidying, { kind: "chose", threadId: null })).toBe(tidying);
-    expect(composerAfter(tidying, { kind: "tidyEnded" })).toStrictEqual(COMPOSER_START);
-    expect(composerAfter(tidying, { kind: "chose", threadId: THREAD }).target).toStrictEqual({
+    assert.deepStrictEqual(tidying.target, { kind: "tidying" });
+    assert.strictEqual(composerAfter(tidying, { kind: "tidy" }), tidying);
+    assert.strictEqual(composerAfter(tidying, { kind: "chose", threadId: null }), tidying);
+    assert.deepStrictEqual(composerAfter(tidying, { kind: "tidyEnded" }), COMPOSER_START);
+    assert.deepStrictEqual(composerAfter(tidying, { kind: "chose", threadId: THREAD }).target, {
       kind: "asking",
       threadId: THREAD,
     });
@@ -52,8 +57,8 @@ describe("the agent's composer", () => {
 
   it("ends no Tidy it does not hold", () => {
     const asking = after([{ kind: "chose", threadId: THREAD }]);
-    expect(composerAfter(asking, { kind: "tidyEnded" })).toBe(asking);
-    expect(composerAfter(COMPOSER_START, { kind: "tidyEnded" })).toBe(COMPOSER_START);
+    assert.strictEqual(composerAfter(asking, { kind: "tidyEnded" }), asking);
+    assert.strictEqual(composerAfter(COMPOSER_START, { kind: "tidyEnded" }), COMPOSER_START);
   });
 
   it("quotes a passage the editor asked about under what is typed, once, letting a Tidy go", () => {
@@ -63,16 +68,16 @@ describe("the agent's composer", () => {
       { kind: "asked", passage: "the passage" },
     ]);
 
-    expect(asked).toStrictEqual({
+    assert.deepStrictEqual(asked, {
       quoted: 1,
       target: { kind: "asking", threadId: THREAD },
       text: `Compare these.\n\n${QUOTE}`,
     });
-    expect(composerAfter(asked, { kind: "asked", passage: "the passage" })).toStrictEqual({
+    assert.deepStrictEqual(composerAfter(asked, { kind: "asked", passage: "the passage" }), {
       ...asked,
       quoted: 2,
     });
-    expect(after([{ kind: "tidy" }, { kind: "asked", passage: "the passage" }])).toStrictEqual({
+    assert.deepStrictEqual(after([{ kind: "tidy" }, { kind: "asked", passage: "the passage" }]), {
       quoted: 1,
       target: { kind: "asking", threadId: null },
       text: QUOTE,
@@ -81,24 +86,26 @@ describe("the agent's composer", () => {
 
   it("counts a quoted passage as waiting only until the person types or sends", () => {
     const asked = after([{ kind: "asked", passage: "the passage" }]);
-    expect(composerAfter(asked, { kind: "typed", text: `${QUOTE}Why?` }).quoted).toBe(0);
-    expect(composerAfter(asked, { kind: "sent", threadId: THREAD }).quoted).toBe(0);
+    assert.strictEqual(composerAfter(asked, { kind: "typed", text: `${QUOTE}Why?` }).quoted, 0);
+    assert.strictEqual(composerAfter(asked, { kind: "sent", threadId: THREAD }).quoted, 0);
   });
 
   it("is empty on the conversation a message went to once it is sent, which lets a Tidy go", () => {
     const sent = { quoted: 0, target: { kind: "asking", threadId: THREAD }, text: "" };
-    expect(
+    assert.deepStrictEqual(
       after([
         { kind: "typed", text: "File these." },
         { kind: "sent", threadId: THREAD },
       ]),
-    ).toStrictEqual(sent);
-    expect(
+      sent,
+    );
+    assert.deepStrictEqual(
       after([
         { kind: "tidy" },
         { kind: "typed", text: "Skip recipes" },
         { kind: "sent", threadId: THREAD },
       ]),
-    ).toStrictEqual(sent);
+      sent,
+    );
   });
 });

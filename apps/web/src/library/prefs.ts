@@ -1,7 +1,7 @@
 import { listingSortSchema } from "@repo/contract/library/listing-sort";
 import { SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH } from "@repo/ui/lib/sidebar-bounds";
-import { parseTheme } from "@repo/ui/lib/theme";
-import type { Theme } from "@repo/ui/lib/theme";
+import { parseTheme } from "@repo/ui/lib/theme-choice";
+import type { Theme } from "@repo/ui/lib/theme-choice";
 import { z } from "zod";
 import { useStore } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
@@ -78,36 +78,33 @@ export const LIBRARY_SORTS = listingSortSchema.options;
 
 export type LibrarySort = z.infer<typeof listingSortSchema>;
 
-export const devicePrefs = persisted(
-  DEVICE_PREFS,
-  z.object({
-    appearance: appearanceSchema,
-    spellcheck: field(z.boolean(), true),
-    theme: field(themeName, "system"),
-  }),
-);
+export const devicePrefsSchema = z.object({
+  appearance: appearanceSchema,
+  spellcheck: field(z.boolean(), true),
+  theme: field(themeName, "system"),
+});
 
-export const windowLayout = persisted(
-  "inteligir.layout",
-  z.object({
-    librarySort: field(listingSortSchema, "saved"),
-    listWidth: field(listWidth, 360),
-    panelOpen: field(z.boolean(), false),
-    panelWidth: field(paneWidth, 320),
-    railOpen: field(z.boolean(), true),
-    railClosed: field(z.array(z.string()).max(TREE_IDS_MAX), []),
-    railOpenNotes: field(z.array(z.string()).max(TREE_IDS_MAX), []),
-    railTagsOpen: field(z.boolean(), true),
-    railWidth: field(paneWidth, 260),
-  }),
-);
+export const devicePrefs = persisted(DEVICE_PREFS, devicePrefsSchema);
 
-export const accountPrefs = persisted(
-  "inteligir.account",
-  z.object({
-    accountId: field(z.string().nullable(), null),
-  }),
-);
+export const windowLayoutSchema = z.object({
+  librarySort: field(listingSortSchema, "saved"),
+  listWidth: field(listWidth, 360),
+  panelOpen: field(z.boolean(), false),
+  panelWidth: field(paneWidth, 320),
+  railOpen: field(z.boolean(), true),
+  railClosed: field(z.array(z.string()).max(TREE_IDS_MAX), []),
+  railOpenNotes: field(z.array(z.string()).max(TREE_IDS_MAX), []),
+  railTagsOpen: field(z.boolean(), true),
+  railWidth: field(paneWidth, 260),
+});
+
+export const windowLayout = persisted("inteligir.layout", windowLayoutSchema);
+
+export const accountPrefsSchema = z.object({
+  accountId: field(z.string().nullable(), null),
+});
+
+export const accountPrefs = persisted("inteligir.account", accountPrefsSchema);
 
 if (typeof window !== "undefined") {
   window.addEventListener("storage", (event) => {

@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
-import { keychainStorage } from "./keychain-storage";
-import type { Keychain } from "./keychain-storage";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { keychainStorage } from "./keychain-storage.ts";
+import type { Keychain } from "./keychain-storage.ts";
 
 const WHEN_UNLOCKED = 5;
 const WHEN_UNLOCKED_THIS_DEVICE_ONLY = 6;
@@ -37,11 +38,11 @@ describe("the Keychain the phone's session is kept in", () => {
     storage.setItem("inteligir_cookie", "{}");
     await storage.setItemAsync("inteligir_cookie.0", "chunk");
 
-    expect([...items.values()].map(({ accessible }) => accessible)).toStrictEqual([
-      WHEN_UNLOCKED_THIS_DEVICE_ONLY,
-      WHEN_UNLOCKED_THIS_DEVICE_ONLY,
-    ]);
-    expect(storage.getItem("inteligir_cookie")).toBe("{}");
-    await expect(storage.getItemAsync("inteligir_cookie.0")).resolves.toBe("chunk");
+    assert.deepStrictEqual(
+      [...items.values()].map(({ accessible }) => accessible),
+      [WHEN_UNLOCKED_THIS_DEVICE_ONLY, WHEN_UNLOCKED_THIS_DEVICE_ONLY],
+    );
+    assert.strictEqual(storage.getItem("inteligir_cookie"), "{}");
+    assert.strictEqual(await storage.getItemAsync("inteligir_cookie.0"), "chunk");
   });
 });

@@ -3,7 +3,8 @@ import { fileURLToPath } from "node:url";
 
 import fontkit from "@pdf-lib/fontkit";
 import { StandardFonts } from "pdf-lib";
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { matchFace, standardFor, systemFontChooser } from "./system-fonts.ts";
 
@@ -53,19 +54,22 @@ const FACTS = { bold: false, fixed: false, italic: false, name: "Calibri", serif
 
 describe("a system font for an edited PDF's words", () => {
   it("names a standard font of the same kind when the computer has none to give", async () => {
-    expect(standardFor(null).name).toBe(StandardFonts.Helvetica);
-    expect(standardFor({ ...FACTS, bold: true, serif: true }).name).toBe(
+    assert.strictEqual(standardFor(null).name, StandardFonts.Helvetica);
+    assert.strictEqual(
+      standardFor({ ...FACTS, bold: true, serif: true }).name,
       StandardFonts.TimesRomanBold,
     );
-    expect(standardFor({ ...FACTS, fixed: true, italic: true }).name).toBe(
+    assert.strictEqual(
+      standardFor({ ...FACTS, fixed: true, italic: true }).name,
       StandardFonts.CourierOblique,
     );
-    await expect(
-      systemFontChooser(async () => await Promise.resolve([])).choose(FACTS),
-    ).resolves.toStrictEqual({
-      kind: "standard",
-      name: StandardFonts.Helvetica,
-    });
+    assert.deepStrictEqual(
+      await systemFontChooser(async () => await Promise.resolve([])).choose(FACTS),
+      {
+        kind: "standard",
+        name: StandardFonts.Helvetica,
+      },
+    );
   });
 
   it("matches the PDF's font by its name, then by its family and style", () => {
@@ -75,12 +79,13 @@ describe("a system font for an edited PDF's words", () => {
       face("Georgia", "Georgia", "Regular", REGULAR),
     ];
 
-    expect(matchFace(faces, { ...FACTS, name: "Georgia" })?.postscriptName).toBe("Georgia");
-    expect(matchFace(faces, { ...FACTS, bold: true, name: "Arial,Bold" })?.postscriptName).toBe(
+    assert.strictEqual(matchFace(faces, { ...FACTS, name: "Georgia" })?.postscriptName, "Georgia");
+    assert.strictEqual(
+      matchFace(faces, { ...FACTS, bold: true, name: "Arial,Bold" })?.postscriptName,
       "Arial-BoldMT",
     );
-    expect(matchFace(faces, { ...FACTS, name: "ArialMT" })?.postscriptName).toBe("ArialMT");
-    expect(matchFace(faces, FACTS)).toBeNull();
+    assert.strictEqual(matchFace(faces, { ...FACTS, name: "ArialMT" })?.postscriptName, "ArialMT");
+    assert.strictEqual(matchFace(faces, FACTS), null);
   });
 
   it("takes the one face it needs out of a font collection", async () => {
@@ -104,6 +109,6 @@ describe("a system font for an edited PDF's words", () => {
       throw new Error("no system font was chosen");
     }
 
-    expect(fontkit.create(chosen.bytes).postscriptName).toBe("LiberationSans-Bold");
+    assert.strictEqual(fontkit.create(chosen.bytes).postscriptName, "LiberationSans-Bold");
   });
 });

@@ -12,7 +12,7 @@
     "generate": "next typegen",
     "prebuild": "node scripts/write-licenses.ts",
     "start": "pnpm with-env next start -p 5174",
-    "test": "vitest run",
+    "test": "node --test --test-concurrency=2 --no-experimental-webstorage --import @repo/contract/test-support/raw-imports.test-utils --import ./src/test-support/console-error-gate.test-utils.ts \"src/**/*.test.ts\"",
     "typecheck": "tsc --noEmit && tsc --noEmit -p scripts",
     "with-env": "dotenv -e ../../.env.database -e ../../.env --"
   },
@@ -52,28 +52,20 @@
     "zustand": "catalog:"
   },
   "devDependencies": {
-    "@babel/core": "catalog:",
     "@kyh/tsconfig": "catalog:",
     "@orpc/server": "catalog:",
-    "@rolldown/plugin-babel": "catalog:",
-    "@testing-library/dom": "catalog:",
-    "@testing-library/react": "catalog:",
-    "@types/babel__core": "catalog:",
     "@types/negotiator": "^0.6.5",
     "@types/node": "catalog:",
     "@types/papaparse": "^5.5.2",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@types/three": "^0.186.0",
-    "@vitejs/plugin-react": "catalog:",
     "babel-plugin-react-compiler": "catalog:",
     "dotenv-cli": "catalog:",
-    "jsdom": "catalog:",
     "msw": "catalog:",
     "schema-dts": "^2.1.0",
     "tailwindcss": "catalog:",
-    "typescript": "catalog:",
-    "vitest": "catalog:"
+    "typescript": "catalog:"
   },
   "engines": {
     "node": "26.x"
