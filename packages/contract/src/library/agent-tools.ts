@@ -3,6 +3,8 @@ export const LIBRARY_TOOLS = {
   delete_items: { reads: false },
   delete_tag: { reads: false },
   edit_item: { reads: false },
+  follow_feed: { reads: false },
+  list_feeds: { reads: true },
   list_items: { reads: true },
   list_tags_and_folders: { reads: true },
   organize_items: { reads: false },
@@ -10,6 +12,7 @@ export const LIBRARY_TOOLS = {
   rename_tag: { reads: false },
   save_link: { reads: false },
   search_library: { reads: true },
+  unfollow_feed: { reads: false },
 } as const;
 
 export type LibraryToolName = keyof typeof LIBRARY_TOOLS;

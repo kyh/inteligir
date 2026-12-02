@@ -1,6 +1,6 @@
 import { isWebUrl } from "@repo/contract/items/item-url";
 
-import { bookmarkReader } from "./bookmark-reader.ts";
+import { bookmarkReader, fromText } from "./bookmark-reader.ts";
 import type { BookmarkParse, BookmarkRow } from "./bookmark-plan.ts";
 
 type BookmarksParse = BookmarkParse<"not-bookmarks">;
@@ -211,7 +211,7 @@ export const parseBookmarksHtml = (html: string) => {
 };
 
 export const readBookmarksHtml = bookmarkReader({
-  parse: parseBookmarksHtml,
+  parse: fromText(parseBookmarksHtml),
   unreadable: {
     empty: "This file has no bookmarks in it.",
     "not-bookmarks":

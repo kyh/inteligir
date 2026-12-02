@@ -1,3 +1,4 @@
+import { FEED_RUN } from "../feeds/feed-run.ts";
 import { RELEASE_RUN } from "../files/file-release.ts";
 import { AUTO_FILE_RUN } from "../filing/auto-file-run.ts";
 import { FILE_TEXT_RUN } from "../files/file-text-run.ts";
@@ -36,6 +37,7 @@ export type JobRuns = { readonly [K in JobKind]: LeasedRun };
 
 export const JOB_RUNS: JobRuns = {
   "auto-file": leasedRun(AUTO_FILE_RUN),
+  feed: leasedRun(FEED_RUN),
   "file-release": leasedRun(RELEASE_RUN),
   fill: leasedRun(FILL_RUN),
   meaning: leasedRun(MEANING_RUN),

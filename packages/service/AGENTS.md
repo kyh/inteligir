@@ -485,6 +485,31 @@ DOM (`oxlint.config.ts`).
   has one filing logic whether the person reviews it first or not.
   `packages/service/src/filing/auto-file-run.ts`.
 
+## Feeds
+
+- **A followed feed is a `feed` row, resolved once as it is followed: the address
+  as a feed, a YouTube channel or playlist or an Are.na channel spelled as its
+  own feed, or the first feed a page advertises.** A check then fetches one
+  address, and a page that stops advertising its feed keeps working.
+  `packages/service/src/feeds/feed-fetch.ts`.
+- **Each feed is one `feed` job that asks itself again an hour on in the write
+  that keeps its check; housekeeping asks one for a feed with none.** The
+  re-ask lands while the run holds its lease, so the drain leaves the row,
+  and a feed never waits on a cron of its own.
+  `packages/service/src/feeds/feed-store.ts`.
+- **A check lands what its feed never listed before, by the keys it keeps (500
+  at most): the ten newest on the first check, fifty at most after.** A post
+  the person deleted never comes back, and following a feed never floods the
+  library with its archive. `packages/service/src/feeds/feed-run.ts`.
+- **A feed's posts land as unread links that ask their fill, under the feed's
+  folder while it lives and in no folder after, and ask no filing.** The fill
+  reads each page as it reads a saved link, and a feed's dozens of posts a day
+  would be a model call each. `packages/service/src/feeds/feed-store.ts`.
+- **Feeds are parsed by feedsmith, every address through the fill's
+  `fetchPage`.** RSS, Atom, RDF and JSON Feed read into one shape by a library
+  rather than our own, and a feed's address is judged as any page's is.
+  `packages/service/src/feeds/feed-read.ts`.
+
 ## The built-in agent
 
 - **The agent is eve's, served by the deployment under `/eve/v1`, and only the

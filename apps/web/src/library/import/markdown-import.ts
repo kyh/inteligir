@@ -19,6 +19,7 @@ import type { FileEntry } from "@zip.js/zip.js/lib/zip-core-native.js";
 import {
   createBatcher,
   importFolder,
+  importItemId,
   ImportStoppedError,
   inChunks,
   inPool,
@@ -39,19 +40,6 @@ interface Listed {
   readonly path: string;
   readonly entry: FileEntry;
 }
-
-const importItemId = (fingerprint: string, path: string) => {
-  const hex = fileSha(encoder.encode(`${fingerprint}\n${path}`));
-  const variant = "89ab".charAt(Number.parseInt(hex.charAt(16), 16) % 4);
-
-  return [
-    hex.slice(0, 8),
-    hex.slice(8, 12),
-    `8${hex.slice(13, 16)}`,
-    `${variant}${hex.slice(17, 20)}`,
-    hex.slice(20, 32),
-  ].join("-");
-};
 
 const listZip = async (file: Blob) => {
   try {

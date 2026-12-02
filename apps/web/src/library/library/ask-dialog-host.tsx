@@ -16,7 +16,7 @@ const FolderForm = ({ ask }: { ask: Extract<Ask, { kind: "parent" }> }) => {
   return (
     <>
       <DialogTitle>
-        {ask.count === 1 ? "Move to" : `Move ${String(ask.count)} items to`}
+        {ask.title ?? (ask.count === 1 ? "Move to" : `Move ${String(ask.count)} items to`)}
       </DialogTitle>
       <div className="flex max-h-80 flex-col gap-0.5 overflow-y-auto">
         {[{ id: null, label: "No folder" }, ...folderPaths(folders)].map((choice) => (

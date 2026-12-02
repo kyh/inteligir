@@ -39,6 +39,8 @@ const TOOL_WORDS = {
   create_note: "Wrote a note",
   delete_items: "Moved items to Deleted",
   edit_item: "Edited an item",
+  follow_feed: "Followed a feed",
+  list_feeds: "Read the followed feeds",
   list_items: "Looked through the library",
   list_tags_and_folders: "Read the folders and tags",
   organize_items: "Filed items",
@@ -47,6 +49,7 @@ const TOOL_WORDS = {
   read_item: "Read an item",
   save_link: "Saved a link",
   search_library: "Searched the library",
+  unfollow_feed: "Unfollowed a feed",
   web_fetch: "Read a page",
   web_search: "Searched the web",
 } satisfies Record<LibraryToolName | WebToolName, string>;

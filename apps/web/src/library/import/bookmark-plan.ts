@@ -1,6 +1,6 @@
 import { cleanUrl, isWebUrl, urlKey } from "@repo/contract/items/item-url";
 import { isTagName } from "@repo/contract/knowledge/tag-grammar";
-import { importedFields, stubFields } from "@repo/contract/library/item-makes";
+import { importedFields, noteFields, stubFields } from "@repo/contract/library/item-makes";
 import { ITEM_FIELD_CAPS } from "@repo/contract/items/item-field-caps";
 import type { LibraryBlock } from "@repo/contract/library/library-nodes";
 import { parseItemTime } from "@repo/editor/headless/items/item-time";
@@ -23,8 +23,31 @@ export interface BookmarkRow {
   favorite: boolean;
 }
 
+export const bookmarkRow = (row: Partial<BookmarkRow> & Pick<BookmarkRow, "url">) =>
+  ({
+    cover: null,
+    created: null,
+    excerpt: "",
+    favorite: false,
+    folder: [],
+    highlights: [],
+    note: "",
+    tags: [],
+    title: "",
+    ...row,
+  }) satisfies BookmarkRow;
+
+export interface NoteRow {
+  readonly key: string;
+  readonly title: string;
+  readonly body: string;
+  readonly tags: readonly string[];
+  readonly created: string | null;
+  readonly folder: readonly string[];
+}
+
 export type BookmarkParse<Reason extends string> =
-  | { ok: true; rows: BookmarkRow[]; skipped: number }
+  | { ok: true; rows: BookmarkRow[]; skipped: number; notes?: readonly NoteRow[] }
   | { ok: false; reason: Reason | "empty" };
 
 export interface PlannedBookmark {
@@ -67,7 +90,7 @@ export const toTagName = (raw: string) => {
   return isTagName(name) ? name : null;
 };
 
-const folderOf = (segments: readonly string[]) =>
+export const folderOf = (segments: readonly string[]) =>
   segments.length === 0 || (segments.length === 1 && segments[0]?.toLowerCase() === "unsorted")
     ? null
     : segments.join("/");
@@ -175,6 +198,30 @@ export const planBookmarks = (rows: readonly BookmarkRow[], now: number) => {
 
   return { duplicates, items: [...byKey.values()] } satisfies ImportPlan;
 };
+
+const noteTags = (raw: readonly string[]) => {
+  const tags: string[] = [];
+
+  for (const each of raw) {
+    const name = toTagName(each);
+
+    if (name !== null && !tags.some((tag) => sameTag(tag, name))) {
+      tags.push(name);
+    }
+  }
+
+  return tags;
+};
+
+export const noteRowFields = (note: NoteRow, now: number) =>
+  importedFields(
+    noteFields({
+      parentId: null,
+      savedAt: savedMsOf(note.created, now),
+      tags: noteTags(note.tags),
+      title: note.title.trim().slice(0, ITEM_FIELD_CAPS.line),
+    }),
+  );
 
 export const bookmarkFields = (item: PlannedBookmark) =>
   importedFields({
