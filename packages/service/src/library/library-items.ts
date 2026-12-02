@@ -41,10 +41,14 @@ export const landNew = async (scope: WriteScope, made: NewItem) => {
   return landed.ok ? landed.value : refuse(landed.refusal);
 };
 
+export const noteOf = async (scope: WriteScope, words: string | undefined) =>
+  words === undefined || words.trim() === "" ? [] : await noteBlocksOf(scope, words);
+
 export interface CreateFileInput {
   readonly id: string;
   readonly sha: string;
   readonly name: string;
+  readonly note?: string | undefined;
   readonly title?: string | undefined;
   readonly tags: readonly string[];
   readonly parentId: string | null;
@@ -59,7 +63,7 @@ export const createFile = async (scope: WriteScope, input: CreateFileInput) => {
   }
 
   const made = await landNew(scope, {
-    blocks: [],
+    blocks: await noteOf(scope, input.note),
     fields: fileFields({ ...input, mime: held.mime }),
     id: input.id,
   });

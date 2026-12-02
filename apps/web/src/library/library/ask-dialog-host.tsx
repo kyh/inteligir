@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { useStore } from "zustand";
 
 import { useLibraryQueries } from "../cloud/library-context.tsx";
-import { folderPaths } from "./folder-paths.ts";
+import { folderPaths } from "@repo/client/folder-paths";
 import { asks, dismissAsk } from "./ask.ts";
 import type { Ask } from "./ask.ts";
 

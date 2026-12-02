@@ -1,23 +1,42 @@
+import { isContainerKind } from "@repo/contract/items/item-kind";
+import { isWebUrl } from "@repo/contract/items/item-url";
 import { LIBRARY_PAGE_PATH, SIGN_IN_PATH } from "@repo/contract/library-page";
 import { browser } from "wxt/browser";
 import type { Browser, PublicPath } from "wxt/browser";
 
-import type { ExtensionRequest, HeldSaves, Outcome, Status, WorkerAnswer } from "../messages.ts";
+import { NO_SUGGESTION, UNFILED } from "../messages.ts";
+import type {
+  ExtensionRequest,
+  Filing,
+  HeldSaves,
+  Outcome,
+  Outline,
+  Shot,
+  Status,
+  Subject,
+  WorkerAnswer,
+} from "../messages.ts";
 import { showOutcome, showSaving } from "./badge.ts";
-import { captureTab, fetchCover } from "./capture-tab.ts";
+import { offerCard, takeHeld } from "./card.ts";
+import { captureTab, fetchCover, fetchPicture } from "./capture-tab.ts";
 import { cloudOf } from "./cloud.ts";
 import { cloudOrigin } from "./connection.ts";
 import { ownPagesListener } from "./listeners.ts";
-import { MENU_ITEMS, menuAction } from "./menus.ts";
-import type { MenuContext } from "./menus.ts";
+import { bytesOfDataUrl, CAPTURE_AREA_COMMAND, MENU_ITEMS, menuAction } from "./menus.ts";
+import type { MenuContext, ShotKind } from "./menus.ts";
+import { keepPrefs, readPrefs } from "./prefs.ts";
 import { saveAddress, savePicture, saveTab } from "./save-page.ts";
 import type { SaveDeps, TabFacts } from "./save-page.ts";
 import { discardSave, heldSaves, retrySave, SEND_ALARM, sendQueued } from "./save-queue.ts";
 import type { SendDeps } from "./save-queue.ts";
 import { cloudSignIn, heldSignIn, saveSignIn, setsSession } from "./sign-in.ts";
 import type { Session } from "./sign-in.ts";
+import { pageSubject, pictureSubject, shotSubject } from "./subjects.ts";
+import { suggestFiling } from "./suggest-filing.ts";
+import { pickArea, shootArea, shootFull, shootVisible } from "./tab-shots.ts";
 
 const WELCOME_PAGE = "/welcome.html" satisfies PublicPath;
+const KEEP_AWAKE_MS = 5000;
 
 const keepAwake = () => {
   void browser.runtime.getPlatformInfo();
@@ -30,6 +49,65 @@ const tabFacts = (tab: Browser.tabs.Tab) =>
   (tab.id === undefined
     ? null
     : { id: tab.id, title: tab.title, url: tab.url }) satisfies TabFacts | null;
+
+const tabOf = async (tabId: number) => {
+  try {
+    return await browser.tabs.get(tabId);
+  } catch {
+    return null;
+  }
+};
+
+const refused = (reason: "unsupported-page" | "no-capture" | "failed") =>
+  ({ kind: "refused", reason }) satisfies Outcome;
+
+const awake = async <T>(run: () => Promise<T>) => {
+  const beat = setInterval(keepAwake, KEEP_AWAKE_MS);
+
+  try {
+    return await run();
+  } finally {
+    clearInterval(beat);
+  }
+};
+
+const shotOf = async (tab: Browser.tabs.Tab, area: ShotKind) => {
+  const facts = tabFacts(tab);
+
+  if (facts === null) {
+    return null;
+  }
+
+  const shotTab = { id: facts.id, windowId: tab.windowId };
+
+  const bytes = await awake(async () => {
+    switch (area) {
+      case "visible": {
+        return await shootVisible(shotTab);
+      }
+
+      case "full": {
+        return await shootFull(shotTab);
+      }
+
+      case "area": {
+        const pick = await pickArea(facts.id);
+
+        return pick === null ? undefined : await shootArea(shotTab, pick);
+      }
+
+      default: {
+        throw new Error(`unexpected ${String(area satisfies never)}`);
+      }
+    }
+  });
+
+  if (bytes === undefined || bytes === null) {
+    return bytes;
+  }
+
+  return shotSubject(bytes, facts);
+};
 
 const contextType = (context: MenuContext) => {
   switch (context) {
@@ -70,6 +148,49 @@ const installed = async (reason: string) => {
 export interface WorkerBuild {
   readonly storeBuild: boolean;
 }
+
+const NONE_HELD: HeldSaves = { refused: [], waiting: 0 };
+
+const NO_OUTLINE: Outline = { containers: [], tags: [] };
+
+const outlineFor = async (signIn: Awaited<ReturnType<typeof saveSignIn>>) => {
+  if (signIn.kind !== "signed-in") {
+    return NO_OUTLINE;
+  }
+
+  try {
+    const outlined = await cloudFor(signIn.session).outline();
+
+    return {
+      containers: outlined.containers.flatMap((container) =>
+        isContainerKind(container.kind)
+          ? [
+              {
+                id: container.id,
+                kind: container.kind,
+                parentId: container.parentId,
+                title: container.title,
+              },
+            ]
+          : [],
+      ),
+      tags: outlined.tags.toSorted((a, b) => b.items - a.items).map((count) => count.tag),
+    } satisfies Outline;
+  } catch {
+    return NO_OUTLINE;
+  }
+};
+
+const shoot = async (tabId: number, area: "visible" | "full") => {
+  const tab = await tabOf(tabId);
+  const subject = tab === null ? null : await shotOf(tab, area);
+
+  return (
+    subject === null || subject === undefined
+      ? { kind: "refused", reason: "no-capture" }
+      : { kind: "shot", subject }
+  ) satisfies Shot;
+};
 
 export const startWorker = ({ storeBuild }: WorkerBuild) => {
   const origin = async () => await cloudOrigin(storeBuild);
@@ -114,32 +235,150 @@ export const startWorker = ({ storeBuild }: WorkerBuild) => {
     } satisfies Status;
   };
 
-  const NONE_HELD: HeldSaves = { refused: [], waiting: 0 };
-
   const held = async () => {
     const signIn = await heldSignIn(await origin());
 
     return signIn.kind === "signed-in" ? await heldSaves(signIn.session.email) : NONE_HELD;
   };
 
+  const outline = async () => await outlineFor(await saveSignIn(await origin()));
+
+  const suggest = async (subject: Subject) => {
+    const signIn = await saveSignIn(await origin());
+
+    return signIn.kind === "signed-in"
+      ? await suggestFiling(saveDeps, cloudFor(signIn.session), subject)
+      : NO_SUGGESTION;
+  };
+
+  const fileSubject = async (subject: Subject, filing: Filing) =>
+    await withBadge(subject.tabId, async () => {
+      switch (subject.kind) {
+        case "page": {
+          const tab = await tabOf(subject.tabId);
+          const facts = tab === null ? null : tabFacts(tab);
+
+          if (facts !== null && facts.url === subject.url) {
+            return await saveTab(saveDeps, { filing, tab: facts });
+          }
+
+          return isWebUrl(subject.url)
+            ? await saveAddress(saveDeps, subject.url, filing)
+            : refused("unsupported-page");
+        }
+
+        case "address": {
+          return isWebUrl(subject.url)
+            ? await saveAddress(saveDeps, subject.url, filing)
+            : refused("unsupported-page");
+        }
+
+        case "picture": {
+          const bytes = await bytesOfDataUrl(subject.dataUrl);
+
+          return bytes === null
+            ? refused("failed")
+            : await savePicture(saveDeps, {
+                bytes,
+                filing,
+                name: () => subject.name,
+                title: subject.title,
+              });
+        }
+
+        default: {
+          throw new Error(`unexpected ${String(subject satisfies never)}`);
+        }
+      }
+    });
+
+  const deliver = async (subject: Subject, windowId: number | undefined) => {
+    const prefs = await readPrefs();
+
+    if (prefs.askFirst && (await offerCard(subject, windowId))) {
+      return;
+    }
+
+    await fileSubject(subject, UNFILED);
+  };
+
+  const shootAndDeliver = async (tab: Browser.tabs.Tab, area: ShotKind) => {
+    if (tab.id === undefined) {
+      return;
+    }
+
+    if (area === "full") {
+      await showSaving(tab.id);
+    }
+
+    const subject = await shotOf(tab, area);
+
+    if (subject === undefined) {
+      return;
+    }
+
+    if (subject === null) {
+      await showOutcome(tab.id, refused("no-capture"));
+
+      return;
+    }
+
+    await deliver(subject, tab.windowId);
+  };
+
+  const selectArea = async (tabId: number) => {
+    const tab = await tabOf(tabId);
+
+    if (tab !== null) {
+      await shootAndDeliver(tab, "area");
+    }
+  };
+
   const answer = async (request: ExtensionRequest) => {
     switch (request.type) {
       case "save": {
-        let tab: Browser.tabs.Tab;
-
-        try {
-          tab = await browser.tabs.get(request.tabId);
-        } catch {
-          return { kind: "refused", reason: "unsupported-page" } satisfies WorkerAnswer;
-        }
-
-        const facts = tabFacts(tab);
+        const tab = await tabOf(request.tabId);
+        const facts = tab === null ? null : tabFacts(tab);
 
         if (facts === null) {
-          return { kind: "refused", reason: "unsupported-page" } satisfies WorkerAnswer;
+          return refused("unsupported-page") satisfies WorkerAnswer;
         }
 
         return await withBadge(facts.id, async () => await saveTab(saveDeps, { tab: facts }));
+      }
+
+      case "file": {
+        return await fileSubject(request.subject, request.filing);
+      }
+
+      case "shoot": {
+        return await shoot(request.tabId, request.area);
+      }
+
+      case "selectArea": {
+        void selectArea(request.tabId);
+
+        return { kind: "selecting" } satisfies WorkerAnswer;
+      }
+
+      case "held": {
+        return { held: takeHeld() } satisfies WorkerAnswer;
+      }
+
+      case "outline": {
+        return await outline();
+      }
+
+      case "suggest": {
+        return await suggest(request.subject);
+      }
+
+      case "prefs": {
+        return await readPrefs();
+      }
+
+      case "setPrefs": {
+        return await keepPrefs(request.prefs);
       }
 
       case "status": {
@@ -172,34 +411,76 @@ export const startWorker = ({ storeBuild }: WorkerBuild) => {
   const clicked = async (info: Browser.contextMenus.OnClickData, tab?: Browser.tabs.Tab) => {
     const facts = tab === undefined ? null : tabFacts(tab);
 
-    if (facts === null) {
+    if (tab === undefined || facts === null) {
       return;
     }
 
     const action = await menuAction(info);
-    await withBadge(facts.id, async () => {
-      switch (action.kind) {
-        case "page": {
-          return await saveTab(saveDeps, { tab: facts });
-        }
 
-        case "address": {
-          return await saveAddress(saveDeps, action.url);
-        }
+    switch (action.kind) {
+      case "page": {
+        await deliver(pageSubject(facts), tab.windowId);
 
-        case "picture": {
-          return await savePicture(saveDeps, { bytes: action.bytes, pageUrl: facts.url ?? "" });
-        }
-
-        case "unsupported": {
-          return { kind: "refused", reason: "unsupported-page" };
-        }
-
-        default: {
-          throw new Error(`unexpected ${String(action satisfies never)}`);
-        }
+        return;
       }
-    });
+
+      case "address": {
+        await deliver(
+          { kind: "address", tabId: facts.id, title: "", url: action.url },
+          tab.windowId,
+        );
+
+        return;
+      }
+
+      case "image": {
+        const bytes = await fetchPicture(action.url, facts.url ?? "");
+        const picture = bytes === null ? null : pictureSubject(bytes, facts, action.url);
+
+        await deliver(
+          picture ?? { kind: "address", tabId: facts.id, title: "", url: action.url },
+          tab.windowId,
+        );
+
+        return;
+      }
+
+      case "picture": {
+        const picture = pictureSubject(action.bytes, facts, facts.url ?? "");
+
+        if (picture === null) {
+          await showOutcome(facts.id, refused("unsupported-page"));
+
+          return;
+        }
+
+        await deliver(picture, tab.windowId);
+
+        return;
+      }
+
+      case "shot": {
+        await shootAndDeliver(tab, action.area);
+
+        return;
+      }
+
+      case "unsupported": {
+        await showOutcome(facts.id, refused("unsupported-page"));
+
+        return;
+      }
+
+      default: {
+        throw new Error(`unexpected ${String(action satisfies never)}`);
+      }
+    }
+  };
+
+  const commanded = async (command: string, tab?: Browser.tabs.Tab) => {
+    if (command === CAPTURE_AREA_COMMAND && tab !== undefined) {
+      await shootAndDeliver(tab, "area");
+    }
   };
 
   const starting = async () => {
@@ -215,6 +496,9 @@ export const startWorker = ({ storeBuild }: WorkerBuild) => {
   browser.runtime.onMessage.addListener(ownPagesListener(answer));
   browser.contextMenus.onClicked.addListener((info, tab) => {
     void clicked(info, tab);
+  });
+  browser.commands.onCommand.addListener((command, tab) => {
+    void commanded(command, tab);
   });
   browser.alarms.onAlarm.addListener((alarm) => {
     if (alarm.name === SEND_ALARM) {

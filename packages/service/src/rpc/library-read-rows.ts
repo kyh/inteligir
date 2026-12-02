@@ -3,6 +3,7 @@ import { NotFoundError } from "@repo/contract/rpc/v1-errors";
 import { db } from "@repo/db/drizzle-client";
 
 import { DIALECT_SPEC } from "../agent/agent-prompt.ts";
+import { suggestFiling } from "../filing/auto-file-run.ts";
 import { reading } from "../library/library-access.ts";
 import { libraryChanges } from "../library/library-changes.ts";
 import { libraryHeads } from "../library/library-heads.ts";
@@ -121,6 +122,9 @@ export const libraryReadRows = {
     outline: reading.organize.outline.handler(
       async ({ context }) =>
         await readLibrary(async (tx) => await libraryOutline(tx, context.library.accountId)),
+    ),
+    suggest: reading.organize.suggest.handler(
+      async ({ context, input }) => await suggestFiling(context.library.accountId, input),
     ),
   },
   search: reading.search.handler(

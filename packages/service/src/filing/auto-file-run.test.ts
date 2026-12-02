@@ -10,7 +10,7 @@ import { JOB_RUNS, leasedRun } from "../jobs/job-kinds.ts";
 import { mintLibraryId } from "../library/library-ids.ts";
 import { readItem } from "../library/library-rows.ts";
 import { createFolder, personalLibrary } from "../test-support/library.fixture.ts";
-import { autoFileRun } from "./auto-file-run.ts";
+import { autoFileRun, suggestFiling } from "./auto-file-run.ts";
 import type { FilingAnswer, FilingAsk } from "./filing-ask.ts";
 
 const SETTLED_MS = 60_000;
@@ -28,6 +28,11 @@ const pageSave = (url: string, words: string) => ({
   title: "Ten-minute miso soup",
   url,
 });
+
+const failing = async () => {
+  await Promise.resolve();
+  throw new Error("gateway down");
+};
 
 const filer = (answer: FilingAnswer) => {
   const asked: FilingAsk[] = [];
@@ -118,6 +123,71 @@ dbSuite("filing a saved page", () => {
     assert.partialDeepStrictEqual(await readItem(db, accountId, loose.item.id), {
       fields: { description: "Soup.", parentId: null },
     });
+  });
+
+  it("adds no tags to a save the person tagged, and files it where they left it", async () => {
+    const { accountId, library } = await kitchen();
+    const reading = await createFolder(library, "Later");
+    await library.items.save({
+      ...pageSave("https://example.com/quick", "Pasta."),
+      tags: ["weeknight"],
+    });
+
+    const { item } = await library.items.save({
+      ...pageSave("https://example.com/chosen", "Soup."),
+      parentId: reading,
+      tags: ["food"],
+    });
+
+    const { filer: answered } = filer({ folder: "Recipes", summary: "Soup.", tags: ["weeknight"] });
+    await drainedWith(accountId, autoFileRun(answered));
+
+    assert.partialDeepStrictEqual(await readItem(db, accountId, item.id), {
+      fields: { description: "Soup.", parentId: reading, tags: ["food"] },
+    });
+  });
+
+  it("suggests where a page belongs before it is saved, from the same folders, tags and rules", async () => {
+    const { accountId, recipes } = await kitchen();
+
+    const { asked, filer: answered } = filer({
+      folder: "Recipes",
+      summary: "Soup.",
+      tags: ["food", "soup"],
+    });
+
+    const suggestion = await suggestFiling(
+      accountId,
+      { kind: "link", text: "Whisk miso.", title: "Miso soup", url: "https://example.com/new" },
+      answered,
+    );
+
+    assert.deepStrictEqual(suggestion, { parentId: recipes, tags: ["food"] });
+    assert.partialDeepStrictEqual(asked, [
+      { folders: ["Reading", "Recipes"], tags: ["food"], text: "Whisk miso.", title: "Miso soup" },
+    ]);
+  });
+
+  it("suggests nothing while the agent is off, or when the model can't answer", async () => {
+    const { accountId } = await kitchen();
+
+    const subject = { kind: "link", text: "", title: "Soup", url: null } satisfies Parameters<
+      typeof suggestFiling
+    >[1];
+
+    assert.deepStrictEqual(await suggestFiling(accountId, subject, failing), {
+      parentId: null,
+      tags: [],
+    });
+
+    await db.insert(agentPreference).values({ accountId, enabled: false });
+    const { asked, filer: answered } = filer({ folder: "Recipes", summary: "", tags: [] });
+
+    assert.deepStrictEqual(await suggestFiling(accountId, subject, answered), {
+      parentId: null,
+      tags: [],
+    });
+    assert.deepStrictEqual(asked, []);
   });
 
   it("asks nothing of an account whose agent is off", async () => {

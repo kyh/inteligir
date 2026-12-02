@@ -1,3 +1,4 @@
+import { originalFileName } from "@repo/contract/items/item-name";
 import { fileSha } from "@repo/contract/library/file-sha";
 import { refusalResponse } from "@repo/contract/test-support/refusal-response.test-utils";
 import {
@@ -17,7 +18,7 @@ import type { Browser } from "wxt/browser";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 
 import type { CapturedPage } from "../capture/captured-page.ts";
-import type { Outcome, OutcomeReason } from "../messages.ts";
+import type { Filing, Outcome, OutcomeReason } from "../messages.ts";
 import { CAPTURE_DEADLINE_MS } from "./capture-tab.ts";
 import { keepConnection, readConnection } from "./connection.ts";
 import { saveAddress, savePicture, saveTab } from "./save-page.ts";
@@ -105,9 +106,21 @@ const refusedByLibrary = (message: string) =>
     reason: "library",
   }) satisfies Outcome;
 
-const kept = (payload: { email?: string; title?: string; url: string }) => ({ payload });
+const kept = (payload: { email?: string; filing?: Filing; title?: string; url: string }) => ({
+  payload,
+});
 
 const NONE: SignIn = { kind: "none" };
+
+const pictureOf = (bytes: Uint8Array<ArrayBuffer>) => ({
+  bytes,
+  name: (mediaType: Parameters<typeof originalFileName>[1]) =>
+    originalFileName(URL_SAVED, mediaType),
+});
+
+const FOLDER = "01900000-0000-7000-8000-0000000000f0";
+
+const FILED: Filing = { note: "Read before Tuesday.", parentId: FOLDER, tags: ["reading", "work"] };
 
 let seq = 0;
 
@@ -409,6 +422,64 @@ describe("a tab saved", () => {
   });
 });
 
+describe("a save filed from the card", () => {
+  it("lands where the card said, with its tags and note, read here as ever", async () => {
+    const cloud = fakeCloud({});
+    await saveTab(depsWith(cloud).deps, { filing: FILED, tab: TAB });
+    assert.partialDeepStrictEqual(cloud.saves, [
+      { note: FILED.note, parentId: FOLDER, tags: ["reading", "work"] },
+    ]);
+    assert.deepStrictEqual(cloud.organized, []);
+  });
+
+  it("files the link a page falls back to, and the address a right-click names", async () => {
+    const cloud = fakeCloud({});
+    await saveTab(depsWith(cloud, { captured: null }).deps, { filing: FILED, tab: TAB });
+    await saveAddress(depsWith(cloud).deps, "https://example.test/a-link", FILED);
+
+    const filed = { note: FILED.note, parent: { id: FOLDER }, tags: ["reading", "work"] };
+
+    assert.partialDeepStrictEqual(cloud.links, [
+      { ...filed, url: URL_SAVED },
+      { ...filed, url: "https://example.test/a-link" },
+    ]);
+  });
+
+  it("keeps its filing while it waits, so the link it sends later lands filed", async () => {
+    const cloud = fakeCloud({});
+    await saveTab(depsWith(cloud, { signIn: SIGNED_OUT }).deps, { filing: FILED, tab: TAB });
+    await assertQueued(kept({ filing: FILED, url: URL_SAVED }));
+  });
+
+  it("moves and tags a page the library already holds as the card said, and leaves it be when it said nothing", async () => {
+    const held = fakeCloud({ save: async () => savedAs("File over app", false) });
+    await saveTab(depsWith(held).deps, { filing: FILED, tab: TAB });
+    assert.deepStrictEqual(held.organized, [
+      { addTags: ["reading", "work"], ids: [savedAs("").item.id], parent: { id: FOLDER } },
+    ]);
+    const unfiled = fakeCloud({ save: async () => savedAs("File over app", false) });
+    await saveTab(depsWith(unfiled).deps, { tab: TAB });
+    assert.deepStrictEqual(unfiled.organized, []);
+  });
+
+  it("files a picture with its folder, tags, note and title", async () => {
+    const cloud = fakeCloud({});
+    await savePicture(depsWith(cloud).deps, {
+      ...pictureOf(PNG),
+      filing: FILED,
+      title: "Screenshot of File over app",
+    });
+    assert.partialDeepStrictEqual(cloud.files, [
+      {
+        note: FILED.note,
+        parentId: FOLDER,
+        tags: ["reading", "work"],
+        title: "Screenshot of File over app",
+      },
+    ]);
+  });
+});
+
 describe("a right-click's address or picture", () => {
   it("saves a link or a web picture by its address, for the cloud to read", async () => {
     const cloud = fakeCloud({});
@@ -434,13 +505,10 @@ describe("a right-click's address or picture", () => {
 
   it("saves a picture a page drew from its bytes as a file, named after the page", async () => {
     const cloud = fakeCloud({});
-    assert.partialDeepStrictEqual(
-      await savePicture(depsWith(cloud).deps, { bytes: PNG, pageUrl: URL_SAVED }),
-      {
-        created: true,
-        kind: "saved",
-      },
-    );
+    assert.partialDeepStrictEqual(await savePicture(depsWith(cloud).deps, pictureOf(PNG)), {
+      created: true,
+      kind: "saved",
+    });
     assert.deepStrictEqual(cloud.uploads, [{ bytes: PNG, mime: "image/png", sha: fileSha(PNG) }]);
     assert.strictEqual(cloud.files.length, 1);
     assert.partialDeepStrictEqual(cloud.files, [{ name: "file-over-app.png", sha: fileSha(PNG) }]);
@@ -481,11 +549,7 @@ describe("a right-click's address or picture", () => {
 
     for (const [met, cloud, outcome, accountKept] of rows) {
       await keepConnection(KEPT);
-      assert.deepStrictEqual(
-        await savePicture(depsWith(cloud).deps, { bytes: PNG, pageUrl: URL_SAVED }),
-        outcome,
-        met,
-      );
+      assert.deepStrictEqual(await savePicture(depsWith(cloud).deps, pictureOf(PNG)), outcome, met);
       assert.deepStrictEqual(await readConnection(), accountKept ? KEPT : null, met);
       assert.deepStrictEqual(await queuedSaves(), [], met);
     }
@@ -494,17 +558,11 @@ describe("a right-click's address or picture", () => {
   it("asks a signed-out picture's account to sign in again before sending anything, and refuses what is no picture", async () => {
     const quiet = fakeCloud({});
     assert.deepStrictEqual(
-      await savePicture(depsWith(quiet, { signIn: SIGNED_OUT }).deps, {
-        bytes: PNG,
-        pageUrl: URL_SAVED,
-      }),
+      await savePicture(depsWith(quiet, { signIn: SIGNED_OUT }).deps, pictureOf(PNG)),
       { kind: "refused", reason: "signed-out" },
     );
     assert.deepStrictEqual(
-      await savePicture(depsWith(quiet).deps, {
-        bytes: new TextEncoder().encode("not a picture"),
-        pageUrl: URL_SAVED,
-      }),
+      await savePicture(depsWith(quiet).deps, pictureOf(new TextEncoder().encode("not a picture"))),
       { kind: "refused", reason: "unsupported-page" },
     );
     assert.deepStrictEqual(quiet.uploads, []);

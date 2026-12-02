@@ -9,10 +9,28 @@ describe("the right-click Save", () => {
       MENU_ITEMS.map((item) => [item.context, item.title]),
       [
         ["page", "Save page"],
+        ["page", "Capture visible area"],
+        ["page", "Capture full page"],
+        ["page", "Capture an area"],
         ["link", "Save link"],
         ["image", "Save image"],
       ],
     );
+  });
+
+  it("captures the page as a screenshot of what shows, all of it or an area dragged over", async () => {
+    assert.deepStrictEqual(await menuAction({ menuItemId: "capture-visible" }), {
+      area: "visible",
+      kind: "shot",
+    });
+    assert.deepStrictEqual(await menuAction({ menuItemId: "capture-full" }), {
+      area: "full",
+      kind: "shot",
+    });
+    assert.deepStrictEqual(await menuAction({ menuItemId: "capture-area" }), {
+      area: "area",
+      kind: "shot",
+    });
   });
 
   it("reads the tab for a page", async () => {
@@ -36,7 +54,7 @@ describe("the right-click Save", () => {
     assert.deepStrictEqual(
       await menuAction({ menuItemId: "save-image", srcUrl: "https://example.test/i.png" }),
       {
-        kind: "address",
+        kind: "image",
         url: "https://example.test/i.png",
       },
     );

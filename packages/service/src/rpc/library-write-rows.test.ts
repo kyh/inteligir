@@ -641,6 +641,27 @@ dbSuite("the library's rows that write", () => {
       );
     });
 
+    it("keeps the words a file was saved with as its note", async () => {
+      const { accountId, library } = await personalLibrary();
+      await seedFile(accountId, SHA, { mime: "image/png" });
+
+      const { item: made } = await library.items.createFile({
+        parentId: null,
+        id: newId(),
+        name: "screenshot.png",
+        note: "The pricing table, before the change.",
+        savedAt: SAVED_AT,
+        sha: SHA,
+        tags: [],
+      });
+
+      const { blocks } = await library.items.get({ id: made.id });
+      assert.deepStrictEqual(
+        blocks.map(({ block, section }) => ({ children: block.children, section })),
+        [{ children: [{ text: "The pricing table, before the change." }], section: "note" }],
+      );
+    });
+
     it("refuses a body embedding a file the library does not hold", async () => {
       const { accountId, library } = await personalLibrary();
 

@@ -54,6 +54,16 @@ describe("the manifest", () => {
       assert.ok(!("externally_connectable" in extensionManifest(flavor, "0.6.0")), flavor);
     }
   });
+
+  it("binds capturing an area to a shortcut the person can change, beside opening the popup", () => {
+    assert.deepStrictEqual(extensionManifest("store", "0.6.0").commands, {
+      _execute_action: {},
+      "capture-area": {
+        description: "Capture an area of the page",
+        suggested_key: { default: "Alt+Shift+S" },
+      },
+    });
+  });
 });
 
 describe("a build's flavor", () => {

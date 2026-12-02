@@ -470,9 +470,15 @@ DOM (`oxlint.config.ts`).
   save stays instant and free of a model, a folder or tag nobody made is a
   guess the person never asked for, and an import is the person's own filing,
   so it asks none. `packages/service/src/filing/auto-file-run.ts`.
-- **A filing moves only an item still in Unsorted, and writes its summary as
-  `description` only over the one it read.** The person filing meanwhile wins,
-  and a page's own description is a machine's guess the summary betters.
+- **A filing moves only an item still in Unsorted, tags only one saved with no
+  tags, and writes its summary as `description` only over the one it read.**
+  The person filing meanwhile, or tagging it as they saved it, wins, and a
+  page's own description is a machine's guess the summary betters.
+  `packages/service/src/filing/auto-file-run.ts`.
+- **`organize.suggest` is the same filing asked before a save, answering a
+  folder or list and tags, never a summary, and nothing while the agent is off
+  or the model fails.** The extension's card fills itself in from it, so a save
+  has one filing logic whether the person reviews it first or not.
   `packages/service/src/filing/auto-file-run.ts`.
 
 ## The built-in agent
