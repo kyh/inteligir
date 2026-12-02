@@ -1,10 +1,11 @@
 import { execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
 import { styleText } from "node:util";
 import { createORPCClient } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
 import { clientBuildHeaders } from "@repo/contract/client-build";
+import { CONNECTOR_CONSENT_PATH, CONNECTOR_PATH } from "@repo/contract/connector";
 import { V1_BLOBS_PATH } from "@repo/contract/library/library-blobs";
 import { LIBRARY_PAGE_PATH, SIGN_IN_PATH } from "@repo/contract/library-page";
 import { PHONE_ORIGIN } from "@repo/contract/origin";
@@ -12,8 +13,10 @@ import { uploadBlob } from "@repo/contract/rpc/call-outcome";
 import type { V1Transport } from "@repo/contract/rpc/call-outcome";
 import { V1_RPC_PATH } from "@repo/contract/rpc/v1-contract";
 import type { V1Client } from "@repo/contract/rpc/v1-contract";
+import { z } from "zod";
 
 import manifest from "../package.json" with { type: "json" };
+import { mcpConformance } from "./mcp-conformance";
 
 type HeaderMap = Readonly<Record<string, string>>;
 
@@ -258,6 +261,117 @@ const signedInLeg = () => {
   ) satisfies Leg;
 };
 
+const CONNECTOR_REDIRECT = "https://smoke.example/callback";
+
+const protectedResourceSchema = z.object({
+  resource: z.string(),
+  scopes_supported: z.array(z.string()),
+});
+
+const registeredSchema = z.object({ client_id: z.string() });
+const redirectSchema = z.object({ url: z.string() });
+const tokensSchema = z.object({ access_token: z.string() });
+
+const connectorToken = async (cookie: string) => {
+  const metadata = await request(`/.well-known/oauth-protected-resource${CONNECTOR_PATH}`);
+  await expectStatus(metadata, 200, "the connector's resource metadata");
+
+  const { resource, scopes_supported: scopes } = protectedResourceSchema.parse(
+    await metadata.json(),
+  );
+
+  const scope = scopes.join(" ");
+
+  const registered = await request("/api/auth/oauth2/register", {
+    body: JSON.stringify({
+      client_name: "Smoke",
+      grant_types: ["authorization_code", "refresh_token"],
+      redirect_uris: [CONNECTOR_REDIRECT],
+      response_types: ["code"],
+      token_endpoint_auth_method: "none",
+    }),
+    headers: { "content-type": "application/json" },
+    method: "POST",
+  });
+
+  await expectStatus(registered, 201, "registering a connector");
+  const { client_id: clientId } = registeredSchema.parse(await registered.json());
+  const verifier = randomBytes(32).toString("base64url");
+
+  const authorize = new URLSearchParams({
+    client_id: clientId,
+    code_challenge: createHash("sha256").update(verifier).digest("base64url"),
+    code_challenge_method: "S256",
+    redirect_uri: CONNECTOR_REDIRECT,
+    resource,
+    response_type: "code",
+    scope,
+  });
+
+  const asked = await request(`/api/auth/oauth2/authorize?${authorize.toString()}`, {
+    headers: { cookie },
+  });
+
+  await expectStatus(asked, 200, "authorizing a connector");
+  const consentPage = new URL(redirectSchema.parse(await asked.json()).url, BASE_URL);
+
+  if (consentPage.pathname !== CONNECTOR_CONSENT_PATH) {
+    fail(`authorizing a connector went to ${consentPage.href}, not ${CONNECTOR_CONSENT_PATH}`);
+  }
+
+  const consented = await request("/api/auth/oauth2/consent", {
+    body: JSON.stringify({ accept: true, oauth_query: consentPage.search.slice(1), scope }),
+    headers: { "content-type": "application/json", cookie, origin: BASE_URL },
+    method: "POST",
+  });
+
+  await expectStatus(consented, 200, "consenting to a connector");
+  const back = new URL(redirectSchema.parse(await consented.json()).url);
+
+  const traded = await request("/api/auth/oauth2/token", {
+    body: new URLSearchParams({
+      client_id: clientId,
+      code: back.searchParams.get("code") ?? "",
+      code_verifier: verifier,
+      grant_type: "authorization_code",
+      redirect_uri: CONNECTOR_REDIRECT,
+      resource,
+    }).toString(),
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    method: "POST",
+  });
+
+  await expectStatus(traded, 200, "trading the code for a token");
+
+  return tokensSchema.parse(await traded.json()).access_token;
+};
+
+const conformanceCalls = async () => {
+  const site = { origin: BASE_URL };
+  const browser = await signIn(SEEDED_EMAIL, site);
+
+  const failed = await mcpConformance(
+    `${BASE_URL}${CONNECTOR_PATH}`,
+    await connectorToken(browser),
+  );
+
+  await signOut(browser, site);
+
+  if (failed.length > 0) {
+    fail(`${CONNECTOR_PATH} failed MCPJam conformance on ${failed.join(", ")}`);
+  }
+};
+
+const conformanceLeg = () => {
+  const label = `a connector's token passes MCPJam conformance on ${CONNECTOR_PATH}, on both protocol eras`;
+
+  return (
+    SMOKE_URL === undefined
+      ? { label, run: conformanceCalls }
+      : { label, skip: "its sign-in code is minted in the local database, so it runs locally only" }
+  ) satisfies Leg;
+};
+
 const LEGS: readonly Leg[] = [
   { label: "the app and its database answer /api/health", run: waitForServer },
   {
@@ -322,6 +436,7 @@ const LEGS: readonly Leg[] = [
     },
   },
   signedInLeg(),
+  conformanceLeg(),
 ];
 
 const runLeg = async (number: string, leg: Leg) => {

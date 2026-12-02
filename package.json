@@ -45,7 +45,8 @@
     "oxlint-tsgolint": "catalog:",
     "turbo": "^2.11.13",
     "typescript": "catalog:",
-    "ultracite": "^8.3.0"
+    "ultracite": "^8.3.0",
+    "zod": "catalog:"
   },
   "devEngines": {
     "runtime": {
