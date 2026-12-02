@@ -15,12 +15,6 @@ export const ROUTINE_PRESETS: readonly RoutinePreset[] = [
   },
   {
     instruction:
-      "File and tag the items in Unsorted, and the items with no tags, following my filing rules. Leave anything you're unsure of where it is, and list those at the end.",
-    name: "Morning tidy",
-    when: { days: [0, 1, 2, 3, 4, 5, 6], kind: "daily", time: "08:00" },
-  },
-  {
-    instruction:
       "Pick three things I saved more than a month ago that connect to what I've saved or written lately. Write a short note titled “Worth another look” that links each one, with a line on why it matters now.",
     name: "Resurface old saves",
     when: { days: [6], kind: "daily", time: "10:00" },
