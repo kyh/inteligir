@@ -245,7 +245,8 @@ describe("a save that waits", () => {
     await browser.alarms.create(SEND_ALARM, { periodInMinutes: 0.5 });
     const cloud = fakeCloud({});
     await sendQueued(depsWith(cloud));
-    assert.deepStrictEqual(cloud.links, [
+    assert.strictEqual(cloud.links.length, 1);
+    assert.partialDeepStrictEqual(cloud.links, [
       {
         id: waiting().id,
         opId: waiting().opId,
@@ -256,6 +257,17 @@ describe("a save that waits", () => {
     ]);
     assert.deepStrictEqual(await queuedSaves(), []);
     assert.strictEqual(await alarmStands(), false);
+  });
+
+  it("is sent filed as the card said when it was kept", async () => {
+    const filing = { note: "For Tuesday.", parentId: "folder-1", tags: ["reading"] };
+    const save = waiting();
+    await keepSave({ ...save, payload: { ...save.payload, filing } });
+    const cloud = fakeCloud({});
+    await sendQueued(depsWith(cloud));
+    assert.partialDeepStrictEqual(cloud.links, [
+      { note: "For Tuesday.", parent: { id: "folder-1" }, tags: ["reading"], url: PAGE_URL },
+    ]);
   });
 
   it("is sent with the empty title of a tab that gave none, a link with no name yet", async () => {

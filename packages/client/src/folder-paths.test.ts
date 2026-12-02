@@ -3,14 +3,10 @@ import { describe, it } from "node:test";
 
 import { folderPaths } from "./folder-paths.ts";
 
-const folder = (id: string, title: string, parentId: string | null) => ({
-  id,
-  kind: "folder" as const,
-  parentId,
-  title,
-});
+const folder = (id: string, title: string, parentId: string | null) =>
+  ({ id, kind: "folder", parentId, title }) as const;
 
-describe("the folder rows", () => {
+describe(folderPaths.name, () => {
   it("lists a parent before its children, siblings by title, each with its path", () => {
     const rows = folderPaths([
       folder("p", "Papers", "r"),

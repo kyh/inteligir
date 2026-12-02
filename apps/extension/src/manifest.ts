@@ -22,7 +22,10 @@ const icons = Object.fromEntries(
 interface ExtensionManifest {
   action: { default_icon: Record<string, string>; default_popup: string; default_title: string };
   background: { service_worker: string; type: "module" };
-  commands: { _execute_action: Record<string, never> };
+  commands: {
+    _execute_action: Record<string, never>;
+    "capture-area": { description: string; suggested_key: { default: string } };
+  };
   description: string;
   host_permissions: string[];
   icons: Record<string, string>;
@@ -43,8 +46,14 @@ export const extensionManifest = (flavor: ExtensionFlavor, version: string) => {
       default_title: "Save to Inteligir",
     },
     background: { service_worker: "background.js", type: "module" },
-    commands: { _execute_action: {} },
-    description: "Save the page you're on to your Inteligir library.",
+    commands: {
+      _execute_action: {},
+      "capture-area": {
+        description: "Capture an area of the page",
+        suggested_key: { default: "Alt+Shift+S" },
+      },
+    },
+    description: "Save the page you're on, a picture or a screenshot to your Inteligir library.",
     host_permissions: [cloudHostPattern(flavor)],
     icons,
     manifest_version: 3,

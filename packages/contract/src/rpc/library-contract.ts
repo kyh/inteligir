@@ -418,6 +418,7 @@ const itemsContract = {
         parentId: idSchema.nullable(),
         id: newIdSchema,
         name: FIELDS.originalName.unwrap(),
+        note: z.string().max(MARKDOWN_MAX).optional(),
         opId,
         savedAt: FIELDS.savedAt,
         sha: shaSchema,
@@ -602,6 +603,8 @@ const listingContract = {
   ),
 };
 
+export const FILING_TEXT_MAX = 6000;
+
 const organizeContract = {
   outline: signedBase.output(
     z.object({
@@ -609,6 +612,17 @@ const organizeContract = {
       tags: z.array(tagCountSchema),
     }),
   ),
+
+  suggest: signedBase
+    .input(
+      z.strictObject({
+        kind: FIELDS.kind,
+        text: z.string().max(FILING_TEXT_MAX),
+        title: FIELDS.title,
+        url: FIELDS.url,
+      }),
+    )
+    .output(z.object({ parentId: idSchema.nullable(), tags: z.array(z.string()) })),
 };
 
 export const importedItemSchema = z.discriminatedUnion("kind", [

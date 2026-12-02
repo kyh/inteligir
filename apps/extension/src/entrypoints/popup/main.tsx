@@ -12,16 +12,22 @@ if (container === null) {
   throw new Error("the popup has no #root to mount into");
 }
 
-const activeTabId = async () => {
+const activeTab = async () => {
   const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
 
-  return tab?.id ?? null;
+  return tab?.id === undefined ? null : { id: tab.id, title: tab.title, url: tab.url };
 };
 
-const opened = saveOpenedTab(activeTabId, askWorker);
+const opened = saveOpenedTab(activeTab, askWorker);
 
 createRoot(container).render(
   <StrictMode>
-    <Popup ask={askWorker} opened={opened} />
+    <Popup
+      ask={askWorker}
+      opened={opened}
+      close={() => {
+        window.close();
+      }}
+    />
   </StrictMode>,
 );

@@ -31,7 +31,7 @@ import { useLibraryQueries } from "../cloud/library-context.tsx";
 import { libraryHref, scopeAddress } from "../library-address.ts";
 import { useLibraryCommands } from "../library/library-commands-context.tsx";
 import { usePref, windowLayout } from "../prefs.ts";
-import type { ContainerNode } from "../library/folder-paths.ts";
+import type { ContainerNode } from "@repo/client/folder-paths";
 
 const INDENT_PX = 12;
 const ROW_START_PX = 22;
