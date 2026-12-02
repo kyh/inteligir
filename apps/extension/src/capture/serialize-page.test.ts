@@ -1,30 +1,40 @@
-import { describe, expect, it } from "vitest";
+import { parseHTML } from "linkedom";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { CAPTURE_HTML_MAX_CHARS, capturedPageSchema } from "./captured-page.ts";
 import { serializePage } from "./serialize-page.ts";
 
-const pageOf = (body: string, head = "") => {
-  const doc = document.implementation.createHTMLDocument("A rendered page");
-  doc.head.insertAdjacentHTML("beforeend", head);
-  doc.body.innerHTML = body;
+const PAGE_URL = "https://example.test/articles/rendered";
 
-  return doc;
+const pageOf = (body: string, head = "", title = "A rendered page") => {
+  const { document } = parseHTML(
+    `<!doctype html><html><head><title>${title}</title>${head}</head><body>${body}</body></html>`,
+    { location: new URL(PAGE_URL) },
+  );
+
+  Object.defineProperty(document, "URL", { value: PAGE_URL });
+
+  return document;
 };
 
 const parsed = (html: string | null) => {
-  expect(html).not.toBeNull();
+  assert.notStrictEqual(html, null);
 
-  return new DOMParser().parseFromString(html ?? "", "text/html");
+  return parseHTML(html ?? "").document;
 };
 
 describe("the captured page", () => {
   it("is the rendered DOM with a doctype, its title and its address", () => {
     const doc = pageOf("<article><h1>Hello</h1><p>Built by script.</p></article>");
     const page = serializePage(doc);
-    expect(page.html?.startsWith("<!doctype html>\n<html")).toBe(true);
-    expect(page.title).toBe("A rendered page");
-    expect(page.url).toBe(doc.URL);
-    expect(parsed(page.html).querySelector("article p")?.textContent).toBe("Built by script.");
+    assert.strictEqual(page.html?.startsWith("<!doctype html>\n<html"), true);
+    assert.strictEqual(page.title, "A rendered page");
+    assert.strictEqual(page.url, PAGE_URL);
+    assert.strictEqual(
+      parsed(page.html).querySelector("article p")?.textContent,
+      "Built by script.",
+    );
   });
 
   it("drops every script but structured data, and leaves the live page as it was", () => {
@@ -34,8 +44,11 @@ describe("the captured page", () => {
 
     const out = parsed(serializePage(doc).html);
     const scripts = [...out.querySelectorAll("script")];
-    expect(scripts.map((script) => script.textContent)).toStrictEqual(['{"@type":"Article"}']);
-    expect(doc.querySelectorAll("script")).toHaveLength(3);
+    assert.deepStrictEqual(
+      scripts.map((script) => script.textContent),
+      ['{"@type":"Article"}'],
+    );
+    assert.strictEqual(doc.querySelectorAll("script").length, 3);
   });
 
   it("carries no form value or choice, typed or prefilled, but keeps a button's label", () => {
@@ -50,20 +63,21 @@ describe("the captured page", () => {
     }
 
     const html = serializePage(doc).html ?? "";
-    expect(html).not.toContain("prefilled");
-    expect(html).not.toContain("hunter2");
-    expect(html).not.toContain("typed by the person");
-    expect(html).not.toContain("draft words");
+    assert.ok(!html.includes("prefilled"));
+    assert.ok(!html.includes("hunter2"));
+    assert.ok(!html.includes("typed by the person"));
+    assert.ok(!html.includes("draft words"));
     const out = parsed(html);
-    expect(out.querySelector('input[type="submit"]')?.getAttribute("value")).toBe("Search");
-    expect(out.querySelector('input[type="checkbox"]')?.hasAttribute("checked")).toBe(false);
-    expect(
+    assert.strictEqual(out.querySelector('input[type="submit"]')?.getAttribute("value"), "Search");
+    assert.strictEqual(out.querySelector('input[type="checkbox"]')?.hasAttribute("checked"), false);
+    assert.deepStrictEqual(
       [...out.querySelectorAll("option")].map((option) => option.hasAttribute("selected")),
-    ).toStrictEqual([false, false]);
-    expect([...out.querySelectorAll("option")].map((option) => option.value)).toStrictEqual([
-      "fr",
-      "nz",
-    ]);
+      [false, false],
+    );
+    assert.deepStrictEqual(
+      [...out.querySelectorAll("option")].map((option) => option.value),
+      ["fr", "nz"],
+    );
   });
 
   it("empties every box a person types rich text into, keeping the page's own text", () => {
@@ -79,11 +93,11 @@ describe("the captured page", () => {
     );
 
     const html = serializePage(doc).html ?? "";
-    expect(html).toContain("The article.");
-    expect(html).toContain("kept, not editable");
+    assert.ok(html.includes("The article."));
+    assert.ok(html.includes("kept, not editable"));
 
     for (const typed of ["half a reply", "a comment", "a message", "a field drawn by script"]) {
-      expect(html).not.toContain(typed);
+      assert.ok(!html.includes(typed));
     }
   });
 
@@ -92,46 +106,50 @@ describe("the captured page", () => {
       '<img src="placeholder.gif" srcset="small.jpg 1x, large.jpg 2x" sizes="50vw"><picture><source media="(min-width: 800px)" srcset="wide.jpg"><img src="narrow.jpg"></picture><img>',
     );
 
-    const [chosen, inPicture] = doc.querySelectorAll("img");
+    const [chosen, inPicture, empty] = doc.querySelectorAll("img");
 
-    if (chosen !== undefined && inPicture !== undefined) {
+    if (chosen !== undefined && inPicture !== undefined && empty !== undefined) {
       Object.defineProperty(chosen, "currentSrc", { value: "https://example.test/large.jpg" });
       Object.defineProperty(inPicture, "currentSrc", { value: "https://example.test/wide.jpg" });
+      Object.defineProperty(empty, "currentSrc", { value: "" });
     }
 
     const out = parsed(serializePage(doc).html);
     const images = [...out.querySelectorAll("img")];
-    expect(images.map((image) => image.getAttribute("src"))).toStrictEqual([
-      "https://example.test/large.jpg",
-      "https://example.test/wide.jpg",
-      null,
-    ]);
-    expect(
+    assert.deepStrictEqual(
+      images.map((image) => image.getAttribute("src")),
+      ["https://example.test/large.jpg", "https://example.test/wide.jpg", null],
+    );
+    assert.strictEqual(
       images.some((image) => image.hasAttribute("srcset") || image.hasAttribute("sizes")),
-    ).toBe(false);
-    expect(out.querySelectorAll("source")).toHaveLength(0);
+      false,
+    );
+    assert.strictEqual(out.querySelectorAll("source").length, 0);
   });
 
   it("names its base once, as the page resolved it, so relative links still resolve", () => {
     const doc = pageOf('<a href="next">next</a>', '<base href="https://old.test/">');
     const out = parsed(serializePage(doc).html);
     const bases = [...out.querySelectorAll("base")];
-    expect(bases.map((base) => base.getAttribute("href"))).toStrictEqual([doc.baseURI]);
-    expect(out.head.firstElementChild?.tagName).toBe("BASE");
+    assert.ok(doc.baseURI.startsWith("https://"));
+    assert.deepStrictEqual(
+      bases.map((base) => base.getAttribute("href")),
+      [doc.baseURI],
+    );
+    assert.strictEqual(out.head.firstElementChild?.tagName, "BASE");
   });
 
   it("answers no html past the cap, so the cloud reads the page from its address", () => {
     const doc = pageOf(`<p>${"x".repeat(CAPTURE_HTML_MAX_CHARS)}</p>`);
     const page = serializePage(doc);
-    expect(page.html).toBeNull();
-    expect(page.title).toBe("A rendered page");
+    assert.strictEqual(page.html, null);
+    assert.strictEqual(page.title, "A rendered page");
   });
 
   it("answers its title as long as the page wrote it, which the worker reads and the save clips", () => {
-    const doc = pageOf("<p>text</p>");
-    doc.title = "t".repeat(5000);
+    const doc = pageOf("<p>text</p>", "", "t".repeat(5000));
     const page = serializePage(doc);
-    expect(page.title).toHaveLength(5000);
-    expect(capturedPageSchema.safeParse(page).success).toBe(true);
+    assert.strictEqual(page.title.length, 5000);
+    assert.strictEqual(capturedPageSchema.safeParse(page).success, true);
   });
 });
