@@ -32,7 +32,7 @@ const CHUNK_BLOCKS = 100;
 
 const MISSING_ITEM = "This item isn't in your library. It may have been deleted for good.";
 
-export const OFFLINE_KEEPS =
+const OFFLINE_KEEPS =
   "You're offline. What you type is kept on this device and saves once you're back.";
 
 const NOTICES: Record<NoteNotice, string> = {
