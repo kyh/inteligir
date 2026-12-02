@@ -17,6 +17,7 @@ import { useEditorProfile } from "@repo/editor/editor-profile";
 import { getEditorHostActions, getEditorHostIo } from "@repo/editor/host-io";
 import type { NoteHost } from "@repo/editor/host-io";
 import { WRITE_PLACEHOLDER } from "@repo/editor/kits/block-placeholder-kit";
+import { editorViewOf } from "@repo/editor/editor-view";
 import { PROFILE_KITS } from "@repo/editor/kits/profile-kits";
 import { registerLiveEditor } from "@repo/editor/live-editor";
 import { OpenItemPlugin } from "@repo/editor/open-item";
@@ -29,12 +30,12 @@ import { readCaret } from "./read-caret.ts";
 
 const CHUNK_BLOCKS = 100;
 
-export const MISSING_ITEM = "This item isn't in your library. It may have been deleted for good.";
+const MISSING_ITEM = "This item isn't in your library. It may have been deleted for good.";
 
 export const OFFLINE_KEEPS =
   "You're offline. What you type is kept on this device and saves once you're back.";
 
-export const NOTICES: Record<NoteNotice, string> = {
+const NOTICES: Record<NoteNotice, string> = {
   agent: "The agent is editing this note. What you type saves once it's done.",
   conflict:
     "This note changed somewhere else while you were typing, and your last changes weren't saved.",
@@ -45,8 +46,8 @@ export const NOTICES: Record<NoteNotice, string> = {
   offline: OFFLINE_KEEPS,
 };
 
-export const SHOW_LATEST = "Show the latest";
-export const KEEP_MINE = "Save mine as a new note";
+const SHOW_LATEST = "Show the latest";
+const KEEP_MINE = "Save mine as a new note";
 
 export interface OpenNote {
   readonly itemId: string;
@@ -203,12 +204,17 @@ interface SavedSurfaceProps {
 const SavedSurface = ({ itemId, note, blocks, notice }: SavedSurfaceProps) => {
   const profile = useEditorProfile();
 
+  const { components, override, viewPlugins } = editorViewOf(profile);
+
   const editor = usePlateEditor({
     chunking: { chunkSize: CHUNK_BLOCKS, contentVisibilityAuto: false },
+    components,
     navigationFeedback: false,
     nodeId: true,
+    override,
     plugins: [
       ...PROFILE_KITS[profile],
+      ...viewPlugins,
       OpenItemPlugin.configure({ options: { itemId, onFileKeep: note.keep } }),
       PasteCapPlugin,
     ],

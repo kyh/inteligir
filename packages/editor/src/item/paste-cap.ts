@@ -4,9 +4,9 @@ import { utf8ByteLength } from "@repo/contract/bytes";
 import { BODY_MAX_BYTES } from "@repo/contract/library/library-wire";
 import { toast } from "@repo/ui/lib/toast";
 
-export const PASTE_MAX_BYTES = BODY_MAX_BYTES / 2;
+const PASTE_MAX_BYTES = BODY_MAX_BYTES / 2;
 
-export const PASTE_REFUSED =
+const PASTE_REFUSED =
   "That was too much to paste at once, so it wasn't added. A note holds about 1 MB.";
 
 const pastedBytes = (data: DataTransfer) =>

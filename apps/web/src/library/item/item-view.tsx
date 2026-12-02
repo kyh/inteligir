@@ -1,6 +1,7 @@
 import { ItemEditor } from "@repo/editor/item/item-editor";
 import type { OpenNote } from "@repo/editor/item/item-editor";
-import { jumpToFindMatch, setFindBarAnchor } from "@repo/editor/find-bar";
+import { setFindBarAnchor } from "@repo/editor/find-bar";
+import { jumpToFindMatch } from "@repo/editor/find-bar-kit";
 import { onLiveEditor } from "@repo/editor/live-editor";
 import { shownTitle, UNTITLED } from "@repo/contract/items/item-name";
 import { Button } from "@repo/ui/components/button";

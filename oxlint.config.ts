@@ -158,28 +158,17 @@ const BROWSER_STAND_INS = [
   "apps/web/src/library/desktop-updates.test.ts",
   "apps/web/src/library/shell/desktop-bridge.test.ts",
   "apps/web/src/library/test-support/desktop-shell.test-utils.ts",
-  "packages/editor/src/block-draggable.test.tsx",
-  "packages/editor/src/headless/markdown/parse-cost.test.tsx",
   "packages/editor/src/item/note-save.test.ts",
-  "packages/editor/src/nodes/diagram-preview.test.tsx",
-  "packages/editor/src/run-anchoring.test.tsx",
-  "packages/editor/src/scroll-reveal.test.tsx",
-  "packages/editor/src/typing-budget.test.tsx",
   "packages/service/src/files/file-release.test.ts",
   "packages/service/src/rpc/v1-rpc.test.ts",
 ];
 
-const HARNESS_DRIVEN_SUITES = [
-  "apps/mobile/src/styles.test.ts",
-  "packages/editor/src/formulas/formula-edit.test.tsx",
-  "packages/editor/src/formulas/formula-picker.test.tsx",
-];
+const HARNESS_DRIVEN_SUITES = ["apps/mobile/src/styles.test.ts"];
 
 const SLOW_SUITES = {
   "packages/editor/src/headless/body/item-edit.test.ts": 1,
   "packages/editor/src/headless/codec/item-markdown.test.ts": 3,
   "packages/editor/src/headless/codec/link-resolve-oracle.test.ts": 1,
-  "packages/editor/src/long-note-chunks.test.tsx": 1,
   "packages/service/src/files/file-store.contract.test.ts": 1,
   "packages/service/src/library/library-imports.test.ts": 1,
   "packages/service/src/library/library-parity.test.ts": 1,
@@ -223,13 +212,6 @@ export default defineConfig({
     {
       files: ["apps/web/agent/tools/web_fetch.ts", "apps/web/agent/tools/web_search.ts"],
       rules: { "unicorn/filename-case": "off" },
-    },
-    {
-      files: [
-        "packages/editor/src/nodes/diagram-preview.test.tsx",
-        "packages/editor/src/typing-budget.test.tsx",
-      ],
-      rules: { "anti-slop/no-module-mocking": "off" },
     },
     {
       files: BROWSER_STAND_INS,

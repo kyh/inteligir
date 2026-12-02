@@ -1,68 +1,18 @@
 import { useEffect, useRef, useState } from "react";
-import { ElementApi, NodeApi } from "platejs";
-import type { Path, SlateEditor, TElement } from "platejs";
+import { ElementApi } from "platejs";
+import type { SlateEditor, TElement } from "platejs";
 import { createPlatePlugin, useEditorRef, useEditorSelector } from "platejs/react";
 
 import { cn } from "@repo/ui/lib/cn";
 import { surfaceClasses } from "@repo/ui/lib/surface-classes";
 
-import { HEADING_RANK } from "@repo/editor/heading-collapse";
+import { HEADING_RANK, collectHeadings, railWindow } from "@repo/editor/toc-outline";
+import type { HeadingItem } from "@repo/editor/toc-outline";
 import { reveal } from "@repo/editor/scroll-reveal";
-import { shownText } from "@repo/editor/shown-text";
-
-export interface HeadingItem {
-  id: string;
-  path: Path;
-  depth: number;
-  title: string;
-}
 
 const HEADER_OFFSET = 64;
 
-interface BlockHeading {
-  relative: Path;
-  depth: number;
-  title: string;
-}
-
-const headingsByBlock = new WeakMap<TElement, readonly BlockHeading[]>();
-
-const blockHeadings = (editor: SlateEditor, block: TElement) => {
-  const cached = headingsByBlock.get(block);
-
-  if (cached !== undefined) {
-    return cached;
-  }
-
-  const found: BlockHeading[] = [];
-
-  for (const [node, relative] of NodeApi.nodes(block, {
-    pass: ([n]) =>
-      ElementApi.isElement(n) && (editor.api.isVoid(n) || editor.api.isElementReadOnly(n)),
-  })) {
-    const depth = ElementApi.isElement(node) ? HEADING_RANK.get(node.type) : undefined;
-    const title = depth === undefined ? "" : shownText(node).trim();
-
-    if (depth !== undefined && title) {
-      found.push({ depth, relative, title });
-    }
-  }
-
-  headingsByBlock.set(block, found);
-
-  return found;
-};
-
-export const collectHeadings = (editor: SlateEditor) =>
-  editor.children.flatMap((block, index) =>
-    blockHeadings(editor, block).map(({ depth, relative, title }) => {
-      const path = [index, ...relative];
-
-      return { depth, id: path.join("."), path, title };
-    }),
-  );
-
-export const headingElement = (editor: SlateEditor, heading: HeadingItem) => {
+const headingElement = (editor: SlateEditor, heading: HeadingItem) => {
   const entry = editor.api.node<TElement>(heading.path);
 
   if (entry === undefined) {
@@ -76,15 +26,6 @@ export const headingElement = (editor: SlateEditor, heading: HeadingItem) => {
   }
 
   return editor.api.toDOMNode(node) ?? null;
-};
-
-export const TOC_RAIL_CAP = 20;
-
-export const railWindow = (count: number, activeIndex: number) => {
-  const active = Math.max(0, Math.min(activeIndex, count - 1));
-  const start = Math.max(0, active - TOC_RAIL_CAP + 1);
-
-  return { end: start + TOC_RAIL_CAP, start };
 };
 
 const sameHeadings = (a: readonly HeadingItem[], b: readonly HeadingItem[]) => {
@@ -125,7 +66,7 @@ const lastAtOrAbove = (boxes: readonly Element[], y: number) => {
   return found;
 };
 
-export const activeHeadingAt = (
+const activeHeadingAt = (
   editor: SlateEditor,
   headings: readonly HeadingItem[],
   scroller: Element,

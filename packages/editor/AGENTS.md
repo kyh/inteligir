@@ -66,7 +66,7 @@ and no read casts.
 - **The Plate slash menu is the insertion surface, and the touch toolbar is its soft-keyboard
   twin.** Each row writes its own fixpoint and no other row's bytes, a touch button is a row of a
   table the desktop reads, and an empty inline equation writes no bytes (owner decision).
-  `packages/editor/src/slash-items.tsx`.
+  `packages/editor/src/slash-items.ts`.
 - **A binding is spelled from the table its listener reads, never as a literal.** The editor's
   three tables and the tab's one, its rows scoped by listener, own every chord, and every label and
   key glyph derives from their rows, since a literal drifts from what the key does.
@@ -81,14 +81,13 @@ and no read casts.
   note.
   `packages/editor/src/headless/kits/inline-constructs-base.ts`.
 - **A block overlay names its block by node id and subscribes to the document.** A path goes stale
-  after an insert above, and Plate turns ids off under NODE_ENV=test, so such a suite mounts with
-  ids on. `packages/editor/src/block-draggable.tsx`.
+  after an insert above. `packages/editor/src/block-draggable.tsx`.
 - **A save keeps every line break.** The model holds both breaks as one `"\n"`, so each saves as a
   backslash break and a url before one is written `<url>`; a save may split a line, never join two.
   `packages/editor/src/headless/markdown/md-stringify.test.ts`.
-- **Typing in a long note walks it only through a recorded budget, and pays for no store atom per
-  block.** A pass over a 10k-line note is a named row timed as a ratio, so a new pass fails by its
-  name and a slow runner never does. `packages/editor/src/typing-budget.test.tsx`.
+- **Serializing a note resolves no plugin its editor does not register.** Each such lookup is two
+  deep merges per text node, which the patched core skips.
+  `packages/editor/src/headless/codec/markdown-doc.test.ts`.
 - **The phone runs the desktop's editor through a touch kit, and its rich blocks are read-only in
   the model** (owner decision). Inside a chart, canvas, html, tabs or columns block only a
   whole-block op lands, and a pill's, date's, link's or equation's popover stays shut there, since
@@ -132,7 +131,7 @@ and no read casts.
   title two items show links neither.** The picker lists and ranks each item by that title, so
   `]]` links only what a row would show, and only where the cloud's own `[[Title]]` would; an
   alias names an item for text an import or an assistant writes, which the cloud reads.
-  `packages/editor/src/mention/mention-input.tsx`.
+  `packages/editor/src/mention/mention-rows.ts`.
 - **The editor's host speaks the library: an item by its id, a file by its sha.** `openItem`,
   `readItemBlocks` and `notes` take ids, and `fileSrc` and `readFile` a sha, since paths a host
   mapped to items let two titles share one. `packages/editor/src/host-io.ts`.
@@ -142,7 +141,7 @@ and no read casts.
   Download where a host hands `readFile`. `packages/editor/src/nodes/library-file.ts`.
 - **A file pasted or dropped into a note is kept before its block is written.** The host keeps it
   by sha (`keepFile`), and only an editor whose edits still reach the note inserts the block, since
-  bytes held until a pause are lost to a quit. `packages/editor/src/kits/image-kit.tsx`.
+  bytes held until a pause are lost to a quit. `packages/editor/src/kits/image-kit.ts`.
 - **A fold is the device's view state, and holds none of the library's words.** It sits in local
   storage as the heading's block id, dropped on leaving the account, since a fold in the library
   makes every fold a write. `packages/editor/src/heading-folds.ts`.
@@ -164,7 +163,7 @@ and no read casts.
   `packages/editor/src/headless/combobox-input.ts`.
 - **Every editor of a note keeps its blocks' ids and fixes its nodes alike.** A save, a merge and a
   laid body match blocks by id, and a body one kit stores opens unchanged in another.
-  `packages/editor/src/stored-kits.test.tsx`.
+  `packages/editor/src/stored-kits.test.ts`.
 - **A body saved over a newer one merges by block id, and lands nothing when a block changed on
   both sides apart.** A block one side changed takes that side's, an edit beats a drop, and the
   order is theirs unless only this side moved blocks, since a whole-body overwrite loses someone's
@@ -220,4 +219,13 @@ and no read casts.
 - **The `[[` picker is Plate's mention input, over the library's titles.** A pick is a mention by
   the item's id, so no rename breaks it, and its rows are data handed to Base UI's Autocomplete,
   since a trigger and input of our own respell what Plate's mention does.
-  `packages/editor/src/kits/mention-kit.tsx`.
+  `packages/editor/src/kits/mention-kit.ts`.
+- **A kit is logic and holds no component; the editor's view draws over it by key.** Each kit's
+  plugins load on Node, where the suites build a headless editor from the same kit the app runs,
+  and `editorViewOf` hands `usePlateEditor` each node's component and each plugin's render
+  (Plate's `components` and `override.plugins`) plus the plugins that only draw.
+  `packages/editor/src/editor-view.tsx`.
+- **Suites are node tests of the editor's logic, never of what it draws.** A transform, a
+  normalizer, a codec or a save is tested on a headless editor; markup, focus and pointer
+  behaviour are Plate's and Base UI's, and no suite renders a component.
+  `packages/editor/package.json`.

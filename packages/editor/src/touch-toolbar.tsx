@@ -33,7 +33,7 @@ import type { MarkShortcut, MarkShortcutAction } from "@repo/editor/mark-shortcu
 import { GROUPS } from "@repo/editor/slash-items";
 import type { SlashItem } from "@repo/editor/slash-items";
 
-export const TOUCH_ACTIONS = {
+const TOUCH_ACTIONS = {
   "hide-keyboard": { icon: KeyboardOffIcon, label: "Hide keyboard" },
   indent: { icon: ListIndentIncreaseIcon, label: "Indent" },
   link: { icon: Link2Icon, label: "Link" },
@@ -253,7 +253,7 @@ const TouchToolbar = () => {
                   item.onSelect(editor);
                 }}
               >
-                {item.icon}
+                <item.icon />
               </ToolbarButton>
             ))}
             <ActionButton
