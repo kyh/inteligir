@@ -15,7 +15,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@repo/ui/components/dropdown-menu";
-import { toast } from "@repo/ui/components/sonner";
+import { toast } from "@repo/ui/lib/toast";
 import { cn } from "@repo/ui/lib/cn";
 import { platformShortcutModifier } from "@repo/ui/lib/hotkey-spelling";
 import { formatCount } from "@repo/ui/lib/plural";
@@ -41,7 +41,7 @@ import { useLibraryQueries, useLibraryWrites } from "../cloud/library-context.ts
 import { shortcutFor } from "../shortcuts.ts";
 import { TopBar } from "../top-bar.tsx";
 import { ListProperties } from "./list-properties.tsx";
-import { useLibraryCommands } from "./library-commands.tsx";
+import { useLibraryCommands } from "./library-commands-context.tsx";
 import { useLibraryVerbs } from "./library-verbs.ts";
 import type { ListedItem } from "../cloud/library-queries.ts";
 

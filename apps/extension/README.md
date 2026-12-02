@@ -28,5 +28,7 @@ saves to `pnpm dev:web`'s app (`docs/development.md` § Browser extension).
 `wxt build` writes the dev build to `.output/chrome-mv3`; `pnpm package:extension`
 (`--mode store`) writes the Web Store zip and the unpacked store build, which
 ride www.inteligir.com's sign-in alone. `pnpm --filter @repo/extension test` runs
-the worker's suites under node with no DOM and the pages' under jsdom, compiled
-as they ship.
+the worker's suites on `node --test`, with WXT's fake `browser` as the global and
+the bundle's resolve conditions, and the pages' on vitest under jsdom, compiled
+as they ship. The worker takes its build (`startWorker({ storeBuild })`), so no
+suite needs Vite's `import.meta.env`.

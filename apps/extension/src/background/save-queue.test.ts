@@ -1,5 +1,6 @@
 import { deferred } from "@repo/contract/deferred";
-import { beforeEach, describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { beforeEach, describe, it } from "node:test";
 import { browser } from "wxt/browser";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 
@@ -28,6 +29,7 @@ import {
   SIGNED_IN,
   SIGNED_OUT,
 } from "./test-support/fake-cloud.test-utils.ts";
+import { assertQueued } from "./test-support/queued.test-utils.ts";
 
 beforeEach(async () => {
   fakeBrowser.reset();
@@ -208,29 +210,33 @@ const ROWS: readonly Row[] = [
 ];
 
 describe("a save's try settles it one way, the first and every resend alike", () => {
-  it.each(ROWS)("$met", async (row) => {
-    const first = fakeCloud({ saveLink: row.answer });
-    await expect(saveTabAsLink(first)).resolves.toStrictEqual(row.outcome);
-    await expect(queuedSaves()).resolves.toMatchObject(row.kept === null ? [] : [row.kept]);
-    await expect(readConnection()).resolves.toStrictEqual(row.accountKept ? KEPT : null);
+  for (const row of ROWS) {
+    it(row.met, async () => {
+      const first = fakeCloud({ saveLink: row.answer });
+      assert.deepStrictEqual(await saveTabAsLink(first), row.outcome);
+      await (row.kept === null ? assertQueued() : assertQueued(row.kept));
+      assert.deepStrictEqual(await readConnection(), row.accountKept ? KEPT : null);
 
-    fakeBrowser.reset();
-    await keepConnection(KEPT);
-    await keepSave(waiting());
-    await keepSave(waiting({ opId: SECOND, url: OTHER_URL }));
-    const resent = fakeCloud({ saveLink: row.answer });
-    await sendQueued(depsWith(resent));
-    expect(resent.links).toHaveLength(row.passGoesOn ? 2 : 1);
-    await expect(queuedSaves()).resolves.toStrictEqual(
-      row.kept === null
-        ? []
-        : [waiting(row.kept), waiting({ ...row.kept, opId: SECOND, url: OTHER_URL })],
-    );
-    await expect(readConnection()).resolves.toStrictEqual(row.accountKept ? KEPT : null);
-    await expect(alarmStands()).resolves.toBe(
-      row.outcome.kind === "queued" && row.outcome.waitsFor === "connection",
-    );
-  });
+      fakeBrowser.reset();
+      await keepConnection(KEPT);
+      await keepSave(waiting());
+      await keepSave(waiting({ opId: SECOND, url: OTHER_URL }));
+      const resent = fakeCloud({ saveLink: row.answer });
+      await sendQueued(depsWith(resent));
+      assert.strictEqual(resent.links.length, row.passGoesOn ? 2 : 1);
+      assert.deepStrictEqual(
+        await queuedSaves(),
+        row.kept === null
+          ? []
+          : [waiting(row.kept), waiting({ ...row.kept, opId: SECOND, url: OTHER_URL })],
+      );
+      assert.deepStrictEqual(await readConnection(), row.accountKept ? KEPT : null);
+      assert.strictEqual(
+        await alarmStands(),
+        row.outcome.kind === "queued" && row.outcome.waitsFor === "connection",
+      );
+    });
+  }
 });
 
 describe("a save that waits", () => {
@@ -239,7 +245,8 @@ describe("a save that waits", () => {
     await browser.alarms.create(SEND_ALARM, { periodInMinutes: 0.5 });
     const cloud = fakeCloud({});
     await sendQueued(depsWith(cloud));
-    expect(cloud.links).toEqual([
+    assert.strictEqual(cloud.links.length, 1);
+    assert.partialDeepStrictEqual(cloud.links, [
       {
         id: waiting().id,
         opId: waiting().opId,
@@ -248,8 +255,8 @@ describe("a save that waits", () => {
         url: "https://example.test/file-over-app",
       },
     ]);
-    await expect(queuedSaves()).resolves.toStrictEqual([]);
-    await expect(alarmStands()).resolves.toBe(false);
+    assert.deepStrictEqual(await queuedSaves(), []);
+    assert.strictEqual(await alarmStands(), false);
   });
 
   it("is sent filed as the card said when it was kept", async () => {
@@ -258,7 +265,7 @@ describe("a save that waits", () => {
     await keepSave({ ...save, payload: { ...save.payload, filing } });
     const cloud = fakeCloud({});
     await sendQueued(depsWith(cloud));
-    expect(cloud.links).toMatchObject([
+    assert.partialDeepStrictEqual(cloud.links, [
       { note: "For Tuesday.", parent: { id: "folder-1" }, tags: ["reading"], url: PAGE_URL },
     ]);
   });
@@ -267,7 +274,10 @@ describe("a save that waits", () => {
     await keepSave(waiting({ title: "" }));
     const cloud = fakeCloud({});
     await sendQueued(depsWith(cloud));
-    expect(cloud.links).toMatchObject([{ title: "", url: "https://example.test/file-over-app" }]);
+    assert.strictEqual(cloud.links.length, 1);
+    assert.partialDeepStrictEqual(cloud.links, [
+      { title: "", url: "https://example.test/file-over-app" },
+    ]);
   });
 
   it("is sent only under its own account's session", async () => {
@@ -276,13 +286,19 @@ describe("a save that waits", () => {
     await browser.alarms.create(SEND_ALARM, { periodInMinutes: 0.5 });
     const cloud = fakeCloud({});
     await sendQueued(depsWith(cloud));
-    expect(cloud.links.map((link) => link.opId)).toStrictEqual([THIRD]);
-    await expect(queuedSaves()).resolves.toStrictEqual([waiting({ email: OTHER_SESSION.email })]);
-    await expect(alarmStands()).resolves.toBe(false);
+    assert.deepStrictEqual(
+      cloud.links.map((link) => link.opId),
+      [THIRD],
+    );
+    assert.deepStrictEqual(await queuedSaves(), [waiting({ email: OTHER_SESSION.email })]);
+    assert.strictEqual(await alarmStands(), false);
     const other = fakeCloud({});
     await sendQueued(depsWith(other, { kind: "signed-in", session: OTHER_SESSION }));
-    expect(other.links.map((link) => link.opId)).toStrictEqual([waiting().opId]);
-    await expect(queuedSaves()).resolves.toStrictEqual([]);
+    assert.deepStrictEqual(
+      other.links.map((link) => link.opId),
+      [waiting().opId],
+    );
+    assert.deepStrictEqual(await queuedSaves(), []);
   });
 
   it("is kept, unsent, while the browser is signed out or the cloud did not say who it is, which alone the alarm asks again", async () => {
@@ -296,25 +312,25 @@ describe("a save that waits", () => {
     ] as const) {
       const cloud = fakeCloud({});
       await sendQueued(depsWith(cloud, signIn));
-      expect(cloud.links).toStrictEqual([]);
-      await expect(alarmStands(), signIn?.kind).resolves.toBe(asksAgain);
+      assert.deepStrictEqual(cloud.links, []);
+      assert.strictEqual(await alarmStands(), asksAgain, signIn?.kind);
     }
 
-    await expect(queuedSaves()).resolves.toStrictEqual([waiting()]);
+    assert.deepStrictEqual(await queuedSaves(), [waiting()]);
   });
 
   it("asks nobody who is signed in while nothing waits", async () => {
     const deps = depsWith(fakeCloud({}));
     await sendQueued(deps);
-    expect(deps.asked()).toBe(0);
+    assert.strictEqual(deps.asked(), 0);
   });
 
   it("lets go only what waited for the account the cloud deleted", async () => {
     await keepSave(waiting());
     await keepSave(waiting({ email: OTHER_SESSION.email, opId: THIRD }));
     await sendQueued(depsWith(fakeCloud({ saveLink: refusal("GONE") })));
-    await expect(readConnection()).resolves.toBeNull();
-    await expect(queuedSaves()).resolves.toStrictEqual([
+    assert.strictEqual(await readConnection(), null);
+    assert.deepStrictEqual(await queuedSaves(), [
       waiting({ email: OTHER_SESSION.email, opId: THIRD }),
     ]);
   });
@@ -332,9 +348,9 @@ describe("a save that waits", () => {
     });
 
     await sendQueued(depsWith(cloud));
-    await expect(readConnection()).resolves.toStrictEqual(replaced);
-    await expect(queuedSaves()).resolves.toStrictEqual([]);
-    await expect(alarmStands()).resolves.toBe(false);
+    assert.deepStrictEqual(await readConnection(), replaced);
+    assert.deepStrictEqual(await queuedSaves(), []);
+    assert.strictEqual(await alarmStands(), false);
   });
 
   it("waits once for its page however often the page is saved offline, and is sent once", async () => {
@@ -345,16 +361,16 @@ describe("a save that waits", () => {
     });
 
     for (let opened = 0; opened < 3; opened += 1) {
-      await expect(saveTabAsLink(offline)).resolves.toStrictEqual(waitingFor("connection"));
+      assert.deepStrictEqual(await saveTabAsLink(offline), waitingFor("connection"));
     }
 
     await keepSave(waiting({ opId: THIRD, title: "Read it later", url: OTHER_URL }));
     await keepSave(waiting({ email: OTHER_SESSION.email, opId: SECOND }));
-    await expect(heldSaves(SESSION.email)).resolves.toStrictEqual({ refused: [], waiting: 2 });
+    assert.deepStrictEqual(await heldSaves(SESSION.email), { refused: [], waiting: 2 });
     const cloud = fakeCloud({});
     await sendQueued(depsWith(cloud));
-    expect(cloud.links.map(({ url }) => url).toSorted()).toStrictEqual([PAGE_URL, OTHER_URL]);
-    await expect(queuedSaves()).resolves.toStrictEqual([
+    assert.deepStrictEqual(cloud.links.map(({ url }) => url).toSorted(), [PAGE_URL, OTHER_URL]);
+    assert.deepStrictEqual(await queuedSaves(), [
       waiting({ email: OTHER_SESSION.email, opId: SECOND }),
     ]);
   });
@@ -362,7 +378,7 @@ describe("a save that waits", () => {
   it("is kept in `storage.local` under one key, as the text the queue reads", async () => {
     await keepSave(waiting());
     const stored = await browser.storage.local.get(`save:${FIRST}`);
-    expect(JSON.parse(String(stored[`save:${FIRST}`]))).toStrictEqual(waiting());
+    assert.deepStrictEqual(JSON.parse(String(stored[`save:${FIRST}`])), waiting());
   });
 });
 
@@ -378,23 +394,23 @@ describe("a save the library refused", () => {
       depsWith(fakeCloud({ saveLink: full }), { kind: "signed-in", session: OTHER_SESSION }),
     );
 
-    await expect(heldSaves(SESSION.email)).resolves.toStrictEqual({
+    assert.deepStrictEqual(await heldSaves(SESSION.email), {
       refused: [{ message: FULL, name: "File over app", opId: FIRST }],
       waiting: 0,
     });
     const later = fakeCloud({});
     await sendQueued(depsWith(later));
-    expect(later.links).toStrictEqual([]);
-    await expect(alarmStands()).resolves.toBe(false);
+    assert.deepStrictEqual(later.links, []);
+    assert.strictEqual(await alarmStands(), false);
   });
 
   it("is named by its address where no title was read", async () => {
     const untitled = waiting();
     await keepSave({ ...untitled, payload: { ...untitled.payload, title: "" } });
     await sendQueued(depsWith(fakeCloud({ saveLink: full })));
-    await expect(heldSaves(SESSION.email)).resolves.toMatchObject({
-      refused: [{ name: PAGE_URL }],
-    });
+    const held = await heldSaves(SESSION.email);
+    assert.strictEqual(held.refused.length, 1);
+    assert.partialDeepStrictEqual(held, { refused: [{ name: PAGE_URL }] });
   });
 
   it("is listed once for its address, joined by the next refusal of that address in its words, and no other account's or address's", async () => {
@@ -403,11 +419,11 @@ describe("a save the library refused", () => {
     await park(waiting({ email: OTHER_SESSION.email, opId: THIRD, refused: FULL }));
     const later = "The library refused it again.";
     await sendQueued(depsWith(fakeCloud({ saveLink: refusal("QUOTA", true, later) })));
-    await expect(queuedSaves()).resolves.toStrictEqual([
+    assert.deepStrictEqual(await queuedSaves(), [
       waiting({ refused: later }),
       waiting({ email: OTHER_SESSION.email, opId: THIRD, refused: FULL }),
     ]);
-    await expect(heldSaves(OTHER_SESSION.email)).resolves.toStrictEqual({
+    assert.deepStrictEqual(await heldSaves(OTHER_SESSION.email), {
       refused: [{ message: FULL, name: "File over app", opId: THIRD }],
       waiting: 0,
     });
@@ -419,17 +435,20 @@ describe("a save the library refused", () => {
     const cloud = fakeCloud({ saveLink: full });
 
     for (let opened = 0; opened < 3; opened += 1) {
-      await expect(saveTabAsLink(cloud)).resolves.toStrictEqual(refusedByLibrary(FULL));
+      assert.deepStrictEqual(await saveTabAsLink(cloud), refusedByLibrary(FULL));
     }
 
-    expect(cloud.links).toHaveLength(3);
+    assert.strictEqual(cloud.links.length, 3);
     const { refused } = await heldSaves(SESSION.email);
-    expect(refused.map(({ name }) => name)).toStrictEqual(["Read it later", "File over app"]);
-    await expect(queuedSaves()).resolves.toMatchObject([
+    assert.deepStrictEqual(
+      refused.map(({ name }) => name),
+      ["Read it later", "File over app"],
+    );
+    await assertQueued(
       { payload: { url: OTHER_URL }, refused: FULL },
       { payload: { email: OTHER_SESSION.email }, refused: FULL },
       { payload: { email: SESSION.email, url: PAGE_URL }, refused: FULL },
-    ]);
+    );
   });
 
   it("counts as waiting once tried again where the cloud does not answer, apart from its account's other saves", async () => {
@@ -445,8 +464,8 @@ describe("a save the library refused", () => {
         }),
       ),
     );
-    await expect(heldSaves(SESSION.email)).resolves.toStrictEqual({ refused: [], waiting: 1 });
-    await expect(heldSaves(OTHER_SESSION.email)).resolves.toStrictEqual({
+    assert.deepStrictEqual(await heldSaves(SESSION.email), { refused: [], waiting: 1 });
+    assert.deepStrictEqual(await heldSaves(OTHER_SESSION.email), {
       refused: [],
       waiting: 1,
     });
@@ -473,9 +492,12 @@ describe("the queue's passes", () => {
     const laterAsks = [sendQueued(deps), sendQueued(deps), sendQueued(deps)];
     held.resolve();
     await Promise.all([firstAsk, ...laterAsks]);
-    expect(cloud.links.map((link) => link.opId)).toStrictEqual([FIRST, SECOND]);
-    expect(deps.asked()).toBe(2);
-    await expect(queuedSaves()).resolves.toStrictEqual([]);
+    assert.deepStrictEqual(
+      cloud.links.map((link) => link.opId),
+      [FIRST, SECOND],
+    );
+    assert.strictEqual(deps.asked(), 2);
+    assert.deepStrictEqual(await queuedSaves(), []);
   });
 
   it("leave a save to its first try while that try runs, however long, and send it once the try went unanswered", async () => {
@@ -492,17 +514,18 @@ describe("the queue's passes", () => {
     await firstTry.linked(1);
     const resent = fakeCloud({});
     await sendQueued(depsWith(resent));
-    expect(resent.links).toStrictEqual([]);
-    await expect(queuedSaves()).resolves.toHaveLength(1);
-    await expect(browser.alarms.get(SEND_ALARM)).resolves.toMatchObject({ periodInMinutes: 0.5 });
+    assert.strictEqual(resent.links.length, 0);
+    await assertQueued({});
+    assert.partialDeepStrictEqual(await browser.alarms.get(SEND_ALARM), { periodInMinutes: 0.5 });
     held.resolve();
-    await expect(saving).resolves.toStrictEqual(waitingFor("connection"));
+    assert.deepStrictEqual(await saving, waitingFor("connection"));
     await sendQueued(depsWith(resent));
-    expect(resent.links.map((link) => link.opId)).toStrictEqual(
+    assert.deepStrictEqual(
+      resent.links.map((link) => link.opId),
       firstTry.links.map((link) => link.opId),
     );
-    await expect(queuedSaves()).resolves.toStrictEqual([]);
-    await expect(alarmStands()).resolves.toBe(false);
+    assert.deepStrictEqual(await queuedSaves(), []);
+    assert.strictEqual(await alarmStands(), false);
   });
 
   it("keep the alarm for a first try the cloud left unanswered while a pass ran, which that pass never read", async () => {
@@ -526,19 +549,18 @@ describe("the queue's passes", () => {
       },
     });
 
-    await expect(saveTabAsLink(unanswering)).resolves.toStrictEqual(waitingFor("connection"));
+    assert.deepStrictEqual(await saveTabAsLink(unanswering), waitingFor("connection"));
     held.resolve();
     await passing;
-    await expect(queuedSaves()).resolves.toHaveLength(1);
-    await expect(alarmStands()).resolves.toBe(true);
+    await assertQueued({});
+    assert.strictEqual(await alarmStands(), true);
   });
 
-  it.each([
+  for (const [_met, answer, outcome] of [
     ["left unanswered", new TypeError("Failed to fetch"), waitingFor("connection")],
     ["refused", refusal("QUOTA"), refusedByLibrary("QUOTA")],
-  ] as const)(
-    "never bring back a save its account's deletion let go while its first try ran, a try %s",
-    async (_met, answer, outcome) => {
+  ] as const) {
+    it(`never bring back a save its account's deletion let go while its first try ran, a try ${_met}`, async () => {
       await keepSave(waiting({ url: OTHER_URL }));
       const held = deferred();
 
@@ -558,15 +580,18 @@ describe("the queue's passes", () => {
       await firstTry.linked(1);
       await sendQueued(depsWith(fakeCloud({ saveLink: refusal("GONE") })));
       held.resolve();
-      await expect(saving).resolves.toStrictEqual(outcome);
-      await expect(queuedSaves()).resolves.toStrictEqual([]);
-    },
-  );
+      assert.deepStrictEqual(await saving, outcome);
+      assert.deepStrictEqual(await queuedSaves(), []);
+    });
+  }
 
   it("send a save whose worker stopped mid-try, which holds nothing of the try", async () => {
     await keepSave(waiting());
     const cloud = fakeCloud({});
     await sendQueued(depsWith(cloud));
-    expect(cloud.links.map((link) => link.opId)).toStrictEqual([waiting().opId]);
+    assert.deepStrictEqual(
+      cloud.links.map((link) => link.opId),
+      [waiting().opId],
+    );
   });
 });

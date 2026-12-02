@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
-import { loadVerdict, openWindowVerdict } from "./web-view-policy";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { loadVerdict, openWindowVerdict } from "./web-view-policy.ts";
 
 const PAGE =
   "file:///private/var/containers/Bundle/Application/A/Inteligir.app/www.bundle/0a1b.html";
@@ -13,10 +14,14 @@ const DEV_PAGE =
 describe("what the note page's web view may load", () => {
   it("loads the page wherever the app or an update keeps it, as it opens or reloads", () => {
     for (const url of [PAGE, UPDATE_PAGE]) {
-      expect(loadVerdict({ isTopFrame: true, navigationType: "other", url }, false)).toStrictEqual({
-        kind: "allow",
-      });
-      expect(loadVerdict({ isTopFrame: true, navigationType: "reload", url }, false)).toStrictEqual(
+      assert.deepStrictEqual(
+        loadVerdict({ isTopFrame: true, navigationType: "other", url }, false),
+        {
+          kind: "allow",
+        },
+      );
+      assert.deepStrictEqual(
+        loadVerdict({ isTopFrame: true, navigationType: "reload", url }, false),
         { kind: "allow" },
       );
     }
@@ -24,29 +29,34 @@ describe("what the note page's web view may load", () => {
 
   it("loads the dev server's page only in a dev build", () => {
     const request = { isTopFrame: true, navigationType: "other", url: DEV_PAGE } as const;
-    expect(loadVerdict(request, true)).toStrictEqual({ kind: "allow" });
-    expect(loadVerdict(request, false)).toStrictEqual({ kind: "refuse" });
+    assert.deepStrictEqual(loadVerdict(request, true), { kind: "allow" });
+    assert.deepStrictEqual(loadVerdict(request, false), { kind: "refuse" });
   });
 
   it("loads child frames only the page itself makes", () => {
-    expect(
+    assert.deepStrictEqual(
       loadVerdict({ isTopFrame: false, navigationType: "other", url: "about:srcdoc" }, false),
-    ).toStrictEqual({ kind: "allow" });
+      { kind: "allow" },
+    );
 
     for (const url of ["https://example.com/", PAGE]) {
-      expect(loadVerdict({ isTopFrame: false, navigationType: "other", url }, true)).toStrictEqual({
-        kind: "refuse",
-      });
+      assert.deepStrictEqual(
+        loadVerdict({ isTopFrame: false, navigationType: "other", url }, true),
+        {
+          kind: "refuse",
+        },
+      );
     }
   });
 
   it("hands a followed web link to Safari and refuses every other page", () => {
-    expect(
+    assert.deepStrictEqual(
       loadVerdict(
         { isTopFrame: true, navigationType: "click", url: "https://example.com/a" },
         false,
       ),
-    ).toStrictEqual({ kind: "open-outside", url: "https://example.com/a" });
+      { kind: "open-outside", url: "https://example.com/a" },
+    );
 
     for (const url of [
       "about:blank",
@@ -55,27 +65,31 @@ describe("what the note page's web view may load", () => {
       "tel:5551234",
       ["javascript", "alert(1)"].join(":"),
     ]) {
-      expect(loadVerdict({ isTopFrame: true, navigationType: "click", url }, false)).toStrictEqual({
-        kind: "refuse",
-      });
+      assert.deepStrictEqual(
+        loadVerdict({ isTopFrame: true, navigationType: "click", url }, false),
+        {
+          kind: "refuse",
+        },
+      );
     }
 
     for (const navigationType of ["formsubmit", "backforward", "formresubmit"] as const) {
-      expect(loadVerdict({ isTopFrame: true, navigationType, url: PAGE }, false)).toStrictEqual({
+      assert.deepStrictEqual(loadVerdict({ isTopFrame: true, navigationType, url: PAGE }, false), {
         kind: "refuse",
       });
     }
 
-    expect(
+    assert.deepStrictEqual(
       loadVerdict(
         { isTopFrame: true, navigationType: "other", url: "https://example.com/" },
         false,
       ),
-    ).toStrictEqual({ kind: "refuse" });
-    expect(openWindowVerdict("http://example.com/")).toStrictEqual({
+      { kind: "refuse" },
+    );
+    assert.deepStrictEqual(openWindowVerdict("http://example.com/"), {
       kind: "open-outside",
       url: "http://example.com/",
     });
-    expect(openWindowVerdict("file:///etc/passwd")).toStrictEqual({ kind: "refuse" });
+    assert.deepStrictEqual(openWindowVerdict("file:///etc/passwd"), { kind: "refuse" });
   });
 });

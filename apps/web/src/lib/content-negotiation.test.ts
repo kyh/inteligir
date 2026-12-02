@@ -1,18 +1,21 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { markdownResponse, prefersMarkdown } from "./content-negotiation.ts";
 
-describe(prefersMarkdown, () => {
-  it.each([
+describe(prefersMarkdown.name, () => {
+  for (const accept of [
     "text/markdown",
     "text/markdown, text/html;q=0.9",
     "text/html;q=0.5, text/markdown",
     "text/markdown, */*;q=0.1",
-  ])("serves markdown for %s", (accept) => {
-    expect(prefersMarkdown(accept)).toBe(true);
-  });
+  ]) {
+    it(`serves markdown for ${accept}`, () => {
+      assert.strictEqual(prefersMarkdown(accept), true);
+    });
+  }
 
-  it.each([
+  for (const accept of [
     null,
     "",
     "*/*",
@@ -22,18 +25,20 @@ describe(prefersMarkdown, () => {
     "text/markdown;q=0, */*",
     "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
     "application/json",
-  ])("keeps the HTML page for %s", (accept) => {
-    expect(prefersMarkdown(accept)).toBe(false);
-  });
+  ]) {
+    it(`keeps the HTML page for ${accept}`, () => {
+      assert.strictEqual(prefersMarkdown(accept), false);
+    });
+  }
 });
 
-describe(markdownResponse, () => {
+describe(markdownResponse.name, () => {
   it("answers markdown that varies on Accept", async () => {
     const response = markdownResponse("# Hi");
-    expect(response.status).toBe(200);
-    expect(response.headers.get("content-type")).toBe("text/markdown; charset=utf-8");
-    expect(response.headers.get("vary")).toContain("Accept");
-    await expect(response.text()).resolves.toBe("# Hi");
+    assert.strictEqual(response.status, 200);
+    assert.strictEqual(response.headers.get("content-type"), "text/markdown; charset=utf-8");
+    assert.match(response.headers.get("vary") ?? "", /Accept/u);
+    assert.strictEqual(await response.text(), "# Hi");
   });
 
   it("keeps a caller's status and headers", () => {
@@ -42,8 +47,8 @@ describe(markdownResponse, () => {
       status: 404,
     });
 
-    expect(response.status).toBe(404);
-    expect(response.headers.get("cache-control")).toBe("no-store");
-    expect(response.headers.get("vary")).toContain("Accept");
+    assert.strictEqual(response.status, 404);
+    assert.strictEqual(response.headers.get("cache-control"), "no-store");
+    assert.match(response.headers.get("vary") ?? "", /Accept/u);
   });
 });

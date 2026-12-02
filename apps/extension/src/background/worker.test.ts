@@ -1,16 +1,19 @@
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { deferred } from "@repo/contract/deferred";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import assert from "node:assert/strict";
+import { after, afterEach, before, beforeEach, describe, it, mock } from "node:test";
+import { waitFor } from "@repo/contract/test-support/timers.test-utils";
 import { browser } from "wxt/browser";
 import type { Browser } from "wxt/browser";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 
-import worker from "../entrypoints/background.ts";
 import type { ExtensionRequest, WorkerAnswer } from "../messages.ts";
 import { keepConnection } from "./connection.ts";
 import { keepSave, queuedSaves, SEND_ALARM } from "./save-queue.ts";
 import { KEPT, SESSION } from "./test-support/fake-cloud.test-utils.ts";
+import { assertQueued } from "./test-support/queued.test-utils.ts";
+import { startWorker } from "./worker.ts";
 
 const WAITING = {
   id: "01900000-0000-7000-8000-000000000001",
@@ -44,7 +47,9 @@ const jarHolds = (held: boolean) => {
       : null;
 };
 
-const jarListeners: ((change: Browser.cookies.CookieChangeInfo) => void)[] = [];
+type JarListener = (change: Browser.cookies.CookieChangeInfo) => void;
+
+const jarListeners: JarListener[] = [];
 
 const jarTells = (cause: "explicit" | "overwrite") => {
   for (const listener of jarListeners) {
@@ -104,29 +109,28 @@ const alarmStands = async () => {
 
 beforeEach(async () => {
   fakeBrowser.reset();
-  vi.spyOn(browser.runtime, "getManifest").mockReturnValue({
+  mock.method(browser.runtime, "getManifest", () => ({
     manifest_version: 3,
     name: "Inteligir",
     version: "0.6.0",
-  });
-  vi.spyOn(browser.contextMenus.onClicked, "addListener").mockImplementation(() => {});
-  vi.spyOn(browser.commands.onCommand, "addListener").mockImplementation(() => {});
+  }));
+  mock.method(browser.contextMenus.onClicked, "addListener", () => {});
+  mock.method(browser.commands.onCommand, "addListener", () => {});
   jarListeners.length = 0;
-  vi.spyOn(browser.cookies.onChanged, "addListener").mockImplementation((listener) => {
+  mock.method(browser.cookies.onChanged, "addListener", (listener: JarListener) => {
     jarListeners.push(listener);
   });
-  vi.spyOn(browser.storage.local, "setAccessLevel").mockResolvedValue();
+  mock.method(browser.storage.local, "setAccessLevel", async () => {});
   await keepConnection(KEPT);
 });
 
 afterEach(() => {
-  vi.restoreAllMocks();
-  vi.unstubAllEnvs();
+  mock.restoreAll();
 });
 
 const network = setupServer();
 
-beforeAll(() => {
+before(() => {
   network.listen({ onUnhandledRequest: "error" });
 });
 
@@ -134,7 +138,7 @@ afterEach(() => {
   network.resetHandlers();
 });
 
-afterAll(() => {
+after(() => {
   network.close();
 });
 
@@ -154,13 +158,13 @@ describe("the worker", () => {
     jarHolds(true);
     await keepSave(WAITING);
     const { asked, bearers } = cloudAnswers();
-    worker.main();
-    await vi.waitFor(async () => {
-      await expect(alarmStands()).resolves.toBe(true);
+    startWorker({ storeBuild: false });
+    await waitFor(async () => {
+      assert.strictEqual(await alarmStands(), true);
     });
-    expect(asked).toStrictEqual([GET_SESSION, SAVE_LINK]);
-    expect(bearers[1]).toBe(`Bearer ${SESSION.bearer}`);
-    await expect(queuedSaves()).resolves.toHaveLength(1);
+    assert.deepStrictEqual(asked, [GET_SESSION, SAVE_LINK]);
+    assert.strictEqual(bearers[1], `Bearer ${SESSION.bearer}`);
+    await assertQueued({});
   });
 
   it("leaves what waits to the alarm where one stands, which sends it in one pass", async () => {
@@ -168,16 +172,16 @@ describe("the worker", () => {
     await keepSave(WAITING);
     await browser.alarms.create(SEND_ALARM, { periodInMinutes: 0.5 });
     const { asked } = cloudAnswers();
-    worker.main();
+    startWorker({ storeBuild: false });
     await ask({ type: "status" });
-    expect(asked).toStrictEqual([GET_SESSION]);
+    assert.deepStrictEqual(asked, [GET_SESSION]);
     await fakeBrowser.alarms.onAlarm.trigger({
       name: SEND_ALARM,
       persistAcrossSessions: true,
       scheduledTime: Date.now(),
     });
-    await vi.waitFor(() => {
-      expect(asked).toStrictEqual([GET_SESSION, GET_SESSION, SAVE_LINK]);
+    await waitFor(() => {
+      assert.deepStrictEqual(asked, [GET_SESSION, GET_SESSION, SAVE_LINK]);
     });
   });
 
@@ -185,25 +189,25 @@ describe("the worker", () => {
     jarHolds(false);
     await keepSave(WAITING);
     const { asked } = cloudAnswers();
-    worker.main();
+    startWorker({ storeBuild: false });
     await ask({ type: "status" });
-    expect(asked).toStrictEqual([]);
-    await expect(alarmStands()).resolves.toBe(false);
+    assert.deepStrictEqual(asked, []);
+    assert.strictEqual(await alarmStands(), false);
     jarHolds(true);
     jarTells("overwrite");
     await ask({ type: "status" });
-    expect(asked).toStrictEqual([GET_SESSION]);
+    assert.deepStrictEqual(asked, [GET_SESSION]);
     jarTells("explicit");
-    await vi.waitFor(() => {
-      expect(asked).toStrictEqual([GET_SESSION, GET_SESSION, SAVE_LINK]);
+    await waitFor(() => {
+      assert.deepStrictEqual(asked, [GET_SESSION, GET_SESSION, SAVE_LINK]);
     });
   });
 
   it("says whose library this browser saves to, as the site's session reads, and where to sign in", async () => {
     jarHolds(true);
     cloudAnswers();
-    worker.main();
-    await expect(ask({ type: "status" })).resolves.toStrictEqual({
+    startWorker({ storeBuild: false });
+    assert.deepStrictEqual(await ask({ type: "status" }), {
       account: { email: SESSION.email, libraryUrl: `${SESSION.origin}/library` },
       signInUrl: `${SESSION.origin}/app/sign-in`,
     });
@@ -212,20 +216,19 @@ describe("the worker", () => {
   it("is signed out once the site signed out, which leaves no session in the jar, and asks nobody", async () => {
     jarHolds(false);
     const { asked } = cloudAnswers();
-    worker.main();
-    await expect(ask({ type: "status" })).resolves.toStrictEqual({
+    startWorker({ storeBuild: false });
+    assert.deepStrictEqual(await ask({ type: "status" }), {
       account: null,
       signInUrl: `${SESSION.origin}/app/sign-in`,
     });
-    expect(asked).toStrictEqual([]);
+    assert.deepStrictEqual(asked, []);
   });
 
   it("sends a store build to the production site's sign-in", async () => {
-    vi.stubEnv("MODE", "store");
     jarHolds(false);
     cloudAnswers();
-    worker.main();
-    await expect(ask({ type: "status" })).resolves.toStrictEqual({
+    startWorker({ storeBuild: true });
+    assert.deepStrictEqual(await ask({ type: "status" }), {
       account: null,
       signInUrl: "https://www.inteligir.com/app/sign-in",
     });
@@ -235,11 +238,12 @@ describe("the worker", () => {
     jarHolds(false);
     await keepSave(WAITING);
     cloudAnswers();
-    worker.main();
-    await expect(
-      fakeBrowser.runtime.onMessage.trigger({ type: "disconnect" }, PAGE, () => {}),
-    ).resolves.toStrictEqual([false]);
-    await expect(queuedSaves()).resolves.toHaveLength(1);
+    startWorker({ storeBuild: false });
+    assert.deepStrictEqual(
+      await fakeBrowser.runtime.onMessage.trigger({ type: "disconnect" }, PAGE, () => {}),
+      [false],
+    );
+    await assertQueued({});
   });
 
   it("keeps a save the library refused for its popup, and sends it again as the popup asks", async () => {
@@ -247,35 +251,36 @@ describe("the worker", () => {
     await keepSave(WAITING);
     let answer = refusesFull;
     const { asked } = cloudAnswers(() => answer());
-    worker.main();
+    startWorker({ storeBuild: false });
 
     const parked = {
       refused: [{ message: FULL, name: "File over app", opId: WAITING.opId }],
       waiting: 0,
     };
 
-    await vi.waitFor(async () => {
-      await expect(ask({ type: "saves" })).resolves.toStrictEqual(parked);
+    await waitFor(async () => {
+      assert.deepStrictEqual(await ask({ type: "saves" }), parked);
     });
-    await expect(ask({ opId: WAITING.opId, type: "retry" })).resolves.toStrictEqual(parked);
+    assert.deepStrictEqual(await ask({ opId: WAITING.opId, type: "retry" }), parked);
     answer = lands;
-    await expect(ask({ opId: WAITING.opId, type: "retry" })).resolves.toStrictEqual(NONE_HELD);
-    expect(asked.filter((pathname) => pathname === SAVE_LINK)).toHaveLength(3);
-    await expect(queuedSaves()).resolves.toStrictEqual([]);
+    assert.deepStrictEqual(await ask({ opId: WAITING.opId, type: "retry" }), NONE_HELD);
+    assert.strictEqual(asked.filter((pathname) => pathname === SAVE_LINK).length, 3);
+    assert.deepStrictEqual(await queuedSaves(), []);
   });
 
   it("lets a refused save go as the popup asks, and lists none to a browser signed out", async () => {
     jarHolds(true);
     await keepSave(WAITING);
     cloudAnswers(refusesFull);
-    worker.main();
-    await vi.waitFor(async () => {
-      await expect(ask({ type: "saves" })).resolves.toMatchObject({ refused: [{}] });
+    startWorker({ storeBuild: false });
+    await waitFor(async () => {
+      const saves = await ask({ type: "saves" });
+      assert.ok("refused" in saves && saves.refused.length === 1);
     });
     jarHolds(false);
-    await expect(ask({ type: "saves" })).resolves.toStrictEqual(NONE_HELD);
+    assert.deepStrictEqual(await ask({ type: "saves" }), NONE_HELD);
     jarHolds(true);
-    await expect(ask({ opId: WAITING.opId, type: "discard" })).resolves.toStrictEqual(NONE_HELD);
-    await expect(queuedSaves()).resolves.toStrictEqual([]);
+    assert.deepStrictEqual(await ask({ opId: WAITING.opId, type: "discard" }), NONE_HELD);
+    assert.deepStrictEqual(await queuedSaves(), []);
   });
 });

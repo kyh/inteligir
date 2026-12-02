@@ -1,4 +1,4 @@
-import type { FileFolder } from "../files/file-cache";
+import type { FileFolder } from "../files/file-cache.ts";
 
 export interface MemoryFolder extends FileFolder {
   readonly held: () => readonly string[];

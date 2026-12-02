@@ -1,117 +1,135 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { bytesOfDataUrl, MENU_ITEMS, menuAction } from "./menus.ts";
 
 describe("the right-click Save", () => {
   it("offers one item per thing a person points at", () => {
-    expect(MENU_ITEMS.map((item) => [item.context, item.title])).toStrictEqual([
-      ["page", "Save page"],
-      ["page", "Capture visible area"],
-      ["page", "Capture full page"],
-      ["page", "Capture an area"],
-      ["link", "Save link"],
-      ["image", "Save image"],
-    ]);
+    assert.deepStrictEqual(
+      MENU_ITEMS.map((item) => [item.context, item.title]),
+      [
+        ["page", "Save page"],
+        ["page", "Capture visible area"],
+        ["page", "Capture full page"],
+        ["page", "Capture an area"],
+        ["link", "Save link"],
+        ["image", "Save image"],
+      ],
+    );
   });
 
   it("captures the page as a screenshot of what shows, all of it or an area dragged over", async () => {
-    expect(await menuAction({ menuItemId: "capture-visible" })).toStrictEqual({
+    assert.deepStrictEqual(await menuAction({ menuItemId: "capture-visible" }), {
       area: "visible",
       kind: "shot",
     });
-    expect(await menuAction({ menuItemId: "capture-full" })).toStrictEqual({
+    assert.deepStrictEqual(await menuAction({ menuItemId: "capture-full" }), {
       area: "full",
       kind: "shot",
     });
-    expect(await menuAction({ menuItemId: "capture-area" })).toStrictEqual({
+    assert.deepStrictEqual(await menuAction({ menuItemId: "capture-area" }), {
       area: "area",
       kind: "shot",
     });
   });
 
   it("reads the tab for a page", async () => {
-    expect(await menuAction({ menuItemId: "save-page" })).toStrictEqual({ kind: "page" });
+    assert.deepStrictEqual(await menuAction({ menuItemId: "save-page" }), { kind: "page" });
   });
 
-  it("saves a link by its address, fetches a web picture by its own, and saves nothing off the web", async () => {
-    expect(
+  it("saves a link or a web picture by the address the click names, and nothing off the web", async () => {
+    assert.deepStrictEqual(
       await menuAction({ linkUrl: "https://example.test/a", menuItemId: "save-link" }),
-    ).toStrictEqual({
-      kind: "address",
-      url: "https://example.test/a",
-    });
-    expect(
+      {
+        kind: "address",
+        url: "https://example.test/a",
+      },
+    );
+    assert.deepStrictEqual(
       await menuAction({ linkUrl: "mailto:someone@example.test", menuItemId: "save-link" }),
-    ).toStrictEqual({
-      kind: "unsupported",
-    });
-    expect(
+      {
+        kind: "unsupported",
+      },
+    );
+    assert.deepStrictEqual(
       await menuAction({ menuItemId: "save-image", srcUrl: "https://example.test/i.png" }),
-    ).toStrictEqual({
-      kind: "image",
-      url: "https://example.test/i.png",
-    });
-    expect(
+      {
+        kind: "image",
+        url: "https://example.test/i.png",
+      },
+    );
+    assert.deepStrictEqual(
       await menuAction({ menuItemId: "save-image", srcUrl: "blob:https://example.test/1" }),
-    ).toStrictEqual({
-      kind: "unsupported",
-    });
-    expect(await menuAction({ menuItemId: "something-else" })).toStrictEqual({
+      {
+        kind: "unsupported",
+      },
+    );
+    assert.deepStrictEqual(await menuAction({ menuItemId: "something-else" }), {
       kind: "unsupported",
     });
   });
 
   it("saves a picture a page drew from its own bytes by those bytes", async () => {
-    expect(
+    assert.deepStrictEqual(
       await menuAction({ menuItemId: "save-image", srcUrl: "data:image/png;base64,iVBORw0KGgo=" }),
-    ).toStrictEqual({
-      bytes: Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-      kind: "picture",
-    });
+      {
+        bytes: Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+        kind: "picture",
+      },
+    );
   });
 });
 
 describe("a data: address's bytes", () => {
   it("are its base64, or its percent-encoded body byte for byte, a binary escape included", async () => {
-    expect(await bytesOfDataUrl("data:image/png;base64,iVBORw0KGgo=")).toStrictEqual(
+    assert.deepStrictEqual(
+      await bytesOfDataUrl("data:image/png;base64,iVBORw0KGgo="),
       Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
     );
-    expect(await bytesOfDataUrl("data:image/png,%89PNG%0D%0A")).toStrictEqual(
+    assert.deepStrictEqual(
+      await bytesOfDataUrl("data:image/png,%89PNG%0D%0A"),
       Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a]),
     );
-    expect(await bytesOfDataUrl("data:image/svg+xml,<svg>é</svg>")).toStrictEqual(
+    assert.deepStrictEqual(
+      await bytesOfDataUrl("data:image/svg+xml,<svg>é</svg>"),
       Uint8Array.from(new TextEncoder().encode("<svg>é</svg>")),
     );
   });
 
   it("are its base64 with its escapes decoded, as the picture the browser draws", async () => {
     const signature = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-    expect(await bytesOfDataUrl("data:image/png;base64,iVBORw0KGgo%3D")).toStrictEqual(signature);
-    expect(await bytesOfDataUrl("data:image/png;base64,iVBOR%0Aw0KGgo=")).toStrictEqual(signature);
-    expect(
+    assert.deepStrictEqual(await bytesOfDataUrl("data:image/png;base64,iVBORw0KGgo%3D"), signature);
+    assert.deepStrictEqual(
+      await bytesOfDataUrl("data:image/png;base64,iVBOR%0Aw0KGgo="),
+      signature,
+    );
+    assert.deepStrictEqual(
       await menuAction({
         menuItemId: "save-image",
         srcUrl: "data:image/png;base64,iVBORw0KGgo%3D",
       }),
-    ).toStrictEqual({ bytes: signature, kind: "picture" });
+      { bytes: signature, kind: "picture" },
+    );
   });
 
   it("are a large run of plain text whole, past what a call's arguments hold", async () => {
     const run = "a".repeat(200_000);
-    expect(await bytesOfDataUrl(`data:image/svg+xml;utf8,<svg>${run}</svg>`)).toStrictEqual(
+    assert.deepStrictEqual(
+      await bytesOfDataUrl(`data:image/svg+xml;utf8,<svg>${run}</svg>`),
       Uint8Array.from(new TextEncoder().encode(`<svg>${run}</svg>`)),
     );
   });
 
   it("are a stray % as the byte it spells, as the browser reads it", async () => {
-    expect(await bytesOfDataUrl("data:image/png,100%")).toStrictEqual(
+    assert.deepStrictEqual(
+      await bytesOfDataUrl("data:image/png,100%"),
       Uint8Array.from(new TextEncoder().encode("100%")),
     );
   });
 
   it("are none for a body that is not one", async () => {
-    expect(await bytesOfDataUrl("data:image/png;base64,***")).toBeNull();
-    expect(await bytesOfDataUrl("data:image/png;base64,iVBORw0KGgo%")).toBeNull();
-    expect(await bytesOfDataUrl("https://example.test/i.png")).toBeNull();
+    assert.strictEqual(await bytesOfDataUrl("data:image/png;base64,***"), null);
+    assert.strictEqual(await bytesOfDataUrl("data:image/png;base64,iVBORw0KGgo%"), null);
+    assert.strictEqual(await bytesOfDataUrl("https://example.test/i.png"), null);
   });
 });

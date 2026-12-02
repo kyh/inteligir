@@ -1,5 +1,5 @@
 import { createORPCErrorFromJson } from "@orpc/client";
-import { toast } from "@repo/ui/components/sonner";
+import { toast } from "@repo/ui/lib/toast";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { runBulk } from "./bulk-actions.ts";

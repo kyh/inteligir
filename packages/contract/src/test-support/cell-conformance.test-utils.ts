@@ -162,7 +162,9 @@ export const cellConformance = (withHost: WithHost) => {
       await withLaptop(async ({ library, note }) => {
         const id = await note(["Weeding the #garden, #garden again."], { tags: ["Work"] });
         const page = await library.listing.page({ limit: 10, scope: { kind: "all" } });
-        assert.partialDeepStrictEqual(page.items, [{ id, tags: ["Work", "garden"] }]);
+        assert.strictEqual(page.items.length, 1);
+        assert.partialDeepStrictEqual(page.items, [{ id }]);
+        assert.deepStrictEqual(page.items[0]?.tags, ["Work", "garden"]);
       });
     });
 
@@ -243,6 +245,7 @@ export const cellConformance = (withHost: WithHost) => {
           title: "Trip",
         });
 
+        assert.strictEqual(items.length, 1);
         assert.partialDeepStrictEqual(items, [
           {
             parentId: reading,
@@ -252,9 +255,10 @@ export const cellConformance = (withHost: WithHost) => {
             title: "Trip",
           },
         ]);
-        assert.partialDeepStrictEqual(await library.items.get({ id }), {
-          fields: { parentId: reading, tags: ["Spring", "plans"], title: "Trip" },
-        });
+        assert.deepStrictEqual(items[0]?.tags, ["Spring", "later", "plans"]);
+        const { fields: tripFields } = await library.items.get({ id });
+        assert.partialDeepStrictEqual(tripFields, { parentId: reading, title: "Trip" });
+        assert.deepStrictEqual(tripFields.tags, ["Spring", "plans"]);
       });
     });
 
@@ -421,10 +425,8 @@ export const cellConformance = (withHost: WithHost) => {
           page(url, [paragraph("p1", "The fox jumps.")], ["animals"]),
         );
 
-        assert.partialDeepStrictEqual(first, {
-          created: true,
-          item: { fields: { tags: ["animals"] } },
-        });
+        assert.strictEqual(first.created, true);
+        assert.deepStrictEqual(first.item.fields.tags, ["animals"]);
 
         const held = { created: false, item: first.item };
         assert.deepStrictEqual(
@@ -438,6 +440,7 @@ export const cellConformance = (withHost: WithHost) => {
           held,
         );
         const whole = await library.items.get({ id: first.item.id });
+        assert.strictEqual(whole.blocks.length, 1);
         assert.partialDeepStrictEqual(whole.blocks, [{ block: { id: "p1" }, section: "article" }]);
       });
     });
@@ -505,7 +508,9 @@ export const cellConformance = (withHost: WithHost) => {
 
         const sha = await upload(bytesOf("a picture on the page"), PNG);
         await library.items.save(page(url, [pictureBlock("p2", sha)]));
-        assert.partialDeepStrictEqual(await library.items.get({ id: stub.item.id }), {
+        const read = await library.items.get({ id: stub.item.id });
+        assert.strictEqual(read.blocks.length, 1);
+        assert.partialDeepStrictEqual(read, {
           blocks: [{ block: { id: "p2", sha }, section: "article" }],
           fields: { reading: { state: "read" } },
         });
@@ -527,6 +532,7 @@ export const cellConformance = (withHost: WithHost) => {
           note: "Words the read brought.",
         });
 
+        assert.deepStrictEqual(landed.item.fields.tags, []);
         assert.partialDeepStrictEqual(landed, {
           created: false,
           item: {
@@ -540,6 +546,7 @@ export const cellConformance = (withHost: WithHost) => {
           },
         });
         const whole = await library.items.get({ id: stub.item.id });
+        assert.strictEqual(whole.blocks.length, 1);
         assert.partialDeepStrictEqual(whole.blocks, [{ block: { id: "p1" }, section: "article" }]);
 
         assert.deepStrictEqual(
@@ -568,8 +575,9 @@ export const cellConformance = (withHost: WithHost) => {
         const sha = await upload(bytesOf("a photo of the pier"), PNG);
         const made = fileOf(sha);
         await library.items.createFile(made);
-        assert.partialDeepStrictEqual(await library.items.get({ id: made.id }), {
-          blocks: [],
+        const filed = await library.items.get({ id: made.id });
+        assert.strictEqual(filed.blocks.length, 0);
+        assert.partialDeepStrictEqual(filed, {
           fields: {
             coverSha: sha,
             kind: "image",
@@ -628,7 +636,9 @@ export const cellConformance = (withHost: WithHost) => {
         const sha = await upload(bytesOf("a picture in a note"), PNG);
         const made = noteOf([]);
         await library.items.create({ ...made, blocks: [pictureOf(`${made.id}-0`, sha)] });
-        assert.partialDeepStrictEqual(await library.items.get({ id: made.id }), {
+        const shown = await library.items.get({ id: made.id });
+        assert.strictEqual(shown.blocks.length, 1);
+        assert.partialDeepStrictEqual(shown, {
           blocks: [{ block: { id: `${made.id}-0`, sha, type: "img" }, section: "note" }],
         });
       });
@@ -769,7 +779,8 @@ export const cellConformance = (withHost: WithHost) => {
 
         await library.views.save({ view: reading });
         await library.views.save({ view: pdfs });
-        assert.partialDeepStrictEqual(await library.listing.scopes(), { views: [pdfs, reading] });
+        const saved = await library.listing.scopes();
+        assert.deepStrictEqual(saved.views, [pdfs, reading]);
         assert.partialDeepStrictEqual(await library.changes({ after: head }), {
           moved: { tree: true },
         });
@@ -777,7 +788,8 @@ export const cellConformance = (withHost: WithHost) => {
         const renamed: SavedView = { ...reading, name: "Essays" };
         await library.views.save({ view: renamed });
         await library.views.remove({ id: pdfs.id });
-        assert.partialDeepStrictEqual(await library.listing.scopes(), { views: [renamed] });
+        const left = await library.listing.scopes();
+        assert.deepStrictEqual(left.views, [renamed]);
       });
     });
 
@@ -836,13 +848,15 @@ export const cellConformance = (withHost: WithHost) => {
 
         const { fields: sweptFields } = await library.items.get({ id: swept });
         const { fields: fullFields } = await library.items.get({ id: full });
-        assert.partialDeepStrictEqual(sweptFields, { parentId: reading, tags: ["Spring", "done"] });
-        assert.partialDeepStrictEqual(fullFields, { parentId: reading, tags: TAGS_AT_CAP });
+        assert.strictEqual(sweptFields.parentId, reading);
+        assert.deepStrictEqual(sweptFields.tags, ["Spring", "done"]);
+        assert.strictEqual(fullFields.parentId, reading);
+        assert.deepStrictEqual(fullFields.tags, TAGS_AT_CAP);
         assert.notStrictEqual(sweptFields.pinnedAt, null);
         assert.notStrictEqual(fullFields.pinnedAt, null);
-        assert.partialDeepStrictEqual(await library.items.get({ id: kept }), {
-          fields: { parentId: null, pinnedAt: null, tags: ["field"] },
-        });
+        const { fields: keptFields } = await library.items.get({ id: kept });
+        assert.partialDeepStrictEqual(keptFields, { parentId: null, pinnedAt: null });
+        assert.deepStrictEqual(keptFields.tags, ["field"]);
       });
     });
 

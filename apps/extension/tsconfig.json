@@ -4,5 +4,5 @@
     "allowImportingTsExtensions": true,
     "jsx": "react-jsx"
   },
-  "include": ["src", ".wxt/wxt.d.ts", "wxt.config.ts", "vitest.config.ts", "worker-conditions.ts"]
+  "include": ["src", ".wxt/wxt.d.ts", "wxt.config.ts", "worker-conditions.ts"]
 }

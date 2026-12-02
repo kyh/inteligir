@@ -4,12 +4,13 @@ import { createFakeCell } from "@repo/contract/test-support/fake-cell.test-utils
 import type { FakeCell, FakeDevice } from "@repo/contract/test-support/fake-cell.test-utils";
 import { WEB_URL_RULE } from "@repo/contract/items/item-kind";
 import { fileSha } from "@repo/contract/library/file-sha";
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { memoryKv } from "@repo/client/test-support/memory-kv.test-utils";
 import type { MemoryKv } from "@repo/client/test-support/memory-kv.test-utils";
-import { createPhoneSaves } from "./phone-saves";
-import { createShareOutbox } from "./share-outbox";
+import { createPhoneSaves } from "./phone-saves.ts";
+import { createShareOutbox } from "./share-outbox.ts";
 
 const PAGE = "https://example.com/later";
 
@@ -72,10 +73,10 @@ describe("the shares this phone keeps until the cloud takes them", () => {
       throw new Error("the outbox refused a share while signed in");
     }
 
-    expect(storage.held.has(`share:${kept.opId}`)).toBe(true);
-    await expect(shares.deliver(kept.opId)).resolves.toBeNull();
-    expect(shares.waiting.get()).toHaveLength(1);
-    expect(cell.items().size).toBe(0);
+    assert.strictEqual(storage.held.has(`share:${kept.opId}`), true);
+    assert.strictEqual(await shares.deliver(kept.opId), null);
+    assert.strictEqual(shares.waiting.get().length, 1);
+    assert.strictEqual(cell.items().size, 0);
   });
 
   it("still holds a waiting share after a relaunch, and lands it once the cloud can be reached", async () => {
@@ -88,14 +89,14 @@ describe("the shares this phone keeps until the cloud takes them", () => {
 
     const relaunched = phoneOver(device, first.storage);
     await relaunched.shares.load();
-    expect(relaunched.shares.waiting.get()).toHaveLength(1);
+    assert.strictEqual(relaunched.shares.waiting.get().length, 1);
     device.setOffline(false);
     await relaunched.shares.flush();
 
-    expect(itemsAt(cell, PAGE)).toHaveLength(1);
-    expect(relaunched.shares.waiting.get()).toStrictEqual([]);
-    expect([...relaunched.storage.held.keys()]).toStrictEqual([]);
-    expect(relaunched.landings()).toBe(1);
+    assert.strictEqual(itemsAt(cell, PAGE).length, 1);
+    assert.deepStrictEqual(relaunched.shares.waiting.get(), []);
+    assert.deepStrictEqual([...relaunched.storage.held.keys()], []);
+    assert.strictEqual(relaunched.landings(), 1);
   });
 
   it("lands a share once when the answer to its first send was lost", async () => {
@@ -109,10 +110,10 @@ describe("the shares this phone keeps until the cloud takes them", () => {
     }
 
     device.loseAnswers(1);
-    await expect(shares.deliver(kept.opId)).resolves.toBeNull();
+    assert.strictEqual(await shares.deliver(kept.opId), null);
 
-    await expect(shares.deliver(kept.opId)).resolves.toBe(kept.id);
-    expect(itemsAt(cell, PAGE)).toHaveLength(1);
+    assert.strictEqual(await shares.deliver(kept.opId), kept.id);
+    assert.strictEqual(itemsAt(cell, PAGE).length, 1);
   });
 
   it("saves shared text as a thought named by its first line", async () => {
@@ -124,8 +125,8 @@ describe("the shares this phone keeps until the cloud takes them", () => {
       throw new Error("the outbox refused a share while signed in");
     }
 
-    await expect(shares.deliver(kept.opId)).resolves.toBe(kept.id);
-    expect(cell.item(kept.id)?.fields.title).toBe("Call the printer");
+    assert.strictEqual(await shares.deliver(kept.opId), kept.id);
+    assert.strictEqual(cell.item(kept.id)?.fields.title, "Call the printer");
   });
 
   it("parks a share no resend can land, with its words, until it is sent again or let go", async () => {
@@ -137,14 +138,16 @@ describe("the shares this phone keeps until the cloud takes them", () => {
       throw new Error("the outbox refused a share while signed in");
     }
 
-    await expect(shares.deliver(kept.opId)).resolves.toBeNull();
-    expect(shares.waiting.get()).toMatchObject([{ refused: WEB_URL_RULE }]);
+    assert.strictEqual(await shares.deliver(kept.opId), null);
+    assert.strictEqual(shares.waiting.get().length, 1);
+    assert.partialDeepStrictEqual(shares.waiting.get(), [{ refused: WEB_URL_RULE }]);
 
     await shares.retry(kept.opId);
-    expect(shares.waiting.get()).toMatchObject([{ refused: WEB_URL_RULE }]);
+    assert.strictEqual(shares.waiting.get().length, 1);
+    assert.partialDeepStrictEqual(shares.waiting.get(), [{ refused: WEB_URL_RULE }]);
     await shares.discard(kept.opId);
-    expect(shares.waiting.get()).toStrictEqual([]);
-    expect([...storage.held.keys()]).toStrictEqual([]);
+    assert.deepStrictEqual(shares.waiting.get(), []);
+    assert.deepStrictEqual([...storage.held.keys()], []);
   });
 
   it("lists a link the library refuses once however often it is shared, and a link shared with other words apart", async () => {
@@ -159,11 +162,15 @@ describe("the shares this phone keeps until the cloud takes them", () => {
       throw new Error("the outbox refused a share while signed in");
     }
 
-    expect(shares.waiting.get().map(({ opId }) => opId)).toStrictEqual([again.opId, worded.opId]);
+    assert.deepStrictEqual(
+      shares.waiting.get().map(({ opId }) => opId),
+      [again.opId, worded.opId],
+    );
     await shares.flush();
     await shares.keep(link);
     await shares.flush();
-    expect(shares.waiting.get()).toMatchObject([
+    assert.strictEqual(shares.waiting.get().length, 2);
+    assert.partialDeepStrictEqual(shares.waiting.get(), [
       { opId: again.opId, refused: WEB_URL_RULE },
       { opId: worded.opId, refused: WEB_URL_RULE },
     ]);
@@ -177,8 +184,8 @@ describe("the shares this phone keeps until the cloud takes them", () => {
     cell.signOut();
 
     await shares.flush();
-    expect(ended).toStrictEqual(["signed-out"]);
-    expect(shares.waiting.get()).toHaveLength(2);
+    assert.deepStrictEqual(ended, ["signed-out"]);
+    assert.strictEqual(shares.waiting.get().length, 2);
   });
 
   it("lets every share go when the account is left, and keeps none after", async () => {
@@ -189,10 +196,11 @@ describe("the shares this phone keeps until the cloud takes them", () => {
     await shares.keep({ kind: "link", note: null, title: null, url: PAGE });
 
     await shares.clear();
-    expect(shares.waiting.get()).toStrictEqual([]);
-    expect([...storage.held.keys()]).toStrictEqual([]);
-    await expect(
-      shares.keep({ kind: "link", note: null, title: null, url: PAGE }),
-    ).resolves.toBeNull();
+    assert.deepStrictEqual(shares.waiting.get(), []);
+    assert.deepStrictEqual([...storage.held.keys()], []);
+    assert.strictEqual(
+      await shares.keep({ kind: "link", note: null, title: null, url: PAGE }),
+      null,
+    );
   });
 });

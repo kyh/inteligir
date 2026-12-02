@@ -1,6 +1,6 @@
 import { useColorScheme } from "react-native";
-import { paletteFor } from "./palette";
-import type { Palette } from "./palette";
+import { paletteFor } from "./palette.ts";
+import type { Palette } from "./palette.ts";
 
 export const useTheme = () => paletteFor(useColorScheme() === "dark");
 

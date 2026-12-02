@@ -3,9 +3,10 @@ import {
   getRewrittenUrl,
   unstable_doesMiddlewareMatch,
   unstable_getResponseFromNextConfig,
-} from "next/experimental/testing/server";
-import { NextRequest } from "next/server";
-import { describe, expect, it } from "vitest";
+} from "next/experimental/testing/server.js";
+import { NextRequest } from "next/server.js";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { nextConfig } from "../next.config.ts";
 import { SITE_POLICY } from "./lib/document-policy.ts";
@@ -42,22 +43,25 @@ const policyAt = async (path: string) => {
 };
 
 describe("which requests the proxy sees", () => {
-  it.each(NONCE_DOCUMENTS)("%s, rendered per request", (path) => {
-    expect(sees(path)).toBe(true);
-  });
+  for (const path of NONCE_DOCUMENTS) {
+    it(`${path}, rendered per request`, () => {
+      assert.strictEqual(sees(path), true);
+    });
+  }
 
-  it.each(["/", "/privacy", "/library/nope", "/app/nope", "/app"])(
-    "not %s asked for as a page, which is prerendered or no page at all",
-    (path) => {
-      expect(sees(path)).toBe(false);
-    },
-  );
+  for (const path of ["/", "/privacy", "/library/nope", "/app/nope", "/app"]) {
+    it(`not ${path} asked for as a page, which is prerendered or no page at all`, () => {
+      assert.strictEqual(sees(path), false);
+    });
+  }
 
-  it.each(["/", "/privacy", "/no-such-page"])("%s asked for as markdown", (path) => {
-    expect(sees(path, MARKDOWN)).toBe(true);
-  });
+  for (const path of ["/", "/privacy", "/no-such-page"]) {
+    it(`${path} asked for as markdown`, () => {
+      assert.strictEqual(sees(path, MARKDOWN), true);
+    });
+  }
 
-  it.each([
+  for (const path of [
     "/api/health",
     "/v1/rpc/account/devices/list",
     "/mcp",
@@ -66,16 +70,19 @@ describe("which requests the proxy sees", () => {
     "/og.jpg",
     "/favicon/favicon.svg",
     "/_next/static/chunk.js",
-  ])("not %s, which answers for itself, even asked for as markdown", (path) => {
-    expect(sees(path, MARKDOWN)).toBe(false);
-  });
+  ]) {
+    it(`not ${path}, which answers for itself, even asked for as markdown`, () => {
+      assert.strictEqual(sees(path, MARKDOWN), false);
+    });
+  }
 });
 
 describe("a signed-in page", () => {
   it("sends a visit with no session cookie to sign in and back", () => {
     const response = asked("/library/settings?from=mail");
-    expect(response.status).toBe(307);
-    expect(getRedirectUrl(response)).toBe(
+    assert.strictEqual(response.status, 307);
+    assert.strictEqual(
+      getRedirectUrl(response),
       `${ORIGIN}/app/sign-in?next=${encodeURIComponent("/library/settings?from=mail")}`,
     );
   });
@@ -83,9 +90,10 @@ describe("a signed-in page", () => {
   it("renders for a session cookie under this request's nonce", () => {
     const response = asked("/library", SIGNED_IN);
     const nonce = forwarded(response, "x-nonce") ?? "";
-    expect(nonce).not.toBe("");
-    expect(response.headers.get("content-security-policy")).toContain(`'nonce-${nonce}'`);
-    expect(forwarded(response, "content-security-policy")).toBe(
+    assert.notStrictEqual(nonce, "");
+    assert.ok((response.headers.get("content-security-policy") ?? "").includes(`'nonce-${nonce}'`));
+    assert.strictEqual(
+      forwarded(response, "content-security-policy"),
       response.headers.get("content-security-policy"),
     );
   });
@@ -95,64 +103,66 @@ describe("an account page", () => {
   it("renders with no session under a nonce of its own each request", () => {
     const first = asked("/app/sign-in");
     const second = asked("/app/sign-in");
-    expect(getRedirectUrl(first)).toBeNull();
-    expect(forwarded(first, "x-nonce")).not.toBe(forwarded(second, "x-nonce"));
+    assert.strictEqual(getRedirectUrl(first), null);
+    assert.notStrictEqual(forwarded(first, "x-nonce"), forwarded(second, "x-nonce"));
   });
 });
 
 describe("a page asked for as markdown", () => {
-  it.each([
+  for (const [path, route] of [
     ["/", "/api/markdown"],
     ["/privacy", "/api/markdown/privacy"],
-  ])("%s answers from %s", (path, route) => {
-    expect(getRewrittenUrl(asked(path, MARKDOWN))).toBe(`${ORIGIN}${route}`);
-  });
+  ] as const) {
+    it(`${path} answers from ${route}`, () => {
+      assert.strictEqual(getRewrittenUrl(asked(path, MARKDOWN)), `${ORIGIN}${route}`);
+    });
+  }
 
   it("stays the page for a client that ranks HTML first", () => {
     const response = asked("/privacy", { accept: "text/html, text/markdown;q=0.5" });
-    expect(getRewrittenUrl(response)).toBeNull();
-    expect(response.headers.get("vary")).toBe("Accept");
+    assert.strictEqual(getRewrittenUrl(response), null);
+    assert.strictEqual(response.headers.get("vary"), "Accept");
   });
 
   it("stays HTML on a document rendered per request", () => {
-    expect(getRewrittenUrl(asked("/app/sign-in", MARKDOWN))).toBeNull();
+    assert.strictEqual(getRewrittenUrl(asked("/app/sign-in", MARKDOWN)), null);
   });
 });
 
 describe("the site's headers", () => {
   it("give a page the prerendered policy and keep it out of frames", async () => {
     const headers = await policyAt("/privacy");
-    expect(headers.get("content-security-policy")).toBe(SITE_POLICY);
-    expect(headers.get("x-content-type-options")).toBe("nosniff");
-    expect(headers.get("x-robots-tag")).toBeNull();
+    assert.strictEqual(headers.get("content-security-policy"), SITE_POLICY);
+    assert.strictEqual(headers.get("x-content-type-options"), "nosniff");
+    assert.strictEqual(headers.get("x-robots-tag"), null);
   });
 
   it("turn off the camera, the microphone, the location and ad topics, which no page asks for", async () => {
     const headers = await policyAt("/library");
-    expect(headers.get("permissions-policy")).toBe(
+    assert.strictEqual(
+      headers.get("permissions-policy"),
       "camera=(), microphone=(), geolocation=(), browsing-topics=()",
     );
   });
 
   it("leave a library file to set its own", async () => {
     const headers = await policyAt("/v1/blobs/abc");
-    expect(headers.get("content-security-policy")).toBeNull();
-    expect(headers.get("permissions-policy")).toBeNull();
-    expect(headers.get("x-content-type-options")).toBeNull();
+    assert.strictEqual(headers.get("content-security-policy"), null);
+    assert.strictEqual(headers.get("permissions-policy"), null);
+    assert.strictEqual(headers.get("x-content-type-options"), null);
   });
 
-  it.each(["/library", "/library/settings"])(
-    "keep %s out of search and its address from other sites",
-    async (path) => {
+  for (const path of ["/library", "/library/settings"]) {
+    it(`keep ${path} out of search and its address from other sites`, async () => {
       const headers = await policyAt(path);
-      expect(headers.get("x-robots-tag")).toBe("noindex, nofollow");
-      expect(headers.get("referrer-policy")).toBe("no-referrer");
-    },
-  );
+      assert.strictEqual(headers.get("x-robots-tag"), "noindex, nofollow");
+      assert.strictEqual(headers.get("referrer-policy"), "no-referrer");
+    });
+  }
 
   it("send bare /app on to the library", async () => {
     const response = await configured("/app");
-    expect(response.status).toBe(307);
-    expect(getRedirectUrl(response)).toBe(`${ORIGIN}/library`);
+    assert.strictEqual(response.status, 307);
+    assert.strictEqual(getRedirectUrl(response), `${ORIGIN}/library`);
   });
 });

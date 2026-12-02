@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { pageSubject, pictureSubject, shotSubject } from "./subjects.ts";
 
@@ -10,30 +11,30 @@ const TAB = { id: 7, title: "File over app", url: "https://example.test/essays/f
 
 describe("what a save names", () => {
   it("names a screenshot after its page, by title or else by site", () => {
-    expect(shotSubject(PNG, TAB)).toMatchObject({
+    assert.partialDeepStrictEqual(shotSubject(PNG, TAB), {
       kind: "picture",
       name: "Screenshot of File over app.png",
       tabId: 7,
       title: "Screenshot of File over app",
     });
-    expect(shotSubject(PNG, { ...TAB, title: "  " })).toMatchObject({
+    assert.partialDeepStrictEqual(shotSubject(PNG, { ...TAB, title: "  " }), {
       title: "Screenshot of example.test",
     });
   });
 
   it("carries a picture's bytes as a data address, named after its own address", () => {
     const picture = pictureSubject(PNG, TAB, "https://cdn.example.test/photos/harbour.png");
-    expect(picture).toMatchObject({ kind: "picture", name: "harbour.png", title: "" });
-    expect(picture?.dataUrl).toBe("data:image/png;base64,iVBORw0KGgoAAAANSUhEUg==");
+    assert.partialDeepStrictEqual(picture, { kind: "picture", name: "harbour.png", title: "" });
+    assert.strictEqual(picture?.dataUrl, "data:image/png;base64,iVBORw0KGgoAAAANSUhEUg==");
   });
 
   it("is nothing for bytes that are no picture", () => {
-    expect(pictureSubject(new TextEncoder().encode("hello"), TAB, TAB.url)).toBeNull();
-    expect(shotSubject(new TextEncoder().encode("hello"), TAB)).toBeNull();
+    assert.strictEqual(pictureSubject(new TextEncoder().encode("hello"), TAB, TAB.url), null);
+    assert.strictEqual(shotSubject(new TextEncoder().encode("hello"), TAB), null);
   });
 
   it("names a page by its tab", () => {
-    expect(pageSubject(TAB)).toStrictEqual({
+    assert.deepStrictEqual(pageSubject(TAB), {
       kind: "page",
       tabId: 7,
       title: "File over app",

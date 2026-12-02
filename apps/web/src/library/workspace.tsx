@@ -14,12 +14,12 @@ import type { ReactElement } from "react";
 import { useStore } from "zustand";
 
 import { useLibraryQueries, usePageLibrary } from "./cloud/library-context.tsx";
-import { cellStanding } from "./cloud/needs-connection.tsx";
+import { cellStanding } from "./cloud/cell-standing.ts";
 import { bindingFor, useWindowShortcuts } from "./shortcuts.ts";
 import { ItemView } from "./item/item-view.tsx";
-import { useLeaveItem } from "./item/leave-item.ts";
+import { useLeaveItem } from "./item/use-leave-item.ts";
 import { useWindowCapture } from "./library/capture/window-capture.ts";
-import { useLibraryCommands } from "./library/library-commands.tsx";
+import { useLibraryCommands } from "./library/library-commands-context.tsx";
 import { createLibrarySelection, selectedIn } from "./library/library-selection.ts";
 import { LibraryView } from "./library/library-view.tsx";
 import { ListSplit } from "./item/list-split.tsx";

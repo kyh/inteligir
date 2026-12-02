@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
-import { PAGE_POLICY } from "./page-policy";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { PAGE_POLICY } from "./page-policy.ts";
 
 const directive = (name: string) =>
   PAGE_POLICY.split("; ")
@@ -8,18 +9,18 @@ const directive = (name: string) =>
 
 describe("the note page's content policy", () => {
   it("opens no connection, since native's actions are the page's only way to the library", () => {
-    expect(directive("connect-src")).toBe("'none'");
-    expect(directive("worker-src")).toBe("'none'");
+    assert.strictEqual(directive("connect-src"), "'none'");
+    assert.strictEqual(directive("worker-src"), "'none'");
   });
 
   it("draws only its own scripts, and bytes the phone handed it", () => {
-    expect(directive("default-src")).toBe("'self'");
-    expect(directive("script-src")).toBe("'self'");
-    expect(directive("img-src")).toBe("'self' data: blob:");
-    expect(directive("media-src")).toBe("'self' blob:");
-    expect(directive("font-src")).toBe("'self' data:");
-    expect(directive("frame-src")).toBe("'self'");
-    expect(directive("object-src")).toBe("'none'");
-    expect(directive("form-action")).toBe("'none'");
+    assert.strictEqual(directive("default-src"), "'self'");
+    assert.strictEqual(directive("script-src"), "'self'");
+    assert.strictEqual(directive("img-src"), "'self' data: blob:");
+    assert.strictEqual(directive("media-src"), "'self' blob:");
+    assert.strictEqual(directive("font-src"), "'self' data:");
+    assert.strictEqual(directive("frame-src"), "'self'");
+    assert.strictEqual(directive("object-src"), "'none'");
+    assert.strictEqual(directive("form-action"), "'none'");
   });
 });

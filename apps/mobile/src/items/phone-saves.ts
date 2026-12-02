@@ -4,9 +4,9 @@ import type { CallOutcome } from "@repo/contract/rpc/call-outcome";
 import type { V1Client } from "@repo/contract/rpc/v1-contract";
 import { WEB_URL_RULE } from "@repo/contract/items/item-kind";
 import { isWebUrl } from "@repo/contract/items/item-url";
-import type { FileCache, HeldFile } from "../files/file-cache";
-import { linkInText } from "./link-in-text";
-import type { ShareSave } from "./share-payload";
+import type { FileCache, HeldFile } from "../files/file-cache.ts";
+import { linkInText } from "./link-in-text.ts";
+import type { ShareSave } from "./share-payload.ts";
 
 interface SaveTarget {
   readonly parentId: string | null;

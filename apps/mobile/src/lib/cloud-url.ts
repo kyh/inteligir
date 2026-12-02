@@ -10,8 +10,7 @@ const parseUrl = (value: string) => {
   }
 };
 
-export const getCloudUrl = () => {
-  const raw = process.env.EXPO_PUBLIC_CLOUD_URL;
+export const getCloudUrl = (raw: string | undefined) => {
   const configured = raw === undefined ? "" : raw.trim();
 
   if (configured === "") {

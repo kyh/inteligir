@@ -5,7 +5,7 @@ import type { PlateEditor } from "platejs/react";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
-import { forgetHeadingFolds } from "@repo/editor/heading-collapse";
+import { forgetHeadingFolds } from "@repo/editor/heading-folds";
 
 import { EditorHarness } from "./test-support/editor-harness.test-utils.tsx";
 

@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { LIBRARY_PAGE_PATH } from "@repo/contract/library-page";
 
@@ -14,15 +15,16 @@ describe("the sign-in return path", () => {
     const href = `/library?item=${encodeURIComponent("it_1")}&name=Work+laptop`;
 
     const returned = internalNextPath(href);
-    expect(returned).toBe(href);
+    assert.strictEqual(returned, href);
 
     const search = new URLSearchParams(new URL(returned ?? "", "http://x.test").search);
-    expect(search.get("item")).toBe("it_1");
-    expect(search.get("name")).toBe("Work laptop");
+    assert.strictEqual(search.get("item"), "it_1");
+    assert.strictEqual(search.get("name"), "Work laptop");
   });
 
   it("keeps a fragment, which is part of where someone was", () => {
-    expect(internalNextPath("/library/settings?tab=all#account")).toBe(
+    assert.strictEqual(
+      internalNextPath("/library/settings?tab=all#account"),
       "/library/settings?tab=all#account",
     );
   });
@@ -43,27 +45,30 @@ describe("the sign-in return path", () => {
       "javascript:alert(1)",
       "library/settings",
     ]) {
-      expect(internalNextPath(value), String(value)).toBeNull();
+      assert.strictEqual(internalNextPath(value), null, String(value));
     }
   });
 
-  it.each(["//evil.example/steal", "/\\evil.example/steal", "/.//evil.example/steal"])(
-    "is no way back an account page links on, for %s",
-    (stranger) => {
-      expect(authPageSearchSchema.parse({ next: stranger }).next).toBeUndefined();
-    },
-  );
+  for (const stranger of [
+    "//evil.example/steal",
+    "/\\evil.example/steal",
+    "/.//evil.example/steal",
+  ]) {
+    it(`is no way back an account page links on, for ${stranger}`, () => {
+      assert.strictEqual(authPageSearchSchema.parse({ next: stranger }).next, undefined);
+    });
+  }
 });
 
 describe("where a sign-in or a sign-up lands", () => {
   it("follows a way back that stays on this origin", () => {
     const consent = "/connect/authorize?client_id=claude#top";
-    expect(signedInLanding(consent)).toBe(consent);
+    assert.strictEqual(signedInLanding(consent), consent);
   });
 
   it("lands in the library with no way back, or one that leaves this origin", () => {
-    expect(signedInLanding(authPageSearchSchema.parse({}).next)).toBe(LIBRARY_PAGE_PATH);
-    expect(signedInLanding("//evil.example/steal")).toBe(LIBRARY_PAGE_PATH);
+    assert.strictEqual(signedInLanding(authPageSearchSchema.parse({}).next), LIBRARY_PAGE_PATH);
+    assert.strictEqual(signedInLanding("//evil.example/steal"), LIBRARY_PAGE_PATH);
   });
 });
 
@@ -71,7 +76,7 @@ describe("a link between account pages", () => {
   it("carries the way back whole, or none", () => {
     const way = "/connect/authorize?client_id=c1&state=s1";
     const href = authPageHref("/app/sign-up", way);
-    expect(new URL(href, "http://x.test").searchParams.get("next")).toBe(way);
-    expect(authPageHref("/app/sign-up")).toBe("/app/sign-up");
+    assert.strictEqual(new URL(href, "http://x.test").searchParams.get("next"), way);
+    assert.strictEqual(authPageHref("/app/sign-up"), "/app/sign-up");
   });
 });

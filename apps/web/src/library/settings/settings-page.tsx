@@ -1,7 +1,7 @@
 import { Button } from "@repo/ui/components/button";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@repo/ui/components/sidebar-menu";
 import { useTheme } from "@repo/ui/lib/theme";
-import type { Theme } from "@repo/ui/lib/theme";
+import type { Theme } from "@repo/ui/lib/theme-choice";
 import {
   ArrowLeft as ArrowLeftIcon,
   Download01 as ImportIcon,
