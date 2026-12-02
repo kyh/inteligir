@@ -236,11 +236,14 @@ links; `shell/desktop-bridge.ts` the Mac app's update.
 
 ## Suites
 
-- **A test that logs a console.error fails.** React reports a render-phase setState, a missing key
-  or an update outside `act` only there, so a suite that just logs it stays green over a defect.
-  `apps/web/src/library/test-support/console-error-gate.test-utils.ts` (the DOM suites),
-  `apps/web/src/test-support/console-error-gate.test-utils.ts` (the node suites).
+- **A suite tests the tab's logic, never a component** (owner decision): logic a screen needs
+  sits in a `.ts` beside it, and its suite runs on `node --test`; what a component draws or how
+  it takes a click is left to the browser, and Base UI's components are trusted. Why: a DOM
+  suite pinned markup and timing rather than behaviour, and cost more than it caught.
+  `apps/web/package.json` `test`.
+- **A test that logs a console.error fails.** A suite that just logs a defect stays green over it.
+  `apps/web/src/test-support/console-error-gate.test-utils.ts`.
 - **The tab is a route of the site, and its suites run beside the site's** (owner decision). The
-  app serves it and the Mac app's window loads it from there, its suites run under jsdom at the
-  window's own address, and `apps/web/tsconfig.json` holds it to the Mac app's WebKit stdlib.
+  app serves it and the Mac app's window loads it from there, and `apps/web/tsconfig.json` holds
+  it to the Mac app's WebKit stdlib.
   `apps/web/package.json` `test`.

@@ -1,4 +1,5 @@
 import { FILL_LIMITS } from "@repo/contract/items/link-fill";
+import { BLOB_MAX_BYTES } from "@repo/contract/library/library-blobs";
 import { browser } from "wxt/browser";
 import type { PublicPath } from "wxt/browser";
 
@@ -25,10 +26,10 @@ export const captureTab = async (tabId: number) => {
   }
 };
 
-export const fetchCover = async (url: string) => {
+const fetchCapped = async (url: string, cap: number, credentials: RequestCredentials) => {
   try {
     const response = await fetch(url, {
-      credentials: "omit",
+      credentials,
       signal: AbortSignal.timeout(COVER_DEADLINE_MS),
     });
 
@@ -43,7 +44,7 @@ export const fetchCover = async (url: string) => {
     for (let read = await reader.read(); !read.done; read = await reader.read()) {
       length += read.value.length;
 
-      if (length > FILL_LIMITS.coverBytes) {
+      if (length > cap) {
         await reader.cancel();
 
         return null;
@@ -65,3 +66,15 @@ export const fetchCover = async (url: string) => {
     return null;
   }
 };
+
+export const fetchCover = async (url: string) =>
+  await fetchCapped(url, FILL_LIMITS.coverBytes, "omit");
+
+const sameOrigin = (url: string, pageUrl: string) => {
+  const origin = URL.parse(url)?.origin;
+
+  return origin !== undefined && origin === URL.parse(pageUrl)?.origin;
+};
+
+export const fetchPicture = async (url: string, pageUrl: string) =>
+  await fetchCapped(url, BLOB_MAX_BYTES, sameOrigin(url, pageUrl) ? "include" : "omit");

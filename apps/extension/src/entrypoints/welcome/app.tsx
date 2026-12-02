@@ -97,7 +97,9 @@ export const Welcome = ({ ask }: WelcomeProps) => {
       <Account status={status} />
       <p className="text-body text-muted-foreground">
         Click the Inteligir button in the toolbar to save the page you&rsquo;re on, or right-click a
-        page, a link or an image. Everything you save lands in Unsorted.
+        page, a link or an image. The button and the right-click menu also take a screenshot of what
+        shows, the whole page or an area you drag over (Alt+Shift+S). Before it saves, you pick a
+        folder, tags and a note, or turn that off in the popup to save straight to Unsorted.
       </p>
     </main>
   );

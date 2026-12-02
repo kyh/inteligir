@@ -14,7 +14,14 @@ import { WORKER_CONDITIONS } from "./worker-conditions.ts";
 
 const { version } = product;
 
-const NAMED_FILES = ["background.js", "capture.js", "manifest.json", "popup.html", "welcome.html"];
+const NAMED_FILES = [
+  "background.js",
+  "capture.js",
+  "manifest.json",
+  "popup.html",
+  "select-area.js",
+  "welcome.html",
+];
 
 const fail = (message: string): never => {
   throw new Error(`@repo/extension: ${message}`);

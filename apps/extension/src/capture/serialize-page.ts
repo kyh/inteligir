@@ -73,7 +73,8 @@ const setBase = (clone: Element, baseUri: string) => {
 
 export const serializePage = (source: Document) => {
   const cloneNode = source.documentElement.cloneNode(true);
-  const clone = cloneNode instanceof Element ? cloneNode : null;
+  const realm = source.defaultView;
+  const clone = realm !== null && cloneNode instanceof realm.Element ? cloneNode : null;
   let html: string | null = null;
 
   if (clone !== null) {
