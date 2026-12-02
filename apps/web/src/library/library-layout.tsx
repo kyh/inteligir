@@ -97,7 +97,7 @@ const reload = () => {
   window.location.reload();
 };
 
-export const LibraryLayout = ({ opening }: { readonly opening: TabOpening }) => (
+const LibraryLayout = ({ opening }: { readonly opening: TabOpening }) => (
   <div data-library>
     {opening.kind === "open" ? <OpenLibrary {...opening} /> : null}
     {opening.kind === "unreached" ? <OpenFailedPage reload={reload} /> : null}

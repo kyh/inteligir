@@ -1,12 +1,13 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import assert from "node:assert/strict";
+import { afterEach, describe, it, mock } from "node:test";
+import { waitFor } from "@repo/contract/test-support/timers.test-utils";
 
 import { desktopBridge } from "./desktop-bridge.ts";
 import type { DesktopUpdateState } from "./desktop-bridge.ts";
 import { underShell as standIn } from "../test-support/desktop-shell.test-utils.ts";
 
 afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
+  mock.restoreAll();
 });
 
 type ShellAnswer = {
@@ -15,13 +16,14 @@ type ShellAnswer = {
   readonly version?: string;
 } | null;
 
-const silenced = () => vi.spyOn(console, "warn").mockImplementation(() => {});
+const silenced = () => mock.method(console, "warn", () => {});
 
 let push: ReturnType<typeof standIn>["push"] = () => {};
 
 const underShell = (answer: (command: string) => ShellAnswer) => {
-  ({ push } = standIn(answer));
-  const bridge = desktopBridge();
+  const shell = standIn(answer);
+  ({ push } = shell);
+  const bridge = desktopBridge(shell.host);
 
   if (bridge === null) {
     throw new Error("the bridge stayed shut under the shell");
@@ -32,7 +34,8 @@ const underShell = (answer: (command: string) => ShellAnswer) => {
 
 describe("the Mac app's door", () => {
   it("is shut in a browser tab", () => {
-    expect(desktopBridge()).toBeNull();
+    assert.strictEqual(desktopBridge({}), null);
+    assert.strictEqual(desktopBridge(undefined), null);
   });
 
   it("asks the shell's command and hands back the state it answered", async () => {
@@ -44,13 +47,13 @@ describe("the Mac app's door", () => {
       return { status: "available", version: "1.2.3" };
     });
 
-    await expect(bridge.checkForUpdates()).resolves.toStrictEqual({
+    assert.deepStrictEqual(await bridge.checkForUpdates(), {
       status: "available",
       version: "1.2.3",
     });
     await bridge.downloadUpdate();
     await bridge.installUpdate();
-    expect(asked).toStrictEqual(["check-for-updates", "download-update", "install-update"]);
+    assert.deepStrictEqual(asked, ["check-for-updates", "download-update", "install-update"]);
   });
 
   it("tells a check that failed from a download and an install that did", async () => {
@@ -64,16 +67,16 @@ describe("the Mac app's door", () => {
           },
     );
 
-    await expect(bridge.checkForUpdates()).resolves.toStrictEqual({
+    assert.deepStrictEqual(await bridge.checkForUpdates(), {
       message: "offline",
       status: "check-failed",
     });
-    await expect(bridge.downloadUpdate()).resolves.toStrictEqual({
+    assert.deepStrictEqual(await bridge.downloadUpdate(), {
       message: "offline",
       status: "download-failed",
       version: "1.2.3",
     });
-    await expect(bridge.installUpdate()).resolves.toStrictEqual({
+    assert.deepStrictEqual(await bridge.installUpdate(), {
       message: "offline",
       status: "install-failed",
       version: "1.2.3",
@@ -91,9 +94,9 @@ describe("the Mac app's door", () => {
       return { status: "ready" };
     });
 
-    await expect(bridge.checkForUpdates()).resolves.toBeNull();
-    await expect(bridge.installUpdate()).resolves.toBeNull();
-    expect(warned).toHaveBeenCalledTimes(2);
+    assert.strictEqual(await bridge.checkForUpdates(), null);
+    assert.strictEqual(await bridge.installUpdate(), null);
+    assert.strictEqual(warned.mock.callCount(), 2);
   });
 
   it("hands a listener every state the shell pushes, and drops a frame it does not know", async () => {
@@ -105,14 +108,14 @@ describe("the Mac app's door", () => {
       heard.push(state);
     });
 
-    await vi.waitFor(async () => {
+    await waitFor(() => {
       push("update-state", { downloadPercent: 40, status: "downloading" });
-      expect(heard.length).toBeGreaterThan(0);
+      assert.ok(heard.length > 0);
     });
     push("update-state", { status: "ready" });
-    expect(heard.at(-1)).toStrictEqual({ downloadPercent: 40, status: "downloading" });
-    expect(heard.every((state) => state.status === "downloading")).toBe(true);
-    expect(warned).toHaveBeenCalledOnce();
+    assert.deepStrictEqual(heard.at(-1), { downloadPercent: 40, status: "downloading" });
+    assert.ok(heard.every((state) => state.status === "downloading"));
+    assert.strictEqual(warned.mock.callCount(), 1);
     stop();
   });
 });
