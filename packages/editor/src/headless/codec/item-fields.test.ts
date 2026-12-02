@@ -166,10 +166,8 @@ describe("the keys an item's fields are read from", () => {
     });
     assert.deepStrictEqual(facts.properties, {});
     assert.strictEqual(said("author: '[[Ada]]'\n").fields.author, "Ada");
-    assert.partialDeepStrictEqual(said("author: [Ada, 2]\n"), {
-      fields: { author: null },
-      properties: { author: ["Ada", 2] },
-    });
+    assert.deepStrictEqual(said("author: [Ada, 2]\n").fields.author, null);
+    assert.deepStrictEqual(said("author: [Ada, 2]\n").properties, { author: ["Ada", 2] });
   });
 
   it("cuts a line to what a field holds, between characters", () => {
@@ -246,33 +244,27 @@ describe("a file's aliases", () => {
 
   it("reads Obsidian's older `alias:` only where no `aliases:` is", () => {
     assert.deepStrictEqual(aliasesOf("alias: Retro\n"), ["Retro"]);
-    assert.partialDeepStrictEqual(said("aliases: [A]\nalias: B\n"), {
-      fields: { aliases: ["A"] },
-      properties: { alias: "B" },
-    });
+    assert.deepStrictEqual(aliasesOf("aliases: [A]\nalias: B\n"), ["A"]);
+    assert.deepStrictEqual(said("aliases: [A]\nalias: B\n").properties, { alias: "B" });
   });
 
   it("keeps the first of a spelling, and leaves what is no name a property", () => {
-    assert.partialDeepStrictEqual(
-      said("aliases:\n  - ' Padded '\n  - ''\n  - padded\n  - Other\n"),
-      {
-        fields: { aliases: ["Padded", "Other"] },
-        properties: { aliases: [""] },
-      },
+    assert.deepStrictEqual(aliasesOf("aliases:\n  - ' Padded '\n  - ''\n  - padded\n  - Other\n"), [
+      "Padded",
+      "Other",
+    ]);
+    assert.deepStrictEqual(
+      said("aliases:\n  - ' Padded '\n  - ''\n  - padded\n  - Other\n").properties,
+      { aliases: [""] },
     );
-    assert.partialDeepStrictEqual(said("aliases: [1, two]\n"), {
-      fields: { aliases: ["two"] },
-      properties: { aliases: [1] },
-    });
-    assert.partialDeepStrictEqual(said("aliases: 42\n"), {
-      fields: { aliases: [] },
-      properties: { aliases: 42 },
-    });
-    assert.partialDeepStrictEqual(said("aliases: {a: b}\n"), {
-      fields: { aliases: [] },
-      properties: { aliases: { a: "b" } },
-    });
-    assert.partialDeepStrictEqual(said("aliases:\n"), { fields: { aliases: [] }, properties: {} });
+    assert.deepStrictEqual(aliasesOf("aliases: [1, two]\n"), ["two"]);
+    assert.deepStrictEqual(said("aliases: [1, two]\n").properties, { aliases: [1] });
+    assert.deepStrictEqual(aliasesOf("aliases: 42\n"), []);
+    assert.deepStrictEqual(said("aliases: 42\n").properties, { aliases: 42 });
+    assert.deepStrictEqual(aliasesOf("aliases: {a: b}\n"), []);
+    assert.deepStrictEqual(said("aliases: {a: b}\n").properties, { aliases: { a: "b" } });
+    assert.deepStrictEqual(aliasesOf("aliases:\n"), []);
+    assert.deepStrictEqual(said("aliases:\n").properties, {});
   });
 
   it("takes no more than an item holds, and leaves the rest", () => {
@@ -305,25 +297,21 @@ describe("a file's tags", () => {
   });
 
   it("reads only what an inline `#` could spell, and leaves the rest a property", () => {
-    assert.partialDeepStrictEqual(said("tags: [2026, reading list, ok]\n"), {
-      fields: { tags: ["ok"] },
-      properties: { tags: [2026, "reading list"] },
+    assert.deepStrictEqual(tagsOf("tags: [2026, reading list, ok]\n"), ["ok"]);
+    assert.deepStrictEqual(said("tags: [2026, reading list, ok]\n").properties, {
+      tags: [2026, "reading list"],
     });
-    assert.partialDeepStrictEqual(said('tags: ["2026", ok]\n'), {
-      fields: { tags: ["ok"] },
-      properties: { tags: ["2026"] },
-    });
-    assert.partialDeepStrictEqual(said("tags: 2026\n"), {
-      fields: { tags: [] },
-      properties: { tags: 2026 },
-    });
+    assert.deepStrictEqual(tagsOf('tags: ["2026", ok]\n'), ["ok"]);
+    assert.deepStrictEqual(said('tags: ["2026", ok]\n').properties, { tags: ["2026"] });
+    assert.deepStrictEqual(tagsOf("tags: 2026\n"), []);
+    assert.deepStrictEqual(said("tags: 2026\n").properties, { tags: 2026 });
   });
 
   it("leaves a tag past a line a property", () => {
     const tag = "a".repeat(LINE);
-    assert.partialDeepStrictEqual(said(`tags: [${tag}, ${PAST_A_LINE}]\n`), {
-      fields: { tags: [tag] },
-      properties: { tags: [PAST_A_LINE] },
+    assert.deepStrictEqual(tagsOf(`tags: [${tag}, ${PAST_A_LINE}]\n`), [tag]);
+    assert.deepStrictEqual(said(`tags: [${tag}, ${PAST_A_LINE}]\n`).properties, {
+      tags: [PAST_A_LINE],
     });
   });
 });

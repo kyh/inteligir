@@ -172,6 +172,7 @@ describe("a body change applied through an editor holding the body", () => {
       read().map(({ block }) => block),
       [p("one", "so before and after")],
     );
+    assert.strictEqual(editor.children[0]?.children.length, 3);
     assert.partialDeepStrictEqual(editor.children[0]?.children, [
       { text: "so before and " },
       { children: [{ text: "que" }], type: "slash_input" },

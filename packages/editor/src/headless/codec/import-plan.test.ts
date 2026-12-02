@@ -370,6 +370,7 @@ describe("an Obsidian vault read into the library", () => {
     );
 
     const alpha = items.find((item) => item.fields.title === "Alpha");
+    assert.strictEqual(alpha?.blocks.map(({ block }) => block).length, 1);
     assert.partialDeepStrictEqual(
       alpha?.blocks.map(({ block }) => block),
       [
@@ -383,6 +384,7 @@ describe("an Obsidian vault read into the library", () => {
         },
       ],
     );
+    assert.strictEqual(alpha?.blocks[0]?.block.children.length, 3);
   });
 
   it("plans no more aliases than an item holds", () => {
@@ -404,6 +406,7 @@ describe("an Obsidian vault read into the library", () => {
       block.type === "img" || block.type === "file" ? [block] : [],
     );
 
+    assert.strictEqual(media.length, 2);
     assert.partialDeepStrictEqual(media, [
       { sha: shaOf("assets/shot.png"), type: "img", width: 300 },
       { name: "board.canvas", sha: shaOf("board.canvas"), type: "file" },
@@ -422,6 +425,7 @@ describe("an Obsidian vault read into the library", () => {
   it("makes a picture no note shows an item that is its own cover", () => {
     const sha = shaOf("Photos/shot.png");
     const { items } = readFolder({}, new Map([["Photos/shot.png", sha]]));
+    assert.strictEqual(items.length, 1);
     assert.partialDeepStrictEqual(items, [
       {
         fields: {
@@ -477,6 +481,7 @@ describe("an Obsidian vault read into the library", () => {
         items.map((item) => item.fields.title),
         ["Note"],
       );
+      assert.strictEqual(items[0]?.blocks.map(({ block }) => block).length, 1);
       assert.partialDeepStrictEqual(
         items[0]?.blocks.map(({ block }) => block),
         [{ sha, type: "img" }],
@@ -491,6 +496,7 @@ describe("an Obsidian vault read into the library", () => {
       properties: { status: "active" },
       tags: ["work"],
     });
+    assert.deepStrictEqual([project.fields.aliases, project.fields.tags], [["PX"], ["work"]]);
   });
 
   it("reads a saved link: its cover and its page", () => {

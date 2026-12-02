@@ -188,6 +188,8 @@ describe("an edit beside a pill", () => {
       changes: [{ block: { children: [{ text: "four of them" }] }, kind: "put" }],
       kind: "changed",
     });
+    assert.ok(edited.kind === "changed");
+    assert.strictEqual(edited.changes.length, 1);
   });
 
   it("lands a pill's new source with the label it was written under, for the note to settle", () => {

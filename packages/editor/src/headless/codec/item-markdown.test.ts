@@ -702,6 +702,7 @@ describe("a tab's label", () => {
     assert.partialDeepStrictEqual(item.blocks[0]?.block, {
       children: [{ label: "Draft 2", type: "tab_panel" }],
     });
+    assert.strictEqual(item.blocks[0]?.block.children.length, 1);
   });
 });
 
@@ -756,6 +757,8 @@ describe("one file as its item", () => {
       title: "Fixture",
       url: "https://example.com/post",
     });
+    assert.deepStrictEqual(item.fields.properties.people, ["Ada", "Lin"]);
+    assert.deepStrictEqual(item.fields.tags, ["reading", "work/q3"]);
     assert.partialDeepStrictEqual(imported("---\nkind: book\n---\n\nBody.\n").fields, {
       kind: "note",
       properties: { kind: "book" },
@@ -791,6 +794,9 @@ describe("one file as its item", () => {
       reading: { state: "none" },
       tags: ["work"],
     });
+    assert.deepStrictEqual(item.fields.aliases, []);
+    assert.deepStrictEqual(item.fields.properties.tags, ["reading list", 2026]);
+    assert.deepStrictEqual(item.fields.tags, ["work"]);
   });
 
   it("keeps a block that is not YAML as the note's first code block", () => {

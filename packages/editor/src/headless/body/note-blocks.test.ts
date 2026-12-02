@@ -91,6 +91,7 @@ describe("a note's body as an editor holds it", () => {
     assert.deepStrictEqual(rest, []);
     assert.strictEqual(only?.section, "note");
     assert.partialDeepStrictEqual(only?.block, { children: [{ text: "" }], type: "p" });
+    assert.strictEqual(only?.block.children.length, 1);
   });
 
   it("reads a block around a picker open in it, and leaves out what no store takes", () => {

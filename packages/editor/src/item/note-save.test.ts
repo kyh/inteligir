@@ -403,6 +403,7 @@ describe("an open note as its page goes", () => {
     const { notes, type } = await open();
     type("a1", "one!");
     goBehind();
+    assert.strictEqual(notes.sent.length, 1);
     assert.partialDeepStrictEqual(notes.sent, [{ outlives: true }]);
   });
 
@@ -411,6 +412,7 @@ describe("an open note as its page goes", () => {
     type("a1", "x".repeat(61 * 1024));
     assert.strictEqual(saver.unloadLoses(), true);
     goBehind();
+    assert.strictEqual(notes.sent.length, 1);
     assert.partialDeepStrictEqual(notes.sent, [{ outlives: false }]);
   });
 

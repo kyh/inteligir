@@ -136,10 +136,16 @@ describe(readMarkdown.name, () => {
 
   it("reads Obsidian's links only when the caller resolves them", () => {
     const md = "See [[Plan]] and [[Gone]].\n";
-    assert.partialDeepStrictEqual(read(md), {
+    const unresolved = read(md);
+    assert.partialDeepStrictEqual(unresolved, {
       ok: true,
       value: [{ children: [{ text: "See [[Plan]] and [[Gone]]." }] }],
     });
+    assert.ok(unresolved.ok);
+    assert.deepStrictEqual(
+      unresolved.value.map((block) => block.children.length),
+      [1],
+    );
 
     const resolved = readMarkdown(headlessEditor(), md, {
       wiki: (link) =>
@@ -158,6 +164,11 @@ describe(readMarkdown.name, () => {
         },
       ],
     });
+    assert.ok(resolved.ok);
+    assert.deepStrictEqual(
+      resolved.value.map((block) => block.children.length),
+      [3],
+    );
   });
 });
 
