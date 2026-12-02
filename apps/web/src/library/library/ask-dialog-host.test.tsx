@@ -2,7 +2,8 @@ import { createFakeCell } from "@repo/contract/test-support/fake-cell.test-utils
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { fakePageLibrary, renderOnLibrary } from "../test-support/fake-page-library.test-utils.tsx";
+import { fakePageLibrary } from "../test-support/fake-page-library.test-utils.ts";
+import { renderOnLibrary } from "../test-support/render-on-library.test-utils.tsx";
 import { askFolder, askName, askTags } from "./ask.ts";
 import { AskDialogHost } from "./ask-dialog-host.tsx";
 

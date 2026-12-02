@@ -137,9 +137,10 @@ The guards, vendored code, the toolchain's pins and the build's rules.
   APIs, a dependency's internal calls counted, and a store or session failure
   injected into a database suite. Why: no real implementation runs under
   vitest. `oxlint.config.ts`.
-- **A suite that drives its subject through the editor harness, or tests a
-  stylesheet, is exempt from `colocated-tests` (`HARNESS_DRIVEN_SUITES`).**
-  Why: its subject is loaded by the kit or is CSS, so no import names it.
+- **A suite that drives its subject through the editor harness or the library
+  page's, or tests a stylesheet, is exempt from `colocated-tests`
+  (`HARNESS_DRIVEN_SUITES`).** Why: its subject is loaded by the kit or the
+  page, or is CSS, so no import names it.
   `oxlint.config.ts`.
 - **A suite that does real work past vitest's default keeps its timeout,
   counted in `SLOW_SUITES`, and waits no event ends are counted in

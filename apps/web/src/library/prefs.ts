@@ -1,7 +1,7 @@
 import { listingSortSchema } from "@repo/contract/library/listing-sort";
 import { SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH } from "@repo/ui/lib/sidebar-bounds";
-import { parseTheme } from "@repo/ui/lib/theme";
-import type { Theme } from "@repo/ui/lib/theme";
+import { parseTheme } from "@repo/ui/lib/theme-choice";
+import type { Theme } from "@repo/ui/lib/theme-choice";
 import { z } from "zod";
 import { useStore } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";

@@ -3,7 +3,7 @@ import { createFakeCell } from "@repo/contract/test-support/fake-cell.test-utils
 import type { FakeCell } from "@repo/contract/test-support/fake-cell.test-utils";
 import { getEditorHostActions } from "@repo/editor/host-io";
 import { getLiveEditor } from "@repo/editor/live-editor";
-import { toast } from "@repo/ui/components/sonner";
+import { toast } from "@repo/ui/lib/toast";
 import { platformShortcutModifier } from "@repo/ui/lib/hotkey-spelling";
 import { OFFLINE_KEEPS } from "@repo/editor/item/item-editor";
 import { onlineManager } from "@tanstack/react-query";
@@ -16,8 +16,8 @@ import { newId } from "./cloud/new-id.ts";
 import { windowLayout } from "./prefs.ts";
 import { layOutCardGrids } from "./test-support/card-grid-layout.test-utils.ts";
 import { addressed, openedOver, renderLibraryAt } from "./test-support/library-page.test-utils.tsx";
-import { fakePageLibrary } from "./test-support/fake-page-library.test-utils.tsx";
-import type { CellCall } from "./test-support/fake-page-library.test-utils.tsx";
+import { fakePageLibrary } from "./test-support/fake-page-library.test-utils.ts";
+import type { CellCall } from "./test-support/fake-page-library.test-utils.ts";
 
 afterEach(() => {
   onlineManager.setOnline(true);

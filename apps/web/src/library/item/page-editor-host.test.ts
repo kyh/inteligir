@@ -6,7 +6,9 @@ import type { Deferred } from "@repo/contract/deferred";
 import { fileSha } from "@repo/contract/library/file-sha";
 import { createFakeCell } from "@repo/contract/test-support/fake-cell.test-utils";
 import { onlineManager } from "@tanstack/react-query";
-import { describe, expect, it, vi } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it, mock } from "node:test";
+import { waitFor } from "@repo/contract/test-support/timers.test-utils";
 
 import { libraryQueries } from "../cloud/library-queries.ts";
 import { createPageQueryClient } from "../cloud/v1.ts";
@@ -51,8 +53,8 @@ const install = (
       settings: false,
       words: null,
     }),
-    openItem: vi.fn<LibraryGoes["openItem"]>(),
-    showScope: vi.fn<LibraryGoes["showScope"]>(),
+    openItem: mock.fn<LibraryGoes["openItem"]>(),
+    showScope: mock.fn<LibraryGoes["showScope"]>(),
   } satisfies Pick<LibraryGoes, "now" | "openItem" | "showScope">;
 
   installPageEditorHost({
@@ -113,18 +115,18 @@ describe("the page's editor host", () => {
     });
     install(refused);
 
-    await expect(getEditorHostIo().readItemBlocks(PLANS)).resolves.toStrictEqual([paragraph]);
-    await expect(getEditorHostIo().readItemBlocks(GONE)).resolves.toBeNull();
+    assert.deepStrictEqual(await getEditorHostIo().readItemBlocks(PLANS), [paragraph]);
+    assert.strictEqual(await getEditorHostIo().readItemBlocks(GONE), null);
   });
 
   it("keeps a pasted file by sending it up first, and answers the sha it went under", async () => {
     const bytes = new Uint8Array([1, 2, 3]);
     install(cell.device("paste").transport.fetch);
 
-    await expect(getEditorHostIo().keepFile(bytes, "image/png")).resolves.toStrictEqual({
+    assert.deepStrictEqual(await getEditorHostIo().keepFile(bytes, "image/png"), {
       sha: fileSha(bytes),
     });
-    expect(cell.uploads).toStrictEqual([fileSha(bytes)]);
+    assert.deepStrictEqual(cell.uploads, [fileSha(bytes)]);
   });
 
   it("reads a note whole, and saves it over the version it read, a small save sent to outlive the page", async () => {
@@ -132,27 +134,33 @@ describe("the page's editor host", () => {
     install(refused);
     const { notes } = getEditorHostIo();
 
-    await expect(notes.read(id)).resolves.toStrictEqual({
+    assert.deepStrictEqual(await notes.read(id), {
       blocks: held("Read here."),
       deleted: false,
       title: "Minutes",
       version: 1,
     });
-    await expect(notes.read(GONE)).resolves.toBeNull();
-    await expect(
-      notes.save({ baseVersion: 1, blocks: held("Typed here."), id }, false),
-    ).resolves.toStrictEqual({ kind: "saved", version: 2 });
-    await expect(
-      notes.save({ baseVersion: 1, blocks: held("Typed elsewhere."), id }, true),
-    ).resolves.toStrictEqual({ kind: "stale" });
-    await expect(
-      notes.save({ baseVersion: 1, blocks: held("Typed here."), id: GONE }, false),
-    ).resolves.toStrictEqual({ kind: "missing" });
-    expect(cell.calls.filter((call) => call.endsWith("library/items/saveBody"))).toStrictEqual([
-      "page library/items/saveBody",
-      "outliving library/items/saveBody",
-      "page library/items/saveBody",
-    ]);
+    assert.strictEqual(await notes.read(GONE), null);
+    assert.deepStrictEqual(
+      await notes.save({ baseVersion: 1, blocks: held("Typed here."), id }, false),
+      { kind: "saved", version: 2 },
+    );
+    assert.deepStrictEqual(
+      await notes.save({ baseVersion: 1, blocks: held("Typed elsewhere."), id }, true),
+      { kind: "stale" },
+    );
+    assert.deepStrictEqual(
+      await notes.save({ baseVersion: 1, blocks: held("Typed here."), id: GONE }, false),
+      { kind: "missing" },
+    );
+    assert.deepStrictEqual(
+      cell.calls.filter((call) => call.endsWith("library/items/saveBody")),
+      [
+        "page library/items/saveBody",
+        "outliving library/items/saveBody",
+        "page library/items/saveBody",
+      ],
+    );
   });
 
   it("reads a note as this tab last read it while the cloud can't be reached, and nothing it never read", async () => {
@@ -165,8 +173,8 @@ describe("the page's editor host", () => {
     page.setOffline(true);
 
     try {
-      await expect(notes.read(id)).resolves.toMatchObject({ blocks: held("Read before.") });
-      await expect(notes.read(unread)).rejects.toThrow();
+      assert.partialDeepStrictEqual(await notes.read(id), { blocks: held("Read before.") });
+      await assert.rejects(notes.read(unread));
     } finally {
       page.setOffline(false);
     }
@@ -196,12 +204,12 @@ describe("the page's editor host", () => {
       heard += 1;
     });
 
-    expect(notes.reach.get()).toBe(true);
+    assert.strictEqual(notes.reach.get(), true);
     onlineManager.setOnline(false);
-    expect(notes.reach.get()).toBe(false);
+    assert.strictEqual(notes.reach.get(), false);
     onlineManager.setOnline(true);
     stop();
-    expect(heard).toBe(2);
+    assert.strictEqual(heard, 2);
   });
 
   it("opens the item a link names and shows the grid of a tag a note names", () => {
@@ -210,8 +218,14 @@ describe("the page's editor host", () => {
     getEditorHostIo().openItem(PLANS);
     getEditorHostActions().items.showTag("field");
 
-    expect(goes.openItem).toHaveBeenCalledExactlyOnceWith(PLANS);
-    expect(goes.showScope).toHaveBeenCalledExactlyOnceWith({ kind: "tag", tag: "field" });
+    assert.deepStrictEqual(
+      goes.openItem.mock.calls.map(({ arguments: args }) => args),
+      [[PLANS]],
+    );
+    assert.deepStrictEqual(
+      goes.showScope.mock.calls.map(({ arguments: args }) => args),
+      [[{ kind: "tag", tag: "field" }]],
+    );
   });
 
   it("quotes a passage asked about in the tab's composer, on the panel's Agent tab", () => {
@@ -220,8 +234,8 @@ describe("the page's editor host", () => {
     getEditorHostActions().agent.askAboutSelection("the passage");
 
     const { composer, panelTab } = workspace.store.getState();
-    expect(composer.text).toBe("> the passage\n\n");
-    expect(panelTab).toBe("agent");
+    assert.strictEqual(composer.text, "> the passage\n\n");
+    assert.strictEqual(panelTab, "agent");
   });
 
   it("makes a note in the folder of the item open now, as its view read it", async () => {
@@ -232,15 +246,15 @@ describe("the page's editor host", () => {
 
     const id = await getEditorHostActions().items.createNote({ blocks: [], title: "Cut" });
 
-    expect(cell.item(id)?.fields).toMatchObject({ parentId, title: "Cut" });
+    assert.partialDeepStrictEqual(cell.item(id)?.fields, { parentId, title: "Cut" });
   });
 
   it("hands the editor the library's titles as the page's query of them answers", async () => {
     const id = cell.seed.item({ title: "Quarterly plan" });
     install(refused);
 
-    await vi.waitFor(() => {
-      expect(libraryTitles.getState().byId.get(id)).toBe("Quarterly plan");
+    await waitFor(() => {
+      assert.strictEqual(libraryTitles.getState().byId.get(id), "Quarterly plan");
     });
   });
 });

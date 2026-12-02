@@ -1,16 +1,15 @@
 import { BULK_ITEMS_MAX } from "@repo/contract/library/library-wire";
 import { createFakeCell } from "@repo/contract/test-support/fake-cell.test-utils";
-import { toast, Toaster } from "@repo/ui/components/sonner";
+import { toast } from "@repo/ui/lib/toast";
+import { Toaster } from "@repo/ui/components/sonner";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ThemeProvider } from "#/components/theme-provider.tsx";
 
-import {
-  fakePageLibrary,
-  renderHookOnLibrary,
-} from "../test-support/fake-page-library.test-utils.tsx";
-import type { CellCall } from "../test-support/fake-page-library.test-utils.tsx";
+import { fakePageLibrary } from "../test-support/fake-page-library.test-utils.ts";
+import { renderHookOnLibrary } from "../test-support/render-on-library.test-utils.tsx";
+import type { CellCall } from "../test-support/fake-page-library.test-utils.ts";
 import { useLibraryVerbs } from "./library-verbs.ts";
 
 afterEach(() => {

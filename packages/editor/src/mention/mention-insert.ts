@@ -1,7 +1,7 @@
 import { getMentionOnSelectItem } from "@platejs/mention";
 import type { SlateEditor } from "platejs";
 
-import { toast } from "@repo/ui/components/sonner";
+import { toast } from "@repo/ui/lib/toast";
 
 import { consumeTriggerLead } from "@repo/editor/headless/combobox-input";
 import { getEditorHostActions } from "@repo/editor/host-io";

@@ -58,9 +58,10 @@ vercel.json      the functions' region and the crons
 then `start` serve the built app there; both read the root `.env.database`, then
 `.env`. `next build` must list `/library*` and `/app/*` as `ƒ`, never `◐`: a
 partial prerender writes its shell's scripts without the nonce. This app's
-suites are three vitest projects (`vitest.config.ts`): `site`, under node, and
-the tab's `library` (node, `*.test.ts`) and `library-dom` (jsdom,
-`*.test.tsx`), compiled by the React Compiler as it ships. `generate` runs
+suites that render nothing (`*.test.ts`, the site's and the tab's) run on
+`node --test`, preloading `src/test-support/`'s `?raw` loader and console.error
+gate; the tab's DOM suites (`*.test.tsx`) run on vitest under jsdom
+(`vitest.config.ts`), compiled by the React Compiler as it ships. `generate` runs
 `next typegen`, whose route types the app's program, its `typecheck` and the
 root's lint read.
 

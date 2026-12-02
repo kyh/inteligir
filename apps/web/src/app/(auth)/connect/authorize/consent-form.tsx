@@ -7,7 +7,8 @@ import type { ConsentRequest } from "@repo/service/auth/consent-request";
 import { Button } from "@repo/ui/components/button";
 import { Checkbox } from "@repo/ui/components/checkbox";
 
-import { AuthError, AuthShell, fieldValue, useAuthSubmit } from "#/components/auth-shell.tsx";
+import { AuthError, AuthShell } from "#/components/auth-shell.tsx";
+import { fieldValue, useAuthSubmit } from "#/components/auth-submit.ts";
 import { authClient, authErrorMessage } from "#/lib/auth-client.ts";
 
 type Ask = Extract<ConsentRequest, { readonly kind: "ask" }>;

@@ -2,7 +2,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { createORPCErrorFromJson } from "@orpc/client";
 import { NEEDS_CONNECTION } from "@repo/contract/needs-connection";
 import { deferred } from "@repo/contract/deferred";
-import { toast } from "@repo/ui/components/sonner";
+import { toast } from "@repo/ui/lib/toast";
 import { onlineManager } from "@tanstack/react-query";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -11,12 +11,13 @@ import { z } from "zod";
 import { PausedWrites } from "../cloud/needs-connection.tsx";
 import { usePageLibrary } from "../cloud/library-context.tsx";
 import type { PageLibrary } from "../cloud/library-context.tsx";
-import { fakePageLibrary, renderOnLibrary } from "../test-support/fake-page-library.test-utils.tsx";
+import { fakePageLibrary } from "../test-support/fake-page-library.test-utils.ts";
+import { renderOnLibrary } from "../test-support/render-on-library.test-utils.tsx";
 import type {
   CellCall,
   ThreadEventRow,
   ThreadRow,
-} from "../test-support/fake-page-library.test-utils.tsx";
+} from "../test-support/fake-page-library.test-utils.ts";
 import { AgentPanel } from "./agent-panel.tsx";
 import { TIDY_LABEL, TIDY_PLACEHOLDER, TIDY_VIEW_CONTEXT, tidyMessage } from "./tidy-library.ts";
 

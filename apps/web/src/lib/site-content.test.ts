@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { PAGES } from "./page-meta.ts";
 import {
@@ -45,94 +46,104 @@ const claimsIn = (text: string) =>
   RETIRED_CLAIMS.flatMap(([claim, pattern]) => (pattern.test(flowing(text)) ? [claim] : []));
 
 describe("the site's markdown", () => {
-  it.each([
+  for (const [_page, markdown] of [
     ["home", homeMarkdown],
     ["about", aboutMarkdown],
     ["contact", contactMarkdown],
-  ])("%s opens with one h1 and carries real content", (_page, markdown) => {
-    expect(markdown.startsWith("# ")).toBe(true);
-    expect(markdown.match(/^# /gmu)).toHaveLength(1);
-    expect(markdown.length).toBeGreaterThan(MIN_CHARS);
-  });
+  ] as const) {
+    it(`${_page} opens with one h1 and carries real content`, () => {
+      assert.strictEqual(markdown.startsWith("# "), true);
+      assert.strictEqual(markdown.match(/^# /gmu)?.length, 1);
+      assert.ok(markdown.length > MIN_CHARS);
+    });
+  }
 
-  it.each([
+  for (const [_page, markdown] of [
     ["home", homeMarkdown],
     ["about", aboutMarkdown],
     ["contact", contactMarkdown],
     ["llms.txt", LLMS],
-  ])("%s makes none of the replaced product's claims", (_page, markdown) => {
-    expect(claimsIn(markdown)).toStrictEqual([]);
-  });
+  ] as const) {
+    it(`${_page} makes none of the replaced product's claims`, () => {
+      assert.deepStrictEqual(claimsIn(markdown), []);
+    });
+  }
 
-  it.each([
+  for (const [_page, markdown] of [
     ["home", homeMarkdown],
     ["about", aboutMarkdown],
     ["llms.txt", LLMS],
-  ])("%s says what the product is", (_page, markdown) => {
-    const text = flowing(markdown);
-    expect(text).toMatch(/\baccount is required\b/iu);
-    expect(text).toMatch(/\bfirst 1 GB is free\b/iu);
-    expect(text).toMatch(/\bkeeps what (?:you last opened|it last read)\b/iu);
-    expect(text).toMatch(/\bwith no connection\b/iu);
-    expect(text).toMatch(/\bagent is built in\b|\bbuilt-in (?:AI )?agent\b/iu);
-    expect(text).toMatch(/\b100 MB\b/u);
-    expect(text).toMatch(/\bcloud reads\b/iu);
-  });
+  ] as const) {
+    it(`${_page} says what the product is`, () => {
+      const text = flowing(markdown);
+      assert.match(text, /\baccount is required\b/iu);
+      assert.match(text, /\bfirst 1 GB is free\b/iu);
+      assert.match(text, /\bkeeps what (?:you last opened|it last read)\b/iu);
+      assert.match(text, /\bwith no connection\b/iu);
+      assert.match(text, /\bagent is built in\b|\bbuilt-in (?:AI )?agent\b/iu);
+      assert.match(text, /\b100 MB\b/u);
+      assert.match(text, /\bcloud reads\b/iu);
+    });
+  }
 
   it("gives the contact email", () => {
-    expect(contactMarkdown).toContain(siteConfig.contact.email);
+    assert.ok(contactMarkdown.includes(siteConfig.contact.email));
   });
 
-  it.each([
+  for (const [_page, markdown] of [
     ["home", homeMarkdown],
     ["llms.txt", LLMS],
-  ])("%s links the library", (_page, markdown) => {
-    expect(markdown).toContain(`(${siteConfig.url}/library)`);
-  });
+  ] as const) {
+    it(`${_page} links the library`, () => {
+      assert.ok(markdown.includes(`(${siteConfig.url}/library)`));
+    });
+  }
 
   it("shapes llms.txt per llmstxt.org with when-to-use guidance", () => {
-    expect(LLMS).toMatch(/^# Inteligir\n\n> /u);
-    expect(LLMS).toContain("## When to use Inteligir");
-    expect(LLMS).toContain(`${siteConfig.url}/sitemap.xml`);
+    assert.match(LLMS, /^# Inteligir\n\n> /u);
+    assert.ok(LLMS.includes("## When to use Inteligir"));
+    assert.ok(LLMS.includes(`${siteConfig.url}/sitemap.xml`));
   });
 
   it("sends an agent to the connector of the deployment it asked, and every reader to the site", () => {
-    expect(LLMS).toContain(`${PREVIEW}/mcp`);
-    expect(LLMS).not.toContain(`${siteConfig.url}/mcp`);
-    expect(LLMS).toContain(`(${siteConfig.url}/privacy)`);
+    assert.ok(LLMS.includes(`${PREVIEW}/mcp`));
+    assert.ok(!LLMS.includes(`${siteConfig.url}/mcp`));
+    assert.ok(LLMS.includes(`(${siteConfig.url}/privacy)`));
   });
 
-  it.each(["/privacy", "/terms"])("lists the legal page %s in the sitemap", (path) => {
-    expect(SITEMAP_PATHS).toContain(path);
-  });
+  for (const path of ["/privacy", "/terms"] as const) {
+    it(`lists the legal page ${path} in the sitemap`, () => {
+      assert.ok(SITEMAP_PATHS.includes(path));
+    });
+  }
 
-  it.each(["/privacy", "/terms"])(
-    "links the legal page %s from the home page and llms.txt",
-    (path) => {
-      expect(homeMarkdown).toContain(`(${siteConfig.url}${path})`);
-      expect(LLMS).toContain(`(${siteConfig.url}${path})`);
-    },
-  );
+  for (const path of ["/privacy", "/terms"]) {
+    it(`links the legal page ${path} from the home page and llms.txt`, () => {
+      assert.ok(homeMarkdown.includes(`(${siteConfig.url}${path})`));
+      assert.ok(LLMS.includes(`(${siteConfig.url}${path})`));
+    });
+  }
 
   it("points a 404 at recovery links", () => {
     const body = notFoundMarkdown("/nope");
-    expect(body).toContain("`/nope`");
-    expect(body).toContain(`${siteConfig.url}/llms.txt`);
-    expect(body).toContain(`${siteConfig.url}/sitemap.xml`);
+    assert.ok(body.includes("`/nope`"));
+    assert.ok(body.includes(`${siteConfig.url}/llms.txt`));
+    assert.ok(body.includes(`${siteConfig.url}/sitemap.xml`));
   });
 });
 
 describe("what a page says about the product", () => {
-  it.each(Object.values(PAGES).map((page) => [page.path, page.description] as const))(
-    "%s describes itself in the product's terms",
-    (_path, description) => {
-      expect(claimsIn(description)).toStrictEqual([]);
-    },
-  );
+  for (const [_path, description] of Object.values(PAGES).map(
+    (page) => [page.path, page.description] as const,
+  )) {
+    it(`${_path} describes itself in the product's terms`, () => {
+      assert.deepStrictEqual(claimsIn(description), []);
+    });
+  }
 
   it("describes the site and the app in the product's terms", () => {
-    expect(claimsIn(siteConfig.description)).toStrictEqual([]);
-    expect(claimsIn(JSON.stringify(siteGraph()))).toStrictEqual([]);
+    assert.deepStrictEqual(claimsIn(siteConfig.description), []);
+    assert.deepStrictEqual(claimsIn(JSON.stringify(siteGraph())), []);
   });
 });
 
@@ -140,19 +151,18 @@ describe("the JSON-LD graph", () => {
   const graph = siteGraph()["@graph"];
 
   it("names the organization, the website and the app", () => {
-    expect(graph.map((node) => node["@type"])).toStrictEqual([
-      "Organization",
-      "WebSite",
-      "SoftwareApplication",
-    ]);
+    assert.deepStrictEqual(
+      graph.map((node) => node["@type"]),
+      ["Organization", "WebSite", "SoftwareApplication"],
+    );
 
     for (const node of graph) {
-      expect(node.name).toBe(siteConfig.name);
-      expect(node.url).toBe(siteConfig.url);
+      assert.strictEqual(node.name, siteConfig.name);
+      assert.strictEqual(node.url, siteConfig.url);
     }
   });
 
   it("gives the organization a contact point", () => {
-    expect(graph[0]?.contactPoint?.email).toBe(siteConfig.contact.email);
+    assert.strictEqual(graph[0]?.contactPoint?.email, siteConfig.contact.email);
   });
 });

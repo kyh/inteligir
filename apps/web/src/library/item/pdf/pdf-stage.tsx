@@ -1,6 +1,6 @@
 import type { LibraryItemFields } from "@repo/contract/library/library-item";
 import { Button } from "@repo/ui/components/button";
-import { confirm } from "@repo/ui/components/confirm-dialog";
+import { confirm } from "@repo/ui/lib/confirm";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Pencil01 as PencilIcon, FlipBackward as Undo2Icon } from "@untitledui/icons";
 import { lazy, Suspense, useEffect, useState } from "react";

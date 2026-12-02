@@ -17,7 +17,7 @@ import type { FakeEditorHostOptions } from "@repo/editor/test-support/fake-edito
 
 import { EditorHarness } from "./test-support/editor-harness.test-utils.tsx";
 
-const { toast } = await import("@repo/ui/components/sonner");
+const { toast } = await import("@repo/ui/lib/toast");
 
 vi.spyOn(toast, "error");
 
