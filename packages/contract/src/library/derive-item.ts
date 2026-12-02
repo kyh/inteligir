@@ -2,13 +2,15 @@ import { z } from "zod";
 
 import { itemNameFromUrl } from "../items/item-name.ts";
 import { urlKey, urlSearchText } from "../items/item-url.ts";
-import { inlineTagSpans } from "../knowledge/tag-grammar.ts";
+import { inlineTagSpans, movedTag } from "../knowledge/tag-grammar.ts";
+import type { TagMove } from "../knowledge/tag-grammar.ts";
 import { clipSnippet } from "../text/clip-text.ts";
 import { sameJson } from "./canonical-json.ts";
+import type { JsonValue } from "./canonical-json.ts";
 import { utf8ByteLength } from "../bytes.ts";
 import { ITEM_FIELD_CAPS } from "../items/item-field-caps.ts";
 import type { LibraryItemFields } from "./library-item.ts";
-import { collectFileShas } from "./library-nodes.ts";
+import { collectFileShas, libraryBlockSchema } from "./library-nodes.ts";
 import type { LibraryBlock, LibraryElement, LibraryNode, LibrarySection } from "./library-nodes.ts";
 
 const PREVIEW_MAX = 140;
@@ -227,6 +229,69 @@ const textTags = (node: LibraryNode, literal: boolean, into: DerivedTag[]) => {
   for (const child of node.children) {
     textTags(child, inner, into);
   }
+};
+
+const retagText = (text: string, move: TagMove) => {
+  let out = "";
+  let at = 0;
+
+  for (const span of tagSpansIn(text)) {
+    const moved = movedTag(span.tag, move);
+
+    if (moved !== span.tag) {
+      out += `${text.slice(at, span.start)}${moved === null ? span.tag : `#${moved}`}`;
+      at = span.end;
+    }
+  }
+
+  return at === 0 ? text : `${out}${text.slice(at)}`;
+};
+
+const retagNode: (node: LibraryNode, move: TagMove, literal: boolean) => JsonValue = (
+  node,
+  move,
+  literal,
+) => {
+  if (isText(node)) {
+    return literal || node.code === true ? node : { ...node, text: retagText(node.text, move) };
+  }
+
+  const inner = literal || LITERAL_TYPES.has(node.type);
+  const children: JsonValue[] = [];
+
+  for (const child of node.children) {
+    children.push(retagNode(child, move, inner));
+  }
+
+  return { ...node, children };
+};
+
+const marksHighlight: (node: LibraryNode) => boolean = (node) =>
+  isText(node) ? node.highlight === true : node.children.some(marksHighlight);
+
+export const holdsHighlight = (blocks: readonly BodyBlock[]) =>
+  blocks.some(({ block }) => marksHighlight(block));
+
+export const retaggedBlocks = (blocks: readonly BodyBlock[], move: TagMove) => {
+  let changed = false;
+
+  const next = blocks.map((body) => {
+    if (body.section !== "note") {
+      return body;
+    }
+
+    const moved = retagNode(body.block, move, false);
+
+    if (sameJson(moved, body.block)) {
+      return body;
+    }
+
+    changed = true;
+
+    return { block: libraryBlockSchema.parse(moved), section: body.section } satisfies BodyBlock;
+  });
+
+  return changed ? next : null;
 };
 
 const WORD = /\S+/gu;

@@ -1,6 +1,6 @@
 import { urlKey } from "@repo/contract/items/item-url";
 import type { ParentTarget } from "@repo/contract/library/cell-rules";
-import { pageFields, stubFields } from "@repo/contract/library/item-makes";
+import { pageFields, savedNew, stubFields } from "@repo/contract/library/item-makes";
 import { takesRead, withPage } from "@repo/contract/library/item-reading";
 import type { ReadPage } from "@repo/contract/library/item-reading";
 import type { LibraryBlock } from "@repo/contract/library/library-nodes";
@@ -50,7 +50,7 @@ export const savePage = async (scope: WriteScope, input: SavePageInput) => {
 
     const made = await landNew(scope, {
       blocks: withArticle(note, input.article),
-      fields: pageFields(input, scope.now),
+      fields: savedNew(pageFields(input, scope.now)),
       id: input.id,
     });
 
@@ -103,13 +103,15 @@ export const saveLink = async (scope: WriteScope, input: SaveLinkInput) => {
 
   const stub = await landNew(scope, {
     blocks: await noteOf(scope, input.note),
-    fields: stubFields({
-      parentId: parentId ?? null,
-      savedAt: input.savedAt ?? scope.now,
-      tags: input.tags ?? [],
-      title: input.title,
-      url: input.url,
-    }),
+    fields: savedNew(
+      stubFields({
+        parentId: parentId ?? null,
+        savedAt: input.savedAt ?? scope.now,
+        tags: input.tags ?? [],
+        title: input.title,
+        url: input.url,
+      }),
+    ),
     id,
   });
 

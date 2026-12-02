@@ -797,7 +797,7 @@ export const cellConformance = (withHost: WithHost) => {
       await withLaptop(async ({ library }) => {
         for (let at = 0; at < 50; at += 1) {
           await library.views.save({
-            view: { id: idOf(1000 + at), name: `View ${String(at)}`, scope: { kind: "unsorted" } },
+            view: { id: idOf(1000 + at), name: `View ${String(at)}`, scope: { kind: "inbox" } },
           });
         }
 

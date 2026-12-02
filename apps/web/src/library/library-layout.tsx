@@ -27,7 +27,7 @@ const TOO_OLD =
   "This browser is too old to open your library. Update it, or open the library in another browser.";
 
 const WorkspaceLayout = () => {
-  const { kind, openItem, scope, settings, words } = useLibraryAddress();
+  const { filter, kind, openItem, scope, settings, words } = useLibraryAddress();
   const listed = useQuery(useLibraryQueries().scopes()).data;
 
   return (
@@ -36,6 +36,7 @@ const WorkspaceLayout = () => {
         scope={shownScope(scope, listed)}
         kind={kind}
         words={words}
+        filter={filter}
         openItem={openItem}
         covered={settings}
       />

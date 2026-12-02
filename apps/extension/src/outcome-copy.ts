@@ -18,7 +18,8 @@ const REFUSAL_COPY = {
   failed: { signIn: false, text: "Couldn't save this page" },
 } satisfies Record<OutcomeReason, OutcomeLine>;
 
-export const UNSORTED = "Unsorted";
+export const NO_FOLDER_LABEL = "No folder";
+export const INBOX = "your inbox";
 const ALREADY_SAVED = "Already in your library";
 
 const WAITING_COPY = {
@@ -27,7 +28,7 @@ const WAITING_COPY = {
   update: { signIn: false, text: "Saved once this extension updates" },
 } satisfies Record<WaitsFor, OutcomeLine>;
 
-export const outcomeLine = (outcome: Outcome, place: string = UNSORTED) => {
+export const outcomeLine = (outcome: Outcome, place: string = INBOX) => {
   switch (outcome.kind) {
     case "saved": {
       return {

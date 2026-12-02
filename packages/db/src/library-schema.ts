@@ -42,6 +42,7 @@ const JOB_KINDS = [
   "file-text",
   "meaning",
   "sweep",
+  "wake",
 ] as const;
 
 export const itemKind = pgEnum("item_kind", ITEM_KINDS);
@@ -81,6 +82,7 @@ export const item = pgTable.withRLS(
     deletedAt: ms("deleted_at"),
     description: text("description"),
     editedSha: text("edited_sha"),
+    inbox: jsonb("inbox").$type<LibraryItemFields["inbox"]>().default({ state: "done" }).notNull(),
     parentId: text("parent_id"),
     id: text("id").notNull(),
     kind: itemKind("kind").notNull(),
@@ -133,6 +135,9 @@ export const item = pgTable.withRLS(
         table.id,
       )
       .where(sql`${table.deletedAt} is null`),
+    index("item_inbox")
+      .on(table.accountId, table.savedAt.desc().nullsFirst(), table.id)
+      .where(sql`${table.deletedAt} is null and ${table.inbox}->>'state' = 'new'`),
     index("item_deleted")
       .on(table.accountId, table.deletedAt.desc().nullsFirst(), table.id)
       .where(sql`${table.deletedAt} is not null`),

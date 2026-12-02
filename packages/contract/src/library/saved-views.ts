@@ -3,11 +3,13 @@ import { z } from "zod";
 import { ITEM_FIELD_CAPS } from "../items/item-field-caps.ts";
 import { itemScopeSchema } from "../library-scope.ts";
 import { kindsSchema } from "./library-wire.ts";
+import { listingFilterSchema } from "./listing-filter.ts";
 import { compareText } from "./order-key.ts";
 
 const SAVED_VIEWS_MAX = 50;
 
 export const savedViewSchema = z.strictObject({
+  filter: listingFilterSchema.optional(),
   id: z.uuid(),
   kinds: kindsSchema.optional(),
   name: z.string().trim().min(1).max(ITEM_FIELD_CAPS.line),

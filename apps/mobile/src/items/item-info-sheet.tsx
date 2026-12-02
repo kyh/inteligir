@@ -11,7 +11,7 @@ export interface InfoFolder {
 
 const folderPath = (folders: readonly InfoFolder[], filedIn: string | null) => {
   if (filedIn === null) {
-    return "Unsorted";
+    return "No folder";
   }
 
   const names: string[] = [];

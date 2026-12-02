@@ -4,7 +4,7 @@ import { getMcpToolMeta, mcp } from "@orpc/mcp";
 import type { McpToolMeta } from "@orpc/mcp";
 import { walkProcedureContractsSync } from "@orpc/server";
 
-const { feeds, guide, items, organize, search } = libraryContract;
+const { feeds, guide, items, organize, search, tags } = libraryContract;
 
 const READ = { openWorldHint: false, readOnlyHint: true } as const;
 const ADDS = { destructiveHint: false, openWorldHint: false } as const;
@@ -23,7 +23,7 @@ export const libraryTools = {
       tagTool({
         annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: true },
         description:
-          "Follows a feed: a site or its RSS, Atom or JSON feed, a YouTube channel or playlist, or an Are.na channel. Its newest posts are saved as links within the hour and new ones as they appear, filed under the parent given or left in Unsorted. Following one already followed only changes where its posts are filed.",
+          "Follows a feed: a site or its RSS, Atom or JSON feed, a YouTube channel or playlist, or an Are.na channel. Its newest posts are saved as links within the hour and new ones as they appear, filed under the parent given or left in no folder. Following one already followed only changes where its posts are filed.",
         name: "follow_feed",
         title: "Follow a feed",
       }),
@@ -131,6 +131,27 @@ export const libraryTools = {
           "Lists the folders and lists as a tree, and every tag, each with how many items it holds.",
         name: "list_tags_and_folders",
         title: "List tags and folders",
+      }),
+    ),
+  },
+  tags: {
+    ...tags,
+    remove: tags.remove.meta(
+      tagTool({
+        annotations: { ...CHANGES, idempotentHint: true },
+        description:
+          "Takes a tag off every item that has it, including each #tag written in an item's text, where the word stays without its #. Tags nested under it stay. The answer counts the items changed.",
+        name: "delete_tag",
+        title: "Delete a tag",
+      }),
+    ),
+    rename: tags.rename.meta(
+      tagTool({
+        annotations: { ...CHANGES, idempotentHint: true },
+        description:
+          "Renames a tag on every item that has it, with the tags nested under it, including each #tag written in an item's text. Renaming to a tag that already exists merges the two. The answer counts the items changed.",
+        name: "rename_tag",
+        title: "Rename a tag",
       }),
     ),
   },

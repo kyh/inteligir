@@ -6,6 +6,7 @@ import { utf8ByteLength } from "../bytes.ts";
 import { itemCardSchema } from "./derive-item.ts";
 import { instant, libraryItemFieldsSchema } from "./library-item.ts";
 import { libraryBlockSchema, librarySectionSchema, storableBlockSchema } from "./library-nodes.ts";
+import { listingFilterSchema } from "./listing-filter.ts";
 import { listingSortSchema } from "./listing-sort.ts";
 
 export const idSchema = z.uuid();
@@ -124,6 +125,7 @@ export const kindsSchema = z.array(itemKindSchema).min(1);
 
 export const listingPageInputSchema = z.strictObject({
   cursor: cursorSchema.default(0),
+  filter: listingFilterSchema.optional(),
   kinds: kindsSchema.optional(),
   limit: z.number().int().min(1).max(LISTING_PAGE_MAX),
   meaning: z.boolean().default(false),
@@ -134,6 +136,7 @@ export const listingPageInputSchema = z.strictObject({
 
 export const sweptSchema = z.strictObject({
   except: z.array(idSchema).max(LISTING_PAGE_MAX),
+  filter: listingFilterSchema.optional(),
   kinds: kindsSchema.optional(),
   scope: libraryScopeSchema,
 });

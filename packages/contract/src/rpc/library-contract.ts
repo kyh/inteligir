@@ -200,10 +200,24 @@ const deleteInputSchema = z.strictObject({
 
 export const organizedSchema = z.object({ items: z.array(itemSummarySchema) });
 
+const inboxMoveSchema = z.union([
+  z.enum(["new", "done"]),
+  z.strictObject({
+    snoozeUntil: FIELDS.savedAt.describe(
+      "When the item comes back to the inbox, as whole milliseconds since the Unix epoch.",
+    ),
+  }),
+]);
+
 const organizeInputSchema = z.strictObject({
   addTags: FIELDS.tags
     .optional()
     .describe(`Tags to add. ${TAG_NAMES} A tag the item already has is not added twice.`),
+  inbox: inboxMoveSchema
+    .optional()
+    .describe(
+      'Moves the items in the inbox: "done" takes them out, "new" puts them back, and {"snoozeUntil": ...} hides them until that time; omit it to leave them as they are.',
+    ),
   parent: parentTargetSchema
     .optional()
     .describe(`${PARENT_TARGET} Omit it to leave the items where they are.`),
@@ -237,6 +251,12 @@ export const sweepVerbSchema = z.discriminatedUnion("kind", [
 
 export const listInputSchema = z.strictObject({
   cursor,
+  inbox: z
+    .boolean()
+    .optional()
+    .describe(
+      "true lists only items waiting in the inbox: saves not yet marked done or snoozed. Omit it for every item.",
+    ),
   parentId: idSchema.optional().describe(PARENT_FILTER),
   kinds: kindsSchema.optional().describe(KINDS_FILTER),
   limit,
@@ -570,10 +590,9 @@ const listingContract = {
     z.object({
       deleted: count,
       containers: z.array(containerCountSchema),
+      inbox: count,
       tags: z.array(tagCountSchema),
       total: count,
-      unsorted: count,
-      untagged: count,
       views: savedViewsSchema,
     }),
   ),
@@ -778,6 +797,37 @@ const agentContract = {
     ),
 };
 
+const tagNameInput = FIELDS.tags.element;
+
+const tagsContract = {
+  rename: signedBase
+    .errors({ [PayloadTooLargeError.code]: PayloadTooLargeError })
+    .input(
+      z.strictObject({
+        from: tagNameInput.describe(
+          `The tag to rename, without the #, matched ignoring case; tags nested under it move with it ("work" takes "work/clients" along).`,
+        ),
+        opId,
+        to: tagNameInput.describe(
+          "Its new name, without the #. A tag already so named takes in every item of the old one, merging the two.",
+        ),
+      }),
+    )
+    .output(z.object({ items: count })),
+
+  remove: signedBase
+    .errors({ [PayloadTooLargeError.code]: PayloadTooLargeError })
+    .input(
+      z.strictObject({
+        opId,
+        tag: tagNameInput.describe(
+          "The tag to take off every item, without the #, matched ignoring case. Tags nested under it stay.",
+        ),
+      }),
+    )
+    .output(z.object({ items: count })),
+};
+
 const routinesContract = {
   list: signedBase.output(z.object({ routines: z.array(routineRowSchema) })),
 
@@ -838,7 +888,7 @@ const feedsContract = {
           .nullable()
           .optional()
           .describe(
-            "The id (a UUID) of a folder, list or note its new posts are filed under, as list_tags_and_folders gave it; omit or null for Unsorted.",
+            "The id (a UUID) of a folder, list or note its new posts are filed under, as list_tags_and_folders gave it; omit or null for no folder.",
           ),
       }),
     )
@@ -880,6 +930,8 @@ export const libraryContract = {
   search: signedBase
     .input(searchInputSchema)
     .output(z.object({ cursor: nextCursor, hits: z.array(searchHitSchema) })),
+
+  tags: tagsContract,
 
   views: viewsContract,
 

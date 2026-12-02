@@ -209,8 +209,8 @@ const FeedList = () => {
                     <>
                       {feedKindName(feed.kind)} · {hostOf(feed.address)} · into{" "}
                       {feed.parentId === null
-                        ? "Unsorted"
-                        : (folderNames.get(feed.parentId) ?? "Unsorted")}
+                        ? "no folder"
+                        : (folderNames.get(feed.parentId) ?? "no folder")}
                       <br />
                       <span data-feed-failed={feed.failure !== null}>
                         {feedStanding(feed, nowMs)}

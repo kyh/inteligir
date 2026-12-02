@@ -470,7 +470,11 @@ DOM (`oxlint.config.ts`).
   save stays instant and free of a model, a folder or tag nobody made is a
   guess the person never asked for, and an import is the person's own filing,
   so it asks none. `packages/service/src/filing/auto-file-run.ts`.
-- **A filing moves only an item still in Unsorted, tags only one saved with no
+- **A snooze asks one `wake` job per item, `wake:<id>`, for its time, and the wake makes
+  the item new only if it still waits on that same time.** A later snooze or a done
+  replaces or outlives the job, so a stale wake changes nothing.
+  `packages/service/src/library/wake-job.ts`.
+- **A filing moves only an item still in no folder, tags only one saved with no
   tags, and writes its summary as `description` only over the one it read.**
   The person filing meanwhile, or tagging it as they saved it, wins, and a
   page's own description is a machine's guess the summary betters.
@@ -498,7 +502,7 @@ DOM (`oxlint.config.ts`).
   the person deleted never comes back, and following a feed never floods the
   library with its archive. `packages/service/src/feeds/feed-run.ts`.
 - **A feed's posts land as unread links that ask their fill, under the feed's
-  folder while it lives and in Unsorted after, and ask no filing.** The fill
+  folder while it lives and in no folder after, and ask no filing.** The fill
   reads each page as it reads a saved link, and a feed's dozens of posts a day
   would be a model call each. `packages/service/src/feeds/feed-store.ts`.
 - **Feeds are parsed by feedsmith, every address through the fill's

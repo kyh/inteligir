@@ -208,11 +208,11 @@ link, and not `[[Title]]`, which only an import and the agent's text read, as
 an item link to the one item so titled or as the text it is
 (`@repo/editor/headless/markdown/remark-wiki-import`).
 
-**Unsorted** — where an item filed under no parent shows: its parent is none,
-a deleted item, or no folder, list or note (the `unsorted` scope of
-`@repo/contract/library-scope`), the rail's row of that name, and where a save
-lands when the screen shows no folder. Not a folder: an item stays Unsorted
-until it is filed, whatever it is tagged.
+**Inbox** — the saves still waiting on the person: an item's `inbox` field is
+new, snoozed until a time, or done (`@repo/contract/library/library-item`).
+A page, link or file saved one at a time lands new, a note written or an item
+imported lands done, and the `inbox` scope lists the new ones wherever they are
+filed. A snooze asks a `wake` job for its time, which makes it new again.
 
 **parent** — the item an item is filed under, by its `parentId`: a folder, a
 list or a note, as `canHoldKind` allows (`@repo/contract/items/item-kind`),
@@ -247,8 +247,8 @@ jobs and keep house.
 written only from Settings › Account
 (`packages/service/src/agent/agent-preference.ts`). Every turn is sent under
 them, after the agent's prompt (`apps/web/agent/instructions/filing-rules.ts`),
-a change taken up at the next turn, and Tidy my
-library files and tags by them. An import reads an `AGENTS.md` as a note, never
+a change taken up at the next turn, and the `auto-file` job files and tags
+new saves by them. An import reads an `AGENTS.md` as a note, never
 as filing rules. Not the repo's `AGENTS.md`.
 
 **fill** — the cloud's reading of a link the library holds unread (a save, a

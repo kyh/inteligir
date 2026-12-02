@@ -45,8 +45,8 @@ export const scopeTitle = (
       return all;
     }
 
-    case "unsorted": {
-      return "Unsorted";
+    case "inbox": {
+      return "Inbox";
     }
 
     case "parent": {

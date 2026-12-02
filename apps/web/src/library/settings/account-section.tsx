@@ -328,10 +328,7 @@ const FilingRulesRow = () => {
   );
 
   return (
-    <Row
-      label="Filing rules"
-      description="How the agent files and tags what you save, and what Tidy my library follows."
-    >
+    <Row label="Filing rules" description="How the agent files and tags what you save.">
       <Button
         variant="secondary"
         onClick={() => {

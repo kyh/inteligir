@@ -26,10 +26,8 @@ interface InputMessageProps extends Omit<HTMLAttributes<HTMLDivElement>, "onChan
   onSend?: (value: string) => void;
   placeholder?: string;
   leftSlot?: ReactNode;
-  topSlot?: ReactNode;
   rightSlot?: ReactNode;
   disabled?: boolean;
-  sendsEmpty?: boolean;
   minRows?: number;
   maxRows?: number;
   sendLabel?: string;
@@ -40,8 +38,7 @@ interface InputMessageProps extends Omit<HTMLAttributes<HTMLDivElement>, "onChan
   >;
 }
 
-const sendable = (trimmed: string, disabled: boolean, sendsEmpty: boolean | undefined) =>
-  !disabled && (sendsEmpty === true || trimmed.length > 0);
+const sendable = (trimmed: string, disabled: boolean) => !disabled && trimmed.length > 0;
 
 const TOOLBAR = "gap-1.5 [&_button]:h-6 [&_button.w-7]:w-6 [&_button]:text-caption";
 
@@ -56,10 +53,8 @@ const InputMessage = ({
   onSend,
   placeholder = "Ask me anything…",
   leftSlot,
-  topSlot,
   rightSlot,
   disabled = false,
-  sendsEmpty,
   minRows = 1,
   maxRows = 8,
   sendLabel = "Send",
@@ -131,7 +126,7 @@ const InputMessage = ({
   }, [resizeTextarea]);
 
   const trimmed = value.trim();
-  const canSend = sendable(trimmed, disabled, sendsEmpty);
+  const canSend = sendable(trimmed, disabled);
 
   const handleSend = () => {
     if (!canSend) {
@@ -188,10 +183,6 @@ const InputMessage = ({
       {...props}
     >
       <SurfaceProvider value={2}>
-        {topSlot !== undefined && topSlot !== null ? (
-          <div className="flex flex-wrap gap-1.5 pb-1.5">{topSlot}</div>
-        ) : null}
-
         <textarea
           ref={composeRefs(textareaRef, consumerTextareaRef)}
           value={value}

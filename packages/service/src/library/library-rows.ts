@@ -57,6 +57,7 @@ const FIELD_COLUMNS = {
   deletedAt: item.deletedAt,
   description: item.description,
   editedSha: item.editedSha,
+  inbox: item.inbox,
   parentId: item.parentId,
   kind: item.kind,
   lang: item.lang,

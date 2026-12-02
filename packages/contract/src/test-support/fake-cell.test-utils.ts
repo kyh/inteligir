@@ -33,14 +33,27 @@ import type { ItemKind } from "../items/item-kind.ts";
 import { urlKey } from "../items/item-url.ts";
 import { canonicalJson, sameJson } from "../library/canonical-json.ts";
 import { NEW_LIST, renamedProperties } from "../library/list-settings.ts";
-import { itemFilesOf, lineOf, organized, parentRefusal } from "../library/cell-rules.ts";
+import {
+  itemFilesOf,
+  lineOf,
+  organized,
+  parentRefusal,
+  retaggedFields,
+} from "../library/cell-rules.ts";
 import type { OrganizeInput, ParentReader, ParentTarget } from "../library/cell-rules.ts";
 import { applyPropertyOps } from "../library/field-ops.ts";
 import { takesRead, withPage, withReading } from "../library/item-reading.ts";
 import type { ReadPage } from "../library/item-reading.ts";
 import type { PropertyOp } from "../library/field-ops.ts";
 import { compareText } from "../library/order-key.ts";
-import { deriveBody, deriveItem, sameBody } from "../library/derive-item.ts";
+import {
+  deriveBody,
+  deriveItem,
+  holdsHighlight,
+  retaggedBlocks,
+  sameBody,
+} from "../library/derive-item.ts";
+import type { TagMove } from "../knowledge/tag-grammar.ts";
 import type { BodyBlock } from "../library/derive-item.ts";
 import { fileSha } from "../library/file-sha.ts";
 import {
@@ -48,6 +61,7 @@ import {
   fileFields,
   noteFields,
   pageFields,
+  savedNew,
   stubFields,
 } from "../library/item-makes.ts";
 import {
@@ -201,7 +215,9 @@ export const createFakeCell = () => {
   };
 
   const listing = () => {
-    const index = new LibraryIndex<ItemListing>();
+    const index = new LibraryIndex<ItemListing>((row) =>
+      holdsHighlight(items.get(row.id)?.blocks ?? []),
+    );
 
     for (const [id, item] of items) {
       index.upsert(listingRow(id, item));
@@ -599,8 +615,25 @@ export const createFakeCell = () => {
     } satisfies Changes;
   };
 
+  const retag = (move: TagMove) => {
+    let changed = 0;
+
+    for (const [id, item] of items) {
+      const fields = retaggedFields(item.fields, move);
+      const blocks = retaggedBlocks(item.blocks, move);
+
+      if (blocks !== null || !sameJson(fields.tags, item.fields.tags)) {
+        land(id, fields, blocks ?? item.blocks);
+        changed += 1;
+      }
+    }
+
+    return { items: changed };
+  };
+
   const landedSchema = z.object({ item: liveItemRowSchema });
   const seqAnswerSchema = z.object({ seq: z.number() });
+  const countAnswerSchema = z.object({ items: z.number() });
   const savedSchema = z.object({ created: z.boolean() }).and(landedSchema);
   const deletedSchema = z.object({ deleted: z.array(z.string()), missing: z.array(z.string()) });
 
@@ -727,7 +760,7 @@ export const createFakeCell = () => {
             needsBlobs([input.sha]);
             const mime = blobs.get(input.sha)?.mime ?? UNKNOWN_FILE_TYPE;
 
-            return land(input.id, fileFields({ ...input, mime }), []);
+            return land(input.id, savedNew(fileFields({ ...input, mime })), []);
           }),
         ),
         delete: os.library.items.delete.handler(({ input }) =>
@@ -832,7 +865,7 @@ export const createFakeCell = () => {
 
             return {
               created: true,
-              ...land(input.id, pageFields(input, NOW), [
+              ...land(input.id, savedNew(pageFields(input, NOW)), [
                 ...noteBlocks(input.id, input.note),
                 ...article,
               ]),
@@ -855,20 +888,22 @@ export const createFakeCell = () => {
               created: true,
               ...land(
                 id,
-                stubFields({
-                  parentId,
-                  savedAt: input.savedAt ?? NOW,
-                  tags: input.tags ?? [],
-                  title: input.title,
-                  url: input.url,
-                }),
+                savedNew(
+                  stubFields({
+                    parentId,
+                    savedAt: input.savedAt ?? NOW,
+                    tags: input.tags ?? [],
+                    title: input.title,
+                    url: input.url,
+                  }),
+                ),
                 noteBlocks(id, input.note),
               ),
             };
           }),
         ),
         sweep: os.library.items.sweep.handler(({ input: { verb, ...swept } }) => {
-          const ids = sweptIds(listing(), swept);
+          const ids = sweptIds(listing(), swept, NOW);
 
           switch (verb.kind) {
             case "organize": {
@@ -907,13 +942,25 @@ export const createFakeCell = () => {
                 ? withMeaning(searchHits(words, deleted), words)
                 : searchHits(words, deleted),
             (row) => row,
+            NOW,
           ),
         ),
         children: os.library.listing.children.handler(({ input }) =>
           listing().children(input.parentId),
         ),
-        scopes: os.library.listing.scopes.handler(() => ({ ...listing().scopes(), views })),
+        scopes: os.library.listing.scopes.handler(() => ({
+          ...listing().scopes(),
+          views,
+        })),
         titles: os.library.listing.titles.handler(() => listing().titles()),
+      },
+      tags: {
+        remove: os.library.tags.remove.handler(({ input }) =>
+          once(input.opId, countAnswerSchema, () => retag({ from: input.tag, to: null })),
+        ),
+        rename: os.library.tags.rename.handler(({ input }) =>
+          once(input.opId, countAnswerSchema, () => retag({ from: input.from, to: input.to })),
+        ),
       },
       views: {
         remove: os.library.views.remove.handler(({ input }) =>

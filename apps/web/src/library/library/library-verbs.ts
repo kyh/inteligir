@@ -1,4 +1,5 @@
 import type { InferClientInputs } from "@orpc/client";
+import type { InboxMove } from "@repo/contract/library/cell-rules";
 import { BULK_ITEMS_MAX } from "@repo/contract/library/library-wire";
 import type { SavedView } from "@repo/contract/library/saved-views";
 import { refusalText } from "@repo/contract/rpc/refusal-text";
@@ -56,6 +57,32 @@ export const useLibraryVerbs = () => {
         toast.error(refusalText(error, "The view couldn't be deleted."));
       },
       onSettled: readScopesAgain,
+    }),
+  );
+
+  const readLibraryAgain = async () => {
+    await Promise.all([
+      readScopesAgain(),
+      queryClient.invalidateQueries({ queryKey: orpc.library.listing.key() }),
+      queryClient.invalidateQueries({ queryKey: orpc.library.items.key() }),
+    ]);
+  };
+
+  const renameTag = useMutation(
+    orpc.library.tags.rename.mutationOptions({
+      onError: (error) => {
+        toast.error(refusalText(error, "The tag couldn't be renamed."));
+      },
+      onSettled: readLibraryAgain,
+    }),
+  );
+
+  const removeTag = useMutation(
+    orpc.library.tags.remove.mutationOptions({
+      onError: (error) => {
+        toast.error(refusalText(error, "The tag couldn't be deleted."));
+      },
+      onSettled: readLibraryAgain,
     }),
   );
 
@@ -127,6 +154,29 @@ export const useLibraryVerbs = () => {
       });
     },
     createNote: async (into: SaveInto) => await createNote.mutateAsync({ into }),
+    inbox: async (target: Target, inbox: InboxMove) => {
+      const done = inbox === "done";
+      const back = inbox === "new";
+      await bulk(target, {
+        done: (count) => {
+          if (done) {
+            return `Marked ${plural(count, "item")} done.`;
+          }
+
+          return back
+            ? `Moved ${plural(count, "item")} to the inbox.`
+            : `Snoozed ${plural(count, "item")}.`;
+        },
+        past: done ? "marked done" : "moved",
+        run: async (chunk) => {
+          const { items } = await organize.mutateAsync({ ids: [...chunk], inbox });
+
+          return items.length;
+        },
+        sweep: { inbox, kind: "organize" },
+        verb: done ? "Marking" : "Moving",
+      });
+    },
     move: async (target: Target, parentId: string | null) => {
       const parent = parentId === null ? null : { id: parentId };
       await bulk(target, {
@@ -262,6 +312,26 @@ export const useLibraryVerbs = () => {
     },
     deleteFolder: (parentId: string) => {
       writeContainers.mutate({ id: parentId, op: "delete" });
+    },
+    removeTag: (tag: string) => {
+      removeTag.mutate(
+        { opId: newId(), tag },
+        {
+          onSuccess: ({ items }) => {
+            toast.success(`Took #${tag} off ${plural(items, "item")}.`);
+          },
+        },
+      );
+    },
+    renameTag: (from: string, to: string) => {
+      renameTag.mutate(
+        { from, opId: newId(), to },
+        {
+          onSuccess: ({ items }) => {
+            toast.success(`Moved ${plural(items, "item")} to #${to}.`);
+          },
+        },
+      );
     },
     removeView: (id: string) => {
       removeView.mutate({ id, opId: newId() });

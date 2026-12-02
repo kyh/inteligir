@@ -2,6 +2,7 @@ import { viewContextOf } from "@repo/client/agent-send";
 import { scopeTitle } from "@repo/client/library-labels";
 import { listingView } from "@repo/client/listing-view";
 import type { LibraryScope } from "@repo/contract/library-scope";
+import type { ListingFilter } from "@repo/contract/library/listing-filter";
 import type { OpenNote } from "@repo/editor/item/item-editor";
 import type { ItemKind } from "@repo/contract/items/item-kind";
 import { Sidebar } from "@repo/ui/components/sidebar";
@@ -78,11 +79,12 @@ export interface WorkspaceProps {
   readonly scope: LibraryScope;
   readonly kind: ItemKind | null;
   readonly words: string | null;
+  readonly filter: ListingFilter;
   readonly openItem: string | null;
   readonly covered: boolean;
 }
 
-export const Workspace = ({ scope, kind, words, openItem, covered }: WorkspaceProps) => {
+export const Workspace = ({ scope, kind, words, filter, openItem, covered }: WorkspaceProps) => {
   const { workspace } = usePageLibrary();
   const queries = useLibraryQueries();
   const commands = useLibraryCommands();
@@ -102,9 +104,13 @@ export const Workspace = ({ scope, kind, words, openItem, covered }: WorkspacePr
   const scopeName = scopeTitle(scope, folders, "All items");
   const listId = listIdOf(scope, folders);
 
-  const listing = useInfiniteQuery(queries.listing(listingQuery({ kind, scope, sort, words })));
+  const listing = useInfiniteQuery(
+    queries.listing(listingQuery({ filter, kind, scope, sort, words })),
+  );
+
   const view = listingView(listing.data?.pages ?? []);
-  const scopeKey = JSON.stringify({ scope, words });
+
+  const scopeKey = JSON.stringify({ filter, scope, words });
   const [listedScope, setListedScope] = useState(scopeKey);
 
   if (!listing.isPlaceholderData && listedScope !== scopeKey) {
@@ -172,7 +178,7 @@ export const Workspace = ({ scope, kind, words, openItem, covered }: WorkspacePr
 
   const { catcherRef, dropInto } = useWindowCapture({
     enabled: !covered,
-    into: () => (scope.kind === "parent" ? scopeName : "Unsorted"),
+    into: () => (scope.kind === "parent" ? scopeName : "your inbox"),
     modifier,
     onCapture: commands.save,
   });
@@ -243,6 +249,7 @@ export const Workspace = ({ scope, kind, words, openItem, covered }: WorkspacePr
                       }}
                       kind={kind}
                       words={words}
+                      filter={filter}
                       sort={sort}
                       onSortChange={setSort}
                       selection={selection}

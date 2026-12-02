@@ -32,3 +32,29 @@ export const inlineTagSpans = (text: string) => {
 
   return spans;
 };
+
+export interface TagMove {
+  readonly from: string;
+  readonly to: string | null;
+}
+
+const moved = (tag: string, move: TagMove) => {
+  const key = tag.toLowerCase();
+  const from = move.from.toLowerCase();
+
+  if (move.to === null) {
+    return key === from ? null : tag;
+  }
+
+  if (key === from) {
+    return move.to;
+  }
+
+  return key.startsWith(`${from}/`) ? `${move.to}${tag.slice(from.length)}` : tag;
+};
+
+export const movedTag = (tag: string, move: TagMove) => {
+  const next = moved(tag, move);
+
+  return next === null || isTagName(next) ? next : tag;
+};

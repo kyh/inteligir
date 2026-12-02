@@ -9,7 +9,7 @@ import { ToggleChip, ToggleGroup } from "@repo/ui/components/toggle-group";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 
 import type { Filing, Outcome, Outline, Prefs, Subject, WorkerAsks } from "../../messages.ts";
-import { outcomeLine, UNSORTED } from "../../outcome-copy.ts";
+import { INBOX, NO_FOLDER_LABEL, outcomeLine } from "../../outcome-copy.ts";
 
 const NO_FOLDER = "";
 
@@ -76,7 +76,7 @@ export const SaveCard = ({ ask, subject: first, page, outline, prefs, close }: S
   const folders = folderPaths(outline.containers);
 
   const options = [
-    { label: UNSORTED, value: NO_FOLDER },
+    { label: NO_FOLDER_LABEL, value: NO_FOLDER },
     ...folders.map((folder) => ({ label: folder.label, value: folder.id })),
   ];
 
@@ -140,7 +140,11 @@ export const SaveCard = ({ ask, subject: first, page, outline, prefs, close }: S
   const noteField = useId();
 
   const filing: Filing = { note, parentId: folderId === NO_FOLDER ? null : folderId, tags };
-  const place = options.find((option) => option.value === folderId)?.label ?? UNSORTED;
+
+  const place =
+    folderId === NO_FOLDER
+      ? INBOX
+      : (options.find((option) => option.value === folderId)?.label ?? INBOX);
 
   const choose = (choice: CaptureChoice) => {
     setShotRefused(null);

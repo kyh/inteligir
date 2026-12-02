@@ -16,7 +16,7 @@ const scopeAt = (search: string) =>
 
 describe("the tab's address", () => {
   it("names a scope by one parameter, and reads back as the address it was written as", () => {
-    for (const search of [`folder=${FOLDER}`, "tag=design", "scope=unsorted", "scope=deleted"]) {
+    for (const search of [`folder=${FOLDER}`, "tag=design", "scope=inbox", "scope=deleted"]) {
       const address = parseLibraryAddress("/library", new URLSearchParams(search));
       assert.strictEqual(libraryHref(address), `/library?${search}`);
     }

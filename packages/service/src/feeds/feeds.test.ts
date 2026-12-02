@@ -154,7 +154,7 @@ dbSuite("following a feed", () => {
     assert.ok(next !== undefined && next.runAt > Date.now() + 50 * 60_000);
   });
 
-  it("files posts under the feed's folder, and in Unsorted once that folder is deleted", async () => {
+  it("files posts under the feed's folder, and in no folder once that folder is deleted", async () => {
     const accountId = await makeAccount();
     const web = siteWeb([1]);
     const library = libraryOver(accountId, web);

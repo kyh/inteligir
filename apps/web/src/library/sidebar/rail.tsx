@@ -1,6 +1,13 @@
 import type { LibraryScope } from "@repo/contract/library-scope";
 import { CommandShortcut } from "@repo/ui/components/command";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@repo/ui/components/dropdown-menu";
+import {
   SidebarContent,
   SidebarFooter,
   SidebarGroup,
@@ -22,6 +29,7 @@ import { formatCount } from "@repo/ui/lib/plural";
 import { useQuery } from "@tanstack/react-query";
 import {
   ChevronDown as ChevronDownIcon,
+  DotsHorizontal as MoreIcon,
   FilterLines as FilterIcon,
   FolderPlus as FolderPlusIcon,
   Hash01 as HashIcon,
@@ -109,6 +117,43 @@ const ScopeLink = ({ target, scope, openItem, ...props }: ScopeLinkProps) => {
   );
 };
 
+const TagMenu = ({ tag }: { tag: string }) => {
+  const commands = useLibraryCommands();
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger render={<SidebarMenuAction aria-label={`More for the tag ${tag}`} />}>
+        <MoreIcon />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent side="bottom" align="start">
+        <DropdownMenuItem
+          onClick={() => {
+            commands.renameTag(tag);
+          }}
+        >
+          Rename…
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onClick={() => {
+            commands.mergeTag(tag);
+          }}
+        >
+          Merge into…
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          variant="destructive"
+          onClick={() => {
+            commands.deleteTag(tag);
+          }}
+        >
+          Delete…
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+};
+
 const TagRows = ({ scope, openItem }: RailProps) => {
   const tags = useQuery(useLibraryQueries().scopes()).data?.tags ?? [];
 
@@ -129,6 +174,7 @@ const TagRows = ({ scope, openItem }: RailProps) => {
             {tag}
             <Count count={items} />
           </ScopeLink>
+          <TagMenu tag={tag} />
         </SidebarMenuItem>
       ))}
     </SidebarMenu>
@@ -212,6 +258,17 @@ export const Rail = ({ scope, openItem }: RailProps) => {
             </SidebarMenuItem>
             <SidebarMenuItem>
               <ScopeLink
+                target={{ kind: "inbox" }}
+                scope={scope}
+                openItem={openItem}
+                icon={InboxIcon}
+              >
+                Inbox
+                <Count count={scopes?.inbox ?? 0} />
+              </ScopeLink>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <ScopeLink
                 target={{ kind: "all" }}
                 scope={scope}
                 openItem={openItem}
@@ -219,17 +276,6 @@ export const Rail = ({ scope, openItem }: RailProps) => {
               >
                 All items
                 <Count count={scopes?.total ?? 0} />
-              </ScopeLink>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-              <ScopeLink
-                target={{ kind: "unsorted" }}
-                scope={scope}
-                openItem={openItem}
-                icon={InboxIcon}
-              >
-                Unsorted
-                <Count count={scopes?.unsorted ?? 0} />
               </ScopeLink>
             </SidebarMenuItem>
           </SidebarMenu>

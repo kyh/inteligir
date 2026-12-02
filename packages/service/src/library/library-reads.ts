@@ -203,6 +203,7 @@ export const listItems = async (
 ) => {
   const page = await listingItems(db, accountId, {
     deleted: false,
+    inbox: input.inbox,
     parentId: input.parentId,
     kinds: input.kinds,
     limit: input.limit,

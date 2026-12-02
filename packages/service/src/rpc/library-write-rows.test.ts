@@ -399,7 +399,7 @@ dbSuite("the library's rows that write", () => {
       });
     });
 
-    it("deletes the folders and lists under a folder it deletes, and lists what they held as unsorted", async () => {
+    it("deletes the folders and lists under a folder it deletes, and lists what they held at the top", async () => {
       const { accountId, library } = await personalLibrary();
       const travel = await createFolder(library, "Travel");
       const rome = await createFolder(library, "Rome", { parentId: travel });
@@ -413,9 +413,9 @@ dbSuite("the library's rows that write", () => {
         fields: { deletedAt: null, parentId: rome },
       });
 
-      const unsorted = await library.listing.page({ limit: 10, scope: { kind: "unsorted" } });
+      const top = await library.listing.children({ parentId: null });
       assert.deepStrictEqual(
-        unsorted.items.map(({ id }) => id),
+        top.children.map(({ id }) => id),
         [kept],
       );
       const binned = await library.listing.page({ limit: 10, scope: { kind: "deleted" } });

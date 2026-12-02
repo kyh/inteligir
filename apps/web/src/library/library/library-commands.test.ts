@@ -26,6 +26,9 @@ const spyVerbs = () => {
     createFolder: mock.fn<LibraryVerbs["createFolder"]>(),
     createNote: mock.fn<LibraryVerbs["createNote"]>(async () => await Promise.resolve(NOTE)),
     deleteFolder: mock.fn<LibraryVerbs["deleteFolder"]>(),
+    inbox: mock.fn<LibraryVerbs["inbox"]>(),
+    removeTag: mock.fn<LibraryVerbs["removeTag"]>(),
+    renameTag: mock.fn<LibraryVerbs["renameTag"]>(),
     move: mock.fn<LibraryVerbs["move"]>(async () => {
       heard.move.resolve();
       await Promise.resolve();
@@ -65,6 +68,7 @@ const commandsAt = async (
   const goes = {
     closeItem: mock.fn<LibraryGoes["closeItem"]>(),
     now: () => ({
+      filter: {},
       find: null,
       kind: null,
       openItem: null,
@@ -77,6 +81,7 @@ const commandsAt = async (
       opened.resolve();
     }),
     openSettings: mock.fn<LibraryGoes["openSettings"]>(),
+    showFilter: mock.fn<LibraryGoes["showFilter"]>(),
     showKind: mock.fn<LibraryGoes["showKind"]>(),
     showScope: mock.fn<LibraryGoes["showScope"]>(),
     showView: mock.fn<LibraryGoes["showView"]>(),
@@ -205,15 +210,5 @@ describe("a command", () => {
       goes.closeItem.mock.calls.map(({ arguments: args }) => args),
       [[{ unasked: true }]],
     );
-  });
-
-  it("opens the panel on the agent with a Tidy's request waiting", async () => {
-    const { commands, workspace } = await commandsAt();
-
-    commands.startTidy();
-
-    const { composer, panelTab } = workspace.store.getState();
-    assert.deepStrictEqual(composer.target, { kind: "tidying" });
-    assert.strictEqual(panelTab, "agent");
   });
 });

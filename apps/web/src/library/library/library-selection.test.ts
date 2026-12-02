@@ -139,7 +139,7 @@ describe("select all and clear", () => {
 });
 
 describe("what a verb takes of the selection", () => {
-  const everything = { kind: null, scope: { kind: "all" } } as const;
+  const everything = { filter: {}, kind: null, scope: { kind: "all" } } as const;
 
   it("is its items by id while the grid read every one of them", () => {
     const all = run({ kind: "all" }, { id: "c", kind: "toggle" });
@@ -157,11 +157,20 @@ describe("what a verb takes of the selection", () => {
   it("is the scope, its kind and those left out once ⌘A reaches past what the grid read", () => {
     const all = run({ kind: "all" }, { id: "c", kind: "toggle" });
     assert.deepStrictEqual(
-      targetOf(all.selected, PARTLY_READ, { kind: "pdf", scope: { kind: "tag", tag: "field" } }),
+      targetOf(all.selected, PARTLY_READ, {
+        filter: { site: "github.com" },
+        kind: "pdf",
+        scope: { kind: "tag", tag: "field" },
+      }),
       {
         count: 8511,
         kind: "scope",
-        swept: { except: ["c"], kinds: ["pdf"], scope: { kind: "tag", tag: "field" } },
+        swept: {
+          except: ["c"],
+          filter: { site: "github.com" },
+          kinds: ["pdf"],
+          scope: { kind: "tag", tag: "field" },
+        },
       },
     );
     assert.deepStrictEqual(targetOf(run({ kind: "all" }).selected, PARTLY_READ, everything), {

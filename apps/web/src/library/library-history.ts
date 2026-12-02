@@ -1,5 +1,6 @@
 import type { ItemKind } from "@repo/contract/items/item-kind";
 import type { LibraryScope } from "@repo/contract/library-scope";
+import type { ListingFilter } from "@repo/contract/library/listing-filter";
 import type { SavedView } from "@repo/contract/library/saved-views";
 import { useSyncExternalStore } from "react";
 
@@ -149,6 +150,9 @@ export const libraryGoes = {
   },
   openSettings: () => {
     void go({ ...read(), settings: true });
+  },
+  showFilter: (filter: ListingFilter) => {
+    void go({ ...read(), filter }, { replace: true });
   },
   showKind: (kind: ItemKind | null) => {
     void go({ ...read(), kind }, { replace: true });

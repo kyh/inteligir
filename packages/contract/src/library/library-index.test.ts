@@ -20,6 +20,7 @@ const row = (id: string, overrides: Partial<ListingRow> = {}) =>
     deletedAt: null,
     parentId: null,
     id,
+    inbox: { state: "done" },
     kind: "note",
     pinnedAt: null,
     savedAt: 0,
@@ -154,13 +155,12 @@ describe(LibraryIndex.name, () => {
         { id: "work", items: 2, kind: "folder", parentId: null, title: "Work" },
         { id: "plans", items: 1, kind: "folder", parentId: "work", title: "Plans" },
       ],
+      inbox: 0,
       tags: [
         { items: 1, tag: "read" },
         { items: 1, tag: "Read/later" },
       ],
       total: 5,
-      unsorted: 3,
-      untagged: 3,
     });
   });
 
@@ -192,7 +192,7 @@ describe(LibraryIndex.name, () => {
     );
   });
 
-  it("lists nothing under a folder no longer live, and what was in it as unsorted", () => {
+  it("lists nothing under a folder no longer live, and what was in it at the top", () => {
     const index = filled();
     index.upsert(row("work", { deletedAt: 3, kind: "folder", title: "Work" }));
     assert.deepStrictEqual(ids(index, { parentId: "work" }), []);
@@ -206,7 +206,7 @@ describe(LibraryIndex.name, () => {
     index.upsert(row("bin", { deletedAt: 6, kind: "folder", title: "Bin" }));
     assert.deepStrictEqual(ids(index), ["pinned", "new", "link", "old"]);
     assert.deepStrictEqual(ids(index, { deleted: true }), ["binned", "bin"]);
-    assert.partialDeepStrictEqual(index.scopes(), { deleted: 2, total: 4, unsorted: 2 });
+    assert.partialDeepStrictEqual(index.scopes(), { deleted: 2, total: 4 });
   });
 
   it("lists a note's place in the tree: the notes right under a parent, saying which hold more", () => {
@@ -289,7 +289,7 @@ const pageOf = (
   index: LibraryIndex<ItemListing>,
   input: z.input<typeof listingPageInputSchema>,
   search: Parameters<typeof listingPageOf>[2] = noSearch,
-) => listingPageOf(index, listingPageInputSchema.parse(input), search, whole);
+) => listingPageOf(index, listingPageInputSchema.parse(input), search, whole, 0);
 
 describe(listingPageOf.name, () => {
   it("pages a scope from where the last page ended, counting each kind", () => {
@@ -323,7 +323,7 @@ describe(listingPageOf.name, () => {
     assert.strictEqual(last.cursor, null);
   });
 
-  it("lists what a scope names: every item, Unsorted, a folder with what is under it, a tag, or Deleted", () => {
+  it("lists what a scope names: every item, a folder with what is under it, a tag, or Deleted", () => {
     const index = answering();
     const fruit = "01a0f4c2-c400-78d9-a955-7935ec13d6d5";
     const red = "01a0f4c2-c400-78d9-a955-7935ec13d6d6";
@@ -336,7 +336,6 @@ describe(listingPageOf.name, () => {
       pageOf(index, { limit: 10, scope }).items.map(({ card }) => card.title);
 
     assert.deepStrictEqual(titles({ kind: "all" }), ["durian", "Banana", "Apple", "Cherry"]);
-    assert.deepStrictEqual(titles({ kind: "unsorted" }), ["durian", "Banana", "Cherry"]);
     assert.deepStrictEqual(titles({ parentId: fruit, kind: "parent" }), ["Apple"]);
     assert.deepStrictEqual(titles({ kind: "tag", tag: "fruit" }), ["Apple"]);
     assert.deepStrictEqual(titles({ kind: "deleted" }), ["Elder"]);
@@ -391,16 +390,22 @@ describe(listingPageOf.name, () => {
 describe(sweptIds.name, () => {
   it("names every item its scope lists, narrowed to its kinds, but those left out", () => {
     const index = filled();
-    assert.deepStrictEqual(sweptIds(index, { except: ["old"], scope: { kind: "all" } }), [
+    assert.deepStrictEqual(sweptIds(index, { except: ["old"], scope: { kind: "all" } }, 0), [
       "pinned",
       "new",
       "link",
     ]);
     assert.deepStrictEqual(
-      sweptIds(index, { except: [], kinds: ["link"], scope: { parentId: "work", kind: "parent" } }),
+      sweptIds(
+        index,
+        { except: [], kinds: ["link"], scope: { parentId: "work", kind: "parent" } },
+        0,
+      ),
       ["link"],
     );
-    assert.deepStrictEqual(sweptIds(index, { except: [], scope: { kind: "deleted" } }), ["binned"]);
+    assert.deepStrictEqual(sweptIds(index, { except: [], scope: { kind: "deleted" } }, 0), [
+      "binned",
+    ]);
   });
 });
 

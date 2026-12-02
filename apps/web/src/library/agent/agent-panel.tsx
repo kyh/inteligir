@@ -24,7 +24,6 @@ import { useStore } from "zustand";
 import { useLibraryQueries, usePageLibrary } from "../cloud/library-context.tsx";
 import { refusalText } from "@repo/contract/rpc/refusal-text";
 import { relativeTimeLabel, useNow } from "../relative-time.ts";
-import { TIDY_LABEL, TIDY_PLACEHOLDER, TIDY_VIEW_CONTEXT, tidyMessage } from "./tidy-library.ts";
 import { announceUndo } from "./undo-answer.ts";
 import { UNDO_SCOPE, undoToEnd, useUndoWaits } from "./undo-queue.ts";
 
@@ -271,25 +270,14 @@ const Conversation = ({
   );
 };
 
-const TidyChip = ({ onDrop }: { onDrop: () => void }) => (
-  <div className="flex items-center gap-1 px-1 pb-1" data-tidy-request>
-    <span className="rounded-full bg-muted px-2 py-0.5 text-caption">{TIDY_LABEL}</span>
-    <Button variant="ghost" onClick={onDrop}>
-      Don’t tidy
-    </Button>
-  </div>
-);
-
 const Composer = ({ viewContext }: { viewContext: () => AgentViewContext | undefined }) => {
   const {
     wire: { orpc },
     workspace,
   } = usePageLibrary();
 
-  const { quoted, target, text } = useStore(workspace.store, (state) => state.composer);
+  const { quoted, text, threadId } = useStore(workspace.store, (state) => state.composer);
   const field = useRef<HTMLTextAreaElement>(null);
-  const tidying = target.kind === "tidying";
-  const threadId = target.kind === "asking" ? target.threadId : null;
   useEffect(() => {
     if (quoted > 0) {
       field.current?.focus();
@@ -312,9 +300,7 @@ const Composer = ({ viewContext }: { viewContext: () => AgentViewContext | undef
       return;
     }
 
-    const input = tidying
-      ? { text: tidyMessage(text), viewContext: TIDY_VIEW_CONTEXT }
-      : sendInput({ text, threadId, viewContext: viewContext() });
+    const input = sendInput({ text, threadId, viewContext: viewContext() });
 
     if (input !== null) {
       send.mutate(input);
@@ -329,17 +315,7 @@ const Composer = ({ viewContext }: { viewContext: () => AgentViewContext | undef
           workspace.compose({ kind: "typed", text: typed });
         }}
         onSend={submit}
-        placeholder={tidying ? TIDY_PLACEHOLDER : composerPlaceholder(threadId)}
-        sendsEmpty={tidying}
-        topSlot={
-          tidying ? (
-            <TidyChip
-              onDrop={() => {
-                workspace.compose({ kind: "tidyEnded" });
-              }}
-            />
-          ) : undefined
-        }
+        placeholder={composerPlaceholder(threadId)}
         sendLabel="Send"
         minRows={2}
         maxRows={8}
@@ -354,9 +330,7 @@ const Composer = ({ viewContext }: { viewContext: () => AgentViewContext | undef
 export const AgentPanel = ({ viewContext, flushOpen }: AgentPanelProps) => {
   const { workspace } = usePageLibrary();
 
-  const threadId = useStore(workspace.store, ({ composer: { target } }) =>
-    target.kind === "asking" ? target.threadId : null,
-  );
+  const threadId = useStore(workspace.store, ({ composer }) => composer.threadId);
 
   const onThread = (next: string | null) => {
     workspace.compose({ kind: "chose", threadId: next });

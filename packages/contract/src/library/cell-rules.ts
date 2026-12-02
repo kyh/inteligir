@@ -1,4 +1,6 @@
 import { canHoldKind } from "../items/item-kind.ts";
+import { movedTag } from "../knowledge/tag-grammar.ts";
+import type { TagMove } from "../knowledge/tag-grammar.ts";
 import type { ItemKind } from "../items/item-kind.ts";
 import { mergeListField } from "./field-ops.ts";
 import type { LibraryItemFields } from "./library-item.ts";
@@ -15,6 +17,8 @@ export interface ParentReader {
 
 export type ParentTarget = { readonly id: string } | { readonly path: string } | null;
 
+export type InboxMove = "new" | "done" | { readonly snoozeUntil: number };
+
 export interface OrganizeInput {
   readonly ids: readonly string[];
   readonly addTags?: readonly string[] | undefined;
@@ -22,6 +26,7 @@ export interface OrganizeInput {
   readonly parent?: ParentTarget | undefined;
   readonly pinned?: boolean | undefined;
   readonly title?: string | undefined;
+  readonly inbox?: InboxMove | undefined;
 }
 
 export const lineOf = (reader: ParentReader, from: string | null) => {
@@ -71,6 +76,28 @@ const tagsAfter = (tags: string[], input: OrganizeInput) => {
   return mergeListField("tags", tags, tags, [...kept, ...added]);
 };
 
+const uniqueTags = (tags: readonly string[]) => {
+  const seen = new Set<string>();
+
+  return tags.filter((tag) => {
+    const key = tagKey(tag);
+
+    if (seen.has(key)) {
+      return false;
+    }
+
+    seen.add(key);
+
+    return true;
+  });
+};
+
+export const retaggedFields = (fields: LibraryItemFields, move: TagMove) =>
+  ({
+    ...fields,
+    tags: uniqueTags(fields.tags.flatMap((tag) => movedTag(tag, move) ?? [])),
+  }) satisfies LibraryItemFields;
+
 const pinnedAtAfter = (held: number | null, pinned: boolean | undefined, now: number) => {
   if (pinned === undefined || pinned === (held !== null)) {
     return held;
@@ -78,6 +105,17 @@ const pinnedAtAfter = (held: number | null, pinned: boolean | undefined, now: nu
 
   return pinned ? now : null;
 };
+
+export const inboxStateOf = (move: InboxMove) =>
+  (move === "new" || move === "done"
+    ? { state: move }
+    : { state: "snoozed", until: move.snoozeUntil }) satisfies LibraryItemFields["inbox"];
+
+export const snoozeOf = (move: InboxMove | undefined) =>
+  move === undefined || move === "new" || move === "done" ? null : move.snoozeUntil;
+
+const inboxAfter = (held: LibraryItemFields["inbox"], move: InboxMove | undefined) =>
+  move === undefined ? held : inboxStateOf(move);
 
 export const organized = (
   fields: LibraryItemFields,
@@ -87,6 +125,7 @@ export const organized = (
 ) =>
   ({
     ...fields,
+    inbox: inboxAfter(fields.inbox, input.inbox),
     parentId: parentId === undefined ? fields.parentId : parentId,
     pinnedAt: pinnedAtAfter(fields.pinnedAt, input.pinned, now),
     tags: tagsAfter(fields.tags, input),

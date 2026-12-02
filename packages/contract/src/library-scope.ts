@@ -4,7 +4,7 @@ import { ITEM_FIELD_CAPS } from "./items/item-field-caps.ts";
 
 const ITEM_SCOPES = [
   z.object({ kind: z.literal("all") }),
-  z.object({ kind: z.literal("unsorted") }),
+  z.object({ kind: z.literal("inbox") }),
   z.object({ kind: z.literal("tag"), tag: z.string().min(1).max(ITEM_FIELD_CAPS.line) }),
   z.object({ kind: z.literal("parent"), parentId: z.uuid() }),
 ] as const;

@@ -4,6 +4,8 @@ import { LIBRARY_PAGE_PATH } from "@repo/contract/library-page";
 import { libraryScopeSchema, listedScope } from "@repo/contract/library-scope";
 import type { LibraryScope } from "@repo/contract/library-scope";
 import type { SavedView } from "@repo/contract/library/saved-views";
+import { SAVED_WITHIN, siteSchema } from "@repo/contract/library/listing-filter";
+import type { ListingFilter } from "@repo/contract/library/listing-filter";
 import { z } from "zod";
 
 const SETTINGS_PATH = `${LIBRARY_PAGE_PATH}/settings`;
@@ -14,6 +16,7 @@ export interface LibraryAddress {
   readonly openItem: string | null;
   readonly find: string | null;
   readonly words: string | null;
+  readonly filter: ListingFilter;
   readonly settings: boolean;
 }
 
@@ -48,6 +51,28 @@ const scopeOf = (search: URLSearchParams) => {
   return scope.success ? scope.data : EVERY_ITEM;
 };
 
+const savedWithinOf = (value: string | null) => SAVED_WITHIN.find((within) => within === value);
+
+const filterOf = (search: URLSearchParams) => {
+  const filter: ListingFilter = {};
+  const savedWithin = savedWithinOf(search.get("saved"));
+  const site = siteSchema.safeParse(search.get("site"));
+
+  if (savedWithin !== undefined) {
+    filter.savedWithin = savedWithin;
+  }
+
+  if (site.success) {
+    filter.site = site.data;
+  }
+
+  if (search.get("highlights") === "1") {
+    filter.highlighted = true;
+  }
+
+  return filter;
+};
+
 export const parseLibraryAddress = (pathname: string, search: URLSearchParams) => {
   const kind = search.get("kind");
   const item = search.get("item");
@@ -55,6 +80,7 @@ export const parseLibraryAddress = (pathname: string, search: URLSearchParams) =
   const words = search.get("q")?.trim() ?? "";
 
   return {
+    filter: filterOf(search),
     find: find === "" ? null : find,
     kind: kind !== null && isItemKind(kind) ? kind : null,
     openItem: itemId.safeParse(item).success ? item : null,
@@ -79,7 +105,7 @@ const scopeParams = (scope: LibraryScope) => {
     }
 
     case "deleted":
-    case "unsorted": {
+    case "inbox": {
       return [["scope", scope.kind]];
     }
 
@@ -91,6 +117,7 @@ const scopeParams = (scope: LibraryScope) => {
 
 export const scopeAddress = (scope: LibraryScope) =>
   ({
+    filter: {},
     find: null,
     kind: null,
     openItem: null,
@@ -102,6 +129,7 @@ export const scopeAddress = (scope: LibraryScope) =>
 export const viewAddress = (view: SavedView) =>
   ({
     ...scopeAddress(view.scope),
+    filter: view.filter ?? {},
     kind: view.kinds?.[0] ?? null,
     words: view.words ?? null,
   }) satisfies LibraryAddress;
@@ -115,6 +143,18 @@ export const libraryHref = (address: LibraryAddress) => {
 
   if (address.words !== null) {
     search.set("q", address.words);
+  }
+
+  if (address.filter.savedWithin !== undefined) {
+    search.set("saved", address.filter.savedWithin);
+  }
+
+  if (address.filter.site !== undefined) {
+    search.set("site", address.filter.site);
+  }
+
+  if (address.filter.highlighted === true) {
+    search.set("highlights", "1");
   }
 
   if (address.openItem !== null) {

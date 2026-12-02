@@ -4,6 +4,7 @@ import { ItemTree } from "@repo/contract/library/item-tree";
 import {
   compareTagCounts,
   emptyKindCounts,
+  filterQuery,
   itemListing,
   listedItem,
   scopeFilter,
@@ -14,7 +15,8 @@ import type { listingPageInputSchema, sweptSchema } from "@repo/contract/library
 import { compareText } from "@repo/contract/library/order-key";
 import { db as pool } from "@repo/db/drizzle-client";
 import type { DbExecutor, Tx } from "@repo/db/drizzle-client";
-import { item, itemTag } from "@repo/db/library-schema";
+import { SITE_OF_KEY } from "@repo/contract/library/listing-filter";
+import { item, itemBody, itemTag } from "@repo/db/library-schema";
 import {
   and,
   count,
@@ -140,9 +142,40 @@ const pinnedFilter = (pinned: boolean | undefined) => {
   return pinned ? isNotNull(item.pinnedAt) : isNull(item.pinnedAt);
 };
 
+const IN_INBOX = sql`${item.inbox}->>'state' = 'new'`;
+
+const siteFilter = (site: string) => {
+  const host = sql`substring(${item.urlKey} from ${SITE_OF_KEY})`;
+
+  return sql`(${host} = ${site} or ${host} like ${`%.${likeLiteral(site)}`} escape '\\')`;
+};
+
+const HIGHLIGHT_PATH = "$.**.highlight ? (@ == true)";
+
+const highlightedFilter = exists(
+  pool
+    .select({ held: sql`1` })
+    .from(itemBody)
+    .where(
+      and(
+        eq(itemBody.accountId, item.accountId),
+        eq(itemBody.itemId, item.id),
+        sql`jsonb_path_exists(${itemBody.blocks}, ${HIGHLIGHT_PATH}::jsonpath)`,
+      ),
+    ),
+);
+
 type ListingFilter = Pick<
   ListingQuery,
-  "beforeMs" | "deleted" | "parentId" | "pinned" | "sinceMs" | "tag"
+  | "beforeMs"
+  | "deleted"
+  | "highlighted"
+  | "inbox"
+  | "parentId"
+  | "pinned"
+  | "sinceMs"
+  | "site"
+  | "tag"
 >;
 
 const filterOf = async (db: DbExecutor, accountId: string, query: ListingFilter) =>
@@ -152,6 +185,9 @@ const filterOf = async (db: DbExecutor, accountId: string, query: ListingFilter)
     await parentFilter(db, accountId, query.parentId),
     query.tag === undefined ? undefined : inTagFamily(query.tag),
     pinnedFilter(query.pinned),
+    query.inbox === true ? IN_INBOX : undefined,
+    query.site === undefined ? undefined : siteFilter(query.site),
+    query.highlighted === true ? highlightedFilter : undefined,
     query.sinceMs === undefined ? undefined : gte(item.savedAt, query.sinceMs),
     query.beforeMs === undefined ? undefined : lt(item.savedAt, query.beforeMs),
   );
@@ -319,6 +355,7 @@ export const listingPage = async (
 
   const page = await listingItems(db, accountId, {
     ...filter,
+    ...filterQuery(input.filter, Date.now()),
     kinds: input.kinds,
     limit: input.limit,
     offset: input.cursor,
@@ -347,7 +384,10 @@ export const sweptItems = async (
     .from(item)
     .where(
       and(
-        await filterOf(db, accountId, scopeFilter(swept.scope)),
+        await filterOf(db, accountId, {
+          ...scopeFilter(swept.scope),
+          ...filterQuery(swept.filter, Date.now()),
+        }),
         swept.kinds === undefined ? undefined : inArray(item.kind, [...swept.kinds]),
         swept.except.length === 0 ? undefined : not(anyOf(item.id, swept.except)),
       ),
@@ -362,6 +402,10 @@ export const listingScopes = async (db: DbExecutor, accountId: string) => {
   const byParent = await db
     .select({
       deleted: sql<number>`count(*) filter (where ${item.deletedAt} is not null)`.mapWith(Number),
+      inbox:
+        sql<number>`count(*) filter (where ${item.deletedAt} is null and ${notContainer} and ${IN_INBOX})`.mapWith(
+          Number,
+        ),
       live: sql<number>`count(*) filter (where ${item.deletedAt} is null and ${notContainer})`.mapWith(
         Number,
       ),
@@ -373,17 +417,16 @@ export const listingScopes = async (db: DbExecutor, accountId: string) => {
 
   const direct = new Map<string, number>();
   let deleted = 0;
+  let inbox = 0;
   let total = 0;
-  let unsortedItems = 0;
 
   for (const row of byParent) {
     deleted += row.deleted;
+    inbox += row.inbox;
     total += row.live;
 
     if (row.parentId !== null && tree.has(row.parentId)) {
       direct.set(row.parentId, row.live);
-    } else {
-      unsortedItems += row.live;
     }
   }
 
@@ -400,19 +443,12 @@ export const listingScopes = async (db: DbExecutor, accountId: string) => {
     .where(liveTags)
     .groupBy(itemTag.tagKey);
 
-  const [tagged] = await db
-    .select({ items: countDistinct(itemTag.itemId) })
-    .from(itemTag)
-    .innerJoin(item, itemOfTag)
-    .where(liveTags);
-
   return {
     containers: tree.containers(direct),
     deleted,
+    inbox,
     tags: tags.toSorted(compareTagCounts),
     total,
-    unsorted: unsortedItems,
-    untagged: total - (tagged?.items ?? 0),
   };
 };
 
