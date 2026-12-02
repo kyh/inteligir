@@ -58,6 +58,9 @@ what it may reach, and how it builds.
   opens a card, and a right-click, the area shortcut or a drag hands the card what it caught through
   `action.openPopup`, saving at once where the popup cannot open; off, the popup saves its tab as it
   opens.
+  The card fills its folder and tags from the library's `organize.suggest`, the filing a save
+  would get anyway, unless the person picked one first; a folder it names that is gone leaves the
+  last one saved to.
   The popup holds a screenshot's bytes until Save, since the worker dies 30 s after its last event.
   A page the library already holds is moved and tagged as the card said; its note is not added.
   `apps/extension/src/entrypoints/popup/save-card.tsx`.

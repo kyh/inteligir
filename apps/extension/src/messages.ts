@@ -56,6 +56,7 @@ export const extensionRequestSchema = z.discriminatedUnion("type", [
   z.strictObject({ tabId: tabIdSchema, type: z.literal("selectArea") }),
   z.strictObject({ type: z.literal("held") }),
   z.strictObject({ type: z.literal("outline") }),
+  z.strictObject({ subject: subjectSchema, type: z.literal("suggest") }),
   z.strictObject({ type: z.literal("prefs") }),
   z.strictObject({ prefs: prefsSchema, type: z.literal("setPrefs") }),
   z.strictObject({ type: z.literal("status") }),
@@ -135,6 +136,15 @@ const outlineSchema = z.object({
 
 export type Outline = z.infer<typeof outlineSchema>;
 
+const suggestionSchema = z.object({
+  parentId: z.string().min(1).nullable(),
+  tags: z.array(z.string().min(1)),
+});
+
+export type Suggestion = z.infer<typeof suggestionSchema>;
+
+export const NO_SUGGESTION: Suggestion = { parentId: null, tags: [] };
+
 export type WorkerAnswer =
   | Outcome
   | Status
@@ -143,6 +153,7 @@ export type WorkerAnswer =
   | z.infer<typeof selectingSchema>
   | Held
   | Outline
+  | Suggestion
   | Prefs;
 
 const SAVE_FAILED: Outcome = { kind: "refused", reason: "failed" };
@@ -169,6 +180,7 @@ export interface WorkerAsks {
   readonly selectArea: (tabId: number) => Promise<boolean>;
   readonly held: () => Promise<Subject | null>;
   readonly outline: () => Promise<Outline | null>;
+  readonly suggest: (subject: Subject) => Promise<Suggestion>;
   readonly prefs: () => Promise<Prefs>;
   readonly setPrefs: (prefs: Prefs) => Promise<Prefs>;
   readonly status: () => Promise<Status | null>;
@@ -197,4 +209,6 @@ export const askWorker: WorkerAsks = {
   shoot: async (tabId, area) =>
     await answerTo({ area, tabId, type: "shoot" }, shotSchema, SHOT_FAILED),
   status: async () => await answerTo({ type: "status" }, statusSchema, null),
+  suggest: async (subject) =>
+    await answerTo({ subject, type: "suggest" }, suggestionSchema, NO_SUGGESTION),
 };

@@ -2,7 +2,7 @@ import { deferred } from "@repo/contract/deferred";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, test } from "vitest";
 
-import { OUTCOME_REASONS } from "../../messages.ts";
+import { NO_SUGGESTION, OUTCOME_REASONS } from "../../messages.ts";
 import type {
   ExtensionRequest,
   Filing,
@@ -14,6 +14,7 @@ import type {
   RefusedSave,
   Status,
   Subject,
+  Suggestion,
   WorkerAsks,
 } from "../../messages.ts";
 import { outcomeLine } from "../../outcome-copy.ts";
@@ -72,6 +73,7 @@ const worker = (
     retried?: Retried;
     prefs?: Prefs;
     held?: Subject | null;
+    suggestion?: Promise<Suggestion>;
   } = {},
 ) => {
   const asked: ExtensionRequest[] = [];
@@ -163,6 +165,11 @@ const worker = (
       asked.push({ type: "status" });
 
       return status;
+    },
+    suggest: async (subject) => {
+      asked.push({ subject, type: "suggest" });
+
+      return await (kept.suggestion ?? Promise.resolve(NO_SUGGESTION));
     },
   };
 
@@ -389,6 +396,39 @@ describe("the popup's card", () => {
     expect(asked.some((request) => request.type === "save")).toBe(false);
     await pressButton("Save to Unsorted");
     expect(filed[0]?.subject).toStrictEqual(SHOT);
+  });
+
+  it("fills in the folder and tags the library suggests, and saves with them", async () => {
+    const suggestion = Promise.resolve({ parentId: "f-books", tags: ["essays"] });
+    const { ask, asked, filed } = worker(signedIn, [saved(true)], { prefs: ASK_FIRST, suggestion });
+    await openPopup(ask);
+    await pressButton("Save to Reading / Books");
+    expect(asked).toContainEqual({
+      subject: { kind: "page", tabId: 7, title: "File over app", url: TAB_SEVEN.url },
+      type: "suggest",
+    });
+    expect(filed[0]?.filing).toStrictEqual({ note: "", parentId: "f-books", tags: ["essays"] });
+  });
+
+  it("says it is suggesting until the library answers, and keeps the folder last saved to over one that is gone", async () => {
+    const late = deferred<Suggestion>();
+
+    const { ask, filed } = worker(signedIn, [saved(true)], {
+      prefs: { askFirst: true, folderId: "f-reading" },
+      suggestion: late.promise,
+    });
+
+    await openPopup(ask);
+    await screen.findByRole("button", { name: "Save to Reading" });
+    expect(screen.getByText("Suggesting a folder and tags…")).toBeTruthy();
+
+    await act(async () => {
+      late.resolve({ parentId: "f-gone", tags: [] });
+      await late.promise;
+    });
+    expect(screen.queryByText("Suggesting a folder and tags…")).toBeNull();
+    await pressButton("Save to Reading");
+    expect(filed[0]?.filing.parentId).toBe("f-reading");
   });
 
   it("is turned on and off by the switch, which keeps the folder last saved to", async () => {

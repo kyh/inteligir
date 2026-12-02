@@ -7,7 +7,17 @@ import { V1_RPC_PATH } from "@repo/contract/rpc/v1-contract";
 import type { V1Client } from "@repo/contract/rpc/v1-contract";
 import { z } from "zod";
 
-import type { Cloud, FileCreate, LinkSave, Organize, Outlined, PageSave, Saved } from "../cloud.ts";
+import type {
+  Cloud,
+  FileCreate,
+  FilingAsk,
+  LinkSave,
+  Organize,
+  Outlined,
+  PageSave,
+  Saved,
+  Suggested,
+} from "../cloud.ts";
 import type { Connection } from "../connection.ts";
 import type { Session, SignIn } from "../sign-in.ts";
 
@@ -60,6 +70,7 @@ export interface FakeCloud {
   readonly linked: (count: number) => Promise<void>;
   readonly files: FileCreate[];
   readonly organized: Organize[];
+  readonly suggested: FilingAsk[];
   readonly uploads: { readonly bytes: Uint8Array; readonly mime: string; readonly sha: string }[];
 }
 
@@ -68,6 +79,7 @@ export const fakeCloud = (script: {
   saveLink?: Answer<Saved>;
   createFile?: Answer<Pick<Saved, "item">>;
   outline?: Answer<Outlined>;
+  suggest?: Answer<Suggested>;
   upload?: Answer<Response>;
 }) => {
   const serializer = new RPCSerializer();
@@ -89,6 +101,11 @@ export const fakeCloud = (script: {
         return { items: [] };
       },
       outline: async () => await (script.outline ?? (async () => ({ containers: [], tags: [] })))(),
+      suggest: async (input) => {
+        fake.suggested.push(input);
+
+        return await (script.suggest ?? (async () => ({ parentId: null, tags: [] })))();
+      },
       save: async (input) => {
         fake.saves.push(input);
 
@@ -156,6 +173,7 @@ export const fakeCloud = (script: {
     },
     links: [],
     organized: [],
+    suggested: [],
     saves: [],
     uploads: [],
   };

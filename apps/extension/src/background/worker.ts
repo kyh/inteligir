@@ -4,7 +4,7 @@ import { LIBRARY_PAGE_PATH, SIGN_IN_PATH } from "@repo/contract/library-page";
 import { browser } from "wxt/browser";
 import type { Browser, PublicPath } from "wxt/browser";
 
-import { UNFILED } from "../messages.ts";
+import { NO_SUGGESTION, UNFILED } from "../messages.ts";
 import type {
   ExtensionRequest,
   Filing,
@@ -32,6 +32,7 @@ import type { SendDeps } from "./save-queue.ts";
 import { cloudSignIn, heldSignIn, saveSignIn, setsSession } from "./sign-in.ts";
 import type { Session } from "./sign-in.ts";
 import { pageSubject, pictureSubject, shotSubject } from "./subjects.ts";
+import { suggestFiling } from "./suggest-filing.ts";
 import { pickArea, shootArea, shootFull, shootVisible } from "./tab-shots.ts";
 
 const WELCOME_PAGE = "/welcome.html" satisfies PublicPath;
@@ -242,6 +243,14 @@ export const startWorker = ({ storeBuild }: WorkerBuild) => {
 
   const outline = async () => await outlineFor(await saveSignIn(await origin()));
 
+  const suggest = async (subject: Subject) => {
+    const signIn = await saveSignIn(await origin());
+
+    return signIn.kind === "signed-in"
+      ? await suggestFiling(saveDeps, cloudFor(signIn.session), subject)
+      : NO_SUGGESTION;
+  };
+
   const fileSubject = async (subject: Subject, filing: Filing) =>
     await withBadge(subject.tabId, async () => {
       switch (subject.kind) {
@@ -358,6 +367,10 @@ export const startWorker = ({ storeBuild }: WorkerBuild) => {
 
       case "outline": {
         return await outline();
+      }
+
+      case "suggest": {
+        return await suggest(request.subject);
       }
 
       case "prefs": {

@@ -21,6 +21,10 @@ type Organized = Awaited<ReturnType<Items["organize"]>>;
 
 export type Outlined = Awaited<ReturnType<V1Client["library"]["organize"]["outline"]>>;
 
+export type FilingAsk = Parameters<V1Client["library"]["organize"]["suggest"]>[0];
+
+export type Suggested = Awaited<ReturnType<V1Client["library"]["organize"]["suggest"]>>;
+
 export interface Saved {
   readonly created: boolean;
   readonly item: { readonly id: string; readonly card: { readonly title: string } };
@@ -32,6 +36,7 @@ export interface Cloud {
   readonly createFile: (input: FileCreate) => Promise<Pick<Saved, "item">>;
   readonly organize: (input: Organize) => Promise<Organized>;
   readonly outline: () => Promise<Outlined>;
+  readonly suggest: (input: FilingAsk) => Promise<Suggested>;
   readonly transport: V1Transport;
   readonly keepAwake: () => void;
 }
@@ -68,6 +73,7 @@ export const cloudOf = (session: Session, version: string, keepAwake: () => void
     outline: async () => await organize.outline(),
     save: async (input) => await items.save(input),
     saveLink: async (input) => await items.saveLink(input),
+    suggest: async (input) => await organize.suggest(input),
     transport,
   } satisfies Cloud;
 };

@@ -6,7 +6,7 @@ import { ComboboxChips, ComboboxSelect } from "@repo/ui/components/combobox";
 import { Spinner } from "@repo/ui/components/spinner";
 import { Textarea } from "@repo/ui/components/textarea";
 import { ToggleChip, ToggleGroup } from "@repo/ui/components/toggle-group";
-import { useId, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 
 import type { Filing, Outcome, Outline, Prefs, Subject, WorkerAsks } from "../../messages.ts";
 import { outcomeLine, UNSORTED } from "../../outcome-copy.ts";
@@ -56,7 +56,7 @@ const Preview = ({ subject }: { subject: Subject }) => {
   );
 };
 
-type CardAsks = Pick<WorkerAsks, "file" | "shoot" | "selectArea" | "setPrefs">;
+type CardAsks = Pick<WorkerAsks, "file" | "shoot" | "selectArea" | "setPrefs" | "suggest">;
 
 export interface SaveCardProps {
   readonly ask: CardAsks;
@@ -93,6 +93,42 @@ export const SaveCard = ({ ask, subject: first, page, outline, prefs, close }: S
 
   const [folderId, setFolderId] = useState(remembered);
   const [tags, setTags] = useState<string[]>([]);
+  const [suggesting, setSuggesting] = useState(true);
+  const touched = useRef({ folder: false, tags: false });
+
+  useEffect(() => {
+    let live = true;
+
+    const fill = async () => {
+      const suggestion = await ask.suggest(first);
+
+      if (!live) {
+        return;
+      }
+
+      const { parentId } = suggestion;
+
+      if (
+        !touched.current.folder &&
+        parentId !== null &&
+        outline.containers.some((container) => container.id === parentId)
+      ) {
+        setFolderId(parentId);
+      }
+
+      if (!touched.current.tags && suggestion.tags.length > 0) {
+        setTags(suggestion.tags);
+      }
+
+      setSuggesting(false);
+    };
+
+    void fill();
+
+    return () => {
+      live = false;
+    };
+  }, [ask, first, outline]);
   const [note, setNote] = useState("");
   const [shotRefused, setShotRefused] = useState<Outcome | null>(null);
   const [landed, setLanded] = useState<Landed | null>(null);
@@ -213,7 +249,10 @@ export const SaveCard = ({ ask, subject: first, page, outline, prefs, close }: S
           options={options}
           value={folderId}
           empty="No folder by that name"
-          onValueChange={setFolderId}
+          onValueChange={(picked) => {
+            touched.current.folder = true;
+            setFolderId(picked);
+          }}
         />
       </div>
       <div className="flex flex-col gap-1.5">
@@ -235,8 +274,17 @@ export const SaveCard = ({ ask, subject: first, page, outline, prefs, close }: S
 
             return tag === null ? null : { label: `Add #${tag}`, value: tag };
           }}
-          onValuesChange={setTags}
+          onValuesChange={(picked) => {
+            touched.current.tags = true;
+            setTags(picked);
+          }}
         />
+        {suggesting ? (
+          <p className="flex items-center gap-2 text-caption text-muted-foreground">
+            <Spinner />
+            Suggesting a folder and tags…
+          </p>
+        ) : null}
       </div>
       <div className="flex flex-col gap-1.5">
         <label className="text-body text-muted-foreground" htmlFor={noteField}>

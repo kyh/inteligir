@@ -97,7 +97,8 @@ export const saveOpenedTab = async (
 
 type RefusedAsks = Pick<WorkerAsks, "retry" | "discard">;
 
-type PopupAsks = RefusedAsks & Pick<WorkerAsks, "file" | "shoot" | "selectArea" | "setPrefs">;
+type PopupAsks = RefusedAsks &
+  Pick<WorkerAsks, "file" | "shoot" | "selectArea" | "setPrefs" | "suggest">;
 
 export interface PopupProps {
   ask: PopupAsks;

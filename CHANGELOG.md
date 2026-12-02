@@ -6,6 +6,7 @@ What changed in Inteligir (the Mac app, the iPhone app, the browser extension an
 
 ### New
 
+- **The extension's card fills in the folder and tags for you**: as it opens, it suggests where the page belongs and which of your tags fit, following your filing rules, so Save is usually all you press; change either before saving and yours stands. A save you tagged yourself keeps only your tags.
 - **The `inteligir` command signs in with a code**: `inteligir sign-in` shows a code and opens inteligir.com, where you allow it; it then runs any of the library's tools by name, with `--json` and `--field` for scripts, and shows in Settings › Account › Devices, where you sign it out. Run `inteligir sign-in` again if you signed it in before.
 - **Use your own Anthropic key with the agent**: paste it in Settings › Agent and the agent answers up to 200 turns a day on it, billed to your Anthropic account instead of the daily allowance. Only its last four characters are shown again, and Remove goes back to the allowance.
 - **What you save files itself**: a page, link or file you save to Unsorted is summed up in a couple of sentences, shown on its card and in Info, then moved into the folder or list it clearly belongs in and given tags you already use, following your filing rules. Nothing moves when no folder fits, and nothing you filed yourself is touched. Turning the agent off in Settings turns this off too.
