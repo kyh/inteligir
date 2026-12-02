@@ -1,7 +1,8 @@
 import type { V1Transport } from "@repo/contract/rpc/call-outcome";
 import { PHONE_ORIGIN } from "@repo/contract/origin";
-import { describe, expect, it } from "vitest";
-import { downloadBlob, phoneTransport } from "./phone-transport";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { downloadBlob, phoneTransport } from "./phone-transport.ts";
 
 const SHA = "a".repeat(64);
 const CLIP = new Uint8Array([0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70]);
@@ -29,25 +30,26 @@ describe("a file fetched from the cloud", () => {
       () => new Response(CLIP, { headers: { "content-type": "video/mp4" } }),
     );
 
-    await expect(downloadBlob(transport, hashing(SHA), SHA)).resolves.toStrictEqual({
+    assert.deepStrictEqual(await downloadBlob(transport, hashing(SHA), SHA), {
       bytes: CLIP,
       mime: "video/mp4",
     });
-    expect(asked).toStrictEqual([`/v1/blobs/${SHA}`]);
+    assert.deepStrictEqual(asked, [`/v1/blobs/${SHA}`]);
   });
 
   it("comes as plain bytes when the cloud names no type", async () => {
     const { transport } = answering(() => new Response(CLIP));
-    await expect(downloadBlob(transport, hashing(SHA), SHA)).resolves.toMatchObject({
+    assert.partialDeepStrictEqual(await downloadBlob(transport, hashing(SHA), SHA), {
       mime: "application/octet-stream",
     });
   });
 
   it("is none when the cloud holds none, and refused when it came changed", async () => {
     const missing = answering(() => new Response(null, { status: 404 }));
-    await expect(downloadBlob(missing.transport, hashing(SHA), SHA)).resolves.toBeNull();
+    assert.strictEqual(await downloadBlob(missing.transport, hashing(SHA), SHA), null);
     const changed = answering(() => new Response(CLIP));
-    await expect(downloadBlob(changed.transport, hashing("b".repeat(64)), SHA)).rejects.toThrow(
+    await assert.rejects(
+      downloadBlob(changed.transport, hashing("b".repeat(64)), SHA),
       /changed on the way/u,
     );
   });
@@ -80,16 +82,16 @@ const sentWith = async (cookie: string | null) => {
 describe("a request to the cloud", () => {
   it("carries the build and the kept session, under the app's scheme, and no cookie of the system's", async () => {
     const request = await sentWith("better-auth.session_token=signed");
-    expect(Object.fromEntries(request.headers)).toStrictEqual({
+    assert.deepStrictEqual(Object.fromEntries(request.headers), {
       cookie: "better-auth.session_token=signed",
       "expo-origin": PHONE_ORIGIN,
       "x-inteligir-build": "1.2.3+mobile",
     });
-    expect(request.credentials).toBe("omit");
+    assert.strictEqual(request.credentials, "omit");
   });
 
   it("carries no cookie while the phone keeps no session", async () => {
     const request = await sentWith(null);
-    expect(request.headers.has("cookie")).toBe(false);
+    assert.strictEqual(request.headers.has("cookie"), false);
   });
 });

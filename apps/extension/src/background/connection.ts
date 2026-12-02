@@ -38,7 +38,7 @@ const devCloudOrigin = async () => {
   return named.success ? named.data : DEV_CLOUD_ORIGIN;
 };
 
-export const cloudOrigin = async () =>
-  import.meta.env.MODE === "store" ? PRODUCTION_CLOUD_ORIGIN : await devCloudOrigin();
+export const cloudOrigin = async (storeBuild: boolean) =>
+  storeBuild ? PRODUCTION_CLOUD_ORIGIN : await devCloudOrigin();
 
 export const CALL_DEADLINE_MS = 25_000;

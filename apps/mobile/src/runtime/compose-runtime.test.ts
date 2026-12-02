@@ -5,18 +5,20 @@ import type { QueryKey } from "@tanstack/react-query";
 import { createFakeCell } from "@repo/contract/test-support/fake-cell.test-utils";
 import type { FakeCell, FakeDevice } from "@repo/contract/test-support/fake-cell.test-utils";
 import { paragraph } from "@repo/contract/test-support/library-items.test-utils";
-import { afterEach, describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { afterEach, describe, it } from "node:test";
+import { waitFor } from "@repo/contract/test-support/timers.test-utils";
 import { deferred } from "@repo/contract/deferred";
-import { fakePhoneAuth, KEPT_SESSION } from "../test-support/fake-phone-auth.test-utils";
-import type { FakePhoneAuth } from "../test-support/fake-phone-auth.test-utils";
-import { memoryFolder } from "../test-support/memory-folder.test-utils";
-import type { MemoryFolder } from "../test-support/memory-folder.test-utils";
+import { fakePhoneAuth, KEPT_SESSION } from "../test-support/fake-phone-auth.test-utils.ts";
+import type { FakePhoneAuth } from "../test-support/fake-phone-auth.test-utils.ts";
+import { memoryFolder } from "../test-support/memory-folder.test-utils.ts";
+import type { MemoryFolder } from "../test-support/memory-folder.test-utils.ts";
 import { memoryKv } from "@repo/client/test-support/memory-kv.test-utils";
 import { threadQueries } from "@repo/client/thread-queries";
 import type { MemoryKv } from "@repo/client/test-support/memory-kv.test-utils";
-import { composeRuntime, COPY_NOT_CLEARED, SIGNED_OUT_ELSEWHERE } from "./compose-runtime";
-import type { AppRuntime, PhoneLibrary } from "./compose-runtime";
-import { nextTask } from "../test-support/async.test-utils";
+import { composeRuntime, COPY_NOT_CLEARED, SIGNED_OUT_ELSEWHERE } from "./compose-runtime.ts";
+import type { AppRuntime, PhoneLibrary } from "./compose-runtime.ts";
+import { nextTask } from "../test-support/async.test-utils.ts";
 
 const SIGN_IN = { code: "123456", email: "ada@example.com" };
 
@@ -117,14 +119,14 @@ const shareWaiting = async (library: PhoneLibrary, network: FakeDevice) => {
     throw new Error("the outbox refused a share while signed in");
   }
 
-  await expect(library.shares.deliver(kept.opId)).resolves.toBeNull();
+  assert.strictEqual(await library.shares.deliver(kept.opId), null);
 };
 
 describe("the phone's runtime", () => {
   it("is signed out with nothing kept, and says nothing about it", async () => {
     const { runtime } = runtimeOver(createFakeCell(), { keys: fakePhoneAuth() });
     await runtime.start();
-    expect(runtime.session.get()).toStrictEqual({ kind: "signed-out", notice: null });
+    assert.deepStrictEqual(runtime.session.get(), { kind: "signed-out", notice: null });
   });
 
   it("keeps a sign-in's session, then reads the account's library", async () => {
@@ -135,12 +137,13 @@ describe("the phone's runtime", () => {
     await runtime.start();
     await runtime.login.login(SIGN_IN);
 
-    expect(runtime.login.get()).toStrictEqual({ kind: "idle" });
-    expect(keys.held()).toBe(KEPT_SESSION);
+    assert.deepStrictEqual(runtime.login.get(), { kind: "idle" });
+    assert.strictEqual(keys.held(), KEPT_SESSION);
     const { queries } = signedIn(runtime);
-    await expect(
-      runtime.queryClient.query(queries.library.listing.titles.queryOptions()),
-    ).resolves.toStrictEqual({ targets: [{ id: NOTE, title: "Plans" }] });
+    assert.deepStrictEqual(
+      await runtime.queryClient.query(queries.library.listing.titles.queryOptions()),
+      { targets: [{ id: NOTE, title: "Plans" }] },
+    );
   });
 
   it("fails a sign-in whose session the Keychain would not keep, and signs out again", async () => {
@@ -150,12 +153,12 @@ describe("the phone's runtime", () => {
     await runtime.start();
     await runtime.login.login(SIGN_IN);
 
-    expect(runtime.login.get()).toStrictEqual({
+    assert.deepStrictEqual(runtime.login.get(), {
       kind: "failed",
       message: "This iPhone couldn't keep your sign-in.",
     });
-    expect(runtime.session.get().kind).toBe("signed-out");
-    expect(keys.calls).toStrictEqual(["signIn", "signOut"]);
+    assert.strictEqual(runtime.session.get().kind, "signed-out");
+    assert.deepStrictEqual(keys.calls, ["signIn", "signOut"]);
   });
 
   it("starts the cache, the files and the shares over at a sign-in, since they may be another account's", async () => {
@@ -172,10 +175,10 @@ describe("the phone's runtime", () => {
     const second = runtimeOver(cell, { folder, keys, storage: first.storage });
     await second.runtime.start();
     await second.runtime.login.login(SIGN_IN);
-    expect(signedIn(second.runtime).shares.waiting.get()).toStrictEqual([]);
-    expect(sharesKept(second.storage)).toStrictEqual([]);
-    expect(folder.held()).toStrictEqual([]);
-    expect(second.runtime.queryClient.getQueryData(["kept"])).toBeUndefined();
+    assert.deepStrictEqual(signedIn(second.runtime).shares.waiting.get(), []);
+    assert.deepStrictEqual(sharesKept(second.storage), []);
+    assert.deepStrictEqual(folder.held(), []);
+    assert.strictEqual(second.runtime.queryClient.getQueryData(["kept"]), undefined);
   });
 
   it("keeps a share waiting across a relaunch, and lands it once the cloud can be reached", async () => {
@@ -190,12 +193,17 @@ describe("the phone's runtime", () => {
     again.runtime.setReach({ online: false });
     await again.runtime.start();
     const library = signedIn(again.runtime);
-    expect(library.shares.waiting.get()).toHaveLength(1);
+    assert.strictEqual(library.shares.waiting.get().length, 1);
 
     again.network.setOffline(false);
     again.runtime.setReach({ online: true });
-    await expect.poll(() => library.shares.waiting.get()).toStrictEqual([]);
-    expect([...cell.items().values()].map((item) => item.fields.url)).toStrictEqual([PAGE]);
+    await waitFor(() => {
+      assert.deepStrictEqual(library.shares.waiting.get(), []);
+    });
+    assert.deepStrictEqual(
+      [...cell.items().values()].map((item) => item.fields.url),
+      [PAGE],
+    );
   });
 
   it("leaves the account when the cloud no longer takes its session, and says why", async () => {
@@ -208,11 +216,14 @@ describe("the phone's runtime", () => {
 
     cell.signOut();
     await signedIn(runtime).shares.flush();
-    await expect
-      .poll(() => runtime.session.get())
-      .toStrictEqual({ kind: "signed-out", notice: SIGNED_OUT_ELSEWHERE });
-    expect(keys.held()).toBeNull();
-    expect(sharesKept(storage)).toStrictEqual([]);
+    await waitFor(() => {
+      assert.deepStrictEqual(runtime.session.get(), {
+        kind: "signed-out",
+        notice: SIGNED_OUT_ELSEWHERE,
+      });
+    });
+    assert.strictEqual(keys.held(), null);
+    assert.deepStrictEqual(sharesKept(storage), []);
   });
 
   it("leaves the account a launch finds its session ended in, and says why", async () => {
@@ -222,11 +233,14 @@ describe("the phone's runtime", () => {
     await storage.setItem("library-cache", "the last launch's");
     await runtime.start();
 
-    await expect
-      .poll(() => runtime.session.get())
-      .toStrictEqual({ kind: "signed-out", notice: SIGNED_OUT_ELSEWHERE });
-    expect(keys.held()).toBeNull();
-    expect([...storage.held.keys()]).toStrictEqual([]);
+    await waitFor(() => {
+      assert.deepStrictEqual(runtime.session.get(), {
+        kind: "signed-out",
+        notice: SIGNED_OUT_ELSEWHERE,
+      });
+    });
+    assert.strictEqual(keys.held(), null);
+    assert.deepStrictEqual([...storage.held.keys()], []);
   });
 
   it("stays signed in when its session cannot be read, and asks again on each return to the front", async () => {
@@ -234,16 +248,21 @@ describe("the phone's runtime", () => {
     keys.checks("unknown");
     const { runtime } = runtimeOver(createFakeCell(), { keys });
     await runtime.start();
-    await expect.poll(() => keys.calls).toStrictEqual(["check"]);
-    expect(runtime.session.get().kind).toBe("signed-in");
+    await waitFor(() => {
+      assert.deepStrictEqual(keys.calls, ["check"]);
+    });
+    assert.strictEqual(runtime.session.get().kind, "signed-in");
 
     keys.checks("ended");
     runtime.setReach({ front: false });
     runtime.setReach({ front: true });
-    await expect
-      .poll(() => runtime.session.get())
-      .toStrictEqual({ kind: "signed-out", notice: SIGNED_OUT_ELSEWHERE });
-    expect(keys.calls).toStrictEqual(["check", "check", "signOut"]);
+    await waitFor(() => {
+      assert.deepStrictEqual(runtime.session.get(), {
+        kind: "signed-out",
+        notice: SIGNED_OUT_ELSEWHERE,
+      });
+    });
+    assert.deepStrictEqual(keys.calls, ["check", "check", "signOut"]);
   });
 
   it("asks before a sign-out discards saves waiting, and signs out when told", async () => {
@@ -253,17 +272,17 @@ describe("the phone's runtime", () => {
     await runtime.start();
     await shareWaiting(signedIn(runtime), network);
 
-    await expect(runtime.logout()).resolves.toStrictEqual({ kind: "waiting", saves: 1 });
-    expect(runtime.session.get().kind).toBe("signed-in");
+    assert.deepStrictEqual(await runtime.logout(), { kind: "waiting", saves: 1 });
+    assert.strictEqual(runtime.session.get().kind, "signed-in");
 
     network.setOffline(false);
-    await expect(runtime.logout({ discardWaiting: true })).resolves.toStrictEqual({
+    assert.deepStrictEqual(await runtime.logout({ discardWaiting: true }), {
       kind: "signed-out",
     });
-    expect(runtime.session.get()).toStrictEqual({ kind: "signed-out", notice: null });
-    expect(keys.held()).toBeNull();
-    expect(sharesKept(storage)).toStrictEqual([]);
-    expect(keys.calls).toContain("signOut");
+    assert.deepStrictEqual(runtime.session.get(), { kind: "signed-out", notice: null });
+    assert.strictEqual(keys.held(), null);
+    assert.deepStrictEqual(sharesKept(storage), []);
+    assert.ok(keys.calls.includes("signOut"));
   });
 
   it("forgets a note's typing kept offline when it signs out", async () => {
@@ -274,10 +293,13 @@ describe("the phone's runtime", () => {
     await runtime.start();
     const typed = { baseBlocks: [], baseVersion: 1, blocks: [], title: "Plans" };
     await signedIn(runtime).unsent.write("note", typed);
-    await expect(signedIn(runtime).unsent.read("note")).resolves.toStrictEqual(typed);
+    assert.deepStrictEqual(await signedIn(runtime).unsent.read("note"), typed);
 
-    await expect(runtime.logout()).resolves.toStrictEqual({ kind: "signed-out" });
-    expect([...storage.held.keys()].filter((key) => key.startsWith("unsent:"))).toStrictEqual([]);
+    assert.deepStrictEqual(await runtime.logout(), { kind: "signed-out" });
+    assert.deepStrictEqual(
+      [...storage.held.keys()].filter((key) => key.startsWith("unsent:")),
+      [],
+    );
   });
 
   it("signs out at once though the cloud never answers", async () => {
@@ -288,8 +310,8 @@ describe("the phone's runtime", () => {
 
     await runtime.start();
 
-    await expect(runtime.logout()).resolves.toStrictEqual({ kind: "signed-out" });
-    expect(runtime.session.get().kind).toBe("signed-out");
+    assert.deepStrictEqual(await runtime.logout(), { kind: "signed-out" });
+    assert.strictEqual(runtime.session.get().kind, "signed-out");
   });
 
   it("stays signed in, working and the account's, when the phone cannot take its copy away", async () => {
@@ -302,24 +324,28 @@ describe("the phone's runtime", () => {
     const before = signedIn(runtime);
 
     folder.refuseNext();
-    await expect(runtime.logout()).resolves.toStrictEqual({
+    assert.deepStrictEqual(await runtime.logout(), {
       kind: "failed",
       message: "database or disk is full",
     });
-    expect(keys.calls).not.toContain("signOut");
-    expect(keys.held()).toBe(KEPT_SESSION);
+    assert.ok(!keys.calls.includes("signOut"));
+    assert.strictEqual(keys.held(), KEPT_SESSION);
     const after = signedIn(runtime);
-    expect(after).not.toBe(before);
-    await expect(
-      runtime.queryClient.query(after.queries.library.listing.titles.queryOptions()),
-    ).resolves.toStrictEqual({ targets: [{ id: NOTE, title: "Plans" }] });
+    assert.notStrictEqual(after, before);
+    assert.deepStrictEqual(
+      await runtime.queryClient.query(after.queries.library.listing.titles.queryOptions()),
+      { targets: [{ id: NOTE, title: "Plans" }] },
+    );
 
     cell.signOut();
-    await expect(after.client.library.changes({})).rejects.toThrow(/sign/u);
-    await expect
-      .poll(() => runtime.session.get())
-      .toStrictEqual({ kind: "signed-out", notice: SIGNED_OUT_ELSEWHERE });
-    expect(keys.held()).toBeNull();
+    await assert.rejects(after.client.library.changes({}), /sign/u);
+    await waitFor(() => {
+      assert.deepStrictEqual(runtime.session.get(), {
+        kind: "signed-out",
+        notice: SIGNED_OUT_ELSEWHERE,
+      });
+    });
+    assert.strictEqual(keys.held(), null);
   });
 
   it("gives a second sign-out asked while the first clears the first's outcome", async () => {
@@ -330,12 +356,12 @@ describe("the phone's runtime", () => {
 
     folder.refuseNext();
     const failed = { kind: "failed", message: "database or disk is full" };
-    await expect(Promise.all([runtime.logout(), runtime.logout()])).resolves.toStrictEqual([
+    assert.deepStrictEqual(await Promise.all([runtime.logout(), runtime.logout()]), [
       failed,
       failed,
     ]);
-    expect(runtime.session.get().kind).toBe("signed-in");
-    expect(keys.calls).not.toContain("signOut");
+    assert.strictEqual(runtime.session.get().kind, "signed-in");
+    assert.ok(!keys.calls.includes("signOut"));
   });
 
   it("asks the session once the app is both in front and online again, however many times it is told", async () => {
@@ -344,15 +370,15 @@ describe("the phone's runtime", () => {
     const { runtime } = runtimeOver(createFakeCell(), { keys });
     await runtime.start();
     runtime.setReach({ front: true });
-    expect(keys.calls).toStrictEqual(["check"]);
+    assert.deepStrictEqual(keys.calls, ["check"]);
     runtime.setReach({ front: false });
     runtime.setReach({ online: false });
     runtime.setReach({ front: true });
-    expect(runtime.reach.get()).toBe(false);
-    expect(keys.calls).toStrictEqual(["check"]);
+    assert.strictEqual(runtime.reach.get(), false);
+    assert.deepStrictEqual(keys.calls, ["check"]);
     runtime.setReach({ online: true });
     runtime.setReach({ online: true });
-    expect(keys.calls).toStrictEqual(["check", "check"]);
+    assert.deepStrictEqual(keys.calls, ["check", "check"]);
   });
 
   it("does nothing on a return to the front while signed out", async () => {
@@ -363,8 +389,8 @@ describe("the phone's runtime", () => {
     runtime.setReach({ front: false });
     runtime.setReach({ front: true });
     await nextTask();
-    expect(keys.calls).toStrictEqual([]);
-    expect(cell.calls).toStrictEqual([]);
+    assert.deepStrictEqual(keys.calls, []);
+    assert.deepStrictEqual(cell.calls, []);
   });
 
   it("drops a sign-in the cloud ended though its copy would not go, and clears the copy at the next launch before anything opens", async () => {
@@ -379,20 +405,20 @@ describe("the phone's runtime", () => {
 
     cell.signOut();
     folder.refuseNext();
-    await expect(signedIn(first.runtime).client.library.changes({})).rejects.toThrow(/sign/u);
-    await expect
-      .poll(() => first.runtime.session.get())
-      .toStrictEqual({
+    await assert.rejects(signedIn(first.runtime).client.library.changes({}), /sign/u);
+    await waitFor(() => {
+      assert.deepStrictEqual(first.runtime.session.get(), {
         kind: "signed-out",
         notice: `${SIGNED_OUT_ELSEWHERE} ${COPY_NOT_CLEARED}: database or disk is full`,
       });
-    expect(keys.held()).toBeNull();
-    expect(memory.held()).toStrictEqual(["cached"]);
+    });
+    assert.strictEqual(keys.held(), null);
+    assert.deepStrictEqual(memory.held(), ["cached"]);
 
     const again = runtimeOver(cell, { folder: memory, keys, storage });
     await again.runtime.start();
-    expect(again.runtime.session.get()).toStrictEqual({ kind: "signed-out", notice: null });
-    expect(memory.held()).toStrictEqual([]);
+    assert.deepStrictEqual(again.runtime.session.get(), { kind: "signed-out", notice: null });
+    assert.deepStrictEqual(memory.held(), []);
   });
 
   it("stays signed out at a launch whose owed copy will not clear either", async () => {
@@ -406,13 +432,15 @@ describe("the phone's runtime", () => {
 
     cell.signOut();
     folder.refuseNext();
-    await expect(signedIn(first.runtime).client.library.changes({})).rejects.toThrow(/sign/u);
-    await expect.poll(() => first.runtime.session.get().kind).toBe("signed-out");
+    await assert.rejects(signedIn(first.runtime).client.library.changes({}), /sign/u);
+    await waitFor(() => {
+      assert.strictEqual(first.runtime.session.get().kind, "signed-out");
+    });
 
     folder.refuseNext();
     const again = runtimeOver(cell, { folder: folder.port, keys, storage });
     await again.runtime.start();
-    expect(again.runtime.session.get()).toStrictEqual({
+    assert.deepStrictEqual(again.runtime.session.get(), {
       kind: "signed-out",
       notice: `${COPY_NOT_CLEARED}: database or disk is full`,
     });
@@ -429,15 +457,17 @@ describe("the phone's runtime", () => {
 
     cell.signOut();
     folder.refuseNext();
-    await expect(signedIn(first.runtime).client.library.changes({})).rejects.toThrow(/sign/u);
-    await expect.poll(() => first.runtime.session.get().kind).toBe("signed-out");
+    await assert.rejects(signedIn(first.runtime).client.library.changes({}), /sign/u);
+    await waitFor(() => {
+      assert.strictEqual(first.runtime.session.get().kind, "signed-out");
+    });
     await first.runtime.login.login(SIGN_IN);
     await memory.write("cached", new Uint8Array([1, 2, 3]));
 
     const again = runtimeOver(cell, { folder: memory, keys, storage });
     await again.runtime.start();
-    expect(again.runtime.session.get().kind).toBe("signed-in");
-    expect(memory.held()).toStrictEqual(["cached"]);
+    assert.strictEqual(again.runtime.session.get().kind, "signed-in");
+    assert.deepStrictEqual(memory.held(), ["cached"]);
   });
 
   it("fails the launch when the phone's store will not read", async () => {
@@ -455,7 +485,7 @@ describe("the phone's runtime", () => {
     });
 
     await runtime.start();
-    expect(runtime.session.get()).toStrictEqual({ kind: "failed", message: "disk I/O error" });
+    assert.deepStrictEqual(runtime.session.get(), { kind: "failed", message: "disk I/O error" });
   });
 });
 
@@ -470,7 +500,9 @@ const askingPhone = async () => {
   runtime.queryClient.mount();
   await runtime.start();
   const asks = () => cell.calls.filter((call) => call === "phone library/changes").length;
-  await expect.poll(asks).toBe(1);
+  await waitFor(() => {
+    assert.strictEqual(asks(), 1);
+  });
   const library = signedIn(runtime);
   const moved: (ReadonlySet<string> | null)[] = [];
   library.onItems((items) => {
@@ -488,21 +520,25 @@ describe("what moved, as the phone asks it", () => {
     const { asked, asks, cell, moved } = await askingPhone();
     focusManager.setFocused(false);
     await cell.device("mac").client.library.items.organize({ ids: [NOTE], title: "Later" });
-    expect(asked()).toBe(false);
+    assert.strictEqual(asked(), false);
 
     focusManager.setFocused(true);
-    await expect.poll(asks).toBe(2);
-    await expect.poll(asked).toBe(true);
-    expect(moved).toStrictEqual([new Set([NOTE])]);
+    await waitFor(() => {
+      assert.strictEqual(asks(), 2);
+    });
+    await waitFor(() => {
+      assert.strictEqual(asked(), true);
+    });
+    assert.deepStrictEqual(moved, [new Set([NOTE])]);
   });
 
   it("stops asking once signed out", async () => {
     const { asks, runtime } = await askingPhone();
-    await expect(runtime.logout()).resolves.toStrictEqual({ kind: "signed-out" });
+    assert.deepStrictEqual(await runtime.logout(), { kind: "signed-out" });
     focusManager.setFocused(false);
     focusManager.setFocused(true);
     await nextTask();
-    expect(asks()).toBe(1);
+    assert.strictEqual(asks(), 1);
   });
 });
 
@@ -538,19 +574,25 @@ describe("a conversation, as the phone follows it", () => {
 
     const stop = shown.subscribe(() => {});
 
-    await expect.poll(types).toStrictEqual(["user.message"]);
-    expect(followed[0]?.headers.get("cookie")).toBe(KEPT_SESSION);
+    await waitFor(() => {
+      assert.deepStrictEqual(types(), ["user.message"]);
+    });
+    assert.strictEqual(followed[0]?.headers.get("cookie"), KEPT_SESSION);
 
     cell.threadEvent(THREAD, { text: "Filed 3 items.", type: "agent.message" });
-    await expect.poll(types).toStrictEqual(["user.message", "agent.message"]);
+    await waitFor(() => {
+      assert.deepStrictEqual(types(), ["user.message", "agent.message"]);
+    });
 
     stop();
     cell.threadEvent(THREAD, { reason: "done", turn: 1, type: "turn.ended" });
 
     const reopened = shown.subscribe(() => {});
 
-    await expect.poll(types).toStrictEqual(["user.message", "agent.message", "turn.ended"]);
-    expect(followed.at(-1)?.headers.get("last-event-id")).toBe("1:1:0");
+    await waitFor(() => {
+      assert.deepStrictEqual(types(), ["user.message", "agent.message", "turn.ended"]);
+    });
+    assert.strictEqual(followed.at(-1)?.headers.get("last-event-id"), "1:1:0");
     reopened();
   });
 });
@@ -568,7 +610,10 @@ describe("the cache the phone keeps between launches", () => {
     queryClient.getMutationCache().build(queryClient, { mutationKey: ["write"] });
 
     const kept = dehydrate(queryClient, runtime.persistOptions.dehydrateOptions);
-    expect(kept.queries.map((query) => query.queryKey)).toStrictEqual([["read"]]);
-    expect(kept.mutations).toStrictEqual([]);
+    assert.deepStrictEqual(
+      kept.queries.map((query) => query.queryKey),
+      [["read"]],
+    );
+    assert.deepStrictEqual(kept.mutations, []);
   });
 });

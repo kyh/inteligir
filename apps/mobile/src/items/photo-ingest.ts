@@ -7,10 +7,10 @@ import {
 } from "expo-image-picker";
 import type { ImagePickerOptions } from "expo-image-picker";
 import { ActionSheetIOS } from "react-native";
-import { messageOf } from "../lib/error-message";
-import type { PhoneSaves } from "./phone-saves";
-import { photoName, photoResize, photoType } from "./photo-plan";
-import type { PhotoType } from "./photo-plan";
+import { messageOf } from "../lib/error-message.ts";
+import type { PhoneSaves } from "./phone-saves.ts";
+import { photoName, photoResize, photoType } from "./photo-plan.ts";
+import type { PhotoType } from "./photo-plan.ts";
 
 type PhotoIngest =
   | { kind: "picked"; itemId: string }

@@ -2,9 +2,10 @@ import { execFile } from "node:child_process";
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
-import plist from "@expo/plist";
+import { parse as parsePlist } from "@expo/plist/build/parse.js";
 import { PHONE_ORIGIN } from "@repo/contract/origin";
-import { beforeAll, describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { before, describe, it } from "node:test";
 import { z } from "zod";
 
 const APP_ROOT = path.resolve(import.meta.dirname, "..");
@@ -137,7 +138,7 @@ const declaredReasons = async (pods: LinkedPod[]) => {
       }
 
       read.add(file);
-      const manifest = privacyManifestSchema.parse(plist.parse(await readFile(file, "utf-8")));
+      const manifest = privacyManifestSchema.parse(parsePlist(await readFile(file, "utf-8")));
 
       for (const api of manifest.NSPrivacyAccessedAPITypes ?? []) {
         for (const reason of api.NSPrivacyAccessedAPITypeReasons) {
@@ -162,32 +163,37 @@ describe("the phone's store config", () => {
   let productVersion: string;
   let moduleReasons: DeclaredReason[];
 
-  beforeAll(async () => {
-    const [introspected, pods, manifest] = await Promise.all([
-      readCli("cli", ["config", "--type", "introspect", "--json"], appConfigSchema),
-      linkedPods(),
-      readFile(path.join(APP_ROOT, "../../package.json"), "utf-8"),
-    ]);
+  before(
+    async () => {
+      const [introspected, pods, manifest] = await Promise.all([
+        readCli("cli", ["config", "--type", "introspect", "--json"], appConfigSchema),
+        linkedPods(),
+        readFile(path.join(APP_ROOT, "../../package.json"), "utf-8"),
+      ]);
 
-    config = introspected;
-    productVersion = productVersionSchema.parse(JSON.parse(manifest)).version;
-    moduleReasons = await declaredReasons(pods);
-  }, SPAWN_BUDGET_MS);
+      config = introspected;
+      productVersion = productVersionSchema.parse(JSON.parse(manifest)).version;
+      moduleReasons = await declaredReasons(pods);
+    },
+    { timeout: SPAWN_BUDGET_MS },
+  );
 
   it("ships the product's version as the marketing version", () => {
-    expect(
+    assert.strictEqual(
       config.ios.infoPlist.CFBundleShortVersionString,
+      productVersion,
       "rule: CFBundleShortVersionString is the root package.json's version, the product version the Mac app and the extension carry too\n" +
         "fix: app.config.js passes the root's version through; change it in the root package.json, never there",
-    ).toBe(productVersion);
+    );
   });
 
   it("declares its encryption exempt, so no build waits on export compliance", () => {
-    expect(
+    assert.strictEqual(
       config.ios.infoPlist.ITSAppUsesNonExemptEncryption,
+      false,
       "rule: the app uses only the system's HTTPS and Keychain, which App Store Connect exempts; unanswered, every TestFlight build waits on the question\n" +
         "fix: ios.config.usesNonExemptEncryption: false in app.config.js",
-    ).toBe(false);
+    );
   });
 
   it("states its own purpose for every permission it asks", () => {
@@ -197,30 +203,32 @@ describe("the phone's store config", () => {
       .filter(({ purpose }) => !purpose.success || purpose.data.startsWith(EXPO_DEFAULT_PURPOSE))
       .map(({ key, purpose }) => `${key}: ${purpose.success ? purpose.data : "not a sentence"}`);
 
-    expect(
+    assert.deepStrictEqual(
       defaults,
+      [],
       "rule: a purpose string is what the permission prompt shows, and an Expo plugin's default names no reason the user could weigh\n" +
         "fix: pass the plugin the app's own sentence, or false where the app never asks",
-    ).toStrictEqual([]);
+    );
   });
 
   it("opens under the scheme the cloud trusts for the phone's sign-in", () => {
-    expect(
+    assert.strictEqual(
       `${config.scheme}://`,
+      PHONE_ORIGIN,
       "rule: Better Auth's Expo client names the app's scheme as the phone's origin, which the cloud trusts and reads the phone's cookie under, by PHONE_ORIGIN\n" +
         "fix: app.config.js's scheme and PHONE_ORIGIN in packages/contract/src/cloud-origin.ts are one name",
-    ).toBe(PHONE_ORIGIN);
+    );
   });
 
   it("ships under the bundle id App Store Connect holds the app's record by", () => {
-    expect(config.ios.bundleIdentifier).toBe("com.inteligir.mobile");
+    assert.strictEqual(config.ios.bundleIdentifier, "com.inteligir.mobile");
   });
 
   it("finds the manifests it holds the config to", () => {
-    expect(
-      moduleReasons.map((row) => row.packageName),
+    assert.ok(
+      moduleReasons.map((row) => row.packageName).includes("expo-file-system"),
       "expo-file-system ships a privacy manifest; the sweep is broken, not the tree",
-    ).toContain("expo-file-system");
+    );
   });
 
   it("declares every required-reason API a linked module declares", () => {
@@ -236,10 +244,11 @@ describe("the phone's store config", () => {
       .filter((row) => !declared.has(reasonKey(row.api, row.reason)))
       .map((row) => `${row.packageName} (${row.file}): ${row.api} ${row.reason}`);
 
-    expect(
+    assert.deepStrictEqual(
       [...new Set(missing)],
+      [],
       "rule: Apple does not reliably read a static pod's own privacy manifest, so the app's must declare every reason a linked module does, or the upload is refused (ITMS-91053)\n" +
         "fix: add the reason under ios.privacyManifests.NSPrivacyAccessedAPITypes in app.config.js",
-    ).toStrictEqual([]);
+    );
   });
 });

@@ -135,14 +135,15 @@ The guards, vendored code, the toolchain's pins and the build's rules.
   keeps its double (`BROWSER_STAND_INS`)**: layout and its observers,
   `matchMedia`, canvas, navigation, the Mac app's `window.desktopBridge`, the fake browser's missing
   APIs, a dependency's internal calls counted, and a store or session failure
-  injected into a database suite. Why: no real implementation runs under
-  vitest. `oxlint.config.ts`.
+  injected into a database suite. Why: no real implementation runs in a
+  suite's process, Node's or vitest's jsdom. `oxlint.config.ts`.
 - **A suite that drives its subject through the editor harness or the library
   page's, or tests a stylesheet, is exempt from `colocated-tests`
   (`HARNESS_DRIVEN_SUITES`).** Why: its subject is loaded by the kit or the
   page, or is CSS, so no import names it.
   `oxlint.config.ts`.
-- **A suite that does real work past vitest's default keeps its timeout,
+- **A suite that does real work past its runner's default keeps its timeout
+  (Node's runner has none, so there it is the suite's budget),
   counted in `SLOW_SUITES`, and waits no event ends are counted in
   `WAITED_OUT`**: sonner's own unmount timer, one turn of 0ms timers so a
   query answer queued before a file's last unmount lands before jsdom goes

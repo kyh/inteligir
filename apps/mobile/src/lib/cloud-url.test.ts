@@ -1,34 +1,24 @@
 import { PRODUCTION_CLOUD_ORIGIN } from "@repo/contract/origin";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { getCloudUrl } from "./cloud-url";
-
-const VARIABLE = "EXPO_PUBLIC_CLOUD_URL";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { getCloudUrl } from "./cloud-url.ts";
 
 describe("the phone's cloud origin", () => {
-  afterEach(() => {
-    vi.unstubAllEnvs();
-  });
-
   it("is the production origin when nothing names another", () => {
-    vi.stubEnv(VARIABLE, undefined);
-    expect(getCloudUrl()).toBe(PRODUCTION_CLOUD_ORIGIN);
+    assert.strictEqual(getCloudUrl(undefined), PRODUCTION_CLOUD_ORIGIN);
   });
 
   it("is the production origin when the variable is empty", () => {
-    vi.stubEnv(VARIABLE, "  ");
-    expect(getCloudUrl()).toBe(PRODUCTION_CLOUD_ORIGIN);
+    assert.strictEqual(getCloudUrl("  "), PRODUCTION_CLOUD_ORIGIN);
   });
 
   it("is the named origin, without the path it was given", () => {
-    vi.stubEnv(VARIABLE, " http://localhost:8787/app/devices ");
-    expect(getCloudUrl()).toBe("http://localhost:8787");
+    assert.strictEqual(getCloudUrl(" http://localhost:8787/app/devices "), "http://localhost:8787");
   });
 
-  it.each(["localhost:8787", "not a url", "ftp://example.com", "https://"])(
-    "refuses %j rather than guess",
-    (value) => {
-      vi.stubEnv(VARIABLE, value);
-      expect(() => getCloudUrl()).toThrow(VARIABLE);
-    },
-  );
+  for (const value of ["localhost:8787", "not a url", "ftp://example.com", "https://"]) {
+    it(`refuses ${JSON.stringify(value)} rather than guess`, () => {
+      assert.throws(() => getCloudUrl(value), /EXPO_PUBLIC_CLOUD_URL/u);
+    });
+  }
 });

@@ -1,8 +1,10 @@
-import { describe, expect, it, vi } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { waitFor } from "@repo/contract/test-support/timers.test-utils";
 
 import { deferred } from "@repo/contract/deferred";
-import { nextTask } from "../test-support/async.test-utils";
-import { createShareQueue } from "./share-queue";
+import { nextTask } from "../test-support/async.test-utils.ts";
+import { createShareQueue } from "./share-queue.ts";
 
 const pending = () => {
   const ends: (() => void)[] = [];
@@ -52,12 +54,12 @@ describe("the shares the inbox settles", () => {
     queue.offer("first", ports);
     queue.offer("second", ports);
     end(0);
-    await vi.waitFor(() => {
-      expect(events).toStrictEqual(["settle first", "settled first", "settle second"]);
+    await waitFor(() => {
+      assert.deepStrictEqual(events, ["settle first", "settled first", "settle second"]);
     });
     end(1);
-    await vi.waitFor(() => {
-      expect(events).toStrictEqual([
+    await waitFor(() => {
+      assert.deepStrictEqual(events, [
         "settle first",
         "settled first",
         "settle second",
@@ -74,11 +76,11 @@ describe("the shares the inbox settles", () => {
     queue.offer("only", ports);
     queue.offer("only", ports);
     end(0);
-    await vi.waitFor(() => {
-      expect(events).toStrictEqual(["settle only", "settled only", "reset"]);
+    await waitFor(() => {
+      assert.deepStrictEqual(events, ["settle only", "settled only", "reset"]);
     });
     queue.offer(null, ports);
-    expect(events).toStrictEqual(["settle only", "settled only", "reset"]);
+    assert.deepStrictEqual(events, ["settle only", "settled only", "reset"]);
   });
 
   it("keeps a share its library left under it, for the screen the next sign-in mounts", async () => {
@@ -91,7 +93,7 @@ describe("the shares the inbox settles", () => {
       settle: async () => await Promise.resolve("held"),
     });
     await nextTask();
-    expect(resets.count()).toBe(0);
+    assert.strictEqual(resets.count(), 0);
 
     queue.offer("only", {
       reset,
@@ -102,8 +104,8 @@ describe("the shares the inbox settles", () => {
       },
     });
     await resets.first;
-    expect(resets.count()).toBe(1);
-    expect(settled).toStrictEqual(["only"]);
+    assert.strictEqual(resets.count(), 1);
+    assert.deepStrictEqual(settled, ["only"]);
   });
 
   it("settles a held share through the library a failed sign-out opened again meanwhile", async () => {
@@ -124,7 +126,7 @@ describe("the shares the inbox settles", () => {
 
     left.resolve("held");
     await resets.first;
-    expect(resets.count()).toBe(1);
-    expect(settled).toStrictEqual(["only"]);
+    assert.strictEqual(resets.count(), 1);
+    assert.deepStrictEqual(settled, ["only"]);
   });
 });

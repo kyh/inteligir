@@ -4,7 +4,7 @@ import { createAuthClient } from "better-auth/client";
 import { browser } from "wxt/browser";
 import type { Browser } from "wxt/browser";
 
-import { CALL_DEADLINE_MS, cloudOrigin, keepConnection, readConnection } from "./connection.ts";
+import { CALL_DEADLINE_MS, keepConnection, readConnection } from "./connection.ts";
 
 export interface Session {
   readonly bearer: string;
@@ -42,14 +42,13 @@ const signedOut = async () => {
 
 const digestOf = (cookie: string) => bytesToHex(sha256(new TextEncoder().encode(cookie)));
 
-export const heldSignIn = async () => {
+export const heldSignIn = async (origin: string) => {
   const connection = await readConnection();
 
   if (connection === null) {
     return { kind: "none" } satisfies SignIn;
   }
 
-  const origin = await cloudOrigin();
   const bearer = await sessionCookie(origin);
 
   if (bearer === null) {
@@ -89,8 +88,7 @@ const askSession = async (origin: string, bearer: string) => {
   }
 };
 
-export const cloudSignIn = async () => {
-  const origin = await cloudOrigin();
+export const cloudSignIn = async (origin: string) => {
   const bearer = await sessionCookie(origin);
 
   if (bearer === null) {
@@ -123,8 +121,8 @@ export const cloudSignIn = async () => {
   }
 };
 
-export const saveSignIn = async () => {
-  const held = await heldSignIn();
+export const saveSignIn = async (origin: string) => {
+  const held = await heldSignIn(origin);
 
-  return held.kind === "none" ? ((await cloudSignIn()) ?? held) : held;
+  return held.kind === "none" ? ((await cloudSignIn(origin)) ?? held) : held;
 };

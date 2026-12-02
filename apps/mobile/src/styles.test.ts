@@ -4,7 +4,8 @@ import tailwind from "@tailwindcss/postcss";
 import postcss from "postcss";
 import { compile } from "react-native-css/compiler";
 import type { MediaCondition, StyleDescriptor } from "react-native-css/compiler";
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import { z } from "zod";
 import { paletteFor } from "#/lib/palette.ts";
 import type { Palette } from "#/lib/palette.ts";
@@ -80,56 +81,60 @@ const schemesOf = (name: string) => {
 
 describe("the phone's stylesheet", () => {
   it("holds each color a prop reads at palette.ts's value in light and in dark", () => {
-    expect(
+    assert.deepStrictEqual(
       VALUES.map((token) => ({ token, ...schemesOf(cssName(token)) })),
-      "src/styles.css and src/lib/palette.ts spell these colors twice: change one in both",
-    ).toStrictEqual(
       VALUES.map((token) => ({
         dark: [paletteFor(true)[token]],
         light: [paletteFor(false)[token]],
         token,
       })),
+      "src/styles.css and src/lib/palette.ts spell these colors twice: change one in both",
     );
   });
 
   it("declares every token once in light and once in dark, and no dark variable beside them", () => {
-    expect(
+    assert.deepStrictEqual(
       TOKENS.map(schemesOf).map(({ dark, light }) => [dark.length, light.length]),
-    ).toStrictEqual(TOKENS.map(() => [1, 1]));
+      TOKENS.map(() => [1, 1]),
+    );
 
     const darkOnly = (sheet.vr ?? [])
       .filter(([, values]) => values.some((value) => isDark(value[1])))
       .map(([name]) => name);
 
-    expect(darkOnly.toSorted()).toStrictEqual(TOKENS.toSorted());
+    assert.deepStrictEqual(darkOnly.toSorted(), TOKENS.toSorted());
   });
 
   it("draws each token's class from the token's own variable", () => {
-    expect(TOKENS.map((token) => JSON.stringify(declarationsOf(`bg-${token}`)))).toStrictEqual(
+    assert.deepStrictEqual(
+      TOKENS.map((token) => JSON.stringify(declarationsOf(`bg-${token}`))),
       TOKENS.map((token) => JSON.stringify([[[{}, "var", token, 1], "backgroundColor", 1]])),
     );
   });
 
   it("reads a rem at the root's 16px, so the spacing step and the radii are the web's", () => {
-    expect(
+    assert.deepStrictEqual(
       [declarationsOf("p-4"), declarationsOf("rounded-lg")],
+      [[{ padding: 16 }], [{ borderRadius: 8 }]],
       "react-native-css reads a rem at src/styles.css's `:root` font size, else at 14",
-    ).toStrictEqual([[{ padding: 16 }], [{ borderRadius: 8 }]]);
+    );
   });
 
   it("sets a size alone, with no line height beside it", () => {
-    expect(
+    assert.deepStrictEqual(
       SIZES.map((size) => declarationsOf(`text-${String(size)}`)),
+      SIZES.map((size) => [{ fontSize: size }]),
       "a size class sets the font size alone, as a StyleSheet `fontSize` did",
-    ).toStrictEqual(SIZES.map((size) => [{ fontSize: size }]));
+    );
   });
 
   it("draws a line height from its class", () => {
-    expect(declarationsOf("leading-[22px]")).toStrictEqual([{ lineHeight: 22 }]);
+    assert.deepStrictEqual(declarationsOf("leading-[22px]"), [{ lineHeight: 22 }]);
   });
 
   it("draws a placeholder's colour from the token's own variable", () => {
-    expect(JSON.stringify(declarationsOf("placeholder:text-muted-foreground"))).toBe(
+    assert.strictEqual(
+      JSON.stringify(declarationsOf("placeholder:text-muted-foreground")),
       JSON.stringify([[[{}, "var", "muted-foreground", 1], ["placeholderTextColor"], 1]]),
     );
   });
@@ -148,9 +153,10 @@ describe("the phone's stylesheet", () => {
         .map(() => file),
     );
 
-    expect(
+    assert.deepStrictEqual(
       padded,
+      [],
       "py-* compiles to paddingBlock, and a multiline TextInput with no paddingTop takes iOS's 5: write pt-* and pb-*",
-    ).toStrictEqual([]);
+    );
   });
 });
