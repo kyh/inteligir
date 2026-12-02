@@ -1,20 +1,19 @@
-import { HttpResponse } from "msw";
-import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { http, HttpResponse } from "msw";
+import { setupServer } from "msw/node";
+import assert from "node:assert/strict";
+import { after, afterEach, beforeEach, describe, it, mock } from "node:test";
+import { advanceTimers } from "@repo/contract/test-support/timers.test-utils";
 
-import { activeSession, keepSession, SESSION_READ_MS } from "./auth-client.ts";
+const cloud = { getSession: async () => Response.json(null) };
+const network = setupServer(http.all("*", async () => await cloud.getSession()));
 
-const { cloud, network } = await vi.hoisted(async () => {
-  const { http } = await import("msw");
-  const { setupServer } = await import("msw/node");
-  const answers = { getSession: async () => Response.json(null) };
-  vi.stubEnv("BETTER_AUTH_URL", "http://localhost");
-  const server = setupServer(http.all("*", async () => await answers.getSession()));
-  server.listen({ onUnhandledRequest: "error" });
+network.listen({ onUnhandledRequest: "error" });
 
-  return { cloud: answers, network: server };
-});
+process.env.BETTER_AUTH_URL = "http://localhost";
 
-afterAll(() => {
+const { activeSession, keepSession, SESSION_READ_MS } = await import("./auth-client.ts");
+
+after(() => {
   network.close();
 });
 
@@ -23,24 +22,25 @@ const answering = (status: number) => async () => Response.json(null, { status }
 const offline = async () => await Promise.resolve(HttpResponse.error());
 
 beforeEach(() => {
-  vi.useFakeTimers();
+  mock.timers.enable();
 });
 
 afterEach(() => {
-  vi.clearAllTimers();
-  vi.useRealTimers();
+  mock.timers.reset();
 });
 
 describe("reading who is signed in", () => {
-  it.each([
+  for (const [_case, getSession, kind] of [
     ["no session", answering(200), "signed-out"],
     ["a session lost as it was read", answering(401), "signed-out"],
     ["a fault of the site's", answering(500), "unknown"],
     ["no network", offline, "unknown"],
-  ])("reads %s as its own answer, and never rejects", async (_case, getSession, kind) => {
-    cloud.getSession = getSession;
-    await expect(activeSession()).resolves.toStrictEqual({ kind });
-  });
+  ] as const) {
+    it(`reads ${_case} as its own answer, and never rejects`, async () => {
+      cloud.getSession = getSession;
+      assert.deepStrictEqual(await activeSession(), { kind });
+    });
+  }
 });
 
 describe("keeping a tab's session", () => {
@@ -51,10 +51,10 @@ describe("keeping a tab's session", () => {
       reads += 1;
       await Promise.resolve();
     });
-    expect(reads).toBe(0);
-    expect(SESSION_READ_MS).toBeLessThan(86_400_000);
+    assert.strictEqual(reads, 0);
+    assert.ok(SESSION_READ_MS < 86_400_000);
 
-    await vi.advanceTimersByTimeAsync(2 * SESSION_READ_MS);
-    expect(reads).toBe(2);
+    await advanceTimers(2 * SESSION_READ_MS);
+    assert.strictEqual(reads, 2);
   });
 });

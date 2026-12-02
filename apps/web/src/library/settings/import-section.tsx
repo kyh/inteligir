@@ -1,53 +1,14 @@
 import { NEEDS_CONNECTION } from "@repo/contract/needs-connection";
 import { Button } from "@repo/ui/components/button";
-import { formatCount } from "@repo/ui/lib/plural";
 import { useRef, useState } from "react";
 
 import { useOnline } from "../cloud/needs-connection.tsx";
 import { usePageLibrary } from "../cloud/library-context.tsx";
 import { startImport, stopImport, useImportRun } from "../import/import-run.ts";
-import type { ImportRun } from "../import/import-run.ts";
+import { importSentence } from "./import-sentence.ts";
 import { IMPORT_PICKS, IMPORT_SOURCES } from "../import/import-sources.ts";
 import type { ImportSource } from "../import/import-sources.ts";
 import { Row, Section } from "./settings-chrome.tsx";
-
-export const importSentence = (run: Exclude<ImportRun, { kind: "idle" }>) => {
-  switch (run.kind) {
-    case "reading": {
-      return "Reading the file…";
-    }
-
-    case "landing": {
-      return `Added ${formatCount(run.counts.added)} of ${formatCount(run.total)}…`;
-    }
-
-    case "done": {
-      const parts = [`Added ${formatCount(run.counts.added)}`];
-
-      if (run.counts.alreadySaved > 0) {
-        parts.push(`${formatCount(run.counts.alreadySaved)} already in the library`);
-      }
-
-      if (run.counts.unreadable > 0) {
-        parts.push(`${formatCount(run.counts.unreadable)} couldn't be read`);
-      }
-
-      return `${parts.join(", ")}.`;
-    }
-
-    case "failed": {
-      return run.message;
-    }
-
-    case "stopped": {
-      return `Stopped after adding ${formatCount(run.counts.added)}.`;
-    }
-
-    default: {
-      throw new Error(`unexpected ${String(run satisfies never)}`);
-    }
-  }
-};
 
 const ImportRow = () => {
   const { cloud } = usePageLibrary();

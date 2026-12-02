@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import {
   createLibrarySelection,
@@ -37,9 +38,9 @@ const names = (s: LibrarySelection) => selectedIn(s.selected, WHOLE).rows.map((r
 describe("a click and its modifiers, as Finder reads them", () => {
   it("selects one item with a click, replacing what was selected", () => {
     const s = run({ kind: "click", id: "a" }, { kind: "click", id: "c" });
-    expect(names(s)).toStrictEqual(["c"]);
-    expect(s.anchor).toBe("c");
-    expect(s.focus).toBe("c");
+    assert.deepStrictEqual(names(s), ["c"]);
+    assert.strictEqual(s.anchor, "c");
+    assert.strictEqual(s.focus, "c");
   });
 
   it("adds and takes away one item with ⌘-click, keeping the rest", () => {
@@ -50,14 +51,15 @@ describe("a click and its modifiers, as Finder reads them", () => {
       { kind: "toggle", id: "a" },
     );
 
-    expect(names(s)).toStrictEqual(["c", "e"]);
-    expect(s.anchor).toBe("a");
+    assert.deepStrictEqual(names(s), ["c", "e"]);
+    assert.strictEqual(s.anchor, "a");
   });
 
   it("extends from the anchor to the item with ⇧-click, in either direction", () => {
-    expect(
+    assert.deepStrictEqual(
       names(run({ kind: "click", id: "b" }, { kind: "range", order: ORDER, id: "e" })),
-    ).toStrictEqual(["b", "c", "d", "e"]);
+      ["b", "c", "d", "e"],
+    );
 
     const back = run(
       { kind: "click", id: "e" },
@@ -65,70 +67,74 @@ describe("a click and its modifiers, as Finder reads them", () => {
       { kind: "range", order: ORDER, id: "c" },
     );
 
-    expect(names(back)).toStrictEqual(["c", "d", "e"]);
-    expect(back.anchor).toBe("e");
-    expect(back.focus).toBe("c");
+    assert.deepStrictEqual(names(back), ["c", "d", "e"]);
+    assert.strictEqual(back.anchor, "e");
+    assert.strictEqual(back.focus, "c");
   });
 
   it("anchors a ⇧-click with nothing selected at the item itself", () => {
-    expect(names(run({ kind: "range", order: ORDER, id: "d" }))).toStrictEqual(["d"]);
+    assert.deepStrictEqual(names(run({ kind: "range", order: ORDER, id: "d" })), ["d"]);
   });
 });
 
 describe("the arrows over the grid's order", () => {
   it("moves the focus and the selection with it, a row at a time up and down", () => {
     const s = run({ kind: "click", id: "b" }, move("down"));
-    expect(names(s)).toStrictEqual(["e"]);
-    expect(run({ kind: "click", id: "e" }, move("up")).focus).toBe("b");
-    expect(run({ kind: "click", id: "e" }, move("left")).focus).toBe("d");
-    expect(run({ kind: "click", id: "e" }, move("right")).focus).toBe("f");
+    assert.deepStrictEqual(names(s), ["e"]);
+    assert.strictEqual(run({ kind: "click", id: "e" }, move("up")).focus, "b");
+    assert.strictEqual(run({ kind: "click", id: "e" }, move("left")).focus, "d");
+    assert.strictEqual(run({ kind: "click", id: "e" }, move("right")).focus, "f");
   });
 
   it("stays put past either edge", () => {
-    expect(run({ kind: "click", id: "a" }, move("up")).focus).toBe("a");
-    expect(run({ kind: "click", id: "h" }, move("right")).focus).toBe("h");
-    expect(run({ kind: "click", id: "g" }, move("down")).focus).toBe("g");
+    assert.strictEqual(run({ kind: "click", id: "a" }, move("up")).focus, "a");
+    assert.strictEqual(run({ kind: "click", id: "h" }, move("right")).focus, "h");
+    assert.strictEqual(run({ kind: "click", id: "g" }, move("down")).focus, "g");
   });
 
   it("goes to either end", () => {
-    expect(run({ kind: "click", id: "d" }, move("first")).focus).toBe("a");
-    expect(run({ kind: "click", id: "d" }, move("last")).focus).toBe("h");
+    assert.strictEqual(run({ kind: "click", id: "d" }, move("first")).focus, "a");
+    assert.strictEqual(run({ kind: "click", id: "d" }, move("last")).focus, "h");
   });
 
   it("extends from the anchor with ⇧", () => {
     const s = run({ kind: "click", id: "b" }, move("right", true), move("down", true));
-    expect(names(s)).toStrictEqual(["b", "c", "d", "e", "f"]);
-    expect(s.anchor).toBe("b");
-    expect(s.focus).toBe("f");
+    assert.deepStrictEqual(names(s), ["b", "c", "d", "e", "f"]);
+    assert.strictEqual(s.anchor, "b");
+    assert.strictEqual(s.focus, "f");
   });
 
   it("starts from the first item when nothing has the focus", () => {
-    expect(run(move("right")).focus).toBe("a");
-    expect(run(move("last")).focus).toBe("h");
+    assert.strictEqual(run(move("right")).focus, "a");
+    assert.strictEqual(run(move("last")).focus, "h");
   });
 
   it("does nothing over an empty grid", () => {
-    expect(
+    assert.deepStrictEqual(
       run({ columns: 3, delta: "down", extend: false, kind: "move", order: [] }),
-    ).toStrictEqual(NONE);
+      NONE,
+    );
   });
 });
 
 describe("select all and clear", () => {
   it("selects the scope with ⌘A, read or not, and leaves out what a ⌘-click takes away", () => {
     const s = run({ id: "a", kind: "click" }, { kind: "all" }, { id: "c", kind: "toggle" });
-    expect(names(s)).toStrictEqual(["a", "b", "d", "e", "f", "g", "h"]);
-    expect(selectedIn(s.selected, PARTLY_READ).count).toBe(8511);
-    expect(names(selectionAfter(s, { id: "c", kind: "toggle" }))).toStrictEqual(ORDER);
+    assert.deepStrictEqual(names(s), ["a", "b", "d", "e", "f", "g", "h"]);
+    assert.strictEqual(selectedIn(s.selected, PARTLY_READ).count, 8511);
+    assert.deepStrictEqual(names(selectionAfter(s, { id: "c", kind: "toggle" })), ORDER);
   });
 
   it("clears everything", () => {
-    expect(run({ id: "a", kind: "click" }, { kind: "all" }, { kind: "clear" })).toStrictEqual(NONE);
+    assert.deepStrictEqual(
+      run({ id: "a", kind: "click" }, { kind: "all" }, { kind: "clear" }),
+      NONE,
+    );
   });
 
   it("selects nothing by an id the listing no longer shows", () => {
     const s = run({ kind: "click", id: "a" }, { kind: "toggle", id: "gone" });
-    expect(selectedIn(s.selected, WHOLE)).toStrictEqual({ count: 1, rows: [{ id: "a" }] });
+    assert.deepStrictEqual(selectedIn(s.selected, WHOLE), { count: 1, rows: [{ id: "a" }] });
   });
 });
 
@@ -137,12 +143,12 @@ describe("what a verb takes of the selection", () => {
 
   it("is its items by id while the grid read every one of them", () => {
     const all = run({ kind: "all" }, { id: "c", kind: "toggle" });
-    expect(targetOf(all.selected, WHOLE, everything)).toStrictEqual({
+    assert.deepStrictEqual(targetOf(all.selected, WHOLE, everything), {
       ids: ["a", "b", "d", "e", "f", "g", "h"],
       kind: "ids",
     });
     const clicked = run({ id: "b", kind: "click" });
-    expect(targetOf(clicked.selected, PARTLY_READ, everything)).toStrictEqual({
+    assert.deepStrictEqual(targetOf(clicked.selected, PARTLY_READ, everything), {
       ids: ["b"],
       kind: "ids",
     });
@@ -150,14 +156,15 @@ describe("what a verb takes of the selection", () => {
 
   it("is the scope, its kind and those left out once ⌘A reaches past what the grid read", () => {
     const all = run({ kind: "all" }, { id: "c", kind: "toggle" });
-    expect(
+    assert.deepStrictEqual(
       targetOf(all.selected, PARTLY_READ, { kind: "pdf", scope: { kind: "tag", tag: "field" } }),
-    ).toStrictEqual({
-      count: 8511,
-      kind: "scope",
-      swept: { except: ["c"], kinds: ["pdf"], scope: { kind: "tag", tag: "field" } },
-    });
-    expect(targetOf(run({ kind: "all" }).selected, PARTLY_READ, everything)).toStrictEqual({
+      {
+        count: 8511,
+        kind: "scope",
+        swept: { except: ["c"], kinds: ["pdf"], scope: { kind: "tag", tag: "field" } },
+      },
+    );
+    assert.deepStrictEqual(targetOf(run({ kind: "all" }).selected, PARTLY_READ, everything), {
       count: 8512,
       kind: "scope",
       swept: { except: [], scope: { kind: "all" } },
@@ -165,8 +172,8 @@ describe("what a verb takes of the selection", () => {
   });
 
   it("is nothing while the grid still shows the listing of the scope the tab left", () => {
-    expect(targetOf(run({ kind: "all" }).selected, PARTLY_READ, null)).toBeNull();
-    expect(targetOf(run({ id: "b", kind: "click" }).selected, WHOLE, null)).toBeNull();
+    assert.strictEqual(targetOf(run({ kind: "all" }).selected, PARTLY_READ, null), null);
+    assert.strictEqual(targetOf(run({ id: "b", kind: "click" }).selected, WHOLE, null), null);
   });
 });
 
@@ -179,7 +186,7 @@ describe("the store", () => {
     });
     selection.apply({ kind: "click", id: "a" });
     selection.apply({ columns: 3, delta: "down", extend: false, kind: "move", order: [] });
-    expect(seen).toHaveLength(1);
-    expect(names(selection.store.getState())).toStrictEqual(["a"]);
+    assert.strictEqual(seen.length, 1);
+    assert.deepStrictEqual(names(selection.store.getState()), ["a"]);
   });
 });

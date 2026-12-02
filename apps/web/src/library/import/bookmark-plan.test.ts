@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { importedFieldsSchema } from "@repo/contract/library/library-item";
 import { ITEM_FIELD_CAPS } from "@repo/contract/items/item-field-caps";
@@ -18,31 +19,35 @@ const rowsOf = (text: string) => {
   return parsed.rows;
 };
 
-describe(toTagName, () => {
-  it.each([
+describe(toTagName.name, () => {
+  for (const [raw, name] of [
     ["philosophy", "philosophy"],
     ["#Quick Meals", "Quick-Meals"],
     ["machine   learning", "machine-learning"],
     ["c++", "c"],
     ["work/2024 plans", "work/2024-plans"],
     ["Café", "Café"],
-  ])("%s becomes %s", (raw, name) => {
-    expect(toTagName(raw)).toBe(name);
-  });
+  ] as const) {
+    it(`${raw} becomes ${name}`, () => {
+      assert.strictEqual(toTagName(raw), name);
+    });
+  }
 
-  it.each(["2024", "+++", "#"])("drops %s, which no tag name can be made of", (raw) => {
-    expect(toTagName(raw)).toBeNull();
-  });
+  for (const raw of ["2024", "+++", "#"]) {
+    it(`drops ${raw}, which no tag name can be made of`, () => {
+      assert.strictEqual(toTagName(raw), null);
+    });
+  }
 });
 
-describe(planBookmarks, () => {
+describe(planBookmarks.name, () => {
   const plan = planBookmarks(rowsOf(FIXTURE), NOW);
   const byUrl = new Map(plan.items.map((item) => [item.url, item]));
 
   it("folds rows of one url key into the first, uniting tags and highlights", () => {
-    expect(plan.duplicates).toBe(1);
+    assert.strictEqual(plan.duplicates, 1);
     const item = byUrl.get("https://stephango.com/file-over-app");
-    expect(item).toMatchObject({
+    assert.partialDeepStrictEqual(item, {
       cover: "https://stephango.com/og.jpg",
       description:
         "If you want to create digital artifacts that last, they must be files you can control.",
@@ -52,8 +57,8 @@ describe(planBookmarks, () => {
       tags: ["philosophy", "files", "ideas", "c"],
       title: "File over app",
     });
-    expect(item?.note).toBe("For Tuesday.");
-    expect(item?.highlights).toStrictEqual([
+    assert.strictEqual(item?.note, "For Tuesday.");
+    assert.deepStrictEqual(item?.highlights, [
       { note: "The point.", quote: "Files last." },
       { note: "", quote: "Apps are ephemeral,\nbut files are not." },
       { note: "", quote: "A third one." },
@@ -61,39 +66,43 @@ describe(planBookmarks, () => {
   });
 
   it("keeps the highlights of a bookmark with no note of its own", () => {
-    expect(byUrl.get("https://cooking.example.com/pasta-al-limone")).toMatchObject({
+    assert.partialDeepStrictEqual(byUrl.get("https://cooking.example.com/pasta-al-limone"), {
       highlights: [{ note: "", quote: "Use the zest." }],
       note: "",
     });
-    expect(byUrl.get("https://example.com/deep")).toMatchObject({ highlights: [], note: "" });
+    assert.partialDeepStrictEqual(byUrl.get("https://example.com/deep"), {
+      highlights: [],
+      note: "",
+    });
   });
 
   it("nests folders, and files an empty folder and Raindrop's Unsorted in none", () => {
-    expect(byUrl.get("https://cooking.example.com/pasta-al-limone")?.folder).toBe(
+    assert.strictEqual(
+      byUrl.get("https://cooking.example.com/pasta-al-limone")?.folder,
       "Cooking/Weeknight",
     );
-    expect(byUrl.get("https://example.com/deep")?.folder).toBe("Reading/Long reads/2024");
-    expect(byUrl.get("https://example.com/untitled")?.folder).toBeNull();
-    expect(byUrl.get("https://example.com/unsorted")?.folder).toBeNull();
+    assert.strictEqual(byUrl.get("https://example.com/deep")?.folder, "Reading/Long reads/2024");
+    assert.strictEqual(byUrl.get("https://example.com/untitled")?.folder, null);
+    assert.strictEqual(byUrl.get("https://example.com/unsorted")?.folder, null);
   });
 
   it("keeps a folder's name as Raindrop spelled it", () => {
     const rows = rowsOf('url,folder\nhttps://a.example/,"R&D: Notes/What next? [Aux]"\n');
     const [item] = planBookmarks(rows, NOW).items;
-    expect(item?.folder).toBe("R&D: Notes/What next? [Aux]");
+    assert.strictEqual(item?.folder, "R&D: Notes/What next? [Aux]");
   });
 
   it("reads created as ISO 8601 or unix seconds, and anything else as the import's moment", () => {
-    expect(byUrl.get("https://cooking.example.com/pasta-al-limone")?.savedMs).toBe(
+    assert.strictEqual(
+      byUrl.get("https://cooking.example.com/pasta-al-limone")?.savedMs,
       Date.UTC(2023, 9, 1, 8, 0, 0),
     );
     const deep = byUrl.get("https://example.com/deep");
-    expect(deep?.savedMs).toBe(NOW);
+    assert.strictEqual(deep?.savedMs, NOW);
   });
 
-  it.each(["99999999999999999", "0000-01-01T00:00:00Z", "1969-12-31T23:59:59Z"])(
-    "reads a created of %s, no instant the library holds, as the import's moment",
-    (created) => {
+  for (const created of ["99999999999999999", "0000-01-01T00:00:00Z", "1969-12-31T23:59:59Z"]) {
+    it(`reads a created of ${created}, no instant the library holds, as the import's moment`, () => {
       const [row] = rowsOf(FIXTURE);
 
       if (row === undefined) {
@@ -101,9 +110,12 @@ describe(planBookmarks, () => {
       }
 
       const { items } = planBookmarks([{ ...row, created }], NOW);
-      expect(items.map((item) => item.savedMs)).toStrictEqual([NOW]);
-    },
-  );
+      assert.deepStrictEqual(
+        items.map((item) => item.savedMs),
+        [NOW],
+      );
+    });
+  }
 
   it("leaves a cover past what a url holds to the page's own", () => {
     const [row] = rowsOf(FIXTURE);
@@ -115,14 +127,14 @@ describe(planBookmarks, () => {
     const held = `https://example.com/${"c".repeat(ITEM_FIELD_CAPS.url - "https://example.com/".length)}`;
     const [fits] = planBookmarks([{ ...row, cover: held }], NOW).items;
     const [past] = planBookmarks([{ ...row, cover: `${held}c` }], NOW).items;
-    expect(fits?.cover).toBe(held);
-    expect(past?.cover).toBeNull();
+    assert.strictEqual(fits?.cover, held);
+    assert.strictEqual(past?.cover, null);
   });
 
   it("keeps only a web cover, and leaves an untitled row's title to its landing", () => {
-    expect(byUrl.get("https://example.com/deep")?.cover).toBeNull();
-    expect(byUrl.get("https://example.com/untitled")?.title).toBeNull();
-    expect(byUrl.get("https://cooking.example.com/pasta-al-limone")?.tags).toStrictEqual([
+    assert.strictEqual(byUrl.get("https://example.com/deep")?.cover, null);
+    assert.strictEqual(byUrl.get("https://example.com/untitled")?.title, null);
+    assert.deepStrictEqual(byUrl.get("https://cooking.example.com/pasta-al-limone")?.tags, [
       "recipes",
       "Quick-Meals",
     ]);
@@ -131,14 +143,14 @@ describe(planBookmarks, () => {
 
 const fieldsOf = (csv: string) => planBookmarks(rowsOf(csv), NOW).items.map(bookmarkFields);
 
-describe(bookmarkFields, () => {
+describe(bookmarkFields.name, () => {
   it("makes a bookmark an unread link, pinned as of when it was saved", () => {
     const [fields] = fieldsOf(
       "title,excerpt,url,tags,created,favorite\nA post,An excerpt.,https://example.com/a-post,ideas,2023-07-01T09:12:30Z,true\n",
     );
 
-    expect(importedFieldsSchema.safeParse(fields).error?.issues).toBeUndefined();
-    expect(fields).toMatchObject({
+    assert.strictEqual(importedFieldsSchema.safeParse(fields).error?.issues, undefined);
+    assert.partialDeepStrictEqual(fields, {
       description: "An excerpt.",
       kind: "link",
       pinnedAt: Date.UTC(2023, 6, 1, 9, 12, 30),
@@ -155,8 +167,8 @@ describe(bookmarkFields, () => {
       `title,url\n,https://example.com/untitled\n${"t".repeat(ITEM_FIELD_CAPS.line + 1)},https://example.com/long\n`,
     );
 
-    expect(untitled).toMatchObject({ pinnedAt: null, title: "" });
-    expect(long?.title).toHaveLength(ITEM_FIELD_CAPS.line);
+    assert.partialDeepStrictEqual(untitled, { pinnedAt: null, title: "" });
+    assert.strictEqual(long?.title.length, ITEM_FIELD_CAPS.line);
   });
 });
 
@@ -170,9 +182,9 @@ const counter = () => {
   };
 };
 
-describe(highlightBlocks, () => {
+describe(highlightBlocks.name, () => {
   it("quotes each passage, its own note the paragraphs under it", () => {
-    expect(
+    assert.deepStrictEqual(
       highlightBlocks(
         [
           { note: "The point.", quote: "Files last." },
@@ -183,24 +195,25 @@ describe(highlightBlocks, () => {
         ],
         counter(),
       ),
-    ).toStrictEqual([
-      {
-        children: [{ children: [{ text: "Files last." }], type: "p" }],
-        id: "b1",
-        type: "blockquote",
-      },
-      { children: [{ text: "The point." }], id: "b2", type: "p" },
-      {
-        children: [
-          { children: [{ text: "Apps are ephemeral,\nbut files are not." }], type: "p" },
-          { children: [{ text: "A second paragraph." }], type: "p" },
-        ],
-        id: "b3",
-        type: "blockquote",
-      },
-      { children: [{ text: "One thought." }], id: "b4", type: "p" },
-      { children: [{ text: "Another." }], id: "b5", type: "p" },
-    ]);
+      [
+        {
+          children: [{ children: [{ text: "Files last." }], type: "p" }],
+          id: "b1",
+          type: "blockquote",
+        },
+        { children: [{ text: "The point." }], id: "b2", type: "p" },
+        {
+          children: [
+            { children: [{ text: "Apps are ephemeral,\nbut files are not." }], type: "p" },
+            { children: [{ text: "A second paragraph." }], type: "p" },
+          ],
+          id: "b3",
+          type: "blockquote",
+        },
+        { children: [{ text: "One thought." }], id: "b4", type: "p" },
+        { children: [{ text: "Another." }], id: "b5", type: "p" },
+      ],
+    );
   });
 
   it("keeps a highlight's words the text they are, never markdown", () => {
@@ -211,7 +224,7 @@ describe(highlightBlocks, () => {
       NOW,
     ).items;
 
-    expect(highlightBlocks(item?.highlights ?? [], counter())).toStrictEqual([
+    assert.deepStrictEqual(highlightBlocks(item?.highlights ?? [], counter()), [
       {
         children: [
           {
@@ -227,7 +240,7 @@ describe(highlightBlocks, () => {
   });
 
   it("quotes nothing for a passage with no words", () => {
-    expect(highlightBlocks([{ note: "Still mine.", quote: " \n\n " }], counter())).toStrictEqual([
+    assert.deepStrictEqual(highlightBlocks([{ note: "Still mine.", quote: " \n\n " }], counter()), [
       { children: [{ text: "Still mine." }], id: "b1", type: "p" },
     ]);
   });

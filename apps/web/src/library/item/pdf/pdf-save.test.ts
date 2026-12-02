@@ -10,7 +10,8 @@ import {
   StandardFonts,
   decodePDFRawStream,
 } from "pdf-lib";
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { readOperations } from "./content-stream.ts";
 import type { Operand } from "./content-stream.ts";
@@ -114,14 +115,14 @@ describe("an edited PDF's saved version", () => {
 
     const { covered, text } = await shownText(saved);
 
-    expect(asked).toStrictEqual([
+    assert.deepStrictEqual(asked, [
       { bold: false, fixed: false, italic: false, name: "Helvetica", serif: false },
     ]);
-    expect(text).not.toContain("100");
-    expect(text).toContain("Total ");
-    expect(text).toContain("250");
-    expect(text).toContain("Keep this");
-    expect(covered).toBe(false);
+    assert.ok(!text.includes("100"));
+    assert.ok(text.includes("Total "));
+    assert.ok(text.includes("250"));
+    assert.ok(text.includes("Keep this"));
+    assert.strictEqual(covered, false);
   });
 
   it("takes out words a subset font wrote two bytes a letter, and writes in a system font", async () => {
@@ -143,9 +144,9 @@ describe("an edited PDF's saved version", () => {
 
     const { covered } = await shownText(saved);
 
-    expect(covered).toBe(false);
-    expect(asked).toHaveLength(1);
-    expect(asked[0]?.name).toMatch(/^LiberationSans/u);
+    assert.strictEqual(covered, false);
+    assert.strictEqual(asked.length, 1);
+    assert.match(asked[0]?.name ?? "", /^LiberationSans/u);
   });
 
   it("covers the old words when asked only to cover, leaving them in the file", async () => {
@@ -158,9 +159,9 @@ describe("an edited PDF's saved version", () => {
 
     const { covered, text } = await shownText(saved);
 
-    expect(text).toContain("Total 100");
-    expect(text).toContain("250");
-    expect(covered).toBe(true);
+    assert.ok(text.includes("Total 100"));
+    assert.ok(text.includes("250"));
+    assert.strictEqual(covered, true);
   });
 });
 
@@ -172,18 +173,12 @@ describe("a content stream's operations", () => {
 
     const operations = readOperations(bytes);
 
-    expect(operations.map(({ operator }) => operator)).toStrictEqual([
-      "BDC",
-      "Tj",
-      "Tj",
-      "BI",
-      "ID",
-      "EI",
-      "EMC",
-      "TJ",
-    ]);
-    expect(textOf(operations[1]?.operands ?? [])).toBe("a(b) (c) A\n");
-    expect(textOf(operations[2]?.operands ?? [])).toBe("Hi");
-    expect(textOf(operations[7]?.operands ?? [])).toBe("AB");
+    assert.deepStrictEqual(
+      operations.map(({ operator }) => operator),
+      ["BDC", "Tj", "Tj", "BI", "ID", "EI", "EMC", "TJ"],
+    );
+    assert.strictEqual(textOf(operations[1]?.operands ?? []), "a(b) (c) A\n");
+    assert.strictEqual(textOf(operations[2]?.operands ?? []), "Hi");
+    assert.strictEqual(textOf(operations[7]?.operands ?? []), "AB");
   });
 });

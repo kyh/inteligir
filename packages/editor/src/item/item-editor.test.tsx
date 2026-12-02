@@ -28,7 +28,7 @@ import type { OpenNote } from "./item-editor.tsx";
 import { SAVE_PAUSE_MS } from "./note-save.ts";
 import { PASTE_MAX_BYTES, PASTE_REFUSED } from "./paste-cap.ts";
 
-const { toast } = await import("@repo/ui/components/sonner");
+const { toast } = await import("@repo/ui/lib/toast");
 
 vi.spyOn(toast, "error");
 

@@ -21,8 +21,8 @@ import { useStore } from "zustand";
 
 import { TIDY_LABEL } from "../agent/tidy-library.ts";
 import { useLibraryQueries, usePageLibrary } from "../cloud/library-context.tsx";
-import { cellStanding } from "../cloud/needs-connection.tsx";
-import { useLibraryCommands } from "../library/library-commands.tsx";
+import { cellStanding } from "../cloud/cell-standing.ts";
+import { useLibraryCommands } from "../library/library-commands-context.tsx";
 import type { ListedItem } from "../cloud/library-queries.ts";
 import { hotkeyFor } from "../shortcuts.ts";
 import type { ShortcutIn } from "../shortcuts.ts";

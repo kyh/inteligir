@@ -15,7 +15,7 @@ import { useExportUnloadAsk } from "./export/export-run.ts";
 import { useImportUnloadAsk } from "./import/import-run.ts";
 import { installPageEditorHost } from "./item/page-editor-host.ts";
 import { AskDialogHost } from "./library/ask-dialog-host.tsx";
-import { LibraryCommandsProvider } from "./library/library-commands.tsx";
+import { LibraryCommandsProvider } from "./library/library-commands-context.tsx";
 import { shownScope } from "./library-address.ts";
 import { libraryGoes, useLibraryAddress } from "./library-history.ts";
 import { pageTab } from "./library-tab.ts";

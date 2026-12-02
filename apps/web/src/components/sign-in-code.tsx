@@ -5,7 +5,8 @@ import { useState } from "react";
 import { SIGN_IN_CODE_LENGTH } from "@repo/contract/account/account-schema";
 import { OTPInput } from "@repo/ui/components/otp-input";
 
-import { AuthError, CONNECTION_FAILED } from "#/components/auth-shell.tsx";
+import { AuthError } from "#/components/auth-shell.tsx";
+import { CONNECTION_FAILED } from "#/components/auth-submit.ts";
 
 type Refusal = string | null;
 

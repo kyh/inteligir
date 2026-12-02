@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import {
   isViewAt,
@@ -17,23 +18,24 @@ describe("the tab's address", () => {
   it("names a scope by one parameter, and reads back as the address it was written as", () => {
     for (const search of [`folder=${FOLDER}`, "tag=design", "scope=unsorted", "scope=deleted"]) {
       const address = parseLibraryAddress("/library", new URLSearchParams(search));
-      expect(libraryHref(address)).toBe(`/library?${search}`);
+      assert.strictEqual(libraryHref(address), `/library?${search}`);
     }
   });
 
   it("links a scope with nothing open over it by its one parameter, All items by none", () => {
-    expect(libraryHref(scopeAddress({ parentId: FOLDER, kind: "parent" }))).toBe(
+    assert.strictEqual(
+      libraryHref(scopeAddress({ parentId: FOLDER, kind: "parent" })),
       `/library?folder=${FOLDER}`,
     );
-    expect(libraryHref(scopeAddress({ kind: "deleted" }))).toBe("/library?scope=deleted");
-    expect(libraryHref(scopeAddress({ kind: "all" }))).toBe("/library");
+    assert.strictEqual(libraryHref(scopeAddress({ kind: "deleted" })), "/library?scope=deleted");
+    assert.strictEqual(libraryHref(scopeAddress({ kind: "all" })), "/library");
   });
 
   it("reads a scope the listing would refuse as no scope", () => {
-    expect(scopeAt("folder=Reading")).toStrictEqual({ kind: "all" });
-    expect(scopeAt(`tag=${"t".repeat(1001)}`)).toStrictEqual({ kind: "all" });
-    expect(scopeAt("scope=everything")).toStrictEqual({ kind: "all" });
-    expect(scopeAt(`folder=${FOLDER}&tag=design`)).toStrictEqual({ kind: "all" });
+    assert.deepStrictEqual(scopeAt("folder=Reading"), { kind: "all" });
+    assert.deepStrictEqual(scopeAt(`tag=${"t".repeat(1001)}`), { kind: "all" });
+    assert.deepStrictEqual(scopeAt("scope=everything"), { kind: "all" });
+    assert.deepStrictEqual(scopeAt(`folder=${FOLDER}&tag=design`), { kind: "all" });
   });
 
   it("carries a search's words beside its scope and kind, and none blank", () => {
@@ -42,9 +44,9 @@ describe("the tab's address", () => {
       new URLSearchParams("tag=design&kind=pdf&q=grid"),
     );
 
-    expect(address).toMatchObject({ kind: "pdf", words: "grid" });
-    expect(libraryHref(address)).toBe("/library?tag=design&kind=pdf&q=grid");
-    expect(parseLibraryAddress("/library", new URLSearchParams("q=%20")).words).toBeNull();
+    assert.partialDeepStrictEqual(address, { kind: "pdf", words: "grid" });
+    assert.strictEqual(libraryHref(address), "/library?tag=design&kind=pdf&q=grid");
+    assert.strictEqual(parseLibraryAddress("/library", new URLSearchParams("q=%20")).words, null);
   });
 
   it("opens a saved view at its address, and lights it there alone", () => {
@@ -57,9 +59,9 @@ describe("the tab's address", () => {
     };
 
     const at = viewAddress(view);
-    expect(libraryHref(at)).toBe("/library?tag=design&kind=pdf&q=grid");
-    expect(isViewAt(view, at)).toBe(true);
-    expect(isViewAt(view, { ...at, words: null })).toBe(false);
-    expect(isViewAt(view, { ...at, openItem: FOLDER })).toBe(false);
+    assert.strictEqual(libraryHref(at), "/library?tag=design&kind=pdf&q=grid");
+    assert.strictEqual(isViewAt(view, at), true);
+    assert.strictEqual(isViewAt(view, { ...at, words: null }), false);
+    assert.strictEqual(isViewAt(view, { ...at, openItem: FOLDER }), false);
   });
 });
