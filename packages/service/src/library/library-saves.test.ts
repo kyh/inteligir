@@ -174,7 +174,9 @@ dbSuite("saving a web address", () => {
       await library.items.delete({ ids: [saved.item.id] });
       assert.deepStrictEqual(await fillJobs(accountId), []);
       await library.items.restore({ ids: [saved.item.id] });
-      assert.partialDeepStrictEqual(await fillJobs(accountId), [{ id: `fill:${saved.item.id}` }]);
+      const savedJobs = await fillJobs(accountId);
+      assert.strictEqual(savedJobs.length, 1);
+      assert.partialDeepStrictEqual(savedJobs, [{ id: `fill:${saved.item.id}` }]);
 
       const read = await library.items.save(pageSave("https://example.com/read"));
       await library.items.delete({ ids: [read.item.id] });
@@ -263,7 +265,9 @@ dbSuite("saving a web address", () => {
           section: "article",
         },
       ]);
-      assert.partialDeepStrictEqual(await fillJobs(accountId), [
+      const againJobs = await fillJobs(accountId);
+      assert.strictEqual(againJobs.length, 1);
+      assert.partialDeepStrictEqual(againJobs, [
         { id: `fill:${read.item.id}`, kind: "fill", payload: { url: "https://example.com/again" } },
       ]);
       const head = await headOf(accountId);
@@ -379,8 +383,8 @@ dbSuite("saving a web address", () => {
       created: true,
       item: { fields: { reading: { state: "pending" } } },
     });
-    assert.partialDeepStrictEqual(await fillJobs(await userIdOf(cookie)), [
-      { id: `fill:${saved.item.id}`, kind: "fill" },
-    ]);
+    const phoneJobs = await fillJobs(await userIdOf(cookie));
+    assert.strictEqual(phoneJobs.length, 1);
+    assert.partialDeepStrictEqual(phoneJobs, [{ id: `fill:${saved.item.id}`, kind: "fill" }]);
   });
 });

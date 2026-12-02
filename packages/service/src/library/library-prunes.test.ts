@@ -114,10 +114,9 @@ dbSuite("housekeeping's prunes", () => {
 
     const now = Date.now();
     assert.ok((await prune(now)) >= 1);
-    assert.partialDeepStrictEqual(await turnsOf(accountId), [
-      { turn: 1 },
-      { sealed: null, turn: 3 },
-    ]);
+    const kept = await turnsOf(accountId);
+    assert.strictEqual(kept.length, 2);
+    assert.partialDeepStrictEqual(kept, [{ turn: 1 }, { sealed: null, turn: 3 }]);
 
     const later = now + 8 * DAY_MS;
     await prune(later);

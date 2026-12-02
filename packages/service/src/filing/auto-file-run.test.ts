@@ -80,6 +80,7 @@ dbSuite("filing a saved page", () => {
       failed: 0,
     });
 
+    assert.strictEqual(asked.filter(({ url }) => url === "https://example.com/miso").length, 1);
     assert.partialDeepStrictEqual(
       asked.filter(({ url }) => url === "https://example.com/miso"),
       [

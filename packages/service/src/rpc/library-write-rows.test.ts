@@ -190,6 +190,7 @@ dbSuite("the library's rows that write", () => {
         title: "Trip",
       });
 
+      assert.strictEqual(items.length, 1);
       assert.partialDeepStrictEqual(items, [
         { parentId: reading, id, pinned: true, tags: ["Spring", "later", "plans"], title: "Trip" },
       ]);
@@ -365,10 +366,9 @@ dbSuite("the library's rows that write", () => {
         await refusalOf(createFolder(library, "Under a note", { kind: "list", parentId: inShelf })),
         { code: "CONFLICT", defined: true },
       );
-      assert.partialDeepStrictEqual(await liveFolders(accountId), [
-        { name: "Rome" },
-        { name: "Travel" },
-      ]);
+      const folders = await liveFolders(accountId);
+      assert.strictEqual(folders.length, 2);
+      assert.partialDeepStrictEqual(folders, [{ name: "Rome" }, { name: "Travel" }]);
     });
 
     it("refuses moving a folder under itself or below, and an item under a kind that holds no such child", async () => {
@@ -440,6 +440,7 @@ dbSuite("the library's rows that write", () => {
       const [garden, projects] = await liveFolders(accountId);
       assert.partialDeepStrictEqual(projects, { name: "Projects", parentId: null });
       assert.partialDeepStrictEqual(garden, { name: "Garden", parentId: projects?.id });
+      assert.strictEqual(filed.items.length, 2);
       assert.partialDeepStrictEqual(filed.items, [
         { parentId: garden?.id, id: one, pinned: true, tags: ["work"] },
         { parentId: garden?.id, id: two, pinned: true, tags: ["work"] },
@@ -456,6 +457,7 @@ dbSuite("the library's rows that write", () => {
         title: "One, renamed",
       });
 
+      assert.strictEqual(moved.items.length, 1);
       assert.partialDeepStrictEqual(moved.items, [
         { parentId: projects?.id, pinned: true, tags: [], title: "One, renamed" },
       ]);

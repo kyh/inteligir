@@ -21,6 +21,7 @@ dbSuite(keepFile.name, () => {
       value: sha,
     });
     const rows = await db.select().from(file).where(eq(file.accountId, accountId));
+    assert.strictEqual(rows.length, 1);
     assert.partialDeepStrictEqual(rows, [
       { bytes: bytes.byteLength, mime: "image/webp", sha256: sha },
     ]);

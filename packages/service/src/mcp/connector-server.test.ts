@@ -161,7 +161,9 @@ dbSuite("the connector", () => {
     const refused = await callTool(tokens.access_token, "read_item", { id: "not-an-id" });
     assert.strictEqual(refused.isError, true);
 
-    assert.partialDeepStrictEqual(await listAssistants(userId), [
+    const assistants = await listAssistants(userId);
+    assert.strictEqual(assistants.length, 1);
+    assert.partialDeepStrictEqual(assistants, [
       { clientName: "Claude", scopes: ["library:read", "library"] },
     ]);
   });

@@ -191,7 +191,9 @@ dbSuite("the drain", () => {
       failed: 0,
       ran: 0,
     });
-    assert.partialDeepStrictEqual(await rowsOf(accountId), [{ attempts: 0 }]);
+    const left = await rowsOf(accountId);
+    assert.strictEqual(left.length, 1);
+    assert.partialDeepStrictEqual(left, [{ attempts: 0 }]);
   });
 
   it("takes every account's due jobs when it names none, as the cron's does", async () => {

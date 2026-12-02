@@ -269,6 +269,7 @@ dbSuite("what the library answers a read of one item", () => {
       },
     ]);
     const older = await library.search({ query: "heron", savedBefore: "2026-09-30" });
+    assert.strictEqual(older.hits.length, 1);
     assert.partialDeepStrictEqual(older.hits, [{ id: titled.id, snippet: title.slice(0, 160) }]);
 
     const detailed = await library.search({
@@ -277,6 +278,7 @@ dbSuite("what the library answers a read of one item", () => {
       savedBefore: "2026-09-30",
     });
 
+    assert.strictEqual(detailed.hits.length, 1);
     assert.partialDeepStrictEqual(detailed.hits, [{ id: titled.id, snippet: title }]);
   });
 });

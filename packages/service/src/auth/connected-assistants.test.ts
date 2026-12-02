@@ -103,6 +103,8 @@ dbSuite("what housekeeping forgets of the assistants that registered", () => {
     });
 
     assert.strictEqual(again.clientId, clientId);
-    assert.partialDeepStrictEqual(await listAssistants(userId), [{ clientName: "Reconnected" }]);
+    const assistants = await listAssistants(userId);
+    assert.strictEqual(assistants.length, 1);
+    assert.partialDeepStrictEqual(assistants, [{ clientName: "Reconnected" }]);
   });
 });

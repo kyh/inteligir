@@ -213,6 +213,7 @@ dbSuite("a search in Postgres", () => {
     const { accountId, library } = await personalLibrary();
     const tagged = await note(accountId, ["Nothing here."], { tags: ["gardening"] });
     const found = await library.search({ query: "garden" });
+    assert.strictEqual(found.hits.length, 1);
     assert.partialDeepStrictEqual(found.hits, [{ id: tagged, snippet: "gardening" }]);
   });
 

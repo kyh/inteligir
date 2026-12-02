@@ -87,8 +87,12 @@ dbSuite("the job table", () => {
       leased.map(({ accountId, id }) => ({ accountId, id })),
       [{ accountId: mine, id: "sweep:test:0" }],
     );
-    assert.partialDeepStrictEqual(await rowsOf(theirs), [{ attempts: 0 }]);
-    assert.partialDeepStrictEqual(await rowsOf(mine), [{ attempts: 1, id: "sweep:test:0" }]);
+    const theirRows = await rowsOf(theirs);
+    assert.strictEqual(theirRows.length, 1);
+    assert.partialDeepStrictEqual(theirRows, [{ attempts: 0 }]);
+    const myRows = await rowsOf(mine);
+    assert.strictEqual(myRows.length, 1);
+    assert.partialDeepStrictEqual(myRows, [{ attempts: 1, id: "sweep:test:0" }]);
   });
 
   it("waits 30 s after a first failure, then 60 s, doubling to an hour at most", async () => {

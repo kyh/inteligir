@@ -120,6 +120,7 @@ dbSuite("a PDF's text", () => {
     assert.partialDeepStrictEqual(await drained(accountId), { failed: 0, ran: 1 });
 
     const whole = await readItemWhole(db, accountId, id);
+    assert.strictEqual(whole?.blocks.filter(({ section }) => section === "article").length, 2);
     assert.partialDeepStrictEqual(
       whole?.blocks.filter(({ section }) => section === "article"),
       [
@@ -177,6 +178,7 @@ dbSuite("a PDF's text", () => {
     assert.partialDeepStrictEqual(await drained(accountId), { failed: 0, ran: 1 });
 
     const again = await readItemWhole(db, accountId, id);
+    assert.strictEqual(again?.blocks.filter(({ section }) => section === "article").length, 2);
     assert.partialDeepStrictEqual(
       again?.blocks.filter(({ section }) => section === "article"),
       [

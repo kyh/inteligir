@@ -101,6 +101,7 @@ dbSuite("a thread followed as it happens", () => {
     await follow(accountId, threadId, endsTurn(1));
     assert.deepStrictEqual(await library.agent.undoable({ threadId }), { turns: [1] });
     const { threads } = await library.agent.list({});
+    assert.strictEqual(threads.length, 1);
     assert.partialDeepStrictEqual(threads, [{ id: threadId, status: "idle" }]);
     await platform.turnsSettled();
   });

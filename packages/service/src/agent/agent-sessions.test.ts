@@ -87,6 +87,7 @@ dbSuite("the built-in agent's conversations", () => {
       events.map(({ type }) => type),
       ["user.message", "agent.tool_use", "agent.tool_result", "agent.message", "turn.ended"],
     );
+    assert.strictEqual(events.map(({ event }) => event).length, 5);
     assert.partialDeepStrictEqual(
       events.map(({ event }) => event),
       [
@@ -99,12 +100,14 @@ dbSuite("the built-in agent's conversations", () => {
     );
 
     const { items } = await library.items.list({});
+    assert.strictEqual(items.length, 1);
     assert.partialDeepStrictEqual(items, [{ kind: "note", title: "Garden" }]);
     const [set] = await db.select().from(changeSet).where(eq(changeSet.threadId, threadId));
     assert.partialDeepStrictEqual(set, { accountId, turn: 1 });
     assert.notStrictEqual(set?.sealedAt, null);
 
     const { threads } = await library.agent.list({});
+    assert.strictEqual(threads.length, 1);
     assert.partialDeepStrictEqual(threads, [{ id: threadId, status: "idle", title: CREATE_NOTE }]);
     const after = await keptOf(library, threadId, events[2]?.eventId);
     assert.deepStrictEqual(
@@ -143,6 +146,7 @@ dbSuite("the built-in agent's conversations", () => {
     );
     const events = await keptOf(library, threadId);
     const ended = events.flatMap(({ event, type }) => (type === "turn.ended" ? [event] : []));
+    assert.strictEqual(ended.length, 2);
     assert.partialDeepStrictEqual(ended, [{ turn: 1 }, { turn: 2 }]);
   });
 
@@ -186,6 +190,7 @@ dbSuite("the built-in agent's conversations", () => {
     await platform.turnsSettled();
 
     const turns = await db.select().from(agentTurn).where(eq(agentTurn.threadId, threadId));
+    assert.strictEqual(turns.length, 1);
     assert.partialDeepStrictEqual(turns, [{ number: 1, outcome: "done" }]);
     const events = await keptOf(library, threadId);
 
@@ -363,6 +368,7 @@ dbSuite("the built-in agent's conversations", () => {
     const [failed] = await db.select().from(agentTurn).where(turn);
     assert.partialDeepStrictEqual(failed, { outcome: "failed" });
     const { threads } = await library.agent.list({});
+    assert.strictEqual(threads.length, 1);
     assert.partialDeepStrictEqual(threads, [{ id: threadId, status: "idle" }]);
     assert.deepStrictEqual(await library.agent.undoable({ threadId }), { turns: [1] });
     assert.partialDeepStrictEqual(await library.changes({ after: head }), {
@@ -374,6 +380,7 @@ dbSuite("the built-in agent's conversations", () => {
 
     await platform.replayHooks(platform.sessionFor(threadId, 1) ?? "");
     const again = await keptOf(library, threadId);
+    assert.strictEqual(again.filter(({ type }) => type === "turn.ended").length, 1);
     assert.partialDeepStrictEqual(
       again.filter(({ type }) => type === "turn.ended"),
       [{ event: ended }],
