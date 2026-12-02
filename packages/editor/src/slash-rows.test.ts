@@ -75,7 +75,7 @@ describe("a row is a rich block exactly when it inserts a block the lock holds",
 
 describe("no two slash rows write the same bytes", () => {
   beforeEach(() => {
-    mock.timers.enable();
+    mock.timers.enable({ now: Date.UTC(2026, 5, 15, 12) });
   });
   afterEach(() => {
     mock.timers.reset();
