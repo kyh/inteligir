@@ -1,5 +1,6 @@
 import { BlobWriter, TextReader, ZipWriter } from "@zip.js/zip.js/lib/zip-core-native.js";
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import type { ImportCell, ImportedItem } from "./import-landing.ts";
 import type { ImportNews } from "./import-news.ts";
@@ -86,9 +87,12 @@ const rowsOf = (parsed: { ok: true; rows: unknown[] } | { ok: false; reason: str
   return parsed.rows;
 };
 
-describe(parseXLikes, () => {
+describe("X likes", () => {
   it("reads like.js into links to each post, titled by its words and dated by its id", () => {
-    expect(rowsOf(parseXLikes([{ path: "data/like.js", text: LIKES }]))).toMatchObject([
+    const rows = rowsOf(parseXLikes([{ path: "data/like.js", text: LIKES }]));
+
+    assert.equal(rows.length, 2);
+    assert.partialDeepStrictEqual(rows, [
       {
         created: "2022-12-06T05:31:41.219Z",
         excerpt: "A post   worth\nkeeping",
@@ -101,15 +105,15 @@ describe(parseXLikes, () => {
   });
 
   it("refuses a file that holds no likes", () => {
-    expect(parseXLikes([{ path: "x.js", text: "nothing" }])).toStrictEqual({
+    assert.deepEqual(parseXLikes([{ path: "x.js", text: "nothing" }]), {
       ok: false,
       reason: "not-likes",
     });
-    expect(parseXLikes([])).toStrictEqual({ ok: false, reason: "not-likes" });
+    assert.deepEqual(parseXLikes([]), { ok: false, reason: "not-likes" });
   });
 });
 
-describe(parseInstagramSaved, () => {
+describe("Instagram saved", () => {
   it("files saved posts under Instagram, those in a collection under its name first", () => {
     const rows = rowsOf(
       parseInstagramSaved([
@@ -118,7 +122,8 @@ describe(parseInstagramSaved, () => {
       ]),
     );
 
-    expect(rows).toMatchObject([
+    assert.equal(rows.length, 3);
+    assert.partialDeepStrictEqual(rows, [
       {
         folder: ["Instagram", "Food"],
         title: "someone on Instagram",
@@ -138,48 +143,48 @@ describe(parseInstagramSaved, () => {
   });
 
   it("asks for JSON when the download is HTML", () => {
-    expect(parseInstagramSaved([{ path: "saved/saved_posts.html", text: "<html>" }])).toStrictEqual(
-      {
-        ok: false,
-        reason: "html-export",
-      },
-    );
+    assert.deepEqual(parseInstagramSaved([{ path: "saved/saved_posts.html", text: "<html>" }]), {
+      ok: false,
+      reason: "html-export",
+    });
   });
 });
 
-describe(parseRedditSaved, () => {
+describe("Reddit saved", () => {
   it("reads saved posts and comments, titled from the address", () => {
-    expect(
-      rowsOf(
-        parseRedditSaved([
-          { path: "saved_posts.csv", text: REDDIT_POSTS },
-          { path: "saved_comments.csv", text: REDDIT_COMMENTS },
-        ]),
-      ),
-    ).toMatchObject([
+    const rows = rowsOf(
+      parseRedditSaved([
+        { path: "saved_posts.csv", text: REDDIT_POSTS },
+        { path: "saved_comments.csv", text: REDDIT_COMMENTS },
+      ]),
+    );
+
+    assert.equal(rows.length, 2);
+    assert.partialDeepStrictEqual(rows, [
       { folder: ["Reddit"], title: "the best free fonts · r/typography" },
       { title: "A comment in r/typography" },
     ]);
   });
 
   it("names a post with no slug by its subreddit", () => {
-    expect(redditTitle("https://www.reddit.com/r/books/comments/q1/")).toBe("A post in r/books");
+    assert.equal(redditTitle("https://www.reddit.com/r/books/comments/q1/"), "A post in r/books");
   });
 });
 
-describe(parseYoutubePlaylists, () => {
+describe("YouTube playlists", () => {
   it("reads each playlist as a folder, in the current and the older layout", () => {
-    expect(
-      rowsOf(
-        parseYoutubePlaylists([
-          {
-            path: "Takeout/YouTube and YouTube Music/playlists/Watch later-videos.csv",
-            text: WATCH_LATER,
-          },
-          { path: "Takeout/YouTube and YouTube Music/playlists/Liked videos.csv", text: OLD_LIKED },
-        ]),
-      ),
-    ).toMatchObject([
+    const rows = rowsOf(
+      parseYoutubePlaylists([
+        {
+          path: "Takeout/YouTube and YouTube Music/playlists/Watch later-videos.csv",
+          text: WATCH_LATER,
+        },
+        { path: "Takeout/YouTube and YouTube Music/playlists/Liked videos.csv", text: OLD_LIKED },
+      ]),
+    );
+
+    assert.equal(rows.length, 3);
+    assert.partialDeepStrictEqual(rows, [
       {
         created: "2024-05-01T10:00:00+00:00",
         folder: ["YouTube", "Watch later"],
@@ -188,15 +193,18 @@ describe(parseYoutubePlaylists, () => {
       { url: "https://www.youtube.com/watch?v=aaaaaaaaaaa" },
       { folder: ["YouTube", "Liked videos"], url: "https://www.youtube.com/watch?v=bbbbbbbbbbb" },
     ]);
-    expect(playlistName("playlists/Road trip-videos.csv")).toBe("Road trip");
+    assert.equal(playlistName("playlists/Road trip-videos.csv"), "Road trip");
   });
 });
 
-describe(parseMymindCards, () => {
+describe("mymind cards", () => {
   it("reads link cards as saved pages and note cards as notes, skipping bare files", () => {
     const parsed = parseMymindCards([{ path: "cards.csv", text: CARDS }]);
 
-    expect(parsed).toMatchObject({
+    assert.ok(parsed.ok);
+    assert.equal(parsed.rows.length, 1);
+    assert.equal(parsed.notes?.length, 1);
+    assert.partialDeepStrictEqual(parsed, {
       notes: [
         {
           body: "Note body",
@@ -222,7 +230,7 @@ describe(parseMymindCards, () => {
   });
 
   it("refuses a CSV with no mymind columns", () => {
-    expect(parseMymindCards([{ path: "cards.csv", text: "a,b\n1,2\n" }])).toStrictEqual({
+    assert.deepEqual(parseMymindCards([{ path: "cards.csv", text: "a,b\n1,2\n" }]), {
       ok: false,
       reason: "not-cards",
     });
@@ -287,17 +295,17 @@ describe("an export read on the device", () => {
     const { cell, items } = landingCell();
     const zip = await zipOf({ "mymind/cards.csv": CARDS, "mymind/missing.png": "x" });
 
-    expect(await imported(cell, zip, "mymind")).toStrictEqual({
+    assert.deepEqual(await imported(cell, zip, "mymind"), {
       counts: { added: 2, alreadySaved: 0, unreadable: 0 },
       kind: "done",
     });
     const kinds = [...items.values()].map((item) => [item.fields.kind, item.fields.title]);
-    expect(kinds).toStrictEqual([
+    assert.deepEqual(kinds, [
       ["link", "An article, with a comma"],
       ["note", "A note"],
     ]);
 
-    expect(await imported(cell, zip, "mymind")).toStrictEqual({
+    assert.deepEqual(await imported(cell, zip, "mymind"), {
       counts: { added: 0, alreadySaved: 2, unreadable: 0 },
       kind: "done",
     });
@@ -311,21 +319,21 @@ describe("an export read on the device", () => {
       "Takeout/YouTube and YouTube Music/playlists/playlists.csv": "Playlist ID\nPLx\n",
     });
 
-    expect(await imported(cell, zip, "youtube")).toMatchObject({
+    assert.partialDeepStrictEqual(await imported(cell, zip, "youtube"), {
       counts: { added: 2 },
       kind: "done",
     });
-    expect([...items.values()].map(({ folder }) => folder)).toStrictEqual([
-      "YouTube/Watch later",
-      "YouTube/Watch later",
-    ]);
+    assert.deepEqual(
+      [...items.values()].map(({ folder }) => folder),
+      ["YouTube/Watch later", "YouTube/Watch later"],
+    );
   });
 
   it("says how to get the right file when the zip holds none", async () => {
     const { cell } = landingCell();
     const ended = await imported(cell, await zipOf({ "other.txt": "hi" }), "x-likes");
 
-    expect(ended).toMatchObject({ kind: "failed" });
-    expect(ended?.kind === "failed" ? ended.message : "").toContain("Download an archive");
+    assert.ok(ended?.kind === "failed");
+    assert.match(ended.message, /Download an archive/u);
   });
 });
