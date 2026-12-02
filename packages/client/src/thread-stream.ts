@@ -14,7 +14,7 @@ type ThreadStreamEvent = z.infer<typeof threadStreamEventSchema>;
 
 type ThreadEventRow = z.infer<typeof threadEventRowSchema>;
 
-const followedThreadSchema = z.object({
+export const followedThreadSchema = z.object({
   draft: z.string(),
   rows: z.array(threadEventRowSchema),
 });
