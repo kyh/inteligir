@@ -104,7 +104,7 @@ dbSuite("settle", () => {
     const upload = await reserved(library, sha);
     assert.strictEqual(await statusOf(putTo(upload.url, bytes, "image/png")), 200);
     const head = await FILE_STORE.head(upload.pathname);
-    assert.notStrictEqual(head?.expiresAt ?? null, null);
+    assert.ok(Number.isFinite(head?.expiresAt));
 
     const settle = { sha, uploadId: upload.uploadId };
     assert.deepStrictEqual(await library.files.settle(settle), { kind: "kept" });

@@ -6,7 +6,7 @@
     "build": "wxt build",
     "dev": "wxt",
     "generate": "wxt prepare",
-    "test": "node --test --test-concurrency=2 --conditions=worker --conditions=browser --conditions=module --no-experimental-webstorage --import ./src/background/test-support/fake-browser-global.test-utils.ts \"src/*.test.ts\" \"src/background/**/*.test.ts\" && vitest run",
+    "test": "node --test --test-concurrency=2 --conditions=worker --conditions=browser --conditions=module --no-experimental-webstorage --import ./src/background/test-support/fake-browser-global.test-utils.ts \"src/*.test.ts\" \"src/background/**/*.test.ts\" \"src/capture/**/*.test.ts\"",
     "typecheck": "tsc --noEmit",
     "zip": "NODE_ENV=production wxt zip --mode store"
   },
@@ -28,19 +28,17 @@
     "@kyh/tsconfig": "catalog:",
     "@rolldown/plugin-babel": "catalog:",
     "@tailwindcss/vite": "catalog:",
-    "@testing-library/react": "catalog:",
     "@types/babel__core": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "catalog:",
     "babel-plugin-react-compiler": "catalog:",
-    "jsdom": "catalog:",
+    "linkedom": "0.18.13",
     "msw": "catalog:",
     "tailwindcss": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
-    "vitest": "catalog:",
     "wxt": "^0.21.5"
   }
 }

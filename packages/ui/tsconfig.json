@@ -8,5 +8,5 @@
     // the .test.ts suites run on node; tsconfig.src.json checks the sources without its globals
     "types": ["node"]
   },
-  "include": ["src", "vitest.config.ts"]
+  "include": ["src"]
 }

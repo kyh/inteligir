@@ -22,7 +22,7 @@ const CAPTURES = [
 
 type CaptureChoice = (typeof CAPTURES)[number]["value"];
 
-export const tagOf = (typed: string) => {
+const tagOf = (typed: string) => {
   const tag = typed.trim().replace(/^#/u, "").replaceAll(/\s+/gu, "-");
 
   return isTagName(tag) ? tag : null;

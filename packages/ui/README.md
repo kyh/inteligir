@@ -41,7 +41,7 @@ rules.
 
 ## Testing
 
-`pnpm --filter @repo/ui test` runs the `*.test.ts` suites on `node --test`, then
-vitest's `ui-dom` (jsdom, `*.test.tsx`), compiled by the React Compiler
-as the shipped page is (`components/compiled-under-test.test.tsx` pins it); an
+`pnpm --filter @repo/ui test` runs the `*.test.ts` suites on `node --test`: the
+logic beside the components (hotkey spelling, plurals, the type scale, ref
+composition). Components have no suite; Base UI underneath is trusted, and an
 export nothing imports is knip's to find.

@@ -33,7 +33,9 @@ export interface AreaPick {
   readonly viewportWidth: number;
 }
 
-const painted = async (win: Window) => {
+type AreaWindow = Pick<Window, "innerWidth" | "requestAnimationFrame"> & EventTarget;
+
+const painted = async (win: AreaWindow) => {
   // oxlint-disable-next-line promise/avoid-new -- a frame answers through a callback, which only a promise hands to an await
   await new Promise((resolve) => {
     win.requestAnimationFrame(() => {
@@ -49,7 +51,7 @@ const element = (doc: Document, className: string) => {
   return made;
 };
 
-export const selectArea = async (doc: Document, win: Window) => {
+export const selectArea = async (doc: Document, win: AreaWindow) => {
   const host = doc.createElement("div");
   const root = host.attachShadow({ mode: "open" });
   const style = doc.createElement("style");
@@ -154,7 +156,7 @@ export const selectArea = async (doc: Document, win: Window) => {
     win.addEventListener(
       "keydown",
       (event) => {
-        if (event.key === "Escape") {
+        if ("key" in event && event.key === "Escape") {
           event.preventDefault();
           event.stopPropagation();
           finish();

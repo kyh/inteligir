@@ -67,7 +67,7 @@ export const extensionRequestSchema = z.discriminatedUnion("type", [
 
 export type ExtensionRequest = z.infer<typeof extensionRequestSchema>;
 
-export const OUTCOME_REASONS = [
+const OUTCOME_REASONS = [
   "not-connected",
   "signed-out",
   "unsupported-page",
@@ -99,8 +99,6 @@ const statusSchema = z.object({
 export type Status = z.infer<typeof statusSchema>;
 
 const refusedSaveSchema = z.object({ message: z.string(), name: z.string(), opId: z.string() });
-
-export type RefusedSave = z.infer<typeof refusedSaveSchema>;
 
 const heldSavesSchema = z.object({
   refused: z.array(refusedSaveSchema).readonly(),

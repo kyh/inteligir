@@ -166,7 +166,7 @@ dbSuite("the library's rows that write", () => {
 
       await library.items.delete({ ids: [id] });
       const deleted = await library.items.get({ id });
-      assert.notStrictEqual(deleted.fields.deletedAt, null);
+      assert.ok(Number.isFinite(deleted.fields.deletedAt));
       const stranger = newId();
       assert.strictEqual(await codeOf(library.items.get({ id: stranger })), "NOT_FOUND");
       assert.strictEqual(await codeOf(library.items.row({ id: stranger })), "NOT_FOUND");
@@ -777,7 +777,7 @@ dbSuite("the library's rows that write", () => {
 
       await grant(["library", "library:read"]).items.delete({ ids: [held.id] });
       const { fields } = await reader.items.row({ id: held.id });
-      assert.notStrictEqual(fields.deletedAt, null);
+      assert.ok(Number.isFinite(fields.deletedAt));
     });
   });
 });

@@ -122,7 +122,7 @@ dbSuite("a sweep over a scope", () => {
       );
       const { fields: held } = await library.items.row({ id: holder.id });
       assert.notStrictEqual(held.parentId, null);
-      assert.notStrictEqual(held.pinnedAt, null);
+      assert.ok(Number.isFinite(held.pinnedAt));
 
       await library.items.sweep({ ...all, verb: { kind: "delete" } });
       assert.deepStrictEqual(await library.items.sweep({ ...deleted, verb: { kind: "purge" } }), {
