@@ -1,4 +1,4 @@
-import { toast } from "@repo/ui/components/sonner";
+import { toast } from "@repo/ui/lib/toast";
 
 export const copyText = async (text: string, done = "Copied") => {
   try {

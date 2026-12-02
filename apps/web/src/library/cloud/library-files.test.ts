@@ -9,7 +9,8 @@ import {
   QuotaError,
   UnauthorizedError,
 } from "@repo/contract/rpc/v1-errors";
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { uploadFile } from "./library-files.ts";
 import type { FileCloud } from "./library-files.ts";
@@ -41,37 +42,37 @@ describe("a file sent up from the page", () => {
     const cell = createFakeCell();
     const { cloud } = pageCloud(cell.device("page").transport);
     const bytes = Uint8Array.from({ length: 1024 * 1024 + 7 }, (_, at) => (at * 31) % 251);
-    await expect(uploadFile(cloud, bytes, "image/png")).resolves.toBe(fileSha(bytes));
-    expect(cell.uploads).toStrictEqual([fileSha(bytes)]);
+    assert.strictEqual(await uploadFile(cloud, bytes, "image/png"), fileSha(bytes));
+    assert.deepStrictEqual(cell.uploads, [fileSha(bytes)]);
   });
 
-  it.each([
+  for (const [end, refusal] of [
     ["signed-out", new UnauthorizedError()],
     ["gone", new AccountGoneError()],
     ["outdated", new ClientOutdatedError()],
-  ] as const)(
-    "ends the page's session as %s on the refusal that says so, as the wire's calls do",
-    async (end, refusal) => {
+  ] as const) {
+    it(`ends the page's session as ${end} on the refusal that says so, as the wire's calls do`, async () => {
       const { cloud, ended } = answering(() => refusalResponse(refusal));
-      await expect(upload(cloud)).rejects.toMatchObject({ code: refusal.code, defined: true });
-      expect(ended).toStrictEqual([end]);
-    },
-  );
+      await assert.rejects(upload(cloud), { code: refusal.code, defined: true });
+      assert.deepStrictEqual(ended, [end]);
+    });
+  }
 
   it("ends nothing on a refusal of the file or a fault of the cloud's, and a refusal says why", async () => {
     const full = answering(() =>
       refusalResponse(new QuotaError({ data: { bytesCap: 1, bytesUsed: 1 } })),
     );
 
-    await expect(upload(full.cloud)).rejects.toMatchObject({
+    await assert.rejects(upload(full.cloud), {
       code: "QUOTA",
       defined: true,
       message: "Your library is full.",
     });
     const down = answering(() => new Response(null, { status: 503 }));
-    await expect(upload(down.cloud)).rejects.toSatisfy(
+    await assert.rejects(
+      upload(down.cloud),
       (thrown: Error) => sharedFailure(thrown)?.kind === "unreachable",
     );
-    expect([...full.ended, ...down.ended]).toStrictEqual([]);
+    assert.deepStrictEqual([...full.ended, ...down.ended], []);
   });
 });

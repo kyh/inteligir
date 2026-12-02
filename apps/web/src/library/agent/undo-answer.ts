@@ -1,4 +1,4 @@
-import { toast } from "@repo/ui/components/sonner";
+import { toast } from "@repo/ui/lib/toast";
 
 interface UndoAnswer {
   readonly kept: readonly string[];

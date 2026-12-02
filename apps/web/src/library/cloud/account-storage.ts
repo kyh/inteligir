@@ -1,4 +1,4 @@
-import { forgetHeadingFolds } from "@repo/editor/heading-collapse";
+import { forgetHeadingFolds } from "@repo/editor/heading-folds";
 import { forgetUnsentNotes } from "@repo/editor/item/unsent-notes";
 
 import { accountPrefs } from "../prefs.ts";

@@ -10,7 +10,7 @@ import {
 } from "@repo/ui/components/dropdown-menu";
 import { Input } from "@repo/ui/components/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/popover";
-import { toast } from "@repo/ui/components/sonner";
+import { toast } from "@repo/ui/lib/toast";
 import { ToggleChip, ToggleGroup } from "@repo/ui/components/toggle-group";
 import { useMutation } from "@tanstack/react-query";
 import {

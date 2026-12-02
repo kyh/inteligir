@@ -1,7 +1,7 @@
 import { upsertLink } from "@platejs/link";
 import type { RangeRef, SlateEditor } from "platejs";
 
-import { toast } from "@repo/ui/components/sonner";
+import { toast } from "@repo/ui/lib/toast";
 
 export const holdSelection = (editor: SlateEditor) =>
   editor.selection === null ? null : editor.api.rangeRef(editor.selection, { affinity: "inward" });

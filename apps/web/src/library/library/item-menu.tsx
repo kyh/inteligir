@@ -7,7 +7,7 @@ import {
 import { plural } from "@repo/ui/lib/plural";
 
 import { copyText } from "../copy-text.ts";
-import { useLibraryCommands } from "./library-commands.tsx";
+import { useLibraryCommands } from "./library-commands-context.tsx";
 import { targetCount } from "./library-selection.ts";
 import type { Target } from "./library-selection.ts";
 import type { ListedItem } from "../cloud/library-queries.ts";

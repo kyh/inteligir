@@ -1,16 +1,8 @@
 import { createContext, useContext, useEffect, useState } from "react";
 
-export type Theme = "system" | "light" | "dark";
+import type { Theme } from "@repo/ui/lib/theme-choice";
 
 type ResolvedTheme = "light" | "dark";
-
-export const parseTheme = (value: string | null | undefined) => {
-  if (value === "system" || value === "light" || value === "dark") {
-    return value;
-  }
-
-  return null;
-};
 
 const systemPrefersDark = () =>
   typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: dark)").matches;

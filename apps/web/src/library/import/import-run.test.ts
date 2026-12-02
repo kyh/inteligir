@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import type { ImportAsk, ImportNews } from "./import-news.ts";
 import { createImportStore, IMPORT_BROKE, importAfter, importUnloadAsks } from "./import-run.ts";
@@ -32,15 +33,15 @@ const fakeThread = () => {
   return { closed: () => closed, sent, spawn, tell };
 };
 
-describe(importAfter, () => {
+describe(importAfter.name, () => {
   it("starts only from rest, and moves only while it runs", () => {
     const reading = importAfter({ kind: "idle" }, { kind: "start", source: "markdown" });
-    expect(reading).toStrictEqual({ kind: "reading", source: "markdown" });
-    expect(importAfter(reading, { kind: "start", source: "raindrop" })).toBe(reading);
+    assert.deepStrictEqual(reading, { kind: "reading", source: "markdown" });
+    assert.strictEqual(importAfter(reading, { kind: "start", source: "raindrop" }), reading);
     const done = importAfter(reading, { kind: "heard", news: { counts: NONE, kind: "done" } });
-    expect(done).toStrictEqual({ counts: NONE, kind: "done" });
-    expect(importAfter(done, { kind: "stop" })).toBe(done);
-    expect(importAfter(done, { kind: "broke" })).toBe(done);
+    assert.deepStrictEqual(done, { counts: NONE, kind: "done" });
+    assert.strictEqual(importAfter(done, { kind: "stop" }), done);
+    assert.strictEqual(importAfter(done, { kind: "broke" }), done);
   });
 
   it("keeps what it added when it stops or its thread breaks", () => {
@@ -49,11 +50,11 @@ describe(importAfter, () => {
       { kind: "heard", news: { counts: { ...NONE, added: 4 }, kind: "landing", total: 9 } },
     );
 
-    expect(importAfter(landing, { kind: "stop" })).toStrictEqual({
+    assert.deepStrictEqual(importAfter(landing, { kind: "stop" }), {
       counts: { ...NONE, added: 4 },
       kind: "stopped",
     });
-    expect(importAfter(landing, { kind: "broke" })).toStrictEqual({
+    assert.deepStrictEqual(importAfter(landing, { kind: "broke" }), {
       counts: { ...NONE, added: 4 },
       kind: "failed",
       message: IMPORT_BROKE,
@@ -61,17 +62,17 @@ describe(importAfter, () => {
   });
 });
 
-describe(createImportStore, () => {
+describe(createImportStore.name, () => {
   it("hands the thread its file, and closes it at the run's end", () => {
     const thread = fakeThread();
     const store = createImportStore(thread.spawn);
     store.start(ASK, () => {});
-    expect(thread.sent).toStrictEqual([ASK]);
+    assert.deepStrictEqual(thread.sent, [ASK]);
     thread.tell({ counts: NONE, kind: "landing", total: 1 });
-    expect(thread.closed()).toBe(0);
+    assert.strictEqual(thread.closed(), 0);
     thread.tell({ counts: { ...NONE, added: 1 }, kind: "done" });
-    expect(store.get()).toStrictEqual({ counts: { ...NONE, added: 1 }, kind: "done" });
-    expect(thread.closed()).toBe(1);
+    assert.deepStrictEqual(store.get(), { counts: { ...NONE, added: 1 }, kind: "done" });
+    assert.strictEqual(thread.closed(), 1);
   });
 
   it("closes the thread on Stop, and starts no second while one runs", () => {
@@ -79,10 +80,10 @@ describe(createImportStore, () => {
     const store = createImportStore(thread.spawn);
     store.start(ASK, () => {});
     store.start({ ...ASK, source: "markdown" }, () => {});
-    expect(thread.sent).toHaveLength(1);
+    assert.strictEqual(thread.sent.length, 1);
     store.stop();
-    expect(store.get()).toStrictEqual({ counts: NONE, kind: "stopped" });
-    expect(thread.closed()).toBe(1);
+    assert.deepStrictEqual(store.get(), { counts: NONE, kind: "stopped" });
+    assert.strictEqual(thread.closed(), 1);
   });
 
   it("hands a session's end to the tab, and goes on", () => {
@@ -93,12 +94,12 @@ describe(createImportStore, () => {
       ends.push(end);
     });
     thread.tell({ end: "signed-out", kind: "session-ended" });
-    expect(ends).toStrictEqual(["signed-out"]);
-    expect(store.get()).toStrictEqual({ kind: "reading", source: "raindrop" });
+    assert.deepStrictEqual(ends, ["signed-out"]);
+    assert.deepStrictEqual(store.get(), { kind: "reading", source: "raindrop" });
   });
 });
 
-describe(importUnloadAsks, () => {
+describe(importUnloadAsks.name, () => {
   const runs: readonly ImportRun[] = [
     { kind: "idle" },
     { kind: "reading", source: "markdown" },
@@ -109,15 +110,16 @@ describe(importUnloadAsks, () => {
   ];
 
   it("asks as the tab closes only while the run reads or lands", () => {
-    expect(
+    assert.deepStrictEqual(
       runs.flatMap((run) => (importUnloadAsks(run, { kind: "live" }) ? [run.kind] : [])),
-    ).toStrictEqual(["reading", "landing"]);
+      ["reading", "landing"],
+    );
   });
 
   it("never asks once the session ended, on its way to the sign-in", () => {
     for (const run of runs) {
-      expect(importUnloadAsks(run, { kind: "ended", why: "signed-out" })).toBe(false);
-      expect(importUnloadAsks(run, { kind: "left" })).toBe(false);
+      assert.strictEqual(importUnloadAsks(run, { kind: "ended", why: "signed-out" }), false);
+      assert.strictEqual(importUnloadAsks(run, { kind: "left" }), false);
     }
   });
 });

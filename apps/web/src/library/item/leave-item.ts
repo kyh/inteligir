@@ -1,14 +1,9 @@
 import { HOLDS_ANSWER_MS } from "@repo/client/note-bodies";
 import { deferred } from "@repo/contract/deferred";
 import type { OpenNote } from "@repo/editor/item/item-editor";
-import { confirm } from "@repo/ui/components/confirm-dialog";
-import type { ConfirmOptions } from "@repo/ui/components/confirm-dialog";
-import { useEffect } from "react";
-import type { RefObject } from "react";
+import type { ConfirmOptions } from "@repo/ui/lib/confirm";
 
-import { usePageLibrary } from "../cloud/library-context.tsx";
 import type { TabSession } from "../cloud/library-context.tsx";
-import { guardLeaves } from "../library-history.ts";
 
 const holdsInTime = async (note: Pick<OpenNote, "holds">) => {
   const late = deferred<false>();
@@ -43,26 +38,3 @@ export const leaveItem = async (
 
 export const unloadAsks = (note: Pick<OpenNote, "unloadLoses"> | null, session: TabSession) =>
   session.kind === "live" && note !== null && note.unloadLoses();
-
-export const useLeaveItem = (note: RefObject<OpenNote | null>) => {
-  const { session } = usePageLibrary();
-  useEffect(() => {
-    const asksOnUnload = (event: BeforeUnloadEvent) => {
-      if (unloadAsks(note.current, session.get())) {
-        event.preventDefault();
-      }
-    };
-
-    window.addEventListener("beforeunload", asksOnUnload);
-
-    const release = guardLeaves({
-      holdsWork: () => note.current?.unsaved() === true,
-      mayLeave: async () => await leaveItem(note.current, confirm),
-    });
-
-    return () => {
-      window.removeEventListener("beforeunload", asksOnUnload);
-      release();
-    };
-  }, [note, session]);
-};

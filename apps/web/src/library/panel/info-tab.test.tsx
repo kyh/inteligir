@@ -1,14 +1,11 @@
 import { deferred } from "@repo/contract/deferred";
 import { createFakeCell } from "@repo/contract/test-support/fake-cell.test-utils";
-import { toast } from "@repo/ui/components/sonner";
+import { toast } from "@repo/ui/lib/toast";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import {
-  fakePageLibrary,
-  renderOnLibrary,
-  spyCommands,
-} from "../test-support/fake-page-library.test-utils.tsx";
+import { fakePageLibrary } from "../test-support/fake-page-library.test-utils.ts";
+import { renderOnLibrary, spyCommands } from "../test-support/render-on-library.test-utils.tsx";
 import { InfoTab } from "./info-tab.tsx";
 
 afterEach(() => {

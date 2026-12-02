@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { planBookmarks } from "./bookmark-plan.ts";
 import { parseBookmarksHtml } from "./browser-bookmarks.ts";
@@ -27,7 +28,7 @@ const CHROME = `<!DOCTYPE NETSCAPE-Bookmark-file-1>
 
 describe("a browser's bookmarks file", () => {
   it("reads each bookmark with its folder, date, tags and description, past the browser's own top folders", () => {
-    expect(parseBookmarksHtml(CHROME)).toStrictEqual({
+    assert.deepStrictEqual(parseBookmarksHtml(CHROME), {
       ok: true,
       rows: [
         {
@@ -74,18 +75,19 @@ describe("a browser's bookmarks file", () => {
   it("plans the bookmarks as saved links, dated as they were added", () => {
     const parsed = parseBookmarksHtml(CHROME);
     const plan = parsed.ok ? planBookmarks(parsed.rows, 0) : null;
-    expect(
+    assert.deepStrictEqual(
       plan?.items.map(({ folder, savedMs, tags, url }) => ({ folder, savedMs, tags, url })),
-    ).toStrictEqual([
-      { folder: null, savedMs: 1_700_000_100_000, tags: [], url: "https://example.com/a" },
-      {
-        folder: "Reading",
-        savedMs: 1_700_000_200_000,
-        tags: ["later", "long-reads"],
-        url: "https://example.com/b",
-      },
-      { folder: null, savedMs: 0, tags: [], url: "https://example.com/c" },
-    ]);
+      [
+        { folder: null, savedMs: 1_700_000_100_000, tags: [], url: "https://example.com/a" },
+        {
+          folder: "Reading",
+          savedMs: 1_700_000_200_000,
+          tags: ["later", "long-reads"],
+          url: "https://example.com/b",
+        },
+        { folder: null, savedMs: 0, tags: [], url: "https://example.com/c" },
+      ],
+    );
   });
 
   it("keeps a folder the file holds at its top that no browser makes", () => {
@@ -93,15 +95,18 @@ describe("a browser's bookmarks file", () => {
       `<DL><p><DT><H3>Recipes</H3><DL><p><DT><A HREF="https://example.com/r">Bread</A></DL><p></DL><p>`,
     );
 
-    expect(parsed).toMatchObject({ ok: true, rows: [{ folder: ["Recipes"], title: "Bread" }] });
+    assert.partialDeepStrictEqual(parsed, {
+      ok: true,
+      rows: [{ folder: ["Recipes"], title: "Bread" }],
+    });
   });
 
   it("turns down a file that isn't bookmarks, or holds none", () => {
-    expect(parseBookmarksHtml("title,url\nA,https://example.com")).toStrictEqual({
+    assert.deepStrictEqual(parseBookmarksHtml("title,url\nA,https://example.com"), {
       ok: false,
       reason: "not-bookmarks",
     });
-    expect(parseBookmarksHtml("<!DOCTYPE NETSCAPE-Bookmark-file-1><DL><p></DL>")).toStrictEqual({
+    assert.deepStrictEqual(parseBookmarksHtml("<!DOCTYPE NETSCAPE-Bookmark-file-1><DL><p></DL>"), {
       ok: false,
       reason: "empty",
     });

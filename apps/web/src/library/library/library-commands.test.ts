@@ -1,14 +1,16 @@
 import { createTanstackQueryUtils } from "@orpc/tanstack-query";
 import { deferred } from "@repo/contract/deferred";
 import { createFakeCell } from "@repo/contract/test-support/fake-cell.test-utils";
-import { describe, expect, it, vi } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it, mock } from "node:test";
+import { isDeepStrictEqual } from "node:util";
 
 import { libraryQueries } from "../cloud/library-queries.ts";
 import { createPageQueryClient } from "../cloud/v1.ts";
 import type { LibraryGoes } from "../library-history.ts";
 import { createWorkspaceStore } from "../workspace-store.ts";
 import { asks } from "./ask.ts";
-import { libraryCommands } from "./library-commands.tsx";
+import { libraryCommands } from "./library-commands.ts";
 import type { Target } from "./library-selection.ts";
 import type { LibraryVerbs } from "./library-verbs.ts";
 
@@ -20,36 +22,31 @@ const spyVerbs = () => {
   const heard = { move: deferred(), remove: deferred(), tag: deferred() };
 
   const verbs = {
-    addFiles: vi.fn<LibraryVerbs["addFiles"]>(),
-    createFolder: vi.fn<LibraryVerbs["createFolder"]>(),
-    createNote: async () => await Promise.resolve(NOTE),
-    deleteFolder: vi.fn<LibraryVerbs["deleteFolder"]>(),
-    move: async () => {
+    addFiles: mock.fn<LibraryVerbs["addFiles"]>(),
+    createFolder: mock.fn<LibraryVerbs["createFolder"]>(),
+    createNote: mock.fn<LibraryVerbs["createNote"]>(async () => await Promise.resolve(NOTE)),
+    deleteFolder: mock.fn<LibraryVerbs["deleteFolder"]>(),
+    move: mock.fn<LibraryVerbs["move"]>(async () => {
       heard.move.resolve();
       await Promise.resolve();
-    },
-    pin: vi.fn<LibraryVerbs["pin"]>(),
-    purge: vi.fn<LibraryVerbs["purge"]>(),
-    refresh: vi.fn<LibraryVerbs["refresh"]>(),
-    remove: async () => {
+    }),
+    pin: mock.fn<LibraryVerbs["pin"]>(),
+    purge: mock.fn<LibraryVerbs["purge"]>(),
+    refresh: mock.fn<LibraryVerbs["refresh"]>(),
+    remove: mock.fn<LibraryVerbs["remove"]>(async () => {
       heard.remove.resolve();
       await Promise.resolve();
-    },
-    renameFolder: vi.fn<LibraryVerbs["renameFolder"]>(),
-    restore: vi.fn<LibraryVerbs["restore"]>(),
-    removeView: vi.fn<LibraryVerbs["removeView"]>(),
-    saveLinks: vi.fn<LibraryVerbs["saveLinks"]>(),
-    saveView: vi.fn<LibraryVerbs["saveView"]>(),
-    tag: async () => {
+    }),
+    renameFolder: mock.fn<LibraryVerbs["renameFolder"]>(),
+    restore: mock.fn<LibraryVerbs["restore"]>(),
+    removeView: mock.fn<LibraryVerbs["removeView"]>(),
+    saveLinks: mock.fn<LibraryVerbs["saveLinks"]>(),
+    saveView: mock.fn<LibraryVerbs["saveView"]>(),
+    tag: mock.fn<LibraryVerbs["tag"]>(async () => {
       heard.tag.resolve();
       await Promise.resolve();
-    },
+    }),
   } satisfies LibraryVerbs;
-
-  vi.spyOn(verbs, "createNote");
-  vi.spyOn(verbs, "move");
-  vi.spyOn(verbs, "remove");
-  vi.spyOn(verbs, "tag");
 
   return { heard, verbs };
 };
@@ -66,7 +63,7 @@ const commandsAt = async (
   const opened = deferred();
 
   const goes = {
-    closeItem: vi.fn<LibraryGoes["closeItem"]>(),
+    closeItem: mock.fn<LibraryGoes["closeItem"]>(),
     now: () => ({
       find: null,
       kind: null,
@@ -76,17 +73,16 @@ const commandsAt = async (
       words: null,
       ...place,
     }),
-    openItem: () => {
+    openItem: mock.fn<LibraryGoes["openItem"]>(() => {
       opened.resolve();
-    },
-    openSettings: vi.fn<LibraryGoes["openSettings"]>(),
-    showKind: vi.fn<LibraryGoes["showKind"]>(),
-    showScope: vi.fn<LibraryGoes["showScope"]>(),
-    showView: vi.fn<LibraryGoes["showView"]>(),
-    showWords: vi.fn<LibraryGoes["showWords"]>(),
+    }),
+    openSettings: mock.fn<LibraryGoes["openSettings"]>(),
+    showKind: mock.fn<LibraryGoes["showKind"]>(),
+    showScope: mock.fn<LibraryGoes["showScope"]>(),
+    showView: mock.fn<LibraryGoes["showView"]>(),
+    showWords: mock.fn<LibraryGoes["showWords"]>(),
   } satisfies Parameters<typeof libraryCommands>[0]["goes"];
 
-  vi.spyOn(goes, "openItem");
   const { heard, verbs } = spyVerbs();
   const workspace = createWorkspaceStore();
 
@@ -124,15 +120,18 @@ describe("a command", () => {
     const { commands, heard, verbs } = await commandsAt();
 
     commands.move(idsOf("a", "b"));
-    expect(folderAsk().count).toBe(2);
+    assert.strictEqual(folderAsk().count, 2);
     folderAsk().answer({ parentId: "f1" });
     await heard.move.promise;
-    expect(verbs.move).toHaveBeenCalledExactlyOnceWith(idsOf("a", "b"), "f1");
+    assert.deepStrictEqual(
+      verbs.move.mock.calls.map(({ arguments: args }) => args),
+      [[idsOf("a", "b"), "f1"]],
+    );
 
     commands.move(idsOf("a"));
     folderAsk().answer(null);
     await Promise.resolve();
-    expect(verbs.move).toHaveBeenCalledOnce();
+    assert.strictEqual(verbs.move.mock.callCount(), 1);
   });
 
   it("offers to take off only the tags every subject read carries, counting a scope past them", async () => {
@@ -145,11 +144,14 @@ describe("a command", () => {
     };
 
     commands.tag(scope, [["field", "spring"], ["spring"]]);
-    expect(tagsAsk()).toMatchObject({ count: 8512, held: ["spring"] });
+    assert.partialDeepStrictEqual(tagsAsk(), { count: 8512, held: ["spring"] });
     tagsAsk().answer({ add: [], remove: ["spring"] });
 
     await heard.tag.promise;
-    expect(verbs.tag).toHaveBeenCalledExactlyOnceWith(scope, { add: [], remove: ["spring"] });
+    assert.deepStrictEqual(
+      verbs.tag.mock.calls.map(({ arguments: args }) => args),
+      [[scope, { add: [], remove: ["spring"] }]],
+    );
   });
 
   it("makes a note where the shown scope saves and opens it: a listed folder's, a tag's, or none for a folder the library no longer lists", async () => {
@@ -168,10 +170,25 @@ describe("a command", () => {
     gone.commands.newNote();
 
     await inFolder.heard.openItem.promise;
-    expect(inFolder.goes.openItem).toHaveBeenCalledExactlyOnceWith(NOTE);
-    expect(inFolder.verbs.createNote).toHaveBeenCalledWith({ parentId, tags: [] });
-    expect(underTag.verbs.createNote).toHaveBeenCalledWith({ parentId: null, tags: ["field"] });
-    expect(gone.verbs.createNote).toHaveBeenCalledWith({ parentId: null, tags: [] });
+    assert.deepStrictEqual(
+      inFolder.goes.openItem.mock.calls.map(({ arguments: args }) => args),
+      [[NOTE]],
+    );
+    assert.ok(
+      inFolder.verbs.createNote.mock.calls.some(({ arguments: args }) =>
+        isDeepStrictEqual(args, [{ parentId, tags: [] }]),
+      ),
+    );
+    assert.ok(
+      underTag.verbs.createNote.mock.calls.some(({ arguments: args }) =>
+        isDeepStrictEqual(args, [{ parentId: null, tags: ["field"] }]),
+      ),
+    );
+    assert.ok(
+      gone.verbs.createNote.mock.calls.some(({ arguments: args }) =>
+        isDeepStrictEqual(args, [{ parentId: null, tags: [] }]),
+      ),
+    );
   });
 
   it("leaves the open item unasked when it is among what a delete takes", async () => {
@@ -180,8 +197,14 @@ describe("a command", () => {
     commands.remove(idsOf(NOTE));
 
     await heard.remove.promise;
-    expect(verbs.remove).toHaveBeenCalledExactlyOnceWith(idsOf(NOTE));
-    expect(goes.closeItem).toHaveBeenCalledExactlyOnceWith({ unasked: true });
+    assert.deepStrictEqual(
+      verbs.remove.mock.calls.map(({ arguments: args }) => args),
+      [[idsOf(NOTE)]],
+    );
+    assert.deepStrictEqual(
+      goes.closeItem.mock.calls.map(({ arguments: args }) => args),
+      [[{ unasked: true }]],
+    );
   });
 
   it("opens the panel on the agent with a Tidy's request waiting", async () => {
@@ -190,7 +213,7 @@ describe("a command", () => {
     commands.startTidy();
 
     const { composer, panelTab } = workspace.store.getState();
-    expect(composer.target).toStrictEqual({ kind: "tidying" });
-    expect(panelTab).toBe("agent");
+    assert.deepStrictEqual(composer.target, { kind: "tidying" });
+    assert.strictEqual(panelTab, "agent");
   });
 });

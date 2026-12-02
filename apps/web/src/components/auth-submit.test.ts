@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
-import { CONNECTION_FAILED, settleAuthSubmit, submitView } from "./auth-shell.tsx";
+import { CONNECTION_FAILED, settleAuthSubmit, submitView } from "./auth-submit.ts";
 
 const FORM = new FormData();
 
@@ -11,13 +12,16 @@ const offline = async () => {
 describe("an auth form's submit", () => {
   it("settles an offline submit with a message, so the form comes back usable", async () => {
     const settled = await settleAuthSubmit(offline, FORM);
-    expect(submitView(settled)).toMatchObject({ busy: false, error: CONNECTION_FAILED });
+    assert.partialDeepStrictEqual(submitView(settled), { busy: false, error: CONNECTION_FAILED });
   });
 
   it("shows what a refusal said, and stays busy once the submit went through", async () => {
     const refused = await settleAuthSubmit(async () => "That code didn't work.", FORM);
-    expect(submitView(refused)).toMatchObject({ busy: false, error: "That code didn't work." });
+    assert.partialDeepStrictEqual(submitView(refused), {
+      busy: false,
+      error: "That code didn't work.",
+    });
     const through = await settleAuthSubmit(async () => null, FORM);
-    expect(submitView(through)).toStrictEqual({ busy: true, done: true, error: null });
+    assert.deepStrictEqual(submitView(through), { busy: true, done: true, error: null });
   });
 });

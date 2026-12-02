@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { inkOf } from "./pdf-ink.ts";
 import { linesOf } from "./pdf-lines.ts";
@@ -32,7 +33,8 @@ describe("the lines of a PDF page a person can click", () => {
       { g_d0_f1: { ascent: 0.9, descent: -0.25 } },
     );
 
-    expect(lines).toStrictEqual([
+    assert.strictEqual(lines.length, 2);
+    assert.partialDeepStrictEqual(lines, [
       {
         box: { bottom: 697, left: 72, right: 126, top: 710.8 },
         fontName: "g_d0_f1",
@@ -41,8 +43,16 @@ describe("the lines of a PDF page a person can click", () => {
         x: 72,
         y: 700,
       },
-      expect.objectContaining({ text: "Next line", y: 680 }),
+      { text: "Next line", y: 680 },
     ]);
+    assert.deepStrictEqual(lines[0], {
+      box: { bottom: 697, left: 72, right: 126, top: 710.8 },
+      fontName: "g_d0_f1",
+      size: 12,
+      text: "Total 100",
+      x: 72,
+      y: 700,
+    });
   });
 
   it("leaves turned text alone and keeps far-apart columns apart", () => {
@@ -55,8 +65,11 @@ describe("the lines of a PDF page a person can click", () => {
       {},
     );
 
-    expect(lines.map(({ text }) => text)).toStrictEqual(["Left", "Right"]);
-    expect(lines[0]?.box.top).toBeCloseTo(709.6);
+    assert.deepStrictEqual(
+      lines.map(({ text }) => text),
+      ["Left", "Right"],
+    );
+    assert.ok(Math.abs((lines[0]?.box.top ?? Number.NaN) - 709.6) < 0.005);
   });
 });
 
@@ -67,14 +80,14 @@ describe("the ink of a line", () => {
   it("takes the page's colour as the background and the strongest other as the text", () => {
     const white = [255, 255, 255] as const;
 
-    expect(inkOf(pixels([white, white, white, [128, 0, 0], [200, 120, 120]]))).toStrictEqual({
+    assert.deepStrictEqual(inkOf(pixels([white, white, white, [128, 0, 0], [200, 120, 120]])), {
       background: { blue: 1, green: 1, red: 1 },
       color: { blue: 0, green: 0, red: 128 / 255 },
     });
   });
 
   it("writes black on a blank light box and white on a blank dark one", () => {
-    expect(inkOf(pixels([[250, 250, 250]])).color).toStrictEqual({ blue: 0, green: 0, red: 0 });
-    expect(inkOf(pixels([[10, 10, 10]])).color).toStrictEqual({ blue: 1, green: 1, red: 1 });
+    assert.deepStrictEqual(inkOf(pixels([[250, 250, 250]])).color, { blue: 0, green: 0, red: 0 });
+    assert.deepStrictEqual(inkOf(pixels([[10, 10, 10]])).color, { blue: 1, green: 1, red: 1 });
   });
 });
