@@ -1,6 +1,6 @@
 "use dom";
 
-import "./zod-jitless";
+import "./zod-jitless.ts";
 import "./note-page.css";
 
 import type { DOMProps } from "expo/dom";
@@ -14,9 +14,9 @@ import { TooltipProvider } from "@repo/ui/components/tooltip";
 import { MotionPolicy } from "@repo/ui/lib/motion-policy";
 import { ThemeProvider } from "@repo/ui/lib/theme";
 
-import { installPageHost } from "./page-host";
-import type { PageProps } from "./page-host";
-import { insertPagePolicy } from "./page-policy";
+import { installPageHost } from "./page-host.ts";
+import type { PageProps } from "./page-host.ts";
+import { insertPagePolicy } from "./page-policy.ts";
 
 interface NotePageProps extends PageProps {
   readonly dom?: DOMProps;

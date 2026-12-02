@@ -1,4 +1,5 @@
 import { canHoldKind } from "@repo/contract/items/item-kind";
+import type { ItemKind } from "@repo/contract/items/item-kind";
 import { organized } from "@repo/contract/library/cell-rules";
 import { db } from "@repo/db/drizzle-client";
 import { itemSearch, job } from "@repo/db/library-schema";
@@ -37,7 +38,7 @@ interface Container {
   readonly title: string;
 }
 
-const pathsOf = (containers: readonly Container[], held: StoredItem) => {
+const pathsOf = (containers: readonly Container[], kind: ItemKind) => {
   const byId = new Map(containers.map((container) => [container.id, container]));
 
   const pathOf = (container: Container) => {
@@ -58,7 +59,7 @@ const pathsOf = (containers: readonly Container[], held: StoredItem) => {
 
   return new Map(
     containers.flatMap((container) =>
-      canHoldKind(container.kind, held.fields.kind) ? [[pathOf(container), container.id]] : [],
+      canHoldKind(container.kind, kind) ? [[pathOf(container), container.id]] : [],
     ),
   ) satisfies ReadonlyMap<string, string>;
 };
@@ -109,7 +110,7 @@ const landFiling = async (writer: LibraryWriter, read: StoredItem, filing: Filin
 
     const filed = organized(
       held.fields,
-      { addTags: filing.tags, ids: [held.id] },
+      { addTags: held.fields.tags.length === 0 ? filing.tags : [], ids: [held.id] },
       parentId,
       scope.now,
     );
@@ -126,6 +127,58 @@ const summaryOf = (answer: FilingAnswer) => {
 };
 
 type Filer = (ask: FilingAsk) => Promise<FilingAnswer | null>;
+
+interface FilingSubject {
+  readonly kind: ItemKind;
+  readonly text: string;
+  readonly title: string;
+  readonly url: string | null;
+}
+
+const filingOf = async (accountId: string, subject: FilingSubject, filer: Filer) => {
+  const scopes = await listingScopes(db, accountId);
+  const folders = pathsOf(scopes.containers, subject.kind);
+  const tags = scopes.tags.slice(0, TAGS_OFFERED).map(({ tag }) => tag);
+
+  const answer = await filer({
+    folders: [...folders.keys()],
+    rules: await filingRulesFor(accountId),
+    tags,
+    text: subject.text,
+    title: subject.title,
+    url: subject.url,
+  });
+
+  return answer === null
+    ? null
+    : ({
+        folderId: answer.folder === null ? null : (folders.get(answer.folder) ?? null),
+        summary: summaryOf(answer),
+        tags: answer.tags.filter((tag) => tags.includes(tag)).slice(0, TAGS_KEPT),
+      } satisfies Filing);
+};
+
+const NO_SUGGESTION = { parentId: null, tags: [] };
+
+export const suggestFiling = async (
+  accountId: string,
+  subject: FilingSubject,
+  filer: Filer = askFiling,
+) => {
+  if (!(await agentEnabled(accountId))) {
+    return NO_SUGGESTION;
+  }
+
+  try {
+    const filing = await filingOf(accountId, subject, filer);
+
+    return filing === null ? NO_SUGGESTION : { parentId: filing.folderId, tags: [...filing.tags] };
+  } catch (error) {
+    console.warn({ error: String(error), event: "filing-suggestion-failed" });
+
+    return NO_SUGGESTION;
+  }
+};
 
 export const autoFileRun = (filer: Filer) =>
   ({
@@ -145,30 +198,23 @@ export const autoFileRun = (filer: Filer) =>
         return "retry";
       }
 
-      const scopes = await listingScopes(db, accountId);
-      const folders = pathsOf(scopes.containers, held);
-      const tags = scopes.tags.slice(0, TAGS_OFFERED).map(({ tag }) => tag);
+      const filing = await filingOf(
+        accountId,
+        {
+          kind: held.fields.kind,
+          text: await searchTextOf(accountId, itemId),
+          title: held.fields.title,
+          url: held.fields.url,
+        },
+        filer,
+      );
 
-      const answer = await filer({
-        folders: [...folders.keys()],
-        rules: await filingRulesFor(accountId),
-        tags,
-        text: await searchTextOf(accountId, itemId),
-        title: held.fields.title,
-        url: held.fields.url,
-      });
-
-      if (answer === null) {
+      if (filing === null) {
         return "done";
       }
 
       const writer = { accountId, actor: { kind: "fill" } } satisfies LibraryWriter;
-
-      const landed = await landFiling(writer, held, {
-        folderId: answer.folder === null ? null : (folders.get(answer.folder) ?? null),
-        summary: summaryOf(answer),
-        tags: answer.tags.filter((tag) => tags.includes(tag)).slice(0, TAGS_KEPT),
-      });
+      const landed = await landFiling(writer, held, filing);
 
       return !landed.ok && landed.refusal.kind === "busy" ? "retry" : "done";
     },

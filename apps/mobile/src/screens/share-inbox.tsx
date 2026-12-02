@@ -6,8 +6,8 @@ import type { PhoneLibrary } from "#/runtime/compose-runtime.ts";
 import { messageOf } from "#/lib/error-message.ts";
 import { useLibrary } from "#/runtime/library-hooks.ts";
 import { openItem } from "#/lib/routes.ts";
-import { sharedSaveOf } from "../items/share-payload";
-import { createShareQueue } from "../items/share-queue";
+import { sharedSaveOf } from "../items/share-payload.ts";
+import { createShareQueue } from "../items/share-queue.ts";
 
 const metaOf = (meta: ShareIntent["meta"]) => {
   if (meta === null || meta === undefined) {

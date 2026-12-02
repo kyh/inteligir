@@ -5,7 +5,7 @@ import { installEditorHost, setLibraryTitles } from "@repo/editor/host-io";
 import type { UnsentNote } from "@repo/contract/library/unsent-note";
 import type { NoteStanding } from "@repo/editor/host-io";
 import type { OpenNote } from "@repo/editor/item/item-editor";
-import type { LibraryActions } from "./library-actions";
+import type { LibraryActions } from "./library-actions.ts";
 
 export type NoteState = "none" | "reading" | "editing";
 

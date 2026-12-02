@@ -426,11 +426,26 @@ DOM (`oxlint.config.ts`).
   before its item names it, and each device decodes it at the size it draws.**
   A cover whose item stopped waiting goes with housekeeping a day on, like any
   file no row names. `packages/service/src/fill/fill-run.ts`.
-- **A PDF's or a picture's words are its article, read by a `file-text` job any
-  landing asks once its item holds a new file of either, and never over an
-  article it already has.** Search, the agent, find and export then read a file
-  as they read a saved page, whoever added it, and the read runs after the
-  commit, never under the lock. `packages/service/src/files/file-text-run.ts`.
+- **A PDF's, a picture's or a recording's words are its article, read by a
+  `file-text` job any landing asks once its item holds a new file of those
+  kinds, and never over an article it already has.** Search, the agent, find
+  and export then read a file as they read a saved page, whoever added it, and
+  the read runs after the commit, never under the lock.
+  `packages/service/src/files/file-text-run.ts`.
+- **A read YouTube link's spoken words close its article under a `Transcript`
+  heading (block id `transcript`), asked of the same `file-text` job, keyed by
+  the video's id, whenever a landing first leaves it read.** A fill that reads
+  the page again replaces the article and so asks again, the heading marks
+  what a later transcript replaces, and one job kind keeps the enum, and so
+  production's schema, as it was. `packages/service/src/library/file-text-job.ts`.
+- **A recording, audio or video, is transcribed by the gateway's
+  `openai/gpt-transcribe` when it is reachable and the file is 25 MB or less,
+  in paragraphs about 45 s long led by the time each starts; a YouTube video
+  by `google/gemini-3.5-flash`, handed the watch address at low media
+  resolution.** The transcriber takes one upload up to 25 MB, Gemini reads a
+  public video from its address with nothing downloaded here, and a time on
+  each paragraph lets a hit be found in the recording.
+  `packages/service/src/files/audio-text.ts`, `packages/service/src/files/video-text.ts`.
 - **A picture is read by the gateway's Claude Haiku 5.5 when it is reachable,
   only a JPEG, PNG, GIF or WebP under 3.75 MB, and by nothing otherwise; a
   retryable failure tries again and any other lands no words.** A screenshot's
@@ -438,7 +453,7 @@ DOM (`oxlint.config.ts`).
   size, and development and the suites call nothing off the machine.
   `packages/service/src/files/image-text.ts`.
 - **A file's text is its article, edited as a note's body is, and
-  `items.refresh` on a PDF or picture with no address asks its `file-text` job
+  `items.refresh` on a PDF, picture or recording with no address asks its `file-text` job
   `again`, over the article as it stands.** A misread word is fixed where it
   reads, and a fresh read is the person's ask, so it replaces what they edited.
   `packages/service/src/library/file-text-job.ts`.
@@ -455,9 +470,15 @@ DOM (`oxlint.config.ts`).
   save stays instant and free of a model, a folder or tag nobody made is a
   guess the person never asked for, and an import is the person's own filing,
   so it asks none. `packages/service/src/filing/auto-file-run.ts`.
-- **A filing moves only an item still in Unsorted, and writes its summary as
-  `description` only over the one it read.** The person filing meanwhile wins,
-  and a page's own description is a machine's guess the summary betters.
+- **A filing moves only an item still in Unsorted, tags only one saved with no
+  tags, and writes its summary as `description` only over the one it read.**
+  The person filing meanwhile, or tagging it as they saved it, wins, and a
+  page's own description is a machine's guess the summary betters.
+  `packages/service/src/filing/auto-file-run.ts`.
+- **`organize.suggest` is the same filing asked before a save, answering a
+  folder or list and tags, never a summary, and nothing while the agent is off
+  or the model fails.** The extension's card fills itself in from it, so a save
+  has one filing logic whether the person reviews it first or not.
   `packages/service/src/filing/auto-file-run.ts`.
 
 ## The built-in agent

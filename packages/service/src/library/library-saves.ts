@@ -1,6 +1,5 @@
 import { urlKey } from "@repo/contract/items/item-url";
 import type { ParentTarget } from "@repo/contract/library/cell-rules";
-import type { BodyBlock } from "@repo/contract/library/derive-item";
 import { pageFields, stubFields } from "@repo/contract/library/item-makes";
 import { takesRead, withPage } from "@repo/contract/library/item-reading";
 import type { ReadPage } from "@repo/contract/library/item-reading";
@@ -10,11 +9,10 @@ import { z } from "zod";
 
 import { withArticle } from "./article-body.ts";
 import { askAutoFile } from "./auto-file-job.ts";
-import { noteBlocksOf } from "./library-codec.ts";
 import { askFills } from "./library-fills.ts";
 import { parentOfTarget } from "./library-parents.ts";
 import { mintLibraryId } from "./library-ids.ts";
-import { landNew } from "./library-items.ts";
+import { landNew, noteOf } from "./library-items.ts";
 import { landItem } from "./library-landing.ts";
 import type { LiveItemRow } from "./library-landing.ts";
 import { liveItemAt, readBodyFacts, readItemWhole } from "./library-rows.ts";
@@ -33,11 +31,6 @@ const heldItem = async (scope: WriteScope, url: string) => {
 
   return key === null ? null : await liveItemAt(scope.tx, scope.accountId, key);
 };
-
-const noteOf = async (scope: WriteScope, words: string | undefined) =>
-  (words === undefined || words.trim() === ""
-    ? []
-    : await noteBlocksOf(scope, words)) satisfies readonly BodyBlock[];
 
 interface SavePageInput extends ReadPage {
   readonly id: string;

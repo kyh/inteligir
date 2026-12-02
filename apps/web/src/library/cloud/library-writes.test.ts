@@ -66,7 +66,7 @@ describe(organizedOverlay.name, () => {
     const { pinnedAt, ...laidRest } = laid.fields;
     const { pinnedAt: _heldPin, ...heldRest } = cell.held(id).fields;
     assert.deepStrictEqual(laidRest, heldRest);
-    assert.notStrictEqual(pinnedAt, null);
+    assert.ok(Number.isFinite(pinnedAt));
   });
 
   it("keeps what the write leaves alone, and an unpinned item's pin goes", () => {

@@ -55,7 +55,9 @@ export const createUpdatesStore = (bridge: DesktopBridge | null) => {
   const getSnapshot = () => snapshot;
 
   return {
+    getSnapshot,
     move,
+    subscribe,
     use: () => useSyncExternalStore(subscribe, getSnapshot),
   };
 };

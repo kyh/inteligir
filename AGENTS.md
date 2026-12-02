@@ -47,9 +47,9 @@ the phone, the extension and the Mac shell; `CONTEXT.md` is the glossary and
   cost more than they pay.
 - **A save's write calls no model.** The extension reads its page; any other
   save lands unread for the cloud's fill job, and an embedding for meaning
-  search, a picture's words and a saved page's or file's filing, tags and
-  summary are jobs after the commit, on the gateway, the filing only while the
-  agent is on. Why: a save is instant.
+  search, a picture's words, a recording's or YouTube video's transcript and
+  a saved page's or file's filing, tags and summary are jobs after the commit,
+  on the gateway, the filing only while the agent is on. Why: a save is instant.
 - **The built-in agent is ours, on our bill**: eve's, served by the
   deployment, on Sonnet 5.5 through Vercel's AI Gateway, searching and reading
   the web without asking, a daily allowance (or the person's own Anthropic key,
@@ -193,8 +193,8 @@ production, which waits for CI's `check`.
 - **Imports name the file, through `#/`, never tsconfig `paths`.** An app's
   alias is `"#/*": "./src/*"` in its `package.json` `imports` (`apps/web`,
   `apps/mobile`); code imports `#/lib/site-config.ts`, and relative imports
-  carry `.ts`/`.tsx` too (`import/extensions`; off in `apps/mobile`, whose
-  Metro platform suffixes need extensionless relative imports). Another
+  carry `.ts`/`.tsx` too (`import/extensions`, `apps/mobile` included: Metro
+  resolves a named file as it is, and its suites run on Node). Another
   workspace goes through its `exports`. Node runs no `.tsx`: what a script or
   plain-`node` module loads is `.ts`, and no tsx loader exists
   ([Node: subpath imports](https://nodejs.org/api/packages.html#subpath-imports),

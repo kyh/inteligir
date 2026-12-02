@@ -54,7 +54,7 @@ src/fill/read-page.ts        a page fetched and read by @repo/page-reader into a
 src/fill/page-fetch.ts       the guarded read: each hop's address judged, redirects, caps, a deadline
 src/fill/public-dispatcher.ts the Agent whose lookup refuses a name that resolves into private space
 src/fill/fill-landing.ts     a reading landed on an item still waiting for it
-src/files/file-text-run.ts   the file-text job: a PDF's or a picture's words read after it lands, kept as its article
+src/files/file-text-run.ts   the file-text job: a PDF's, picture's or recording's words, or a YouTube video's transcript, read after it lands, kept as its article
 src/search/search-vector.ts  an item's tsvector literal, from search-query.ts's tokenizer
 src/search/search-sql.ts     a search's two tiers, words and the literal, and each hit's passage
 src/eve/eve-agent.ts       what eve asks of the app: the library tools as the turn, the record and limits hooks
@@ -84,7 +84,7 @@ signs in with a code `pnpm sign-in-code` prints, mailing nothing.
 ## Testing
 
 `node --test`, with `@repo/db`'s database setup and two preloads of its own
-(`src/test-support/raw-imports.test-utils.ts` reads a `?raw` import as its
+(`@repo/contract/test-support/raw-imports.test-utils` reads a `?raw` import as its
 text, as Turbopack's rule does; `suite-env.test-utils.ts` sets the suite's env: the
 file store at a folder of the run's own, no gateway key, a signing secret): a suite that
 reaches Postgres is a `dbSuite`, which runs on the server `TEST_POSTGRES_URL`

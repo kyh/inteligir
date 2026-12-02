@@ -1,10 +1,10 @@
 import type { SignUpCodeRequest, SignUpRequest } from "@repo/contract/account/account-schema";
 import { SIGN_IN_CODE_LENGTH, signInCodeRefusal } from "@repo/contract/account/account-schema";
 import { z } from "zod";
-import type { AuthAnswer, PhoneAuth } from "../auth/phone-auth";
-import { messageOf } from "../lib/error-message";
-import { createExternalStore } from "../lib/external-store";
-import type { ReadableStore } from "../lib/external-store";
+import type { AuthAnswer, PhoneAuth } from "../auth/phone-auth.ts";
+import { messageOf } from "../lib/error-message.ts";
+import { createExternalStore } from "../lib/external-store.ts";
+import type { ReadableStore } from "../lib/external-store.ts";
 
 export type LoginState =
   | { readonly kind: "idle" }

@@ -4,6 +4,8 @@
   "treatConfigHintsAsErrors": true,
   "workspaces": {
     "apps/cli": { "entry": ["src/main.ts"] },
+    // knip's drizzle plugin runs drizzle.config.ts, which throws without POSTGRES_URL; read statically
+    "packages/db": { "drizzle": false, "entry": ["drizzle.config.ts"] },
     "apps/desktop": { "entry": ["scripts/*.ts", "src/main/index.ts", "src/preload/index.ts"] },
     // linked natively; knip's expo plugin counts it only while app.config.js turns `updates` on
     "apps/mobile": { "ignoreDependencies": ["expo-updates"] },

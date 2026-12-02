@@ -32,7 +32,7 @@
   "scripts": {
     "seed": "dotenv -e ../../.env.database -e ../../.env -- node src/seed.ts",
     "sign-in-code": "dotenv -e ../../.env.database -e ../../.env -- node src/sign-in-code.ts",
-    "test": "dotenv -e ../../.env.database -- node --test --test-concurrency=2 --no-experimental-webstorage --test-global-setup=./node_modules/@repo/db/src/test-database.ts --import @repo/db/test-database-file --import ./src/test-support/raw-imports.test-utils.ts --import ./src/test-support/suite-env.test-utils.ts \"src/**/*.test.ts\"",
+    "test": "dotenv -e ../../.env.database -- node --test --test-concurrency=2 --no-experimental-webstorage --test-global-setup=./node_modules/@repo/db/src/test-database.ts --import @repo/db/test-database-file --import @repo/contract/test-support/raw-imports.test-utils --import ./src/test-support/suite-env.test-utils.ts \"src/**/*.test.ts\"",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

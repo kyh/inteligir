@@ -2,7 +2,7 @@ import { BLOB_MAX_BYTES } from "@repo/contract/library/library-blobs";
 import { fieldLine, savedFacts } from "@repo/contract/items/saved-facts";
 import { coverPicture, deviceKeepsReading, preferredText } from "@repo/contract/items/link-fill";
 import { namesPrivateSpace } from "@repo/contract/items/host-names";
-import { originalFileName } from "@repo/contract/items/item-name";
+import type { originalFileName } from "@repo/contract/items/item-name";
 import { isWebUrl } from "@repo/contract/items/item-url";
 import { sniffMedia } from "@repo/contract/items/sniff-media";
 import { outcomeOf } from "@repo/contract/rpc/call-outcome";
@@ -12,7 +12,8 @@ import { QuotaError } from "@repo/contract/rpc/v1-errors";
 import { readHtml } from "@repo/page-reader/read-html";
 
 import type { CapturedPage } from "../capture/captured-page.ts";
-import type { Outcome, OutcomeReason } from "../messages.ts";
+import { UNFILED } from "../messages.ts";
+import type { Filing, Outcome, OutcomeReason } from "../messages.ts";
 import { CAPTURE_DEADLINE_MS, COVER_TRIES } from "./capture-tab.ts";
 import { sendFile } from "./cloud.ts";
 import type { Cloud, Saved } from "./cloud.ts";
@@ -120,20 +121,52 @@ const keepCover = async (
   return NO_COVER;
 };
 
-const queuedFor = (deps: SaveDeps, email: string, page: Omit<QueuedSave["payload"], "email">) => {
+const noteOf = (filing: Filing) => (filing.note.trim() === "" ? undefined : filing.note);
+
+const filed = (filing: Filing) =>
+  filing.parentId === null && filing.tags.length === 0 && noteOf(filing) === undefined
+    ? undefined
+    : filing;
+
+const queuedFor = (
+  deps: SaveDeps,
+  email: string,
+  page: { readonly title: string; readonly url: string },
+  filing: Filing,
+) => {
   const now = deps.now();
 
   return {
     id: uuidV7(now, deps.randomBytes(16)),
     opId: uuidV7(now, deps.randomBytes(16)),
-    payload: { ...page, email },
+    payload: { ...page, email, filing: filed(filing) },
     refused: null,
     savedAt: now,
   } satisfies QueuedSave;
 };
 
+const fileHeld = async (cloud: Cloud, outcome: CallOutcome<Saved>, filing: Filing) => {
+  if (
+    outcome.kind !== "landed" ||
+    outcome.answer.created ||
+    (filing.parentId === null && filing.tags.length === 0)
+  ) {
+    return;
+  }
+
+  await outcomeOf(
+    async () =>
+      await cloud.organize({
+        addTags: filing.tags.length === 0 ? undefined : [...filing.tags],
+        ids: [outcome.answer.item.id],
+        parent: filing.parentId === null ? undefined : { id: filing.parentId },
+      }),
+  );
+};
+
 export interface TabSave {
   readonly tab: TabFacts;
+  readonly filing?: Filing | undefined;
 }
 
 const captureInTime = async (deps: SaveDeps, tabId: number) => {
@@ -161,6 +194,7 @@ export const saveTab = async (deps: SaveDeps, args: TabSave) => {
   }
 
   const { tab } = args;
+  const filing = args.filing ?? UNFILED;
 
   if (tab.url === undefined || !isWebUrl(tab.url)) {
     return refused("unsupported-page");
@@ -168,7 +202,12 @@ export const saveTab = async (deps: SaveDeps, args: TabSave) => {
 
   if (signIn.kind === "signed-out") {
     return await waitsForSignIn(
-      queuedFor(deps, signIn.email, { title: fieldLine(tab.title ?? null) ?? "", url: tab.url }),
+      queuedFor(
+        deps,
+        signIn.email,
+        { title: fieldLine(tab.title ?? null) ?? "", url: tab.url },
+        filing,
+      ),
     );
   }
 
@@ -176,10 +215,12 @@ export const saveTab = async (deps: SaveDeps, args: TabSave) => {
   const page = await captureInTime(deps, tab.id);
   const url = page !== null && isWebUrl(page.url) ? page.url : tab.url;
 
-  const queued = queuedFor(deps, session.email, {
-    title: fieldLine(page?.title ?? null) ?? fieldLine(tab.title ?? null) ?? "",
-    url,
-  });
+  const queued = queuedFor(
+    deps,
+    session.email,
+    { title: fieldLine(page?.title ?? null) ?? fieldLine(tab.title ?? null) ?? "", url },
+    filing,
+  );
 
   const html = page?.html ?? null;
   const read = html === null ? null : readCapture(deps, html, url);
@@ -203,23 +244,26 @@ export const saveTab = async (deps: SaveDeps, args: TabSave) => {
           article: [...read.article.blocks],
           coverSha: cover.answer,
           facts: savedFacts(read.facts),
-          parentId: null,
+          parentId: filing.parentId,
           id: queued.id,
           opId: queued.opId,
           savedAt: queued.savedAt,
-          tags: [],
+          tags: [...filing.tags],
           title: fieldLine(read.facts.title) ?? queued.payload.title,
           url,
+          note: noteOf(filing),
         }),
     );
 
     return refusesReading(reading) ? await saveLink() : reading;
   });
 
+  await fileHeld(cloud, outcome, filing);
+
   return said(outcome);
 };
 
-export const saveAddress = async (deps: SaveDeps, url: string) => {
+export const saveAddress = async (deps: SaveDeps, url: string, filing: Filing = UNFILED) => {
   const signIn = await deps.signIn();
 
   switch (signIn.kind) {
@@ -228,19 +272,21 @@ export const saveAddress = async (deps: SaveDeps, url: string) => {
     }
 
     case "signed-out": {
-      return await waitsForSignIn(queuedFor(deps, signIn.email, { title: "", url }));
+      return await waitsForSignIn(queuedFor(deps, signIn.email, { title: "", url }, filing));
     }
 
     case "signed-in": {
-      const queued = queuedFor(deps, signIn.session.email, { title: "", url });
+      const queued = queuedFor(deps, signIn.session.email, { title: "", url }, filing);
       const cloud = deps.cloud(signIn.session);
 
-      return said(
-        await sendKept(
-          queued,
-          async () => await outcomeOf(async () => await cloud.saveLink(linkOf(queued))),
-        ),
+      const outcome = await sendKept(
+        queued,
+        async () => await outcomeOf(async () => await cloud.saveLink(linkOf(queued))),
       );
+
+      await fileHeld(cloud, outcome, filing);
+
+      return said(outcome);
     }
 
     default: {
@@ -255,10 +301,14 @@ const PICTURE_WAITS = {
   update: "update-extension",
 } as const satisfies Record<WaitsFor, OutcomeReason>;
 
-export const savePicture = async (
-  deps: SaveDeps,
-  picture: { readonly bytes: Uint8Array<ArrayBuffer>; readonly pageUrl: string },
-) => {
+export interface PictureSave {
+  readonly bytes: Uint8Array<ArrayBuffer>;
+  readonly name: (mediaType: Parameters<typeof originalFileName>[1]) => string;
+  readonly title?: string | undefined;
+  readonly filing?: Filing | undefined;
+}
+
+export const savePicture = async (deps: SaveDeps, picture: PictureSave) => {
   const signIn = await deps.signIn();
 
   if (signIn.kind === "none") {
@@ -283,6 +333,8 @@ export const savePicture = async (
 
   const cloud = deps.cloud(session);
   const now = deps.now();
+  const filing = picture.filing ?? UNFILED;
+  const title = fieldLine(picture.title ?? null);
   const stored = await sendFile(cloud, picture.bytes, sniffed.mediaType);
 
   const made =
@@ -290,13 +342,15 @@ export const savePicture = async (
       ? await outcomeOf(
           async () =>
             await cloud.createFile({
-              parentId: null,
+              parentId: filing.parentId,
               id: uuidV7(now, deps.randomBytes(16)),
-              name: originalFileName(picture.pageUrl, sniffed.mediaType),
+              name: picture.name(sniffed.mediaType),
               opId: uuidV7(now, deps.randomBytes(16)),
               savedAt: now,
               sha: stored.answer,
-              tags: [],
+              tags: [...filing.tags],
+              title: title ?? undefined,
+              note: noteOf(filing),
             }),
         )
       : stored;

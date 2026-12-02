@@ -14,15 +14,15 @@ import { z } from "zod";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { PHONE_ORIGIN } from "@repo/contract/origin";
 import { uuidV7 } from "@repo/contract/library/uuid-v7";
-import { keychainStorage } from "../auth/keychain-storage";
-import { phoneAuthOver } from "../auth/phone-auth";
-import { expoFileFolder } from "../files/expo-file-folder";
-import type { FileCachePorts } from "../files/file-cache";
+import { keychainStorage } from "../auth/keychain-storage.ts";
+import { phoneAuthOver } from "../auth/phone-auth.ts";
+import { expoFileFolder } from "../files/expo-file-folder.ts";
+import type { FileCachePorts } from "../files/file-cache.ts";
 import type { KvStorage } from "@repo/client/waiting-saves";
-import { excludeFromBackup } from "../lib/backup-exclusion";
-import { getCloudUrl } from "../lib/cloud-url";
-import { composeRuntime } from "./compose-runtime";
-import type { AppRuntime } from "./compose-runtime";
+import { excludeFromBackup } from "../lib/backup-exclusion.ts";
+import { getCloudUrl } from "../lib/cloud-url.ts";
+import { composeRuntime } from "./compose-runtime.ts";
+import type { AppRuntime } from "./compose-runtime.ts";
 
 const appVersion = () => Constants.expoConfig?.version ?? "0.0.0";
 
@@ -78,7 +78,7 @@ const phoneAuth = (cloudUrl: string) =>
 let runtime: AppRuntime | null = null;
 
 const build = () => {
-  const cloudUrl = getCloudUrl();
+  const cloudUrl = getCloudUrl(process.env.EXPO_PUBLIC_CLOUD_URL);
 
   const rt = composeRuntime({
     auth: phoneAuth(cloudUrl),

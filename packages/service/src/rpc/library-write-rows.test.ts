@@ -166,7 +166,7 @@ dbSuite("the library's rows that write", () => {
 
       await library.items.delete({ ids: [id] });
       const deleted = await library.items.get({ id });
-      assert.notStrictEqual(deleted.fields.deletedAt, null);
+      assert.ok(Number.isFinite(deleted.fields.deletedAt));
       const stranger = newId();
       assert.strictEqual(await codeOf(library.items.get({ id: stranger })), "NOT_FOUND");
       assert.strictEqual(await codeOf(library.items.row({ id: stranger })), "NOT_FOUND");
@@ -641,6 +641,27 @@ dbSuite("the library's rows that write", () => {
       );
     });
 
+    it("keeps the words a file was saved with as its note", async () => {
+      const { accountId, library } = await personalLibrary();
+      await seedFile(accountId, SHA, { mime: "image/png" });
+
+      const { item: made } = await library.items.createFile({
+        parentId: null,
+        id: newId(),
+        name: "screenshot.png",
+        note: "The pricing table, before the change.",
+        savedAt: SAVED_AT,
+        sha: SHA,
+        tags: [],
+      });
+
+      const { blocks } = await library.items.get({ id: made.id });
+      assert.deepStrictEqual(
+        blocks.map(({ block, section }) => ({ children: block.children, section })),
+        [{ children: [{ text: "The pricing table, before the change." }], section: "note" }],
+      );
+    });
+
     it("refuses a body embedding a file the library does not hold", async () => {
       const { accountId, library } = await personalLibrary();
 
@@ -756,7 +777,7 @@ dbSuite("the library's rows that write", () => {
 
       await grant(["library", "library:read"]).items.delete({ ids: [held.id] });
       const { fields } = await reader.items.row({ id: held.id });
-      assert.notStrictEqual(fields.deletedAt, null);
+      assert.ok(Number.isFinite(fields.deletedAt));
     });
   });
 });

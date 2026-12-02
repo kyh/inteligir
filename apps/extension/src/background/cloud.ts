@@ -15,15 +15,28 @@ export type LinkSave = Parameters<Items["saveLink"]>[0];
 
 export type FileCreate = Parameters<Items["createFile"]>[0];
 
+export type Organize = Parameters<Items["organize"]>[0];
+
+type Organized = Awaited<ReturnType<Items["organize"]>>;
+
+export type Outlined = Awaited<ReturnType<V1Client["library"]["organize"]["outline"]>>;
+
+export type FilingAsk = Parameters<V1Client["library"]["organize"]["suggest"]>[0];
+
+export type Suggested = Awaited<ReturnType<V1Client["library"]["organize"]["suggest"]>>;
+
 export interface Saved {
   readonly created: boolean;
-  readonly item: { readonly card: { readonly title: string } };
+  readonly item: { readonly id: string; readonly card: { readonly title: string } };
 }
 
 export interface Cloud {
   readonly save: (input: PageSave) => Promise<Saved>;
   readonly saveLink: (input: LinkSave) => Promise<Saved>;
   readonly createFile: (input: FileCreate) => Promise<Pick<Saved, "item">>;
+  readonly organize: (input: Organize) => Promise<Organized>;
+  readonly outline: () => Promise<Outlined>;
+  readonly suggest: (input: FilingAsk) => Promise<Suggested>;
   readonly transport: V1Transport;
   readonly keepAwake: () => void;
 }
@@ -51,13 +64,16 @@ export const cloudOf = (session: Session, version: string, keepAwake: () => void
     origin: session.origin,
   };
 
-  const { items } = v1Client(transport).library;
+  const { items, organize } = v1Client(transport).library;
 
   return {
     createFile: async (input) => await items.createFile(input),
     keepAwake,
+    organize: async (input) => await items.organize(input),
+    outline: async () => await organize.outline(),
     save: async (input) => await items.save(input),
     saveLink: async (input) => await items.saveLink(input),
+    suggest: async (input) => await organize.suggest(input),
     transport,
   } satisfies Cloud;
 };

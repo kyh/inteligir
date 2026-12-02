@@ -1,5 +1,5 @@
 import { createContext, use, useSyncExternalStore } from "react";
-import type { AppRuntime } from "./compose-runtime";
+import type { AppRuntime } from "./compose-runtime.ts";
 
 export const RuntimeContext = createContext<AppRuntime | null>(null);
 
