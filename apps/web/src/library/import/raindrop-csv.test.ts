@@ -47,6 +47,7 @@ describe(parseRaindropCsv.name, () => {
 
   it("reads the header by name, in any order and case, ignoring columns it does not know", () => {
     const rows = rowsOf("Extra,URL,Title,TAGS\nx,https://a.example/,A,one\n");
+    assert.strictEqual(rows.length, 1);
     assert.partialDeepStrictEqual(rows, [
       { folder: [], tags: ["one"], title: "A", url: "https://a.example/" },
     ]);
@@ -71,10 +72,9 @@ describe(parseRaindropCsv.name, () => {
   });
 
   it("skips a byte-order mark and blank lines, and reads a stray quote as the character it is", () => {
-    assert.partialDeepStrictEqual(
-      rowsOf('\uFEFFurl,title\r\n\r\nhttps://a.example/,Say "hi"\r\n'),
-      [{ title: 'Say "hi"', url: "https://a.example/" }],
-    );
+    const rows = rowsOf('\uFEFFurl,title\r\n\r\nhttps://a.example/,Say "hi"\r\n');
+    assert.strictEqual(rows.length, 1);
+    assert.partialDeepStrictEqual(rows, [{ title: 'Say "hi"', url: "https://a.example/" }]);
   });
 });
 
