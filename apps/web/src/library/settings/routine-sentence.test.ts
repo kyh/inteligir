@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { routineSentence, whenSentence } from "./routine-sentence.ts";
 
@@ -6,7 +7,7 @@ const NOW = Date.parse("2026-12-02T12:00:00Z");
 const HOUR_MS = 60 * 60 * 1000;
 
 const expectEq = (got: string, want: string) => {
-  expect(got).toBe(want);
+  assert.strictEqual(got, want);
 };
 
 describe("a routine's sentence", () => {
