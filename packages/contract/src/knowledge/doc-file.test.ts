@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import {
   docExtension,
   docStem,
@@ -12,11 +13,11 @@ import {
 describe("what counts as a doc", () => {
   it("names every extension the index and the listing carry", () => {
     for (const path of ["a.md", "a.markdown", "a.mdx", "a.txt", "notes/README.TXT"]) {
-      expect(isDocPath(path)).toBe(true);
+      assert.strictEqual(isDocPath(path), true);
     }
 
     for (const path of ["a.png", "a", "assets/logo.svg", ".gitignore"]) {
-      expect(isDocPath(path)).toBe(false);
+      assert.strictEqual(isDocPath(path), false);
     }
   });
 });
@@ -24,7 +25,7 @@ describe("what counts as a doc", () => {
 describe("what a listing hides", () => {
   it("hides every dot-entry at any depth", () => {
     for (const path of [".obsidian/app.json", "notes/.DS_Store", ".trash"]) {
-      expect(isDotEntryPath(path)).toBe(true);
+      assert.strictEqual(isDotEntryPath(path), true);
     }
   });
 
@@ -37,7 +38,7 @@ describe("what a listing hides", () => {
       "Welcome.md.annotations.json",
       "notes/meeting.annotations.json",
     ]) {
-      expect(isDotEntryPath(path)).toBe(false);
+      assert.strictEqual(isDotEntryPath(path), false);
     }
   });
 });
@@ -53,7 +54,7 @@ describe("what an operating system leaves behind", () => {
       "notes/thumbs.db",
       "notes/desktop.ini",
     ]) {
-      expect(isOsLitterPath(path)).toBe(true);
+      assert.strictEqual(isOsLitterPath(path), true);
     }
   });
 
@@ -65,30 +66,31 @@ describe("what an operating system leaves behind", () => {
       "desktop.md",
       "macosx/a.md",
     ]) {
-      expect(isOsLitterPath(path)).toBe(false);
+      assert.strictEqual(isOsLitterPath(path), false);
     }
   });
 });
 
 describe("the stem a title surface edits", () => {
   it("drops the doc extension, spelled as it is on disk", () => {
-    expect(docStem("notes/daily/2026-08-16.md")).toBe("2026-08-16");
-    expect(docStem("notes/spec.markdown")).toBe("spec");
-    expect(docStem("page.mdx")).toBe("page");
-    expect(docStem("README.txt")).toBe("README");
-    expect(docStem("Notes.MD")).toBe("Notes");
+    assert.strictEqual(docStem("notes/daily/2026-08-16.md"), "2026-08-16");
+    assert.strictEqual(docStem("notes/spec.markdown"), "spec");
+    assert.strictEqual(docStem("page.mdx"), "page");
+    assert.strictEqual(docStem("README.txt"), "README");
+    assert.strictEqual(docStem("Notes.MD"), "Notes");
   });
 
   it("leaves a file that is not a doc its whole basename", () => {
-    expect(docStem("assets/logo.png")).toBe("logo.png");
-    expect(docStem("Makefile")).toBe("Makefile");
+    assert.strictEqual(docStem("assets/logo.png"), "logo.png");
+    assert.strictEqual(docStem("Makefile"), "Makefile");
   });
 
   it("hands back the extension the stem has to be rejoined to", () => {
-    expect(docExtension("notes/spec.markdown")).toBe(".markdown");
-    expect(docExtension("Notes.MD")).toBe(".MD");
-    expect(docExtension("assets/logo.png")).toBe("");
-    expect(`${docStem("notes/spec.markdown")}${docExtension("notes/spec.markdown")}`).toBe(
+    assert.strictEqual(docExtension("notes/spec.markdown"), ".markdown");
+    assert.strictEqual(docExtension("Notes.MD"), ".MD");
+    assert.strictEqual(docExtension("assets/logo.png"), "");
+    assert.strictEqual(
+      `${docStem("notes/spec.markdown")}${docExtension("notes/spec.markdown")}`,
       "spec.markdown",
     );
   });
@@ -96,15 +98,15 @@ describe("the stem a title surface edits", () => {
 
 describe("the name a wiki link spells", () => {
   it("leaves off `.md` alone, in any case", () => {
-    expect(wikiLinkName("notes/Plan.md")).toBe("Plan");
-    expect(wikiLinkName("Notes.MD")).toBe("Notes");
-    expect(wikiLinkPath("notes/Plan.md")).toBe("notes/Plan");
+    assert.strictEqual(wikiLinkName("notes/Plan.md"), "Plan");
+    assert.strictEqual(wikiLinkName("Notes.MD"), "Notes");
+    assert.strictEqual(wikiLinkPath("notes/Plan.md"), "notes/Plan");
   });
 
   it("keeps every other extension, doc or not", () => {
-    expect(wikiLinkName("notes/todo.txt")).toBe("todo.txt");
-    expect(wikiLinkName("spec.markdown")).toBe("spec.markdown");
-    expect(wikiLinkName("assets/logo.png")).toBe("logo.png");
-    expect(wikiLinkPath("notes/todo.txt")).toBe("notes/todo.txt");
+    assert.strictEqual(wikiLinkName("notes/todo.txt"), "todo.txt");
+    assert.strictEqual(wikiLinkName("spec.markdown"), "spec.markdown");
+    assert.strictEqual(wikiLinkName("assets/logo.png"), "logo.png");
+    assert.strictEqual(wikiLinkPath("notes/todo.txt"), "notes/todo.txt");
   });
 });

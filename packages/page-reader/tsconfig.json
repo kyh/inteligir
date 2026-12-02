@@ -6,5 +6,5 @@
     // the suite reads its corpus off disk
     "types": ["node"]
   },
-  "include": ["src", "vitest.config.ts"]
+  "include": ["src"]
 }

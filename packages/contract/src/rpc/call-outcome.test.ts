@@ -3,7 +3,8 @@ import { implement } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { after, afterEach, before, describe, it } from "node:test";
 
 import { V1_RPC_PATH, v1Contract } from "./v1-contract.ts";
 import type { V1Client } from "./v1-contract.ts";
@@ -38,7 +39,7 @@ const TO_THE_STORE: Reserved = {
 
 const elsewhere = setupServer();
 
-beforeAll(() => {
+before(() => {
   elsewhere.listen({ onUnhandledRequest: "error" });
 });
 
@@ -46,7 +47,7 @@ afterEach(() => {
   elsewhere.resetHandlers();
 });
 
-afterAll(() => {
+after(() => {
   elsewhere.close();
 });
 
@@ -80,7 +81,7 @@ const cloudOf = (script: Script) => {
             (script.reserve ?? (() => TO_THE_STORE))(),
           ),
           settle: os.library.files.settle.handler(({ input }) => {
-            expect(input).toStrictEqual({ sha: FILE.sha, uploadId: "upload-1" });
+            assert.deepStrictEqual(input, { sha: FILE.sha, uploadId: "upload-1" });
 
             return (script.settle ?? (() => ({ kind: "kept" }) satisfies Settled))();
           }),
@@ -123,18 +124,18 @@ const cloudOf = (script: Script) => {
 const RESERVE = `POST ${V1_RPC_PATH}/library/files/reserve`;
 const SETTLE = `POST ${V1_RPC_PATH}/library/files/settle`;
 
-describe(uploadBlob, () => {
+describe(uploadBlob.name, () => {
   it("sends nothing of a file the library holds", async () => {
     const cloud = cloudOf({ reserve: () => ({ kind: "held" }) });
-    await expect(uploadBlob(cloud.transport, FILE)).resolves.toBeUndefined();
-    expect(cloud.asked).toStrictEqual([RESERVE]);
+    await uploadBlob(cloud.transport, FILE);
+    assert.deepStrictEqual(cloud.asked, [RESERVE]);
   });
 
   it("puts the bytes where the reserve named, as the type it named, then settles them", async () => {
     const cloud = cloudOf({});
-    await expect(uploadBlob(cloud.transport, FILE)).resolves.toBeUndefined();
-    expect(cloud.asked).toStrictEqual([RESERVE, "PUT /store/upload-1", SETTLE]);
-    expect(cloud.stored).toStrictEqual([{ bytes: FILE.bytes, type: FILE.mime }]);
+    await uploadBlob(cloud.transport, FILE);
+    assert.deepStrictEqual(cloud.asked, [RESERVE, "PUT /store/upload-1", SETTLE]);
+    assert.deepStrictEqual(cloud.stored, [{ bytes: FILE.bytes, type: FILE.mime }]);
   });
 
   it("sends a store elsewhere the bytes with none of the session's credentials", async () => {
@@ -162,14 +163,14 @@ describe(uploadBlob, () => {
       origin: ORIGIN,
     };
 
-    await expect(uploadBlob(signed, FILE)).resolves.toBeUndefined();
-    expect(cloud.asked).toStrictEqual([RESERVE, SETTLE]);
+    await uploadBlob(signed, FILE);
+    assert.deepStrictEqual(cloud.asked, [RESERVE, SETTLE]);
     const [put] = sent;
-    expect(put?.url).toBe("https://store.example/put?signature=s");
-    expect(put?.method).toBe("PUT");
-    expect(put?.credentials).toBe("omit");
-    expect(put?.headers.get("authorization")).toBeNull();
-    expect(put?.headers.get("content-type")).toBe(FILE.mime);
+    assert.strictEqual(put?.url, "https://store.example/put?signature=s");
+    assert.strictEqual(put?.method, "PUT");
+    assert.strictEqual(put?.credentials, "omit");
+    assert.strictEqual(put?.headers.get("authorization"), null);
+    assert.strictEqual(put?.headers.get("content-type"), FILE.mime);
   });
 
   it("throws the refusal a settle declared, as a call's link does", async () => {
@@ -183,12 +184,16 @@ describe(uploadBlob, () => {
         },
       });
 
-      await expect(uploadBlob(cloud.transport, FILE), refusal.code).rejects.toMatchObject({
-        code: refusal.code,
-        data: refusal.data,
-        defined: true,
-        message: refusal.message,
-      });
+      await assert.rejects(
+        uploadBlob(cloud.transport, FILE),
+        {
+          code: refusal.code,
+          data: refusal.data,
+          defined: true,
+          message: refusal.message,
+        },
+        refusal.code,
+      );
     }
   });
 
@@ -201,25 +206,27 @@ describe(uploadBlob, () => {
       },
     ]) {
       const cloud = cloudOf({ store });
-      await expect(uploadBlob(cloud.transport, FILE)).rejects.toSatisfy(
+      await assert.rejects(
+        uploadBlob(cloud.transport, FILE),
         (thrown: Error) => sharedFailure(thrown)?.kind === "unreachable",
       );
-      expect(cloud.asked).not.toContain(SETTLE);
+      assert.ok(!cloud.asked.includes(SETTLE));
     }
   });
 
   it("waits out each busy answer that names its wait, sending the call again, and lands", async () => {
     const cloud = cloudOf({ busy: spentMinute("0") });
-    await expect(uploadBlob(cloud.transport, FILE)).resolves.toBeUndefined();
-    expect(cloud.asked).toStrictEqual([RESERVE, RESERVE, "PUT /store/upload-1", SETTLE, SETTLE]);
+    await uploadBlob(cloud.transport, FILE);
+    assert.deepStrictEqual(cloud.asked, [RESERVE, RESERVE, "PUT /store/upload-1", SETTLE, SETTLE]);
   });
 
   it("throws a busy answer that names no wait, as a budget to wait out", async () => {
     const cloud = cloudOf({ busy: spentMinute(null) });
-    await expect(uploadBlob(cloud.transport, FILE)).rejects.toSatisfy(
+    await assert.rejects(
+      uploadBlob(cloud.transport, FILE),
       (thrown: Error) => sharedFailure(thrown)?.kind === "busy",
     );
-    expect(cloud.asked).toStrictEqual([RESERVE]);
+    assert.deepStrictEqual(cloud.asked, [RESERVE]);
   });
 
   it("tells the hook a sign-in it ended", async () => {
@@ -231,12 +238,13 @@ describe(uploadBlob, () => {
       },
     });
 
-    await expect(
+    await assert.rejects(
       uploadBlob(cloud.transport, FILE, (end) => {
         ended.push(end);
       }),
-    ).rejects.toMatchObject({ code: "CLIENT_OUTDATED", defined: true });
-    expect(ended).toStrictEqual(["outdated"]);
+      { code: "CLIENT_OUTDATED", defined: true },
+    );
+    assert.deepStrictEqual(ended, ["outdated"]);
   });
 });
 
@@ -246,21 +254,21 @@ const defined = (code: string, message = code) =>
 const undeclared = (code: string) =>
   createORPCErrorFromJson({ code, data: undefined, defined: false, message: code });
 
-describe(sessionEndOf, () => {
+describe(sessionEndOf.name, () => {
   it("ends the sign-in on a signed-out, deleted or outdated one, and on nothing else", () => {
-    expect(sessionEndOf(defined("UNAUTHORIZED"))).toBe("signed-out");
-    expect(sessionEndOf(defined("GONE"))).toBe("gone");
-    expect(sessionEndOf(defined("CLIENT_OUTDATED"))).toBe("outdated");
-    expect(sessionEndOf(defined("INVALID_CREDENTIALS"))).toBeNull();
-    expect(sessionEndOf(new Error("offline"))).toBeNull();
+    assert.strictEqual(sessionEndOf(defined("UNAUTHORIZED")), "signed-out");
+    assert.strictEqual(sessionEndOf(defined("GONE")), "gone");
+    assert.strictEqual(sessionEndOf(defined("CLIENT_OUTDATED")), "outdated");
+    assert.strictEqual(sessionEndOf(defined("INVALID_CREDENTIALS")), null);
+    assert.strictEqual(sessionEndOf(new Error("offline")), null);
   });
 });
 
 const WAITS_FOR_CONNECTION = { for: "connection", kind: "wait" } as const;
 
-describe(outcomeOf, () => {
+describe(outcomeOf.name, () => {
   it("answers what the call did", async () => {
-    await expect(outcomeOf(async () => "the answer")).resolves.toStrictEqual({
+    assert.deepStrictEqual(await outcomeOf(async () => "the answer"), {
       answer: "the answer",
       kind: "landed",
     });
@@ -294,12 +302,13 @@ describe(outcomeOf, () => {
     ];
 
     for (const [met, thrown, outcome] of misses) {
-      await expect(
-        outcomeOf(async () => {
+      assert.deepStrictEqual(
+        await outcomeOf(async () => {
           throw thrown;
         }),
+        outcome,
         met,
-      ).resolves.toStrictEqual(outcome);
+      );
     }
   });
 
@@ -311,19 +320,21 @@ describe(outcomeOf, () => {
         return FILE.sha;
       });
 
-    await expect(sent({})).resolves.toStrictEqual({ answer: FILE.sha, kind: "landed" });
-    await expect(
-      sent({
+    assert.deepStrictEqual(await sent({}), { answer: FILE.sha, kind: "landed" });
+    assert.deepStrictEqual(
+      await sent({
         settle: () => {
           throw new BlobMismatchError();
         },
       }),
-    ).resolves.toStrictEqual({
-      code: "BAD_REQUEST",
-      kind: "refused",
-      message: "This file changed on this device before it was sent.",
-    });
-    await expect(sent({ store: () => new Response(null, { status: 403 }) })).resolves.toStrictEqual(
+      {
+        code: "BAD_REQUEST",
+        kind: "refused",
+        message: "This file changed on this device before it was sent.",
+      },
+    );
+    assert.deepStrictEqual(
+      await sent({ store: () => new Response(null, { status: 403 }) }),
       WAITS_FOR_CONNECTION,
     );
   });

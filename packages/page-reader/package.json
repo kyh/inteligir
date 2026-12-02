@@ -13,7 +13,7 @@
     "./test-support/corpus/*": "./src/test-support/corpus/*"
   },
   "scripts": {
-    "test": "vitest run",
+    "test": "node --test --test-concurrency=2 \"src/**/!(*.heap).test.ts\" && node --test --max-old-space-size=96 --max-semi-space-size=8 \"src/**/*.heap.test.ts\"",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -30,7 +30,6 @@
     "@types/hast": "^3.0.5",
     "@types/mdast": "catalog:",
     "@types/node": "catalog:",
-    "typescript": "catalog:",
-    "vitest": "catalog:"
+    "typescript": "catalog:"
   }
 }

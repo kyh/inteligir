@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import type { z } from "zod";
 
 import type { LibraryScope } from "../library-scope.ts";
@@ -64,35 +65,43 @@ const filled = () => {
   return index;
 };
 
-describe(LibraryIndex, () => {
+describe(LibraryIndex.name, () => {
   it("leads every order with pinned items and keeps Deleted apart", () => {
     const index = filled();
-    expect(ids(index)).toStrictEqual(["pinned", "new", "link", "old"]);
-    expect(ids(index, { order: { by: "modified" } })).toStrictEqual([
+    assert.deepStrictEqual(ids(index), ["pinned", "new", "link", "old"]);
+    assert.deepStrictEqual(ids(index, { order: { by: "modified" } }), [
       "pinned",
       "old",
       "link",
       "new",
     ]);
-    expect(ids(index, { order: { by: "title" } })).toStrictEqual(["pinned", "new", "old", "link"]);
-    expect(ids(index, { deleted: true })).toStrictEqual(["binned"]);
+    assert.deepStrictEqual(ids(index, { order: { by: "title" } }), [
+      "pinned",
+      "new",
+      "old",
+      "link",
+    ]);
+    assert.deepStrictEqual(ids(index, { deleted: true }), ["binned"]);
   });
 
   it("filters by kind, tag family, folder tree, pin and saved dates, counting kinds apart", () => {
     const index = filled();
     const links = index.items(query({ kinds: ["link"] }));
-    expect(links.items.map((item) => item.id)).toStrictEqual(["link"]);
-    expect(links.total).toBe(1);
-    expect(links.kindCounts).toStrictEqual(expect.objectContaining({ link: 1, note: 3 }));
-    expect(ids(index, { tag: "read" })).toStrictEqual(["new", "link"]);
-    expect(ids(index, { parentId: "work" })).toStrictEqual(["new", "link"]);
-    expect(ids(index, { parentId: "work", tag: "read/later" })).toStrictEqual(["new"]);
-    expect(ids(index, { parentId: null })).toStrictEqual(["pinned", "old"]);
-    expect(ids(index, { pinned: true })).toStrictEqual(["pinned"]);
-    expect(ids(index, { pinned: false })).toStrictEqual(["new", "link", "old"]);
-    expect(ids(index, { sinceMs: 3 })).toStrictEqual(["new", "link"]);
-    expect(ids(index, { beforeMs: 3 })).toStrictEqual(["pinned", "old"]);
-    expect(ids(index, { beforeMs: 5, sinceMs: 3 })).toStrictEqual(["link"]);
+    assert.deepStrictEqual(
+      links.items.map((item) => item.id),
+      ["link"],
+    );
+    assert.strictEqual(links.total, 1);
+    assert.partialDeepStrictEqual(links.kindCounts, { link: 1, note: 3 });
+    assert.deepStrictEqual(ids(index, { tag: "read" }), ["new", "link"]);
+    assert.deepStrictEqual(ids(index, { parentId: "work" }), ["new", "link"]);
+    assert.deepStrictEqual(ids(index, { parentId: "work", tag: "read/later" }), ["new"]);
+    assert.deepStrictEqual(ids(index, { parentId: null }), ["pinned", "old"]);
+    assert.deepStrictEqual(ids(index, { pinned: true }), ["pinned"]);
+    assert.deepStrictEqual(ids(index, { pinned: false }), ["new", "link", "old"]);
+    assert.deepStrictEqual(ids(index, { sinceMs: 3 }), ["new", "link"]);
+    assert.deepStrictEqual(ids(index, { beforeMs: 3 }), ["pinned", "old"]);
+    assert.deepStrictEqual(ids(index, { beforeMs: 5, sinceMs: 3 }), ["link"]);
   });
 
   it("orders a search's hits by rank, pinned first, and answers only those on its side", () => {
@@ -104,35 +113,41 @@ describe(LibraryIndex, () => {
     ]);
 
     const index = filled();
-    expect(ids(index, { order: { by: "rank", rank } })).toStrictEqual(["pinned", "link", "old"]);
-    expect(ids(index, { deleted: true, order: { by: "rank", rank } })).toStrictEqual(["binned"]);
+    assert.deepStrictEqual(ids(index, { order: { by: "rank", rank } }), ["pinned", "link", "old"]);
+    assert.deepStrictEqual(ids(index, { deleted: true, order: { by: "rank", rank } }), ["binned"]);
   });
 
   it("pages a listing, naming where the next page starts until the list ends", () => {
     const page = filled().items(query({ limit: 2, offset: 1 }));
-    expect(page.items.map((item) => item.id)).toStrictEqual(["new", "link"]);
-    expect(page).toMatchObject({ next: 3, total: 4 });
+    assert.deepStrictEqual(
+      page.items.map((item) => item.id),
+      ["new", "link"],
+    );
+    assert.partialDeepStrictEqual(page, { next: 3, total: 4 });
     const last = filled().items(query({ limit: 2, offset: 3 }));
-    expect(last.items.map((item) => item.id)).toStrictEqual(["old"]);
-    expect(last).toMatchObject({ next: null, total: 4 });
-    expect(filled().items(query({ limit: 4 })).next).toBeNull();
+    assert.deepStrictEqual(
+      last.items.map((item) => item.id),
+      ["old"],
+    );
+    assert.partialDeepStrictEqual(last, { next: null, total: 4 });
+    assert.strictEqual(filled().items(query({ limit: 4 })).next, null);
   });
 
   it("re-sorts only what a change moved", () => {
     const index = filled();
-    expect(ids(index)).toStrictEqual(["pinned", "new", "link", "old"]);
+    assert.deepStrictEqual(ids(index), ["pinned", "new", "link", "old"]);
     index.upsert(row("old", { savedAt: 10, title: "beta", updatedAt: 9 }));
-    expect(ids(index)).toStrictEqual(["pinned", "old", "new", "link"]);
+    assert.deepStrictEqual(ids(index), ["pinned", "old", "new", "link"]);
     index.upsert(row("new", { deletedAt: 11, parentId: "work", savedAt: 5, title: "Alpha" }));
-    expect(ids(index)).toStrictEqual(["pinned", "old", "link"]);
+    assert.deepStrictEqual(ids(index), ["pinned", "old", "link"]);
     index.remove("pinned");
-    expect(ids(index)).toStrictEqual(["old", "link"]);
+    assert.deepStrictEqual(ids(index), ["old", "link"]);
   });
 
   it("counts the library's scopes, a folder holding what its children hold", () => {
     const index = filled();
     index.upsert(row("orphan", { parentId: "no-such-folder" }));
-    expect(index.scopes()).toStrictEqual({
+    assert.deepStrictEqual(index.scopes(), {
       deleted: 1,
       containers: [
         { id: "home", items: 0, kind: "folder", parentId: null, title: "Home" },
@@ -152,7 +167,7 @@ describe(LibraryIndex, () => {
   it("counts a tag under the spelling saved order meets first, the most held first", () => {
     const index = filled();
     index.upsert(row("echo", { savedAt: 4, tags: ["READ"] }));
-    expect(index.scopes().tags).toStrictEqual([
+    assert.deepStrictEqual(index.scopes().tags, [
       { items: 2, tag: "READ" },
       { items: 1, tag: "Read/later" },
     ]);
@@ -161,7 +176,7 @@ describe(LibraryIndex, () => {
   it("counts an item once under a tag it carries in two spellings", () => {
     const index = filled();
     index.upsert(row("twice", { savedAt: 6, tags: ["Read", "read"] }));
-    expect(index.scopes().tags).toStrictEqual([
+    assert.deepStrictEqual(index.scopes().tags, [
       { items: 2, tag: "Read" },
       { items: 1, tag: "Read/later" },
     ]);
@@ -171,56 +186,63 @@ describe(LibraryIndex, () => {
     const index = filled();
     index.upsert(row("e", { tags: ["éclair"] }));
     index.upsert(row("f", { tags: ["fig"] }));
-    expect(index.scopes().tags.map(({ tag }) => tag)).toStrictEqual([
-      "fig",
-      "read",
-      "Read/later",
-      "éclair",
-    ]);
+    assert.deepStrictEqual(
+      index.scopes().tags.map(({ tag }) => tag),
+      ["fig", "read", "Read/later", "éclair"],
+    );
   });
 
   it("lists nothing under a folder no longer live, and what was in it as unsorted", () => {
     const index = filled();
     index.upsert(row("work", { deletedAt: 3, kind: "folder", title: "Work" }));
-    expect(ids(index, { parentId: "work" })).toStrictEqual([]);
-    expect(ids(index, { parentId: "plans" })).toStrictEqual(["link"]);
-    expect(ids(index, { parentId: null })).toStrictEqual(["pinned", "new", "old"]);
+    assert.deepStrictEqual(ids(index, { parentId: "work" }), []);
+    assert.deepStrictEqual(ids(index, { parentId: "plans" }), ["link"]);
+    assert.deepStrictEqual(ids(index, { parentId: null }), ["pinned", "new", "old"]);
   });
 
   it("keeps folders and lists out of a live listing and its counts, and in Deleted", () => {
     const index = filled();
     index.upsert(row("shelf", { kind: "list", parentId: "work", title: "Shelf" }));
     index.upsert(row("bin", { deletedAt: 6, kind: "folder", title: "Bin" }));
-    expect(ids(index)).toStrictEqual(["pinned", "new", "link", "old"]);
-    expect(ids(index, { deleted: true })).toStrictEqual(["binned", "bin"]);
-    expect(index.scopes()).toMatchObject({ deleted: 2, total: 4, unsorted: 2 });
+    assert.deepStrictEqual(ids(index), ["pinned", "new", "link", "old"]);
+    assert.deepStrictEqual(ids(index, { deleted: true }), ["binned", "bin"]);
+    assert.partialDeepStrictEqual(index.scopes(), { deleted: 2, total: 4, unsorted: 2 });
   });
 
   it("lists a note's place in the tree: the notes right under a parent, saying which hold more", () => {
     const index = filled();
     index.upsert(row("sub", { parentId: "new", title: "Sub" }));
     index.upsert(row("clip", { kind: "link", parentId: "work", title: "Clip" }));
-    expect(index.children("work")).toStrictEqual({
+    assert.deepStrictEqual(index.children("work"), {
       children: [{ hasChildren: true, id: "new", kind: "note", title: "Alpha" }],
       more: false,
     });
-    expect(index.children("new").children.map(({ id }) => id)).toStrictEqual(["sub"]);
-    expect(index.children(null).children.map(({ id }) => id)).toStrictEqual(["old", "pinned"]);
+    assert.deepStrictEqual(
+      index.children("new").children.map(({ id }) => id),
+      ["sub"],
+    );
+    assert.deepStrictEqual(
+      index.children(null).children.map(({ id }) => id),
+      ["old", "pinned"],
+    );
     index.upsert(row("saved", { kind: "link", parentId: "old", title: "Saved" }));
-    expect(index.children(null).children.find(({ id }) => id === "old")).toMatchObject({
-      hasChildren: false,
-    });
+    assert.partialDeepStrictEqual(
+      index.children(null).children.find(({ id }) => id === "old"),
+      {
+        hasChildren: false,
+      },
+    );
   });
 
   it("files an item under a note and lists it in the note's folder too", () => {
     const index = filled();
     index.upsert(row("sub", { parentId: "new", savedAt: 7, title: "Sub" }));
-    expect(ids(index, { parentId: "work" })).toStrictEqual(["sub", "new", "link"]);
-    expect(ids(index, { parentId: "new" })).toStrictEqual(["sub"]);
+    assert.deepStrictEqual(ids(index, { parentId: "work" }), ["sub", "new", "link"]);
+    assert.deepStrictEqual(ids(index, { parentId: "new" }), ["sub"]);
   });
 
   it("titles every item outside Deleted, pinned first", () => {
-    expect(filled().titles()).toStrictEqual({
+    assert.deepStrictEqual(filled().titles(), {
       targets: [
         { id: "pinned", title: "zeta" },
         { id: "new", title: "Alpha" },
@@ -269,7 +291,7 @@ const pageOf = (
   search: Parameters<typeof listingPageOf>[2] = noSearch,
 ) => listingPageOf(index, listingPageInputSchema.parse(input), search, whole);
 
-describe(listingPageOf, () => {
+describe(listingPageOf.name, () => {
   it("pages a scope from where the last page ended, counting each kind", () => {
     const notes = {
       kinds: ["note" as const],
@@ -278,20 +300,27 @@ describe(listingPageOf, () => {
     };
 
     const first = pageOf(answering(), { ...notes, limit: 2 });
-    expect(first.items.map(({ card }) => card.title)).toStrictEqual(["Apple", "Banana"]);
-    expect(first).toMatchObject({ cursor: 2, kindCounts: { link: 1, note: 3 }, total: 3 });
-    expect(first.items[0]).toStrictEqual({
+    assert.deepStrictEqual(
+      first.items.map(({ card }) => card.title),
+      ["Apple", "Banana"],
+    );
+    assert.partialDeepStrictEqual(first, { cursor: 2, kindCounts: { link: 1, note: 3 }, total: 3 });
+    const { fields, ...firstRow } = first.items[0] ?? {};
+    assert.deepStrictEqual(firstRow, {
       card: { outline: [], preview: "", title: "Apple", words: 0 },
-      fields: expect.objectContaining({ title: "Apple" }),
       id: "apple",
       seq: 1,
       tags: ["Fruit", "red"],
       updatedAt: 0,
     });
+    assert.partialDeepStrictEqual(fields, { title: "Apple" });
 
     const last = pageOf(answering(), { ...notes, cursor: 2, limit: 2 });
-    expect(last.items.map(({ card }) => card.title)).toStrictEqual(["Cherry"]);
-    expect(last.cursor).toBeNull();
+    assert.deepStrictEqual(
+      last.items.map(({ card }) => card.title),
+      ["Cherry"],
+    );
+    assert.strictEqual(last.cursor, null);
   });
 
   it("lists what a scope names: every item, Unsorted, a folder with what is under it, a tag, or Deleted", () => {
@@ -306,11 +335,11 @@ describe(listingPageOf, () => {
     const titles = (scope: LibraryScope) =>
       pageOf(index, { limit: 10, scope }).items.map(({ card }) => card.title);
 
-    expect(titles({ kind: "all" })).toStrictEqual(["durian", "Banana", "Apple", "Cherry"]);
-    expect(titles({ kind: "unsorted" })).toStrictEqual(["durian", "Banana", "Cherry"]);
-    expect(titles({ parentId: fruit, kind: "parent" })).toStrictEqual(["Apple"]);
-    expect(titles({ kind: "tag", tag: "fruit" })).toStrictEqual(["Apple"]);
-    expect(titles({ kind: "deleted" })).toStrictEqual(["Elder"]);
+    assert.deepStrictEqual(titles({ kind: "all" }), ["durian", "Banana", "Apple", "Cherry"]);
+    assert.deepStrictEqual(titles({ kind: "unsorted" }), ["durian", "Banana", "Cherry"]);
+    assert.deepStrictEqual(titles({ parentId: fruit, kind: "parent" }), ["Apple"]);
+    assert.deepStrictEqual(titles({ kind: "tag", tag: "fruit" }), ["Apple"]);
+    assert.deepStrictEqual(titles({ kind: "deleted" }), ["Elder"]);
   });
 
   it("answers only a search's hits on the scope's side, best first, cutting a passage for each row of the page alone", () => {
@@ -335,12 +364,15 @@ describe(listingPageOf, () => {
     };
 
     const page = pageOf(answering(), { limit: 2, scope: { kind: "all" }, words: "tree" }, search);
-    expect(page.items.map(({ id, snippet }) => [id, snippet])).toStrictEqual([
-      ["cherry", "a cherry tree"],
-      ["banana", "Banana"],
-    ]);
-    expect(page).toMatchObject({ cursor: 2, total: 3 });
-    expect(cut).toStrictEqual(["cherry", "banana"]);
+    assert.deepStrictEqual(
+      page.items.map(({ id, snippet }) => [id, snippet]),
+      [
+        ["cherry", "a cherry tree"],
+        ["banana", "Banana"],
+      ],
+    );
+    assert.partialDeepStrictEqual(page, { cursor: 2, total: 3 });
+    assert.deepStrictEqual(cut, ["cherry", "banana"]);
 
     const deleted = pageOf(
       answering(),
@@ -348,30 +380,31 @@ describe(listingPageOf, () => {
       search,
     );
 
-    expect(deleted.items).toStrictEqual([]);
-    expect(asked).toStrictEqual([
+    assert.deepStrictEqual(deleted.items, []);
+    assert.deepStrictEqual(asked, [
       ["tree", false],
       ["tree", true],
     ]);
   });
 });
 
-describe(sweptIds, () => {
+describe(sweptIds.name, () => {
   it("names every item its scope lists, narrowed to its kinds, but those left out", () => {
     const index = filled();
-    expect(sweptIds(index, { except: ["old"], scope: { kind: "all" } })).toStrictEqual([
+    assert.deepStrictEqual(sweptIds(index, { except: ["old"], scope: { kind: "all" } }), [
       "pinned",
       "new",
       "link",
     ]);
-    expect(
+    assert.deepStrictEqual(
       sweptIds(index, { except: [], kinds: ["link"], scope: { parentId: "work", kind: "parent" } }),
-    ).toStrictEqual(["link"]);
-    expect(sweptIds(index, { except: [], scope: { kind: "deleted" } })).toStrictEqual(["binned"]);
+      ["link"],
+    );
+    assert.deepStrictEqual(sweptIds(index, { except: [], scope: { kind: "deleted" } }), ["binned"]);
   });
 });
 
-describe(itemSummary, () => {
+describe(itemSummary.name, () => {
   it("names an item by its row: every tag it carries, and its saved time as a date", () => {
     const saved = row("a", {
       parentId: "work",
@@ -381,7 +414,7 @@ describe(itemSummary, () => {
       url: "https://example.com/a",
     });
 
-    expect(itemSummary(saved)).toStrictEqual({
+    assert.deepStrictEqual(itemSummary(saved), {
       parentId: "work",
       id: "a",
       kind: "note",

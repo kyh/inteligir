@@ -1,20 +1,23 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { checkNoteName } from "../test-support/note-name.test-utils.ts";
 import { itemNameFromTitle, itemNameFromUrl, shownTitle, UNTITLED } from "./item-name.ts";
 import { mulberry32, pick } from "../test-support/seeded-random.test-utils.ts";
 
-describe(shownTitle, () => {
-  it.each([
+describe(shownTitle.name, () => {
+  for (const [title, shown] of [
     ["", UNTITLED],
     ["Groceries", "Groceries"],
-  ])("%j reads as %j", (title, shown) => {
-    expect(shownTitle(title)).toBe(shown);
-  });
+  ] as const) {
+    it(`${JSON.stringify(title)} reads as ${JSON.stringify(shown)}`, () => {
+      assert.strictEqual(shownTitle(title), shown);
+    });
+  }
 });
 
-describe(itemNameFromTitle, () => {
-  it.each([
+describe(itemNameFromTitle.name, () => {
+  for (const [title, expected] of [
     ["File over app", "File over app"],
     ["Why: a story | Part 1", "Why - a story - Part 1"],
     ["a/b\\c", "a-b-c"],
@@ -28,38 +31,44 @@ describe(itemNameFromTitle, () => {
     ["CON.tar", "CON (item).tar"],
     ["lpt1", "lpt1 (item)"],
     ["console", "console"],
-  ])("%j → %j", (title, expected) => {
-    expect(itemNameFromTitle(title)).toBe(expected);
-  });
+  ] as const) {
+    it(`${JSON.stringify(title)} → ${JSON.stringify(expected)}`, () => {
+      assert.strictEqual(itemNameFromTitle(title), expected);
+    });
+  }
 
-  it.each(["", "   ", "...", "\u0001\u0002", "*?<>", "- . -"])("%j has no name", (title) => {
-    expect(itemNameFromTitle(title)).toBeNull();
-  });
+  for (const title of ["", "   ", "...", "\u0001\u0002", "*?<>", "- . -"]) {
+    it(`${JSON.stringify(title)} has no name`, () => {
+      assert.strictEqual(itemNameFromTitle(title), null);
+    });
+  }
 
   it("cuts a long title at a word boundary at or under 120 characters", () => {
     const title = Array.from({ length: 60 }, (_, i) => `word${String(i)}`).join(" ");
     const name = itemNameFromTitle(title) ?? "";
-    expect(name.length).toBeLessThanOrEqual(120);
-    expect(title.startsWith(`${name} `)).toBe(true);
+    assert.ok(name.length <= 120);
+    assert.strictEqual(title.startsWith(`${name} `), true);
   });
 
   it("keeps a long unbroken title within the byte budget", () => {
     const name = itemNameFromTitle("漢".repeat(300)) ?? "";
-    expect(name).toBe("漢".repeat(80));
-    expect(checkNoteName(`${name} 99.md`).ok).toBe(true);
+    assert.strictEqual(name, "漢".repeat(80));
+    assert.strictEqual(checkNoteName(`${name} 99.md`).ok, true);
   });
 });
 
-describe(itemNameFromUrl, () => {
-  it.each([
+describe(itemNameFromUrl.name, () => {
+  for (const [url, expected] of [
     ["https://stephango.com/file-over-app", "stephango.com - file over app"],
     ["https://www.example.com/", "example.com"],
     ["https://example.com/docs/report_2026.pdf", "example.com - report 2026"],
     ["https://example.com/a%3Fb/", "example.com - ab"],
     ["https://example.com/a/b/?q=1#x", "example.com - b"],
-  ])("%s → %j", (url, expected) => {
-    expect(itemNameFromUrl(url)).toBe(expected);
-  });
+  ] as const) {
+    it(`${url} → ${JSON.stringify(expected)}`, () => {
+      assert.strictEqual(itemNameFromUrl(url), expected);
+    });
+  }
 });
 
 const NASTY = [
@@ -111,8 +120,8 @@ describe("the seeded property", () => {
         }
 
         const verdict = checkNoteName(name);
-        expect(verdict, JSON.stringify(title)).toStrictEqual({ name, ok: true });
-        expect([...name].length, JSON.stringify(title)).toBeLessThanOrEqual(120);
+        assert.deepStrictEqual(verdict, { name, ok: true }, JSON.stringify(title));
+        assert.ok([...name].length <= 120, JSON.stringify(title));
       }
     }
   });

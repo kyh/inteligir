@@ -15,7 +15,7 @@
   },
   "scripts": {
     "build": "vite build",
-    "test": "vitest run",
+    "test": "node --test --test-concurrency=2 --no-experimental-webstorage \"src/**/*.test.ts\"",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
@@ -31,7 +31,6 @@
     "msw": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
-    "vitest": "catalog:",
     "zod": "catalog:"
   },
   "engines": {

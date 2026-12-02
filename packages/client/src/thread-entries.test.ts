@@ -1,7 +1,8 @@
 import { createORPCErrorFromJson } from "@orpc/client";
 import type { threadEventRowSchema } from "@repo/contract/library/library-wire";
 import type { z } from "zod";
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { conversationOf, endingWords, sendRefusalWords, statusWords } from "./thread-entries.ts";
 import type { ThreadBlock } from "./thread-entries.ts";
@@ -68,7 +69,7 @@ describe("a thread's entries", () => {
       "",
     );
 
-    expect(typesOf(blocks)).toStrictEqual(["user.message", "agent.message"]);
+    assert.deepStrictEqual(typesOf(blocks), ["user.message", "agent.message"]);
   });
 
   it("draws the reply as it is written last, after every event", () => {
@@ -77,36 +78,37 @@ describe("a thread's entries", () => {
       "Filing",
     );
 
-    expect(typesOf(blocks)).toStrictEqual(["user.message", "work", "draft"]);
-    expect(blocks.at(-1)).toStrictEqual({ key: "draft", kind: "draft", text: "Filing" });
+    assert.deepStrictEqual(typesOf(blocks), ["user.message", "work", "draft"]);
+    assert.deepStrictEqual(blocks.at(-1), { key: "draft", kind: "draft", text: "Filing" });
   });
 
   it("holds a turn under way from a message until a turn ends, a message sent mid-turn joining it", () => {
     const message = { text: "File these.", type: "user.message" };
-    expect(conversation().underWay).toBe(false);
-    expect(conversation(message).underWay).toBe(true);
-    expect(conversation(message, ended("done")).underWay).toBe(false);
-    expect(conversation(message, message, ended("cancelled")).underWay).toBe(false);
-    expect(conversation(message, ended("done"), message, used("a")).underWay).toBe(true);
+    assert.strictEqual(conversation().underWay, false);
+    assert.strictEqual(conversation(message).underWay, true);
+    assert.strictEqual(conversation(message, ended("done")).underWay, false);
+    assert.strictEqual(conversation(message, message, ended("cancelled")).underWay, false);
+    assert.strictEqual(conversation(message, ended("done"), message, used("a")).underWay, true);
   });
 
   it("says a tool and an ending in the person's words", () => {
-    expect(labelOf("search_library")).toStrictEqual(["Searched the library"]);
-    expect(labelOf("web_search")).toStrictEqual(["Searched the web"]);
-    expect(labelOf("web_fetch")).toStrictEqual(["Read a page"]);
-    expect(labelOf("a_tool_from_later")).toStrictEqual(["Used the library"]);
-    expect(endingWords("done")).toBe("");
-    expect(endingWords("cancelled")).toBe("Stopped.");
-    expect(endingWords("steps")).toBe(
+    assert.deepStrictEqual(labelOf("search_library"), ["Searched the library"]);
+    assert.deepStrictEqual(labelOf("web_search"), ["Searched the web"]);
+    assert.deepStrictEqual(labelOf("web_fetch"), ["Read a page"]);
+    assert.deepStrictEqual(labelOf("a_tool_from_later"), ["Used the library"]);
+    assert.strictEqual(endingWords("done"), "");
+    assert.strictEqual(endingWords("cancelled"), "Stopped.");
+    assert.strictEqual(
+      endingWords("steps"),
       "Stopped: the agent did as much as one turn may. Ask it to go on.",
     );
-    expect(endingWords("budget")).toBe(endingWords("allowance"));
+    assert.strictEqual(endingWords("budget"), endingWords("allowance"));
   });
 
   it("says a finished run of work by its calls", () => {
-    expect(doneWordsOf(conversation(progress).blocks)).toStrictEqual(["Thought it through"]);
-    expect(doneWordsOf(conversation(used("a")).blocks)).toStrictEqual(["Worked through 1 step"]);
-    expect(doneWordsOf(conversation(used("a"), used("b"), used("c")).blocks)).toStrictEqual([
+    assert.deepStrictEqual(doneWordsOf(conversation(progress).blocks), ["Thought it through"]);
+    assert.deepStrictEqual(doneWordsOf(conversation(used("a")).blocks), ["Worked through 1 step"]);
+    assert.deepStrictEqual(doneWordsOf(conversation(used("a"), used("b"), used("c")).blocks), [
       "Worked through 3 steps",
     ]);
   });
@@ -118,7 +120,8 @@ const refused = (code: string, data?: { readonly resetsAt: number }) =>
 describe("a refused send", () => {
   it("says the allowance is used, and when it fills again", () => {
     const budget = refused("AGENT_BUDGET", { resetsAt: Date.UTC(2026, 10, 6, 0, 0) });
-    expect(sendRefusalWords(budget, Date.UTC(2026, 10, 5, 12, 0))).toMatch(
+    assert.match(
+      sendRefusalWords(budget, Date.UTC(2026, 10, 5, 12, 0)),
       /^The agent has used today’s allowance\. It’s back at /u,
     );
   });
@@ -126,15 +129,15 @@ describe("a refused send", () => {
   it("says every account's day is spent apart from the person's own allowance", () => {
     const full = refused("SERVICE_UNAVAILABLE", { resetsAt: Date.UTC(2026, 10, 6, 0, 0) });
     const words = sendRefusalWords(full, Date.UTC(2026, 10, 5, 12, 0));
-    expect(words).toMatch(/^The built-in agent is at capacity for today\. It’s back at /u);
-    expect(words).not.toMatch(/allowance|Settings/u);
+    assert.match(words, /^The built-in agent is at capacity for today\. It’s back at /u);
+    assert.doesNotMatch(words, /allowance|Settings/u);
   });
 
   it("says the agent is off or out of reach, and any other refusal in its own sentence", () => {
     const off = refused("SERVICE_UNAVAILABLE");
-    expect(sendRefusalWords(off, 0)).toMatch(/turn it on in Settings/u);
-    expect(sendRefusalWords(refused("NOT_FOUND"), 0)).toBe("NOT_FOUND");
-    expect(sendRefusalWords(new Error("offline"), 0)).toBe("The agent couldn't be reached.");
+    assert.match(sendRefusalWords(off, 0), /turn it on in Settings/u);
+    assert.strictEqual(sendRefusalWords(refused("NOT_FOUND"), 0), "NOT_FOUND");
+    assert.strictEqual(sendRefusalWords(new Error("offline"), 0), "The agent couldn't be reached.");
   });
 });
 
@@ -151,12 +154,12 @@ describe("a conversation's blocks", () => {
       { text: "Done.", type: "agent.message" },
     );
 
-    expect(typesOf(blocks)).toStrictEqual(["user.message", "work", "agent.message"]);
+    assert.deepStrictEqual(typesOf(blocks), ["user.message", "work", "agent.message"]);
     const [, work] = blocks;
-    expect(work?.kind === "work" ? work.notes : null).toStrictEqual([
+    assert.deepStrictEqual(work?.kind === "work" ? work.notes : null, [
       { eventId: "1:1:0", text: "Looking first." },
     ]);
-    expect(usesOf(blocks)).toStrictEqual([
+    assert.deepStrictEqual(usesOf(blocks), [
       {
         kind: "done",
         label: "Searched the library",
@@ -184,8 +187,8 @@ describe("a conversation's blocks", () => {
       result("a", true, "Again."),
     );
 
-    expect(typesOf(blocks)).toStrictEqual(["work"]);
-    expect(usesOf(blocks)).toStrictEqual([
+    assert.deepStrictEqual(typesOf(blocks), ["work"]);
+    assert.deepStrictEqual(usesOf(blocks), [
       {
         kind: "done",
         label: "Searched the library",
@@ -197,15 +200,15 @@ describe("a conversation's blocks", () => {
   });
 
   it("tells a call that changes nothing in the library from one that writes", () => {
-    expect(readsOf("read_item")).toStrictEqual([true]);
-    expect(readsOf("web_fetch")).toStrictEqual([true]);
-    expect(readsOf("edit_item")).toStrictEqual([false]);
+    assert.deepStrictEqual(readsOf("read_item"), [true]);
+    assert.deepStrictEqual(readsOf("web_fetch"), [true]);
+    assert.deepStrictEqual(readsOf("edit_item"), [false]);
   });
 });
 
 describe("a thread's state", () => {
   it("says nothing while it rests, and that it works while it runs", () => {
-    expect(statusWords("idle")).toBe("");
-    expect(statusWords("running")).toBe("Working…");
+    assert.strictEqual(statusWords("idle"), "");
+    assert.strictEqual(statusWords("running"), "Working…");
   });
 });

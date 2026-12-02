@@ -1,9 +1,11 @@
 import { deferred } from "@repo/contract/deferred";
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { waitFor } from "@repo/contract/test-support/timers.test-utils";
 
 import { oneAtATime } from "./one-at-a-time.ts";
 
-describe(oneAtATime, () => {
+describe(oneAtATime.name, () => {
   it("runs one pass at a time, and exactly one more for every ask made while one ran", async () => {
     const holds = [deferred(), deferred()];
     const began: string[] = [];
@@ -14,12 +16,14 @@ describe(oneAtATime, () => {
     });
 
     const asks = [pass("first"), pass("second"), pass("third"), pass("fourth")];
-    expect(began).toStrictEqual(["first"]);
+    assert.deepStrictEqual(began, ["first"]);
     holds[0]?.resolve();
-    await expect.poll(() => began).toStrictEqual(["first", "first"]);
+    await waitFor(() => {
+      assert.deepStrictEqual(began, ["first", "first"]);
+    });
     holds[1]?.resolve();
     await Promise.all(asks);
-    expect(began).toHaveLength(2);
+    assert.strictEqual(began.length, 2);
   });
 
   it("starts over at the next ask after a pass that failed", async () => {
@@ -34,9 +38,9 @@ describe(oneAtATime, () => {
       }
     });
 
-    await expect(pass()).rejects.toThrow(/would not open/u);
+    await assert.rejects(pass(), /would not open/u);
     fails = false;
     await pass();
-    expect(ran).toBe(2);
+    assert.strictEqual(ran, 2);
   });
 });

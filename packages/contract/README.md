@@ -47,7 +47,7 @@ drive the fake cell in `test-support/`.
 ## Testing
 
 ```bash
-pnpm --filter @repo/contract test        # vitest, no platform, a 512MB heap
+pnpm --filter @repo/contract test        # node --test, a 512MB heap; typecheck holds the sources to no platform
 pnpm --filter @repo/contract typecheck
 ```
 

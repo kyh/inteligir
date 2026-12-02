@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { blankItemFields, stubFields } from "./item-makes.ts";
 import { readingAfter, takesRead, withReading } from "./item-reading.ts";
@@ -33,7 +34,7 @@ const landed = (reading: Reading, event: ReadingEvent) =>
 describe("a saved page's reading", () => {
   it("is one value an item's fields hold, and no other pairing of its parts", () => {
     for (const reading of [NONE, WAITING, AGAIN, READ, FAILED]) {
-      expect(libraryItemFieldsSchema.parse(linkWith(reading)).reading).toStrictEqual(reading);
+      assert.deepStrictEqual(libraryItemFieldsSchema.parse(linkWith(reading)).reading, reading);
     }
 
     for (const reading of [
@@ -42,39 +43,41 @@ describe("a saved page's reading", () => {
       { at: null, state: "read" },
       { state: "filled" },
     ]) {
-      expect(libraryItemFieldsSchema.validate({ ...linkWith(NONE), reading })).toBe(false);
+      assert.strictEqual(libraryItemFieldsSchema.validate({ ...linkWith(NONE), reading }), false);
     }
 
-    expect(
+    assert.deepStrictEqual(
       libraryItemFieldsSchema.parse({
         ...linkWith(NONE),
         reading: { at: AT, error: WHY, state: "read" },
       }).reading,
-    ).toStrictEqual(READ);
-    expect(
+      READ,
+    );
+    assert.deepStrictEqual(
       libraryItemFieldsSchema.parse({ ...linkWith(NONE), reading: { at: AT, state: "none" } })
         .reading,
-    ).toStrictEqual(NONE);
+      NONE,
+    );
   });
 
   it("waits once asked, keeping when it was last read, and lands a reading or its failure", () => {
-    expect(landed(NONE, ASKED)).toStrictEqual(WAITING);
-    expect(landed(READ, ASKED)).toStrictEqual(AGAIN);
-    expect(landed(FAILED, ASKED)).toStrictEqual(AGAIN);
-    expect(landed(WAITING, LANDED)).toStrictEqual({ at: LATER, state: "read" });
-    expect(landed(WAITING, BROKE)).toStrictEqual({
+    assert.deepStrictEqual(landed(NONE, ASKED), WAITING);
+    assert.deepStrictEqual(landed(READ, ASKED), AGAIN);
+    assert.deepStrictEqual(landed(FAILED, ASKED), AGAIN);
+    assert.deepStrictEqual(landed(WAITING, LANDED), { at: LATER, state: "read" });
+    assert.deepStrictEqual(landed(WAITING, BROKE), {
       at: LATER,
       error: "Timed out.",
       state: "failed",
     });
-    expect(landed(FAILED, LANDED)).toStrictEqual({ at: LATER, state: "read" });
+    assert.deepStrictEqual(landed(FAILED, LANDED), { at: LATER, state: "read" });
   });
 
   it("lands nothing on a note, and no failure over a read", () => {
     const note = blankItemFields(AT);
-    expect(withReading(note, LANDED)).toStrictEqual(note);
-    expect(withReading(note, BROKE)).toStrictEqual(note);
-    expect(readingAfter(READ, BROKE)).toStrictEqual(READ);
+    assert.deepStrictEqual(withReading(note, LANDED), note);
+    assert.deepStrictEqual(withReading(note, BROKE), note);
+    assert.deepStrictEqual(readingAfter(READ, BROKE), READ);
   });
 
   it("takes a device's read that found an article, only while it waits or failed with none of its own", () => {
@@ -84,8 +87,8 @@ describe("a saved page's reading", () => {
       takesRead(reading, false, found),
     );
 
-    expect(takers).toStrictEqual([WAITING, AGAIN, FAILED]);
-    expect(takesRead(WAITING, true, found)).toBe(false);
-    expect(takesRead(WAITING, false, { article: [] })).toBe(false);
+    assert.deepStrictEqual(takers, [WAITING, AGAIN, FAILED]);
+    assert.strictEqual(takesRead(WAITING, true, found), false);
+    assert.strictEqual(takesRead(WAITING, false, { article: [] }), false);
   });
 });

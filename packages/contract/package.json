@@ -62,11 +62,12 @@
     "./test-support/refusal-response.test-utils": "./src/test-support/refusal-response.test-utils.ts",
     "./test-support/seeded-random.test-utils": "./src/test-support/seeded-random.test-utils.ts",
     "./text/clip-text": "./src/text/clip-text.ts",
-    "./text/safe-decode": "./src/text/safe-decode.ts"
+    "./text/safe-decode": "./src/text/safe-decode.ts",
+    "./test-support/timers.test-utils": "./src/test-support/timers.test-utils.ts"
   },
   "scripts": {
-    "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "test": "node --test --test-concurrency=2 --max-old-space-size=512 --no-experimental-webstorage \"src/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.src.json"
   },
   "dependencies": {
     "@noble/hashes": "catalog:",
@@ -79,8 +80,8 @@
   "devDependencies": {
     "@kyh/tsconfig": "catalog:",
     "@orpc/server": "catalog:",
+    "@types/node": "catalog:",
     "msw": "catalog:",
-    "typescript": "catalog:",
-    "vitest": "catalog:"
+    "typescript": "catalog:"
   }
 }

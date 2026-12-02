@@ -4,7 +4,8 @@
     // WebWorker, not DOM: fetch and crypto with no document, as on every runtime this loads in;
     // ES2023, the stdlib of the oldest of them, not node.json's ESNext
     "lib": ["ES2023", "WebWorker"],
-    "types": []
+    // the suites run on node; tsconfig.src.json checks the sources without its globals
+    "types": ["node"]
   },
-  "include": ["src", "vitest.config.ts"]
+  "include": ["src"]
 }

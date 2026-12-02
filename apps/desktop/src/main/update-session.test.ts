@@ -1,4 +1,5 @@
-import { assert, describe, test } from "vitest";
+import assert from "node:assert/strict";
+import { describe, test } from "node:test";
 
 import { apply, percentOf, wire } from "./update-session.ts";
 import type { Phase, Step, UpdateEvent } from "./update-session.ts";

@@ -2,7 +2,8 @@ import { mkdtemp, readFile, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { credentialsPath, forgetHeld, readHeld, writeHeld } from "./credentials.ts";
 
@@ -18,23 +19,23 @@ describe("the sign-in kept on this computer", () => {
       site: "https://inteligir.com",
     };
 
-    await expect(readHeld(file)).resolves.toBeNull();
+    assert.strictEqual(await readHeld(file), null);
     await writeHeld(file, held);
-    await expect(readHeld(file)).resolves.toStrictEqual(held);
+    assert.deepStrictEqual(await readHeld(file), held);
     const { mode } = await stat(file);
-    expect(mode % 0o1000).toBe(0o600);
-    expect(JSON.parse(await readFile(file, "utf-8"))).toStrictEqual(held);
+    assert.strictEqual(mode % 0o1000, 0o600);
+    assert.deepStrictEqual(JSON.parse(await readFile(file, "utf-8")), held);
 
     await forgetHeld(file);
-    await expect(readHeld(file)).resolves.toBeNull();
+    assert.strictEqual(await readHeld(file), null);
   });
 
   it("reads a file it can't make sense of as signed out", async () => {
     const file = credentialsPath({ XDG_CONFIG_HOME: await configHome() });
     await writeHeld(file, { bearer: "b", email: "e", site: "https://inteligir.com" });
     await writeFile(file, "{ half");
-    await expect(readHeld(file)).resolves.toBeNull();
+    assert.strictEqual(await readHeld(file), null);
     await writeFile(file, JSON.stringify({ bearer: "b", email: "e", site: "not an address" }));
-    await expect(readHeld(file)).resolves.toBeNull();
+    assert.strictEqual(await readHeld(file), null);
   });
 });

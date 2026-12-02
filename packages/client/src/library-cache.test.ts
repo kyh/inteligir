@@ -2,7 +2,8 @@ import { createORPCErrorFromJson } from "@orpc/client";
 import { createTanstackQueryUtils } from "@orpc/tanstack-query";
 import { MutationObserver, QueryClient } from "@tanstack/query-core";
 import type { QueryKey } from "@tanstack/query-core";
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { deferred } from "@repo/contract/deferred";
 import { createFakeCell } from "@repo/contract/test-support/fake-cell.test-utils";
@@ -71,20 +72,20 @@ describe("what an answer of what moved reads again", () => {
       threads: [],
     });
 
-    expect(staleOf()).toStrictEqual(["note", "page", "scopes", "titles"]);
-    expect(items).toStrictEqual(new Set([note.id, other.id]));
+    assert.deepStrictEqual(staleOf(), ["note", "page", "scopes", "titles"]);
+    assert.deepStrictEqual(items, new Set([note.id, other.id]));
   });
 
   it("reads again the rail's scopes for a folder that moved, and a thread for its turn or its undo", () => {
     const { moved, staleOf } = heldReads();
-    expect(moved({ tree: true, items: [], threads: [THREAD] })).toStrictEqual(new Set());
-    expect(staleOf()).toStrictEqual(["scopes", "threads", "undoable"]);
+    assert.deepStrictEqual(moved({ tree: true, items: [], threads: [THREAD] }), new Set());
+    assert.deepStrictEqual(staleOf(), ["scopes", "threads", "undoable"]);
   });
 
   it("reads every item and every thread again when more moved than an answer names", () => {
     const { moved, staleOf } = heldReads();
-    expect(moved({ tree: false, items: "all", threads: "all" })).toBeNull();
-    expect(staleOf()).toStrictEqual([
+    assert.strictEqual(moved({ tree: false, items: "all", threads: "all" }), null);
+    assert.deepStrictEqual(staleOf(), [
       "note",
       "other",
       "page",
@@ -116,10 +117,10 @@ describe("what moved, while a write waits in the library's queue", () => {
       ],
       threads: [],
     });
-    expect(staleOf()).toStrictEqual(["other"]);
+    assert.deepStrictEqual(staleOf(), ["other"]);
     answer.resolve();
     await landing;
-    expect(staleOf()).toStrictEqual(["note", "other", "page", "scopes", "titles"]);
+    assert.deepStrictEqual(staleOf(), ["note", "other", "page", "scopes", "titles"]);
   });
 });
 
@@ -128,10 +129,10 @@ const defined = (code: string) =>
 
 describe("a read that did not land", () => {
   it("is asked again when it met no answer or a busy cell, never for a refusal", () => {
-    expect(retryUnlessRefused(0, new TypeError("Failed to fetch"))).toBe(true);
-    expect(retryUnlessRefused(0, defined("TOO_MANY_REQUESTS"))).toBe(true);
-    expect(retryUnlessRefused(3, new TypeError("Failed to fetch"))).toBe(false);
-    expect(retryUnlessRefused(0, defined("NOT_FOUND"))).toBe(false);
-    expect(retryUnlessRefused(0, defined("UNAUTHORIZED"))).toBe(false);
+    assert.strictEqual(retryUnlessRefused(0, new TypeError("Failed to fetch")), true);
+    assert.strictEqual(retryUnlessRefused(0, defined("TOO_MANY_REQUESTS")), true);
+    assert.strictEqual(retryUnlessRefused(3, new TypeError("Failed to fetch")), false);
+    assert.strictEqual(retryUnlessRefused(0, defined("NOT_FOUND")), false);
+    assert.strictEqual(retryUnlessRefused(0, defined("UNAUTHORIZED")), false);
   });
 });

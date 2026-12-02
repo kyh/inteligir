@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import { EXTENSION_ID, EXTENSION_ORIGIN, EXTENSION_PUBLIC_KEY } from "./extension-identity.ts";
 
 const A = "a".codePointAt(0) ?? 0;
@@ -12,10 +13,10 @@ const idOfKey = (key: string) =>
 
 describe("the extension's identity", () => {
   it("is the id Chrome derives from the committed key", () => {
-    expect(idOfKey(EXTENSION_PUBLIC_KEY)).toBe(EXTENSION_ID);
+    assert.strictEqual(idOfKey(EXTENSION_PUBLIC_KEY), EXTENSION_ID);
   });
 
   it("calls from the origin a browser names for that id: its scheme and id, with no path", () => {
-    expect(EXTENSION_ORIGIN).toBe(`chrome-extension://${EXTENSION_ID}`);
+    assert.strictEqual(EXTENSION_ORIGIN, `chrome-extension://${EXTENSION_ID}`);
   });
 });

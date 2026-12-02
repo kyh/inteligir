@@ -1,6 +1,7 @@
 import type { CallOutcome } from "@repo/contract/rpc/call-outcome";
 import { deferred } from "@repo/contract/deferred";
-import { describe, expect, it, test } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it, test } from "node:test";
 import { z } from "zod";
 
 import { memoryKv } from "./test-support/memory-kv.test-utils.ts";
@@ -58,10 +59,16 @@ describe("a waiting save", () => {
     await saves.keep(stampOf(SECOND), pageOf(SECOND));
     const first = await saves.keep(stampOf(FIRST), pageOf(FIRST));
 
-    expect(first).toStrictEqual({ ...stampOf(FIRST), payload: pageOf(FIRST), refused: null });
-    expect([...storage.held.keys()].toSorted()).toStrictEqual([`save:${FIRST}`, `save:${SECOND}`]);
+    assert.deepStrictEqual(first, { ...stampOf(FIRST), payload: pageOf(FIRST), refused: null });
+    assert.deepStrictEqual([...storage.held.keys()].toSorted(), [
+      `save:${FIRST}`,
+      `save:${SECOND}`,
+    ]);
     const listed = await saves.list();
-    expect(listed.map((save) => save.opId)).toStrictEqual([FIRST, SECOND]);
+    assert.deepStrictEqual(
+      listed.map((save) => save.opId),
+      [FIRST, SECOND],
+    );
   });
 
   it("is read from the store at every step, so a queue made later holds what an earlier one kept", async () => {
@@ -71,8 +78,8 @@ describe("a waiting save", () => {
     const relaunched = queueOver(storage).saves;
     const { send, sent } = sending({});
     await relaunched.pass(send);
-    expect(sent).toStrictEqual([FIRST]);
-    await expect(saves.list()).resolves.toStrictEqual([]);
+    assert.deepStrictEqual(sent, [FIRST]);
+    assert.deepStrictEqual(await saves.list(), []);
   });
 
   it("goes once it lands, and the pass goes on to the next", async () => {
@@ -81,22 +88,21 @@ describe("a waiting save", () => {
     await saves.keep(stampOf(SECOND), pageOf(SECOND));
     const { send, sent } = sending({});
     await saves.pass(send);
-    expect(sent).toStrictEqual([FIRST, SECOND]);
-    expect([...storage.held.keys()]).toStrictEqual([]);
+    assert.deepStrictEqual(sent, [FIRST, SECOND]);
+    assert.deepStrictEqual([...storage.held.keys()], []);
   });
 
-  it.each(["connection", "sign-in", "update"] as const)(
-    "stays as it was kept while it waits for %s, and the rest wait with it",
-    async (waitsFor) => {
+  for (const waitsFor of ["connection", "sign-in", "update"] as const) {
+    it(`stays as it was kept while it waits for ${waitsFor}, and the rest wait with it`, async () => {
       const { saves } = queueOver();
       const first = await saves.keep(stampOf(FIRST), pageOf(FIRST));
       const second = await saves.keep(stampOf(SECOND), pageOf(SECOND));
       const { send, sent } = sending({ [FIRST]: { for: waitsFor, kind: "wait" } });
       await saves.pass(send);
-      expect(sent).toStrictEqual([FIRST]);
-      await expect(saves.list()).resolves.toStrictEqual([first, second]);
-    },
-  );
+      assert.deepStrictEqual(sent, [FIRST]);
+      assert.deepStrictEqual(await saves.list(), [first, second]);
+    });
+  }
 
   it("is parked with the library's words when no resend can land it, and no pass sends it until it is tried again", async () => {
     const { saves } = queueOver();
@@ -104,18 +110,18 @@ describe("a waiting save", () => {
     await saves.keep(stampOf(SECOND), pageOf(SECOND));
     const refusing = sending({ [FIRST]: FULL });
     await saves.pass(refusing.send);
-    expect(refusing.sent).toStrictEqual([FIRST, SECOND]);
-    await expect(saves.list()).resolves.toStrictEqual([{ ...first, refused: FULL.message }]);
+    assert.deepStrictEqual(refusing.sent, [FIRST, SECOND]);
+    assert.deepStrictEqual(await saves.list(), [{ ...first, refused: FULL.message }]);
 
     const later = sending({});
     await saves.pass(later.send);
-    expect(later.sent).toStrictEqual([]);
+    assert.deepStrictEqual(later.sent, []);
 
     await saves.retry(FIRST);
-    await expect(saves.list()).resolves.toStrictEqual([first]);
+    assert.deepStrictEqual(await saves.list(), [first]);
     await saves.pass(later.send);
-    expect(later.sent).toStrictEqual([FIRST]);
-    await expect(saves.list()).resolves.toStrictEqual([]);
+    assert.deepStrictEqual(later.sent, [FIRST]);
+    assert.deepStrictEqual(await saves.list(), []);
   });
 
   it("is let go for good when the person says so", async () => {
@@ -123,7 +129,7 @@ describe("a waiting save", () => {
     await saves.keep(stampOf(FIRST), pageOf(FIRST));
     await saves.settle(FIRST, FULL);
     await saves.discard(FIRST);
-    expect([...storage.held.keys()]).toStrictEqual([]);
+    assert.deepStrictEqual([...storage.held.keys()], []);
   });
 
   it("goes with its deleted account, which stops the pass", async () => {
@@ -132,8 +138,8 @@ describe("a waiting save", () => {
     const second = await saves.keep(stampOf(SECOND), pageOf(SECOND));
     const { send, sent } = sending({ [FIRST]: { kind: "gone" } });
     await saves.pass(send);
-    expect(sent).toStrictEqual([FIRST]);
-    await expect(saves.list()).resolves.toStrictEqual([second]);
+    assert.deepStrictEqual(sent, [FIRST]);
+    assert.deepStrictEqual(await saves.list(), [second]);
   });
 
   it("is left as it is by a pass that skips it, which goes on", async () => {
@@ -142,19 +148,19 @@ describe("a waiting save", () => {
     await saves.keep(stampOf(SECOND), pageOf(SECOND));
     const { send, sent } = sending({ [FIRST]: { kind: "skipped" } });
     await saves.pass(send);
-    expect(sent).toStrictEqual([FIRST, SECOND]);
-    await expect(saves.list()).resolves.toStrictEqual([first]);
+    assert.deepStrictEqual(sent, [FIRST, SECOND]);
+    assert.deepStrictEqual(await saves.list(), [first]);
   });
 
   it("is settled by a try made outside a pass as a pass settles it", async () => {
     const { saves } = queueOver();
     const first = await saves.keep(stampOf(FIRST), pageOf(FIRST));
     await saves.settle(FIRST, { for: "connection", kind: "wait" });
-    await expect(saves.list()).resolves.toStrictEqual([first]);
+    assert.deepStrictEqual(await saves.list(), [first]);
     await saves.settle(FIRST, FULL);
-    await expect(saves.list()).resolves.toStrictEqual([{ ...first, refused: FULL.message }]);
+    assert.deepStrictEqual(await saves.list(), [{ ...first, refused: FULL.message }]);
     await saves.settle(FIRST, LANDED);
-    await expect(saves.list()).resolves.toStrictEqual([]);
+    assert.deepStrictEqual(await saves.list(), []);
   });
 
   it("stays gone when it was let go while its call was on its way, whatever the call answered", async () => {
@@ -171,7 +177,7 @@ describe("a waiting save", () => {
     await saves.clear();
     answer.resolve();
     await passing;
-    expect([...storage.held.keys()]).toStrictEqual([]);
+    assert.deepStrictEqual([...storage.held.keys()], []);
   });
 
   it("is not sent by a pass under way once it was let go", async () => {
@@ -185,7 +191,7 @@ describe("a waiting save", () => {
 
       return LANDED;
     });
-    expect(sent).toStrictEqual([FIRST]);
+    assert.deepStrictEqual(sent, [FIRST]);
   });
 
   it("is dropped, never sent, when its record is not one this build reads", async () => {
@@ -195,8 +201,8 @@ describe("a waiting save", () => {
     await storage.setItem("other", "kept");
     const { send, sent } = sending({});
     await saves.pass(send);
-    expect(sent).toStrictEqual([]);
-    expect([...storage.held.keys()]).toStrictEqual(["other"]);
+    assert.deepStrictEqual(sent, []);
+    assert.deepStrictEqual([...storage.held.keys()], ["other"]);
   });
 
   it("goes where the host names it, or with every other", async () => {
@@ -205,9 +211,9 @@ describe("a waiting save", () => {
     const second = await saves.keep(stampOf(SECOND), pageOf(SECOND));
     await storage.setItem("other", "kept");
     await saves.clear((save) => save.opId === FIRST);
-    await expect(saves.list()).resolves.toStrictEqual([second]);
+    assert.deepStrictEqual(await saves.list(), [second]);
     await saves.clear();
-    expect([...storage.held.keys()]).toStrictEqual(["other"]);
+    assert.deepStrictEqual([...storage.held.keys()], ["other"]);
   });
 
   it("tells whoever listens what is kept after each change", async () => {
@@ -224,7 +230,7 @@ describe("a waiting save", () => {
     await saves.discard(FIRST);
     stop();
     await saves.keep(stampOf(THIRD), pageOf(THIRD));
-    expect(told).toStrictEqual([["1"], ["1", "2"], ["1!", "2"], ["1!"], []]);
+    assert.deepStrictEqual(told, [["1"], ["1", "2"], ["1!", "2"], ["1!"], []]);
   });
 
   it("takes the place of one the same that waits, so a page saved again waits once, and leaves one parked", async () => {
@@ -234,7 +240,7 @@ describe("a waiting save", () => {
     await saves.settle(FIRST, FULL);
     await saves.keep(stampOf(SECOND), page);
     const third = await saves.keep(stampOf(THIRD), page);
-    await expect(saves.list()).resolves.toStrictEqual([
+    assert.deepStrictEqual(await saves.list(), [
       { ...stampOf(FIRST), payload: page, refused: FULL.message },
       third,
     ]);
@@ -249,7 +255,7 @@ describe("a waiting save", () => {
     await saves.keep(stampOf(THIRD), pageOf(THIRD));
     const again = { ...FULL, message: "Your library is still full." };
     await saves.pass(sending({ [SECOND]: again, [THIRD]: FULL }).send);
-    await expect(saves.list()).resolves.toStrictEqual([
+    assert.deepStrictEqual(await saves.list(), [
       { ...parked, refused: again.message },
       { ...stampOf(THIRD), payload: pageOf(THIRD), refused: FULL.message },
     ]);
@@ -258,12 +264,12 @@ describe("a waiting save", () => {
   it("says a store that would not write, and keeps nothing", async () => {
     const { saves, storage } = queueOver();
     storage.failWrites(true);
-    await expect(saves.keep(stampOf(FIRST), pageOf(FIRST))).rejects.toThrow(/full/u);
+    await assert.rejects(saves.keep(stampOf(FIRST), pageOf(FIRST)), /full/u);
     storage.failWrites(false);
-    await expect(saves.list()).resolves.toStrictEqual([]);
+    assert.deepStrictEqual(await saves.list(), []);
   });
 });
 
 test("counts the saves that wait in one phrase for every device", () => {
-  expect([1, 2].map(savesWaiting)).toStrictEqual(["1 save waiting", "2 saves waiting"]);
+  assert.deepStrictEqual([1, 2].map(savesWaiting), ["1 save waiting", "2 saves waiting"]);
 });

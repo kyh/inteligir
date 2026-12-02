@@ -1,5 +1,6 @@
 import { createORPCErrorFromJson } from "@orpc/client";
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { refusalText } from "./refusal-text.ts";
 
@@ -14,11 +15,11 @@ describe("what a failed cell call says", () => {
       message: "Your library is full.",
     });
 
-    expect(refusalText(refused, FALLBACK)).toBe("Your library is full.");
+    assert.strictEqual(refusalText(refused, FALLBACK), "Your library is full.");
   });
 
   it("says the screen's fallback for no answer, a fault and anything else, never its words", () => {
-    expect(refusalText(new TypeError("Failed to fetch"), FALLBACK)).toBe(FALLBACK);
+    assert.strictEqual(refusalText(new TypeError("Failed to fetch"), FALLBACK), FALLBACK);
 
     const fault = createORPCErrorFromJson({
       code: "INTERNAL_SERVER_ERROR",
@@ -27,7 +28,7 @@ describe("what a failed cell call says", () => {
       message: "Internal server error",
     });
 
-    expect(refusalText(fault, FALLBACK)).toBe(FALLBACK);
-    expect(refusalText(undefined, FALLBACK)).toBe(FALLBACK);
+    assert.strictEqual(refusalText(fault, FALLBACK), FALLBACK);
+    assert.strictEqual(refusalText(undefined, FALLBACK), FALLBACK);
   });
 });

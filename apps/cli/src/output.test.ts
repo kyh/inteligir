@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { printable } from "./output.ts";
 import { UsageError } from "./tool-args.ts";
@@ -13,19 +14,19 @@ const ANSWER = {
 
 describe("--field", () => {
   it("walks a dotted path, by [n] or .n, counting a negative index from the end", () => {
-    expect(printable(ANSWER, "hits[0].title")).toBe("Tulips");
-    expect(printable(ANSWER, "hits.1.id")).toBe("b");
-    expect(printable(ANSWER, "hits[-1].title")).toBe("Roses");
-    expect(printable(ANSWER, "cursor")).toBe("null");
-    expect(printable(ANSWER, "hits[0]")).toBe(JSON.stringify(ANSWER.hits[0], null, 2));
+    assert.strictEqual(printable(ANSWER, "hits[0].title"), "Tulips");
+    assert.strictEqual(printable(ANSWER, "hits.1.id"), "b");
+    assert.strictEqual(printable(ANSWER, "hits[-1].title"), "Roses");
+    assert.strictEqual(printable(ANSWER, "cursor"), "null");
+    assert.strictEqual(printable(ANSWER, "hits[0]"), JSON.stringify(ANSWER.hits[0], null, 2));
   });
 
   it("refuses a path that names nothing", () => {
-    expect(() => printable(ANSWER, "hits[5].title")).toThrow(UsageError);
-    expect(() => printable(ANSWER, "nope")).toThrow(UsageError);
+    assert.throws(() => printable(ANSWER, "hits[5].title"), UsageError);
+    assert.throws(() => printable(ANSWER, "nope"), UsageError);
   });
 
   it("prints the whole answer as JSON without one", () => {
-    expect(printable(ANSWER, null)).toBe(JSON.stringify(ANSWER, null, 2));
+    assert.strictEqual(printable(ANSWER, null), JSON.stringify(ANSWER, null, 2));
   });
 });
