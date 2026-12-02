@@ -54,9 +54,10 @@ what it may reach, and how it builds.
 - **A web picture right-clicked is fetched by the worker and saved as a file; only one it cannot
   reach is saved as its address for the cloud to fetch.** Its cookies go only to the tab's own
   origin, which `activeTab` grants. `apps/extension/src/entrypoints/background.ts`.
-- **Choosing a folder, tags and a note before saving is a setting, off by default.** Off, the popup
-  saves its tab as it opens; on, it opens a card, and a right-click, the area shortcut or a drag hands
-  the card what it caught through `action.openPopup`, saving at once where the popup cannot open.
+- **Choosing a folder, tags and a note before saving is a setting, on by default.** On, the popup
+  opens a card, and a right-click, the area shortcut or a drag hands the card what it caught through
+  `action.openPopup`, saving at once where the popup cannot open; off, the popup saves its tab as it
+  opens.
   The popup holds a screenshot's bytes until Save, since the worker dies 30 s after its last event.
   A page the library already holds is moved and tagged as the card said; its note is not added.
   `apps/extension/src/entrypoints/popup/save-card.tsx`.

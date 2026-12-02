@@ -149,7 +149,7 @@ const SAVE_FAILED: Outcome = { kind: "refused", reason: "failed" };
 
 const SHOT_FAILED: Shot = { kind: "refused", reason: "failed" };
 
-export const ASK_FIRST_OFF: Prefs = { askFirst: false, folderId: null };
+export const DEFAULT_PREFS: Prefs = { askFirst: true, folderId: null };
 
 const answerTo = async <T, U>(request: ExtensionRequest, schema: z.ZodType<T>, unread: U) => {
   try {
@@ -187,7 +187,7 @@ export const askWorker: WorkerAsks = {
     return answer.held;
   },
   outline: async () => await answerTo({ type: "outline" }, outlineSchema, null),
-  prefs: async () => await answerTo({ type: "prefs" }, prefsSchema, ASK_FIRST_OFF),
+  prefs: async () => await answerTo({ type: "prefs" }, prefsSchema, DEFAULT_PREFS),
   retry: async (opId) => await answerTo({ opId, type: "retry" }, heldSavesSchema, null),
   save: async (tabId) => await answerTo({ tabId, type: "save" }, outcomeSchema, SAVE_FAILED),
   saves: async () => await answerTo({ type: "saves" }, heldSavesSchema, null),

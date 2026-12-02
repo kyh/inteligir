@@ -1,7 +1,7 @@
 import { browser } from "wxt/browser";
 import { z } from "zod";
 
-import { ASK_FIRST_OFF } from "../messages.ts";
+import { DEFAULT_PREFS } from "../messages.ts";
 import type { Prefs } from "../messages.ts";
 
 const PREFS_KEY = "prefs";
@@ -15,7 +15,7 @@ export const readPrefs = async () => {
   const held = await browser.storage.local.get(PREFS_KEY);
   const parsed = keptSchema.safeParse(held[PREFS_KEY]);
 
-  return (parsed.success ? parsed.data : ASK_FIRST_OFF) satisfies Prefs;
+  return (parsed.success ? parsed.data : DEFAULT_PREFS) satisfies Prefs;
 };
 
 export const keepPrefs = async (prefs: Prefs) => {

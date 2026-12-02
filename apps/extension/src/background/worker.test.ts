@@ -283,4 +283,12 @@ describe("the worker", () => {
     assert.deepStrictEqual(await ask({ opId: WAITING.opId, type: "discard" }), NONE_HELD);
     assert.deepStrictEqual(await queuedSaves(), []);
   });
+
+  it("asks for a folder, tags and a note before saving until the popup turns that off", async () => {
+    startWorker({ storeBuild: false });
+    assert.deepStrictEqual(await ask({ type: "prefs" }), { askFirst: true, folderId: null });
+    const off = { askFirst: false, folderId: null };
+    await ask({ prefs: off, type: "setPrefs" });
+    assert.deepStrictEqual(await ask({ type: "prefs" }), off);
+  });
 });

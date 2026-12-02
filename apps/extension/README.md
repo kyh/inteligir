@@ -3,7 +3,7 @@
 The Chromium extension (Chrome, Arc, Brave, Edge, Vivaldi): a toolbar button
 and a right-click Save that read the page you're on with `@repo/page-reader`,
 save a picture, or take a screenshot of what shows, the whole page or an area
-(Alt+Shift+S), optionally after a card for its folder, tags and note, and save
+(Alt+Shift+S), after a card for its folder, tags and note you can turn off, and save
 it to your library over `/v1`, under the browser's own sign-in to the
 site, keeping a save the cloud did not answer until it lands and one the library
 refused until you try it again or let it go (`@repo/client`'s waiting saves).
