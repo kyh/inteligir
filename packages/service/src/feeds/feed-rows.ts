@@ -1,3 +1,5 @@
+import { FEED_REFUSAL_TEXT, feedRowSchema } from "@repo/contract/library/feeds";
+import type { FeedRefusal } from "@repo/contract/library/feeds";
 import { FeedRefusedError } from "@repo/contract/rpc/v1-errors";
 import { db } from "@repo/db/drizzle-client";
 import { z } from "zod";
@@ -7,10 +9,21 @@ import type { PageFetch } from "../fill/page-fetch.ts";
 import { answer, reading, writing } from "../library/library-access.ts";
 import { writeLibrary } from "../library/library-store.ts";
 import { resolveFeed } from "./feed-fetch.ts";
-import { checkFeedNow, followedSchema, followFeed, listFeeds, unfollowFeed } from "./feed-store.ts";
+import {
+  checkFeedNow,
+  fileFeed,
+  followedSchema,
+  followFeed,
+  listFeeds,
+  unfollowFeed,
+} from "./feed-store.ts";
+
+const refused = (reason: FeedRefusal) =>
+  new FeedRefusedError({ data: { reason }, message: FEED_REFUSAL_TEXT[reason] });
 
 const removedSchema = z.object({ removed: z.boolean() });
 const askedSchema = z.object({ asked: z.literal(true) });
+const filedSchema = z.object({ feed: feedRowSchema });
 
 export const feedRows = (fetch: PageFetch) => ({
   check: writing.feeds.check.handler(async ({ context, input }) =>
@@ -22,11 +35,20 @@ export const feedRows = (fetch: PageFetch) => ({
       ),
     ),
   ),
+  file: writing.feeds.file.handler(async ({ context, input }) =>
+    answer(
+      await writeLibrary(
+        context.library,
+        { answer: filedSchema, opId: input.opId },
+        async (scope) => await fileFeed(scope, input.id, input.parentId),
+      ),
+    ),
+  ),
   follow: writing.feeds.follow.handler(async ({ context, input }) => {
     const resolution = await resolveFeed(fetch, input.address);
 
     if (!resolution.ok) {
-      throw new FeedRefusedError({ data: { reason: resolution.reason } });
+      throw refused(resolution.reason);
     }
 
     const followed = answer(
@@ -38,7 +60,7 @@ export const feedRows = (fetch: PageFetch) => ({
     );
 
     if (followed.kind === "full") {
-      throw new FeedRefusedError({ data: { reason: "full" } });
+      throw refused("full");
     }
 
     return { created: followed.created, feed: followed.feed };

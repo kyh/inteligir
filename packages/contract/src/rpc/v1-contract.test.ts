@@ -63,6 +63,7 @@ const LIBRARY_READS = new Set([
   "agent.status",
   "agent.undoable",
   "changes",
+  "feeds.list",
   "files.reserve",
   "guide",
   "heads",
@@ -81,7 +82,7 @@ const LIBRARY_READS = new Set([
   "search",
 ]);
 
-const RESENT_UNKEYED = new Set(["agent.undo", "files.settle", "items.saveBody"]);
+const RESENT_UNKEYED = new Set(["agent.undo", "feeds.check", "files.settle", "items.saveBody"]);
 
 const UUID_V7 = "01890a5d-ac96-774b-bcce-b302099a8057";
 const UUID_V4 = "4c0b1f2a-8d3e-4f6a-9b1c-2d3e4f5a6b7c";
@@ -214,6 +215,21 @@ describe("/v1's error statuses", () => {
           devices: {
             list: os.account.devices.list.handler(({ errors }) => {
               throw errors.CLIENT_OUTDATED();
+            }),
+          },
+        },
+      },
+    },
+    {
+      code: "FEED_REFUSED",
+      data: { reason: "not-a-feed" },
+      refusal: async (client) =>
+        await refusalOf(client.library.feeds.follow({ address: "https://a.example/" })),
+      router: {
+        library: {
+          feeds: {
+            follow: os.library.feeds.follow.handler(({ errors }) => {
+              throw errors.FEED_REFUSED({ data: { reason: "not-a-feed" } });
             }),
           },
         },

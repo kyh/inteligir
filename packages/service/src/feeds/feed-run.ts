@@ -19,10 +19,7 @@ type FeedJob = z.infer<typeof feedJobSchema>;
 const feedWriter = (accountId: string) =>
   ({ accountId, actor: { kind: "import" } }) satisfies LibraryWriter;
 
-export const newPosts = (
-  held: Pick<HeldFeed, "checkedAt" | "seen">,
-  posts: readonly FeedPost[],
-) => {
+const newPosts = (held: Pick<HeldFeed, "checkedAt" | "seen">, posts: readonly FeedPost[]) => {
   const seen = new Set(held.seen);
   const fresh = posts.filter((post) => !seen.has(post.key));
   const take = held.checkedAt === null ? FIRST_TAKE : LATER_TAKE;

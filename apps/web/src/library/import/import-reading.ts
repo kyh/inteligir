@@ -5,16 +5,26 @@ import { freshTally, ImportStoppedError } from "./import-landing.ts";
 import type { ImportCell, ImportReader, ImportTally } from "./import-landing.ts";
 import type { ImportAsk, ImportCounts, ImportNews } from "./import-news.ts";
 import type { ImportSource } from "./import-sources.ts";
+import { readInstagramSaved } from "./instagram-saved.ts";
 import { readMarkdownZip } from "./markdown-import.ts";
+import { readMymindCards } from "./mymind-cards.ts";
 import { readRaindropCsv } from "./raindrop-csv.ts";
+import { readRedditSaved } from "./reddit-saved.ts";
+import { readXLikes } from "./x-likes.ts";
+import { readYoutubePlaylists } from "./youtube-playlists.ts";
 
 const IMPORT_INTERRUPTED =
   "The import stopped before it finished. Choose the file again to carry on; what it added stays.";
 
 const READERS: Readonly<Record<ImportSource, ImportReader>> = {
   bookmarks: readBookmarksHtml,
+  instagram: readInstagramSaved,
   markdown: readMarkdownZip,
+  mymind: readMymindCards,
   raindrop: readRaindropCsv,
+  reddit: readRedditSaved,
+  "x-likes": readXLikes,
+  youtube: readYoutubePlaylists,
 };
 
 const countsOf = ({ added, alreadySaved, unreadable }: ImportTally) =>

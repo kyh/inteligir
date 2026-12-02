@@ -801,6 +801,11 @@ const feedsContract = {
     )
     .output(z.object({ created: z.boolean(), feed: feedRowSchema })),
 
+  file: signedBase
+    .errors({ [NotFoundError.code]: NotFoundError })
+    .input(z.strictObject({ id: idSchema, opId, parentId: idSchema.nullable() }))
+    .output(z.object({ feed: feedRowSchema })),
+
   list: signedBase.output(z.object({ feeds: z.array(feedRowSchema) })),
 
   unfollow: signedBase

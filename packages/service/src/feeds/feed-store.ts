@@ -116,6 +116,18 @@ export const followFeed = async (
   return { created: true, feed: row, kind: "followed" } satisfies Followed;
 };
 
+export const fileFeed = async (scope: WriteScope, feedId: string, parentId: string | null) => {
+  const parent = await parentFor(scope, parentId);
+
+  const [filed] = await scope.tx
+    .update(feed)
+    .set({ parentId: parent })
+    .where(and(eq(feed.accountId, scope.accountId), eq(feed.id, feedId)))
+    .returning(ROW);
+
+  return { feed: feedRowSchema.parse(filed ?? refuse({ kind: "not-found" })) };
+};
+
 export const unfollowFeed = async (scope: WriteScope, feedId: string) => {
   const removed = await scope.tx
     .delete(feed)

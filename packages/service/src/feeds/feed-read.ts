@@ -76,7 +76,7 @@ const decoded = (text: string) =>
       : whole;
   });
 
-export const plainText = (html: string) =>
+const plainText = (html: string) =>
   decoded(html.replaceAll(/<[^>]*>/gu, " "))
     .replaceAll(/\s+/gu, " ")
     .trim();

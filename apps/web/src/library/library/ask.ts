@@ -12,6 +12,7 @@ interface NameAsk {
 
 interface FolderAsk {
   readonly count: number;
+  readonly title?: string;
 }
 
 interface TagsAsk {
