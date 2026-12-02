@@ -11,7 +11,8 @@ import { RPCHandler } from "@orpc/server/fetch";
 import { createConsola } from "consola";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { after, afterEach, before, describe, it } from "node:test";
 
 import { run } from "./commands.ts";
 import { credentialsPath, readHeld, writeHeld } from "./credentials.ts";
@@ -24,7 +25,7 @@ const USER_AGENT = "inteligir-command/0.7.0 (Linux)";
 
 const site = setupServer();
 
-beforeAll(() => {
+before(() => {
   site.listen({ onUnhandledRequest: "error" });
 });
 
@@ -32,7 +33,7 @@ afterEach(() => {
   site.resetHandlers();
 });
 
-afterAll(() => {
+after(() => {
   site.close();
 });
 
@@ -118,7 +119,7 @@ describe("signing in", () => {
     site.use(
       http.post(`${SITE}/api/auth/device/code`, async ({ request }) => {
         const form = new URLSearchParams(await request.text());
-        expect(form.get("client_id")).toBe("inteligir-command");
+        assert.strictEqual(form.get("client_id"), "inteligir-command");
 
         return HttpResponse.json({
           device_code: "device-1",
@@ -130,7 +131,7 @@ describe("signing in", () => {
         });
       }),
       http.post(`${SITE}/api/auth/device/token`, async ({ request }) => {
-        expect(request.headers.get("user-agent")).toBe(USER_AGENT);
+        assert.strictEqual(request.headers.get("user-agent"), USER_AGENT);
         polls.push(await request.text());
 
         return polls.length < 3
@@ -143,13 +144,13 @@ describe("signing in", () => {
     );
     sessionAnswers();
 
-    expect(await call("sign-in", "--site", SITE, "--json")).toBe(0);
+    assert.strictEqual(await call("sign-in", "--site", SITE, "--json"), 0);
 
-    expect(said.join("\n")).toContain("ABCD-EFGH");
-    expect(opened).toStrictEqual([`${SITE}/connect/device?user_code=ABCDEFGH`]);
-    expect(waited).toStrictEqual([5000, 5000, 10_000]);
-    expect(JSON.parse(out.join("\n"))).toStrictEqual({ email: EMAIL, site: SITE });
-    await expect(readHeld(credentialsPath(env))).resolves.toStrictEqual({
+    assert.ok(said.join("\n").includes("ABCD-EFGH"));
+    assert.deepStrictEqual(opened, [`${SITE}/connect/device?user_code=ABCDEFGH`]);
+    assert.deepStrictEqual(waited, [5000, 5000, 10_000]);
+    assert.deepStrictEqual(JSON.parse(out.join("\n")), { email: EMAIL, site: SITE });
+    assert.deepStrictEqual(await readHeld(credentialsPath(env)), {
       bearer: BEARER,
       email: EMAIL,
       site: SITE,
@@ -175,9 +176,9 @@ describe("signing in", () => {
       ),
     );
 
-    expect(await call("sign-in", "--site", SITE)).toBe(1);
-    expect(said.join("\n")).toContain("turned down");
-    await expect(readHeld(credentialsPath(env))).resolves.toBeNull();
+    assert.strictEqual(await call("sign-in", "--site", SITE), 1);
+    assert.ok(said.join("\n").includes("turned down"));
+    assert.strictEqual(await readHeld(credentialsPath(env)), null);
   });
 });
 
@@ -185,7 +186,7 @@ describe("a tool", () => {
   it("calls its row on /v1 as the signed-in session, and prints the answer as JSON", async () => {
     const { call, out, signedIn } = await harness();
     await signedIn();
-    const asked: unknown[] = [];
+    const asked: { readonly limit?: number; readonly query?: string }[] = [];
 
     const seen = served({
       library: {
@@ -197,12 +198,13 @@ describe("a tool", () => {
       },
     });
 
-    expect(await call("search_library", "--query", "garden plans", "--limit", "5")).toBe(0);
+    assert.strictEqual(await call("search_library", "--query", "garden plans", "--limit", "5"), 0);
 
-    expect(asked).toStrictEqual([expect.objectContaining({ limit: 5, query: "garden plans" })]);
-    expect(seen[0]?.get("authorization")).toBe(`Bearer ${BEARER}`);
-    expect(seen[0]?.get(CLIENT_BUILD_HEADER)).toBe(BUILD);
-    expect(JSON.parse(out.join("\n"))).toStrictEqual({ cursor: null, hits: [] });
+    assert.strictEqual(asked.length, 1);
+    assert.partialDeepStrictEqual(asked, [{ limit: 5, query: "garden plans" }]);
+    assert.strictEqual(seen[0]?.get("authorization"), `Bearer ${BEARER}`);
+    assert.strictEqual(seen[0]?.get(CLIENT_BUILD_HEADER), BUILD);
+    assert.deepStrictEqual(JSON.parse(out.join("\n")), { cursor: null, hits: [] });
   });
 
   it("prints one value with --field, a string bare", async () => {
@@ -213,14 +215,14 @@ describe("a tool", () => {
       library: { guide: os.library.guide.handler(() => ({ markdown: "# Notes" })) },
     });
 
-    expect(await call("read_guide", "--field", "markdown")).toBe(0);
-    expect(out).toStrictEqual(["# Notes"]);
+    assert.strictEqual(await call("read_guide", "--field", "markdown"), 0);
+    assert.deepStrictEqual(out, ["# Notes"]);
   });
 
   it("takes every argument as one JSON object, and gives a write its own operation id", async () => {
     const { call, said, signedIn } = await harness();
     await signedIn();
-    const asked: unknown[] = [];
+    const asked: { readonly markdown?: string; readonly opId?: string }[] = [];
 
     served({
       library: {
@@ -234,25 +236,25 @@ describe("a tool", () => {
       },
     });
 
-    expect(await call("create_note", "--input", '{"markdown":"Plant tulips"}')).toBe(1);
-    expect(asked).toStrictEqual([
-      expect.objectContaining({ markdown: "Plant tulips", opId: expect.any(String) }),
-    ]);
-    expect(said.join("\n")).toContain("Your library is full.");
+    assert.strictEqual(await call("create_note", "--input", '{"markdown":"Plant tulips"}'), 1);
+    assert.strictEqual(asked.length, 1);
+    assert.strictEqual(asked[0]?.markdown, "Plant tulips");
+    assert.notStrictEqual(asked[0]?.opId, undefined);
+    assert.ok(said.join("\n").includes("Your library is full."));
   });
 
   it("refuses arguments the tool can't take before calling it", async () => {
     const { call, said, signedIn } = await harness();
     await signedIn();
 
-    expect(await call("search_library", "--limit", "5")).toBe(2);
-    expect(said.join("\n")).toContain("query");
+    assert.strictEqual(await call("search_library", "--limit", "5"), 2);
+    assert.ok(said.join("\n").includes("query"));
   });
 
   it("says to sign in when nothing is kept, or the site ended the sign-in", async () => {
     const signedOut = await harness();
-    expect(await signedOut.call("read_guide")).toBe(2);
-    expect(signedOut.said.join("\n")).toContain("inteligir sign-in");
+    assert.strictEqual(await signedOut.call("read_guide"), 2);
+    assert.ok(signedOut.said.join("\n").includes("inteligir sign-in"));
 
     const ended = await harness();
     await ended.signedIn();
@@ -263,8 +265,8 @@ describe("a tool", () => {
         }),
       },
     });
-    expect(await ended.call("read_guide")).toBe(2);
-    expect(ended.said.join("\n")).toContain("inteligir sign-in");
+    assert.strictEqual(await ended.call("read_guide"), 2);
+    assert.ok(ended.said.join("\n").includes("inteligir sign-in"));
   });
 
   it("says to update when the site refuses this build", async () => {
@@ -278,8 +280,8 @@ describe("a tool", () => {
       },
     });
 
-    expect(await call("read_guide")).toBe(2);
-    expect(said.join("\n")).toContain("too old");
+    assert.strictEqual(await call("read_guide"), 2);
+    assert.ok(said.join("\n").includes("too old"));
   });
 });
 
@@ -287,12 +289,10 @@ describe("the rest", () => {
   it("lists the tools, as JSON too", async () => {
     const { call, out } = await harness();
 
-    expect(await call("tools", "--json")).toBe(0);
+    assert.strictEqual(await call("tools", "--json"), 0);
     const listed: unknown = JSON.parse(out.join("\n"));
-    expect(listed).toContainEqual(
-      expect.objectContaining({ name: "search_library", writes: false }),
-    );
-    expect(listed).toContainEqual(expect.objectContaining({ name: "create_note", writes: true }));
+    assert.partialDeepStrictEqual(listed, [{ name: "search_library", writes: false }]);
+    assert.partialDeepStrictEqual(listed, [{ name: "create_note", writes: true }]);
   });
 
   it("says who is signed in", async () => {
@@ -300,8 +300,8 @@ describe("the rest", () => {
     await signedIn();
     sessionAnswers();
 
-    expect(await call("whoami", "--field", "email")).toBe(0);
-    expect(out).toStrictEqual([EMAIL]);
+    assert.strictEqual(await call("whoami", "--field", "email"), 0);
+    assert.deepStrictEqual(out, [EMAIL]);
   });
 
   it("ends the sign-in on the site as it forgets it", async () => {
@@ -317,16 +317,16 @@ describe("the rest", () => {
       }),
     );
 
-    expect(await call("sign-out")).toBe(0);
-    expect(ended).toStrictEqual([`Bearer ${BEARER}`]);
-    await expect(readHeld(credentialsPath(env))).resolves.toBeNull();
+    assert.strictEqual(await call("sign-out"), 0);
+    assert.deepStrictEqual(ended, [`Bearer ${BEARER}`]);
+    assert.strictEqual(await readHeld(credentialsPath(env)), null);
   });
 
   it("exits 2 on a command it doesn't know, and prints help for a tool", async () => {
     const { call, out } = await harness();
 
-    expect(await call("plant_tulips")).toBe(2);
-    expect(await call("search_library", "--help")).toBe(0);
-    expect(out.join("\n")).toContain("--query");
+    assert.strictEqual(await call("plant_tulips"), 2);
+    assert.strictEqual(await call("search_library", "--help"), 0);
+    assert.ok(out.join("\n").includes("--query"));
   });
 });

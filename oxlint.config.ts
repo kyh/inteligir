@@ -436,6 +436,14 @@ export default defineConfig({
     "no-restricted-imports": restrictedImports([]),
     "no-await-in-loop": "off",
     "typescript/consistent-return": "off",
+    "typescript/no-floating-promises": [
+      "error",
+      {
+        allowForKnownSafeCalls: [
+          { from: "package", package: "node:test", name: ["describe", "it", "suite", "test"] },
+        ],
+      },
+    ],
     "typescript/switch-exhaustiveness-check": [
       "error",
       { considerDefaultExhaustiveForUnions: true },

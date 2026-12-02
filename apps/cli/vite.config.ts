@@ -1,4 +1,4 @@
-import { defineConfig } from "vitest/config";
+import { defineConfig } from "vite";
 
 export default defineConfig({
   build: {
@@ -14,8 +14,4 @@ export default defineConfig({
     target: "node24",
   },
   ssr: { noExternal: true },
-  test: {
-    include: ["src/**/*.test.ts"],
-    maxWorkers: 2,
-  },
 });

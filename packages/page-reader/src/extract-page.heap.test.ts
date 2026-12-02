@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { FILL_LIMITS } from "@repo/contract/items/link-fill";
 
@@ -12,7 +13,7 @@ describe("a page at every limit", () => {
   it("reads within its heap budget", () => {
     const article = FILL_LIMITS.articleBytes * 2;
     const page = longPage(article, FILL_LIMITS.htmlBytes - article);
-    expect(page.html.length).toBeGreaterThanOrEqual(FILL_LIMITS.htmlBytes);
+    assert.ok(page.html.length >= FILL_LIMITS.htmlBytes);
     let n = 0;
 
     const read = readHtml(
@@ -20,8 +21,8 @@ describe("a page at every limit", () => {
       () => `b${String((n += 1))}`,
     );
 
-    expect(read.article.blocks.length).toBeGreaterThan(500);
-    expect(read.rung).toBe("rich");
-    expect(process.memoryUsage().heapUsed).toBeLessThan(HEAP_CAP_MB * MiB);
+    assert.ok(read.article.blocks.length > 500);
+    assert.strictEqual(read.rung, "rich");
+    assert.ok(process.memoryUsage().heapUsed < HEAP_CAP_MB * MiB);
   });
 });

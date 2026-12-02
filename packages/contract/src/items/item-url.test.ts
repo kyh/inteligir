@@ -1,9 +1,10 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { cleanUrl, isWebUrl, kindForUrl, urlHost, urlKey, urlSearchText } from "./item-url.ts";
 
-describe(isWebUrl, () => {
-  it.each([
+describe(isWebUrl.name, () => {
+  for (const [value, expected] of [
     ["https://example.com", true],
     ["http://example.com/a?b#c", true],
     ["  HTTPS://Example.com/  ", true],
@@ -23,13 +24,15 @@ describe(isWebUrl, () => {
     ["https://./", false],
     ["mailto:a@b.com", false],
     ["", false],
-  ])("%j → %s", (value, expected) => {
-    expect(isWebUrl(value)).toBe(expected);
-  });
+  ] as const) {
+    it(`${JSON.stringify(value)} → ${expected}`, () => {
+      assert.strictEqual(isWebUrl(value), expected);
+    });
+  }
 });
 
-describe(urlKey, () => {
-  it.each([
+describe(urlKey.name, () => {
+  for (const [value, expected] of [
     [
       "https://www.Example.com:443/a/./b/../c/?utm_source=x&b=2&a=1#frag",
       "example.com/a/c?a=1&b=2",
@@ -61,19 +64,21 @@ describe(urlKey, () => {
     ["https://example.com/%2e%2e/b", "example.com/b"],
     ["https://münchen.de/x", "xn--mnchen-3ya.de/x"],
     ["https://xn--mnchen-3ya.de/x", "xn--mnchen-3ya.de/x"],
-  ])("%s → %s", (value, expected) => {
-    expect(urlKey(value)).toBe(expected);
-  });
+  ] as const) {
+    it(`${value} → ${expected}`, () => {
+      assert.strictEqual(urlKey(value), expected);
+    });
+  }
 
   it("is null for anything that is not a web address", () => {
     for (const value of ["ftp://x.com", "example.com", "https://", "", "data:text/plain,x"]) {
-      expect(urlKey(value)).toBeNull();
+      assert.strictEqual(urlKey(value), null);
     }
   });
 });
 
-describe(cleanUrl, () => {
-  it.each([
+describe(cleanUrl.name, () => {
+  for (const [value, expected] of [
     [
       "https://user:pw@www.Example.com/a?utm_source=x&b=2&a=1#frag",
       "https://www.example.com/a?b=2&a=1#frag",
@@ -87,17 +92,19 @@ describe(cleanUrl, () => {
     ["https://münchen.de/", "https://xn--mnchen-3ya.de/"],
     ["https://example.com/?a=1&&b=2", "https://example.com/?a=1&b=2"],
     ["https://example.com/?a=1&&fbclid=2", "https://example.com/?a=1"],
-  ])("%s → %s", (value, expected) => {
-    expect(cleanUrl(value)).toBe(expected);
-  });
+  ] as const) {
+    it(`${value} → ${expected}`, () => {
+      assert.strictEqual(cleanUrl(value), expected);
+    });
+  }
 
   it("is null for anything that is not a web address", () => {
-    expect(cleanUrl("not a url")).toBeNull();
+    assert.strictEqual(cleanUrl("not a url"), null);
   });
 });
 
-describe(kindForUrl, () => {
-  it.each([
+describe(kindForUrl.name, () => {
+  for (const [value, expected] of [
     ["https://www.youtube.com/watch?v=x", "video"],
     ["https://youtu.be/x", "video"],
     ["https://youtube.com/shorts/x", "video"],
@@ -119,25 +126,29 @@ describe(kindForUrl, () => {
     ["https://music.apple.com/us/album/x", "audio"],
     ["https://stephango.com/file-over-app", "link"],
     ["not a url", "link"],
-  ])("%s → %s", (value, expected) => {
-    expect(kindForUrl(value)).toBe(expected);
-  });
+  ] as const) {
+    it(`${value} → ${expected}`, () => {
+      assert.strictEqual(kindForUrl(value), expected);
+    });
+  }
 });
 
 describe("urlHost and urlSearchText", () => {
   it("reads the host without www. or a port", () => {
-    expect(urlHost("https://WWW.Example.com:8080/x")).toBe("example.com");
-    expect(urlHost("https://example.com./")).toBe("example.com");
-    expect(urlHost("nope")).toBeNull();
+    assert.strictEqual(urlHost("https://WWW.Example.com:8080/x"), "example.com");
+    assert.strictEqual(urlHost("https://example.com./"), "example.com");
+    assert.strictEqual(urlHost("nope"), null);
   });
 
   it("indexes the host and the path's words", () => {
-    expect(urlSearchText("https://stephango.com/file-over-app")).toBe(
+    assert.strictEqual(
+      urlSearchText("https://stephango.com/file-over-app"),
       "stephango.com file over app",
     );
-    expect(urlSearchText("https://example.com/caf%C3%A9_menu.html")).toBe(
+    assert.strictEqual(
+      urlSearchText("https://example.com/caf%C3%A9_menu.html"),
       "example.com café menu html",
     );
-    expect(urlSearchText("nope")).toBe("");
+    assert.strictEqual(urlSearchText("nope"), "");
   });
 });

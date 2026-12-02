@@ -4,7 +4,8 @@
     "allowImportingTsExtensions": true,
     // WebWorker, not DOM: timers with no document, as on every client this loads in
     "lib": ["ES2023", "WebWorker"],
-    "types": []
+    // the suites run on node; tsconfig.src.json checks the sources without its globals
+    "types": ["node"]
   },
-  "include": ["src", "vitest.config.ts"]
+  "include": ["src"]
 }

@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { checkNoteName } from "./note-name.test-utils.ts";
 import type { NoteNameVerdict } from "./note-name.test-utils.ts";
@@ -101,7 +102,9 @@ const verdictOf = (row: Row) => {
 };
 
 describe("checkNoteName — golden corpus", () => {
-  it.each(CORPUS.map((row) => ({ row, title: titleOf(row) })))("$title", ({ row }) => {
-    expect(checkNoteName(row.input)).toMatchObject(verdictOf(row));
-  });
+  for (const row of CORPUS) {
+    it(titleOf(row), () => {
+      assert.partialDeepStrictEqual(checkNoteName(row.input), verdictOf(row));
+    });
+  }
 });

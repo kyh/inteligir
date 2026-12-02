@@ -161,7 +161,7 @@ production, which waits for CI's `check`.
 | Connector       | `pnpm dev:web`       | **Yes**: an MCP client on `/mcp`, OAuth with PKCE; the service's suites |
 | Command line    | `pnpm cli`           | **Yes**: against `pnpm dev:web`; its suites                             |
 | Built-in agent  | `pnpm dev:web`       | **Yes, over eve's mock model**: agent-browser; the service's suites     |
-| Mac app         | `pnpm dev`           | **Its shell**: its vitest suites; the window needs a human              |
+| Mac app         | `pnpm dev`           | **Its shell**: its suites; the window needs a human                     |
 | Extension       | `pnpm dev:extension` | **Its suites**; a real browser needs a human                            |
 | Phone           | `pnpm dev:mobile`    | **In the simulator**: its suites                                        |
 

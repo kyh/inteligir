@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { itemScopeSchema, libraryScopeSchema, listedScope } from "./library-scope.ts";
 import type { LibraryScope } from "./library-scope.ts";
@@ -14,11 +15,11 @@ describe("a library scope", () => {
     ];
 
     for (const scope of scopes) {
-      expect(libraryScopeSchema.parse(scope)).toStrictEqual(scope);
+      assert.deepStrictEqual(libraryScopeSchema.parse(scope), scope);
     }
 
-    expect(libraryScopeSchema.validate({ parentId: "", kind: "parent" })).toBe(false);
-    expect(libraryScopeSchema.validate({ kind: "parent", path: "Reading" })).toBe(false);
+    assert.strictEqual(libraryScopeSchema.validate({ parentId: "", kind: "parent" }), false);
+    assert.strictEqual(libraryScopeSchema.validate({ kind: "parent", path: "Reading" }), false);
   });
 
   it("refuses a tag past a line and a folder by anything but its id, wherever a scope is read", () => {
@@ -29,29 +30,29 @@ describe("a library scope", () => {
     ];
 
     for (const scope of refused) {
-      expect(libraryScopeSchema.validate(scope)).toBe(false);
-      expect(itemScopeSchema.validate(scope)).toBe(false);
+      assert.strictEqual(libraryScopeSchema.validate(scope), false);
+      assert.strictEqual(itemScopeSchema.validate(scope), false);
     }
 
-    expect(itemScopeSchema.validate({ kind: "tag", tag: "t".repeat(1000) })).toBe(true);
+    assert.strictEqual(itemScopeSchema.validate({ kind: "tag", tag: "t".repeat(1000) }), true);
   });
 
   it("never names Deleted where it lists items, since nothing there is a library item", () => {
-    expect(itemScopeSchema.validate({ kind: "deleted" })).toBe(false);
-    expect(itemScopeSchema.validate({ kind: "unsorted" })).toBe(true);
+    assert.strictEqual(itemScopeSchema.validate({ kind: "deleted" }), false);
+    assert.strictEqual(itemScopeSchema.validate({ kind: "unsorted" }), true);
   });
 });
 
 describe("a scope as the library reads it now", () => {
   it("reads a folder the library no longer lists as every item, and keeps one it holds", () => {
     const reading = { id: "01a0f4c2-c400-78d9-a955-7935ec13d6d5" };
-    expect(listedScope({ parentId: "gone", kind: "parent" }, [reading])).toStrictEqual({
+    assert.deepStrictEqual(listedScope({ parentId: "gone", kind: "parent" }, [reading]), {
       kind: "all",
     });
-    expect(listedScope({ parentId: "gone", kind: "parent" }, [])).toStrictEqual({ kind: "all" });
+    assert.deepStrictEqual(listedScope({ parentId: "gone", kind: "parent" }, []), { kind: "all" });
     const held: LibraryScope = { parentId: reading.id, kind: "parent" };
-    expect(listedScope(held, [reading])).toBe(held);
+    assert.strictEqual(listedScope(held, [reading]), held);
     const tag: LibraryScope = { kind: "tag", tag: "design" };
-    expect(listedScope(tag, [])).toBe(tag);
+    assert.strictEqual(listedScope(tag, []), tag);
   });
 });

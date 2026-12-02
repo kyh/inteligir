@@ -6,7 +6,8 @@ import { getAsyncIteratorObjectSchemasDetails } from "@orpc/contract";
 import { implement, walkProcedureContractsSync } from "@orpc/server";
 import type { AnyRouter } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import { z } from "zod";
 
 import { utf8ByteLength } from "../bytes.ts";
@@ -154,20 +155,21 @@ describe("/v1's error statuses", () => {
   const custom = [...declared].filter((code) => !Object.hasOwn(COMMON_ERROR_STATUS_MAP, code));
 
   it("maps every code a row declares", () => {
-    expect([...declared].filter((code) => !Object.hasOwn(V1_ERROR_STATUS_MAP, code))).toStrictEqual(
+    assert.deepStrictEqual(
+      [...declared].filter((code) => !Object.hasOwn(V1_ERROR_STATUS_MAP, code)),
       [],
     );
   });
 
   it("maps exactly the custom codes the rows declare, none of oRPC's own", () => {
-    expect(Object.keys(V1_CUSTOM_ERROR_STATUS).toSorted()).toStrictEqual(custom.toSorted());
+    assert.deepStrictEqual(Object.keys(V1_CUSTOM_ERROR_STATUS).toSorted(), custom.toSorted());
   });
 
   it("answers an outage 5xx and every refusal at least 4xx", () => {
-    expect(V1_ERROR_STATUS_MAP.SERVICE_UNAVAILABLE).toBeGreaterThanOrEqual(500);
+    assert.ok(V1_ERROR_STATUS_MAP.SERVICE_UNAVAILABLE >= 500);
 
     for (const status of Object.values(V1_CUSTOM_ERROR_STATUS)) {
-      expect(status).toBeGreaterThanOrEqual(400);
+      assert.ok(status >= 400);
     }
   });
 
@@ -246,19 +248,22 @@ describe("/v1's error statuses", () => {
   ];
 
   it("is exercised for every custom code", () => {
-    expect(cases.map((sample) => sample.code).toSorted()).toStrictEqual(
+    assert.deepStrictEqual(
+      cases.map((sample) => sample.code).toSorted(),
       Object.keys(V1_CUSTOM_ERROR_STATUS).toSorted(),
     );
   });
 
-  it.each(cases)("answers $code with its status and its typed data", async (sample) => {
-    const { client, statuses } = served(sample.router);
-    await expect(sample.refusal(client)).resolves.toStrictEqual({
-      code: sample.code,
-      data: sample.data,
+  for (const sample of cases) {
+    it(`answers ${sample.code} with its status and its typed data`, async () => {
+      const { client, statuses } = served(sample.router);
+      assert.deepStrictEqual(await sample.refusal(client), {
+        code: sample.code,
+        data: sample.data,
+      });
+      assert.deepStrictEqual(statuses, [V1_CUSTOM_ERROR_STATUS[sample.code]]);
     });
-    expect(statuses).toStrictEqual([V1_CUSTOM_ERROR_STATUS[sample.code]]);
-  });
+  }
 });
 
 describe("/v1's rows", () => {
@@ -267,7 +272,7 @@ describe("/v1's rows", () => {
       (row) => !LIBRARY_READS.has(row.path) && !RESENT_UNKEYED.has(row.path),
     );
 
-    expect(writes.length).toBeGreaterThan(0);
+    assert.ok(writes.length > 0);
 
     for (const row of writes) {
       const [input] = schemasOf(row.contract["~orpc"].inputSchemas);
@@ -276,24 +281,29 @@ describe("/v1's rows", () => {
         input === undefined ? {} : z.toJSONSchema(input, { io: "input" }),
       );
 
-      expect({ opId: Object.hasOwn(json.properties ?? {}, "opId"), row: row.path }).toStrictEqual({
-        opId: true,
-        row: row.path,
-      });
-      expect(json.required ?? []).not.toContain("opId");
+      assert.deepStrictEqual(
+        { opId: Object.hasOwn(json.properties ?? {}, "opId"), row: row.path },
+        {
+          opId: true,
+          row: row.path,
+        },
+      );
+      assert.ok(!(json.required ?? []).includes("opId"));
     }
   });
 
   it("names no row after a property every function has, which a client's path would read", () => {
     const reserved = new Set(Object.getOwnPropertyNames(Function.prototype));
-    expect(
+    assert.deepStrictEqual(
       ROWS.filter((row) => row.path.split(".").some((segment) => reserved.has(segment))),
-    ).toStrictEqual([]);
+      [],
+    );
   });
 
   it("names every row it exempts", () => {
     const paths = new Set(rowsOf(v1Contract.library).map((row) => row.path));
-    expect([...LIBRARY_READS, ...RESENT_UNKEYED].filter((path) => !paths.has(path))).toStrictEqual(
+    assert.deepStrictEqual(
+      [...LIBRARY_READS, ...RESENT_UNKEYED].filter((path) => !paths.has(path)),
       [],
     );
   });
@@ -303,11 +313,11 @@ describe("/v1's rows", () => {
       const { inputSchemas, outputSchemas } = row.contract["~orpc"];
 
       for (const schema of schemasOf(inputSchemas)) {
-        expect(() => z.toJSONSchema(schema, { io: "input" }), row.path).not.toThrow();
+        assert.doesNotThrow(() => z.toJSONSchema(schema, { io: "input" }), row.path);
       }
 
       for (const schema of schemasOf(outputSchemas)) {
-        expect(() => z.toJSONSchema(schema, { io: "output" }), row.path).not.toThrow();
+        assert.doesNotThrow(() => z.toJSONSchema(schema, { io: "output" }), row.path);
       }
     }
   });
@@ -351,16 +361,16 @@ describe("the library's wire", () => {
       later: true,
     });
 
-    expect(parsed).toStrictEqual(row);
+    assert.deepStrictEqual(parsed, row);
   });
 
   it("says when an item's page was read, as the item's own reading always does", () => {
     const { reading } = itemReadSchema.shape.fields.shape;
     const at = "2026-10-01T00:00:00.000Z";
-    expect(reading.validate({ at: null, state: "read" })).toBe(false);
-    expect(reading.validate({ at, state: "read" })).toBe(true);
-    expect(reading.validate({ at: null, state: "pending" })).toBe(true);
-    expect(reading.validate({ at: null, error: "Timed out.", state: "failed" })).toBe(true);
+    assert.strictEqual(reading.validate({ at: null, state: "read" }), false);
+    assert.strictEqual(reading.validate({ at, state: "read" }), true);
+    assert.strictEqual(reading.validate({ at: null, state: "pending" }), true);
+    assert.strictEqual(reading.validate({ at: null, error: "Timed out.", state: "failed" }), true);
   });
 
   it("carries a body as heavy as a body may be in a save a function takes", async () => {
@@ -372,7 +382,7 @@ describe("the library's wire", () => {
       bytes += utf8ByteLength(JSON.stringify(next));
     }
 
-    expect(utf8ByteLength(JSON.stringify(blocks))).toBeGreaterThanOrEqual(BODY_MAX_BYTES);
+    assert.ok(utf8ByteLength(JSON.stringify(blocks)) >= BODY_MAX_BYTES);
     const os = implement(v1Contract);
     const received: number[] = [];
 
@@ -388,22 +398,24 @@ describe("the library's wire", () => {
       },
     });
 
-    await expect(
-      client.library.items.saveBody({ baseVersion: 1, blocks, id: UUID_V7 }),
-    ).resolves.toStrictEqual({ kind: "full", maxBytes: BODY_MAX_BYTES });
-    expect(received).toStrictEqual([blocks.length]);
+    assert.deepStrictEqual(
+      await client.library.items.saveBody({ baseVersion: 1, blocks, id: UUID_V7 }),
+      { kind: "full", maxBytes: BODY_MAX_BYTES },
+    );
+    assert.deepStrictEqual(received, [blocks.length]);
     const [bytes] = sent;
-    expect(bytes).toBeGreaterThan(BODY_MAX_BYTES);
-    expect(bytes).toBeLessThan(4_500_000);
+    assert.ok(bytes !== undefined);
+    assert.ok(bytes > BODY_MAX_BYTES);
+    assert.ok(bytes < 4_500_000);
   });
 
   it("refuses a title for many items and a write that changes nothing", () => {
     const organize = v1Contract.library.items.organize["~orpc"].inputSchemas;
     const [schema] = schemasOf(organize);
-    expect(schema?.validate({ ids: [UUID_V7], title: "One" })).toBe(true);
-    expect(schema?.validate({ ids: [UUID_V7, UUID_V4], title: "Both" })).toBe(false);
+    assert.strictEqual(schema?.validate({ ids: [UUID_V7], title: "One" }), true);
+    assert.strictEqual(schema?.validate({ ids: [UUID_V7, UUID_V4], title: "Both" }), false);
     const [write] = schemasOf(v1Contract.library.write["~orpc"].inputSchemas);
-    expect(write?.validate({ itemId: UUID_V7, ops: [] })).toBe(false);
+    assert.strictEqual(write?.validate({ itemId: UUID_V7, ops: [] }), false);
   });
 
   it("takes a property's op alone on a write, so no device sets a field the cell's verbs move", () => {
@@ -421,11 +433,9 @@ describe("the library's wire", () => {
       { base: [], op: "tags", value: ["later"] },
     ];
 
-    expect(ops.map((op) => write?.validate({ itemId: UUID_V7, ops: [op] }))).toStrictEqual([
-      true,
-      false,
-      false,
-      false,
-    ]);
+    assert.deepStrictEqual(
+      ops.map((op) => write?.validate({ itemId: UUID_V7, ops: [op] })),
+      [true, false, false, false],
+    );
   });
 });

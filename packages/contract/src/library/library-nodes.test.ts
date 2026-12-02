@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import {
   BLOCK_MAX_BYTES,
@@ -103,14 +104,13 @@ const EVERY_BLOCK = [
 ];
 
 describe("the persisted node set", () => {
-  it.each(EVERY_BLOCK.map((block) => [block.type, block] as const))(
-    "holds a %s block",
-    (_, block) => {
-      expect(libraryBlockSchema.safeParse(block).error?.issues).toBeUndefined();
-    },
-  );
+  for (const block of EVERY_BLOCK) {
+    it(`holds a ${block.type} block`, () => {
+      assert.strictEqual(libraryBlockSchema.safeParse(block).error?.issues, undefined);
+    });
+  }
 
-  it.each([
+  for (const [_, block] of [
     ["a prop no node names", { children: [{ text: "a" }], color: "red", id: "p", type: "p" }],
     ["a type no kit has", { children: [{ text: "a" }], id: "p", type: "callout" }],
     [
@@ -178,31 +178,35 @@ describe("the persisted node set", () => {
       "source no node models",
       { children: [{ children: leaf, source: "<!-- x -->", type: "opaque" }], id: "p", type: "p" },
     ],
-  ])("refuses %s", (_, block) => {
-    expect(libraryBlockSchema.validate(block)).toBe(false);
-  });
+  ] as const) {
+    it(`refuses ${_}`, () => {
+      assert.strictEqual(libraryBlockSchema.validate(block), false);
+    });
+  }
 
   it("holds a list as deep as the writer does", () => {
-    expect(
+    assert.strictEqual(
       libraryBlockSchema.validate({
         children: [{ text: "a" }],
         id: "l",
         indent: LIST_MAX_INDENT,
         type: "p",
       }),
-    ).toBe(true);
+      true,
+    );
   });
 
   it("reads a text leaf and an inline element as nodes", () => {
-    expect(libraryNodeSchema.validate({ text: "plain" })).toBe(true);
-    expect(libraryNodeSchema.validate({ children: leaf, date: "2024-02-29", type: "date" })).toBe(
+    assert.strictEqual(libraryNodeSchema.validate({ text: "plain" }), true);
+    assert.strictEqual(
+      libraryNodeSchema.validate({ children: leaf, date: "2024-02-29", type: "date" }),
       true,
     );
   });
 
   it("stores what it parses as written", () => {
     const [first] = EVERY_BLOCK;
-    expect(storableBlockSchema.parse(first)).toStrictEqual(first);
+    assert.deepStrictEqual(storableBlockSchema.parse(first), first);
   });
 });
 
@@ -220,20 +224,20 @@ describe("a block the library stores", () => {
   it("refuses a block nested past the limit before the recursive parse reads it", () => {
     const tooDeep = { children: [nested(BLOCK_MAX_DEPTH + 5)], id: "deep", type: "blockquote" };
     const parsed = storableBlockSchema.safeParse(tooDeep);
-    expect(parsed.success).toBe(false);
-    expect(JSON.stringify(parsed.error?.issues)).toContain("nests deeper");
+    assert.strictEqual(parsed.success, false);
+    assert.ok(JSON.stringify(parsed.error?.issues).includes("nests deeper"));
     const pathological = { children: [nested(20_000)], id: "deeper", type: "blockquote" };
-    expect(storableBlockSchema.validate(pathological)).toBe(false);
+    assert.strictEqual(storableBlockSchema.validate(pathological), false);
   });
 
   it("refuses a block larger than a row may hold", () => {
     const big = { children: [{ text: "x".repeat(BLOCK_MAX_BYTES) }], id: "big", type: "p" };
     const parsed = storableBlockSchema.safeParse(big);
-    expect(JSON.stringify(parsed.error?.issues)).toContain("larger than");
+    assert.ok(JSON.stringify(parsed.error?.issues).includes("larger than"));
   });
 });
 
-describe(collectFileShas, () => {
+describe(collectFileShas.name, () => {
   it("finds every file a block names, at any depth, and no web address", () => {
     const other = "b".repeat(64);
     const shas = new Set<string>();
@@ -258,6 +262,6 @@ describe(collectFileShas, () => {
       }),
       shas,
     );
-    expect([...shas].toSorted()).toStrictEqual([sha, other]);
+    assert.deepStrictEqual([...shas].toSorted(), [sha, other]);
   });
 });

@@ -5,14 +5,13 @@
   "description": "Fitness tests over the repo itself: the invariants that span workspaces and belong to none of them.",
   "type": "module",
   "scripts": {
-    "test": "vitest run",
+    "test": "node --test --test-concurrency=2 \"src/**/*.test.ts\"",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
     "@kyh/tsconfig": "catalog:",
     "@types/node": "catalog:",
     "typescript": "catalog:",
-    "vitest": "catalog:",
     "zod": "catalog:"
   }
 }

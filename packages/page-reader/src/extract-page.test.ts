@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { itemView } from "@repo/editor/headless/codec/item-view";
 import { FILL_LIMITS } from "@repo/contract/items/link-fill";
@@ -70,44 +71,45 @@ const articlePage = (markup: string) =>
 describe("page meta", () => {
   it("reads the extractor's facts and the head's covers, the secure image first", () => {
     const { facts } = extracted("blog-post");
-    expect(facts.title).toBe("Keep your notes in files");
-    expect(facts.site).toBe("Field Notes");
-    expect(facts.description).toBe("A short argument for plain files over databases.");
-    expect(facts.images).toStrictEqual([
+    assert.strictEqual(facts.title, "Keep your notes in files");
+    assert.strictEqual(facts.site, "Field Notes");
+    assert.strictEqual(facts.description, "A short argument for plain files over databases.");
+    assert.deepStrictEqual(facts.images, [
       "https://cdn.fieldnotes.example/cover@2x.jpg",
       "https://pages.example/images/cover.jpg",
     ]);
-    expect(facts.author).toBe("Ada Lindqvist");
-    expect(facts.published).toBe("2024-03-04");
-    expect(facts.lang).toBe("en");
+    assert.strictEqual(facts.author, "Ada Lindqvist");
+    assert.strictEqual(facts.published, "2024-03-04");
+    assert.strictEqual(facts.lang, "en");
   });
 
   it("keeps the day an ISO time was written in, not UTC's", () => {
     const html = `<html><head><meta property="article:published_time" content="2024-03-05T20:30:00-08:00"></head><body></body></html>`;
-    expect(extractPage({ html, prefer: "article", url: PAGE_URL }).facts.published).toBe(
+    assert.strictEqual(
+      extractPage({ html, prefer: "article", url: PAGE_URL }).facts.published,
       "2024-03-05",
     );
   });
 
   it("reads twitter tags and a JSON-LD @graph with several authors", () => {
     const { facts } = extracted("news-article");
-    expect(facts.title).toBe("Harbour bridge reopens after two years of repairs");
-    expect(facts.site).toBe("The Coastal Herald");
-    expect(facts.author).toBe("Maya Okafor, Tom Reyes");
-    expect(facts.published).toBe("2025-11-02");
-    expect(facts.images).toStrictEqual([
+    assert.strictEqual(facts.title, "Harbour bridge reopens after two years of repairs");
+    assert.strictEqual(facts.site, "The Coastal Herald");
+    assert.strictEqual(facts.author, "Maya Okafor, Tom Reyes");
+    assert.strictEqual(facts.published, "2025-11-02");
+    assert.deepStrictEqual(facts.images, [
       "https://img.coastalherald.example/bridge.png",
       "https://img.coastalherald.example/bridge-wide.jpg",
     ]);
   });
 
   it("falls back to the application name, the description meta and the bare <title>", () => {
-    expect(extracted("docs-page").facts).toMatchObject({
+    assert.partialDeepStrictEqual(extracted("docs-page").facts, {
       description: "How to configure the sync daemon's interval, paths and conflict policy.",
       site: "Tidepool Docs",
       title: "Configuring the sync daemon",
     });
-    expect(extracted("bare-title").facts).toMatchObject({
+    assert.partialDeepStrictEqual(extracted("bare-title").facts, {
       author: null,
       description: null,
       images: [],
@@ -118,19 +120,23 @@ describe("page meta", () => {
 
   it("finds the oEmbed discovery link and a video's description", () => {
     const { facts } = extracted("video-page");
-    expect(facts.oembed).toBe(
+    assert.strictEqual(
+      facts.oembed,
       "https://vidtube.example/oembed?url=https%3A%2F%2Fvidtube.example%2Fwatch%3Fv%3Dabc123",
     );
-    expect(facts.site).toBe("VidTube");
+    assert.strictEqual(facts.site, "VidTube");
   });
 
   it("takes no in-page anchor for a picture", () => {
     const html = `<html><head><meta property="og:image" content="#top"></head><body></body></html>`;
-    expect(extractPage({ html, prefer: "article", url: PAGE_URL }).facts.images).toStrictEqual([]);
+    assert.deepStrictEqual(
+      extractPage({ html, prefer: "article", url: PAGE_URL }).facts.images,
+      [],
+    );
   });
 
   it("drops a script url among the images", () => {
-    expect(extracted("script-heavy").facts.images).toStrictEqual([
+    assert.deepStrictEqual(extracted("script-heavy").facts.images, [
       "https://cdn.app.example/v4.png",
     ]);
   });
@@ -139,55 +145,58 @@ describe("page meta", () => {
 describe("the article", () => {
   it("keeps the prose, absolute links, a fenced code block and the picture, and none of the chrome", () => {
     const article = written(read("blog-post").article.blocks);
-    expect(article).toContain("## What a file buys you");
-    expect(article).toContain("[Unix philosophy](https://en.wikipedia.org/wiki/Unix_philosophy)");
-    expect(article).toContain("(https://pages.example/posts/plain-text)");
-    expect(article).toContain("```markdown\n# Groceries");
-    expect(article).toContain(
-      "![A shelf of paper notebooks](https://pages.example/images/shelf.jpg)",
+    assert.ok(article.includes("## What a file buys you"));
+    assert.ok(article.includes("[Unix philosophy](https://en.wikipedia.org/wiki/Unix_philosophy)"));
+    assert.ok(article.includes("(https://pages.example/posts/plain-text)"));
+    assert.ok(article.includes("```markdown\n# Groceries"));
+    assert.ok(
+      article.includes("![A shelf of paper notebooks](https://pages.example/images/shelf.jpg)"),
     );
-    expect(article).toContain("> Write programs to handle text streams");
+    assert.ok(article.includes("> Write programs to handle text streams"));
 
     for (const chrome of ["Subscribe", "Archive", "window.track", "One more post"]) {
-      expect(article, chrome).not.toContain(chrome);
+      assert.ok(!article.includes(chrome), chrome);
     }
   });
 
   it("spells a plain table as GFM and flattens one with spans or blocks", () => {
-    expect(written(read("news-article").article.blocks)).toMatch(/^\| Year \| Event +\|$/mu);
+    assert.match(written(read("news-article").article.blocks), /^\| Year \| Event +\|$/mu);
     const timetable = written(read("complex-table").article.blocks);
-    expect(timetable).not.toContain("|");
-    expect(timetable).toContain("North Quay · 05:40 · 07:10");
+    assert.ok(!timetable.includes("|"));
+    assert.ok(timetable.includes("North Quay · 05:40 · 07:10"));
   });
 
   it("keeps code languages, nested lists and inline code, in a table's cell too", () => {
     const article = written(read("docs-page").article.blocks);
-    expect(article).toMatch(/^\| `interval` +\| 60 /mu);
-    expect(article).toContain("```toml\ninterval = 30");
-    expect(article).toContain("`~/.config/tidepool/sync.toml`");
-    expect(article).toMatch(/- On macOS it lives under your home folder\./u);
+    assert.match(article, /^\| `interval` +\| 60 /mu);
+    assert.ok(article.includes("```toml\ninterval = 30"));
+    assert.ok(article.includes("`~/.config/tidepool/sync.toml`"));
+    assert.match(article, /- On macOS it lives under your home folder\./u);
   });
 
   it("never names one of the dialect's own fenced blocks as a code block's language", () => {
     const { blocks } = read("docs-page").article;
     const article = written(blocks);
-    expect(article).toContain("```\n<b>Synced</b> at noon\n```");
-    expect(article).toContain('```\n{"type": "bar"}\n```');
-    expect(article.toLowerCase()).not.toContain("```inteligir-");
-    expect(
+    assert.ok(article.includes("```\n<b>Synced</b> at noon\n```"));
+    assert.ok(article.includes('```\n{"type": "bar"}\n```'));
+    assert.ok(!article.toLowerCase().includes("```inteligir-"));
+    assert.deepStrictEqual(
       [...typesIn(blocks)].filter((type) => type.endsWith("_block") && type !== "code_block"),
-    ).toStrictEqual([]);
+      [],
+    );
   });
 
   it("reads a definition list as a list, each term with its definition under it", () => {
-    expect(written(read("docs-page").article.blocks)).toContain(
-      "- The daemon exits at once\n\n  Check the file for a syntax error; the log names the line.",
+    assert.ok(
+      written(read("docs-page").article.blocks).includes(
+        "- The daemon exits at once\n\n  Check the file for a syntax error; the log names the line.",
+      ),
     );
   });
 
   it("keeps nothing a script, a frame, an object or a form put there", () => {
     const article = written(read("script-heavy").article.blocks);
-    expect(article).toContain("offline mode");
+    assert.ok(article.includes("offline mode"));
 
     for (const hostile of [
       "injected",
@@ -196,14 +205,14 @@ describe("the article", () => {
       "Tell us what you think",
       "plugin.swf",
     ]) {
-      expect(article, hostile).not.toContain(hostile);
+      assert.ok(!article.includes(hostile), hostile);
     }
   });
 
   it("reads a video's description as its article when asked to", () => {
     const video = readOf(page("video-page"), "description");
-    expect(video.rung).toBe("text");
-    expect(video.article.blocks).toStrictEqual([
+    assert.strictEqual(video.rung, "text");
+    assert.deepStrictEqual(video.article.blocks, [
       {
         children: [{ text: "A quick guide to a first loaf: starter, dough, fold, bake." }],
         id: "page1",
@@ -219,8 +228,9 @@ describe("the article", () => {
       ),
     );
 
-    expect(captioned.rung).toBe("rich");
-    expect(written(captioned.article.blocks)).toMatch(
+    assert.strictEqual(captioned.rung, "rich");
+    assert.match(
+      written(captioned.article.blocks),
       /Departures from North Quay on weekdays, before the summer timetable starts in June\n\n\| Ferry/u,
     );
   });
@@ -239,11 +249,11 @@ describe("the article", () => {
       'href="#the-steps"',
       'src="data:image/png;base64,',
     ]) {
-      expect(readable.html, kept).toContain(kept);
+      assert.ok(readable.html.includes(kept), kept);
     }
 
     for (const dropped of ["Water filter", "Headlamp with fresh batteries", "First aid kit"]) {
-      expect(readable.html, dropped).not.toContain(dropped);
+      assert.ok(!readable.html.includes(dropped), dropped);
     }
   });
 
@@ -255,26 +265,32 @@ describe("the article", () => {
 
     const blockOf = (words: string) => blocks.find((block) => textOf(block).startsWith(words));
 
-    expect(blockOf("Lay everything out")).toMatchObject({ indent: 1, listStyleType: "decimal" });
-    expect(blockOf("Seeing it all at once")).toMatchObject({ indent: 2, type: "p" });
-    expect(blockOf("Sleeping bag and pad")).toMatchObject({ indent: 2, listStyleType: "disc" });
-    expect(blockOf("One spare shirt")).toMatchObject({ indent: 3, listStyleType: "disc" });
-    expect(blockOf("Weigh the pack")).toMatchObject({ indent: 1, listStart: 3 });
-    expect(blockOf("A loaded pack on a scale")).toMatchObject({ indent: 2, type: "p" });
-    expect(typesIn(blocks).has("a")).toBe(false);
-    expect(JSON.stringify(blocks)).not.toContain("data:");
+    assert.partialDeepStrictEqual(blockOf("Lay everything out"), {
+      indent: 1,
+      listStyleType: "decimal",
+    });
+    assert.partialDeepStrictEqual(blockOf("Seeing it all at once"), { indent: 2, type: "p" });
+    assert.partialDeepStrictEqual(blockOf("Sleeping bag and pad"), {
+      indent: 2,
+      listStyleType: "disc",
+    });
+    assert.partialDeepStrictEqual(blockOf("One spare shirt"), { indent: 3, listStyleType: "disc" });
+    assert.partialDeepStrictEqual(blockOf("Weigh the pack"), { indent: 1, listStart: 3 });
+    assert.partialDeepStrictEqual(blockOf("A loaded pack on a scale"), { indent: 2, type: "p" });
+    assert.strictEqual(typesIn(blocks).has("a"), false);
+    assert.ok(!JSON.stringify(blocks).includes("data:"));
   });
 
   it("keeps an in-page link as its words", () => {
-    expect(
+    assert.ok(
       written(
         readOf(
           articlePage(
             `<p>See <a href="#section-two">the second section</a> or <a href="/next">the next page</a>.</p>`,
           ),
         ).article.blocks,
-      ),
-    ).toContain("See the second section or [the next page](https://pages.example/next).");
+      ).includes("See the second section or [the next page](https://pages.example/next)."),
+    );
   });
 });
 
@@ -282,11 +298,11 @@ describe("the article's budget", () => {
   it("keeps a long page's leading paragraphs, whole, within the budget", () => {
     const long = longPage(FILL_LIMITS.articleBytes * 2);
     const article = wordsOf(readOf(long.html).article.blocks);
-    expect(article).toContain("Paragraph 0 opens with");
-    expect(article).not.toContain(`Paragraph ${String(long.paragraphs - 1)} opens`);
-    expect(article.trimEnd().endsWith("ordinary prose.")).toBe(true);
-    expect(article.length).toBeLessThan(FILL_LIMITS.articleBytes);
-    expect(article.length).toBeGreaterThan(FILL_LIMITS.articleBytes / 3);
+    assert.ok(article.includes("Paragraph 0 opens with"));
+    assert.ok(!article.includes(`Paragraph ${String(long.paragraphs - 1)} opens`));
+    assert.strictEqual(article.trimEnd().endsWith("ordinary prose."), true);
+    assert.ok(article.length < FILL_LIMITS.articleBytes);
+    assert.ok(article.length > FILL_LIMITS.articleBytes / 3);
   });
 
   it("opens one wrapper past the budget rather than losing the whole page", () => {
@@ -297,14 +313,16 @@ describe("the article's budget", () => {
       .replace("</article>", "</div></div></article>");
 
     const article = wordsOf(readOf(wrapped).article.blocks);
-    expect(article).toContain("Paragraph 0 opens with");
-    expect(article).not.toContain(`Paragraph ${String(long.paragraphs - 1)} opens`);
+    assert.ok(article.includes("Paragraph 0 opens with"));
+    assert.ok(!article.includes(`Paragraph ${String(long.paragraphs - 1)} opens`));
   });
 
   it("leaves a page within the budget whole", () => {
     const short = longPage(FILL_LIMITS.articleBytes / 4);
-    expect(wordsOf(readOf(short.html).article.blocks)).toContain(
-      `Paragraph ${String(short.paragraphs - 1)} opens`,
+    assert.ok(
+      wordsOf(readOf(short.html).article.blocks).includes(
+        `Paragraph ${String(short.paragraphs - 1)} opens`,
+      ),
     );
   });
 });
@@ -313,7 +331,7 @@ describe("a page's text the dialect would read as its own", () => {
   const { blocks } = read("dialect-hazards").article;
   const text = wordsOf(blocks);
 
-  it.each([
+  for (const literal of [
     "{{x}}",
     "{{ user.name }}",
     "@2026-01-02",
@@ -327,12 +345,14 @@ describe("a page's text the dialect would read as its own", () => {
     "[[x]]",
     "==this==",
     "%%i:abc:start%%",
-  ])("%s stays text", (literal) => {
-    expect(text).toContain(literal);
-  });
+  ]) {
+    it(`${literal} stays text`, () => {
+      assert.ok(text.includes(literal));
+    });
+  }
 
   it("reads as nothing but paragraphs of text", () => {
-    expect([...typesIn(blocks)].toSorted()).toStrictEqual(["p", "text"]);
+    assert.deepStrictEqual([...typesIn(blocks)].toSorted(), ["p", "text"]);
   });
 });
 
@@ -344,22 +364,24 @@ describe("a page the tree cannot hold", () => {
       `<html><body><article>${"<blockquote>".repeat(depth)}deep words here${"</blockquote>".repeat(depth)}<p>after them</p></article></body></html>`,
     );
 
-    expect(deep.rung).toBe("text");
-    expect(wordsOf(deep.article.blocks)).toBe("deep words here\nafter them\n");
+    assert.strictEqual(deep.rung, "text");
+    assert.strictEqual(wordsOf(deep.article.blocks), "deep words here\nafter them\n");
   });
 
-  it.each([
+  for (const [_name, open, close, rung] of [
     ["sections", "<div>", "</div>", "rich"],
     ["marks", "<em>", "</em>", "rich"],
     ["quotes", "<blockquote>", "</blockquote>", "text"],
-  ])("keeps the words under 250 nested %s", (_name, open, close, rung) => {
-    const deep = readOf(
-      articlePage(`${open.repeat(250)}<p>deep words here</p>${close.repeat(250)}`),
-    );
+  ] as const) {
+    it(`keeps the words under 250 nested ${_name}`, () => {
+      const deep = readOf(
+        articlePage(`${open.repeat(250)}<p>deep words here</p>${close.repeat(250)}`),
+      );
 
-    expect(deep.rung).toBe(rung);
-    expect(wordsOf(deep.article.blocks)).toContain("deep words here");
-  });
+      assert.strictEqual(deep.rung, rung);
+      assert.ok(wordsOf(deep.article.blocks).includes("deep words here"));
+    });
+  }
 
   it("reads as its words when the tree would lose them to a block no store takes", () => {
     const depth = 40;
@@ -370,9 +392,9 @@ describe("a page the tree cannot hold", () => {
       ),
     );
 
-    expect(quoted.rung).toBe("text");
-    expect(wordsOf(quoted.article.blocks)).toContain("Words quoted deeper than a block may nest");
-    expect([...typesIn(quoted.article.blocks)].toSorted()).toStrictEqual(["p", "text"]);
+    assert.strictEqual(quoted.rung, "text");
+    assert.ok(wordsOf(quoted.article.blocks).includes("Words quoted deeper than a block may nest"));
+    assert.deepStrictEqual([...typesIn(quoted.article.blocks)].toSorted(), ["p", "text"]);
   });
 });
 
@@ -382,21 +404,26 @@ describe("every corpus page", () => {
     .map((file) => file.slice(0, -".html".length))
     .toSorted();
 
-  it.each(names)("%s reads as the words its snapshot holds, read as a tree", async (name) => {
-    const { article, rung } = read(name);
-    expect(rung).toBe("rich");
-    expect(article.refused).toBe(0);
-    await expect(wordsOf(article.blocks)).toMatchFileSnapshot(
-      path.join(CORPUS, `${name}.article.txt`),
-    );
-  });
+  for (const name of names) {
+    it(`${name} reads as the words its snapshot holds, read as a tree`, (t) => {
+      const { article, rung } = read(name);
+      assert.strictEqual(rung, "rich");
+      assert.strictEqual(article.refused, 0);
+      t.assert.fileSnapshot(wordsOf(article.blocks), path.join(CORPUS, `${name}.article.txt`), {
+        serializers: [String],
+      });
+    });
+  }
 
-  it.each(names)("%s names every block with the host's ids, in order", (name) => {
-    const { blocks } = read(name).article;
-    expect(blocks.map((block) => block.id)).toStrictEqual(
-      blocks.map((_, index) => `page${String(index + 1)}`),
-    );
-  });
+  for (const name of names) {
+    it(`${name} names every block with the host's ids, in order`, () => {
+      const { blocks } = read(name).article;
+      assert.deepStrictEqual(
+        blocks.map((block) => block.id),
+        blocks.map((_, index) => `page${String(index + 1)}`),
+      );
+    });
+  }
 
   it("keeps a page's hashtag and highlight spelling as the page's text", () => {
     const { blocks } = readOf(
@@ -404,7 +431,7 @@ describe("every corpus page", () => {
     ).article;
 
     const stored = JSON.stringify(blocks);
-    expect(stored).not.toContain('"tag"');
-    expect(stored).toContain("#rust");
+    assert.ok(!stored.includes('"tag"'));
+    assert.ok(stored.includes("#rust"));
   });
 });
