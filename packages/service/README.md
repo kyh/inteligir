@@ -63,6 +63,8 @@ src/agent/agent-sessions.ts  a thread over its eve sessions: send, stop, delete
 src/agent/relay.ts           a thread's events, kept then live, as one stream
 src/agent/agent-limits.ts    the day's allowance and dollar ceilings, from the agent_usage ledger
 src/eve/agent-cron.ts      /api/cron/agent every 15 minutes: stranded turns, deleted threads, the ledger's month
+src/agent/routines.ts        a person's routines: saved, paused, removed, and each one's last runs
+src/agent/routine-runs.ts    /api/cron/routines every minute: a due routine or new saves sent as a thread of its own
 src/background.ts            work after a response, inside its route's maxDuration
 ```
 

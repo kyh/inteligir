@@ -8,6 +8,7 @@ import {
   Edit05 as EditorIcon,
   InfoCircle as AboutIcon,
   Palette as AppearanceIcon,
+  Repeat01 as RoutinesIcon,
   Stars02 as AgentIcon,
   Upload01 as ExportIcon,
   User01 as UserIcon,
@@ -26,6 +27,7 @@ import { devicePrefs, usePref } from "../prefs.ts";
 import { AccountSection } from "./account-section.tsx";
 import { ExportSection } from "./export-section.tsx";
 import { ImportSection } from "./import-section.tsx";
+import { RoutinesSection } from "./routines-section.tsx";
 import { ChoiceRow, Row, Section } from "./settings-chrome.tsx";
 import { SpellcheckRow } from "./spellcheck-row.tsx";
 import { UpdatesRow } from "./updates-row.tsx";
@@ -39,6 +41,7 @@ const THEMES: readonly { value: Theme; label: string }[] = [
 const NAV = [
   { icon: UserIcon, id: "account", label: "Account" },
   { icon: AgentIcon, id: "agent", label: "Agent" },
+  { icon: RoutinesIcon, id: "routines", label: "Routines" },
   { icon: ImportIcon, id: "import", label: "Import" },
   { icon: ExportIcon, id: "export", label: "Export" },
   { icon: AppearanceIcon, id: "appearance", label: "Appearance" },
@@ -186,6 +189,7 @@ export const SettingsPage = () => {
             <h1 className="m-0 text-display font-bold">Settings</h1>
           </div>
           <AccountSection />
+          <RoutinesSection />
           <ImportSection />
           <ExportSection />
           <AppearanceSection />

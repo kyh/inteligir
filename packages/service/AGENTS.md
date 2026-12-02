@@ -546,6 +546,17 @@ DOM (`oxlint.config.ts`).
   the session running for nobody; the channel refuses the session's every
   route but stop once its thread is deleted, and a few that keep failing must
   not starve the rest. `packages/service/src/agent/agent-sessions.ts`.
+- **A routine is a saved instruction the agent runs on its own, as a new
+  conversation named for it: at a time on chosen days in the person's time
+  zone, every few hours, or once new saves settle 90 s; Run now runs it even
+  paused.** Each run is a thread like any other, so its edits are one undoable
+  change set and its words read where every conversation does, and the allowance
+  counts it. `packages/service/src/agent/routine-runs.ts`.
+- **A run is claimed by moving the routine's `next_run_at` (or its saves'
+  cursor) from the value the cron read, then sent; a send the agent refuses
+  is kept as a failed run, and only the last 20 runs are kept.** Two crons at
+  once then never both send, a missed slot runs once and moves on, and a
+  person sees why a run didn't happen. `packages/service/src/agent/routines.ts`.
 - **A cron route answers only Vercel Cron's bearer, and none with no
   `CRON_SECRET`.** Its address is public. `packages/service/src/cron.ts`.
 

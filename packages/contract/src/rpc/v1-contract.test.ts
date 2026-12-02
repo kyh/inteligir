@@ -78,6 +78,8 @@ const LIBRARY_READS = new Set([
   "listing.scopes",
   "listing.titles",
   "organize.outline",
+  "routines.list",
+  "routines.runs",
   "search",
 ]);
 
