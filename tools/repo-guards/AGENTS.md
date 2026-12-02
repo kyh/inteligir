@@ -29,10 +29,10 @@ The guards, vendored code, the toolchain's pins and the build's rules.
   `apps/web/next.config.ts`, `apps/extension/wxt.config.ts`,
   `apps/mobile/app.config.js`.
 - **A hook or component defined inside a function fails the extension's and the
-  phone's build, and the library tab's suites.** Why: the compiler outlines its
-  closures to module scope, past the enclosing function's locals, and says so
-  only under `validateNoDynamicallyCreatedComponentsOrHooks`, which Next's
-  compiler option has no slot for. `apps/web/vitest.config.ts`.
+  phone's build.** Why: the compiler outlines its closures to module scope, past
+  the enclosing function's locals, and says so only under
+  `validateNoDynamicallyCreatedComponentsOrHooks`, which Next's compiler option
+  has no slot for. `apps/extension/wxt.config.ts`.
 - **A tooling pin carries its reason beside it**: `vite` is a pnpm override,
   `@types/node` tracks `engines.node`, the command's its own floor
   (`apps/cli/AGENTS.md`). Why: the catalog binds only the manifests
@@ -70,7 +70,7 @@ The guards, vendored code, the toolchain's pins and the build's rules.
   `packages/editor/src/headless/markdown/parse-cost.test.tsx`;
   @platejs/core: `packages/editor/src/typing-budget.test.tsx`; react-dom:
   `packages/editor/src/commit-selection-walk.test.tsx`; next, its react-dom:
-  `apps/web/src/library/commit-selection-walk.test.tsx`; slate-react: none
+  none, a contenteditable no node suite has, so check a typed note by hand on a bump; slate-react: none
   since the e2e went, so check a picker by hand on a bump).
 - **No type assertion, and no escape comment** (owner decision):
   `assertionStyle: "never"`, tests included. Why: a cast is a claim nothing
@@ -109,7 +109,7 @@ The guards, vendored code, the toolchain's pins and the build's rules.
 - **A jsdom project runs node with `--no-experimental-webstorage`.** Why: Node
   26 has a `localStorage` of its own, undefined with no `--localstorage-file`,
   and vitest's jsdom leaves a global node already has, so a suite would read
-  node's. `apps/web/vitest.config.ts`.
+  node's. `packages/ui/vitest.config.ts`.
 - **Every tsconfig extends `@kyh/tsconfig/base.json`, its `dom.json` or its
   `node.json`, as kyh/init's do** (owner decision), adding only what its
   runtime needs, and no
@@ -145,10 +145,7 @@ The guards, vendored code, the toolchain's pins and the build's rules.
 - **A suite that does real work past its runner's default keeps its timeout
   (Node's runner has none, so there it is the suite's budget),
   counted in `SLOW_SUITES`, and waits no event ends are counted in
-  `WAITED_OUT`**: sonner's own unmount timer, one turn of 0ms timers so a
-  query answer queued before a file's last unmount lands before jsdom goes
-  (timers of one length fire in the order set), and the relay holding a turn's
-  events for a window. Why: the counts only shrink. `oxlint.config.ts`.
+  `WAITED_OUT`**: the relay holding a turn's events for a window. Why: the counts only shrink. `oxlint.config.ts`.
 - **An override's `no-restricted-imports` restates the repo-wide rows**
   (`restrictedImports`), each row a regex rather than a group. Why: an
   override's options replace the base's, and a group matches gitignore-style,

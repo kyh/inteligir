@@ -92,8 +92,12 @@ const bridgeOf = (native: NativeBridge) =>
   }) satisfies DesktopBridge;
 
 /** The Mac app's shell (apps/desktop, its preload's `desktopBridge`), or null in a browser tab. */
-export const desktopBridge = () => {
-  const native = typeof window === "undefined" ? undefined : window.desktopBridge;
+export const desktopBridge = (
+  host: Pick<Window, "desktopBridge"> | undefined = typeof window === "undefined"
+    ? undefined
+    : window,
+) => {
+  const native = host?.desktopBridge;
 
   return isNativeBridge(native) ? bridgeOf(native) : null;
 };

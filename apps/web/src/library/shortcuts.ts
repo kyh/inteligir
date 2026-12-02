@@ -87,6 +87,7 @@ export const bindingFor = (action: Shortcut["action"], modifier: ShortcutModifie
 };
 
 export const isTextEntryTarget = (target: EventTarget | null) =>
+  target !== null &&
   target instanceof HTMLElement &&
   (target.isContentEditable ||
     target instanceof HTMLInputElement ||
@@ -108,8 +109,14 @@ const EVENT_KEYS = new Map([
 
 const eventKeyOf = (key: string) => EVENT_KEYS.get(key) ?? key;
 
+type ShortcutKey = Pick<
+  KeyboardEvent,
+  "altKey" | "ctrlKey" | "isComposing" | "key" | "metaKey" | "shiftKey" | "target"
+> &
+  Partial<Pick<KeyboardEvent, "keyCode">>;
+
 export const shortcutFor = <Scope extends ShortcutScope>(
-  event: KeyboardEvent,
+  event: ShortcutKey,
   scope: Scope,
   modifier: ShortcutModifier,
 ) => {
