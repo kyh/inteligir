@@ -14,7 +14,7 @@ import { Thinking, ThinkingReasoning } from "@repo/ui/ai/thinking";
 import { ToolChip, ToolChipList } from "@repo/ui/ai/tool-chips";
 import { Button } from "@repo/ui/components/button";
 import { InputMessage } from "@repo/ui/components/input-message";
-import { toast } from "@repo/ui/components/sonner";
+import { toast } from "@repo/ui/lib/toast";
 import { plural } from "@repo/ui/lib/plural";
 import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus as PlusIcon } from "@untitledui/icons";

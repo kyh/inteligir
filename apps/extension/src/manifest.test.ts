@@ -1,65 +1,66 @@
 import { EXTENSION_PUBLIC_KEY } from "@repo/contract/extension/extension-identity";
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { extensionManifest, flavorOfMode } from "./manifest.ts";
 
 describe("the manifest", () => {
   it("carries the key, a local app's site and the fixture pages' host in the dev build", () => {
     const dev = extensionManifest("dev", "0.6.0");
-    expect(dev).toMatchObject({
+    assert.partialDeepStrictEqual(dev, {
       host_permissions: ["http://localhost/*"],
       key: EXTENSION_PUBLIC_KEY,
     });
+    assert.deepStrictEqual(dev.host_permissions, ["http://localhost/*"]);
   });
 
   it("names the production site as its one host in the store builds, and the key in the unpacked one alone", () => {
     const store = extensionManifest("store", "0.6.0");
-    expect("key" in store).toBe(false);
-    expect(store.host_permissions).toStrictEqual(["https://www.inteligir.com/*"]);
+    assert.strictEqual("key" in store, false);
+    assert.deepStrictEqual(store.host_permissions, ["https://www.inteligir.com/*"]);
     const unpacked = extensionManifest("store-unpacked", "0.6.0");
-    expect(unpacked).toMatchObject({ key: EXTENSION_PUBLIC_KEY });
-    expect(unpacked.host_permissions).toStrictEqual(["https://www.inteligir.com/*"]);
+    assert.partialDeepStrictEqual(unpacked, { key: EXTENSION_PUBLIC_KEY });
+    assert.deepStrictEqual(unpacked.host_permissions, ["https://www.inteligir.com/*"]);
   });
 
   it("asks for activeTab and the site's cookies, never every site, and runs on the Chrome that has `browser`", () => {
     for (const flavor of ["dev", "store", "store-unpacked"] as const) {
       const manifest = extensionManifest(flavor, "0.6.0");
-      expect(manifest.permissions, flavor).toStrictEqual([
-        "activeTab",
-        "alarms",
-        "contextMenus",
-        "cookies",
-        "scripting",
-        "storage",
-      ]);
-      expect(JSON.stringify(manifest), flavor).not.toContain("<all_urls>");
-      expect(manifest.minimum_chrome_version, flavor).toBe("148");
+      assert.deepStrictEqual(
+        manifest.permissions,
+        ["activeTab", "alarms", "contextMenus", "cookies", "scripting", "storage"],
+        flavor,
+      );
+      assert.ok(!JSON.stringify(manifest).includes("<all_urls>"), flavor);
+      assert.strictEqual(manifest.minimum_chrome_version, "148", flavor);
     }
   });
 
   it("names the welcome page as its options in every build, so the browser can open it again", () => {
     for (const flavor of ["dev", "store", "store-unpacked"] as const) {
-      expect(extensionManifest(flavor, "0.6.0").options_ui, flavor).toStrictEqual({
-        open_in_tab: true,
-        page: "welcome.html",
-      });
+      assert.deepStrictEqual(
+        extensionManifest(flavor, "0.6.0").options_ui,
+        {
+          open_in_tab: true,
+          page: "welcome.html",
+        },
+        flavor,
+      );
     }
   });
 
   it("names no page that may message it, in any build", () => {
     for (const flavor of ["dev", "store", "store-unpacked"] as const) {
-      expect(extensionManifest(flavor, "0.6.0"), flavor).not.toHaveProperty(
-        "externally_connectable",
-      );
+      assert.ok(!("externally_connectable" in extensionManifest(flavor, "0.6.0")), flavor);
     }
   });
 });
 
 describe("a build's flavor", () => {
   it("is the store's for --mode store, and the dev build's for any other mode", () => {
-    expect(flavorOfMode("store")).toBe("store");
-    expect(flavorOfMode("development")).toBe("dev");
-    expect(flavorOfMode("production")).toBe("dev");
-    expect(flavorOfMode("test")).toBe("dev");
+    assert.strictEqual(flavorOfMode("store"), "store");
+    assert.strictEqual(flavorOfMode("development"), "dev");
+    assert.strictEqual(flavorOfMode("production"), "dev");
+    assert.strictEqual(flavorOfMode("test"), "dev");
   });
 });

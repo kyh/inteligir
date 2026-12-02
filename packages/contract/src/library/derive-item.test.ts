@@ -63,6 +63,7 @@ describe(deriveBody.name, () => {
       type: "p",
     };
 
+    assert.strictEqual(derive(noteFixture(), bodyOf([untitled])).body.links.length, 1);
     assert.partialDeepStrictEqual(derive(noteFixture(), bodyOf([untitled])).body.links, [
       { targetId: "item-2", targetKey: null },
     ]);
@@ -141,7 +142,8 @@ describe(deriveBody.name, () => {
       derived.body.text,
       "See Other and [[Not Yet]], the site #Work/plans marked\n\nRead.",
     );
-    assert.partialDeepStrictEqual(derived.body.digest, { article: true, files: ["a".repeat(64)] });
+    assert.strictEqual(derived.body.digest.article, true);
+    assert.deepStrictEqual(derived.body.digest.files, ["a".repeat(64)]);
     assert.strictEqual(derive(noteFixture(), bodyOf([linked])).body.digest.article, false);
   });
 

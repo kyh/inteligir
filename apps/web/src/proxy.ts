@@ -1,6 +1,6 @@
 import { getSessionCookie } from "better-auth/cookies";
-import { NextResponse } from "next/server";
-import type { NextRequest } from "next/server";
+import { NextResponse } from "next/server.js";
+import type { NextRequest } from "next/server.js";
 
 import { COMMAND_DEVICE_PATH } from "@repo/contract/command-sign-in";
 import { CONNECTOR_CONSENT_PATH } from "@repo/contract/connector";

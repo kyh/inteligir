@@ -1,7 +1,7 @@
 import { HOLDS_ANSWER_MS } from "@repo/client/note-bodies";
 
-import { createExternalStore } from "../lib/external-store";
-import type { NoteState, Settled } from "./page/page-host";
+import { createExternalStore } from "../lib/external-store.ts";
+import type { NoteState, Settled } from "./page/page-host.ts";
 
 type NotePageLife =
   | { readonly kind: "reading" }

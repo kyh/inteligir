@@ -47,7 +47,7 @@ import type { ComponentProps } from "react";
 import { useLibraryQueries } from "../cloud/library-context.tsx";
 import { isViewAt, libraryHref, scopeAddress, viewAddress } from "../library-address.ts";
 import { useLibraryAddress } from "../library-history.ts";
-import { useLibraryCommands } from "../library/library-commands.tsx";
+import { useLibraryCommands } from "../library/library-commands-context.tsx";
 import { usePref, windowLayout } from "../prefs.ts";
 import { hotkeyFor } from "../shortcuts.ts";
 import { LibraryTree, opensElsewhere } from "./library-tree.tsx";

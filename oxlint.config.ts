@@ -176,6 +176,7 @@ const BROWSER_STAND_INS = [
 ];
 
 const HARNESS_DRIVEN_SUITES = [
+  "apps/web/src/library/library/list-view.test.tsx",
   "apps/mobile/src/styles.test.ts",
   "packages/editor/src/formulas/formula-edit.test.tsx",
   "packages/editor/src/formulas/formula-picker.test.tsx",
@@ -215,10 +216,6 @@ export default defineConfig({
       files: ["apps/web/src/library/**"],
       plugins: next.plugins,
       rules: { "nextjs/no-img-element": "off" },
-    },
-    {
-      files: ["apps/mobile/**"],
-      rules: { "import/extensions": "off" },
     },
     {
       files: ["**/*.js", "**/*.mjs", "**/*.cjs"],

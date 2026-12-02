@@ -1,9 +1,10 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { describe, expect, it } from "vitest";
-import { redirectSystemPath } from "../app/+native-intent";
-import { isShareHandoff, sharedSaveOf } from "./share-payload";
-import type { ShareHandoff } from "./share-payload";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { redirectSystemPath } from "../app/+native-intent.ts";
+import { isShareHandoff, sharedSaveOf } from "./share-payload.ts";
+import type { ShareHandoff } from "./share-payload.ts";
 
 const URL = "https://stephango.com/file-over-app";
 
@@ -28,16 +29,20 @@ const pageShare = (url: string) => ({ meta: null, text: url, webUrl: url }) sati
 
 describe("what a share asks the phone to save", () => {
   it("takes a page's title from its meta, and the text beside the link as its note", () => {
-    expect(sharedSaveOf({ ...pageShare(URL), meta: { title: " File over app " } })).toStrictEqual({
-      kind: "link",
-      note: null,
-      title: "File over app",
-      url: URL,
-    });
-    expect(
+    assert.deepStrictEqual(
+      sharedSaveOf({ ...pageShare(URL), meta: { title: " File over app " } }),
+      {
+        kind: "link",
+        note: null,
+        title: "File over app",
+        url: URL,
+      },
+    );
+    assert.deepStrictEqual(
       sharedSaveOf({ ...pageShare(URL), meta: { "og:title": "File over app", title: "" } }),
-    ).toStrictEqual({ kind: "link", note: null, title: "File over app", url: URL });
-    expect(sharedSaveOf(textShare(`For Tuesday. ${URL}`))).toStrictEqual({
+      { kind: "link", note: null, title: "File over app", url: URL },
+    );
+    assert.deepStrictEqual(sharedSaveOf(textShare(`For Tuesday. ${URL}`)), {
       kind: "link",
       note: "For Tuesday.",
       title: null,
@@ -45,7 +50,7 @@ describe("what a share asks the phone to save", () => {
     });
   });
 
-  it.each([
+  for (const url of [
     "https://en.wikipedia.org/wiki/Oklahoma!",
     "https://en.wikipedia.org/wiki/Jeopardy!",
     "https://en.wikipedia.org/wiki/Washington,_D.C.",
@@ -53,16 +58,18 @@ describe("what a share asks the phone to save", () => {
     "https://en.wikipedia.org/wiki/Bar)",
     "https://example.com/it's",
     "https://example.com/a?q=why?",
-  ])("keeps a shared page's address to its last character: %s", (url) => {
-    expect(sharedSaveOf(pageShare(url))).toStrictEqual({
-      kind: "link",
-      note: null,
-      title: null,
-      url,
+  ]) {
+    it(`keeps a shared page's address to its last character: ${url}`, () => {
+      assert.deepStrictEqual(sharedSaveOf(pageShare(url)), {
+        kind: "link",
+        note: null,
+        title: null,
+        url,
+      });
     });
-  });
+  }
 
-  it.each([
+  for (const [text, url, note] of [
     [
       "Read https://en.wikipedia.org/wiki/Mercury_(planet) tonight",
       "https://en.wikipedia.org/wiki/Mercury_(planet)",
@@ -91,9 +98,16 @@ describe("what a share asks the phone to save", () => {
     ["これ見て https://example.com/z。次の文", "https://example.com/z", "これ見て 次の文"],
     ["これ（https://example.com/z）を見て", "https://example.com/z", "これ を見て"],
     ["Love this https://example.com/z👍", "https://example.com/z", "Love this 👍"],
-  ])("reads the link inside text whole, and the words around it: %s", (text, url, note) => {
-    expect(sharedSaveOf(textShare(text))).toStrictEqual({ kind: "link", note, title: null, url });
-  });
+  ] as const) {
+    it(`reads the link inside text whole, and the words around it: ${text}`, () => {
+      assert.deepStrictEqual(sharedSaveOf(textShare(text)), {
+        kind: "link",
+        note,
+        title: null,
+        url,
+      });
+    });
+  }
 
   it("keeps the lines of a long note around the link", () => {
     const before = "Read this before the meeting.";
@@ -106,7 +120,7 @@ describe("what a share asks the phone to save", () => {
       [`${before} ${URL}\n${after}`, `${before}\n${after}`],
       [`${before}\n${after}\n${URL}`, `${before}\n${after}`],
     ] as const) {
-      expect(sharedSaveOf(textShare(text))).toStrictEqual({
+      assert.deepStrictEqual(sharedSaveOf(textShare(text)), {
         kind: "link",
         note,
         title: null,
@@ -124,7 +138,7 @@ describe("what a share asks the phone to save", () => {
       `${shared} “${shared}/”`,
       `${shared} . `,
     ]) {
-      expect(sharedSaveOf(textShare(text))).toStrictEqual({
+      assert.deepStrictEqual(sharedSaveOf(textShare(text)), {
         kind: "link",
         note: null,
         title: null,
@@ -132,7 +146,7 @@ describe("what a share asks the phone to save", () => {
       });
     }
 
-    expect(sharedSaveOf(textShare(`Breaking: ${shared} and https://t.co/abc`))).toStrictEqual({
+    assert.deepStrictEqual(sharedSaveOf(textShare(`Breaking: ${shared} and https://t.co/abc`)), {
       kind: "link",
       note: "Breaking: and https://t.co/abc",
       title: null,
@@ -141,7 +155,7 @@ describe("what a share asks the phone to save", () => {
   });
 
   it("takes the extension's address when the text's link reads as none", () => {
-    expect(sharedSaveOf(textShare("https://) and https://example.com/a"))).toStrictEqual({
+    assert.deepStrictEqual(sharedSaveOf(textShare("https://) and https://example.com/a")), {
       kind: "link",
       note: "https://) and",
       title: null,
@@ -149,34 +163,35 @@ describe("what a share asks the phone to save", () => {
     });
   });
 
-  it.each(["httpbin.org", "httpbin.org is neat", "see http.cat for this"])(
-    "saves as text what expo-share-intent's search calls an address and no web address is: %s",
-    (text) => {
-      expect(textShare(text).webUrl).not.toBeNull();
-      expect(sharedSaveOf(textShare(text))).toStrictEqual({ kind: "text", text });
-    },
-  );
+  for (const text of ["httpbin.org", "httpbin.org is neat", "see http.cat for this"]) {
+    it(`saves as text what expo-share-intent's search calls an address and no web address is: ${text}`, () => {
+      assert.notStrictEqual(textShare(text).webUrl, null);
+      assert.deepStrictEqual(sharedSaveOf(textShare(text)), { kind: "text", text });
+    });
+  }
 
-  it.each([
+  for (const [text, note] of [
     ["the post (https://example.com/z) says it well", "the post says it well"],
     ["(https://example.com/z)", null],
     ["Link:https://example.com/z", "Link:"],
     ["[the post](https://example.com/z)", "the post"],
     ["Start with https://, then (https://example.com/z)", "Start with https://, then"],
-  ])("takes a link expo-share-intent's search misses as a link: %s", (text, note) => {
-    expect(textShare(text).webUrl).toBeNull();
-    expect(sharedSaveOf(textShare(text))).toStrictEqual({
-      kind: "link",
-      note,
-      title: null,
-      url: "https://example.com/z",
+  ] as const) {
+    it(`takes a link expo-share-intent's search misses as a link: ${text}`, () => {
+      assert.strictEqual(textShare(text).webUrl, null);
+      assert.deepStrictEqual(sharedSaveOf(textShare(text)), {
+        kind: "link",
+        note,
+        title: null,
+        url: "https://example.com/z",
+      });
     });
-  });
+  }
 
   it("takes the link past a bare name expo-share-intent's search calls an address", () => {
     const text = "see http.cat then https://example.com/z";
-    expect(textShare(text).webUrl).toBe("http.cat");
-    expect(sharedSaveOf(textShare(text))).toStrictEqual({
+    assert.strictEqual(textShare(text).webUrl, "http.cat");
+    assert.deepStrictEqual(sharedSaveOf(textShare(text)), {
       kind: "link",
       note: "see http.cat then",
       title: null,
@@ -185,33 +200,41 @@ describe("what a share asks the phone to save", () => {
   });
 
   it("takes the sheet's title for a link expo-share-intent's search misses", () => {
-    expect(
+    assert.deepStrictEqual(
       sharedSaveOf({ ...textShare("(https://example.com/z)"), meta: { title: " The post " } }),
-    ).toStrictEqual({ kind: "link", note: null, title: "The post", url: "https://example.com/z" });
+      { kind: "link", note: null, title: "The post", url: "https://example.com/z" },
+    );
   });
 
   it("hands text with no link to the text save", () => {
-    expect(sharedSaveOf(textShare("  a thought  "))).toStrictEqual({
+    assert.deepStrictEqual(sharedSaveOf(textShare("  a thought  ")), {
       kind: "text",
       text: "a thought",
     });
-    expect(sharedSaveOf(textShare("https://)"))).toStrictEqual({ kind: "text", text: "https://)" });
-    expect(sharedSaveOf({ meta: null, text: " ", webUrl: " " })).toStrictEqual({ kind: "nothing" });
+    assert.deepStrictEqual(sharedSaveOf(textShare("https://)")), {
+      kind: "text",
+      text: "https://)",
+    });
+    assert.deepStrictEqual(sharedSaveOf({ meta: null, text: " ", webUrl: " " }), {
+      kind: "nothing",
+    });
   });
 });
 
 describe("the share extension's handoff", () => {
   it("lands on the Library rather than an unmatched route, cold and warm", () => {
     for (const initial of [true, false]) {
-      expect(
+      assert.strictEqual(
         redirectSystemPath({ initial, path: "inteligir://dataUrl=inteligirShareKey#weburl" }),
-      ).toBe("/");
-      expect(
+        "/",
+      );
+      assert.strictEqual(
         redirectSystemPath({ initial, path: "/item/0190a000-0000-7000-8000-000000000001" }),
-      ).toBe("/item/0190a000-0000-7000-8000-000000000001");
+        "/item/0190a000-0000-7000-8000-000000000001",
+      );
     }
 
-    expect(isShareHandoff("dataUrl=inteligirShareKey")).toBe(true);
-    expect(isShareHandoff("inteligir://item/dataUrl=x")).toBe(false);
+    assert.strictEqual(isShareHandoff("dataUrl=inteligirShareKey"), true);
+    assert.strictEqual(isShareHandoff("inteligir://item/dataUrl=x"), false);
   });
 });

@@ -5,7 +5,7 @@ import { ArrowRight as ArrowIcon } from "@untitledui/icons";
 
 import { useLibraryQueries } from "../cloud/library-context.tsx";
 import { folderPaths } from "../library/folder-paths.ts";
-import { useLibraryCommands } from "../library/library-commands.tsx";
+import { useLibraryCommands } from "../library/library-commands-context.tsx";
 import { Row, Section } from "./settings-chrome.tsx";
 
 const RuleList = ({

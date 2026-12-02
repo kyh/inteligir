@@ -5,7 +5,7 @@ import { BULK_ITEMS_MAX } from "@repo/contract/library/library-wire";
 import type { SavedView } from "@repo/contract/library/saved-views";
 import { refusalText } from "@repo/contract/rpc/refusal-text";
 import type { V1Client } from "@repo/contract/rpc/v1-contract";
-import { toast } from "@repo/ui/components/sonner";
+import { toast } from "@repo/ui/lib/toast";
 import { plural } from "@repo/ui/lib/plural";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 

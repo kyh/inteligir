@@ -36,11 +36,11 @@ import type { LibrarySort } from "../prefs.ts";
 import { TopBar } from "../top-bar.tsx";
 import { filesPayload } from "./capture/capture-payload.ts";
 import { KindChips } from "./kind-chips.tsx";
-import { useLibraryCommands } from "./library-commands.tsx";
+import { useLibraryCommands } from "./library-commands-context.tsx";
 import { LibraryGrid } from "./library-grid.tsx";
 import type { LibrarySelectionStore } from "./library-selection.ts";
 import type { ListingView } from "@repo/client/listing-view";
-import type { CellStanding } from "../cloud/needs-connection.tsx";
+import type { CellStanding } from "../cloud/cell-standing.ts";
 
 export type ListingPlaceholder = "same-scope" | "other-scope" | null;
 

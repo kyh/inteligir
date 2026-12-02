@@ -25,6 +25,7 @@
     "./formulas/formula-entry": "./src/formulas/formula-entry.ts",
     "./formulas/formula-insert": "./src/formulas/formula-insert.ts",
     "./heading-collapse": "./src/heading-collapse.tsx",
+    "./heading-folds": "./src/heading-folds.ts",
     "./headless/body/body-change": "./src/headless/body/body-change.ts",
     "./headless/body/element-block": "./src/headless/body/element-block.ts",
     "./headless/body/item-edit": "./src/headless/body/item-edit.ts",

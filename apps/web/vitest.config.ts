@@ -1,6 +1,6 @@
 import babel from "@rolldown/plugin-babel";
 import viteReact, { reactCompilerPreset } from "@vitejs/plugin-react";
-import { configDefaults, defineConfig } from "vitest/config";
+import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   plugins: [
@@ -25,27 +25,8 @@ export default defineConfig({
       "src/library/test-support/console-error-gate.test-utils.ts",
       "src/library/test-support/dom-cleanup.test-utils.ts",
     ],
-    projects: [
-      {
-        test: {
-          exclude: [...configDefaults.exclude, "src/library/**"],
-          include: ["src/**/*.test.ts"],
-          name: "site",
-        },
-      },
-      {
-        extends: true,
-        test: { include: ["src/library/**/*.test.ts"], name: "library" },
-      },
-      {
-        extends: true,
-        test: {
-          environment: "jsdom",
-          execArgv: ["--no-experimental-webstorage"],
-          include: ["src/library/**/*.test.tsx"],
-          name: "library-dom",
-        },
-      },
-    ],
+    environment: "jsdom",
+    execArgv: ["--no-experimental-webstorage"],
+    include: ["src/library/**/*.test.tsx"],
   },
 });

@@ -1,4 +1,4 @@
-import type { AuthAnswer, PhoneAuth, SessionCheck } from "../auth/phone-auth";
+import type { AuthAnswer, PhoneAuth, SessionCheck } from "../auth/phone-auth.ts";
 
 export const KEPT_SESSION = "better-auth.session_token=kept";
 

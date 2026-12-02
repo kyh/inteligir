@@ -6,12 +6,9 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 
-import {
-  fakePageLibrary,
-  renderOnLibrary,
-  spyCommands,
-} from "../test-support/fake-page-library.test-utils.tsx";
-import type { CellCall } from "../test-support/fake-page-library.test-utils.tsx";
+import { fakePageLibrary } from "../test-support/fake-page-library.test-utils.ts";
+import { renderOnLibrary, spyCommands } from "../test-support/render-on-library.test-utils.tsx";
+import type { CellCall } from "../test-support/fake-page-library.test-utils.ts";
 import { CommandPalette } from "./command-palette.tsx";
 
 afterEach(() => {

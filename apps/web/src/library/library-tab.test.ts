@@ -1,4 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import assert from "node:assert/strict";
+import { afterEach, beforeEach, describe, it, mock } from "node:test";
+import { advanceTimers } from "@repo/contract/test-support/timers.test-utils";
 
 import { SESSION_READ_MS } from "#/lib/auth-client.ts";
 import type { SessionState } from "#/lib/auth-client.ts";
@@ -14,11 +16,11 @@ const SIGNED_IN: SessionState = {
 };
 
 beforeEach(() => {
-  vi.useFakeTimers();
+  mock.timers.enable();
 });
 
 afterEach(() => {
-  vi.useRealTimers();
+  mock.timers.reset();
 });
 
 const tabOver = (answers: SessionState[] = []) => {
@@ -53,35 +55,35 @@ describe("where a tab's session stands", () => {
     tab.end({ kind: "ended", why: "signed-out" });
     tab.end({ kind: "ended", why: "signed-out" });
     tab.end({ kind: "ended", why: "gone" });
-    expect(went).toStrictEqual([signInHref(HERE)]);
-    expect(wentAs).toStrictEqual(["ended"]);
-    expect(counts).toStrictEqual({ forgotten: 1, heard: 1 });
-    expect(standing()).toStrictEqual({ kind: "ended", why: "signed-out" });
+    assert.deepStrictEqual(went, [signInHref(HERE)]);
+    assert.deepStrictEqual(wentAs, ["ended"]);
+    assert.deepStrictEqual(counts, { forgotten: 1, heard: 1 });
+    assert.deepStrictEqual(standing(), { kind: "ended", why: "signed-out" });
   });
 
   it("says a browser the floor refused is too old, and keeps its session and its page", () => {
     const { counts, standing, tab, went } = tabOver();
     tab.end({ kind: "ended", why: "outdated" });
     tab.end({ kind: "ended", why: "signed-out" });
-    expect(went).toStrictEqual([]);
-    expect(counts).toStrictEqual({ forgotten: 0, heard: 1 });
-    expect(standing()).toStrictEqual({ kind: "ended", why: "outdated" });
+    assert.deepStrictEqual(went, []);
+    assert.deepStrictEqual(counts, { forgotten: 0, heard: 1 });
+    assert.deepStrictEqual(standing(), { kind: "ended", why: "outdated" });
   });
 
   it("goes home once the account is deleted, whatever end is heard after", () => {
     const { standing, tab, went } = tabOver();
     tab.end({ kind: "left", why: "deleted" });
     tab.end({ kind: "ended", why: "signed-out" });
-    expect(went).toStrictEqual(["/"]);
-    expect(standing()).toStrictEqual({ kind: "left" });
+    assert.deepStrictEqual(went, ["/"]);
+    assert.deepStrictEqual(standing(), { kind: "left" });
   });
 
   it("makes a leave do nothing once the session has ended", () => {
     const { counts, tab, went } = tabOver();
     tab.end({ kind: "ended", why: "signed-out" });
     tab.end({ kind: "left", why: "signed-out" });
-    expect(went).toStrictEqual([signInHref(HERE)]);
-    expect(counts.forgotten).toBe(1);
+    assert.deepStrictEqual(went, [signInHref(HERE)]);
+    assert.strictEqual(counts.forgotten, 1);
   });
 
   it("finds out at the keeper's read that the session ended elsewhere, and leaves once", async () => {
@@ -91,12 +93,12 @@ describe("where a tab's session stands", () => {
       { kind: "signed-out" },
     ]);
 
-    await vi.advanceTimersByTimeAsync(SESSION_READ_MS);
-    expect(standing()).toStrictEqual({ kind: "live" });
+    await advanceTimers(SESSION_READ_MS);
+    assert.deepStrictEqual(standing(), { kind: "live" });
 
-    await vi.advanceTimersByTimeAsync(SESSION_READ_MS);
-    expect(went).toStrictEqual([signInHref(HERE)]);
-    await vi.advanceTimersByTimeAsync(SESSION_READ_MS);
-    expect(went).toHaveLength(1);
+    await advanceTimers(SESSION_READ_MS);
+    assert.deepStrictEqual(went, [signInHref(HERE)]);
+    await advanceTimers(SESSION_READ_MS);
+    assert.strictEqual(went.length, 1);
   });
 });
