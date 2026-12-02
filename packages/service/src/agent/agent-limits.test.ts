@@ -5,7 +5,9 @@ import { agentTurn, agentUsage } from "@repo/db/agent-schema";
 import { db } from "@repo/db/drizzle-client";
 import { dbSuite } from "@repo/db/test-database";
 import { eq } from "drizzle-orm";
-import { beforeEach, describe, expect, it } from "vitest";
+import { z } from "zod";
+import assert from "node:assert/strict";
+import { beforeEach, describe, it } from "node:test";
 
 import {
   createFakeAgentPlatform,
@@ -44,6 +46,9 @@ const turnIn = async (accountId: string, text: string) => {
   return threadId;
 };
 
+const refusalWithReset = (code: string) =>
+  z.object({ code: z.literal(code), data: z.object({ resetsAt: z.number() }) });
+
 const refusalOf = async (sent: Promise<unknown>) => {
   try {
     await sent;
@@ -56,14 +61,15 @@ const refusalOf = async (sent: Promise<unknown>) => {
 
 describe("a model call's price", () => {
   it("prices fresh input, cache writes, cache reads and output each at their own rate", () => {
-    expect(
+    assert.strictEqual(
       costMicroUsdOf({
         cacheReadTokens: 600,
         cacheWriteTokens: 100,
         inputTokens: 1000,
         outputTokens: 50,
       }),
-    ).toBe(300 * 2 + 100 * 2.5 + 600 * 0.1 + 50 * 10);
+      300 * 2 + 100 * 2.5 + 600 * 0.1 + 50 * 10,
+    );
   });
 });
 
@@ -75,16 +81,13 @@ dbSuite("the built-in agent's limits", () => {
     const second = await sendToAgent(runtime, accountId, { opId, text: "Again" });
     await platform.turnsSettled();
 
-    expect(await refusalOf(sendToAgent(runtime, accountId, { text: "Once more" }))).toMatchObject({
-      code: "AGENT_BUDGET",
-      data: { resetsAt: expect.any(Number) },
-    });
-    await expect(sendToAgent(runtime, accountId, { opId, text: "Again" })).resolves.toStrictEqual(
-      second,
+    refusalWithReset("AGENT_BUDGET").parse(
+      await refusalOf(sendToAgent(runtime, accountId, { text: "Once more" })),
     );
-    await expect(library.agent.status()).resolves.toMatchObject({ turnsLeft: 0 });
+    assert.deepStrictEqual(await sendToAgent(runtime, accountId, { opId, text: "Again" }), second);
+    assert.partialDeepStrictEqual(await library.agent.status(), { turnsLeft: 0 });
     const { threads } = await library.agent.list({});
-    expect(threads).toHaveLength(2);
+    assert.strictEqual(threads.length, 2);
   });
 
   it("stops a turn begun past the day's turns before its first model call", async () => {
@@ -99,12 +102,12 @@ dbSuite("the built-in agent's limits", () => {
     await platform.turnsSettled();
 
     const shown = await shownIn(library, threadId);
-    expect(shown.slice(-2)).toStrictEqual([
+    assert.deepStrictEqual(shown.slice(-2), [
       { text: CREATE_NOTE, type: "user.message" },
       { reason: "allowance", turn: 2, type: "turn.ended" },
     ]);
-    await expect(library.items.list({})).resolves.toMatchObject({ items: [] });
-    await expect(threadOf(accountId, threadId)).resolves.toMatchObject({ status: "idle" });
+    assert.partialDeepStrictEqual(await library.items.list({}), { items: [] });
+    assert.partialDeepStrictEqual(await threadOf(accountId, threadId), { status: "idle" });
   });
 
   it("gives back none of the day's turns when a conversation is deleted", async () => {
@@ -114,7 +117,7 @@ dbSuite("the built-in agent's limits", () => {
     await deleteAgentThread(runtime, accountId, threadId);
     await settled();
 
-    expect(await refusalOf(sendToAgent(runtime, accountId, { text: "Once more" }))).toMatchObject({
+    await assert.rejects(sendToAgent(runtime, accountId, { text: "Once more" }), {
       code: "AGENT_BUDGET",
     });
   });
@@ -124,20 +127,18 @@ dbSuite("the built-in agent's limits", () => {
     const threadId = await turnIn(accountId, `${CREATE_NOTE}\ntokens 60000`);
 
     const shown = await shownIn(library, threadId);
-    expect(shown.map(({ type }) => type)).toStrictEqual([
-      "user.message",
-      "agent.tool_use",
-      "agent.tool_result",
-      "turn.ended",
-    ]);
-    expect(shown.at(-1)).toStrictEqual({ reason: "budget", turn: 1, type: "turn.ended" });
-    await expect(library.items.list({})).resolves.toMatchObject({ items: [{ title: "Garden" }] });
+    assert.deepStrictEqual(
+      shown.map(({ type }) => type),
+      ["user.message", "agent.tool_use", "agent.tool_result", "turn.ended"],
+    );
+    assert.deepStrictEqual(shown.at(-1), { reason: "budget", turn: 1, type: "turn.ended" });
+    assert.partialDeepStrictEqual(await library.items.list({}), { items: [{ title: "Garden" }] });
     const [turn] = await db.select().from(agentTurn).where(eq(agentTurn.threadId, threadId));
-    expect(turn).toMatchObject({ outcome: "budget", stopReason: "budget" });
-    expect(await refusalOf(sendToAgent(runtime, accountId, { text: "Hello" }))).toMatchObject({
+    assert.partialDeepStrictEqual(turn, { outcome: "budget", stopReason: "budget" });
+    await assert.rejects(sendToAgent(runtime, accountId, { text: "Hello" }), {
       code: "AGENT_BUDGET",
     });
-    await expect(library.agent.status()).resolves.toMatchObject({ turnsLeft: 0 });
+    assert.partialDeepStrictEqual(await library.agent.status(), { turnsLeft: 0 });
   });
 
   it("charges the account no dollars for a model call on the person's own key, and lifts the day's turns", async () => {
@@ -146,19 +147,22 @@ dbSuite("the built-in agent's limits", () => {
     const threadId = await turnIn(accountId, `${CREATE_NOTE}\ntokens 60000`);
 
     const shown = await shownIn(library, threadId);
-    expect(shown.at(-1)).toMatchObject({ reason: "done", type: "turn.ended" });
+    assert.partialDeepStrictEqual(shown.at(-1), { reason: "done", type: "turn.ended" });
 
     const spent = await db
       .select({ cost: agentUsage.costMicroUsd, kind: agentUsage.kind })
       .from(agentUsage)
       .where(eq(agentUsage.accountId, accountId));
 
-    expect(spent.filter(({ kind }) => kind === "model").length).toBeGreaterThan(0);
-    expect(spent.every(({ cost }) => cost === 0)).toBe(true);
-    await expect(library.agent.status()).resolves.toMatchObject({ turnsLeft: 199 });
+    assert.ok(spent.some(({ kind }) => kind === "model"));
+    assert.strictEqual(
+      spent.every(({ cost }) => cost === 0),
+      true,
+    );
+    assert.partialDeepStrictEqual(await library.agent.status(), { turnsLeft: 199 });
 
     await library.agent.setModelKey({ key: null });
-    await expect(library.agent.status()).resolves.toMatchObject({ turnsLeft: 1 });
+    assert.partialDeepStrictEqual(await library.agent.status(), { turnsLeft: 1 });
   });
 
   it("stops a turn at its 21st model call, after its 20th step", async () => {
@@ -167,9 +171,9 @@ dbSuite("the built-in agent's limits", () => {
     const threadId = await turnIn(accountId, calls);
 
     const shown = await shownIn(library, threadId);
-    expect(shown.filter(({ type }) => type === "agent.tool_result")).toHaveLength(20);
-    expect(shown.at(-1)).toStrictEqual({ reason: "steps", turn: 1, type: "turn.ended" });
-    expect(shown.map((event) => agentEventSchema.parse(event).type)).not.toContain("agent.message");
+    assert.strictEqual(shown.filter(({ type }) => type === "agent.tool_result").length, 20);
+    assert.deepStrictEqual(shown.at(-1), { reason: "steps", turn: 1, type: "turn.ended" });
+    assert.ok(!shown.map((event) => agentEventSchema.parse(event).type).includes("agent.message"));
   });
 
   it("refuses every account's sends while every account's dollars are spent", async () => {
@@ -190,10 +194,9 @@ dbSuite("the built-in agent's limits", () => {
 
     try {
       const { accountId } = await personalLibrary();
-      expect(await refusalOf(sendToAgent(runtime, accountId, { text: "Hello" }))).toMatchObject({
-        code: "SERVICE_UNAVAILABLE",
-        data: { resetsAt: expect.any(Number) },
-      });
+      refusalWithReset("SERVICE_UNAVAILABLE").parse(
+        await refusalOf(sendToAgent(runtime, accountId, { text: "Hello" })),
+      );
     } finally {
       await db.delete(agentUsage).where(eq(agentUsage.accountId, spender));
     }

@@ -3,7 +3,8 @@ import { ITEM_FIELD_CAPS } from "@repo/contract/items/item-field-caps";
 import type { LibraryItemFields } from "@repo/contract/library/library-item";
 import { noteFixture, paragraph } from "@repo/contract/test-support/library-items.test-utils";
 import { mulberry32, pick } from "@repo/contract/test-support/seeded-random.test-utils";
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { nextEntry, revertChangeSets, revertItemChange } from "./revert-change.ts";
 import type { BodyEntry, ItemBack, ItemEntry, ItemNow, ItemRevert } from "./revert-change.ts";
@@ -51,16 +52,16 @@ const retitle = (fields: LibraryItemFields, title: string) =>
 
 const EDITED: ItemRevert = { kind: "keep" };
 
-describe(revertItemChange, () => {
+describe(revertItemChange.name, () => {
   it("reverts fields one by one, tags as a set, and answers an overlap", () => {
     const x = noteFixture({ tags: ["keep"], title: "Old" });
     const y = { ...x, properties: { rating: 5 }, tags: ["keep", "added"], title: "New" };
     const now = { ...y, tags: ["keep", "added", "later"] };
     const reverted = fieldsOf(revert(changeOf(x, y), nowOf(now)));
-    expect(reverted.title).toBe("Old");
-    expect(reverted.tags).toStrictEqual(["keep", "later"]);
-    expect(reverted.properties).toStrictEqual({});
-    expect(revert(changeOf(x, y), nowOf(retitle(y, "Newer")))).toStrictEqual(EDITED);
+    assert.strictEqual(reverted.title, "Old");
+    assert.deepStrictEqual(reverted.tags, ["keep", "later"]);
+    assert.deepStrictEqual(reverted.properties, {});
+    assert.deepStrictEqual(revert(changeOf(x, y), nowOf(retitle(y, "Newer"))), EDITED);
   });
 
   it("keeps the item whole when what the set took out no longer fits", () => {
@@ -73,49 +74,50 @@ describe(revertItemChange, () => {
     );
 
     const now = { ...y, tags: ["keep", ...refilled] };
-    expect(now.tags).toHaveLength(ITEM_FIELD_CAPS.listEntries);
-    expect(revert(changeOf(x, y), nowOf(now))).toStrictEqual(EDITED);
+    assert.strictEqual(now.tags.length, ITEM_FIELD_CAPS.listEntries);
+    assert.deepStrictEqual(revert(changeOf(x, y), nowOf(now)), EDITED);
   });
 
   it("takes a tag's new spelling back", () => {
     const x = noteFixture({ tags: ["Foo"] });
     const y = { ...x, tags: ["foo"] };
-    expect(fieldsOf(revert(changeOf(x, y), nowOf(y))).tags).toStrictEqual(["Foo"]);
+    assert.deepStrictEqual(fieldsOf(revert(changeOf(x, y), nowOf(y))).tags, ["Foo"]);
   });
 
   it("moves an item it made to Deleted unless a person touched it since, in its fields or its note", () => {
     const made = noteFixture({ kind: "link", reading: { at: null, state: "pending" } });
     const change = changeOf(null, made);
-    expect(fieldsOf(revert(change, nowOf(made))).deletedAt).toBe(AT);
+    assert.strictEqual(fieldsOf(revert(change, nowOf(made))).deletedAt, AT);
     const retitled = retitle(made, "Mine");
-    expect(revert(change, nowOf(retitled))).toStrictEqual(EDITED);
+    assert.deepStrictEqual(revert(change, nowOf(retitled)), EDITED);
     const written = changeOf(null, made, { blocksBefore: [], versionAfter: 1, versionBefore: 0 });
-    expect(fieldsOf(revert(written, nowOf(made, 1))).deletedAt).toBe(AT);
-    expect(revert(written, nowOf(made, 2))).toStrictEqual(EDITED);
-    expect(revert(change, nowOf({ ...made, deletedAt: 5 }))).toStrictEqual({ kind: "unchanged" });
+    assert.strictEqual(fieldsOf(revert(written, nowOf(made, 1))).deletedAt, AT);
+    assert.deepStrictEqual(revert(written, nowOf(made, 2)), EDITED);
+    assert.deepStrictEqual(revert(change, nowOf({ ...made, deletedAt: 5 })), { kind: "unchanged" });
     const touched = { body: null, fields: nextEntry(change.fields, retitled, retitled) };
-    expect(fieldsOf(revert(touched, nowOf(retitled))).deletedAt).toBe(AT);
+    assert.strictEqual(fieldsOf(revert(touched, nowOf(retitled))).deletedAt, AT);
   });
 
   it("brings back an item the set deleted", () => {
     const x = noteFixture();
     const y = { ...x, deletedAt: 5 };
-    expect(fieldsOf(revert(changeOf(x, y), nowOf(y))).deletedAt).toBeNull();
+    assert.strictEqual(fieldsOf(revert(changeOf(x, y), nowOf(y))).deletedAt, null);
   });
 
   it("brings a body back to its blocks before the set while it stands where the set left it", () => {
     const x = noteFixture({ title: "Old" });
     const y = retitle(x, "New");
     const body = { blocksBefore: blocksOf("before"), versionAfter: 3, versionBefore: 2 };
-    expect(backOf(revert(changeOf(x, y, body), nowOf(y, 3)))).toStrictEqual({
+    assert.deepStrictEqual(backOf(revert(changeOf(x, y, body), nowOf(y, 3))), {
       blocks: body.blocksBefore,
       bodyVersion: 2,
       fields: x,
     });
-    expect(backOf(revert(changeOf(x, x, body), nowOf(x, 3))).blocks).toStrictEqual(
+    assert.deepStrictEqual(
+      backOf(revert(changeOf(x, x, body), nowOf(x, 3))).blocks,
       body.blocksBefore,
     );
-    expect(revert(changeOf(x, y, body), nowOf(y, 4))).toStrictEqual(EDITED);
+    assert.deepStrictEqual(revert(changeOf(x, y, body), nowOf(y, 4)), EDITED);
   });
 });
 
@@ -145,12 +147,12 @@ describe("undoing a change set", () => {
       const x = randomLanding(rand, noteFixture());
       const y = randomLanding(rand, x);
       const verdict = revert(changeOf(x, y), nowOf(y));
-      expect(verdict.kind === "unchanged" ? y : fieldsOf(verdict)).toStrictEqual(x);
+      assert.deepStrictEqual(verdict.kind === "unchanged" ? y : fieldsOf(verdict), x);
     }
   });
 });
 
-describe(revertChangeSets, () => {
+describe(revertChangeSets.name, () => {
   const x = noteFixture({ title: "one" });
 
   it("undoes a conversation newest first, so a set that changed what an older one wrote lands", () => {
@@ -164,10 +166,10 @@ describe(revertChangeSets, () => {
     ];
 
     const undone = revertChangeSets({ at: AT, sets });
-    expect(undone.kept).toStrictEqual([]);
-    expect(undone.items.get("item")?.fields).toStrictEqual(x);
+    assert.deepStrictEqual(undone.kept, []);
+    assert.deepStrictEqual(undone.items.get("item")?.fields, x);
     const olderAlone = revertChangeSets({ at: AT, sets: sets.slice(1) });
-    expect(olderAlone.kept).toStrictEqual([{ itemId: "item", setId: "older" }]);
+    assert.deepStrictEqual(olderAlone.kept, [{ itemId: "item", setId: "older" }]);
   });
 
   describe("an entry someone changed since", () => {
@@ -187,15 +189,15 @@ describe(revertChangeSets, () => {
         ],
       });
 
-      expect(partly.kept).toStrictEqual([KEPT]);
-      expect([...partly.items.keys()]).toStrictEqual(["back"]);
+      assert.deepStrictEqual(partly.kept, [KEPT]);
+      assert.deepStrictEqual([...partly.items.keys()], ["back"]);
 
       const alreadyBack = revertChangeSets({
         at: AT,
         sets: [setOf("set", [["kept", change, { bodyVersion: 1, fields: x }]])],
       });
 
-      expect(alreadyBack).toStrictEqual({ items: new Map(), kept: [] });
+      assert.deepStrictEqual(alreadyBack, { items: new Map(), kept: [] });
     });
 
     it("is kept beside a newer set that took back the same item", () => {
@@ -210,8 +212,8 @@ describe(revertChangeSets, () => {
         ],
       });
 
-      expect(undone.items.get("kept")?.fields).toStrictEqual(since);
-      expect(undone.kept).toStrictEqual([KEPT]);
+      assert.deepStrictEqual(undone.items.get("kept")?.fields, since);
+      assert.deepStrictEqual(undone.kept, [KEPT]);
     });
   });
 
@@ -240,13 +242,13 @@ describe(revertChangeSets, () => {
     ];
 
     const chained = revertChangeSets({ at: AT, sets: sets(2) });
-    expect(chained.items.get("item")).toStrictEqual({
+    assert.deepStrictEqual(chained.items.get("item"), {
       blocks: blocksOf("one"),
       bodyVersion: 1,
       fields: x,
     });
     const broken = revertChangeSets({ at: AT, sets: sets(3) });
-    expect(broken.items.get("item")?.blocks).toStrictEqual(blocksOf("two"));
-    expect(broken.kept).toStrictEqual([{ itemId: "item", setId: "older" }]);
+    assert.deepStrictEqual(broken.items.get("item")?.blocks, blocksOf("two"));
+    assert.deepStrictEqual(broken.kept, [{ itemId: "item", setId: "older" }]);
   });
 });

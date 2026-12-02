@@ -2,7 +2,8 @@ import { user } from "@repo/db/auth-schema";
 import { db } from "@repo/db/drizzle-client";
 import { dbSuite } from "@repo/db/test-database";
 import { eq } from "drizzle-orm";
-import { expect, it, vi } from "vitest";
+import assert from "node:assert/strict";
+import { it, mock } from "node:test";
 import { z } from "zod";
 
 import {
@@ -55,36 +56,39 @@ dbSuite("invite-gated sign-up", () => {
 
     const response = await signUp(await invited("ada@example.test", "INVITE-OK", "Ada"));
 
-    expect(response.status).toBe(200);
-    expect(response.headers.get("set-auth-token")).toBeNull();
-    expect(response.headers.get("access-control-expose-headers")).toBeNull();
-    expect(response.headers.getSetCookie().some((c) => c.includes("session_token="))).toBe(true);
+    assert.strictEqual(response.status, 200);
+    assert.strictEqual(response.headers.get("set-auth-token"), null);
+    assert.strictEqual(response.headers.get("access-control-expose-headers"), null);
+    assert.strictEqual(
+      response.headers.getSetCookie().some((c) => c.includes("session_token=")),
+      true,
+    );
     const signedIn = await sessionOf({ cookie: cookieHeaderOf(response) });
-    expect(signedIn?.user).toMatchObject({ email: "ada@example.test", name: "Ada" });
+    assert.partialDeepStrictEqual(signedIn?.user, { email: "ada@example.test", name: "Ada" });
 
     const row = await readCode("INVITE-OK");
-    expect(row?.redeemedBy).toBe("ada@example.test");
-    expect(row?.redeemedAt).not.toBeNull();
+    assert.strictEqual(row?.redeemedBy, "ada@example.test");
+    assert.notStrictEqual(row?.redeemedAt, null);
   });
 
   it("refuses an unknown invite without creating anything", async () => {
     const response = await signUp(await invited("mallory@example.test", "NO-SUCH-CODE"));
 
-    expect(response.status).toBe(403);
-    await expect(response.json()).resolves.toStrictEqual({ message: INVITE_REFUSED });
-    await expect(accountsAt("mallory@example.test")).resolves.toStrictEqual([]);
+    assert.strictEqual(response.status, 403);
+    assert.deepStrictEqual(await response.json(), { message: INVITE_REFUSED });
+    assert.deepStrictEqual(await accountsAt("mallory@example.test"), []);
   });
 
   it("refuses an invite that has already been redeemed", async () => {
     await mintCode("INVITE-ONCE");
     const first = await signUp(await invited("first@example.test", "INVITE-ONCE"));
-    expect(first.status).toBe(200);
+    assert.strictEqual(first.status, 200);
 
     const second = await signUp(await invited("second@example.test", "INVITE-ONCE"));
-    expect(second.status).toBe(403);
-    await expect(second.json()).resolves.toStrictEqual({ message: INVITE_REFUSED });
+    assert.strictEqual(second.status, 403);
+    assert.deepStrictEqual(await second.json(), { message: INVITE_REFUSED });
     const claimed = await readCode("INVITE-ONCE");
-    expect(claimed?.redeemedBy).toBe("first@example.test");
+    assert.strictEqual(claimed?.redeemedBy, "first@example.test");
   });
 
   it("refuses an address an account holds, before the invite is claimed", async () => {
@@ -92,11 +96,11 @@ dbSuite("invite-gated sign-up", () => {
     await mintCode("INVITE-AGAIN");
 
     const response = await signUp(await invited("Taken@Example.test", "INVITE-AGAIN"));
-    expect(response.status).toBe(409);
-    await expect(response.json()).resolves.toStrictEqual({ message: ACCOUNT_EXISTS });
+    assert.strictEqual(response.status, 409);
+    assert.deepStrictEqual(await response.json(), { message: ACCOUNT_EXISTS });
 
     const row = await readCode("INVITE-AGAIN");
-    expect(row?.redeemedAt).toBeNull();
+    assert.strictEqual(row?.redeemedAt, null);
   });
 
   it("releases the claim when the code is wrong", async () => {
@@ -105,20 +109,20 @@ dbSuite("invite-gated sign-up", () => {
     const code = asked.code === "000000" ? "111111" : "000000";
 
     const response = await signUp({ ...asked, code });
-    expect(response.status).toBe(400);
-    await expect(response.json()).resolves.toStrictEqual({ message: CODE_REFUSED });
+    assert.strictEqual(response.status, 400);
+    assert.deepStrictEqual(await response.json(), { message: CODE_REFUSED });
 
     const row = await readCode("INVITE-WRONG");
-    expect(row?.redeemedAt).toBeNull();
-    expect(row?.redeemedBy).toBeNull();
-    await expect(accountsAt("wrong@example.test")).resolves.toStrictEqual([]);
+    assert.strictEqual(row?.redeemedAt, null);
+    assert.strictEqual(row?.redeemedBy, null);
+    assert.deepStrictEqual(await accountsAt("wrong@example.test"), []);
   });
 
   it("refuses a malformed body or code before touching the invite", async () => {
     await mintCode("INVITE-UNTOUCHED");
 
     const malformed = await signUp({ inviteCode: "INVITE-UNTOUCHED" });
-    expect(malformed.status).toBe(400);
+    assert.strictEqual(malformed.status, 400);
 
     const shortCode = await signUp({
       code: "123",
@@ -127,24 +131,27 @@ dbSuite("invite-gated sign-up", () => {
       name: "Short",
     });
 
-    expect(shortCode.status).toBe(400);
-    await expect(shortCode.json()).resolves.toStrictEqual({ message: CODE_REFUSED });
+    assert.strictEqual(shortCode.status, 400);
+    assert.deepStrictEqual(await shortCode.json(), { message: CODE_REFUSED });
     const untouched = await readCode("INVITE-UNTOUCHED");
-    expect(untouched?.redeemedAt).toBeNull();
+    assert.strictEqual(untouched?.redeemedAt, null);
   });
 
   it("mails a code for an open invite and a new address, and spends neither", async () => {
     await mintCode("INVITE-ASK");
-    const logged = vi.spyOn(console, "log");
+    const logged = mock.method(console, "log");
 
     const asked = await askSignUpCode({ email: "asker@example.test", inviteCode: "INVITE-ASK" });
-    expect(asked.status).toBe(200);
-    expect(logged.mock.calls.flat().join("\n")).toMatch(/\d{6} is your inteligir sign-in code/u);
-    logged.mockRestore();
+    assert.strictEqual(asked.status, 200);
+    assert.match(
+      logged.mock.calls.flatMap((call) => call.arguments).join("\n"),
+      /\d{6} is your inteligir sign-in code/u,
+    );
+    logged.mock.restore();
 
     const row = await readCode("INVITE-ASK");
-    expect(row?.redeemedAt).toBeNull();
-    await expect(accountsAt("asker@example.test")).resolves.toStrictEqual([]);
+    assert.strictEqual(row?.redeemedAt, null);
+    assert.deepStrictEqual(await accountsAt("asker@example.test"), []);
   });
 
   it("mails no code for an unknown invite or an address an account holds", async () => {
@@ -152,15 +159,15 @@ dbSuite("invite-gated sign-up", () => {
     await mintCode("INVITE-HOLDER");
 
     const unknown = await askSignUpCode({ email: "x@example.test", inviteCode: "NOPE-NOPE" });
-    expect(unknown.status).toBe(403);
+    assert.strictEqual(unknown.status, 403);
 
     const held = await askSignUpCode({ email: "holder@example.test", inviteCode: "INVITE-HOLDER" });
-    expect(held.status).toBe(409);
-    await expect(held.json()).resolves.toStrictEqual({ message: ACCOUNT_EXISTS });
+    assert.strictEqual(held.status, 409);
+    assert.deepStrictEqual(await held.json(), { message: ACCOUNT_EXISTS });
   });
 
   it("never makes an account from the public sign-in, with a code or without", async () => {
-    const logged = vi.spyOn(console, "log");
+    const logged = mock.method(console, "log");
 
     const sent = await authPost(
       "/email-otp/send-verification-otp",
@@ -168,13 +175,18 @@ dbSuite("invite-gated sign-up", () => {
       { email: "stranger@example.test", type: "sign-in" },
     );
 
-    expect(sent.status).toBe(200);
-    expect(logged.mock.calls.flat().join("\n")).not.toContain("stranger@example.test");
-    logged.mockRestore();
+    assert.strictEqual(sent.status, 200);
+    assert.ok(
+      !logged.mock.calls
+        .flatMap((call) => call.arguments)
+        .join("\n")
+        .includes("stranger@example.test"),
+    );
+    logged.mock.restore();
 
     const signIn = await signInAs("stranger@example.test");
-    expect(signIn.status).toBe(400);
-    await expect(accountsAt("stranger@example.test")).resolves.toStrictEqual([]);
+    assert.strictEqual(signIn.status, 400);
+    assert.deepStrictEqual(await accountsAt("stranger@example.test"), []);
   });
 
   it("answers 404 on a Better Auth route no client calls, even to a signed-in browser", async () => {
@@ -188,8 +200,8 @@ dbSuite("invite-gated sign-up", () => {
         method,
       });
 
-      expect(response.status, `${method} ${path}`).toBe(404);
-      await expect(response.text(), `${method} ${path}`).resolves.toBe("not found");
+      assert.strictEqual(response.status, 404, `${method} ${path}`);
+      assert.strictEqual(await response.text(), "not found", `${method} ${path}`);
     }
   });
 
@@ -197,13 +209,13 @@ dbSuite("invite-gated sign-up", () => {
     await signUpUser("grace@example.test");
 
     const signIn = await signInAs("grace@example.test");
-    expect(signIn.status).toBe(200);
-    expect(signIn.headers.get("set-auth-token")).toBeNull();
+    assert.strictEqual(signIn.status, 200);
+    assert.strictEqual(signIn.headers.get("set-auth-token"), null);
     const { token } = signInBodySchema.parse(await signIn.json());
 
-    await expect(sessionOf({ authorization: `Bearer ${token}` })).resolves.toBeNull();
+    assert.strictEqual(await sessionOf({ authorization: `Bearer ${token}` }), null);
     const asCookie = await sessionOf({ cookie: cookieHeaderOf(signIn) });
-    expect(asCookie?.user.email).toBe("grace@example.test");
+    assert.strictEqual(asCookie?.user.email, "grace@example.test");
   });
 });
 
@@ -220,13 +232,13 @@ dbSuite("the invite gate's window", () => {
 
     for (let tried = 0; tried < 10; tried += 1) {
       const refused = await signUp(windowAttempt("NOT-A-CODE"), caller);
-      expect(refused.status).toBe(403);
+      assert.strictEqual(refused.status, 403);
     }
 
     await mintCode("INVITE-WINDOW");
     const closed = await signUp(windowAttempt("INVITE-WINDOW"), caller);
-    expect(closed.status).toBe(429);
+    assert.strictEqual(closed.status, 429);
     const untouched = await readCode("INVITE-WINDOW");
-    expect(untouched?.redeemedAt).toBeNull();
+    assert.strictEqual(untouched?.redeemedAt, null);
   });
 });

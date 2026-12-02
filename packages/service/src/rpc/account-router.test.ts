@@ -2,7 +2,8 @@ import { session } from "@repo/db/auth-schema";
 import { db } from "@repo/db/drizzle-client";
 import { dbSuite } from "@repo/db/test-database";
 import { eq } from "drizzle-orm";
-import { expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { it } from "node:test";
 
 import {
   authFetch,
@@ -28,18 +29,21 @@ dbSuite("the account's devices", () => {
   it("lists each by the device it signed in from, and refuses one signed out", async () => {
     const { cookie, phone, phoneCookie } = await signedUp("rows-list@example.test");
     const { devices } = await phone.account.devices.list();
-    expect(devices.map((row) => [row.name, row.current])).toStrictEqual([
-      ["Chrome on Mac", false],
-      ["iPhone", true],
-    ]);
+    assert.deepStrictEqual(
+      devices.map((row) => [row.name, row.current]),
+      [
+        ["Chrome on Mac", false],
+        ["iPhone", true],
+      ],
+    );
 
     const signedOut = await authPost("/sign-out", phoneHeaders(phoneCookie));
-    expect(signedOut.status).toBe(200);
-    await expect(phone.refusalOf(phone.account.devices.list())).resolves.toMatchObject({
+    assert.strictEqual(signedOut.status, 200);
+    assert.partialDeepStrictEqual(await phone.refusalOf(phone.account.devices.list()), {
       code: "UNAUTHORIZED",
       status: 401,
     });
-    await expect(v1Link(pageHeaders(cookie)).account.devices.list()).resolves.toMatchObject({
+    assert.partialDeepStrictEqual(await v1Link(pageHeaders(cookie)).account.devices.list(), {
       devices: [{ current: true, name: "Chrome on Mac" }],
     });
   });
@@ -53,21 +57,23 @@ dbSuite("the account's devices", () => {
     const listed = await theirs.phone.account.devices.list();
     const theirPhone = listed.devices.find((device) => device.current);
 
-    await expect(
-      tab.refusalOf(tab.account.devices.revoke({ id: theirPhone?.id ?? "" })),
-    ).resolves.toMatchObject({ code: "NOT_FOUND", status: 404 });
-    await expect(theirs.phone.account.devices.list()).resolves.toMatchObject({
+    assert.partialDeepStrictEqual(
+      await tab.refusalOf(tab.account.devices.revoke({ id: theirPhone?.id ?? "" })),
+      { code: "NOT_FOUND", status: 404 },
+    );
+    assert.partialDeepStrictEqual(await theirs.phone.account.devices.list(), {
       devices: [{}, {}],
     });
 
-    await expect(tab.account.devices.revoke({ id: phoneId })).resolves.toStrictEqual({
+    assert.deepStrictEqual(await tab.account.devices.revoke({ id: phoneId }), {
       revoked: true,
     });
-    await expect(mine.phone.refusalOf(mine.phone.account.devices.list())).resolves.toMatchObject({
+    assert.partialDeepStrictEqual(await mine.phone.refusalOf(mine.phone.account.devices.list()), {
       code: "UNAUTHORIZED",
       status: 401,
     });
-    await expect(tab.refusalOf(tab.account.devices.revoke({ id: phoneId }))).resolves.toMatchObject(
+    assert.partialDeepStrictEqual(
+      await tab.refusalOf(tab.account.devices.revoke({ id: phoneId })),
       { code: "NOT_FOUND", status: 404 },
     );
   });
@@ -89,11 +95,11 @@ dbSuite("the account's devices", () => {
     await db.update(session).set({ expiresAt: due }).where(eq(session.userId, accountId));
 
     await v1Link(pageHeaders(cookie)).account.devices.list();
-    await expect(expiresAt()).resolves.toBe(due.getTime());
+    assert.strictEqual(await expiresAt(), due.getTime());
 
     const read = await authFetch("/get-session", { headers: { cookie } });
-    expect(read.headers.getSetCookie().join("\n")).toContain("session_token");
-    await expect(expiresAt()).resolves.toBeGreaterThan(due.getTime());
+    assert.ok(read.headers.getSetCookie().join("\n").includes("session_token"));
+    assert.ok(((await expiresAt()) ?? 0) > due.getTime());
   });
 });
 
@@ -102,15 +108,15 @@ dbSuite("deleting the account", () => {
     const email = "rows-delete@example.test";
     const { cookie, phone, phoneCookie } = await signedUp(email);
     const code = await mintSignInCode(email);
-    await expect(phone.account.delete({ code })).resolves.toStrictEqual({
+    assert.deepStrictEqual(await phone.account.delete({ code }), {
       deleted: true,
     });
 
     for (const signedIn of [cookie, phoneCookie]) {
-      await expect(sessionOf({ cookie: signedIn })).resolves.toBeNull();
+      assert.strictEqual(await sessionOf({ cookie: signedIn }), null);
     }
 
-    await expect(phone.refusalOf(phone.account.devices.list())).resolves.toMatchObject({
+    assert.partialDeepStrictEqual(await phone.refusalOf(phone.account.devices.list()), {
       code: "UNAUTHORIZED",
       status: 401,
     });
@@ -126,13 +132,17 @@ dbSuite("deleting the account", () => {
       refusals.push(await phone.refusalOf(phone.account.delete({ code })));
     }
 
-    expect(refusals.map((refusal) => [refusal.code, refusal.status])).toStrictEqual([
-      ...Array.from({ length: 5 }, () => ["INVALID_CREDENTIALS", 401]),
-      ["TOO_MANY_REQUESTS", 429],
-    ]);
-    await expect(
-      phone.refusalOf(phone.account.delete({ code: await mintSignInCode(email) })),
-    ).resolves.toMatchObject({ code: "TOO_MANY_REQUESTS", defined: true });
-    await expect(sessionOf({ cookie: phoneCookie })).resolves.not.toBeNull();
+    assert.deepStrictEqual(
+      refusals.map((refusal) => [refusal.code, refusal.status]),
+      [
+        ...Array.from({ length: 5 }, () => ["INVALID_CREDENTIALS", 401]),
+        ["TOO_MANY_REQUESTS", 429],
+      ],
+    );
+    assert.partialDeepStrictEqual(
+      await phone.refusalOf(phone.account.delete({ code: await mintSignInCode(email) })),
+      { code: "TOO_MANY_REQUESTS", defined: true },
+    );
+    assert.notStrictEqual(await sessionOf({ cookie: phoneCookie }), null);
   });
 });

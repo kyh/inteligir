@@ -4,7 +4,8 @@ import { db } from "@repo/db/drizzle-client";
 import { item, job, libraryState } from "@repo/db/library-schema";
 import { dbSuite } from "@repo/db/test-database";
 import { and, asc, eq } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { env } from "../env.ts";
 import { signUpUser, userIdOf } from "../test-support/auth-requests.test-utils.ts";
@@ -90,12 +91,12 @@ dbSuite("saving a web address", () => {
       const { accountId, library } = await personalLibrary();
       const url = "https://example.com/later/a-long-read";
       const saved = await library.items.saveLink({ url });
-      expect(saved).toMatchObject({
+      assert.partialDeepStrictEqual(saved, {
         created: true,
         item: { fields: { kind: "link", reading: { at: null, state: "pending" }, url } },
       });
-      expect(saved.item.card.title).not.toBe("");
-      await expect(fillJobs(accountId)).resolves.toStrictEqual([
+      assert.notStrictEqual(saved.item.card.title, "");
+      assert.deepStrictEqual(await fillJobs(accountId), [
         {
           attempts: 0,
           id: `fill:${saved.item.id}`,
@@ -112,9 +113,10 @@ dbSuite("saving a web address", () => {
         url: `${url}#a-fragment`,
       });
 
-      expect(again).toStrictEqual({ created: false, item: saved.item });
-      expect(await headOf(accountId)).toBe(head);
-      await expect(fillJobs(accountId)).resolves.toHaveLength(1);
+      assert.deepStrictEqual(again, { created: false, item: saved.item });
+      assert.strictEqual(await headOf(accountId), head);
+      const jobs = await fillJobs(accountId);
+      assert.strictEqual(jobs.length, 1);
     });
 
     it("keeps the words it was saved with as its note, files it by a folder's path and answers a resend by its op id", async () => {
@@ -131,35 +133,38 @@ dbSuite("saving a web address", () => {
       };
 
       const saved = await library.items.saveLink(input);
-      expect(saved.item.fields).toMatchObject({ tags: ["later"], title: "A long read" });
-      expect(saved.item.fields.parentId).not.toBeNull();
-      await expect(bodyOf(library, saved.item.id)).resolves.toStrictEqual([
+      assert.partialDeepStrictEqual(saved.item.fields, { tags: ["later"], title: "A long read" });
+      assert.notStrictEqual(saved.item.fields.parentId, null);
+      assert.deepStrictEqual(await bodyOf(library, saved.item.id), [
         { children: [{ text: "For Tuesday, before the call." }], section: "note" },
       ]);
-      await expect(library.items.saveLink(input)).resolves.toStrictEqual(saved);
+      assert.deepStrictEqual(await library.items.saveLink(input), saved);
 
       const items = await db
         .select({ id: item.id })
         .from(item)
         .where(and(eq(item.accountId, accountId), eq(item.kind, "link")));
 
-      expect(items).toHaveLength(1);
+      assert.strictEqual(items.length, 1);
     });
 
     it("refuses an id another item holds as a conflict, a folder it lacks and words nested too deep", async () => {
       const { library } = await personalLibrary();
       const { item: held } = await library.items.saveLink({ url: "https://example.com/held" });
-      await expect(
-        refusalOf(library.items.saveLink({ id: held.id, url: "https://example.com/else" })),
-      ).resolves.toStrictEqual({ code: "CONFLICT", data: undefined, defined: true });
-      await expect(
-        refusalOf(
+      assert.deepStrictEqual(
+        await refusalOf(library.items.saveLink({ id: held.id, url: "https://example.com/else" })),
+        { code: "CONFLICT", data: undefined, defined: true },
+      );
+      assert.partialDeepStrictEqual(
+        await refusalOf(
           library.items.saveLink({ parent: { id: newId() }, url: "https://example.com/filed" }),
         ),
-      ).resolves.toMatchObject({ code: "NOT_FOUND", defined: true });
-      await expect(
+        { code: "NOT_FOUND", defined: true },
+      );
+      await assert.rejects(
         library.items.saveLink({ note: TOO_DEEP_NOTE, url: "https://example.com/deep" }),
-      ).rejects.toMatchObject({ ...NESTS_TOO_DEEP, defined: true });
+        { ...NESTS_TOO_DEEP, defined: true },
+      );
     });
 
     it("asks for its reading again when it comes back from Deleted still waiting, and not once read", async () => {
@@ -167,14 +172,15 @@ dbSuite("saving a web address", () => {
       const saved = await library.items.saveLink({ url: "https://example.com/restored" });
       await db.delete(job).where(eq(job.accountId, accountId));
       await library.items.delete({ ids: [saved.item.id] });
-      await expect(fillJobs(accountId)).resolves.toStrictEqual([]);
+      assert.deepStrictEqual(await fillJobs(accountId), []);
       await library.items.restore({ ids: [saved.item.id] });
-      await expect(fillJobs(accountId)).resolves.toMatchObject([{ id: `fill:${saved.item.id}` }]);
+      assert.partialDeepStrictEqual(await fillJobs(accountId), [{ id: `fill:${saved.item.id}` }]);
 
       const read = await library.items.save(pageSave("https://example.com/read"));
       await library.items.delete({ ids: [read.item.id] });
       await library.items.restore({ ids: [read.item.id] });
-      await expect(fillJobs(accountId)).resolves.toHaveLength(1);
+      const jobs = await fillJobs(accountId);
+      assert.strictEqual(jobs.length, 1);
     });
   });
 
@@ -183,27 +189,28 @@ dbSuite("saving a web address", () => {
       const { accountId, library } = await personalLibrary();
       const page = { ...pageSave("https://example.com/page"), note: "Worth a second look." };
       const saved = await library.items.save(page);
-      expect(saved).toMatchObject({
+      assert.partialDeepStrictEqual(saved, {
         created: true,
         item: { fields: { reading: { state: "read" }, site: "example.com", title: "A page" } },
       });
-      await expect(bodyOf(library, saved.item.id)).resolves.toStrictEqual([
+      assert.deepStrictEqual(await bodyOf(library, saved.item.id), [
         { children: [{ text: "Worth a second look." }], section: "note" },
         {
           children: [{ text: "The quick brown fox jumps over the lazy dog." }],
           section: "article",
         },
       ]);
-      await expect(fillJobs(accountId)).resolves.toStrictEqual([]);
+      assert.deepStrictEqual(await fillJobs(accountId), []);
     });
 
     it("refuses words nested too deep as that, landing no item", async () => {
       const { accountId, library } = await personalLibrary();
       const head = await headOf(accountId);
-      await expect(
+      await assert.rejects(
         library.items.save({ ...pageSave("https://example.com/deep-page"), note: TOO_DEEP_NOTE }),
-      ).rejects.toMatchObject({ ...NESTS_TOO_DEEP, defined: true });
-      expect(await headOf(accountId)).toBe(head);
+        { ...NESTS_TOO_DEEP, defined: true },
+      );
+      assert.strictEqual(await headOf(accountId), head);
     });
 
     it("lands on a held link still waiting or whose reading failed, after its note, and on none already read", async () => {
@@ -211,11 +218,11 @@ dbSuite("saving a web address", () => {
       const url = "https://example.com/waiting";
       const stub = await library.items.saveLink({ note: "For Tuesday.", url });
       const landed = await library.items.save(pageSave(url));
-      expect(landed).toMatchObject({
+      assert.partialDeepStrictEqual(landed, {
         created: false,
         item: { fields: { reading: { state: "read" }, title: "A page" }, id: stub.item.id },
       });
-      await expect(bodyOf(library, stub.item.id)).resolves.toStrictEqual([
+      assert.deepStrictEqual(await bodyOf(library, stub.item.id), [
         { children: [{ text: "For Tuesday." }], section: "note" },
         {
           children: [{ text: "The quick brown fox jumps over the lazy dog." }],
@@ -223,7 +230,7 @@ dbSuite("saving a web address", () => {
         },
       ]);
       const reread = await library.items.save(pageSave(url, "Another article altogether."));
-      expect(reread).toStrictEqual({ created: false, item: landed.item });
+      assert.deepStrictEqual(reread, { created: false, item: landed.item });
 
       const failed = await seedItem(accountId, {
         fields: noteFixture({
@@ -235,7 +242,7 @@ dbSuite("saving a web address", () => {
       });
 
       const retried = await library.items.save(pageSave("https://example.com/refuses"));
-      expect(retried).toMatchObject({
+      assert.partialDeepStrictEqual(retried, {
         created: false,
         item: { fields: { reading: { state: "read" }, title: "A refusing site" }, id: failed.id },
       });
@@ -247,30 +254,28 @@ dbSuite("saving a web address", () => {
       const readAt = read.item.fields.reading.state === "read" ? read.item.fields.reading.at : -1;
       const opId = newId();
       const refreshed = await library.items.refresh({ id: read.item.id, opId });
-      expect(refreshed).toMatchObject({
+      assert.partialDeepStrictEqual(refreshed, {
         item: { fields: { reading: { at: readAt, state: "pending" } }, id: read.item.id },
       });
-      await expect(bodyOf(library, read.item.id)).resolves.toStrictEqual([
+      assert.deepStrictEqual(await bodyOf(library, read.item.id), [
         {
           children: [{ text: "The quick brown fox jumps over the lazy dog." }],
           section: "article",
         },
       ]);
-      await expect(fillJobs(accountId)).resolves.toMatchObject([
+      assert.partialDeepStrictEqual(await fillJobs(accountId), [
         { id: `fill:${read.item.id}`, kind: "fill", payload: { url: "https://example.com/again" } },
       ]);
       const head = await headOf(accountId);
-      await expect(library.items.refresh({ id: read.item.id, opId })).resolves.toStrictEqual(
-        refreshed,
-      );
-      expect(await headOf(accountId)).toBe(head);
+      assert.deepStrictEqual(await library.items.refresh({ id: read.item.id, opId }), refreshed);
+      assert.strictEqual(await headOf(accountId), head);
 
       const note = await library.items.createNote({ markdown: "Mine.", title: "A note" });
-      await expect(refusalOf(library.items.refresh({ id: note.item.id }))).resolves.toMatchObject({
+      assert.partialDeepStrictEqual(await refusalOf(library.items.refresh({ id: note.item.id })), {
         code: "NOT_FOUND",
         defined: true,
       });
-      await expect(refusalOf(library.items.refresh({ id: newId() }))).resolves.toMatchObject({
+      assert.partialDeepStrictEqual(await refusalOf(library.items.refresh({ id: newId() })), {
         code: "NOT_FOUND",
       });
     });
@@ -302,19 +307,26 @@ dbSuite("saving a web address", () => {
 
     const saved = await library.items.saveLink({ note: words, url: "https://example.com/links" });
     const { blocks } = await library.items.get({ id: saved.item.id });
-    expect(blocks.map(({ block }) => block.children)).toStrictEqual([
+    assert.deepStrictEqual(
+      blocks.map(({ block }) => block.children),
       [
-        mention(titled.id, "Existing Title"),
-        { text: ", " },
-        mention(aliased.id, "Named otherwise"),
-        { text: ", " },
-        mention(accented.id, "Café"),
-        { text: ", [[Twice]], [[Gone]] and [[Missing]]." },
+        [
+          mention(titled.id, "Existing Title"),
+          { text: ", " },
+          mention(aliased.id, "Named otherwise"),
+          { text: ", " },
+          mention(accented.id, "Café"),
+          { text: ", [[Twice]], [[Gone]] and [[Missing]]." },
+        ],
+        [mention(deleted.id, "Gone")],
+        [{ text: "" }],
       ],
-      [mention(deleted.id, "Gone")],
-      [{ text: "" }],
-    ]);
-    expect(blocks[2]?.block).toMatchObject({ name: "report.pdf", sha: PDF_SHA, type: "file" });
+    );
+    assert.partialDeepStrictEqual(blocks[2]?.block, {
+      name: "report.pdf",
+      sha: PDF_SHA,
+      type: "file",
+    });
   });
 
   describe("the library's room", () => {
@@ -338,7 +350,7 @@ dbSuite("saving a web address", () => {
             title: "One more",
           }),
       ]) {
-        await expect(refusalOf(refused())).resolves.toStrictEqual({
+        assert.deepStrictEqual(await refusalOf(refused()), {
           code: "QUOTA",
           data: { bytesCap, bytesUsed: bytesCap },
           defined: true,
@@ -352,9 +364,10 @@ dbSuite("saving a web address", () => {
       });
       await library.items.delete({ ids: [held.id] });
       await library.items.restore({ ids: [held.id] });
-      await expect(
-        library.items.saveLink({ url: "https://example.com/kept" }),
-      ).resolves.toMatchObject({ created: false, item: { id: held.id } });
+      assert.partialDeepStrictEqual(
+        await library.items.saveLink({ url: "https://example.com/kept" }),
+        { created: false, item: { id: held.id } },
+      );
     });
   });
 
@@ -362,11 +375,11 @@ dbSuite("saving a web address", () => {
     const { cookie } = await signUpUser("library-save-link@example.test");
     const extension = v1Link(extensionHeaders(cookie));
     const saved = await extension.library.items.saveLink({ url: "https://example.com/" });
-    expect(saved).toMatchObject({
+    assert.partialDeepStrictEqual(saved, {
       created: true,
       item: { fields: { reading: { state: "pending" } } },
     });
-    await expect(fillJobs(await userIdOf(cookie))).resolves.toMatchObject([
+    assert.partialDeepStrictEqual(await fillJobs(await userIdOf(cookie)), [
       { id: `fill:${saved.item.id}`, kind: "fill" },
     ]);
   });

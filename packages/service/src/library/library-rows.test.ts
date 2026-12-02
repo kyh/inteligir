@@ -6,7 +6,8 @@ import { db } from "@repo/db/drizzle-client";
 import { item, itemBody, itemLink, itemTag } from "@repo/db/library-schema";
 import { dbSuite } from "@repo/db/test-database";
 import { asc, eq } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { makeAccount, seedItem } from "../test-support/library.fixture.ts";
 import { linkRowsOf, readItem } from "./library-rows.ts";
@@ -30,21 +31,21 @@ dbSuite("an item's rows", () => {
       seq: 7,
     });
 
-    expect(await readItem(db, accountId, stored.id)).toStrictEqual(stored);
+    assert.deepStrictEqual(await readItem(db, accountId, stored.id), stored);
 
     const [row] = await db
       .select({ pinned: item.pinned, titleSort: item.titleSort })
       .from(item)
       .where(eq(item.id, stored.id));
 
-    expect(row).toStrictEqual({ pinned: true, titleSort: "ünïcode title" });
+    assert.deepStrictEqual(row, { pinned: true, titleSort: "ünïcode title" });
   });
 
   it("are read only under the account that holds them", async () => {
     const accountId = await makeAccount();
     const stored = await seedItem(accountId, { fields: noteFixture() });
-    expect(await readItem(db, await makeAccount(), stored.id)).toBeNull();
-    expect(await readItem(db, accountId, randomUUID())).toBeNull();
+    assert.strictEqual(await readItem(db, await makeAccount(), stored.id), null);
+    assert.strictEqual(await readItem(db, accountId, randomUUID()), null);
   });
 
   it("keep the body's bytes, its tags by their lowercased key and each link once", async () => {
@@ -73,37 +74,40 @@ dbSuite("an item's rows", () => {
       .from(itemBody)
       .where(eq(itemBody.itemId, stored.id));
 
-    expect(body?.bytes).toBe(Buffer.byteLength(JSON.stringify(blocks)));
-    expect(
+    assert.strictEqual(body?.bytes, Buffer.byteLength(JSON.stringify(blocks)));
+    assert.deepStrictEqual(
       await db
         .select({ origin: itemTag.origin, tag: itemTag.tag, tagKey: itemTag.tagKey })
         .from(itemTag)
         .where(eq(itemTag.itemId, stored.id))
         .orderBy(asc(itemTag.origin)),
-    ).toStrictEqual([
-      { origin: "field", tag: "Work", tagKey: "work" },
-      { origin: "inline", tag: "Inline", tagKey: "inline" },
-    ]);
-    expect(
+      [
+        { origin: "field", tag: "Work", tagKey: "work" },
+        { origin: "inline", tag: "Inline", tagKey: "inline" },
+      ],
+    );
+    assert.deepStrictEqual(
       await db
         .select({ targetId: itemLink.targetId })
         .from(itemLink)
         .where(eq(itemLink.sourceId, stored.id)),
-    ).toStrictEqual([{ targetId: target }]);
+      [{ targetId: target }],
+    );
   });
 });
 
-describe(linkRowsOf, () => {
+describe(linkRowsOf.name, () => {
   it("keeps a link to an item and one to an address apart", () => {
-    expect(
+    assert.deepStrictEqual(
       linkRowsOf("account", "source", [
         { targetId: "item", targetKey: null },
         { targetId: null, targetKey: "example.com/page" },
         { targetId: null, targetKey: "example.com/page" },
       ]),
-    ).toStrictEqual([
-      { accountId: "account", sourceId: "source", targetId: "item", targetKey: null },
-      { accountId: "account", sourceId: "source", targetId: null, targetKey: "example.com/page" },
-    ]);
+      [
+        { accountId: "account", sourceId: "source", targetId: "item", targetKey: null },
+        { accountId: "account", sourceId: "source", targetId: null, targetKey: "example.com/page" },
+      ],
+    );
   });
 });

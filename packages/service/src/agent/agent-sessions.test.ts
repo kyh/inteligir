@@ -7,7 +7,8 @@ import { db } from "@repo/db/drizzle-client";
 import { changeSet } from "@repo/db/library-schema";
 import { dbSuite } from "@repo/db/test-database";
 import { and, count, eq, inArray } from "drizzle-orm";
-import { beforeEach, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { beforeEach, it } from "node:test";
 
 import {
   createFakeAgentPlatform,
@@ -78,35 +79,38 @@ dbSuite("the built-in agent's conversations", () => {
       text: CREATE_NOTE,
     });
 
-    expect(status).toBe("running");
+    assert.strictEqual(status, "running");
     await platform.turnsSettled();
 
     const events = await keptOf(library, threadId);
-    expect(events.map(({ type }) => type)).toStrictEqual([
-      "user.message",
-      "agent.tool_use",
-      "agent.tool_result",
-      "agent.message",
-      "turn.ended",
-    ]);
-    expect(events.map(({ event }) => event)).toMatchObject([
-      { text: CREATE_NOTE, type: "user.message" },
-      { input: { markdown: "Water the **garden**.", title: "Garden" }, name: "create_note" },
-      { isError: false },
-      { text: "Done: create_note", type: "agent.message" },
-      { reason: "done", turn: 1, type: "turn.ended" },
-    ]);
+    assert.deepStrictEqual(
+      events.map(({ type }) => type),
+      ["user.message", "agent.tool_use", "agent.tool_result", "agent.message", "turn.ended"],
+    );
+    assert.partialDeepStrictEqual(
+      events.map(({ event }) => event),
+      [
+        { text: CREATE_NOTE, type: "user.message" },
+        { input: { markdown: "Water the **garden**.", title: "Garden" }, name: "create_note" },
+        { isError: false },
+        { text: "Done: create_note", type: "agent.message" },
+        { reason: "done", turn: 1, type: "turn.ended" },
+      ],
+    );
 
     const { items } = await library.items.list({});
-    expect(items).toMatchObject([{ kind: "note", title: "Garden" }]);
+    assert.partialDeepStrictEqual(items, [{ kind: "note", title: "Garden" }]);
     const [set] = await db.select().from(changeSet).where(eq(changeSet.threadId, threadId));
-    expect(set).toMatchObject({ accountId, turn: 1 });
-    expect(set?.sealedAt).not.toBeNull();
+    assert.partialDeepStrictEqual(set, { accountId, turn: 1 });
+    assert.notStrictEqual(set?.sealedAt, null);
 
     const { threads } = await library.agent.list({});
-    expect(threads).toMatchObject([{ id: threadId, status: "idle", title: CREATE_NOTE }]);
+    assert.partialDeepStrictEqual(threads, [{ id: threadId, status: "idle", title: CREATE_NOTE }]);
     const after = await keptOf(library, threadId, events[2]?.eventId);
-    expect(after.map(({ type }) => type)).toStrictEqual(["agent.message", "turn.ended"]);
+    assert.deepStrictEqual(
+      after.map(({ type }) => type),
+      ["agent.message", "turn.ended"],
+    );
   });
 
   it("keeps one row for a fact its hook was delivered twice", async () => {
@@ -114,12 +118,12 @@ dbSuite("the built-in agent's conversations", () => {
     const { threadId } = await sendToAgent(runtime, accountId, { text: CREATE_NOTE });
     await platform.turnsSettled();
     const before = await rowCounts(threadId);
-    expect(before).toStrictEqual({ events: 5, threads: 1, turns: 1 });
+    assert.deepStrictEqual(before, { events: 5, threads: 1, turns: 1 });
 
     const sessionId = platform.sessionFor(threadId, 1);
-    expect(sessionId).toBeDefined();
+    assert.notStrictEqual(sessionId, undefined);
     await platform.replayHooks(sessionId ?? "");
-    await expect(rowCounts(threadId)).resolves.toStrictEqual(before);
+    assert.deepStrictEqual(await rowCounts(threadId), before);
   });
 
   it("sends a later message to the thread's session, once under its op id, numbering its turns", async () => {
@@ -133,13 +137,13 @@ dbSuite("the built-in agent's conversations", () => {
     await platform.turnsSettled();
 
     const sessionId = platform.sessionFor(threadId, 1) ?? "";
-    expect(platform.session(sessionId).sent.map(({ text }) => text)).toStrictEqual([
-      "Hello",
-      "Again",
-    ]);
+    assert.deepStrictEqual(
+      platform.session(sessionId).sent.map(({ text }) => text),
+      ["Hello", "Again"],
+    );
     const events = await keptOf(library, threadId);
     const ended = events.flatMap(({ event, type }) => (type === "turn.ended" ? [event] : []));
-    expect(ended).toMatchObject([{ turn: 1 }, { turn: 2 }]);
+    assert.partialDeepStrictEqual(ended, [{ turn: 1 }, { turn: 2 }]);
   });
 
   it("opens one thread for a first message sent twice under its op id", async () => {
@@ -148,10 +152,13 @@ dbSuite("the built-in agent's conversations", () => {
     const first = await sendToAgent(runtime, accountId, { opId, text: "Hello" });
     const again = await sendToAgent(runtime, accountId, { opId, text: "Hello" });
     await platform.turnsSettled();
-    expect(again.threadId).toBe(first.threadId);
+    assert.strictEqual(again.threadId, first.threadId);
     const { threads } = await library.agent.list({});
-    expect(threads).toHaveLength(1);
-    expect(platform.session(platform.sessionFor(first.threadId, 1) ?? "").sent).toHaveLength(1);
+    assert.strictEqual(threads.length, 1);
+    assert.strictEqual(
+      platform.session(platform.sessionFor(first.threadId, 1) ?? "").sent.length,
+      1,
+    );
   });
 
   it("stops a running turn, which ends cancelled and leaves its thread idle", async () => {
@@ -160,38 +167,39 @@ dbSuite("the built-in agent's conversations", () => {
     const stopped = await cancelAgentTurn(runtime, accountId, threadId);
     await platform.turnsSettled();
 
-    expect(stopped).toStrictEqual({ status: "idle", threadId });
+    assert.deepStrictEqual(stopped, { status: "idle", threadId });
     const events = await keptOf(library, threadId);
-    expect(events.map(({ type }) => type)).toStrictEqual(["user.message", "turn.ended"]);
-    expect(events.at(-1)?.event).toMatchObject({ reason: "cancelled", turn: 1 });
+    assert.deepStrictEqual(
+      events.map(({ type }) => type),
+      ["user.message", "turn.ended"],
+    );
+    assert.partialDeepStrictEqual(events.at(-1)?.event, { reason: "cancelled", turn: 1 });
     const [turn] = await db.select().from(agentTurn).where(eq(agentTurn.threadId, threadId));
-    expect(turn).toMatchObject({ number: 1, outcome: "cancelled" });
+    assert.partialDeepStrictEqual(turn, { number: 1, outcome: "cancelled" });
   });
 
   it("joins a message sent while a turn runs to that turn, which reads it before replying", async () => {
     const { accountId, library } = await personalLibrary();
     const { threadId } = await sendToAgent(runtime, accountId, { text: "long 300" });
     const joined = await sendToAgent(runtime, accountId, { text: "And this too", threadId });
-    expect(joined).toStrictEqual({ status: "running", threadId });
+    assert.deepStrictEqual(joined, { status: "running", threadId });
     await platform.turnsSettled();
 
     const turns = await db.select().from(agentTurn).where(eq(agentTurn.threadId, threadId));
-    expect(turns).toMatchObject([{ number: 1, outcome: "done" }]);
+    assert.partialDeepStrictEqual(turns, [{ number: 1, outcome: "done" }]);
     const events = await keptOf(library, threadId);
 
     const said = events
       .map(({ event }) => agentEventSchema.parse(event))
       .flatMap((event) => (event.type === "user.message" ? [event.text] : []));
 
-    expect(said).toStrictEqual(["long 300", "And this too"]);
-    expect(events.map(({ type }) => type)).toStrictEqual([
-      "user.message",
-      "user.message",
-      "agent.message",
-      "turn.ended",
-    ]);
-    expect(events.at(-2)?.event).toMatchObject({ text: "You said: And this too" });
-    expect(events.at(-1)?.event).toMatchObject({ reason: "done", turn: 1 });
+    assert.deepStrictEqual(said, ["long 300", "And this too"]);
+    assert.deepStrictEqual(
+      events.map(({ type }) => type),
+      ["user.message", "user.message", "agent.message", "turn.ended"],
+    );
+    assert.partialDeepStrictEqual(events.at(-2)?.event, { text: "You said: And this too" });
+    assert.partialDeepStrictEqual(events.at(-1)?.event, { reason: "done", turn: 1 });
   });
 
   it("hands the model the screen each message was sent from, for its own turn alone", async () => {
@@ -204,7 +212,7 @@ dbSuite("the built-in agent's conversations", () => {
 
     const events = await keptOf(library, sent.threadId);
     const replies = events.flatMap(({ event, type }) => (type === "agent.message" ? [event] : []));
-    expect(replies).toStrictEqual([
+    assert.deepStrictEqual(replies, [
       { text: `Sent from: ${JSON.stringify(screen)}`, type: "agent.message" },
       { text: "Sent from: nowhere", type: "agent.message" },
     ]);
@@ -220,20 +228,20 @@ dbSuite("the built-in agent's conversations", () => {
     await platform.turnsSettled();
     await sendToAgent(runtime, accountId, { text: deleting(second.id), threadId });
     await platform.turnsSettled();
-    await expect(library.items.list({})).resolves.toMatchObject({ items: [] });
-    await expect(library.agent.undoable({ threadId })).resolves.toStrictEqual({ turns: [1, 2] });
+    assert.partialDeepStrictEqual(await library.items.list({}), { items: [] });
+    assert.deepStrictEqual(await library.agent.undoable({ threadId }), { turns: [1, 2] });
 
-    await expect(library.agent.undo({ threadId, turn: 2 })).resolves.toMatchObject({
+    assert.partialDeepStrictEqual(await library.agent.undo({ threadId, turn: 2 }), {
       reverted: [second.id],
     });
-    await expect(library.agent.undoable({ threadId })).resolves.toStrictEqual({ turns: [1] });
-    await expect(library.agent.undo({ threadId })).resolves.toMatchObject({
+    assert.deepStrictEqual(await library.agent.undoable({ threadId }), { turns: [1] });
+    assert.partialDeepStrictEqual(await library.agent.undo({ threadId }), {
       next: null,
       reverted: [first.id],
     });
     const { items } = await library.items.list({});
-    expect(items.map(({ id }) => id).toSorted()).toStrictEqual([first.id, second.id].toSorted());
-    await expect(library.agent.undoable({ threadId })).resolves.toStrictEqual({ turns: [] });
+    assert.deepStrictEqual(items.map(({ id }) => id).toSorted(), [first.id, second.id].toSorted());
+    assert.deepStrictEqual(await library.agent.undoable({ threadId }), { turns: [] });
   });
 
   it("starts the thread's next eve session once its session ended, numbering on", async () => {
@@ -245,20 +253,17 @@ dbSuite("the built-in agent's conversations", () => {
     await platform.turnsSettled();
 
     const next = platform.sessionFor(threadId, 2);
-    expect(next).toBeDefined();
-    expect(platform.session(next ?? "").sent.map(({ text }) => text)).toStrictEqual([
-      "Still there?",
-    ]);
+    assert.notStrictEqual(next, undefined);
+    assert.deepStrictEqual(
+      platform.session(next ?? "").sent.map(({ text }) => text),
+      ["Still there?"],
+    );
     const events = await keptOf(library, threadId);
-    expect(events.map(({ eventId }) => eventId.split(":")[0])).toStrictEqual([
-      "1",
-      "1",
-      "1",
-      "2",
-      "2",
-      "2",
-    ]);
-    expect(events.at(-1)?.event).toMatchObject({ turn: 2, type: "turn.ended" });
+    assert.deepStrictEqual(
+      events.map(({ eventId }) => eventId.split(":")[0]),
+      ["1", "1", "1", "2", "2", "2"],
+    );
+    assert.partialDeepStrictEqual(events.at(-1)?.event, { turn: 2, type: "turn.ended" });
   });
 
   it("starts the thread's next eve session once its session is a week old, ending the old one", async () => {
@@ -273,11 +278,14 @@ dbSuite("the built-in agent's conversations", () => {
     await platform.turnsSettled();
     await settled();
 
-    expect(platform.session(platform.sessionFor(threadId, 1) ?? "").ended).toBe(true);
+    assert.strictEqual(platform.session(platform.sessionFor(threadId, 1) ?? "").ended, true);
     const next = platform.sessionFor(threadId, 2) ?? "";
-    expect(platform.session(next).sent.map(({ text }) => text)).toStrictEqual(["A week on"]);
+    assert.deepStrictEqual(
+      platform.session(next).sent.map(({ text }) => text),
+      ["A week on"],
+    );
     const events = await keptOf(library, threadId);
-    expect(events.at(-1)?.event).toMatchObject({ reason: "done", turn: 2 });
+    assert.partialDeepStrictEqual(events.at(-1)?.event, { reason: "done", turn: 2 });
   });
 
   it("reaches no other account's thread", async () => {
@@ -285,16 +293,16 @@ dbSuite("the built-in agent's conversations", () => {
     const other = await personalLibrary();
     const { threadId } = await sendToAgent(runtime, owner.accountId, { text: "Mine" });
     await platform.turnsSettled();
-    await expect(
-      sendToAgent(runtime, other.accountId, { text: "Theirs", threadId }),
-    ).rejects.toMatchObject({ code: "NOT_FOUND" });
-    await expect(other.library.agent.events({ threadId })).rejects.toMatchObject({
+    await assert.rejects(sendToAgent(runtime, other.accountId, { text: "Theirs", threadId }), {
       code: "NOT_FOUND",
     });
-    await expect(cancelAgentTurn(runtime, other.accountId, threadId)).rejects.toMatchObject({
+    await assert.rejects(other.library.agent.events({ threadId }), {
       code: "NOT_FOUND",
     });
-    await expect(deleteAgentThread(runtime, other.accountId, threadId)).rejects.toMatchObject({
+    await assert.rejects(cancelAgentTurn(runtime, other.accountId, threadId), {
+      code: "NOT_FOUND",
+    });
+    await assert.rejects(deleteAgentThread(runtime, other.accountId, threadId), {
       code: "NOT_FOUND",
     });
   });
@@ -303,18 +311,18 @@ dbSuite("the built-in agent's conversations", () => {
     const { accountId, library } = await personalLibrary();
     const { threadId } = await sendToAgent(runtime, accountId, { text: CREATE_NOTE });
     await platform.turnsSettled();
-    await expect(deleteAgentThread(runtime, accountId, threadId)).resolves.toStrictEqual({
+    assert.deepStrictEqual(await deleteAgentThread(runtime, accountId, threadId), {
       deleted: true,
     });
-    await expect(library.agent.list({})).resolves.toMatchObject({ threads: [] });
-    await expect(library.agent.events({ threadId })).rejects.toMatchObject({ code: "NOT_FOUND" });
-    await expect(sendToAgent(runtime, accountId, { text: "Hi", threadId })).rejects.toMatchObject({
+    assert.partialDeepStrictEqual(await library.agent.list({}), { threads: [] });
+    await assert.rejects(library.agent.events({ threadId }), { code: "NOT_FOUND" });
+    await assert.rejects(sendToAgent(runtime, accountId, { text: "Hi", threadId }), {
       code: "NOT_FOUND",
     });
 
     await settled();
-    await expect(rowCounts(threadId)).resolves.toStrictEqual({ events: 0, threads: 0, turns: 0 });
-    expect(platform.session(platform.sessionFor(threadId, 1) ?? "").ended).toBe(true);
+    assert.deepStrictEqual(await rowCounts(threadId), { events: 0, threads: 0, turns: 0 });
+    assert.strictEqual(platform.session(platform.sessionFor(threadId, 1) ?? "").ended, true);
   });
 
   it("purges by the agent's cron a deleted thread whose session couldn't be ended then", async () => {
@@ -322,13 +330,13 @@ dbSuite("the built-in agent's conversations", () => {
     const { threadId } = await sendToAgent(runtime, accountId, { text: "Hello" });
     await platform.turnsSettled();
     await deleteAgentThread(null, accountId, threadId);
-    await expect(rowCounts(threadId)).resolves.toMatchObject({ threads: 1 });
+    assert.partialDeepStrictEqual(await rowCounts(threadId), { threads: 1 });
 
     const { threads } = await runAgentCron(runtime);
-    expect(threads.failed).toBe(0);
-    expect(threads.purged).toBeGreaterThanOrEqual(1);
-    await expect(rowCounts(threadId)).resolves.toStrictEqual({ events: 0, threads: 0, turns: 0 });
-    expect(platform.session(platform.sessionFor(threadId, 1) ?? "").ended).toBe(true);
+    assert.strictEqual(threads.failed, 0);
+    assert.ok(threads.purged >= 1);
+    assert.deepStrictEqual(await rowCounts(threadId), { events: 0, threads: 0, turns: 0 });
+    assert.strictEqual(platform.session(platform.sessionFor(threadId, 1) ?? "").ended, true);
   });
 
   it("settles by the agent's cron a turn stranded open, idling its thread, sealing its set and keeping its end once", async () => {
@@ -346,27 +354,30 @@ dbSuite("the built-in agent's conversations", () => {
     await db
       .delete(agentThreadEvent)
       .where(and(eq(agentThreadEvent.threadId, threadId), eq(agentThreadEvent.type, "turn.ended")));
-    await expect(library.agent.undoable({ threadId })).resolves.toStrictEqual({ turns: [] });
+    assert.deepStrictEqual(await library.agent.undoable({ threadId }), { turns: [] });
     const { head } = await library.changes({});
 
     const { turns } = await runAgentCron(runtime);
-    expect(turns.settled).toBeGreaterThanOrEqual(1);
-    expect(turns.sealed).toBeGreaterThanOrEqual(1);
+    assert.ok(turns.settled >= 1);
+    assert.ok(turns.sealed >= 1);
     const [failed] = await db.select().from(agentTurn).where(turn);
-    expect(failed).toMatchObject({ outcome: "failed" });
+    assert.partialDeepStrictEqual(failed, { outcome: "failed" });
     const { threads } = await library.agent.list({});
-    expect(threads).toMatchObject([{ id: threadId, status: "idle" }]);
-    await expect(library.agent.undoable({ threadId })).resolves.toStrictEqual({ turns: [1] });
-    await expect(library.changes({ after: head })).resolves.toMatchObject({
+    assert.partialDeepStrictEqual(threads, [{ id: threadId, status: "idle" }]);
+    assert.deepStrictEqual(await library.agent.undoable({ threadId }), { turns: [1] });
+    assert.partialDeepStrictEqual(await library.changes({ after: head }), {
       moved: { threads: [threadId] },
     });
     const ended = { reason: "failed", turn: 1, type: "turn.ended" };
     const kept = await keptOf(library, threadId);
-    expect(kept.at(-1)?.event).toStrictEqual(ended);
+    assert.deepStrictEqual(kept.at(-1)?.event, ended);
 
     await platform.replayHooks(platform.sessionFor(threadId, 1) ?? "");
     const again = await keptOf(library, threadId);
-    expect(again.filter(({ type }) => type === "turn.ended")).toMatchObject([{ event: ended }]);
+    assert.partialDeepStrictEqual(
+      again.filter(({ type }) => type === "turn.ended"),
+      [{ event: ended }],
+    );
   });
 
   it("tries a deleted thread whose session can't be ended after those not tried since, so it never starves them", async () => {
@@ -422,16 +433,16 @@ dbSuite("the built-in agent's conversations", () => {
     }
 
     const second = await runAgentCron(failing);
-    expect(second.threads).toMatchObject({ purged: later.length });
+    assert.partialDeepStrictEqual(second.threads, { purged: later.length });
 
     for (const threadId of later) {
-      await expect(rowCounts(threadId)).resolves.toMatchObject({ threads: 0 });
+      assert.partialDeepStrictEqual(await rowCounts(threadId), { threads: 0 });
     }
   });
 
   it("answers that the agent can't be reached while the deployment reaches no model", async () => {
     const { accountId } = await personalLibrary();
-    await expect(sendToAgent(null, accountId, { text: "Hello" })).rejects.toMatchObject({
+    await assert.rejects(sendToAgent(null, accountId, { text: "Hello" }), {
       code: "SERVICE_UNAVAILABLE",
     });
   });

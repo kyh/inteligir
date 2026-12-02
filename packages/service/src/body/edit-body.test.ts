@@ -9,7 +9,9 @@ import type { Tx } from "@repo/db/drizzle-client";
 import { itemBody, libraryState } from "@repo/db/library-schema";
 import { dbSuite } from "@repo/db/test-database";
 import { and, eq, sql } from "drizzle-orm";
-import { expect, it, vi } from "vitest";
+import assert from "node:assert/strict";
+import { it } from "node:test";
+import { waitFor } from "@repo/contract/test-support/timers.test-utils";
 import { z } from "zod";
 
 import { libraryAs, personalLibrary } from "../test-support/library.fixture.ts";
@@ -165,18 +167,19 @@ dbSuite("an edit of a note by passages", () => {
     });
 
     const edited = await library.items.get({ id: made.id });
-    expect(edited).toMatchObject({ bodyVersion: 2, seq });
-    expect(edited.blocks.map(({ block }) => block.id)).toStrictEqual(
+    assert.partialDeepStrictEqual(edited, { bodyVersion: 2, seq });
+    assert.deepStrictEqual(
+      edited.blocks.map(({ block }) => block.id),
       [alpha, bravo, charlie].map(({ block }) => block.id),
     );
-    await expect(textsOf(library, made.id)).resolves.toStrictEqual([
+    assert.deepStrictEqual(await textsOf(library, made.id), [
       "Alpha one.",
       "Bravo, edited.",
       "Charlie three.",
     ]);
 
     await agent.items.edit({ edits: [{ newText: "Delta.", oldText: "" }], id: made.id });
-    await expect(textsOf(library, made.id)).resolves.toStrictEqual([
+    assert.deepStrictEqual(await textsOf(library, made.id), [
       "Alpha one.",
       "Bravo, edited.",
       "Charlie three.",
@@ -193,19 +196,19 @@ dbSuite("an edit of a note by passages", () => {
     const edit = async (oldText: string) =>
       await refusalOf(agent.items.edit({ edits: [{ newText: "New.", oldText }], id: made.id }));
 
-    await expect(edit("Nowhere.")).resolves.toStrictEqual({
+    assert.deepStrictEqual(await edit("Nowhere."), {
       code: "UNPROCESSABLE_CONTENT",
       data: { edit: 0, kind: "missing" },
     });
-    await expect(edit("Same.")).resolves.toStrictEqual({
+    assert.deepStrictEqual(await edit("Same."), {
       code: "UNPROCESSABLE_CONTENT",
       data: { count: 2, edit: 0, kind: "ambiguous" },
     });
-    await expect(edit("Article words.")).resolves.toStrictEqual({
+    assert.deepStrictEqual(await edit("Article words."), {
       code: "UNPROCESSABLE_CONTENT",
       data: { edit: 0, kind: "section" },
     });
-    await expect(library.items.row({ id: made.id })).resolves.toMatchObject({ bodyVersion: 1 });
+    assert.partialDeepStrictEqual(await library.items.row({ id: made.id }), { bodyVersion: 1 });
   });
 
   it("refuses an edit of a note in Deleted, or of one never made, as not found", async () => {
@@ -216,12 +219,13 @@ dbSuite("an edit of a note by passages", () => {
     const agent = agentOf(accountId);
     const edits = [{ newText: "Late.", oldText: "Soon deleted." }];
 
-    await expect(refusalOf(agent.items.edit({ edits, id: made.id }))).resolves.toMatchObject({
+    assert.partialDeepStrictEqual(await refusalOf(agent.items.edit({ edits, id: made.id })), {
       code: "NOT_FOUND",
     });
-    await expect(
-      refusalOf(agent.items.edit({ edits, id: mintLibraryId(Date.now()) })),
-    ).resolves.toMatchObject({ code: "NOT_FOUND" });
+    assert.partialDeepStrictEqual(
+      await refusalOf(agent.items.edit({ edits, id: mintLibraryId(Date.now()) })),
+      { code: "NOT_FOUND" },
+    );
   });
 
   it("answers an edit sent again under its op id from what it landed", async () => {
@@ -237,9 +241,9 @@ dbSuite("an edit of a note by passages", () => {
     };
 
     const landed = await agent.items.edit(call);
-    await expect(agent.items.edit(call)).resolves.toStrictEqual(landed);
-    await expect(textsOf(library, made.id)).resolves.toStrictEqual(["After."]);
-    await expect(library.items.row({ id: made.id })).resolves.toMatchObject({ bodyVersion: 2 });
+    assert.deepStrictEqual(await agent.items.edit(call), landed);
+    assert.deepStrictEqual(await textsOf(library, made.id), ["After."]);
+    assert.partialDeepStrictEqual(await library.items.row({ id: made.id }), { bodyVersion: 2 });
   });
 
   it("makes an edit again over a save that landed while it was made, keeping both", async () => {
@@ -254,18 +258,18 @@ dbSuite("an edit of a note by passages", () => {
       id: made.id,
     });
 
-    await vi.waitFor(async () => {
-      expect(await waitersOn(holder)).toBe(1);
+    await waitFor(async () => {
+      assert.strictEqual(await waitersOn(holder), 1);
     });
     save.saving(1, [...made.blocks, line("Charlie, typed meanwhile.")]);
     await save.held;
 
     const { seq } = await edit;
-    await expect(library.items.row({ id: made.id })).resolves.toMatchObject({
+    assert.partialDeepStrictEqual(await library.items.row({ id: made.id }), {
       bodyVersion: 3,
       seq,
     });
-    await expect(textsOf(library, made.id)).resolves.toStrictEqual([
+    assert.deepStrictEqual(await textsOf(library, made.id), [
       "Alpha, edited.",
       "Bravo.",
       "Charlie, typed meanwhile.",
@@ -286,23 +290,23 @@ dbSuite("an edit of a note by passages", () => {
       }),
     );
 
-    await vi.waitFor(async () => {
-      expect(await waitersOn(firstHolder)).toBe(1);
+    await waitFor(async () => {
+      assert.strictEqual(await waitersOn(firstHolder), 1);
     });
     const second = holdVersion(accountId, made.id);
-    await vi.waitFor(async () => {
-      expect(await lockWaiters()).toBe(2);
+    await waitFor(async () => {
+      assert.strictEqual(await lockWaiters(), 2);
     });
     first.letGo();
     const secondHolder = await second.holder;
-    await vi.waitFor(async () => {
-      expect(await waitersOn(secondHolder)).toBe(1);
+    await waitFor(async () => {
+      assert.strictEqual(await waitersOn(secondHolder), 1);
     });
     second.letGo();
 
-    await expect(edit).resolves.toMatchObject({ code: "TOO_MANY_REQUESTS" });
+    assert.partialDeepStrictEqual(await edit, { code: "TOO_MANY_REQUESTS" });
     await Promise.all([first.held, second.held]);
-    await expect(library.items.get({ id: made.id })).resolves.toMatchObject({
+    assert.partialDeepStrictEqual(await library.items.get({ id: made.id }), {
       blocks: made.blocks,
       bodyVersion: 3,
     });

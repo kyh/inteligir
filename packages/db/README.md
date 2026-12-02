@@ -16,7 +16,7 @@ src/library-schema.ts      every account's library: items, bodies, search, folde
 src/agent-schema.ts        the built-in agent's threads, their events and turns, its spend ledger and the account's switch and filing rules
 src/drizzle-relations.ts   every table's relations, where Better Auth's adapter finds its models
 src/run-databases.ts       a run's template database pushed once, its clones and their drop: the suites'
-src/test-database*.ts      dbSuite, and the vitest globalSetup and setup file that give each suite file a database
+src/test-database*.ts      dbSuite, and the node --test global setup and preload that give each suite file a database
 sql/extensions.sql         the extensions push applies before the schema
 supabase/                  local Supabase: Postgres and its pooler alone, natively, no Docker
 scripts/                   push, its second-push check, reset, status and the suites' URL
@@ -51,8 +51,9 @@ on that server, pushes into it once, gives each suite file a clone as its
 the root `.env.database` (`scripts/test-url.ts`), which the `test` script loads,
 so the suites run after a bootstrap; unset they skip, and under `CI` the helper
 throws instead. A workspace takes the same with
-`globalSetup: ["@repo/db/test-database"]` and
-`setupFiles: ["@repo/db/test-database-file"]` in its `vitest.config.ts`.
+`--test-global-setup=./node_modules/@repo/db/src/test-database.ts` (the flag
+takes a path, not a package) and `--import @repo/db/test-database-file` in its
+`test` script.
 
 ```bash
 pnpm --filter @repo/db test                                                                             # on the server .env.database names

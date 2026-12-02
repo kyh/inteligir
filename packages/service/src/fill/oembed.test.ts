@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { oembedEndpoint, parseOEmbed, youTubeStills } from "./oembed.ts";
 
@@ -9,7 +10,7 @@ const answerBytes = (answer: Answer) => textBytes(JSON.stringify(answer));
 
 describe("an oEmbed answer", () => {
   it("reads what a host says of a page", () => {
-    expect(
+    assert.deepStrictEqual(
       parseOEmbed(
         answerBytes({
           author_name: " The Baker ",
@@ -20,60 +21,68 @@ describe("an oEmbed answer", () => {
           type: "video",
         }),
       ),
-    ).toStrictEqual({
-      author: "The Baker",
-      html: "<p>Rise</p>",
-      provider: "YouTube",
-      thumbnail: "https://i.ytimg.com/vi/abc/hq.jpg",
-      title: "Sourdough",
-    });
+      {
+        author: "The Baker",
+        html: "<p>Rise</p>",
+        provider: "YouTube",
+        thumbnail: "https://i.ytimg.com/vi/abc/hq.jpg",
+        title: "Sourdough",
+      },
+    );
   });
 
-  it.each([
+  for (const [_name, text] of [
     ["markup", "<html>not found</html>"],
     ["nothing", ""],
     ["a list", "[]"],
     ["a number", "7"],
     ["null", "null"],
-  ])("is no answer when it is %s", (_name, text) => {
-    expect(parseOEmbed(textBytes(text))).toBeNull();
-  });
+  ] as const) {
+    it(`is no answer when it is ${_name}`, () => {
+      assert.strictEqual(parseOEmbed(textBytes(text)), null);
+    });
+  }
 
   it("reads an answer that holds only some of its fields", () => {
-    expect(
+    assert.deepStrictEqual(
       parseOEmbed(answerBytes({ author_name: "A Poster", html: "<p>Words</p>" })),
-    ).toStrictEqual({
-      author: "A Poster",
-      html: "<p>Words</p>",
-      provider: null,
-      thumbnail: null,
-      title: null,
-    });
+      {
+        author: "A Poster",
+        html: "<p>Words</p>",
+        provider: null,
+        thumbnail: null,
+        title: null,
+      },
+    );
   });
 
   it("reads a field of the wrong type, or an empty one, as absent", () => {
-    expect(
+    assert.deepStrictEqual(
       parseOEmbed(answerBytes({ author_name: 7, provider_name: [], title: "" })),
-    ).toStrictEqual({
-      author: null,
-      html: null,
-      provider: null,
-      thumbnail: null,
-      title: null,
-    });
+      {
+        author: null,
+        html: null,
+        provider: null,
+        thumbnail: null,
+        title: null,
+      },
+    );
   });
 
   it("clips a string past its limit", () => {
     const answer = parseOEmbed(answerBytes({ title: "x".repeat(5000) }));
-    expect(answer?.title).toHaveLength(2000);
+    assert.strictEqual(answer?.title?.length, 2000);
   });
 
-  it.each(["file:///etc/passwd", "data:image/png;base64,AAAA", "//cdn.example/cover.png"])(
-    "takes %s as no thumbnail, since only a web address is a cover candidate",
-    (thumbnail_url) => {
-      expect(parseOEmbed(answerBytes({ thumbnail_url }))?.thumbnail).toBeNull();
-    },
-  );
+  for (const thumbnail_url of [
+    "file:///etc/passwd",
+    "data:image/png;base64,AAAA",
+    "//cdn.example/cover.png",
+  ]) {
+    it(`takes ${thumbnail_url} as no thumbnail, since only a web address is a cover candidate`, () => {
+      assert.strictEqual(parseOEmbed(answerBytes({ thumbnail_url }))?.thumbnail, null);
+    });
+  }
 });
 
 describe("where a fill asks", () => {
@@ -81,24 +90,25 @@ describe("where a fill asks", () => {
 
   it("asks a media host's own endpoint before anything a page names", () => {
     const url = "https://www.youtube.com/watch?v=abc";
-    expect(oembedEndpoint(url, DISCOVERED)).toBe(
+    assert.strictEqual(
+      oembedEndpoint(url, DISCOVERED),
       `https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(url)}`,
     );
   });
 
   it("asks the page's discovery link on any other host, and nothing without one", () => {
-    expect(oembedEndpoint("https://pages.example/post", DISCOVERED)).toBe(DISCOVERED);
-    expect(oembedEndpoint("https://pages.example/post", null)).toBeNull();
+    assert.strictEqual(oembedEndpoint("https://pages.example/post", DISCOVERED), DISCOVERED);
+    assert.strictEqual(oembedEndpoint("https://pages.example/post", null), null);
   });
 });
 
-describe(youTubeStills, () => {
+describe(youTubeStills.name, () => {
   it("names a video's own still frames, best first", () => {
-    expect(youTubeStills("https://www.youtube.com/watch?v=dQw4w9WgXcQ")).toStrictEqual([
+    assert.deepStrictEqual(youTubeStills("https://www.youtube.com/watch?v=dQw4w9WgXcQ"), [
       "https://i.ytimg.com/vi/dQw4w9WgXcQ/maxresdefault.jpg",
       "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg",
     ]);
-    expect(youTubeStills("https://youtu.be/dQw4w9WgXcQ")).toHaveLength(2);
-    expect(youTubeStills("https://example.com/watch?v=dQw4w9WgXcQ")).toStrictEqual([]);
+    assert.strictEqual(youTubeStills("https://youtu.be/dQw4w9WgXcQ").length, 2);
+    assert.deepStrictEqual(youTubeStills("https://example.com/watch?v=dQw4w9WgXcQ"), []);
   });
 });

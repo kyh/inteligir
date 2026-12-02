@@ -1,7 +1,8 @@
 import type { BodyBlock } from "@repo/contract/library/derive-item";
 import { noteFixture, paragraph } from "@repo/contract/test-support/library-items.test-utils";
 import { dbSuite } from "@repo/db/test-database";
-import { expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { it } from "node:test";
 
 import { deleteAgentThread, sendToAgent } from "../agent/agent-sessions.ts";
 import {
@@ -39,12 +40,12 @@ const seqOf = async (library: Library, id: string) => {
 dbSuite("what moved in the library after a head", () => {
   it("learns the head alone on the first ask, and names nothing at the head", async () => {
     const { library } = await personalLibrary();
-    await expect(library.changes({})).resolves.toStrictEqual({ head: 0, moved: null });
+    assert.deepStrictEqual(await library.changes({}), { head: 0, moved: null });
     await note(library, "First.");
 
     const { head } = await library.changes({});
-    expect(head).toBeGreaterThan(0);
-    await expect(library.changes({ after: head })).resolves.toStrictEqual({ head, moved: null });
+    assert.ok(head > 0);
+    assert.deepStrictEqual(await library.changes({ after: head }), { head, moved: null });
   });
 
   it("names each item stamped past the head at its sequence, a purged one too, and a folder that moved", async () => {
@@ -57,7 +58,7 @@ dbSuite("what moved in the library after a head", () => {
     await library.items.delete({ ids: [gone] });
     await library.items.purge({ ids: [gone] });
     const after = await library.changes({ after: head });
-    expect(after.moved).toStrictEqual({
+    assert.deepStrictEqual(after.moved, {
       items: [
         { id: kept, seq: await seqOf(library, kept) },
         { id: gone, seq: after.head },
@@ -68,7 +69,7 @@ dbSuite("what moved in the library after a head", () => {
 
     const reading = await createFolder(library, "Reading");
     const folders = await library.changes({ after: after.head });
-    expect(folders.moved).toStrictEqual({
+    assert.deepStrictEqual(folders.moved, {
       items: [{ id: reading, seq: folders.head }],
       threads: [],
       tree: true,
@@ -93,14 +94,14 @@ dbSuite("what moved in the library after a head", () => {
     const { threadId } = await sendToAgent(runtime, accountId, { text: "Hello" });
     await platform.turnsSettled();
     const running = await movedSince(head);
-    expect(running).toMatchObject({ listed: ["running"], threads: [threadId] });
+    assert.partialDeepStrictEqual(running, { listed: ["running"], threads: [threadId] });
 
     await release();
     const idle = await movedSince(running.head);
-    expect(idle).toMatchObject({ listed: ["idle"], threads: [threadId] });
+    assert.partialDeepStrictEqual(idle, { listed: ["idle"], threads: [threadId] });
 
     await deleteAgentThread(null, accountId, threadId);
-    await expect(movedSince(idle.head)).resolves.toMatchObject({ listed: [], threads: [threadId] });
+    assert.partialDeepStrictEqual(await movedSince(idle.head), { listed: [], threads: [threadId] });
   });
 
   it("names nothing another account wrote", async () => {
@@ -111,7 +112,7 @@ dbSuite("what moved in the library after a head", () => {
     await note(stranger, "Theirs.");
     await note(stranger, "Theirs too.");
 
-    await expect(library.changes({ after: head })).resolves.toStrictEqual({ head, moved: null });
+    assert.deepStrictEqual(await library.changes({ after: head }), { head, moved: null });
   });
 
   it("says every item moved past the most one answer names, and everything past a head it never reached", async () => {
@@ -126,11 +127,11 @@ dbSuite("what moved in the library after a head", () => {
       });
     }
 
-    await expect(library.changes({ after: head - 1 })).resolves.toStrictEqual({
+    assert.deepStrictEqual(await library.changes({ after: head - 1 }), {
       head,
       moved: { items: "all", threads: [], tree: true },
     });
-    await expect(library.changes({ after: head + 5 })).resolves.toStrictEqual({
+    assert.deepStrictEqual(await library.changes({ after: head + 5 }), {
       head,
       moved: { items: "all", threads: "all", tree: true },
     });
@@ -154,7 +155,7 @@ dbSuite("the library's heads, as a device follows them", () => {
       }
     }
 
-    expect(told).toHaveLength(2);
-    expect(told[1]).toBeGreaterThan(told[0] ?? 0);
+    assert.strictEqual(told.length, 2);
+    assert.ok((told[1] ?? 0) > (told[0] ?? 0));
   });
 });

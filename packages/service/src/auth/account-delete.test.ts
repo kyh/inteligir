@@ -3,7 +3,8 @@ import { session, user } from "@repo/db/auth-schema";
 import { db } from "@repo/db/drizzle-client";
 import { dbSuite } from "@repo/db/test-database";
 import { eq } from "drizzle-orm";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import assert from "node:assert/strict";
+import { beforeEach, describe, it, mock } from "node:test";
 
 import { runAgentCron } from "../eve/agent-cron.ts";
 import { sendToAgent } from "../agent/agent-sessions.ts";
@@ -70,15 +71,15 @@ dbSuite("deleting the account", () => {
     const phone = await signInPhone(email);
     const userId = await userIdOf(cookie);
 
-    await expect(deleteUnder(laptop, userId)).resolves.toBe("deleted");
+    assert.strictEqual(await deleteUnder(laptop, userId), "deleted");
 
-    await expect(userExists(userId)).resolves.toBe(false);
+    assert.strictEqual(await userExists(userId), false);
 
     for (const signedIn of [cookie, laptop, phone]) {
-      await expect(sessionOf({ cookie: signedIn })).resolves.toBeNull();
+      assert.strictEqual(await sessionOf({ cookie: signedIn }), null);
     }
 
-    await expect(sessionsOf(userId)).resolves.toStrictEqual([]);
+    assert.deepStrictEqual(await sessionsOf(userId), []);
   });
 
   it("keeps the invite spent, and forgets who spent it", async () => {
@@ -91,14 +92,14 @@ dbSuite("deleting the account", () => {
       name: "Forgotten",
     });
 
-    expect(signedUp.status).toBe(200);
+    assert.strictEqual(signedUp.status, 200);
     const cookie = cookieHeaderOf(signedUp);
 
-    await expect(deleteUnder(cookie, await userIdOf(cookie))).resolves.toBe("deleted");
+    assert.strictEqual(await deleteUnder(cookie, await userIdOf(cookie)), "deleted");
 
     const row = await readCode("INVITE-FORGOTTEN");
-    expect(row?.redeemedBy).toBeNull();
-    expect(row?.redeemedAt).not.toBeNull();
+    assert.strictEqual(row?.redeemedBy, null);
+    assert.notStrictEqual(row?.redeemedAt, null);
   });
 
   it("refuses a wrong code, and deletes nothing", async () => {
@@ -109,15 +110,16 @@ dbSuite("deleting the account", () => {
     const mailed = await mintSignInCode(email);
     const wrong = mailed === "000000" ? "111111" : "000000";
 
-    await expect(deleteUnder(phone, userId, { code: wrong })).resolves.toBe("invalid-credentials");
+    assert.strictEqual(await deleteUnder(phone, userId, { code: wrong }), "invalid-credentials");
 
-    await expect(userExists(userId)).resolves.toBe(true);
-    await expect(sessionOf({ cookie: phone })).resolves.not.toBeNull();
-    await expect(sessionsOf(userId)).resolves.toHaveLength(2);
+    assert.strictEqual(await userExists(userId), true);
+    assert.notStrictEqual(await sessionOf({ cookie: phone }), null);
+    const sessions = await sessionsOf(userId);
+    assert.strictEqual(sessions.length, 2);
   });
 
   it("answers signed-out for a session that has already ended", async () => {
-    await expect(deleteUnder("nothing=here", "nobody")).resolves.toBe("signed-out");
+    assert.strictEqual(await deleteUnder("nothing=here", "nobody"), "signed-out");
   });
 
   describe("with conversations", () => {
@@ -147,10 +149,13 @@ dbSuite("deleting the account", () => {
     it("ends the agent's session of every conversation as the account goes", async () => {
       const { accountId, cookie, sessions } = await twoConversations("delete-agent@example.test");
 
-      await expect(deleteUnder(cookie, accountId, { runtime })).resolves.toBe("deleted");
+      assert.strictEqual(await deleteUnder(cookie, accountId, { runtime }), "deleted");
 
-      expect(sessions.map((id) => platform.session(id).ended)).toStrictEqual([true, true]);
-      await expect(keptSessionsOf(accountId)).resolves.toStrictEqual([]);
+      assert.deepStrictEqual(
+        sessions.map((id) => platform.session(id).ended),
+        [true, true],
+      );
+      assert.deepStrictEqual(await keptSessionsOf(accountId), []);
     });
 
     it("leaves a session whose end fails to the agent's cron, which ends it", async () => {
@@ -174,22 +179,23 @@ dbSuite("deleting the account", () => {
         },
       };
 
-      const logged = vi.spyOn(console, "error");
+      const logged = mock.method(console, "error");
 
-      await expect(deleteUnder(cookie, accountId, { runtime: eveAway })).resolves.toBe("deleted");
-      expect(logged).toHaveBeenCalledWith(
-        expect.objectContaining({ event: "agent-session-end-failed" }),
+      assert.strictEqual(await deleteUnder(cookie, accountId, { runtime: eveAway }), "deleted");
+      assert.partialDeepStrictEqual(
+        logged.mock.calls.map((call) => call.arguments),
+        [[{ event: "agent-session-end-failed" }]],
       );
-      logged.mockRestore();
-      expect(platform.session(reached).ended).toBe(true);
-      expect(platform.session(away).ended).toBe(false);
-      await expect(keptSessionsOf(accountId)).resolves.toStrictEqual([away]);
+      logged.mock.restore();
+      assert.strictEqual(platform.session(reached).ended, true);
+      assert.strictEqual(platform.session(away).ended, false);
+      assert.deepStrictEqual(await keptSessionsOf(accountId), [away]);
 
-      await expect(runAgentCron(runtime)).resolves.toMatchObject({
+      assert.partialDeepStrictEqual(await runAgentCron(runtime), {
         sessions: { ended: 1, failed: 0, kept: 0 },
       });
-      expect(platform.session(away).ended).toBe(true);
-      await expect(keptSessionsOf(accountId)).resolves.toStrictEqual([]);
+      assert.strictEqual(platform.session(away).ended, true);
+      assert.deepStrictEqual(await keptSessionsOf(accountId), []);
     });
   });
 });

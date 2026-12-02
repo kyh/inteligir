@@ -6,7 +6,8 @@ import { db } from "@repo/db/drizzle-client";
 import { item, itemTag, job, libraryState, purgedItem } from "@repo/db/library-schema";
 import { dbSuite } from "@repo/db/test-database";
 import { and, count, eq, isNotNull, isNull } from "drizzle-orm";
-import { expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { it } from "node:test";
 import { z } from "zod";
 
 import { drainJobs } from "../jobs/drain-jobs.ts";
@@ -42,7 +43,7 @@ const seed = async (accountId: string, made: readonly NewItem[]) => {
     },
   );
 
-  expect(landed).toStrictEqual({ ok: true, value: made.length });
+  assert.deepStrictEqual(landed, { ok: true, value: made.length });
 };
 
 const notesOf = (n: number) => Array.from({ length: n }, (_, at) => noteOf(`Loose ${String(at)}.`));
@@ -98,43 +99,44 @@ dbSuite("a sweep over a scope", () => {
       const deleted = { except: [], scope: { kind: "deleted" as const } };
 
       const before = await headOf(accountId);
-      await expect(
-        library.items.sweep({ ...all, verb: { kind: "delete" } }),
-      ).resolves.toStrictEqual({
+      assert.deepStrictEqual(await library.items.sweep({ ...all, verb: { kind: "delete" } }), {
         items: 5000,
         refused: [],
       });
-      await expect(counted(accountId, "deleted")).resolves.toBe(5000);
-      await expect(headOf(accountId)).resolves.toBe(before + 1);
+      assert.strictEqual(await counted(accountId, "deleted"), 5000);
+      assert.strictEqual(await headOf(accountId), before + 1);
 
       const { item: holder } = await library.items.saveLink({ url });
-      await expect(
-        library.items.sweep({ ...deleted, verb: { kind: "restore" } }),
-      ).resolves.toStrictEqual({ items: 5000, refused: [link.id] });
-      await expect(counted(accountId, "live")).resolves.toBe(5000);
+      assert.deepStrictEqual(await library.items.sweep({ ...deleted, verb: { kind: "restore" } }), {
+        items: 5000,
+        refused: [link.id],
+      });
+      assert.strictEqual(await counted(accountId, "live"), 5000);
 
-      await expect(
-        library.items.sweep({
+      assert.deepStrictEqual(
+        await library.items.sweep({
           ...all,
           verb: { kind: "organize", parent: { path: "Archive" }, pinned: true },
         }),
-      ).resolves.toStrictEqual({ items: 5000, refused: [] });
-      await expect(library.items.row({ id: holder.id })).resolves.toMatchObject({
-        fields: { parentId: expect.any(String), pinnedAt: expect.any(Number) },
-      });
+        { items: 5000, refused: [] },
+      );
+      const { fields: held } = await library.items.row({ id: holder.id });
+      assert.notStrictEqual(held.parentId, null);
+      assert.notStrictEqual(held.pinnedAt, null);
 
       await library.items.sweep({ ...all, verb: { kind: "delete" } });
-      await expect(
-        library.items.sweep({ ...deleted, verb: { kind: "purge" } }),
-      ).resolves.toStrictEqual({ items: 5001, refused: [] });
-      await expect(counted(accountId, "deleted")).resolves.toBe(0);
+      assert.deepStrictEqual(await library.items.sweep({ ...deleted, verb: { kind: "purge" } }), {
+        items: 5001,
+        refused: [],
+      });
+      assert.strictEqual(await counted(accountId, "deleted"), 0);
 
       const [purged] = await db
         .select({ n: count() })
         .from(purgedItem)
         .where(eq(purgedItem.accountId, accountId));
 
-      expect(purged?.n).toBe(5001);
+      assert.strictEqual(purged?.n, 5001);
     },
   );
 
@@ -147,18 +149,19 @@ dbSuite("a sweep over a scope", () => {
     );
 
     await seed(accountId, [full, ...notesOf(999)]);
-    await expect(
-      library.items.sweep({
+    assert.deepStrictEqual(
+      await library.items.sweep({
         except: [],
         scope: { kind: "all" },
         verb: { addTags: ["swept"], kind: "organize" },
       }),
-    ).resolves.toStrictEqual({ items: 1000, refused: [full.id] });
-    await expect(taggedWith(accountId, "swept")).resolves.toBe(999);
+      { items: 1000, refused: [full.id] },
+    );
+    assert.strictEqual(await taggedWith(accountId, "swept"), 999);
     const page = await library.listing.page({ limit: 1, scope: { kind: "tag", tag: "swept" } });
-    expect(page.total).toBe(999);
+    assert.strictEqual(page.total, 999);
     const found = await library.search({ query: "swept" });
-    expect(found.hits.length).toBeGreaterThan(0);
+    assert.ok(found.hits.length > 0);
   });
 
   it(
@@ -167,21 +170,22 @@ dbSuite("a sweep over a scope", () => {
     async () => {
       const { accountId, library } = await personalLibrary();
       await seed(accountId, notesOf(1001));
-      await expect(
-        library.items.sweep({
+      assert.deepStrictEqual(
+        await library.items.sweep({
           except: [],
           scope: { kind: "all" },
           verb: { addTags: ["lot"], kind: "organize", pinned: true },
         }),
-      ).resolves.toStrictEqual({ items: 1001, refused: [] });
+        { items: 1001, refused: [] },
+      );
 
       const [pinned] = await db
         .select({ n: count() })
         .from(item)
         .where(and(eq(item.accountId, accountId), isNotNull(item.pinnedAt)));
 
-      expect(pinned?.n).toBe(1001);
-      await expect(taggedWith(accountId, "lot")).resolves.toBe(0);
+      assert.strictEqual(pinned?.n, 1001);
+      assert.strictEqual(await taggedWith(accountId, "lot"), 0);
 
       const lots = await db
         .select({ payload: job.payload })
@@ -189,24 +193,26 @@ dbSuite("a sweep over a scope", () => {
         .where(and(eq(job.accountId, accountId), eq(job.kind, "sweep")));
 
       const parsed = lots.map(({ payload }) => sweepLotSchema.parse(payload));
-      expect(parsed.map((lot) => lot.ids.length).toSorted((a, b) => a - b)).toStrictEqual([
-        1, 1000,
-      ]);
+      assert.deepStrictEqual(
+        parsed.map((lot) => lot.ids.length).toSorted((a, b) => a - b),
+        [1, 1000],
+      );
       const head = await headOf(accountId);
 
-      await expect(drainJobs({ accountId, budgetMs: 50_000 })).resolves.toStrictEqual({
+      assert.deepStrictEqual(await drainJobs({ accountId, budgetMs: 50_000 }), {
         dropped: 0,
         failed: 0,
         ran: 2,
       });
-      await expect(taggedWith(accountId, "lot")).resolves.toBe(1001);
-      await expect(
-        db
+      assert.strictEqual(await taggedWith(accountId, "lot"), 1001);
+      assert.deepStrictEqual(
+        await db
           .select({ id: job.id })
           .from(job)
           .where(and(eq(job.accountId, accountId), notSettling)),
-      ).resolves.toStrictEqual([]);
-      await expect(headOf(accountId)).resolves.toBe(head + 2);
+        [],
+      );
+      assert.strictEqual(await headOf(accountId), head + 2);
     },
   );
 
@@ -227,21 +233,22 @@ dbSuite("a sweep over a scope", () => {
     };
 
     await seed(accountId, [kept, swept, link]);
-    await expect(
-      library.items.sweep({
+    assert.deepStrictEqual(
+      await library.items.sweep({
         except: [kept.id],
         kinds: ["note"],
         scope: { kind: "all" },
         verb: { addTags: ["swept"], kind: "organize" },
       }),
-    ).resolves.toStrictEqual({ items: 1, refused: [] });
-    await expect(library.items.row({ id: swept.id })).resolves.toMatchObject({
+      { items: 1, refused: [] },
+    );
+    assert.partialDeepStrictEqual(await library.items.row({ id: swept.id }), {
       fields: { tags: ["swept"] },
     });
-    await expect(library.items.row({ id: kept.id })).resolves.toMatchObject({
+    assert.partialDeepStrictEqual(await library.items.row({ id: kept.id }), {
       fields: { tags: [] },
     });
-    await expect(library.items.row({ id: link.id })).resolves.toMatchObject({
+    assert.partialDeepStrictEqual(await library.items.row({ id: link.id }), {
       fields: { tags: [] },
     });
   });
@@ -254,20 +261,21 @@ dbSuite("a sweep over a scope", () => {
     await seed(accountId, [top, loose]);
     await seed(accountId, [under]);
 
-    await expect(
-      library.items.sweep({
+    assert.deepStrictEqual(
+      await library.items.sweep({
         except: [],
         scope: { kind: "all" },
         verb: { kind: "organize", parent: { id: under.id } },
       }),
-    ).resolves.toStrictEqual({ items: 3, refused: [] });
-    await expect(library.items.row({ id: loose.id })).resolves.toMatchObject({
+      { items: 3, refused: [] },
+    );
+    assert.partialDeepStrictEqual(await library.items.row({ id: loose.id }), {
       fields: { parentId: under.id },
     });
-    await expect(library.items.row({ id: top.id })).resolves.toMatchObject({
+    assert.partialDeepStrictEqual(await library.items.row({ id: top.id }), {
       fields: { parentId: null },
     });
-    await expect(library.items.row({ id: under.id })).resolves.toMatchObject({
+    assert.partialDeepStrictEqual(await library.items.row({ id: under.id }), {
       fields: { parentId: top.id },
     });
   });

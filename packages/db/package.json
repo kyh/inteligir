@@ -22,7 +22,7 @@
     "status": "pnpm with-env node scripts/status.ts",
     "stop": "supabase stop",
     "studio": "pnpm with-env drizzle-kit studio",
-    "test": "dotenv -e ../../.env.database -- vitest run",
+    "test": "dotenv -e ../../.env.database -- node --test --test-concurrency=2 --test-global-setup=./src/test-database.ts --import ./src/test-database-file.ts \"src/**/*.test.ts\"",
     "test-url": "dotenv -e ../../.env.database -e ../../.env -- node scripts/test-url.ts",
     "typecheck": "tsc --noEmit",
     "with-env": "dotenv -e ../../.env.database -e ../../.env --"
@@ -39,7 +39,6 @@
     "dotenv-cli": "catalog:",
     "drizzle-kit": "catalog:",
     "supabase": "catalog:",
-    "typescript": "catalog:",
-    "vitest": "catalog:"
+    "typescript": "catalog:"
   }
 }

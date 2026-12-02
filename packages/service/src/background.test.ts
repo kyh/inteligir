@@ -1,7 +1,8 @@
 import { setImmediate as nextTask } from "node:timers/promises";
 
 import { DrizzleQueryError } from "drizzle-orm";
-import { describe, expect, it, vi } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it, mock } from "node:test";
 
 import { deferBackgroundWith, scheduleBackground } from "./background.ts";
 
@@ -20,7 +21,7 @@ describe("work run after a response", () => {
       }, "jobs");
       await nextTask();
 
-      expect(ran).toBe(0);
+      assert.strictEqual(ran, 0);
 
       await Promise.all(
         deferred.map(async (run) => {
@@ -28,7 +29,7 @@ describe("work run after a response", () => {
         }),
       );
 
-      expect(ran).toBe(1);
+      assert.strictEqual(ran, 1);
     } finally {
       globalThis.deferServiceBackground = undefined;
     }
@@ -47,14 +48,14 @@ describe("work run after a response", () => {
       }, "jobs");
       await nextTask();
 
-      expect(ran).toBe(1);
+      assert.strictEqual(ran, 1);
     } finally {
       globalThis.deferServiceBackground = undefined;
     }
   });
 
   it("logs a failed query's statement and never its parameters", async () => {
-    const logged = vi.spyOn(console, "error");
+    const logged = mock.method(console, "error");
 
     try {
       scheduleBackground(async () => {
@@ -67,14 +68,18 @@ describe("work run after a response", () => {
       }, "jobs");
       await nextTask();
 
-      expect(logged.mock.calls[0]?.[0]).toMatchObject({
+      assert.partialDeepStrictEqual(logged.mock.calls[0]?.arguments[0], {
         event: "background-failed",
         label: "jobs",
         message: "Failed query: insert into item_body values ($1)",
       });
-      expect(JSON.stringify(logged.mock.calls)).not.toContain("the note's words");
+      assert.ok(
+        !JSON.stringify(logged.mock.calls.map((call) => call.arguments)).includes(
+          "the note's words",
+        ),
+      );
     } finally {
-      logged.mockRestore();
+      logged.mock.restore();
     }
   });
 });

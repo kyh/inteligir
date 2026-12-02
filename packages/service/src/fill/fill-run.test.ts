@@ -18,7 +18,8 @@ import recipe from "@repo/page-reader/test-support/corpus/recipe.html?raw";
 import scriptHeavy from "@repo/page-reader/test-support/corpus/script-heavy.html?raw";
 import videoPage from "@repo/page-reader/test-support/corpus/video-page.html?raw";
 import { and, eq } from "drizzle-orm";
-import { expect, it, vi } from "vitest";
+import assert from "node:assert/strict";
+import { it, mock } from "node:test";
 
 import { fileOf } from "../library/file-names.ts";
 import { FILE_STORE } from "../files/file-store-of.ts";
@@ -158,9 +159,9 @@ dbSuite("a saved link's reading", () => {
       [url]: htmlPage(blogPost),
     });
 
-    await expect(deliver(saved, web)).resolves.toBe("done");
+    assert.strictEqual(await deliver(saved, web), "done");
     const item = await itemIn(saved.accountId, saved.itemId);
-    expect(item?.fields).toMatchObject({
+    assert.partialDeepStrictEqual(item?.fields, {
       author: "Ada Lindqvist",
       description: "A short argument for plain files over databases.",
       lang: "en",
@@ -169,39 +170,36 @@ dbSuite("a saved link's reading", () => {
       site: "Field Notes",
       title: "Keep your notes in files",
     });
-    expect(textOfSection(item, "article")).toContain("contract with the future");
-    expect(textOfSection(item, "note")).toBe("[]");
-    expect(web.asked.map((hop) => hop.url)).toStrictEqual([
-      url,
-      "https://cdn.fieldnotes.example/cover@2x.jpg",
-    ]);
-    expect(web.asked[0]?.headers.get("user-agent")).toContain("inteligir");
+    assert.ok(textOfSection(item, "article").includes("contract with the future"));
+    assert.strictEqual(textOfSection(item, "note"), "[]");
+    assert.deepStrictEqual(
+      web.asked.map((hop) => hop.url),
+      [url, "https://cdn.fieldnotes.example/cover@2x.jpg"],
+    );
+    assert.ok((web.asked[0]?.headers.get("user-agent") ?? "").includes("inteligir"));
     const coverSha = item?.fields.coverSha ?? "";
-    await expect(keptBytes(saved.accountId, coverSha)).resolves.toStrictEqual(cover);
-    await expect(namedBy(saved.accountId, saved.itemId)).resolves.toStrictEqual([
-      { sha: coverSha },
-    ]);
+    assert.deepStrictEqual(await keptBytes(saved.accountId, coverSha), cover);
+    assert.deepStrictEqual(await namedBy(saved.accountId, saved.itemId), [{ sha: coverSha }]);
   });
 
-  it.each(Object.entries(CORPUS))(
-    "lands the corpus page %s as the reader reads it",
-    async (name, html) => {
+  for (const [name, html] of Object.entries(CORPUS)) {
+    it(`lands the corpus page ${name} as the reader reads it`, async () => {
       const url = `https://pages.example/corpus/${name}`;
       const saved = await savedLink(url);
-      await expect(deliver(saved, serveWeb({ [url]: htmlPage(html) }))).resolves.toBe("done");
+      assert.strictEqual(await deliver(saved, serveWeb({ [url]: htmlPage(html) })), "done");
       const item = await itemIn(saved.accountId, saved.itemId);
-      expect(item?.fields).toMatchObject({ reading: { state: "read" } });
+      assert.partialDeepStrictEqual(item?.fields, { reading: { state: "read" } });
       const article = (item?.blocks ?? []).filter((held) => held.section === "article");
-      expect(article.length > 0 || item?.fields.description !== null).toBe(true);
-    },
-  );
+      assert.strictEqual(article.length > 0 || item?.fields.description !== null, true);
+    });
+  }
 
   it("fills an item whose redirects end at an address longer than an item holds", async () => {
     const url = "https://pages.example/long-redirect";
     const longer = `https://pages.example/${"a".repeat(9000)}`;
     const saved = await savedLink(url);
     await deliver(saved, serveWeb({ [longer]: htmlPage(blogPost), [url]: redirect(longer) }));
-    await expect(fieldsIn(saved.accountId, saved.itemId)).resolves.toMatchObject({
+    assert.partialDeepStrictEqual(await fieldsIn(saved.accountId, saved.itemId), {
       reading: { state: "read" },
       url,
     });
@@ -221,14 +219,14 @@ dbSuite("a saved link's reading", () => {
     });
 
     await deliver(saved, web);
-    expect(web.asked.map((hop) => hop.url)).toContain(endpoint);
+    assert.ok(web.asked.map((hop) => hop.url).includes(endpoint));
     const item = await itemIn(saved.accountId, saved.itemId);
-    expect(item?.fields).toMatchObject({
+    assert.partialDeepStrictEqual(item?.fields, {
       author: "Crumb Kitchen",
       kind: "video",
       reading: { state: "read" },
     });
-    expect(textOfSection(item, "article")).not.toBe("[]");
+    assert.notStrictEqual(textOfSection(item, "article"), "[]");
   });
 
   it("reads a short link to a video as the video it became, its description the article", async () => {
@@ -237,10 +235,10 @@ dbSuite("a saved link's reading", () => {
     const saved = await savedLink(url);
     await deliver(saved, serveWeb({ [url]: redirect(video, 301), [video]: htmlPage(videoPage) }));
     const item = await itemIn(saved.accountId, saved.itemId);
-    expect(item?.fields).toMatchObject({ kind: "video", reading: { state: "read" } });
+    assert.partialDeepStrictEqual(item?.fields, { kind: "video", reading: { state: "read" } });
     const article = textOfSection(item, "article");
-    expect(article).toContain("A quick guide to a first loaf");
-    expect(article).not.toContain("Great video");
+    assert.ok(article.includes("A quick guide to a first loaf"));
+    assert.ok(!article.includes("Great video"));
   });
 
   it("keeps a song's text its description when its page moves to an address that names none", async () => {
@@ -249,8 +247,8 @@ dbSuite("a saved link's reading", () => {
     const saved = await savedLink(url);
     await deliver(saved, serveWeb({ [moved]: htmlPage(videoPage), [url]: redirect(moved, 301) }));
     const item = await itemIn(saved.accountId, saved.itemId);
-    expect(item?.fields).toMatchObject({ kind: "audio", reading: { state: "read" } });
-    expect(textOfSection(item, "article")).toContain("A quick guide to a first loaf");
+    assert.partialDeepStrictEqual(item?.fields, { kind: "audio", reading: { state: "read" } });
+    assert.ok(textOfSection(item, "article").includes("A quick guide to a first loaf"));
   });
 
   it("reads a post an app shell hides from what the host's oEmbed says of it", async () => {
@@ -261,12 +259,12 @@ dbSuite("a saved link's reading", () => {
       serveWeb({ [oembedEndpoint(url, null) ?? ""]: hostsWords, [url]: htmlPage(SHELL) }),
     );
     const item = await itemIn(saved.accountId, saved.itemId);
-    expect(item?.fields).toMatchObject({
+    assert.partialDeepStrictEqual(item?.fields, {
       author: "A Poster",
       reading: { state: "read" },
       site: "X",
     });
-    expect(textOfSection(item, "article")).toContain("Words only the host's answer holds.");
+    assert.ok(textOfSection(item, "article").includes("Words only the host's answer holds."));
   });
 
   it("asks the host a short link landed on for what an app shell hides", async () => {
@@ -282,7 +280,7 @@ dbSuite("a saved link's reading", () => {
       }),
     );
     const item = await itemIn(saved.accountId, saved.itemId);
-    expect(textOfSection(item, "article")).toContain("Words only the host's answer holds.");
+    assert.ok(textOfSection(item, "article").includes("Words only the host's answer holds."));
   });
 
   it("asks the saved address's host when the page landed on a sign-in", async () => {
@@ -298,32 +296,37 @@ dbSuite("a saved link's reading", () => {
       }),
     );
     const item = await itemIn(saved.accountId, saved.itemId);
-    expect(textOfSection(item, "article")).toContain("Words only the host's answer holds.");
+    assert.ok(textOfSection(item, "article").includes("Words only the host's answer holds."));
   });
 
-  it.each([
+  for (const endpoint of [
     "http://10.0.0.5/oembed?url=post",
     "http://127.0.0.1:8080/oembed?url=post",
     "http://169.254.169.254/latest/meta-data/",
-  ])("never asks %s, a discovery link into private space", async (endpoint) => {
-    const url = "https://pages.example/posts/discovering";
-    const saved = await savedLink(url);
+  ]) {
+    it(`never asks ${endpoint}, a discovery link into private space`, async () => {
+      const url = "https://pages.example/posts/discovering";
+      const saved = await savedLink(url);
 
-    const web = serveWeb({
-      [endpoint]: () => Response.json({ author_name: "Inside the network" }),
-      [url]: htmlPage(pageDiscovering(endpoint)),
-    });
+      const web = serveWeb({
+        [endpoint]: () => Response.json({ author_name: "Inside the network" }),
+        [url]: htmlPage(pageDiscovering(endpoint)),
+      });
 
-    await expect(deliver(saved, web)).resolves.toBe("done");
-    expect(web.asked.map((hop) => hop.url)).toStrictEqual([url]);
-    const item = await itemIn(saved.accountId, saved.itemId);
-    expect(item?.fields).toMatchObject({
-      author: null,
-      reading: { state: "read" },
-      title: "A post",
+      assert.strictEqual(await deliver(saved, web), "done");
+      assert.deepStrictEqual(
+        web.asked.map((hop) => hop.url),
+        [url],
+      );
+      const item = await itemIn(saved.accountId, saved.itemId);
+      assert.partialDeepStrictEqual(item?.fields, {
+        author: null,
+        reading: { state: "read" },
+        title: "A post",
+      });
+      assert.ok(textOfSection(item, "article").includes("Words worth keeping."));
     });
-    expect(textOfSection(item, "article")).toContain("Words worth keeping.");
-  });
+  }
 
   it("reads the page alone when its discovery link answers no JSON", async () => {
     const url = "https://pages.example/posts/discovering";
@@ -335,9 +338,9 @@ dbSuite("a saved link's reading", () => {
       [url]: htmlPage(pageDiscovering(endpoint)),
     });
 
-    await expect(deliver(saved, web)).resolves.toBe("done");
-    expect(web.asked.map((hop) => hop.url)).toContain(endpoint);
-    await expect(fieldsIn(saved.accountId, saved.itemId)).resolves.toMatchObject({
+    assert.strictEqual(await deliver(saved, web), "done");
+    assert.ok(web.asked.map((hop) => hop.url).includes(endpoint));
+    assert.partialDeepStrictEqual(await fieldsIn(saved.accountId, saved.itemId), {
       author: null,
       reading: { state: "read" },
       title: "A post",
@@ -349,9 +352,9 @@ dbSuite("a saved link's reading", () => {
     const saved = await savedLink(url);
     await deliver(saved, serveWeb({ [url]: filePage(PDF, "application/pdf") }));
     const fields = await fieldsIn(saved.accountId, saved.itemId);
-    expect(fields).toMatchObject({ kind: "pdf", reading: { state: "read" } });
+    assert.partialDeepStrictEqual(fields, { kind: "pdf", reading: { state: "read" } });
     const held = await fileOf(db, saved.accountId, fields?.originalSha ?? "");
-    expect(held).toMatchObject({ bytes: PDF.length, mime: "application/pdf" });
+    assert.partialDeepStrictEqual(held, { bytes: PDF.length, mime: "application/pdf" });
   });
 
   it("keeps a picture the address answered with as the item and its cover", async () => {
@@ -359,8 +362,8 @@ dbSuite("a saved link's reading", () => {
     const saved = await savedLink(url);
     await deliver(saved, serveWeb({ [url]: filePage(pngOf(800, 600), "image/png") }));
     const fields = await fieldsIn(saved.accountId, saved.itemId);
-    expect(fields?.kind).toBe("image");
-    expect(fields?.coverSha).toBe(fields?.originalSha);
+    assert.strictEqual(fields?.kind, "image");
+    assert.strictEqual(fields?.coverSha, fields?.originalSha);
   });
 
   it("is run by the drain the save asked it of", async () => {
@@ -368,18 +371,20 @@ dbSuite("a saved link's reading", () => {
     const saved = await savedLink(url);
     const web = serveWeb({ [url]: htmlPage(blogPost) });
     const runs = { ...JOB_RUNS, fill: runOver(web) };
-    await expect(
-      drainJobs({ accountId: saved.accountId, budgetMs: 10_000, runs }),
-    ).resolves.toStrictEqual({ dropped: 0, failed: 0, ran: 1 });
-    await expect(fieldsIn(saved.accountId, saved.itemId)).resolves.toMatchObject({
+    assert.deepStrictEqual(
+      await drainJobs({ accountId: saved.accountId, budgetMs: 10_000, runs }),
+      { dropped: 0, failed: 0, ran: 1 },
+    );
+    assert.partialDeepStrictEqual(await fieldsIn(saved.accountId, saved.itemId), {
       reading: { state: "read" },
     });
-    await expect(
-      db
+    assert.deepStrictEqual(
+      await db
         .select()
         .from(job)
         .where(and(eq(job.accountId, saved.accountId), notSettling)),
-    ).resolves.toStrictEqual([]);
+      [],
+    );
   });
 });
 
@@ -390,27 +395,27 @@ dbSuite("a reading that did not land a page", () => {
     const web = serveWeb({ [url]: htmlPage("<p>busy</p>", 503) });
 
     for (const attempts of [1, 2, 3]) {
-      await expect(deliver(saved, web, attempts)).resolves.toBe("retry");
+      assert.strictEqual(await deliver(saved, web, attempts), "retry");
     }
 
-    await expect(fieldsIn(saved.accountId, saved.itemId)).resolves.toMatchObject({
+    assert.partialDeepStrictEqual(await fieldsIn(saved.accountId, saved.itemId), {
       reading: { state: "pending" },
     });
-    await expect(deliver(saved, web, 4)).resolves.toBe("done");
-    await expect(fieldsIn(saved.accountId, saved.itemId)).resolves.toMatchObject({
+    assert.strictEqual(await deliver(saved, web, 4), "done");
+    assert.partialDeepStrictEqual(await fieldsIn(saved.accountId, saved.itemId), {
       reading: { error: "The site answered 503 (service unavailable).", state: "failed" },
     });
   });
 
   it("says a page that is not there at once, with no try again", async () => {
     const saved = await savedLink("https://gone.example/post");
-    await expect(deliver(saved, serveWeb({}))).resolves.toBe("done");
-    await expect(fieldsIn(saved.accountId, saved.itemId)).resolves.toMatchObject({
+    assert.strictEqual(await deliver(saved, serveWeb({})), "done");
+    assert.partialDeepStrictEqual(await fieldsIn(saved.accountId, saved.itemId), {
       reading: { error: "The site answered 404 (not found).", state: "failed" },
     });
   });
 
-  it.each([
+  for (const [url, error] of [
     [
       "http://nas.local/admin",
       "This address is on a private network, which the cloud can't reach, so its page isn't read.",
@@ -419,23 +424,28 @@ dbSuite("a reading that did not land a page", () => {
       "http://192.168.1.20/admin",
       "The cloud opens pages by name, so an address written as numbers isn't read.",
     ],
-  ])("asks nothing of %s, and says why at once", async (url, error) => {
-    const saved = await savedLink(url);
-    const web = serveWeb({});
-    await expect(deliver(saved, web)).resolves.toBe("done");
-    expect(web.asked).toStrictEqual([]);
-    await expect(fieldsIn(saved.accountId, saved.itemId)).resolves.toMatchObject({
-      reading: { error, state: "failed" },
+  ] as const) {
+    it(`asks nothing of ${url}, and says why at once`, async () => {
+      const saved = await savedLink(url);
+      const web = serveWeb({});
+      assert.strictEqual(await deliver(saved, web), "done");
+      assert.deepStrictEqual(web.asked, []);
+      assert.partialDeepStrictEqual(await fieldsIn(saved.accountId, saved.itemId), {
+        reading: { error, state: "failed" },
+      });
     });
-  });
+  }
 
   it("follows no redirect to a name on a private network", async () => {
     const url = "https://short.example/x";
     const saved = await savedLink(url);
     const web = serveWeb({ [url]: redirect("http://router.lan/") });
     await deliver(saved, web);
-    expect(web.asked.map((hop) => hop.url)).toStrictEqual([url]);
-    await expect(fieldsIn(saved.accountId, saved.itemId)).resolves.toMatchObject({
+    assert.deepStrictEqual(
+      web.asked.map((hop) => hop.url),
+      [url],
+    );
+    assert.partialDeepStrictEqual(await fieldsIn(saved.accountId, saved.itemId), {
       reading: {
         error: "The page pointed at an address on your own network, so it isn't read.",
         state: "failed",
@@ -446,9 +456,9 @@ dbSuite("a reading that did not land a page", () => {
   it("says the page couldn't be reached once every try threw, reading nothing more", async () => {
     const saved = await savedLink("https://never.example/post");
     const web = serveWeb({});
-    await expect(deliver(saved, web, 5)).resolves.toBe("done");
-    expect(web.asked).toStrictEqual([]);
-    await expect(fieldsIn(saved.accountId, saved.itemId)).resolves.toMatchObject({
+    assert.strictEqual(await deliver(saved, web, 5), "done");
+    assert.deepStrictEqual(web.asked, []);
+    assert.partialDeepStrictEqual(await fieldsIn(saved.accountId, saved.itemId), {
       reading: { error: "The page couldn't be reached.", state: "failed" },
     });
   });
@@ -467,19 +477,22 @@ dbSuite("a reading that did not land a page", () => {
       fields: stubFields({ parentId: null, savedAt: Date.now(), tags: [], url }),
     });
 
-    const warned = vi.spyOn(console, "warn");
+    const warned = mock.method(console, "warn");
     await deliver(
       { accountId, job: { coverHint: null, itemId: seeded.id, url } },
       serveWeb({ [url]: htmlPage(blogPost) }),
     );
-    expect(warned).toHaveBeenCalledWith({ event: "fill-landing-refused", refusal: "too-large" });
-    warned.mockRestore();
+    assert.deepStrictEqual(
+      warned.mock.calls.map((call) => call.arguments),
+      [[{ event: "fill-landing-refused", refusal: "too-large" }]],
+    );
+    warned.mock.restore();
     const item = await itemIn(accountId, seeded.id);
-    expect(item?.fields.reading).toMatchObject({
+    assert.partialDeepStrictEqual(item?.fields.reading, {
       error: "The page's text couldn't be saved.",
       state: "failed",
     });
-    expect(item?.blocks).toHaveLength(blocks.length);
+    assert.strictEqual(item?.blocks.length, blocks.length);
   });
 });
 
@@ -487,8 +500,8 @@ dbSuite("a job the run meets", () => {
   it("drops a payload no build asks, and reads nothing for it", async () => {
     const accountId = await makeAccount();
     const web = serveWeb({});
-    await expect(
-      runOver(web)({
+    assert.strictEqual(
+      await runOver(web)({
         accountId,
         attempts: 1,
         id: "fill:x",
@@ -496,8 +509,9 @@ dbSuite("a job the run meets", () => {
         payload: { itemId: "x", url: "ftp://nowhere" },
         runAt: 0,
       }),
-    ).resolves.toBe("unreadable");
-    expect(web.asked).toStrictEqual([]);
+      "unreadable",
+    );
+    assert.deepStrictEqual(web.asked, []);
   });
 
   it("reads nothing for an item that no longer waits, and lands a job met twice once", async () => {
@@ -507,14 +521,14 @@ dbSuite("a job the run meets", () => {
     await deliver(saved, web);
     const first = await itemIn(saved.accountId, saved.itemId);
     const asked = web.asked.length;
-    await expect(deliver(saved, web)).resolves.toBe("done");
-    expect(web.asked).toHaveLength(asked);
-    await expect(itemIn(saved.accountId, saved.itemId)).resolves.toStrictEqual(first);
+    assert.strictEqual(await deliver(saved, web), "done");
+    assert.strictEqual(web.asked.length, asked);
+    assert.deepStrictEqual(await itemIn(saved.accountId, saved.itemId), first);
 
     const deleted = await savedLink("https://pages.example/deleted");
     await libraryAs(sessionPrincipal(deleted.accountId)).items.delete({ ids: [deleted.itemId] });
-    await expect(deliver(deleted, web)).resolves.toBe("done");
-    expect(web.asked).toHaveLength(asked);
+    assert.strictEqual(await deliver(deleted, web), "done");
+    assert.strictEqual(web.asked.length, asked);
   });
 
   it("lets go a cover the item stopped waiting for while its page was read, by housekeeping", async () => {
@@ -533,7 +547,7 @@ dbSuite("a job the run meets", () => {
     });
 
     await deliver(saved, web);
-    await expect(fieldsIn(saved.accountId, saved.itemId)).resolves.toMatchObject({
+    assert.partialDeepStrictEqual(await fieldsIn(saved.accountId, saved.itemId), {
       reading: { state: "pending" },
     });
 
@@ -542,15 +556,14 @@ dbSuite("a job the run meets", () => {
       .from(file)
       .where(eq(file.accountId, saved.accountId));
 
-    expect(kept).toHaveLength(1);
-    await expect(namedBy(saved.accountId, saved.itemId)).resolves.toStrictEqual([]);
+    assert.strictEqual(kept.length, 1);
+    assert.deepStrictEqual(await namedBy(saved.accountId, saved.itemId), []);
     const dayOn = Date.now() + 25 * 60 * 60_000;
-    await expect(db.transaction(async (tx) => await releaseUnnamedFiles(tx, dayOn))).resolves.toBe(
-      1,
+    assert.strictEqual(await db.transaction(async (tx) => await releaseUnnamedFiles(tx, dayOn)), 1);
+    assert.deepStrictEqual(
+      await db.select().from(file).where(eq(file.accountId, saved.accountId)),
+      [],
     );
-    await expect(
-      db.select().from(file).where(eq(file.accountId, saved.accountId)),
-    ).resolves.toStrictEqual([]);
   });
 });
 
@@ -565,16 +578,16 @@ dbSuite("a link the built-in agent saved", () => {
       { accountId, job: { coverHint: null, itemId: saved.item.id, url } },
       serveWeb({ [url]: htmlPage(blogPost) }),
     );
-    await expect(fieldsIn(accountId, saved.item.id)).resolves.toMatchObject({
+    assert.partialDeepStrictEqual(await fieldsIn(accountId, saved.item.id), {
       reading: { state: "read" },
     });
     await sealTurnSet(db, accountId, { threadId, turn: 1 }, Date.now());
     const person = libraryAs(sessionPrincipal(accountId));
-    await expect(person.agent.undo({ threadId, turn: 1 })).resolves.toMatchObject({
+    assert.partialDeepStrictEqual(await person.agent.undo({ threadId, turn: 1 }), {
       kept: [],
       reverted: [saved.item.id],
     });
     const undone = await fieldsIn(accountId, saved.item.id);
-    expect(undone?.deletedAt).not.toBeNull();
+    assert.notStrictEqual(undone?.deletedAt, null);
   });
 });

@@ -3,7 +3,8 @@ import { randomUUID } from "node:crypto";
 import type { BodyBlock } from "@repo/contract/library/derive-item";
 import { paragraph } from "@repo/contract/test-support/library-items.test-utils";
 import { dbSuite } from "@repo/db/test-database";
-import { expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { it } from "node:test";
 
 import { libraryAs, personalLibrary } from "../test-support/library.fixture.ts";
 import { mintLibraryId } from "./library-ids.ts";
@@ -57,10 +58,10 @@ dbSuite("a [[Title]] written from outside the editor", () => {
     });
 
     const { fields } = await library.items.read({ id: link.id });
-    expect(link.fields.title).toBe("");
-    expect(fields.title).not.toBe("");
+    assert.strictEqual(link.fields.title, "");
+    assert.notStrictEqual(fields.title, "");
 
-    await expect(linkedBy(library, accountId, fields.title)).resolves.toStrictEqual([
+    assert.deepStrictEqual(await linkedBy(library, accountId, fields.title), [
       { text: "See " },
       mention(link.id, fields.title),
       { text: "." },
@@ -72,9 +73,9 @@ dbSuite("a [[Title]] written from outside the editor", () => {
     const made = untitledNote("Garden plans for spring", "Tomatoes by the fence.");
     await library.items.create(made);
     const { fields } = await library.items.read({ id: made.id });
-    expect(fields.title).toBe("Garden plans for spring");
+    assert.strictEqual(fields.title, "Garden plans for spring");
 
-    await expect(linkedBy(library, accountId, "garden plans for spring")).resolves.toStrictEqual([
+    assert.deepStrictEqual(await linkedBy(library, accountId, "garden plans for spring"), [
       { text: "See " },
       mention(made.id, "Garden plans for spring"),
       { text: "." },
@@ -84,10 +85,10 @@ dbSuite("a [[Title]] written from outside the editor", () => {
       edits: [{ newText: "Garden plans for autumn", oldText: "Garden plans for spring" }],
       id: made.id,
     });
-    await expect(linkedBy(library, accountId, "Garden plans for spring")).resolves.toStrictEqual([
+    assert.deepStrictEqual(await linkedBy(library, accountId, "Garden plans for spring"), [
       { text: "See [[Garden plans for spring]]." },
     ]);
-    await expect(linkedBy(library, accountId, "Garden plans for autumn")).resolves.toStrictEqual([
+    assert.deepStrictEqual(await linkedBy(library, accountId, "Garden plans for autumn"), [
       { text: "See " },
       mention(made.id, "Garden plans for autumn"),
       { text: "." },
@@ -102,12 +103,12 @@ dbSuite("a [[Title]] written from outside the editor", () => {
     await library.items.create(second);
 
     for (const { id } of [first, second]) {
-      await expect(library.items.read({ id })).resolves.toMatchObject({
+      assert.partialDeepStrictEqual(await library.items.read({ id }), {
         fields: { title: "Weekly sync" },
       });
     }
 
-    await expect(linkedBy(library, accountId, "Weekly sync")).resolves.toStrictEqual([
+    assert.deepStrictEqual(await linkedBy(library, accountId, "Weekly sync"), [
       { text: "See [[Weekly sync]]." },
     ]);
   });

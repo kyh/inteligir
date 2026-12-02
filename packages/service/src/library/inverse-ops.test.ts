@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import type { LibraryItemFields } from "@repo/contract/library/library-item";
 import { noteFixture } from "@repo/contract/test-support/library-items.test-utils";
@@ -16,19 +17,21 @@ const applied = (fields: LibraryItemFields, ops: readonly InverseOp[]) => {
   return outcome.fields;
 };
 
-describe(applyInverse, () => {
+describe(applyInverse.name, () => {
   it("lands a field over its base, reads its own value as done, and conflicts otherwise", () => {
     const renamed = applied(noteFixture(), [
       { base: "A note", field: "title", op: "set", value: "B" },
     ]);
 
-    expect(renamed.title).toBe("B");
-    expect(
+    assert.strictEqual(renamed.title, "B");
+    assert.deepStrictEqual(
       applyInverse(renamed, [{ base: "A note", field: "title", op: "set", value: "B" }]),
-    ).toStrictEqual({ changed: false, fields: renamed, kind: "applied" });
-    expect(
+      { changed: false, fields: renamed, kind: "applied" },
+    );
+    assert.deepStrictEqual(
       applyInverse(renamed, [{ base: "A note", field: "title", op: "set", value: "C" }]),
-    ).toStrictEqual({ kind: "conflict" });
+      { kind: "conflict" },
+    );
   });
 
   it("merges a list as a set, so what someone added since stays", () => {
@@ -36,10 +39,11 @@ describe(applyInverse, () => {
       { base: [], op: "tags", value: ["mine"] },
     ]);
 
-    expect(tagged.tags).toStrictEqual(["later", "mine"]);
-    expect(
+    assert.deepStrictEqual(tagged.tags, ["later", "mine"]);
+    assert.partialDeepStrictEqual(
       applyInverse(noteFixture({ tags: ["Foo"] }), [{ base: ["Foo"], op: "tags", value: ["foo"] }]),
-    ).toMatchObject({ changed: true, kind: "applied" });
+      { changed: true, kind: "applied" },
+    );
   });
 
   it("meets a reading by its value, however equal a copy of its base reads", () => {
@@ -51,42 +55,48 @@ describe(applyInverse, () => {
       { base: { ...read }, field: "reading", op: "set", value: waiting },
     ];
 
-    expect(applied(link, back).reading).toStrictEqual(waiting);
-    expect(applyInverse({ ...link, reading: { ...waiting } }, back)).toMatchObject({
+    assert.deepStrictEqual(applied(link, back).reading, waiting);
+    assert.partialDeepStrictEqual(applyInverse({ ...link, reading: { ...waiting } }, back), {
       changed: false,
       kind: "applied",
     });
     const failed = { at: 3, error: "Timed out.", state: "failed" } as const;
-    expect(applyInverse({ ...link, reading: failed }, back)).toStrictEqual({ kind: "conflict" });
-    expect(composeInverse([], link, { ...link, reading: { ...read } })).toStrictEqual([]);
+    assert.deepStrictEqual(applyInverse({ ...link, reading: failed }, back), { kind: "conflict" });
+    assert.deepStrictEqual(composeInverse([], link, { ...link, reading: { ...read } }), []);
   });
 });
 
 describe("an op of the way back", () => {
   it("has a set op for every field that is not a list", () => {
     const fields = noteFixture();
-    expect(SCALAR_FIELDS).toHaveLength(Object.keys(fields).length - 3);
+    assert.strictEqual(SCALAR_FIELDS.length, Object.keys(fields).length - 3);
 
     for (const field of SCALAR_FIELDS) {
       const value = fields[field];
-      expect(
+      assert.strictEqual(
         inverseOpSchema.safeParse({ base: value, field, op: "set", value }).success,
+        true,
         field,
-      ).toBe(true);
+      );
     }
   });
 
   it("holds each field's op to that field's own type", () => {
-    expect(
+    assert.strictEqual(
       inverseOpSchema.array().validate([
         { base: null, field: "pinnedAt", op: "set", value: 1 },
         { base: [], op: "tags", value: ["work"] },
       ]),
-    ).toBe(true);
-    expect(
+      true,
+    );
+    assert.strictEqual(
       inverseOpSchema.validate({ base: null, field: "pinnedAt", op: "set", value: "soon" }),
-    ).toBe(false);
-    expect(inverseOpSchema.validate({ base: [], op: "tags", value: ["not a tag"] })).toBe(false);
+      false,
+    );
+    assert.strictEqual(
+      inverseOpSchema.validate({ base: [], op: "tags", value: ["not a tag"] }),
+      false,
+    );
   });
 });
 
@@ -126,7 +136,7 @@ const randomLanding = (rand: () => number, fields: LibraryItemFields) => {
   return change;
 };
 
-describe(composeInverse, () => {
+describe(composeInverse.name, () => {
   it("takes several landings back to the fields before the first, one op a slot", () => {
     const x = noteFixture({ tags: ["keep"] });
     const one = land([], x, { tags: ["keep", "one"], title: "B" });
@@ -137,13 +147,13 @@ describe(composeInverse, () => {
       title: "C",
     });
 
-    expect(two.inverse).toHaveLength(3);
-    expect(applied(two.after, two.inverse)).toStrictEqual(x);
+    assert.strictEqual(two.inverse.length, 3);
+    assert.deepStrictEqual(applied(two.after, two.inverse), x);
   });
 
   it("drops a slot a later landing put back as it was", () => {
     const one = land([], noteFixture(), { pinnedAt: 1 });
-    expect(land(one.inverse, one.after, { pinnedAt: null }).inverse).toStrictEqual([]);
+    assert.deepStrictEqual(land(one.inverse, one.after, { pinnedAt: null }).inverse, []);
   });
 
   it("never takes back an edit someone made between two landings", () => {
@@ -164,20 +174,23 @@ describe(composeInverse, () => {
       title: "The writer's again",
     });
 
-    expect(applied(two.after, two.inverse)).toStrictEqual({ ...between, tags: ["keep", "theirs"] });
+    assert.deepStrictEqual(applied(two.after, two.inverse), {
+      ...between,
+      tags: ["keep", "theirs"],
+    });
   });
 
   it("meets a slot someone changed after the last landing that wrote it", () => {
     const one = land([], noteFixture(), { title: "The writer's" });
     const two = land(one.inverse, one.after, { description: "The writer's" });
     const since = { ...two.after, title: "Someone's" };
-    expect(applyInverse(since, two.inverse)).toStrictEqual({ kind: "conflict" });
+    assert.deepStrictEqual(applyInverse(since, two.inverse), { kind: "conflict" });
   });
 
   it("takes a tag's new spelling back across landings", () => {
     const one = land([], noteFixture({ tags: ["Foo"] }), { tags: ["foo"] });
     const two = land(one.inverse, one.after, { tags: ["foo", "bar"] });
-    expect(applied(two.after, two.inverse).tags).toStrictEqual(["Foo"]);
+    assert.deepStrictEqual(applied(two.after, two.inverse).tags, ["Foo"]);
   });
 
   it("takes any run of one writer's landings back to where it began (seeded)", () => {
@@ -191,7 +204,7 @@ describe(composeInverse, () => {
         ({ after, inverse } = land(inverse, after, randomLanding(rand, after)));
       }
 
-      expect(applied(after, inverse)).toStrictEqual(start);
+      assert.deepStrictEqual(applied(after, inverse), start);
     }
   });
 });

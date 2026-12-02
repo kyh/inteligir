@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
+import { describe } from "node:test";
 import postgres from "postgres";
-import { describe } from "vitest";
-import type { TestProject } from "vitest/node";
+import { z } from "zod";
 import { dropDatabases, pushSchema, withDatabase } from "./run-databases.ts";
 
 interface TestDatabases {
@@ -13,11 +13,13 @@ interface TestDatabases {
   readonly template: string;
 }
 
-declare module "vitest" {
-  interface ProvidedContext {
-    testDatabases: TestDatabases | null;
-  }
-}
+const testDatabasesSchema = z.object({
+  adminUrl: z.string(),
+  prefix: z.string(),
+  template: z.string(),
+}) satisfies z.ZodType<TestDatabases>;
+
+const RUN_KEY = "TEST_DATABASES";
 
 const IDENTIFIER_MAX = 63;
 
@@ -28,7 +30,16 @@ if (!configured && process.env.CI !== undefined && process.env.CI !== "") {
   throw new Error("CI must run the database suites: set TEST_POSTGRES_URL.");
 }
 
-export const dbSuite = describe.skipIf(!configured);
+export const dbSuite = (name: string, suite: () => void) => {
+  describe(name, { skip: configured ? false : "TEST_POSTGRES_URL is unset" }, suite);
+};
+
+/** The run's databases, which `globalSetup` hands every suite file's process through its env. */
+export const runDatabases = () => {
+  const raw = process.env[RUN_KEY];
+
+  return raw === undefined ? null : testDatabasesSchema.parse(JSON.parse(raw));
+};
 
 export const cloneName = (databases: TestDatabases) =>
   `${databases.prefix}${randomUUID().replaceAll("-", "").slice(0, 12)}`;
@@ -53,17 +64,17 @@ const testDatabasesOf = (url: string) => {
   } satisfies TestDatabases;
 };
 
-const setup = async (project: TestProject) => {
-  if (!configured) {
-    project.provide("testDatabases", null);
+let dropRun: (() => Promise<void>) | undefined;
 
+export const globalSetup = async () => {
+  if (!configured) {
     return;
   }
 
   const databases = testDatabasesOf(testUrl);
   const admin = postgres(databases.adminUrl, { max: 1 });
 
-  const dropRun = async () => {
+  dropRun = async () => {
     await dropDatabases(admin, databases.prefix);
     await admin.end();
   };
@@ -73,13 +84,13 @@ const setup = async (project: TestProject) => {
   try {
     pushSchema(withDatabase(databases.adminUrl, databases.template));
   } catch (error) {
-    await dropRun();
+    await dropRun?.();
     throw error;
   }
 
-  project.provide("testDatabases", databases);
-
-  return dropRun;
+  process.env[RUN_KEY] = JSON.stringify(databases);
 };
 
-export default setup;
+export const globalTeardown = async () => {
+  await dropRun?.();
+};

@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 
 import { dbSuite } from "@repo/db/test-database";
-import { expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { it } from "node:test";
 
 import {
   createFakeAgentPlatform,
@@ -40,17 +41,18 @@ dbSuite("the agent's channel admission", () => {
       token,
     });
 
-    expect(admitted.ok).toBe(true);
-    expect(admitted.ok && eveCallerOf(admitted.principal)).toStrictEqual({
+    assert.strictEqual(admitted.ok, true);
+    assert.deepStrictEqual(admitted.ok && eveCallerOf(admitted.principal), {
       accountId,
       eveSessionNumber: 1,
       threadId,
     });
 
     for (const pathname of ["/eve/v1/session/sess_B", "/eve/v1/session/sess_A/clear"]) {
-      await expect(
-        admitEveRequest({ method: "POST", operationId: null, pathname, token }),
-      ).resolves.toMatchObject({ ok: false, status: 403 });
+      assert.partialDeepStrictEqual(
+        await admitEveRequest({ method: "POST", operationId: null, pathname, token }),
+        { ok: false, status: 403 },
+      );
     }
   });
 
@@ -65,21 +67,23 @@ dbSuite("the agent's channel admission", () => {
     });
 
     const create = { method: "POST", pathname: "/eve/v1/session", token };
-    await expect(
-      admitEveRequest({ ...create, operationId: eveOperationId(threadId, 2) }),
-    ).resolves.toMatchObject({ ok: true });
-    await expect(
-      admitEveRequest({ ...create, operationId: eveOperationId(threadId, 3) }),
-    ).resolves.toMatchObject({ ok: false, status: 403 });
+    assert.partialDeepStrictEqual(
+      await admitEveRequest({ ...create, operationId: eveOperationId(threadId, 2) }),
+      { ok: true },
+    );
+    assert.partialDeepStrictEqual(
+      await admitEveRequest({ ...create, operationId: eveOperationId(threadId, 3) }),
+      { ok: false, status: 403 },
+    );
   });
 
   it("refuses no token, a forged one, and a deleted thread's but to stop it", async () => {
     const { accountId, runtime, settled, threadId } = await threadOfOwn();
     const request = { method: "POST", operationId: null, pathname: "/eve/v1/session/sess_A" };
-    await expect(admitEveRequest({ ...request, token: null })).resolves.toMatchObject({
+    assert.partialDeepStrictEqual(await admitEveRequest({ ...request, token: null }), {
       status: 401,
     });
-    await expect(admitEveRequest({ ...request, token: "forged" })).resolves.toMatchObject({
+    assert.partialDeepStrictEqual(await admitEveRequest({ ...request, token: "forged" }), {
       status: 401,
     });
 
@@ -92,12 +96,13 @@ dbSuite("the agent's channel admission", () => {
 
     await deleteAgentThread(runtime, accountId, threadId);
     await settled();
-    await expect(admitEveRequest({ ...request, token })).resolves.toMatchObject({ status: 403 });
-    await expect(
-      admitEveRequest({ ...request, pathname: "/eve/v1/session/sess_A/cancel", token }),
-    ).resolves.toMatchObject({ ok: true });
-    await expect(
-      admitEveRequest({
+    assert.partialDeepStrictEqual(await admitEveRequest({ ...request, token }), { status: 403 });
+    assert.partialDeepStrictEqual(
+      await admitEveRequest({ ...request, pathname: "/eve/v1/session/sess_A/cancel", token }),
+      { ok: true },
+    );
+    assert.partialDeepStrictEqual(
+      await admitEveRequest({
         ...request,
         token: await mintEveToken({
           accountId: randomUUID(),
@@ -106,6 +111,7 @@ dbSuite("the agent's channel admission", () => {
           threadId,
         }),
       }),
-    ).resolves.toMatchObject({ status: 403 });
+      { status: 403 },
+    );
   });
 });

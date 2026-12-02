@@ -6,7 +6,8 @@ import { session } from "@repo/db/auth-schema";
 import { db } from "@repo/db/drizzle-client";
 import { dbSuite } from "@repo/db/test-database";
 import { and, eq, gt } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import {
   authPost,
@@ -71,10 +72,10 @@ dbSuite("Better Auth's routes for every device", () => {
 
     for (const headers of callers) {
       const signedIn = await signInWithCode(email, headers);
-      expect(signedIn.status).toBe(200);
-      expect(signedIn.headers.get("set-auth-token")).toBeNull();
-      expect(signedIn.headers.get("access-control-expose-headers")).toBeNull();
-      expect(cookieHeaderOf(signedIn)).toContain("session_token=");
+      assert.strictEqual(signedIn.status, 200);
+      assert.strictEqual(signedIn.headers.get("set-auth-token"), null);
+      assert.strictEqual(signedIn.headers.get("access-control-expose-headers"), null);
+      assert.ok(cookieHeaderOf(signedIn).includes("session_token="));
     }
   });
 
@@ -84,30 +85,31 @@ dbSuite("Better Auth's routes for every device", () => {
 
     const refused = await signInWithCode(email, { origin: EXTENSION_ORIGIN });
 
-    expect(refused.status).toBe(403);
+    assert.strictEqual(refused.status, 403);
     const keptOut = await authPost("/sign-out", { cookie, origin: EXTENSION_ORIGIN });
-    expect(keptOut.status).toBe(403);
-    expect(keptOut.headers.get("clear-site-data")).toBeNull();
+    assert.strictEqual(keptOut.status, 403);
+    assert.strictEqual(keptOut.headers.get("clear-site-data"), null);
     const accountId = await userIdOf(cookie);
-    await expect(liveSessionsOf(accountId)).resolves.toHaveLength(1);
+    const live = await liveSessionsOf(accountId);
+    assert.strictEqual(live.length, 1);
 
     const signedOut = await authPost("/sign-out", { cookie, origin: ORIGIN });
-    expect(signedOut.status).toBe(200);
-    expect(signedOut.headers.get("clear-site-data")).toBe('"cache"');
-    await expect(liveSessionsOf(accountId)).resolves.toHaveLength(0);
+    assert.strictEqual(signedOut.status, 200);
+    assert.strictEqual(signedOut.headers.get("clear-site-data"), '"cache"');
+    assert.deepStrictEqual(await liveSessionsOf(accountId), []);
 
     const phone = await signInWithCode(email, {
       cookie: await signInPhone(email),
       "expo-origin": PHONE_ORIGIN,
     });
 
-    expect(phone.status).toBe(200);
+    assert.strictEqual(phone.status, 200);
   });
 
   it("reads the extension's bearer as the browser's session", async () => {
     const { cookie } = await signUpUser("routes-bearer@example.test");
     const asBearer = await sessionOf(extensionHeaders(cookie));
-    expect(asBearer?.user.email).toBe("routes-bearer@example.test");
+    assert.strictEqual(asBearer?.user.email, "routes-bearer@example.test");
   });
 
   it("keeps a sign-in sixty days", async () => {
@@ -118,9 +120,7 @@ dbSuite("Better Auth's routes for every device", () => {
       .from(session)
       .where(eq(session.userId, await userIdOf(cookie)));
 
-    expect((row?.expiresAt.getTime() ?? 0) - (row?.createdAt.getTime() ?? 0)).toBeGreaterThan(
-      59 * DAY_MS,
-    );
+    assert.ok((row?.expiresAt.getTime() ?? 0) - (row?.createdAt.getTime() ?? 0) > 59 * DAY_MS);
   });
 });
 
@@ -131,13 +131,16 @@ dbSuite("the account's devices, its sessions", () => {
     const phoneCookie = await signInPhone(email);
     const accountId = await userIdOf(cookie);
     const devices = await listSessionDevices(accountId, await sessionIdOf(phoneCookie));
-    expect(devices.map(({ current, name }) => ({ current, name }))).toStrictEqual([
-      { current: false, name: "Chrome on Mac" },
-      { current: true, name: "iPhone" },
-    ]);
+    assert.deepStrictEqual(
+      devices.map(({ current, name }) => ({ current, name })),
+      [
+        { current: false, name: "Chrome on Mac" },
+        { current: true, name: "iPhone" },
+      ],
+    );
 
     for (const device of devices) {
-      expect(Object.keys(device).toSorted()).toStrictEqual([
+      assert.deepStrictEqual(Object.keys(device).toSorted(), [
         "createdAt",
         "current",
         "id",
@@ -149,7 +152,7 @@ dbSuite("the account's devices, its sessions", () => {
     const listed = JSON.stringify(devices);
 
     for (const { token } of await liveSessionsOf(accountId)) {
-      expect(listed).not.toContain(token);
+      assert.ok(!listed.includes(token));
     }
   });
 
@@ -165,25 +168,27 @@ dbSuite("the account's devices, its sessions", () => {
       throw new Error("no phone session listed");
     }
 
-    await expect(
-      revokeSessionDevice(await adapter(), { id: phoneRow.id, userId: accountId }),
-    ).resolves.toBe(true);
-    await expect(sessionOf(phoneHeaders(phoneCookie))).resolves.toBeNull();
+    assert.strictEqual(
+      await revokeSessionDevice(await adapter(), { id: phoneRow.id, userId: accountId }),
+      true,
+    );
+    assert.strictEqual(await sessionOf(phoneHeaders(phoneCookie)), null);
     const after = await listSessionDevices(accountId, await sessionIdOf(cookie));
-    expect(after.map(({ id }) => id)).not.toContain(phoneRow.id);
+    assert.ok(!after.map(({ id }) => id).includes(phoneRow.id));
   });
 
   it("ends no other account's session", async () => {
     const alice = await signUpUser("devices-alice@example.test");
     const mallory = await signUpUser("devices-mallory@example.test");
     const [alicesSession] = await liveSessionsOf(await userIdOf(alice.cookie));
-    await expect(
-      revokeSessionDevice(await adapter(), {
+    assert.strictEqual(
+      await revokeSessionDevice(await adapter(), {
         id: alicesSession?.id ?? "",
         userId: await userIdOf(mallory.cookie),
       }),
-    ).resolves.toBe(false);
-    await expect(sessionOf({ cookie: alice.cookie })).resolves.not.toBeNull();
+      false,
+    );
+    assert.notStrictEqual(await sessionOf({ cookie: alice.cookie }), null);
   });
 
   it("ends the longest unused at a sign-in past the cap", async () => {
@@ -202,41 +207,49 @@ dbSuite("the account's devices, its sessions", () => {
         userId: accountId,
       })),
     );
-    await expect(liveSessionsOf(accountId)).resolves.toHaveLength(MAX_SESSIONS_PER_ACCOUNT);
+    const kept = await liveSessionsOf(accountId);
+    assert.strictEqual(kept.length, MAX_SESSIONS_PER_ACCOUNT);
 
     await signInPhone(email);
     const live = await liveSessionsOf(accountId);
-    expect(live).toHaveLength(MAX_SESSIONS_PER_ACCOUNT);
-    expect(live.map(({ id }) => id)).toContain("cap-session-0");
-    await expect(sessionOf({ cookie })).resolves.toBeNull();
+    assert.strictEqual(live.length, MAX_SESSIONS_PER_ACCOUNT);
+    assert.ok(live.map(({ id }) => id).includes("cap-session-0"));
+    assert.strictEqual(await sessionOf({ cookie }), null);
   });
 });
 
 describe("a session's name", () => {
   it("is read from the user agent it signed in with", () => {
-    expect(deviceNameOf(PHONE_USER_AGENT)).toBe("iPhone");
-    expect(deviceNameOf("inteligir-command/0.7.0 (Linux)")).toBe("The inteligir command on Linux");
-    expect(deviceNameOf(BROWSER_USER_AGENT)).toBe("Chrome on Mac");
-    expect(
+    assert.strictEqual(deviceNameOf(PHONE_USER_AGENT), "iPhone");
+    assert.strictEqual(
+      deviceNameOf("inteligir-command/0.7.0 (Linux)"),
+      "The inteligir command on Linux",
+    );
+    assert.strictEqual(deviceNameOf(BROWSER_USER_AGENT), "Chrome on Mac");
+    assert.strictEqual(
       deviceNameOf(
         "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)",
       ),
-    ).toBe("Mac app");
-    expect(
+      "Mac app",
+    );
+    assert.strictEqual(
       deviceNameOf(
         "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15",
       ),
-    ).toBe("Safari on Mac");
-    expect(
+      "Safari on Mac",
+    );
+    assert.strictEqual(
       deviceNameOf(
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36 Edg/142.0.0.0",
       ),
-    ).toBe("Edge on Windows");
-    expect(
+      "Edge on Windows",
+    );
+    assert.strictEqual(
       deviceNameOf(
         "Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1",
       ),
-    ).toBe("Safari on iPhone");
-    expect(deviceNameOf(null)).toBe("Unknown device");
+      "Safari on iPhone",
+    );
+    assert.strictEqual(deviceNameOf(null), "Unknown device");
   });
 });

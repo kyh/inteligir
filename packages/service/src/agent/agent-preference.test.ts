@@ -4,7 +4,8 @@ import { agentPreference, agentUsage } from "@repo/db/agent-schema";
 import { db } from "@repo/db/drizzle-client";
 import { dbSuite } from "@repo/db/test-database";
 import { and, eq } from "drizzle-orm";
-import { beforeEach, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { beforeEach, it } from "node:test";
 
 import {
   createFakeAgentPlatform,
@@ -38,16 +39,6 @@ const shownIn = async (library: Library, threadId: string) =>
 const personOf = (accountId: string) =>
   ({ accountId, actor: { kind: "person" } }) satisfies LibraryWriter;
 
-const refusalOf = async (sent: Promise<unknown>) => {
-  try {
-    await sent;
-  } catch (error) {
-    return error;
-  }
-
-  throw new Error("the send was let in");
-};
-
 const turnsBooked = async (accountId: string) =>
   await db
     .select({ threadId: agentUsage.threadId })
@@ -57,20 +48,20 @@ const turnsBooked = async (accountId: string) =>
 dbSuite("the person's standing with the built-in agent", () => {
   it("keeps no filing rules until the person writes some, as written, and answers a resend as it did", async () => {
     const { accountId, library } = await personalLibrary();
-    await expect(library.agent.rules()).resolves.toStrictEqual({ rules: null });
-    await expect(filingRulesFor(accountId)).resolves.toBeNull();
+    assert.deepStrictEqual(await library.agent.rules(), { rules: null });
+    assert.strictEqual(await filingRulesFor(accountId), null);
 
     const first = { opId: randomUUID(), rules: "File birds under Birds.\n" };
-    await expect(library.agent.setRules(first)).resolves.toStrictEqual({ rules: first.rules });
-    await expect(library.agent.rules()).resolves.toStrictEqual({ rules: first.rules });
-    await expect(filingRulesFor(accountId)).resolves.toBe(first.rules);
+    assert.deepStrictEqual(await library.agent.setRules(first), { rules: first.rules });
+    assert.deepStrictEqual(await library.agent.rules(), { rules: first.rules });
+    assert.strictEqual(await filingRulesFor(accountId), first.rules);
 
     await library.agent.setRules({ opId: randomUUID(), rules: "  \n" });
-    await expect(library.agent.rules()).resolves.toStrictEqual({ rules: "  \n" });
-    await expect(filingRulesFor(accountId)).resolves.toBeNull();
-    await expect(library.agent.setRules(first)).resolves.toStrictEqual({ rules: first.rules });
-    await expect(library.agent.rules()).resolves.toStrictEqual({ rules: "  \n" });
-    await expect(library.agent.status()).resolves.toMatchObject({ enabled: true });
+    assert.deepStrictEqual(await library.agent.rules(), { rules: "  \n" });
+    assert.strictEqual(await filingRulesFor(accountId), null);
+    assert.deepStrictEqual(await library.agent.setRules(first), { rules: first.rules });
+    assert.deepStrictEqual(await library.agent.rules(), { rules: "  \n" });
+    assert.partialDeepStrictEqual(await library.agent.status(), { enabled: true });
   });
 
   it("hands a turn the rules as they stand when it starts, and none while the page is blank", async () => {
@@ -83,29 +74,32 @@ dbSuite("the person's standing with the built-in agent", () => {
 
     const shown = await shownIn(library, threadId);
     const replies = shown.flatMap((event) => (event.type === "agent.message" ? [event.text] : []));
-    expect(replies).toStrictEqual(["Filing rules: none", "Filing rules: File birds under Birds."]);
+    assert.deepStrictEqual(replies, [
+      "Filing rules: none",
+      "Filing rules: File birds under Birds.",
+    ]);
   });
 
   it("keeps the person's own key sealed, answers only its last four, and lets it go", async () => {
     const { accountId, library } = await personalLibrary();
     const key = `sk-ant-api03-${"x".repeat(36)}wxyz`;
-    await expect(library.agent.modelKey()).resolves.toStrictEqual({ hint: null });
-    await expect(library.agent.setModelKey({ key: ` ${key} ` })).resolves.toStrictEqual({
+    assert.deepStrictEqual(await library.agent.modelKey(), { hint: null });
+    assert.deepStrictEqual(await library.agent.setModelKey({ key: ` ${key} ` }), {
       hint: "wxyz",
     });
-    await expect(library.agent.modelKey()).resolves.toStrictEqual({ hint: "wxyz" });
-    await expect(ownModelKey(accountId)).resolves.toBe(key);
+    assert.deepStrictEqual(await library.agent.modelKey(), { hint: "wxyz" });
+    assert.strictEqual(await ownModelKey(accountId), key);
 
     const [stored] = await db
       .select({ sealed: agentPreference.modelKey })
       .from(agentPreference)
       .where(eq(agentPreference.accountId, accountId));
 
-    expect(stored?.sealed).not.toContain("sk-ant");
+    assert.ok(!(stored?.sealed ?? "").includes("sk-ant"));
 
-    await expect(library.agent.setModelKey({ key: null })).resolves.toStrictEqual({ hint: null });
-    await expect(ownModelKey(accountId)).resolves.toBeNull();
-    await expect(library.agent.setModelKey({ key: "not-a-key" })).rejects.toMatchObject({
+    assert.deepStrictEqual(await library.agent.setModelKey({ key: null }), { hint: null });
+    assert.strictEqual(await ownModelKey(accountId), null);
+    await assert.rejects(library.agent.setModelKey({ key: "not-a-key" }), {
       code: "BAD_REQUEST",
     });
   });
@@ -113,41 +107,46 @@ dbSuite("the person's standing with the built-in agent", () => {
   it("switches through its row, keeping the rules", async () => {
     const { library } = await personalLibrary();
     await library.agent.setRules({ rules: "Tag recipes cooking." });
-    await expect(library.agent.setEnabled({ enabled: false })).resolves.toStrictEqual({
+    assert.deepStrictEqual(await library.agent.setEnabled({ enabled: false }), {
       enabled: false,
     });
-    await expect(library.agent.status()).resolves.toMatchObject({ enabled: false });
-    await expect(library.agent.setEnabled({ enabled: true })).resolves.toStrictEqual({
+    assert.partialDeepStrictEqual(await library.agent.status(), { enabled: false });
+    assert.deepStrictEqual(await library.agent.setEnabled({ enabled: true }), {
       enabled: true,
     });
-    await expect(library.agent.status()).resolves.toMatchObject({ enabled: true });
-    await expect(library.agent.rules()).resolves.toStrictEqual({ rules: "Tag recipes cooking." });
+    assert.partialDeepStrictEqual(await library.agent.status(), { enabled: true });
+    assert.deepStrictEqual(await library.agent.rules(), { rules: "Tag recipes cooking." });
   });
 
   it("stops the turn running when it goes off, refuses sends while off, its threads readable, and lets them in once on", async () => {
     const { accountId, library } = await personalLibrary();
     const { threadId } = await sendToAgent(runtime, accountId, { text: "long 6000" });
-    await expect(
-      setAgentEnabled(runtime, personOf(accountId), { enabled: false, opId: randomUUID() }),
-    ).resolves.toStrictEqual({ enabled: false });
+    assert.deepStrictEqual(
+      await setAgentEnabled(runtime, personOf(accountId), { enabled: false, opId: randomUUID() }),
+      { enabled: false },
+    );
     await platform.turnsSettled();
 
     const shown = await shownIn(library, threadId);
-    expect(shown.at(-1)).toMatchObject({ reason: "cancelled", turn: 1, type: "turn.ended" });
-    await expect(threadOf(accountId, threadId)).resolves.toMatchObject({ status: "idle" });
-    expect(await refusalOf(sendToAgent(runtime, accountId, { text: "Hello" }))).toMatchObject({
+    assert.partialDeepStrictEqual(shown.at(-1), {
+      reason: "cancelled",
+      turn: 1,
+      type: "turn.ended",
+    });
+    assert.partialDeepStrictEqual(await threadOf(accountId, threadId), { status: "idle" });
+    await assert.rejects(sendToAgent(runtime, accountId, { text: "Hello" }), {
       code: "SERVICE_UNAVAILABLE",
       data: undefined,
     });
-    expect(
-      await refusalOf(sendToAgent(runtime, accountId, { text: "Hello", threadId })),
-    ).toMatchObject({ code: "SERVICE_UNAVAILABLE" });
-    await expect(library.agent.list({})).resolves.toMatchObject({ threads: [{ id: threadId }] });
+    await assert.rejects(sendToAgent(runtime, accountId, { text: "Hello", threadId }), {
+      code: "SERVICE_UNAVAILABLE",
+    });
+    assert.partialDeepStrictEqual(await library.agent.list({}), { threads: [{ id: threadId }] });
 
     await setAgentEnabled(runtime, personOf(accountId), { enabled: true });
     await sendToAgent(runtime, accountId, { text: CREATE_NOTE, threadId });
     await platform.turnsSettled();
-    await expect(library.items.list({})).resolves.toMatchObject({ items: [{ title: "Garden" }] });
+    assert.partialDeepStrictEqual(await library.items.list({}), { items: [{ title: "Garden" }] });
   });
 
   it("stops a turn begun while off before its first model call, booking none of the day's turns", async () => {
@@ -163,11 +162,12 @@ dbSuite("the person's standing with the built-in agent", () => {
     await platform.turnsSettled();
 
     const shown = await shownIn(library, threadId);
-    expect(shown.slice(-2)).toStrictEqual([
+    assert.deepStrictEqual(shown.slice(-2), [
       { text: CREATE_NOTE, type: "user.message" },
       { reason: "cancelled", turn: 2, type: "turn.ended" },
     ]);
-    await expect(library.items.list({})).resolves.toMatchObject({ items: [] });
-    await expect(turnsBooked(accountId)).resolves.toHaveLength(1);
+    assert.partialDeepStrictEqual(await library.items.list({}), { items: [] });
+    const booked = await turnsBooked(accountId);
+    assert.strictEqual(booked.length, 1);
   });
 });

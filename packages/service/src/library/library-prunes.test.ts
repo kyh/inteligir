@@ -6,7 +6,8 @@ import { db } from "@repo/db/drizzle-client";
 import { changeSet, changeSetFile, file, opAnswer } from "@repo/db/library-schema";
 import { dbSuite } from "@repo/db/test-database";
 import { and, asc, eq } from "drizzle-orm";
-import { expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { it } from "node:test";
 import { z } from "zod";
 
 import { openThread } from "../agent/agent-threads.ts";
@@ -77,7 +78,7 @@ const coverTakenBy = async (accountId: string, threadId: string, turn: number) =
     },
   );
 
-  expect(landed.ok).toBe(true);
+  assert.strictEqual(landed.ok, true);
   await sealTurnSet(db, accountId, { threadId, turn }, Date.now());
 };
 
@@ -90,9 +91,13 @@ dbSuite("housekeeping's prunes", () => {
     await seedFile(accountId, SHA);
     const threadId = randomUUID();
     await coverTakenBy(accountId, threadId, 1);
-    expect(
-      await db.select().from(changeSetFile).where(eq(changeSetFile.accountId, accountId)),
-    ).toHaveLength(1);
+
+    const taken = await db
+      .select()
+      .from(changeSetFile)
+      .where(eq(changeSetFile.accountId, accountId));
+
+    assert.strictEqual(taken.length, 1);
     const undone = libraryAs({ accountId, actor: { kind: "agent", threadId, turn: 2 } });
     await undone.items.create(noteOf("Undone."));
     await sealTurnSet(db, accountId, { threadId, turn: 2 }, Date.now());
@@ -108,16 +113,16 @@ dbSuite("housekeeping's prunes", () => {
     );
 
     const now = Date.now();
-    await expect(prune(now)).resolves.toBeGreaterThanOrEqual(1);
-    await expect(turnsOf(accountId)).resolves.toMatchObject([
+    assert.ok((await prune(now)) >= 1);
+    assert.partialDeepStrictEqual(await turnsOf(accountId), [
       { turn: 1 },
       { sealed: null, turn: 3 },
     ]);
 
     const later = now + 8 * DAY_MS;
     await prune(later);
-    await expect(turnsOf(accountId)).resolves.toStrictEqual([{ sealed: null, turn: 3 }]);
-    await expect(touchedAt(accountId)).resolves.toBe(later);
+    assert.deepStrictEqual(await turnsOf(accountId), [{ sealed: null, turn: 3 }]);
+    assert.strictEqual(await touchedAt(accountId), later);
   });
 
   it("names a thread to every device once its turn's set goes past Undo's reach", async () => {
@@ -126,13 +131,13 @@ dbSuite("housekeeping's prunes", () => {
     const threadId = randomUUID();
     await openThread(accountId, { id: threadId, now: Date.now(), title: "Tidy up" });
     await coverTakenBy(accountId, threadId, 1);
-    await expect(library.agent.undoable({ threadId })).resolves.toStrictEqual({ turns: [1] });
+    assert.deepStrictEqual(await library.agent.undoable({ threadId }), { turns: [1] });
 
     const { head } = await library.changes({});
     await prune(Date.now() + 8 * DAY_MS);
     const { moved } = await library.changes({ after: head });
-    expect(moved?.threads).toStrictEqual([threadId]);
-    await expect(library.agent.undoable({ threadId })).resolves.toStrictEqual({ turns: [] });
+    assert.deepStrictEqual(moved?.threads, [threadId]);
+    assert.deepStrictEqual(await library.agent.undoable({ threadId }), { turns: [] });
   });
 
   it("passes over an account a write holds, and takes it on its next run", async () => {
@@ -151,14 +156,15 @@ dbSuite("housekeeping's prunes", () => {
     try {
       await held.promise;
       await prune(later);
-      await expect(turnsOf(accountId)).resolves.toHaveLength(1);
+      const turns = await turnsOf(accountId);
+      assert.strictEqual(turns.length, 1);
     } finally {
       holding.resolve();
       await holder;
     }
 
     await prune(later);
-    await expect(turnsOf(accountId)).resolves.toStrictEqual([]);
+    assert.deepStrictEqual(await turnsOf(accountId), []);
   });
 
   it("lets an op's answer go thirty days on, past any resend", async () => {
@@ -170,15 +176,13 @@ dbSuite("housekeeping's prunes", () => {
         { accountId, answer: {}, at: now - 29 * DAY_MS, opId: "recent" },
       ]);
     });
-    await expect(
-      db.transaction(async (tx) => await pruneOpAnswers(tx, now)),
-    ).resolves.toBeGreaterThanOrEqual(1);
+    assert.ok((await db.transaction(async (tx) => await pruneOpAnswers(tx, now))) >= 1);
 
     const left = await db
       .select({ opId: opAnswer.opId })
       .from(opAnswer)
       .where(eq(opAnswer.accountId, accountId));
 
-    expect(left).toStrictEqual([{ opId: "recent" }]);
+    assert.deepStrictEqual(left, [{ opId: "recent" }]);
   });
 });

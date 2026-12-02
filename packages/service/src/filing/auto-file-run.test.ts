@@ -2,7 +2,8 @@ import { paragraph } from "@repo/contract/test-support/library-items.test-utils"
 import { agentPreference } from "@repo/db/agent-schema";
 import { db } from "@repo/db/drizzle-client";
 import { dbSuite } from "@repo/db/test-database";
-import { expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { it } from "node:test";
 
 import { drainJobs } from "../jobs/drain-jobs.ts";
 import { JOB_RUNS, leasedRun } from "../jobs/job-kinds.ts";
@@ -75,20 +76,23 @@ dbSuite("filing a saved page", () => {
       tags: ["food", "soup"],
     });
 
-    await expect(drainedWith(accountId, autoFileRun(answered))).resolves.toMatchObject({
+    assert.partialDeepStrictEqual(await drainedWith(accountId, autoFileRun(answered)), {
       failed: 0,
     });
 
-    expect(asked.filter(({ url }) => url === "https://example.com/miso")).toMatchObject([
-      {
-        folders: ["Reading", "Recipes"],
-        tags: ["food"],
-        title: "Ten-minute miso soup",
-        url: "https://example.com/miso",
-      },
-    ]);
-    expect(asked.at(-1)?.text).toContain("Whisk miso into hot dashi");
-    await expect(readItem(db, accountId, item.id)).resolves.toMatchObject({
+    assert.partialDeepStrictEqual(
+      asked.filter(({ url }) => url === "https://example.com/miso"),
+      [
+        {
+          folders: ["Reading", "Recipes"],
+          tags: ["food"],
+          title: "Ten-minute miso soup",
+          url: "https://example.com/miso",
+        },
+      ],
+    );
+    assert.ok((asked.at(-1)?.text ?? "").includes("Whisk miso into hot dashi"));
+    assert.partialDeepStrictEqual(await readItem(db, accountId, item.id), {
       fields: {
         description: "A quick miso soup. Dashi, miso and tofu.",
         parentId: recipes,
@@ -107,10 +111,10 @@ dbSuite("filing a saved page", () => {
     const { filer: answered } = filer({ folder: "Soups", summary: "Soup.", tags: [] });
     await drainedWith(accountId, autoFileRun(answered));
 
-    await expect(readItem(db, accountId, filed.item.id)).resolves.toMatchObject({
+    assert.partialDeepStrictEqual(await readItem(db, accountId, filed.item.id), {
       fields: { parentId: reading },
     });
-    await expect(readItem(db, accountId, loose.item.id)).resolves.toMatchObject({
+    assert.partialDeepStrictEqual(await readItem(db, accountId, loose.item.id), {
       fields: { description: "Soup.", parentId: null },
     });
   });
@@ -123,8 +127,8 @@ dbSuite("filing a saved page", () => {
 
     await drainedWith(accountId, autoFileRun(answered));
 
-    expect(asked).toStrictEqual([]);
-    await expect(readItem(db, accountId, item.id)).resolves.toMatchObject({
+    assert.deepStrictEqual(asked, []);
+    assert.partialDeepStrictEqual(await readItem(db, accountId, item.id), {
       fields: { description: null, parentId: null },
     });
   });

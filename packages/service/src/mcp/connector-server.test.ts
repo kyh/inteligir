@@ -3,7 +3,8 @@ import { db } from "@repo/db/drizzle-client";
 import { dbSuite } from "@repo/db/test-database";
 import { walkProcedureContractsSync } from "@orpc/server";
 import { eq } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import { z } from "zod";
 
 import { listAssistants, revokeAssistant } from "../auth/connected-assistants.ts";
@@ -72,7 +73,7 @@ const signedUp = async (email: string) => {
 
 const listTools = async (bearer: string) => {
   const response = await connectorFetch({ bearer, body: rpc("tools/list") });
-  expect(response.status).toBe(200);
+  assert.strictEqual(response.status, 200);
 
   return listedSchema.parse(await response.json()).result.tools.map(({ name }) => name);
 };
@@ -83,7 +84,7 @@ const callTool = async (bearer: string, name: string, args: Record<string, strin
     body: rpc("tools/call", { arguments: args, name }),
   });
 
-  expect(response.status).toBe(200);
+  assert.strictEqual(response.status, 200);
 
   return calledSchema.parse(await response.json()).result;
 };
@@ -96,68 +97,71 @@ dbSuite("the connector", () => {
         headers: { origin: "https://evil.example" },
       });
 
-      expect(response.status).toBe(403);
+      assert.strictEqual(response.status, 403);
     });
 
     it("challenges a call with no token, naming its metadata and every scope", async () => {
       const response = await connectorFetch({ body: rpc("initialize") });
-      expect(response.status).toBe(401);
+      assert.strictEqual(response.status, 401);
       const challenge = response.headers.get("www-authenticate") ?? "";
-      expect(challenge).toMatch(/^Bearer /u);
-      expect(challenge).toContain(`resource_metadata="${CONNECTOR_RESOURCE_METADATA_URL}"`);
-      expect(challenge).toContain('scope="library:read library offline_access"');
-      expect(challenge).not.toContain("error=");
+      assert.match(challenge, /^Bearer /u);
+      assert.ok(challenge.includes(`resource_metadata="${CONNECTOR_RESOURCE_METADATA_URL}"`));
+      assert.ok(challenge.includes('scope="library:read library offline_access"'));
+      assert.ok(!challenge.includes("error="));
       errorSchema.parse(await response.json());
     });
 
     it("challenges a token it never minted as invalid", async () => {
       for (const bearer of ["not-a-token", `${OAUTH_TOKEN_PREFIX}forged`]) {
         const response = await connectorFetch({ bearer, body: rpc("tools/list") });
-        expect(response.status).toBe(401);
-        expect(response.headers.get("www-authenticate")).toContain('error="invalid_token"');
+        assert.strictEqual(response.status, 401);
+        assert.ok(
+          (response.headers.get("www-authenticate") ?? "").includes('error="invalid_token"'),
+        );
       }
     });
 
     it("takes no session of the person's own", async () => {
       const { cookie } = await signedUp("connector-session@example.com");
       const response = await connectorFetch({ body: rpc("tools/list"), headers: { cookie } });
-      expect(response.status).toBe(401);
+      assert.strictEqual(response.status, 401);
     });
   });
 
   it("lists every tool to a grant that changes the library and calls one as the assistant", async () => {
     const { cookie, userId } = await signedUp("connector-full@example.com");
     const { tokens } = await connectAssistant("Claude", { allowed: FULL, cookie, scope: FULL });
-    expect(tokens.access_token.startsWith(OAUTH_TOKEN_PREFIX)).toBe(true);
-    expect(tokens.scope.split(" ").toSorted()).toStrictEqual(FULL.split(" ").toSorted());
+    assert.strictEqual(tokens.access_token.startsWith(OAUTH_TOKEN_PREFIX), true);
+    assert.deepStrictEqual(tokens.scope.split(" ").toSorted(), FULL.split(" ").toSorted());
 
     const names = await listTools(tokens.access_token);
-    expect(names.toSorted()).toStrictEqual(ROUTED_TOOLS.map(({ name }) => name).toSorted());
-    expect(names).toContain("read_guide");
+    assert.deepStrictEqual(names.toSorted(), ROUTED_TOOLS.map(({ name }) => name).toSorted());
+    assert.ok(names.includes("read_guide"));
 
     const guide = await callTool(tokens.access_token, "read_guide");
-    expect(guide.structuredContent).toMatchObject({
-      markdown: expect.stringContaining("::::tabs"),
-    });
+    assert.match(
+      z.object({ markdown: z.string() }).parse(guide.structuredContent).markdown,
+      /::::tabs/u,
+    );
 
     const created = await callTool(tokens.access_token, "create_note", {
       markdown: "The quick brown fox.",
       title: "Fox notes",
     });
 
-    expect(created.isError).not.toBe(true);
+    assert.notStrictEqual(created.isError, true);
 
     const { item } = z
       .object({ item: z.object({ id: z.string() }) })
       .parse(created.structuredContent);
 
     const found = await callTool(tokens.access_token, "search_library", { query: "quick fox" });
-    expect(found.structuredContent).toMatchObject({ hits: [{ id: item.id }] });
+    assert.partialDeepStrictEqual(found.structuredContent, { hits: [{ id: item.id }] });
 
     const refused = await callTool(tokens.access_token, "read_item", { id: "not-an-id" });
-    expect(refused.isError).toBe(true);
+    assert.strictEqual(refused.isError, true);
 
-    expect(await listAssistants(userId)).toMatchObject([
+    assert.partialDeepStrictEqual(await listAssistants(userId), [
       { clientName: "Claude", scopes: ["library:read", "library"] },
     ]);
   });
@@ -172,7 +176,8 @@ dbSuite("the connector", () => {
     });
 
     const names = await listTools(tokens.access_token);
-    expect(names.toSorted()).toStrictEqual(
+    assert.deepStrictEqual(
+      names.toSorted(),
       ROUTED_TOOLS.filter(({ reads }) => reads)
         .map(({ name }) => name)
         .toSorted(),
@@ -183,7 +188,7 @@ dbSuite("the connector", () => {
       body: rpc("tools/call", { arguments: { markdown: "Nope." }, name: "create_note" }),
     });
 
-    expect(errorSchema.parse(await write.json()).error.message).toContain("create_note");
+    assert.ok(errorSchema.parse(await write.json()).error.message.includes("create_note"));
   });
 
   it("serves the writing guide as a skill, its files as resources, to any grant", async () => {
@@ -200,7 +205,7 @@ dbSuite("the connector", () => {
     const send = async (method: string, params: Parameters<typeof rpc>[1] = {}) => {
       const response = await connectorFetch({ bearer, body: rpc(method, params) });
 
-      expect(response.status).toBe(200);
+      assert.strictEqual(response.status, 200);
 
       return z.json().parse(await response.json());
     };
@@ -211,13 +216,13 @@ dbSuite("the connector", () => {
       protocolVersion: "2025-06-18",
     });
 
-    expect(initialized).toMatchObject({
+    assert.partialDeepStrictEqual(initialized, {
       result: {
         capabilities: { extensions: { "io.modelcontextprotocol/skills": {} }, resources: {} },
       },
     });
-    expect(await send("skills/list")).toStrictEqual({
-      id: expect.any(Number),
+    const { id: _, ...listed } = z.looseObject({ id: z.number() }).parse(await send("skills/list"));
+    assert.deepStrictEqual(listed, {
       jsonrpc: "2.0",
       result: {
         cacheScope: "public",
@@ -226,18 +231,22 @@ dbSuite("the connector", () => {
         ttlMs: 3_600_000,
       },
     });
-    expect(await send("skills/get", { uri: "skill://library-notes/SKILL.md" })).toMatchObject({
-      result: { skill: { uri: "skill://library-notes/SKILL.md" } },
-    });
-    expect(await send("skills/get", { uri: "skill://nope/SKILL.md" })).toMatchObject({
+    assert.partialDeepStrictEqual(
+      await send("skills/get", { uri: "skill://library-notes/SKILL.md" }),
+      {
+        result: { skill: { uri: "skill://library-notes/SKILL.md" } },
+      },
+    );
+    assert.partialDeepStrictEqual(await send("skills/get", { uri: "skill://nope/SKILL.md" }), {
       error: { code: -32_602 },
     });
 
     const canvas = CONNECTOR_SKILLS[0]?.files.find(({ path }) => path === "references/canvas.md");
 
-    expect(
+    assert.partialDeepStrictEqual(
       await send("resources/read", { uri: "skill://library-notes/references/canvas.md" }),
-    ).toMatchObject({ result: { contents: [{ mimeType: "text/markdown", text: canvas?.text }] } });
+      { result: { contents: [{ mimeType: "text/markdown", text: canvas?.text }] } },
+    );
   });
 
   it("answers in its own protocol: one message a POST, no session to open or end", async () => {
@@ -247,12 +256,12 @@ dbSuite("the connector", () => {
 
     for (const method of ["GET", "DELETE"] as const) {
       const response = await connectorFetch({ bearer, method });
-      expect(response.status).toBe(405);
-      expect(response.headers.get("allow")).toBe("POST");
+      assert.strictEqual(response.status, 405);
+      assert.strictEqual(response.headers.get("allow"), "POST");
     }
 
     const batch = await connectorFetch({ bearer, body: [rpc("tools/list"), rpc("tools/list")] });
-    expect(batch.status).toBe(400);
+    assert.strictEqual(batch.status, 400);
 
     const text = await connectorFetch({
       bearer,
@@ -260,7 +269,7 @@ dbSuite("the connector", () => {
       headers: { "content-type": "text/plain" },
     });
 
-    expect(text.status).toBe(415);
+    assert.strictEqual(text.status, 415);
   });
 
   it("takes a token bound to a key only with a fresh proof of that key, and a bearer token only as one", async () => {
@@ -274,7 +283,7 @@ dbSuite("the connector", () => {
       scope: FULL,
     });
 
-    expect(tokens.token_type).toBe("DPoP");
+    assert.strictEqual(tokens.token_type, "DPoP");
     const token = tokens.access_token;
 
     const sent = async (scheme: "Bearer" | "DPoP", proof?: string) => {
@@ -285,7 +294,7 @@ dbSuite("the connector", () => {
 
     const proof = key.proof("POST", CONNECTOR_RESOURCE, token);
     const served = await sent("DPoP", proof);
-    expect(served.status).toBe(200);
+    assert.strictEqual(served.status, 200);
 
     const refusals: [string, "Bearer" | "DPoP", string | undefined, string][] = [
       ["a replayed proof", "DPoP", proof, "invalid_dpop_proof"],
@@ -309,14 +318,16 @@ dbSuite("the connector", () => {
 
     for (const [why, scheme, proofJwt, error] of refusals) {
       const response = await sent(scheme, proofJwt);
-      expect(response.status, why).toBe(401);
-      expect(response.headers.get("www-authenticate"), why).toMatch(
+      assert.strictEqual(response.status, 401, why);
+      assert.match(
+        response.headers.get("www-authenticate") ?? "",
         new RegExp(`^DPoP algs="[^"]*ES256[^"]*", error="${error}"`, "u"),
+        why,
       );
     }
 
     const plain = await connectAssistant("Cursor", { allowed: FULL, cookie, scope: FULL });
-    expect(plain.tokens.token_type).toBe("Bearer");
+    assert.strictEqual(plain.tokens.token_type, "Bearer");
 
     const asDpop = await connectorFetch({
       body: rpc("tools/list"),
@@ -324,7 +335,7 @@ dbSuite("the connector", () => {
       proof: key.proof("POST", CONNECTOR_RESOURCE, plain.tokens.access_token),
     });
 
-    expect(asDpop.status).toBe(401);
+    assert.strictEqual(asDpop.status, 401);
   });
 
   it("refreshes past an access token's expiry, and a disconnect ends both tokens at once", async () => {
@@ -346,19 +357,20 @@ dbSuite("the connector", () => {
         ),
       );
     const expired = await connectorFetch({ bearer: tokens.access_token, body: rpc("tools/list") });
-    expect(expired.status).toBe(401);
+    assert.strictEqual(expired.status, 401);
 
     const refreshed = await refreshTokens(clientId, tokens.refresh_token);
-    expect(refreshed.status).toBe(200);
+    assert.strictEqual(refreshed.status, 200);
     const fresh = await tokensOf(refreshed);
-    expect(await listTools(fresh.access_token)).toContain("search_library");
+    const tools = await listTools(fresh.access_token);
+    assert.ok(tools.includes("search_library"));
 
     const [grant] = await listAssistants(userId);
-    expect(await revokeAssistant(userId, grant?.grantId ?? "")).toBe(true);
+    assert.strictEqual(await revokeAssistant(userId, grant?.grantId ?? ""), true);
     const revoked = await connectorFetch({ bearer: fresh.access_token, body: rpc("tools/list") });
-    expect(revoked.status).toBe(401);
+    assert.strictEqual(revoked.status, 401);
     const dead = await refreshTokens(clientId, fresh.refresh_token);
-    expect(dead.status).not.toBe(200);
-    expect(await revokeAssistant(userId, grant?.grantId ?? "")).toBe(false);
+    assert.notStrictEqual(dead.status, 200);
+    assert.strictEqual(await revokeAssistant(userId, grant?.grantId ?? ""), false);
   });
 });

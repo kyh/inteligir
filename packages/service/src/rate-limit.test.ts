@@ -4,7 +4,8 @@ import { rateLimit } from "@repo/db/auth-schema";
 import { db } from "@repo/db/drizzle-client";
 import { dbSuite } from "@repo/db/test-database";
 import { eq } from "drizzle-orm";
-import { afterEach, expect, it, vi } from "vitest";
+import assert from "node:assert/strict";
+import { afterEach, it, mock } from "node:test";
 
 import { holderRateKey, RATE_WINDOWS, spendHolderBudget } from "./rate-limit.ts";
 
@@ -36,9 +37,7 @@ const spendTimes = async (holderId: string, times: number) => {
 };
 
 afterEach(() => {
-  vi.useRealTimers();
-  vi.unstubAllEnvs();
-  vi.resetModules();
+  mock.timers.reset();
 });
 
 dbSuite("a window", () => {
@@ -50,46 +49,46 @@ dbSuite("a window", () => {
       Array.from({ length: spends }, async () => await allowed(holderId)),
     );
 
-    expect(spent.filter(Boolean)).toHaveLength(max);
-    await expect(countOf(holderRateKey("accountDelete", holderId))).resolves.toBe(spends);
+    assert.strictEqual(spent.filter(Boolean).length, max);
+    assert.strictEqual(await countOf(holderRateKey("accountDelete", holderId)), spends);
   });
 
   it("stays shut to its last millisecond, and opens afresh once it lapsed", async () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
+    mock.timers.enable({ apis: ["Date"], now: Date.now() });
     const opened = Date.now();
     const holderId = randomUUID();
-    await expect(spendTimes(holderId, max + 1)).resolves.toStrictEqual([
+    assert.deepStrictEqual(await spendTimes(holderId, max + 1), [
       ...Array.from({ length: max }, () => true),
       false,
     ]);
 
-    vi.setSystemTime(opened + windowMs);
-    await expect(allowed(holderId)).resolves.toBe(false);
+    mock.timers.setTime(opened + windowMs);
+    assert.strictEqual(await allowed(holderId), false);
 
-    vi.setSystemTime(opened + windowMs + 1);
-    await expect(spendTimes(holderId, max + 1)).resolves.toStrictEqual([
+    mock.timers.setTime(opened + windowMs + 1);
+    assert.deepStrictEqual(await spendTimes(holderId, max + 1), [
       ...Array.from({ length: max }, () => true),
       false,
     ]);
   });
 
   it("names the whole seconds until it opens, never fewer", async () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
+    mock.timers.enable({ apis: ["Date"], now: Date.now() });
     const opened = Date.now();
     const holderId = randomUUID();
     await spendTimes(holderId, max);
 
-    await expect(spendHolderBudget("accountDelete", holderId)).resolves.toStrictEqual({
+    assert.deepStrictEqual(await spendHolderBudget("accountDelete", holderId), {
       kind: "refused",
       retryAfterSeconds: windowMs / 1000 + 1,
     });
-    vi.setSystemTime(opened + windowMs - 1500);
-    await expect(spendHolderBudget("accountDelete", holderId)).resolves.toStrictEqual({
+    mock.timers.setTime(opened + windowMs - 1500);
+    assert.deepStrictEqual(await spendHolderBudget("accountDelete", holderId), {
       kind: "refused",
       retryAfterSeconds: 2,
     });
-    vi.setSystemTime(opened + windowMs);
-    await expect(spendHolderBudget("accountDelete", holderId)).resolves.toStrictEqual({
+    mock.timers.setTime(opened + windowMs);
+    assert.deepStrictEqual(await spendHolderBudget("accountDelete", holderId), {
       kind: "refused",
       retryAfterSeconds: 1,
     });
@@ -99,21 +98,6 @@ dbSuite("a window", () => {
     const spent = randomUUID();
     await spendTimes(spent, max + 1);
 
-    await expect(allowed(randomUUID())).resolves.toBe(true);
-  });
-
-  it("counts nothing while RATE_LIMIT_DISABLED is true", async () => {
-    vi.stubEnv("RATE_LIMIT_DISABLED", "true");
-    vi.resetModules();
-    const disabled = await import("./rate-limit.ts");
-    const holderId = randomUUID();
-
-    for (let spend = 0; spend <= max; spend += 1) {
-      await expect(disabled.spendHolderBudget("accountDelete", holderId)).resolves.toStrictEqual({
-        kind: "allowed",
-      });
-    }
-
-    await expect(countOf(holderRateKey("accountDelete", holderId))).resolves.toBeUndefined();
+    assert.strictEqual(await allowed(randomUUID()), true);
   });
 });

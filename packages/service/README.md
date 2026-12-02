@@ -81,7 +81,10 @@ signs in with a code `pnpm sign-in-code` prints, mailing nothing.
 
 ## Testing
 
-One vitest project under node, with `@repo/db`'s database setup: a suite that
+`node --test`, with `@repo/db`'s database setup and two preloads of its own
+(`src/test-support/raw-imports.test-utils.ts` reads a `?raw` import as its
+text, as Turbopack's rule does; `suite-env.test-utils.ts` sets the suite's env: the
+file store at a folder of the run's own, no gateway key, a signing secret): a suite that
 reaches Postgres is a `dbSuite`, which runs on the server `TEST_POSTGRES_URL`
 names, from `.env.database` once `pnpm db:start` has run
 (`packages/db/README.md` § Testing). The account suites hand requests to the

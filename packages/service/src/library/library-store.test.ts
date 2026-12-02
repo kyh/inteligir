@@ -25,7 +25,9 @@ import {
 import { dbSuite } from "@repo/db/test-database";
 import { and, asc, count, eq, getColumns, getTableName, is, sql } from "drizzle-orm";
 import { PgTable } from "drizzle-orm/pg-core";
-import { expect, it, vi } from "vitest";
+import assert from "node:assert/strict";
+import { it, mock } from "node:test";
+import { waitFor } from "@repo/contract/test-support/timers.test-utils";
 import { z } from "zod";
 
 import { makeAccount, seedItem } from "../test-support/library.fixture.ts";
@@ -93,76 +95,77 @@ const waitersOn = async (holder: number) =>
   ).length;
 
 dbSuite("a library write", () => {
-  it.each([
+  for (const [_first, later] of [
     ["a library's first", false],
     ["a library's later", true],
-  ])("lands a second write after %s, and another account's at once", async (_first, later) => {
-    const mine = await makeAccount();
-    const theirs = await makeAccount();
-    const landed: string[] = [];
+  ] as const) {
+    it(`lands a second write after ${_first}, and another account's at once`, async () => {
+      const mine = await makeAccount();
+      const theirs = await makeAccount();
+      const landed: string[] = [];
 
-    const stamp = (name: string) => async (scope: WriteScope) => {
-      landed.push(name);
+      const stamp = (name: string) => async (scope: WriteScope) => {
+        landed.push(name);
 
-      return await scope.seq();
-    };
+        return await scope.seq();
+      };
 
-    if (later) {
-      await writeLibrary(
-        { accountId: mine, actor: PERSON },
-        { answer: z.number(), opId: NO_OP },
-        stamp("before"),
-      );
-    }
+      if (later) {
+        await writeLibrary(
+          { accountId: mine, actor: PERSON },
+          { answer: z.number(), opId: NO_OP },
+          stamp("before"),
+        );
+      }
 
-    const head = later ? 1 : 0;
-    const holding = deferred();
-    const holder = deferred<number>();
+      const head = later ? 1 : 0;
+      const holding = deferred();
+      const holder = deferred<number>();
 
-    try {
-      const first = writeLibrary(
-        { accountId: mine, actor: PERSON },
-        { answer: z.number(), opId: NO_OP },
-        async (scope) => {
-          holder.resolve(await backendOf(scope.tx));
-          await holding.promise;
+      try {
+        const first = writeLibrary(
+          { accountId: mine, actor: PERSON },
+          { answer: z.number(), opId: NO_OP },
+          async (scope) => {
+            holder.resolve(await backendOf(scope.tx));
+            await holding.promise;
 
-          return await stamp("first")(scope);
-        },
-      );
+            return await stamp("first")(scope);
+          },
+        );
 
-      const holderPid = await holder.promise;
+        const holderPid = await holder.promise;
 
-      const second = writeLibrary(
-        { accountId: mine, actor: PERSON },
-        { answer: z.number(), opId: NO_OP },
-        stamp("second"),
-      );
+        const second = writeLibrary(
+          { accountId: mine, actor: PERSON },
+          { answer: z.number(), opId: NO_OP },
+          stamp("second"),
+        );
 
-      await vi.waitFor(async () => {
-        expect(await waitersOn(holderPid)).toBe(1);
-      });
+        await waitFor(async () => {
+          assert.strictEqual(await waitersOn(holderPid), 1);
+        });
 
-      const other = await writeLibrary(
-        { accountId: theirs, actor: PERSON },
-        { answer: z.number(), opId: NO_OP },
-        stamp("other"),
-      );
+        const other = await writeLibrary(
+          { accountId: theirs, actor: PERSON },
+          { answer: z.number(), opId: NO_OP },
+          stamp("other"),
+        );
 
-      expect(other).toStrictEqual({ ok: true, value: 1 });
+        assert.deepStrictEqual(other, { ok: true, value: 1 });
 
-      holding.resolve();
-      expect(await first).toStrictEqual({ ok: true, value: head + 1 });
-      expect(await second).toStrictEqual({ ok: true, value: head + 2 });
-      expect(landed.filter((name) => name !== "before")).toStrictEqual([
-        "other",
-        "first",
-        "second",
-      ]);
-    } finally {
-      holding.resolve();
-    }
-  });
+        holding.resolve();
+        assert.deepStrictEqual(await first, { ok: true, value: head + 1 });
+        assert.deepStrictEqual(await second, { ok: true, value: head + 2 });
+        assert.deepStrictEqual(
+          landed.filter((name) => name !== "before"),
+          ["other", "first", "second"],
+        );
+      } finally {
+        holding.resolve();
+      }
+    });
+  }
 
   it("refuses a write as busy once another holds the account's lock past its wait", async () => {
     const accountId = await makeAccount();
@@ -188,14 +191,14 @@ dbSuite("a library write", () => {
         },
       );
 
-      expect(waited).toStrictEqual({ ok: false, refusal: { kind: "busy" } });
-      expect(ran).toBe(false);
+      assert.deepStrictEqual(waited, { ok: false, refusal: { kind: "busy" } });
+      assert.strictEqual(ran, false);
     } finally {
       holding.resolve();
       await holder;
     }
 
-    expect(await headOf(accountId)).toBe(0);
+    assert.strictEqual(await headOf(accountId), 0);
   });
 
   it("answers a resend by its op id with what landed, and writes nothing", async () => {
@@ -214,15 +217,16 @@ dbSuite("a library write", () => {
       );
 
     const first = await makeFolder(accountId);
-    expect(first).toMatchObject({ ok: true, value: { seq: 1 } });
-    expect(await makeFolder(accountId)).toStrictEqual(first);
-    expect(await headOf(accountId)).toBe(1);
-    expect(await foldersOf(accountId)).toHaveLength(1);
+    assert.partialDeepStrictEqual(first, { ok: true, value: { seq: 1 } });
+    assert.deepStrictEqual(await makeFolder(accountId), first);
+    assert.strictEqual(await headOf(accountId), 1);
+    const folders = await foldersOf(accountId);
+    assert.strictEqual(folders.length, 1);
 
     const other = await makeAccount();
     const theirs = await makeFolder(other);
-    expect(theirs).toMatchObject({ ok: true, value: { seq: 1 } });
-    expect(theirs).not.toStrictEqual(first);
+    assert.partialDeepStrictEqual(theirs, { ok: true, value: { seq: 1 } });
+    assert.notDeepStrictEqual(theirs, first);
   });
 
   it("takes back a refused attempt alone, the sequence it took with it", async () => {
@@ -238,21 +242,21 @@ dbSuite("a library write", () => {
           return refuse({ kind: "conflict" });
         });
 
-        expect(refused).toStrictEqual({ ok: false, refusal: { kind: "conflict" } });
+        assert.deepStrictEqual(refused, { ok: false, refusal: { kind: "conflict" } });
         await addFolder(scope, "kept");
         const attempted = await scope.attempt(async (part) => await addFolder(part, "attempted"));
-        expect(attempted).toMatchObject({ ok: true });
+        assert.partialDeepStrictEqual(attempted, { ok: true });
 
         return await scope.seq();
       },
     );
 
-    expect(result).toStrictEqual({ ok: true, value: 1 });
-    expect(await foldersOf(accountId)).toStrictEqual([
+    assert.deepStrictEqual(result, { ok: true, value: 1 });
+    assert.deepStrictEqual(await foldersOf(accountId), [
       { name: "attempted", seq: 1 },
       { name: "kept", seq: 1 },
     ]);
-    expect(await headOf(accountId)).toBe(1);
+    assert.strictEqual(await headOf(accountId), 1);
   });
 
   it("moves the head once for a write that stamps, and never for one that is refused or fails", async () => {
@@ -264,7 +268,7 @@ dbSuite("a library write", () => {
       async (scope) => [await scope.seq(), await scope.seq(), await scope.seq()],
     );
 
-    expect(stamps).toStrictEqual({ ok: true, value: [1, 1, 1] });
+    assert.deepStrictEqual(stamps, { ok: true, value: [1, 1, 1] });
 
     const quiet = await writeLibrary(
       { accountId, actor: PERSON },
@@ -272,8 +276,8 @@ dbSuite("a library write", () => {
       async () => null,
     );
 
-    expect(quiet).toStrictEqual({ ok: true, value: null });
-    expect(await headOf(accountId)).toBe(1);
+    assert.deepStrictEqual(quiet, { ok: true, value: null });
+    assert.strictEqual(await headOf(accountId), 1);
 
     const refused = await writeLibrary(
       { accountId, actor: PERSON },
@@ -285,8 +289,8 @@ dbSuite("a library write", () => {
       },
     );
 
-    expect(refused).toStrictEqual({ ok: false, refusal: { kind: "not-found" } });
-    await expect(
+    assert.deepStrictEqual(refused, { ok: false, refusal: { kind: "not-found" } });
+    await assert.rejects(
       writeLibrary(
         { accountId, actor: PERSON },
         { answer: z.string(), opId: NO_OP },
@@ -295,9 +299,10 @@ dbSuite("a library write", () => {
           throw new Error("a fault mid-write");
         },
       ),
-    ).rejects.toThrow("a fault mid-write");
-    expect(await headOf(accountId)).toBe(1);
-    expect(await foldersOf(accountId)).toStrictEqual([]);
+      /a fault mid-write/u,
+    );
+    assert.strictEqual(await headOf(accountId), 1);
+    assert.deepStrictEqual(await foldersOf(accountId), []);
 
     const next = await writeLibrary(
       { accountId, actor: PERSON },
@@ -305,12 +310,12 @@ dbSuite("a library write", () => {
       async (scope) => await scope.seq(),
     );
 
-    expect(next).toStrictEqual({ ok: true, value: 2 });
+    assert.deepStrictEqual(next, { ok: true, value: 2 });
   });
 
   it("kicks its jobs once a write that asked one commits, and never one that asked none or took its ask back", async () => {
     const accountId = await makeAccount();
-    const kickJobs = vi.fn<(kicked: string) => void>();
+    const kickJobs = mock.fn();
     const writer = { accountId, actor: PERSON, kickJobs };
     const lot = { kind: "sweep" as const, payload: { ids: [] } };
 
@@ -323,10 +328,13 @@ dbSuite("a library write", () => {
       return null;
     });
 
-    expect(landed).toStrictEqual({ ok: true, value: null });
-    expect(kickJobs.mock.calls).toStrictEqual([[accountId]]);
+    assert.deepStrictEqual(landed, { ok: true, value: null });
+    assert.deepStrictEqual(
+      kickJobs.mock.calls.map((call) => call.arguments),
+      [[accountId]],
+    );
 
-    kickJobs.mockClear();
+    kickJobs.mock.resetCalls();
     await writeLibrary(writer, { answer: z.null(), opId: NO_OP }, async (scope) => {
       await scope.askJobs([]);
       await scope.attempt(async (part) => {
@@ -344,9 +352,9 @@ dbSuite("a library write", () => {
       return refuse({ kind: "not-found" });
     });
 
-    expect(refused).toStrictEqual({ ok: false, refusal: { kind: "not-found" } });
-    expect(kickJobs).not.toHaveBeenCalled();
-    await expect(jobsOf()).resolves.toStrictEqual([{ id: "sweep:kept" }]);
+    assert.deepStrictEqual(refused, { ok: false, refusal: { kind: "not-found" } });
+    assert.strictEqual(kickJobs.mock.callCount(), 0);
+    assert.deepStrictEqual(await jobsOf(), [{ id: "sweep:kept" }]);
   });
 });
 
@@ -443,13 +451,19 @@ dbSuite("deleting an account", () => {
     await fillLibrary(gone);
     await fillLibrary(kept);
     const held = await rowsOf(kept);
-    expect(Object.entries(held).filter(([, rows]) => rows === 0)).toStrictEqual([]);
-    expect(await rowsOf(gone)).toStrictEqual(held);
+    assert.deepStrictEqual(
+      Object.entries(held).filter(([, rows]) => rows === 0),
+      [],
+    );
+    assert.deepStrictEqual(await rowsOf(gone), held);
 
     await db.delete(user).where(eq(user.id, gone));
 
     const left = await rowsOf(gone);
-    expect(Object.entries(left).filter(([, rows]) => rows > 0)).toStrictEqual([]);
-    expect(await rowsOf(kept)).toStrictEqual(held);
+    assert.deepStrictEqual(
+      Object.entries(left).filter(([, rows]) => rows > 0),
+      [],
+    );
+    assert.deepStrictEqual(await rowsOf(kept), held);
   });
 });

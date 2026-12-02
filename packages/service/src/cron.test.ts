@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { serveCron } from "./cron.ts";
 
@@ -12,8 +13,8 @@ const run = async () => await Promise.resolve({ ran: true });
 describe("a scheduled job's route", () => {
   it("runs for the scheduled job's bearer alone", async () => {
     const ran = await serveCron(call("Bearer s3cret"), "s3cret", run);
-    expect(ran.status).toBe(200);
-    await expect(ran.json()).resolves.toStrictEqual({ ran: true });
+    assert.strictEqual(ran.status, 200);
+    assert.deepStrictEqual(await ran.json(), { ran: true });
 
     for (const refused of [
       await serveCron(call(), "s3cret", run),
@@ -21,7 +22,7 @@ describe("a scheduled job's route", () => {
       await serveCron(call("Bearer "), "", run),
       await serveCron(call("Bearer undefined"), undefined, run),
     ]) {
-      expect(refused.status).toBe(401);
+      assert.strictEqual(refused.status, 401);
     }
   });
 });

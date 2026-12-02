@@ -5,7 +5,9 @@ import { db } from "@repo/db/drizzle-client";
 import { dbSuite } from "@repo/db/test-database";
 import { getIP } from "better-auth/api";
 import { eq } from "drizzle-orm";
-import { describe, expect, it, vi } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { waitFor } from "@repo/contract/test-support/timers.test-utils";
 
 import { AUTH_RATE_WINDOW_SECONDS, callerRateKey, RATE_WINDOWS } from "../rate-limit.ts";
 import {
@@ -57,24 +59,27 @@ const statusesOf = async (times: number, call: () => Promise<Response>) => {
 
 dbSuite("Better Auth's limiter", () => {
   it("holds one address to 3 code sign-ins a minute, and leaves another's open", async () => {
-    await expect(
-      statusesOf(SIGN_IN_MAX + 1, async () => await signInFrom("203.0.113.10")),
-    ).resolves.toStrictEqual([...Array.from({ length: SIGN_IN_MAX }, () => 400), 429]);
+    assert.deepStrictEqual(
+      await statusesOf(SIGN_IN_MAX + 1, async () => await signInFrom("203.0.113.10")),
+      [...Array.from({ length: SIGN_IN_MAX }, () => 400), 429],
+    );
 
     const other = await signInFrom("203.0.113.11");
-    expect(other.status).toBe(400);
+    assert.strictEqual(other.status, 400);
   });
 
   it("holds one address to 10 calls a minute on a route with no rule of its own", async () => {
-    await expect(
-      statusesOf(AUTH_MAX + 1, async () => await signOutFrom("203.0.113.12")),
-    ).resolves.toStrictEqual([...Array.from({ length: AUTH_MAX }, () => 200), 429]);
+    assert.deepStrictEqual(
+      await statusesOf(AUTH_MAX + 1, async () => await signOutFrom("203.0.113.12")),
+      [...Array.from({ length: AUTH_MAX }, () => 200), 429],
+    );
   });
 
   it("holds one address to 10 assistants registered an hour", async () => {
-    await expect(
-      statusesOf(REGISTER_MAX + 1, async () => await registerFrom("203.0.113.20")),
-    ).resolves.toStrictEqual([...Array.from({ length: REGISTER_MAX }, () => 201), 429]);
+    assert.deepStrictEqual(
+      await statusesOf(REGISTER_MAX + 1, async () => await registerFrom("203.0.113.20")),
+      [...Array.from({ length: REGISTER_MAX }, () => 201), 429],
+    );
   });
 
   it("prunes the app's lapsed rows beside its own when one of its windows rolls over", async () => {
@@ -91,11 +96,11 @@ dbSuite("Better Auth's limiter", () => {
     ]);
 
     const rolledOver = await signInFrom("203.0.113.31");
-    expect(rolledOver.status).toBe(400);
+    assert.strictEqual(rolledOver.status, 400);
 
-    await vi.waitFor(async () => {
+    await waitFor(async () => {
       const rows = await db.select().from(rateLimit).where(eq(rateLimit.key, appKey));
-      expect(rows).toStrictEqual([]);
+      assert.deepStrictEqual(rows, []);
     });
   });
 
@@ -105,7 +110,7 @@ dbSuite("Better Auth's limiter", () => {
         headers: { [CALLER_IP_HEADER]: "203.0.113.20", origin: ORIGIN },
       });
 
-      expect(response.status).toBe(200);
+      assert.strictEqual(response.status, 200);
     }
   });
 });
@@ -113,12 +118,12 @@ dbSuite("Better Auth's limiter", () => {
 describe("the app's windows on Better Auth's table", () => {
   it("never outlast Better Auth's own, whose prune would reset a longer one mid-count", () => {
     for (const [family, window] of Object.entries(RATE_WINDOWS)) {
-      expect(
-        window.windowMs,
+      assert.ok(
+        window.windowMs <= AUTH_RATE_WINDOW_SECONDS * 1000,
         `RATE_WINDOWS.${family} in src/rate-limit.ts is ${String(window.windowMs)}ms, past ` +
           `Better Auth's ${String(AUTH_RATE_WINDOW_SECONDS)}s: its prune drops a rate_limit row ` +
           "that old, so this window would reset early. Shorten it or give the app its own table.",
-      ).toBeLessThanOrEqual(AUTH_RATE_WINDOW_SECONDS * 1000);
+      );
     }
   });
 });
@@ -134,11 +139,11 @@ describe("the caller's address on Vercel", () => {
       },
     });
 
-    expect(getIP(request, onVercel)).toBe("203.0.113.40");
+    assert.strictEqual(getIP(request, onVercel), "203.0.113.40");
   });
 
   it("falls back to x-forwarded-for, which Vercel overwrites with the caller's", () => {
     const request = new Request(ORIGIN, { headers: { "x-forwarded-for": "203.0.113.41" } });
-    expect(getIP(request, onVercel)).toBe("203.0.113.41");
+    assert.strictEqual(getIP(request, onVercel), "203.0.113.41");
   });
 });
