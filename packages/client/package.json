@@ -7,6 +7,7 @@
   "exports": {
     "./agent-note-holds": "./src/agent-note-holds.ts",
     "./agent-send": "./src/agent-send.ts",
+    "./folder-paths": "./src/folder-paths.ts",
     "./library-cache": "./src/library-cache.ts",
     "./library-changes": "./src/library-changes.ts",
     "./library-labels": "./src/library-labels.ts",

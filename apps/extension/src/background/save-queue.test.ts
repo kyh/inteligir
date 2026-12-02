@@ -239,7 +239,7 @@ describe("a save that waits", () => {
     await browser.alarms.create(SEND_ALARM, { periodInMinutes: 0.5 });
     const cloud = fakeCloud({});
     await sendQueued(depsWith(cloud));
-    expect(cloud.links).toStrictEqual([
+    expect(cloud.links).toEqual([
       {
         id: waiting().id,
         opId: waiting().opId,
@@ -250,6 +250,17 @@ describe("a save that waits", () => {
     ]);
     await expect(queuedSaves()).resolves.toStrictEqual([]);
     await expect(alarmStands()).resolves.toBe(false);
+  });
+
+  it("is sent filed as the card said when it was kept", async () => {
+    const filing = { note: "For Tuesday.", parentId: "folder-1", tags: ["reading"] };
+    const save = waiting();
+    await keepSave({ ...save, payload: { ...save.payload, filing } });
+    const cloud = fakeCloud({});
+    await sendQueued(depsWith(cloud));
+    expect(cloud.links).toMatchObject([
+      { note: "For Tuesday.", parent: { id: "folder-1" }, tags: ["reading"], url: PAGE_URL },
+    ]);
   });
 
   it("is sent with the empty title of a tab that gave none, a link with no name yet", async () => {

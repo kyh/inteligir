@@ -53,6 +53,16 @@ describe("the manifest", () => {
       );
     }
   });
+
+  it("binds capturing an area to a shortcut the person can change, beside opening the popup", () => {
+    expect(extensionManifest("store", "0.6.0").commands).toStrictEqual({
+      _execute_action: {},
+      "capture-area": {
+        description: "Capture an area of the page",
+        suggested_key: { default: "Alt+Shift+S" },
+      },
+    });
+  });
 });
 
 describe("a build's flavor", () => {

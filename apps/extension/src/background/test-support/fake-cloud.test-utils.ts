@@ -7,7 +7,7 @@ import { V1_RPC_PATH } from "@repo/contract/rpc/v1-contract";
 import type { V1Client } from "@repo/contract/rpc/v1-contract";
 import { z } from "zod";
 
-import type { Cloud, FileCreate, LinkSave, PageSave, Saved } from "../cloud.ts";
+import type { Cloud, FileCreate, LinkSave, Organize, Outlined, PageSave, Saved } from "../cloud.ts";
 import type { Connection } from "../connection.ts";
 import type { Session, SignIn } from "../sign-in.ts";
 
@@ -37,7 +37,7 @@ export const KEPT = keptAs(SESSION.email, SESSION.bearer);
 export const savedAs = (title: string, created = true) =>
   ({
     created,
-    item: { card: { title } },
+    item: { card: { title }, id: "01900000-0000-7000-8000-0000000000ee" },
   }) satisfies Saved;
 
 type Answer<T> = () => Promise<T>;
@@ -59,6 +59,7 @@ export interface FakeCloud {
   readonly links: LinkSave[];
   readonly linked: (count: number) => Promise<void>;
   readonly files: FileCreate[];
+  readonly organized: Organize[];
   readonly uploads: { readonly bytes: Uint8Array; readonly mime: string; readonly sha: string }[];
 }
 
@@ -66,6 +67,7 @@ export const fakeCloud = (script: {
   save?: Answer<Saved>;
   saveLink?: Answer<Saved>;
   createFile?: Answer<Pick<Saved, "item">>;
+  outline?: Answer<Outlined>;
   upload?: Answer<Response>;
 }) => {
   const serializer = new RPCSerializer();
@@ -81,6 +83,12 @@ export const fakeCloud = (script: {
         return await (script.createFile ?? (async () => savedAs("Picture")))();
       },
       keepAwake: () => {},
+      organize: async (input) => {
+        fake.organized.push(input);
+
+        return { items: [] };
+      },
+      outline: async () => await (script.outline ?? (async () => ({ containers: [], tags: [] })))(),
       save: async (input) => {
         fake.saves.push(input);
 
@@ -147,6 +155,7 @@ export const fakeCloud = (script: {
       await heard.promise;
     },
     links: [],
+    organized: [],
     saves: [],
     uploads: [],
   };

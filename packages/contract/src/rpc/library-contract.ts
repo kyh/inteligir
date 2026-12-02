@@ -398,6 +398,7 @@ const itemsContract = {
         parentId: idSchema.nullable(),
         id: newIdSchema,
         name: FIELDS.originalName.unwrap(),
+        note: z.string().max(MARKDOWN_MAX).optional(),
         opId,
         savedAt: FIELDS.savedAt,
         sha: shaSchema,

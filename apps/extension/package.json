@@ -17,6 +17,7 @@
     "@repo/contract": "workspace:*",
     "@repo/page-reader": "workspace:*",
     "@repo/ui": "workspace:*",
+    "@untitledui/icons": "catalog:",
     "better-auth": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",

@@ -14,7 +14,7 @@ import { useLibraryQueries, useLibraryWrites, usePageLibrary } from "../cloud/li
 import { CellAnswer, cellStanding } from "../cloud/needs-connection.tsx";
 import { isUrlItem, readsFileText } from "../library/item-labels.ts";
 import { useLibraryCommands } from "../library/library-commands.tsx";
-import { folderPaths } from "../library/folder-paths.ts";
+import { folderPaths } from "@repo/client/folder-paths";
 import { PropertiesPanel } from "./properties-panel.tsx";
 
 const DATE_TIME = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });

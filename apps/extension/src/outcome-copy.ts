@@ -14,10 +14,11 @@ const REFUSAL_COPY = {
   "update-extension": { signIn: false, text: "Update this extension to save" },
   "too-large": { signIn: false, text: "This is too large to save" },
   "needs-connection": { signIn: false, text: "Saving this picture needs a connection" },
+  "no-capture": { signIn: false, text: "Couldn't capture this page" },
   failed: { signIn: false, text: "Couldn't save this page" },
 } satisfies Record<OutcomeReason, OutcomeLine>;
 
-const SAVED = "Saved to Unsorted";
+export const UNSORTED = "Unsorted";
 const ALREADY_SAVED = "Already in your library";
 
 const WAITING_COPY = {
@@ -26,10 +27,13 @@ const WAITING_COPY = {
   update: { signIn: false, text: "Saved once this extension updates" },
 } satisfies Record<WaitsFor, OutcomeLine>;
 
-export const outcomeLine = (outcome: Outcome) => {
+export const outcomeLine = (outcome: Outcome, place: string = UNSORTED) => {
   switch (outcome.kind) {
     case "saved": {
-      return { signIn: false, text: outcome.created ? SAVED : ALREADY_SAVED } satisfies OutcomeLine;
+      return {
+        signIn: false,
+        text: outcome.created ? `Saved to ${place}` : ALREADY_SAVED,
+      } satisfies OutcomeLine;
     }
 
     case "queued": {

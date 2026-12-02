@@ -45,6 +45,21 @@ what it may reach, and how it builds.
   only what stops with it.** A pass and a first try under way are memory's, since a mark of either
   on disk outlives the worker that made it; `storage.local` is open to trusted contexts alone, and
   every listener registers in `main()`'s first turn. `apps/extension/src/entrypoints/background.ts`.
+- **A screenshot is `captureVisibleTab` under `activeTab`, and a full page is frames stitched in the
+  worker, never the `debugger` permission.** The page scrolls a viewport at a time, fixed and sticky
+  bars hidden after the first frame, frames drawn on an `OffscreenCanvas` and the scroll put back,
+  capped at 32,000 pixels tall and 40 frames, since `debugger` warns that the browser is being
+  controlled. An area is an overlay the worker injects that answers the box dragged, cropped from one
+  frame. `apps/extension/src/background/tab-shots.ts`.
+- **A web picture right-clicked is fetched by the worker and saved as a file; only one it cannot
+  reach is saved as its address for the cloud to fetch.** Its cookies go only to the tab's own
+  origin, which `activeTab` grants. `apps/extension/src/entrypoints/background.ts`.
+- **Choosing a folder, tags and a note before saving is a setting, off by default.** Off, the popup
+  saves its tab as it opens; on, it opens a card, and a right-click, the area shortcut or a drag hands
+  the card what it caught through `action.openPopup`, saving at once where the popup cannot open.
+  The popup holds a screenshot's bytes until Save, since the worker dies 30 s after its last event.
+  A page the library already holds is moved and tagged as the card said; its note is not added.
+  `apps/extension/src/entrypoints/popup/save-card.tsx`.
 - **`activeTab` and the cloud's site, never `<all_urls>`.** The site's host reads its session cookie
   with no CORS and a click grants the tab a save is made over, since `<all_urls>` warns that every
   page is readable at any time.

@@ -6,16 +6,34 @@ describe("the right-click Save", () => {
   it("offers one item per thing a person points at", () => {
     expect(MENU_ITEMS.map((item) => [item.context, item.title])).toStrictEqual([
       ["page", "Save page"],
+      ["page", "Capture visible area"],
+      ["page", "Capture full page"],
+      ["page", "Capture an area"],
       ["link", "Save link"],
       ["image", "Save image"],
     ]);
+  });
+
+  it("captures the page as a screenshot of what shows, all of it or an area dragged over", async () => {
+    expect(await menuAction({ menuItemId: "capture-visible" })).toStrictEqual({
+      area: "visible",
+      kind: "shot",
+    });
+    expect(await menuAction({ menuItemId: "capture-full" })).toStrictEqual({
+      area: "full",
+      kind: "shot",
+    });
+    expect(await menuAction({ menuItemId: "capture-area" })).toStrictEqual({
+      area: "area",
+      kind: "shot",
+    });
   });
 
   it("reads the tab for a page", async () => {
     expect(await menuAction({ menuItemId: "save-page" })).toStrictEqual({ kind: "page" });
   });
 
-  it("saves a link or a web picture by the address the click names, and nothing off the web", async () => {
+  it("saves a link by its address, fetches a web picture by its own, and saves nothing off the web", async () => {
     expect(
       await menuAction({ linkUrl: "https://example.test/a", menuItemId: "save-link" }),
     ).toStrictEqual({
@@ -30,7 +48,7 @@ describe("the right-click Save", () => {
     expect(
       await menuAction({ menuItemId: "save-image", srcUrl: "https://example.test/i.png" }),
     ).toStrictEqual({
-      kind: "address",
+      kind: "image",
       url: "https://example.test/i.png",
     });
     expect(

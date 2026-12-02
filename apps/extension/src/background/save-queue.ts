@@ -6,6 +6,7 @@ import type { CallOutcome } from "@repo/contract/rpc/call-outcome";
 import { browser } from "wxt/browser";
 import { z } from "zod";
 
+import { filingSchema, UNFILED } from "../messages.ts";
 import type { HeldSaves } from "../messages.ts";
 import type { Cloud, LinkSave } from "./cloud.ts";
 import { forgetConnection, readConnection } from "./connection.ts";
@@ -16,6 +17,7 @@ const RETRY_MINUTES = 0.5;
 
 const keptSchema = z.strictObject({
   email: z.string().min(1),
+  filing: filingSchema.optional(),
   title: z.string(),
   url: z.string().min(1),
 });
@@ -61,9 +63,18 @@ export const accountGone = async (email: string) => {
 };
 
 export const linkOf = (save: QueuedSave) => {
-  const { title, url } = save.payload;
+  const { filing = UNFILED, title, url } = save.payload;
 
-  return { id: save.id, opId: save.opId, savedAt: save.savedAt, title, url } satisfies LinkSave;
+  return {
+    id: save.id,
+    note: filing.note.trim() === "" ? undefined : filing.note,
+    opId: save.opId,
+    parent: filing.parentId === null ? undefined : { id: filing.parentId },
+    savedAt: save.savedAt,
+    tags: filing.tags.length === 0 ? undefined : [...filing.tags],
+    title,
+    url,
+  } satisfies LinkSave;
 };
 
 const trying = new Set<string>();

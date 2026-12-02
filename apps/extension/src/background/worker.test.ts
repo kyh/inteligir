@@ -110,6 +110,7 @@ beforeEach(async () => {
     version: "0.6.0",
   });
   vi.spyOn(browser.contextMenus.onClicked, "addListener").mockImplementation(() => {});
+  vi.spyOn(browser.commands.onCommand, "addListener").mockImplementation(() => {});
   jarListeners.length = 0;
   vi.spyOn(browser.cookies.onChanged, "addListener").mockImplementation((listener) => {
     jarListeners.push(listener);

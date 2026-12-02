@@ -664,6 +664,9 @@ importers:
       '@repo/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@untitledui/icons':
+        specifier: 'catalog:'
+        version: 0.0.23(react@19.2.8)
       better-auth:
         specifier: 'catalog:'
         version: 1.7.27(a5e582ae01e7a79f9bfa937baf6adb8d)

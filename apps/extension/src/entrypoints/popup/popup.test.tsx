@@ -5,16 +5,22 @@ import { afterEach, describe, expect, it, test } from "vitest";
 import { OUTCOME_REASONS } from "../../messages.ts";
 import type {
   ExtensionRequest,
+  Filing,
   HeldSaves,
   Outcome,
   OutcomeReason,
+  Outline,
+  Prefs,
   RefusedSave,
   Status,
+  Subject,
   WorkerAsks,
 } from "../../messages.ts";
 import { outcomeLine } from "../../outcome-copy.ts";
 import { Welcome } from "../welcome/app.tsx";
 import { Popup, saveOpenedTab } from "./app.tsx";
+import type { ActiveTab } from "./app.tsx";
+import { tagOf } from "./save-card.tsx";
 
 afterEach(cleanup);
 
@@ -39,12 +45,37 @@ const OVER: RefusedSave = { message: FULL, name: "File over app", opId: "over" }
 
 type Retried = "lands" | "refused" | "unanswered";
 
+const SHOT: Subject = {
+  dataUrl: "data:image/png;base64,iVBORw0KGgo=",
+  kind: "picture",
+  name: "Screenshot of File over app.png",
+  tabId: 7,
+  title: "Screenshot of File over app",
+};
+
+const OUTLINE: Outline = {
+  containers: [
+    { id: "f-reading", kind: "folder", parentId: null, title: "Reading" },
+    { id: "f-books", kind: "folder", parentId: "f-reading", title: "Books" },
+  ],
+  tags: ["essays", "work"],
+};
+
+const ASK_FIRST: Prefs = { askFirst: true, folderId: null };
+
 const worker = (
   status: Status | null,
   answers: Outcome[] = [],
-  kept: { refused?: readonly RefusedSave[]; waiting?: number; retried?: Retried } = {},
+  kept: {
+    refused?: readonly RefusedSave[];
+    waiting?: number;
+    retried?: Retried;
+    prefs?: Prefs;
+    held?: Subject | null;
+  } = {},
 ) => {
   const asked: ExtensionRequest[] = [];
+  const filed: { subject: Subject; filing: Filing }[] = [];
   let held: HeldSaves = { refused: kept.refused ?? [], waiting: kept.waiting ?? 0 };
   const without = (opId: string) => held.refused.filter((save) => save.opId !== opId);
 
@@ -82,10 +113,46 @@ const worker = (
 
       return held;
     },
+    file: async (subject, filing) => {
+      asked.push({ filing, subject, type: "file" });
+      filed.push({ filing, subject });
+
+      return answers.shift() ?? refused("failed");
+    },
+    held: async () => {
+      asked.push({ type: "held" });
+
+      return kept.held ?? null;
+    },
+    outline: async () => {
+      asked.push({ type: "outline" });
+
+      return OUTLINE;
+    },
+    prefs: async () => {
+      asked.push({ type: "prefs" });
+
+      return kept.prefs ?? { askFirst: false, folderId: null };
+    },
     save: async (tabId) => {
       asked.push({ tabId, type: "save" });
 
       return answers.shift() ?? refused("failed");
+    },
+    selectArea: async (tabId) => {
+      asked.push({ tabId, type: "selectArea" });
+
+      return true;
+    },
+    setPrefs: async (prefs) => {
+      asked.push({ prefs, type: "setPrefs" });
+
+      return prefs;
+    },
+    shoot: async (tabId, area) => {
+      asked.push({ area, tabId, type: "shoot" });
+
+      return { kind: "shot", subject: SHOT };
     },
     saves: async () => {
       asked.push({ type: "saves" });
@@ -99,15 +166,40 @@ const worker = (
     },
   };
 
-  return { ask, asked };
+  return { ask, asked, filed };
 };
 
-const tabSeven = async () => 7;
+const TAB_SEVEN: ActiveTab = {
+  id: 7,
+  title: "File over app",
+  url: "https://example.test/essays/file-over-app",
+};
 
-const openPopup = async (ask: WorkerAsks, activeTabId: () => Promise<number | null> = tabSeven) => {
-  const opened = saveOpenedTab(activeTabId, ask);
+const tabSeven = async () => TAB_SEVEN;
+
+let closed = 0;
+
+const openPopup = async (
+  ask: WorkerAsks,
+  activeTab: () => Promise<ActiveTab | null> = tabSeven,
+) => {
+  const opened = saveOpenedTab(activeTab, ask);
   await act(async () => {
-    render(<Popup ask={ask} opened={opened} />);
+    render(
+      <Popup
+        ask={ask}
+        opened={opened}
+        close={() => {
+          closed += 1;
+        }}
+      />,
+    );
+  });
+};
+
+const pressButton = async (name: string) => {
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name }));
   });
 };
 
@@ -127,8 +219,10 @@ describe("the popup", () => {
       LIBRARY_URL,
     );
     expect(asked).toStrictEqual([
-      { tabId: 7, type: "save" },
+      { type: "prefs" },
+      { type: "held" },
       { type: "status" },
+      { tabId: 7, type: "save" },
       { type: "saves" },
     ]);
   });
@@ -136,7 +230,7 @@ describe("the popup", () => {
   it("says who the browser is signed in as, and offers no sign-out of its own", async () => {
     await openPopup(worker(signedIn, [saved(true)]).ask);
     await expect(screen.findByText("Signed in as reader@example.test")).resolves.toBeTruthy();
-    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("button", { name: /sign out|disconnect/iu })).toBeNull();
     cleanup();
     await openPopup(worker(signedOut, [refused("not-connected")]).ask);
     await screen.findByText(outcomeLine(refused("not-connected")).text);
@@ -198,7 +292,125 @@ describe("the popup", () => {
     await expect(
       screen.findByText(outcomeLine(refused("unsupported-page")).text),
     ).resolves.toBeTruthy();
-    expect(asked).toStrictEqual([{ type: "status" }, { type: "saves" }]);
+    expect(asked).toStrictEqual([
+      { type: "prefs" },
+      { type: "held" },
+      { type: "status" },
+      { type: "saves" },
+    ]);
+  });
+});
+
+describe("the popup's screenshots", () => {
+  it("saves what shows, or the whole page, to Unsorted as it is pressed", async () => {
+    const { ask, asked } = worker(signedIn, [saved(true), saved(true)]);
+    await openPopup(ask);
+    await screen.findByText("Saved to Unsorted");
+    await pressButton("Visible");
+    expect(asked.slice(-2)).toStrictEqual([
+      { area: "visible", tabId: 7, type: "shoot" },
+      { filing: { note: "", parentId: null, tags: [] }, subject: SHOT, type: "file" },
+    ]);
+    expect(screen.getAllByText("Saved to Unsorted")).toHaveLength(2);
+  });
+
+  it("hands an area to the page to drag over, and gets out of its way", async () => {
+    const { ask, asked } = worker(signedIn, [saved(true)]);
+    const before = closed;
+    await openPopup(ask);
+    await screen.findByText("Saved to Unsorted");
+    await pressButton("Area");
+    expect(asked.at(-1)).toStrictEqual({ tabId: 7, type: "selectArea" });
+    expect(closed).toBe(before + 1);
+  });
+
+  it("offers none for a tab it could not save", async () => {
+    await openPopup(worker(signedIn, [refused("unsupported-page")]).ask);
+    await screen.findByText(outcomeLine(refused("unsupported-page")).text);
+    expect(screen.queryByRole("button", { name: "Visible" })).toBeNull();
+  });
+});
+
+describe("the popup's card", () => {
+  it("waits for a folder, tags and a note before it saves, while the person asked to choose first", async () => {
+    const { ask, asked, filed } = worker(signedIn, [saved(true)], { prefs: ASK_FIRST });
+    await openPopup(ask);
+    await screen.findByRole("button", { name: "Save to Unsorted" });
+    expect(screen.getByText("File over app")).toBeTruthy();
+    expect(screen.getByText("example.test")).toBeTruthy();
+    expect(asked.some((request) => request.type === "save")).toBe(false);
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText("Note"), { target: { value: "For Tuesday." } });
+    });
+    await pressButton("Save to Unsorted");
+    expect(filed).toStrictEqual([
+      {
+        filing: { note: "For Tuesday.", parentId: null, tags: [] },
+        subject: { kind: "page", tabId: 7, title: "File over app", url: TAB_SEVEN.url },
+      },
+    ]);
+    expect(screen.getByRole("status").textContent).toBe("Saved to Unsorted");
+    expect(asked.at(-1)).toStrictEqual({ prefs: ASK_FIRST, type: "setPrefs" });
+  });
+
+  it("starts in the folder last saved to, says it on the button, and files there", async () => {
+    const prefs = { askFirst: true, folderId: "f-books" };
+    const { ask, filed } = worker(signedIn, [saved(true)], { prefs });
+    await openPopup(ask);
+    await pressButton("Save to Reading / Books");
+    expect(filed[0]?.filing.parentId).toBe("f-books");
+    expect(screen.getByRole("status").textContent).toBe("Saved to Reading / Books");
+  });
+
+  it("forgets a folder last saved to that is gone", async () => {
+    const { ask } = worker(signedIn, [], { prefs: { askFirst: true, folderId: "f-gone" } });
+    await openPopup(ask);
+    await expect(screen.findByRole("button", { name: "Save to Unsorted" })).resolves.toBeTruthy();
+  });
+
+  it("swaps the page for a screenshot of it, and saves that", async () => {
+    const { ask, asked, filed } = worker(signedIn, [saved(true)], { prefs: ASK_FIRST });
+    await openPopup(ask);
+    await screen.findByRole("button", { name: "Save to Unsorted" });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Full page" }));
+    });
+    expect(asked.at(-1)).toStrictEqual({ area: "full", tabId: 7, type: "shoot" });
+    expect(screen.getByRole("img").getAttribute("src")).toBe(SHOT.dataUrl);
+    await pressButton("Save to Unsorted");
+    expect(filed[0]?.subject).toStrictEqual(SHOT);
+  });
+
+  it("opens on what a right-click or a drag held for it, whatever the setting", async () => {
+    const { ask, asked, filed } = worker(signedIn, [saved(true)], { held: SHOT });
+    await openPopup(ask);
+    await screen.findByRole("button", { name: "Save to Unsorted" });
+    expect(screen.getByText(SHOT.title)).toBeTruthy();
+    expect(asked.some((request) => request.type === "save")).toBe(false);
+    await pressButton("Save to Unsorted");
+    expect(filed[0]?.subject).toStrictEqual(SHOT);
+  });
+
+  it("is turned on and off by the switch, which keeps the folder last saved to", async () => {
+    const prefs = { askFirst: false, folderId: "f-books" };
+    const { ask, asked } = worker(signedIn, [saved(true)], { prefs });
+    await openPopup(ask);
+    await act(async () => {
+      fireEvent.click(await screen.findByRole("switch"));
+    });
+    expect(asked.at(-1)).toStrictEqual({
+      prefs: { askFirst: true, folderId: "f-books" },
+      type: "setPrefs",
+    });
+  });
+});
+
+describe("a typed tag", () => {
+  it("is the tag's grammar, the # and spaces aside, or nothing", () => {
+    expect(tagOf("#Reading list")).toBe("Reading-list");
+    expect(tagOf("work/clients")).toBe("work/clients");
+    expect(tagOf("  ")).toBeNull();
+    expect(tagOf("2026")).toBeNull();
   });
 });
 

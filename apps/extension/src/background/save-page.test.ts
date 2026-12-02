@@ -1,3 +1,4 @@
+import { originalFileName } from "@repo/contract/items/item-name";
 import { fileSha } from "@repo/contract/library/file-sha";
 import { refusalResponse } from "@repo/contract/test-support/refusal-response.test-utils";
 import {
@@ -15,7 +16,7 @@ import type { Browser } from "wxt/browser";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 
 import type { CapturedPage } from "../capture/captured-page.ts";
-import type { Outcome, OutcomeReason } from "../messages.ts";
+import type { Filing, Outcome, OutcomeReason } from "../messages.ts";
 import { CAPTURE_DEADLINE_MS } from "./capture-tab.ts";
 import { keepConnection, readConnection } from "./connection.ts";
 import { saveAddress, savePicture, saveTab } from "./save-page.ts";
@@ -102,10 +103,20 @@ const refusedByLibrary = (message: string) =>
     reason: "library",
   }) satisfies Outcome;
 
-const kept = (payload: { email?: string; title?: string; url: string }) =>
+const kept = (payload: { email?: string; filing?: Filing; title?: string; url: string }) =>
   expect.objectContaining({ payload: expect.objectContaining(payload) });
 
 const NONE: SignIn = { kind: "none" };
+
+const pictureOf = (bytes: Uint8Array<ArrayBuffer>) => ({
+  bytes,
+  name: (mediaType: Parameters<typeof originalFileName>[1]) =>
+    originalFileName(URL_SAVED, mediaType),
+});
+
+const FOLDER = "01900000-0000-7000-8000-0000000000f0";
+
+const FILED: Filing = { note: "Read before Tuesday.", parentId: FOLDER, tags: ["reading", "work"] };
 
 let seq = 0;
 
@@ -400,6 +411,76 @@ describe("a tab saved", () => {
   });
 });
 
+describe("a save filed from the card", () => {
+  it("lands where the card said, with its tags and note, read here as ever", async () => {
+    const cloud = fakeCloud({});
+    await saveTab(depsWith(cloud).deps, { filing: FILED, tab: TAB });
+    expect(cloud.saves).toStrictEqual([
+      expect.objectContaining({
+        note: FILED.note,
+        parentId: FOLDER,
+        tags: ["reading", "work"],
+      }),
+    ]);
+    expect(cloud.organized).toStrictEqual([]);
+  });
+
+  it("files the link a page falls back to, and the address a right-click names", async () => {
+    const cloud = fakeCloud({});
+    await saveTab(depsWith(cloud, { captured: null }).deps, { filing: FILED, tab: TAB });
+    await saveAddress(depsWith(cloud).deps, "https://example.test/a-link", FILED);
+
+    const filed = {
+      note: FILED.note,
+      parent: { id: FOLDER },
+      tags: ["reading", "work"],
+    };
+
+    expect(cloud.links).toStrictEqual([
+      expect.objectContaining({ ...filed, url: URL_SAVED }),
+      expect.objectContaining({ ...filed, url: "https://example.test/a-link" }),
+    ]);
+  });
+
+  it("keeps its filing while it waits, so the link it sends later lands filed", async () => {
+    const cloud = fakeCloud({});
+    await saveTab(depsWith(cloud, { signIn: SIGNED_OUT }).deps, { filing: FILED, tab: TAB });
+    await expect(queuedSaves()).resolves.toStrictEqual([kept({ filing: FILED, url: URL_SAVED })]);
+  });
+
+  it("moves and tags a page the library already holds as the card said, and leaves it be when it said nothing", async () => {
+    const held = fakeCloud({ save: async () => savedAs("File over app", false) });
+    await saveTab(depsWith(held).deps, { filing: FILED, tab: TAB });
+    expect(held.organized).toStrictEqual([
+      {
+        addTags: ["reading", "work"],
+        ids: [savedAs("").item.id],
+        parent: { id: FOLDER },
+      },
+    ]);
+    const unfiled = fakeCloud({ save: async () => savedAs("File over app", false) });
+    await saveTab(depsWith(unfiled).deps, { tab: TAB });
+    expect(unfiled.organized).toStrictEqual([]);
+  });
+
+  it("files a picture with its folder, tags, note and title", async () => {
+    const cloud = fakeCloud({});
+    await savePicture(depsWith(cloud).deps, {
+      ...pictureOf(PNG),
+      filing: FILED,
+      title: "Screenshot of File over app",
+    });
+    expect(cloud.files).toStrictEqual([
+      expect.objectContaining({
+        note: FILED.note,
+        parentId: FOLDER,
+        tags: ["reading", "work"],
+        title: "Screenshot of File over app",
+      }),
+    ]);
+  });
+});
+
 describe("a right-click's address or picture", () => {
   it("saves a link or a web picture by its address, for the cloud to read", async () => {
     const cloud = fakeCloud({});
@@ -427,9 +508,7 @@ describe("a right-click's address or picture", () => {
 
   it("saves a picture a page drew from its bytes as a file, named after the page", async () => {
     const cloud = fakeCloud({});
-    await expect(
-      savePicture(depsWith(cloud).deps, { bytes: PNG, pageUrl: URL_SAVED }),
-    ).resolves.toMatchObject({
+    await expect(savePicture(depsWith(cloud).deps, pictureOf(PNG))).resolves.toMatchObject({
       created: true,
       kind: "saved",
     });
@@ -474,10 +553,9 @@ describe("a right-click's address or picture", () => {
 
     for (const [met, cloud, outcome, accountKept] of rows) {
       await keepConnection(KEPT);
-      await expect(
-        savePicture(depsWith(cloud).deps, { bytes: PNG, pageUrl: URL_SAVED }),
-        met,
-      ).resolves.toStrictEqual(outcome);
+      await expect(savePicture(depsWith(cloud).deps, pictureOf(PNG)), met).resolves.toStrictEqual(
+        outcome,
+      );
       await expect(readConnection(), met).resolves.toStrictEqual(accountKept ? KEPT : null);
       await expect(queuedSaves(), met).resolves.toStrictEqual([]);
     }
@@ -486,13 +564,10 @@ describe("a right-click's address or picture", () => {
   it("asks a signed-out picture's account to sign in again before sending anything, and refuses what is no picture", async () => {
     const quiet = fakeCloud({});
     await expect(
-      savePicture(depsWith(quiet, { signIn: SIGNED_OUT }).deps, { bytes: PNG, pageUrl: URL_SAVED }),
+      savePicture(depsWith(quiet, { signIn: SIGNED_OUT }).deps, pictureOf(PNG)),
     ).resolves.toStrictEqual({ kind: "refused", reason: "signed-out" });
     await expect(
-      savePicture(depsWith(quiet).deps, {
-        bytes: new TextEncoder().encode("not a picture"),
-        pageUrl: URL_SAVED,
-      }),
+      savePicture(depsWith(quiet).deps, pictureOf(new TextEncoder().encode("not a picture"))),
     ).resolves.toStrictEqual({ kind: "refused", reason: "unsupported-page" });
     expect(quiet.uploads).toStrictEqual([]);
   });
