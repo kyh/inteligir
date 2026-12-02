@@ -1,11 +1,12 @@
 import { createORPCErrorFromJson } from "@orpc/client";
 import { toast } from "@repo/ui/lib/toast";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import assert from "node:assert/strict";
+import { afterEach, describe, it, mock } from "node:test";
 
 import { runBulk } from "./bulk-actions.ts";
 
 afterEach(() => {
-  vi.restoreAllMocks();
+  mock.restoreAll();
 });
 
 const closing = (sentence: string) =>
@@ -13,7 +14,7 @@ const closing = (sentence: string) =>
 
 describe("a bulk verb", () => {
   it("counts only what each chunk landed", async () => {
-    const success = vi.spyOn(toast, "success");
+    const success = mock.method(toast, "success");
     await runBulk({
       chunk: 1,
       done: (count) => `Moved ${String(count)} to Reading`,
@@ -22,12 +23,13 @@ describe("a bulk verb", () => {
       run: async ([path]) => await Promise.resolve(path === "taken.md" ? 0 : 1),
       verb: "Moving",
     });
-    expect(success).toHaveBeenCalledWith("Moved 2 to Reading", expect.anything());
+    assert.strictEqual(success.mock.calls.at(-1)?.arguments[0], "Moved 2 to Reading");
+    assert.strictEqual(success.mock.callCount(), 1);
   });
 
   it("says so when none landed", async () => {
-    const success = vi.spyOn(toast, "success");
-    const failed = vi.spyOn(toast, "error");
+    const success = mock.method(toast, "success");
+    const failed = mock.method(toast, "error");
 
     const job = {
       chunk: 5,
@@ -38,14 +40,17 @@ describe("a bulk verb", () => {
     };
 
     await runBulk({ ...job, items: Array.from({ length: 12 }, (_, at) => String(at)) });
-    expect(failed.mock.lastCall?.[0]).toBe("None of these 12 items could be moved.");
+    assert.strictEqual(
+      failed.mock.calls.at(-1)?.arguments[0],
+      "None of these 12 items could be moved.",
+    );
     await runBulk({ ...job, items: ["taken.md"] });
-    expect(failed.mock.lastCall?.[0]).toBe("That item couldn't be moved.");
-    expect(success).not.toHaveBeenCalled();
+    assert.strictEqual(failed.mock.calls.at(-1)?.arguments[0], "That item couldn't be moved.");
+    assert.strictEqual(success.mock.callCount(), 0);
   });
 
   it("says nothing for a run with nothing in it", async () => {
-    const said = [vi.spyOn(toast, "success"), vi.spyOn(toast, "error")];
+    const said = [mock.method(toast, "success"), mock.method(toast, "error")];
     await runBulk({
       chunk: 1,
       done: (count) => `Moved ${String(count)} to Reading`,
@@ -56,12 +61,12 @@ describe("a bulk verb", () => {
     });
 
     for (const toastKind of said) {
-      expect(toastKind).not.toHaveBeenCalled();
+      assert.strictEqual(toastKind.mock.callCount(), 0);
     }
   });
 
   it("words a failure that landed nothing as a failure, not as someone stopping it", async () => {
-    const failed = vi.spyOn(toast, "error");
+    const failed = mock.method(toast, "error");
 
     const job = {
       chunk: 500,
@@ -72,13 +77,14 @@ describe("a bulk verb", () => {
     };
 
     await runBulk({ ...job, items: Array.from({ length: 12 }, (_, at) => String(at)) });
-    expect(failed.mock.lastCall?.[0]).toBe(
+    assert.strictEqual(
+      failed.mock.calls.at(-1)?.arguments[0],
       "None of these 12 items could be deleted. The library didn't answer.",
     );
   });
 
   it("counts what landed when it stops, not what it tried", async () => {
-    const failed = vi.spyOn(toast, "error");
+    const failed = mock.method(toast, "error");
     let asked = 0;
     await runBulk({
       chunk: 2,
@@ -96,11 +102,14 @@ describe("a bulk verb", () => {
       },
       verb: "Moving",
     });
-    expect(failed.mock.lastCall?.[0]).toBe("Stopped after 1 of 5. The library didn't answer.");
+    assert.strictEqual(
+      failed.mock.calls.at(-1)?.arguments[0],
+      "Stopped after 1 of 5. The library didn't answer.",
+    );
   });
 
   it("stops at a chunk that fails, says how far it got, and lets a refusal say its own sentence", async () => {
-    const failed = vi.spyOn(toast, "error");
+    const failed = mock.method(toast, "error");
     const asked: (readonly string[])[] = [];
 
     const job = {
@@ -122,8 +131,11 @@ describe("a bulk verb", () => {
     };
 
     await runBulk({ ...job, run: stopsAtTheSecond(new Error("the socket closed")) });
-    expect(failed.mock.lastCall?.[0]).toBe("Stopped after 2 of 5. The library didn't answer.");
-    expect(asked).toStrictEqual([
+    assert.strictEqual(
+      failed.mock.calls.at(-1)?.arguments[0],
+      "Stopped after 2 of 5. The library didn't answer.",
+    );
+    assert.deepStrictEqual(asked, [
       ["a", "b"],
       ["c", "d"],
     ]);
@@ -138,11 +150,14 @@ describe("a bulk verb", () => {
     });
 
     await runBulk({ ...job, run: stopsAtTheSecond(refusal) });
-    expect(failed.mock.lastCall?.[0]).toBe("Stopped after 2 of 5. Your library is full.");
+    assert.strictEqual(
+      failed.mock.calls.at(-1)?.arguments[0],
+      "Stopped after 2 of 5. Your library is full.",
+    );
   });
 
   it("names what it runs over when that is no item", async () => {
-    const failed = vi.spyOn(toast, "error");
+    const failed = mock.method(toast, "error");
 
     const job = {
       chunk: 1,
@@ -154,13 +169,16 @@ describe("a bulk verb", () => {
     };
 
     await runBulk({ ...job, items: ["https://example.com"] });
-    expect(failed.mock.lastCall?.[0]).toBe("That link couldn't be saved.");
+    assert.strictEqual(failed.mock.calls.at(-1)?.arguments[0], "That link couldn't be saved.");
     await runBulk({ ...job, items: ["https://example.com", "https://example.org"] });
-    expect(failed.mock.lastCall?.[0]).toBe("None of these 2 links could be saved.");
+    assert.strictEqual(
+      failed.mock.calls.at(-1)?.arguments[0],
+      "None of these 2 links could be saved.",
+    );
   });
 
   it("shows a call that takes a while from the first, with nothing after it to stop", async () => {
-    const running = vi.spyOn(toast, "loading");
+    const running = mock.method(toast, "loading");
     await runBulk({
       chunk: 1,
       done: (count) => `Added ${String(count)}`,
@@ -170,11 +188,14 @@ describe("a bulk verb", () => {
       show: "always",
       verb: "Adding",
     });
-    expect(running.mock.calls).toMatchObject([["Adding 1 of 1…", { action: undefined }]]);
+    assert.deepStrictEqual(
+      running.mock.calls.map(({ arguments: [title, options] }) => [title, options?.action]),
+      [["Adding 1 of 1…", undefined]],
+    );
   });
 
   it("offers Stop only while a call after the one in flight is left, and counts through it", async () => {
-    const running = vi.spyOn(toast, "loading");
+    const running = mock.method(toast, "loading");
     await runBulk({
       chunk: 2,
       done: (count) => `Moved ${String(count)} to Reading`,
@@ -183,14 +204,18 @@ describe("a bulk verb", () => {
       run: async (chunk) => await Promise.resolve(chunk.length),
       verb: "Moving",
     });
-    expect(running.mock.calls).toMatchObject([
-      ["Moving 2 of 3…", { action: { label: "Stop" } }],
-      ["Moving 3 of 3…", { action: undefined }],
-    ]);
+    assert.strictEqual(running.mock.callCount(), 2);
+    assert.partialDeepStrictEqual(
+      running.mock.calls.map((call) => call.arguments),
+      [
+        ["Moving 2 of 3…", { action: { label: "Stop" } }],
+        ["Moving 3 of 3…", { action: undefined }],
+      ],
+    );
   });
 
   it("puts the job's button on a closing toast where any landed, stopped or not", async () => {
-    const undo = { label: "Undo", onClick: vi.fn<() => void>() };
+    const undo = { label: "Undo", onClick: mock.fn() };
 
     const job = {
       action: () => undo,
@@ -216,17 +241,18 @@ describe("a bulk verb", () => {
       run: async () => await Promise.reject(new Error("the socket closed")),
     });
 
-    expect(closing("Put 2 in Deleted")).toHaveProperty("action", undo);
-    expect(closing("Stopped after 1 of 2. The library didn't answer.")).toHaveProperty(
-      "action",
-      undo,
+    assert.partialDeepStrictEqual(closing("Put 2 in Deleted"), { action: undo });
+    assert.partialDeepStrictEqual(closing("Stopped after 1 of 2. The library didn't answer."), {
+      action: undo,
+    });
+    assert.ok(
+      "action" in
+        (closing("None of these 2 items could be put in Deleted. The library didn't answer.") ??
+          {}),
     );
-    expect(
-      closing("None of these 2 items could be put in Deleted. The library didn't answer."),
-    ).toHaveProperty("action");
   });
 
-  it.each([
+  for (const [_case, run, sentence] of [
     ["landed", async () => await Promise.resolve(1), "Moved 2 to Reading"],
     [
       "landed nothing",
@@ -238,16 +264,19 @@ describe("a bulk verb", () => {
       async () => await Promise.reject(new Error("the socket closed")),
       "None of these 2 items could be moved. The library didn't answer.",
     ],
-  ])("offers no Stop on the toast of a run that %s", async (_case, run, sentence) => {
-    await runBulk({
-      chunk: 1,
-      done: (count) => `Moved ${String(count)} to Reading`,
-      items: ["a", "b"],
-      past: "moved",
-      run,
-      verb: "Moving",
+  ] as const) {
+    it(`offers no Stop on the toast of a run that ${_case}`, async () => {
+      await runBulk({
+        chunk: 1,
+        done: (count) => `Moved ${String(count)} to Reading`,
+        items: ["a", "b"],
+        past: "moved",
+        run,
+        verb: "Moving",
+      });
+      const shown = closing(sentence);
+      assert.notStrictEqual(shown, undefined);
+      assert.ok(shown === undefined || !("action" in shown) || shown.action === undefined);
     });
-    expect(closing(sentence)).toBeDefined();
-    expect(closing(sentence)).not.toHaveProperty("action.label", "Stop");
-  });
+  }
 });

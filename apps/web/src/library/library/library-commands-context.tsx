@@ -8,7 +8,7 @@ import { libraryCommands } from "./library-commands.ts";
 import type { LibraryCommands } from "./library-commands.ts";
 import { useLibraryVerbs } from "./library-verbs.ts";
 
-export const LibraryCommandsContext = createContext<LibraryCommands | null>(null);
+const LibraryCommandsContext = createContext<LibraryCommands | null>(null);
 
 export const LibraryCommandsProvider = ({ children }: { children: ReactNode }) => {
   const { wire, workspace } = usePageLibrary();
