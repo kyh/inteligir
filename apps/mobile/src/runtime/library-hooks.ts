@@ -6,8 +6,8 @@ import { UNREACHABLE } from "@repo/contract/rpc/call-outcome";
 import { refusalText } from "@repo/contract/rpc/refusal-text";
 import type { V1Client } from "@repo/contract/rpc/v1-contract";
 import { isOrpcError } from "@repo/contract/rpc/v1-errors";
-import { online } from "../ui/needs-connection";
-import type { PhoneLibrary } from "./compose-runtime";
+import { online } from "../ui/needs-connection.ts";
+import type { PhoneLibrary } from "./compose-runtime.ts";
 
 export const LibraryContext = createContext<PhoneLibrary | null>(null);
 

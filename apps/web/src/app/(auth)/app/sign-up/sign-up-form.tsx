@@ -9,14 +9,8 @@ import type { SignUpCodeRequest } from "@repo/contract/account/account-schema";
 import { SIGN_IN_PATH } from "@repo/contract/library-page";
 import { Button } from "@repo/ui/components/button";
 
-import {
-  AuthError,
-  AuthField,
-  AuthShell,
-  fieldValue,
-  leaveForm,
-  useAuthSubmit,
-} from "#/components/auth-shell.tsx";
+import { AuthError, AuthField, AuthShell } from "#/components/auth-shell.tsx";
+import { fieldValue, leaveForm, useAuthSubmit } from "#/components/auth-submit.ts";
 import { SignInCode } from "#/components/sign-in-code.tsx";
 import { AUTH_FALLBACK_ERROR } from "#/lib/auth-client.ts";
 import { authPageHref, signedInLanding } from "#/lib/next-path.ts";

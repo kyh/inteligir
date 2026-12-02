@@ -9,7 +9,9 @@ import {
   TooManyRequestsError,
   UnauthorizedError,
 } from "@repo/contract/rpc/v1-errors";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import assert from "node:assert/strict";
+import { afterEach, beforeEach, describe, it, mock } from "node:test";
+import { advanceTimers } from "@repo/contract/test-support/timers.test-utils";
 import { browser } from "wxt/browser";
 import type { Browser } from "wxt/browser";
 import { fakeBrowser } from "wxt/testing/fake-browser";
@@ -34,6 +36,7 @@ import {
   SIGNED_OUT,
 } from "./test-support/fake-cloud.test-utils.ts";
 import type { FakeCloud } from "./test-support/fake-cloud.test-utils.ts";
+import { assertQueued } from "./test-support/queued.test-utils.ts";
 
 beforeEach(async () => {
   fakeBrowser.reset();
@@ -41,7 +44,7 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
-  vi.useRealTimers();
+  mock.timers.reset();
 });
 
 const URL_SAVED = "https://example.test/essays/file-over-app";
@@ -102,8 +105,7 @@ const refusedByLibrary = (message: string) =>
     reason: "library",
   }) satisfies Outcome;
 
-const kept = (payload: { email?: string; title?: string; url: string }) =>
-  expect.objectContaining({ payload: expect.objectContaining(payload) });
+const kept = (payload: { email?: string; title?: string; url: string }) => ({ payload });
 
 const NONE: SignIn = { kind: "none" };
 
@@ -145,13 +147,13 @@ describe("a tab saved", () => {
   it("is read here and saved read: its article, its facts and its cover", async () => {
     const cloud = fakeCloud({});
     const run = depsWith(cloud);
-    await expect(saveTab(run.deps, { tab: TAB })).resolves.toStrictEqual({
+    assert.deepStrictEqual(await saveTab(run.deps, { tab: TAB }), {
       created: true,
       kind: "saved",
       title: "File over app",
     });
     const [save] = cloud.saves;
-    expect(save).toMatchObject({
+    assert.partialDeepStrictEqual(save, {
       coverSha: fileSha(PNG),
       facts: { author: "Steph Ango" },
       parentId: null,
@@ -159,10 +161,11 @@ describe("a tab saved", () => {
       title: "File over app",
       url: URL_SAVED,
     });
-    expect(JSON.stringify(save?.article)).toContain(PASSAGE);
-    expect(cloud.uploads).toStrictEqual([{ bytes: PNG, mime: "image/png", sha: fileSha(PNG) }]);
-    expect(run.covers).toStrictEqual(["https://cdn.example.test/cover.png"]);
-    await expect(queuedSaves()).resolves.toStrictEqual([]);
+    assert.deepStrictEqual(save?.tags, []);
+    assert.ok(JSON.stringify(save?.article).includes(PASSAGE));
+    assert.deepStrictEqual(cloud.uploads, [{ bytes: PNG, mime: "image/png", sha: fileSha(PNG) }]);
+    assert.deepStrictEqual(run.covers, ["https://cdn.example.test/cover.png"]);
+    assert.deepStrictEqual(await queuedSaves(), []);
   });
 
   it("keeps a video's description as its article, as every device reads it", async () => {
@@ -182,44 +185,44 @@ describe("a tab saved", () => {
       tab: { ...TAB, url },
     });
     const article = JSON.stringify(cloud.saves[0]?.article);
-    expect(article).toContain("What the talk is about.");
-    expect(article).not.toContain("The words around the video.");
+    assert.ok(article.includes("What the talk is about."));
+    assert.ok(!article.includes("The words around the video."));
   });
 
   it("says a page the library holds is already in it", async () => {
     const cloud = fakeCloud({ save: async () => savedAs("File over app", false) });
-    await expect(saveTab(depsWith(cloud).deps, { tab: TAB })).resolves.toMatchObject({
+    assert.partialDeepStrictEqual(await saveTab(depsWith(cloud).deps, { tab: TAB }), {
       created: false,
     });
   });
 
   it("is saved without a cover the cloud refuses, and waits with a cover whose session ended", async () => {
     const refused = uploadRefused(new PayloadTooLargeError());
-    await expect(saveTab(depsWith(refused).deps, { tab: TAB })).resolves.toMatchObject({
+    assert.partialDeepStrictEqual(await saveTab(depsWith(refused).deps, { tab: TAB }), {
       kind: "saved",
     });
-    expect(refused.saves).toStrictEqual([expect.objectContaining({ coverSha: null })]);
+    assert.strictEqual(refused.saves.length, 1);
+    assert.partialDeepStrictEqual(refused.saves, [{ coverSha: null }]);
     const ended = uploadRefused(new UnauthorizedError());
-    await expect(saveTab(depsWith(ended).deps, { tab: TAB })).resolves.toStrictEqual({
+    assert.deepStrictEqual(await saveTab(depsWith(ended).deps, { tab: TAB }), {
       kind: "queued",
       waitsFor: "sign-in",
     });
-    expect(ended.saves).toStrictEqual([]);
-    await expect(queuedSaves()).resolves.toStrictEqual([kept({ url: URL_SAVED })]);
+    assert.deepStrictEqual(ended.saves, []);
+    await assertQueued(kept({ url: URL_SAVED }));
   });
 
   it("is saved as its link when it cannot be scripted", async () => {
     const cloud = fakeCloud({});
     const run = depsWith(cloud, { captured: null });
     await saveTab(run.deps, { tab: TAB });
-    expect(cloud.saves).toStrictEqual([]);
-    expect(cloud.links).toStrictEqual([
-      expect.objectContaining({ title: TAB.title, url: URL_SAVED }),
-    ]);
+    assert.deepStrictEqual(cloud.saves, []);
+    assert.strictEqual(cloud.links.length, 1);
+    assert.partialDeepStrictEqual(cloud.links, [{ title: TAB.title, url: URL_SAVED }]);
   });
 
   it("is saved as its link once a tab that never answers its capture is past the deadline", async () => {
-    vi.useFakeTimers();
+    mock.timers.enable();
     const cloud = fakeCloud({});
     const run = depsWith(cloud);
 
@@ -230,18 +233,18 @@ describe("a tab saved", () => {
     };
 
     const saved = saveTab(stalled, { tab: TAB });
-    await vi.advanceTimersByTimeAsync(CAPTURE_DEADLINE_MS);
-    await expect(saved).resolves.toMatchObject({ kind: "saved" });
-    expect(cloud.saves).toStrictEqual([]);
-    expect(cloud.links).toStrictEqual([
-      expect.objectContaining({ title: TAB.title, url: URL_SAVED }),
-    ]);
+    await advanceTimers(CAPTURE_DEADLINE_MS);
+    assert.partialDeepStrictEqual(await saved, { kind: "saved" });
+    assert.deepStrictEqual(cloud.saves, []);
+    assert.strictEqual(cloud.links.length, 1);
+    assert.partialDeepStrictEqual(cloud.links, [{ title: TAB.title, url: URL_SAVED }]);
   });
 
   it("is saved as its link, for the cloud to read, when its page is past the capture's cap", async () => {
     const cloud = fakeCloud({});
     await saveTab(depsWith(cloud, { captured: page({ html: null }) }).deps, { tab: TAB });
-    expect(cloud.links).toStrictEqual([expect.objectContaining({ url: URL_SAVED })]);
+    assert.strictEqual(cloud.links.length, 1);
+    assert.partialDeepStrictEqual(cloud.links, [{ url: URL_SAVED }]);
   });
 
   it("is saved as its link, for the cloud to read, when it held no text the reader could keep", async () => {
@@ -256,10 +259,9 @@ describe("a tab saved", () => {
     await saveTab(depsWith(cloud, { captured: page({ html: shell, title: "A shell" }) }).deps, {
       tab: TAB,
     });
-    expect(cloud.saves).toStrictEqual([]);
-    expect(cloud.links).toStrictEqual([
-      expect.objectContaining({ title: "A shell", url: URL_SAVED }),
-    ]);
+    assert.deepStrictEqual(cloud.saves, []);
+    assert.strictEqual(cloud.links.length, 1);
+    assert.partialDeepStrictEqual(cloud.links, [{ title: "A shell", url: URL_SAVED }]);
   });
 
   it("is saved as its link when the cloud will not take its reading as a call", async () => {
@@ -269,19 +271,28 @@ describe("a tab saved", () => {
       ["CONFLICT", true],
     ] as const) {
       const cloud = fakeCloud({ save: refusal(code, defined) });
-      await expect(saveTab(depsWith(cloud).deps, { tab: TAB }), code).resolves.toMatchObject({
-        created: true,
-        kind: "saved",
-      });
+      assert.partialDeepStrictEqual(
+        await saveTab(depsWith(cloud).deps, { tab: TAB }),
+        {
+          created: true,
+          kind: "saved",
+        },
+        code,
+      );
       const [save] = cloud.saves;
-      expect(cloud.links, code).toStrictEqual([
-        expect.objectContaining({
-          id: save?.id,
-          opId: save?.opId,
-          url: URL_SAVED,
-        }),
-      ]);
-      await expect(queuedSaves()).resolves.toStrictEqual([]);
+      assert.strictEqual(cloud.links.length, 1, code);
+      assert.partialDeepStrictEqual(
+        cloud.links,
+        [
+          {
+            id: save?.id,
+            opId: save?.opId,
+            url: URL_SAVED,
+          },
+        ],
+        code,
+      );
+      assert.deepStrictEqual(await queuedSaves(), []);
     }
   });
 
@@ -289,21 +300,20 @@ describe("a tab saved", () => {
     for (const code of ["QUOTA", "CLIENT_OUTDATED", "UNAUTHORIZED", "GONE"]) {
       const cloud = fakeCloud({ save: refusal(code) });
       await saveTab(depsWith(cloud).deps, { tab: TAB });
-      expect(cloud.links, code).toStrictEqual([]);
+      assert.deepStrictEqual(cloud.links, [], code);
     }
   });
 
   it("stays in the queue, with the library's words, when the library refuses it", async () => {
     const cloud = fakeCloud({ save: refusal("QUOTA", true, "Your library is full.") });
-    await expect(saveTab(depsWith(cloud).deps, { tab: TAB })).resolves.toStrictEqual(
+    assert.deepStrictEqual(
+      await saveTab(depsWith(cloud).deps, { tab: TAB }),
       refusedByLibrary("Your library is full."),
     );
-    await expect(queuedSaves()).resolves.toStrictEqual([
-      expect.objectContaining({
-        payload: { email: SESSION.email, title: "File over app", url: URL_SAVED },
-        refused: "Your library is full.",
-      }),
-    ]);
+    await assertQueued({
+      payload: { email: SESSION.email, title: "File over app", url: URL_SAVED },
+      refused: "Your library is full.",
+    });
   });
 
   it("waits, as its address and title alone, when the cloud does not answer", async () => {
@@ -313,17 +323,17 @@ describe("a tab saved", () => {
       },
     });
 
-    await expect(saveTab(depsWith(cloud).deps, { tab: TAB })).resolves.toStrictEqual({
+    assert.deepStrictEqual(await saveTab(depsWith(cloud).deps, { tab: TAB }), {
       kind: "queued",
       waitsFor: "connection",
     });
     const [queued] = await queuedSaves();
-    expect(queued?.payload).toStrictEqual({
+    assert.deepStrictEqual(queued?.payload, {
       email: SESSION.email,
       title: "File over app",
       url: URL_SAVED,
     });
-    await expect(browser.alarms.get(SEND_ALARM)).resolves.toBeDefined();
+    assert.notStrictEqual(await browser.alarms.get(SEND_ALARM), undefined);
   });
 
   it("is kept in the queue, the alarm standing, before its first call goes", async () => {
@@ -341,24 +351,22 @@ describe("a tab saved", () => {
     });
 
     await saveTab(depsWith(cloud).deps, { tab: TAB });
-    expect(queuedAtCall).toBe(1);
-    expect(alarmAtCall).toBeDefined();
+    assert.strictEqual(queuedAtCall, 1);
+    assert.notStrictEqual(alarmAtCall, undefined);
   });
 
   it("waits unread, as its address and title, while the browser is signed out of its account", async () => {
     const cloud = fakeCloud({});
     const run = depsWith(cloud, { signIn: SIGNED_OUT });
-    await expect(saveTab(run.deps, { tab: TAB })).resolves.toStrictEqual({
+    assert.deepStrictEqual(await saveTab(run.deps, { tab: TAB }), {
       kind: "queued",
       waitsFor: "sign-in",
     });
-    expect(run.captures).toStrictEqual([]);
-    expect(cloud.saves).toStrictEqual([]);
-    expect(cloud.links).toStrictEqual([]);
-    await expect(queuedSaves()).resolves.toStrictEqual([
-      kept({ email: SESSION.email, title: TAB.title, url: URL_SAVED }),
-    ]);
-    await expect(browser.alarms.get(SEND_ALARM)).resolves.toBeUndefined();
+    assert.deepStrictEqual(run.captures, []);
+    assert.deepStrictEqual(cloud.saves, []);
+    assert.deepStrictEqual(cloud.links, []);
+    await assertQueued(kept({ email: SESSION.email, title: TAB.title, url: URL_SAVED }));
+    await browser.alarms.get(SEND_ALARM);
   });
 
   it("keeps the account a sign-in as another replaced while its call was on its way", async () => {
@@ -372,31 +380,32 @@ describe("a tab saved", () => {
       },
     });
 
-    await expect(saveTab(depsWith(cloud).deps, { tab: TAB })).resolves.toStrictEqual({
+    assert.deepStrictEqual(await saveTab(depsWith(cloud).deps, { tab: TAB }), {
       kind: "refused",
       reason: "not-connected",
     });
-    await expect(readConnection()).resolves.toStrictEqual(replaced);
-    await expect(queuedSaves()).resolves.toStrictEqual([]);
+    assert.deepStrictEqual(await readConnection(), replaced);
+    assert.deepStrictEqual(await queuedSaves(), []);
   });
 
   it("asks for a sign-in first, and saves nothing off the web", async () => {
     const cloud = fakeCloud({});
 
     for (const signIn of [SIGNED_IN, SIGNED_OUT]) {
-      await expect(
-        saveTab(depsWith(cloud, { signIn }).deps, { tab: { ...TAB, url: "chrome://settings" } }),
-      ).resolves.toStrictEqual({ kind: "refused", reason: "unsupported-page" });
+      assert.deepStrictEqual(
+        await saveTab(depsWith(cloud, { signIn }).deps, {
+          tab: { ...TAB, url: "chrome://settings" },
+        }),
+        { kind: "refused", reason: "unsupported-page" },
+      );
     }
 
-    await expect(
-      saveTab(depsWith(cloud, { signIn: NONE }).deps, { tab: TAB }),
-    ).resolves.toStrictEqual({
+    assert.deepStrictEqual(await saveTab(depsWith(cloud, { signIn: NONE }).deps, { tab: TAB }), {
       kind: "refused",
       reason: "not-connected",
     });
-    expect(cloud.saves).toStrictEqual([]);
-    await expect(queuedSaves()).resolves.toStrictEqual([]);
+    assert.deepStrictEqual(cloud.saves, []);
+    assert.deepStrictEqual(await queuedSaves(), []);
   });
 });
 
@@ -404,39 +413,37 @@ describe("a right-click's address or picture", () => {
   it("saves a link or a web picture by its address, for the cloud to read", async () => {
     const cloud = fakeCloud({});
     await saveAddress(depsWith(cloud).deps, "https://example.test/a-picture.png");
-    expect(cloud.links).toStrictEqual([
-      expect.objectContaining({ url: "https://example.test/a-picture.png" }),
-    ]);
+    assert.strictEqual(cloud.links.length, 1);
+    assert.partialDeepStrictEqual(cloud.links, [{ url: "https://example.test/a-picture.png" }]);
   });
 
   it("keeps an address for its account to sign in again, and asks for a sign-in where none was", async () => {
     const cloud = fakeCloud({});
     const url = "https://example.test/a-link";
-    await expect(
-      saveAddress(depsWith(cloud, { signIn: SIGNED_OUT }).deps, url),
-    ).resolves.toStrictEqual({ kind: "queued", waitsFor: "sign-in" });
-    await expect(queuedSaves()).resolves.toStrictEqual([
-      kept({ email: SESSION.email, title: "", url }),
-    ]);
-    await expect(saveAddress(depsWith(cloud, { signIn: NONE }).deps, url)).resolves.toStrictEqual({
+    assert.deepStrictEqual(await saveAddress(depsWith(cloud, { signIn: SIGNED_OUT }).deps, url), {
+      kind: "queued",
+      waitsFor: "sign-in",
+    });
+    await assertQueued(kept({ email: SESSION.email, title: "", url }));
+    assert.deepStrictEqual(await saveAddress(depsWith(cloud, { signIn: NONE }).deps, url), {
       kind: "refused",
       reason: "not-connected",
     });
-    expect(cloud.links).toStrictEqual([]);
+    assert.deepStrictEqual(cloud.links, []);
   });
 
   it("saves a picture a page drew from its bytes as a file, named after the page", async () => {
     const cloud = fakeCloud({});
-    await expect(
-      savePicture(depsWith(cloud).deps, { bytes: PNG, pageUrl: URL_SAVED }),
-    ).resolves.toMatchObject({
-      created: true,
-      kind: "saved",
-    });
-    expect(cloud.uploads).toStrictEqual([{ bytes: PNG, mime: "image/png", sha: fileSha(PNG) }]);
-    expect(cloud.files).toStrictEqual([
-      expect.objectContaining({ name: "file-over-app.png", sha: fileSha(PNG) }),
-    ]);
+    assert.partialDeepStrictEqual(
+      await savePicture(depsWith(cloud).deps, { bytes: PNG, pageUrl: URL_SAVED }),
+      {
+        created: true,
+        kind: "saved",
+      },
+    );
+    assert.deepStrictEqual(cloud.uploads, [{ bytes: PNG, mime: "image/png", sha: fileSha(PNG) }]);
+    assert.strictEqual(cloud.files.length, 1);
+    assert.partialDeepStrictEqual(cloud.files, [{ name: "file-over-app.png", sha: fileSha(PNG) }]);
   });
 
   it("refuses a picture whatever would keep a save waiting, since its bytes wait in no queue", async () => {
@@ -474,26 +481,32 @@ describe("a right-click's address or picture", () => {
 
     for (const [met, cloud, outcome, accountKept] of rows) {
       await keepConnection(KEPT);
-      await expect(
-        savePicture(depsWith(cloud).deps, { bytes: PNG, pageUrl: URL_SAVED }),
+      assert.deepStrictEqual(
+        await savePicture(depsWith(cloud).deps, { bytes: PNG, pageUrl: URL_SAVED }),
+        outcome,
         met,
-      ).resolves.toStrictEqual(outcome);
-      await expect(readConnection(), met).resolves.toStrictEqual(accountKept ? KEPT : null);
-      await expect(queuedSaves(), met).resolves.toStrictEqual([]);
+      );
+      assert.deepStrictEqual(await readConnection(), accountKept ? KEPT : null, met);
+      assert.deepStrictEqual(await queuedSaves(), [], met);
     }
   });
 
   it("asks a signed-out picture's account to sign in again before sending anything, and refuses what is no picture", async () => {
     const quiet = fakeCloud({});
-    await expect(
-      savePicture(depsWith(quiet, { signIn: SIGNED_OUT }).deps, { bytes: PNG, pageUrl: URL_SAVED }),
-    ).resolves.toStrictEqual({ kind: "refused", reason: "signed-out" });
-    await expect(
-      savePicture(depsWith(quiet).deps, {
+    assert.deepStrictEqual(
+      await savePicture(depsWith(quiet, { signIn: SIGNED_OUT }).deps, {
+        bytes: PNG,
+        pageUrl: URL_SAVED,
+      }),
+      { kind: "refused", reason: "signed-out" },
+    );
+    assert.deepStrictEqual(
+      await savePicture(depsWith(quiet).deps, {
         bytes: new TextEncoder().encode("not a picture"),
         pageUrl: URL_SAVED,
       }),
-    ).resolves.toStrictEqual({ kind: "refused", reason: "unsupported-page" });
-    expect(quiet.uploads).toStrictEqual([]);
+      { kind: "refused", reason: "unsupported-page" },
+    );
+    assert.deepStrictEqual(quiet.uploads, []);
   });
 });

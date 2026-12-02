@@ -3,7 +3,7 @@ import type { z } from "zod";
 import type { listedItemSchema } from "@repo/contract/library/library-wire";
 import { shownTitle } from "@repo/contract/items/item-name";
 import { useFileUri } from "#/runtime/library-hooks.ts";
-import { cardCaption } from "./card-caption";
+import { cardCaption } from "./card-caption.ts";
 
 export type ListedItem = z.infer<typeof listedItemSchema>;
 

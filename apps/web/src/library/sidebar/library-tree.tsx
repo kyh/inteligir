@@ -30,7 +30,7 @@ import type { ComponentProps, MouseEvent, ReactNode } from "react";
 
 import { useLibraryQueries } from "../cloud/library-context.tsx";
 import { libraryHref, scopeAddress } from "../library-address.ts";
-import { useLibraryCommands } from "../library/library-commands.tsx";
+import { useLibraryCommands } from "../library/library-commands-context.tsx";
 import { usePref, windowLayout } from "../prefs.ts";
 import type { ContainerNode } from "../library/folder-paths.ts";
 

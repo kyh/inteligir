@@ -1,6 +1,6 @@
 import { Directory, File, Paths } from "expo-file-system";
-import { settle } from "../lib/settle";
-import type { FileFolder } from "./file-cache";
+import { settle } from "../lib/settle.ts";
+import type { FileFolder } from "./file-cache.ts";
 
 const PARTIAL_SUFFIX = ".partial";
 

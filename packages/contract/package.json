@@ -64,7 +64,8 @@
     "./test-support/seeded-random.test-utils": "./src/test-support/seeded-random.test-utils.ts",
     "./text/clip-text": "./src/text/clip-text.ts",
     "./text/safe-decode": "./src/text/safe-decode.ts",
-    "./test-support/timers.test-utils": "./src/test-support/timers.test-utils.ts"
+    "./test-support/timers.test-utils": "./src/test-support/timers.test-utils.ts",
+    "./test-support/raw-imports.test-utils": "./src/test-support/raw-imports.test-utils.ts"
   },
   "scripts": {
     "test": "node --test --test-concurrency=2 --max-old-space-size=512 --no-experimental-webstorage \"src/**/*.test.ts\"",

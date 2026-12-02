@@ -3,7 +3,7 @@ import type { PathRef, SlateEditor, TElement, TRange } from "platejs";
 import { createPlatePlugin } from "platejs/react";
 
 import { keptFileType } from "@repo/contract/items/item-kind";
-import { toast } from "@repo/ui/components/sonner";
+import { toast } from "@repo/ui/lib/toast";
 
 import { getEditorHostIo } from "@repo/editor/host-io";
 import type { EditorHostIo } from "@repo/editor/host-io";

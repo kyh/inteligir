@@ -12,7 +12,7 @@
     "generate": "next typegen",
     "prebuild": "node scripts/write-licenses.ts",
     "start": "pnpm with-env next start -p 5174",
-    "test": "vitest run",
+    "test": "node --test --test-concurrency=2 --no-experimental-webstorage --import @repo/contract/test-support/raw-imports.test-utils --import ./src/test-support/console-error-gate.test-utils.ts \"src/**/*.test.ts\" && vitest run",
     "typecheck": "tsc --noEmit && tsc --noEmit -p scripts",
     "with-env": "dotenv -e ../../.env.database -e ../../.env --"
   },

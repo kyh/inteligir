@@ -6,14 +6,8 @@ import { z } from "zod";
 
 import { Button } from "@repo/ui/components/button";
 
-import {
-  AuthError,
-  AuthField,
-  AuthShell,
-  fieldValue,
-  leaveForm,
-  useAuthSubmit,
-} from "#/components/auth-shell.tsx";
+import { AuthError, AuthField, AuthShell } from "#/components/auth-shell.tsx";
+import { fieldValue, leaveForm, useAuthSubmit } from "#/components/auth-submit.ts";
 import { SignInCode } from "#/components/sign-in-code.tsx";
 import { authClient, authErrorMessage } from "#/lib/auth-client.ts";
 import { authPageHref, signedInLanding } from "#/lib/next-path.ts";

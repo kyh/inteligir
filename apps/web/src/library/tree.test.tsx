@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { forgetAccountStorage } from "./cloud/account-storage.ts";
 import { windowLayout } from "./prefs.ts";
-import { fakePageLibrary } from "./test-support/fake-page-library.test-utils.tsx";
+import { fakePageLibrary } from "./test-support/fake-page-library.test-utils.ts";
 import { addressed, openedOver, renderLibraryAt } from "./test-support/library-page.test-utils.tsx";
 
 const pageAt = async (entry: string, cell: FakeCell) => {

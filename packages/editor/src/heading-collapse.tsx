@@ -5,44 +5,21 @@ import type { TElement } from "platejs";
 import { createPlatePlugin, useEditorRef, useEditorSelector } from "platejs/react";
 import type { RenderNodeWrapper } from "platejs/react";
 import { ChevronDown as ChevronDownIcon } from "@untitledui/icons";
-import { z } from "zod";
 import { useStore } from "zustand";
-import { persist } from "zustand/middleware";
 import { shallow } from "zustand/shallow";
-import { createStore } from "zustand/vanilla";
 
 import { Tooltip } from "@repo/ui/components/tooltip";
 import { cn } from "@repo/ui/lib/cn";
 
+import { foldsStore } from "@repo/editor/heading-folds";
 import { blockId } from "@repo/editor/headless/node-props";
 import { OpenItemPlugin } from "@repo/editor/open-item";
-
-const STORAGE_KEY = "inteligir.collapsed-headings";
 
 export const HEADING_RANK = new Map<string, number>([
   [KEYS.h1, 1],
   [KEYS.h2, 2],
   [KEYS.h3, 3],
 ]);
-
-type Folds = Readonly<Record<string, readonly string[]>>;
-
-const STORED_FOLDS = z.record(z.string(), z.array(z.string()));
-
-const foldsStore = createStore<Folds>()(
-  persist(() => ({}), {
-    merge: (stored) => STORED_FOLDS.safeParse(stored).data ?? {},
-    name: STORAGE_KEY,
-  }),
-);
-
-if (typeof window !== "undefined") {
-  window.addEventListener("storage", (event) => {
-    if (event.key === STORAGE_KEY) {
-      void foldsStore.persist.rehydrate();
-    }
-  });
-}
 
 const headingIds = (children: readonly TElement[]) =>
   new Set(
@@ -64,10 +41,6 @@ const toggleFold = (itemId: string, headingId: string, children: readonly TEleme
 
     return kept.length === 0 ? others : { ...others, [itemId]: kept };
   }, true);
-};
-
-export const forgetHeadingFolds = () => {
-  foldsStore.setState({}, true);
 };
 
 const NO_FOLDS: readonly string[] = [];

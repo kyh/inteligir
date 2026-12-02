@@ -3,8 +3,9 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
 import type { PageLibrary } from "../cloud/library-context.tsx";
-import { fakePageLibrary, renderOnLibrary } from "../test-support/fake-page-library.test-utils.tsx";
-import type { CellCall } from "../test-support/fake-page-library.test-utils.tsx";
+import { fakePageLibrary } from "../test-support/fake-page-library.test-utils.ts";
+import { renderOnLibrary } from "../test-support/render-on-library.test-utils.tsx";
+import type { CellCall } from "../test-support/fake-page-library.test-utils.ts";
 import { AccountSection } from "./account-section.tsx";
 
 const { betterAuth, network } = await vi.hoisted(async () => {

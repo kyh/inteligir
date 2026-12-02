@@ -11,9 +11,10 @@ import { useIsMutating, useMutation, useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 
 import { useLibraryQueries, useLibraryWrites, usePageLibrary } from "../cloud/library-context.tsx";
-import { CellAnswer, cellStanding } from "../cloud/needs-connection.tsx";
+import { cellStanding } from "../cloud/cell-standing.ts";
+import { CellAnswer } from "../cloud/needs-connection.tsx";
 import { isUrlItem, readsFileText } from "../library/item-labels.ts";
-import { useLibraryCommands } from "../library/library-commands.tsx";
+import { useLibraryCommands } from "../library/library-commands-context.tsx";
 import { folderPaths } from "../library/folder-paths.ts";
 import { PropertiesPanel } from "./properties-panel.tsx";
 

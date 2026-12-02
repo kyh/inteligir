@@ -7,7 +7,7 @@ import type { BodyBlock } from "@repo/contract/library/derive-item";
 import { NEEDS_CONNECTION } from "@repo/contract/needs-connection";
 
 import { Button } from "@repo/ui/components/button";
-import { toast } from "@repo/ui/components/sonner";
+import { toast } from "@repo/ui/lib/toast";
 import { cn } from "@repo/ui/lib/cn";
 
 import { layBody } from "@repo/editor/headless/body/lay-body";

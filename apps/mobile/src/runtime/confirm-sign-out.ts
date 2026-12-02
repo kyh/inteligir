@@ -1,5 +1,5 @@
 import { Alert } from "react-native";
-import type { AppRuntime, LogoutOutcome } from "./compose-runtime";
+import type { AppRuntime, LogoutOutcome } from "./compose-runtime.ts";
 
 const waitingLine = (saves: number) =>
   saves === 1

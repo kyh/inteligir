@@ -11,7 +11,7 @@ import { useNow } from "../relative-time.ts";
 import { ItemCard } from "./item-card.tsx";
 import { ItemMenu } from "./item-menu.tsx";
 import type { ItemMenuState, MenuOpener } from "./item-menu.tsx";
-import { useLibraryCommands } from "./library-commands.tsx";
+import { useLibraryCommands } from "./library-commands-context.tsx";
 import { shortcutFor } from "../shortcuts.ts";
 import type { ShortcutIn } from "../shortcuts.ts";
 import { isSelected, selectedIn, targetOf } from "./library-selection.ts";
