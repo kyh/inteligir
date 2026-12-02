@@ -1,4 +1,3 @@
-import path from "node:path";
 import babel from "@rolldown/plugin-babel";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import { configDefaults, defineConfig } from "vitest/config";
@@ -22,19 +21,9 @@ const reactCompiler = async () =>
 
 export default defineConfig({
   plugins: [react()],
-  resolve: { alias: { "@repo/editor": path.resolve(import.meta.dirname, "src") } },
   test: {
     maxWorkers: 2,
     projects: [
-      {
-        extends: true,
-        test: {
-          execArgv: ["--max-old-space-size=512"],
-          include: ["src/**/*.test.ts"],
-          name: "editor",
-          testTimeout: 20_000,
-        },
-      },
       {
         extends: true,
         plugins: [reactCompiler()],

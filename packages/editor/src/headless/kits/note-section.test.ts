@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import { NodeApi, createSlateEditor } from "platejs";
 import type { SlateEditor, TElement } from "platejs";
 
@@ -33,8 +34,8 @@ describe("a block's section as the editor makes blocks", () => {
     const editor = clipped();
     editor.tf.splitNodes({ at: { offset: 3, path: [1, 0] } });
     const [, page, split] = sectionsOf(editor);
-    expect(page).toStrictEqual(["page", "article"]);
-    expect(split?.[1]).toBe("note");
+    assert.deepStrictEqual(page, ["page", "article"]);
+    assert.strictEqual(split?.[1], "note");
   });
 
   it("keeps the article's words in the article when Enter opens a line before them", () => {
@@ -42,7 +43,7 @@ describe("a block's section as the editor makes blocks", () => {
     editor.tf.select({ offset: 0, path: [1, 0] });
     editor.tf.insertBreak();
     editor.tf.insertText("my line", { at: { offset: 0, path: [1, 0] } });
-    expect(linesOf(editor)).toStrictEqual([
+    assert.deepStrictEqual(linesOf(editor), [
       ["my words", "note"],
       ["my line", "note"],
       ["the page", "article"],
@@ -55,7 +56,7 @@ describe("a block's section as the editor makes blocks", () => {
     editor.tf.insertBreak();
     editor.tf.select({ offset: 3, path: [1, 0] });
     editor.tf.insertBreak();
-    expect(linesOf(editor)).toStrictEqual([
+    assert.deepStrictEqual(linesOf(editor), [
       ["my words", "note"],
       ["the", "article"],
       [" page", "note"],
@@ -71,7 +72,7 @@ describe("a block's section as the editor makes blocks", () => {
     editor.tf.select({ offset: 0, path: [1, 0] });
     editor.tf.insertBreak();
     editor.tf.insertText("typed");
-    expect(linesOf(editor)).toStrictEqual([
+    assert.deepStrictEqual(linesOf(editor), [
       ["my words", "note"],
       ["", "article"],
       ["typed", "note"],
@@ -88,7 +89,7 @@ describe("a block's section as the editor makes blocks", () => {
 
     editor.tf.insertNodes({ ...copied, id: "pasted" }, { at: [2] });
     editor.tf.insertNodes({ children: [{ text: "typed" }], id: "typed", type: "p" }, { at: [1] });
-    expect(sectionsOf(editor)).toStrictEqual([
+    assert.deepStrictEqual(sectionsOf(editor), [
       ["mine", "note"],
       ["typed", "note"],
       ["page", "article"],
@@ -99,9 +100,9 @@ describe("a block's section as the editor makes blocks", () => {
   it("puts an article's block back in the article on undo", () => {
     const editor = clipped();
     editor.tf.removeNodes({ at: [1] });
-    expect(sectionsOf(editor)).toStrictEqual([["mine", "note"]]);
+    assert.deepStrictEqual(sectionsOf(editor), [["mine", "note"]]);
     editor.tf.undo();
-    expect(sectionsOf(editor)).toStrictEqual([
+    assert.deepStrictEqual(sectionsOf(editor), [
       ["mine", "note"],
       ["page", "article"],
     ]);
@@ -109,12 +110,13 @@ describe("a block's section as the editor makes blocks", () => {
 
   it("lands a block a writer placed in the article there", () => {
     const editor = clipped();
-    expect(
+    assert.deepStrictEqual(
       applyBodyChanges(editor, [
         { afterId: "page", block: p("more", "more page"), kind: "insertAfter", section: "article" },
       ]),
-    ).toStrictEqual({ kind: "applied" });
-    expect(sectionsOf(editor).at(-1)).toStrictEqual(["more", "article"]);
+      { kind: "applied" },
+    );
+    assert.deepStrictEqual(sectionsOf(editor).at(-1), ["more", "article"]);
   });
 
   it("opens a block a fix makes in the section of the block it came from", () => {
@@ -141,7 +143,13 @@ describe("a block's section as the editor makes blocks", () => {
       ]),
     );
 
-    expect(read.map(({ block }) => block.type)).toStrictEqual(["p", "p", "p"]);
-    expect(read.map(({ section }) => section)).toStrictEqual(["note", "article", "article"]);
+    assert.deepStrictEqual(
+      read.map(({ block }) => block.type),
+      ["p", "p", "p"],
+    );
+    assert.deepStrictEqual(
+      read.map(({ section }) => section),
+      ["note", "article", "article"],
+    );
   });
 });

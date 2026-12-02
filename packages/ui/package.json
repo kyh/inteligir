@@ -19,8 +19,8 @@
     "./test-support/inert-resize-observer.test-utils": "./src/test-support/inert-resize-observer.test-utils.ts"
   },
   "scripts": {
-    "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "test": "node --test --test-concurrency=2 \"src/**/*.test.ts\" && vitest run",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.src.json"
   },
   "dependencies": {
     "@base-ui/react": "catalog:",

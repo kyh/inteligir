@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import { NodeApi } from "platejs";
 import type { TElement } from "platejs";
 
@@ -96,7 +97,7 @@ const withPage = (page: LibraryBlock) =>
   ] satisfies BodyBlock[];
 
 describe("the article's fence", () => {
-  it.each([
+  for (const [_name, page, opening, read] of [
     ["a paragraph", paragraph("a1", "words"), ":::article", "p:words"],
     ["a toggle", toggle("a1"), "::::article", "toggle:Summaryhidden"],
     ["columns", columns("a1", [line("left")]), ":::::article", "column_group:leftright"],
@@ -106,19 +107,21 @@ describe("the article's fence", () => {
       "::::::article",
       "column_group:Summaryhiddenright",
     ],
-  ])("outgrows every fence in a page holding %s", (_name, page, opening, read) => {
-    const view = itemView(withPage(page), VIEW_PORTS);
-    expect(view.markdown.split("\n")).toContain(opening);
-    expect(sectionsOf(view.markdown)).toStrictEqual({
-      article: [read, "p:after it"],
-      note: ["p:my note"],
+  ] as const) {
+    it(`outgrows every fence in a page holding ${_name}`, () => {
+      const view = itemView(withPage(page), VIEW_PORTS);
+      assert.ok(view.markdown.split("\n").includes(opening));
+      assert.deepStrictEqual(sectionsOf(view.markdown), {
+        article: [read, "p:after it"],
+        note: ["p:my note"],
+      });
     });
-  });
+  }
 
   it("holds a page with no note before it", () => {
     const view = itemView([stored(toggle("a1"), "article")], VIEW_PORTS);
-    expect(view.markdown.startsWith("::::article\n")).toBe(true);
-    expect(sectionsOf(view.markdown)).toStrictEqual({
+    assert.strictEqual(view.markdown.startsWith("::::article\n"), true);
+    assert.deepStrictEqual(sectionsOf(view.markdown), {
       article: ["toggle:Summaryhidden"],
       note: [],
     });
@@ -126,21 +129,22 @@ describe("the article's fence", () => {
 
   it("opens and closes a page of the article's blocks, so it reads as the page it is", () => {
     const page = viewPage(withPage(toggle("a1")), VIEW_PORTS, unbounded(1, 1));
-    expect(page).toMatchObject({ from: 1, to: 2, total: 3 });
-    expect(sectionsOf(page.markdown)).toStrictEqual({
+    assert.partialDeepStrictEqual(page, { from: 1, to: 2, total: 3 });
+    assert.deepStrictEqual(sectionsOf(page.markdown), {
       article: ["toggle:Summaryhidden"],
       note: [],
     });
   });
 
   it("turns down an edit of the article, which is the page as it was read", () => {
-    expect(
+    assert.deepStrictEqual(
       editItemView(
         withPage(toggle("a1")),
         [{ newText: "hidden, edited", oldText: "hidden" }],
         editPorts(),
       ),
-    ).toStrictEqual({ kind: "refused", refusal: { edit: 0, kind: "section" } });
+      { kind: "refused", refusal: { edit: 0, kind: "section" } },
+    );
   });
 });
 
@@ -162,35 +166,42 @@ const nested = (indent: number) =>
   ] satisfies BodyBlock[];
 
 describe("a list run", () => {
-  it.each([1, 2])("holds a block nested under it at indent %i as one group", (indent) => {
-    const view = itemView(nested(indent), VIEW_PORTS);
-    expect(view.groups.map((group) => group.blocks.map((block) => block.id))).toStrictEqual([
-      ["p1"],
-      ["a1", "a2", "a3"],
-      ["p2"],
-    ]);
+  for (const indent of [1, 2]) {
+    it(`holds a block nested under it at indent ${indent} as one group`, () => {
+      const view = itemView(nested(indent), VIEW_PORTS);
+      assert.deepStrictEqual(
+        view.groups.map((group) => group.blocks.map((block) => block.id)),
+        [["p1"], ["a1", "a2", "a3"], ["p2"]],
+      );
 
-    for (const group of view.groups) {
-      expect(view.markdown.slice(group.start, group.start + group.text.length)).toBe(group.text);
-    }
+      for (const group of view.groups) {
+        assert.strictEqual(
+          view.markdown.slice(group.start, group.start + group.text.length),
+          group.text,
+        );
+      }
 
-    expect(sectionsOf(view.markdown).note).toStrictEqual([
-      "p:before",
-      "p:one",
-      "code_block:x",
-      "p:two",
-      "p:after",
-    ]);
-  });
+      assert.deepStrictEqual(sectionsOf(view.markdown).note, [
+        "p:before",
+        "p:one",
+        "code_block:x",
+        "p:two",
+        "p:after",
+      ]);
+    });
+  }
 
   it("pages a paragraph beside one on its own", () => {
-    expect(viewPage(nested(1), VIEW_PORTS, unbounded(4, 1))).toStrictEqual({
+    assert.deepStrictEqual(viewPage(nested(1), VIEW_PORTS, unbounded(4, 1)), {
       from: 4,
       markdown: "after\n",
       to: 5,
       total: 5,
     });
-    expect(viewPage(nested(1), VIEW_PORTS, unbounded(2, 1))).toMatchObject({ from: 1, to: 4 });
+    assert.partialDeepStrictEqual(viewPage(nested(1), VIEW_PORTS, unbounded(2, 1)), {
+      from: 1,
+      to: 4,
+    });
   });
 });
 
@@ -225,32 +236,35 @@ describe("a page under a budget", () => {
     const blocks = ["a", "b", "c", "d", "e"].map(linking);
     const two = viewPage(blocks, askingPorts().ports, unbounded(0, 2));
     const { asked, ports } = askingPorts();
-    expect(
+    assert.deepStrictEqual(
       viewPage(blocks, ports, { count: 5, from: 0, maxChars: two.markdown.length }),
-    ).toStrictEqual(two);
-    expect(asked).toStrictEqual(["a", "b", "c"]);
+      two,
+    );
+    assert.deepStrictEqual(asked, ["a", "b", "c"]);
   });
 
-  it.each([
+  for (const [_name, blocks] of [
     ["a note", nested(1)],
     ["a note and a page", withPage(toggle("a1"))],
-  ])("measures a page of %s as it writes it, every line and fence", (_name, blocks) => {
-    const ends = itemView(blocks, VIEW_PORTS).groups.map(
-      (group) => blocks.findIndex(({ block }) => block === group.blocks.at(-1)) + 1,
-    );
+  ] as const) {
+    it(`measures a page of ${_name} as it writes it, every line and fence`, () => {
+      const ends = itemView(blocks, VIEW_PORTS).groups.map(
+        (group) => blocks.findIndex(({ block }) => block === group.blocks.at(-1)) + 1,
+      );
 
-    for (const [held, to] of ends.entries()) {
-      const page = viewPage(blocks, VIEW_PORTS, unbounded(0, to));
-      const budget = { count: blocks.length, from: 0, maxChars: page.markdown.length };
-      expect(viewPage(blocks, VIEW_PORTS, budget)).toStrictEqual(page);
-      const under = viewPage(blocks, VIEW_PORTS, { ...budget, maxChars: budget.maxChars - 1 });
-      expect(under.to).toBe(held === 0 ? to : ends[held - 1]);
-    }
-  });
+      for (const [held, to] of ends.entries()) {
+        const page = viewPage(blocks, VIEW_PORTS, unbounded(0, to));
+        const budget = { count: blocks.length, from: 0, maxChars: page.markdown.length };
+        assert.deepStrictEqual(viewPage(blocks, VIEW_PORTS, budget), page);
+        const under = viewPage(blocks, VIEW_PORTS, { ...budget, maxChars: budget.maxChars - 1 });
+        assert.strictEqual(under.to, held === 0 ? to : ends[held - 1]);
+      }
+    });
+  }
 
   it("holds one group alone past it, a list whole with what nests under it", () => {
     const page = viewPage(nested(1), VIEW_PORTS, { count: 5, from: 2, maxChars: 1 });
-    expect(page).toMatchObject({ from: 1, to: 4 });
-    expect(sectionsOf(page.markdown).note).toStrictEqual(["p:one", "code_block:x", "p:two"]);
+    assert.partialDeepStrictEqual(page, { from: 1, to: 4 });
+    assert.deepStrictEqual(sectionsOf(page.markdown).note, ["p:one", "code_block:x", "p:two"]);
   });
 });

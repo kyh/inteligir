@@ -67,7 +67,7 @@ The guards, vendored code, the toolchain's pins and the build's rules.
   for one no manifest names, an override. Why: a bump fails the install until
   the patch is re-cut or dropped, and a caret would let a resolution without the
   lockfile take the next release and fail on the unused patch. `patches/` (micromark:
-  `packages/editor/src/headless/markdown/parse-cost.test.ts`;
+  `packages/editor/src/headless/markdown/parse-cost.test.tsx`;
   @platejs/core: `packages/editor/src/typing-budget.test.tsx`; react-dom:
   `packages/editor/src/commit-selection-walk.test.tsx`; next, its react-dom:
   `apps/web/src/library/commit-selection-walk.test.tsx`; slate-react: none

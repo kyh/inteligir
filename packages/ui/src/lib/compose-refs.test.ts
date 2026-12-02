@@ -1,9 +1,10 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import { createRef } from "react";
 
 import { composeRefs } from "./compose-refs.ts";
 
-describe(composeRefs, () => {
+describe(composeRefs.name, () => {
   it("writes the node into every shape a Ref can take", () => {
     const box = createRef<string>();
     const seen: (string | null)[] = [];
@@ -13,17 +14,17 @@ describe(composeRefs, () => {
     });
 
     composed("node");
-    expect(box.current).toBe("node");
-    expect(seen).toStrictEqual(["node"]);
+    assert.strictEqual(box.current, "node");
+    assert.deepStrictEqual(seen, ["node"]);
 
     composed(null);
-    expect(box.current).toBeNull();
-    expect(seen).toStrictEqual(["node", null]);
+    assert.strictEqual(box.current, null);
+    assert.deepStrictEqual(seen, ["node", null]);
   });
 
   it("writes a lone box through, so a forwarded ref can reach an element it does not name", () => {
     const box = createRef<string>();
     composeRefs<string>(box)("node");
-    expect(box.current).toBe("node");
+    assert.strictEqual(box.current, "node");
   });
 });

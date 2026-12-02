@@ -5,7 +5,8 @@
     "allowImportingTsExtensions": true,
     // not init's `preserve`: both consumers check these sources under react-jsx
     "jsx": "react-jsx",
-    "types": []
+    // the .test.ts suites run on node; tsconfig.src.json checks the sources without its globals
+    "types": ["node"]
   },
   "include": ["src", "vitest.config.ts"]
 }

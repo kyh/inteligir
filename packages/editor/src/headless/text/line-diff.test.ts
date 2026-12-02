@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import { diffLines } from "./line-diff.ts";
 import type { DiffHunk, DiffLinesOptions } from "./line-diff.ts";
 
@@ -21,14 +22,14 @@ const expectTrueDiff = (
   side: readonly string[],
   hunks: readonly DiffHunk[],
 ) => {
-  expect(apply(base, side, hunks)).toStrictEqual(side);
+  assert.deepStrictEqual(apply(base, side, hunks), side);
 
   for (let i = 1; i < hunks.length; i += 1) {
     const prev = hunks[i - 1];
     const next = hunks[i];
 
     if (prev && next) {
-      expect(next.baseStart).toBeGreaterThan(prev.baseEnd);
+      assert.ok(next.baseStart > prev.baseEnd);
     }
   }
 };
@@ -80,9 +81,9 @@ const distinctLines = (count: number, label: string) =>
 
 const within = (maxEditDistance: number) => ({ maxEditDistance }) satisfies DiffLinesOptions;
 
-describe(diffLines, () => {
+describe(diffLines.name, () => {
   it("answers no hunks for identical input", () => {
-    expect(diffLines(["a", "b"], ["a", "b"])).toStrictEqual({ hunks: [], kind: "minimal" });
+    assert.deepStrictEqual(diffLines(["a", "b"], ["a", "b"]), { hunks: [], kind: "minimal" });
   });
 
   it("round-trips edits, inserts, deletes and rewrites", () => {
@@ -102,10 +103,10 @@ describe(diffLines, () => {
 
   it("reports the minimal hunk for a single-line edit", () => {
     const { hunks } = diffLines(["a", "b", "c"], ["a", "B", "c"]);
-    expect(hunks).toStrictEqual([{ baseEnd: 2, baseStart: 1, sideEnd: 2, sideStart: 1 }]);
+    assert.deepStrictEqual(hunks, [{ baseEnd: 2, baseStart: 1, sideEnd: 2, sideStart: 1 }]);
   });
 
-  it.each<[string[], string[], DiffHunk[]]>([
+  for (const [base, side, expected] of [
     [
       ["x", "y"],
       ["y", "x"],
@@ -141,9 +142,11 @@ describe(diffLines, () => {
         { baseEnd: 7, baseStart: 7, sideEnd: 7, sideStart: 4 },
       ],
     ],
-  ])("pins the tie-break between equal-cost diffs: %j against %j", (base, side, expected) => {
-    expect(diffLines(base, side)).toStrictEqual({ hunks: expected, kind: "minimal" });
-  });
+  ] as const) {
+    it(`pins the tie-break between equal-cost diffs: ${JSON.stringify(base)} against ${JSON.stringify(side)}`, () => {
+      assert.deepStrictEqual(diffLines(base, side), { hunks: expected, kind: "minimal" });
+    });
+  }
 
   it("answers a shortest true diff for every small input", () => {
     const draw = seededLines(7);
@@ -152,24 +155,24 @@ describe(diffLines, () => {
       const base = draw();
       const side = draw();
       const diff = diffLines(base, side);
-      expect(diff.kind).toBe("minimal");
+      assert.strictEqual(diff.kind, "minimal");
       expectTrueDiff(base, side, diff.hunks);
-      expect(editCount(diff.hunks)).toBe(shortestEditCount(base, side));
+      assert.strictEqual(editCount(diff.hunks), shortestEditCount(base, side));
     }
   });
 });
 
 describe("the edit budget", () => {
   it("walks an input exactly at the budget and gives up one edit past it", () => {
-    expect(diffLines(["a", "b"], ["x", "y"], within(4)).kind).toBe("minimal");
-    expect(diffLines(["a", "b"], ["x", "y"], within(3)).kind).toBe("overBudget");
+    assert.strictEqual(diffLines(["a", "b"], ["x", "y"], within(4)).kind, "minimal");
+    assert.strictEqual(diffLines(["a", "b"], ["x", "y"], within(3)).kind, "overBudget");
   });
 
   it("answers one hunk over the span between the shared ends once the budget is passed", () => {
     const base = ["head", "a", "keep", "b", "tail"];
     const side = ["head", "A", "keep", "B", "tail"];
     const diff = diffLines(base, side, within(3));
-    expect(diff).toStrictEqual({
+    assert.deepStrictEqual(diff, {
       hunks: [{ baseEnd: 4, baseStart: 1, sideEnd: 4, sideStart: 1 }],
       kind: "overBudget",
     });
@@ -180,7 +183,7 @@ describe("the edit budget", () => {
     const base = distinctLines(5000, "old");
     const side = distinctLines(5000, "new");
     const diff = diffLines(base, side);
-    expect(diff).toStrictEqual({
+    assert.deepStrictEqual(diff, {
       hunks: [{ baseEnd: 5000, baseStart: 0, sideEnd: 5000, sideStart: 0 }],
       kind: "overBudget",
     });
@@ -190,8 +193,8 @@ describe("the edit budget", () => {
     const base = distinctLines(20_000, "line");
     const side = base.map((line, index) => (index % 20 === 10 ? `${line} edited` : line));
     const diff = diffLines(base, side);
-    expect(diff.kind).toBe("minimal");
-    expect(diff.hunks).toHaveLength(1000);
+    assert.strictEqual(diff.kind, "minimal");
+    assert.strictEqual(diff.hunks.length, 1000);
     expectTrueDiff(base, side, diff.hunks);
   });
 });

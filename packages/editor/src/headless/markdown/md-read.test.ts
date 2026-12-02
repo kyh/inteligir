@@ -1,5 +1,6 @@
 import type { BlockContent, Root } from "mdast";
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import { MarkdownPlugin } from "@platejs/markdown";
 
 import { LIST_MAX_INDENT } from "@repo/contract/library/library-nodes";
@@ -18,9 +19,9 @@ const picture = {
   url: "https://e.example/a.png",
 };
 
-describe(readMarkdown, () => {
+describe(readMarkdown.name, () => {
   it("reads markdown into the editor's blocks", () => {
-    expect(read("# Title\n\nBody.\n")).toStrictEqual({
+    assert.deepStrictEqual(read("# Title\n\nBody.\n"), {
       ok: true,
       value: [
         { children: [{ text: "Title" }], type: "h1" },
@@ -29,23 +30,25 @@ describe(readMarkdown, () => {
     });
   });
 
-  it.each([3000, 6000, 12_000])("refuses %i quotes deep as too deep", (depth) => {
-    expect(read(`${"> ".repeat(depth)}x\n`)).toStrictEqual({
-      ok: false,
-      reason: { kind: "too-deep" },
+  for (const depth of [3000, 6000, 12_000]) {
+    it(`refuses ${depth} quotes deep as too deep`, () => {
+      assert.deepStrictEqual(read(`${"> ".repeat(depth)}x\n`), {
+        ok: false,
+        reason: { kind: "too-deep" },
+      });
     });
-  });
+  }
 
   it("refuses 500 quotes deep, short of where any stack runs out", () => {
-    expect(read(`${"> ".repeat(500)}x\n`)).toStrictEqual({
+    assert.deepStrictEqual(read(`${"> ".repeat(500)}x\n`), {
       ok: false,
       reason: { kind: "too-deep" },
     });
   });
 
   it("refuses a list nested past what an item holds as too deep, and reads one at it", () => {
-    expect(read(`${"- ".repeat(LIST_MAX_INDENT)}x\n`).ok).toBe(true);
-    expect(read(`${"- ".repeat(LIST_MAX_INDENT + 1)}x\n`)).toStrictEqual({
+    assert.strictEqual(read(`${"- ".repeat(LIST_MAX_INDENT)}x\n`).ok, true);
+    assert.deepStrictEqual(read(`${"- ".repeat(LIST_MAX_INDENT + 1)}x\n`), {
       ok: false,
       reason: { kind: "too-deep" },
     });
@@ -62,7 +65,7 @@ describe(readMarkdown, () => {
         },
       },
     });
-    expect(readMarkdown(editor, "Body.\n")).toStrictEqual({
+    assert.deepStrictEqual(readMarkdown(editor, "Body.\n"), {
       ok: false,
       reason: { error: broken, kind: "failed" },
     });
@@ -77,45 +80,49 @@ describe(readMarkdown, () => {
       throw new Error("a read refused");
     }
 
-    expect(meaningOf(crlf.value)).toBe(meaningOf(plain.value));
+    assert.strictEqual(meaningOf(crlf.value), meaningOf(plain.value));
   });
 
   it("reads a picture inside a link as the picture, which writes back", () => {
     const badge = read("[![alt](https://e.example/a.png)](https://e.example)\n");
-    expect(badge).toStrictEqual({ ok: true, value: [picture] });
+    assert.deepStrictEqual(badge, { ok: true, value: [picture] });
 
     if (!badge.ok) {
       throw new Error("the badge refused");
     }
 
-    expect(serializeNote(headlessEditor(), badge.value)).toBe("![alt](https://e.example/a.png)\n");
+    assert.strictEqual(
+      serializeNote(headlessEditor(), badge.value),
+      "![alt](https://e.example/a.png)\n",
+    );
   });
 
   it("reads a picture anywhere in a link's words before the link, which keeps its words", () => {
-    expect(
+    assert.deepStrictEqual(
       read("See [**bold ![alt](https://e.example/a.png) words**](https://e.example) here.\n"),
-    ).toStrictEqual({
-      ok: true,
-      value: [
-        { children: [{ text: "See " }], type: "p" },
-        picture,
-        {
-          children: [
-            {
-              children: [
-                { bold: true, text: "bold " },
-                { bold: true, text: " words" },
-              ],
-              type: "a",
-              url: "https://e.example",
-            },
-            { text: " here." },
-          ],
-          type: "p",
-        },
-      ],
-    });
-    expect(read("[![alt](https://e.example/a.png) Hub](mention:hub-id)\n")).toStrictEqual({
+      {
+        ok: true,
+        value: [
+          { children: [{ text: "See " }], type: "p" },
+          picture,
+          {
+            children: [
+              {
+                children: [
+                  { bold: true, text: "bold " },
+                  { bold: true, text: " words" },
+                ],
+                type: "a",
+                url: "https://e.example",
+              },
+              { text: " here." },
+            ],
+            type: "p",
+          },
+        ],
+      },
+    );
+    assert.deepStrictEqual(read("[![alt](https://e.example/a.png) Hub](mention:hub-id)\n"), {
       ok: true,
       value: [
         picture,
@@ -129,17 +136,23 @@ describe(readMarkdown, () => {
 
   it("reads Obsidian's links only when the caller resolves them", () => {
     const md = "See [[Plan]] and [[Gone]].\n";
-    expect(read(md)).toMatchObject({
+    const unresolved = read(md);
+    assert.partialDeepStrictEqual(unresolved, {
       ok: true,
       value: [{ children: [{ text: "See [[Plan]] and [[Gone]]." }] }],
     });
+    assert.ok(unresolved.ok);
+    assert.deepStrictEqual(
+      unresolved.value.map((block) => block.children.length),
+      [1],
+    );
 
     const resolved = readMarkdown(headlessEditor(), md, {
       wiki: (link) =>
         link.target === "Plan" ? { itemId: "plan-id", kind: "item", title: "Plan" } : null,
     });
 
-    expect(resolved).toMatchObject({
+    assert.partialDeepStrictEqual(resolved, {
       ok: true,
       value: [
         {
@@ -151,6 +164,11 @@ describe(readMarkdown, () => {
         },
       ],
     });
+    assert.ok(resolved.ok);
+    assert.deepStrictEqual(
+      resolved.value.map((block) => block.children.length),
+      [3],
+    );
   });
 });
 
@@ -172,9 +190,9 @@ const quoted = (depth: number) => {
   return block;
 };
 
-describe(readMdast, () => {
+describe(readMdast.name, () => {
   it("reads a tree into the editor's blocks by the rules a markdown read ends in", () => {
-    expect(
+    assert.deepStrictEqual(
       readMdast(
         headlessEditor(),
         tree(
@@ -193,47 +211,51 @@ describe(readMdast, () => {
           },
         ),
       ),
-    ).toStrictEqual({
-      ok: true,
-      value: [
-        { children: [{ text: "Title" }], type: "h1" },
-        {
-          children: [
-            { text: "Body with " },
-            { children: [{ text: "a link" }], type: "a", url: "https://a.example/" },
-            { text: "." },
-          ],
-          type: "p",
-        },
-      ],
-    });
+      {
+        ok: true,
+        value: [
+          { children: [{ text: "Title" }], type: "h1" },
+          {
+            children: [
+              { text: "Body with " },
+              { children: [{ text: "a link" }], type: "a", url: "https://a.example/" },
+              { text: "." },
+            ],
+            type: "p",
+          },
+        ],
+      },
+    );
   });
 
-  it.each([
+  for (const value of [
     '{{x}} and :date[2026-01-02] and :formula[2]{source="1+1"}',
     ":::tabs",
     "$$x$$ and [[Page]] and [Title](mention:abc)",
     "# not a heading, > not a quote, - not a list, | not | a | table |",
     "[!NOTE]",
     "<div> &copy; \\ `ticks` **stars**",
-  ])("reads the text %s as that text, parsed by nothing", (value) => {
-    expect(readMdast(headlessEditor(), tree(paragraph(value)))).toStrictEqual({
-      ok: true,
-      value: [{ children: [{ text: value }], type: "p" }],
+  ]) {
+    it(`reads the text ${value} as that text, parsed by nothing`, () => {
+      assert.deepStrictEqual(readMdast(headlessEditor(), tree(paragraph(value))), {
+        ok: true,
+        value: [{ children: [{ text: value }], type: "p" }],
+      });
     });
-  });
+  }
 
   it("reads a text at the root as a paragraph of its own", () => {
-    expect(
+    assert.deepStrictEqual(
       readMdast(headlessEditor(), { children: [{ type: "text", value: "Loose." }], type: "root" }),
-    ).toStrictEqual({ ok: true, value: [{ children: [{ text: "Loose." }], type: "p" }] });
+      { ok: true, value: [{ children: [{ text: "Loose." }], type: "p" }] },
+    );
   });
 
   it("refuses a tree nested past what an item holds as too deep, wherever a stack would run out", () => {
-    expect(readMdast(headlessEditor(), tree(quoted(8))).ok).toBe(true);
+    assert.strictEqual(readMdast(headlessEditor(), tree(quoted(8))).ok, true);
 
     for (const depth of [500, 12_000]) {
-      expect(readMdast(headlessEditor(), tree(quoted(depth)))).toStrictEqual({
+      assert.deepStrictEqual(readMdast(headlessEditor(), tree(quoted(depth))), {
         ok: false,
         reason: { kind: "too-deep" },
       });
@@ -251,15 +273,15 @@ describe(readMdast, () => {
         },
       },
     });
-    expect(readMdast(editor, tree(paragraph("Body.")))).toStrictEqual({
+    assert.deepStrictEqual(readMdast(editor, tree(paragraph("Body."))), {
       ok: false,
       reason: { error: broken, kind: "failed" },
     });
   });
 });
 
-describe(lfOnly, () => {
+describe(lfOnly.name, () => {
   it("ends every line in LF, a lone CR included", () => {
-    expect(lfOnly("a\r\nb\rc\nd")).toBe("a\nb\nc\nd");
+    assert.strictEqual(lfOnly("a\r\nb\rc\nd"), "a\nb\nc\nd");
   });
 });

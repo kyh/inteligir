@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { ITEM_FIELD_CAPS } from "@repo/contract/items/item-field-caps";
 import { BLOCK_MAX_BYTES, LIST_MAX_INDENT } from "@repo/contract/library/library-nodes";
@@ -87,13 +88,15 @@ const stored = (item: ImportedItem) => JSON.stringify(item.blocks);
 const SETTLES_ON_FIRST_WRITE = new Set(["corpus/wiki-in-bold.md"]);
 
 describe("a body read from what the codec wrote is the body, ids aside", () => {
-  it.each(fixtures())("$name", (fixture) => {
-    const first = imported(fixture.text);
-    expect(first.leftOut).toBe(0);
-    const settled = SETTLES_ON_FIRST_WRITE.has(fixture.name) ? reimported(first) : first;
-    expect(content(reimported(settled)).blocks).toStrictEqual(content(settled).blocks);
-    expect(bodyOf(reimported(first))).toBe(bodyOf(first));
-  });
+  for (const fixture of fixtures()) {
+    it(fixture.name, () => {
+      const first = imported(fixture.text);
+      assert.strictEqual(first.leftOut, 0);
+      const settled = SETTLES_ON_FIRST_WRITE.has(fixture.name) ? reimported(first) : first;
+      assert.deepStrictEqual(content(reimported(settled)).blocks, content(settled).blocks);
+      assert.strictEqual(bodyOf(reimported(first)), bodyOf(first));
+    });
+  }
 
   it("settles only the files in its list on their first write", () => {
     const settling = fixtures()
@@ -107,19 +110,19 @@ describe("a body read from what the codec wrote is the body, ids aside", () => {
       })
       .map((fixture) => fixture.name);
 
-    expect(new Set(settling)).toStrictEqual(SETTLES_ON_FIRST_WRITE);
+    assert.deepStrictEqual(new Set(settling), SETTLES_ON_FIRST_WRITE);
   });
 
   it("holds over the editor's generated documents", { timeout: 60_000 }, () => {
     for (let seed = 20_261_027; seed < 20_261_027 + 24; seed += 1) {
       const first = imported(generateDoc(seed));
-      expect(content(reimported(first)), `seed ${String(seed)}`).toStrictEqual(content(first));
+      assert.deepStrictEqual(content(reimported(first)), content(first), `seed ${String(seed)}`);
     }
   });
 
   it("reads a file saved with CRLF line endings as the same file with LF", () => {
     const lf = "---\ntags: [a]\n---\n\n# Title\n\nOne\ntwo\n\n- item\n";
-    expect(content(imported(lf.replaceAll("\n", "\r\n")))).toStrictEqual(content(imported(lf)));
+    assert.deepStrictEqual(content(imported(lf.replaceAll("\n", "\r\n"))), content(imported(lf)));
   });
 });
 
@@ -141,58 +144,66 @@ describe("Obsidian's spellings and the dialect's look-alikes, typed as text", ()
     "10:30 and a:b",
   ];
 
-  it.each(LOOK_ALIKES)("keeps %j, typed in a note, as the text it is", (text) => {
-    const typed = typedItem("note", [typedLine("Before.", "before"), typedLine(text)]);
-    const back = reimported(typed);
-    expect(content(back)).toStrictEqual(content(typed));
-    expect(content(reimported(back))).toStrictEqual(content(typed));
-  });
+  for (const text of LOOK_ALIKES) {
+    it(`keeps ${JSON.stringify(text)}, typed in a note, as the text it is`, () => {
+      const typed = typedItem("note", [typedLine("Before.", "before"), typedLine(text)]);
+      const back = reimported(typed);
+      assert.deepStrictEqual(content(back), content(typed));
+      assert.deepStrictEqual(content(reimported(back)), content(typed));
+    });
+  }
 
-  it.each(LOOK_ALIKES)("keeps %j, typed in a page, as the text it is", (text) => {
-    const typed = typedItem("article", [typedLine("Before.", "before"), typedLine(text)]);
-    expect(content(reimported(typed))).toStrictEqual(content(typed));
-  });
+  for (const text of LOOK_ALIKES) {
+    it(`keeps ${JSON.stringify(text)}, typed in a page, as the text it is`, () => {
+      const typed = typedItem("article", [typedLine("Before.", "before"), typedLine(text)]);
+      assert.deepStrictEqual(content(reimported(typed)), content(typed));
+    });
+  }
 
-  it("keeps whatever typed text strings the spellings' pieces together", () => {
-    const pieces = [
-      "=",
-      "==",
-      "%",
-      "%%",
-      "^",
-      " ",
-      "a",
-      "-",
-      "1",
-      "i:",
-      ":",
-      "[",
-      "]",
-      "\\",
-      "==x==",
-      "%%c%%",
-      " ^r",
-      ":date",
-      "{",
-    ];
+  it(
+    "keeps whatever typed text strings the spellings' pieces together",
+    { timeout: 60_000 },
+    () => {
+      const pieces = [
+        "=",
+        "==",
+        "%",
+        "%%",
+        "^",
+        " ",
+        "a",
+        "-",
+        "1",
+        "i:",
+        ":",
+        "[",
+        "]",
+        "\\",
+        "==x==",
+        "%%c%%",
+        " ^r",
+        ":date",
+        "{",
+      ];
 
-    let state = 20_261_106;
+      let state = 20_261_106;
 
-    const pick = (bound: number) => {
-      state = (state * 1_664_525 + 1_013_904_223) % 4_294_967_296;
+      const pick = (bound: number) => {
+        state = (state * 1_664_525 + 1_013_904_223) % 4_294_967_296;
 
-      return Math.floor((state / 4_294_967_296) * bound);
-    };
+        return Math.floor((state / 4_294_967_296) * bound);
+      };
 
-    for (let round = 0; round < 200; round += 1) {
-      const text = Array.from({ length: 1 + pick(8) }, () => pieces[pick(pieces.length)] ?? "")
-        .join("")
-        .trim();
+      for (let round = 0; round < 200; round += 1) {
+        const text = Array.from({ length: 1 + pick(8) }, () => pieces[pick(pieces.length)] ?? "")
+          .join("")
+          .trim();
 
-      const typed = typedItem("note", [typedLine(`${text}.`), typedLine(text, "second")]);
-      expect(content(reimported(typed)), JSON.stringify(text)).toStrictEqual(content(typed));
-    }
-  }, 60_000);
+        const typed = typedItem("note", [typedLine(`${text}.`), typedLine(text, "second")]);
+        assert.deepStrictEqual(content(reimported(typed)), content(typed), JSON.stringify(text));
+      }
+    },
+  );
 
   it("keeps them typed anywhere a person writes", () => {
     const typed = typedItem("note", [
@@ -212,10 +223,10 @@ describe("Obsidian's spellings and the dialect's look-alikes, typed as text", ()
       },
     ]);
 
-    expect(content(reimported(typed))).toStrictEqual(content(typed));
+    assert.deepStrictEqual(content(reimported(typed)), content(typed));
   });
 
-  it.each(LOOK_ALIKES)("keeps %j, typed first in a to-do, as the text it is", (text) => {
+  for (const text of LOOK_ALIKES) {
     const todo = (checked: boolean, id: string) =>
       ({
         checked,
@@ -226,48 +237,52 @@ describe("Obsidian's spellings and the dialect's look-alikes, typed as text", ()
         type: "p",
       }) satisfies LibraryBlock;
 
-    const typed = typedItem("note", [todo(false, "open"), todo(true, "done")]);
-    expect(content(reimported(typed))).toStrictEqual(content(typed));
-  });
+    it(`keeps ${JSON.stringify(text)}, typed first in a to-do, as the text it is`, () => {
+      const typed = typedItem("note", [todo(false, "open"), todo(true, "done")]);
+      assert.deepStrictEqual(content(reimported(typed)), content(typed));
+    });
+  }
 
   it("writes Obsidian's spellings with no escape, since nothing reads them", () => {
     for (const text of ["x==1==y", "50%% and 60%%", "area is r ^2", "^abc", "a == b, 2 ^ 3"]) {
-      expect(typedBody(text)).toBe(`${text}\n`);
+      assert.strictEqual(typedBody(text), `${text}\n`);
     }
   });
 
   it("reads a highlight, a comment and a ref in a file as the text they spell", () => {
     const first = imported("An ==important== line %%not shown%% here. ^goal\n\n- an item ^item\n");
-    expect(types(first)).toStrictEqual(["p", "p"]);
-    expect(stored(first)).toContain('"text":"An ==important== line %%not shown%% here. ^goal"');
-    expect(stored(first)).toContain('"text":"an item ^item"');
-    expect(content(reimported(first))).toStrictEqual(content(first));
+    assert.deepStrictEqual(types(first), ["p", "p"]);
+    assert.ok(stored(first).includes('"text":"An ==important== line %%not shown%% here. ^goal"'));
+    assert.ok(stored(first).includes('"text":"an item ^item"'));
+    assert.deepStrictEqual(content(reimported(first)), content(first));
   });
 
   it("takes a backslash in a hand-written file as the person's text", () => {
     const item = imported("\\==kept== and a \\%%comment%% then a \\^ref\n\n\\^own\n");
-    expect(item.blocks.map(({ block }) => block.children)).toStrictEqual([
-      [{ text: "==kept== and a %%comment%% then a ^ref" }],
-      [{ text: "^own" }],
-    ]);
+    assert.deepStrictEqual(
+      item.blocks.map(({ block }) => block.children),
+      [[{ text: "==kept== and a %%comment%% then a ^ref" }], [{ text: "^own" }]],
+    );
   });
 
-  it.each([
+  for (const text of [
     ":::toggle\nfirst line\n\\==x== literal\n:::\n",
     ":::toggle\n\\==x== literal\nsecond line\n:::\n",
     ":::toggle\nabc\n:::\nfoo\n\\==x== literal\n",
     "::::tabs\n:::tab[A]\nfirst line\n\\==x== literal\n:::\n::::\n",
     "::::columns\n:::column\nfirst line\n\\==x== literal\n:::\n::::\n",
-  ])("takes a backslash on a line beside a `:::` line in %j as the person's text", (text) => {
-    const item = imported(text);
-    expect(stored(item)).toContain("==x== literal");
-    expect(content(reimported(item))).toStrictEqual(content(item));
-  });
+  ]) {
+    it(`takes a backslash on a line beside a \`:::\` line in ${JSON.stringify(text)} as the person's text`, () => {
+      const item = imported(text);
+      assert.ok(stored(item).includes("==x== literal"));
+      assert.deepStrictEqual(content(reimported(item)), content(item));
+    });
+  }
 
   it("answers a file nested past what a read holds as too deep", () => {
     for (const depth of [3000, 6000, 12_000]) {
       const text = `${"> ".repeat(depth)}x\n`;
-      expect(importItem({ name: "Deep", text }, library.importPorts())).toStrictEqual({
+      assert.deepStrictEqual(importItem({ name: "Deep", text }, library.importPorts()), {
         ok: false,
         reason: { kind: "too-deep" },
       });
@@ -278,7 +293,7 @@ describe("Obsidian's spellings and the dialect's look-alikes, typed as text", ()
 describe("a block a list item opens with", () => {
   const WEB_IMAGE = "![](https://a.b/c.png)";
 
-  it.each([
+  for (const [_name, text, blocks] of [
     ["a bullet", `- ${WEB_IMAGE}\n`, ["p", "media_embed"]],
     ["a bullet among others", `- first\n- ${WEB_IMAGE}\n- third\n`, ["p", "p", "media_embed", "p"]],
     ["a numbered item", `1. first\n2. ${WEB_IMAGE}\n`, ["p", "p", "media_embed"]],
@@ -287,33 +302,43 @@ describe("a block a list item opens with", () => {
     ["an item's next line", `- ${WEB_IMAGE}\n  more\n`, ["p", "media_embed", "p"]],
     ["a to-do", `- [ ] ${WEB_IMAGE}\n`, ["p", "media_embed"]],
     ["a done to-do", `- [x] ${WEB_IMAGE}\n`, ["p", "media_embed"]],
-  ])("keeps a web image's address in %s, nested under the item's line", (_name, text, blocks) => {
-    const item = imported(text);
-    expect(item.leftOut).toBe(0);
-    expect(types(item)).toStrictEqual(blocks);
-    expect(bodyOf(item)).toContain(WEB_IMAGE);
-    expect(content(reimported(item))).toStrictEqual(content(item));
-  });
+  ] as const) {
+    it(`keeps a web image's address in ${_name}, nested under the item's line`, () => {
+      const item = imported(text);
+      assert.strictEqual(item.leftOut, 0);
+      assert.deepStrictEqual(types(item), blocks);
+      assert.ok(bodyOf(item).includes(WEB_IMAGE));
+      assert.deepStrictEqual(content(reimported(item)), content(item));
+    });
+  }
 
-  it.each([
+  for (const [type, embed] of [
     ["video", "![](https://www.youtube.com/watch?v=dQw4w9WgXcQ)"],
     ["file", "![](https://a.b/c.pdf)"],
-  ])("keeps a web %s in a bullet as the embed it is", (type, embed) => {
-    const item = imported(`- ${embed}\n`);
-    expect(types(item)).toStrictEqual(["p", type]);
-    expect(content(reimported(item))).toStrictEqual(content(item));
-  });
+  ] as const) {
+    it(`keeps a web ${type} in a bullet as the embed it is`, () => {
+      const item = imported(`- ${embed}\n`);
+      assert.deepStrictEqual(types(item), ["p", type]);
+      assert.deepStrictEqual(content(reimported(item)), content(item));
+    });
+  }
 
-  it.each([
+  for (const [checked, box] of [
     [false, "[ ]"],
     [true, "[x]"],
-  ])("keeps a to-do's box, checked %s, on the line above what it held", (checked, box) => {
-    const [line, embed] = imported(`- ${box} ${WEB_IMAGE}\n`).blocks.map(({ block }) => block);
-    expect(line).toMatchObject({ checked, indent: 1, listStyleType: "todo", type: "p" });
-    expect(embed).toMatchObject({ indent: 2, type: "media_embed", url: "https://a.b/c.png" });
-  });
+  ] as const) {
+    it(`keeps a to-do's box, checked ${checked}, on the line above what it held`, () => {
+      const [line, embed] = imported(`- ${box} ${WEB_IMAGE}\n`).blocks.map(({ block }) => block);
+      assert.partialDeepStrictEqual(line, { checked, indent: 1, listStyleType: "todo", type: "p" });
+      assert.partialDeepStrictEqual(embed, {
+        indent: 2,
+        type: "media_embed",
+        url: "https://a.b/c.png",
+      });
+    });
+  }
 
-  it.each([
+  for (const [_name, text, type] of [
     ["a fence", "- ```\n  kept\n  ```\n", "code_block"],
     ["a chart", '- ```inteligir-chart\n  {"kept":1}\n  ```\n', "chart_block"],
     ["an equation", "- $$\n  kept\n  $$\n", "equation"],
@@ -322,39 +347,43 @@ describe("a block a list item opens with", () => {
     ["a toggle", "- :::toggle\n  kept\n  :::\n", "toggle"],
     ["tabs", "- ::::tabs\n  :::tab[One]\n  kept\n  :::\n  ::::\n", "tab_group"],
     ["columns", "- ::::columns\n  :::column\n  kept\n  :::\n  ::::\n", "column_group"],
-  ])("nests %s an item opens with under the item's empty line", (_name, text, type) => {
-    const item = imported(text);
-    expect(item.leftOut).toBe(0);
-    expect(types(item)).toStrictEqual(["p", type]);
-    expect(item.blocks[1]?.block).toMatchObject({ indent: 2 });
-    expect(stored(item)).toContain("kept");
-    expect(content(reimported(item))).toStrictEqual(content(item));
-  });
+  ] as const) {
+    it(`nests ${_name} an item opens with under the item's empty line`, () => {
+      const item = imported(text);
+      assert.strictEqual(item.leftOut, 0);
+      assert.deepStrictEqual(types(item), ["p", type]);
+      assert.partialDeepStrictEqual(item.blocks[1]?.block, { indent: 2 });
+      assert.ok(stored(item).includes("kept"));
+      assert.deepStrictEqual(content(reimported(item)), content(item));
+    });
+  }
 
-  it.each([
+  for (const [_name, listStyleType] of [
     ["bullet", "disc"],
     ["numbered item", "decimal"],
-  ] as const)("keeps an empty %s above the list nested under it", (_name, listStyleType) => {
-    const number = listStyleType === "decimal" ? { listStart: 1 } : {};
+  ] as const) {
+    it(`keeps an empty ${_name} above the list nested under it`, () => {
+      const number = listStyleType === "decimal" ? { listStart: 1 } : {};
 
-    const typed = typedItem("note", [
-      { children: [{ text: "" }], id: "a", indent: 1, listStyleType, type: "p", ...number },
-      { children: [{ text: "b" }], id: "b", indent: 2, listStyleType, type: "p", ...number },
-    ]);
+      const typed = typedItem("note", [
+        { children: [{ text: "" }], id: "a", indent: 1, listStyleType, type: "p", ...number },
+        { children: [{ text: "b" }], id: "b", indent: 2, listStyleType, type: "p", ...number },
+      ]);
 
-    expect(content(reimported(typed))).toStrictEqual(content(typed));
-  });
+      assert.deepStrictEqual(content(reimported(typed)), content(typed));
+    });
+  }
 
   it("nests a list an item opens with under that item's empty line, its to-dos kept", () => {
     const item = imported("- - [ ] a\n  - [x] b\n- c\n");
-    expect(bodyOf(item)).toBe("-\n  - [ ] a\n  - [x] b\n- c\n");
-    expect(content(reimported(item))).toStrictEqual(content(item));
+    assert.strictEqual(bodyOf(item), "-\n  - [ ] a\n  - [x] b\n- c\n");
+    assert.deepStrictEqual(content(reimported(item)), content(item));
   });
 
   it("keeps a heading an item opens with as the item's words", () => {
     const item = imported("- # kept\n");
-    expect(types(item)).toStrictEqual(["p"]);
-    expect(bodyOf(item)).toBe("- kept\n");
+    assert.deepStrictEqual(types(item), ["p"]);
+    assert.strictEqual(bodyOf(item), "- kept\n");
   });
 
   it("stands a heading or a quote a person made a list item outside the list", () => {
@@ -369,8 +398,8 @@ describe("a block a list item opens with", () => {
       },
     ]);
 
-    expect(types(reimported(typed))).toStrictEqual(["h2", "blockquote"]);
-    expect(stored(reimported(typed))).not.toContain("listStyleType");
+    assert.deepStrictEqual(types(reimported(typed)), ["h2", "blockquote"]);
+    assert.ok(!stored(reimported(typed)).includes("listStyleType"));
   });
 });
 
@@ -384,21 +413,26 @@ describe("a list as deep as an item holds", () => {
     ],
   ] as const;
 
-  it.each(SPELLINGS)("lands at the limit and comes back, as %s", (_name, text) => {
-    const item = imported(text(LIST_MAX_INDENT));
-    expect(item.leftOut).toBe(0);
-    expect(content(reimported(item))).toStrictEqual(content(item));
-  });
+  for (const [_name, text] of SPELLINGS) {
+    it(`lands at the limit and comes back, as ${_name}`, () => {
+      const item = imported(text(LIST_MAX_INDENT));
+      assert.strictEqual(item.leftOut, 0);
+      assert.deepStrictEqual(content(reimported(item)), content(item));
+    });
+  }
 
-  it.each(SPELLINGS)("is refused one level past it, as %s", (_name, text) => {
-    expect(
-      importItem({ name: "Deep", text: text(LIST_MAX_INDENT + 1) }, library.importPorts()),
-    ).toStrictEqual({ ok: false, reason: { kind: "too-deep" } });
-  });
+  for (const [_name, text] of SPELLINGS) {
+    it(`is refused one level past it, as ${_name}`, () => {
+      assert.deepStrictEqual(
+        importItem({ name: "Deep", text: text(LIST_MAX_INDENT + 1) }, library.importPorts()),
+        { ok: false, reason: { kind: "too-deep" } },
+      );
+    });
+  }
 
   it("refuses a block nested under an item at the last level", () => {
     const text = `${"- ".repeat(LIST_MAX_INDENT)}x\n\n${"  ".repeat(LIST_MAX_INDENT)}after\n`;
-    expect(importItem({ name: "Deep", text }, library.importPorts())).toStrictEqual({
+    assert.deepStrictEqual(importItem({ name: "Deep", text }, library.importPorts()), {
       ok: false,
       reason: { kind: "too-deep" },
     });
@@ -418,15 +452,16 @@ describe("a reference and its definition", () => {
 
   it("reads a reference as the link it names, its words and its address kept", () => {
     const item = imported(BOTH);
-    expect(item.leftOut).toBe(0);
-    expect(types(item)).toStrictEqual(["p"]);
-    expect(bodyOf(item)).toBe(
+    assert.strictEqual(item.leftOut, 0);
+    assert.deepStrictEqual(types(item), ["p"]);
+    assert.strictEqual(
+      bodyOf(item),
       `Read the ${WRITTEN} before [the meeting](https://example.com/meet) on Friday.\n`,
     );
-    expect(content(reimported(item))).toStrictEqual(content(item));
+    assert.deepStrictEqual(content(reimported(item)), content(item));
   });
 
-  it.each([
+  for (const [_name, text] of [
     ["a collapsed one", "[design doc][]\n\n[design doc]: https://example.com/doc\n"],
     ["a shortcut", "[design doc]\n\n[design doc]: https://example.com/doc\n"],
     ["one whose label differs in case", "[design doc][DOC]\n\n[doc]: https://example.com/doc\n"],
@@ -444,44 +479,48 @@ describe("a reference and its definition", () => {
       "::::tabs\n:::tab[A]\n[design doc][1]\n:::\n::::\n\n[1]: https://example.com/doc\n",
     ],
     ["one whose definition sits in a quote", "[design doc][1]\n\n> [1]: https://example.com/doc\n"],
-  ])("reads %s", (_name, text) => {
-    const item = imported(text);
-    expect(item.leftOut).toBe(0);
-    expect(bodyOf(item)).toContain(WRITTEN);
-    expect(bodyOf(item)).not.toContain("]: ");
-    expect(content(reimported(item))).toStrictEqual(content(item));
-  });
+  ] as const) {
+    it(`reads ${_name}`, () => {
+      const item = imported(text);
+      assert.strictEqual(item.leftOut, 0);
+      assert.ok(bodyOf(item).includes(WRITTEN));
+      assert.ok(!bodyOf(item).includes("]: "));
+      assert.deepStrictEqual(content(reimported(item)), content(item));
+    });
+  }
 
-  it.each([
+  for (const [_name, written, url, type] of [
     ["an image with words", "![chart][c]", "https://example.com/c.png", "img"],
     ["an image a folder holds", "![chart][c]", "pic.png", "img"],
     ["an image with no words", "![][c]", "https://example.com/c.png", "media_embed"],
     ["a video with no words", "![][c]", "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "video"],
-  ])("reads %s as a markdown image of that address reads", (_name, written, url, type) => {
-    const item = imported(`${written}\n\n[c]: ${url}\n`);
-    expect(item.leftOut).toBe(0);
-    expect(types(item)).toStrictEqual([type]);
-    const alt = written.startsWith("![]") ? "" : "chart";
-    expect(content(item)).toStrictEqual(content(imported(`![${alt}](${url})\n`)));
-    expect(content(reimported(item))).toStrictEqual(content(item));
-  });
+  ] as const) {
+    it(`reads ${_name} as a markdown image of that address reads`, () => {
+      const item = imported(`${written}\n\n[c]: ${url}\n`);
+      assert.strictEqual(item.leftOut, 0);
+      assert.deepStrictEqual(types(item), [type]);
+      const alt = written.startsWith("![]") ? "" : "chart";
+      assert.deepStrictEqual(content(item), content(imported(`![${alt}](${url})\n`)));
+      assert.deepStrictEqual(content(reimported(item)), content(item));
+    });
+  }
 
   it("drops a link's title and a definition's, which no item holds", () => {
     const item = imported(
       '[a](https://example.com "Kept") and [b][l]\n\n[l]: https://example.com/l "Link title"\n',
     );
 
-    expect(bodyOf(item)).toBe("[a](https://example.com) and [b](https://example.com/l)\n");
+    assert.strictEqual(bodyOf(item), "[a](https://example.com) and [b](https://example.com/l)\n");
   });
 
   it("keeps the words of a reference to no address, the source of an image of one, and its line", () => {
     const item = imported("[words][b] and\n\n![seen][b]\n\n[b]: <>\n");
-    expect(item.leftOut).toBe(0);
-    expect(stored(item)).not.toContain('"type":"a"');
-    expect(stored(item)).toContain('"text":"words and"');
-    expect(stored(item)).toContain('"text":"![seen]()"');
-    expect(stored(item)).toContain('"text":"[b]: <>"');
-    expect(content(reimported(item))).toStrictEqual(content(item));
+    assert.strictEqual(item.leftOut, 0);
+    assert.ok(!stored(item).includes('"type":"a"'));
+    assert.ok(stored(item).includes('"text":"words and"'));
+    assert.ok(stored(item).includes('"text":"![seen]()"'));
+    assert.ok(stored(item).includes('"text":"[b]: <>"'));
+    assert.deepStrictEqual(content(reimported(item)), content(item));
   });
 
   it("reads a reference in a page by a definition in the note", () => {
@@ -489,12 +528,12 @@ describe("a reference and its definition", () => {
       "Note.\n\n[p]: https://example.com/p\n\n:::article\n[page words][p]\n:::\n",
     );
 
-    expect(stored(item)).toContain('"url":"https://example.com/p"');
-    expect(bodyOf(item)).not.toContain("]: ");
-    expect(content(reimported(item))).toStrictEqual(content(item));
+    assert.ok(stored(item).includes('"url":"https://example.com/p"'));
+    assert.ok(!bodyOf(item).includes("]: "));
+    assert.deepStrictEqual(content(reimported(item)), content(item));
   });
 
-  it.each([
+  for (const [_name, text] of [
     ["nothing used", "Body.\n\n[orphan]: https://example.com\n"],
     ["nothing used, with a title", 'Body.\n\n[orphan]: https://example.com "Kept"\n'],
     ["alone in a file", "[orphan]: https://example.com\n"],
@@ -504,26 +543,31 @@ describe("a reference and its definition", () => {
     ["opening a toggle", ":::toggle\n\n[orphan]: https://example.com\n:::\n"],
     ["opening a tab", "::::tabs\n:::tab[A]\n\n[orphan]: https://example.com\n:::\n::::\n"],
     ["opening a column", "::::columns\n:::column\n\n[orphan]: https://example.com\n:::\n::::\n"],
-  ])("reads a definition %s as the text it spells", (_name, text) => {
-    const item = imported(text);
-    expect(item.leftOut).toBe(0);
-    expect(stored(item)).toContain(
-      '{"text":"[orphan]: "},{"children":[{"text":"https://example.com"}]',
-    );
-    expect(bodyOf(item)).toContain(String.raw`\[orphan]: <https://example.com>`);
-    expect(content(reimported(item))).toStrictEqual(content(item));
-  });
+  ] as const) {
+    it(`reads a definition ${_name} as the text it spells`, () => {
+      const item = imported(text);
+      assert.strictEqual(item.leftOut, 0);
+      assert.ok(
+        stored(item).includes('{"text":"[orphan]: "},{"children":[{"text":"https://example.com"}]'),
+      );
+      assert.ok(bodyOf(item).includes(String.raw`\[orphan]: <https://example.com>`));
+      assert.deepStrictEqual(content(reimported(item)), content(item));
+    });
+  }
 
   it("keeps a container a definition opens a container", () => {
     const item = imported(":::toggle\n\n[orphan]: https://example.com\n\nBody.\n:::\n");
-    expect(types(item)).toStrictEqual(["toggle"]);
-    expect(content(reimported(item))).toStrictEqual(content(item));
+    assert.deepStrictEqual(types(item), ["toggle"]);
+    assert.deepStrictEqual(content(reimported(item)), content(item));
   });
 
   it("uses the first definition of a label and reads the next as its text", () => {
     const item = imported("[a][b]\n\n[b]: https://example.com/one\n[b]: https://example.com/two\n");
-    expect(bodyOf(item)).toBe("[a](https://example.com/one)\n\n\\[b]: <https://example.com/two>\n");
-    expect(content(reimported(item))).toStrictEqual(content(item));
+    assert.strictEqual(
+      bodyOf(item),
+      "[a](https://example.com/one)\n\n\\[b]: <https://example.com/two>\n",
+    );
+    assert.deepStrictEqual(content(reimported(item)), content(item));
   });
 
   it("keeps text a person typed that spells a reference or a definition as text", () => {
@@ -532,7 +576,7 @@ describe("a reference and its definition", () => {
       typedLine("[x]: /a/path", "line"),
     ]);
 
-    expect(content(reimported(typed))).toStrictEqual(content(typed));
+    assert.deepStrictEqual(content(reimported(typed)), content(typed));
   });
 });
 
@@ -549,67 +593,73 @@ describe("a pill's display in a file", () => {
       ].join("\n"),
     );
 
-    expect(bodyOf(item)).toContain(
-      'Each :formula[5]{name="price" source="5"}, in all :formula[15]{source="price*qty"}.',
+    assert.ok(
+      bodyOf(item).includes(
+        'Each :formula[5]{name="price" source="5"}, in all :formula[15]{source="price*qty"}.',
+      ),
     );
-    expect(bodyOf(item)).toContain(
-      'Sold :formula[3]{name="qty" source="3"} and :formula[when]{source="when"}.',
+    assert.ok(
+      bodyOf(item).includes(
+        'Sold :formula[3]{name="qty" source="3"} and :formula[when]{source="when"}.',
+      ),
     );
-    expect(content(reimported(item))).toStrictEqual(content(item));
+    assert.deepStrictEqual(content(reimported(item)), content(item));
   });
 });
 
 describe("an equation's fence line", () => {
   it("leads the expression, since an equation has nowhere else to hold it", () => {
     const item = imported("$$ E = mc^2\n+ x\n$$\n");
-    expect(item.leftOut).toBe(0);
-    expect(types(item)).toStrictEqual(["equation"]);
-    expect(bodyOf(item)).toBe("$$\nE = mc^2\n+ x\n$$\n");
-    expect(content(reimported(item))).toStrictEqual(content(item));
+    assert.strictEqual(item.leftOut, 0);
+    assert.deepStrictEqual(types(item), ["equation"]);
+    assert.strictEqual(bodyOf(item), "$$\nE = mc^2\n+ x\n$$\n");
+    assert.deepStrictEqual(content(reimported(item)), content(item));
   });
 
   it("is the whole expression of a fence with nothing under it", () => {
     const item = imported("$$ E = mc^2\n$$\n");
-    expect(bodyOf(item)).toBe("$$\nE = mc^2\n$$\n");
-    expect(content(reimported(item))).toStrictEqual(content(item));
+    assert.strictEqual(bodyOf(item), "$$\nE = mc^2\n$$\n");
+    assert.deepStrictEqual(content(reimported(item)), content(item));
   });
 });
 
 describe("a footnote", () => {
   it("lands as its words: the call where it stood, the definition a paragraph of its own", () => {
     const item = imported("A claim[^a] here.\n\n[^a]: the source\n");
-    expect(item.leftOut).toBe(0);
-    expect(types(item)).toStrictEqual(["p", "p"]);
-    expect(bodyOf(item)).toBe("A claim\\[^a] here.\n\n\\[^a]: the source\n");
-    expect(content(reimported(item))).toStrictEqual(content(item));
+    assert.strictEqual(item.leftOut, 0);
+    assert.deepStrictEqual(types(item), ["p", "p"]);
+    assert.strictEqual(bodyOf(item), "A claim\\[^a] here.\n\n\\[^a]: the source\n");
+    assert.deepStrictEqual(content(reimported(item)), content(item));
   });
 
-  it.each([
+  for (const [_name, text] of [
     ["a heading", "# one[^1]\n\n[^1]: note\n"],
     ["a list item", "- item one[^1]\n- item two\n\n[^1]: note\n"],
     ["a quote", "> one[^1]\n> two\n\n[^1]: note\n"],
     ["an alert", "> [!NOTE]\n> one[^1]\n\n[^1]: note\n"],
     ["a table", "| a      | b   |\n| ------ | --- |\n| one[^1] | two |\n\n[^1]: note\n"],
     ["a tab", "::::tabs\n:::tab[A]\none[^1]\n:::\n::::\n\n[^1]: note\n"],
-  ])("keeps the words around one in %s", (_name, text) => {
-    const item = imported(text);
-    expect(item.leftOut).toBe(0);
-    const body = bodyOf(item);
-    expect(body).toContain(String.raw`one\[^1]`);
-    expect(body).toContain(String.raw`\[^1]: note`);
-    expect(content(reimported(item))).toStrictEqual(content(item));
-  });
+  ] as const) {
+    it(`keeps the words around one in ${_name}`, () => {
+      const item = imported(text);
+      assert.strictEqual(item.leftOut, 0);
+      const body = bodyOf(item);
+      assert.ok(body.includes(String.raw`one\[^1]`));
+      assert.ok(body.includes(String.raw`\[^1]: note`));
+      assert.deepStrictEqual(content(reimported(item)), content(item));
+    });
+  }
 
   it("keeps a container the definition stands in whole", () => {
     const item = imported(":::toggle\nBody[^a].\n\n[^a]: the source\n:::\n");
-    expect(types(item)).toStrictEqual(["toggle"]);
-    expect(content(reimported(item))).toStrictEqual(content(item));
+    assert.deepStrictEqual(types(item), ["toggle"]);
+    assert.deepStrictEqual(content(reimported(item)), content(item));
   });
 
   it("keeps text a person typed that spells a call as that text", () => {
     const item = typedItem("note", [typedLine("A typed [^a] here.")]);
-    expect(bodyOf(item).trimEnd()).toBe(String.raw`A typed \[^a] here.`);
-    expect(content(reimported(item)).blocks).toStrictEqual(content(item).blocks);
+    assert.strictEqual(bodyOf(item).trimEnd(), String.raw`A typed \[^a] here.`);
+    assert.deepStrictEqual(content(reimported(item)).blocks, content(item).blocks);
   });
 });
 
@@ -624,7 +674,7 @@ const tabsLabelled = (label: string) =>
   }) satisfies LibraryBlock;
 
 describe("a tab's label", () => {
-  it.each([
+  for (const label of [
     "Plain words",
     "Draft 2",
     "@2026-08-22",
@@ -639,33 +689,38 @@ describe("a tab's label", () => {
     "https://example.com",
     "me@example.com",
     "",
-  ])("writes %j and reads it back as the label it is", (label) => {
-    const typed = typedItem("note", [tabsLabelled(label)]);
-    expect(content(reimported(typed))).toStrictEqual(content(typed));
-    expect(content(reimported(reimported(typed)))).toStrictEqual(content(typed));
-  });
+  ]) {
+    it(`writes ${JSON.stringify(label)} and reads it back as the label it is`, () => {
+      const typed = typedItem("note", [tabsLabelled(label)]);
+      assert.deepStrictEqual(content(reimported(typed)), content(typed));
+      assert.deepStrictEqual(content(reimported(reimported(typed))), content(typed));
+    });
+  }
 
   it("reads a hand-written label's words, its marks aside", () => {
     const item = imported("::::tabs\n:::tab[*Draft* `2`]\none\n:::\n::::\n");
-    expect(item.blocks[0]?.block).toMatchObject({
+    assert.partialDeepStrictEqual(item.blocks[0]?.block, {
       children: [{ label: "Draft 2", type: "tab_panel" }],
     });
+    assert.strictEqual(item.blocks[0]?.block.children.length, 1);
   });
 });
 
 describe("one file's `title:`", () => {
-  it.each([
+  for (const [line, title] of [
     ['title: ""', ""],
     ['title: "   "', ""],
     ["title: Home", "Home"],
-  ])("reads %s as the item's title and leaves no property", (line, title) => {
-    const { fields } = imported(`---\n${line}\n---\nGroceries\n`);
-    expect(fields).toMatchObject({ properties: {}, title });
-  });
+  ] as const) {
+    it(`reads ${line} as the item's title and leaves no property`, () => {
+      const { fields } = imported(`---\n${line}\n---\nGroceries\n`);
+      assert.partialDeepStrictEqual(fields, { properties: {}, title });
+    });
+  }
 
   it("gives way to the file's name where it holds no text, and stays a property", () => {
     const { fields } = imported("---\ntitle:\n---\nGroceries\n");
-    expect(fields).toMatchObject({ properties: { title: null }, title: "Fixture" });
+    assert.partialDeepStrictEqual(fields, { properties: { title: null }, title: "Fixture" });
   });
 });
 
@@ -691,7 +746,7 @@ describe("one file as its item", () => {
       ].join("\n"),
     );
 
-    expect(item.fields).toMatchObject({
+    assert.partialDeepStrictEqual(item.fields, {
       kind: "link",
       pinnedAt: Date.parse("2026-05-01T10:00:00Z"),
       properties: { done: false, people: ["Ada", "Lin"], rating: 4 },
@@ -702,7 +757,9 @@ describe("one file as its item", () => {
       title: "Fixture",
       url: "https://example.com/post",
     });
-    expect(imported("---\nkind: book\n---\n\nBody.\n").fields).toMatchObject({
+    assert.deepStrictEqual(item.fields.properties.people, ["Ada", "Lin"]);
+    assert.deepStrictEqual(item.fields.tags, ["reading", "work/q3"]);
+    assert.partialDeepStrictEqual(imported("---\nkind: book\n---\n\nBody.\n").fields, {
       kind: "note",
       properties: { kind: "book" },
     });
@@ -724,7 +781,7 @@ describe("one file as its item", () => {
       ].join("\n"),
     );
 
-    expect(item.fields).toMatchObject({
+    assert.partialDeepStrictEqual(item.fields, {
       aliases: [],
       pinnedAt: null,
       properties: {
@@ -737,21 +794,24 @@ describe("one file as its item", () => {
       reading: { state: "none" },
       tags: ["work"],
     });
+    assert.deepStrictEqual(item.fields.aliases, []);
+    assert.deepStrictEqual(item.fields.properties.tags, ["reading list", 2026]);
+    assert.deepStrictEqual(item.fields.tags, ["work"]);
   });
 
   it("keeps a block that is not YAML as the note's first code block", () => {
     const item = imported("---\nkey: [unclosed\n---\n\nBody.\n");
-    expect(item.fields.kind).toBe("note");
-    expect(types(item)).toStrictEqual(["code_block", "p"]);
-    expect(JSON.stringify(item.blocks[0]?.block)).toContain("key: [unclosed");
+    assert.strictEqual(item.fields.kind, "note");
+    assert.deepStrictEqual(types(item), ["code_block", "p"]);
+    assert.ok(JSON.stringify(item.blocks[0]?.block).includes("key: [unclosed"));
   });
 
   it("keeps the keys no property holds as the note's first code block", () => {
     const key = "k".repeat(ITEM_FIELD_CAPS.line + 1);
     const item = imported(`---\nstatus: active\n${key}: value\n---\n\nBody.\n`);
-    expect(item.fields.properties).toStrictEqual({ status: "active" });
-    expect(types(item)).toStrictEqual(["code_block", "p"]);
-    expect(JSON.stringify(item.blocks[0]?.block)).toContain(`${key}: value`);
+    assert.deepStrictEqual(item.fields.properties, { status: "active" });
+    assert.deepStrictEqual(types(item), ["code_block", "p"]);
+    assert.ok(JSON.stringify(item.blocks[0]?.block).includes(`${key}: value`));
   });
 
   it(
@@ -766,57 +826,64 @@ describe("one file as its item", () => {
       );
 
       const item = imported(`\`\`\`\n${lines.join("\n")}\n\`\`\`\n`);
-      expect(item.leftOut).toBe(0);
-      expect(item.blocks.length).toBeGreaterThan(1);
-      expect(new Set(types(item))).toStrictEqual(new Set(["code_block"]));
+      assert.strictEqual(item.leftOut, 0);
+      assert.ok(item.blocks.length > 1);
+      assert.deepStrictEqual(new Set(types(item)), new Set(["code_block"]));
 
       const text = item.blocks
         .flatMap(({ block }) => block.children)
         .map((child) => /"text":"(?<text>[^"]*)"/u.exec(JSON.stringify(child))?.groups?.text ?? "")
         .filter((piece) => piece !== "");
 
-      expect(text).toStrictEqual(lines);
+      assert.deepStrictEqual(text, lines);
     },
   );
 
   it("cuts one long run of text between characters, never inside a surrogate pair", () => {
     const run = `x${"😀".repeat(140_000)}`;
     const item = imported(`${run}\n`);
-    expect(item.blocks.length).toBeGreaterThan(1);
+    assert.ok(item.blocks.length > 1);
 
     const pieces = item.blocks
       .flatMap(({ block }) => block.children)
       .flatMap((child) => ("text" in child ? [child.text] : []));
 
-    expect(pieces.join("")).toBe(run);
-    expect(pieces.filter((piece) => /\p{Cs}/u.test(piece))).toStrictEqual([]);
+    assert.strictEqual(pieces.join(""), run);
+    assert.deepStrictEqual(
+      pieces.filter((piece) => /\p{Cs}/u.test(piece)),
+      [],
+    );
   });
 
-  it.each([
+  for (const cell of [
     String.raw`[[Other\|shown]]`,
     String.raw`![[Other\|300]]`,
     "[[Other]]",
     "**[[Other]]**",
-  ])("reads %s in a cell as a link to the page, its alias and marks gone", (cell) => {
-    const item = imported(`| a | b |\n| - | - |\n| ${cell} | word |\n`);
-    expect(item.leftOut).toBe(0);
-    expect(stored(item)).toContain('"type":"mention","value":"Other"');
-    expect(bodyOf(item)).toContain("| [Other](mention:");
-    expect(content(reimported(item))).toStrictEqual(content(item));
-  });
+  ]) {
+    it(`reads ${cell} in a cell as a link to the page, its alias and marks gone`, () => {
+      const item = imported(`| a | b |\n| - | - |\n| ${cell} | word |\n`);
+      assert.strictEqual(item.leftOut, 0);
+      assert.ok(stored(item).includes('"type":"mention","value":"Other"'));
+      assert.ok(bodyOf(item).includes("| [Other](mention:"));
+      assert.deepStrictEqual(content(reimported(item)), content(item));
+    });
+  }
 
-  it.each([
+  for (const [cell, written] of [
     [String.raw`$$\|x\|$$`, String.raw`$$\|x\|$$`],
     [String.raw`$$a\\\|b$$`, String.raw`$$a\\\|b$$`],
     [String.raw`*$$\|x\|$$*`, String.raw`$$\|x\|$$`],
-  ])("reads %s in a cell by the table's spelling, and writes it so", (cell, written) => {
-    const item = imported(`| a | b |\n| - | - |\n| ${cell} | word |\n`);
-    expect(item.leftOut).toBe(0);
-    expect(bodyOf(item)).toContain(`| ${written} |`);
-    expect(content(reimported(item))).toStrictEqual(content(item));
-  });
+  ] as const) {
+    it(`reads ${cell} in a cell by the table's spelling, and writes it so`, () => {
+      const item = imported(`| a | b |\n| - | - |\n| ${cell} | word |\n`);
+      assert.strictEqual(item.leftOut, 0);
+      assert.ok(bodyOf(item).includes(`| ${written} |`));
+      assert.deepStrictEqual(content(reimported(item)), content(item));
+    });
+  }
 
-  it.each([
+  for (const [_name, cell] of [
     ["between words", "see ![icon](https://x.cd/p.png) here"],
     ["after words", "see ![icon](https://x.cd/p.png)"],
     ["before words", "![icon](https://x.cd/p.png) here"],
@@ -826,54 +893,62 @@ describe("one file as its item", () => {
     ["beside the writer's own break", "see<br/>![icon](https://x.cd/p.png)<br/>here"],
     ["that is a file's embed", "see ![[shot.png]] here"],
     ["that is two files' embeds", "![[one.png]] and ![[two.png]]"],
-  ])("stands an image %s alone in its cell, and its bytes hold still", (_name, cell) => {
-    const item = imported(`| a |\n| - |\n| ${cell} |\n`);
-    expect(item.leftOut).toBe(0);
-    const again = reimported(item);
-    expect(content(again)).toStrictEqual(content(item));
-    expect(bodyOf(reimported(again))).toBe(bodyOf(item));
-  });
+  ] as const) {
+    it(`stands an image ${_name} alone in its cell, and its bytes hold still`, () => {
+      const item = imported(`| a |\n| - |\n| ${cell} |\n`);
+      assert.strictEqual(item.leftOut, 0);
+      const again = reimported(item);
+      assert.deepStrictEqual(content(again), content(item));
+      assert.strictEqual(bodyOf(reimported(again)), bodyOf(item));
+    });
+  }
 
   const IMAGE = "![i](https://a.b/c.png)";
 
-  it.each([
+  for (const [_name, cell, lines, written] of [
     ["after the image", `${IMAGE} <br/> y`, [" y"], `${IMAGE}<br/> y`],
     ["before the image", `y <br/> ${IMAGE}`, ["y "], `y <br/>${IMAGE}`],
     ["on both sides", `x <br/> ${IMAGE} <br/> y`, ["x ", " y"], `x <br/>${IMAGE}<br/> y`],
     ["between two images", `${IMAGE} ${IMAGE}`, [], `${IMAGE}<br/>${IMAGE}`],
-  ])("reads the space %s as the edge the image has", (_name, cell, lines, written) => {
-    const item = imported(`| a |\n| - |\n| ${cell} |\n`);
-    expect(
-      [...stored(item).matchAll(/"text":"(?<text>[^"]*)"\}\],"type":"p"/gu)].map(
-        ([, text]) => text,
-      ),
-    ).toStrictEqual(["a", ...lines]);
-    expect(bodyOf(item)).toContain(`| ${written} |`);
-    expect(content(reimported(item))).toStrictEqual(content(item));
-  });
+  ] as const) {
+    it(`reads the space ${_name} as the edge the image has`, () => {
+      const item = imported(`| a |\n| - |\n| ${cell} |\n`);
+      assert.deepStrictEqual(
+        [...stored(item).matchAll(/"text":"(?<text>[^"]*)"\}\],"type":"p"/gu)].map(
+          ([, text]) => text,
+        ),
+        ["a", ...lines],
+      );
+      assert.ok(bodyOf(item).includes(`| ${written} |`));
+      assert.deepStrictEqual(content(reimported(item)), content(item));
+    });
+  }
 
   it("keeps a blank line a person left between an image and a caption", () => {
     const cell = `${IMAGE}<br/> <br/>y`;
     const item = imported(`| a |\n| - |\n| ${cell} |\n`);
-    expect(bodyOf(item)).toContain(`| ${cell} |`);
-    expect(content(reimported(item))).toStrictEqual(content(item));
+    assert.ok(bodyOf(item).includes(`| ${cell} |`));
+    assert.deepStrictEqual(content(reimported(item)), content(item));
   });
 
-  it.each([
+  for (const [cell, lines] of [
     ["one<br/>two", ["one", "two"]],
     ["one<br>two", ["one", "two"]],
     ["**one<br/>two**", ["one", "two"]],
     ["one<br/><br/>two", ["one", "", "two"]],
     ["<br/>one<br/>", ["", "one", ""]],
     ["<br/>", ["", ""]],
-  ])("reads the breaks in `%s` as the cell's lines", (cell, lines) => {
-    const item = imported(`| a |\n| - |\n| ${cell} |\n`);
-    expect(item.leftOut).toBe(0);
-    expect(
-      [...stored(item).matchAll(/"text":"(?<text>[^"]*)"/gu)].map(([, text]) => text),
-    ).toStrictEqual(["a", ...lines]);
-    expect(content(reimported(item))).toStrictEqual(content(item));
-  });
+  ] as const) {
+    it(`reads the breaks in \`${cell}\` as the cell's lines`, () => {
+      const item = imported(`| a |\n| - |\n| ${cell} |\n`);
+      assert.strictEqual(item.leftOut, 0);
+      assert.deepStrictEqual(
+        [...stored(item).matchAll(/"text":"(?<text>[^"]*)"/gu)].map(([, text]) => text),
+        ["a", ...lines],
+      );
+      assert.deepStrictEqual(content(reimported(item)), content(item));
+    });
+  }
 
   it("reads an escaped tag in a cell as the text it spells", () => {
     const item = imported(String.raw`| a |
@@ -881,8 +956,8 @@ describe("one file as its item", () => {
 | one\<br/>two |
 `);
 
-    expect(stored(item)).toContain('"text":"one<br/>two"');
-    expect(content(reimported(item))).toStrictEqual(content(item));
+    assert.ok(stored(item).includes('"text":"one<br/>two"'));
+    assert.deepStrictEqual(content(reimported(item)), content(item));
   });
 
   it("writes a code span's own backslash before a pipe so the row stands", () => {
@@ -905,10 +980,10 @@ describe("one file as its item", () => {
       },
     ]);
 
-    expect(bodyOf(item)).toContain(String.raw`| ${"`"}a\\\|b${"`"} | word |`);
+    assert.ok(bodyOf(item).includes(String.raw`| ${"`"}a\\\|b${"`"} | word |`));
     const again = reimported(item);
-    expect(stored(again).match(/"type":"t[dh]"/gu)).toHaveLength(2);
-    expect(bodyOf(again)).toBe(bodyOf(reimported(again)));
+    assert.strictEqual(stored(again).match(/"type":"t[dh]"/gu)?.length, 2);
+    assert.strictEqual(bodyOf(again), bodyOf(reimported(again)));
   });
 
   it("writes TeX's own double bar in a cell so it stays one", () => {
@@ -943,8 +1018,8 @@ describe("one file as its item", () => {
       },
     ]);
 
-    expect(bodyOf(item)).toContain(String.raw`$$\Vert x\Vert $$`);
-    expect(stored(reimported(item))).toContain(String.raw`\\Vert x\\Vert `);
+    assert.ok(bodyOf(item).includes(String.raw`$$\Vert x\Vert $$`));
+    assert.ok(stored(reimported(item)).includes(String.raw`\\Vert x\\Vert `));
   });
 
   it("keeps the words of a link and the source of an image that name no address", () => {
@@ -952,20 +1027,20 @@ describe("one file as its item", () => {
       "Before [words]() after.\n\n- ![seen]()\n- [listed]()\n\n> [quoted](<>)\n\n| a |\n| - |\n| [cell]() |\n",
     );
 
-    expect(item.leftOut).toBe(0);
+    assert.strictEqual(item.leftOut, 0);
 
     for (const kept of ["Before words after.", "![seen]()", "listed", "quoted", "cell"]) {
-      expect(stored(item)).toContain(kept);
+      assert.ok(stored(item).includes(kept));
     }
 
-    expect(stored(item)).not.toContain('"type":"a"');
-    expect(content(reimported(item))).toStrictEqual(content(item));
+    assert.ok(!stored(item).includes('"type":"a"'));
+    assert.deepStrictEqual(content(reimported(item)), content(item));
   });
 
   it("counts what it left out: a block no item can hold", () => {
     const fence = `\`\`\`inteligir-html\n${"x".repeat(BLOCK_MAX_BYTES)}\n\`\`\`\n`;
     const item = imported(`Kept.\n\n${fence}`);
-    expect(item.leftOut).toBe(1);
-    expect(stored(item)).toContain("Kept.");
+    assert.strictEqual(item.leftOut, 1);
+    assert.ok(stored(item).includes("Kept."));
   });
 });

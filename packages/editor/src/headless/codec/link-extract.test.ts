@@ -1,8 +1,9 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { mdLinkTarget, mdLinkUrl } from "./link-extract.ts";
 
-describe(mdLinkUrl, () => {
+describe(mdLinkUrl.name, () => {
   it("writes a path `mdLinkTarget` reads back as itself", () => {
     for (const path of [
       "assets/Invoice #12.pdf",
@@ -10,20 +11,20 @@ describe(mdLinkUrl, () => {
       "assets/100%.pdf",
       "a b.md",
     ]) {
-      expect(mdLinkTarget(mdLinkUrl(path)), path).toBe(path);
+      assert.strictEqual(mdLinkTarget(mdLinkUrl(path)), path, path);
     }
   });
 });
 
-describe(mdLinkTarget, () => {
+describe(mdLinkTarget.name, () => {
   it("names the path an md url points at, percent-decoded, its anchor left off", () => {
-    expect(mdLinkTarget("My%20Note.md#top")).toBe("My Note.md");
-    expect(mdLinkTarget("../../a/x%20y.png")).toBe("../../a/x y.png");
-    expect(mdLinkTarget("note")).toBe("note");
+    assert.strictEqual(mdLinkTarget("My%20Note.md#top"), "My Note.md");
+    assert.strictEqual(mdLinkTarget("../../a/x%20y.png"), "../../a/x y.png");
+    assert.strictEqual(mdLinkTarget("note"), "note");
   });
 
   it("keeps a url that does not decode as it was written", () => {
-    expect(mdLinkTarget("bad%zz.md")).toBe("bad%zz.md");
+    assert.strictEqual(mdLinkTarget("bad%zz.md"), "bad%zz.md");
   });
 
   it("names nothing for an external, protocol-relative or same-note url", () => {
@@ -35,7 +36,7 @@ describe(mdLinkTarget, () => {
       "#heading",
       "",
     ]) {
-      expect(mdLinkTarget(url), url).toBeNull();
+      assert.strictEqual(mdLinkTarget(url), null, url);
     }
   });
 });

@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { importedFieldsSchema } from "@repo/contract/library/library-item";
 import { ITEM_FIELD_CAPS } from "@repo/contract/items/item-field-caps";
@@ -289,8 +290,8 @@ describe("an Obsidian vault read into the library", () => {
   const project = byTitle(library, "Project X");
 
   it("skips Obsidian's settings", () => {
-    expect(library.skipped).toStrictEqual([".obsidian/app.json"]);
-    expect(library.items.map((item) => item.fields.title).toSorted()).toStrictEqual([
+    assert.deepStrictEqual(library.skipped, [".obsidian/app.json"]);
+    assert.deepStrictEqual(library.items.map((item) => item.fields.title).toSorted(), [
       "Daily",
       "Project X",
       "Q3 report",
@@ -304,25 +305,27 @@ describe("an Obsidian vault read into the library", () => {
 
   it("reads an AGENTS.md at the root as a note like any other", () => {
     const { items, skipped } = readFolder({ "AGENTS.md": "File under Inbox.\n" }, new Map());
-    expect(items.map((item) => [item.fields.title, item.folderPath])).toStrictEqual([
-      ["AGENTS", ""],
-    ]);
-    expect(skipped).toStrictEqual([]);
+    assert.deepStrictEqual(
+      items.map((item) => [item.fields.title, item.folderPath]),
+      [["AGENTS", ""]],
+    );
+    assert.deepStrictEqual(skipped, []);
   });
 
   it("makes no item of a cover no item holds", () => {
-    expect(
+    assert.strictEqual(
       library.items.some(
         (item) => item.fields.originalSha === shaOf("assets/covers/fedcba9876543210.jpg"),
       ),
-    ).toBe(false);
+      false,
+    );
   });
 
   it("files every item in its folder", () => {
-    expect(daily.folderPath).toBe("Notes");
-    expect(project.folderPath).toBe("Projects");
-    expect(byTitle(library, "orphan").folderPath).toBe("");
-    expect(byTitle(library, "spec").folderPath).toBe("Projects/Specs");
+    assert.strictEqual(daily.folderPath, "Notes");
+    assert.strictEqual(project.folderPath, "Projects");
+    assert.strictEqual(byTitle(library, "orphan").folderPath, "");
+    assert.strictEqual(byTitle(library, "spec").folderPath, "Projects/Specs");
   });
 
   it("links a page by path, name and alias, its anchor and alias dropped, and leaves a miss its text", () => {
@@ -330,24 +333,30 @@ describe("an Obsidian vault read into the library", () => {
       "type" in node && node.type === "mention" ? [node] : [],
     );
 
-    expect(links.map(({ key, value }) => ({ key, value }))).toStrictEqual([
-      { key: PROJECT_ID, value: "Project X" },
-      { key: PROJECT_ID, value: "Project X" },
-      { key: PROJECT_ID, value: "Project X" },
-    ]);
-    expect(textOf(daily)).toContain(" and [[Missing]].");
-    expect(textOf(daily)).toContain(`By id: [[Renamed|${PROJECT_ID}]]`);
+    assert.deepStrictEqual(
+      links.map(({ key, value }) => ({ key, value })),
+      [
+        { key: PROJECT_ID, value: "Project X" },
+        { key: PROJECT_ID, value: "Project X" },
+        { key: PROJECT_ID, value: "Project X" },
+      ],
+    );
+    assert.ok(textOf(daily).includes(" and [[Missing]]."));
+    assert.ok(textOf(daily).includes(`By id: [[Renamed|${PROJECT_ID}]]`));
   });
 
   it("keeps a `^ref` the words it is: no block is named by one", () => {
-    expect(project.blocks.map(({ block }) => block.type)).toStrictEqual(["p", "table", "p"]);
-    expect(textOf(project)).toContain("The goal is shipping. ^goal");
-    expect(textOf(project)).toContain("^tbl");
+    assert.deepStrictEqual(
+      project.blocks.map(({ block }) => block.type),
+      ["p", "table", "p"],
+    );
+    assert.ok(textOf(project).includes("The goal is shipping. ^goal"));
+    assert.ok(textOf(project).includes("^tbl"));
   });
 
   it("keeps a comment, a highlight and a tag the text they are", () => {
-    expect(textOf(daily)).toContain(
-      "An ==important== line %%not shown%% under #log and #log/today.",
+    assert.ok(
+      textOf(daily).includes("An ==important== line %%not shown%% under #log and #log/today."),
     );
   });
 
@@ -361,16 +370,21 @@ describe("an Obsidian vault read into the library", () => {
     );
 
     const alpha = items.find((item) => item.fields.title === "Alpha");
-    expect(alpha?.blocks.map(({ block }) => block)).toMatchObject([
-      {
-        children: [
-          { text: "See " },
-          { key: PROJECT_ID, type: "mention", value: "Beta" },
-          { text: " and Gone." },
-        ],
-        type: "p",
-      },
-    ]);
+    assert.strictEqual(alpha?.blocks.map(({ block }) => block).length, 1);
+    assert.partialDeepStrictEqual(
+      alpha?.blocks.map(({ block }) => block),
+      [
+        {
+          children: [
+            { text: "See " },
+            { key: PROJECT_ID, type: "mention", value: "Beta" },
+            { text: " and Gone." },
+          ],
+          type: "p",
+        },
+      ],
+    );
+    assert.strictEqual(alpha?.blocks[0]?.block.children.length, 3);
   });
 
   it("plans no more aliases than an item holds", () => {
@@ -384,7 +398,7 @@ describe("an Obsidian vault read into the library", () => {
       counters(),
     );
 
-    expect(plan.docs[0]?.aliases).toHaveLength(ITEM_FIELD_CAPS.listEntries);
+    assert.strictEqual(plan.docs[0]?.aliases.length, ITEM_FIELD_CAPS.listEntries);
   });
 
   it("embeds an image with its width and a canvas as a file, and keeps the canvas an item", () => {
@@ -392,16 +406,17 @@ describe("an Obsidian vault read into the library", () => {
       block.type === "img" || block.type === "file" ? [block] : [],
     );
 
-    expect(media).toMatchObject([
+    assert.strictEqual(media.length, 2);
+    assert.partialDeepStrictEqual(media, [
       { sha: shaOf("assets/shot.png"), type: "img", width: 300 },
       { name: "board.canvas", sha: shaOf("board.canvas"), type: "file" },
     ]);
-    expect(byTitle(library, "board").fields).toMatchObject({
+    assert.partialDeepStrictEqual(byTitle(library, "board").fields, {
       kind: "file",
       originalName: "board.canvas",
       originalSha: shaOf("board.canvas"),
     });
-    expect(byTitle(library, "orphan").fields).toMatchObject({
+    assert.partialDeepStrictEqual(byTitle(library, "orphan").fields, {
       kind: "pdf",
       originalSha: shaOf("orphan.pdf"),
     });
@@ -410,7 +425,8 @@ describe("an Obsidian vault read into the library", () => {
   it("makes a picture no note shows an item that is its own cover", () => {
     const sha = shaOf("Photos/shot.png");
     const { items } = readFolder({}, new Map([["Photos/shot.png", sha]]));
-    expect(items).toMatchObject([
+    assert.strictEqual(items.length, 1);
+    assert.partialDeepStrictEqual(items, [
       {
         fields: {
           coverSha: sha,
@@ -428,13 +444,17 @@ describe("an Obsidian vault read into the library", () => {
 
   it("makes every item's fields ones the cell's row takes", () => {
     for (const { fields } of library.items) {
-      expect(importedFieldsSchema.safeParse(fields).error?.issues, fields.title).toBeUndefined();
+      assert.strictEqual(
+        importedFieldsSchema.safeParse(fields).error?.issues,
+        undefined,
+        fields.title,
+      );
     }
   });
 
   it("plans every note of frontmatter no field takes as written as an item the library takes", () => {
     const hostile = readFolder(HOSTILE_NOTES, new Map());
-    expect(hostile.items.map((item) => item.fields.title).toSorted()).toStrictEqual([
+    assert.deepStrictEqual(hostile.items.map((item) => item.fields.title).toSorted(), [
       "Aliases",
       "Big",
       "Key",
@@ -444,39 +464,52 @@ describe("an Obsidian vault read into the library", () => {
 
     for (const { blocks, fields, itemId } of hostile.items) {
       const sent = { blocks, cover: null, fields, folder: null, id: itemId, kind: "new" };
-      expect(importedItemSchema.safeParse(sent).error?.issues, fields.title).toBeUndefined();
+      assert.strictEqual(importedItemSchema.safeParse(sent).error?.issues, undefined, fields.title);
     }
 
-    expect(byTitle(hostile, "Old").fields).toMatchObject({
+    assert.partialDeepStrictEqual(byTitle(hostile, "Old").fields, {
       properties: { fetched: "1960-05-01" },
       savedAt: CODEC_NOW,
     });
   });
 
-  it.each(["a%20b.png", "100%.png", "a b.png"])("embeds %s as the bytes it names", (name) => {
-    const sha = shaOf(name);
-    const { items } = readFolder({ "Note.md": `![[${name}]]\n` }, new Map([[name, sha]]));
-    expect(items.map((item) => item.fields.title)).toStrictEqual(["Note"]);
-    expect(items[0]?.blocks.map(({ block }) => block)).toMatchObject([{ sha, type: "img" }]);
-  });
+  for (const name of ["a%20b.png", "100%.png", "a b.png"]) {
+    it(`embeds ${name} as the bytes it names`, () => {
+      const sha = shaOf(name);
+      const { items } = readFolder({ "Note.md": `![[${name}]]\n` }, new Map([[name, sha]]));
+      assert.deepStrictEqual(
+        items.map((item) => item.fields.title),
+        ["Note"],
+      );
+      assert.strictEqual(items[0]?.blocks.map(({ block }) => block).length, 1);
+      assert.partialDeepStrictEqual(
+        items[0]?.blocks.map(({ block }) => block),
+        [{ sha, type: "img" }],
+      );
+    });
+  }
 
   it("keeps a property no field reads, and the item's own id", () => {
-    expect(project.itemId).toBe(PROJECT_ID);
-    expect(project.fields).toMatchObject({
+    assert.strictEqual(project.itemId, PROJECT_ID);
+    assert.partialDeepStrictEqual(project.fields, {
       aliases: ["PX"],
       properties: { status: "active" },
       tags: ["work"],
     });
+    assert.deepStrictEqual([project.fields.aliases, project.fields.tags], [["PX"], ["work"]]);
   });
 
   it("reads a saved link: its cover and its page", () => {
     const page = byTitle(library, "Read later");
-    expect(page.fields).toMatchObject({
+    assert.partialDeepStrictEqual(page.fields, {
       coverSha: shaOf("assets/covers/0123456789abcdef.jpg"),
       reading: { state: "read" },
     });
-    expect(page.blocks.map(({ section }) => section)).toStrictEqual(["article"]);
-    expect(textOf(page)).toContain("with #hashtag text.");
+    assert.deepStrictEqual(
+      page.blocks.map(({ section }) => section),
+      ["article"],
+    );
+    assert.ok(textOf(page).includes("with #hashtag text."));
   });
 });
 
@@ -490,26 +523,30 @@ const contentOf = (library: ReadLibrary) =>
     .toSorted((a, b) => a.fields.title.localeCompare(b.fields.title));
 
 describe("a path in a folder of bytes", () => {
-  it.each([".env", ".gitignore", "notes.md", "Thumbs.db.bak"])(
-    "reads %s as a file in a bytes folder",
-    (name) => {
-      expect(importPathKind(`assets/0123456789abcdef/${name}`)).toBe("file");
-    },
-  );
+  for (const name of [".env", ".gitignore", "notes.md", "Thumbs.db.bak"]) {
+    it(`reads ${name} as a file in a bytes folder`, () => {
+      assert.strictEqual(importPathKind(`assets/0123456789abcdef/${name}`), "file");
+    });
+  }
 
-  it.each([
+  for (const [name, kind] of [
     [".hidden.png", "image"],
     ["scan.PDF", "pdf"],
     ["notes.md", "file"],
     [".env", "file"],
-  ])("plans %s as the %s its name's type says", (name, kind) => {
-    const plan = planImport(
-      [{ kind: "file", path: `assets/0123456789abcdef/${name}`, sha: shaOf(name) }],
-      counters(),
-    );
+  ] as const) {
+    it(`plans ${name} as the ${kind} its name's type says`, () => {
+      const plan = planImport(
+        [{ kind: "file", path: `assets/0123456789abcdef/${name}`, sha: shaOf(name) }],
+        counters(),
+      );
 
-    expect(plan.files.map((file) => file.kind)).toStrictEqual([kind]);
-  });
+      assert.deepStrictEqual(
+        plan.files.map((file) => file.kind),
+        [kind],
+      );
+    });
+  }
 });
 
 describe("a folder an export was unpacked to", () => {
@@ -533,19 +570,21 @@ describe("a folder an export was unpacked to", () => {
       new Map(under(BINARIES)),
     );
 
-    expect(contentOf(wrapped)).toStrictEqual(contentOf(plain));
-    expect(wrapped.skipped.toSorted()).toStrictEqual(
+    assert.deepStrictEqual(contentOf(wrapped), contentOf(plain));
+    assert.deepStrictEqual(
+      wrapped.skipped.toSorted(),
       [...plain.skipped, ".DS_Store", ".DS_Store", `__MACOSX/${TOP}/._Daily.md`].toSorted(),
     );
   });
 
   it("takes a kept file for the mark of an export", () => {
-    expect(
+    assert.deepStrictEqual(
       unwrapExport([{ path: `${TOP}/assets/shot.png` }, { path: `${TOP}/Filed/Spec.md` }]),
-    ).toStrictEqual([{ path: "assets/shot.png" }, { path: "Filed/Spec.md" }]);
+      [{ path: "assets/shot.png" }, { path: "Filed/Spec.md" }],
+    );
   });
 
-  it.each([
+  for (const [_zip, paths] of [
     ["a folder with no mark of an export", ["MyVault/.obsidian/app.json", "MyVault/Daily.md"]],
     ["a file beside the folder", [`${TOP}/assets/shot.png`, "Stray.md"]],
     ["a second folder beside it", [`${TOP}/assets/shot.png`, "Other/Note.md"]],
@@ -553,14 +592,19 @@ describe("a folder an export was unpacked to", () => {
     ["an export whose only folder is its assets", ["assets/shot.png"]],
     ["nothing but what a Mac left", ["__MACOSX/assets/._shot.png"]],
     ["a mark that is a file", [`${TOP}/assets`, `${TOP}/Daily.md`]],
-  ])("keeps %s", (_zip, paths) => {
-    const entries = paths.map((path) => ({ path }));
-    expect(unwrapExport(entries)).toStrictEqual(entries);
-  });
+  ] as const) {
+    it(`keeps ${_zip}`, () => {
+      const entries = paths.map((path) => ({ path }));
+      assert.deepStrictEqual(unwrapExport(entries), entries);
+    });
+  }
 
   it("keeps an Obsidian vault's folder as a folder", () => {
     const { folders, items } = readFolder({ "MyVault/Notes/Daily.md": "A note.\n" }, new Map());
-    expect(items.map((item) => item.folderPath)).toStrictEqual(["MyVault/Notes"]);
-    expect(folders.map((folder) => folder.name).toSorted()).toStrictEqual(["MyVault", "Notes"]);
+    assert.deepStrictEqual(
+      items.map((item) => item.folderPath),
+      ["MyVault/Notes"],
+    );
+    assert.deepStrictEqual(folders.map((folder) => folder.name).toSorted(), ["MyVault", "Notes"]);
   });
 });

@@ -1,4 +1,5 @@
-import { describe, expect, expectTypeOf, it, vi } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it, mock } from "node:test";
 
 import { getEditorHostActions } from "@repo/editor/host-io";
 import type { EditorHost, EditorHostActions } from "@repo/editor/host-io";
@@ -6,16 +7,25 @@ import { installFakeEditorHost } from "@repo/editor/test-support/fake-editor-hos
 
 describe("installing the editor's host", () => {
   it("takes no host that leaves a capability out", () => {
-    expectTypeOf<Omit<EditorHost, "actions">>().not.toExtend<EditorHost>();
-    expectTypeOf<Omit<EditorHostActions, "agent">>().not.toExtend<EditorHostActions>();
-    expectTypeOf<Omit<EditorHostActions, "items">>().not.toExtend<EditorHostActions>();
+    const withoutActions: Omit<EditorHost, "actions"> extends EditorHost ? true : false = false;
+
+    const withoutAgent: Omit<EditorHostActions, "agent"> extends EditorHostActions ? true : false =
+      false;
+
+    const withoutItems: Omit<EditorHostActions, "items"> extends EditorHostActions ? true : false =
+      false;
+
+    assert.deepStrictEqual([withoutActions, withoutAgent, withoutItems], [false, false, false]);
   });
 
   it("hands a deep node the actions it was installed with", () => {
-    const showTag = vi.fn<(tag: string) => void>();
+    const showTag = mock.fn();
     installFakeEditorHost({ showTag });
 
     getEditorHostActions().items.showTag("errands");
-    expect(showTag).toHaveBeenCalledExactlyOnceWith("errands");
+    assert.deepStrictEqual(
+      showTag.mock.calls.map((call) => call.arguments),
+      [["errands"]],
+    );
   });
 });

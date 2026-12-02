@@ -163,7 +163,7 @@ const BROWSER_STAND_INS = [
   "apps/web/src/library/test-support/desktop-shell.test-utils.ts",
   "apps/web/src/library/workspace.test.tsx",
   "packages/editor/src/block-draggable.test.tsx",
-  "packages/editor/src/headless/markdown/parse-cost.test.ts",
+  "packages/editor/src/headless/markdown/parse-cost.test.tsx",
   "packages/editor/src/item/note-save.test.ts",
   "packages/editor/src/nodes/diagram-preview.test.tsx",
   "packages/editor/src/run-anchoring.test.tsx",

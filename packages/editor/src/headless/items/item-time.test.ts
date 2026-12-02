@@ -1,9 +1,10 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { formatItemTime, parseItemTime } from "./item-time.ts";
 
-describe(parseItemTime, () => {
-  it.each([
+describe(parseItemTime.name, () => {
+  for (const [text, expected] of [
     ["2026-10-17", Date.UTC(2026, 9, 17)],
     ["  2026-10-17  ", Date.UTC(2026, 9, 17)],
     ["2024-02-29", Date.UTC(2024, 1, 29)],
@@ -18,11 +19,13 @@ describe(parseItemTime, () => {
     ["2026-10-17t09:12:30z", Date.UTC(2026, 9, 17, 9, 12, 30)],
     ["1970-01-01", 0],
     ["1970-01-01T01:00:00+01:00", 0],
-  ])("%s", (text, expected) => {
-    expect(parseItemTime(text)).toBe(expected);
-  });
+  ] as const) {
+    it(text, () => {
+      assert.strictEqual(parseItemTime(text), expected);
+    });
+  }
 
-  it.each([
+  for (const text of [
     "2026-02-29",
     "2100-02-29",
     "1900-02-29T00:00:00Z",
@@ -40,29 +43,37 @@ describe(parseItemTime, () => {
     "2026-1-7",
     "yesterday",
     "",
-  ])("refuses %j", (text) => {
-    expect(parseItemTime(text)).toBeNull();
-  });
+  ]) {
+    it(`refuses ${JSON.stringify(text)}`, () => {
+      assert.strictEqual(parseItemTime(text), null);
+    });
+  }
 
-  it.each(["1965-01-01", "1969-12-31T23:59:59Z", "1970-01-01T00:30:00+01:00", "0050-03-01"])(
-    "refuses %j, before 1970",
-    (text) => {
-      expect(parseItemTime(text)).toBeNull();
-    },
-  );
+  for (const text of [
+    "1965-01-01",
+    "1969-12-31T23:59:59Z",
+    "1970-01-01T00:30:00+01:00",
+    "0050-03-01",
+  ]) {
+    it(`refuses ${JSON.stringify(text)}, before 1970`, () => {
+      assert.strictEqual(parseItemTime(text), null);
+    });
+  }
 
   it("reads a year under 100 as written, so before 1970, never as 19xx", () => {
-    expect(parseItemTime("0075-01-01")).toBeNull();
+    assert.strictEqual(parseItemTime("0075-01-01"), null);
   });
 });
 
-describe(formatItemTime, () => {
-  it.each([
+describe(formatItemTime.name, () => {
+  for (const [ms, text] of [
     [Date.UTC(2026, 9, 17, 9, 12, 30), "2026-10-17T09:12:30Z"],
     [Date.UTC(2026, 9, 17, 9, 12, 30, 7), "2026-10-17T09:12:30.007Z"],
     [0, "1970-01-01T00:00:00Z"],
-  ])("writes %d as %s, which reads back as itself", (ms, text) => {
-    expect(formatItemTime(ms)).toBe(text);
-    expect(parseItemTime(text)).toBe(ms);
-  });
+  ] as const) {
+    it(`writes ${ms} as ${text}, which reads back as itself`, () => {
+      assert.strictEqual(formatItemTime(ms), text);
+      assert.strictEqual(parseItemTime(text), ms);
+    });
+  }
 });

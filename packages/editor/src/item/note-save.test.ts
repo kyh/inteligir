@@ -1,5 +1,7 @@
 import { NodeApi } from "platejs";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import assert from "node:assert/strict";
+import { afterEach, beforeEach, describe, it, mock } from "node:test";
+import { advanceTimers } from "@repo/contract/test-support/timers.test-utils";
 
 import type { BodyBlock } from "@repo/contract/library/derive-item";
 import { BODY_MAX_BYTES } from "@repo/contract/library/library-wire";
@@ -8,7 +10,7 @@ import type { Reach } from "../host-io.ts";
 import { memoryNotes } from "../test-support/memory-notes.test-utils.ts";
 import type { MemoryNotes } from "../test-support/memory-notes.test-utils.ts";
 import { NoteSaver, SAVE_MAX_WAIT_MS, SAVE_PAUSE_MS, takesNoEdit } from "./note-save.ts";
-import type { NoteBody } from "./note-save.ts";
+import type { NoteBody, NotePage } from "./note-save.ts";
 
 const A = "0190a000-0000-7000-8000-00000000000a";
 
@@ -68,11 +70,24 @@ const fakeReach = (online: boolean) => {
 
 const savers: NoteSaver[] = [];
 
-const page = { document: new EventTarget(), visibility: "visible", window: new EventTarget() };
+const pageEvents = new EventTarget();
+const windowEvents = new EventTarget();
+let visibility: DocumentVisibilityState = "visible";
+
+const page: NotePage = {
+  document: {
+    addEventListener: pageEvents.addEventListener.bind(pageEvents),
+    removeEventListener: pageEvents.removeEventListener.bind(pageEvents),
+    get visibilityState() {
+      return visibility;
+    },
+  },
+  window: windowEvents,
+};
 
 const goBehind = () => {
-  page.visibility = "hidden";
-  page.document.dispatchEvent(new Event("visibilitychange"));
+  visibility = "hidden";
+  pageEvents.dispatchEvent(new Event("visibilitychange"));
 };
 
 const openView = (saver: NoteSaver) => {
@@ -97,10 +112,10 @@ const open = async (options: { readonly online?: boolean; readonly deleted?: boo
   const notes = memoryNotes();
   notes.seed(A, SEEDED, { deleted: options.deleted ?? false, title: "Plans" });
   const reach = fakeReach(options.online ?? true);
-  const saver = new NoteSaver(A, notes.host(reach.reach));
+  const saver = new NoteSaver(A, notes.host(reach.reach), page);
   savers.push(saver);
   saver.start();
-  await vi.advanceTimersByTimeAsync(0);
+  await advanceTimers(0);
   const editor = new Editor(openView(saver).blocks);
   saver.bind(editor);
 
@@ -117,16 +132,8 @@ const open = async (options: { readonly online?: boolean; readonly deleted?: boo
 };
 
 beforeEach(() => {
-  vi.useFakeTimers();
-  page.visibility = "visible";
-  vi.stubGlobal("document", {
-    addEventListener: page.document.addEventListener.bind(page.document),
-    removeEventListener: page.document.removeEventListener.bind(page.document),
-    get visibilityState() {
-      return page.visibility;
-    },
-  });
-  vi.stubGlobal("window", page.window);
+  mock.timers.enable();
+  visibility = "visible";
 });
 
 afterEach(() => {
@@ -134,22 +141,21 @@ afterEach(() => {
     saver.close();
   }
 
-  vi.useRealTimers();
-  vi.unstubAllGlobals();
+  mock.timers.reset();
 });
 
 describe("an open note's saves", () => {
   it("saves a second after the last edit, and not before", async () => {
     const { notes, saver, type } = await open();
     type("a1", "one!");
-    await vi.advanceTimersByTimeAsync(SAVE_PAUSE_MS - 1);
-    expect(notes.sent).toHaveLength(0);
-    expect(saver.unsaved()).toBe(true);
-    await vi.advanceTimersByTimeAsync(1);
-    expect(notes.sent).toHaveLength(1);
-    expect(textsOf(notes.note(A)?.blocks)).toStrictEqual(["one!", "two"]);
-    expect(notes.note(A)?.version).toBe(2);
-    expect(saver.unsaved()).toBe(false);
+    await advanceTimers(SAVE_PAUSE_MS - 1);
+    assert.strictEqual(notes.sent.length, 0);
+    assert.strictEqual(saver.unsaved(), true);
+    await advanceTimers(1);
+    assert.strictEqual(notes.sent.length, 1);
+    assert.deepStrictEqual(textsOf(notes.note(A)?.blocks), ["one!", "two"]);
+    assert.strictEqual(notes.note(A)?.version, 2);
+    assert.strictEqual(saver.unsaved(), false);
   });
 
   it("saves at most five seconds after the first unsaved edit while typing goes on", async () => {
@@ -157,81 +163,84 @@ describe("an open note's saves", () => {
 
     for (let at = 0; at < SAVE_MAX_WAIT_MS; at += SAVE_PAUSE_MS / 2) {
       type("a1", `one ${String(at)}`);
-      await vi.advanceTimersByTimeAsync(SAVE_PAUSE_MS / 2);
+      await advanceTimers(SAVE_PAUSE_MS / 2);
     }
 
-    expect(notes.sent).toHaveLength(1);
-    expect(textsOf(notes.sent[0]?.save.blocks)).toStrictEqual(["one 4500", "two"]);
+    assert.strictEqual(notes.sent.length, 1);
+    assert.deepStrictEqual(textsOf(notes.sent[0]?.save.blocks), ["one 4500", "two"]);
   });
 
   it("keeps one save in flight, and sends what was typed meanwhile over the version it made", async () => {
     const { notes, type } = await open();
     notes.gate("hold");
     type("a1", "one!");
-    await vi.advanceTimersByTimeAsync(SAVE_PAUSE_MS);
+    await advanceTimers(SAVE_PAUSE_MS);
     type("a2", "two!");
-    await vi.advanceTimersByTimeAsync(SAVE_MAX_WAIT_MS * 2);
-    expect(notes.sent).toHaveLength(1);
+    await advanceTimers(SAVE_MAX_WAIT_MS * 2);
+    assert.strictEqual(notes.sent.length, 1);
     notes.gate("answer");
     notes.release();
-    await vi.advanceTimersByTimeAsync(0);
-    expect(notes.sent.map(({ save }) => save.baseVersion)).toStrictEqual([1, 2]);
-    expect(textsOf(notes.note(A)?.blocks)).toStrictEqual(["one!", "two!"]);
-    expect(notes.note(A)?.version).toBe(3);
+    await advanceTimers(0);
+    assert.deepStrictEqual(
+      notes.sent.map(({ save }) => save.baseVersion),
+      [1, 2],
+    );
+    assert.deepStrictEqual(textsOf(notes.note(A)?.blocks), ["one!", "two!"]);
+    assert.strictEqual(notes.note(A)?.version, 3);
   });
 
   it("merges a save over an older version with what was saved elsewhere, and saves the merge", async () => {
     const { editor, notes, saver, type } = await open();
     type("a1", "one, mine");
     notes.saveElsewhere(A, [p("a1", "one"), p("a2", "two, theirs")]);
-    await vi.advanceTimersByTimeAsync(SAVE_PAUSE_MS);
-    expect(textsOf(notes.note(A)?.blocks)).toStrictEqual(["one, mine", "two, theirs"]);
-    expect(notes.note(A)?.version).toBe(3);
-    expect(textsOf(editor.blocks)).toStrictEqual(["one, mine", "two, theirs"]);
-    expect(openView(saver).notice).toBeNull();
-    expect(saver.unsaved()).toBe(false);
+    await advanceTimers(SAVE_PAUSE_MS);
+    assert.deepStrictEqual(textsOf(notes.note(A)?.blocks), ["one, mine", "two, theirs"]);
+    assert.strictEqual(notes.note(A)?.version, 3);
+    assert.deepStrictEqual(textsOf(editor.blocks), ["one, mine", "two, theirs"]);
+    assert.strictEqual(openView(saver).notice, null);
+    assert.strictEqual(saver.unsaved(), false);
   });
 
   it("stops, read-only, on a block changed here and elsewhere apart, until the latest is shown", async () => {
     const { notes, saver, type } = await open();
     type("a1", "one, mine");
     notes.saveElsewhere(A, [p("a1", "one, theirs"), p("a2", "two")]);
-    await vi.advanceTimersByTimeAsync(SAVE_PAUSE_MS);
+    await advanceTimers(SAVE_PAUSE_MS);
     const view = openView(saver);
-    expect(view.notice).toBe("conflict");
-    expect(takesNoEdit(view.notice)).toBe(true);
-    expect(saver.unsaved()).toBe(true);
-    expect(saver.mine()).toMatchObject({ title: "Plans" });
-    expect(textsOf(saver.mine()?.blocks)).toStrictEqual(["one, mine", "two"]);
-    await vi.advanceTimersByTimeAsync(SAVE_MAX_WAIT_MS * 2);
-    expect(textsOf(notes.note(A)?.blocks)).toStrictEqual(["one, theirs", "two"]);
+    assert.strictEqual(view.notice, "conflict");
+    assert.strictEqual(takesNoEdit(view.notice), true);
+    assert.strictEqual(saver.unsaved(), true);
+    assert.partialDeepStrictEqual(saver.mine(), { title: "Plans" });
+    assert.deepStrictEqual(textsOf(saver.mine()?.blocks), ["one, mine", "two"]);
+    await advanceTimers(SAVE_MAX_WAIT_MS * 2);
+    assert.deepStrictEqual(textsOf(notes.note(A)?.blocks), ["one, theirs", "two"]);
 
     saver.showLatest();
     const latest = openView(saver);
-    expect(latest.drawn).toBeGreaterThan(view.drawn);
-    expect(textsOf(latest.blocks)).toStrictEqual(["one, theirs", "two"]);
-    expect(latest.notice).toBeNull();
-    expect(saver.unsaved()).toBe(false);
+    assert.ok(latest.drawn > view.drawn);
+    assert.deepStrictEqual(textsOf(latest.blocks), ["one, theirs", "two"]);
+    assert.strictEqual(latest.notice, null);
+    assert.strictEqual(saver.unsaved(), false);
   });
 
   it("saves now as the agent edits the note, what it saves laid in while nothing is typed, until its edit ends", async () => {
     const { editor, notes, saver, type } = await open();
     type("a2", "two, mine");
     saver.agentEditing("call-1");
-    expect(notes.sent).toHaveLength(1);
-    await vi.advanceTimersByTimeAsync(0);
-    expect(openView(saver).notice).toBe("agent");
-    expect(takesNoEdit(openView(saver).notice)).toBe(false);
+    assert.strictEqual(notes.sent.length, 1);
+    await advanceTimers(0);
+    assert.strictEqual(openView(saver).notice, "agent");
+    assert.strictEqual(takesNoEdit(openView(saver).notice), false);
     notes.saveElsewhere(A, [p("a1", "one, the agent's"), p("a2", "two, mine")]);
-    await vi.advanceTimersByTimeAsync(SAVE_MAX_WAIT_MS * 2);
-    expect(openView(saver).notice).toBe("agent");
-    expect(textsOf(editor.blocks)).toStrictEqual(["one, the agent's", "two, mine"]);
+    await advanceTimers(SAVE_MAX_WAIT_MS * 2);
+    assert.strictEqual(openView(saver).notice, "agent");
+    assert.deepStrictEqual(textsOf(editor.blocks), ["one, the agent's", "two, mine"]);
 
     saver.agentEdited("call-1");
-    await vi.advanceTimersByTimeAsync(0);
-    expect(openView(saver).notice).toBeNull();
-    expect(textsOf(editor.blocks)).toStrictEqual(["one, the agent's", "two, mine"]);
-    expect(saver.unsaved()).toBe(false);
+    await advanceTimers(0);
+    assert.strictEqual(openView(saver).notice, null);
+    assert.deepStrictEqual(textsOf(editor.blocks), ["one, the agent's", "two, mine"]);
+    assert.strictEqual(saver.unsaved(), false);
   });
 
   it("keeps every keystroke typed while the agent edits, saving none until its edit ends, then merged into it", async () => {
@@ -241,110 +250,113 @@ describe("an open note's saves", () => {
 
     for (let typed = 1; typed <= burst.length; typed += 1) {
       type("a2", `two${burst.slice(0, typed)}`);
-      await vi.advanceTimersByTimeAsync(50);
+      await advanceTimers(50);
 
       if (typed === 10) {
         notes.saveElsewhere(A, [p("a1", "one, the agent's"), p("a2", "two")]);
       }
     }
 
-    await vi.advanceTimersByTimeAsync(SAVE_MAX_WAIT_MS * 2);
-    expect(notes.sent).toHaveLength(0);
-    expect(saver.unsaved()).toBe(true);
+    await advanceTimers(SAVE_MAX_WAIT_MS * 2);
+    assert.strictEqual(notes.sent.length, 0);
+    assert.strictEqual(saver.unsaved(), true);
 
     saver.agentEdited("call-1");
-    await vi.advanceTimersByTimeAsync(SAVE_MAX_WAIT_MS);
+    await advanceTimers(SAVE_MAX_WAIT_MS);
     const both = ["one, the agent's", `two${burst}`];
-    expect(textsOf(notes.note(A)?.blocks)).toStrictEqual(both);
-    expect(textsOf(editor.blocks)).toStrictEqual(both);
-    expect(openView(saver).notice).toBeNull();
-    expect(saver.unsaved()).toBe(false);
+    assert.deepStrictEqual(textsOf(notes.note(A)?.blocks), both);
+    assert.deepStrictEqual(textsOf(editor.blocks), both);
+    assert.strictEqual(openView(saver).notice, null);
+    assert.strictEqual(saver.unsaved(), false);
   });
 
   it("takes edits with no connection, keeps them on the device, and saves them once it is back", async () => {
     const { notes, online, saver, type } = await open();
     type("a1", "one!");
     online(false);
-    expect(openView(saver).notice).toBe("offline");
-    expect(takesNoEdit(openView(saver).notice)).toBe(false);
-    await vi.advanceTimersByTimeAsync(SAVE_MAX_WAIT_MS * 2);
+    assert.strictEqual(openView(saver).notice, "offline");
+    assert.strictEqual(takesNoEdit(openView(saver).notice), false);
+    await advanceTimers(SAVE_MAX_WAIT_MS * 2);
     type("a1", "one!!");
-    await vi.advanceTimersByTimeAsync(SAVE_PAUSE_MS);
-    expect(notes.sent).toHaveLength(0);
-    expect(textsOf(notes.kept(A)?.blocks)).toStrictEqual(["one!!", "two"]);
-    expect(saver.unloadLoses()).toBe(false);
-    await expect(saver.holds()).resolves.toBe(false);
+    await advanceTimers(SAVE_PAUSE_MS);
+    assert.strictEqual(notes.sent.length, 0);
+    assert.deepStrictEqual(textsOf(notes.kept(A)?.blocks), ["one!!", "two"]);
+    assert.strictEqual(saver.unloadLoses(), false);
+    assert.strictEqual(await saver.holds(), false);
     online(true);
-    expect(openView(saver).notice).toBeNull();
-    await vi.advanceTimersByTimeAsync(SAVE_PAUSE_MS);
-    expect(textsOf(notes.note(A)?.blocks)).toStrictEqual(["one!!", "two"]);
-    expect(notes.kept(A)).toBeNull();
+    assert.strictEqual(openView(saver).notice, null);
+    await advanceTimers(SAVE_PAUSE_MS);
+    assert.deepStrictEqual(textsOf(notes.note(A)?.blocks), ["one!!", "two"]);
+    assert.strictEqual(notes.kept(A), null);
   });
 
   it("reopens what a closed page kept, with no connection too, and merges it over what saved meanwhile", async () => {
     const first = await open();
     first.online(false);
     first.type("a1", "one, offline");
-    await vi.advanceTimersByTimeAsync(SAVE_PAUSE_MS);
+    await advanceTimers(SAVE_PAUSE_MS);
     first.saver.close();
     const reach = fakeReach(false);
-    const again = new NoteSaver(A, first.notes.host(reach.reach));
+    const again = new NoteSaver(A, first.notes.host(reach.reach), page);
     savers.push(again);
     again.start();
-    await vi.advanceTimersByTimeAsync(0);
-    expect(textsOf(openView(again).blocks)).toStrictEqual(["one, offline", "two"]);
+    await advanceTimers(0);
+    assert.deepStrictEqual(textsOf(openView(again).blocks), ["one, offline", "two"]);
     await first.notes
       .host(fakeReach(true).reach)
       .save({ baseVersion: 1, blocks: [p("a1", "one"), p("a2", "two, elsewhere")], id: A }, false);
     const editor = new Editor(openView(again).blocks);
     again.bind(editor);
     reach.set(true);
-    await vi.advanceTimersByTimeAsync(SAVE_PAUSE_MS);
-    expect(textsOf(first.notes.note(A)?.blocks)).toStrictEqual(["one, offline", "two, elsewhere"]);
-    expect(first.notes.kept(A)).toBeNull();
+    await advanceTimers(SAVE_PAUSE_MS);
+    assert.deepStrictEqual(textsOf(first.notes.note(A)?.blocks), [
+      "one, offline",
+      "two, elsewhere",
+    ]);
+    assert.strictEqual(first.notes.kept(A), null);
   });
 
   it("opens with no connection from what the host still reads, and stalls on nothing", async () => {
     const notes = memoryNotes();
     notes.seed(A, SEEDED);
     const reach = fakeReach(false);
-    const saver = new NoteSaver(A, notes.host(reach.reach));
+    const saver = new NoteSaver(A, notes.host(reach.reach), page);
     savers.push(saver);
     saver.start();
-    await vi.advanceTimersByTimeAsync(0);
-    expect(saver.view()).toStrictEqual({ kind: "opening", stalled: true });
+    await advanceTimers(0);
+    assert.deepStrictEqual(saver.view(), { kind: "opening", stalled: true });
     reach.set(true);
-    await vi.advanceTimersByTimeAsync(0);
-    expect(textsOf(openView(saver).blocks)).toStrictEqual(["one", "two"]);
+    await advanceTimers(0);
+    assert.deepStrictEqual(textsOf(openView(saver).blocks), ["one", "two"]);
   });
 
   it("tries a save the network failed again, and answers a leave meanwhile that it is not held", async () => {
     const { notes, saver, type } = await open();
     notes.gate("fail");
     type("a1", "one!");
-    await vi.advanceTimersByTimeAsync(SAVE_PAUSE_MS);
-    expect(notes.sent).toHaveLength(1);
-    await expect(saver.holds()).resolves.toBe(false);
+    await advanceTimers(SAVE_PAUSE_MS);
+    assert.strictEqual(notes.sent.length, 1);
+    assert.strictEqual(await saver.holds(), false);
     notes.gate("answer");
-    await vi.advanceTimersByTimeAsync(SAVE_PAUSE_MS);
-    expect(textsOf(notes.note(A)?.blocks)).toStrictEqual(["one!", "two"]);
-    await expect(saver.holds()).resolves.toBe(true);
+    await advanceTimers(SAVE_PAUSE_MS);
+    assert.deepStrictEqual(textsOf(notes.note(A)?.blocks), ["one!", "two"]);
+    assert.strictEqual(await saver.holds(), true);
   });
 
   it("holds a note in Deleted read-only, and takes edits again once it is restored", async () => {
     const { notes, saver } = await open({ deleted: true });
-    expect(openView(saver).notice).toBe("deleted");
+    assert.strictEqual(openView(saver).notice, "deleted");
     notes.setDeleted(A, false);
-    await vi.advanceTimersByTimeAsync(0);
-    expect(openView(saver).notice).toBeNull();
+    await advanceTimers(0);
+    assert.strictEqual(openView(saver).notice, null);
   });
 
   it("lays a body saved elsewhere in place while nothing typed here is unsaved", async () => {
     const { editor, notes, saver } = await open();
     notes.saveElsewhere(A, [p("a1", "one"), p("a2", "two"), p("a3", "three")]);
-    await vi.advanceTimersByTimeAsync(0);
-    expect(textsOf(editor.blocks)).toStrictEqual(["one", "two", "three"]);
-    expect(openView(saver).drawn).toBe(1);
+    await advanceTimers(0);
+    assert.deepStrictEqual(textsOf(editor.blocks), ["one", "two", "three"]);
+    assert.strictEqual(openView(saver).drawn, 1);
   });
 
   it("stops saving a note naming a file the library doesn't hold, still taking edits, until the file is gone", async () => {
@@ -352,37 +364,37 @@ describe("an open note's saves", () => {
     notes.loseFileOf("a3");
     editor.blocks = [...editor.blocks, p("a3", "a file")];
     saver.edited();
-    await vi.advanceTimersByTimeAsync(SAVE_PAUSE_MS);
-    expect(notes.sent).toHaveLength(1);
-    expect(openView(saver).notice).toBe("file-missing");
-    expect(takesNoEdit("file-missing")).toBe(false);
-    await vi.advanceTimersByTimeAsync(SAVE_MAX_WAIT_MS * 4);
-    expect(notes.sent).toHaveLength(1);
-    expect(saver.unsaved()).toBe(true);
+    await advanceTimers(SAVE_PAUSE_MS);
+    assert.strictEqual(notes.sent.length, 1);
+    assert.strictEqual(openView(saver).notice, "file-missing");
+    assert.strictEqual(takesNoEdit("file-missing"), false);
+    await advanceTimers(SAVE_MAX_WAIT_MS * 4);
+    assert.strictEqual(notes.sent.length, 1);
+    assert.strictEqual(saver.unsaved(), true);
 
     type("a1", "one!");
-    await vi.advanceTimersByTimeAsync(SAVE_PAUSE_MS);
-    expect(notes.sent).toHaveLength(2);
-    expect(openView(saver).notice).toBe("file-missing");
+    await advanceTimers(SAVE_PAUSE_MS);
+    assert.strictEqual(notes.sent.length, 2);
+    assert.strictEqual(openView(saver).notice, "file-missing");
     editor.blocks = editor.blocks.filter(({ block }) => block.id !== "a3");
     saver.edited();
-    await vi.advanceTimersByTimeAsync(SAVE_PAUSE_MS);
-    expect(openView(saver).notice).toBeNull();
-    expect(textsOf(notes.note(A)?.blocks)).toStrictEqual(["one!", "two"]);
-    expect(saver.unsaved()).toBe(false);
+    await advanceTimers(SAVE_PAUSE_MS);
+    assert.strictEqual(openView(saver).notice, null);
+    assert.deepStrictEqual(textsOf(notes.note(A)?.blocks), ["one!", "two"]);
+    assert.strictEqual(saver.unsaved(), false);
   });
 
   it("stops saving past the most a note holds, still taking edits, until it is shorter", async () => {
     const { notes, saver, type } = await open();
     type("a1", "x".repeat(BODY_MAX_BYTES));
-    await vi.advanceTimersByTimeAsync(SAVE_PAUSE_MS);
-    expect(notes.sent).toHaveLength(0);
-    expect(openView(saver).notice).toBe("full");
-    expect(takesNoEdit("full")).toBe(false);
+    await advanceTimers(SAVE_PAUSE_MS);
+    assert.strictEqual(notes.sent.length, 0);
+    assert.strictEqual(openView(saver).notice, "full");
+    assert.strictEqual(takesNoEdit("full"), false);
     type("a1", "short again");
-    await vi.advanceTimersByTimeAsync(SAVE_PAUSE_MS);
-    expect(openView(saver).notice).toBeNull();
-    expect(textsOf(notes.note(A)?.blocks)).toStrictEqual(["short again", "two"]);
+    await advanceTimers(SAVE_PAUSE_MS);
+    assert.strictEqual(openView(saver).notice, null);
+    assert.deepStrictEqual(textsOf(notes.note(A)?.blocks), ["short again", "two"]);
   });
 });
 
@@ -391,32 +403,37 @@ describe("an open note as its page goes", () => {
     const { notes, type } = await open();
     type("a1", "one!");
     goBehind();
-    expect(notes.sent).toMatchObject([{ outlives: true }]);
+    assert.strictEqual(notes.sent.length, 1);
+    assert.partialDeepStrictEqual(notes.sent, [{ outlives: true }]);
   });
 
   it("sends a note too long to outlive the page plainly, and says a close would lose it", async () => {
     const { notes, saver, type } = await open();
     type("a1", "x".repeat(61 * 1024));
-    expect(saver.unloadLoses()).toBe(true);
+    assert.strictEqual(saver.unloadLoses(), true);
     goBehind();
-    expect(notes.sent).toMatchObject([{ outlives: false }]);
+    assert.strictEqual(notes.sent.length, 1);
+    assert.partialDeepStrictEqual(notes.sent, [{ outlives: false }]);
   });
 
   it("says a close would lose nothing while a small note's save can outlive it", async () => {
     const { saver, type } = await open();
-    expect(saver.unloadLoses()).toBe(false);
+    assert.strictEqual(saver.unloadLoses(), false);
     type("a1", "one!");
-    expect(saver.unloadLoses()).toBe(false);
+    assert.strictEqual(saver.unloadLoses(), false);
   });
 
   it("sends what is unsaved to outlive the page as it goes, over a plain save in flight", async () => {
     const { notes, type } = await open();
     notes.gate("hold");
     type("a1", "x".repeat(61 * 1024));
-    await vi.advanceTimersByTimeAsync(SAVE_PAUSE_MS);
+    await advanceTimers(SAVE_PAUSE_MS);
     type("a1", "one, short");
-    page.window.dispatchEvent(new Event("pagehide"));
-    expect(notes.sent.map(({ outlives }) => outlives)).toStrictEqual([false, true]);
-    expect(textsOf(notes.sent[1]?.save.blocks)).toStrictEqual(["one, short", "two"]);
+    windowEvents.dispatchEvent(new Event("pagehide"));
+    assert.deepStrictEqual(
+      notes.sent.map(({ outlives }) => outlives),
+      [false, true],
+    );
+    assert.deepStrictEqual(textsOf(notes.sent[1]?.save.blocks), ["one, short", "two"]);
   });
 });
