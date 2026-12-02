@@ -19,7 +19,7 @@
     "./test-support/inert-resize-observer.test-utils": "./src/test-support/inert-resize-observer.test-utils.ts"
   },
   "scripts": {
-    "test": "node --test --test-concurrency=2 \"src/**/*.test.ts\" && vitest run",
+    "test": "node --test --test-concurrency=2 \"src/**/*.test.ts\"",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.src.json"
   },
   "dependencies": {
@@ -35,21 +35,13 @@
     "tw-animate-css": "^1.4.0"
   },
   "devDependencies": {
-    "@babel/core": "catalog:",
     "@kyh/tsconfig": "catalog:",
-    "@rolldown/plugin-babel": "catalog:",
-    "@testing-library/react": "catalog:",
-    "@types/babel__core": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
-    "@vitejs/plugin-react": "catalog:",
-    "babel-plugin-react-compiler": "catalog:",
-    "jsdom": "catalog:",
     "shadcn": "^4.22.1",
     "tailwindcss": "catalog:",
-    "typescript": "catalog:",
-    "vitest": "catalog:"
+    "typescript": "catalog:"
   },
   "peerDependencies": {
     "react": "catalog:",

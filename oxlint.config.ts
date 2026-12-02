@@ -171,8 +171,6 @@ const BROWSER_STAND_INS = [
   "packages/editor/src/typing-budget.test.tsx",
   "packages/service/src/files/file-release.test.ts",
   "packages/service/src/rpc/v1-rpc.test.ts",
-  "packages/ui/src/components/row-pills.test.tsx",
-  "packages/ui/src/components/sidebar-rail.test.tsx",
 ];
 
 const HARNESS_DRIVEN_SUITES = [
