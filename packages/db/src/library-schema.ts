@@ -319,8 +319,8 @@ export const changeSetState = pgTable.withRLS(
   "change_set_state",
   {
     accountId: text("account_id").notNull(),
-    after: jsonb("after").notNull(),
-    before: jsonb("before").notNull(),
+    after: jsonb("after"),
+    before: jsonb("before"),
     changeSetId: text("change_set_id").notNull(),
     key: text("key").notNull(),
   },

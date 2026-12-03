@@ -17,6 +17,7 @@ import { z } from "zod";
 
 import { dropEntries, ENTRY_COLUMNS, entryOf } from "./library-change-sets.ts";
 import { FILING_RULES_STATE, filingRulesIn, putFilingRules } from "../agent/agent-preference.ts";
+import { ROUTINE_STATE, routineState } from "../agent/routines.ts";
 import { undoStates } from "./change-set-state.ts";
 import type { SetState } from "./change-set-state.ts";
 import { askFills } from "./library-fills.ts";
@@ -278,6 +279,7 @@ const SET_STATES = {
       await putFilingRules(scope, z.string().catch("").parse(value));
     },
   },
+  [ROUTINE_STATE]: routineState,
   [VIEWS_STATE]: {
     read: async (scope) => {
       const { views } = await savedViews(scope.tx, scope.accountId);

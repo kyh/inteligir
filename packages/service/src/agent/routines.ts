@@ -1,3 +1,4 @@
+import type { JsonValue } from "@repo/contract/library/canonical-json";
 import { ROUTINES_MAX, routineWhenSchema } from "@repo/contract/library/routines";
 import type { RoutineInput, RoutineRow, RoutineRun } from "@repo/contract/library/routines";
 import { agentRoutine, agentRoutineRun } from "@repo/db/agent-schema";
@@ -6,6 +7,9 @@ import type { DbExecutor } from "@repo/db/drizzle-client";
 import { and, asc, count, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 
+import { recordState } from "../library/change-set-state.ts";
+import type { SetState } from "../library/change-set-state.ts";
+import { mintLibraryId } from "../library/library-ids.ts";
 import { refuse } from "../library/library-refusal.ts";
 import type { WriteScope } from "../library/library-store.ts";
 import { nextRunAfter } from "./routine-schedule.ts";
@@ -109,9 +113,82 @@ const scheduledNext = (
   now: number,
 ) => (paused ? null : nextRunAfter(input.when, input.timeZone, now));
 
+export const ROUTINE_STATE = "routine";
+
+const keptRoutineSchema = z
+  .object({
+    createdAt: z.number(),
+    instruction: z.string(),
+    name: z.string(),
+    paused: z.boolean(),
+    timeZone: z.string(),
+    when: routineWhenSchema,
+  })
+  .nullable();
+
+const keptOf = (routine: RoutineRecord | null) =>
+  routine === null
+    ? null
+    : z.json().parse({
+        createdAt: routine.createdAt,
+        instruction: routine.instruction,
+        name: routine.name,
+        paused: routine.paused,
+        timeZone: routine.timeZone,
+        when: routine.when,
+      });
+
+const keepRoutine = async (
+  scope: WriteScope,
+  id: string,
+  before: RoutineRecord | null,
+  after: RoutineRecord | null,
+) => {
+  await recordState(scope, `${ROUTINE_STATE}:${id}`, {
+    after: keptOf(after),
+    before: keptOf(before),
+  });
+};
+
+const routineIdOf = (key: string) => key.slice(ROUTINE_STATE.length + 1);
+
+const putRoutine = async (scope: WriteScope, id: string, value: JsonValue) => {
+  const { accountId, now, tx } = scope;
+  const kept = keptRoutineSchema.parse(value);
+
+  if (kept === null) {
+    await tx.delete(agentRoutine).where(routineIs(accountId, id));
+
+    return;
+  }
+
+  const fields = {
+    instruction: kept.instruction,
+    name: kept.name,
+    nextRunAt: scheduledNext(kept, kept.paused, now),
+    paused: kept.paused,
+    timeZone: kept.timeZone,
+    updatedAt: now,
+    when: kept.when,
+  };
+
+  await tx
+    .insert(agentRoutine)
+    .values({ accountId, createdAt: kept.createdAt, id, savesSeenThrough: now, ...fields })
+    .onConflictDoUpdate({ set: fields, target: [agentRoutine.accountId, agentRoutine.id] });
+};
+
+export const routineState = {
+  read: async (scope, key) => keptOf(await routineOf(scope.accountId, routineIdOf(key), scope.tx)),
+  write: async (scope, key, value) => {
+    await putRoutine(scope, routineIdOf(key), value);
+  },
+} satisfies SetState;
+
 export const saveRoutine = async (scope: WriteScope, input: RoutineInput) => {
   const { accountId, now, tx } = scope;
-  const held = await routineOf(accountId, input.id, tx);
+  const id = input.id ?? mintLibraryId(now);
+  const held = await routineOf(accountId, id, tx);
 
   if (held === null) {
     const [kept] = await tx
@@ -128,7 +205,7 @@ export const saveRoutine = async (scope: WriteScope, input: RoutineInput) => {
       .values({
         accountId,
         createdAt: now,
-        id: input.id,
+        id,
         instruction: input.instruction,
         name: input.name,
         nextRunAt: scheduledNext(input, false, now),
@@ -140,7 +217,13 @@ export const saveRoutine = async (scope: WriteScope, input: RoutineInput) => {
       })
       .returning();
 
-    return made === undefined ? refuse({ kind: "conflict" }) : await answerOf(made, tx);
+    if (made === undefined) {
+      return refuse({ kind: "conflict" });
+    }
+
+    await keepRoutine(scope, id, null, made);
+
+    return await answerOf(made, tx);
   }
 
   const watchedSaves = routineWhenSchema.parse(held.when).kind === "newSaves";
@@ -156,10 +239,16 @@ export const saveRoutine = async (scope: WriteScope, input: RoutineInput) => {
       updatedAt: now,
       when: input.when,
     })
-    .where(routineIs(accountId, input.id))
+    .where(routineIs(accountId, id))
     .returning();
 
-  return saved === undefined ? refuse({ kind: "not-found" }) : await answerOf(saved, tx);
+  if (saved === undefined) {
+    return refuse({ kind: "not-found" });
+  }
+
+  await keepRoutine(scope, id, held, saved);
+
+  return await answerOf(saved, tx);
 };
 
 export const setRoutinePaused = async (scope: WriteScope, id: string, paused: boolean) => {
@@ -183,16 +272,26 @@ export const setRoutinePaused = async (scope: WriteScope, id: string, paused: bo
     .where(routineIs(accountId, id))
     .returning();
 
-  return moved === undefined ? refuse({ kind: "not-found" }) : await answerOf(moved, tx);
+  if (moved === undefined) {
+    return refuse({ kind: "not-found" });
+  }
+
+  await keepRoutine(scope, id, held, moved);
+
+  return await answerOf(moved, tx);
 };
 
 export const removeRoutine = async (scope: WriteScope, id: string) => {
-  const removed = await scope.tx
+  const [removed] = await scope.tx
     .delete(agentRoutine)
     .where(routineIs(scope.accountId, id))
-    .returning({ id: agentRoutine.id });
+    .returning();
 
-  return { removed: removed.length > 0 } satisfies z.infer<typeof removedSchema>;
+  if (removed !== undefined) {
+    await keepRoutine(scope, id, removed, null);
+  }
+
+  return { removed: removed !== undefined } satisfies z.infer<typeof removedSchema>;
 };
 
 export const dueRoutines = async (now: number, limit: number) =>

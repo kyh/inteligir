@@ -70,6 +70,7 @@ export const runRoutine = async (
     const { threadId } = await sendToAgent(runtime, routine.accountId, {
       opId: runId,
       text,
+      timeZone: routine.timeZone,
       title: routine.name,
     });
 

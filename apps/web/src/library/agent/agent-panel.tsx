@@ -1,4 +1,4 @@
-import { composerPlaceholder, sendInput } from "@repo/client/agent-send";
+import { composerPlaceholder, deviceTimeZone, sendInput } from "@repo/client/agent-send";
 import type { AgentViewContext } from "@repo/client/agent-send";
 import {
   callRefusalWords,
@@ -300,7 +300,12 @@ const Composer = ({ viewContext }: { viewContext: () => AgentViewContext | undef
       return;
     }
 
-    const input = sendInput({ text, threadId, viewContext: viewContext() });
+    const input = sendInput({
+      text,
+      threadId,
+      timeZone: deviceTimeZone(),
+      viewContext: viewContext(),
+    });
 
     if (input !== null) {
       send.mutate(input);

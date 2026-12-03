@@ -10,6 +10,8 @@ import { and, eq } from "drizzle-orm";
 import assert from "node:assert/strict";
 import { beforeEach, it } from "node:test";
 
+import { AGENT_TOOLS, callAgentTool } from "../eve/agent-tools.ts";
+import type { LibraryPrincipal } from "../library/library-principal.ts";
 import {
   createFakeAgentPlatform,
   fakeAgentRuntime,
@@ -39,6 +41,13 @@ const weeklyRecap = (overrides: Partial<RoutineInput> = {}) =>
     when: { days: [1], kind: "daily", time: "09:00" },
     ...overrides,
   }) satisfies RoutineInput;
+
+const saveRoutineTool = () => {
+  const tool = AGENT_TOOLS.find(({ name }) => name === "save_routine");
+  assert.ok(tool);
+
+  return tool;
+};
 
 const recordOf = async (accountId: string, id: string) => {
   const record = await routineOf(accountId, id);
@@ -72,15 +81,17 @@ dbSuite("routines", () => {
     const { library } = await personalLibrary();
     const input = weeklyRecap();
 
-    const saved = await library.routines.save({ opId: randomUUID(), routine: input });
+    const saved = await library.routines.save({ ...input, opId: randomUUID() });
     assert.strictEqual(saved.paused, false);
     assert.strictEqual(saved.lastRun, null);
     assert.ok(saved.nextRunAt !== null && saved.nextRunAt > Date.now());
     assert.strictEqual(new Date(saved.nextRunAt).getUTCDay(), 1);
 
     const edited = await library.routines.save({
+      ...input,
+      name: "Monday recap",
       opId: randomUUID(),
-      routine: { ...input, name: "Monday recap", when: { hours: 4, kind: "every" } },
+      when: { hours: 4, kind: "every" },
     });
 
     assert.strictEqual(edited.name, "Monday recap");
@@ -90,6 +101,28 @@ dbSuite("routines", () => {
     assert.deepStrictEqual(
       routines.map(({ name }) => name),
       ["Monday recap"],
+    );
+  });
+
+  it("creates a routine the agent asks for with no id, once however often its call runs", async () => {
+    const { accountId, library } = await personalLibrary();
+
+    const turn: LibraryPrincipal = {
+      accountId,
+      actor: { kind: "agent", threadId: randomUUID(), turn: 1 },
+    };
+
+    const { id: _id, ...asked } = weeklyRecap({ timeZone: "America/New_York" });
+    const call = { callId: "call_1", eveSessionId: "sess_A", input: asked };
+    const first = await callAgentTool({ principal: turn }, saveRoutineTool(), call);
+    const again = await callAgentTool({ principal: turn }, saveRoutineTool(), call);
+    assert.strictEqual(first.kind, "ran");
+    assert.deepStrictEqual(again, first);
+
+    const { routines } = await library.routines.list();
+    assert.deepStrictEqual(
+      routines.map(({ name, timeZone }) => [name, timeZone]),
+      [["Weekly recap", "America/New_York"]],
     );
   });
 
@@ -112,14 +145,14 @@ dbSuite("routines", () => {
       })),
     );
 
-    await assert.rejects(library.routines.save({ opId: randomUUID(), routine: weeklyRecap() }), {
+    await assert.rejects(library.routines.save({ ...weeklyRecap(), opId: randomUUID() }), {
       code: "PAYLOAD_TOO_LARGE",
     });
   });
 
   it("pauses a routine off the clock and resumes it on it, and removes it", async () => {
     const { library } = await personalLibrary();
-    const { id } = await library.routines.save({ opId: randomUUID(), routine: weeklyRecap() });
+    const { id } = await library.routines.save({ ...weeklyRecap(), opId: randomUUID() });
 
     const paused = await library.routines.setPaused({ id, opId: randomUUID(), paused: true });
     assert.strictEqual(paused.nextRunAt, null);
@@ -136,7 +169,7 @@ dbSuite("routines", () => {
 
   it("starts a due routine once as a conversation named for it, and schedules the next", async () => {
     const { accountId, library } = await personalLibrary();
-    const { id } = await library.routines.save({ opId: randomUUID(), routine: weeklyRecap() });
+    const { id } = await library.routines.save({ ...weeklyRecap(), opId: randomUUID() });
     const now = Date.now();
     await makeDue(accountId, id, now - MINUTE_MS);
 
@@ -166,8 +199,8 @@ dbSuite("routines", () => {
     const { accountId, library } = await personalLibrary();
 
     const { id } = await library.routines.save({
+      ...weeklyRecap({ name: "File new saves", when: { kind: "newSaves" } }),
       opId: randomUUID(),
-      routine: weeklyRecap({ name: "File new saves", when: { kind: "newSaves" } }),
     });
 
     const now = Date.now();
@@ -193,7 +226,7 @@ dbSuite("routines", () => {
 
   it("keeps a failed run when the agent is off, and only the latest runs", async () => {
     const { accountId, library } = await personalLibrary();
-    const { id } = await library.routines.save({ opId: randomUUID(), routine: weeklyRecap() });
+    const { id } = await library.routines.save({ ...weeklyRecap(), opId: randomUUID() });
     await library.agent.setEnabled({ enabled: false, opId: randomUUID() });
     const record = await recordOf(accountId, id);
 
