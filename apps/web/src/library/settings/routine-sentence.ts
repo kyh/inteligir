@@ -59,10 +59,6 @@ export const whenSentence = (when: RoutineWhen) => {
       return when.hours === 1 ? "Every hour" : `Every ${String(when.hours)} hours`;
     }
 
-    case "newSaves": {
-      return "When you save something new";
-    }
-
     default: {
       throw new Error(`unexpected ${String(when satisfies never)}`);
     }

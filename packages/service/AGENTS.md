@@ -605,12 +605,13 @@ DOM (`oxlint.config.ts`).
   not starve the rest. `packages/service/src/agent/agent-sessions.ts`.
 - **A routine is a saved instruction the agent runs on its own, as a new
   conversation named for it: at a time on chosen days in the person's time
-  zone, every few hours, or once new saves settle 90 s; Run now runs it even
-  paused.** Each run is a thread like any other, so its edits are one undoable
+  zone, or every few hours; Run now runs it even paused. No trigger on new
+  saves: auto-file already handles each save, and a run per save would spend
+  the day's allowance.** Each run is a thread like any other, so its edits are one undoable
   change set and its words read where every conversation does, and the allowance
   counts it. `packages/service/src/agent/routine-runs.ts`.
-- **A run is claimed by moving the routine's `next_run_at` (or its saves'
-  cursor) from the value the cron read, then sent; a send the agent refuses
+- **A run is claimed by moving the routine's `next_run_at` from the value the
+  cron read, then sent; a send the agent refuses
   is kept as a failed run, and only the last 20 runs are kept.** Two crons at
   once then never both send, a missed slot runs once and moves on, and a
   person sees why a run didn't happen. `packages/service/src/agent/routines.ts`.

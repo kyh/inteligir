@@ -27,7 +27,6 @@ describe("a routine's sentence", () => {
     );
     expectEq(whenSentence({ hours: 1, kind: "every" }), "Every hour");
     expectEq(whenSentence({ hours: 6, kind: "every" }), "Every 6 hours");
-    expectEq(whenSentence({ kind: "newSaves" }), "When you save something new");
   });
 
   it("says how the last run went, and the zone only when it isn't the device's", () => {

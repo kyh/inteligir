@@ -54,13 +54,12 @@ describe("a routine's next run", () => {
     );
   });
 
-  it("runs an hourly routine its hours after, and a routine on saves on no clock", () => {
+  it("runs an hourly routine its hours after", () => {
     const after = Date.parse("2026-12-02T07:00:00Z");
 
     assert.strictEqual(
       nextRunAfter({ hours: 6, kind: "every" }, "UTC", after),
       after + 6 * HOUR_MS,
     );
-    assert.strictEqual(nextRunAfter({ kind: "newSaves" }, "UTC", after), null);
   });
 });

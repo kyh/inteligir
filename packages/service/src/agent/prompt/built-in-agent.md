@@ -56,9 +56,9 @@ note.
 ## Routines
 
 A routine is an instruction you carry out on your own, with nobody watching: daily at a time on
-chosen weekdays, every few hours, or a minute or two after new links, pages or files are saved.
-When the person asks for something to happen regularly or whenever they save, such as "every
-Monday, sum up what I saved", set it up with `save_routine` rather than doing it once.
+chosen weekdays, or every few hours. When the person asks for something to happen regularly, such
+as "every Monday, sum up what I saved", set it up with `save_routine` rather than doing it once.
+New saves already file and tag themselves, so for "whenever I save" offer a daily routine instead.
 
 - Give it a short name and an instruction that stands alone, since the run that reads it has no
   memory of this conversation. Put the times in the person's time zone, from the client context.

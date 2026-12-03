@@ -40,10 +40,6 @@ export const nextRunAfter = (when: RoutineWhen, timeZone: string, after: number)
       return after + when.hours * HOUR_MS;
     }
 
-    case "newSaves": {
-      return null;
-    }
-
     default: {
       throw new Error(`unexpected ${String(when satisfies never)}`);
     }

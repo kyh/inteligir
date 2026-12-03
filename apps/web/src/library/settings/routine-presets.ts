@@ -21,8 +21,8 @@ export const ROUTINE_PRESETS: readonly RoutinePreset[] = [
   },
   {
     instruction:
-      "Read what I just saved. Where a save relates to a note I'm writing, add a link to it at the end of that note under a “Related” heading. Change nothing else.",
-    name: "Link new saves to my notes",
-    when: { kind: "newSaves" },
+      "Read what I saved today. Where a save relates to a note I'm writing, add a link to it at the end of that note under a “Related” heading. Change nothing else.",
+    name: "Link today's saves to my notes",
+    when: { days: [0, 1, 2, 3, 4, 5, 6], kind: "daily", time: "21:00" },
   },
 ];

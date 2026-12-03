@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 
-import { blankItemFields } from "@repo/contract/library/item-makes";
 import { ROUTINE_RUNS_KEPT, ROUTINES_MAX } from "@repo/contract/library/routines";
 import type { RoutineInput } from "@repo/contract/library/routines";
 import { agentRoutine, agentThread } from "@repo/db/agent-schema";
@@ -17,8 +16,8 @@ import {
   fakeAgentRuntime,
 } from "../test-support/fake-agent-platform.test-utils.ts";
 import type { FakeAgentPlatform } from "../test-support/fake-agent-platform.test-utils.ts";
-import { personalLibrary, seedItem } from "../test-support/library.fixture.ts";
-import { routineMessage, runDueRoutines, runRoutine } from "./routine-runs.ts";
+import { personalLibrary } from "../test-support/library.fixture.ts";
+import { runDueRoutines, runRoutine } from "./routine-runs.ts";
 import { routineOf } from "./routines.ts";
 import type { AgentRuntime } from "./runtime.ts";
 
@@ -61,19 +60,6 @@ const makeDue = async (accountId: string, id: string, at: number) => {
     .update(agentRoutine)
     .set({ nextRunAt: at })
     .where(and(eq(agentRoutine.accountId, accountId), eq(agentRoutine.id, id)));
-};
-
-const linkSavedAt = async (accountId: string, savedAt: number) => {
-  const { id } = await seedItem(accountId, {
-    fields: {
-      ...blankItemFields(savedAt),
-      kind: "link",
-      title: "A page",
-      url: `https://example.com/${randomUUID()}`,
-    },
-  });
-
-  return id;
 };
 
 dbSuite("routines", () => {
@@ -138,10 +124,9 @@ dbSuite("routines", () => {
         name: `Routine ${String(index)}`,
         nextRunAt: null,
         paused: true,
-        savesSeenThrough: now,
         timeZone: "UTC",
         updatedAt: now,
-        when: { kind: "newSaves" as const },
+        when: { hours: 1, kind: "every" as const },
       })),
     );
 
@@ -173,8 +158,8 @@ dbSuite("routines", () => {
     const now = Date.now();
     await makeDue(accountId, id, now - MINUTE_MS);
 
-    assert.deepStrictEqual(await runDueRoutines(runtime, now), { saves: 0, scheduled: 1 });
-    assert.deepStrictEqual(await runDueRoutines(runtime, now), { saves: 0, scheduled: 0 });
+    assert.deepStrictEqual(await runDueRoutines(runtime, now), { scheduled: 1 });
+    assert.deepStrictEqual(await runDueRoutines(runtime, now), { scheduled: 0 });
     await platform.turnsSettled();
 
     const { routines } = await library.routines.list();
@@ -193,35 +178,6 @@ dbSuite("routines", () => {
       .where(and(eq(agentThread.accountId, accountId), eq(agentThread.id, threadId)));
 
     assert.strictEqual(thread?.title, "Weekly recap");
-  });
-
-  it("runs a routine on new saves once they settle, naming them", async () => {
-    const { accountId, library } = await personalLibrary();
-
-    const { id } = await library.routines.save({
-      ...weeklyRecap({ name: "File new saves", when: { kind: "newSaves" } }),
-      opId: randomUUID(),
-    });
-
-    const now = Date.now();
-    const settled = await linkSavedAt(accountId, now + MINUTE_MS);
-
-    assert.deepStrictEqual(await runDueRoutines(runtime, now + 2 * MINUTE_MS), {
-      saves: 0,
-      scheduled: 0,
-    });
-
-    const later = now + 5 * MINUTE_MS;
-    assert.deepStrictEqual(await runDueRoutines(runtime, later), { saves: 1, scheduled: 0 });
-    assert.deepStrictEqual(await runDueRoutines(runtime, later), { saves: 0, scheduled: 0 });
-
-    const record = await recordOf(accountId, id);
-    assert.strictEqual(record.savesSeenThrough, now + MINUTE_MS);
-    assert.match(
-      routineMessage(record, { at: later, itemIds: [settled], trigger: "saves" }),
-      new RegExp(`New saves to read \\(by id\\): ${settled}`, "u"),
-    );
-    await platform.turnsSettled();
   });
 
   it("keeps a failed run when the agent is off, and only the latest runs", async () => {

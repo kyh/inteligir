@@ -174,7 +174,6 @@ export const agentRoutine = pgTable.withRLS(
     name: text("name").notNull(),
     nextRunAt: ms("next_run_at"),
     paused: boolean("paused").notNull(),
-    savesSeenThrough: ms("saves_seen_through").notNull(),
     timeZone: text("time_zone").notNull(),
     updatedAt: ms("updated_at").notNull(),
     when: jsonb("when").$type<RoutineWhen>().notNull(),
@@ -184,9 +183,6 @@ export const agentRoutine = pgTable.withRLS(
     index("agent_routine_due")
       .on(table.nextRunAt)
       .where(sql`not ${table.paused} and ${table.nextRunAt} is not null`),
-    index("agent_routine_saves")
-      .on(table.accountId)
-      .where(sql`not ${table.paused} and ${table.when}->>'kind' = 'newSaves'`),
   ],
 );
 

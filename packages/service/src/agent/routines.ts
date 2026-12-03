@@ -174,7 +174,7 @@ const putRoutine = async (scope: WriteScope, id: string, value: JsonValue) => {
 
   await tx
     .insert(agentRoutine)
-    .values({ accountId, createdAt: kept.createdAt, id, savesSeenThrough: now, ...fields })
+    .values({ accountId, createdAt: kept.createdAt, id, ...fields })
     .onConflictDoUpdate({ set: fields, target: [agentRoutine.accountId, agentRoutine.id] });
 };
 
@@ -210,7 +210,6 @@ export const saveRoutine = async (scope: WriteScope, input: RoutineInput) => {
         name: input.name,
         nextRunAt: scheduledNext(input, false, now),
         paused: false,
-        savesSeenThrough: now,
         timeZone: input.timeZone,
         updatedAt: now,
         when: input.when,
@@ -226,15 +225,12 @@ export const saveRoutine = async (scope: WriteScope, input: RoutineInput) => {
     return await answerOf(made, tx);
   }
 
-  const watchedSaves = routineWhenSchema.parse(held.when).kind === "newSaves";
-
   const [saved] = await tx
     .update(agentRoutine)
     .set({
       instruction: input.instruction,
       name: input.name,
       nextRunAt: scheduledNext(input, held.paused, now),
-      savesSeenThrough: watchedSaves ? held.savesSeenThrough : now,
       timeZone: input.timeZone,
       updatedAt: now,
       when: input.when,
@@ -266,7 +262,6 @@ export const setRoutinePaused = async (scope: WriteScope, id: string, paused: bo
     .set({
       nextRunAt: scheduledNext({ timeZone: held.timeZone, when }, paused, now),
       paused,
-      savesSeenThrough: paused ? held.savesSeenThrough : now,
       updatedAt: now,
     })
     .where(routineIs(accountId, id))
@@ -308,14 +303,6 @@ export const dueRoutines = async (now: number, limit: number) =>
     .orderBy(asc(agentRoutine.nextRunAt))
     .limit(limit);
 
-export const savesRoutines = async (limit: number) =>
-  await db
-    .select()
-    .from(agentRoutine)
-    .where(and(sql`not ${agentRoutine.paused}`, sql`${agentRoutine.when}->>'kind' = 'newSaves'`))
-    .orderBy(asc(agentRoutine.savesSeenThrough))
-    .limit(limit);
-
 export const claimScheduled = async (routine: RoutineRecord, now: number) => {
   const when = routineWhenSchema.parse(routine.when);
   const scheduledAt = routine.nextRunAt;
@@ -331,22 +318,6 @@ export const claimScheduled = async (routine: RoutineRecord, now: number) => {
       and(
         routineIs(routine.accountId, routine.id),
         eq(agentRoutine.nextRunAt, scheduledAt),
-        sql`not ${agentRoutine.paused}`,
-      ),
-    )
-    .returning({ id: agentRoutine.id });
-
-  return claimed.length > 0;
-};
-
-export const claimSaves = async (routine: RoutineRecord, through: number) => {
-  const claimed = await db
-    .update(agentRoutine)
-    .set({ savesSeenThrough: through })
-    .where(
-      and(
-        routineIs(routine.accountId, routine.id),
-        eq(agentRoutine.savesSeenThrough, routine.savesSeenThrough),
         sql`not ${agentRoutine.paused}`,
       ),
     )
