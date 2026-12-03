@@ -143,9 +143,8 @@ dbSuite("what the apps read of the library", () => {
       total: 4,
       views: [],
     });
-    const { tags } = await library.listing.scopes();
-    const { containers } = await library.listing.scopes();
-    assert.deepStrictEqual(await library.organize.outline(), { containers, tags });
+    const { containers, tags, views } = await library.listing.scopes();
+    assert.deepStrictEqual(await library.organize.outline(), { containers, tags, views });
   });
 
   it("keeps folders and lists out of live listings, counts and titles, and lists them in Deleted", async () => {

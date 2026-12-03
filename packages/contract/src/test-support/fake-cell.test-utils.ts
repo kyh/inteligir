@@ -633,6 +633,7 @@ export const createFakeCell = () => {
 
   const landedSchema = z.object({ item: liveItemRowSchema });
   const seqAnswerSchema = z.object({ seq: z.number() });
+  const savedViewAnswerSchema = seqAnswerSchema.extend({ id: z.string() });
   const countAnswerSchema = z.object({ items: z.number() });
   const savedSchema = z.object({ created: z.boolean() }).and(landedSchema);
   const deletedSchema = z.object({ deleted: z.array(z.string()), missing: z.array(z.string()) });
@@ -975,8 +976,9 @@ export const createFakeCell = () => {
           }),
         ),
         save: os.library.views.save.handler(({ input }) =>
-          once(input.opId, seqAnswerSchema, () => {
-            const next = viewsWith(views, input.view);
+          once(input.opId, savedViewAnswerSchema, () => {
+            const view = { ...input.view, id: input.view.id ?? mintId() };
+            const next = viewsWith(views, view);
 
             if (next === null) {
               throw new PayloadTooLargeError();
@@ -986,7 +988,7 @@ export const createFakeCell = () => {
             viewsSeq = head;
             views = next;
 
-            return { seq: head };
+            return { id: view.id, seq: head };
           }),
         ),
       },

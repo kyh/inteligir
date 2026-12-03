@@ -14,6 +14,7 @@ import {
 } from "../library/library-item.ts";
 import { ITEM_FIELD_CAPS } from "../items/item-field-caps.ts";
 import { storableBlockSchema } from "../library/library-nodes.ts";
+import { siteSchema } from "../library/listing-filter.ts";
 import { listingSortSchema } from "../library/listing-sort.ts";
 import { savedViewSchema, savedViewsSchema } from "../library/saved-views.ts";
 import {
@@ -122,6 +123,18 @@ const TAG_FILTER =
 const PARENT_FILTER =
   "Keeps items inside this folder, list or note, at any depth: its id (a UUID), as list_tags_and_folders, list_items or search_library gave it. Omit it for the whole library.";
 
+const SITE_FILTER =
+  'Keeps items saved from this site or its subdomains, as a bare host without www, e.g. "nytimes.com"; omit it for every site.';
+
+const HIGHLIGHTED_FILTER =
+  "true keeps only items with a highlight in their text; omit it for every item.";
+
+const SAVED_AFTER =
+  "Keeps items saved on or after this day, as an ISO date (YYYY-MM-DD, read in UTC), e.g. 2026-01-31; omit it for no lower bound.";
+
+const SAVED_BEFORE =
+  "Keeps items saved on or before this day, as an ISO date (YYYY-MM-DD, read in UTC), the whole day included; omit it for no upper bound.";
+
 const KINDS_FILTER = `Item kinds to keep, one or more of ${ITEM_KINDS.filter((kind) => !isContainerKind(kind)).join(", ")}; omit for every kind. Folders and lists never appear here: list_tags_and_folders lists them.`;
 
 const NEW_TITLE = (what: string) =>
@@ -205,6 +218,12 @@ const deleteInputSchema = z.strictObject({
 
 export const organizedSchema = z.object({ items: z.array(itemSummarySchema) });
 
+const propertyValueSchema = z.union([
+  z.string().max(ITEM_FIELD_CAPS.line),
+  z.number(),
+  z.boolean(),
+]);
+
 const inboxMoveSchema = z.union([
   z.enum(["new", "done"]),
   z.strictObject({
@@ -234,6 +253,12 @@ const organizeInputSchema = z.strictObject({
     .boolean()
     .optional()
     .describe("true pins the items and false unpins them; omit it to leave them as they are."),
+  properties: z
+    .record(propertyKeySchema, propertyValueSchema.nullable())
+    .optional()
+    .describe(
+      'Property values to set, by property name, e.g. {"Status": "Done", "Owner": "Ana"}: a select takes one of its option names, as list_items or read_item show the list\'s properties; null clears one. Properties not named stay as they are.',
+    ),
   removeTags: FIELDS.tags
     .optional()
     .describe(
@@ -249,13 +274,20 @@ const organizeInputSchema = z.strictObject({
 
 export const sweepVerbSchema = z.discriminatedUnion("kind", [
   organizeInputSchema
-    .omit({ ids: true, opId: true, title: true })
+    .omit({ ids: true, opId: true, properties: true, title: true })
     .extend({ kind: z.literal("organize") }),
   z.strictObject({ kind: z.enum(["delete", "restore", "purge"]) }),
 ]);
 
 export const listInputSchema = z.strictObject({
   cursor,
+  deleted: z
+    .boolean()
+    .optional()
+    .describe(
+      "true lists only items in Deleted, folders and lists among them, which restore_items brings back and purge_items deletes forever. Omit it for the live library.",
+    ),
+  highlighted: z.literal(true).optional().describe(HIGHLIGHTED_FILTER),
   inbox: z
     .boolean()
     .optional()
@@ -272,6 +304,9 @@ export const listInputSchema = z.strictObject({
   responseFormat: responseFormat.describe(
     "concise (the default) answers each item's id, title, kind, tags, parent, pin, address and saved time; detailed adds a preview of its text and its site.",
   ),
+  savedAfter: isoDate.optional().describe(SAVED_AFTER),
+  savedBefore: isoDate.optional().describe(SAVED_BEFORE),
+  site: siteSchema.optional().describe(SITE_FILTER),
   sort: listingSortSchema
     .default("saved")
     .describe(
@@ -306,6 +341,7 @@ export const readInputSchema = z.strictObject({
 
 export const searchInputSchema = z.strictObject({
   cursor,
+  highlighted: z.literal(true).optional().describe(HIGHLIGHTED_FILTER),
   parentId: idSchema.optional().describe(PARENT_FILTER),
   kinds: kindsSchema.optional().describe(KINDS_FILTER),
   limit,
@@ -320,16 +356,9 @@ export const searchInputSchema = z.strictObject({
   responseFormat: responseFormat.describe(
     "concise (the default) cuts each hit's snippet to 160 characters; detailed answers the whole matching passage.",
   ),
-  savedAfter: isoDate
-    .optional()
-    .describe(
-      "Keeps items saved on or after this day, as an ISO date (YYYY-MM-DD, read in UTC), e.g. 2026-01-31; omit it for no lower bound.",
-    ),
-  savedBefore: isoDate
-    .optional()
-    .describe(
-      "Keeps items saved on or before this day, as an ISO date (YYYY-MM-DD, read in UTC), the whole day included; omit it for no upper bound.",
-    ),
+  savedAfter: isoDate.optional().describe(SAVED_AFTER),
+  savedBefore: isoDate.optional().describe(SAVED_BEFORE),
+  site: siteSchema.optional().describe(SITE_FILTER),
   tag: FIELDS.tags.element.optional().describe(TAG_FILTER),
 });
 
@@ -358,8 +387,14 @@ const itemsContract = {
   related: signedBase
     .input(
       z.strictObject({
-        id: idSchema,
-        limit: z.number().int().min(1).max(RELATED_MAX).default(5),
+        id: idSchema.describe(`The item to find others like: ${ITEM_ID}.`),
+        limit: z
+          .number()
+          .int()
+          .min(1)
+          .max(RELATED_MAX)
+          .default(5)
+          .describe(`Most items to answer, 1 to ${String(RELATED_MAX)}; defaults to 5.`),
       }),
     )
     .output(z.object({ items: z.array(listedItemSchema) })),
@@ -411,6 +446,35 @@ const itemsContract = {
         title: FIELDS.title
           .optional()
           .describe(`${NEW_TITLE("note")} Omit it and the note shows by its first line.`),
+      }),
+    )
+    .output(landed),
+
+  createFolder: signedBase
+    .errors({
+      [ConflictError.code]: ConflictError,
+      [NotFoundError.code]: NotFoundError,
+      [PayloadTooLargeError.code]: PayloadTooLargeError,
+      [QuotaError.code]: QuotaError,
+    })
+    .input(
+      z.strictObject({
+        kind: z
+          .enum(["folder", "list"])
+          .default("folder")
+          .describe(
+            "folder (the default) holds anything; list holds notes and saved things, grouped by a select property, and goes only in a folder or at the top.",
+          ),
+        list: listSettingsSchema
+          .optional()
+          .describe(
+            `A new list's properties and the select it groups by, as set_list takes them; omit it for one select, Status (To do, In progress, Done), grouped by. Only with kind list.`,
+          ),
+        opId,
+        parent: parentTargetSchema
+          .optional()
+          .describe(`${PARENT_TARGET} Omit it to make it at the top of the library.`),
+        title: FIELDS.title.min(1).describe(NEW_TITLE("folder or list")),
       }),
     )
     .output(landed),
@@ -476,6 +540,27 @@ const itemsContract = {
     .input(saveLinkInputSchema)
     .output(saved),
 
+  saveLinks: signedBase
+    .errors({ [QuotaError.code]: QuotaError })
+    .input(
+      z.strictObject({
+        links: z
+          .array(saveLinkInputSchema.omit({ id: true, opId: true }))
+          .min(1)
+          .max(BULK_ITEMS_MAX)
+          .describe(
+            `The links to save, 1 to ${String(BULK_ITEMS_MAX)}, each as save_link takes one: url, and optionally title, tags, parent, note and savedAt (keep the date it was first saved when importing). An address already held is answered unchanged.`,
+          ),
+        opId,
+      }),
+    )
+    .output(
+      z.object({
+        refused: z.array(z.object({ reason: z.string(), url: z.string() })),
+        saved: z.array(z.object({ created: z.boolean(), id: idSchema, url: z.string() })),
+      }),
+    ),
+
   edit: signedBase
     .errors({
       [EditRefusedError.code]: EditRefusedError,
@@ -518,13 +603,18 @@ const itemsContract = {
     })
     .input(
       z.strictObject({
-        id: idSchema,
-        list: listSettingsSchema,
+        id: idSchema.describe(`The list to change: ${ITEM_ID}.`),
+        list: listSettingsSchema.describe(
+          `The list's whole settings, replacing what it has: its properties, up to ${String(LIST_PROPERTIES_MAX)}, each {"name", "type"} with type text, url or select, a select also with "options" [{"name": ...}]; and groupBy, a select property's name to group the list by, or null. read_item answers the list's settings as they are now.`,
+        ),
         opId,
         renames: z
           .array(z.strictObject({ from: propertyKeySchema, to: propertyKeySchema }))
           .max(LIST_PROPERTIES_MAX)
-          .default([]),
+          .default([])
+          .describe(
+            'Properties renamed, each {"from": old name, "to": new name}, so the values the list\'s items hold move to the new name; omit it when none is renamed. A property left out of the settings keeps its values on the items, hidden.',
+          ),
       }),
     )
     .output(landed),
@@ -559,11 +649,25 @@ const itemsContract = {
     .output(z.object({ deleted: changedIds, missing: changedIds })),
 
   restore: signedBase
-    .input(z.strictObject({ ids, opId }))
+    .input(
+      z.strictObject({
+        ids: ids.describe(
+          `Ids of items in Deleted to bring back where they were, 1 to ${String(BULK_ITEMS_MAX)}, as list_items with deleted gave them.`,
+        ),
+        opId,
+      }),
+    )
     .output(z.object({ addressHeld: changedIds, missing: changedIds, restored: changedIds })),
 
   purge: signedBase
-    .input(z.strictObject({ ids, opId }))
+    .input(
+      z.strictObject({
+        ids: ids.describe(
+          `Ids of items in Deleted to delete forever, 1 to ${String(BULK_ITEMS_MAX)}, as list_items with deleted gave them. An item not in Deleted is answered under missing and kept.`,
+        ),
+        opId,
+      }),
+    )
     .output(z.object({ missing: changedIds, purged: changedIds })),
 
   sweep: signedBase
@@ -572,7 +676,12 @@ const itemsContract = {
 
   refresh: signedBase
     .errors({ [NotFoundError.code]: NotFoundError })
-    .input(z.strictObject({ id: idSchema, opId }))
+    .input(
+      z.strictObject({
+        id: idSchema.describe(`The saved page, picture or file to read again: ${ITEM_ID}.`),
+        opId,
+      }),
+    )
     .output(landed),
 
   saveEdited: signedBase
@@ -618,6 +727,7 @@ const organizeContract = {
     z.object({
       containers: z.array(containerCountSchema),
       tags: z.array(tagCountSchema),
+      views: savedViewsSchema,
     }),
   ),
 
@@ -774,7 +884,17 @@ const agentContract = {
     .output(z.object({ hint: z.string().nullable() })),
 
   setRules: signedBase
-    .input(z.strictObject({ opId, rules: z.string().max(FILING_RULES_MAX) }))
+    .input(
+      z.strictObject({
+        opId,
+        rules: z
+          .string()
+          .max(FILING_RULES_MAX)
+          .describe(
+            `The whole filing rules, replacing what is there, in plain words up to ${String(FILING_RULES_MAX)} characters, e.g. "Recipes go in Cooking, tagged by cuisine."; empty clears them.`,
+          ),
+      }),
+    )
     .output(z.object({ rules: z.string() })),
 
   undoable: signedBase
@@ -872,13 +992,33 @@ const routinesContract = {
 
 const viewsContract = {
   remove: signedBase
-    .input(z.strictObject({ id: idSchema, opId }))
+    .input(
+      z.strictObject({
+        id: idSchema.describe("The saved view's id, as list_tags_and_folders gave it."),
+        opId,
+      }),
+    )
     .output(z.object({ seq: seqSchema })),
 
   save: signedBase
     .errors({ [PayloadTooLargeError.code]: PayloadTooLargeError })
-    .input(z.strictObject({ opId, view: savedViewSchema }))
-    .output(z.object({ seq: seqSchema })),
+    .input(
+      z.strictObject({
+        opId,
+        view: savedViewSchema
+          .extend({
+            id: savedViewSchema.shape.id
+              .optional()
+              .describe(
+                "The id of a saved view to replace, as list_tags_and_folders gave it; omit it to save a new one.",
+              ),
+          })
+          .describe(
+            `The view: its name; scope, one of {"kind": "all"}, {"kind": "inbox"}, {"kind": "tag", "tag": ...} or {"kind": "parent", "parentId": ...}; and optionally kinds, words to search for, and filter {"site", "savedWithin" (day, week, month or year), "highlighted": true}.`,
+          ),
+      }),
+    )
+    .output(z.object({ id: idSchema, seq: seqSchema })),
 };
 
 const feedsContract = {

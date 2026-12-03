@@ -4,7 +4,7 @@ import { getMcpToolMeta, mcp } from "@orpc/mcp";
 import type { McpToolMeta } from "@orpc/mcp";
 import { walkProcedureContractsSync } from "@orpc/server";
 
-const { feeds, guide, items, organize, routines, search, tags } = libraryContract;
+const { agent, feeds, guide, items, organize, routines, search, tags, views } = libraryContract;
 
 const READ = { openWorldHint: false, readOnlyHint: true } as const;
 const ADDS = { destructiveHint: false, openWorldHint: false } as const;
@@ -17,8 +17,38 @@ const tagTool = ({ annotations, ...meta }: ToolTag) =>
 
 export const libraryTools = {
   ...libraryContract,
+  agent: {
+    ...agent,
+    rules: agent.rules.meta(
+      mcp.tool({
+        annotations: { ...READ, title: "Read the filing rules" },
+        description:
+          "Answers the person's filing rules: their own words on where new saves go and how they are tagged, which the library follows when it files a save. null when they wrote none.",
+        name: "read_filing_rules",
+        title: "Read the filing rules",
+      }),
+    ),
+    setRules: agent.setRules.meta(
+      tagTool({
+        annotations: { ...CHANGES, idempotentHint: true },
+        description:
+          "Replaces the person's filing rules, their own words on where new saves go and how they are tagged, which the library follows when it files each new save. Write the whole rules, keeping what still holds of the ones there; empty clears them.",
+        name: "set_filing_rules",
+        title: "Set the filing rules",
+      }),
+    ),
+  },
   feeds: {
     ...feeds,
+    check: feeds.check.meta(
+      tagTool({
+        annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: true },
+        description:
+          "Checks a followed feed for new posts now instead of waiting for its next hourly check; new posts are saved within a minute.",
+        name: "check_feed",
+        title: "Check a feed now",
+      }),
+    ),
     follow: feeds.follow.meta(
       tagTool({
         annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: true },
@@ -57,6 +87,15 @@ export const libraryTools = {
   ),
   items: {
     ...items,
+    createFolder: items.createFolder.meta(
+      tagTool({
+        annotations: ADDS,
+        description:
+          "Creates an empty folder, or a list whose notes are grouped by a select property, titled and filed under a parent folder or at the top. A note or save goes into it with organize_items.",
+        name: "create_folder",
+        title: "Create a folder or list",
+      }),
+    ),
     createNote: items.createNote.meta(
       tagTool({
         annotations: ADDS,
@@ -75,6 +114,60 @@ export const libraryTools = {
         title: "Move items to Deleted",
       }),
     ),
+    purge: items.purge.meta(
+      tagTool({
+        annotations: { ...CHANGES, idempotentHint: true },
+        description:
+          "Deletes items in Deleted forever, with their files: they leave Deleted and stop counting toward storage. Undo this turn brings them back to Deleted for seven days; after that they are gone. Purge only what the person asked to delete forever, such as emptying Deleted.",
+        name: "purge_items",
+        title: "Delete items forever",
+      }),
+    ),
+    refresh: items.refresh.meta(
+      tagTool({
+        annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: true },
+        description:
+          "Reads a saved page again from the web, or a picture's, PDF's or recording's text again, in the background, replacing what was read before. The person's own note on it stays.",
+        name: "refresh_item",
+        title: "Read an item again",
+      }),
+    ),
+    related: items.related.meta(
+      tagTool({
+        annotations: READ,
+        description:
+          "Finds the items closest in meaning to one item, closest first, by what they say rather than by shared words or tags.",
+        name: "find_related",
+        title: "Find related items",
+      }),
+    ),
+    restore: items.restore.meta(
+      tagTool({
+        annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
+        description:
+          "Brings items back from Deleted to where they were. A saved link whose address a live item now holds stays in Deleted, answered under addressHeld.",
+        name: "restore_items",
+        title: "Restore items",
+      }),
+    ),
+    saveLinks: items.saveLinks.meta(
+      tagTool({
+        annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: true },
+        description:
+          "Saves up to 100 web addresses in one write, each optionally titled, tagged, filed, with a note and the date it was first saved: the way to bring in bookmarks or a list of links exported from elsewhere. Pages are read in the background; an address already held is answered unchanged.",
+        name: "save_links",
+        title: "Save many links",
+      }),
+    ),
+    setList: items.setList.meta(
+      tagTool({
+        annotations: CHANGES,
+        description:
+          "Sets a list's properties (text, url or select with its options) and the select it groups its notes by, replacing its settings; renames move the values its items hold. Set an item's values with organize_items.",
+        name: "set_list",
+        title: "Set a list's properties",
+      }),
+    ),
     edit: items.edit.meta(
       tagTool({
         annotations: CHANGES,
@@ -88,7 +181,7 @@ export const libraryTools = {
       tagTool({
         annotations: READ,
         description:
-          "Lists items by folder, tag, kind or pin, newest saved first unless sorted otherwise, 50 at most per page, with a cursor for the next. An item's tags include each #tag written in its text, which organize_items cannot remove: only edit_item takes one out of the text.",
+          "Lists items by folder, tag, kind, pin, inbox, site, saved date or highlights, or those in Deleted, newest saved first unless sorted otherwise, 50 at most per page, with a cursor for the next. An item's tags include each #tag written in its text, which organize_items cannot remove: only edit_item takes one out of the text.",
         name: "list_items",
         title: "List items",
       }),
@@ -97,7 +190,7 @@ export const libraryTools = {
       tagTool({
         annotations: { ...CHANGES, idempotentHint: true },
         description:
-          "Adds and removes tags, files under a parent (a folder, list or note by its id, or a folder path made when new), pins or unpins, and renames, for one or more items in one write. A #tag written in an item's text, which its answer and list_items name among the item's tags, stays after a remove: only edit_item takes one out of the text.",
+          "Adds and removes tags, files under a parent (a folder, list or note by its id, or a folder path made when new), pins or unpins, marks inbox items done or snoozes them, sets list properties such as a status, and renames, for one or more items in one write. A #tag written in an item's text, which its answer and list_items name among the item's tags, stays after a remove: only edit_item takes one out of the text.",
         name: "organize_items",
         title: "Organize items",
       }),
@@ -128,7 +221,7 @@ export const libraryTools = {
       tagTool({
         annotations: READ,
         description:
-          "Lists the folders and lists as a tree, and every tag, each with how many items it holds.",
+          "Lists the folders and lists as a tree, every tag, each with how many items it holds, and the saved views.",
         name: "list_tags_and_folders",
         title: "List tags and folders",
       }),
@@ -194,11 +287,31 @@ export const libraryTools = {
       }),
     ),
   },
+  views: {
+    ...views,
+    remove: views.remove.meta(
+      tagTool({
+        annotations: { ...CHANGES, idempotentHint: true },
+        description: "Deletes a saved view. The items it showed stay as they are.",
+        name: "delete_view",
+        title: "Delete a saved view",
+      }),
+    ),
+    save: views.save.meta(
+      tagTool({
+        annotations: { ...CHANGES, idempotentHint: true },
+        description:
+          "Saves a named view in the sidebar: a scope (everything, the inbox, a tag or a folder), with optional kinds, search words and filters for site, saved within a day, week, month or year, and highlights. Given a saved view's id, it replaces that view.",
+        name: "save_view",
+        title: "Save a view",
+      }),
+    ),
+  },
   search: search.meta(
     tagTool({
       annotations: READ,
       description:
-        "Searches item titles, notes and saved articles, with optional kind, tag, folder and saved-date filters, best matches first, with a cursor for the next page.",
+        "Searches item titles, notes and saved articles, with optional kind, tag, folder, site, highlight and saved-date filters, best matches first, with a cursor for the next page.",
       name: "search_library",
       title: "Search the library",
     }),

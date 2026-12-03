@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import type { BodyBlock } from "@repo/contract/library/derive-item";
+import type { RoutineInput } from "@repo/contract/library/routines";
 import { BULK_ITEMS_MAX } from "@repo/contract/library/library-wire";
 import { isOrpcError } from "@repo/contract/rpc/v1-errors";
 import { noteFixture, paragraph } from "@repo/contract/test-support/library-items.test-utils";
@@ -27,6 +28,16 @@ const noteOf = (lines: readonly string[], title = "") => ({
   tags: [],
   title,
 });
+
+const routineNamed = (name: string) =>
+  ({
+    id: randomUUID(),
+    instruction: "Sum up what I saved this week in a note.",
+    name,
+    opId: randomUUID(),
+    timeZone: "UTC",
+    when: { days: [1], kind: "daily", time: "09:00" },
+  }) satisfies RoutineInput & { readonly opId: string };
 
 const turnOf = (accountId: string, threadId: string, turn: number) => {
   const actor = { kind: "agent", threadId, turn } as const;
@@ -189,5 +200,110 @@ dbSuite("Undo of the built-in agent's turns", () => {
       defined: true,
       message: "Another item in your library already holds this link.",
     });
+  });
+});
+
+dbSuite("Undo of what the agent changes beyond items", () => {
+  it("puts back a turn's saved views and filing rules, unless the person changed them since", async () => {
+    const { accountId, library } = await personalLibrary();
+    await library.agent.setRules({ rules: "Mine." });
+
+    const { id: kept } = await library.views.save({
+      view: { name: "Kept", scope: { kind: "inbox" } },
+    });
+
+    const threadId = randomUUID();
+    const turn = turnOf(accountId, threadId, 1);
+
+    const { id: made } = await turn.library.views.save({
+      view: { name: "Made", scope: { kind: "all" } },
+    });
+
+    await turn.library.views.remove({ id: kept });
+    await turn.library.agent.setRules({ rules: "The agent's." });
+    await turn.end();
+
+    assert.deepStrictEqual(await library.agent.undoable({ threadId }), { turns: [1] });
+    await library.agent.undo({ threadId, turn: 1 });
+
+    const { views } = await library.listing.scopes();
+    assert.deepStrictEqual(
+      views.map(({ id }) => id),
+      [kept],
+    );
+    assert.notStrictEqual(made, kept);
+    assert.deepStrictEqual(await library.agent.rules(), { rules: "Mine." });
+    assert.deepStrictEqual(await library.agent.undoable({ threadId }), { turns: [] });
+
+    const later = turnOf(accountId, threadId, 2);
+    await later.library.agent.setRules({ rules: "Again." });
+    await later.end();
+    await library.agent.setRules({ rules: "Mine, since." });
+    await library.agent.undo({ threadId, turn: 2 });
+    assert.deepStrictEqual(await library.agent.rules(), { rules: "Mine, since." });
+  });
+
+  it("puts back a turn's routines, unless the person changed them since", async () => {
+    const { accountId, library } = await personalLibrary();
+
+    const kept = await library.routines.save(routineNamed("Kept"));
+    const gone = await library.routines.save(routineNamed("Gone"));
+    const threadId = randomUUID();
+    const turn = turnOf(accountId, threadId, 1);
+    await turn.library.routines.save(routineNamed("Made"));
+    await turn.library.routines.save({ ...routineNamed("Renamed"), id: kept.id });
+    await turn.library.routines.setPaused({ id: kept.id, opId: randomUUID(), paused: true });
+    await turn.library.routines.remove({ id: gone.id, opId: randomUUID() });
+    await turn.end();
+
+    assert.deepStrictEqual(await library.agent.undoable({ threadId }), { turns: [1] });
+    await library.agent.undo({ threadId, turn: 1 });
+
+    const { routines } = await library.routines.list();
+    assert.deepStrictEqual(
+      routines.map(({ id, name, paused }) => [id, name, paused]),
+      [
+        [kept.id, "Kept", false],
+        [gone.id, "Gone", false],
+      ],
+    );
+    assert.ok(routines.every(({ nextRunAt }) => nextRunAt !== null));
+
+    const later = turnOf(accountId, threadId, 2);
+    await later.library.routines.setPaused({ id: kept.id, opId: randomUUID(), paused: true });
+    await later.end();
+    await library.routines.save({ ...routineNamed("Mine, since"), id: kept.id });
+    await library.agent.undo({ threadId, turn: 2 });
+
+    const { routines: after } = await library.routines.list();
+    assert.deepStrictEqual(
+      after.filter(({ id }) => id === kept.id).map(({ name, paused }) => [name, paused]),
+      [["Mine, since", true]],
+    );
+  });
+
+  it("brings what a turn deleted forever back to Deleted, body and all", async () => {
+    const { accountId, library } = await personalLibrary();
+    const made = noteOf(["Keep me."], "Gone");
+    await library.items.create(made);
+    await library.items.delete({ ids: [made.id] });
+    const threadId = randomUUID();
+    const turn = turnOf(accountId, threadId, 1);
+    assert.deepStrictEqual(await turn.library.items.purge({ ids: [made.id] }), {
+      missing: [],
+      purged: [made.id],
+    });
+    await turn.end();
+    assert.strictEqual(await codeOf(library.items.row({ id: made.id })), "NOT_FOUND");
+
+    assert.deepStrictEqual(await library.agent.undo({ threadId, turn: 1 }), {
+      ...NOTHING_LEFT,
+      reverted: [made.id],
+    });
+
+    const back = await library.items.read({ id: made.id });
+    assert.notStrictEqual(back.fields.deletedAt, null);
+    assert.match(back.view.markdown, /Keep me\./u);
+    assert.deepStrictEqual(await library.agent.undoable({ threadId }), { turns: [] });
   });
 });

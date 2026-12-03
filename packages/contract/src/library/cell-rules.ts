@@ -25,6 +25,7 @@ export interface OrganizeInput {
   readonly removeTags?: readonly string[] | undefined;
   readonly parent?: ParentTarget | undefined;
   readonly pinned?: boolean | undefined;
+  readonly properties?: Readonly<Record<string, string | number | boolean | null>> | undefined;
   readonly title?: string | undefined;
   readonly inbox?: InboxMove | undefined;
 }
@@ -114,6 +115,18 @@ export const inboxStateOf = (move: InboxMove) =>
 export const snoozeOf = (move: InboxMove | undefined) =>
   move === undefined || move === "new" || move === "done" ? null : move.snoozeUntil;
 
+const propertiesAfter = (
+  held: LibraryItemFields["properties"],
+  set: OrganizeInput["properties"],
+) =>
+  set === undefined
+    ? held
+    : (Object.fromEntries(
+        Object.entries({ ...held, ...set }).filter(
+          ([key, value]) => value !== null || !Object.hasOwn(set, key),
+        ),
+      ) satisfies LibraryItemFields["properties"]);
+
 const inboxAfter = (held: LibraryItemFields["inbox"], move: InboxMove | undefined) =>
   move === undefined ? held : inboxStateOf(move);
 
@@ -128,6 +141,7 @@ export const organized = (
     inbox: inboxAfter(fields.inbox, input.inbox),
     parentId: parentId === undefined ? fields.parentId : parentId,
     pinnedAt: pinnedAtAfter(fields.pinnedAt, input.pinned, now),
+    properties: propertiesAfter(fields.properties, input.properties),
     tags: tagsAfter(fields.tags, input),
     title: input.title ?? fields.title,
   }) satisfies LibraryItemFields;

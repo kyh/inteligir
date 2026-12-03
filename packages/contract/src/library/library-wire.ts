@@ -209,6 +209,7 @@ export const itemReadSchema = z.object({
     description: z.string().nullable(),
     parentId: idSchema.nullable(),
     kind: itemKindSchema,
+    list: libraryItemFieldsSchema.shape.list.optional(),
     pinned: z.boolean(),
     properties: z.record(z.string(), z.json()).optional(),
     published: z.string().nullable(),

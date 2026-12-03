@@ -4,6 +4,7 @@ import type { DbExecutor } from "@repo/db/drizzle-client";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 
+import { recordState } from "../library/change-set-state.ts";
 import type { WriteScope } from "../library/library-store.ts";
 
 export const switchedSchema = z.object({ enabled: z.boolean() });
@@ -45,11 +46,27 @@ export const writeAgentEnabled = async (scope: WriteScope, enabled: boolean) => 
   return { enabled } satisfies z.input<typeof switchedSchema>;
 };
 
-export const writeFilingRules = async (scope: WriteScope, rules: string) => {
+export const FILING_RULES_STATE = "filingRules";
+
+export const filingRulesIn = async (scope: WriteScope) => {
+  const preference = await preferenceOf(scope.accountId, scope.tx);
+
+  return preference?.filingRules ?? "";
+};
+
+export const putFilingRules = async (scope: WriteScope, rules: string) => {
   await scope.tx
     .insert(agentPreference)
     .values({ accountId: scope.accountId, enabled: true, filingRules: rules })
     .onConflictDoUpdate({ set: { filingRules: rules }, target: agentPreference.accountId });
+};
+
+export const writeFilingRules = async (scope: WriteScope, rules: string) => {
+  await recordState(scope, FILING_RULES_STATE, {
+    after: rules,
+    before: await filingRulesIn(scope),
+  });
+  await putFilingRules(scope, rules);
 
   return { rules } satisfies z.input<typeof rulesSchema>;
 };

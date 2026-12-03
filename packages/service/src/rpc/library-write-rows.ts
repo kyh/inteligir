@@ -11,6 +11,7 @@ import { answer, writing } from "../library/library-access.ts";
 import { IMPORT_ACTOR, importLandedSchema, landImported } from "../library/library-imports.ts";
 import {
   createFile,
+  createFolder,
   createItem,
   createNote,
   landedSummaries,
@@ -21,7 +22,13 @@ import {
   setDeleted,
   setList,
 } from "../library/library-items.ts";
-import { savedSchema, saveLink, savePage } from "../library/library-saves.ts";
+import {
+  savedLinksSchema,
+  savedSchema,
+  saveLink,
+  saveLinks,
+  savePage,
+} from "../library/library-saves.ts";
 import { writeLibrary } from "../library/library-store.ts";
 import { sweepItems, sweptAnswerSchema } from "../library/library-sweeps.ts";
 import { undoTurns } from "../library/library-undo.ts";
@@ -33,6 +40,7 @@ const ids = z.array(z.string());
 const changedSchema = z.object({ addressHeld: ids, changed: ids, missing: ids });
 const purgedSchema = z.object({ missing: ids, purged: ids });
 const seqSchema = z.object({ seq: z.number() });
+const savedViewAnswerSchema = seqSchema.extend({ id: z.string() });
 
 export const libraryWriteRows = {
   agent: {
@@ -91,6 +99,15 @@ export const libraryWriteRows = {
           context.library,
           { answer: landedSchema, opId: input.opId },
           async (scope) => ({ item: await createFile(scope, input) }),
+        ),
+      ),
+    ),
+    createFolder: writing.items.createFolder.handler(async ({ context, input }) =>
+      answer(
+        await writeLibrary(
+          context.library,
+          { answer: landedSchema, opId: input.opId },
+          async (scope) => ({ item: await createFolder(scope, input) }),
         ),
       ),
     ),
@@ -184,6 +201,15 @@ export const libraryWriteRows = {
         ),
       ),
     ),
+    saveLinks: writing.items.saveLinks.handler(async ({ context, input }) =>
+      answer(
+        await writeLibrary(
+          context.library,
+          { answer: savedLinksSchema, opId: input.opId },
+          async (scope) => await saveLinks(scope, input.links),
+        ),
+      ),
+    ),
     saveBody: writing.items.saveBody.handler(async ({ context, input }) =>
       answer(
         await writeLibrary(
@@ -251,7 +277,7 @@ export const libraryWriteRows = {
       answer(
         await writeLibrary(
           context.library,
-          { answer: seqSchema, opId: input.opId },
+          { answer: savedViewAnswerSchema, opId: input.opId },
           async (scope) => await saveView(scope, input.view),
         ),
       ),

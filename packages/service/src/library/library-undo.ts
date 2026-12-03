@@ -1,12 +1,27 @@
-import { BULK_ITEMS_MAX } from "@repo/contract/library/library-wire";
+import { libraryItemFieldsSchema } from "@repo/contract/library/library-item";
+import { bodyBlockSchema, BULK_ITEMS_MAX } from "@repo/contract/library/library-wire";
 import type { DbExecutor } from "@repo/db/drizzle-client";
-import { changeSet, changeSetBody, changeSetItem, item, itemBody } from "@repo/db/library-schema";
-import { and, asc, desc, eq, exists, gt, isNotNull, lt } from "drizzle-orm";
+import { savedViewsSchema } from "@repo/contract/library/saved-views";
+import {
+  changeSet,
+  changeSetBody,
+  changeSetItem,
+  changeSetPurge,
+  changeSetState,
+  item,
+  itemBody,
+  purgedItem,
+} from "@repo/db/library-schema";
+import { and, asc, desc, eq, exists, gt, isNotNull, lt, or } from "drizzle-orm";
 import { z } from "zod";
 
 import { dropEntries, ENTRY_COLUMNS, entryOf } from "./library-change-sets.ts";
+import { FILING_RULES_STATE, filingRulesIn, putFilingRules } from "../agent/agent-preference.ts";
+import { ROUTINE_STATE, routineState } from "../agent/routines.ts";
+import { undoStates } from "./change-set-state.ts";
+import type { SetState } from "./change-set-state.ts";
 import { askFills } from "./library-fills.ts";
-import { landItem } from "./library-landing.ts";
+import { landItem, landNewItems } from "./library-landing.ts";
 import type { LiveItemRow } from "./library-landing.ts";
 import { refuse } from "./library-refusal.ts";
 import type { LibraryRefusal, LibraryResult } from "./library-refusal.ts";
@@ -15,6 +30,7 @@ import type { StoredItem } from "./library-rows.ts";
 import { writeLibrary } from "./library-store.ts";
 import type { LibraryWriter, WriteScope } from "./library-store.ts";
 import { revertChangeSets } from "./revert-change.ts";
+import { savedViews, VIEWS_STATE, writeViews } from "./saved-views.ts";
 import type { BodyEntry, HeldEntry } from "./revert-change.ts";
 import { anyOf } from "./set-sql.ts";
 
@@ -50,16 +66,40 @@ const undoable = (db: DbExecutor, accountId: string, threadId: string) =>
     eq(changeSet.accountId, accountId),
     eq(changeSet.threadId, threadId),
     isNotNull(changeSet.sealedAt),
-    exists(
-      db
-        .select({ id: changeSetItem.changeSetId })
-        .from(changeSetItem)
-        .where(
-          and(
-            eq(changeSetItem.accountId, changeSet.accountId),
-            eq(changeSetItem.changeSetId, changeSet.id),
+    or(
+      exists(
+        db
+          .select({ id: changeSetItem.changeSetId })
+          .from(changeSetItem)
+          .where(
+            and(
+              eq(changeSetItem.accountId, changeSet.accountId),
+              eq(changeSetItem.changeSetId, changeSet.id),
+            ),
           ),
-        ),
+      ),
+      exists(
+        db
+          .select({ id: changeSetState.changeSetId })
+          .from(changeSetState)
+          .where(
+            and(
+              eq(changeSetState.accountId, changeSet.accountId),
+              eq(changeSetState.changeSetId, changeSet.id),
+            ),
+          ),
+      ),
+      exists(
+        db
+          .select({ id: changeSetPurge.changeSetId })
+          .from(changeSetPurge)
+          .where(
+            and(
+              eq(changeSetPurge.accountId, changeSet.accountId),
+              eq(changeSetPurge.changeSetId, changeSet.id),
+            ),
+          ),
+      ),
     ),
   );
 
@@ -232,6 +272,90 @@ const windowOf = async (scope: WriteScope, { after, setId }: SetWindow) => {
   };
 };
 
+const SET_STATES = {
+  [FILING_RULES_STATE]: {
+    read: async (scope) => await filingRulesIn(scope),
+    write: async (scope, _key, value) => {
+      await putFilingRules(scope, z.string().catch("").parse(value));
+    },
+  },
+  [ROUTINE_STATE]: routineState,
+  [VIEWS_STATE]: {
+    read: async (scope) => {
+      const { views } = await savedViews(scope.tx, scope.accountId);
+
+      return z.json().parse(views);
+    },
+    write: async (scope, _key, value) => {
+      await writeViews(scope, savedViewsSchema.parse(value));
+    },
+  },
+} satisfies Record<string, SetState>;
+
+const purgedSchema = z.object({
+  blocks: z.array(bodyBlockSchema),
+  fields: libraryItemFieldsSchema,
+  itemId: z.string(),
+});
+
+const undoPurges = async (scope: WriteScope, setIds: readonly string[]) => {
+  const { accountId, tx } = scope;
+
+  const inSets = and(
+    eq(changeSetPurge.accountId, accountId),
+    anyOf(changeSetPurge.changeSetId, setIds),
+  );
+
+  const rows = await tx
+    .select({
+      blocks: changeSetPurge.blocks,
+      fields: changeSetPurge.fields,
+      itemId: changeSetPurge.itemId,
+    })
+    .from(changeSetPurge)
+    .where(inSets);
+
+  if (rows.length === 0) {
+    return { refused: [], restored: [] };
+  }
+
+  const kept = rows.map((row) => purgedSchema.parse(row));
+
+  await tx.delete(changeSetPurge).where(inSets);
+  await tx.delete(purgedItem).where(
+    and(
+      eq(purgedItem.accountId, accountId),
+      anyOf(
+        purgedItem.id,
+        kept.map(({ itemId }) => itemId),
+      ),
+    ),
+  );
+
+  const landed = await landNewItems(
+    scope,
+    kept.map(({ blocks, fields, itemId }) => ({ blocks, fields, id: itemId })),
+  );
+
+  return {
+    refused: landed.flatMap((outcome, index) => {
+      const itemId = kept[index]?.itemId;
+
+      return outcome.ok || itemId === undefined
+        ? []
+        : [[itemId, outcome.refusal] satisfies [string, LibraryRefusal]];
+    }),
+    restored: landed.flatMap((outcome) => (outcome.ok ? [outcome.value] : [])),
+  };
+};
+
+const undoExtras = async (scope: WriteScope, setIds: readonly string[]) => {
+  const purges = await undoPurges(scope, setIds);
+  const states = await undoStates(scope, setIds, SET_STATES);
+
+  return { ...purges, states: states.reverted.length };
+};
+
 const undoLot = async (
   scope: WriteScope,
   target: UndoTarget,
@@ -270,9 +394,18 @@ const undoLot = async (
     }
   }
 
+  const extras =
+    window === null ? await undoExtras(scope, setIds) : { refused: [], restored: [], states: 0 };
+
+  for (const [itemId, refusal] of extras.refused) {
+    refused.set(itemId, refusal);
+  }
+
+  reverted.push(...extras.restored);
+
   const [first] = refused.values();
 
-  if (first !== undefined && reverted.length === 0 && refuseHeldBack) {
+  if (first !== undefined && reverted.length === 0 && extras.states === 0 && refuseHeldBack) {
     refuse(first);
   }
 

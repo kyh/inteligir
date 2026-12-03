@@ -272,6 +272,13 @@ DOM (`oxlint.config.ts`).
   item whole or not at all.** A body written since keeps the item, named,
   rather than a merge of two writers' blocks, and turns undone together chain
   by those versions. `packages/service/src/library/revert-change.ts`.
+- **A set also keeps the account's settings the turn changed, by key (`views`,
+  `filingRules`, a family's `name:id`), as the value before and after, and the
+  items it deleted forever whole, their files held; Undo puts a setting back
+  only while it still reads as the turn left it, and lands a purged item again
+  in Deleted.** Every write of the agent is one Undo, as the screens' are
+  theirs, and a setting the person changed since is theirs to keep.
+  `packages/service/src/library/change-set-state.ts`.
 - **An undo lands at most a bulk change's entries a write: a conversation a lot
   a call, cut at a turn's edge, and one turn of more a window a write in item
   order, within its call.** A lot holds the account's lock about as long as a

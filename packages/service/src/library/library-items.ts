@@ -8,7 +8,7 @@ import type { ListSettings } from "@repo/contract/library/library-item";
 import { NEW_LIST, renamedProperties } from "@repo/contract/library/list-settings";
 import type { PropertyRename } from "@repo/contract/library/list-settings";
 import { itemListing, itemSummary } from "@repo/contract/library/library-index";
-import { item, purgedItem } from "@repo/db/library-schema";
+import { changeSetPurge, item, itemFile, purgedItem } from "@repo/db/library-schema";
 import { and, eq, isNotNull, isNull, notExists, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
@@ -24,7 +24,7 @@ import { containersUnder, parentOfTarget } from "./library-parents.ts";
 import { landNewItems } from "./library-landing.ts";
 import type { LiveItemRow, NewItem } from "./library-landing.ts";
 import { refuse, RefusedWriteError } from "./library-refusal.ts";
-import { readItem, STORED_ITEM_COLUMNS, tagsOf } from "./library-rows.ts";
+import { readItem, readItemWhole, STORED_ITEM_COLUMNS, tagsOf } from "./library-rows.ts";
 import type { StoredItem } from "./library-rows.ts";
 import type { WriteScope } from "./library-store.ts";
 import { landFields } from "./library-writes.ts";
@@ -93,6 +93,37 @@ export const createNote = async (scope: WriteScope, input: CreateNoteInput) => {
       tags: input.tags ?? [],
       title: input.title ?? "",
     }),
+    id,
+  });
+};
+
+interface CreateFolderInput {
+  readonly kind: "folder" | "list";
+  readonly list?: ListSettings | undefined;
+  readonly parent?: ParentTarget | undefined;
+  readonly title: string;
+}
+
+export const createFolder = async (scope: WriteScope, input: CreateFolderInput) => {
+  if (input.list !== undefined && input.kind !== "list") {
+    return refuse({ kind: "conflict" });
+  }
+
+  const id = mintLibraryId(scope.now);
+  const parentId = await parentOfTarget(scope, input.parent, [{ id, kind: input.kind }]);
+
+  return await landNew(scope, {
+    blocks: [],
+    fields: {
+      ...noteFields({
+        parentId: parentId ?? null,
+        savedAt: scope.now,
+        tags: [],
+        title: input.title,
+      }),
+      kind: input.kind,
+      list: input.kind === "list" ? (input.list ?? NEW_LIST) : null,
+    },
     id,
   });
 };
@@ -370,6 +401,36 @@ export const restoreDeleted = async (scope: WriteScope, ids: readonly string[]) 
   return restored;
 };
 
+const keepPurged = async (scope: WriteScope, itemIds: readonly string[]) => {
+  const setId = await scope.set();
+
+  if (setId === null) {
+    return;
+  }
+
+  const { accountId, tx } = scope;
+
+  const named = await tx
+    .select({ itemId: itemFile.itemId, sha256: itemFile.sha256 })
+    .from(itemFile)
+    .where(and(eq(itemFile.accountId, accountId), anyOf(itemFile.itemId, itemIds)));
+
+  for (const itemId of itemIds) {
+    const whole = await readItemWhole(tx, accountId, itemId);
+
+    if (whole !== null) {
+      await tx.insert(changeSetPurge).values({
+        accountId,
+        blocks: [...whole.blocks],
+        changeSetId: setId,
+        fields: whole.item.fields,
+        files: named.flatMap((row) => (row.itemId === itemId ? [row.sha256] : [])),
+        itemId,
+      });
+    }
+  }
+};
+
 export const purgeItems = async (scope: WriteScope, ids: readonly string[]) => {
   const { accountId, now, tx } = scope;
   const unique = [...new Set(ids)];
@@ -384,6 +445,7 @@ export const purgeItems = async (scope: WriteScope, ids: readonly string[]) => {
   const held = new Set(rows.map((row) => row.id));
 
   if (held.size > 0) {
+    await keepPurged(scope, [...held]);
     const seq = await scope.seq();
     await stampEntryThreads(scope, [...held], seq);
     await dropItemFiles(tx, accountId, [...held], now);
