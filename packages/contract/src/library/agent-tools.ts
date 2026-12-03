@@ -18,6 +18,7 @@ export const LIBRARY_TOOLS = {
   rename_tag: { reads: false },
   restore_items: { reads: false },
   save_link: { reads: false },
+  save_links: { reads: false },
   save_view: { reads: false },
   search_library: { reads: true },
   set_filing_rules: { reads: false },

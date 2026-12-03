@@ -10,6 +10,8 @@ import * as librarySchema from "@repo/db/library-schema";
 import {
   changeSet,
   changeSetBody,
+  changeSetPurge,
+  changeSetState,
   changeSetFile,
   changeSetItem,
   feed,
@@ -413,6 +415,17 @@ const fillLibrary = async (accountId: string) => {
       itemId: note.id,
       versionAfter: 2,
       versionBefore: 1,
+    });
+    await tx
+      .insert(changeSetState)
+      .values({ accountId, after: [], before: [], changeSetId, key: "views" });
+    await tx.insert(changeSetPurge).values({
+      accountId,
+      blocks: [],
+      changeSetId,
+      fields: noteFixture({ title: "Purged" }),
+      files: [sha256],
+      itemId: randomUUID(),
     });
     await tx
       .insert(opAnswer)

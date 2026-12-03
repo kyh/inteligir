@@ -118,7 +118,7 @@ export const libraryTools = {
       tagTool({
         annotations: { ...CHANGES, idempotentHint: true },
         description:
-          "Deletes items in Deleted forever, with their files. This cannot be undone, by the person or by Undo: purge only what the person asked to delete forever, such as emptying Deleted.",
+          "Deletes items in Deleted forever, with their files: they leave Deleted and stop counting toward storage. Undo this turn brings them back to Deleted for seven days; after that they are gone. Purge only what the person asked to delete forever, such as emptying Deleted.",
         name: "purge_items",
         title: "Delete items forever",
       }),
@@ -148,6 +148,15 @@ export const libraryTools = {
           "Brings items back from Deleted to where they were. A saved link whose address a live item now holds stays in Deleted, answered under addressHeld.",
         name: "restore_items",
         title: "Restore items",
+      }),
+    ),
+    saveLinks: items.saveLinks.meta(
+      tagTool({
+        annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: true },
+        description:
+          "Saves up to 100 web addresses in one write, each optionally titled, tagged, filed, with a note and the date it was first saved: the way to bring in bookmarks or a list of links exported from elsewhere. Pages are read in the background; an address already held is answered unchanged.",
+        name: "save_links",
+        title: "Save many links",
       }),
     ),
     setList: items.setList.meta(

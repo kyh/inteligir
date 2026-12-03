@@ -315,6 +315,37 @@ export const changeSetBody = pgTable.withRLS(
   ],
 );
 
+export const changeSetState = pgTable.withRLS(
+  "change_set_state",
+  {
+    accountId: text("account_id").notNull(),
+    after: jsonb("after").notNull(),
+    before: jsonb("before").notNull(),
+    changeSetId: text("change_set_id").notNull(),
+    key: text("key").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.accountId, table.changeSetId, table.key] }),
+    changeSetFk("change_set_state_change_set_fk", [table.accountId, table.changeSetId]),
+  ],
+);
+
+export const changeSetPurge = pgTable.withRLS(
+  "change_set_purge",
+  {
+    accountId: text("account_id").notNull(),
+    blocks: jsonb("blocks").$type<readonly BodyBlock[]>().notNull(),
+    changeSetId: text("change_set_id").notNull(),
+    fields: jsonb("fields").$type<LibraryItemFields>().notNull(),
+    files: text("files").array().notNull(),
+    itemId: text("item_id").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.accountId, table.changeSetId, table.itemId] }),
+    changeSetFk("change_set_purge_change_set_fk", [table.accountId, table.changeSetId]),
+  ],
+);
+
 export const opAnswer = pgTable.withRLS(
   "op_answer",
   {

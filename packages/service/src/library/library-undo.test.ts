@@ -191,3 +191,69 @@ dbSuite("Undo of the built-in agent's turns", () => {
     });
   });
 });
+
+dbSuite("Undo of what the agent changes beyond items", () => {
+  it("puts back a turn's saved views and filing rules, unless the person changed them since", async () => {
+    const { accountId, library } = await personalLibrary();
+    await library.agent.setRules({ rules: "Mine." });
+
+    const { id: kept } = await library.views.save({
+      view: { name: "Kept", scope: { kind: "inbox" } },
+    });
+
+    const threadId = randomUUID();
+    const turn = turnOf(accountId, threadId, 1);
+
+    const { id: made } = await turn.library.views.save({
+      view: { name: "Made", scope: { kind: "all" } },
+    });
+
+    await turn.library.views.remove({ id: kept });
+    await turn.library.agent.setRules({ rules: "The agent's." });
+    await turn.end();
+
+    assert.deepStrictEqual(await library.agent.undoable({ threadId }), { turns: [1] });
+    await library.agent.undo({ threadId, turn: 1 });
+
+    const { views } = await library.listing.scopes();
+    assert.deepStrictEqual(
+      views.map(({ id }) => id),
+      [kept],
+    );
+    assert.notStrictEqual(made, kept);
+    assert.deepStrictEqual(await library.agent.rules(), { rules: "Mine." });
+    assert.deepStrictEqual(await library.agent.undoable({ threadId }), { turns: [] });
+
+    const later = turnOf(accountId, threadId, 2);
+    await later.library.agent.setRules({ rules: "Again." });
+    await later.end();
+    await library.agent.setRules({ rules: "Mine, since." });
+    await library.agent.undo({ threadId, turn: 2 });
+    assert.deepStrictEqual(await library.agent.rules(), { rules: "Mine, since." });
+  });
+
+  it("brings what a turn deleted forever back to Deleted, body and all", async () => {
+    const { accountId, library } = await personalLibrary();
+    const made = noteOf(["Keep me."], "Gone");
+    await library.items.create(made);
+    await library.items.delete({ ids: [made.id] });
+    const threadId = randomUUID();
+    const turn = turnOf(accountId, threadId, 1);
+    assert.deepStrictEqual(await turn.library.items.purge({ ids: [made.id] }), {
+      missing: [],
+      purged: [made.id],
+    });
+    await turn.end();
+    assert.strictEqual(await codeOf(library.items.row({ id: made.id })), "NOT_FOUND");
+
+    assert.deepStrictEqual(await library.agent.undo({ threadId, turn: 1 }), {
+      ...NOTHING_LEFT,
+      reverted: [made.id],
+    });
+
+    const back = await library.items.read({ id: made.id });
+    assert.notStrictEqual(back.fields.deletedAt, null);
+    assert.match(back.view.markdown, /Keep me\./u);
+    assert.deepStrictEqual(await library.agent.undoable({ threadId }), { turns: [] });
+  });
+});

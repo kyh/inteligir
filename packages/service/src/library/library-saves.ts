@@ -11,6 +11,8 @@ import { withArticle } from "./article-body.ts";
 import { askAutoFile } from "./auto-file-job.ts";
 import { askFills } from "./library-fills.ts";
 import { parentOfTarget } from "./library-parents.ts";
+import { refuse } from "./library-refusal.ts";
+import type { LibraryRefusal } from "./library-refusal.ts";
 import { mintLibraryId } from "./library-ids.ts";
 import { landNew, noteOf } from "./library-items.ts";
 import { landItem } from "./library-landing.ts";
@@ -119,4 +121,37 @@ export const saveLink = async (scope: WriteScope, input: SaveLinkInput) => {
   await askAutoFile(scope, stub.id);
 
   return { created: true, item: stub } satisfies SavedItem;
+};
+
+export const savedLinksSchema = z.object({
+  refused: z.array(z.object({ reason: z.string(), url: z.string() })),
+  saved: z.array(z.object({ created: z.boolean(), id: z.string(), url: z.string() })),
+});
+
+const REFUSED_WORDS: Partial<Record<LibraryRefusal["kind"], string>> = {
+  conflict: "that parent can't hold a link",
+  "not-found": "that parent is not in the library",
+  "too-large": "too large to save",
+};
+
+export const saveLinks = async (scope: WriteScope, links: readonly SaveLinkInput[]) => {
+  const saved: z.input<typeof savedLinksSchema>["saved"] = [];
+  const refused: z.input<typeof savedLinksSchema>["refused"] = [];
+
+  for (const link of links) {
+    const landed = await scope.attempt(async (part) => await saveLink(part, link));
+
+    if (landed.ok) {
+      saved.push({ created: landed.value.created, id: landed.value.item.id, url: link.url });
+    } else if (landed.refusal.kind === "quota") {
+      refuse(landed.refusal);
+    } else {
+      refused.push({
+        reason: REFUSED_WORDS[landed.refusal.kind] ?? "could not be saved",
+        url: link.url,
+      });
+    }
+  }
+
+  return { refused, saved };
 };

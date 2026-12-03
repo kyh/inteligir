@@ -1,6 +1,14 @@
 import { agentThread } from "@repo/db/agent-schema";
 import type { Tx } from "@repo/db/drizzle-client";
-import { changeSet, changeSetFile, changeSetItem, file, opAnswer } from "@repo/db/library-schema";
+import {
+  changeSet,
+  changeSetFile,
+  changeSetItem,
+  changeSetPurge,
+  changeSetState,
+  file,
+  opAnswer,
+} from "@repo/db/library-schema";
 import { and, eq, inArray, isNotNull, isNull, lt, notExists, or, sql } from "drizzle-orm";
 
 import { idleAccounts } from "./idle-accounts.ts";
@@ -72,18 +80,35 @@ export const pruneChangeSets = async (tx: Tx, now: number) => {
         )
         .where(expired)}`,
     );
+  await tx
+    .update(file)
+    .set({ touchedAt: now })
+    .where(
+      sql`(${file.accountId}, ${file.sha256}) in ${tx
+        .select({
+          accountId: changeSetPurge.accountId,
+          sha256: sql<string>`unnest(${changeSetPurge.files})`.as("sha256"),
+        })
+        .from(changeSetPurge)
+        .innerJoin(
+          changeSet,
+          and(
+            eq(changeSet.accountId, changeSetPurge.accountId),
+            eq(changeSet.id, changeSetPurge.changeSetId),
+          ),
+        )
+        .where(expired)}`,
+    );
 
-  const emptied = notExists(
-    tx
-      .select({ held: sql`1` })
-      .from(changeSetItem)
-      .where(
-        and(
-          eq(changeSetItem.accountId, changeSet.accountId),
-          eq(changeSetItem.changeSetId, changeSet.id),
-        ),
-      ),
-  );
+  const noneIn = (table: typeof changeSetItem | typeof changeSetState | typeof changeSetPurge) =>
+    notExists(
+      tx
+        .select({ held: sql`1` })
+        .from(table)
+        .where(and(eq(table.accountId, changeSet.accountId), eq(table.changeSetId, changeSet.id))),
+    );
+
+  const emptied = and(noneIn(changeSetItem), noneIn(changeSetState), noneIn(changeSetPurge));
 
   const gone = await tx
     .delete(changeSet)

@@ -1,3 +1,4 @@
+import { LIBRARY_TOOLS } from "@repo/contract/library/agent-tools";
 import { oauthAccessToken } from "@repo/db/auth-schema";
 import { db } from "@repo/db/drizzle-client";
 import { dbSuite } from "@repo/db/test-database";
@@ -136,7 +137,10 @@ dbSuite("the connector", () => {
 
     const names = await listTools(tokens.access_token);
     assert.deepStrictEqual(names.toSorted(), ROUTED_TOOLS.map(({ name }) => name).toSorted());
-    assert.ok(names.includes("read_guide"));
+    assert.deepStrictEqual(
+      names.toSorted(),
+      [...Object.keys(LIBRARY_TOOLS), "read_filing_rules", "read_guide"].toSorted(),
+    );
 
     const guide = await callTool(tokens.access_token, "read_guide");
     assert.match(

@@ -22,7 +22,13 @@ import {
   setDeleted,
   setList,
 } from "../library/library-items.ts";
-import { savedSchema, saveLink, savePage } from "../library/library-saves.ts";
+import {
+  savedLinksSchema,
+  savedSchema,
+  saveLink,
+  saveLinks,
+  savePage,
+} from "../library/library-saves.ts";
 import { writeLibrary } from "../library/library-store.ts";
 import { sweepItems, sweptAnswerSchema } from "../library/library-sweeps.ts";
 import { undoTurns } from "../library/library-undo.ts";
@@ -192,6 +198,15 @@ export const libraryWriteRows = {
           context.library,
           { answer: savedSchema, opId: input.opId },
           async (scope) => await saveLink(scope, input),
+        ),
+      ),
+    ),
+    saveLinks: writing.items.saveLinks.handler(async ({ context, input }) =>
+      answer(
+        await writeLibrary(
+          context.library,
+          { answer: savedLinksSchema, opId: input.opId },
+          async (scope) => await saveLinks(scope, input.links),
         ),
       ),
     ),

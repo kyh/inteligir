@@ -204,3 +204,37 @@ dbSuite("the agent reaches what the library's screens do", () => {
     });
   });
 });
+
+dbSuite("the agent brings in many links at once", () => {
+  it("saves new links, answers one held, and names one it could not file", async () => {
+    const { run } = await agentTurn();
+
+    const { item } = z
+      .object({ item: z.object({ id: z.string() }) })
+      .parse(await run("save_link", { url: "https://held.test/a" }));
+
+    const answer = z
+      .object({
+        refused: z.array(z.object({ reason: z.string(), url: z.string() })),
+        saved: z.array(z.object({ created: z.boolean(), id: z.string(), url: z.string() })),
+      })
+      .parse(
+        await run("save_links", {
+          links: [
+            { savedAt: 1_700_000_000_000, tags: ["import"], url: "https://new.test/1" },
+            { url: "https://held.test/a" },
+            { parent: { id: randomUUID() }, url: "https://new.test/2" },
+          ],
+        }),
+      );
+
+    assert.deepStrictEqual(
+      answer.saved.map(({ created, url }) => `${url} ${String(created)}`),
+      ["https://new.test/1 true", "https://held.test/a false"],
+    );
+    assert.strictEqual(answer.saved[1]?.id, item.id);
+    assert.deepStrictEqual(answer.refused, [
+      { reason: "that parent is not in the library", url: "https://new.test/2" },
+    ]);
+  });
+});

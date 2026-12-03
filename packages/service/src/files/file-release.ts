@@ -1,5 +1,5 @@
 import type { Tx } from "@repo/db/drizzle-client";
-import { changeSetFile, file, itemFile } from "@repo/db/library-schema";
+import { changeSetFile, changeSetPurge, file, itemFile } from "@repo/db/library-schema";
 import { and, eq, lt, notExists, sql } from "drizzle-orm";
 import { z } from "zod";
 
@@ -38,11 +38,23 @@ const namedBy = (tx: Tx, names: typeof itemFile | typeof changeSetFile) =>
     .from(names)
     .where(and(eq(names.accountId, file.accountId), eq(names.sha256, file.sha256)));
 
+const keptByPurge = (tx: Tx) =>
+  tx
+    .select({ named: sql`1` })
+    .from(changeSetPurge)
+    .where(
+      and(
+        eq(changeSetPurge.accountId, file.accountId),
+        sql`${file.sha256} = any(${changeSetPurge.files})`,
+      ),
+    );
+
 export const releaseUnnamedFiles = async (tx: Tx, now: number) => {
   const unnamed = and(
     lt(file.touchedAt, now - UNNAMED_HOLD_MS),
     notExists(namedBy(tx, itemFile)),
     notExists(namedBy(tx, changeSetFile)),
+    notExists(keptByPurge(tx)),
   );
 
   const held = await idleAccounts(

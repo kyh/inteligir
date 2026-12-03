@@ -58,6 +58,7 @@ const TOOL_WORDS = {
   delete_tag: "Deleted a tag",
   read_item: "Read an item",
   save_link: "Saved a link",
+  save_links: "Saved links",
   search_library: "Searched the library",
   unfollow_feed: "Unfollowed a feed",
   web_fetch: "Read a page",

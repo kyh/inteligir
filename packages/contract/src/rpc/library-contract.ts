@@ -535,6 +535,27 @@ const itemsContract = {
     .input(saveLinkInputSchema)
     .output(saved),
 
+  saveLinks: signedBase
+    .errors({ [QuotaError.code]: QuotaError })
+    .input(
+      z.strictObject({
+        links: z
+          .array(saveLinkInputSchema.omit({ id: true, opId: true }))
+          .min(1)
+          .max(BULK_ITEMS_MAX)
+          .describe(
+            `The links to save, 1 to ${String(BULK_ITEMS_MAX)}, each as save_link takes one: url, and optionally title, tags, parent, note and savedAt (keep the date it was first saved when importing). An address already held is answered unchanged.`,
+          ),
+        opId,
+      }),
+    )
+    .output(
+      z.object({
+        refused: z.array(z.object({ reason: z.string(), url: z.string() })),
+        saved: z.array(z.object({ created: z.boolean(), id: idSchema, url: z.string() })),
+      }),
+    ),
+
   edit: signedBase
     .errors({
       [EditRefusedError.code]: EditRefusedError,
