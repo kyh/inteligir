@@ -40,7 +40,6 @@ const ROUTINES_FRESH_MS = 30_000;
 const WHEN_KINDS = [
   { label: "On a schedule", value: "daily" },
   { label: "Every few hours", value: "every" },
-  { label: "On new saves", value: "newSaves" },
 ] as const;
 
 type WhenKind = (typeof WHEN_KINDS)[number]["value"];
@@ -85,10 +84,6 @@ const whenOf = (draft: Draft) => {
 
     case "every": {
       return { hours: draft.hours, kind: "every" } satisfies RoutineWhen;
-    }
-
-    case "newSaves": {
-      return { kind: "newSaves" } satisfies RoutineWhen;
     }
 
     default: {
@@ -144,31 +139,23 @@ const WhenFields = ({ draft, onChange }: { draft: Draft; onChange: (next: Draft)
     );
   }
 
-  if (draft.kind === "every") {
-    return (
-      <label className="flex items-center gap-2 text-body">
-        Every
-        <Input
-          aria-label="Hours between runs"
-          type="number"
-          className="w-20"
-          min={1}
-          max={ROUTINE_EVERY_HOURS_MAX}
-          value={draft.hours}
-          onChange={(event) => {
-            const hours = Math.round(Number(event.target.value));
-            onChange({ ...draft, hours: Math.min(ROUTINE_EVERY_HOURS_MAX, Math.max(1, hours)) });
-          }}
-        />
-        hours
-      </label>
-    );
-  }
-
   return (
-    <p className="m-0 text-caption text-muted-foreground">
-      Runs a minute or two after you save links, pages or files, with the new saves handed to it.
-    </p>
+    <label className="flex items-center gap-2 text-body">
+      Every
+      <Input
+        aria-label="Hours between runs"
+        type="number"
+        className="w-20"
+        min={1}
+        max={ROUTINE_EVERY_HOURS_MAX}
+        value={draft.hours}
+        onChange={(event) => {
+          const hours = Math.round(Number(event.target.value));
+          onChange({ ...draft, hours: Math.min(ROUTINE_EVERY_HOURS_MAX, Math.max(1, hours)) });
+        }}
+      />
+      hours
+    </label>
   );
 };
 

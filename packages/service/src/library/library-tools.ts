@@ -254,7 +254,7 @@ export const libraryTools = {
       tagTool({
         annotations: READ,
         description:
-          "Lists the routines: jobs the agent runs on its own on a schedule or after new saves, with nobody watching. Each one's id, name, instruction, when it runs and in which time zone, whether it is paused, when it runs next, and how its last run went.",
+          "Lists the routines: jobs the agent runs on its own on a schedule, with nobody watching. Each one's id, name, instruction, when it runs and in which time zone, whether it is paused, when it runs next, and how its last run went.",
         name: "list_routines",
         title: "List routines",
       }),
@@ -272,7 +272,7 @@ export const libraryTools = {
       tagTool({
         annotations: { ...CHANGES, idempotentHint: true },
         description:
-          "Creates a routine: an instruction the agent carries out on its own, daily at a time on chosen weekdays, every few hours, or after new links, pages or files are saved. Each run is a conversation of its own that changes the library directly, with nobody to answer questions, so write the instruction to stand alone. Given a routine's id, it changes that routine instead, replacing every field, so pass the ones to keep as list_routines gave them. A routine keeps its paused state across a change.",
+          "Creates a routine: an instruction the agent carries out on its own, daily at a time on chosen weekdays or every few hours. Each run is a conversation of its own that changes the library directly, with nobody to answer questions, so write the instruction to stand alone. Given a routine's id, it changes that routine instead, replacing every field, so pass the ones to keep as list_routines gave them. A routine keeps its paused state across a change.",
         name: "save_routine",
         title: "Create or change a routine",
       }),

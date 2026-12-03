@@ -5,9 +5,8 @@ export const ROUTINE_INSTRUCTION_MAX = 4000;
 export const ROUTINES_MAX = 50;
 export const ROUTINE_RUNS_KEPT = 20;
 export const ROUTINE_EVERY_HOURS_MAX = 168;
-export const ROUTINE_NEW_SAVES_MAX = 200;
 
-export const ROUTINE_TRIGGERS = ["schedule", "saves", "manual"] as const;
+export const ROUTINE_TRIGGERS = ["schedule", "manual"] as const;
 export const ROUTINE_RUN_STATUSES = ["started", "failed"] as const;
 
 const isTimeZone = (zone: string) => {
@@ -47,11 +46,8 @@ export const routineWhenSchema = z
         .describe("How many hours apart it runs, counted from when it is saved."),
       kind: z.literal("every"),
     }),
-    z.strictObject({ kind: z.literal("newSaves") }),
   ])
-  .describe(
-    "When it runs: daily at a time on chosen weekdays, every few hours, or a minute or two after new links, pages or files are saved, with those saves handed to it.",
-  );
+  .describe("When it runs: daily at a time on chosen weekdays, or every few hours.");
 
 export type RoutineWhen = z.infer<typeof routineWhenSchema>;
 
