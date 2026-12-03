@@ -106,7 +106,7 @@ The phone: its editor, its cache, its shares and its files, the agent, its look,
   for a colour React Native takes as a value, since `StyleSheet.create` respells it per screen.
   `apps/mobile/src/styles.css`.
 - **The phone's style pins are NativeWind's release candidate pair, set up as its install says, and
-  a rem is the web's.** nativewind 5.0.0-rc.0, react-native-css 3.1.0-rc.0 and lightningcss 1.30.1
+  a rem is the web's.** nativewind 5.0.0-rc.1, react-native-css 3.1.0-rc.1 and lightningcss 1.30.1
   exact, since a later lightningcss may fail to read the sheet. `pnpm-workspace.yaml`.
 - **A multi-line phone field is padded `pt-*` and `pb-*`.** `py-*` compiles to `paddingBlock`, and
   iOS gives a multi-line `TextInput` with no `paddingTop` its own 5.

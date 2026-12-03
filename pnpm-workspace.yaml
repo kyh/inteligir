@@ -126,8 +126,8 @@ catalog:
   next: 16.4.6
   # exact: nativewind's one Tailwind 4 line is a release candidate, which moves between
   # candidates, and peers this react-native-css exactly; lift both when nativewind 5 ships stable
-  nativewind: 5.0.0-rc.0
-  react-native-css: 3.1.0-rc.0
+  nativewind: 5.0.0-rc.1
+  react-native-css: 3.1.0-rc.1
   # oxlint's type-aware rules, run over typescript-go: oxlint peers it at >=7.0.2007, and its
   # major tracks the TypeScript it embeds, the 7 every program here checks under
   oxlint-tsgolint: ^7.0.2009
