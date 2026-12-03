@@ -246,7 +246,7 @@ overrides:
   "@platejs/core": 53.5.2
   micromark: 4.0.3
   slate-react: 0.145.1
-  # the catalog alone does not bind importers that don't spell `catalog:` (vitest's vite, and
+  # the catalog alone does not bind importers that don't spell `catalog:` (wxt's vite, and
   # better-auth's optional drizzle peers under the workspaces that never name drizzle), and a second
   # drizzle-orm fails every instanceof across the two
   drizzle-kit: "catalog:"

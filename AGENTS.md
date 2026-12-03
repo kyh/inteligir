@@ -157,7 +157,7 @@ production, which waits for CI's `check`.
 | Surface         | Dev command          | Agent-verifiable at runtime?                                            |
 | --------------- | -------------------- | ----------------------------------------------------------------------- |
 | Site and server | `pnpm dev:web`       | **Yes**: curl, `pnpm smoke`; the service's suites                       |
-| Library tab     | `pnpm dev:web`       | **Yes**: agent-browser; its suites under jsdom                          |
+| Library tab     | `pnpm dev:web`       | **Yes**: agent-browser; its logic's node suites                         |
 | Connector       | `pnpm dev:web`       | **Yes**: an MCP client on `/mcp`, OAuth with PKCE; the service's suites |
 | Command line    | `pnpm cli`           | **Yes**: against `pnpm dev:web`; its suites                             |
 | Built-in agent  | `pnpm dev:web`       | **Yes, over eve's mock model**: agent-browser; the service's suites     |
@@ -188,7 +188,8 @@ production, which waits for CI's `check`.
   for `apps/web`**: no prose comments
   (a reason goes in an `AGENTS.md` bullet or the commit; a dangerous recurring
   footgun gets one `// WARNING:` line), no annotated return types (`satisfies`
-  or a typed variable), real implementations in suites, MSW for the network, no
+  or a typed variable), node suites over substantial logic only (no component,
+  DOM or end-to-end test), real implementations in suites, MSW for the network, no
   sleeps or raised timeouts. The exceptions and why: `tools/repo-guards/AGENTS.md`.
 - **Imports name the file, through `#/`, never tsconfig `paths`.** An app's
   alias is `"#/*": "./src/*"` in its `package.json` `imports` (`apps/web`,
