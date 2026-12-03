@@ -4,6 +4,7 @@ import type { DbExecutor } from "@repo/db/drizzle-client";
 import { libraryState } from "@repo/db/library-schema";
 import { eq } from "drizzle-orm";
 
+import { mintLibraryId } from "./library-ids.ts";
 import { refuse } from "./library-refusal.ts";
 import type { WriteScope } from "./library-store.ts";
 
@@ -31,10 +32,15 @@ const keepViews = async (scope: WriteScope, views: readonly SavedView[]) => {
   return { seq };
 };
 
-export const saveView = async (scope: WriteScope, view: SavedView) => {
+export const saveView = async (
+  scope: WriteScope,
+  { id, ...view }: Omit<SavedView, "id"> & { readonly id?: string | undefined },
+) => {
   const { views } = await savedViews(scope.tx, scope.accountId);
+  const kept = { ...view, id: id ?? mintLibraryId(scope.now) };
+  const { seq } = await keepViews(scope, viewsWith(views, kept) ?? refuse({ kind: "too-large" }));
 
-  return await keepViews(scope, viewsWith(views, view) ?? refuse({ kind: "too-large" }));
+  return { id: kept.id, seq };
 };
 
 export const removeView = async (scope: WriteScope, id: string) => {

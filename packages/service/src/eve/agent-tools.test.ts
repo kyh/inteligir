@@ -1,10 +1,12 @@
 import { randomUUID } from "node:crypto";
 
 import { LIBRARY_TOOLS } from "@repo/contract/library/agent-tools";
+import type { JsonValue } from "@repo/contract/library/canonical-json";
 import type { LibraryToolName } from "@repo/contract/library/agent-tools";
 import { dbSuite } from "@repo/db/test-database";
 import assert from "node:assert/strict";
 import { it } from "node:test";
+import { z } from "zod";
 
 import type { LibraryPrincipal } from "../library/library-principal.ts";
 import { makeAccount } from "../test-support/library.fixture.ts";
@@ -71,5 +73,134 @@ dbSuite("a library tool the agent calls", () => {
         text: "That new text nests deeper than an item holds. Nest its lists and quotes fewer levels deep.",
       },
     );
+  });
+});
+
+type ToolInput = Readonly<Record<string, JsonValue>>;
+
+const agentTurn = async () => {
+  const accountId = await makeAccount();
+
+  const principal: LibraryPrincipal = {
+    accountId,
+    actor: { kind: "agent", threadId: randomUUID(), turn: 1 },
+  };
+
+  let calls = 0;
+
+  const run = async (name: LibraryToolName, input: ToolInput) => {
+    calls += 1;
+
+    const outcome = await callAgentTool({ principal }, toolNamed(name), {
+      callId: `call_${String(calls)}`,
+      eveSessionId: "sess_parity",
+      input,
+    });
+
+    assert.strictEqual(outcome.kind, "ran", `${name}: ${outcome.text}`);
+
+    return z.json().parse(JSON.parse(outcome.text));
+  };
+
+  return { run };
+};
+
+const idOf = (answer: JsonValue) =>
+  z.object({ item: z.object({ id: z.string() }) }).parse(answer).item.id;
+
+dbSuite("the agent reaches what the library's screens do", () => {
+  it("makes a list, sets its properties and the values its notes hold, in one batch", async () => {
+    const { run } = await agentTurn();
+    const listId = idOf(await run("create_folder", { kind: "list", title: "Reading" }));
+
+    await run("set_list", {
+      id: listId,
+      list: {
+        groupBy: "Stage",
+        properties: [
+          { name: "Stage", options: [{ name: "Next" }, { name: "Read" }], type: "select" },
+        ],
+      },
+    });
+
+    const first = idOf(await run("create_note", { markdown: "One", parent: { id: listId } }));
+    const second = idOf(await run("create_note", { markdown: "Two", parent: { id: listId } }));
+
+    await run("organize_items", {
+      ids: [first, second],
+      properties: { Owner: "Ana", Stage: "Next" },
+    });
+    await run("organize_items", { ids: [first], properties: { Owner: null, Stage: "Read" } });
+
+    const read = z
+      .object({ fields: z.object({ properties: z.record(z.string(), z.json()) }) })
+      .parse(await run("read_item", { id: first, responseFormat: "detailed" }));
+
+    assert.deepStrictEqual(read.fields.properties, { Stage: "Read" });
+
+    const list = z
+      .object({ fields: z.object({ list: z.object({ groupBy: z.string().nullable() }) }) })
+      .parse(await run("read_item", { id: listId }));
+
+    assert.strictEqual(list.fields.list.groupBy, "Stage");
+  });
+
+  it("lists Deleted, restores from it and deletes forever only what is there", async () => {
+    const { run } = await agentTurn();
+    const kept = idOf(await run("create_note", { markdown: "Kept", title: "Kept" }));
+    const gone = idOf(await run("create_note", { markdown: "Gone", title: "Gone" }));
+    await run("delete_items", { ids: [kept, gone] });
+
+    const listed = z
+      .object({ items: z.array(z.object({ id: z.string() })) })
+      .parse(await run("list_items", { deleted: true }));
+
+    assert.deepStrictEqual(listed.items.map(({ id }) => id).toSorted(), [gone, kept].toSorted());
+
+    assert.partialDeepStrictEqual(await run("restore_items", { ids: [kept] }), {
+      restored: [kept],
+    });
+    assert.deepStrictEqual(await run("purge_items", { ids: [kept, gone] }), {
+      missing: [kept],
+      purged: [gone],
+    });
+
+    const live = z
+      .object({ items: z.array(z.object({ id: z.string() })) })
+      .parse(await run("list_items", {}));
+
+    assert.deepStrictEqual(
+      live.items.map(({ id }) => id),
+      [kept],
+    );
+  });
+
+  it("saves, replaces and deletes a view, read back with the folders and tags", async () => {
+    const { run } = await agentTurn();
+
+    const saved = z.object({ id: z.string() }).parse(
+      await run("save_view", {
+        view: { filter: { savedWithin: "week" }, name: "This week", scope: { kind: "all" } },
+      }),
+    );
+
+    await run("save_view", { view: { id: saved.id, name: "Inbox", scope: { kind: "inbox" } } });
+
+    const viewsOf = async () =>
+      z
+        .object({ views: z.array(z.object({ id: z.string(), name: z.string() })) })
+        .parse(await run("list_tags_and_folders", {}))
+        .views.map(({ id, name }) => `${name} ${id}`);
+
+    assert.deepStrictEqual(await viewsOf(), [`Inbox ${saved.id}`]);
+    await run("delete_view", { id: saved.id });
+    assert.deepStrictEqual(await viewsOf(), []);
+  });
+
+  it("rewrites the filing rules", async () => {
+    const { run } = await agentTurn();
+    assert.deepStrictEqual(await run("set_filing_rules", { rules: "Recipes go in Cooking." }), {
+      rules: "Recipes go in Cooking.",
+    });
   });
 });

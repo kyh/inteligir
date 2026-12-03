@@ -100,7 +100,8 @@ export const fakeCloud = (script: {
 
         return { items: [] };
       },
-      outline: async () => await (script.outline ?? (async () => ({ containers: [], tags: [] })))(),
+      outline: async () =>
+        await (script.outline ?? (async () => ({ containers: [], tags: [], views: [] })))(),
       suggest: async (input) => {
         fake.suggested.push(input);
 

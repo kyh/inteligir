@@ -37,14 +37,17 @@ it("tags each of the contract's tool names once, read-only as its table says", (
   }
 });
 
-it("tags the guide as the one tool beyond the table, the connector's alone", () => {
+it("tags the guide and the filing rules' read as the tools beyond the table, the connector's alone", () => {
   const beyond = TAGGED_ROWS.filter(
     ({ tool }) => tool.name === undefined || !isLibraryToolName(tool.name),
   );
 
   assert.deepStrictEqual(
     beyond.map(({ path, tool }) => [path.join("."), tool.name]),
-    [["guide", "read_guide"]],
+    [
+      ["agent.rules", "read_filing_rules"],
+      ["guide", "read_guide"],
+    ],
   );
 });
 

@@ -20,6 +20,7 @@ import type { z } from "zod";
 import { searchHits } from "../search/search-sql.ts";
 import { listingItems, listingScopes } from "./library-listing.ts";
 import { readItemWhole } from "./library-rows.ts";
+import { savedViews } from "./saved-views.ts";
 import type { StoredItem } from "./library-rows.ts";
 
 type ItemSummary = z.infer<typeof itemSummarySchema>;
@@ -173,6 +174,7 @@ export const readItemView = async (
       description: fields.description,
       parentId: fields.parentId,
       kind: fields.kind,
+      list: fields.list ?? undefined,
       pinned: fields.pinnedAt !== null,
       properties: detailed ? fields.properties : undefined,
       published: fields.published,
@@ -196,13 +198,22 @@ const detailedSummary = (row: ItemListing) =>
     site: row.fields.site,
   }) satisfies ItemSummary;
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+const dayOf = (iso: string | undefined) => (iso === undefined ? undefined : Date.parse(iso));
+
+const dayAfter = (iso: string | undefined) =>
+  iso === undefined ? undefined : Date.parse(iso) + DAY_MS;
+
 export const listItems = async (
   db: DbExecutor,
   accountId: string,
   input: z.output<typeof listInputSchema>,
 ) => {
   const page = await listingItems(db, accountId, {
-    deleted: false,
+    beforeMs: dayAfter(input.savedBefore),
+    deleted: input.deleted ?? false,
+    highlighted: input.highlighted,
     inbox: input.inbox,
     parentId: input.parentId,
     kinds: input.kinds,
@@ -210,6 +221,8 @@ export const listItems = async (
     offset: input.cursor,
     order: { by: input.sort },
     pinned: input.pinned,
+    sinceMs: dayOf(input.savedAfter),
+    site: input.site,
     tag: input.tag,
   });
 
@@ -223,8 +236,6 @@ export const listItems = async (
 
 const CONCISE_SNIPPET_CHARS = 160;
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
 export const searchItems = async (
   db: DbExecutor,
   accountId: string,
@@ -233,14 +244,16 @@ export const searchItems = async (
   const hits = await searchHits(db, accountId, input.query, "live");
 
   const page = await listingItems(db, accountId, {
-    beforeMs: input.savedBefore === undefined ? undefined : Date.parse(input.savedBefore) + DAY_MS,
+    beforeMs: dayAfter(input.savedBefore),
     deleted: false,
+    highlighted: input.highlighted,
     parentId: input.parentId,
     kinds: input.kinds,
     limit: input.limit,
     offset: input.cursor,
     order: { by: "rank", rank: hits.rank },
-    sinceMs: input.savedAfter === undefined ? undefined : Date.parse(input.savedAfter),
+    sinceMs: dayOf(input.savedAfter),
+    site: input.site,
     tag: input.tag,
   });
 
@@ -266,6 +279,7 @@ export const searchItems = async (
 
 export const libraryOutline = async (db: DbExecutor, accountId: string) => {
   const { containers, tags } = await listingScopes(db, accountId);
+  const { views } = await savedViews(db, accountId);
 
-  return { containers, tags };
+  return { containers, tags, views };
 };

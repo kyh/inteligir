@@ -97,6 +97,37 @@ export const createNote = async (scope: WriteScope, input: CreateNoteInput) => {
   });
 };
 
+interface CreateFolderInput {
+  readonly kind: "folder" | "list";
+  readonly list?: ListSettings | undefined;
+  readonly parent?: ParentTarget | undefined;
+  readonly title: string;
+}
+
+export const createFolder = async (scope: WriteScope, input: CreateFolderInput) => {
+  if (input.list !== undefined && input.kind !== "list") {
+    return refuse({ kind: "conflict" });
+  }
+
+  const id = mintLibraryId(scope.now);
+  const parentId = await parentOfTarget(scope, input.parent, [{ id, kind: input.kind }]);
+
+  return await landNew(scope, {
+    blocks: [],
+    fields: {
+      ...noteFields({
+        parentId: parentId ?? null,
+        savedAt: scope.now,
+        tags: [],
+        title: input.title,
+      }),
+      kind: input.kind,
+      list: input.kind === "list" ? (input.list ?? NEW_LIST) : null,
+    },
+    id,
+  });
+};
+
 export const organizeItems = async (scope: WriteScope, input: OrganizeInput) => {
   const read: StoredItem[] = [];
 
