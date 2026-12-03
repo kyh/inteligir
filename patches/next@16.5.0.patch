@@ -1,68 +1,8 @@
-diff --git a/dist/compiled/react-dom/cjs/react-dom-client.development.js b/dist/compiled/react-dom/cjs/react-dom-client.development.js
-index 9cb40b56ebb66b17f5e8ddd1b4e536b0bbb775df..e061820e3226720fdaa388ae609b57b5d61445ed 100644
---- a/dist/compiled/react-dom/cjs/react-dom-client.development.js
-+++ b/dist/compiled/react-dom/cjs/react-dom-client.development.js
-@@ -14826,7 +14826,9 @@
-       root = root.containerInfo;
-       eventsEnabled = _enabled;
-       root = getActiveElementDeep(root);
--      if (hasSelectionCapabilities(root)) {
-+      // A contenteditable's offsets are its whole text walked node by node, on every commit while
-+      // it holds focus; its editor keeps its own selection, so only the focus is restored.
-+      if (hasSelectionCapabilities(root) && "true" !== root.contentEditable) {
-         if ("selectionStart" in root)
-           var JSCompiler_temp = {
-             start: root.selectionStart,
-diff --git a/dist/compiled/react-dom/cjs/react-dom-client.production.js b/dist/compiled/react-dom/cjs/react-dom-client.production.js
-index 49b478252efd4b7a72cbd156d78ab8ae7a385091..2174bc12085851ec43dc4cfdadca504f6a663963 100644
---- a/dist/compiled/react-dom/cjs/react-dom-client.production.js
-+++ b/dist/compiled/react-dom/cjs/react-dom-client.production.js
-@@ -9760,7 +9760,9 @@ function commitBeforeMutationEffects(root, firstChild, committedLanes) {
-   root = root.containerInfo;
-   eventsEnabled = _enabled;
-   root = getActiveElementDeep(root);
--  if (hasSelectionCapabilities(root)) {
-+  // A contenteditable's offsets are its whole text walked node by node, on every commit while
-+  // it holds focus; its editor keeps its own selection, so only the focus is restored.
-+  if (hasSelectionCapabilities(root) && "true" !== root.contentEditable) {
-     if ("selectionStart" in root)
-       var JSCompiler_temp = {
-         start: root.selectionStart,
-diff --git a/dist/compiled/react-dom/cjs/react-dom-profiling.development.js b/dist/compiled/react-dom/cjs/react-dom-profiling.development.js
-index c2b404c698ea39714797fc53784ac64e3901ba3b..06425c6d79ea9311defebc6959a663c85bb0d8d1 100644
---- a/dist/compiled/react-dom/cjs/react-dom-profiling.development.js
-+++ b/dist/compiled/react-dom/cjs/react-dom-profiling.development.js
-@@ -14834,7 +14834,9 @@
-       root = root.containerInfo;
-       eventsEnabled = _enabled;
-       root = getActiveElementDeep(root);
--      if (hasSelectionCapabilities(root)) {
-+      // A contenteditable's offsets are its whole text walked node by node, on every commit while
-+      // it holds focus; its editor keeps its own selection, so only the focus is restored.
-+      if (hasSelectionCapabilities(root) && "true" !== root.contentEditable) {
-         if ("selectionStart" in root)
-           var JSCompiler_temp = {
-             start: root.selectionStart,
-diff --git a/dist/compiled/react-dom/cjs/react-dom-profiling.profiling.js b/dist/compiled/react-dom/cjs/react-dom-profiling.profiling.js
-index cc35e673f245ed52d7940f8b42ca13cb6782503c..c808fd4275a055f25f1376303f590fc96381816b 100644
---- a/dist/compiled/react-dom/cjs/react-dom-profiling.profiling.js
-+++ b/dist/compiled/react-dom/cjs/react-dom-profiling.profiling.js
-@@ -10491,7 +10491,9 @@ function commitBeforeMutationEffects(root, firstChild, committedLanes) {
-   root = root.containerInfo;
-   eventsEnabled = _enabled;
-   root = getActiveElementDeep(root);
--  if (hasSelectionCapabilities(root)) {
-+  // A contenteditable's offsets are its whole text walked node by node, on every commit while
-+  // it holds focus; its editor keeps its own selection, so only the focus is restored.
-+  if (hasSelectionCapabilities(root) && "true" !== root.contentEditable) {
-     if ("selectionStart" in root)
-       var JSCompiler_temp = {
-         start: root.selectionStart,
 diff --git a/dist/compiled/react-dom-experimental/cjs/react-dom-client.development.js b/dist/compiled/react-dom-experimental/cjs/react-dom-client.development.js
-index 161d6d1415e75c7af2ff944cd86f33b2607cd492..245d61e3d906f4dd2d573b4f0adeb44f6d1eeafd 100644
+index d7cee85232402a8b945269f798dab2d047fe394f..ae848373078fc563ac4169c6c3fc2a1ba2cc6ca7 100644
 --- a/dist/compiled/react-dom-experimental/cjs/react-dom-client.development.js
 +++ b/dist/compiled/react-dom-experimental/cjs/react-dom-client.development.js
-@@ -15341,7 +15341,9 @@
+@@ -15365,7 +15365,9 @@
        root = root.containerInfo;
        eventsEnabled = _enabled;
        root = getActiveElementDeep(root);
@@ -74,10 +14,10 @@ index 161d6d1415e75c7af2ff944cd86f33b2607cd492..245d61e3d906f4dd2d573b4f0adeb44f
            var JSCompiler_temp = {
              start: root.selectionStart,
 diff --git a/dist/compiled/react-dom-experimental/cjs/react-dom-client.production.js b/dist/compiled/react-dom-experimental/cjs/react-dom-client.production.js
-index 2e14f4bb0797bfd42dafa7b321f91cb1f32111f4..8492aab6d93211a2e55d3aaf26ecf4b0c859a39a 100644
+index ffdb1c0e9ad2897bd6a4712eb31d2c8bbf7189da..1e5571672314c6f759f74b7e5c79231b5a216a8d 100644
 --- a/dist/compiled/react-dom-experimental/cjs/react-dom-client.production.js
 +++ b/dist/compiled/react-dom-experimental/cjs/react-dom-client.production.js
-@@ -10223,7 +10223,9 @@ function commitBeforeMutationEffects(root, firstChild, committedLanes) {
+@@ -10247,7 +10247,9 @@ function commitBeforeMutationEffects(root, firstChild, committedLanes) {
    root = root.containerInfo;
    eventsEnabled = _enabled;
    root = getActiveElementDeep(root);
@@ -89,10 +29,10 @@ index 2e14f4bb0797bfd42dafa7b321f91cb1f32111f4..8492aab6d93211a2e55d3aaf26ecf4b0
        var JSCompiler_temp = {
          start: root.selectionStart,
 diff --git a/dist/compiled/react-dom-experimental/cjs/react-dom-profiling.development.js b/dist/compiled/react-dom-experimental/cjs/react-dom-profiling.development.js
-index 29430600e3922795911017f5155f1d51a11de351..68d2b124a51e86886034db4638a89d00fd08e74a 100644
+index 6f82d69fce113dbd86e5d970184d02ab0f7e2e5e..373eaaade9a1cff64037d4418ba996a1bac572aa 100644
 --- a/dist/compiled/react-dom-experimental/cjs/react-dom-profiling.development.js
 +++ b/dist/compiled/react-dom-experimental/cjs/react-dom-profiling.development.js
-@@ -15349,7 +15349,9 @@
+@@ -15373,7 +15373,9 @@
        root = root.containerInfo;
        eventsEnabled = _enabled;
        root = getActiveElementDeep(root);
@@ -104,10 +44,70 @@ index 29430600e3922795911017f5155f1d51a11de351..68d2b124a51e86886034db4638a89d00
            var JSCompiler_temp = {
              start: root.selectionStart,
 diff --git a/dist/compiled/react-dom-experimental/cjs/react-dom-profiling.profiling.js b/dist/compiled/react-dom-experimental/cjs/react-dom-profiling.profiling.js
-index 0ca2a97aabf52eea34f249e775a49b913fb8a81b..b23380f6cc7cecfb080254916aecc2a20ea7326c 100644
+index 87079ec0c64533c62454e23db71e7efdff27a671..100204319e551815d76dc4b39cf4609ec1f943e8 100644
 --- a/dist/compiled/react-dom-experimental/cjs/react-dom-profiling.profiling.js
 +++ b/dist/compiled/react-dom-experimental/cjs/react-dom-profiling.profiling.js
-@@ -10985,7 +10985,9 @@ function commitBeforeMutationEffects(root, firstChild, committedLanes) {
+@@ -11009,7 +11009,9 @@ function commitBeforeMutationEffects(root, firstChild, committedLanes) {
+   root = root.containerInfo;
+   eventsEnabled = _enabled;
+   root = getActiveElementDeep(root);
+-  if (hasSelectionCapabilities(root)) {
++  // A contenteditable's offsets are its whole text walked node by node, on every commit while
++  // it holds focus; its editor keeps its own selection, so only the focus is restored.
++  if (hasSelectionCapabilities(root) && "true" !== root.contentEditable) {
+     if ("selectionStart" in root)
+       var JSCompiler_temp = {
+         start: root.selectionStart,
+diff --git a/dist/compiled/react-dom/cjs/react-dom-client.development.js b/dist/compiled/react-dom/cjs/react-dom-client.development.js
+index 79a749f673bc97ab5480e9fe30b73b4695f226d8..108e689606ed3d47deacc3644b9292a383414aab 100644
+--- a/dist/compiled/react-dom/cjs/react-dom-client.development.js
++++ b/dist/compiled/react-dom/cjs/react-dom-client.development.js
+@@ -14850,7 +14850,9 @@
+       root = root.containerInfo;
+       eventsEnabled = _enabled;
+       root = getActiveElementDeep(root);
+-      if (hasSelectionCapabilities(root)) {
++      // A contenteditable's offsets are its whole text walked node by node, on every commit while
++      // it holds focus; its editor keeps its own selection, so only the focus is restored.
++      if (hasSelectionCapabilities(root) && "true" !== root.contentEditable) {
+         if ("selectionStart" in root)
+           var JSCompiler_temp = {
+             start: root.selectionStart,
+diff --git a/dist/compiled/react-dom/cjs/react-dom-client.production.js b/dist/compiled/react-dom/cjs/react-dom-client.production.js
+index 63615d102d1dfbb66836d2ebe9df876059730f1e..e8dbfc7ff03288dee8237240c53e7e4e048ad788 100644
+--- a/dist/compiled/react-dom/cjs/react-dom-client.production.js
++++ b/dist/compiled/react-dom/cjs/react-dom-client.production.js
+@@ -9784,7 +9784,9 @@ function commitBeforeMutationEffects(root, firstChild, committedLanes) {
+   root = root.containerInfo;
+   eventsEnabled = _enabled;
+   root = getActiveElementDeep(root);
+-  if (hasSelectionCapabilities(root)) {
++  // A contenteditable's offsets are its whole text walked node by node, on every commit while
++  // it holds focus; its editor keeps its own selection, so only the focus is restored.
++  if (hasSelectionCapabilities(root) && "true" !== root.contentEditable) {
+     if ("selectionStart" in root)
+       var JSCompiler_temp = {
+         start: root.selectionStart,
+diff --git a/dist/compiled/react-dom/cjs/react-dom-profiling.development.js b/dist/compiled/react-dom/cjs/react-dom-profiling.development.js
+index 5f09672a757cfbef4a8c2298345d2af2c32eaafb..edc2f6e0a984a37f64fa25c847408d536bcef9eb 100644
+--- a/dist/compiled/react-dom/cjs/react-dom-profiling.development.js
++++ b/dist/compiled/react-dom/cjs/react-dom-profiling.development.js
+@@ -14858,7 +14858,9 @@
+       root = root.containerInfo;
+       eventsEnabled = _enabled;
+       root = getActiveElementDeep(root);
+-      if (hasSelectionCapabilities(root)) {
++      // A contenteditable's offsets are its whole text walked node by node, on every commit while
++      // it holds focus; its editor keeps its own selection, so only the focus is restored.
++      if (hasSelectionCapabilities(root) && "true" !== root.contentEditable) {
+         if ("selectionStart" in root)
+           var JSCompiler_temp = {
+             start: root.selectionStart,
+diff --git a/dist/compiled/react-dom/cjs/react-dom-profiling.profiling.js b/dist/compiled/react-dom/cjs/react-dom-profiling.profiling.js
+index c013636490ff262e465364982fcc90f766ea07ee..b751ffdc63d354d7c0ebe1b58ab67ee7d33133f9 100644
+--- a/dist/compiled/react-dom/cjs/react-dom-profiling.profiling.js
++++ b/dist/compiled/react-dom/cjs/react-dom-profiling.profiling.js
+@@ -10515,7 +10515,9 @@ function commitBeforeMutationEffects(root, firstChild, committedLanes) {
    root = root.containerInfo;
    eventsEnabled = _enabled;
    root = getActiveElementDeep(root);

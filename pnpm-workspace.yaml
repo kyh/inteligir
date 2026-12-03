@@ -123,7 +123,7 @@ catalog:
   # and its exports refuse `msw/node` under the browser conditions the extension's suites run with
   msw: ^2.15.0
   # exact: the patch below keys this release
-  next: 16.4.6
+  next: 16.5.0
   # exact: nativewind's one Tailwind 4 line is a release candidate, which moves between
   # candidates, and peers this react-native-css exactly; lift both when nativewind 5 ships stable
   nativewind: 5.0.0-rc.1
@@ -270,7 +270,7 @@ patchedDependencies:
   micromark@4.0.3: patches/micromark@4.0.3.patch
   # the react-dom patch's change, in the react-dom Next bundles into every page it serves, which the
   # npm package's patch never reaches
-  next@16.4.6: patches/next@16.4.6.patch
+  next@16.5.0: patches/next@16.5.0.patch
   # a pooled client on a lost or closed socket: postgres.js writes a query to the missing socket and
   # waits forever, sends a transaction's late COMMIT down a connection already serving another
   # caller, and reconnects a pool already ended; the patch fails each instead, as dataembed's does,
