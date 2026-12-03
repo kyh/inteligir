@@ -1,4 +1,4 @@
-import { COMMON_ERROR_STATUS_MAP, ORPCError } from "@orpc/client";
+import { COMMON_ERROR_STATUSES, ORPCError } from "@orpc/client";
 import { error, oc } from "@orpc/contract";
 import { z } from "zod";
 
@@ -90,6 +90,6 @@ export const V1_CUSTOM_ERROR_STATUS = {
 } as const;
 
 export const V1_ERROR_STATUS_MAP = {
-  ...COMMON_ERROR_STATUS_MAP,
+  ...COMMON_ERROR_STATUSES,
   ...V1_CUSTOM_ERROR_STATUS,
 } satisfies Record<string, number>;

@@ -34,7 +34,7 @@ const handler = new RPCHandler(
       },
     },
   },
-  { errorStatusMap: V1_ERROR_STATUS_MAP },
+  { errorStatuses: V1_ERROR_STATUS_MAP },
 );
 
 const busyFirst = () => {

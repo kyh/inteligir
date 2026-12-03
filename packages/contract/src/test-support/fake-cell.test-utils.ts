@@ -1008,7 +1008,7 @@ export const createFakeCell = () => {
         return await options.next();
       },
     ],
-    errorStatusMap: V1_ERROR_STATUS_MAP,
+    errorStatuses: V1_ERROR_STATUS_MAP,
   });
 
   const store = async (request: Request, uploadId: string) => {

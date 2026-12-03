@@ -326,6 +326,7 @@ export interface TaggedRow {
 export const TAGGED_ROWS: readonly TaggedRow[] = (() => {
   const rows: TaggedRow[] = [];
   walkProcedureContractsSync(libraryTools, (contract, path) => {
+    // oxlint-disable-next-line typescript/no-unsafe-class-instance-assignment -- oRPC types its walked and routed procedures structurally; getMcpToolMeta reads only their `~orpc` meta
     const tool = getMcpToolMeta(contract);
 
     if (tool !== undefined) {

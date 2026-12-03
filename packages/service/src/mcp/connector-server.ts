@@ -70,6 +70,7 @@ const NO_CREDENTIAL = `Connect this library in your assistant first: add ${APP_U
 const toolRegistrar = (reaches: (tool: McpToolMeta) => boolean) =>
   new McpRegistrar(libraryRouter, {
     filter: (row) => {
+      // oxlint-disable-next-line typescript/no-unsafe-class-instance-assignment -- oRPC types its walked and routed procedures structurally; getMcpToolMeta reads only their `~orpc` meta
       const tool = getMcpToolMeta(row);
 
       return tool !== undefined && reaches(tool);

@@ -130,6 +130,7 @@ const fitAgentResult: ProcedureClientInterceptor<Context, AnySchema, ErrorMap> =
     return output;
   }
 
+  // oxlint-disable-next-line typescript/no-unsafe-class-instance-assignment -- oRPC types its walked and routed procedures structurally; getMcpToolMeta reads only their `~orpc` meta
   const reads = getMcpToolMeta(options.procedure)?.annotations?.readOnlyHint === true;
   throw new ORPCError("PAYLOAD_TOO_LARGE", {
     message: reads ? TOO_LONG_TO_READ : TOO_LONG_TO_SHOW,

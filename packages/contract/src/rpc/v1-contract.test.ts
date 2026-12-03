@@ -1,4 +1,4 @@
-import { COMMON_ERROR_STATUS_MAP, createORPCClient, isDefinedError, safe } from "@orpc/client";
+import { COMMON_ERROR_STATUSES, createORPCClient, isDefinedError, safe } from "@orpc/client";
 import type { PromiseWithError } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
 import type { AnyProcedureContract, AnySchema, RouterContract } from "@orpc/contract";
@@ -25,6 +25,7 @@ interface Row {
 const rowsOf = (router: RouterContract) => {
   const rows: Row[] = [];
   walkProcedureContractsSync(router, (contract, path) => {
+    // oxlint-disable-next-line typescript/no-unsafe-class-instance-assignment -- walkProcedureContractsSync hands each contract typed structurally, not as the class it is
     rows.push({ contract, path: path.join(".") });
   });
 
@@ -127,7 +128,7 @@ const refusalOf = async <T, E>(promise: PromiseWithError<T, E>) => {
 };
 
 const served = (router: AnyRouter) => {
-  const handler = new RPCHandler(router, { errorStatusMap: V1_ERROR_STATUS_MAP });
+  const handler = new RPCHandler(router, { errorStatuses: V1_ERROR_STATUS_MAP });
   const sent: number[] = [];
   const statuses: number[] = [];
 
@@ -156,7 +157,7 @@ const served = (router: AnyRouter) => {
 
 describe("/v1's error statuses", () => {
   const declared = new Set(ROWS.flatMap((row) => Object.keys(row.contract["~orpc"].errorMap)));
-  const custom = [...declared].filter((code) => !Object.hasOwn(COMMON_ERROR_STATUS_MAP, code));
+  const custom = [...declared].filter((code) => !Object.hasOwn(COMMON_ERROR_STATUSES, code));
 
   it("maps every code a row declares", () => {
     assert.deepStrictEqual(

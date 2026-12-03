@@ -34,7 +34,7 @@
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "catalog:",
     "babel-plugin-react-compiler": "catalog:",
-    "linkedom": "0.18.13",
+    "linkedom": "0.18.15",
     "msw": "catalog:",
     "tailwindcss": "catalog:",
     "typescript": "catalog:",

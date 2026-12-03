@@ -7,18 +7,18 @@ catalog:
   "@base-ui/react": ^1.9.0
   # exact: the v2 beta breaks between patches, and @orpc/mcp pins its siblings exactly, so every
   # oRPC package must resolve to one build
-  "@orpc/client": 2.0.0-beta.50
-  "@orpc/contract": 2.0.0-beta.50
-  "@orpc/mcp": 2.0.0-beta.50
-  "@orpc/server": 2.0.0-beta.50
-  "@orpc/tanstack-query": 2.0.0-beta.50
+  "@orpc/client": 2.0.0-beta.54
+  "@orpc/contract": 2.0.0-beta.54
+  "@orpc/mcp": 2.0.0-beta.54
+  "@orpc/server": 2.0.0-beta.54
+  "@orpc/tanstack-query": 2.0.0-beta.54
   # exact: @orpc/mcp's peer, whose tool annotations the library's tools carry
   "@modelcontextprotocol/server": 2.4.0
   # the React Compiler, react.dev's Vite path: @vitejs/plugin-react's `reactCompilerPreset` run by
   # @rolldown/plugin-babel over Babel's core. The plugin's caret stays under 0.3, its
   # next 0.x minor and so a breaking one; the core stays on 7, the major the compiler's
   # Babel plugin is built against (its @babel/types ^7)
-  "@babel/core": ^7.29.0
+  "@babel/core": ^7.29.16
   "@rolldown/plugin-babel": ^0.2.4
   "@types/babel__core": ^7.20.5
   babel-plugin-react-compiler: ^1.0.0
@@ -41,49 +41,50 @@ catalog:
   # plugin
   "@tailwindcss/postcss": ^4.3.5
   "@tailwindcss/vite": ^4.3.5
-  "@tanstack/react-query": ^5.108.2
+  "@tanstack/react-query": ^5.108.4
   # exact, the react-query build the lockfile resolves: each persister peers react-query at its own
   # version, and the phone's persisted cache is read back in the shape that build dehydrates
-  "@tanstack/query-async-storage-persister": 5.108.2
-  "@tanstack/react-query-persist-client": 5.108.2
+  "@tanstack/query-async-storage-persister": 5.108.4
+  "@tanstack/react-query-persist-client": 5.108.4
   "@types/mdast": ^4.0.4
   # tracks engines.node; newer types let a 25+-only API typecheck and throw at runtime. apps/cli
   # spells its own ^24, the floor its engines.node promises a person's shell
-  "@types/node": ^26.6.6
+  "@types/node": ^26.6.11
   "@types/react": 19.2.17
   "@types/react-dom": ^19.3.0
-  "@vitejs/plugin-react": ^6.3.0
+  "@vitejs/plugin-react": ^6.3.1
   # exact, the build sp-presigned-put and sp-ranged-stream proved: a ranged read of a private blob
   # is passed through `get`'s headers, which its docs do not promise
   "@vercel/blob": 2.9.0
-  "@zip.js/zip.js": ^2.25.0
+  "@zip.js/zip.js": ^2.25.1
   # the built-in agent's SDK, eve's peer: the agent's tools and hooks type against its model output
-  ai: ^7.0.179
+  ai: ^7.0.187
   # exact, and the same as the @better-auth/core override: they are released in lockstep, and a
   # pair one patch apart resolves a second core
-  "@better-auth/cimd": 1.7.27
-  "@better-auth/drizzle-adapter": 1.7.27
-  "@better-auth/expo": 1.7.27
-  "@better-auth/oauth-provider": 1.7.27
-  better-auth: 1.7.27
-  cn: ^0.4.0
+  "@better-auth/cimd": 1.7.29
+  "@better-auth/drizzle-adapter": 1.7.29
+  "@better-auth/expo": 1.7.29
+  "@better-auth/oauth-provider": 1.7.29
+  better-auth: 1.7.29
+  cn: ^0.5.2
   # what the shared packages call that the phone's Hermes lacks (Array.prototype.toSorted)
   # the inteligir command's commands, flags and help, as the vibedgames command's
   citty: ^0.2.2
   # the inteligir command's messages to a person: prompts, spinners and errors on stderr
   consola: ^3.4.2
   core-js: ^3.51.0
-  # exact: 0.x output moves between patches; the fill corpus pins it
+  # exact: 0.x output moves between patches; the fill corpus pins it (0.19.13 keeps a short
+  # metadata list the reader drops, and moves two corpus snapshots)
   defuddle: 0.19.5
   dotenv-cli: ^11.1.0
-  drizzle-kit: 1.0.0-rc.5
-  drizzle-orm: 1.0.0-rc.5
+  drizzle-kit: 1.0.0-rc.6
+  drizzle-orm: 1.0.0-rc.6
   # exact: `pnpm testflight:mobile` uploads the build through it, and apps/mobile/eas.json floors
   # cli.version at this release; a bump moves both
-  eas-cli: 24.12.1
+  eas-cli: 27.11.0
   # exact: the built-in agent's framework (apps/web/agent), whose session store strands a session on
   # any upgrade off Vercel Workflow, and whose docs the agent's code is written against
-  eve: 1.0.0
+  eve: 1.6.1
   # a followed feed's posts: RSS, Atom, RDF and JSON Feed read into one shape, and OPML
   feedsmith: ^3.1.0
   # a block's order key, between two neighbours, with no renumbering
@@ -111,13 +112,15 @@ catalog:
   expo-updates: ~57.0.25
   # only `image-size/types/heif` is imported, an AVIF's or a HEIC's size from its header: the root
   # entry reads twenty formats, and `sniffMedia` alone says what a file is
-  image-size: ^2.1.0
-  lucide-react: ^1.77.0
+  image-size: ^2.3.0
+  lucide-react: ^1.86.0
   "@untitledui/icons": ^0.0.23
-  mdast-util-to-markdown: ^2.2.0
+  mdast-util-to-markdown: ^2.2.5
   # the popups' and controls' motion, imported from `motion/react` (motion.dev/docs/react-upgrade-guide)
   motion: ^14.14.0
   # the suites' network: a test answers a request it names, and an unnamed one fails it
+  # 2.x: 3 intercepts at the socket, so a request's init (credentials) no longer reaches a handler,
+  # and its exports refuse `msw/node` under the browser conditions the extension's suites run with
   msw: ^2.15.0
   # exact: the patch below keys this release
   next: 16.4.6
@@ -127,12 +130,12 @@ catalog:
   react-native-css: 3.1.0-rc.0
   # oxlint's type-aware rules, run over typescript-go: oxlint peers it at >=7.0.2007, and its
   # major tracks the TypeScript it embeds, the 7 every program here checks under
-  oxlint-tsgolint: ^7.0.2007
+  oxlint-tsgolint: ^7.0.2009
   # the editor and the note object, whose headless editor applies the agent's changes, run one Plate;
   # exact, as the @platejs/core override is: the patch below keys its core at this release
   platejs: 53.5.2
   # the PostCSS Expo runs the phone's sheet through, which the sheet's suite runs it through too
-  postcss: ^8.5.29
+  postcss: ^8.5.34
   # exact: the patch below keys this release
   postgres: 3.4.9
   # exact: the react-dom patch below keys this release, so a resolution without the lockfile would
@@ -160,25 +163,25 @@ catalog:
   remark-gfm: ^4.0.1
   remark-parse: ^11.0.0
   # exact, dataembed's: the password-reset mail's one transport
-  resend: 6.37.0
+  resend: 6.41.0
   # exact, the one @platejs/slate pins: the live binding narrows Plate's editor to slate's own type
   # with its guard, so the two must be one slate, and it moves only with a Plate bump
   stemmer: ^2.0.1
   # exact: `pnpm db:start` runs local Postgres on its experimental native stack, whose flags and
   # output move between releases; a bump re-runs `pnpm db:start`
-  supabase: 2.122.1
+  supabase: 3.5.0
   tailwindcss: ^4.3.5
   typescript: ^7.0.2
   # the fill's fetch on Node: its own `fetch`, matched to the Agent whose lookup refuses private
   # addresses, where Node's global fetch runs an older undici beside it
-  undici: ^8.13.1
+  undici: ^8.14.0
   unified: ^11.0.5
   # the library tab's PDF viewer's worker and types, pinned to the version react-pdf draws with
   pdfjs-dist: 6.5.438
   # an edited PDF's saved version, written in the tab
   pdf-lib: ^1.17.1
   # a PDF's text for search and the agent: pdf.js's serverless build, no canvas or worker
-  unpdf: ^2.2.2
+  unpdf: ^2.2.3
   vite: ^8.3.8
   yaml: ^2.9.1
   zod: ^4.6.7
@@ -234,7 +237,7 @@ allowBuilds:
 
 overrides:
   # the adapter's auto-installed peer would otherwise resolve a second, newer core beside better-auth's
-  "@better-auth/core": 1.7.27
+  "@better-auth/core": 1.7.29
   # NativeWind 5's install pins lightningcss at 1.30.1, since past it react-native-css "may encounter
   # deserialization errors" on the phone's sheet (nativewind.dev/v5/getting-started/installation);
   # scoped to the two that compile that sheet, since Tailwind pins its own, exactly
@@ -252,6 +255,9 @@ overrides:
   drizzle-kit: "catalog:"
   drizzle-orm: "catalog:"
   vite: "catalog:"
+  # 2.0.1 serializes a task's check from the paragraph, not the list item, and reads an empty
+  # to-do back as a plain item: the editor's empty-todo round trip breaks until it is ported
+  mdast-util-gfm-task-list-item: 2.0.0
 
 patchedDependencies:
   # getPluginType resolves a throwaway plugin (two deep merges) for a key no plugin registers, and
