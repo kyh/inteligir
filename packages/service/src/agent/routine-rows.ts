@@ -50,7 +50,11 @@ export const routineRows = {
       await writeLibrary(
         context.library,
         { answer: routineRowSchema, opId: input.opId },
-        async (scope) => await saveRoutine(scope, input.routine),
+        async (scope) => {
+          const { opId, ...routine } = input;
+
+          return await saveRoutine(scope, { ...routine, id: routine.id ?? opId });
+        },
       ),
     ),
   ),

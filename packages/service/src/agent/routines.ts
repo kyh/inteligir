@@ -6,6 +6,7 @@ import type { DbExecutor } from "@repo/db/drizzle-client";
 import { and, asc, count, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 
+import { mintLibraryId } from "../library/library-ids.ts";
 import { refuse } from "../library/library-refusal.ts";
 import type { WriteScope } from "../library/library-store.ts";
 import { nextRunAfter } from "./routine-schedule.ts";
@@ -111,7 +112,8 @@ const scheduledNext = (
 
 export const saveRoutine = async (scope: WriteScope, input: RoutineInput) => {
   const { accountId, now, tx } = scope;
-  const held = await routineOf(accountId, input.id, tx);
+  const id = input.id ?? mintLibraryId(now);
+  const held = await routineOf(accountId, id, tx);
 
   if (held === null) {
     const [kept] = await tx
@@ -128,7 +130,7 @@ export const saveRoutine = async (scope: WriteScope, input: RoutineInput) => {
       .values({
         accountId,
         createdAt: now,
-        id: input.id,
+        id,
         instruction: input.instruction,
         name: input.name,
         nextRunAt: scheduledNext(input, false, now),
@@ -156,7 +158,7 @@ export const saveRoutine = async (scope: WriteScope, input: RoutineInput) => {
       updatedAt: now,
       when: input.when,
     })
-    .where(routineIs(accountId, input.id))
+    .where(routineIs(accountId, id))
     .returning();
 
   return saved === undefined ? refuse({ kind: "not-found" }) : await answerOf(saved, tx);

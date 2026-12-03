@@ -4,7 +4,12 @@ import { useState } from "react";
 import { KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { composerPlaceholder, sendInput, viewContextOf } from "@repo/client/agent-send";
+import {
+  composerPlaceholder,
+  deviceTimeZone,
+  sendInput,
+  viewContextOf,
+} from "@repo/client/agent-send";
 import {
   callRefusalWords,
   conversationOf,
@@ -158,7 +163,12 @@ const Composer = ({
   );
 
   const submit = () => {
-    const input = sendInput({ text, threadId, viewContext: contextOf(fromItem) });
+    const input = sendInput({
+      text,
+      threadId,
+      timeZone: deviceTimeZone(),
+      viewContext: contextOf(fromItem),
+    });
 
     if (input !== null && !send.isPending && online()) {
       send.mutate(input);

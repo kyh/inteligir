@@ -154,9 +154,13 @@ interface SendInput {
   readonly opId?: string | undefined;
   readonly text: string;
   readonly threadId?: string | undefined;
+  readonly timeZone?: string | undefined;
   readonly title?: string | undefined;
   readonly viewContext?: z.infer<typeof agentViewContextSchema> | undefined;
 }
+
+const clientContextOf = ({ timeZone, viewContext }: SendInput) =>
+  timeZone === undefined ? viewContext : { ...viewContext, timeZone };
 
 export const sendToAgent = async (
   runtime: AgentRuntime | null,
@@ -205,7 +209,7 @@ export const sendToAgent = async (
       await deliver(
         live,
         row,
-        { clientContext: input.viewContext, idempotencyKey: opId, text: input.text },
+        { clientContext: clientContextOf(input), idempotencyKey: opId, text: input.text },
         now,
       ),
   );

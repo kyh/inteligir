@@ -1,3 +1,4 @@
+import { deviceTimeZone } from "@repo/client/agent-send";
 import {
   ROUTINE_EVERY_HOURS_MAX,
   ROUTINE_INSTRUCTION_MAX,
@@ -43,8 +44,6 @@ const WHEN_KINDS = [
 ] as const;
 
 type WhenKind = (typeof WHEN_KINDS)[number]["value"];
-
-const deviceZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 interface Draft {
   readonly id: string;
@@ -195,14 +194,12 @@ const RoutineEditor = ({ initial, onSaved }: { initial: Draft; onSaved: () => vo
       onSubmit={(event) => {
         event.preventDefault();
         save.mutate({
+          id: draft.id,
+          instruction: draft.instruction,
+          name: draft.name,
           opId: newId(),
-          routine: {
-            id: draft.id,
-            instruction: draft.instruction,
-            name: draft.name,
-            timeZone: deviceZone(),
-            when: whenOf(draft),
-          },
+          timeZone: deviceTimeZone(),
+          when: whenOf(draft),
         });
       }}
     >
@@ -343,7 +340,7 @@ const RoutineItem = ({
   const asked = setPaused.isPending ? setPaused.variables.paused : null;
 
   return (
-    <Row label={routine.name} description={routineSentence(routine, nowMs, deviceZone())}>
+    <Row label={routine.name} description={routineSentence(routine, nowMs, deviceTimeZone())}>
       <div className="flex items-center gap-1">
         <Button
           variant="ghost"

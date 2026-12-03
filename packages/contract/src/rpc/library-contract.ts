@@ -16,7 +16,12 @@ import { ITEM_FIELD_CAPS } from "../items/item-field-caps.ts";
 import { storableBlockSchema } from "../library/library-nodes.ts";
 import { listingSortSchema } from "../library/listing-sort.ts";
 import { savedViewSchema, savedViewsSchema } from "../library/saved-views.ts";
-import { routineInputSchema, routineRowSchema, routineRunSchema } from "../library/routines.ts";
+import {
+  routineInputSchema,
+  routineRowSchema,
+  routineRunSchema,
+  timeZoneSchema,
+} from "../library/routines.ts";
 
 import {
   AgentBudgetError,
@@ -719,6 +724,7 @@ const agentContract = {
         opId,
         text: z.string().min(1).max(MESSAGE_MAX),
         threadId: idSchema.optional(),
+        timeZone: timeZoneSchema.optional(),
         viewContext: agentViewContextSchema.optional(),
       }),
     )
@@ -828,8 +834,14 @@ const tagsContract = {
     .output(z.object({ items: count })),
 };
 
+const routineIdSchema = idSchema.describe("The routine's id, as list_routines gave it.");
+
 const routinesContract = {
   list: signedBase.output(z.object({ routines: z.array(routineRowSchema) })),
+
+  remove: signedBase
+    .input(z.strictObject({ id: routineIdSchema, opId }))
+    .output(z.object({ removed: z.boolean() })),
 
   runs: signedBase
     .errors({ [NotFoundError.code]: NotFoundError })
@@ -838,17 +850,19 @@ const routinesContract = {
 
   save: signedBase
     .errors({ [PayloadTooLargeError.code]: PayloadTooLargeError })
-    .input(z.strictObject({ opId, routine: routineInputSchema }))
+    .input(routineInputSchema.extend({ opId }))
     .output(routineRowSchema),
 
   setPaused: signedBase
     .errors({ [NotFoundError.code]: NotFoundError })
-    .input(z.strictObject({ id: idSchema, opId, paused: z.boolean() }))
+    .input(
+      z.strictObject({
+        id: routineIdSchema,
+        opId,
+        paused: z.boolean().describe("true pauses the routine, false resumes it."),
+      }),
+    )
     .output(routineRowSchema),
-
-  remove: signedBase
-    .input(z.strictObject({ id: idSchema, opId }))
-    .output(z.object({ removed: z.boolean() })),
 
   run: signedBase
     .errors({ [NotFoundError.code]: NotFoundError })
