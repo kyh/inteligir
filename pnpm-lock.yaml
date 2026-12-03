@@ -1339,6 +1339,9 @@ importers:
       '@modelcontextprotocol/server':
         specifier: 'catalog:'
         version: 2.4.0
+      '@orpc/contract':
+        specifier: 'catalog:'
+        version: 2.0.0-beta.54
       '@orpc/mcp':
         specifier: 'catalog:'
         version: 2.0.0-beta.54(@modelcontextprotocol/server@2.4.0)(crossws@0.4.17(srvx@1.0.8))

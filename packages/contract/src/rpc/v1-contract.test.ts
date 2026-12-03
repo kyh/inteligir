@@ -2,7 +2,7 @@ import { COMMON_ERROR_STATUSES, createORPCClient, isDefinedError, safe } from "@
 import type { PromiseWithError } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
 import type { AnyProcedureContract, AnySchema, RouterContract } from "@orpc/contract";
-import { getAsyncIteratorObjectSchemasDetails } from "@orpc/contract";
+import { getAsyncIteratorObjectSchemasDetails, ProcedureContract } from "@orpc/contract";
 import { implement, walkProcedureContractsSync } from "@orpc/server";
 import type { AnyRouter } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
@@ -25,7 +25,7 @@ interface Row {
 const rowsOf = (router: RouterContract) => {
   const rows: Row[] = [];
   walkProcedureContractsSync(router, (contract, path) => {
-    // oxlint-disable-next-line typescript/no-unsafe-class-instance-assignment -- walkProcedureContractsSync hands each contract typed structurally, not as the class it is
+    assert.ok(contract instanceof ProcedureContract);
     rows.push({ contract, path: path.join(".") });
   });
 
