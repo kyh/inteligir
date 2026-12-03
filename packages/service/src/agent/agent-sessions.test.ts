@@ -207,10 +207,16 @@ dbSuite("the built-in agent's conversations", () => {
     assert.partialDeepStrictEqual(events.at(-1)?.event, { reason: "done", turn: 1 });
   });
 
-  it("hands the model the screen each message was sent from, for its own turn alone", async () => {
+  it("hands the model the screen and time zone each message was sent from, for its own turn alone", async () => {
     const { accountId, library } = await personalLibrary();
     const screen = { itemId: mintLibraryId(Date.now()), surface: "item" as const };
-    const sent = await sendToAgent(runtime, accountId, { text: "context", viewContext: screen });
+
+    const sent = await sendToAgent(runtime, accountId, {
+      text: "context",
+      timeZone: "Asia/Tokyo",
+      viewContext: screen,
+    });
+
     await platform.turnsSettled();
     await sendToAgent(runtime, accountId, { text: "context", threadId: sent.threadId });
     await platform.turnsSettled();
@@ -218,7 +224,10 @@ dbSuite("the built-in agent's conversations", () => {
     const events = await keptOf(library, sent.threadId);
     const replies = events.flatMap(({ event, type }) => (type === "agent.message" ? [event] : []));
     assert.deepStrictEqual(replies, [
-      { text: `Sent from: ${JSON.stringify(screen)}`, type: "agent.message" },
+      {
+        text: `Sent from: ${JSON.stringify({ ...screen, timeZone: "Asia/Tokyo" })}`,
+        type: "agent.message",
+      },
       { text: "Sent from: nowhere", type: "agent.message" },
     ]);
   });

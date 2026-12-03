@@ -9,7 +9,9 @@ import { eveOperationId, mintEveToken } from "./eve-token.ts";
 
 export type AgentCaller = Omit<EveTokenSubject, "eveSessionId">;
 
-type ClientContext = z.infer<typeof agentViewContextSchema>;
+type ClientContext =
+  | z.infer<typeof agentViewContextSchema>
+  | (Partial<z.infer<typeof agentViewContextSchema>> & { readonly timeZone: string });
 
 export interface AgentMessage {
   readonly text: string;

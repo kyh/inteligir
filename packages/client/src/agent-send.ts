@@ -10,8 +10,11 @@ type LibraryViewContext = Extract<AgentViewContext, { surface: "library" }>;
 interface SendInput {
   text: string;
   threadId?: string;
+  timeZone?: string;
   viewContext?: AgentViewContext;
 }
+
+export const deviceTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 export const viewContextOf = (screen: {
   readonly openItem: string | null;
@@ -44,6 +47,7 @@ export const viewContextOf = (screen: {
 export const sendInput = (composer: {
   readonly text: string;
   readonly threadId: string | null;
+  readonly timeZone: string;
   readonly viewContext: AgentViewContext | undefined;
 }) => {
   const text = composer.text.trim();
@@ -53,6 +57,10 @@ export const sendInput = (composer: {
   }
 
   const input: SendInput = { text };
+
+  if (composer.timeZone !== "") {
+    input.timeZone = composer.timeZone;
+  }
 
   if (composer.threadId !== null) {
     input.threadId = composer.threadId;

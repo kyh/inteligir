@@ -4,7 +4,7 @@ import { getMcpToolMeta, mcp } from "@orpc/mcp";
 import type { McpToolMeta } from "@orpc/mcp";
 import { walkProcedureContractsSync } from "@orpc/server";
 
-const { feeds, guide, items, organize, search, tags } = libraryContract;
+const { feeds, guide, items, organize, routines, search, tags } = libraryContract;
 
 const READ = { openWorldHint: false, readOnlyHint: true } as const;
 const ADDS = { destructiveHint: false, openWorldHint: false } as const;
@@ -152,6 +152,45 @@ export const libraryTools = {
           "Renames a tag on every item that has it, with the tags nested under it, including each #tag written in an item's text. Renaming to a tag that already exists merges the two. The answer counts the items changed.",
         name: "rename_tag",
         title: "Rename a tag",
+      }),
+    ),
+  },
+  routines: {
+    ...routines,
+    list: routines.list.meta(
+      tagTool({
+        annotations: READ,
+        description:
+          "Lists the routines: jobs the agent runs on its own on a schedule or after new saves, with nobody watching. Each one's id, name, instruction, when it runs and in which time zone, whether it is paused, when it runs next, and how its last run went.",
+        name: "list_routines",
+        title: "List routines",
+      }),
+    ),
+    remove: routines.remove.meta(
+      tagTool({
+        annotations: { ...CHANGES, idempotentHint: true },
+        description:
+          "Deletes a routine for good, with its record of past runs. What its runs already wrote stays in the library.",
+        name: "delete_routine",
+        title: "Delete a routine",
+      }),
+    ),
+    save: routines.save.meta(
+      tagTool({
+        annotations: { ...CHANGES, idempotentHint: true },
+        description:
+          "Creates a routine: an instruction the agent carries out on its own, daily at a time on chosen weekdays, every few hours, or after new links, pages or files are saved. Each run is a conversation of its own that changes the library directly, with nobody to answer questions, so write the instruction to stand alone. Given a routine's id, it changes that routine instead, replacing every field, so pass the ones to keep as list_routines gave them. A routine keeps its paused state across a change.",
+        name: "save_routine",
+        title: "Create or change a routine",
+      }),
+    ),
+    setPaused: routines.setPaused.meta(
+      tagTool({
+        annotations: { ...CHANGES, idempotentHint: true },
+        description:
+          "Pauses a routine so it stops running until resumed, or resumes it. A resumed routine runs at its next time from now and skips the runs it missed.",
+        name: "pause_routine",
+        title: "Pause or resume a routine",
       }),
     ),
   },

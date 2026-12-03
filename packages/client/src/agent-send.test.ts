@@ -68,20 +68,30 @@ describe("the screen a message leaves from", () => {
 });
 
 describe("what the composer sends", () => {
-  it("sends the person's words on the thread open, from the screen they left", () => {
+  it("sends the person's words on the thread open, from the screen they left, in their time zone", () => {
     const viewContext = { itemId: ITEM, surface: "item" } as const;
-    assert.deepStrictEqual(sendInput({ text: "  File this. ", threadId: THREAD, viewContext }), {
-      text: "File this.",
-      threadId: THREAD,
-      viewContext,
-    });
-    assert.deepStrictEqual(sendInput({ text: "Hi", threadId: null, viewContext: undefined }), {
-      text: "Hi",
-    });
+
+    assert.deepStrictEqual(
+      sendInput({
+        text: "  File this. ",
+        threadId: THREAD,
+        timeZone: "Europe/Lisbon",
+        viewContext,
+      }),
+      { text: "File this.", threadId: THREAD, timeZone: "Europe/Lisbon", viewContext },
+    );
+
+    assert.deepStrictEqual(
+      sendInput({ text: "Hi", threadId: null, timeZone: "", viewContext: undefined }),
+      { text: "Hi" },
+    );
   });
 
   it("sends nothing for an empty field", () => {
-    assert.strictEqual(sendInput({ text: "  ", threadId: null, viewContext: undefined }), null);
+    assert.strictEqual(
+      sendInput({ text: "  ", threadId: null, timeZone: "UTC", viewContext: undefined }),
+      null,
+    );
   });
 
   it("says what the field asks for", () => {
