@@ -1,4 +1,3 @@
-import { DragKit } from "@repo/editor/block-draggable";
 import { BasicBlocksKit } from "@repo/editor/kits/basic-blocks-kit";
 import { BasicMarksKit } from "@repo/editor/kits/basic-marks-kit";
 import { BlockMenuKit } from "@repo/editor/kits/block-menu-kit";
@@ -17,15 +16,12 @@ import { TableKit } from "@repo/editor/kits/table-kit";
 import { TagChipKit } from "@repo/editor/kits/tag-chip-kit";
 import { ToggleKit } from "@repo/editor/kits/toggle-kit";
 import { EditorShortcutsKit } from "@repo/editor/editor-shortcuts";
-import { FindBarKit } from "@repo/editor/find-bar";
+import { FindBarKit } from "@repo/editor/find-bar-kit";
 import { RichBlocksKit } from "@repo/editor/kits/rich-blocks-kit";
 import { InlineConstructsKit } from "@repo/editor/kits/inline-constructs-kit";
 import { TabsKit } from "@repo/editor/kits/tabs-kit";
-import { HeadingCollapseKit } from "@repo/editor/heading-collapse";
-import { SelectionToolbarKit } from "@repo/editor/selection-toolbar";
-import { SlashKit } from "@repo/editor/slash-menu";
-import { TocKit } from "@repo/editor/toc";
-import { FormulaAutocompleteKit } from "@repo/editor/formulas/formula-autocomplete";
+import { SlashKit } from "@repo/editor/slash-kit";
+import { FormulaAutocompleteKit } from "@repo/editor/formulas/formula-autocomplete-kit";
 import { PickerRaceKit } from "@repo/editor/headless/combobox-input";
 import { ReadOnlyGuardPlugin } from "@repo/editor/edit-guard";
 import { NoteSectionPlugin } from "@repo/editor/headless/kits/note-section";
@@ -56,15 +52,11 @@ export const CONTENT_KIT = [
 ];
 
 export const DESKTOP_CHROME_KIT = [
-  ...HeadingCollapseKit,
   ...SlashKit,
   ...EditorShortcutsKit,
   ...FindBarKit,
-  ...DragKit,
   ...BlockMenuKit,
-  ...SelectionToolbarKit,
   ...BlockPlaceholderKit,
-  ...TocKit,
 ];
 
 export const EDITOR_KIT = [...CONTENT_KIT, ...DESKTOP_CHROME_KIT];

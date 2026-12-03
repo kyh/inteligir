@@ -23,6 +23,9 @@ describe(isWebUrl.name, () => {
     ["https://example.com:65536/", false],
     ["https://./", false],
     ["mailto:a@b.com", false],
+    ["file:///etc/passwd", false],
+    ["data:text/html,<script>alert(1)</script>", false],
+    ["relative/page.html", false],
     ["", false],
   ] as const) {
     it(`${JSON.stringify(value)} → ${expected}`, () => {

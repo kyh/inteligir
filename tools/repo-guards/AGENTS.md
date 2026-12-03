@@ -67,10 +67,10 @@ The guards, vendored code, the toolchain's pins and the build's rules.
   for one no manifest names, an override. Why: a bump fails the install until
   the patch is re-cut or dropped, and a caret would let a resolution without the
   lockfile take the next release and fail on the unused patch. `patches/` (micromark:
-  `packages/editor/src/headless/markdown/parse-cost.test.tsx`;
-  @platejs/core: `packages/editor/src/typing-budget.test.tsx`; react-dom:
-  `packages/editor/src/commit-selection-walk.test.tsx`; next, its react-dom:
-  none, a contenteditable no node suite has, so check a typed note by hand on a bump; slate-react: none
+  none since its splice count went, which needs a spy on a builtin's prototype, so time a long
+  paste by hand on a bump; @platejs/core: `packages/editor/src/headless/codec/markdown-doc.test.ts`;
+  react-dom, and next's: none, a contenteditable no node suite has, so check a typed note by hand
+  on a bump; slate-react: none
   since the e2e went, so check a picker by hand on a bump).
 - **No type assertion, and no escape comment** (owner decision):
   `assertionStyle: "never"`, tests included. Why: a cast is a claim nothing
@@ -101,14 +101,6 @@ The guards, vendored code, the toolchain's pins and the build's rules.
   Why: those names are all a config, and landmines' `colocated-tests` and
   `test-file-names`, read to tell a test from a source, and a fake reaches oRPC
   and node, which one import would bring onto a page. `oxlint.config.ts`.
-- **A DOM suite is a `*.test.tsx`**, in the editor alone: its vitest project sets jsdom and a setup file unmounts after each
-  case, so a suite that needs a document is a `*.test.tsx` even with no JSX.
-  Why: an environment and an unmount spelled per file are forgotten per file,
-  and landmines leaves no vitest docblock. `packages/editor/vitest.config.ts`.
-- **A jsdom project runs node with `--no-experimental-webstorage`.** Why: Node
-  26 has a `localStorage` of its own, undefined with no `--localstorage-file`,
-  and vitest's jsdom leaves a global node already has, so a suite would read
-  node's. `packages/editor/vitest.config.ts`.
 - **Every tsconfig extends `@kyh/tsconfig/base.json`, its `dom.json` or its
   `node.json`, as kyh/init's do** (owner decision), adding only what its
   runtime needs, and no
@@ -130,12 +122,12 @@ The guards, vendored code, the toolchain's pins and the build's rules.
 - **`anti-slop/require-safety-comment-for-type-assertion` is off.** Why: it
   demands a `// SAFETY:` comment landmines forbids, and no assertion passes
   both (interfere-inc/landmines#4). `oxlint.config.ts`.
-- **A suite standing in for what jsdom, the fake browser or the Mac app lacks
+- **A suite standing in for what Node, the fake browser or the Mac app lacks
   keeps its double (`BROWSER_STAND_INS`)**: layout and its observers,
   `matchMedia`, canvas, navigation, the Mac app's `window.desktopBridge`, the fake browser's missing
   APIs, a dependency's internal calls counted, and a store or session failure
   injected into a database suite. Why: no real implementation runs in a
-  suite's process, Node's or vitest's jsdom. `oxlint.config.ts`.
+  suite's process. `oxlint.config.ts`.
 - **A suite that drives its subject through the editor harness or the library
   page's, or tests a stylesheet, is exempt from `colocated-tests`
   (`HARNESS_DRIVEN_SUITES`).** Why: its subject is loaded by the kit or the
@@ -161,8 +153,7 @@ The guards, vendored code, the toolchain's pins and the build's rules.
   `instanceof Function` is allowed (anti-slop owns `typeof`), plain JS files
   turn off the unsafe-`any` rules (no program includes them), eve's two tool
   files keep snake_case names, and suites skip `require-await`, the unsafe-`any` rules and
-  `no-empty-function` (a stub is `async` to match its port, vitest types its
-  matchers `any`). `oxlint.config.ts`.
+  `no-empty-function` (a stub is `async` to match its port). `oxlint.config.ts`.
 - **The site lints under ultracite's `next` preset, with `nextjs/no-img-element`
   off in the library tab.** Why: the preset is the framework's own rules for a
   Next app, and a library picture is an account's file behind its session at

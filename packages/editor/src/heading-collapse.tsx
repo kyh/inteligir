@@ -1,7 +1,5 @@
 import { createContext, useContext } from "react";
 import type { ReactNode } from "react";
-import { KEYS } from "platejs";
-import type { TElement } from "platejs";
 import { createPlatePlugin, useEditorRef, useEditorSelector } from "platejs/react";
 import type { RenderNodeWrapper } from "platejs/react";
 import { ChevronDown as ChevronDownIcon } from "@untitledui/icons";
@@ -11,75 +9,11 @@ import { shallow } from "zustand/shallow";
 import { Tooltip } from "@repo/ui/components/tooltip";
 import { cn } from "@repo/ui/lib/cn";
 
-import { foldsStore } from "@repo/editor/heading-folds";
+import { NO_FOLDS, derive, foldsStore, toggleFold } from "@repo/editor/heading-folds";
 import { blockId } from "@repo/editor/headless/node-props";
+import type { Derived } from "@repo/editor/heading-folds";
 import { OpenItemPlugin } from "@repo/editor/open-item";
-
-export const HEADING_RANK = new Map<string, number>([
-  [KEYS.h1, 1],
-  [KEYS.h2, 2],
-  [KEYS.h3, 3],
-]);
-
-const headingIds = (children: readonly TElement[]) =>
-  new Set(
-    children.flatMap((child) => {
-      const id = blockId(child);
-
-      return HEADING_RANK.has(child.type) && id !== undefined ? [id] : [];
-    }),
-  ) satisfies ReadonlySet<string>;
-
-const toggleFold = (itemId: string, headingId: string, children: readonly TElement[]) => {
-  const held = headingIds(children);
-  foldsStore.setState(({ [itemId]: folded = [], ...others }) => {
-    const flipped = folded.includes(headingId)
-      ? folded.filter((id) => id !== headingId)
-      : [...folded, headingId];
-
-    const kept = flipped.filter((id) => held.has(id));
-
-    return kept.length === 0 ? others : { ...others, [itemId]: kept };
-  }, true);
-};
-
-const NO_FOLDS: readonly string[] = [];
-
-interface Derived {
-  itemId: string;
-  folded: readonly string[];
-  hidden: ReadonlySet<string>;
-}
-
-const derive = (children: readonly TElement[], itemId: string, folded: readonly string[]) => {
-  const hidden = new Set<string>();
-  const stack: number[] = [];
-
-  for (const child of children) {
-    const id = blockId(child);
-    const rank = HEADING_RANK.get(child.type);
-
-    if (rank !== undefined) {
-      while (stack.length > 0 && (stack.at(-1) ?? 0) >= rank) {
-        stack.pop();
-      }
-    }
-
-    if (id === undefined) {
-      continue;
-    }
-
-    if (stack.length > 0) {
-      hidden.add(id);
-    }
-
-    if (rank !== undefined && folded.includes(id)) {
-      stack.push(rank);
-    }
-  }
-
-  return { folded, hidden, itemId } satisfies Derived;
-};
+import { HEADING_RANK } from "@repo/editor/toc-outline";
 
 const sameDerived = (a: Derived | null, b: Derived | null) => {
   if (a === null || b === null) {

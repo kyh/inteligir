@@ -7,5 +7,5 @@
     // the markdown suites read their fixtures off disk
     "types": ["node"]
   },
-  "include": ["src", "vitest.config.ts"]
+  "include": ["src"]
 }

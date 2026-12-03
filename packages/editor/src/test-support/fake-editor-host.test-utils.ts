@@ -29,7 +29,7 @@ const ignore = () => {};
 
 const FILE_MAX_BYTES = 100 * 1024 * 1024;
 
-export const FILES_ORIGIN = "https://files.test";
+const FILES_ORIGIN = "https://files.test";
 
 export const installFakeEditorHost = (options: FakeEditorHostOptions = {}) => {
   const calls: HostCall[] = [];

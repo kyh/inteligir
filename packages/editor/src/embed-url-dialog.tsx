@@ -1,6 +1,5 @@
 import { useState } from "react";
-import type { PluginConfig } from "platejs";
-import { createTPlatePlugin, useEditorRef, usePluginOption } from "platejs/react";
+import { useEditorRef, usePluginOption } from "platejs/react";
 
 import { Button } from "@repo/ui/components/button";
 import {
@@ -13,12 +12,8 @@ import {
 import { Input } from "@repo/ui/components/input";
 import { isImeComposing } from "@repo/ui/lib/ime";
 
+import { EmbedPromptPlugin } from "@repo/editor/embed-prompt";
 import { insertEmbedFromUrl } from "@repo/editor/inserts/embed";
-
-const EmbedPromptOptions = createTPlatePlugin<PluginConfig<"embedPrompt", { open: boolean }>>({
-  key: "embedPrompt",
-  options: { open: false },
-});
 
 const EmbedUrlForm = () => {
   const editor = useEditorRef();
@@ -37,7 +32,7 @@ const EmbedUrlForm = () => {
       return;
     }
 
-    editor.setOption(EmbedPromptOptions, "open", false);
+    editor.setOption(EmbedPromptPlugin, "open", false);
     editor.tf.focus();
   };
 
@@ -74,15 +69,15 @@ const EmbedUrlForm = () => {
   );
 };
 
-const EmbedPrompt = () => {
+export const EmbedPrompt = () => {
   const editor = useEditorRef();
-  const open = usePluginOption(EmbedPromptOptions, "open");
+  const open = usePluginOption(EmbedPromptPlugin, "open");
 
   return (
     <Dialog
       open={open}
       onOpenChange={(next) => {
-        editor.setOption(EmbedPromptOptions, "open", next);
+        editor.setOption(EmbedPromptPlugin, "open", next);
       }}
     >
       <DialogContent>
@@ -98,7 +93,3 @@ const EmbedPrompt = () => {
     </Dialog>
   );
 };
-
-export const EmbedPromptPlugin = EmbedPromptOptions.extend({
-  render: { afterEditable: EmbedPrompt },
-});

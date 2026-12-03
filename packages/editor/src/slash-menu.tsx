@@ -1,10 +1,7 @@
-import { SlashInputPlugin, SlashPlugin } from "@platejs/slash-command/react";
-import { KEYS } from "platejs";
 import type { PlateElementProps } from "platejs/react";
 import { PlateElement } from "platejs/react";
 
 import { useRichBlocksLocked } from "@repo/editor/nodes/rich-block-lock";
-import { EmbedPromptPlugin } from "@repo/editor/embed-url-dialog";
 import { InlineCombobox, matchesWords } from "@repo/editor/inline-combobox";
 import { GROUPS } from "@repo/editor/slash-items";
 import type { SlashItem } from "@repo/editor/slash-items";
@@ -18,7 +15,7 @@ const GROUP_OF = new Map(
 const slashRowMatches = (item: SlashItem, query: string) =>
   matchesWords([item.value, item.label, GROUP_OF.get(item), ...(item.keywords ?? [])], query);
 
-const SlashInputElement = (props: PlateElementProps) => {
+export const SlashInputElement = (props: PlateElementProps) => {
   const { element } = props;
   const locked = useRichBlocksLocked();
 
@@ -42,7 +39,7 @@ const SlashInputElement = (props: PlateElementProps) => {
         {(item) => (
           <>
             <div className="flex size-9 items-center justify-center rounded-md border border-foreground/15 bg-background [&_svg]:size-5 [&_svg]:text-muted-foreground">
-              {item.icon}
+              <item.icon />
             </div>
             <div className="ml-2.5 flex flex-1 flex-col truncate">
               <span>{item.label}</span>
@@ -55,14 +52,3 @@ const SlashInputElement = (props: PlateElementProps) => {
     </PlateElement>
   );
 };
-
-export const SlashKit = [
-  SlashPlugin.configure({
-    options: {
-      triggerQuery: (editor) =>
-        !editor.api.some({ match: { type: editor.getType(KEYS.codeBlock) } }),
-    },
-  }),
-  SlashInputPlugin.withComponent(SlashInputElement),
-  EmbedPromptPlugin,
-];

@@ -1,0 +1,102 @@
+import { KEYS, NodeApi, TextApi } from "platejs";
+import type { SlateEditor, TElement } from "platejs";
+
+import { insertVoidAndEscape } from "@repo/editor/insert-void";
+import {
+  convertFormulaToText,
+  pillFromEntryIn,
+  pillNode,
+} from "@repo/editor/formulas/formula-entry";
+import { isFormulaPill } from "@repo/editor/headless/formulas/pill-nodes";
+
+import { formulaPillBasePlugin } from "@repo/editor/headless/kits/inline-constructs-base";
+
+const FORMULA_COMPLETION_RE = /\{\{(?<body>[^{}\n]+)\}$/u;
+
+const completeFormulaPill = (editor: SlateEditor) => {
+  if (!editor.selection || !editor.api.isCollapsed()) {
+    return false;
+  }
+
+  if (editor.api.some({ match: { type: [editor.getType(KEYS.codeBlock)] } })) {
+    return false;
+  }
+
+  const { anchor } = editor.selection;
+  const leaf = NodeApi.get(editor, anchor.path);
+
+  if (!leaf || !TextApi.isText(leaf)) {
+    return false;
+  }
+
+  const match = FORMULA_COMPLETION_RE.exec(leaf.text.slice(0, anchor.offset));
+
+  if (!match) {
+    return false;
+  }
+
+  const [full] = match;
+  const body = match.groups?.body;
+
+  if (body === undefined || body === "") {
+    return false;
+  }
+
+  const pill = pillFromEntryIn(editor, body);
+
+  if (pill === null) {
+    return false;
+  }
+
+  editor.tf.withoutNormalizing(() => {
+    editor.tf.delete({
+      at: {
+        anchor: { offset: anchor.offset - full.length, path: anchor.path },
+        focus: anchor,
+      },
+    });
+  });
+  insertVoidAndEscape(editor, pillNode(pill));
+
+  return true;
+};
+
+const selectedFormula = (editor: SlateEditor) => {
+  if (!editor.selection || !editor.api.isCollapsed()) {
+    return null;
+  }
+
+  const entry = editor.api.above<TElement>({
+    at: editor.selection,
+    match: isFormulaPill,
+  });
+
+  return entry ?? null;
+};
+
+export const InlineConstructsKit = [
+  formulaPillBasePlugin
+
+    .overrideEditor(({ editor, tf: { insertText, deleteBackward } }) => ({
+      transforms: {
+        deleteBackward(unit) {
+          const entry = selectedFormula(editor);
+
+          if (entry !== null) {
+            convertFormulaToText(editor, entry[0]);
+
+            return;
+          }
+
+          deleteBackward(unit);
+        },
+        insertText(text, options) {
+          if (text === "}" && completeFormulaPill(editor)) {
+            return;
+          }
+
+          insertText(text, options);
+        },
+      },
+    })),
+];

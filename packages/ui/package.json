@@ -15,8 +15,7 @@
     "./lib/popup-presence": "./src/lib/popup-presence.tsx",
     "./lib/surface-context": "./src/lib/surface-context.tsx",
     "./lib/theme": "./src/lib/theme.tsx",
-    "./postcss.config": "./postcss.config.mjs",
-    "./test-support/inert-resize-observer.test-utils": "./src/test-support/inert-resize-observer.test-utils.ts"
+    "./postcss.config": "./postcss.config.mjs"
   },
   "scripts": {
     "test": "node --test --test-concurrency=2 \"src/**/*.test.ts\"",

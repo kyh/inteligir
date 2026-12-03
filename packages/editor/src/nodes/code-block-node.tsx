@@ -1,0 +1,83 @@
+import { Suspense, lazy, useState } from "react";
+import { Code01 as CodeIcon, Eye as EyeIcon } from "@untitledui/icons";
+import { NodeApi } from "platejs";
+import { PlateElement, PlateLeaf } from "platejs/react";
+import type { PlateElementProps, PlateLeafProps } from "platejs/react";
+
+import { cn } from "@repo/ui/lib/cn";
+
+import { stringProp } from "@repo/editor/headless/node-props";
+
+const MermaidPreview = lazy(async () => await import("@repo/editor/nodes/code-block-mermaid"));
+
+export const CodeSyntaxLeaf = (props: PlateLeafProps) => (
+  <PlateLeaf {...props} className={stringProp(props.leaf, "className") ?? ""} />
+);
+
+const codeText = (element: PlateElementProps["element"]) =>
+  element.children.map((line) => NodeApi.string(line)).join("\n");
+
+const MermaidCodeBlock = (props: PlateElementProps) => {
+  const [mode, setMode] = useState<"preview" | "source">("preview");
+  const { editor } = props;
+
+  const showPreview = () => {
+    if (editor.selection && editor.api.some({ match: (n) => n === props.element })) {
+      editor.tf.deselect();
+    }
+
+    setMode("preview");
+  };
+
+  return (
+    <PlateElement {...props} className="group/mermaid relative">
+      <div contentEditable={false} className="absolute top-1.5 right-1.5 z-10 select-none">
+        <button
+          type="button"
+          onMouseDown={(e) => {
+            e.preventDefault();
+          }}
+          onClick={() => {
+            if (mode === "preview") {
+              setMode("source");
+            } else {
+              showPreview();
+            }
+          }}
+          className="flex items-center gap-1 rounded-md border border-border bg-background px-1.5 py-0.5 text-body text-muted-foreground opacity-0 transition-opacity group-hover/mermaid:opacity-100 hover:bg-accent hover:text-foreground"
+        >
+          {mode === "preview" ? <CodeIcon className="size-3" /> : <EyeIcon className="size-3" />}
+          {mode === "preview" ? "Source" : "Diagram"}
+        </button>
+      </div>
+      <pre className={cn("mt-0", mode === "preview" && "hidden")}>{props.children}</pre>
+      <Suspense fallback={null}>
+        <MermaidPreview code={codeText(props.element)} />
+      </Suspense>
+    </PlateElement>
+  );
+};
+
+export const CodeBlockElement = (props: PlateElementProps) => {
+  const lang = stringProp(props.element, "lang");
+
+  if (lang === "mermaid") {
+    return <MermaidCodeBlock {...props} />;
+  }
+
+  return (
+    <PlateElement {...props} as="pre" className="group/code relative">
+      {lang !== undefined && lang !== "" ? (
+        <span
+          contentEditable={false}
+          className="absolute top-1.5 right-2 font-sans text-caption text-muted-foreground opacity-0 transition-opacity select-none group-hover/code:opacity-100"
+        >
+          {lang}
+        </span>
+      ) : null}
+      {props.children}
+    </PlateElement>
+  );
+};
+
+export const CodeLineElement = (props: PlateElementProps) => <PlateElement {...props} as="div" />;

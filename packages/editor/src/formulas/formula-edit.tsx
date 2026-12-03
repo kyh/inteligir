@@ -1,98 +1,27 @@
 import { useId, useMemo, useState } from "react";
-import { PathApi } from "platejs";
-import type { Path, SlateEditor, TElement } from "platejs";
+import type { TElement } from "platejs";
 import { useEditorRef } from "platejs/react";
 
-import type { Pill } from "@repo/editor/headless/formulas/displays";
-import { renameIn } from "@repo/editor/headless/formulas/expression";
-import { entryName, entryTextOf, pillFromEntryIn } from "@repo/editor/formulas/formula-entry";
-import { pillEntries, pillOf } from "@repo/editor/headless/formulas/pill-nodes";
-import type { PillEntry } from "@repo/editor/headless/formulas/pill-nodes";
-
-const respelled = (
-  pills: readonly PillEntry[],
-  at: Path,
-  from: string | undefined,
-  to: string | undefined,
-) => {
-  if (from === undefined || to === undefined) {
-    return [] satisfies { at: Path; source: string }[];
-  }
-
-  const read = pills.find(({ node }) => pillOf(node).name === from);
-
-  return (
-    read === undefined || !PathApi.equals(read.at, at)
-      ? []
-      : pills.flatMap((pill) =>
-          pill === read
-            ? []
-            : [{ at: pill.at, source: renameIn(pillOf(pill.node).source, from, to) }],
-        )
-  ) satisfies { at: Path; source: string }[];
-};
-
-const applyFormulaEdit = (editor: SlateEditor, element: TElement, next: Pill) => {
-  const at = editor.api.findPath(element);
-
-  if (at === undefined) {
-    return;
-  }
-
-  const readers = respelled(pillEntries(editor.children), at, pillOf(element).name, next.name);
-  editor.tf.withoutNormalizing(() => {
-    editor.tf.setNodes({ name: next.name, source: next.source }, { at });
-
-    for (const reader of readers) {
-      editor.tf.setNodes({ source: reader.source }, { at: reader.at });
-    }
-  });
-};
-
-export const convertFormulaToText = (editor: SlateEditor, element: TElement) => {
-  const path = editor.api.findPath(element);
-
-  if (path === undefined) {
-    return;
-  }
-
-  const text = entryTextOf(pillOf(element));
-  editor.tf.withoutNormalizing(() => {
-    editor.tf.removeNodes({ at: path });
-    editor.tf.insertNodes({ text }, { at: path, select: true });
-  });
-};
-
-const namesBefore = (editor: SlateEditor, element: TElement) => {
-  const at = editor.api.findPath(element);
-
-  return new Set(
-    at === undefined
-      ? []
-      : pillEntries(editor.children)
-          .filter((pill) => PathApi.isBefore(pill.at, at))
-          .flatMap(({ node }) => pillOf(node).name ?? []),
-  ) satisfies ReadonlySet<string>;
-};
+import {
+  nameReadElsewhere,
+  namesBefore,
+  submitFormulaEntry,
+} from "@repo/editor/formulas/formula-apply";
+import { entryTextOf } from "@repo/editor/formulas/formula-entry";
+import { pillOf } from "@repo/editor/headless/formulas/pill-nodes";
 
 export const FormulaEditForm = ({ element, onDone }: { element: TElement; onDone: () => void }) => {
   const editor = useEditorRef();
   const [entry, setEntry] = useState(() => entryTextOf(pillOf(element)));
   const heldBefore = useMemo(() => namesBefore(editor, element), [editor, element]);
-  const name = entryName(entry);
-  const readElsewhere = name !== undefined && heldBefore.has(name) ? name : null;
+  const readElsewhere = nameReadElsewhere(heldBefore, entry);
   const noticeId = useId();
 
   return (
     <form
       onSubmit={(event) => {
         event.preventDefault();
-        const pill = pillFromEntryIn(editor, entry);
-
-        if (pill !== null) {
-          applyFormulaEdit(editor, element, pill);
-        }
-
+        submitFormulaEntry(editor, element, entry);
         onDone();
       }}
     >

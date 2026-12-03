@@ -52,3 +52,17 @@ export const pillNode = ({ name, source }: Pill) => {
 
   return node;
 };
+
+export const convertFormulaToText = (editor: SlateEditor, element: TElement) => {
+  const path = editor.api.findPath(element);
+
+  if (path === undefined) {
+    return;
+  }
+
+  const text = entryTextOf(pillOf(element));
+  editor.tf.withoutNormalizing(() => {
+    editor.tf.removeNodes({ at: path });
+    editor.tf.insertNodes({ text }, { at: path, select: true });
+  });
+};

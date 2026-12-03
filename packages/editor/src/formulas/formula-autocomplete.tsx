@@ -1,16 +1,11 @@
 import { useMemo } from "react";
 import { SigmaIcon } from "lucide-react";
-import { KEYS, createTSlatePlugin } from "platejs";
-import type { PluginConfig, TElement } from "platejs";
+import type { TElement } from "platejs";
 import { PlateElement, useEditorRef } from "platejs/react";
 import type { PlateElementProps } from "platejs/react";
-import { withTriggerCombobox } from "@platejs/combobox";
-import type { TriggerComboboxPluginOptions } from "@platejs/combobox";
 
 import { InlineCombobox, matchesWords } from "@repo/editor/inline-combobox";
 import type { PickerRow } from "@repo/editor/inline-combobox";
-import { FORMULA_INPUT_KEY } from "@repo/editor/headless/formula-input-key";
-import { formulaInputBasePlugin } from "@repo/editor/headless/kits/picker-input-base";
 import { stringProp } from "@repo/editor/headless/node-props";
 import { completeFormulaFromPicker } from "@repo/editor/formulas/formula-insert";
 import { pillEntries, pillOf } from "@repo/editor/headless/formulas/pill-nodes";
@@ -44,7 +39,7 @@ const variableRows = (editorChildren: readonly TElement[]) => {
 const variableMatches = (variable: VariableRow, query: string) =>
   matchesWords([variable.name], query);
 
-const FormulaInputElement = (props: PlateElementProps) => {
+export const FormulaInputElement = (props: PlateElementProps) => {
   const { element } = props;
   const editor = useEditorRef();
 
@@ -80,19 +75,3 @@ const FormulaInputElement = (props: PlateElementProps) => {
     </PlateElement>
   );
 };
-
-type FormulaTriggerConfig = PluginConfig<"formula_trigger", TriggerComboboxPluginOptions>;
-
-export const FormulaAutocompleteKit = [
-  createTSlatePlugin<FormulaTriggerConfig>({
-    key: "formula_trigger",
-    options: {
-      createComboboxInput: () => ({ children: [{ text: "" }], type: FORMULA_INPUT_KEY }),
-      trigger: "{",
-      triggerPreviousCharPattern: /^\{$/u,
-      triggerQuery: (editor) =>
-        !editor.api.some({ match: { type: [editor.getType(KEYS.codeBlock)] } }),
-    },
-  }).overrideEditor(withTriggerCombobox),
-  formulaInputBasePlugin.withComponent(FormulaInputElement),
-];
