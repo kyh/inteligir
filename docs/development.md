@@ -215,6 +215,6 @@ header says what it pins, and `tools/repo-guards` holds the one rule that
 spans workspaces and no tool checks: product words. The cloud's suites are
 `@repo/service`'s, under node, a database suite on its own clone of a pushed
 template on the server `TEST_POSTGRES_URL` names, which `pnpm db:start` writes
-(`packages/service/README.md` § Testing); `@repo/web`'s are the site's under node and the library tab's under
-jsdom. A suite that reads generated types (the extension's) needs its
+(`packages/service/README.md` § Testing); `@repo/web`'s cover the site's and the library tab's logic. No suite renders a
+component: tests are node suites over substantial logic. A suite that reads generated types (the extension's) needs its
 workspace's `generate` first, which `turbo run` does.

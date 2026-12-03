@@ -22,10 +22,9 @@ The guards, vendored code, the toolchain's pins and the build's rules.
   `apps/desktop/electron.vite.config.ts`.
 - **The React Compiler is on for every bundle** (owner decision), Next's
   `reactCompiler` for the site and react.dev's Vite path for the extension,
-  every DOM suite compiles its sources the same way, and a hand `useMemo` or
-  `useCallback` stays only as an effect's dependency or where the compiler would
-  key a value wrongly. Why: the suites run what ships, a `compiled-under-test`
-  case fails without the preset, and the compiler memoizes the rest.
+  and a hand `useMemo` or `useCallback` stays only as an effect's dependency or
+  where the compiler would key a value wrongly. Why: the compiler memoizes the
+  rest.
   `apps/web/next.config.ts`, `apps/extension/wxt.config.ts`,
   `apps/mobile/app.config.js`.
 - **A hook or component defined inside a function fails the extension's and the

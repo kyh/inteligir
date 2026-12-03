@@ -5,7 +5,7 @@ import landmines from "ultracite/oxlint/landmines";
 import next from "ultracite/oxlint/next";
 import react from "ultracite/oxlint/react";
 
-const tests = ["**/test-support/**", "**/*.test.ts", "**/*.test.tsx"];
+const tests = ["**/test-support/**", "**/*.test.ts"];
 
 const NODE = "^node:";
 const NODE_OR_REACT = "^(?:node:|react(?:-dom)?(?:/|$))";
