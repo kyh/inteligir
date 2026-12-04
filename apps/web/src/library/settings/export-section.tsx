@@ -3,7 +3,7 @@ import { Button } from "@repo/ui/components/button";
 
 import { usePageLibrary } from "../cloud/library-context.tsx";
 import { useOnline } from "../cloud/needs-connection.tsx";
-import { startExport, stopExport, useExportRun } from "../export/export-run.ts";
+import { isRunning, startExport, stopExport, useExportRun } from "../export/export-run.ts";
 import { exportSentence } from "./export-sentence.ts";
 import { Row, Section } from "./settings-chrome.tsx";
 
@@ -11,7 +11,7 @@ const ExportRow = () => {
   const { cloud } = usePageLibrary();
   const online = useOnline();
   const run = useExportRun();
-  const running = run.kind === "listing" || run.kind === "writing";
+  const running = isRunning(run);
 
   return (
     <>
