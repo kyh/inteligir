@@ -240,11 +240,13 @@ DOM (`oxlint.config.ts`).
   reading is never asked by a write that rolled back nor lost by one that
   landed, a save calls no model, and the built-in agent reads the web itself, so
   its turn holds nothing back. `packages/service/src/library/library-fills.ts`.
-- **A landing asks the jobs its item's change calls for, a file's text and a
-  snooze's wake, each job's module saying when from the fields before and
-  after.** A caller that lands cannot forget an ask, so Undo and a bulk write
-  ask as the screens do; a sweep's set statements read no fields, so it asks
-  beside them. `packages/service/src/library/library-landing.ts`.
+- **A landing asks the jobs its item's change calls for, a link's reading, a
+  file's text and a snooze's wake, each job's module saying when from the
+  fields before and after.** A caller that lands cannot forget an ask, so Undo,
+  an import and a feed ask as a save does, and an edit to a link still waiting
+  leaves its reading's tries alone; a set statement asks over the rows it
+  moved, and Refresh asks a waiting link's reading again itself.
+  `packages/service/src/library/library-landing.ts`.
 - **A landing writes an item's tag rows only when its derived tags move, and
   its search row only when its body or its derived search text does.** The
   vector's rebuild is most of a pin, a move or a delete by id, and comparing

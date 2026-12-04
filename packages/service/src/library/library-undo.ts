@@ -20,7 +20,6 @@ import { FILING_RULES_STATE, filingRulesIn, putFilingRules } from "../agent/agen
 import { ROUTINE_STATE, routineState } from "../agent/routines.ts";
 import { undoStates } from "./change-set-state.ts";
 import type { SetState } from "./change-set-state.ts";
-import { askFills } from "./library-fills.ts";
 import { landItem, landNewItems } from "./library-landing.ts";
 import type { LiveItemRow } from "./library-landing.ts";
 import { refuse } from "./library-refusal.ts";
@@ -409,7 +408,6 @@ const undoLot = async (
     refuse(first);
   }
 
-  await askFills(scope, reverted);
   const keptIds = new Set(verdict.kept.map((kept) => `${kept.setId}/${kept.itemId}`));
   await dropEntries(
     scope,

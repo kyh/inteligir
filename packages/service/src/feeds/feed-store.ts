@@ -6,7 +6,6 @@ import { feed, job } from "@repo/db/library-schema";
 import { and, asc, count, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 
-import { askFills } from "../library/library-fills.ts";
 import { mintLibraryId } from "../library/library-ids.ts";
 import { landNewItems } from "../library/library-landing.ts";
 import { parentOfTarget } from "../library/library-parents.ts";
@@ -218,13 +217,7 @@ const landPosts = async (
 
   const outcomes = await landNewItems(scope, made);
 
-  const landed = outcomes.flatMap((outcome, at) =>
-    outcome.ok ? [{ ...outcome.value, cover: made[at]?.cover ?? null }] : [],
-  );
-
-  await askFills(scope, landed);
-
-  return landed.length;
+  return outcomes.filter((outcome) => outcome.ok).length;
 };
 
 export const LIBRARY_FULL = "Your library is full, so new posts wait until there's room.";

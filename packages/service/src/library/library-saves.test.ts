@@ -167,6 +167,21 @@ dbSuite("saving a web address", () => {
       );
     });
 
+    it("keeps its reading's tries through an edit while it waits, and starts them over on asking again", async () => {
+      const { accountId, library } = await personalLibrary();
+      const saved = await library.items.saveLink({ url: "https://example.com/waiting" });
+      await db.update(job).set({ attempts: 3 }).where(eq(job.accountId, accountId));
+      await library.items.organize({ addTags: ["later"], ids: [saved.item.id], pinned: true });
+      assert.partialDeepStrictEqual(await fillJobs(accountId), [
+        { attempts: 3, id: `fill:${saved.item.id}` },
+      ]);
+
+      await library.items.refresh({ id: saved.item.id });
+      assert.partialDeepStrictEqual(await fillJobs(accountId), [
+        { attempts: 0, id: `fill:${saved.item.id}` },
+      ]);
+    });
+
     it("asks for its reading again when it comes back from Deleted still waiting, and not once read", async () => {
       const { accountId, library } = await personalLibrary();
       const saved = await library.items.saveLink({ url: "https://example.com/restored" });
