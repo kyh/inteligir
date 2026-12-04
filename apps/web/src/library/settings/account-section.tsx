@@ -198,7 +198,10 @@ const ModelKeyRow = () => {
             ? "Removed. The agent runs on the daily allowance again."
             : "Saved. The agent's next answer runs on your key.",
         );
-        await queryClient.invalidateQueries({ queryKey: orpc.library.agent.key() });
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: orpc.library.agent.status.key() }),
+          queryClient.invalidateQueries({ queryKey: orpc.library.agent.modelKey.key() }),
+        ]);
       },
     }),
   );

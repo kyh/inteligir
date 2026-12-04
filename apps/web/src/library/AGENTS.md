@@ -32,6 +32,10 @@ links; `shell/desktop-bridge.ts` the Mac app's update.
   by the write's options or by the flow that awaits it, never by a callback handed to `mutate`,
   since TanStack drops that with the screen that asked.
   `apps/web/src/library/cloud/library-writes.ts`.
+- **A write refreshes the reads it moves by each procedure's key, never the agent router's.**
+  `orpc.library.agent.key()` also names the open conversation's stream, a query that answers only
+  as its stream ends, so a write awaiting that invalidation stays pending for as long as a turn
+  runs. `apps/web/src/library/settings/account-section.tsx`.
 - **A cell call pauses offline and says so.** Every query and write of the tab's client runs with
   `networkMode: "online"`, so offline it waits under `NEEDS_CONNECTION`, the one sentence every
   device says, and a read's standing is one value, `cellStanding`; an import or export starts only
