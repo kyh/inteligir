@@ -608,12 +608,16 @@ DOM (`oxlint.config.ts`).
   kept.** eve runs a session past the rows the delete takes by cascade, the
   account is gone whatever its ends answer, and eve already ended an idle one.
   `packages/service/src/agent/deleted-account-sessions.ts`.
-- **A deleted thread is a tombstone at once, purged after the response, and
-  by the agent's cron every 15 minutes where that failed, those it never tried
-  first.** Ending its eve session can fail, and a row gone first would leave
-  the session running for nobody; the channel refuses the session's every
-  route but stop once its thread is deleted, and a few that keep failing must
-  not starve the rest. `packages/service/src/agent/agent-sessions.ts`.
+- **A deleted thread is a tombstone at once, its title and events gone in the
+  delete's own write; its eve session is ended after the response, and by the
+  agent's cron every 15 minutes where that failed, those it never tried first,
+  and the cron deletes the row a week on, once it holds no session.** The
+  tombstone's sequence is all that tells another device of the delete
+  (`library.changes`), and a week is the longest the phone keeps what it read;
+  a row gone before its session ended would leave the session running for
+  nobody, the channel refuses the session's every route but stop once its
+  thread is deleted, and a few ends that keep failing must not starve the
+  rest. `packages/service/src/agent/agent-sessions.ts`.
 - **A routine is a saved instruction the agent runs on its own, as a new
   conversation named for it: at a time on chosen days in the person's time
   zone, or every few hours; Run now runs it even paused. No trigger on new

@@ -152,7 +152,8 @@ every device shows it: a row of `agent_thread` over one eve session at a time,
 and its events as rows of `agent_thread_event`
 (`packages/service/src/agent/agent-sessions.ts`), which a device follows as one
 stream, the reply drawn as it is written (`packages/service/src/agent/relay.ts`).
-Deleting one hides it at once and ends its eve session after. The panel calls it
+Deleting one hides it and drops what it said at once, ends its eve session
+after, and keeps its id a week for the devices yet to ask. The panel calls it
 a conversation.
 
 ## The library

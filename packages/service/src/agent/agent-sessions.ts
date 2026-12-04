@@ -16,13 +16,14 @@ import { nextDayAt, refuseSendPastLimits, turnsLeftToday } from "./agent-limits.
 import { agentEnabled, switchedSchema, writeAgentEnabled } from "./agent-preference.ts";
 import type { ThreadRow } from "./agent-threads.ts";
 import {
+  endTried,
   openThread,
-  purgeThreadRow,
-  purgeTried,
-  retiredThreads,
+  purgeTombstones,
   retireThread,
   startedSession,
   threadOf,
+  tombstoneSessionEnded,
+  tombstonesHoldingSessions,
 } from "./agent-threads.ts";
 import type { AgentCaller, AgentMessage, AgentPlatform } from "./platform.ts";
 import { AgentPlatformError, isSessionEnded } from "./platform.ts";
@@ -308,9 +309,9 @@ export const setAgentEnabled = async (
   return switched;
 };
 
-type PurgeOutcome = "purged" | "kept" | "failed";
+type Ending = "ended" | "kept" | "failed";
 
-const purgeRetired = async (platform: AgentPlatform | null, row: ThreadRow) => {
+const endRetired = async (platform: AgentPlatform | null, row: ThreadRow) => {
   const { eveSessionId } = row;
 
   if (eveSessionId !== null) {
@@ -319,11 +320,10 @@ const purgeRetired = async (platform: AgentPlatform | null, row: ThreadRow) => {
     }
 
     await platform.end(callerOf(row), eveSessionId);
+    await tombstoneSessionEnded(row);
   }
 
-  await purgeThreadRow(row);
-
-  return "purged" as const;
+  return "ended" as const;
 };
 
 export const deleteAgentThread = async (
@@ -339,41 +339,49 @@ export const deleteAgentThread = async (
 
   if (runtime !== null) {
     runtime.background(async () => {
-      await purgeRetired(runtime.platform, row);
-    }, `purge deleted thread ${row.id}`);
+      await endRetired(runtime.platform, row);
+    }, `end the eve session of deleted thread ${row.id}`);
   }
 
   return { deleted: true } satisfies { deleted: true };
 };
 
-const PURGE_BATCH = 10;
+const END_BATCH = 10;
+
+const TOMBSTONE_KEPT_MS = 7 * 24 * 60 * 60 * 1000;
 
 export const purgeRetiredThreads = async (runtime: AgentRuntime | null, now = Date.now()) => {
-  const rows = await retiredThreads(PURGE_BATCH);
+  const rows = await tombstonesHoldingSessions(END_BATCH);
 
   const outcomes = await Promise.all(
     rows.map(async (row) => {
-      let outcome: PurgeOutcome = "failed";
+      let outcome: Ending = "failed";
 
       try {
-        outcome = await purgeRetired(runtime?.platform ?? null, row);
+        outcome = await endRetired(runtime?.platform ?? null, row);
       } catch (error) {
-        console.error({ event: "agent-purge-failed", threadId: row.id, ...errorFields(error) });
+        console.error({
+          event: "agent-thread-end-failed",
+          threadId: row.id,
+          ...errorFields(error),
+        });
       }
 
-      if (outcome !== "purged") {
-        await purgeTried(row, now);
+      if (outcome !== "ended") {
+        await endTried(row, now);
       }
 
       return outcome;
     }),
   );
 
-  const tally = { failed: 0, kept: 0, purged: 0 };
+  const tally = { ended: 0, failed: 0, kept: 0, purged: 0 };
 
   for (const outcome of outcomes) {
     tally[outcome] += 1;
   }
+
+  tally.purged = await purgeTombstones(now - TOMBSTONE_KEPT_MS);
 
   return tally;
 };

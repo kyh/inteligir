@@ -2,7 +2,7 @@ import type { threadEventRowSchema, threadRowSchema } from "@repo/contract/libra
 import { agentThread, agentThreadEvent, agentTurn } from "@repo/db/agent-schema";
 import { db } from "@repo/db/drizzle-client";
 import type { DbExecutor, Tx } from "@repo/db/drizzle-client";
-import { and, asc, desc, eq, gt, isNotNull, isNull, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { takeLibraryHead } from "../library/library-store.ts";
@@ -49,7 +49,7 @@ export const openThread = async (
   return await threadOf(accountId, thread.id);
 };
 
-type ThreadMove = Partial<Pick<ThreadRow, "deletedAt" | "status" | "updatedAt">>;
+type ThreadMove = Partial<Pick<ThreadRow, "deletedAt" | "status" | "title" | "updatedAt">>;
 
 export const moveThread = async (tx: Tx, accountId: string, threadId: string, move: ThreadMove) => {
   const seq = await takeLibraryHead(tx, accountId);
@@ -83,39 +83,53 @@ export const startedSession = async (
 };
 
 export const retireThread = async (accountId: string, threadId: string, now: number) =>
-  await db.transaction(async (tx) => await moveThread(tx, accountId, threadId, { deletedAt: now }));
+  await db.transaction(async (tx) => {
+    const retired = await moveThread(tx, accountId, threadId, { deletedAt: now, title: "" });
 
-export const retiredThreads = async (limit: number) =>
+    if (retired !== null) {
+      await tx
+        .delete(agentThreadEvent)
+        .where(
+          and(eq(agentThreadEvent.accountId, accountId), eq(agentThreadEvent.threadId, threadId)),
+        );
+    }
+
+    return retired;
+  });
+
+const tombstoneIs = (row: ThreadRow) =>
+  and(
+    eq(agentThread.accountId, row.accountId),
+    eq(agentThread.id, row.id),
+    isNotNull(agentThread.deletedAt),
+  );
+
+export const tombstonesHoldingSessions = async (limit: number) =>
   await db
     .select()
     .from(agentThread)
-    .where(isNotNull(agentThread.deletedAt))
+    .where(and(isNotNull(agentThread.deletedAt), isNotNull(agentThread.eveSessionId)))
     .orderBy(sql`${agentThread.purgeTriedAt} asc nulls first`, asc(agentThread.deletedAt))
     .limit(limit);
 
-export const purgeTried = async (row: ThreadRow, now: number) => {
-  await db
-    .update(agentThread)
-    .set({ purgeTriedAt: now })
-    .where(
-      and(
-        eq(agentThread.accountId, row.accountId),
-        eq(agentThread.id, row.id),
-        isNotNull(agentThread.deletedAt),
-      ),
-    );
+export const endTried = async (row: ThreadRow, now: number) => {
+  await db.update(agentThread).set({ purgeTriedAt: now }).where(tombstoneIs(row));
 };
 
-export const purgeThreadRow = async (row: ThreadRow) => {
+export const tombstoneSessionEnded = async (row: ThreadRow) => {
   await db
+    .update(agentThread)
+    .set({ eveSessionId: null, eveSessionStartedAt: null })
+    .where(tombstoneIs(row));
+};
+
+export const purgeTombstones = async (deletedBefore: number) => {
+  const purged = await db
     .delete(agentThread)
-    .where(
-      and(
-        eq(agentThread.accountId, row.accountId),
-        eq(agentThread.id, row.id),
-        isNotNull(agentThread.deletedAt),
-      ),
-    );
+    .where(and(lt(agentThread.deletedAt, deletedBefore), isNull(agentThread.eveSessionId)))
+    .returning({ id: agentThread.id });
+
+  return purged.length;
 };
 
 type ThreadListed = z.infer<typeof threadRowSchema>;

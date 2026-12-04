@@ -19,7 +19,12 @@ import { personalLibrary } from "../test-support/library.fixture.ts";
 import { caughtUp, readStream, rowsOf } from "../test-support/thread-reads.test-utils.ts";
 import { runAgentCron } from "../eve/agent-cron.ts";
 import { mintLibraryId } from "../library/library-ids.ts";
-import { cancelAgentTurn, deleteAgentThread, sendToAgent } from "./agent-sessions.ts";
+import {
+  cancelAgentTurn,
+  deleteAgentThread,
+  purgeRetiredThreads,
+  sendToAgent,
+} from "./agent-sessions.ts";
 import type { AgentRuntime } from "./runtime.ts";
 
 const CREATE_NOTE = 'call create_note {"markdown":"Water the **garden**.","title":"Garden"}';
@@ -321,7 +326,7 @@ dbSuite("the built-in agent's conversations", () => {
     });
   });
 
-  it("deletes a thread out of reach at once, then its rows and its eve session", async () => {
+  it("deletes a thread out of reach at once with what it said, ends its eve session, and keeps its id a week for the devices yet to ask", async () => {
     const { accountId, library } = await personalLibrary();
     const { threadId } = await sendToAgent(runtime, accountId, { text: CREATE_NOTE });
     await platform.turnsSettled();
@@ -333,24 +338,33 @@ dbSuite("the built-in agent's conversations", () => {
     await assert.rejects(sendToAgent(runtime, accountId, { text: "Hi", threadId }), {
       code: "NOT_FOUND",
     });
+    assert.partialDeepStrictEqual(await rowCounts(threadId), { events: 0, threads: 1 });
 
     await settled();
-    assert.deepStrictEqual(await rowCounts(threadId), { events: 0, threads: 0, turns: 0 });
     assert.strictEqual(platform.session(platform.sessionFor(threadId, 1) ?? "").ended, true);
+    const [tombstone] = await db.select().from(agentThread).where(eq(agentThread.id, threadId));
+    assert.partialDeepStrictEqual(tombstone, { eveSessionId: null, title: "" });
+
+    const deletedAt = tombstone?.deletedAt ?? 0;
+    await purgeRetiredThreads(runtime, deletedAt + WEEK_MS);
+    assert.partialDeepStrictEqual(await rowCounts(threadId), { threads: 1 });
+    await purgeRetiredThreads(runtime, deletedAt + WEEK_MS + 1);
+    assert.deepStrictEqual(await rowCounts(threadId), { events: 0, threads: 0, turns: 0 });
   });
 
-  it("purges by the agent's cron a deleted thread whose session couldn't be ended then", async () => {
+  it("ends by the agent's cron a deleted thread's session that couldn't be ended then", async () => {
     const { accountId } = await personalLibrary();
     const { threadId } = await sendToAgent(runtime, accountId, { text: "Hello" });
     await platform.turnsSettled();
     await deleteAgentThread(null, accountId, threadId);
-    assert.partialDeepStrictEqual(await rowCounts(threadId), { threads: 1 });
+    const sessionId = platform.sessionFor(threadId, 1) ?? "";
+    assert.strictEqual(platform.session(sessionId).ended, false);
 
     const { threads } = await runAgentCron(runtime);
     assert.strictEqual(threads.failed, 0);
-    assert.ok(threads.purged >= 1);
-    assert.deepStrictEqual(await rowCounts(threadId), { events: 0, threads: 0, turns: 0 });
-    assert.strictEqual(platform.session(platform.sessionFor(threadId, 1) ?? "").ended, true);
+    assert.ok(threads.ended >= 1);
+    assert.strictEqual(platform.session(sessionId).ended, true);
+    assert.partialDeepStrictEqual(await rowCounts(threadId), { threads: 1 });
   });
 
   it("settles by the agent's cron a turn stranded open, idling its thread, sealing its set and keeping its end once", async () => {
@@ -449,10 +463,10 @@ dbSuite("the built-in agent's conversations", () => {
     }
 
     const second = await runAgentCron(failing);
-    assert.partialDeepStrictEqual(second.threads, { purged: later.length });
+    assert.partialDeepStrictEqual(second.threads, { ended: later.length });
 
     for (const threadId of later) {
-      assert.partialDeepStrictEqual(await rowCounts(threadId), { threads: 0 });
+      assert.strictEqual(platform.session(platform.sessionFor(threadId, 1) ?? "").ended, true);
     }
   });
 
