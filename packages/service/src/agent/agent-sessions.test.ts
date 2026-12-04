@@ -9,7 +9,7 @@ import { changeSet } from "@repo/db/library-schema";
 import { dbSuite } from "@repo/db/test-database";
 import { and, count, eq, inArray, sql } from "drizzle-orm";
 import assert from "node:assert/strict";
-import { beforeEach, it } from "node:test";
+import { beforeEach, it, mock } from "node:test";
 import { z } from "zod";
 
 import {
@@ -27,11 +27,13 @@ import {
   purgeRetiredThreads,
   sendToAgent,
 } from "./agent-sessions.ts";
+import { AgentPlatformError } from "./platform.ts";
 import type { AgentRuntime } from "./runtime.ts";
 
 const CREATE_NOTE = 'call create_note {"markdown":"Water the **garden**.","title":"Garden"}';
 
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+const HOUR_MS = 60 * 60 * 1000;
+const WEEK_MS = 7 * 24 * HOUR_MS;
 
 const deleting = (id: string) => `call delete_items {"ids":["${id}"]}`;
 
@@ -227,6 +229,53 @@ dbSuite("the built-in agent's conversations", () => {
       ["long 300", "And this too"],
     );
     assert.partialDeepStrictEqual(await library.agent.list({}), { threads: [{ id: opId }] });
+  });
+
+  it("lists no thread for a first message eve never took, takes its resend, and drops one never resent an hour on", async () => {
+    const { accountId, library } = await personalLibrary();
+    const opId = randomUUID();
+    const logged = mock.method(console, "error");
+
+    const away: AgentRuntime = {
+      ...runtime,
+      platform: {
+        ...platform,
+        createSession: async () => {
+          await Promise.resolve();
+          throw new AgentPlatformError("unavailable", "eve is away");
+        },
+      },
+    };
+
+    await assert.rejects(sendToAgent(away, accountId, { text: "Hello" }), {
+      code: "SERVICE_UNAVAILABLE",
+    });
+    await assert.rejects(sendToAgent(away, accountId, { opId, text: "Hello again" }), {
+      code: "SERVICE_UNAVAILABLE",
+    });
+    logged.mock.restore();
+    assert.deepStrictEqual(await library.agent.list({}), { cursor: null, threads: [] });
+
+    assert.deepStrictEqual(await sendToAgent(runtime, accountId, { opId, text: "Hello again" }), {
+      status: "running",
+      threadId: opId,
+    });
+    await platform.turnsSettled();
+    assert.partialDeepStrictEqual(await library.agent.list({}), { threads: [{ id: opId }] });
+
+    const threadsOf = async () => {
+      const rows = await db
+        .select({ id: agentThread.id })
+        .from(agentThread)
+        .where(eq(agentThread.accountId, accountId));
+
+      return rows.map(({ id }) => id);
+    };
+
+    const opened = await threadsOf();
+    assert.strictEqual(opened.length, 2);
+    await purgeRetiredThreads(runtime, Date.now() + HOUR_MS);
+    assert.deepStrictEqual(await threadsOf(), [opId]);
   });
 
   it("stops a running turn, which ends cancelled and leaves its thread idle", async () => {

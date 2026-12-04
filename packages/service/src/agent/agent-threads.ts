@@ -142,10 +142,21 @@ export const tombstoneSessionEnded = async (row: ThreadRow) => {
     .where(tombstoneIs(row));
 };
 
-export const purgeTombstones = async (deletedBefore: number) => {
+export const purgeSessionless = async (before: {
+  readonly deleted: number;
+  readonly opened: number;
+}) => {
   const purged = await db
     .delete(agentThread)
-    .where(and(lt(agentThread.deletedAt, deletedBefore), isNull(agentThread.eveSessionId)))
+    .where(
+      and(
+        isNull(agentThread.eveSessionId),
+        or(
+          lt(agentThread.deletedAt, before.deleted),
+          and(isNull(agentThread.deletedAt), lt(agentThread.createdAt, before.opened)),
+        ),
+      ),
+    )
     .returning({ id: agentThread.id });
 
   return purged.length;
@@ -169,7 +180,13 @@ export const listThreads = async (
   const rows = await db
     .select()
     .from(agentThread)
-    .where(and(eq(agentThread.accountId, accountId), isNull(agentThread.deletedAt)))
+    .where(
+      and(
+        eq(agentThread.accountId, accountId),
+        isNull(agentThread.deletedAt),
+        isNotNull(agentThread.eveSessionId),
+      ),
+    )
     .orderBy(desc(agentThread.updatedAt), asc(agentThread.id))
     .offset(page.cursor)
     .limit(page.limit + 1);

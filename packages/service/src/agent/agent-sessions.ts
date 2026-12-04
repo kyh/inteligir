@@ -20,7 +20,7 @@ import {
   endTried,
   heldSession,
   openThread,
-  purgeTombstones,
+  purgeSessionless,
   retireThread,
   startedSession,
   threadOf,
@@ -360,6 +360,8 @@ const END_BATCH = 10;
 
 const TOMBSTONE_KEPT_MS = 7 * 24 * 60 * 60 * 1000;
 
+const UNBORN_KEPT_MS = 60 * 60 * 1000;
+
 export const purgeRetiredThreads = async (runtime: AgentRuntime | null, now = Date.now()) => {
   const rows = await tombstonesHoldingSessions(END_BATCH);
 
@@ -391,7 +393,10 @@ export const purgeRetiredThreads = async (runtime: AgentRuntime | null, now = Da
     tally[outcome] += 1;
   }
 
-  tally.purged = await purgeTombstones(now - TOMBSTONE_KEPT_MS);
+  tally.purged = await purgeSessionless({
+    deleted: now - TOMBSTONE_KEPT_MS,
+    opened: now - UNBORN_KEPT_MS,
+  });
 
   return tally;
 };

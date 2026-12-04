@@ -548,6 +548,12 @@ DOM (`oxlint.config.ts`).
   by the session id it read, and eve keys a create by its operation id, never
   the message's op id, so a resend sent on to the session would reach the turn
   twice. `packages/service/src/agent/agent-sessions.ts`.
+- **A thread is listed once it holds a session, and one an hour old that never
+  got its first is deleted by the agent's cron.** The row precedes the create,
+  since the channel admits a create only for a live thread, so a first message
+  eve never took leaves a row: unlisted, it is a conversation on no device, a
+  resend under its op id still finds it, and an hour outlasts any send still
+  creating its session. `packages/service/src/agent/agent-threads.ts`.
 - **The record hook keeps what eve did as rows keyed by where eve recorded it,
   and a turn by its eve turn id in its session.** eve delivers a hook at least
   once and numbers turns per session, so a replay writes nothing and session
