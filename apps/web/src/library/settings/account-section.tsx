@@ -62,6 +62,7 @@ const DevicesRow = () => {
                     variant="ghost"
                     className="ml-auto"
                     aria-label={`Sign out ${device.name}`}
+                    disabled={revoke.isPending && revoke.variables.id === device.id}
                     onClick={() => {
                       revoke.mutate({ id: device.id });
                     }}
@@ -116,6 +117,7 @@ const AssistantsRow = () => {
                     variant="ghost"
                     className="ml-auto"
                     aria-label={`Disconnect ${assistant.clientName}`}
+                    disabled={revoke.isPending && revoke.variables.grantId === assistant.grantId}
                     onClick={() => {
                       revoke.mutate({ grantId: assistant.grantId });
                     }}
