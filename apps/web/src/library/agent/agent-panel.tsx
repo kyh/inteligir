@@ -21,7 +21,9 @@ import { Plus as PlusIcon } from "@untitledui/icons";
 import { useEffect, useRef } from "react";
 import { useStore } from "zustand";
 
+import { cellStanding } from "../cloud/cell-standing.ts";
 import { useLibraryQueries, usePageLibrary } from "../cloud/library-context.tsx";
+import { CellAnswer } from "../cloud/needs-connection.tsx";
 import { refusalText } from "@repo/contract/rpc/refusal-text";
 import { relativeTimeLabel, useNow } from "../relative-time.ts";
 import { announceUndo } from "./undo-answer.ts";
@@ -146,35 +148,39 @@ const Block = ({
 };
 
 const ThreadList = ({ onThread }: { onThread: (threadId: string | null) => void }) => {
-  const threads = useQuery(useLibraryQueries().threads()).data?.threads ?? [];
+  const listed = useQuery(useLibraryQueries().threads());
   const nowMs = useNow();
 
-  if (threads.length === 0) {
-    return <p className="m-0 px-3 py-2 text-body text-muted-foreground">{EMPTY_WORDS}</p>;
-  }
-
   return (
-    <ul className="m-0 flex list-none flex-col p-1" aria-label="Conversations">
-      {threads
-        .toSorted((a, b) => b.updatedAt - a.updatedAt)
-        .map((thread) => (
-          <li key={thread.id}>
-            <Button
-              variant="ghost"
-              className="w-full justify-start"
-              data-thread-id={thread.id}
-              onClick={() => {
-                onThread(thread.id);
-              }}
-            >
-              <span className="truncate">{thread.title}</span>
-              <span className="ml-auto shrink-0 text-caption text-muted-foreground">
-                {statusWords(thread.status) || relativeTimeLabel(thread.updatedAt, nowMs)}
-              </span>
-            </Button>
-          </li>
-        ))}
-    </ul>
+    <CellAnswer query={listed} failed="Your conversations couldn't be read.">
+      {({ threads }) =>
+        threads.length === 0 ? (
+          <p className="m-0 px-3 py-2 text-body text-muted-foreground">{EMPTY_WORDS}</p>
+        ) : (
+          <ul className="m-0 flex list-none flex-col p-1" aria-label="Conversations">
+            {threads
+              .toSorted((a, b) => b.updatedAt - a.updatedAt)
+              .map((thread) => (
+                <li key={thread.id}>
+                  <Button
+                    variant="ghost"
+                    className="w-full justify-start"
+                    data-thread-id={thread.id}
+                    onClick={() => {
+                      onThread(thread.id);
+                    }}
+                  >
+                    <span className="truncate">{thread.title}</span>
+                    <span className="ml-auto shrink-0 text-caption text-muted-foreground">
+                      {statusWords(thread.status) || relativeTimeLabel(thread.updatedAt, nowMs)}
+                    </span>
+                  </Button>
+                </li>
+              ))}
+          </ul>
+        )
+      }
+    </CellAnswer>
   );
 };
 
@@ -186,19 +192,18 @@ const onSendRefused = (cause: unknown) => {
   toast.error(sendRefusalWords(cause, Date.now()));
 };
 
-const Conversation = ({
+const ConversationRows = ({
+  conversation: { blocks, underWay },
   threadId,
   flushOpen,
 }: {
+  conversation: ReturnType<typeof conversationOf>;
   threadId: string;
   flushOpen: () => Promise<void>;
 }) => {
   const { client, orpc } = usePageLibrary().wire;
   const queryClient = useQueryClient();
-  const queries = useLibraryQueries();
-  const followed = useQuery(queries.threadEvents(threadId)).data;
-  const { blocks, underWay } = conversationOf(followed?.rows ?? [], followed?.draft ?? "");
-  const undoable = useQuery(queries.undoable(threadId)).data?.turns ?? [];
+  const undoable = useQuery(useLibraryQueries().undoable(threadId)).data?.turns ?? [];
   const cancel = useMutation(orpc.library.agent.cancel.mutationOptions({ onError: onRefused }));
 
   const undo = useMutation(
@@ -267,6 +272,36 @@ const Conversation = ({
           )}
         </div>
       </div>
+    </div>
+  );
+};
+
+const Conversation = ({
+  threadId,
+  flushOpen,
+}: {
+  threadId: string;
+  flushOpen: () => Promise<void>;
+}) => {
+  const followed = useQuery(useLibraryQueries().threadEvents(threadId));
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      {cellStanding(followed).kind === "missing" ? (
+        <p className="m-0 px-3 py-2 text-body text-muted-foreground">
+          This conversation isn’t here.
+        </p>
+      ) : (
+        <CellAnswer query={followed} failed="This conversation couldn't be read.">
+          {({ draft, rows }) => (
+            <ConversationRows
+              conversation={conversationOf(rows, draft)}
+              threadId={threadId}
+              flushOpen={flushOpen}
+            />
+          )}
+        </CellAnswer>
+      )}
     </div>
   );
 };
