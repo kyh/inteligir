@@ -5,6 +5,7 @@ import type { HeldNote, NoteSave, NoteSaved } from "@repo/contract/library/held-
 import { BODY_MAX_BYTES, bodyBytes } from "@repo/contract/library/library-wire";
 
 import { mergeBlocks } from "@repo/editor/headless/body/merge-blocks";
+import type { BodyReading } from "@repo/editor/headless/body/note-blocks";
 import type { NoteHost, NoteStanding, UnsentNote } from "@repo/editor/host-io";
 
 export const SAVE_PAUSE_MS = 1000;
@@ -13,13 +14,26 @@ const KEEPALIVE_MAX_BYTES = 60 * 1024;
 const RETRY_MS = 1000;
 
 export interface NoteBody {
-  readonly mine: () => BodyBlock[];
+  readonly mine: () => BodyReading;
   readonly lay: (blocks: readonly BodyBlock[]) => boolean;
 }
 
-export type NoteNotice = "conflict" | "deleted" | "agent" | "offline" | "full" | "file-missing";
+export type NoteNotice =
+  | "conflict"
+  | "deleted"
+  | "agent"
+  | "offline"
+  | "full"
+  | "too-large"
+  | "file-missing";
 
-const TAKES_EDITS: ReadonlySet<NoteNotice> = new Set(["agent", "full", "file-missing", "offline"]);
+const TAKES_EDITS: ReadonlySet<NoteNotice> = new Set([
+  "agent",
+  "full",
+  "too-large",
+  "file-missing",
+  "offline",
+]);
 
 export const takesNoEdit = (notice: NoteNotice | null) =>
   notice !== null && !TAKES_EDITS.has(notice);
@@ -87,6 +101,7 @@ export class NoteSaver {
   private requests = 0;
   private deleted = false;
   private full = false;
+  private tooLarge = false;
   private fileMissing: readonly BodyBlock[] | null = null;
   private offline = false;
   private kept = false;
@@ -259,7 +274,7 @@ export class NoteSaver {
 
     const mine = this.body?.mine() ?? null;
 
-    return mine === null || bodyBytes(mine) > KEEPALIVE_MAX_BYTES;
+    return mine?.kind !== "whole" || bodyBytes(mine.blocks) > KEEPALIVE_MAX_BYTES;
   };
 
   readonly keepsFile = (kept: Promise<void>) => {
@@ -300,7 +315,7 @@ export class NoteSaver {
   };
 
   readonly mine = () => {
-    const blocks = this.body?.mine() ?? null;
+    const blocks = this.body?.mine().blocks ?? null;
 
     return (blocks === null ? null : { blocks, title: this.title }) satisfies {
       readonly title: string;
@@ -402,6 +417,10 @@ export class NoteSaver {
       return "full" as const;
     }
 
+    if (this.tooLarge) {
+      return "too-large" as const;
+    }
+
     return (this.fileMissing === null ? null : "file-missing") satisfies NoteNotice | null;
   }
 
@@ -430,7 +449,7 @@ export class NoteSaver {
   private keptOnDevice() {
     const typed = this.body?.mine() ?? null;
 
-    return this.offline && typed !== null && this.keep(typed);
+    return this.offline && typed?.kind === "whole" && this.keep(typed.blocks);
   }
 
   private keep(blocks: readonly BodyBlock[]) {
@@ -513,9 +532,11 @@ export class NoteSaver {
       return;
     }
 
-    const blocks = body.mine();
+    const reading = body.mine();
+    const { blocks } = reading;
+    this.tooLarge = reading.kind === "partial";
 
-    if (sameBody(blocks, base.blocks)) {
+    if (!this.tooLarge && sameBody(blocks, base.blocks)) {
       this.dirtySince = null;
       this.forgetKept();
       this.emit();
@@ -535,7 +556,7 @@ export class NoteSaver {
     const outlives = bytes <= KEEPALIVE_MAX_BYTES;
     const refused = this.fileMissing !== null && sameBody(blocks, this.fileMissing);
 
-    if (this.full || refused || (leaving && !outlives)) {
+    if (this.full || this.tooLarge || refused || (leaving && !outlives)) {
       this.emit();
 
       return;
@@ -675,7 +696,7 @@ export class NoteSaver {
     }
 
     const { base } = this;
-    const mine = this.body?.mine() ?? null;
+    const mine = this.body?.mine().blocks ?? null;
 
     if (base === null || mine === null) {
       this.enter(IDLE);
@@ -761,7 +782,9 @@ export class NoteSaver {
       return;
     }
 
-    if (!sameBody(body.mine(), base.blocks)) {
+    const reading = body.mine();
+
+    if (reading.kind === "partial" || !sameBody(reading.blocks, base.blocks)) {
       this.lastEdit = Date.now();
       this.dirtySince = this.lastEdit;
     }

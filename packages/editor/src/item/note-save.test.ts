@@ -7,6 +7,8 @@ import { deferred } from "@repo/contract/deferred";
 import type { BodyBlock } from "@repo/contract/library/derive-item";
 import { BODY_MAX_BYTES } from "@repo/contract/library/library-wire";
 
+import type { BodyReading } from "../headless/body/note-blocks.ts";
+
 import type { Reach } from "../host-io.ts";
 import { memoryNotes } from "../test-support/memory-notes.test-utils.ts";
 import type { MemoryNotes } from "../test-support/memory-notes.test-utils.ts";
@@ -29,12 +31,20 @@ const textsOf = (blocks: readonly BodyBlock[] | undefined) =>
 class Editor implements NoteBody {
   blocks: readonly BodyBlock[];
   lays = true;
+  holdsTooLarge = false;
 
   constructor(blocks: readonly BodyBlock[]) {
     this.blocks = blocks;
   }
 
-  readonly mine = () => [...this.blocks] satisfies BodyBlock[];
+  readonly mine = () => {
+    const blocks = [...this.blocks];
+    const reading: BodyReading = this.holdsTooLarge
+      ? { blocks, kind: "partial" }
+      : { blocks, kind: "whole" };
+
+    return reading;
+  };
 
   readonly lay = (blocks: readonly BodyBlock[]) => {
     if (this.lays) {
@@ -506,6 +516,24 @@ describe("an open note's saves", () => {
     await advanceTimers(SAVE_PAUSE_MS);
     assert.strictEqual(openView(saver).notice, null);
     assert.deepStrictEqual(textsOf(notes.note(A)?.blocks), ["short again", "two"]);
+  });
+  it("stops saving while a block is too large to store, never sending the note without it", async () => {
+    const { editor, notes, saver } = await open();
+    editor.holdsTooLarge = true;
+    saver.edited();
+    await advanceTimers(SAVE_MAX_WAIT_MS);
+    assert.strictEqual(notes.sent.length, 0);
+    assert.strictEqual(openView(saver).notice, "too-large");
+    assert.strictEqual(takesNoEdit("too-large"), false);
+    assert.strictEqual(saver.unsaved(), true);
+    assert.strictEqual(saver.unloadLoses(), true);
+    assert.strictEqual(await saver.holds(), false);
+    editor.holdsTooLarge = false;
+    editor.blocks = [p("a1", "one, split"), p("a2", "two")];
+    saver.edited();
+    await advanceTimers(SAVE_PAUSE_MS);
+    assert.strictEqual(openView(saver).notice, null);
+    assert.deepStrictEqual(textsOf(notes.note(A)?.blocks), ["one, split", "two"]);
   });
 });
 

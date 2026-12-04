@@ -1,7 +1,8 @@
 import { ElementApi } from "platejs";
 import type { Descendant, TElement } from "platejs";
 
-import { storableBlockSchema } from "@repo/contract/library/library-nodes";
+import { libraryBlockSchema, storableBlockSchema } from "@repo/contract/library/library-nodes";
+import type { LibraryBlock } from "@repo/contract/library/library-nodes";
 
 import { PICKER_INPUT_TYPES } from "@repo/editor/headless/combobox-input";
 import { blockId } from "@repo/editor/headless/node-props";
@@ -19,16 +20,33 @@ const withoutPickers: (element: TElement) => TElement = (element) => ({
   }),
 });
 
-export const blockOfElement = (element: TElement) => {
+type ElementReading =
+  | { readonly kind: "block"; readonly block: LibraryBlock }
+  | { readonly kind: "too-large" }
+  | { readonly kind: "unstorable" };
+
+/** An element as the store takes it: its block, or why not, since one too large is words on screen. */
+export const readElement = (element: TElement) => {
   const id = blockId(element);
 
   if (id === undefined) {
-    return null;
+    return { kind: "unstorable" } satisfies ElementReading;
   }
 
-  const parsed = storableBlockSchema.safeParse(
-    namedBlockJson({ element: tidyBlock(withoutPickers(element)) }, id),
-  );
+  const json = namedBlockJson({ element: tidyBlock(withoutPickers(element)) }, id);
+  const parsed = storableBlockSchema.safeParse(json);
 
-  return parsed.success ? parsed.data : null;
+  if (parsed.success) {
+    return { block: parsed.data, kind: "block" } satisfies ElementReading;
+  }
+
+  return {
+    kind: libraryBlockSchema.safeParse(json).success ? "too-large" : "unstorable",
+  } satisfies ElementReading;
+};
+
+export const blockOfElement = (element: TElement) => {
+  const reading: ElementReading = readElement(element);
+
+  return reading.kind === "block" ? reading.block : null;
 };

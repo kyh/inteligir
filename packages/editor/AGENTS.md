@@ -135,6 +135,10 @@ and no read casts.
   would make the agent's edit stale, a read-only note drops keystrokes, and a hold whose stream
   dropped must not keep a note for good.
   `packages/editor/src/item/note-save.ts`, `packages/client/src/agent-note-holds.ts`.
+- **A note holding a block too large to store saves nothing until it is split, and says so.** Its
+  reading is partial (`bodyOfValue`), and the saver holds the save behind a notice as it does a
+  full note, since a save without the block deletes words still on screen; an agent's edit that
+  would grow one is refused. `packages/editor/src/headless/body/note-blocks.ts`.
 - **A paste of more than half of what a note holds is refused whole.** The note's next save would
   be refused as full, taking the typing around the paste with it.
   `packages/editor/src/item/paste-cap.ts`.

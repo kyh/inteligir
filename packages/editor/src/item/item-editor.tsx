@@ -10,7 +10,7 @@ import { toast } from "@repo/ui/lib/toast";
 import { cn } from "@repo/ui/lib/cn";
 
 import { layBody } from "@repo/editor/headless/body/lay-body";
-import { blocksOfValue, editorValueOf } from "@repo/editor/headless/body/note-blocks";
+import { bodyOfValue, editorValueOf } from "@repo/editor/headless/body/note-blocks";
 import { Editor, EditorContainer, editorColumnPx } from "@repo/editor/editor-chrome";
 import { useEditorProfile } from "@repo/editor/editor-profile";
 import { getEditorHostActions, getEditorHostIo } from "@repo/editor/host-io";
@@ -42,6 +42,8 @@ const NOTICES: Record<NoteNotice, string> = {
     "A file in this note isn't in your library anymore, so what you type isn't saved. Remove it to save again.",
   full: "This note is longer than a note can be, so what you type isn't saved. Shorten it, or copy what you need into a new note.",
   offline: OFFLINE_KEEPS,
+  "too-large":
+    "A block in this note is longer than one block can be, so what you type isn't saved. Split it into shorter blocks.",
 };
 
 const SHOW_LATEST = "Show the latest";
@@ -161,7 +163,7 @@ const SavedSurface = ({ itemId, saver, blocks, notice }: SavedSurfaceProps) => {
 
           return layBody(editor, next);
         },
-        mine: () => blocksOfValue(editor.children),
+        mine: () => bodyOfValue(editor.children),
       }),
     [editor, saver],
   );
