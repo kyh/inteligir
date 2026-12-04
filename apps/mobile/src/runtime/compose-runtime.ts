@@ -366,7 +366,12 @@ export const composeRuntime = (args: ComposeRuntimeArgs) => {
       try {
         kept = await args.auth.cookie();
       } catch (error) {
-        login.fail(`The saved sign-in could not be read: ${messageOf(error)}`);
+        move({
+          kind: "signed-out",
+          notice: `The saved sign-in could not be read: ${messageOf(error)}`,
+        });
+
+        return;
       }
 
       if (kept === null) {

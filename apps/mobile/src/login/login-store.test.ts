@@ -3,9 +3,17 @@ import { describe, it } from "node:test";
 import { fakePhoneAuth } from "../test-support/fake-phone-auth.test-utils.ts";
 import type { FakePhoneAuth } from "../test-support/fake-phone-auth.test-utils.ts";
 import { createLoginStore } from "./login-store.ts";
+import type { LoginState } from "./login-store.ts";
 
 const REQUEST = { code: "123456", email: "ada@example.com" };
 const NEW_ACCOUNT = { ...REQUEST, inviteCode: "INVITE-1", name: "Ada" };
+const DETAILS = { status: { kind: "idle" }, step: { kind: "details" } };
+const CODE_STEP = { kind: "code", sentTo: "ada@example.com" } satisfies LoginState["step"];
+
+const failedAt = (step: LoginState["step"], message: string) => ({
+  status: { kind: "failed", message },
+  step,
+});
 
 const storeOver = (fake: FakePhoneAuth, opens = true) => {
   let opened = 0;
@@ -30,13 +38,13 @@ describe("the phone's sign-in", () => {
     const fake = fakePhoneAuth();
     const { opened, store } = storeOver(fake);
     const first = store.login(REQUEST);
-    assert.deepStrictEqual(store.get(), { kind: "signing-in" });
+    assert.deepStrictEqual(store.get(), { status: { kind: "busy" }, step: CODE_STEP });
     await store.login(REQUEST);
     await first;
 
     assert.deepStrictEqual(fake.calls, ["signIn"]);
     assert.strictEqual(opened(), 1);
-    assert.deepStrictEqual(store.get(), { kind: "idle" });
+    assert.deepStrictEqual(store.get(), DETAILS);
   });
 
   for (const [answer, said] of [
@@ -63,7 +71,7 @@ describe("the phone's sign-in", () => {
       const { opened, store } = storeOver(fake);
       fake.answer(answer);
       await store.login(REQUEST);
-      assert.deepStrictEqual(store.get(), { kind: "failed", message: said });
+      assert.deepStrictEqual(store.get(), failedAt(CODE_STEP, said));
       assert.strictEqual(opened(), 0);
     });
   }
@@ -78,11 +86,11 @@ describe("the phone's sign-in", () => {
       [{ ...REQUEST, email: "ada@" }, "Check your email address."],
     ] as const) {
       await store.login(request);
-      assert.deepStrictEqual(store.get(), { kind: "failed", message: said });
+      assert.deepStrictEqual(store.get(), failedAt({ kind: "details" }, said));
     }
 
-    assert.strictEqual(await store.sendSignInCode("ada@"), false);
-    assert.deepStrictEqual(store.get(), { kind: "failed", message: "Check your email address." });
+    await store.sendSignInCode("ada@");
+    assert.deepStrictEqual(store.get(), failedAt({ kind: "details" }, "Check your email address."));
     assert.deepStrictEqual(fake.calls, []);
   });
 
@@ -91,10 +99,10 @@ describe("the phone's sign-in", () => {
     fake.keepNothing();
     const { opened, store } = storeOver(fake);
     await store.login(REQUEST);
-    assert.deepStrictEqual(store.get(), {
-      kind: "failed",
-      message: "This iPhone couldn't keep your sign-in.",
-    });
+    assert.deepStrictEqual(
+      store.get(),
+      failedAt(CODE_STEP, "This iPhone couldn't keep your sign-in."),
+    );
     assert.deepStrictEqual(fake.calls, ["signIn", "signOut"]);
     assert.strictEqual(opened(), 0);
   });
@@ -103,25 +111,57 @@ describe("the phone's sign-in", () => {
     const fake = fakePhoneAuth();
     const { store } = storeOver(fake, false);
     await store.login(REQUEST);
-    assert.deepStrictEqual(store.get(), {
-      kind: "failed",
-      message: "The library on this iPhone couldn't be opened.",
-    });
+    assert.deepStrictEqual(
+      store.get(),
+      failedAt(CODE_STEP, "The library on this iPhone couldn't be opened."),
+    );
     assert.deepStrictEqual(fake.calls, ["signIn", "signOut"]);
     assert.strictEqual(fake.held(), null);
   });
 });
 
 describe("the phone's sign-in code", () => {
-  it("is asked once for the email, and says it went", async () => {
+  it("is asked once for the email, then asks for the code sent to it", async () => {
     const fake = fakePhoneAuth();
     const { store } = storeOver(fake);
     const asked = store.sendSignInCode(" ada@example.com ");
-    assert.deepStrictEqual(store.get(), { kind: "signing-in" });
-    assert.strictEqual(await store.sendSignInCode("ada@example.com"), false);
-    assert.strictEqual(await asked, true);
+    assert.deepStrictEqual(store.get(), { status: { kind: "busy" }, step: { kind: "details" } });
+    await store.sendSignInCode("ada@example.com");
+    await asked;
     assert.deepStrictEqual(fake.calls, ["sendSignInCode"]);
-    assert.deepStrictEqual(store.get(), { kind: "idle" });
+    assert.deepStrictEqual(store.get(), { status: { kind: "idle" }, step: CODE_STEP });
+  });
+
+  it("keeps the code step when a new code is refused", async () => {
+    const fake = fakePhoneAuth();
+    const { store } = storeOver(fake);
+    await store.sendSignInCode("ada@example.com");
+    fake.answer({ code: null, kind: "refused", message: "Too many requests.", status: 429 });
+    await store.sendSignInCode("ada@example.com");
+    assert.deepStrictEqual(store.get(), failedAt(CODE_STEP, "Too many requests."));
+  });
+
+  it("drops the code step's refusal when another email is used", async () => {
+    const fake = fakePhoneAuth();
+    const { store } = storeOver(fake);
+    await store.sendSignInCode("ada@example.com");
+    fake.answer({ code: "INVALID_OTP", kind: "refused", message: "Invalid OTP", status: 400 });
+    await store.login(REQUEST);
+    store.back();
+    assert.deepStrictEqual(store.get(), DETAILS);
+  });
+
+  it("stays on the code step while a code is being entered", async () => {
+    const fake = fakePhoneAuth();
+    const { store } = storeOver(fake);
+    fake.answer({ code: "INVALID_OTP", kind: "refused", message: "Invalid OTP", status: 400 });
+    const entering = store.login(REQUEST);
+    store.back();
+    await entering;
+    assert.deepStrictEqual(
+      store.get(),
+      failedAt(CODE_STEP, "That code didn't work. Check it, or send a new one."),
+    );
   });
 
   it("is refused at sign-up in the gate's own sentence", async () => {
@@ -133,14 +173,11 @@ describe("the phone's sign-in code", () => {
       message: "That invite code doesn't work.",
       status: 403,
     });
-    assert.strictEqual(
-      await store.sendSignUpCode({ email: "ada@example.com", inviteCode: "INVITE-1" }),
-      false,
+    await store.sendSignUpCode({ email: "ada@example.com", inviteCode: "INVITE-1" });
+    assert.deepStrictEqual(
+      store.get(),
+      failedAt({ kind: "details" }, "That invite code doesn't work."),
     );
-    assert.deepStrictEqual(store.get(), {
-      kind: "failed",
-      message: "That invite code doesn't work.",
-    });
     assert.deepStrictEqual(fake.calls, ["sendSignUpCode"]);
   });
 });
@@ -152,7 +189,7 @@ describe("the phone's sign-up", () => {
     await store.signUp(NEW_ACCOUNT);
     assert.deepStrictEqual(fake.calls, ["signUp"]);
     assert.strictEqual(opened(), 1);
-    assert.deepStrictEqual(store.get(), { kind: "idle" });
+    assert.deepStrictEqual(store.get(), DETAILS);
   });
 
   it("says the gate's refusal in the gate's own sentence", async () => {
@@ -165,10 +202,7 @@ describe("the phone's sign-up", () => {
       status: 403,
     });
     await store.signUp(NEW_ACCOUNT);
-    assert.deepStrictEqual(store.get(), {
-      kind: "failed",
-      message: "That invite code doesn't work.",
-    });
+    assert.deepStrictEqual(store.get(), failedAt(CODE_STEP, "That invite code doesn't work."));
     assert.strictEqual(opened(), 0);
   });
 });
