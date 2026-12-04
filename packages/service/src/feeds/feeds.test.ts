@@ -1,17 +1,23 @@
 import { createRouterClient } from "@orpc/server";
 import { db } from "@repo/db/drizzle-client";
-import { feed, job } from "@repo/db/library-schema";
+import { feed, file, job } from "@repo/db/library-schema";
 import { dbSuite } from "@repo/db/test-database";
 import { and, eq } from "drizzle-orm";
 import assert from "node:assert/strict";
 import { it } from "node:test";
 
+import { env } from "../env.ts";
 import { pageFetch } from "../fill/page-fetch.ts";
 import { leasedRun } from "../jobs/job-kinds.ts";
 import { libraryRouter } from "../rpc/library-router.ts";
 import { htmlPage, serveWeb } from "../test-support/fill-web.test-utils.ts";
 import type { Route } from "../test-support/fill-web.test-utils.ts";
-import { createFolder, makeAccount, sessionPrincipal } from "../test-support/library.fixture.ts";
+import {
+  createFolder,
+  makeAccount,
+  seedFile,
+  sessionPrincipal,
+} from "../test-support/library.fixture.ts";
 import { askMissingChecks } from "./feed-store.ts";
 import { feedRows } from "./feed-rows.ts";
 import { feedRun } from "./feed-run.ts";
@@ -185,6 +191,53 @@ dbSuite("following a feed", () => {
     const [row] = await feedsOf(libraryOver(accountId, down));
     assert.ok((row?.failure ?? "").length > 0);
     assert.strictEqual(row?.landed, 0);
+  });
+
+  it("takes the ten newest on the first check that lists, after one that failed or met a full library", async () => {
+    const accountId = await makeAccount();
+    const web = siteWeb(range(1, 30));
+    const { feed: followed } = await libraryOver(accountId, web).feeds.follow({ address: SITE });
+
+    await checkFeed(accountId, followed.id, serveWeb({ [FEED]: htmlPage("down", 503) }));
+    await seedFile(accountId, "f".repeat(64), { bytes: env.LIBRARY_STORAGE_CAP_BYTES });
+    assert.strictEqual(await checkFeed(accountId, followed.id, web), "done");
+    const [full] = await feedsOf(libraryOver(accountId, web));
+    assert.partialDeepStrictEqual(full, {
+      failure: "Your library is full, so new posts wait until there's room.",
+      landed: 0,
+    });
+
+    await db.delete(file).where(eq(file.accountId, accountId));
+    await checkFeed(accountId, followed.id, web);
+    const landed = await linksOf(accountId, web);
+    assert.deepStrictEqual(
+      landed.map(({ title }) => title),
+      range(21, 30)
+        .toReversed()
+        .map((number) => `Post ${String(number)}`),
+    );
+    const [row] = await feedsOf(libraryOver(accountId, web));
+    assert.partialDeepStrictEqual(row, { failure: null, landed: 10 });
+  });
+
+  it("files a check's posts where the feed stands as the check lands", async () => {
+    const accountId = await makeAccount();
+    const library = libraryOver(accountId, siteWeb([1]));
+    const folderId = await createFolder(library, "Reading");
+    const { feed: followed } = await library.feeds.follow({ address: SITE });
+
+    const movedMidCheck = serveWeb({
+      [FEED]: async () => {
+        await library.feeds.file({ id: followed.id, parentId: folderId });
+
+        return xmlPage(rssOf([1]))();
+      },
+    });
+
+    await checkFeed(accountId, followed.id, movedMidCheck);
+    assert.deepStrictEqual(await linksOf(accountId, movedMidCheck), [
+      { parentId: folderId, title: "Post 1", url: `${SITE}posts/1` },
+    ]);
   });
 
   it("following again changes only where posts go, and unfollowing keeps what it saved", async () => {

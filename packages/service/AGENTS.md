@@ -516,9 +516,11 @@ DOM (`oxlint.config.ts`).
   and a feed never waits on a cron of its own.
   `packages/service/src/feeds/feed-store.ts`.
 - **A check lands what its feed never listed before, by the keys it keeps (500
-  at most): the ten newest on the first check, fifty at most after.** A post
-  the person deleted never comes back, and following a feed never floods the
-  library with its archive. `packages/service/src/feeds/feed-run.ts`.
+  at most), read with its folder as the check is kept: the ten newest while it
+  keeps none, fifty at most after.** A post the person deleted never comes
+  back, a feed whose first checks failed never floods the library with its
+  archive, and a feed filed during a fetch lands its posts where it now stands.
+  `packages/service/src/feeds/feed-store.ts`.
 - **A feed's posts land as unread links that ask their fill, under the feed's
   folder while it lives and in no folder after, and ask no filing.** The fill
   reads each page as it reads a saved link, and a feed's dozens of posts a day

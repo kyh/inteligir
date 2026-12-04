@@ -7,51 +7,28 @@ import { z } from "zod";
 import { fetchPage } from "../fill/page-fetch.ts";
 import type { PageFetch } from "../fill/page-fetch.ts";
 import { fetchFeed, NOT_A_FEED_NOW } from "./feed-fetch.ts";
-import type { FeedPost } from "./feed-read.ts";
-import { feedJobSchema, heldFeed, keepCheck, LIBRARY_FULL } from "./feed-store.ts";
-import type { FeedCheck, HeldFeed } from "./feed-store.ts";
+import { feedJobSchema, feedSource, keepCheck } from "./feed-store.ts";
+import type { FeedCheck } from "./feed-store.ts";
 
-const FIRST_TAKE = 10;
-const LATER_TAKE = 50;
+const LIBRARY_FULL = "Your library is full, so new posts wait until there's room.";
 
 type FeedJob = z.infer<typeof feedJobSchema>;
 
 const feedWriter = (accountId: string) =>
   ({ accountId, actor: { kind: "import" } }) satisfies LibraryWriter;
 
-const newPosts = (held: Pick<HeldFeed, "checkedAt" | "seen">, posts: readonly FeedPost[]) => {
-  const seen = new Set(held.seen);
-  const fresh = posts.filter((post) => !seen.has(post.key));
-  const take = held.checkedAt === null ? FIRST_TAKE : LATER_TAKE;
-  const keys = posts.map((post) => post.key);
-
-  return {
-    posts: fresh.slice(0, take),
-    seen: [...keys, ...held.seen.filter((key) => !keys.includes(key))],
-  };
-};
-
-const checkOf = async (fetch: PageFetch, held: HeldFeed) => {
-  const fetched = await fetchFeed(fetch, held.source);
+const checkOf = async (fetch: PageFetch, source: string) => {
+  const fetched = await fetchFeed(fetch, source);
 
   if (fetched.kind === "unreachable") {
-    return {
-      failure: fetched.sentence,
-      posts: [],
-      seen: held.seen,
-      title: null,
-    } satisfies FeedCheck;
+    return { kind: "failed", sentence: fetched.sentence } satisfies FeedCheck;
   }
 
-  if (fetched.feed === null) {
-    return { failure: NOT_A_FEED_NOW, posts: [], seen: held.seen, title: null } satisfies FeedCheck;
-  }
-
-  return {
-    ...newPosts(held, fetched.feed.posts),
-    failure: null,
-    title: fetched.feed.title,
-  } satisfies FeedCheck;
+  return (
+    fetched.feed === null
+      ? { kind: "failed", sentence: NOT_A_FEED_NOW }
+      : { kind: "listed", posts: fetched.feed.posts, title: fetched.feed.title }
+  ) satisfies FeedCheck;
 };
 
 const answerSchema = z.object({ landed: z.number() });
@@ -60,25 +37,23 @@ export const feedRun = (fetch: PageFetch) =>
   ({
     payload: feedJobSchema,
     run: async ({ feedId }, { accountId }) => {
-      const held = await heldFeed(db, accountId, feedId);
+      const source = await feedSource(db, accountId, feedId);
 
-      if (held === null) {
+      if (source === null) {
         return "done";
       }
 
-      const check = await checkOf(fetch, held);
-
-      const keep = async (kept: FeedCheck) =>
+      const keep = async (check: FeedCheck) =>
         await writeLibrary(
           feedWriter(accountId),
           { answer: answerSchema, opId: undefined },
-          async (scope) => await keepCheck(scope, held, kept),
+          async (scope) => await keepCheck(scope, feedId, check),
         );
 
-      const kept = await keep(check);
+      const kept = await keep(await checkOf(fetch, source));
 
       if (!kept.ok && kept.refusal.kind === "quota") {
-        await keep({ ...check, failure: LIBRARY_FULL, posts: [], seen: held.seen });
+        await keep({ kind: "failed", sentence: LIBRARY_FULL });
 
         return "done";
       }
