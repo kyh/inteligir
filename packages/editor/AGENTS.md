@@ -95,8 +95,9 @@ and no read casts.
   takes no edit, since following a link is a read. `packages/editor/src/nodes/rich-block-lock.ts`.
 - **Chart, canvas and html draw through one shell.** A block gives its parse, its view and its
   structured editor, and the shell holds the mode, the raw editor, the degraded view and the frozen
-  check, since a lifecycle copied per block drifts.
-  `packages/editor/src/nodes/rich-block-chrome.tsx`.
+  check, since a lifecycle copied per block drifts. The raw editor's draft keeps the payload it was
+  typed over, so one the agent or a laid body changed meanwhile asks (Reload or Save anyway) before
+  Save writes over it. `packages/editor/src/nodes/rich-block-chrome.tsx`.
 - **A Mermaid fence is drawn by Pele, synchronously, and its theme is CSS.** Pele reads Mermaid
   into SVG with no dependency in each change's layout effect, where mermaid.js is 2 MB, async and
   bakes its theme into its DOM. `packages/editor/src/nodes/code-block-mermaid.tsx`.
