@@ -387,6 +387,35 @@ describe("an Obsidian vault read into the library", () => {
     assert.strictEqual(alpha?.blocks[0]?.block.children.length, 3);
   });
 
+  it("links an id two files share to the first, which keeps it", () => {
+    const { items } = readFolder(
+      {
+        "Beta.md": `---\nid: ${PROJECT_ID}\n---\nBeta's words.\n`,
+        "Beta copy.md": `---\nid: ${PROJECT_ID.toUpperCase()}\n---\nBeta's words.\n`,
+        "Alpha.md": `See [Old title](mention:${PROJECT_ID}).\n`,
+      },
+      new Map(),
+    );
+
+    const alpha = items.find((item) => item.fields.title === "Alpha");
+    const copy = items.find((item) => item.fields.title === "Beta copy");
+
+    assert.notStrictEqual(copy?.itemId, PROJECT_ID);
+    assert.partialDeepStrictEqual(
+      alpha?.blocks.map(({ block }) => block),
+      [
+        {
+          children: [
+            { text: "See " },
+            { key: PROJECT_ID, type: "mention", value: "Beta" },
+            { text: "." },
+          ],
+          type: "p",
+        },
+      ],
+    );
+  });
+
   it("plans no more aliases than an item holds", () => {
     const aliases = Array.from(
       { length: ITEM_FIELD_CAPS.listEntries + 1 },
