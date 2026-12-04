@@ -15,7 +15,6 @@ import type { ReactElement } from "react";
 import { useStore } from "zustand";
 
 import { useLibraryQueries, usePageLibrary } from "./cloud/library-context.tsx";
-import { cellStanding } from "./cloud/cell-standing.ts";
 import { bindingFor, useWindowShortcuts } from "./shortcuts.ts";
 import { ItemView } from "./item/item-view.tsx";
 import { useLeaveItem } from "./item/use-leave-item.ts";
@@ -24,9 +23,8 @@ import { useLibraryCommands } from "./library/library-commands-context.tsx";
 import { createLibrarySelection, selectedIn } from "./library/library-selection.ts";
 import { LibraryView } from "./library/library-view.tsx";
 import { ListSplit } from "./item/list-split.tsx";
-import type { ListingPlaceholder } from "./library/library-view.tsx";
-import { listingQuery } from "./library/listing.ts";
-import type { ListedItem } from "./cloud/library-queries.ts";
+import { listingQuery, listingStanding } from "./library/listing.ts";
+import type { ListingStanding } from "./library/listing.ts";
 import { CommandPalette } from "./palette/command-palette.tsx";
 import { Panel } from "./panel/panel.tsx";
 import { usePref, windowLayout } from "./prefs.ts";
@@ -46,26 +44,21 @@ const listIdOf = (
 interface WorkspaceMainProps {
   readonly listId: string | null;
   readonly openItem: string | null;
-  readonly view: { readonly items: readonly ListedItem[]; readonly total: number } | undefined;
-  readonly placeholder: ListingPlaceholder;
+  readonly listing: ListingStanding;
   readonly onNote: (note: OpenNote | null) => void;
   readonly library: ReactElement;
 }
 
-const WorkspaceMain = ({
-  listId,
-  openItem,
-  view,
-  placeholder,
-  onNote,
-  library,
-}: WorkspaceMainProps) => {
+const WorkspaceMain = ({ listId, openItem, listing, onNote, library }: WorkspaceMainProps) => {
   if (listId !== null) {
+    const held =
+      listing.kind === "answered" && listing.from !== "other-scope" ? listing.data : null;
+
     return (
       <ListSplit
         listId={listId}
-        rows={placeholder === "other-scope" ? [] : (view?.items ?? [])}
-        total={placeholder === "other-scope" ? null : (view?.total ?? null)}
+        rows={held?.items ?? []}
+        total={held?.total ?? null}
         openItem={openItem}
         onNote={onNote}
       />
@@ -117,11 +110,15 @@ export const Workspace = ({ scope, kind, words, filter, openItem, covered }: Wor
     setListedScope(scopeKey);
   }
 
-  let placeholder: ListingPlaceholder = null;
-
-  if (listing.isPlaceholderData) {
-    placeholder = listedScope === scopeKey ? "same-scope" : "other-scope";
-  }
+  const standing = listingStanding(
+    {
+      data: view,
+      error: listing.error,
+      fetchStatus: listing.fetchStatus,
+      isPlaceholderData: listing.isPlaceholderData,
+    },
+    listedScope === scopeKey,
+  );
 
   const selected = useStore(selection.store, (state) => state.selected);
   const picked = selectedIn(selected, view ?? NOTHING_LISTED);
@@ -184,7 +181,8 @@ export const Workspace = ({ scope, kind, words, filter, openItem, covered }: Wor
   });
 
   const viewContext = () => {
-    const told = placeholder === null ? picked : selectedIn(selected, NOTHING_LISTED);
+    const own = standing.kind === "answered" && standing.from === "own";
+    const told = own ? picked : selectedIn(selected, NOTHING_LISTED);
 
     return viewContextOf({
       kind,
@@ -225,8 +223,7 @@ export const Workspace = ({ scope, kind, words, filter, openItem, covered }: Wor
                 <WorkspaceMain
                   listId={listId}
                   openItem={openItem}
-                  view={view}
-                  placeholder={placeholder}
+                  listing={standing}
                   onNote={(opened) => {
                     noteRef.current = opened;
                   }}
@@ -240,12 +237,7 @@ export const Workspace = ({ scope, kind, words, filter, openItem, covered }: Wor
                             void listing.fetchNextPage();
                           }
                         },
-                        placeholder,
-                        standing: cellStanding({
-                          data: view,
-                          error: listing.error,
-                          fetchStatus: listing.fetchStatus,
-                        }),
+                        standing,
                       }}
                       kind={kind}
                       words={words}

@@ -73,21 +73,18 @@ const searchShown = (
     return { hits: [], said: null };
   }
 
-  const standing = cellStanding({
-    data: search.isPlaceholderData ? undefined : search.data,
-    error: search.error,
-    fetchStatus: search.fetchStatus,
-  });
+  const standing = cellStanding(search);
 
   switch (standing.kind) {
     case "answered": {
       const hits = standing.data.items;
+      const none = hits.length === 0 && !standing.lent;
 
-      return { hits, said: hits.length === 0 ? "Nothing in your library matches." : null };
+      return { hits, said: none ? "Nothing in your library matches." : null };
     }
 
     case "loading": {
-      return { hits: search.data?.items ?? [], said: null };
+      return { hits: [], said: null };
     }
 
     case "needs-connection": {

@@ -38,8 +38,10 @@ links; `shell/desktop-bridge.ts` the Mac app's update.
   runs. `apps/web/src/library/settings/account-section.tsx`.
 - **A cell call pauses offline and says so.** Every query and write of the tab's client runs with
   `networkMode: "online"`, so offline it waits under `NEEDS_CONNECTION`, the one sentence every
-  device says, and a read's standing is one value, `cellStanding`; an import or export starts only
-  online, and a drop ends it. `apps/web/src/library/cloud/needs-connection.tsx`.
+  device says, and a read's standing is one value, `cellStanding`, whose answer says when it is
+  lent, kept from the read before while its own is asked, and a lent answer whose own read waits
+  offline needs a connection like any other; an import or export starts only online, and a drop
+  ends it. `apps/web/src/library/cloud/needs-connection.tsx`.
 - **The library is its own chunks and sheet, and catches up as its connection returns.** A site page
   loads none of it, since the tab is the root's `next/dynamic` import and the site's stylesheet is
   its groups' own; what moved is asked the moment the browser is back online or in front.
@@ -164,6 +166,13 @@ links; `shell/desktop-bridge.ts` the Mac app's update.
   mount drops the worker and file it was handed and loads again forever; a worker per document,
   since pdf.js breaks a shared port once a document is put away; core-js fills in what pdf.js's
   build calls before every browser has it. `apps/web/src/library/item/pdf/pdf-viewer.tsx`.
+- **A scope's listing stands as one value, `listingStanding`.** A read's standing whose answer
+  names whose rows it holds: the scope's own, or those of the listing the tab left, of the same
+  scope under another kind or order or of another scope, lent so a scope on its way draws no
+  skeleton, and asked instead when that listing was empty; the count, the kinds, the selection's
+  target and the agent's context each read that one field, since a placeholder flag carried
+  beside the standing lets a screen draw the scope left as the answer of one pressed offline.
+  `apps/web/src/library/library/listing.ts`.
 - **A list's scope draws its view, grouped by its select, not the grid, and an item opens beside
   it.** The groups are `groupsOf`'s, the empty ones offered while the list groups so a note can be
   made in any; moving a row, by its menu or a drag onto a group, is one property op, and a new note
