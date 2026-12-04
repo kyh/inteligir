@@ -3,7 +3,7 @@ import { paragraph } from "@repo/contract/test-support/library-items.test-utils"
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { createBatcher, freshTally } from "./import-landing.ts";
+import { createBatcher, importProgress } from "./import-landing.ts";
 import type { ImportCell, ImportedItem } from "./import-landing.ts";
 
 const keepingCell = () => {
@@ -39,12 +39,12 @@ const noteOf = (id: string, blocks: number, text: string) =>
 describe(createBatcher.name, () => {
   it("counts an item past what a body holds unreadable, and sends none of it", async () => {
     const { batches, cell } = keepingCell();
-    const tally = freshTally();
-    const batcher = createBatcher(cell, tally, () => {});
+    const { counts, progress } = importProgress(() => {});
+    const batcher = createBatcher(cell, progress);
     await batcher.add(noteOf("1", 5, "語".repeat(150_000)));
     await batcher.add(noteOf("2", 1, "Short."));
     await batcher.flush();
-    assert.partialDeepStrictEqual(tally, { added: 1, unreadable: 1 });
+    assert.partialDeepStrictEqual(counts(), { added: 1, unreadable: 1 });
     assert.deepStrictEqual(
       batches.map((batch) => batch.map((item) => item.id)),
       [["0190a000-0000-7000-8000-000000000002"]],
@@ -53,7 +53,7 @@ describe(createBatcher.name, () => {
 
   it("sends a batch before its UTF-8 bytes pass 4 MiB", async () => {
     const { batches, cell } = keepingCell();
-    const batcher = createBatcher(cell, freshTally(), () => {});
+    const batcher = createBatcher(cell, importProgress(() => {}).progress);
 
     for (let at = 1; at <= 5; at += 1) {
       await batcher.add(noteOf(String(at), 2, "語".repeat(160_000)));

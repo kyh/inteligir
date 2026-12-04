@@ -44,6 +44,19 @@ describe(importAfter.name, () => {
     assert.strictEqual(importAfter(done, { kind: "broke" }), done);
   });
 
+  it("counts the files it uploads, and stops with none added while it uploads", () => {
+    const keeping = importAfter(
+      { kind: "reading", source: "markdown" },
+      { kind: "heard", news: { kept: 2, kind: "keeping", total: 5 } },
+    );
+
+    assert.deepStrictEqual(keeping, { kept: 2, kind: "keeping", source: "markdown", total: 5 });
+    assert.deepStrictEqual(importAfter(keeping, { kind: "stop" }), {
+      counts: NONE,
+      kind: "stopped",
+    });
+  });
+
   it("keeps what it added when it stops or its thread breaks", () => {
     const landing = importAfter(
       { kind: "reading", source: "raindrop" },
@@ -103,16 +116,17 @@ describe(importUnloadAsks.name, () => {
   const runs: readonly ImportRun[] = [
     { kind: "idle" },
     { kind: "reading", source: "markdown" },
+    { kept: 1, kind: "keeping", source: "markdown", total: 2 },
     { counts: NONE, kind: "landing", source: "markdown", total: 3 },
     { counts: NONE, kind: "done" },
     { counts: NONE, kind: "stopped" },
     { counts: NONE, kind: "failed", message: IMPORT_BROKE },
   ];
 
-  it("asks as the tab closes only while the run reads or lands", () => {
+  it("asks as the tab closes only while the run reads, uploads or lands", () => {
     assert.deepStrictEqual(
       runs.flatMap((run) => (importUnloadAsks(run, { kind: "live" }) ? [run.kind] : [])),
-      ["reading", "landing"],
+      ["reading", "keeping", "landing"],
     );
   });
 

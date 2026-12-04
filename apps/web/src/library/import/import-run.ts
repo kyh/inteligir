@@ -10,6 +10,12 @@ export type ImportRun =
   | { readonly kind: "idle" }
   | { readonly kind: "reading"; readonly source: ImportSource }
   | {
+      readonly kind: "keeping";
+      readonly source: ImportSource;
+      readonly kept: number;
+      readonly total: number;
+    }
+  | {
       readonly kind: "landing";
       readonly source: ImportSource;
       readonly counts: ImportCounts;
@@ -32,10 +38,10 @@ const NONE: ImportCounts = { added: 0, alreadySaved: 0, unreadable: 0 };
 
 const IDLE: ImportRun = { kind: "idle" };
 
-type Running = Extract<ImportRun, { kind: "reading" | "landing" }>;
+type Running = Extract<ImportRun, { kind: "reading" | "keeping" | "landing" }>;
 
-const isRunning = (run: ImportRun): run is Running =>
-  run.kind === "reading" || run.kind === "landing";
+export const isRunning = (run: ImportRun): run is Running =>
+  run.kind === "reading" || run.kind === "keeping" || run.kind === "landing";
 
 const countsOf = (run: Running) => (run.kind === "landing" ? run.counts : NONE);
 
@@ -43,6 +49,15 @@ const afterNews = (run: Running, news: Extract<ImportMove, { kind: "heard" }>["n
   switch (news.kind) {
     case "reading": {
       return { kind: "reading", source: run.source } satisfies ImportRun;
+    }
+
+    case "keeping": {
+      return {
+        kept: news.kept,
+        kind: "keeping",
+        source: run.source,
+        total: news.total,
+      } satisfies ImportRun;
     }
 
     case "landing": {

@@ -48,8 +48,9 @@ links; `shell/desktop-bridge.ts` the Mac app's update.
   unzips and plans, then asks how each note stands and lands a batch at a time, each id taken from
   the file, so closing the tab stops it, which the browser asks about while it runs, and choosing
   the file again carries on; read in the cloud, a zip waits in the file store as a second copy and
-  each job reads a page of it.
-  `apps/web/src/library/import/import-run.ts`.
+  each job reads a page of it. A reader moves the run only through `ImportProgress` (uploading,
+  planned, counted, landed), which holds the counts and tells the tab, so no reader can count
+  without telling. `apps/web/src/library/import/import-run.ts`.
 - **An import source is an id in `IMPORT_SOURCES`, its pick, and an `ImportReader` in `READERS`;
   a bookmark file is only a parse into `BookmarkRow`s for `bookmarkReader`.** The id's records fail
   to compile until the button and the reader are there, and a second bookmark format would

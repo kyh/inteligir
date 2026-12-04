@@ -8,6 +8,10 @@ export const importSentence = (run: Exclude<ImportRun, { kind: "idle" }>) => {
       return "Reading the file…";
     }
 
+    case "keeping": {
+      return `Uploaded ${formatCount(run.kept)} of ${formatCount(run.total)} files…`;
+    }
+
     case "landing": {
       return `Added ${formatCount(run.counts.added)} of ${formatCount(run.total)}…`;
     }
