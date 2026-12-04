@@ -73,8 +73,7 @@ export class NoteSaver {
   private readonly page: NotePage;
   private readonly listeners = new Set<() => void>();
   private current: NoteView = { kind: "opening", stalled: false };
-  private started = false;
-  private closed = false;
+  private session: symbol | null = null;
   private body: NoteBody | null = null;
   private base: Loaded | null = null;
   private title = "";
@@ -115,11 +114,11 @@ export class NoteSaver {
   };
 
   readonly start = () => {
-    if (this.started) {
+    if (this.session !== null) {
       return;
     }
 
-    this.started = true;
+    this.session = Symbol("a start");
     const { reach } = this.host;
     this.offline = !reach.get();
     this.stops.push(
@@ -131,19 +130,30 @@ export class NoteSaver {
       }),
       this.onPage(),
     );
-    void this.open();
+
+    if (this.base === null) {
+      void this.open();
+
+      return;
+    }
+
+    void this.readLatest();
+    this.next();
   };
 
   readonly close = () => {
-    if (this.closed) {
+    if (this.session === null) {
       return;
     }
 
     this.flush();
-    this.closed = true;
+    this.session = null;
     clearTimeout(this.pause);
 
-    if (this.phase.kind === "failing") {
+    if (this.phase.kind !== "idle" && this.phase.kind !== "conflict") {
+      this.dirtySince = earliest(this.sentSince, this.dirtySince);
+      this.sentSince = null;
+      this.flushing = false;
       this.enter(IDLE);
     }
 
@@ -169,7 +179,7 @@ export class NoteSaver {
   };
 
   readonly edited = () => {
-    if (this.closed || this.base === null) {
+    if (this.session === null || this.base === null) {
       return;
     }
 
@@ -179,7 +189,7 @@ export class NoteSaver {
   };
 
   readonly flush = () => {
-    if (this.closed || this.base === null) {
+    if (this.session === null || this.base === null) {
       return;
     }
 
@@ -205,7 +215,7 @@ export class NoteSaver {
   readonly holds = async () => {
     this.flush();
 
-    while (!this.closed && this.awaitsSave()) {
+    while (this.awaitsSave()) {
       await this.nextMove();
 
       if (this.phase.kind === "idle") {
@@ -213,7 +223,7 @@ export class NoteSaver {
       }
     }
 
-    return this.closed || !this.unsaved();
+    return this.session === null || !this.unsaved();
   };
 
   readonly unsaved = () => this.dirtySince !== null || this.phase.kind !== "idle";
@@ -247,7 +257,7 @@ export class NoteSaver {
   };
 
   readonly agentEditing = (callId: string) => {
-    if (this.closed || this.agentCalls.has(callId)) {
+    if (this.session === null || this.agentCalls.has(callId)) {
       return;
     }
 
@@ -289,13 +299,14 @@ export class NoteSaver {
   };
 
   private async open() {
+    const { session } = this;
     let note: HeldNote | null = null;
     const unsent = this.host.unsent.read(this.itemId);
 
     try {
       note = await this.host.read(this.itemId);
     } catch {
-      if (this.closed) {
+      if (this.session !== session) {
         return;
       }
 
@@ -309,7 +320,7 @@ export class NoteSaver {
       return;
     }
 
-    if (this.closed) {
+    if (this.session !== session) {
       return;
     }
 
@@ -460,7 +471,7 @@ export class NoteSaver {
     clearTimeout(this.pause);
     this.flushing = false;
 
-    if (base === null || body === null || this.closed || this.blocked()) {
+    if (base === null || body === null || this.session === null || this.blocked()) {
       this.emit();
 
       return;
@@ -510,10 +521,6 @@ export class NoteSaver {
       answer = await this.host.save(save, outlives);
     } catch {
       answer = null;
-    }
-
-    if (this.closed) {
-      return;
     }
 
     if (answer?.kind === "saved" && (this.base === null || answer.version > this.base.version)) {
@@ -621,14 +628,14 @@ export class NoteSaver {
     try {
       theirs = await this.host.read(this.itemId);
     } catch {
-      if (!this.closed && this.phase.kind === "merging" && this.phase.request === request) {
+      if (this.phase.kind === "merging" && this.phase.request === request) {
         this.fail(0);
       }
 
       return;
     }
 
-    if (this.closed || this.phase.kind !== "merging" || this.phase.request !== request) {
+    if (this.phase.kind !== "merging" || this.phase.request !== request) {
       return;
     }
 
@@ -669,7 +676,7 @@ export class NoteSaver {
   }
 
   private async readLatest() {
-    if (this.closed || this.base === null) {
+    if (this.session === null || this.base === null) {
       return;
     }
 
@@ -682,7 +689,7 @@ export class NoteSaver {
     this.reading = true;
     let answered = 0;
 
-    while (answered < this.readsAsked && !this.closed) {
+    while (answered < this.readsAsked && this.session !== null) {
       answered = this.readsAsked;
 
       const [read] = await Promise.allSettled([this.host.read(this.itemId)]);
@@ -690,7 +697,7 @@ export class NoteSaver {
       if (read.status === "fulfilled") {
         if (read.value === null) {
           this.gone();
-        } else if (!this.closed) {
+        } else if (this.session !== null) {
           this.fresh(read.value);
         }
       }
@@ -747,7 +754,7 @@ export class NoteSaver {
   }
 
   private stands({ deleted, version }: NoteStanding) {
-    if (this.closed || this.base === null) {
+    if (this.session === null || this.base === null) {
       return;
     }
 
@@ -762,7 +769,7 @@ export class NoteSaver {
   }
 
   private reached(online: boolean) {
-    if (this.closed || online !== this.offline) {
+    if (this.session === null || online !== this.offline) {
       return;
     }
 

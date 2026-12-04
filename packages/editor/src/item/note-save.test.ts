@@ -424,6 +424,55 @@ describe("an open note's saves", () => {
   });
 });
 
+describe("an open note whose surface is taken down and put back", () => {
+  it("opens once when put back while it was still opening", async () => {
+    const notes = memoryNotes();
+    notes.seed(A, SEEDED);
+    const saver = new NoteSaver(A, notes.host(fakeReach(true).reach), page);
+    savers.push(saver);
+    saver.start();
+    saver.close();
+    saver.start();
+    await advanceTimers(0);
+    assert.deepStrictEqual(textsOf(openView(saver).blocks), ["one", "two"]);
+    assert.strictEqual(openView(saver).drawn, 1);
+  });
+
+  it("keeps saving once put back, over the version the save its close sent made", async () => {
+    const { editor, notes, saver, type } = await open();
+    notes.gate("hold");
+    type("a1", "one!");
+    saver.close();
+    assert.strictEqual(notes.sent.length, 1);
+    saver.bind(editor);
+    saver.start();
+    notes.gate("answer");
+    notes.release();
+    await advanceTimers(SAVE_MAX_WAIT_MS);
+    assert.deepStrictEqual(textsOf(notes.note(A)?.blocks), ["one!", "two"]);
+    assert.strictEqual(saver.unsaved(), false);
+    type("a2", "two!");
+    await advanceTimers(SAVE_PAUSE_MS);
+    assert.deepStrictEqual(textsOf(notes.note(A)?.blocks), ["one!", "two!"]);
+    assert.deepStrictEqual(
+      notes.sent.map(({ save }) => save.baseVersion),
+      [1, 2],
+    );
+    assert.strictEqual(saver.unsaved(), false);
+  });
+
+  it("reads what was saved elsewhere while it was down", async () => {
+    const { editor, notes, saver } = await open();
+    saver.close();
+    notes.saveElsewhere(A, [p("a1", "one"), p("a2", "two"), p("a3", "three")]);
+    saver.bind(editor);
+    saver.start();
+    await advanceTimers(0);
+    assert.deepStrictEqual(textsOf(editor.blocks), ["one", "two", "three"]);
+    assert.strictEqual(openView(saver).drawn, 1);
+  });
+});
+
 describe("an open note as its page goes", () => {
   it("saves at once as the page goes behind, to outlive the page", async () => {
     const { notes, type } = await open();

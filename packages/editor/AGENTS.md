@@ -110,6 +110,11 @@ and no read casts.
   in flight, at most 5 s after the first unsaved edit, over the version it was read at, and a stale
   answer merges by block, since a body's version is all of a note's concurrency; a leave asks the
   saver's `holds`, which also says what is unsaved. `packages/editor/src/item/note-save.ts`.
+- **A note's saver starts and closes with its surface, any number of times.** React runs an
+  effect's setup, cleanup and setup again over one instance, so a close ends a start, not the
+  saver: it flushes, stops waiting on what is in flight and keeps that unsaved, and the next start
+  opens, or reads the latest and saves on, while an open an ended start asked for is dropped.
+  `packages/editor/src/item/note-save.ts`.
 - **A body saved elsewhere is laid into the open editor, not drawn anew, over the caret the page
   shows.** Its block changes land outside undo with every guard let by, so the caret, the scroll
   and undo stay; the caret is read off the page first, since slate-react reads a moved one on a
