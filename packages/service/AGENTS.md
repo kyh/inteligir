@@ -240,6 +240,11 @@ DOM (`oxlint.config.ts`).
   reading is never asked by a write that rolled back nor lost by one that
   landed, a save calls no model, and the built-in agent reads the web itself, so
   its turn holds nothing back. `packages/service/src/library/library-fills.ts`.
+- **A landing asks the jobs its item's change calls for, a file's text and a
+  snooze's wake, each job's module saying when from the fields before and
+  after.** A caller that lands cannot forget an ask, so Undo and a bulk write
+  ask as the screens do; a sweep's set statements read no fields, so it asks
+  beside them. `packages/service/src/library/library-landing.ts`.
 - **A landing writes an item's tag rows only when its derived tags move, and
   its search row only when its body or its derived search text does.** The
   vector's rebuild is most of a pin, a move or a delete by id, and comparing
@@ -477,10 +482,11 @@ DOM (`oxlint.config.ts`).
   save stays instant and free of a model, a folder or tag nobody made is a
   guess the person never asked for, and an import is the person's own filing,
   so it asks none. `packages/service/src/filing/auto-file-run.ts`.
-- **A snooze asks one `wake` job per item, `wake:<id>`, for its time, and the wake makes
-  the item new only if it still waits on that same time.** A later snooze or a done
-  replaces or outlives the job, so a stale wake changes nothing.
-  `packages/service/src/library/wake-job.ts`.
+- **A landing that leaves an item snoozed at a time it did not wait on asks one
+  `wake` job, `wake:<id>`, for that time, and the wake makes the item new only if
+  it still waits on that same time.** A later snooze or a done replaces or
+  outlives the job, so a stale wake changes nothing, and an Undo that puts a
+  snooze back asks its wake again. `packages/service/src/library/wake-job.ts`.
 - **A filing moves only an item still in no folder, tags only one saved with no
   tags, and writes its summary as `description` only over the one it read.**
   The person filing meanwhile, or tagging it as they saved it, wins, and a

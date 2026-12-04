@@ -5,7 +5,7 @@ import { FILE_TEXT_RUN } from "../files/file-text-run.ts";
 import { FILL_RUN } from "../fill/fill-run.ts";
 import { SWEEP_RUN } from "../library/library-sweeps.ts";
 import { MEANING_RUN } from "../meaning/meaning-run.ts";
-import { WAKE_RUN } from "../library/wake-job.ts";
+import { WAKE_RUN } from "../library/wake-run.ts";
 import type { JobKind, JobOutcome, JobRun, Lease } from "../library/job-queue.ts";
 
 type LeasedRun = (lease: Lease) => Promise<JobOutcome | "unreadable">;

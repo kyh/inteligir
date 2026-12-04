@@ -1,4 +1,4 @@
-import { organized, snoozeOf } from "@repo/contract/library/cell-rules";
+import { organized } from "@repo/contract/library/cell-rules";
 import type { OrganizeInput, ParentTarget } from "@repo/contract/library/cell-rules";
 import { fileFields, noteFields, savedNew } from "@repo/contract/library/item-makes";
 import { withReading } from "@repo/contract/library/item-reading";
@@ -30,7 +30,6 @@ import type { WriteScope } from "./library-store.ts";
 import { landFields } from "./library-writes.ts";
 import { askFileTextAgain, readsText } from "./file-text-job.ts";
 import { anyOf } from "./set-sql.ts";
-import { askWakes } from "./wake-job.ts";
 
 export const landNew = async (scope: WriteScope, made: NewItem) => {
   const [landed] = await landNewItems(scope, [made]);
@@ -151,16 +150,6 @@ export const organizeItems = async (scope: WriteScope, input: OrganizeInput) => 
 
   for (const held of read) {
     landed.push(await landFields(scope, held, organized(held.fields, input, parentId, scope.now)));
-  }
-
-  const snoozeUntil = snoozeOf(input.inbox);
-
-  if (snoozeUntil !== null) {
-    await askWakes(
-      scope,
-      read.map(({ id }) => id),
-      snoozeUntil,
-    );
   }
 
   return landed;

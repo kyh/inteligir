@@ -73,7 +73,8 @@ const askOf = (payload: FileTextJob) => ({
   payload,
 });
 
-const asksOf = (landed: Landed) => {
+/** The read a landing owes: a file's words once its item holds a new file, a video's once it is read. */
+export const fileTextAsksOf = (landed: Landed) => {
   const sha = shownFileSha(landed.fields);
   const video = asksVideo(landed);
 
@@ -82,14 +83,6 @@ const asksOf = (landed: Landed) => {
   }
 
   return video === null ? [] : [askOf({ again: false, itemId: landed.id, video })];
-};
-
-export const askFileTexts = async (scope: WriteScope, items: readonly Landed[]) => {
-  const asks = items.flatMap(asksOf);
-
-  if (asks.length > 0) {
-    await scope.askJobs(asks);
-  }
 };
 
 export const askFileTextAgain = async (scope: WriteScope, itemId: string, sha: string) => {

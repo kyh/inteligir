@@ -32,8 +32,9 @@ import {
 import type { StoredItem } from "./library-rows.ts";
 import type { WriteScope } from "./library-store.ts";
 import { askMeaning } from "./meaning-job.ts";
-import { askFileTexts } from "./file-text-job.ts";
+import { fileTextAsksOf } from "./file-text-job.ts";
 import { anyOf, chunksOf } from "./set-sql.ts";
+import { wakeAsksOf } from "./wake-job.ts";
 
 export interface LiveItemRow {
   readonly card: ItemCard;
@@ -221,6 +222,14 @@ const replaceSearch = async (
     });
 };
 
+type FollowedUp = Parameters<typeof fileTextAsksOf>[0] & Parameters<typeof wakeAsksOf>[0];
+
+const askFollowUps = async (scope: WriteScope, landed: readonly FollowedUp[]) => {
+  await scope.askJobs(
+    landed.flatMap((each) => [...fileTextAsksOf(each), ...wakeAsksOf(each, scope.now)]),
+  );
+};
+
 export const landItem = async (scope: WriteScope, landing: Landing) => {
   const { accountId, now, tx } = scope;
   const { before, fields, itemId } = landing;
@@ -272,7 +281,7 @@ export const landItem = async (scope: WriteScope, landing: Landing) => {
     });
   }
 
-  await askFileTexts(scope, [{ before: before.fields, fields, id: itemId }]);
+  await askFollowUps(scope, [{ before: before.fields, fields, id: itemId }]);
 
   return { card: derived.card, fields, id: itemId, seq, updatedAt: now } satisfies LiveItemRow;
 };
@@ -444,7 +453,7 @@ const insertMade = async (scope: WriteScope, landed: readonly Candidate[]) => {
     now,
   );
 
-  await askFileTexts(
+  await askFollowUps(
     scope,
     landed.map(({ made }) => ({ before: null, fields: made.fields, id: made.id })),
   );
