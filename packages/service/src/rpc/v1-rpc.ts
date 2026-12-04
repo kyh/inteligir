@@ -36,7 +36,7 @@ const handlerOf = (plugins: HandlerPlugins) =>
         }
       }),
     ],
-    errorStatusMap: V1_ERROR_STATUS_MAP,
+    errorStatuses: V1_ERROR_STATUS_MAP,
     interceptors: [
       onError((cause, { path }) => {
         logRpcFailure("v1-rpc-failed", path, cause);

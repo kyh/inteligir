@@ -15,7 +15,7 @@
   "devDependencies": {
     "@kyh/tsconfig": "catalog:",
     "@types/node": "catalog:",
-    "electron": "^45.4.1",
+    "electron": "^45.6.0",
     "electron-builder": "^26.18.0",
     "electron-updater": "^6.8.11",
     "electron-vite": "^6.0.0",

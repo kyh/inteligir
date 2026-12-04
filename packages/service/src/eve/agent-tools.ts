@@ -4,7 +4,6 @@ import { isLibraryToolName } from "@repo/contract/library/agent-tools";
 import type { LibraryToolName } from "@repo/contract/library/agent-tools";
 import { PAGE_MAX } from "@repo/contract/library/library-wire";
 import { isOrpcError } from "@repo/contract/rpc/v1-errors";
-import { getMcpToolMeta } from "@orpc/mcp";
 import { call, getRouter, ORPCError, Procedure } from "@orpc/server";
 import type {
   AnyProcedure,
@@ -16,7 +15,7 @@ import type {
 import { z } from "zod";
 
 import type { LibraryContext } from "../library/library-access.ts";
-import { TAGGED_ROWS } from "../library/library-tools.ts";
+import { TAGGED_ROWS, toolMetaOf } from "../library/library-tools.ts";
 import { errorFields } from "../log.ts";
 import { libraryRouter } from "../rpc/library-router.ts";
 import type { agentCallOutcomeSchema } from "../agent/thread-events.ts";
@@ -130,7 +129,7 @@ const fitAgentResult: ProcedureClientInterceptor<Context, AnySchema, ErrorMap> =
     return output;
   }
 
-  const reads = getMcpToolMeta(options.procedure)?.annotations?.readOnlyHint === true;
+  const reads = toolMetaOf(options.procedure)?.annotations?.readOnlyHint === true;
   throw new ORPCError("PAYLOAD_TOO_LARGE", {
     message: reads ? TOO_LONG_TO_READ : TOO_LONG_TO_SHOW,
   });

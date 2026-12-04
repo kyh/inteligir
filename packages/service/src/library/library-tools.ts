@@ -1,8 +1,11 @@
 import type { LibraryToolName } from "@repo/contract/library/agent-tools";
 import { libraryContract } from "@repo/contract/rpc/library-contract";
+import { ProcedureContract } from "@orpc/contract";
+import type { AnyProcedureContract } from "@orpc/contract";
 import { getMcpToolMeta, mcp } from "@orpc/mcp";
 import type { McpToolMeta } from "@orpc/mcp";
 import { walkProcedureContractsSync } from "@orpc/server";
+import type { AnyProcedure } from "@orpc/server";
 
 const { agent, feeds, guide, items, organize, routines, search, tags, views } = libraryContract;
 
@@ -318,6 +321,10 @@ export const libraryTools = {
   ),
 };
 
+/** The MCP tool meta on a walked or routed procedure; `ProcedureContract`'s `instanceof` admits both. */
+export const toolMetaOf = (procedure: AnyProcedureContract | AnyProcedure) =>
+  procedure instanceof ProcedureContract ? getMcpToolMeta(procedure) : undefined;
+
 export interface TaggedRow {
   readonly path: readonly string[];
   readonly tool: McpToolMeta;
@@ -326,7 +333,7 @@ export interface TaggedRow {
 export const TAGGED_ROWS: readonly TaggedRow[] = (() => {
   const rows: TaggedRow[] = [];
   walkProcedureContractsSync(libraryTools, (contract, path) => {
-    const tool = getMcpToolMeta(contract);
+    const tool = toolMetaOf(contract);
 
     if (tool !== undefined) {
       rows.push({ path, tool });

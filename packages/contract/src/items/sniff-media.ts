@@ -1,4 +1,5 @@
 import { HEIF } from "image-size/types/heif";
+import { View } from "image-size/types/view";
 
 export type SniffedMedia =
   | {
@@ -163,7 +164,7 @@ const HEIF_HEAD_BYTES = 64 * 1024;
 
 const heifSize = (bytes: Uint8Array) => {
   try {
-    const read = HEIF.calculate(bytes.subarray(0, HEIF_HEAD_BYTES));
+    const read = HEIF.calculate(View.from(bytes.subarray(0, HEIF_HEAD_BYTES)));
     let largest: PixelSize = read;
 
     for (const next of read.images ?? []) {

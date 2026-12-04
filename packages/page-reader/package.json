@@ -22,7 +22,7 @@
     "defuddle": "catalog:",
     "hast-util-from-html": "^2.1.0",
     "hast-util-to-mdast": "^10.1.4",
-    "linkedom": "0.18.13",
+    "linkedom": "0.18.15",
     "zod": "catalog:"
   },
   "devDependencies": {

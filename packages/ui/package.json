@@ -25,7 +25,7 @@
     "@base-ui/react": "catalog:",
     "@fontsource-variable/inter": "catalog:",
     "@tailwindcss/postcss": "catalog:",
-    "@tanstack/react-virtual": "^3.14.26",
+    "@tanstack/react-virtual": "^3.14.31",
     "@untitledui/icons": "catalog:",
     "class-variance-authority": "^0.7.1",
     "cn": "catalog:",
@@ -38,7 +38,7 @@
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
-    "shadcn": "^4.22.1",
+    "shadcn": "^4.23.1",
     "tailwindcss": "catalog:",
     "typescript": "catalog:"
   },

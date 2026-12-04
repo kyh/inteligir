@@ -13,7 +13,7 @@ import {
   WebStandardStreamableHTTPServerTransport,
 } from "@modelcontextprotocol/server";
 import type { Implementation } from "@modelcontextprotocol/server";
-import { getMcpToolMeta, McpRegistrar } from "@orpc/mcp";
+import { McpRegistrar } from "@orpc/mcp";
 import type { McpToolMeta } from "@orpc/mcp";
 import { onError } from "@orpc/server";
 import type { AccessTokenAuthorization } from "better-auth/oauth2";
@@ -38,6 +38,7 @@ import { kickJobs } from "../jobs/drain-jobs.ts";
 import { errorFields } from "../log.ts";
 import { changesLibrary } from "../library/library-principal.ts";
 import type { ConnectorPrincipal } from "../library/library-principal.ts";
+import { toolMetaOf } from "../library/library-tools.ts";
 import { spendHolderBudget } from "../rate-limit.ts";
 import { libraryRouter } from "../rpc/library-router.ts";
 import { logRpcFailure } from "../rpc/rpc-log.ts";
@@ -70,7 +71,7 @@ const NO_CREDENTIAL = `Connect this library in your assistant first: add ${APP_U
 const toolRegistrar = (reaches: (tool: McpToolMeta) => boolean) =>
   new McpRegistrar(libraryRouter, {
     filter: (row) => {
-      const tool = getMcpToolMeta(row);
+      const tool = toolMetaOf(row);
 
       return tool !== undefined && reaches(tool);
     },

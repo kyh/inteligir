@@ -215,7 +215,7 @@
     "mdast-util-gfm-task-list-item": "^2.0.0",
     "mdast-util-math": "^3.0.0",
     "mdast-util-to-markdown": "catalog:",
-    "pele": "^1.5.2",
+    "pele": "^1.13.0",
     "platejs": "catalog:",
     "react-day-picker": "^10.0.2",
     "remark-directive": "catalog:",

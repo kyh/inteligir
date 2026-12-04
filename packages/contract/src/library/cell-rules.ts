@@ -115,10 +115,7 @@ export const inboxStateOf = (move: InboxMove) =>
 export const snoozeOf = (move: InboxMove | undefined) =>
   move === undefined || move === "new" || move === "done" ? null : move.snoozeUntil;
 
-const propertiesAfter = (
-  held: LibraryItemFields["properties"],
-  set: OrganizeInput["properties"],
-) =>
+const propertiesAfter = (held: LibraryItemFields["properties"], set: OrganizeInput["properties"]) =>
   set === undefined
     ? held
     : (Object.fromEntries(

@@ -68,7 +68,7 @@ export const askSignUpCode = async (
   headers: Record<string, string> = {},
 ) => await handleSignUpCode(siteRequest(AUTH_API_PATHS.signUpCode, body, headers));
 
-export { mintSignInCode };
+export { mintSignInCode } from "../auth/sign-in-code.ts";
 
 export const mintCode = async (code: string) => {
   await db.insert(inviteCode).values({ code });

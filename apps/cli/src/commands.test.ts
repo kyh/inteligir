@@ -40,7 +40,7 @@ after(() => {
 const os = implement(v1Contract);
 
 const served = (router: AnyRouter) => {
-  const handler = new RPCHandler(router, { errorStatusMap: V1_ERROR_STATUS_MAP });
+  const handler = new RPCHandler(router, { errorStatuses: V1_ERROR_STATUS_MAP });
   const seen: Headers[] = [];
 
   site.use(

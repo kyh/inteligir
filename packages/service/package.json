@@ -42,6 +42,7 @@
     "@better-auth/oauth-provider": "catalog:",
     "@date-fns/tz": "catalog:",
     "@modelcontextprotocol/server": "catalog:",
+    "@orpc/contract": "catalog:",
     "@orpc/mcp": "catalog:",
     "@orpc/server": "catalog:",
     "@repo/contract": "workspace:*",

@@ -29,7 +29,7 @@ export const setsSession = ({ cookie, removed }: Browser.cookies.CookieChangeInf
 const sessionCookie = async (origin: string) => {
   const cookie = await browser.cookies.get({ name: sessionCookieName(origin), url: origin });
 
-  return cookie === null || cookie.value === "" ? null : cookie.value;
+  return cookie?.value === undefined || cookie.value === "" ? null : cookie.value;
 };
 
 const signedOut = async () => {

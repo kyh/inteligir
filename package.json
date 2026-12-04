@@ -33,30 +33,30 @@
     "verify:affected": "tsc --noEmit && (turbo run lint --affected; lint=$?; turbo run typecheck knip test build --affected --continue=dependencies-successful --concurrency=${TEST_CONCURRENCY:-4} && exit $lint)"
   },
   "devDependencies": {
-    "@interfere/landmines": "^0.1.0",
+    "@interfere/landmines": "^0.1.1",
     "@kyh/tsconfig": "catalog:",
     "@orpc/client": "catalog:",
     "@repo/contract": "workspace:*",
     "@types/node": "catalog:",
     "dotenv-cli": "catalog:",
-    "knip": "^6.47.0",
-    "oxfmt": "^0.72.0",
-    "oxlint": "^1.94.0",
+    "knip": "^6.50.0",
+    "oxfmt": "^0.81.0",
+    "oxlint": "^1.96.0",
     "oxlint-tsgolint": "catalog:",
     "turbo": "^2.11.13",
     "typescript": "catalog:",
-    "ultracite": "^8.3.0",
+    "ultracite": "^8.3.2",
     "zod": "catalog:"
   },
   "devEngines": {
     "runtime": {
       "name": "node",
-      "version": "26.x",
+      "version": "26.14.0",
       "onFail": "warn"
     }
   },
   "engines": {
     "node": "26.x"
   },
-  "packageManager": "pnpm@12.23.0"
+  "packageManager": "pnpm@12.25.1"
 }

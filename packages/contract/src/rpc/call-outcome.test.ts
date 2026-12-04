@@ -88,7 +88,7 @@ const cloudOf = (script: Script) => {
         },
       },
     },
-    { errorStatusMap: V1_ERROR_STATUS_MAP },
+    { errorStatuses: V1_ERROR_STATUS_MAP },
   );
 
   const transport: V1Transport = {
