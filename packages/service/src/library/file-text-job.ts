@@ -59,7 +59,10 @@ export const transcribedVideo = (fields: Read) =>
 
 const asksText = ({ before, fields }: Landed) =>
   readsText(fields) &&
-  (before === null || before.kind !== fields.kind || before.originalSha !== fields.originalSha);
+  (before === null ||
+    before.deletedAt !== null ||
+    before.kind !== fields.kind ||
+    before.originalSha !== fields.originalSha);
 
 const asksVideo = ({ before, fields }: Landed) => {
   const video = transcribedVideo(fields);
@@ -67,8 +70,10 @@ const asksVideo = ({ before, fields }: Landed) => {
   return video !== null && (before === null || transcribedVideo(before) !== video) ? video : null;
 };
 
+export const fileTextJobId = (itemId: string) => `file-text:${itemId}`;
+
 const askOf = (payload: FileTextJob) => ({
-  id: `file-text:${payload.itemId}`,
+  id: fileTextJobId(payload.itemId),
   kind: "file-text" as const,
   payload,
 });

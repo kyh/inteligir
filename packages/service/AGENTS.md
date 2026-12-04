@@ -442,9 +442,10 @@ DOM (`oxlint.config.ts`).
   file no row names. `packages/service/src/fill/fill-run.ts`.
 - **A PDF's, a picture's or a recording's words are its article, read by a
   `file-text` job any landing asks once its item holds a new file of those
-  kinds, and never over an article it already has.** Search, the agent, find
-  and export then read a file as they read a saved page, whoever added it, and
-  the read runs after the commit, never under the lock.
+  kinds or comes back from Deleted, and never over an article it already
+  has.** Search, the agent, find and export then read a file as they read a
+  saved page, whoever added it, a file deleted before its words landed gets
+  them once restored, and the read runs after the commit, never under the lock.
   `packages/service/src/files/file-text-run.ts`.
 - **A read YouTube link's spoken words close its article under a `Transcript`
   heading (block id `transcript`), asked of the same `file-text` job, keyed by
