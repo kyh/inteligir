@@ -8,7 +8,6 @@ import {
 import { PlateElement, useEditorRef, useElement } from "platejs/react";
 import type { PlateElementProps } from "platejs/react";
 
-import { cn } from "@repo/ui/lib/cn";
 import { isImeComposing } from "@repo/ui/lib/ime";
 import { Button } from "@repo/ui/components/button";
 import { Popover, PopoverContent } from "@repo/ui/components/popover";
@@ -39,22 +38,102 @@ const PopoverButton = ({
   </Button>
 );
 
+const LinkPopoverBody = ({
+  onApply,
+  onRemove,
+  url,
+}: {
+  url: string;
+  onApply: (next: string) => void;
+  onRemove: () => void;
+}) => {
+  const [draft, setDraft] = useState<string | null>(null);
+
+  if (draft === null) {
+    return (
+      <div className="flex items-center gap-0.5">
+        <span className="max-w-56 truncate px-1.5 text-body text-muted-foreground" title={url}>
+          {url}
+        </span>
+        {isWebUrl(url) && (
+          <PopoverButton
+            title="Open link"
+            onClick={() => {
+              openExternalUrl(url);
+            }}
+          >
+            <ExternalLinkIcon />
+          </PopoverButton>
+        )}
+        <PopoverButton
+          title="Edit link"
+          onClick={() => {
+            setDraft(url);
+          }}
+        >
+          <PencilIcon />
+        </PopoverButton>
+        <PopoverButton title="Remove link" onClick={onRemove}>
+          <Unlink2Icon />
+        </PopoverButton>
+      </div>
+    );
+  }
+
+  const apply = () => {
+    onApply(draft);
+  };
+
+  return (
+    <div className="flex items-center gap-1">
+      <input
+        autoFocus
+        value={draft}
+        onChange={(e) => {
+          setDraft(e.target.value);
+        }}
+        onKeyDown={(e) => {
+          if (isImeComposing(e)) {
+            return;
+          }
+
+          if (e.key === "Enter") {
+            e.preventDefault();
+            apply();
+          }
+
+          if (e.key === "Escape") {
+            setDraft(null);
+          }
+        }}
+        placeholder="https://…"
+        className="h-7 w-56 bg-transparent px-1.5 text-body outline-none placeholder:text-muted-foreground"
+      />
+      <button
+        type="button"
+        onClick={apply}
+        className="flex items-center rounded-md px-2 py-1 text-body text-primary transition-colors hover:bg-primary/10"
+      >
+        Apply
+      </button>
+    </div>
+  );
+};
+
 export const LinkElement = (props: PlateElementProps) => {
   const editor = useEditorRef();
   const element = useElement();
   const anchorRef = useRef<HTMLAnchorElement | null>(null);
   const { open, setOpen } = useEditPopover();
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState("");
 
   const url = stringProp(element, "url") ?? "";
 
-  const close = () => {
+  const closeToNote = () => {
     setOpen(false);
-    setEditing(false);
+    editor.tf.focus();
   };
 
-  const applyDraft = () => {
+  const applyUrl = (draft: string) => {
     const next = draft.trim();
     const at = editor.api.findPath(element);
 
@@ -62,8 +141,7 @@ export const LinkElement = (props: PlateElementProps) => {
       editor.tf.setNodes({ url: next }, { at });
     }
 
-    close();
-    editor.tf.focus();
+    closeToNote();
   };
 
   const removeLink = () => {
@@ -73,8 +151,7 @@ export const LinkElement = (props: PlateElementProps) => {
       unwrapLink(editor, { at });
     }
 
-    close();
-    editor.tf.focus();
+    closeToNote();
   };
 
   return (
@@ -93,82 +170,9 @@ export const LinkElement = (props: PlateElementProps) => {
       }}
     >
       {props.children}
-      <Popover
-        open={open}
-        onOpenChange={(next) => {
-          setOpen(next);
-
-          if (!next) {
-            setEditing(false);
-          }
-        }}
-      >
+      <Popover open={open} onOpenChange={setOpen}>
         <PopoverContent anchor={anchorRef} side="bottom" align="start" className="p-1">
-          {editing ? (
-            <div className="flex items-center gap-1">
-              <input
-                autoFocus
-                value={draft}
-                onChange={(e) => {
-                  setDraft(e.target.value);
-                }}
-                onKeyDown={(e) => {
-                  if (isImeComposing(e)) {
-                    return;
-                  }
-
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    applyDraft();
-                  }
-
-                  if (e.key === "Escape") {
-                    setEditing(false);
-                  }
-                }}
-                placeholder="https://…"
-                className="h-7 w-56 bg-transparent px-1.5 text-body outline-none placeholder:text-muted-foreground"
-              />
-              <button
-                type="button"
-                onClick={applyDraft}
-                className="flex items-center rounded-md px-2 py-1 text-body text-primary transition-colors hover:bg-primary/10"
-              >
-                Apply
-              </button>
-            </div>
-          ) : (
-            <div className="flex items-center gap-0.5">
-              <span
-                className={cn("max-w-56 truncate px-1.5 text-body text-muted-foreground")}
-                title={url}
-              >
-                {url}
-              </span>
-              {isWebUrl(url) && (
-                <PopoverButton
-                  title="Open link"
-                  onClick={() => {
-                    openExternalUrl(url);
-                  }}
-                >
-                  <ExternalLinkIcon />
-                </PopoverButton>
-              )}
-              <PopoverButton
-                title="Edit link"
-                onClick={() => {
-                  setDraft(url);
-                  setEditing(true);
-                }}
-              >
-                <PencilIcon />
-              </PopoverButton>
-              <PopoverButton title="Remove link" onClick={removeLink}>
-                <Unlink2Icon />
-              </PopoverButton>
-            </div>
-          )}
+          <LinkPopoverBody url={url} onApply={applyUrl} onRemove={removeLink} />
         </PopoverContent>
       </Popover>
     </PlateElement>
