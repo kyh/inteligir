@@ -81,7 +81,7 @@ describe("picker completion", () => {
   it("links a picked item by its id, with the title it goes by, consuming the literal [", () => {
     const editor = makeEditor("see ");
     const element = openPicker(editor);
-    commitComboboxInput(editor, element, false);
+    commitComboboxInput(editor, element);
     insertPageLink(editor, { id: PLAN, title: "Plan" });
     assert.partialDeepStrictEqual(findByType(editor, KEYS.mention), { key: PLAN, value: "Plan" });
     assert.strictEqual(out(editor), `see [Plan](mention:${PLAN})\n`);
@@ -90,7 +90,7 @@ describe("picker completion", () => {
   it("leaves a `!` before the `[[` the text it is", () => {
     const editor = makeEditor("see !");
     const element = openPicker(editor);
-    commitComboboxInput(editor, element, false);
+    commitComboboxInput(editor, element);
     insertPageLink(editor, { id: PLAN, title: "Plan" });
     assert.strictEqual(out(editor), `see \\![Plan](mention:${PLAN})\n`);
   });
@@ -98,7 +98,7 @@ describe("picker completion", () => {
   it("keeps typing after completion in the text flow (caret escaped the void)", () => {
     const editor = makeEditor("");
     const element = openPicker(editor);
-    commitComboboxInput(editor, element, false);
+    commitComboboxInput(editor, element);
     insertPageLink(editor, { id: PLAN, title: "note" });
     editor.tf.insertText(" after");
     assert.strictEqual(out(editor), `[note](mention:${PLAN}) after\n`);
@@ -118,7 +118,7 @@ describe("a link's Create", () => {
     const { calls } = installFakeEditorHost();
     const editor = makeEditor("see ");
     const element = openPicker(editor);
-    commitComboboxInput(editor, element, false);
+    commitComboboxInput(editor, element);
     await createAndLink(editor, "Wading birds");
     assert.deepStrictEqual(calls, [
       { action: "createNote", args: [{ blocks: [], title: "Wading birds" }] },
@@ -130,7 +130,7 @@ describe("a link's Create", () => {
     installFakeEditorHost({ createNote: async () => await Promise.reject(new Error("offline")) });
     const editor = makeEditor("see ");
     const element = openPicker(editor);
-    commitComboboxInput(editor, element, false);
+    commitComboboxInput(editor, element);
     await createAndLink(editor, "Wading birds");
     assert.strictEqual(findByType(editor, KEYS.mention), null);
     assert.strictEqual(editor.api.string([0]), "see [[Wading birds]]");

@@ -161,6 +161,10 @@ and no read casts.
 - **A key typed before a picker's input has focus is its query.** Slate drops an insert in the
   picker's void, so `PickerRaceKit` lands it in the hidden text and the input types it in.
   `packages/editor/src/headless/combobox-input.ts`.
+- **A picker's cancel lands its text and caret by its cause, and a selection made elsewhere
+  stands.** A key puts the caret at the picker's spot and focuses the editor; a deselect restores
+  what was typed and moves nothing, as Plate's stock input does, since a caret pulled back to the
+  picker undoes the click that closed it. `packages/editor/src/headless/combobox-input.ts`.
 - **Every editor of a note keeps its blocks' ids and fixes its nodes alike.** A save, a merge and a
   laid body match blocks by id, and a body one kit stores opens unchanged in another.
   `packages/editor/src/stored-kits.test.ts`.

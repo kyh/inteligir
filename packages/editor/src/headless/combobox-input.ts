@@ -1,5 +1,5 @@
 import { KEYS, NodeApi, createSlatePlugin } from "platejs";
-import type { SlateEditor, TElement } from "platejs";
+import type { Point, SlateEditor, TElement } from "platejs";
 
 import { FORMULA_INPUT_KEY } from "@repo/editor/headless/formula-input-key";
 
@@ -101,19 +101,11 @@ export const reconcileInsertionCaret = (previous: string, next: string, caret: n
   return null;
 };
 
-export const commitComboboxInput = (
-  editor: SlateEditor,
-  element: TElement,
-  focusEditor: boolean,
-) => {
+export const commitComboboxInput = (editor: SlateEditor, element: TElement) => {
   const path = elementPath(editor, element);
 
   if (path) {
     editor.tf.removeNodes({ at: path });
-  }
-
-  if (focusEditor) {
-    editor.tf.focus();
   }
 };
 
@@ -133,6 +125,31 @@ export const consumeTriggerLead = (editor: SlateEditor, char: string) => {
   editor.tf.delete({ at: lead });
 
   return true;
+};
+
+const cancelLanding = (cause: ComboboxCancelCause, at: Point, typed: string) => {
+  switch (cause) {
+    case "backspace": {
+      return { caret: at, text: "" };
+    }
+
+    case "arrowLeft": {
+      return { caret: at, text: typed };
+    }
+
+    case "arrowRight":
+    case "escape": {
+      return { caret: { offset: at.offset + typed.length, path: at.path }, text: typed };
+    }
+
+    case "deselect": {
+      return { caret: null, text: typed };
+    }
+
+    default: {
+      throw new Error(`unexpected ${String(cause satisfies never)}`);
+    }
+  }
 };
 
 export const cancelComboboxInput = (
@@ -162,14 +179,13 @@ export const cancelComboboxInput = (
     return;
   }
 
-  if (cause === "backspace" || restoreText.length === 0) {
-    editor.tf.select(at);
+  const landing = cancelLanding(cause, at, restoreText);
 
-    return;
+  if (landing.text.length > 0) {
+    editor.tf.insertText(landing.text, { at });
   }
 
-  editor.tf.insertText(restoreText, { at });
-  editor.tf.select(
-    cause === "arrowLeft" ? at : { offset: at.offset + restoreText.length, path: at.path },
-  );
+  if (landing.caret !== null) {
+    editor.tf.select(landing.caret);
+  }
 };

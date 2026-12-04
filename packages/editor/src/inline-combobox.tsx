@@ -85,7 +85,10 @@ export const InlineCombobox = <Row extends PickerRow>({
 
     closedRef.current = true;
     cancelComboboxInput(editor, element, { cause, restoreText: trigger + query });
-    editor.tf.focus();
+
+    if (cause !== "deselect") {
+      editor.tf.focus();
+    }
   };
 
   const commit = () => {
@@ -94,7 +97,8 @@ export const InlineCombobox = <Row extends PickerRow>({
     }
 
     closedRef.current = true;
-    commitComboboxInput(editor, element, true);
+    commitComboboxInput(editor, element);
+    editor.tf.focus();
   };
 
   React.useEffect(() => {

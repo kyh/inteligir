@@ -13,10 +13,10 @@ import { FORMULA_INPUT_KEY } from "@repo/editor/headless/formula-input-key";
 import { EDITOR_KIT } from "@repo/editor/kits/editor-kit";
 import { serializeNote } from "@repo/editor/headless/codec/markdown-doc";
 
-const makeEditor = (text: string) =>
+const makeEditor = (...texts: string[]) =>
   createSlateEditor({
     plugins: EDITOR_KIT,
-    value: [{ children: [{ text }], type: "p" }],
+    value: texts.map((text) => ({ children: [{ text }], type: "p" })),
   });
 
 type Editor = ReturnType<typeof makeEditor>;
@@ -116,10 +116,43 @@ describe("inline combobox cancel safety (the about:blank crash class)", () => {
     assert.strictEqual(out(editor), seed);
   });
 
+  for (const [cause, text, offset] of [
+    ["escape", "hello /tada", 11],
+    ["arrowRight", "hello /tada", 11],
+    ["arrowLeft", "hello /tada", 6],
+    ["backspace", "hello ", 6],
+  ] as const) {
+    it(`a ${cause} cancel leaves the caret at ${String(offset)} of ${JSON.stringify(text)}`, () => {
+      const editor = makeEditor("hello ");
+      const element = openCombobox(editor, "/", KEYS.slashInput);
+      cancelComboboxInput(editor, element, { cause, restoreText: "/tada" });
+      assert.strictEqual(editor.api.string([0]), text);
+      assert.deepStrictEqual(editor.selection, {
+        anchor: { offset, path: [0, 0] },
+        focus: { offset, path: [0, 0] },
+      });
+    });
+  }
+
+  for (const [_name, made] of [
+    ["in another block", { offset: 3, path: [1, 0] }],
+    ["before the picker", { offset: 2, path: [0, 0] }],
+  ] as const) {
+    it(`a deselect cancel restores the text and keeps a selection made ${_name}`, () => {
+      const editor = makeEditor("hello ", "second line");
+      const element = openCombobox(editor, "/", KEYS.slashInput);
+      const point = { offset: made.offset, path: [...made.path] };
+      editor.tf.select(point);
+      cancelComboboxInput(editor, element, { cause: "deselect", restoreText: "/tada" });
+      assert.strictEqual(out(editor), "hello /tada\n\nsecond line\n");
+      assert.deepStrictEqual(editor.selection, { anchor: point, focus: point });
+    });
+  }
+
   it("commit removes the element and survives undo spam", () => {
     const editor = makeEditor("hello ");
     const element = openCombobox(editor, "/", KEYS.slashInput);
-    commitComboboxInput(editor, element, false);
+    commitComboboxInput(editor, element);
     const end = editor.api.end([0]);
 
     if (!end) {
@@ -149,7 +182,7 @@ describe("inline combobox cancel safety (the about:blank crash class)", () => {
     }
 
     assert.doesNotThrow(() => {
-      commitComboboxInput(editor, element, false);
+      commitComboboxInput(editor, element);
     });
   });
 
