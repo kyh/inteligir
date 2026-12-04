@@ -246,6 +246,7 @@ const Conversation = ({
           {underWay ? (
             <Button
               variant="ghost"
+              disabled={cancel.isPending && cancel.variables.threadId === threadId}
               onClick={() => {
                 cancel.mutate({ threadId });
               }}
