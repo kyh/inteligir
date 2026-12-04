@@ -76,8 +76,9 @@ links; `shell/desktop-bridge.ts` the Mac app's update.
   so every write after that read is one a later answer names.
   `apps/web/src/library/library-tab.ts`.
 - **The tab asks before it loses the open item's edit.** Every move off the item asks the leave
-  gate before it pushes, Back or Forward puts the item's entry back until the person answers, and
-  the tab's close asks the browser's own prompt, since the item rides the URL; a leave waits for
+  gate before it pushes, Back or Forward steps back to the item's entry by the index each entry
+  carries, one `leaveAfter` step, and on Leave anyway steps again, so the stack stays as the browser
+  had it, and the tab's close asks the browser's own prompt, since the item rides the URL; a leave waits for
   the note to say it stored every edit, and only typing it couldn't save asks, and on a close only
   typing no save sent as the page goes carries (`OpenNote.unloadLoses`).
   `apps/web/src/library/item/leave-item.ts`.
