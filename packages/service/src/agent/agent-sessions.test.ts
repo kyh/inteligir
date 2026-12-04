@@ -1,14 +1,16 @@
 import { randomUUID } from "node:crypto";
 
+import { deferred } from "@repo/contract/deferred";
 import { agentEventSchema } from "@repo/contract/library/agent-events";
 import { paragraph } from "@repo/contract/test-support/library-items.test-utils";
 import { agentThread, agentThreadEvent, agentTurn } from "@repo/db/agent-schema";
 import { db } from "@repo/db/drizzle-client";
 import { changeSet } from "@repo/db/library-schema";
 import { dbSuite } from "@repo/db/test-database";
-import { and, count, eq, inArray } from "drizzle-orm";
+import { and, count, eq, inArray, sql } from "drizzle-orm";
 import assert from "node:assert/strict";
 import { beforeEach, it } from "node:test";
+import { z } from "zod";
 
 import {
   createFakeAgentPlatform,
@@ -52,6 +54,16 @@ beforeEach(() => {
 });
 
 type Library = Awaited<ReturnType<typeof personalLibrary>>["library"];
+
+const waitingSchema = z.object({ n: z.coerce.number() });
+
+const sendsWaiting = async () => {
+  const [waiting] = await db.execute(
+    sql`select count(*) as n from pg_locks where locktype = 'advisory' and not granted and database = (select oid from pg_database where datname = current_database())`,
+  );
+
+  return waitingSchema.parse(waiting).n;
+};
 
 const keptOf = async (library: Library, threadId: string, lastEventId?: string) =>
   rowsOf(await readStream(await library.agent.events({ threadId }, { lastEventId }), caughtUp));
@@ -168,6 +180,53 @@ dbSuite("the built-in agent's conversations", () => {
       platform.session(platform.sessionFor(first.threadId, 1) ?? "").sent.length,
       1,
     );
+  });
+
+  it("makes one session for a thread's first message, its resend and another message sent while it is made", async () => {
+    const { accountId, library } = await personalLibrary();
+    const opId = randomUUID();
+    const making = deferred();
+    const made = deferred();
+
+    const slow: AgentRuntime = {
+      ...runtime,
+      platform: {
+        ...platform,
+        createSession: async (caller, message) => {
+          making.resolve();
+          await made.promise;
+
+          return await platform.createSession(caller, message);
+        },
+      },
+    };
+
+    const first = sendToAgent(slow, accountId, { opId, text: "long 300" });
+    await making.promise;
+    const resent = sendToAgent(slow, accountId, { opId, text: "long 300" });
+    const other = sendToAgent(slow, accountId, { text: "And this too", threadId: opId });
+
+    while ((await sendsWaiting()) < 2) {
+      await db.execute(sql`select 1`);
+    }
+
+    made.resolve();
+    assert.deepStrictEqual(await Promise.all([first, resent, other]), [
+      { status: "running", threadId: opId },
+      { status: "running", threadId: opId },
+      { status: "running", threadId: opId },
+    ]);
+    await platform.turnsSettled();
+    await settled();
+
+    assert.strictEqual(platform.sessionFor(opId, 2), undefined);
+    const session = platform.session(platform.sessionFor(opId, 1) ?? "");
+    assert.strictEqual(session.ended, false);
+    assert.deepStrictEqual(
+      session.sent.map(({ text }) => text),
+      ["long 300", "And this too"],
+    );
+    assert.partialDeepStrictEqual(await library.agent.list({}), { threads: [{ id: opId }] });
   });
 
   it("stops a running turn, which ends cancelled and leaves its thread idle", async () => {

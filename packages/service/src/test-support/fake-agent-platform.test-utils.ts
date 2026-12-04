@@ -432,7 +432,12 @@ export const createFakeAgentPlatform = () => {
         turn: null,
       });
       await record(sessionId, [{ data: {}, type: "session.started" }]);
-      const created = { deliveryId: await deliver(sessionId, message), sessionId };
+
+      const created = {
+        deliveryId: await deliver(sessionId, { ...message, idempotencyKey: undefined }),
+        sessionId,
+      };
+
       byOperation.set(operationId, created);
 
       return created;

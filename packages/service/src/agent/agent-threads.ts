@@ -49,6 +49,25 @@ export const openThread = async (
   return await threadOf(accountId, thread.id);
 };
 
+export interface HeldSession {
+  readonly accountId: string;
+  readonly threadId: string;
+  readonly eveSessionId: string;
+  readonly eveSessionNumber: number;
+  readonly startedAt: number;
+}
+
+export const heldSession = (row: ThreadRow) =>
+  (row.eveSessionId === null || row.eveSessionStartedAt === null
+    ? null
+    : {
+        accountId: row.accountId,
+        eveSessionId: row.eveSessionId,
+        eveSessionNumber: row.eveSessionNumber,
+        startedAt: row.eveSessionStartedAt,
+        threadId: row.id,
+      }) satisfies HeldSession | null;
+
 type ThreadMove = Partial<Pick<ThreadRow, "deletedAt" | "status" | "title" | "updatedAt">>;
 
 export const moveThread = async (tx: Tx, accountId: string, threadId: string, move: ThreadMove) => {

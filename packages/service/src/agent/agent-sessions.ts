@@ -14,9 +14,11 @@ import type { LibraryWriter } from "../library/library-store.ts";
 import { errorFields } from "../log.ts";
 import { nextDayAt, refuseSendPastLimits, turnsLeftToday } from "./agent-limits.ts";
 import { agentEnabled, switchedSchema, writeAgentEnabled } from "./agent-preference.ts";
-import type { ThreadRow } from "./agent-threads.ts";
+import { EVE_SESSION_IDLE_MS } from "./agent-model.ts";
+import type { HeldSession, ThreadRow } from "./agent-threads.ts";
 import {
   endTried,
+  heldSession,
   openThread,
   purgeTombstones,
   retireThread,
@@ -31,23 +33,14 @@ import type { AgentRuntime } from "./runtime.ts";
 
 const TITLE_MAX_CHARS = 80;
 
-const EVE_SESSION_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
-
 const threadAnswerSchema = z.object({ status: z.enum(THREAD_STATUSES), threadId: z.string() });
 
 type ThreadAnswer = z.infer<typeof threadAnswerSchema>;
 
-const callerOf = (row: ThreadRow, eveSessionNumber = row.eveSessionNumber) =>
-  ({
-    accountId: row.accountId,
-    eveSessionNumber,
-    threadId: row.id,
-  }) satisfies AgentCaller;
+const outlived = (row: ThreadRow, session: HeldSession, now: number) =>
+  row.status === "idle" && now - session.startedAt >= EVE_SESSION_IDLE_MS;
 
-const outlived = (row: ThreadRow, now: number) =>
-  row.status === "idle" &&
-  row.eveSessionStartedAt !== null &&
-  now - row.eveSessionStartedAt >= EVE_SESSION_MAX_AGE_MS;
+const opensThread = (row: ThreadRow, message: AgentMessage) => message.idempotencyKey === row.id;
 
 const titleOf = (text: string) => {
   const line = text.trim().split("\n", 1)[0] ?? "";
@@ -101,16 +94,29 @@ const rotate = async (
       throw new NotFoundError();
     }
 
-    if (row.eveSessionNumber !== superseded.eveSessionNumber && row.eveSessionId !== null) {
-      await runtime.platform.send(callerOf(row), row.eveSessionId, message);
+    const held = heldSession(row);
+
+    if (held !== null && held.eveSessionId !== superseded.eveSessionId) {
+      if (!opensThread(row, message)) {
+        await runtime.platform.send(held, held.eveSessionId, message);
+      }
 
       return row;
     }
 
-    const number = row.eveSessionId === null ? row.eveSessionNumber : row.eveSessionNumber + 1;
-    const caller = callerOf(row, number);
+    const caller: AgentCaller = {
+      accountId: row.accountId,
+      eveSessionNumber: held === null ? row.eveSessionNumber : held.eveSessionNumber + 1,
+      threadId: row.id,
+    };
+
     const { sessionId } = await runtime.platform.createSession(caller, message);
-    const started = await startedSession(tx, row, { id: sessionId, now, number });
+
+    const started = await startedSession(tx, row, {
+      id: sessionId,
+      now,
+      number: caller.eveSessionNumber,
+    });
 
     if (started === null) {
       runtime.background(async () => {
@@ -119,11 +125,9 @@ const rotate = async (
       throw new NotFoundError();
     }
 
-    const { eveSessionId } = row;
-
-    if (eveSessionId !== null) {
+    if (held !== null) {
       runtime.background(async () => {
-        await runtime.platform.end(callerOf(row), eveSessionId);
+        await runtime.platform.end(held, held.eveSessionId);
       }, `end the superseded eve session of thread ${row.id}`);
     }
 
@@ -136,9 +140,15 @@ const deliver = async (
   message: AgentMessage,
   now: number,
 ) => {
-  if (row.eveSessionId !== null && !outlived(row, now)) {
+  const held = heldSession(row);
+
+  if (held !== null && opensThread(row, message)) {
+    return row;
+  }
+
+  if (held !== null && !outlived(row, held, now)) {
     try {
-      await runtime.platform.send(callerOf(row), row.eveSessionId, message);
+      await runtime.platform.send(held, held.eveSessionId, message);
 
       return row;
     } catch (error) {
@@ -239,12 +249,12 @@ export const cancelAgentTurn = async (
     throw new NotFoundError();
   }
 
-  const { eveSessionId } = row;
+  const held = heldSession(row);
 
-  if (eveSessionId !== null) {
+  if (held !== null) {
     await refusingPlatformFailures(async () => {
       try {
-        await platform.cancel(callerOf(row), eveSessionId);
+        await platform.cancel(held, held.eveSessionId);
       } catch (error) {
         if (!isSessionEnded(error)) {
           throw error;
@@ -272,14 +282,14 @@ const stopRunningTurns = async (runtime: AgentRuntime | null, accountId: string)
 
   await Promise.all(
     running.map(async (row) => {
-      const { eveSessionId } = row;
+      const held = heldSession(row);
 
-      if (runtime === null || eveSessionId === null) {
+      if (runtime === null || held === null) {
         return;
       }
 
       try {
-        await runtime.platform.cancel(callerOf(row), eveSessionId);
+        await runtime.platform.cancel(held, held.eveSessionId);
       } catch (error) {
         if (!isSessionEnded(error)) {
           console.error({ event: "agent-stop-failed", threadId: row.id, ...errorFields(error) });
@@ -312,14 +322,14 @@ export const setAgentEnabled = async (
 type Ending = "ended" | "kept" | "failed";
 
 const endRetired = async (platform: AgentPlatform | null, row: ThreadRow) => {
-  const { eveSessionId } = row;
+  const held = heldSession(row);
 
-  if (eveSessionId !== null) {
+  if (held !== null) {
     if (platform === null) {
       return "kept" as const;
     }
 
-    await platform.end(callerOf(row), eveSessionId);
+    await platform.end(held, held.eveSessionId);
     await tombstoneSessionEnded(row);
   }
 

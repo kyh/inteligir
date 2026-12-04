@@ -5,8 +5,8 @@ import { withEventMeta } from "@orpc/server";
 import { setTimeout as sleep } from "node:timers/promises";
 import type { z } from "zod";
 
-import type { ThreadEventRow, ThreadRow, TurnAt } from "./agent-threads.ts";
-import { keptEventAt, threadHistory, threadOf, turnOf } from "./agent-threads.ts";
+import type { HeldSession, ThreadEventRow, TurnAt } from "./agent-threads.ts";
+import { heldSession, keptEventAt, threadHistory, threadOf, turnOf } from "./agent-threads.ts";
 import type { AgentPlatform, AgentStreamEvent } from "./platform.ts";
 import { isSessionEnded } from "./platform.ts";
 import type { AgentRuntime } from "./runtime.ts";
@@ -27,13 +27,6 @@ const HISTORY_PAGE = 500;
 
 const SETTLE_POLL_MS = 100;
 const SETTLE_QUICK_MS = 10_000;
-
-interface FollowedSession {
-  readonly accountId: string;
-  readonly threadId: string;
-  readonly eveSessionId: string;
-  readonly eveSessionNumber: number;
-}
 
 const keptEnd = async (
   at: TurnAt,
@@ -58,7 +51,7 @@ const keptEnd = async (
 };
 
 const relayedRow = async (
-  session: FollowedSession,
+  session: HeldSession,
   recorded: AgentStreamEvent,
   at: ThreadPosition,
   wait: { readonly pollMs: number; readonly stop: AbortSignal },
@@ -95,25 +88,19 @@ interface SessionEvent {
 
 const sessionEvents: (
   platform: AgentPlatform,
-  session: FollowedSession,
+  session: HeldSession,
   from: { readonly startIndex: number; readonly pollMs: number },
   stop: AbortSignal,
 ) => AsyncGenerator<SessionEvent> = async function* sessionEvents(
   platform: AgentPlatform,
-  session: FollowedSession,
+  session: HeldSession,
   from: { readonly startIndex: number; readonly pollMs: number },
   stop: AbortSignal,
 ) {
   const draftOf = draftReader();
 
-  const caller = {
-    accountId: session.accountId,
-    eveSessionNumber: session.eveSessionNumber,
-    threadId: session.threadId,
-  };
-
   try {
-    for await (const recorded of platform.stream(caller, session.eveSessionId, {
+    for await (const recorded of platform.stream(session, session.eveSessionId, {
       signal: stop,
       startIndex: from.startIndex,
     })) {
@@ -133,16 +120,6 @@ const sessionEvents: (
     }
   }
 };
-
-const followable = (row: ThreadRow) =>
-  (row.eveSessionId === null
-    ? null
-    : {
-        accountId: row.accountId,
-        eveSessionId: row.eveSessionId,
-        eveSessionNumber: row.eveSessionNumber,
-        threadId: row.id,
-      }) satisfies FollowedSession | null;
 
 interface RelayOptions {
   readonly lastEventId?: string | undefined;
@@ -188,7 +165,7 @@ const relayThread: (
       return;
     }
 
-    const session = platform === null ? null : followable(row);
+    const session = platform === null ? null : heldSession(row);
 
     if (platform === null || session === null || session.eveSessionId === followed) {
       await sleep(pollMs, undefined, { signal: stop }).catch(() => null);

@@ -540,6 +540,14 @@ DOM (`oxlint.config.ts`).
   `<thread>.<number>`.** eve ends a session on a failed model call or a week
   idle, and a create retried under its operation id answers the same session.
   `packages/service/src/agent/agent-sessions.ts`.
+- **A send that finds its thread with no live session takes the thread's lock,
+  reads the row again as `heldSession` (none, or its id, number and start), and
+  creates the next session only while the one it first read still stands; a
+  thread's first message is delivered by that create alone.** A thread with no
+  session keeps number 1 through its first create, so a waiter is told apart
+  by the session id it read, and eve keys a create by its operation id, never
+  the message's op id, so a resend sent on to the session would reach the turn
+  twice. `packages/service/src/agent/agent-sessions.ts`.
 - **The record hook keeps what eve did as rows keyed by where eve recorded it,
   and a turn by its eve turn id in its session.** eve delivers a hook at least
   once and numbers turns per session, so a replay writes nothing and session
