@@ -398,6 +398,27 @@ describe("an open note's saves", () => {
     assert.strictEqual(saver.unsaved(), false);
   });
 
+  it("keeps typing on the device within the pause once a failed save meets no connection", async () => {
+    const { notes, online, saver, type } = await open();
+    notes.gate("fail");
+    type("a1", "one!");
+    await advanceTimers(SAVE_PAUSE_MS);
+    assert.strictEqual(notes.sent.length, 1);
+    online(false);
+    await advanceTimers(SAVE_PAUSE_MS);
+    assert.deepStrictEqual(textsOf(notes.kept(A)?.blocks), ["one!", "two"]);
+    type("a1", "one!!");
+    await advanceTimers(SAVE_PAUSE_MS);
+    assert.deepStrictEqual(textsOf(notes.kept(A)?.blocks), ["one!!", "two"]);
+    assert.strictEqual(saver.unloadLoses(), false);
+    assert.strictEqual(notes.sent.length, 1);
+    notes.gate("answer");
+    online(true);
+    await advanceTimers(SAVE_PAUSE_MS);
+    assert.deepStrictEqual(textsOf(notes.note(A)?.blocks), ["one!!", "two"]);
+    assert.strictEqual(notes.kept(A), null);
+  });
+
   it("holds a note in Deleted read-only, and takes edits again once it is restored", async () => {
     const { notes, saver } = await open({ deleted: true });
     assert.strictEqual(openView(saver).notice, "deleted");

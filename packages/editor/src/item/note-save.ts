@@ -10,7 +10,7 @@ import type { NoteHost, NoteStanding, UnsentNote } from "@repo/editor/host-io";
 export const SAVE_PAUSE_MS = 1000;
 export const SAVE_MAX_WAIT_MS = 5000;
 const KEEPALIVE_MAX_BYTES = 60 * 1024;
-const RETRY_MS = [1000, 2000, 5000, 10_000, 30_000];
+const RETRY_MS = 1000;
 
 export interface NoteBody {
   readonly mine: () => BodyBlock[];
@@ -560,7 +560,7 @@ export class NoteSaver {
     this.dirtySince = earliest(unsent, this.dirtySince);
 
     if (answer === null) {
-      this.fail(0);
+      this.fail();
 
       return;
     }
@@ -602,18 +602,11 @@ export class NoteSaver {
     this.next();
   }
 
-  private fail(attempt: number) {
-    const retry = setTimeout(
-      () => {
-        this.enter(IDLE);
-        this.send();
-
-        if (this.phase.kind === "idle" && this.dirtySince !== null && !this.blocked()) {
-          this.fail(attempt + 1);
-        }
-      },
-      RETRY_MS[Math.min(attempt, RETRY_MS.length - 1)],
-    );
+  private fail() {
+    const retry = setTimeout(() => {
+      this.enter(IDLE);
+      this.send();
+    }, RETRY_MS);
 
     this.enter({ kind: "failing", retry });
     this.emit();
@@ -630,7 +623,7 @@ export class NoteSaver {
       theirs = await this.host.read(this.itemId);
     } catch {
       if (this.phase.kind === "merging" && this.phase.request === request) {
-        this.fail(0);
+        this.fail();
       }
 
       return;
@@ -775,16 +768,9 @@ export class NoteSaver {
     }
 
     this.offline = !online;
-
-    if (!online) {
-      this.emit();
-
-      return;
-    }
-
     const { current } = this;
 
-    if (current.kind === "opening" && current.stalled) {
+    if (online && current.kind === "opening" && current.stalled) {
       this.current = { kind: "opening", stalled: false };
       void this.open();
 
@@ -795,7 +781,10 @@ export class NoteSaver {
       this.enter(IDLE);
     }
 
-    void this.readLatest();
+    if (online) {
+      void this.readLatest();
+    }
+
     this.next();
   }
 
