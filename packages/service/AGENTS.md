@@ -271,9 +271,10 @@ DOM (`oxlint.config.ts`).
   check against the statement's snapshot, and the second fails it whole on
   `item_one_url`. `packages/service/src/library/library-items.ts`.
 - **Only the built-in agent's writes keep a change set, one a turn, made by its
-  first landing and sealed by the turn's end; a sweep or an import keeps none.**
-  Undo reaches only the agent's turns, and the apps alone ask a sweep.
-  `packages/service/src/library/library-change-sets.ts`.
+  first landing and sealed by the turn's end, and a landing after that end is
+  refused whether or not the turn wrote before; a sweep or an import keeps
+  none.** Undo reaches only the agent's turns, and the apps alone ask a sweep.
+  `packages/service/src/library/turn-sets.ts`.
 - **A set's entry keeps an item's fields as guarded ops back and its body as it
   stood before the turn, with the versions before and after it; Undo lands an
   item whole or not at all.** A body written since keeps the item, named,
@@ -597,8 +598,8 @@ DOM (`oxlint.config.ts`).
 - **The agent's cron settles a turn open an hour as failed, keeping its end past
   what the thread kept of its session, and seals every set whose turn no longer
   runs; whichever settle reaches a turn first keeps its end.** A settle eve
-  recorded but couldn't deliver, or a landing after one, leaves a turn every
-  device shows running and a set Undo and the prune never reach.
+  recorded but couldn't deliver leaves a turn every device shows running and
+  a set Undo and the prune never reach.
   `packages/service/src/eve/eve-agent.ts`.
 - **A deleted account's eve sessions are kept apart by Better Auth's
   `beforeDelete`, ended once its `deleteUser` returns and by the agent's cron

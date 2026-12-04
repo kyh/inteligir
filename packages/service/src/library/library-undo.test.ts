@@ -10,7 +10,10 @@ import { dbSuite } from "@repo/db/test-database";
 import assert from "node:assert/strict";
 import { it } from "node:test";
 
-import { openThread } from "../agent/agent-threads.ts";
+import { agentTurn } from "@repo/db/agent-schema";
+import { eq } from "drizzle-orm";
+
+import { keepTurn, openThread } from "../agent/agent-threads.ts";
 import { libraryAs, personalLibrary, seedItem } from "../test-support/library.fixture.ts";
 import { sealTurnSet } from "./turn-sets.ts";
 import { mintLibraryId } from "./library-ids.ts";
@@ -91,6 +94,21 @@ dbSuite("Undo of the built-in agent's turns", () => {
       await codeOf(library.agent.undo({ before: 2, threadId, turn: 1 })),
       "BAD_REQUEST",
     );
+  });
+
+  it("refuses a landing after its turn settled though the turn wrote nothing before", async () => {
+    const { accountId, library } = await personalLibrary();
+    const threadId = randomUUID();
+    await openThread(accountId, { id: threadId, now: Date.now(), title: "Late" });
+    const at = { accountId, eveSessionNumber: 1, eveTurnId: "turn_late", threadId };
+    await keepTurn(db, at, Date.now());
+    await db
+      .update(agentTurn)
+      .set({ outcome: "done", settledAt: Date.now() })
+      .where(eq(agentTurn.threadId, threadId));
+    const turn = turnOf(accountId, threadId, 1);
+    assert.strictEqual(await codeOf(turn.library.items.create(noteOf(["Late."]))), "FORBIDDEN");
+    assert.deepStrictEqual(await library.agent.undoable({ threadId }), { turns: [] });
   });
 
   it("names the thread to every device once emptying Deleted takes its turn's last change", async () => {
