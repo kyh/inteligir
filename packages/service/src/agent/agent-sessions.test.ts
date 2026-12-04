@@ -460,6 +460,22 @@ dbSuite("the built-in agent's conversations", () => {
     assert.deepStrictEqual(await rowCounts(threadId), { events: 0, threads: 0, turns: 0 });
   });
 
+  it("answers a delete sent again as the first while its tombstone stands, and an id it never held as not found", async () => {
+    const { accountId } = await personalLibrary();
+    const { threadId } = await sendToAgent(runtime, accountId, { text: "Hello" });
+    await platform.turnsSettled();
+    assert.deepStrictEqual(await deleteAgentThread(runtime, accountId, threadId), {
+      deleted: true,
+    });
+    assert.deepStrictEqual(await deleteAgentThread(runtime, accountId, threadId), {
+      deleted: true,
+    });
+    await settled();
+    await assert.rejects(deleteAgentThread(runtime, accountId, randomUUID()), {
+      code: "NOT_FOUND",
+    });
+  });
+
   it("ends by the agent's cron a deleted thread's session that couldn't be ended then", async () => {
     const { accountId } = await personalLibrary();
     const { threadId } = await sendToAgent(runtime, accountId, { text: "Hello" });

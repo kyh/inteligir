@@ -845,7 +845,7 @@ const agentContract = {
       [AgentUnavailableError.code]: AgentUnavailableError,
       [NotFoundError.code]: NotFoundError,
     })
-    .input(z.strictObject({ opId, threadId: idSchema }))
+    .input(z.strictObject({ threadId: idSchema }))
     .output(threadAnswer),
 
   list: signedBase
@@ -859,7 +859,7 @@ const agentContract = {
 
   delete: signedBase
     .errors({ [NotFoundError.code]: NotFoundError })
-    .input(z.strictObject({ opId, threadId: idSchema }))
+    .input(z.strictObject({ threadId: idSchema }))
     .output(z.object({ deleted: z.literal(true) })),
 
   status: signedBase.output(

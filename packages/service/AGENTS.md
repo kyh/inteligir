@@ -610,6 +610,10 @@ DOM (`oxlint.config.ts`).
 - **A send's op id answers its resend from `op_answer`, before the limits.**
   A resend after the day ran out would otherwise refuse a message eve already
   took. `packages/service/src/agent/agent-sessions.ts`.
+- **Stop and delete take no op id: each is its own resend.** A stop on a turn
+  that ended stops nothing, and a delete that finds its thread's tombstone
+  answers as the first did, so an op id would promise an answer no row keeps.
+  `packages/service/src/agent/agent-sessions.ts`.
 - **The agent's cron settles a turn open an hour as failed, keeping its end past
   what the thread kept of its session, and seals every set whose turn no longer
   runs; whichever settle reaches a turn first keeps its end.** A settle eve

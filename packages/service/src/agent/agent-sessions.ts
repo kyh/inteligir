@@ -341,13 +341,14 @@ export const deleteAgentThread = async (
   accountId: string,
   threadId: string,
 ) => {
-  const row = await retireThread(accountId, threadId, Date.now());
+  const retired = await retireThread(accountId, threadId, Date.now());
 
-  if (row === null) {
+  if (retired.kind === "absent") {
     throw new NotFoundError();
   }
 
-  if (runtime !== null) {
+  if (retired.kind === "retired" && runtime !== null) {
+    const { row } = retired;
     runtime.background(async () => {
       await endRetired(runtime.platform, row);
     }, `end the eve session of deleted thread ${row.id}`);

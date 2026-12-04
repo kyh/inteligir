@@ -101,19 +101,30 @@ export const startedSession = async (
   return updated ?? null;
 };
 
+type Retired =
+  | { readonly kind: "retired"; readonly row: ThreadRow }
+  | { readonly kind: "already" | "absent" };
+
 export const retireThread = async (accountId: string, threadId: string, now: number) =>
   await db.transaction(async (tx) => {
-    const retired = await moveThread(tx, accountId, threadId, { deletedAt: now, title: "" });
+    const row = await moveThread(tx, accountId, threadId, { deletedAt: now, title: "" });
 
-    if (retired !== null) {
+    if (row !== null) {
       await tx
         .delete(agentThreadEvent)
         .where(
           and(eq(agentThreadEvent.accountId, accountId), eq(agentThreadEvent.threadId, threadId)),
         );
+
+      return { kind: "retired", row } satisfies Retired;
     }
 
-    return retired;
+    const [tombstone] = await tx
+      .select({ id: agentThread.id })
+      .from(agentThread)
+      .where(and(eq(agentThread.accountId, accountId), eq(agentThread.id, threadId)));
+
+    return { kind: tombstone === undefined ? "absent" : "already" } satisfies Retired;
   });
 
 const tombstoneIs = (row: ThreadRow) =>
