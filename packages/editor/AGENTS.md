@@ -98,6 +98,10 @@ and no read casts.
   check, since a lifecycle copied per block drifts. The raw editor's draft keeps the payload it was
   typed over, so one the agent or a laid body changed meanwhile asks (Reload or Save anyway) before
   Save writes over it. `packages/editor/src/nodes/rich-block-chrome.tsx`.
+- **A node that hides part of its text moves the caret out of it.** A tab switch and a diagram's
+  preview hide by a class while the selection stays the model's, so a caret left inside types
+  unseen; `leaveHidden` moves it to the start of what now shows, or drops it where nothing does.
+  `packages/editor/src/nodes/hidden-caret.ts`.
 - **A Mermaid fence is drawn by Pele, synchronously, and its theme is CSS.** Pele reads Mermaid
   into SVG with no dependency in each change's layout effect, where mermaid.js is 2 MB, async and
   bakes its theme into its DOM. `packages/editor/src/nodes/code-block-mermaid.tsx`.
