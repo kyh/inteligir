@@ -175,7 +175,5 @@ export const articleBlocks = (tree: Root, newBlockId: () => string) => {
 export const webNoteBlocks = (markdown: string, newBlockId: () => string) => {
   const read = readBody(markdown, { links: PAGE_PORTS, newBlockId });
 
-  return (
-    read.ok ? { blocks: read.blocks, refused: read.refused } : null
-  ) satisfies ArticleBlocks | null;
+  return read.ok ? read.blocks : null;
 };

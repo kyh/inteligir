@@ -11,6 +11,7 @@ import { libraryLinks } from "@repo/editor/headless/codec/library-links";
 import { readInOneRound } from "@repo/editor/headless/codec/one-round-lookup";
 import type { LookupAnswers, LookupAsks } from "@repo/editor/headless/codec/one-round-lookup";
 import { readBody } from "@repo/editor/headless/codec/read-body";
+import type { BodyRefusal } from "@repo/editor/headless/codec/read-body";
 import { and, arrayOverlaps, eq, inArray, isNull, or } from "drizzle-orm";
 
 import { errorFields } from "../log.ts";
@@ -111,6 +112,25 @@ const logUnanswered = (asks: LookupAsks) => {
   }
 };
 
+const faultOf = (reason: BodyRefusal) => {
+  switch (reason.kind) {
+    case "too-deep":
+    case "unstorable": {
+      return reason.kind;
+    }
+
+    case "failed": {
+      console.error({ event: "markdown-read-failed", ...errorFields(reason.error) });
+
+      return "unstorable" as const;
+    }
+
+    default: {
+      throw new Error(`unexpected ${String(reason satisfies never)}`);
+    }
+  }
+};
+
 export const noteBlocksOf: (
   scope: Pick<WriteScope, "accountId" | "tx">,
   markdown: string,
@@ -129,14 +149,8 @@ export const noteBlocksOf: (
 
   logUnanswered(unanswered);
 
-  if (!read.ok && read.reason.kind === "failed") {
-    console.error({ event: "markdown-read-failed", ...errorFields(read.reason.error) });
-  }
-
-  if (!read.ok || read.refused > 0) {
-    const fault = !read.ok && read.reason.kind === "too-deep" ? "too-deep" : "unstorable";
-
-    return refuse({ fault, kind: "markdown-refused" });
+  if (!read.ok) {
+    return refuse({ fault: faultOf(read.reason), kind: "markdown-refused" });
   }
 
   return read.blocks.map((block) => ({ block, section: "note" }));

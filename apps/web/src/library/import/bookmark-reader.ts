@@ -46,16 +46,16 @@ export const bookmarkReader = <Reason extends string>({
     const batcher = createBatcher(cell, tally, heard);
 
     for (const item of plan.items) {
-      const noted =
-        item.note === "" ? { blocks: [], refused: 0 } : webNoteBlocks(item.note, newBlockId);
+      const noted = item.note === "" ? [] : webNoteBlocks(item.note, newBlockId);
 
-      if (noted === null || noted.refused > 0) {
+      if (noted === null) {
         tally.unreadable += 1;
       } else {
         await batcher.add({
-          blocks: [...noted.blocks, ...highlightBlocks(item.highlights, newBlockId)].map(
-            (block) => ({ block, section: "note" }),
-          ),
+          blocks: [...noted, ...highlightBlocks(item.highlights, newBlockId)].map((block) => ({
+            block,
+            section: "note",
+          })),
           cover: item.cover,
           fields: bookmarkFields(item),
           folder: item.folder === null ? null : importFolder(item.folder),
@@ -66,16 +66,14 @@ export const bookmarkReader = <Reason extends string>({
     }
 
     for (const note of notes) {
-      const noted =
-        note.body.trim() === "" ? { blocks: [], refused: 0 } : webNoteBlocks(note.body, newBlockId);
-
+      const noted = note.body.trim() === "" ? [] : webNoteBlocks(note.body, newBlockId);
       const folder = folderOf(note.folder);
 
-      if (noted === null || noted.refused > 0) {
+      if (noted === null) {
         tally.unreadable += 1;
       } else {
         await batcher.add({
-          blocks: noted.blocks.map((block) => ({ block, section: "note" })),
+          blocks: noted.map((block) => ({ block, section: "note" })),
           cover: null,
           fields: noteRowFields(note, now),
           folder: folder === null ? null : importFolder(folder),

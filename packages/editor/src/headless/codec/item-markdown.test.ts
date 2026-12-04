@@ -12,8 +12,9 @@ import { ARTICLE_SECTION_KEY } from "@repo/editor/headless/markdown/md-rules";
 
 import { generateDoc } from "../../test-support/markdown-doc-generator.test-utils.ts";
 import { pretendLibrary, withoutId } from "../../test-support/codec-ports.test-utils.ts";
-import { importItem } from "./item-markdown.ts";
+import { importItem, webNoteBlocks } from "./item-markdown.ts";
 import type { ImportedItem } from "./item-markdown.ts";
+import { readBody, readBodyPart } from "./read-body.ts";
 import { writeBlocks } from "./write-blocks.ts";
 
 const FIXTURES = fileURLToPath(new URL("../../test-support/fixtures/", import.meta.url));
@@ -1042,5 +1043,26 @@ describe("one file as its item", () => {
     const item = imported(`Kept.\n\n${fence}`);
     assert.strictEqual(item.leftOut, 1);
     assert.ok(stored(item).includes("Kept."));
+  });
+
+  it("refuses the same text whole at every door but a file's", () => {
+    const fence = `\`\`\`inteligir-html\n${"x".repeat(BLOCK_MAX_BYTES)}\n\`\`\`\n`;
+    const ports = { links: { image: () => null, item: () => null }, newBlockId: () => "b" };
+
+    assert.deepStrictEqual(readBody(`Kept.\n\n${fence}`, ports), {
+      ok: false,
+      reason: { kind: "unstorable" },
+    });
+    assert.deepStrictEqual(readBodyPart(fence, ports), {
+      ok: false,
+      reason: { kind: "unstorable" },
+    });
+    assert.strictEqual(
+      webNoteBlocks(`Kept.\n\n${fence}`, () => "b"),
+      null,
+    );
+    assert.deepStrictEqual(webNoteBlocks("Kept.\n", () => "b")?.map(withoutId), [
+      { children: [{ text: "Kept." }], type: "p" },
+    ]);
   });
 });

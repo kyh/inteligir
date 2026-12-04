@@ -200,9 +200,10 @@ and no read casts.
   `packages/editor/src/headless/body/item-edit.ts`.
 - **Markdown written into a body is read by `readBody` at every door, and an edit's new text as
   part of one.** A new note, a save's note, an imported bookmark's note and an edit's text read the
-  same text as the same blocks, but for a pill's display, which only a whole body can settle; a
-  saved page's tree is stored by the same rules, and only a file's import reads frontmatter,
-  sections and held files. `packages/editor/src/headless/codec/read-body.ts`.
+  same text as the same blocks, but for a pill's display, which only a whole body can settle, and
+  refuse it whole where a block cannot be stored; a saved page's tree is stored by the same rules,
+  only a file's import reads frontmatter, sections and held files, and only those two leave such a
+  block out and count it. `packages/editor/src/headless/codec/read-body.ts`.
 - **A library that answers by query is read in one round: the codec runs once over what is known,
   recording each ask, and once more over the round's answers.** A run asks nothing the first did
   not but the title of an item a title named, which that title's answer carries, while a query per
