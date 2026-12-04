@@ -5,7 +5,7 @@ import {
   Trash01 as Trash2Icon,
 } from "@untitledui/icons";
 import { deleteColumn, deleteRow, insertTableColumn, insertTableRow } from "@platejs/table";
-import { PlateElement, useEditorRef, useReadOnly } from "platejs/react";
+import { PlateElement, useEditorRef } from "platejs/react";
 import type { PlateElementProps } from "platejs/react";
 
 import { Button } from "@repo/ui/components/button";
@@ -16,9 +16,11 @@ import {
   DropdownMenuSeparator,
 } from "@repo/ui/components/dropdown-menu";
 
+import { useFrozen } from "@repo/editor/nodes/rich-block-lock";
+
 export const TableElement = (props: PlateElementProps) => {
   const editor = useEditorRef();
-  const readOnly = useReadOnly();
+  const frozen = useFrozen();
   const { element } = props;
   const [menuOpen, setMenuOpen] = useState(false);
   const menuBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -63,7 +65,7 @@ export const TableElement = (props: PlateElementProps) => {
           <tbody>{props.children}</tbody>
         </PlateElement>
       </div>
-      {readOnly ? null : (
+      {frozen ? null : (
         <>
           <Button
             variant="ghost"

@@ -6,7 +6,7 @@ import {
   AlertSquare as ShieldAlertIcon,
   AlertTriangle as TriangleAlertIcon,
 } from "@untitledui/icons";
-import { PlateElement, useReadOnly } from "platejs/react";
+import { PlateElement } from "platejs/react";
 import type { PlateElementProps } from "platejs/react";
 
 import { ALERT_VARIANTS, alertVariantSchema } from "@repo/contract/library/library-nodes";
@@ -22,7 +22,7 @@ import {
 import { cn } from "@repo/ui/lib/cn";
 
 import { alertProp } from "@repo/editor/headless/node-props";
-import { lockHolds } from "@repo/editor/nodes/rich-block-lock";
+import { useFrozen } from "@repo/editor/nodes/rich-block-lock";
 
 interface AlertPresentation {
   Icon: ComponentType<{ className?: string }>;
@@ -65,7 +65,7 @@ const ALERTS = {
 } satisfies Record<AlertVariant, AlertPresentation>;
 
 export const BlockquoteElement = (props: PlateElementProps) => {
-  const readOnly = useReadOnly();
+  const frozen = useFrozen();
   const { editor, element } = props;
   const alert = alertProp(element);
 
@@ -81,7 +81,7 @@ export const BlockquoteElement = (props: PlateElementProps) => {
       as="blockquote"
       className={cn("rounded-md border-l-[3px] py-2 pr-3 pl-4 [&>*]:my-0", accent)}
     >
-      <DropdownMenu disabled={readOnly || lockHolds(editor, element)}>
+      <DropdownMenu disabled={frozen}>
         <DropdownMenuTrigger
           contentEditable={false}
           className={cn(

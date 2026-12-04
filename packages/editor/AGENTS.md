@@ -175,9 +175,11 @@ and no read casts.
   person rarely edits a note on two devices apart, so a conflict is the existing ask. A file still
   needs a connection to be kept; the tab keeps it in its page's storage, the phone in native's.
   `packages/editor/src/item/note-save.ts`, `packages/contract/src/library/unsent-note.ts`.
-- **A note that takes no edit refuses one in the model.** In Deleted or in conflict, it drops every local op but a selection, and a node hides its controls by `useReadOnly` or `useFrozen`, since
-  Plate's `readOnly` gates handlers and drawing, never a transform.
-  `packages/editor/src/edit-guard.ts`.
+- **A note that takes no edit refuses one in the model.** In Deleted or in conflict, it drops every
+  local op but a selection, and a node hides its controls by the one `useFrozen` (the note is
+  read-only, or the touch kit's lock holds the node), since Plate's `readOnly` gates handlers and
+  drawing, never a transform, and a control drawn over a refused op is a dead button.
+  `packages/editor/src/edit-guard.ts`, `packages/editor/src/nodes/rich-block-lock.ts`.
 - **A key typed before a picker's input has focus is its query.** Slate drops an insert in the
   picker's void, so `PickerRaceKit` lands it in the hidden text and the input types it in.
   `packages/editor/src/headless/combobox-input.ts`.

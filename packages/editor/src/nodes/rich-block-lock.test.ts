@@ -5,7 +5,11 @@ import type { Path } from "platejs";
 import { createPlateEditor } from "platejs/react";
 import type { PlateEditor } from "platejs/react";
 
+import { insertTableRow } from "@platejs/table";
+
+import { EDITOR_KIT } from "@repo/editor/kits/editor-kit";
 import { TOUCH_EDITOR_KIT } from "@repo/editor/kits/touch-editor-kit";
+import { lockHolds } from "@repo/editor/nodes/rich-block-lock";
 import { parseMarkdown, serializeNote } from "@repo/editor/headless/codec/markdown-doc";
 import { installFakeEditorHost } from "@repo/editor/test-support/fake-editor-host.test-utils";
 
@@ -82,6 +86,33 @@ const textPath = (editor: PlateEditor, text: string) => {
   }
 
   throw new Error(`no text node reads "${text}"`);
+};
+
+const TABLE = ["| a | b |", "| - | - |", "| 1 | 2 |"];
+
+const TABLES_NOTE = [
+  ...TABLE,
+  "",
+  "::::columns",
+  ":::column",
+  ...TABLE,
+  ":::",
+  "",
+  ":::column",
+  "right column",
+  ":::",
+  "::::",
+  "",
+].join("\n");
+
+const elementAt = (editor: PlateEditor, path: Path) => {
+  const node = NodeApi.get(editor, path);
+
+  if (!ElementApi.isElement(node)) {
+    throw new TypeError(`no element at ${path.join(".")}`);
+  }
+
+  return node;
 };
 
 const snapshot = (editor: PlateEditor) => ({
@@ -243,5 +274,31 @@ describe("the rich-block lock refuses every edit inside a locked block", () => {
 
     assert.strictEqual(serializeNote(editor), serializeNote(touchEditor(next)));
     assert.ok(serializeNote(editor).includes("moved left"));
+  });
+
+  it("a table a column holds is held and takes no row, and one beside the columns takes it", () => {
+    const editor = touchEditor(TABLES_NOTE);
+    const group = topLevelPath(editor, "column_group");
+    const inside = [...group, 0, 0] satisfies Path;
+
+    assert.strictEqual(elementAt(editor, inside).type, "table");
+    assert.strictEqual(lockHolds(editor, elementAt(editor, inside)), true);
+    assert.strictEqual(lockHolds(editor, elementAt(editor, group)), true);
+    assert.strictEqual(lockHolds(editor, elementAt(editor, [0])), false);
+
+    const before = snapshot(editor);
+    insertTableRow(editor, { at: inside });
+    assert.deepStrictEqual(snapshot(editor), before);
+
+    insertTableRow(editor, { at: [0] });
+    assert.strictEqual(elementAt(editor, [0]).children.length, 3);
+  });
+
+  it("an editor with no lock holds nothing", () => {
+    const editor = createPlateEditor({ plugins: EDITOR_KIT, value: valueOf(TABLES_NOTE) });
+    const group = topLevelPath(editor, "column_group");
+
+    assert.strictEqual(lockHolds(editor, elementAt(editor, group)), false);
+    assert.strictEqual(lockHolds(editor, elementAt(editor, [...group, 0, 0])), false);
   });
 });
