@@ -300,12 +300,23 @@ describe("an open note's saves", () => {
     assert.strictEqual(notes.sent.length, 0);
     assert.deepStrictEqual(textsOf(notes.kept(A)?.blocks), ["one!!", "two"]);
     assert.strictEqual(saver.unloadLoses(), false);
-    assert.strictEqual(await saver.holds(), false);
+    assert.strictEqual(await saver.holds(), true);
     online(true);
     assert.strictEqual(openView(saver).notice, null);
     await advanceTimers(SAVE_PAUSE_MS);
     assert.deepStrictEqual(textsOf(notes.note(A)?.blocks), ["one!!", "two"]);
     assert.strictEqual(notes.kept(A), null);
+  });
+
+  it("says a leave loses what was typed with no connection when the device would not keep it", async () => {
+    const { notes, online, saver, type } = await open();
+    online(false);
+    notes.fillDevice();
+    type("a1", "one!");
+    await advanceTimers(SAVE_PAUSE_MS);
+    assert.strictEqual(notes.kept(A), null);
+    assert.strictEqual(saver.unloadLoses(), true);
+    assert.strictEqual(await saver.holds(), false);
   });
 
   it("keeps what was typed under the agent's edit once it ends with no connection", async () => {

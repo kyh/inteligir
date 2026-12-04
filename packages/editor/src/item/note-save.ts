@@ -224,7 +224,7 @@ export class NoteSaver {
       }
     }
 
-    return this.session === null || !this.unsaved();
+    return this.session === null || !this.unsaved() || this.keptOnDevice();
   };
 
   readonly unsaved = () => this.dirtySince !== null || this.phase.kind !== "idle";
@@ -236,12 +236,8 @@ export class NoteSaver {
       return false;
     }
 
-    const typed = this.body?.mine() ?? null;
-
-    if (this.offline && typed !== null && this.base !== null) {
-      this.keep(typed);
-
-      return false;
+    if (this.offline) {
+      return !this.keptOnDevice();
     }
 
     if (phase.kind === "saving" && phase.outlives) {
@@ -400,20 +396,28 @@ export class NoteSaver {
     return this.phase.kind === "conflict" || this.deleted || this.agentCalls.size > 0;
   }
 
+  private keptOnDevice() {
+    const typed = this.body?.mine() ?? null;
+
+    return this.offline && typed !== null && this.keep(typed);
+  }
+
   private keep(blocks: readonly BodyBlock[]) {
     const { base } = this;
 
     if (base === null) {
-      return;
+      return false;
     }
 
-    this.kept = true;
-    this.host.unsent.write(this.itemId, {
+    const written = this.host.unsent.write(this.itemId, {
       baseBlocks: base.blocks,
       baseVersion: base.version,
       blocks,
       title: this.title,
     });
+    this.kept ||= written;
+
+    return written;
   }
 
   private forgetKept() {

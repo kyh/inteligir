@@ -162,7 +162,9 @@ and no read casts.
 - **With no connection a note takes edits and keeps them on the device** (owner decision: one
   person, offline editing). The saver writes what is unsaved, with the version and blocks it was
   typed over, to the host's `unsent` store instead of sending, reopens it on the next open (with no
-  connection too) and saves it once back, where a stale save merges by block as any other; one
+  connection too) and saves it once back, where a stale save merges by block as any other; a leave
+  or a close then loses nothing, so `holds` and `unloadLoses` ask only when the device refused the
+  write; one
   person rarely edits a note on two devices apart, so a conflict is the existing ask. A file still
   needs a connection to be kept; the tab keeps it in its page's storage, the phone in native's.
   `packages/editor/src/item/note-save.ts`, `packages/contract/src/library/unsent-note.ts`.
