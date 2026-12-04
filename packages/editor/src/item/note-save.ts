@@ -169,6 +169,7 @@ export class NoteSaver {
 
   readonly bind = (body: NoteBody) => {
     this.body = body;
+    this.next();
 
     return (() => {
       if (this.body === body) {
@@ -271,8 +272,8 @@ export class NoteSaver {
       return;
     }
 
-    this.emit();
     void this.readLatest();
+    this.next();
   };
 
   readonly showLatest = () => {
@@ -440,7 +441,7 @@ export class NoteSaver {
     clearTimeout(this.pause);
     const { dirtySince } = this;
 
-    if (this.phase.kind !== "idle" || dirtySince === null) {
+    if (this.session === null || this.phase.kind !== "idle" || dirtySince === null) {
       this.emit();
 
       return;

@@ -27,6 +27,7 @@ const textsOf = (blocks: readonly BodyBlock[] | undefined) =>
 
 class Editor implements NoteBody {
   blocks: readonly BodyBlock[];
+  lays = true;
 
   constructor(blocks: readonly BodyBlock[]) {
     this.blocks = blocks;
@@ -35,9 +36,11 @@ class Editor implements NoteBody {
   readonly mine = () => [...this.blocks] satisfies BodyBlock[];
 
   readonly lay = (blocks: readonly BodyBlock[]) => {
-    this.blocks = blocks;
+    if (this.lays) {
+      this.blocks = blocks;
+    }
 
-    return true;
+    return this.lays;
   };
 }
 
@@ -201,6 +204,21 @@ describe("an open note's saves", () => {
     assert.strictEqual(saver.unsaved(), false);
   });
 
+  it("saves a merge its editor could not lay once the body drawn anew is bound", async () => {
+    const { editor, notes, saver, type } = await open();
+    editor.lays = false;
+    type("a1", "one, mine");
+    notes.saveElsewhere(A, [p("a1", "one"), p("a2", "two, theirs")]);
+    await advanceTimers(SAVE_PAUSE_MS);
+    const view = openView(saver);
+    assert.strictEqual(view.drawn, 2);
+    assert.deepStrictEqual(textsOf(view.blocks), ["one, mine", "two, theirs"]);
+    saver.bind(new Editor(view.blocks));
+    await advanceTimers(SAVE_MAX_WAIT_MS);
+    assert.deepStrictEqual(textsOf(notes.note(A)?.blocks), ["one, mine", "two, theirs"]);
+    assert.strictEqual(saver.unsaved(), false);
+  });
+
   it("stops, read-only, on a block changed here and elsewhere apart, until the latest is shown", async () => {
     const { notes, saver, type } = await open();
     type("a1", "one, mine");
@@ -288,6 +306,17 @@ describe("an open note's saves", () => {
     await advanceTimers(SAVE_PAUSE_MS);
     assert.deepStrictEqual(textsOf(notes.note(A)?.blocks), ["one!!", "two"]);
     assert.strictEqual(notes.kept(A), null);
+  });
+
+  it("keeps what was typed under the agent's edit once it ends with no connection", async () => {
+    const { notes, online, saver, type } = await open();
+    saver.agentEditing("call-1");
+    online(false);
+    type("a1", "one!");
+    await advanceTimers(SAVE_MAX_WAIT_MS);
+    saver.agentEdited("call-1");
+    await advanceTimers(SAVE_MAX_WAIT_MS);
+    assert.deepStrictEqual(textsOf(notes.kept(A)?.blocks), ["one!", "two"]);
   });
 
   it("reopens what a closed page kept, with no connection too, and merges it over what saved meanwhile", async () => {
