@@ -10,7 +10,7 @@ import type { DragEndEvent, UniqueIdentifier } from "@dnd-kit/core";
 import { restrictToVerticalAxis } from "@dnd-kit/modifiers";
 import { SortableContext, sortableKeyboardCoordinates, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import { DotsGrid as GripVerticalIcon, Plus as PlusIcon } from "@untitledui/icons";
 import { BlockMenuPlugin, BlockSelectionPlugin } from "@platejs/selection/react";
 import { PathApi } from "platejs";
@@ -98,12 +98,6 @@ const Draggable = ({ id, ...props }: PlateElementProps & { id: string }) => {
   } = useSortable({ id });
 
   const gripRef = useRef<HTMLButtonElement | null>(null);
-  const draggedRef = useRef(false);
-  useEffect(() => {
-    if (isDragging) {
-      draggedRef.current = true;
-    }
-  }, [isDragging]);
 
   const insertBelow = () => {
     const at = editor.api.findPath(element);
@@ -162,15 +156,7 @@ const Draggable = ({ id, ...props }: PlateElementProps & { id: string }) => {
             gripRef.current = node;
           }}
           title="Drag to move · click to open menu"
-          onClick={() => {
-            if (draggedRef.current) {
-              draggedRef.current = false;
-
-              return;
-            }
-
-            openBlockMenu();
-          }}
+          onClick={openBlockMenu}
           className="flex size-5 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground active:cursor-grabbing"
           {...attributes}
           {...listeners}
