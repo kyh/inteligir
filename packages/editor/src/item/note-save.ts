@@ -43,7 +43,7 @@ type Phase =
   | { readonly kind: "idle" }
   | { readonly kind: "saving"; readonly request: number; readonly outlives: boolean }
   | { readonly kind: "merging"; readonly request: number }
-  | { readonly kind: "failing"; readonly attempt: number }
+  | { readonly kind: "failing"; readonly retry: ReturnType<typeof setTimeout> }
   | { readonly kind: "conflict"; readonly theirs: HeldNote };
 
 const IDLE: Phase = { kind: "idle" };
@@ -94,7 +94,7 @@ export class NoteSaver {
   private readonly agentCalls = new Set<string>();
   private readsAsked = 0;
   private reading = false;
-  private timer: ReturnType<typeof setTimeout> | undefined;
+  private pause: ReturnType<typeof setTimeout> | undefined;
   private readonly waiters = new Set<() => void>();
   private readonly stops: (() => void)[] = [];
 
@@ -141,7 +141,12 @@ export class NoteSaver {
 
     this.flush();
     this.closed = true;
-    clearTimeout(this.timer);
+    clearTimeout(this.pause);
+
+    if (this.phase.kind === "failing") {
+      this.enter(IDLE);
+    }
+
     this.agentCalls.clear();
 
     for (const stop of this.stops.splice(0)) {
@@ -185,7 +190,7 @@ export class NoteSaver {
     }
 
     if (this.phase.kind === "failing") {
-      this.phase = IDLE;
+      this.enter(IDLE);
     }
 
     if (this.phase.kind === "idle") {
@@ -266,7 +271,7 @@ export class NoteSaver {
     }
 
     const { theirs } = this.phase;
-    this.phase = IDLE;
+    this.enter(IDLE);
     this.dirtySince = null;
     this.flushing = false;
     this.loaded(theirs);
@@ -412,8 +417,16 @@ export class NoteSaver {
     return kind === "saving" || kind === "merging";
   }
 
+  private enter(phase: Phase) {
+    if (this.phase.kind === "failing") {
+      clearTimeout(this.phase.retry);
+    }
+
+    this.phase = phase;
+  }
+
   private next() {
-    clearTimeout(this.timer);
+    clearTimeout(this.pause);
     const { dirtySince } = this;
 
     if (this.phase.kind !== "idle" || dirtySince === null) {
@@ -429,9 +442,9 @@ export class NoteSaver {
     }
 
     const due = Math.min(this.lastEdit + SAVE_PAUSE_MS, dirtySince + SAVE_MAX_WAIT_MS);
-    this.timer = setTimeout(
+    this.pause = setTimeout(
       () => {
-        this.timer = undefined;
+        this.pause = undefined;
 
         if (this.phase.kind === "idle") {
           this.send();
@@ -444,7 +457,7 @@ export class NoteSaver {
 
   private send(leaving = false) {
     const { base, body } = this;
-    clearTimeout(this.timer);
+    clearTimeout(this.pause);
     this.flushing = false;
 
     if (base === null || body === null || this.closed || this.blocked()) {
@@ -485,7 +498,7 @@ export class NoteSaver {
     const request = this.requests;
     this.sentSince = earliest(this.sentSince, this.dirtySince);
     this.dirtySince = null;
-    this.phase = { kind: "saving", outlives, request };
+    this.enter({ kind: "saving", outlives, request });
     this.emit();
     void this.save(request, { baseVersion: base.version, blocks, id: this.itemId }, outlives);
   }
@@ -523,7 +536,7 @@ export class NoteSaver {
     }
 
     if (answer?.kind === "saved") {
-      this.phase = IDLE;
+      this.enter(IDLE);
       this.forgetKept();
 
       if (this.behind) {
@@ -576,36 +589,32 @@ export class NoteSaver {
       }
     }
 
-    this.phase = IDLE;
+    this.enter(IDLE);
     this.flushing = false;
     this.next();
   }
 
   private fail(attempt: number) {
-    this.phase = { attempt, kind: "failing" };
-    clearTimeout(this.timer);
-    this.timer = setTimeout(
+    const retry = setTimeout(
       () => {
-        this.timer = undefined;
+        this.enter(IDLE);
+        this.send();
 
-        if (this.phase.kind === "failing" && this.phase.attempt === attempt) {
-          this.phase = IDLE;
-          this.send();
-
-          if (this.phase.kind === "idle" && this.dirtySince !== null && !this.blocked()) {
-            this.fail(attempt + 1);
-          }
+        if (this.phase.kind === "idle" && this.dirtySince !== null && !this.blocked()) {
+          this.fail(attempt + 1);
         }
       },
       RETRY_MS[Math.min(attempt, RETRY_MS.length - 1)],
     );
+
+    this.enter({ kind: "failing", retry });
     this.emit();
   }
 
   private async merge() {
     this.requests += 1;
     const request = this.requests;
-    this.phase = { kind: "merging", request };
+    this.enter({ kind: "merging", request });
     this.emit();
     let theirs: HeldNote | null = null;
 
@@ -633,7 +642,7 @@ export class NoteSaver {
     const mine = this.body?.mine() ?? null;
 
     if (base === null || mine === null) {
-      this.phase = IDLE;
+      this.enter(IDLE);
       this.next();
 
       return;
@@ -644,16 +653,16 @@ export class NoteSaver {
     const merged = mergeBlocks(base.blocks, mine, theirs.blocks);
 
     if (merged.kind === "conflict") {
-      clearTimeout(this.timer);
+      clearTimeout(this.pause);
       this.flushing = false;
-      this.phase = { kind: "conflict", theirs };
+      this.enter({ kind: "conflict", theirs });
       this.emit();
 
       return;
     }
 
     this.base = { blocks: theirs.blocks, version: theirs.version };
-    this.phase = IDLE;
+    this.enter(IDLE);
     this.lay(merged.blocks);
     this.dirtySince ??= Date.now();
     this.send();
@@ -729,8 +738,8 @@ export class NoteSaver {
   }
 
   private gone() {
-    clearTimeout(this.timer);
-    this.phase = IDLE;
+    clearTimeout(this.pause);
+    this.enter(IDLE);
     this.dirtySince = null;
     this.flushing = false;
     this.current = { kind: "missing" };
@@ -775,7 +784,7 @@ export class NoteSaver {
     }
 
     if (this.phase.kind === "failing") {
-      this.phase = IDLE;
+      this.enter(IDLE);
     }
 
     void this.readLatest();

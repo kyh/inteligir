@@ -343,6 +343,32 @@ describe("an open note's saves", () => {
     assert.strictEqual(await saver.holds(), true);
   });
 
+  it("tries a failed save again though a key is typed while it waits", async () => {
+    const { notes, saver, type } = await open();
+    notes.gate("fail");
+    type("a1", "one!");
+    await advanceTimers(SAVE_PAUSE_MS);
+    assert.strictEqual(notes.sent.length, 1);
+    notes.gate("answer");
+    type("a1", "one!!");
+    await advanceTimers(SAVE_PAUSE_MS);
+    assert.deepStrictEqual(textsOf(notes.note(A)?.blocks), ["one!!", "two"]);
+    assert.strictEqual(saver.unsaved(), false);
+  });
+
+  it("tries a failed save again though the note is saved elsewhere while it waits, and merges", async () => {
+    const { notes, saver, type } = await open();
+    notes.gate("fail");
+    type("a1", "one!");
+    await advanceTimers(SAVE_PAUSE_MS);
+    assert.strictEqual(notes.sent.length, 1);
+    notes.gate("answer");
+    notes.saveElsewhere(A, [p("a1", "one"), p("a2", "two, theirs")]);
+    await advanceTimers(SAVE_PAUSE_MS);
+    assert.deepStrictEqual(textsOf(notes.note(A)?.blocks), ["one!", "two, theirs"]);
+    assert.strictEqual(saver.unsaved(), false);
+  });
+
   it("holds a note in Deleted read-only, and takes edits again once it is restored", async () => {
     const { notes, saver } = await open({ deleted: true });
     assert.strictEqual(openView(saver).notice, "deleted");
