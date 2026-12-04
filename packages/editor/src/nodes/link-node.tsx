@@ -15,6 +15,7 @@ import { Popover, PopoverContent } from "@repo/ui/components/popover";
 import { openExternalUrl } from "@repo/editor/lib/open-external-url";
 import { isWebUrl } from "@repo/contract/items/item-url";
 import { stringProp } from "@repo/editor/headless/node-props";
+import { useFrozen } from "@repo/editor/nodes/rich-block-lock";
 
 import { useEditPopover } from "./edit-popover.ts";
 
@@ -124,6 +125,7 @@ export const LinkElement = (props: PlateElementProps) => {
   const editor = useEditorRef();
   const element = useElement();
   const anchorRef = useRef<HTMLAnchorElement | null>(null);
+  const frozen = useFrozen();
   const { open, setOpen } = useEditPopover();
 
   const url = stringProp(element, "url") ?? "";
@@ -165,7 +167,16 @@ export const LinkElement = (props: PlateElementProps) => {
         ...getLinkAttributes(editor, { children: element.children, type: element.type, url }),
         onClick: (event: React.MouseEvent) => {
           event.preventDefault();
-          setOpen(true);
+
+          if (!(event.target instanceof Node) || !event.currentTarget.contains(event.target)) {
+            return;
+          }
+
+          if (frozen) {
+            openExternalUrl(url);
+          } else {
+            setOpen(true);
+          }
         },
       }}
     >
