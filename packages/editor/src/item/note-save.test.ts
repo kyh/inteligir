@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it, mock } from "node:test";
 import { advanceTimers } from "@repo/contract/test-support/timers.test-utils";
 
+import { deferred } from "@repo/contract/deferred";
 import type { BodyBlock } from "@repo/contract/library/derive-item";
 import { BODY_MAX_BYTES } from "@repo/contract/library/library-wire";
 
@@ -428,6 +429,29 @@ describe("an open note's saves", () => {
     await advanceTimers(SAVE_PAUSE_MS);
     assert.deepStrictEqual(textsOf(notes.note(A)?.blocks), ["one!!", "two"]);
     assert.strictEqual(notes.kept(A), null);
+  });
+
+  it("holds a leave while a pasted file is kept, and counts none for a note that takes no edit", async () => {
+    const { notes, saver } = await open();
+    const file = deferred();
+    saver.keepsFile(file.promise);
+    assert.strictEqual(saver.unsaved(), true);
+    assert.strictEqual(saver.unloadLoses(), true);
+    let held: boolean | null = null;
+    void saver.holds().then((answer) => {
+      held = answer;
+    });
+    await advanceTimers(SAVE_MAX_WAIT_MS);
+    assert.strictEqual(held, null);
+    file.resolve();
+    await advanceTimers(0);
+    assert.strictEqual(held, true);
+    assert.strictEqual(saver.unsaved(), false);
+    notes.setDeleted(A, true);
+    await advanceTimers(0);
+    saver.keepsFile(deferred().promise);
+    assert.strictEqual(saver.unsaved(), false);
+    assert.strictEqual(await saver.holds(), true);
   });
 
   it("holds a note in Deleted read-only, and takes edits again once it is restored", async () => {

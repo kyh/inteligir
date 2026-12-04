@@ -152,7 +152,8 @@ and no read casts.
   Download where a host hands `readFile`. `packages/editor/src/nodes/library-file.ts`.
 - **A file pasted or dropped into a note is kept before its block is written.** The host keeps it
   by sha (`keepFile`), and only an editor whose edits still reach the note inserts the block, since
-  bytes held until a pause are lost to a quit. `packages/editor/src/kits/image-kit.ts`.
+  bytes held until a pause are lost to a quit; the note's saver counts each keep still running as
+  unsaved, so a leave waits on it. `packages/editor/src/kits/image-kit.ts`.
 - **A fold is the device's view state, and holds none of the library's words.** It sits in local
   storage as the heading's block id, dropped on leaving the account, since a fold in the library
   makes every fold a write. `packages/editor/src/heading-folds.ts`.

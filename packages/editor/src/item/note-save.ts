@@ -68,7 +68,7 @@ export interface NotePage {
 }
 
 export class NoteSaver {
-  private readonly itemId: string;
+  readonly itemId: string;
   private readonly host: NoteHost;
   private readonly page: NotePage;
   private readonly listeners = new Set<() => void>();
@@ -91,6 +91,7 @@ export class NoteSaver {
   private offline = false;
   private kept = false;
   private readonly agentCalls = new Set<string>();
+  private readonly filesKeeping = new Set<Promise<void>>();
   private readsAsked = 0;
   private reading = false;
   private pause: ReturnType<typeof setTimeout> | undefined;
@@ -214,6 +215,10 @@ export class NoteSaver {
   };
 
   readonly holds = async () => {
+    while (this.keepsFiles()) {
+      await this.nextMove();
+    }
+
     this.flush();
 
     while (this.awaitsSave()) {
@@ -224,15 +229,19 @@ export class NoteSaver {
       }
     }
 
-    return this.session === null || !this.unsaved() || this.keptOnDevice();
+    return this.session === null || !this.typingUnsaved() || this.keptOnDevice();
   };
 
-  readonly unsaved = () => this.dirtySince !== null || this.phase.kind !== "idle";
+  readonly unsaved = () => this.keepsFiles() || this.typingUnsaved();
 
   readonly unloadLoses = () => {
     const { phase } = this;
 
-    if (!this.unsaved()) {
+    if (this.keepsFiles()) {
+      return true;
+    }
+
+    if (!this.typingUnsaved()) {
       return false;
     }
 
@@ -251,6 +260,10 @@ export class NoteSaver {
     const mine = this.body?.mine() ?? null;
 
     return mine === null || bodyBytes(mine) > KEEPALIVE_MAX_BYTES;
+  };
+
+  readonly keepsFile = (kept: Promise<void>) => {
+    void this.awaitFile(kept);
   };
 
   readonly agentEditing = (callId: string) => {
@@ -394,6 +407,24 @@ export class NoteSaver {
 
   private blocked() {
     return this.phase.kind === "conflict" || this.deleted || this.agentCalls.size > 0;
+  }
+
+  private typingUnsaved() {
+    return this.dirtySince !== null || this.phase.kind !== "idle";
+  }
+
+  private keepsFiles() {
+    const { current } = this;
+
+    return this.filesKeeping.size > 0 && current.kind === "open" && !takesNoEdit(current.notice);
+  }
+
+  private async awaitFile(kept: Promise<void>) {
+    this.filesKeeping.add(kept);
+    this.tell();
+    await Promise.allSettled([kept]);
+    this.filesKeeping.delete(kept);
+    this.tell();
   }
 
   private keptOnDevice() {

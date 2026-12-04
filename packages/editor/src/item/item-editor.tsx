@@ -1,7 +1,6 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { Plate, useEditorRef, usePlateEditor } from "platejs/react";
 
-import { deferred } from "@repo/contract/deferred";
 import { shownTitle } from "@repo/contract/items/item-name";
 import type { BodyBlock } from "@repo/contract/library/derive-item";
 import { NEEDS_CONNECTION } from "@repo/contract/needs-connection";
@@ -15,7 +14,6 @@ import { blocksOfValue, editorValueOf } from "@repo/editor/headless/body/note-bl
 import { Editor, EditorContainer, editorColumnPx } from "@repo/editor/editor-chrome";
 import { useEditorProfile } from "@repo/editor/editor-profile";
 import { getEditorHostActions, getEditorHostIo } from "@repo/editor/host-io";
-import type { NoteHost } from "@repo/editor/host-io";
 import { WRITE_PLACEHOLDER } from "@repo/editor/kits/block-placeholder-kit";
 import { editorViewOf } from "@repo/editor/editor-view";
 import { PROFILE_KITS } from "@repo/editor/kits/profile-kits";
@@ -63,72 +61,6 @@ export interface ItemEditorProps {
   readonly itemId: string;
   readonly onNote: (note: OpenNote | null) => void;
 }
-
-interface FollowedNote extends OpenNote {
-  readonly saver: NoteSaver;
-  readonly keep: (kept: Promise<void>) => void;
-}
-
-const followNote = (itemId: string, host: NoteHost) => {
-  const saver = new NoteSaver(itemId, host, { document, window });
-  const keeping = new Set<Promise<void>>();
-  const listeners = new Set<() => void>();
-
-  const moved = () => {
-    for (const listener of listeners) {
-      listener();
-    }
-  };
-
-  saver.subscribe(moved);
-
-  const track = async (kept: Promise<void>) => {
-    keeping.add(kept);
-    moved();
-    await Promise.allSettled([kept]);
-    keeping.delete(kept);
-    moved();
-  };
-
-  const keeps = () => {
-    const view = saver.view();
-
-    return keeping.size > 0 && view.kind === "open" && !takesNoEdit(view.notice);
-  };
-
-  const nextMove = async () => {
-    const { promise, resolve } = deferred();
-    listeners.add(resolve);
-    await promise;
-    listeners.delete(resolve);
-  };
-
-  return {
-    agentEdited: saver.agentEdited,
-    agentEditing: saver.agentEditing,
-    holds: async () => {
-      while (keeps()) {
-        await nextMove();
-      }
-
-      return await saver.holds();
-    },
-    itemId,
-    keep: (kept) => {
-      void track(kept);
-    },
-    saver,
-    subscribe: (listener) => {
-      listeners.add(listener);
-
-      return () => {
-        listeners.delete(listener);
-      };
-    },
-    unloadLoses: () => keeps() || saver.unloadLoses(),
-    unsaved: () => keeps() || saver.unsaved(),
-  } satisfies FollowedNote;
-};
 
 const AnswersForItem = ({ itemId }: { itemId: string }) => {
   const editor = useEditorRef();
@@ -196,12 +128,12 @@ const ConflictChoices = ({ saver }: { saver: NoteSaver }) => {
 
 interface SavedSurfaceProps {
   readonly itemId: string;
-  readonly note: FollowedNote;
+  readonly saver: NoteSaver;
   readonly blocks: readonly BodyBlock[];
   readonly notice: NoteNotice | null;
 }
 
-const SavedSurface = ({ itemId, note, blocks, notice }: SavedSurfaceProps) => {
+const SavedSurface = ({ itemId, saver, blocks, notice }: SavedSurfaceProps) => {
   const profile = useEditorProfile();
 
   const { components, override, viewPlugins } = editorViewOf(profile);
@@ -215,7 +147,7 @@ const SavedSurface = ({ itemId, note, blocks, notice }: SavedSurfaceProps) => {
     plugins: [
       ...PROFILE_KITS[profile],
       ...viewPlugins,
-      OpenItemPlugin.configure({ options: { itemId, onFileKeep: note.keep } }),
+      OpenItemPlugin.configure({ options: { itemId, onFileKeep: saver.keepsFile } }),
       PasteCapPlugin,
     ],
     value: () => editorValueOf(blocks),
@@ -223,7 +155,7 @@ const SavedSurface = ({ itemId, note, blocks, notice }: SavedSurfaceProps) => {
 
   useLayoutEffect(
     () =>
-      note.saver.bind({
+      saver.bind({
         lay: (next) => {
           readCaret(editor);
 
@@ -231,21 +163,21 @@ const SavedSurface = ({ itemId, note, blocks, notice }: SavedSurfaceProps) => {
         },
         mine: () => blocksOfValue(editor.children),
       }),
-    [editor, note],
+    [editor, saver],
   );
 
   return (
     <>
       {notice === null ? null : (
         <Notice profile={profile} text={NOTICES[notice]}>
-          {notice === "conflict" ? <ConflictChoices saver={note.saver} /> : null}
+          {notice === "conflict" ? <ConflictChoices saver={saver} /> : null}
         </Notice>
       )}
       <Plate
         editor={editor}
         readOnly={takesNoEdit(notice)}
         onValueChange={() => {
-          note.saver.edited();
+          saver.edited();
         }}
       >
         <EditorContainer>
@@ -261,22 +193,22 @@ const ItemSurface = ({ itemId, onNote }: ItemEditorProps) => {
   const profile = useEditorProfile();
   const host = getEditorHostIo().notes;
   // oxlint-disable-next-line react/hook-use-state -- a per-mount constant: React's lazy initializer, no setter exists
-  const [note] = useState(() => followNote(itemId, host));
-  const view = useSyncExternalStore(note.saver.subscribe, note.saver.view);
+  const [saver] = useState(() => new NoteSaver(itemId, host, { document, window }));
+  const view = useSyncExternalStore(saver.subscribe, saver.view);
 
   const announce = useEffectEvent((next: OpenNote | null) => {
     onNote(next);
   });
 
   useEffect(() => {
-    note.saver.start();
-    announce(note);
+    saver.start();
+    announce(saver);
 
     return () => {
       announce(null);
-      note.saver.close();
+      saver.close();
     };
-  }, [note]);
+  }, [saver]);
 
   switch (view.kind) {
     case "missing": {
@@ -296,7 +228,7 @@ const ItemSurface = ({ itemId, onNote }: ItemEditorProps) => {
         <SavedSurface
           key={view.drawn}
           itemId={itemId}
-          note={note}
+          saver={saver}
           blocks={view.blocks}
           notice={view.notice}
         />
