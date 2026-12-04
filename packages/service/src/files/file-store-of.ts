@@ -33,8 +33,8 @@ const NO_STORE =
 
 const refused = async () => await Promise.reject(new Error(NO_STORE));
 
-const OFF: FileStore = {
-  folders: refused,
+export const NO_FILE_STORE: FileStore = {
+  folders: async () => await Promise.resolve([]),
   head: refused,
   keep: refused,
   put: refused,
@@ -47,6 +47,6 @@ const OFF: FileStore = {
 const DISK = MODE.kind === "disk" ? diskFileStore(MODE.dir) : null;
 
 export const FILE_STORE: FileStore =
-  MODE.kind === "blob" ? blobFileStore(MODE.token) : (DISK ?? OFF);
+  MODE.kind === "blob" ? blobFileStore(MODE.token) : (DISK ?? NO_FILE_STORE);
 
 export const DISK_FILE_STORE: DiskFileStore | null = DISK;

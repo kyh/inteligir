@@ -347,9 +347,11 @@ DOM (`oxlint.config.ts`).
   at 4.5 MB, and the store takes one PUT up to the 100 MB a file may be.
   `packages/service/src/files/file-landing.ts`.
 - **The store is a port: Vercel Blob when `BLOB_READ_WRITE_TOKEN` is set, a
-  folder at `FILE_STORE_DIR` otherwise, and none on Vercel without the token.**
-  Development and the suites need no cloud account, and a deployment never
-  writes to a function's disk. `packages/service/src/files/file-store-of.ts`.
+  folder at `FILE_STORE_DIR` otherwise, and none on Vercel without the token,
+  which lists no folder and refuses every byte.** Development and the suites
+  need no cloud account, a deployment never writes to a function's disk, and
+  housekeeping's sweep of a store that holds nothing finds nothing.
+  `packages/service/src/files/file-store-of.ts`.
 - **One contract suite holds both stores, the folder on every run and Blob only
   on a run given its key, which reaches no other suite.** CI holds no secret,
   and every other suite reads the folder's own upload route.
@@ -410,6 +412,12 @@ DOM (`oxlint.config.ts`).
   read through the kind's schema when it runs; one that no longer reads is
   dropped.** A kind with no entry fails to compile, and a payload an older build
   wrote never wedges the drain. `packages/service/src/jobs/job-kinds.ts`.
+- **Housekeeping's steps run in turn, each settled alone: the answer names
+  every step's count or its failure, a failed step is logged by name, any
+  failure answers 500, and the store's sweep runs last.** One step's throw
+  costs that step alone, so a feed that lost its job is still asked for;
+  Vercel flags the run all the same, and only the sweep may take the route's
+  whole time. `packages/service/src/cron.ts`.
 - **Housekeeping, hourly, lets a file go once nothing has named it for a day:
   its row deleted under its account's lock, its object removed by a
   `file-release` job.** What is unnamed is read once the lock is held, so a name

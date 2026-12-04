@@ -3,7 +3,7 @@ import path from "node:path";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { fileStoreModeOf } from "./file-store-of.ts";
+import { fileStoreModeOf, NO_FILE_STORE } from "./file-store-of.ts";
 
 describe("the store a deployment keeps files in", () => {
   const folder = { BLOB_READ_WRITE_TOKEN: undefined, FILE_STORE_DIR: ".data/files" };
@@ -25,5 +25,15 @@ describe("the store a deployment keeps files in", () => {
       kind: "disk",
     });
     assert.deepStrictEqual(fileStoreModeOf(folder, true), { kind: "off" });
+  });
+
+  it("lists no folder where there is no store, and refuses every byte", async () => {
+    assert.deepStrictEqual(await NO_FILE_STORE.folders("files/"), []);
+    await assert.rejects(NO_FILE_STORE.put("files/a", new Uint8Array(), "image/png"), {
+      message: /keeps no files/u,
+    });
+    await assert.rejects(NO_FILE_STORE.removePrefix("files/a/", Date.now()), {
+      message: /keeps no files/u,
+    });
   });
 });
