@@ -11,10 +11,10 @@ import { CONNECTION_FAILED } from "#/components/auth-submit.ts";
 type Refusal = string | null;
 
 type CodeStep =
-  | { readonly kind: "typing" | "sending" | "sent" }
+  | { readonly kind: "typing" | "sending" | "sent" | "checking" | "accepted" }
   | { readonly kind: "refused"; readonly message: string };
 
-const settled = (refusal: Refusal) =>
+const afterResend = (refusal: Refusal) =>
   (refusal === null ? { kind: "sent" } : { kind: "refused", message: refusal }) satisfies CodeStep;
 
 const LINK_BUTTON =
@@ -37,9 +37,9 @@ export const SignInCode = ({
   const [step, setStep] = useState<CodeStep>({ kind: "typing" });
 
   const verify = async (code: string) => {
-    setStep({ kind: "typing" });
+    setStep({ kind: "checking" });
     const refusal = await check(code).catch(() => CONNECTION_FAILED);
-    setStep(refusal === null ? { kind: "typing" } : { kind: "refused", message: refusal });
+    setStep(refusal === null ? { kind: "accepted" } : { kind: "refused", message: refusal });
 
     return refusal === null;
   };
@@ -47,8 +47,10 @@ export const SignInCode = ({
   const sendAgain = async () => {
     setStep({ kind: "sending" });
     const refusal = await resend().catch(() => CONNECTION_FAILED);
-    setStep((current) => (current.kind === "sending" ? settled(refusal) : current));
+    setStep((current) => (current.kind === "sending" ? afterResend(refusal) : current));
   };
+
+  const busy = step.kind === "sending" || step.kind === "checking" || step.kind === "accepted";
 
   return (
     <div className="grid gap-4">
@@ -75,13 +77,13 @@ export const SignInCode = ({
         </output>
       ) : null}
       <div className="flex justify-between">
-        <button type="button" className={LINK_BUTTON} onClick={onBack}>
+        <button type="button" className={LINK_BUTTON} disabled={busy} onClick={onBack}>
           Use a different email
         </button>
         <button
           type="button"
           className={LINK_BUTTON}
-          disabled={step.kind === "sending"}
+          disabled={busy}
           onClick={() => {
             void sendAgain();
           }}
