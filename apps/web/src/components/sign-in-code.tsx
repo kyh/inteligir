@@ -10,6 +10,13 @@ import { CONNECTION_FAILED } from "#/components/auth-submit.ts";
 
 type Refusal = string | null;
 
+type CodeStep =
+  | { readonly kind: "typing" | "sending" | "sent" }
+  | { readonly kind: "refused"; readonly message: string };
+
+const settled = (refusal: Refusal) =>
+  (refusal === null ? { kind: "sent" } : { kind: "refused", message: refusal }) satisfies CodeStep;
+
 const LINK_BUTTON =
   "text-caption text-muted-foreground underline underline-offset-4 disabled:opacity-50";
 
@@ -27,25 +34,20 @@ export const SignInCode = ({
   onAccepted: () => void;
   onBack: () => void;
 }) => {
-  const [error, setError] = useState<Refusal>(null);
-  const [resent, setResent] = useState(false);
-  const [resending, setResending] = useState(false);
+  const [step, setStep] = useState<CodeStep>({ kind: "typing" });
 
   const verify = async (code: string) => {
-    setError(null);
+    setStep({ kind: "typing" });
     const refusal = await check(code).catch(() => CONNECTION_FAILED);
-    setError(refusal);
+    setStep(refusal === null ? { kind: "typing" } : { kind: "refused", message: refusal });
 
     return refusal === null;
   };
 
   const sendAgain = async () => {
-    setResending(true);
-    setResent(false);
+    setStep({ kind: "sending" });
     const refusal = await resend().catch(() => CONNECTION_FAILED);
-    setResending(false);
-    setError(refusal);
-    setResent(refusal === null);
+    setStep((current) => (current.kind === "sending" ? settled(refusal) : current));
   };
 
   return (
@@ -66,8 +68,8 @@ export const SignInCode = ({
         verify={verify}
         onSuccess={onAccepted}
       />
-      <AuthError message={error} />
-      {resent ? (
+      <AuthError message={step.kind === "refused" ? step.message : null} />
+      {step.kind === "sent" ? (
         <output className="block text-center text-caption text-muted-foreground">
           Sent a new code.
         </output>
@@ -79,12 +81,12 @@ export const SignInCode = ({
         <button
           type="button"
           className={LINK_BUTTON}
-          disabled={resending}
+          disabled={step.kind === "sending"}
           onClick={() => {
             void sendAgain();
           }}
         >
-          {resending ? "Sending…" : "Send a new code"}
+          {step.kind === "sending" ? "Sending…" : "Send a new code"}
         </button>
       </div>
     </div>
