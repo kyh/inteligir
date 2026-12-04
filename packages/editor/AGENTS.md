@@ -141,7 +141,9 @@ and no read casts.
 - **A `[[` typed on a device names an item by the title its card shows, never an alias, and a
   title two items show links neither.** The picker lists and ranks each item by that title, so
   `]]` links only what a row would show, and only where the cloud's own `[[Title]]` would; an
-  alias names an item for text an import or an assistant writes, which the cloud reads.
+  alias names an item for text an import or an assistant writes, which the cloud reads. Until the
+  host hands the titles (`libraryTitles` is null) a link shows its stored title and opens by id,
+  and the picker offers no Create, since an empty library makes a title that exists a new note.
   `packages/editor/src/mention/mention-rows.ts`.
 - **The editor's host speaks the library: an item by its id, a file by its sha.** `openItem`,
   `readItemBlocks` and `notes` take ids, and `fileSrc` and `readFile` a sha, since paths a host

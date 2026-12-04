@@ -17,8 +17,16 @@ type MentionRow = PickerRow &
     | { readonly kind: "create"; readonly title: string }
   );
 
-/** The `[[` picker's rows for what was typed: the best titles, capped, then Create for a new one. */
-export const mentionRows = ({ byKey, targets }: LibraryTitles, typed: string) => {
+/**
+ * The `[[` picker's rows for what was typed: the best titles, capped, then Create for a new one,
+ * offered only once the library's titles are in.
+ */
+export const mentionRows = (titles: LibraryTitles | null, typed: string) => {
+  if (titles === null) {
+    return [] satisfies MentionRow[];
+  }
+
+  const { byKey, targets } = titles;
   const rows: MentionRow[] = rankTitles(targets, typed)
     .slice(0, MENTION_PICKER_MAX_ROWS)
     .map(
@@ -53,10 +61,10 @@ export const mentionRows = ({ byKey, targets }: LibraryTitles, typed: string) =>
  */
 export const linkWords = (
   editor: PlateEditor,
-  { byKey }: Pick<LibraryTitles, "byKey">,
+  titles: Pick<LibraryTitles, "byKey"> | null,
   words: string,
 ) => {
-  const named = byKey.get(titleKey(words));
+  const named = titles?.byKey.get(titleKey(words));
 
   if (named === undefined || named === null) {
     editor.tf.insertText(`[${words}]]`);
