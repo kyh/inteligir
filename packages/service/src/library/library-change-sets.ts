@@ -173,6 +173,26 @@ export const foldReading = async (
     );
 };
 
+/** Undo landing a body back to `restored` is no person's write, so a set that left the body there still takes it back. */
+export const carryBodyVersion = async (scope: WriteScope, itemId: string, restored: number) => {
+  const { accountId, tx } = scope;
+  await tx
+    .update(changeSetBody)
+    .set({
+      versionAfter: sql<number>`(${tx
+        .select({ version: itemBody.version })
+        .from(itemBody)
+        .where(and(eq(itemBody.accountId, accountId), eq(itemBody.itemId, itemId)))})`,
+    })
+    .where(
+      and(
+        eq(changeSetBody.accountId, accountId),
+        eq(changeSetBody.itemId, itemId),
+        eq(changeSetBody.versionAfter, restored),
+      ),
+    );
+};
+
 export const stampEntryThreads = async (
   scope: WriteScope,
   itemIds: readonly string[],

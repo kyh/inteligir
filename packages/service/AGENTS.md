@@ -278,8 +278,9 @@ DOM (`oxlint.config.ts`).
 - **A set's entry keeps an item's fields as guarded ops back and its body as it
   stood before the turn, with the versions before and after it; Undo lands an
   item whole or not at all.** A body written since keeps the item, named,
-  rather than a merge of two writers' blocks, and turns undone together chain
-  by those versions. `packages/service/src/library/revert-change.ts`.
+  rather than a merge of two writers' blocks, and turns undone together or one
+  at a time chain by those versions, Undo's own landing carrying an older set's
+  on. `packages/service/src/library/revert-change.ts`.
 - **A set also keeps the account's settings the turn changed, by key (`views`,
   `filingRules`, a family's `name:id`), as the value before and after, and the
   items it deleted forever whole, their files held; Undo puts a setting back
