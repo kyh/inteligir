@@ -394,13 +394,14 @@ const toggled = (ids: readonly string[], id: string) =>
   ids.includes(id) ? ids.filter((held) => held !== id) : [...ids, id];
 
 export const LibraryTree = ({
+  containers,
   scope,
   openItem,
 }: {
+  readonly containers: readonly Counted[];
   readonly scope: LibraryScope;
   readonly openItem: string | null;
 }) => {
-  const containers = useQuery(useLibraryQueries().scopes()).data?.containers ?? [];
   const [closed, setClosed] = usePref(windowLayout, "railClosed");
   const [openNotes, setOpenNotes] = usePref(windowLayout, "railOpenNotes");
   const branches = childrenOf(containers);

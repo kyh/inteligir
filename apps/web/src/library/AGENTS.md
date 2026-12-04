@@ -104,7 +104,9 @@ links; `shell/desktop-bridge.ts` the Mac app's update.
   a scope and all but Deleted with the cell's count, a plain click moving the tab and any other the
   browser's, and a waiting call is the layout's one notice, since an online tab has nothing queued
   to report. Folders lists the scopes' containers, folders and lists both, each a scope of its own.
-  `apps/web/src/library/sidebar/rail.tsx`.
+  Its counts, views, folders and tags are one read of the scopes, drawn only from its answer;
+  unread, the rail says how that read stands, since a zero count and "No tags yet" would call a
+  library it could not read empty. `apps/web/src/library/sidebar/rail.tsx`.
 - **Folders is the library's tree: folders open with their lists and notes, the root's notes after
   the root's containers, and a note opens in place.** Containers come from the scopes and a note's
   rows from `listing.children` read only as its parent opens, so the sidebar holds no library-wide
