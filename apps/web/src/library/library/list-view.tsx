@@ -3,6 +3,7 @@ import type { ItemKind } from "@repo/contract/items/item-kind";
 import type { PropertyOp } from "@repo/contract/library/field-ops";
 import type { ListSettings, PropertyValue } from "@repo/contract/library/library-item";
 import { groupsOf } from "@repo/contract/library/list-settings";
+import { NEEDS_CONNECTION } from "@repo/contract/needs-connection";
 import { refusalText } from "@repo/contract/rpc/refusal-text";
 import { Badge } from "@repo/ui/components/badge";
 import { Button } from "@repo/ui/components/button";
@@ -43,6 +44,8 @@ import { TopBar } from "../top-bar.tsx";
 import { ListProperties } from "./list-properties.tsx";
 import { useLibraryCommands } from "./library-commands-context.tsx";
 import { useLibraryVerbs } from "./library-verbs.ts";
+import { ownScopeOnly } from "./listing.ts";
+import type { ListingStanding } from "./listing.ts";
 import type { ListedItem } from "../cloud/library-queries.ts";
 
 const KIND_ICONS = {
@@ -58,6 +61,10 @@ const KIND_ICONS = {
 } satisfies Record<ItemKind, IconComponent>;
 
 const NO_PROPERTIES: ListSettings = { groupBy: null, properties: [] };
+
+const NO_ROWS: readonly ListedItem[] = [];
+
+const SKELETON_ROWS = ["a", "b", "c"] as const;
 
 const DRAG_TYPE = "application/x-inteligir-item";
 
@@ -335,14 +342,68 @@ const ListGroup = ({
   );
 };
 
+const Empty = () => (
+  <div className="flex flex-col items-center justify-center gap-1 p-8 text-center">
+    <p className="m-0 text-subtitle font-semibold">This list is empty</p>
+    <p className="m-0 text-body text-muted-foreground">
+      Add a note, or move items here, and they show in its groups.
+    </p>
+  </div>
+);
+
+const Skeleton = () => (
+  <div className="flex flex-col gap-0.5 p-1" aria-busy>
+    {SKELETON_ROWS.map((key) => (
+      <div key={key} className="flex h-8 items-center px-2">
+        <div className="h-3 w-2/5 animate-pulse rounded bg-muted" />
+      </div>
+    ))}
+  </div>
+);
+
+const Unlisted = ({
+  standing,
+}: {
+  readonly standing: Exclude<ListingStanding, { readonly kind: "answered" }>;
+}) => {
+  switch (standing.kind) {
+    case "needs-connection": {
+      return (
+        <p className="m-0 px-3 py-2 text-body text-muted-foreground" data-needs-connection>
+          {NEEDS_CONNECTION}
+        </p>
+      );
+    }
+
+    case "missing":
+    case "unreachable": {
+      return (
+        <p className="m-0 px-3 py-2 text-body text-muted-foreground">
+          {refusalText(standing.error, "This list couldn't be read.")}
+        </p>
+      );
+    }
+
+    case "loading": {
+      return <Skeleton />;
+    }
+
+    default: {
+      throw new Error(`unexpected ${String(standing satisfies never)}`);
+    }
+  }
+};
+
 export interface ListViewProps {
   readonly listId: string;
-  readonly rows: readonly ListedItem[];
-  readonly total: number | null;
+  readonly listing: ListingStanding;
   readonly openItem: string | null;
 }
 
-export const ListView = ({ listId, rows, total, openItem }: ListViewProps) => {
+export const ListView = ({ listId, listing, openItem }: ListViewProps) => {
+  const standing = ownScopeOnly(listing);
+  const rows = standing.kind === "answered" ? standing.data.items : NO_ROWS;
+  const total = standing.kind === "answered" ? standing.data.total : null;
   const commands = useLibraryCommands();
   const verbs = useLibraryVerbs();
   const queries = useLibraryQueries();
@@ -443,6 +504,25 @@ export const ListView = ({ listId, rows, total, openItem }: ListViewProps) => {
     };
   }, [openItem, modifier]);
 
+  const listed =
+    rows.length === 0 && !grouped ? (
+      <Empty />
+    ) : (
+      groups.map(({ option, rows: held }) => (
+        <ListGroup
+          key={option ?? ""}
+          option={option}
+          rows={held}
+          openItem={openItem}
+          placing={placing}
+          grouped={grouped}
+          onNew={(picked) => {
+            void newNote(picked);
+          }}
+        />
+      ))
+    );
+
   return (
     <div className="flex h-full min-h-0 flex-col" data-list-view={listId}>
       <TopBar className="px-4">
@@ -464,28 +544,7 @@ export const ListView = ({ listId, rows, total, openItem }: ListViewProps) => {
         </div>
       </TopBar>
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-6">
-        {rows.length === 0 && !grouped ? (
-          <div className="flex flex-col items-center justify-center gap-1 p-8 text-center">
-            <p className="m-0 text-subtitle font-semibold">This list is empty</p>
-            <p className="m-0 text-body text-muted-foreground">
-              Add a note, or move items here, and they show in its groups.
-            </p>
-          </div>
-        ) : (
-          groups.map(({ option, rows: held }) => (
-            <ListGroup
-              key={option ?? ""}
-              option={option}
-              rows={held}
-              openItem={openItem}
-              placing={placing}
-              grouped={grouped}
-              onNew={(picked) => {
-                void newNote(picked);
-              }}
-            />
-          ))
-        )}
+        {standing.kind === "answered" ? listed : <Unlisted standing={standing} />}
       </div>
     </div>
   );

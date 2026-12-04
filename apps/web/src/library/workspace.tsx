@@ -51,18 +51,7 @@ interface WorkspaceMainProps {
 
 const WorkspaceMain = ({ listId, openItem, listing, onNote, library }: WorkspaceMainProps) => {
   if (listId !== null) {
-    const held =
-      listing.kind === "answered" && listing.from !== "other-scope" ? listing.data : null;
-
-    return (
-      <ListSplit
-        listId={listId}
-        rows={held?.items ?? []}
-        total={held?.total ?? null}
-        openItem={openItem}
-        onNote={onNote}
-      />
-    );
+    return <ListSplit listId={listId} listing={listing} openItem={openItem} onNote={onNote} />;
   }
 
   return openItem === null ? library : <ItemView itemId={openItem} onNote={onNote} />;

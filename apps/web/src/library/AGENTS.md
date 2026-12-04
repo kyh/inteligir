@@ -178,7 +178,9 @@ links; `shell/desktop-bridge.ts` the Mac app's update.
   made in any; moving a row, by its menu or a drag onto a group, is one property op, and a new note
   in a group is made and then set. With an item open the list keeps its column, its width dragged
   and kept as `listWidth`, and ⌘[ and ⌘] step through its rows in the order drawn, since a list is
-  worked down row by row. `apps/web/src/library/library/list-view.tsx`,
+  worked down row by row. It takes the scope's listing as the grid does, by its standing, and
+  draws only its own scope's rows (`ownScopeOnly`), so a list on its way, offline or unread says
+  so and is never called empty. `apps/web/src/library/library/list-view.tsx`,
   `apps/web/src/library/item/list-split.tsx`.
 - **A list's properties are edited in one popover and land as one `items.setList`.** A rename
   carries `renames`, so what the list holds keeps its values; a deleted property leaves values in

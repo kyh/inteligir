@@ -9,7 +9,7 @@ import { describe, it } from "node:test";
 import { libraryQueries } from "../cloud/library-queries.ts";
 import { createPageQueryClient } from "../cloud/v1.ts";
 import { fakePageLibrary } from "../test-support/fake-page-library.test-utils.ts";
-import { listingQuery, listingStanding, saveTagsOf } from "./listing.ts";
+import { listingQuery, listingStanding, ownScopeOnly, saveTagsOf } from "./listing.ts";
 
 describe("the grid's listing query", () => {
   it("narrows to the chip's kind only when one is pressed", () => {
@@ -113,6 +113,33 @@ describe("where the scope's listing stands", () => {
     onlineManager.setOnline(true);
     unwatch();
     assert.deepStrictEqual(offline, { kind: "needs-connection" });
+  });
+});
+
+describe("a list's own rows", () => {
+  it("are asked, never another scope's lent, and its own or its other order's as they stand", () => {
+    const answered = { data: { total: 4 }, kind: "answered" } as const;
+    assert.deepStrictEqual(ownScopeOnly({ ...answered, from: "other-scope" }), {
+      kind: "loading",
+    });
+    assert.deepStrictEqual(ownScopeOnly({ ...answered, from: "same-scope" }), {
+      ...answered,
+      from: "same-scope",
+    });
+    assert.deepStrictEqual(ownScopeOnly({ ...answered, from: "own" }), {
+      ...answered,
+      from: "own",
+    });
+  });
+
+  it("say why there are none while the read has not answered", () => {
+    assert.deepStrictEqual(ownScopeOnly({ kind: "needs-connection" }), {
+      kind: "needs-connection",
+    });
+    assert.deepStrictEqual(ownScopeOnly({ error: OFFLINE, kind: "unreachable" }), {
+      error: OFFLINE,
+      kind: "unreachable",
+    });
   });
 });
 

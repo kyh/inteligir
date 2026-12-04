@@ -71,5 +71,17 @@ export const listingStanding = <V extends { readonly total: number }>(
   } satisfies ListingStanding<V>;
 };
 
+export const ownScopeOnly = <V>(standing: ListingStanding<V>) => {
+  if (standing.kind !== "answered") {
+    return standing;
+  }
+
+  const { data, from } = standing;
+
+  return from === "other-scope"
+    ? ({ kind: "loading" } satisfies ListingStanding<V>)
+    : ({ data, from, kind: "answered" } satisfies ListingStanding<V>);
+};
+
 export const saveTagsOf = (scope: LibraryScope) =>
   (scope.kind === "tag" ? [scope.tag] : []) satisfies string[];
