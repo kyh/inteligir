@@ -1,11 +1,11 @@
 import { AgentUnavailableError, NotFoundError } from "@repo/contract/rpc/v1-errors";
-import { THREAD_STATUSES } from "@repo/contract/library/library-wire";
+import { threadAnswerSchema } from "@repo/contract/library/library-wire";
 import type { agentViewContextSchema } from "@repo/contract/library/library-wire";
 import { agentThread } from "@repo/db/agent-schema";
 import { db } from "@repo/db/drizzle-client";
 import { opAnswer } from "@repo/db/library-schema";
 import { and, eq, isNull, sql } from "drizzle-orm";
-import { z } from "zod";
+import type { z } from "zod";
 
 import { answer } from "../library/library-access.ts";
 import { mintLibraryId } from "../library/library-ids.ts";
@@ -32,8 +32,6 @@ import { AgentPlatformError, isSessionEnded } from "./platform.ts";
 import type { AgentRuntime } from "./runtime.ts";
 
 const TITLE_MAX_CHARS = 80;
-
-const threadAnswerSchema = z.object({ status: z.enum(THREAD_STATUSES), threadId: z.string() });
 
 type ThreadAnswer = z.infer<typeof threadAnswerSchema>;
 

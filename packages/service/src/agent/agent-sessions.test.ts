@@ -534,6 +534,29 @@ dbSuite("the built-in agent's conversations", () => {
     );
   });
 
+  it("shows a thread running while a later turn runs, though the agent's cron settles an earlier one stranded open", async () => {
+    const { accountId, library } = await personalLibrary();
+    const { threadId } = await sendToAgent(runtime, accountId, { text: "Hello" });
+    await platform.turnsSettled();
+    await db
+      .update(agentTurn)
+      .set({ outcome: null, settledAt: null, startedAt: Date.now() - 2 * HOUR_MS })
+      .where(and(eq(agentTurn.threadId, threadId), eq(agentTurn.number, 1)));
+    await sendToAgent(runtime, accountId, { text: "long 6000", threadId });
+
+    const { turns } = await runAgentCron(runtime);
+    assert.ok(turns.settled >= 1);
+    assert.partialDeepStrictEqual(await library.agent.list({}), {
+      threads: [{ id: threadId, status: "running" }],
+    });
+
+    await cancelAgentTurn(runtime, accountId, threadId);
+    await platform.turnsSettled();
+    assert.partialDeepStrictEqual(await library.agent.list({}), {
+      threads: [{ id: threadId, status: "idle" }],
+    });
+  });
+
   it("tries a deleted thread whose session can't be ended after those not tried since, so it never starves them", async () => {
     const retiredThread = async (text: string) => {
       const { accountId } = await personalLibrary();

@@ -595,6 +595,10 @@ DOM (`oxlint.config.ts`).
   it as it names an item, so another device's list follows within a beat, and
   the row is locked in the order every write locks it.
   `packages/service/src/agent/agent-threads.ts`.
+- **A thread's status is read off its turns in the statement that ends every
+  turn write: running while one is open, idle once none is.** Set by hand, a
+  settle would idle a thread whose later turn still runs, and a redelivered
+  start would run one that ended. `turnMoved` in `packages/service/src/agent/agent-threads.ts`.
 - **The stream has its own route, cut at 280 s inside its 300 s
   `maxDuration`.** A cut reads as a dropped connection, so the device
   reconnects where it left off; every other call keeps `/v1/rpc`'s default

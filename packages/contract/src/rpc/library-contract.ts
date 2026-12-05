@@ -72,7 +72,7 @@ import {
   sweptSchema,
   bodyBlockSchema,
   tagCountSchema,
-  THREAD_STATUSES,
+  threadAnswerSchema,
   threadRowSchema,
   threadStreamEventSchema,
   treeChildrenSchema,
@@ -819,7 +819,6 @@ const filesContract = {
     .output(z.object({ kind: z.enum(["held", "kept"]) })),
 };
 
-const threadAnswer = z.object({ status: z.enum(THREAD_STATUSES), threadId: idSchema });
 const turnNumber = z.number().int().positive();
 
 const agentContract = {
@@ -838,7 +837,7 @@ const agentContract = {
         viewContext: agentViewContextSchema.optional(),
       }),
     )
-    .output(threadAnswer),
+    .output(threadAnswerSchema),
 
   cancel: signedBase
     .errors({
@@ -846,7 +845,7 @@ const agentContract = {
       [NotFoundError.code]: NotFoundError,
     })
     .input(z.strictObject({ threadId: idSchema }))
-    .output(threadAnswer),
+    .output(threadAnswerSchema),
 
   list: signedBase
     .input(z.strictObject({ cursor, limit }))
