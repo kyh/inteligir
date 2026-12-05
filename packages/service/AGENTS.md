@@ -629,6 +629,10 @@ DOM (`oxlint.config.ts`).
 - **A send's op id answers its resend from `op_answer`, before the limits.**
   A resend after the day ran out would otherwise refuse a message eve already
   took. `packages/service/src/agent/agent-sessions.ts`.
+- **A send the agent can't take names why in its refusal's `reason`: off,
+  unreachable, rejected, or capacity with its `resetsAt`.** Told apart by a
+  field's presence, an agent already on was told to turn it on, and a routine
+  re-read the switch to guess. `agentUnavailable` in `packages/service/src/agent/availability.ts`.
 - **Stop and delete take no op id: each is its own resend.** A stop on a turn
   that ended stops nothing, and a delete that finds its thread's tombstone
   answers as the first did, so an op id would promise an answer no row keeps.

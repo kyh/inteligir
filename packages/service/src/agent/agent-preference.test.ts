@@ -136,10 +136,11 @@ dbSuite("the person's standing with the built-in agent", () => {
     assert.partialDeepStrictEqual(await threadOf(accountId, threadId), { status: "idle" });
     await assert.rejects(sendToAgent(runtime, accountId, { text: "Hello" }), {
       code: "SERVICE_UNAVAILABLE",
-      data: undefined,
+      data: { reason: "off" },
     });
     await assert.rejects(sendToAgent(runtime, accountId, { text: "Hello", threadId }), {
       code: "SERVICE_UNAVAILABLE",
+      data: { reason: "off" },
     });
     assert.partialDeepStrictEqual(await library.agent.list({}), { threads: [{ id: threadId }] });
 

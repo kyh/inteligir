@@ -1,13 +1,16 @@
 import { ROUTINE_RUNS_KEPT } from "@repo/contract/library/routines";
 import type { RoutineRun } from "@repo/contract/library/routines";
 import { refusalText } from "@repo/contract/rpc/refusal-text";
-import { isOrpcError } from "@repo/contract/rpc/v1-errors";
+import {
+  AgentUnavailableError,
+  agentUnavailableSchema,
+  isOrpcError,
+} from "@repo/contract/rpc/v1-errors";
 
 import { serveCron } from "../cron.ts";
 import { env } from "../env.ts";
 import { mintLibraryId } from "../library/library-ids.ts";
 import { errorFields } from "../log.ts";
-import { agentEnabled } from "./agent-preference.ts";
 import { sendToAgent } from "./agent-sessions.ts";
 import type { RoutineRecord } from "./routines.ts";
 import { claimScheduled, dueRoutines, keepRun } from "./routines.ts";
@@ -34,10 +37,15 @@ const routineMessage = (
   return [opening, routine.instruction].join("\n\n");
 };
 
-const failureOf = async (accountId: string, said: string) =>
-  (await agentEnabled(accountId))
-    ? said
-    : "The agent is off. Turn it on in Settings to run routines.";
+const switchedOff = (cause: unknown) =>
+  isOrpcError(cause) &&
+  cause.code === AgentUnavailableError.code &&
+  agentUnavailableSchema.safeParse(cause.data).data?.reason === "off";
+
+const failureOf = (cause: unknown) =>
+  switchedOff(cause)
+    ? "The agent is off. Turn it on in Settings to run routines."
+    : refusalText(cause, "The agent couldn't start this routine.");
 
 export const runRoutine = async (
   runtime: AgentRuntime | null,
@@ -68,10 +76,7 @@ export const runRoutine = async (
 
     outcome = {
       at: run.at,
-      error: await failureOf(
-        routine.accountId,
-        refusalText(error, "The agent couldn't start this routine."),
-      ),
+      error: failureOf(error),
       status: "failed",
       threadId: null,
       trigger: run.trigger,

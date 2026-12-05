@@ -128,7 +128,7 @@ asked, asking nothing more. The person meets it in the panel's
 Agent tab and switches it in Settings › Account
 (`apps/web/src/library/agent/agent-panel.tsx`); "The agent has used today's
 allowance" is its `AGENT_BUDGET` refusal, and "at capacity for today" its
-`SERVICE_UNAVAILABLE` once every account's day is spent. Not a **connected
+`SERVICE_UNAVAILABLE` with reason `capacity` once every account's day is spent. Not a **connected
 assistant**.
 
 **turn** — one message to the **built-in agent** and the work it does until

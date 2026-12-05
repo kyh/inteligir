@@ -249,9 +249,11 @@ dbSuite("the built-in agent's conversations", () => {
 
     await assert.rejects(sendToAgent(away, accountId, { text: "Hello" }), {
       code: "SERVICE_UNAVAILABLE",
+      data: { reason: "unreachable" },
     });
     await assert.rejects(sendToAgent(away, accountId, { opId, text: "Hello again" }), {
       code: "SERVICE_UNAVAILABLE",
+      data: { reason: "unreachable" },
     });
     logged.mock.restore();
     assert.deepStrictEqual(await library.agent.list({}), { cursor: null, threads: [] });
@@ -621,6 +623,7 @@ dbSuite("the built-in agent's conversations", () => {
     const { accountId } = await personalLibrary();
     await assert.rejects(sendToAgent(null, accountId, { text: "Hello" }), {
       code: "SERVICE_UNAVAILABLE",
+      data: { reason: "unreachable" },
     });
   });
 });

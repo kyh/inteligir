@@ -49,6 +49,11 @@ const turnIn = async (accountId: string, text: string) => {
 const refusalWithReset = (code: string) =>
   z.object({ code: z.literal(code), data: z.object({ resetsAt: z.number() }) });
 
+const capacityRefusal = z.object({
+  code: z.literal("SERVICE_UNAVAILABLE"),
+  data: z.object({ reason: z.literal("capacity"), resetsAt: z.number() }),
+});
+
 const refusalOf = async (sent: Promise<unknown>) => {
   try {
     await sent;
@@ -194,9 +199,7 @@ dbSuite("the built-in agent's limits", () => {
 
     try {
       const { accountId } = await personalLibrary();
-      refusalWithReset("SERVICE_UNAVAILABLE").parse(
-        await refusalOf(sendToAgent(runtime, accountId, { text: "Hello" })),
-      );
+      capacityRefusal.parse(await refusalOf(sendToAgent(runtime, accountId, { text: "Hello" })));
     } finally {
       await db.delete(agentUsage).where(eq(agentUsage.accountId, spender));
     }

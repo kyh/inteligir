@@ -870,7 +870,6 @@ const agentContract = {
   ),
 
   setEnabled: signedBase
-    .errors({ [AgentUnavailableError.code]: AgentUnavailableError })
     .input(z.strictObject({ enabled: z.boolean(), opId }))
     .output(z.object({ enabled: z.boolean() })),
 

@@ -1,10 +1,11 @@
-import { AgentBudgetError, AgentUnavailableError } from "@repo/contract/rpc/v1-errors";
+import { AgentBudgetError } from "@repo/contract/rpc/v1-errors";
 import { agentUsage } from "@repo/db/agent-schema";
 import type { agentTurnStop } from "@repo/db/agent-schema";
 import { db } from "@repo/db/drizzle-client";
 import type { DbExecutor } from "@repo/db/drizzle-client";
 import { and, eq, gte, lt, sql } from "drizzle-orm";
 
+import { agentUnavailable } from "./availability.ts";
 import { ownModelKey } from "./model-key.ts";
 
 const AGENT_DAY_TURNS = 2;
@@ -80,7 +81,7 @@ export const refuseSendPastLimits = async (accountId: string, now: number) => {
   const spend = await daySpend(db, accountId, now);
 
   if (spend.totalMicroUsd >= TOTAL_DAY_MICRO_USD) {
-    throw new AgentUnavailableError({ data: { resetsAt: nextDayAt(now) } });
+    throw agentUnavailable({ reason: "capacity", resetsAt: nextDayAt(now) });
   }
 
   if (

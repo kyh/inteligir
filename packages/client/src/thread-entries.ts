@@ -9,7 +9,13 @@ import type { LibraryToolName, WebToolName } from "@repo/contract/library/agent-
 import type { THREAD_STATUSES, threadEventRowSchema } from "@repo/contract/library/library-wire";
 import { refusalText } from "@repo/contract/rpc/refusal-text";
 import { z } from "zod";
-import { AgentBudgetError, AgentUnavailableError, isOrpcError } from "@repo/contract/rpc/v1-errors";
+import {
+  AGENT_UNAVAILABLE_TEXT,
+  AgentBudgetError,
+  AgentUnavailableError,
+  agentUnavailableSchema,
+  isOrpcError,
+} from "@repo/contract/rpc/v1-errors";
 
 type ThreadEventRow = z.infer<typeof threadEventRowSchema>;
 
@@ -112,17 +118,21 @@ export const sendRefusalWords = (cause: unknown, nowMs: number) => {
     return callRefusalWords(cause);
   }
 
-  const named = resetsAtSchema.safeParse(cause.data);
-  const resetsAt = named.success ? named.data.resetsAt : null;
-
   if (cause.code === AgentBudgetError.code) {
-    return `The agent has used today’s allowance.${backAt(resetsAt, nowMs)}`;
+    const named = resetsAtSchema.safeParse(cause.data);
+
+    return `The agent has used today’s allowance.${backAt(named.data?.resetsAt ?? null, nowMs)}`;
   }
 
-  if (cause.code === AgentUnavailableError.code) {
-    return resetsAt === null
-      ? "The built-in agent is off or can’t be reached right now. You can turn it on in Settings."
-      : `The built-in agent is at capacity for today.${backAt(resetsAt, nowMs)}`;
+  const unavailable =
+    cause.code === AgentUnavailableError.code ? agentUnavailableSchema.safeParse(cause.data) : null;
+
+  if (unavailable?.success === true) {
+    const said = AGENT_UNAVAILABLE_TEXT[unavailable.data.reason];
+
+    return unavailable.data.reason === "capacity"
+      ? `${said}${backAt(unavailable.data.resetsAt, nowMs)}`
+      : said;
   }
 
   return callRefusalWords(cause);

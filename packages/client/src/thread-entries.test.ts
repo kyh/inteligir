@@ -1,5 +1,6 @@
 import { createORPCErrorFromJson } from "@orpc/client";
 import type { threadEventRowSchema } from "@repo/contract/library/library-wire";
+import type { AgentUnavailable } from "@repo/contract/rpc/v1-errors";
 import type { z } from "zod";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
@@ -114,7 +115,7 @@ describe("a thread's entries", () => {
   });
 });
 
-const refused = (code: string, data?: { readonly resetsAt: number }) =>
+const refused = (code: string, data?: AgentUnavailable | { readonly resetsAt: number }) =>
   createORPCErrorFromJson({ code, data, defined: true, message: code });
 
 describe("a refused send", () => {
@@ -127,15 +128,26 @@ describe("a refused send", () => {
   });
 
   it("says every account's day is spent apart from the person's own allowance", () => {
-    const full = refused("SERVICE_UNAVAILABLE", { resetsAt: Date.UTC(2026, 10, 6, 0, 0) });
+    const full = refused("SERVICE_UNAVAILABLE", {
+      reason: "capacity",
+      resetsAt: Date.UTC(2026, 10, 6, 0, 0),
+    });
+
     const words = sendRefusalWords(full, Date.UTC(2026, 10, 5, 12, 0));
     assert.match(words, /^The built-in agent is at capacity for today\. It’s back at /u);
     assert.doesNotMatch(words, /allowance|Settings/u);
   });
 
-  it("says the agent is off or out of reach, and any other refusal in its own sentence", () => {
-    const off = refused("SERVICE_UNAVAILABLE");
+  it("says the agent is off only when it is, and any other refusal in its own sentence", () => {
+    const off = refused("SERVICE_UNAVAILABLE", { reason: "off" });
     assert.match(sendRefusalWords(off, 0), /turn it on in Settings/u);
+
+    for (const reason of ["unreachable", "rejected"] as const) {
+      const words = sendRefusalWords(refused("SERVICE_UNAVAILABLE", { reason }), 0);
+      assert.doesNotMatch(words, /Settings|is off/u);
+      assert.match(words, /^The built-in agent /u);
+    }
+
     assert.strictEqual(sendRefusalWords(refused("NOT_FOUND"), 0), "NOT_FOUND");
     assert.strictEqual(sendRefusalWords(new Error("offline"), 0), "The agent couldn't be reached.");
   });

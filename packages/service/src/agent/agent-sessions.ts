@@ -1,4 +1,4 @@
-import { AgentUnavailableError, NotFoundError } from "@repo/contract/rpc/v1-errors";
+import { NotFoundError } from "@repo/contract/rpc/v1-errors";
 import { threadAnswerSchema } from "@repo/contract/library/library-wire";
 import type { agentViewContextSchema } from "@repo/contract/library/library-wire";
 import { agentThread } from "@repo/db/agent-schema";
@@ -15,6 +15,7 @@ import { errorFields } from "../log.ts";
 import { nextDayAt, refuseSendPastLimits, turnsLeftToday } from "./agent-limits.ts";
 import { agentEnabled, switchedSchema, writeAgentEnabled } from "./agent-preference.ts";
 import { EVE_SESSION_IDLE_MS } from "./agent-model.ts";
+import { agentUnavailable } from "./availability.ts";
 import type { HeldSession, ThreadRow } from "./agent-threads.ts";
 import {
   endTried,
@@ -46,6 +47,13 @@ const titleOf = (text: string) => {
   return line.length > TITLE_MAX_CHARS ? `${line.slice(0, TITLE_MAX_CHARS - 1)}…` : line;
 };
 
+const PLATFORM_REFUSALS = {
+  ended: () => agentUnavailable({ reason: "unreachable" }),
+  refused: () => new NotFoundError(),
+  rejected: () => agentUnavailable({ reason: "rejected" }),
+  unavailable: () => agentUnavailable({ reason: "unreachable" }),
+} satisfies Record<AgentPlatformError["failure"], () => Error>;
+
 const platformRefusal = (cause: unknown) => {
   if (!(cause instanceof AgentPlatformError)) {
     return (
@@ -55,9 +63,7 @@ const platformRefusal = (cause: unknown) => {
 
   console.error({ event: "agent-platform-failed", ...errorFields(cause) });
 
-  return (
-    cause.failure === "refused" ? new NotFoundError() : new AgentUnavailableError()
-  ) satisfies Error;
+  return PLATFORM_REFUSALS[cause.failure]() satisfies Error;
 };
 
 const refusingPlatformFailures = async <T>(work: () => Promise<T>) => {
@@ -70,7 +76,7 @@ const refusingPlatformFailures = async <T>(work: () => Promise<T>) => {
 
 const requireRuntime = (runtime: AgentRuntime | null) => {
   if (runtime === null) {
-    throw new AgentUnavailableError();
+    throw agentUnavailable({ reason: "unreachable" });
   }
 
   return runtime;
@@ -187,7 +193,7 @@ export const sendToAgent = async (
   }
 
   if (!(await agentEnabled(accountId))) {
-    throw new AgentUnavailableError();
+    throw agentUnavailable({ reason: "off" });
   }
 
   const now = Date.now();
