@@ -99,7 +99,7 @@ type FileRead =
 export const useFileUri = (sha: string | null, asCover = false) => {
   const { files } = useLibrary();
 
-  const { data, error } = useQuery({
+  const { data, failureCount } = useQuery({
     enabled: sha !== null,
     meta: { persist: false },
     networkMode: "always",
@@ -123,5 +123,5 @@ export const useFileUri = (sha: string | null, asCover = false) => {
     return { kind: "held", uri: data } satisfies FileRead;
   }
 
-  return (error === null ? { kind: "loading" } : { kind: "unreachable" }) satisfies FileRead;
+  return (failureCount === 0 ? { kind: "loading" } : { kind: "unreachable" }) satisfies FileRead;
 };
