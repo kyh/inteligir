@@ -134,11 +134,11 @@ describe("inline combobox cancel safety (the about:blank crash class)", () => {
     });
   }
 
-  for (const [_name, made] of [
+  for (const [where, made] of [
     ["in another block", { offset: 3, path: [1, 0] }],
     ["before the picker", { offset: 2, path: [0, 0] }],
   ] as const) {
-    it(`a deselect cancel restores the text and keeps a selection made ${_name}`, () => {
+    it(`a deselect cancel restores the text and keeps a selection made ${where}`, () => {
       const editor = makeEditor("hello ", "second line");
       const element = openCombobox(editor, "/", KEYS.slashInput);
       const point = { offset: made.offset, path: [...made.path] };
