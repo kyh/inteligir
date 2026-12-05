@@ -45,11 +45,6 @@ export type Filing = z.infer<typeof filingSchema>;
 
 export const UNFILED: Filing = { note: "", parentId: null, tags: [] };
 
-export interface Handed {
-  readonly subject: Subject;
-  readonly draft: Filing | null;
-}
-
 export const prefsSchema = z.strictObject({
   askFirst: z.boolean(),
   folderId: z.string().min(1).nullable(),

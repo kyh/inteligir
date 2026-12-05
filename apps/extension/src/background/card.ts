@@ -1,6 +1,11 @@
 import { browser } from "wxt/browser";
 
-import type { Handed } from "../messages.ts";
+import type { Filing, Subject } from "../messages.ts";
+
+export interface Handed {
+  readonly subject: Subject;
+  readonly draft: Filing | null;
+}
 
 let held: Handed | null = null;
 

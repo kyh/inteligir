@@ -7,7 +7,6 @@ import type { Browser, PublicPath } from "wxt/browser";
 import { NO_SUGGESTION, UNFILED } from "../messages.ts";
 import type {
   Filing,
-  Handed,
   HeldSaves,
   Lead,
   Opening,
@@ -22,6 +21,7 @@ import type {
 import { badged, showOutcome, UNSAID } from "./badge.ts";
 import type { Badged } from "./badge.ts";
 import { offerCard, takeHeld } from "./card.ts";
+import type { Handed } from "./card.ts";
 import { captureTab, fetchCover, fetchPicture } from "./capture-tab.ts";
 import { cloudOf } from "./cloud.ts";
 import { cloudOrigin } from "./connection.ts";
@@ -398,19 +398,16 @@ export const startWorker = ({ storeBuild }: WorkerBuild) => {
   const open = async (tabId: number | null) => {
     const handed = takeHeld();
     const [at, prefs, facts] = await Promise.all([origin(), readPrefs(), factsOf(tabId)]);
-    const signIn = signInNow(at);
+    const signingIn = signInNow(at);
 
-    const lead =
+    const leadOf = async () =>
       handed === null && !prefs.askFirst
         ? await savedLead(facts)
-        : await cardLead(handed, facts, await signIn);
+        : await cardLead(handed, facts, await signingIn);
 
-    return {
-      held: await held(),
-      lead,
-      prefs,
-      status: statusOf(at, await signIn),
-    } satisfies Opening;
+    const [lead, signIn] = await Promise.all([leadOf(), signingIn]);
+
+    return { held: await held(), lead, prefs, status: statusOf(at, signIn) } satisfies Opening;
   };
 
   const handlers: WorkerHandlers = {
