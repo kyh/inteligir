@@ -38,53 +38,10 @@ export const useLibraryVerbs = () => {
   const saveLink = useMutation(writes.saveLink());
   const addFile = useMutation(writes.addFile());
 
-  const readScopesAgain = async () => {
-    await queryClient.invalidateQueries({ queryKey: orpc.library.listing.scopes.key() });
-  };
-
-  const saveView = useMutation(
-    orpc.library.views.save.mutationOptions({
-      onError: (error) => {
-        toast.error(refusalText(error, "The view couldn't be saved."));
-      },
-      onSettled: readScopesAgain,
-    }),
-  );
-
-  const removeView = useMutation(
-    orpc.library.views.remove.mutationOptions({
-      onError: (error) => {
-        toast.error(refusalText(error, "The view couldn't be deleted."));
-      },
-      onSettled: readScopesAgain,
-    }),
-  );
-
-  const readLibraryAgain = async () => {
-    await Promise.all([
-      readScopesAgain(),
-      queryClient.invalidateQueries({ queryKey: orpc.library.listing.key() }),
-      queryClient.invalidateQueries({ queryKey: orpc.library.items.key() }),
-    ]);
-  };
-
-  const renameTag = useMutation(
-    orpc.library.tags.rename.mutationOptions({
-      onError: (error) => {
-        toast.error(refusalText(error, "The tag couldn't be renamed."));
-      },
-      onSettled: readLibraryAgain,
-    }),
-  );
-
-  const removeTag = useMutation(
-    orpc.library.tags.remove.mutationOptions({
-      onError: (error) => {
-        toast.error(refusalText(error, "The tag couldn't be deleted."));
-      },
-      onSettled: readLibraryAgain,
-    }),
-  );
+  const saveView = useMutation(writes.saveView());
+  const removeView = useMutation(writes.removeView());
+  const renameTag = useMutation(writes.renameTag());
+  const removeTag = useMutation(writes.removeTag());
 
   const containers = () =>
     queryClient.getQueryData(orpc.library.listing.scopes.queryKey())?.containers ?? [];
@@ -314,24 +271,10 @@ export const useLibraryVerbs = () => {
       writeContainers.mutate({ id: parentId, op: "delete" });
     },
     removeTag: (tag: string) => {
-      removeTag.mutate(
-        { opId: newId(), tag },
-        {
-          onSuccess: ({ items }) => {
-            toast.success(`Took #${tag} off ${plural(items, "item")}.`);
-          },
-        },
-      );
+      removeTag.mutate({ opId: newId(), tag });
     },
     renameTag: (from: string, to: string) => {
-      renameTag.mutate(
-        { from, opId: newId(), to },
-        {
-          onSuccess: ({ items }) => {
-            toast.success(`Moved ${plural(items, "item")} to #${to}.`);
-          },
-        },
-      );
+      renameTag.mutate({ from, opId: newId(), to });
     },
     removeView: (id: string) => {
       removeView.mutate({ id, opId: newId() });

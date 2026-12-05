@@ -28,10 +28,12 @@ links; `shell/desktop-bridge.ts` the Mac app's update.
   tab, so every screen shares one cache, and an answer of what moved reaches a family by oRPC's
   key, never one of ours.
   `apps/web/src/library/cloud/library-queries.ts`.
-- **A write is mutation options beside the reads, and says how it went once.** Its refusal is said
-  by the write's options or by the flow that awaits it, never by a callback handed to `mutate`,
-  since TanStack drops that with the screen that asked.
-  `apps/web/src/library/cloud/library-writes.ts`.
+- **A write is mutation options beside the reads, and says how it went once.** Its refusal and its
+  success are said by the write's options or by the flow that awaits it, never by a callback handed
+  to `mutate`, since TanStack drops that with the screen that asked. A write over what a listing or
+  the scopes show (items, folders, tags, views, a sweep) spreads `queued`, one scope whose read
+  again waits for the queue to empty, since a read settled under another write's overlay draws it
+  away. `apps/web/src/library/cloud/library-writes.ts`.
 - **A write refreshes the reads it moves by each procedure's key, never the agent router's.**
   `orpc.library.agent.key()` also names the open conversation's stream, a query that answers only
   as its stream ends, so a write awaiting that invalidation stays pending for as long as a turn
