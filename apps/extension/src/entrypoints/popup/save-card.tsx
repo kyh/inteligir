@@ -6,9 +6,9 @@ import { ComboboxChips, ComboboxSelect } from "@repo/ui/components/combobox";
 import { Spinner } from "@repo/ui/components/spinner";
 import { Textarea } from "@repo/ui/components/textarea";
 import { ToggleChip, ToggleGroup } from "@repo/ui/components/toggle-group";
-import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useOptimistic, useState, useTransition } from "react";
 
-import type { AskWorker, Filing, Outcome, Outline, Subject } from "../../messages.ts";
+import type { AskWorker, Filing, Outcome, Outline, Subject, Suggestion } from "../../messages.ts";
 import { INBOX, NO_FOLDER_LABEL, outcomeLine } from "../../outcome-copy.ts";
 
 const NO_FOLDER = "";
@@ -21,6 +21,34 @@ const CAPTURES = [
 ] as const;
 
 type CaptureChoice = (typeof CAPTURES)[number]["value"];
+
+const captureOf = (subject: Subject) => {
+  switch (subject.kind) {
+    case "page": {
+      return "page" satisfies CaptureChoice;
+    }
+
+    case "address": {
+      return null;
+    }
+
+    case "picture": {
+      return subject.source === "image" ? null : subject.source;
+    }
+
+    default: {
+      throw new Error(`unexpected ${String(subject satisfies never)}`);
+    }
+  }
+};
+
+const suggestedFolderOf = (suggestion: Suggestion | null, outline: Outline) => {
+  const parentId = suggestion?.parentId ?? null;
+
+  return parentId !== null && outline.containers.some((container) => container.id === parentId)
+    ? parentId
+    : null;
+};
 
 const tagOf = (typed: string) => {
   const tag = typed.trim().replace(/^#/u, "").replaceAll(/\s+/gu, "-");
@@ -70,14 +98,12 @@ interface Landed {
   readonly place: string;
 }
 
-export const SaveCard = ({
-  ask,
-  subject: first,
-  page,
-  outline,
-  lastFolderId,
-  close,
-}: SaveCardProps) => {
+const useFiling = (
+  ask: AskWorker,
+  first: Subject,
+  outline: Outline,
+  lastFolderId: string | null,
+) => {
   const folders = folderPaths(outline.containers);
 
   const options = [
@@ -90,42 +116,20 @@ export const SaveCard = ({
       ? lastFolderId
       : NO_FOLDER;
 
-  const [subject, setSubject] = useState(first);
-
-  const [capture, setCapture] = useState<CaptureChoice>(
-    first.kind === "picture" ? "visible" : "page",
-  );
-
-  const [folderId, setFolderId] = useState(remembered);
-  const [tags, setTags] = useState<string[]>([]);
-  const [suggesting, setSuggesting] = useState(true);
-  const touched = useRef({ folder: false, tags: false });
+  const [suggestion, setSuggestion] = useState<Suggestion | null>(null);
+  const [pickedFolderId, setPickedFolderId] = useState<string | null>(null);
+  const [pickedTags, setPickedTags] = useState<readonly string[] | null>(null);
+  const [note, setNote] = useState("");
 
   useEffect(() => {
     let live = true;
 
     const fill = async () => {
-      const suggestion = await ask("suggest", { subject: first });
+      const suggested = await ask("suggest", { subject: first });
 
-      if (!live) {
-        return;
+      if (live) {
+        setSuggestion(suggested);
       }
-
-      const { parentId } = suggestion;
-
-      if (
-        !touched.current.folder &&
-        parentId !== null &&
-        outline.containers.some((container) => container.id === parentId)
-      ) {
-        setFolderId(parentId);
-      }
-
-      if (!touched.current.tags && suggestion.tags.length > 0) {
-        setTags(suggestion.tags);
-      }
-
-      setSuggesting(false);
     };
 
     void fill();
@@ -133,8 +137,48 @@ export const SaveCard = ({
     return () => {
       live = false;
     };
-  }, [ask, first, outline]);
-  const [note, setNote] = useState("");
+  }, [ask, first]);
+
+  const folderId = pickedFolderId ?? suggestedFolderOf(suggestion, outline) ?? remembered;
+  const tags = pickedTags ?? suggestion?.tags ?? [];
+
+  return {
+    filing: { note, parentId: folderId === NO_FOLDER ? null : folderId, tags } satisfies Filing,
+    folderId,
+    options,
+    place:
+      folderId === NO_FOLDER
+        ? INBOX
+        : (options.find((option) => option.value === folderId)?.label ?? INBOX),
+    setNote,
+    setPickedFolderId,
+    setPickedTags,
+    suggesting: suggestion === null,
+  };
+};
+
+export const SaveCard = ({
+  ask,
+  subject: first,
+  page,
+  outline,
+  lastFolderId,
+  close,
+}: SaveCardProps) => {
+  const {
+    filing,
+    folderId,
+    options,
+    place,
+    setNote,
+    setPickedFolderId,
+    setPickedTags,
+    suggesting,
+  } = useFiling(ask, first, outline, lastFolderId);
+
+  const { note, tags } = filing;
+  const [subject, setSubject] = useState(first);
+  const [capture, setCapture] = useOptimistic<CaptureChoice | null>(captureOf(subject));
   const [shotRefused, setShotRefused] = useState<Outcome | null>(null);
   const [landed, setLanded] = useState<Landed | null>(null);
   const [shooting, startShooting] = useTransition();
@@ -144,16 +188,8 @@ export const SaveCard = ({
   const tagsField = useId();
   const noteField = useId();
 
-  const filing: Filing = { note, parentId: folderId === NO_FOLDER ? null : folderId, tags };
-
-  const place =
-    folderId === NO_FOLDER
-      ? INBOX
-      : (options.find((option) => option.value === folderId)?.label ?? INBOX);
-
   const choose = (choice: CaptureChoice) => {
     setShotRefused(null);
-    setCapture(choice);
 
     if (choice === "page") {
       if (page !== null) {
@@ -165,6 +201,8 @@ export const SaveCard = ({
 
     if (choice === "area") {
       startShooting(async () => {
+        setCapture(choice);
+
         if ((await ask("selectArea", { tabId: subject.tabId })) !== null) {
           close();
         }
@@ -174,6 +212,7 @@ export const SaveCard = ({
     }
 
     startShooting(async () => {
+      setCapture(choice);
       const shot = await ask("shoot", { area: choice, tabId: subject.tabId });
 
       if (shot.kind === "shot") {
@@ -219,7 +258,7 @@ export const SaveCard = ({
       {page === null ? null : (
         <ToggleGroup<CaptureChoice>
           aria-label="What to save"
-          value={[capture]}
+          value={capture === null ? [] : [capture]}
           onValueChange={(next) => {
             const [picked] = next;
 
@@ -259,8 +298,7 @@ export const SaveCard = ({
           value={folderId}
           empty="No folder by that name"
           onValueChange={(picked) => {
-            touched.current.folder = true;
-            setFolderId(picked);
+            setPickedFolderId(picked);
           }}
         />
       </div>
@@ -284,8 +322,7 @@ export const SaveCard = ({
             return tag === null ? null : { label: `Add #${tag}`, value: tag };
           }}
           onValuesChange={(picked) => {
-            touched.current.tags = true;
-            setTags(picked);
+            setPickedTags(picked);
           }}
         />
         {suggesting ? (

@@ -30,8 +30,8 @@ type Capture =
 const CANCELLED: Capture = { kind: "cancelled" };
 const REFUSED: Capture = { kind: "refused" };
 
-const captured = (bytes: Bytes | null, tab: ShootTab) => {
-  const subject = bytes === null ? null : shotSubject(bytes, tab);
+const captured = (bytes: Bytes | null, tab: ShootTab, kind: ShotKind) => {
+  const subject = bytes === null ? null : shotSubject(bytes, tab, kind);
 
   return subject === null ? REFUSED : ({ kind: "shot", subject } satisfies Capture);
 };
@@ -41,7 +41,7 @@ const shootArea = async (deps: ShootDeps, tab: ShootTab) => {
 
   switch (answer.kind) {
     case "picked": {
-      return captured(await deps.area(tab, answer.pick), tab);
+      return captured(await deps.area(tab, answer.pick), tab, "area");
     }
 
     case "cancelled": {
@@ -61,11 +61,11 @@ const shootArea = async (deps: ShootDeps, tab: ShootTab) => {
 export const shootTab = async (deps: ShootDeps, tab: ShootTab, kind: ShotKind) => {
   switch (kind) {
     case "visible": {
-      return captured(await deps.visible(tab), tab);
+      return captured(await deps.visible(tab), tab, kind);
     }
 
     case "full": {
-      return captured(await deps.full(tab), tab);
+      return captured(await deps.full(tab), tab, kind);
     }
 
     case "area": {

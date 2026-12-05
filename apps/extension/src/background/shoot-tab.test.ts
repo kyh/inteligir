@@ -23,11 +23,11 @@ const shoots = (overrides: Partial<ShootDeps> = {}) =>
   }) satisfies ShootDeps;
 
 describe("a tab's screenshot", () => {
-  it("answers each kind's picture as a shot named after its page", async () => {
+  it("answers each kind's picture as a shot named after its page, telling which kind it was", async () => {
     for (const kind of ["visible", "full", "area"] as const) {
       assert.partialDeepStrictEqual(await shootTab(shoots(), TAB, kind), {
         kind: "shot",
-        subject: { kind: "picture", tabId: 7, title: "Screenshot of File over app" },
+        subject: { kind: "picture", source: kind, tabId: 7, title: "Screenshot of File over app" },
       });
     }
   });

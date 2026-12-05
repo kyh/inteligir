@@ -74,6 +74,9 @@ what it may reach, and how it builds.
   The card fills its folder and tags from the library's `organize.suggest`, the filing a save
   would get anyway, unless the person picked one first; a folder it names that is gone leaves the
   last one saved to.
+  The chip lit names what Save files: a picture carries how it was taken, and a shot under way
+  lights its chip only until it answers, since a chip set apart from the subject stayed on Full
+  page over a refused shot and lit Visible over every area.
   The popup holds a screenshot's bytes until Save, since the worker dies 30 s after its last event.
   Off, a screenshot button asks the worker to shoot and save in one step, since a popup closed
   mid-shot drops the bytes it was to send back.

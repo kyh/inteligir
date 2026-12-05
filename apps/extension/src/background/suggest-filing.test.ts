@@ -61,6 +61,7 @@ describe("a filing suggestion", () => {
       dataUrl: "data:image/png;base64,iVBORw0KGgo=",
       kind: "picture",
       name: "shot.png",
+      source: "visible",
       tabId: 7,
       title: "Screenshot of File over app",
     });

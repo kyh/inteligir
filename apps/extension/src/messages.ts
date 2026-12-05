@@ -6,6 +6,8 @@ const SHOT_AREAS = ["visible", "full"] as const;
 
 export type ShotArea = (typeof SHOT_AREAS)[number];
 
+const PICTURE_SOURCES = [...SHOT_AREAS, "area", "image"] as const;
+
 const tabIdSchema = z.number().int();
 
 const subjectSchema = z.discriminatedUnion("kind", [
@@ -25,6 +27,7 @@ const subjectSchema = z.discriminatedUnion("kind", [
     dataUrl: z.string().startsWith("data:"),
     kind: z.literal("picture"),
     name: z.string().min(1),
+    source: z.enum(PICTURE_SOURCES),
     tabId: tabIdSchema,
     title: z.string(),
   }),

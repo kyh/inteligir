@@ -6,6 +6,7 @@ import { sniffMedia } from "@repo/contract/items/sniff-media";
 import type { SniffedMedia } from "@repo/contract/items/sniff-media";
 
 import type { Subject } from "../messages.ts";
+import type { ShotKind } from "./menus.ts";
 
 export interface SubjectTab {
   readonly id: number;
@@ -33,6 +34,7 @@ export const pictureSubject = (bytes: Uint8Array, tab: SubjectTab, source: strin
         dataUrl: dataUrlOf(bytes, mediaType),
         kind: "picture",
         name: originalFileName(source, mediaType),
+        source: "image",
         tabId: tab.id,
         title: "",
       } satisfies Subject);
@@ -46,7 +48,7 @@ const shotTitle = (tab: SubjectTab) => `Screenshot of ${pageName(tab)}`;
 const shotName = (tab: SubjectTab, mediaType: MediaType) =>
   `${itemNameFromTitle(shotTitle(tab)) ?? "Screenshot"}.${mediaType === "image/jpeg" ? "jpg" : "png"}`;
 
-export const shotSubject = (bytes: Uint8Array, tab: SubjectTab) => {
+export const shotSubject = (bytes: Uint8Array, tab: SubjectTab, source: ShotKind) => {
   const mediaType = sniffedPicture(bytes);
 
   return mediaType === null
@@ -55,6 +57,7 @@ export const shotSubject = (bytes: Uint8Array, tab: SubjectTab) => {
         dataUrl: dataUrlOf(bytes, mediaType),
         kind: "picture",
         name: shotName(tab, mediaType),
+        source,
         tabId: tab.id,
         title: shotTitle(tab),
       } satisfies Subject);
