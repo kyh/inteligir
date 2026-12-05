@@ -713,6 +713,11 @@ DOM (`oxlint.config.ts`).
   and a hashed bag of our own stems otherwise.** Development, the suites and a
   deployer with no gateway key still get related items by shared words, and
   never a call off the machine. `packages/service/src/meaning/embedder.ts`.
+- **A batch the model refuses (400) is asked text by text, and a refused text
+  by halves down to 500 characters; a text no prefix of passes is left out and
+  logged by item id.** Unordered, a refused batch is picked again every run, so
+  one text the model cannot take stalled every embedding behind it; any other
+  failure throws, and the run retries. `packages/service/src/meaning/embedder.ts`.
 - **A search asked with `meaning` ranks the word hits first, then up to 50
   items within a cosine distance of 0.75 of the query's embedding.** A word
   typed is what the person asked for, and meaning fills in what no word

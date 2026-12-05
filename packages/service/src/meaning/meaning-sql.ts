@@ -59,9 +59,9 @@ export const nearWords = async (
   words: string,
   limit: number,
 ) => {
-  const [embedding] = await embedTexts([words]);
+  const [embedding = null] = await embedTexts([words]);
 
-  return embedding === undefined
+  return embedding === null
     ? []
     : await nearestIds(db, accountId, embedding, { except: null, limit });
 };

@@ -98,7 +98,7 @@ export const MEANING_RUN = {
       return "done";
     }
 
-    let embeddings: number[][];
+    let embeddings: (number[] | null)[];
 
     try {
       embeddings = await embedTexts(due.map(({ text }) => text));
@@ -109,13 +109,19 @@ export const MEANING_RUN = {
     }
 
     const read = due.flatMap(({ id, sha }, at) => {
-      const embedding = embeddings[at];
+      const embedding = embeddings[at] ?? null;
 
-      return embedding === undefined ? [] : [{ embedding, id, sha }];
+      if (embedding === null) {
+        console.warn({ event: "meaning-refused", itemId: id });
+
+        return [];
+      }
+
+      return [{ embedding, id, sha }];
     });
 
     const writer = { accountId, actor: { kind: "fill" } } satisfies LibraryWriter;
-    const kept = await keep(writer, read, due.length === BATCH);
+    const kept = await keep(writer, read, due.length === BATCH && read.length > 0);
 
     return !kept.ok && kept.refusal.kind === "busy" ? "retry" : "done";
   },
