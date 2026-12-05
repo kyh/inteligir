@@ -201,14 +201,14 @@ interface Run {
 
 interface Conversation {
   readonly blocks: readonly ThreadBlock[];
-  readonly underWay: boolean;
+  readonly status: ThreadStatus;
 }
 
 export const conversationOf = (rows: readonly ThreadEventRow[], draft: string) => {
   const uses = new Map<string, ToolUse>();
   const drafts: (Run | EntryBlock)[] = [];
   let run: Run | null = null;
-  let underWay = false;
+  let status: ThreadStatus = "idle";
 
   const openRun = (key: string) => {
     const opened: Run = { key, kind: "run", notes: [], useIds: [] };
@@ -266,14 +266,14 @@ export const conversationOf = (rows: readonly ThreadEventRow[], draft: string) =
         }
 
         run = null;
-        underWay = false;
+        status = "idle";
         drafts.push({ entry, key: eventId, kind: "entry" });
         break;
       }
 
       case "user.message": {
         run = null;
-        underWay = true;
+        status = "running";
         drafts.push({ entry, key: eventId, kind: "entry" });
         break;
       }
@@ -312,6 +312,6 @@ export const conversationOf = (rows: readonly ThreadEventRow[], draft: string) =
 
   return {
     blocks: draft === "" ? blocks : [...blocks, { key: "draft", kind: "draft", text: draft }],
-    underWay,
+    status,
   } satisfies Conversation;
 };

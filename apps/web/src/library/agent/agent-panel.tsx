@@ -192,7 +192,7 @@ const onSendRefused = (cause: unknown) => {
 };
 
 const ConversationRows = ({
-  conversation: { blocks, underWay },
+  conversation: { blocks, status },
   threadId,
 }: {
   conversation: ReturnType<typeof conversationOf>;
@@ -230,7 +230,7 @@ const ConversationRows = ({
         }
       : null) satisfies (() => void) | null;
 
-  const status = underWay ? "running" : "idle";
+  const underWay = status === "running";
 
   return (
     <div className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto" data-thread={threadId}>

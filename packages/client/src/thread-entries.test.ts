@@ -85,11 +85,11 @@ describe("a thread's entries", () => {
 
   it("holds a turn under way from a message until a turn ends, a message sent mid-turn joining it", () => {
     const message = { text: "File these.", type: "user.message" };
-    assert.strictEqual(conversation().underWay, false);
-    assert.strictEqual(conversation(message).underWay, true);
-    assert.strictEqual(conversation(message, ended("done")).underWay, false);
-    assert.strictEqual(conversation(message, message, ended("cancelled")).underWay, false);
-    assert.strictEqual(conversation(message, ended("done"), message, used("a")).underWay, true);
+    assert.strictEqual(conversation().status, "idle");
+    assert.strictEqual(conversation(message).status, "running");
+    assert.strictEqual(conversation(message, ended("done")).status, "idle");
+    assert.strictEqual(conversation(message, message, ended("cancelled")).status, "idle");
+    assert.strictEqual(conversation(message, ended("done"), message, used("a")).status, "running");
   });
 
   it("says a tool and an ending in the person's words", () => {
