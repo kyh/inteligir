@@ -1,5 +1,6 @@
 import { createTanstackQueryUtils } from "@orpc/tanstack-query";
 import { deferred } from "@repo/contract/deferred";
+import type { PropertyOp } from "@repo/contract/library/field-ops";
 import { createFakeCell } from "@repo/contract/test-support/fake-cell.test-utils";
 import assert from "node:assert/strict";
 import { describe, it, mock } from "node:test";
@@ -45,6 +46,9 @@ const spyVerbs = () => {
     removeView: mock.fn<LibraryVerbs["removeView"]>(),
     saveLinks: mock.fn<LibraryVerbs["saveLinks"]>(),
     saveView: mock.fn<LibraryVerbs["saveView"]>(),
+    setProperty: mock.fn<LibraryVerbs["setProperty"]>(async () => {
+      await Promise.reject(new Error("The cell refused it."));
+    }),
     tag: mock.fn<LibraryVerbs["tag"]>(async () => {
       heard.tag.resolve();
       await Promise.resolve();
@@ -193,6 +197,28 @@ describe("a command", () => {
       gone.verbs.createNote.mock.calls.some(({ arguments: args }) =>
         isDeepStrictEqual(args, [{ parentId: null, tags: [] }]),
       ),
+    );
+  });
+
+  it("makes a note in a list's group, then sets it there, and opens it when only the setting is refused", async () => {
+    const listId = "0199a4c2-0000-7000-8000-0000000000e1";
+    const { commands, goes, heard, verbs } = await commandsAt();
+    const op = { key: "Status", op: "property", value: "Doing" } satisfies PropertyOp;
+
+    commands.newNoteIn(listId, op);
+
+    await heard.openItem.promise;
+    assert.deepStrictEqual(
+      verbs.createNote.mock.calls.map(({ arguments: args }) => args),
+      [[{ parentId: listId, tags: [] }]],
+    );
+    assert.deepStrictEqual(
+      verbs.setProperty.mock.calls.map(({ arguments: args }) => args),
+      [[NOTE, op]],
+    );
+    assert.deepStrictEqual(
+      goes.openItem.mock.calls.map(({ arguments: args }) => args),
+      [[NOTE]],
     );
   });
 

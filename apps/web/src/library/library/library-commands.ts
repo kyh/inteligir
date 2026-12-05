@@ -24,6 +24,7 @@ import { isFiltered, siteKeyOf } from "@repo/contract/library/listing-filter";
 import type { ListingFilter } from "@repo/contract/library/listing-filter";
 import type { InboxMove } from "@repo/contract/library/cell-rules";
 import { isTagName } from "@repo/contract/knowledge/tag-grammar";
+import type { PropertyOp } from "@repo/contract/library/field-ops";
 
 const DELETE_ASKS_OVER = 50;
 
@@ -211,12 +212,22 @@ export const libraryCommands = ({ goes, queryClient, verbs, wire, workspace }: C
         toast.error(refusalText(error, "The note couldn't be made."));
       }
     }),
-    newNoteIn: press(async (parentId: string) => {
+    newNoteIn: press(async (parentId: string, placed: PropertyOp | null = null) => {
+      let id: string;
+
       try {
-        goes.openItem(await verbs.createNote({ parentId, tags: [] }));
+        id = await verbs.createNote({ parentId, tags: [] });
       } catch (error) {
         toast.error(refusalText(error, "The note couldn't be made."));
+
+        return;
       }
+
+      if (placed !== null) {
+        await verbs.setProperty(id, placed).catch(() => null);
+      }
+
+      goes.openItem(id);
     }),
     openItem: goes.openItem,
     openPalette: workspace.openPalette,

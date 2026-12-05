@@ -184,7 +184,8 @@ links; `shell/desktop-bridge.ts` the Mac app's update.
 - **A list's scope draws its view, grouped by its select, not the grid, and an item opens beside
   it.** The groups are `groupsOf`'s, the empty ones offered while the list groups so a note can be
   made in any; moving a row, by its menu or a drag onto a group, is one property op, and a new note
-  in a group is made and then set. With an item open the list keeps its column, its width dragged
+  in a group is made and then set by `newNoteIn`, which opens it however the setting goes, since
+  a refused setting leaves a note that was made. With an item open the list keeps its column, its width dragged
   and kept as `listWidth` once the drag ends, however it ends, and ⌘[ and ⌘] step through its rows in the order drawn, since a list is
   worked down row by row. It takes the scope's listing as the grid does, by its standing, and
   draws only its own scope's rows (`ownScopeOnly`), so a list on its way, offline or unread says

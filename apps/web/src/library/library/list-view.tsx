@@ -16,7 +16,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@repo/ui/components/dropdown-menu";
-import { toast } from "@repo/ui/lib/toast";
 import { cn } from "@repo/ui/lib/cn";
 import { platformShortcutModifier } from "@repo/ui/lib/hotkey-spelling";
 import { formatCount } from "@repo/ui/lib/plural";
@@ -43,7 +42,6 @@ import { shortcutFor } from "../shortcuts.ts";
 import { TopBar } from "../top-bar.tsx";
 import { ListProperties } from "./list-properties.tsx";
 import { useLibraryCommands } from "./library-commands-context.tsx";
-import { useLibraryVerbs } from "./library-verbs.ts";
 import { ownScopeOnly } from "./listing.ts";
 import type { ListingStanding } from "./listing.ts";
 import type { ListedItem } from "../cloud/library-queries.ts";
@@ -405,7 +403,6 @@ export const ListView = ({ listId, listing, openItem }: ListViewProps) => {
   const rows = standing.kind === "answered" ? standing.data.items : NO_ROWS;
   const total = standing.kind === "answered" ? standing.data.total : null;
   const commands = useLibraryCommands();
-  const verbs = useLibraryVerbs();
   const queries = useLibraryQueries();
   const writes = useLibraryWrites();
   const writeFields = useMutation(writes.writeFields());
@@ -418,13 +415,9 @@ export const ListView = ({ listId, listing, openItem }: ListViewProps) => {
   const byId = new Map(rows.map((row) => [row.id, row]));
   const modifier = platformShortcutModifier();
 
-  const setValue = async (
-    itemId: string,
-    held: PropertyValue | undefined,
-    option: string | null,
-  ) => {
+  const groupOp = (held: PropertyValue | undefined, option: string | null) => {
     if (list.groupBy === null) {
-      return;
+      return null;
     }
 
     const op: PropertyOp = { key: list.groupBy, op: "property" };
@@ -437,7 +430,7 @@ export const ListView = ({ listId, listing, openItem }: ListViewProps) => {
       op.value = option;
     }
 
-    await writeFields.mutateAsync({ itemId, opId: crypto.randomUUID(), ops: [op] });
+    return op;
   };
 
   const placing: Placing = {
@@ -450,22 +443,18 @@ export const ListView = ({ listId, listing, openItem }: ListViewProps) => {
         return;
       }
 
-      void setValue(row.id, held, option).catch(() => null);
+      const op = groupOp(held, option);
+
+      if (op !== null) {
+        void writeFields
+          .mutateAsync({ itemId: row.id, opId: crypto.randomUUID(), ops: [op] })
+          .catch(() => null);
+      }
     },
   };
 
-  const newNote = async (option: string | null) => {
-    try {
-      const id = await verbs.createNote({ parentId: listId, tags: [] });
-
-      if (option !== null) {
-        await setValue(id, undefined, option);
-      }
-
-      commands.openItem(id);
-    } catch (error) {
-      toast.error(refusalText(error, "The note couldn't be made."));
-    }
+  const newNote = (option: string | null) => {
+    commands.newNoteIn(listId, option === null ? null : groupOp(undefined, option));
   };
 
   const firstOption = grouped
@@ -517,7 +506,7 @@ export const ListView = ({ listId, listing, openItem }: ListViewProps) => {
           placing={placing}
           grouped={grouped}
           onNew={(picked) => {
-            void newNote(picked);
+            newNote(picked);
           }}
         />
       ))
@@ -535,7 +524,7 @@ export const ListView = ({ listId, listing, openItem }: ListViewProps) => {
           <Button
             variant="secondary"
             onClick={() => {
-              void newNote(firstOption);
+              newNote(firstOption);
             }}
           >
             <PlusIcon />

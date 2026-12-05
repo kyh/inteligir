@@ -1,5 +1,6 @@
 import type { InferClientInputs } from "@orpc/client";
 import type { InboxMove } from "@repo/contract/library/cell-rules";
+import type { PropertyOp } from "@repo/contract/library/field-ops";
 import { BULK_ITEMS_MAX } from "@repo/contract/library/library-wire";
 import type { SavedView } from "@repo/contract/library/saved-views";
 import { refusalText } from "@repo/contract/rpc/refusal-text";
@@ -37,6 +38,7 @@ export const useLibraryVerbs = () => {
   const createNote = useMutation(writes.createNote());
   const saveLink = useMutation(writes.saveLink());
   const addFile = useMutation(writes.addFile());
+  const writeFields = useMutation(writes.writeFields());
 
   const saveView = useMutation(writes.saveView());
   const removeView = useMutation(writes.removeView());
@@ -278,6 +280,9 @@ export const useLibraryVerbs = () => {
     },
     removeView: (id: string) => {
       removeView.mutate({ id, opId: newId() });
+    },
+    setProperty: async (itemId: string, op: PropertyOp) => {
+      await writeFields.mutateAsync({ itemId, opId: newId(), ops: [op] });
     },
     saveView: (view: SavedView) => {
       saveView.mutate({ opId: newId(), view });
