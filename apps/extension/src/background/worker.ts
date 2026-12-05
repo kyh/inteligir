@@ -31,8 +31,10 @@ import { discardSave, heldSaves, retrySave, SEND_ALARM, sendQueued } from "./sav
 import type { SendDeps } from "./save-queue.ts";
 import { cloudSignIn, heldSignIn, saveSignIn, setsSession } from "./sign-in.ts";
 import type { Session } from "./sign-in.ts";
-import { pageSubject, pictureSubject, shotSubject } from "./subjects.ts";
+import { pageSubject, pictureSubject } from "./subjects.ts";
 import { suggestFiling } from "./suggest-filing.ts";
+import { shootTab } from "./shoot-tab.ts";
+import type { ShootDeps, ShootTab } from "./shoot-tab.ts";
 import { pickArea, shootArea, shootFull, shootVisible } from "./tab-shots.ts";
 
 const WELCOME_PAGE = "/welcome.html" satisfies PublicPath;
@@ -71,59 +73,21 @@ const awake = async <T>(run: () => Promise<T>) => {
   }
 };
 
-const shotOf = async (tab: Browser.tabs.Tab, area: ShotKind) => {
+const SHOOT_DEPS: ShootDeps = {
+  area: shootArea,
+  full: shootFull,
+  pick: pickArea,
+  visible: shootVisible,
+};
+
+const shotTabOf = (tab: Browser.tabs.Tab) => {
   const facts = tabFacts(tab);
 
-  if (facts === null) {
-    return null;
-  }
-
-  const shotTab = { id: facts.id, windowId: tab.windowId };
-
-  const bytes = await awake(async () => {
-    switch (area) {
-      case "visible": {
-        return await shootVisible(shotTab);
-      }
-
-      case "full": {
-        return await shootFull(shotTab);
-      }
-
-      case "area": {
-        const answer = await pickArea(facts.id);
-
-        switch (answer.kind) {
-          case "picked": {
-            return await shootArea(shotTab, answer.pick);
-          }
-
-          case "cancelled": {
-            return;
-          }
-
-          case "unavailable": {
-            return null;
-          }
-
-          default: {
-            throw new Error(`unexpected ${String(answer satisfies never)}`);
-          }
-        }
-      }
-
-      default: {
-        throw new Error(`unexpected ${String(area satisfies never)}`);
-      }
-    }
-  });
-
-  if (bytes === undefined || bytes === null) {
-    return bytes;
-  }
-
-  return shotSubject(bytes, facts);
+  return (facts === null ? null : { ...facts, windowId: tab.windowId }) satisfies ShootTab | null;
 };
+
+const shotOf = async (shotTab: ShootTab, kind: ShotKind) =>
+  await awake(async () => await shootTab(SHOOT_DEPS, shotTab, kind));
 
 const contextType = (context: MenuContext) => {
   switch (context) {
@@ -199,12 +163,13 @@ const outlineFor = async (signIn: Awaited<ReturnType<typeof saveSignIn>>) => {
 
 const shoot = async (tabId: number, area: "visible" | "full") => {
   const tab = await tabOf(tabId);
-  const subject = tab === null ? null : await shotOf(tab, area);
+  const shotTab = tab === null ? null : shotTabOf(tab);
+  const shot = shotTab === null ? null : await shotOf(shotTab, area);
 
   return (
-    subject === null || subject === undefined
-      ? { kind: "refused", reason: "no-capture" }
-      : { kind: "shot", subject }
+    shot?.kind === "shot"
+      ? { kind: "shot", subject: shot.subject }
+      : { kind: "refused", reason: "no-capture" }
   ) satisfies Shot;
 };
 
@@ -316,35 +281,33 @@ export const startWorker = ({ storeBuild }: WorkerBuild) => {
   };
 
   const shootAndDeliver = async (tab: Browser.tabs.Tab, area: ShotKind) => {
-    if (tab.id === undefined) {
+    const shotTab = shotTabOf(tab);
+
+    if (shotTab === null) {
       return;
     }
 
-    if (area === "full") {
-      await withBadge(tab.id, async () => {
-        const subject = await shotOf(tab, area);
+    await withBadge(shotTab.id, async () => {
+      const shot = await shotOf(shotTab, area);
 
-        return subject === null || subject === undefined
-          ? refused("no-capture")
-          : await deliver(subject, tab.windowId);
-      });
+      switch (shot.kind) {
+        case "shot": {
+          return await deliver(shot.subject, tab.windowId);
+        }
 
-      return;
-    }
+        case "cancelled": {
+          return UNSAID;
+        }
 
-    const subject = await shotOf(tab, area);
+        case "refused": {
+          return refused("no-capture");
+        }
 
-    if (subject === undefined) {
-      return;
-    }
-
-    if (subject === null) {
-      await showOutcome(tab.id, refused("no-capture"));
-
-      return;
-    }
-
-    await withBadge(tab.id, async () => await deliver(subject, tab.windowId));
+        default: {
+          throw new Error(`unexpected ${String(shot satisfies never)}`);
+        }
+      }
+    });
   };
 
   const selectArea = async (tabId: number) => {
@@ -403,7 +366,15 @@ export const startWorker = ({ storeBuild }: WorkerBuild) => {
 
     switch (action.kind) {
       case "page": {
-        await withBadge(facts.id, async () => await deliver(pageSubject(facts), tab.windowId));
+        const page = pageSubject(facts);
+
+        if (page === null) {
+          await showOutcome(facts.id, refused("unsupported-page"));
+
+          return;
+        }
+
+        await withBadge(facts.id, async () => await deliver(page, tab.windowId));
 
         return;
       }

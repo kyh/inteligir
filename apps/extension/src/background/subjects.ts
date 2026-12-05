@@ -1,6 +1,6 @@
 import { base64FromBytes } from "@repo/contract/bytes";
 import { itemNameFromTitle, originalFileName } from "@repo/contract/items/item-name";
-import { urlHost } from "@repo/contract/items/item-url";
+import { isWebUrl, urlHost } from "@repo/contract/items/item-url";
 import { fieldLine } from "@repo/contract/items/saved-facts";
 import { sniffMedia } from "@repo/contract/items/sniff-media";
 import type { SniffedMedia } from "@repo/contract/items/sniff-media";
@@ -61,9 +61,11 @@ export const shotSubject = (bytes: Uint8Array, tab: SubjectTab) => {
 };
 
 export const pageSubject = (tab: SubjectTab) =>
-  ({
-    kind: "page",
-    tabId: tab.id,
-    title: fieldLine(tab.title ?? null) ?? "",
-    url: tab.url ?? "",
-  }) satisfies Subject;
+  tab.url === undefined || !isWebUrl(tab.url)
+    ? null
+    : ({
+        kind: "page",
+        tabId: tab.id,
+        title: fieldLine(tab.title ?? null) ?? "",
+        url: tab.url,
+      } satisfies Subject);

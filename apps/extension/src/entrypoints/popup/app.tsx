@@ -1,6 +1,4 @@
 import { savesWaiting } from "@repo/client/waiting-saves";
-import { isWebUrl } from "@repo/contract/items/item-url";
-import { fieldLine } from "@repo/contract/items/saved-facts";
 import { Button } from "@repo/ui/components/button";
 import { Spinner } from "@repo/ui/components/spinner";
 import { Switch } from "@repo/ui/components/switch";
@@ -18,6 +16,7 @@ import type {
   Status,
   Subject,
 } from "../../messages.ts";
+import { pageSubject } from "../../background/subjects.ts";
 import { outcomeLine } from "../../outcome-copy.ts";
 import { SaveCard } from "./save-card.tsx";
 
@@ -47,21 +46,11 @@ type OpenedSave = Opening & {
 const NONE_HELD: HeldSaves = { refused: [], waiting: 0 };
 const NO_OUTLINE: Outline = { containers: [], tags: [] };
 
-const pageOf = (tab: ActiveTab | null) =>
-  tab === null || tab.url === undefined || !isWebUrl(tab.url)
-    ? null
-    : ({
-        kind: "page",
-        tabId: tab.id,
-        title: fieldLine(tab.title ?? null) ?? "",
-        url: tab.url,
-      } satisfies Subject);
-
 const opening = async (tab: ActiveTab | null, ask: AskWorker, prefs: Prefs) => {
   const { held } = await ask("held");
 
   if (held !== null || prefs.askFirst) {
-    const page = pageOf(tab);
+    const page = tab === null ? null : pageSubject(tab);
 
     return {
       kind: "card",

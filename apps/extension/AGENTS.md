@@ -55,7 +55,9 @@ what it may reach, and how it builds.
   capped at 32,000 pixels tall and 40 frames, since `debugger` warns that the browser is being
   controlled. An area is an overlay the worker injects that answers the box dragged, cropped from one
   frame, or cancelled; one overlay a tab, as an injection that finds one live answers cancelled
-  at once, since a second shade stacks on the first and captures twice. `apps/extension/src/background/tab-shots.ts`.
+  at once, since a second shade stacks on the first and captures twice. A capture answers a shot,
+  cancelled or refused (`shoot-tab.ts`), and a refused one badges, since a page the worker cannot
+  script otherwise ends in silence. `apps/extension/src/background/tab-shots.ts`.
 - **A web picture right-clicked is fetched by the worker and saved as a file; only one it cannot
   reach is saved as its address for the cloud to fetch.** Its cookies go only to the tab's own
   origin, which `activeTab` grants. `apps/extension/src/entrypoints/background.ts`.

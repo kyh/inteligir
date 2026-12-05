@@ -41,4 +41,9 @@ describe("what a save names", () => {
       url: TAB.url,
     });
   });
+
+  it("is nothing for a tab whose page no save takes, so no card opens for it", () => {
+    assert.strictEqual(pageSubject({ ...TAB, url: "chrome://settings" }), null);
+    assert.strictEqual(pageSubject({ ...TAB, url: undefined }), null);
+  });
 });
