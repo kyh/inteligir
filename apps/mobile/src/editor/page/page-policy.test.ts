@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, it } from "node:test";
 import { PAGE_POLICY } from "./page-policy.ts";
 
@@ -22,5 +24,14 @@ describe("the note page's content policy", () => {
     assert.strictEqual(directive("frame-src"), "'self'");
     assert.strictEqual(directive("object-src"), "'none'");
     assert.strictEqual(directive("form-action"), "'none'");
+  });
+});
+
+describe("the note page's boot", () => {
+  it("sets zod jitless in its first import, before any schema is built under the policy", () => {
+    const page = readFileSync(path.join(import.meta.dirname, "note-page.tsx"), "utf-8");
+    const imports = [...page.matchAll(/^import\s.*$/gmu)].map(([line]) => line);
+
+    assert.strictEqual(imports[0], 'import "./zod-jitless.ts";');
   });
 });

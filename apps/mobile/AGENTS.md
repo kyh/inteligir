@@ -22,7 +22,8 @@ The phone: its editor, its cache, its shares and its files, the agent, its look,
   Expo's door into the page carries no nonce, so only the editor's own script may run, and the
   library is reached only through native's actions. zod runs jitless, set by the page's first
   import, since it decides to compile a parser with `Function` as each schema is built, and a
-  compiled parser throws under the policy on every save. `apps/mobile/src/editor/page/page-policy.ts`.
+  compiled parser throws under the policy on every save; a suite pins that first import.
+  `apps/mobile/src/editor/page/page-policy.ts`.
 - **The phone saves a note whole as every device does, through native's `readNote` and `saveNote`,
   and reads what it last held with no connection.** It turns read-only only when the network goes,
   never as the app goes behind, since React Native hears the app leave about a quarter second
