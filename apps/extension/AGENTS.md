@@ -67,6 +67,10 @@ what it may reach, and how it builds.
   opens a card, and a right-click, the area shortcut or a drag hands the card what it caught through
   `action.openPopup`, saving at once where the popup cannot open; off, the popup saves its tab as it
   opens.
+  The popup opens on one ask, `open`, which the worker answers whole: what it said or the card,
+  who is signed in and the saves held, read after the site's answer, since five asks in the popup
+  kept their order only by its awaits. A browser signed in to no account opens on the sign-in
+  line, never a card, since no Save it takes could land.
   The card fills its folder and tags from the library's `organize.suggest`, the filing a save
   would get anyway, unless the person picked one first; a folder it names that is gone leaves the
   last one saved to.

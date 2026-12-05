@@ -8,6 +8,8 @@ import { NO_SUGGESTION, UNFILED } from "../messages.ts";
 import type {
   Filing,
   HeldSaves,
+  Lead,
+  Opening,
   Outcome,
   Outline,
   Shot,
@@ -31,7 +33,7 @@ import type { SaveDeps, TabFacts } from "./save-page.ts";
 import { discardSave, heldSaves, retrySave, SEND_ALARM, sendQueued } from "./save-queue.ts";
 import type { SendDeps } from "./save-queue.ts";
 import { cloudSignIn, heldSignIn, saveSignIn, setsSession } from "./sign-in.ts";
-import type { Session } from "./sign-in.ts";
+import type { Session, SignIn } from "./sign-in.ts";
 import { pageSubject, pictureSubject } from "./subjects.ts";
 import { suggestFiling } from "./suggest-filing.ts";
 import { onePerTab, shootTab } from "./shoot-tab.ts";
@@ -134,7 +136,7 @@ const NONE_HELD: HeldSaves = { refused: [], waiting: 0 };
 
 const NO_OUTLINE: Outline = { containers: [], tags: [] };
 
-const outlineFor = async (signIn: Awaited<ReturnType<typeof saveSignIn>>) => {
+const outlineFor = async (signIn: SignIn) => {
   if (signIn.kind !== "signed-in") {
     return NO_OUTLINE;
   }
@@ -179,6 +181,46 @@ const shoot = async (tabId: number, area: "visible" | "full") => {
   ) satisfies Shot;
 };
 
+const signInNow = async (at: string) => (await cloudSignIn(at)) ?? (await heldSignIn(at));
+
+const statusOf = (at: string, signIn: SignIn) =>
+  ({
+    account:
+      signIn.kind === "signed-in"
+        ? { email: signIn.session.email, libraryUrl: `${at}${LIBRARY_PAGE_PATH}` }
+        : null,
+    signInUrl: `${at}${SIGN_IN_PATH}`,
+  }) satisfies Status;
+
+const factsOf = async (tabId: number | null) => {
+  const tab = tabId === null ? null : await tabOf(tabId);
+
+  return tab === null ? null : tabFacts(tab);
+};
+
+const cardLead = async (handed: Subject | null, facts: TabFacts | null, signIn: SignIn) => {
+  const said = (outcome: Outcome) =>
+    ({ kind: "said", outcome, tabId: facts?.id ?? null }) satisfies Lead;
+
+  if (signIn.kind === "none") {
+    return said({ kind: "refused", reason: "not-connected" });
+  }
+
+  const page = facts === null ? null : pageSubject(facts);
+  const subject = handed ?? page;
+
+  if (subject === null) {
+    return said(refused("unsupported-page"));
+  }
+
+  return {
+    kind: "card",
+    outline: await outlineFor(signIn),
+    page: handed === null || handed.tabId === page?.tabId ? page : null,
+    subject,
+  } satisfies Lead;
+};
+
 export const startWorker = ({ storeBuild }: WorkerBuild) => {
   const origin = async () => await cloudOrigin(storeBuild);
 
@@ -209,15 +251,8 @@ export const startWorker = ({ storeBuild }: WorkerBuild) => {
 
   const status = async () => {
     const at = await origin();
-    const signIn = (await cloudSignIn(at)) ?? (await heldSignIn(at));
 
-    return {
-      account:
-        signIn.kind === "signed-in"
-          ? { email: signIn.session.email, libraryUrl: `${at}${LIBRARY_PAGE_PATH}` }
-          : null,
-      signInUrl: `${at}${SIGN_IN_PATH}`,
-    } satisfies Status;
+    return statusOf(at, await signInNow(at));
   };
 
   const held = async () => {
@@ -225,8 +260,6 @@ export const startWorker = ({ storeBuild }: WorkerBuild) => {
 
     return signIn.kind === "signed-in" ? await heldSaves(signIn.session.email) : NONE_HELD;
   };
-
-  const outline = async () => await outlineFor(await saveSignIn(await origin()));
 
   const suggest = async (subject: Subject) => {
     const signIn = await saveSignIn(await origin());
@@ -346,6 +379,34 @@ export const startWorker = ({ storeBuild }: WorkerBuild) => {
     }
   };
 
+  const savedLead = async (facts: TabFacts | null) =>
+    ({
+      kind: "said",
+      outcome:
+        facts === null
+          ? refused("unsupported-page")
+          : await withBadge(facts.id, async () => await saveTab(saveDeps, { tab: facts })),
+      tabId: facts?.id ?? null,
+    }) satisfies Lead;
+
+  const open = async (tabId: number | null) => {
+    const handed = takeHeld();
+    const [at, prefs, facts] = await Promise.all([origin(), readPrefs(), factsOf(tabId)]);
+    const signIn = signInNow(at);
+
+    const lead =
+      handed === null && !prefs.askFirst
+        ? await savedLead(facts)
+        : await cardLead(handed, facts, await signIn);
+
+    return {
+      held: await held(),
+      lead,
+      prefs,
+      status: statusOf(at, await signIn),
+    } satisfies Opening;
+  };
+
   const handlers: WorkerHandlers = {
     discard: async ({ opId }) => {
       await discardSave(opId);
@@ -355,24 +416,13 @@ export const startWorker = ({ storeBuild }: WorkerBuild) => {
     file: async ({ filing, subject }) =>
       await withBadge(subject.tabId, async () => await fileOf(subject, filing)),
     fileShot: async ({ area, tabId }) => await fileShot(tabId, area),
-    held: async () => await Promise.resolve({ held: takeHeld() }),
-    outline,
-    prefs: readPrefs,
+    open: async ({ tabId }) => await open(tabId),
     retry: async ({ opId }) => {
       await retrySave(opId);
       await sendQueued(sendDeps);
 
       return await held();
     },
-    save: async ({ tabId }) => {
-      const tab = await tabOf(tabId);
-      const facts = tab === null ? null : tabFacts(tab);
-
-      return facts === null
-        ? refused("unsupported-page")
-        : await withBadge(facts.id, async () => await saveTab(saveDeps, { tab: facts }));
-    },
-    saves: held,
     selectArea: async ({ tabId }) => {
       void selectArea(tabId);
 

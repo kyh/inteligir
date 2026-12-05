@@ -110,8 +110,6 @@ export type Shot = z.infer<typeof shotSchema>;
 
 const selectingSchema = z.object({ kind: z.literal("selecting") });
 
-const heldSchema = z.object({ held: subjectSchema.nullable() });
-
 const outlineSchema = z.object({
   containers: z.array(
     z.object({
@@ -126,6 +124,31 @@ const outlineSchema = z.object({
 
 export type Outline = z.infer<typeof outlineSchema>;
 
+const leadSchema = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("said"),
+    outcome: outcomeSchema,
+    tabId: tabIdSchema.nullable(),
+  }),
+  z.strictObject({
+    kind: z.literal("card"),
+    outline: outlineSchema,
+    page: subjectSchema.nullable(),
+    subject: subjectSchema,
+  }),
+]);
+
+export type Lead = z.infer<typeof leadSchema>;
+
+const openingSchema = z.strictObject({
+  held: heldSavesSchema,
+  lead: leadSchema,
+  prefs: prefsSchema,
+  status: statusSchema.nullable(),
+});
+
+export type Opening = z.infer<typeof openingSchema>;
+
 const suggestionSchema = z.object({
   parentId: z.string().min(1).nullable(),
   tags: z.array(z.string().min(1)),
@@ -138,6 +161,13 @@ export const NO_SUGGESTION: Suggestion = { parentId: null, tags: [] };
 const SAVE_FAILED: Outcome = { kind: "refused", reason: "failed" };
 
 const SHOT_FAILED: Shot = { kind: "refused", reason: "failed" };
+
+const OPENING_FAILED: Opening = {
+  held: { refused: [], waiting: 0 },
+  lead: { kind: "said", outcome: SAVE_FAILED, tabId: null },
+  prefs: DEFAULT_PREFS,
+  status: null,
+};
 
 const NO_INPUT = z.strictObject({});
 
@@ -161,12 +191,8 @@ const PROTOCOL = {
     outcomeSchema,
     SAVE_FAILED,
   ),
-  held: askOf(NO_INPUT, heldSchema, { held: null }),
-  outline: askOf(NO_INPUT, outlineSchema, null),
-  prefs: askOf(NO_INPUT, prefsSchema, DEFAULT_PREFS),
+  open: askOf(z.strictObject({ tabId: tabIdSchema.nullable() }), openingSchema, OPENING_FAILED),
   retry: askOf(opIdSchema, heldSavesSchema, null),
-  save: askOf(z.strictObject({ tabId: tabIdSchema }), outcomeSchema, SAVE_FAILED),
-  saves: askOf(NO_INPUT, heldSavesSchema, null),
   selectArea: askOf(z.strictObject({ tabId: tabIdSchema }), selectingSchema, null),
   setPrefs: askOf(prefsSchema.partial(), prefsSchema, null),
   shoot: askOf(
