@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import { bytesOfDataUrl } from "./menus.ts";
 import {
-  areaPickSchema,
+  areaAnswerSchema,
   cropBox,
   fitsLibrary,
   pageSizeSchema,
@@ -175,6 +175,8 @@ export const shootFull = async (tab: ShotTab) => {
   return await shootFullPage(deps);
 };
 
+const UNAVAILABLE = { kind: "unavailable" } as const;
+
 export const pickArea = async (tabId: number) => {
   try {
     const [frame] = await browser.scripting.executeScript({
@@ -182,11 +184,11 @@ export const pickArea = async (tabId: number) => {
       target: { tabId },
     });
 
-    const parsed = areaPickSchema.safeParse(frame?.result);
+    const parsed = areaAnswerSchema.safeParse(frame?.result);
 
-    return parsed.success ? parsed.data : null;
+    return parsed.success ? parsed.data : UNAVAILABLE;
   } catch {
-    return null;
+    return UNAVAILABLE;
   }
 };
 

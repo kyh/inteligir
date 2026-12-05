@@ -54,7 +54,8 @@ what it may reach, and how it builds.
   bars hidden after the first frame, frames drawn on an `OffscreenCanvas` and the scroll put back,
   capped at 32,000 pixels tall and 40 frames, since `debugger` warns that the browser is being
   controlled. An area is an overlay the worker injects that answers the box dragged, cropped from one
-  frame. `apps/extension/src/background/tab-shots.ts`.
+  frame, or cancelled; one overlay a tab, as an injection that finds one live answers cancelled
+  at once, since a second shade stacks on the first and captures twice. `apps/extension/src/background/tab-shots.ts`.
 - **A web picture right-clicked is fetched by the worker and saved as a file; only one it cannot
   reach is saved as its address for the cloud to fetch.** Its cookies go only to the tab's own
   origin, which `activeTab` grants. `apps/extension/src/entrypoints/background.ts`.

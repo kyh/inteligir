@@ -91,9 +91,25 @@ const shotOf = async (tab: Browser.tabs.Tab, area: ShotKind) => {
       }
 
       case "area": {
-        const pick = await pickArea(facts.id);
+        const answer = await pickArea(facts.id);
 
-        return pick === null ? undefined : await shootArea(shotTab, pick);
+        switch (answer.kind) {
+          case "picked": {
+            return await shootArea(shotTab, answer.pick);
+          }
+
+          case "cancelled": {
+            return;
+          }
+
+          case "unavailable": {
+            return null;
+          }
+
+          default: {
+            throw new Error(`unexpected ${String(answer satisfies never)}`);
+          }
+        }
       }
 
       default: {
