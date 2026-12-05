@@ -60,6 +60,10 @@ const SignInScreen = () => {
   const actionLabel = asking ? enterLabel : "Email me a code";
 
   const askCode = async () => {
+    if (busy) {
+      return;
+    }
+
     setCode("");
     await (creating
       ? runtime.login.sendSignUpCode({ email, inviteCode })
