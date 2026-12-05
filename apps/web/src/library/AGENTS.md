@@ -198,9 +198,10 @@ links; `shell/desktop-bridge.ts` the Mac app's update.
 - **The grid's selection is a store, of ids or of its scope less those left out.** Finder's
   grammar, a click selecting and a double-click opening, and ⌘A names the scope, read or not, since
   the grid holds only the pages it read; an id the listing no longer shows selects nothing, so no
-  effect prunes it id by id, a move to another scope or a scope selection left with no item clears
-  it whole, and the store outlives an open item, since the selection is the panel's subject and the
-  agent's context. `apps/web/src/library/library/library-selection.ts`.
+  effect prunes it id by id, a move to another scope or kind or a scope selection left with no item
+  clears it whole, since a scope selection reads the kind shown when a verb runs and would name
+  what the chip moved to, and the store outlives an open item, since the selection is the panel's
+  subject and the agent's context. `apps/web/src/library/library/library-selection.ts`.
 - **A verb that makes several calls is one run, under one toast with Stop.** A chunk of the items
   the device named or one link or file a call, in order, a failure saying how far it got beside
   Delete's Undo of what went, and a delete of more than fifty asks first, since a loop of a verb's

@@ -109,13 +109,14 @@ export const Workspace = ({ scope, kind, words, filter, openItem, covered }: Wor
   const selected = useStore(selection.store, (state) => state.selected);
   const picked = selectedIn(selected, view ?? NOTHING_LISTED);
 
-  const selectedUnder = useRef(scopeKey);
+  const selectionKey = JSON.stringify({ filter, kind, scope, words });
+  const selectedUnder = useRef(selectionKey);
   useEffect(() => {
-    if (selectedUnder.current !== scopeKey) {
-      selectedUnder.current = scopeKey;
+    if (selectedUnder.current !== selectionKey) {
+      selectedUnder.current = selectionKey;
       selection.apply({ kind: "clear" });
     }
-  }, [scopeKey, selection]);
+  }, [selectionKey, selection]);
 
   const shownKey = JSON.stringify({ covered, filter, kind, openItem, scope, words });
   const railShownAt = useRef(shownKey);
