@@ -63,8 +63,9 @@ The phone: its editor, its cache, its shares and its files, the agent, its look,
 - **A file's bytes are kept by their hash, fetched once, in the purgeable cache, and a row's cover
   is that file, judged once from its bytes.** React Native's Image decodes it at the row's size,
   and a GIF, whose frames it decodes whole, or a picture past `FILL_LIMITS.coverMaxPixels` shows
-  the placeholder, since a few bytes can name a bitmap that kills the app on every launch.
-  `apps/mobile/src/files/file-cache.ts`.
+  the placeholder, since a few bytes can name a bitmap that kills the app on every launch. A fetch
+  that fails throws, so the screen's query retries it and says unreachable, while a file the cloud
+  holds none of answers null. `apps/mobile/src/files/file-cache.ts`.
 - **The phone signs in with a Better Auth session, kept by its Expo client in the Keychain, this
   device only, while unlocked.** Every call sends it under `expo-origin` with `credentials: "omit"`,
   since a credential of the phone's own is a second kind of sign-in for no gain.

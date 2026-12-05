@@ -12,12 +12,17 @@ const THUMB_SIZE = 64;
 const THUMB = { height: THUMB_SIZE, width: THUMB_SIZE } as const;
 
 const Thumb = ({ cover }: { cover: string }) => {
-  const uri = useFileUri(cover, true);
+  const read = useFileUri(cover, true);
 
-  return uri === null || uri === undefined ? (
-    <View className="rounded-lg bg-muted" style={THUMB} />
+  return read.kind === "held" ? (
+    <Image
+      accessibilityIgnoresInvertColors
+      className="rounded-lg"
+      source={{ uri: read.uri }}
+      style={THUMB}
+    />
   ) : (
-    <Image accessibilityIgnoresInvertColors className="rounded-lg" source={{ uri }} style={THUMB} />
+    <View className="rounded-lg bg-muted" style={THUMB} />
   );
 };
 

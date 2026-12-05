@@ -80,13 +80,7 @@ export const createFileCache = (ports: FileCachePorts) => {
   };
 
   const fetched = async (sha: string) =>
-    await once(downloads, sha, async () => {
-      try {
-        return await ports.download(sha);
-      } catch {
-        return null;
-      }
-    });
+    await once(downloads, sha, async () => await ports.download(sha));
 
   const keptFile = async (since: number, sha: string, file: () => Promise<HeldFile | null>) =>
     await once(landings, sha, async () => {
