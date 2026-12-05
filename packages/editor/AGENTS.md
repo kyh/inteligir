@@ -249,6 +249,11 @@ and no read casts.
   and its landing both read through `readFrontmatter`, each key one row and the title its `title`
   key, else the filename, since a second reader plans a title or an address the landing reads
   otherwise. `packages/editor/src/headless/codec/item-fields.ts`.
+- **A file's `kind:` is a claim, kept only where its address or a file it holds proves it.** A
+  link with no address or a PDF whose file is missing lands as a note with its words, a video or
+  a recording with no address takes the file in its body as its own, and `folder` or `list`
+  stays a property, since a folder is a path and a foreign note's key must not hide it from
+  every listing. `packages/editor/src/headless/codec/item-markdown.ts`.
 - **The `[[` picker is Plate's mention input, over the library's titles.** A pick is a mention by
   the item's id, so no rename breaks it, and its rows are data handed to Base UI's Autocomplete,
   since a trigger and input of our own respell what Plate's mention does.

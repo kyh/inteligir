@@ -1,3 +1,4 @@
+import { kindHolds } from "@repo/contract/items/item-kind";
 import { urlKey } from "@repo/contract/items/item-url";
 import { sameJson } from "@repo/contract/library/canonical-json";
 import { itemFilesOf } from "@repo/contract/library/cell-rules";
@@ -348,7 +349,7 @@ const candidateOf = (accountId: string, made: NewItem, held: HeldKeys) => {
     return refused({ kind: "conflict" });
   }
 
-  if (!libraryItemFieldsSchema.validate(made.fields)) {
+  if (!libraryItemFieldsSchema.validate(made.fields) || !kindHolds(made.fields)) {
     return refused({ kind: "too-large" });
   }
 

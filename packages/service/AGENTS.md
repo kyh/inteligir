@@ -231,7 +231,8 @@ DOM (`oxlint.config.ts`).
   that escaped the store would reach the client as a fault.
   `packages/service/src/library/library-access.ts`.
 - **A landing checks every rule before it writes a row: fields and body within
-  their caps, one live item per url, only files the library holds.** A refusal
+  their caps, a new item's kind holding what proves it, one live item per url,
+  only files the library holds.** A refusal
   then has nothing of the item to roll back, so a bulk write can leave one item
   and land the rest. `packages/service/src/library/library-landing.ts`.
 - **A write reads the account's folders once and lands its ops on that copy.**

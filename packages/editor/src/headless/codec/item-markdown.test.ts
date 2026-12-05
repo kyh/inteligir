@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { ITEM_FIELD_CAPS } from "@repo/contract/items/item-field-caps";
+import { CONTAINER_KINDS, kindHolds } from "@repo/contract/items/item-kind";
 import { BLOCK_MAX_BYTES, LIST_MAX_INDENT } from "@repo/contract/library/library-nodes";
 import type { LibraryBlock, LibrarySection } from "@repo/contract/library/library-nodes";
 
@@ -764,6 +765,30 @@ describe("one file as its item", () => {
       kind: "note",
       properties: { kind: "book" },
     });
+  });
+
+  for (const [_name, front] of [
+    ["a folder", "kind: folder"],
+    ["a list", "kind: list"],
+    ["a link, with no address", "kind: link"],
+    ["a pdf, with no file", "kind: pdf\nurl: https://example.com/a.pdf"],
+    ["a video, with neither an address nor a file", "kind: video"],
+  ] as const) {
+    it(`reads a file that says it is ${_name} as a note, its words kept`, () => {
+      const item = imported(`---\n${front}\n---\n\nWords.\n`);
+      assert.strictEqual(item.fields.kind, "note");
+      assert.strictEqual(kindHolds(item.fields), true);
+      assert.deepStrictEqual(
+        item.blocks.map(({ block }) => withoutId(block)),
+        [{ children: [{ text: "Words." }], type: "p" }],
+      );
+    });
+  }
+
+  it("keeps a container's name a property, since no file is one", () => {
+    for (const kind of CONTAINER_KINDS) {
+      assert.deepStrictEqual(imported(`---\nkind: ${kind}\n---\n`).fields.properties, { kind });
+    }
   });
 
   it("keeps what a field's key holds that the field cannot read", () => {

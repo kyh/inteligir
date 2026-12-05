@@ -28,7 +28,12 @@ import {
   UnauthorizedError,
   V1_ERROR_STATUS_MAP,
 } from "../rpc/v1-errors.ts";
-import { canHoldChildren, isContainerKind, UNKNOWN_FILE_TYPE } from "../items/item-kind.ts";
+import {
+  canHoldChildren,
+  isContainerKind,
+  kindHolds,
+  UNKNOWN_FILE_TYPE,
+} from "../items/item-kind.ts";
 import type { ItemKind } from "../items/item-kind.ts";
 import { urlKey } from "../items/item-url.ts";
 import { canonicalJson, sameJson } from "../library/canonical-json.ts";
@@ -308,11 +313,12 @@ export const createFakeCell = () => {
   };
 
   const land = (id: string, fields: LibraryItemFields, blocks: readonly BodyBlock[]) => {
-    if (!libraryItemFieldsSchema.validate(fields)) {
+    const prior = items.get(id);
+
+    if (!libraryItemFieldsSchema.validate(fields) || (prior === undefined && !kindHolds(fields))) {
       throw new PayloadTooLargeError();
     }
 
-    const prior = items.get(id);
     const named = prior === undefined ? [] : filesOf(prior.fields, prior.blocks);
     needsBlobs(filesOf(fields, blocks).filter((sha) => !named.includes(sha)));
     head += 1;

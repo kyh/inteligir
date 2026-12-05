@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 
 import { importedFieldsSchema } from "@repo/contract/library/library-item";
 import { ITEM_FIELD_CAPS } from "@repo/contract/items/item-field-caps";
+import { kindHolds } from "@repo/contract/items/item-kind";
 import { importedItemSchema } from "@repo/contract/rpc/library-contract";
 import type { ImportedFields } from "@repo/contract/library/library-item";
 import { collectFileShas } from "@repo/contract/library/library-nodes";
@@ -89,8 +90,11 @@ const BIG = "x".repeat(ITEM_FIELD_CAPS.propertiesBytes / 2);
 const HOSTILE_NOTES = {
   "Aliases.md": `---\naliases:\n${LONG_ALIASES.join("\n")}\n---\nBody.\n`,
   "Big.md": `---\nfirst: ${BIG}\nsecond: ${BIG}\n---\nBody.\n`,
+  "Folder.md": "---\nkind: folder\n---\nBody.\n",
   "Key.md": `---\n${PAST_A_LINE}: value\n'': empty\n---\nBody.\n`,
+  "List.md": "---\nkind: list\n---\nBody.\n",
   "Old.md": "---\nsaved: 1965-01-01\nurl: https://a.com\nfetched: 1960-05-01\n---\nBody.\n",
+  "Pdf.md": "---\nkind: pdf\n---\nBody.\n",
   "Tag.md": `---\ntags: [ok, ${PAST_A_LINE}]\n---\nBody.\n`,
 } satisfies Record<string, string>;
 
@@ -478,6 +482,7 @@ describe("an Obsidian vault read into the library", () => {
         undefined,
         fields.title,
       );
+      assert.strictEqual(kindHolds(fields), true, fields.title);
     }
   });
 
@@ -486,14 +491,19 @@ describe("an Obsidian vault read into the library", () => {
     assert.deepStrictEqual(hostile.items.map((item) => item.fields.title).toSorted(), [
       "Aliases",
       "Big",
+      "Folder",
       "Key",
+      "List",
       "Old",
+      "Pdf",
       "Tag",
     ]);
 
     for (const { blocks, fields, itemId } of hostile.items) {
       const sent = { blocks, cover: null, fields, folder: null, id: itemId, kind: "new" };
       assert.strictEqual(importedItemSchema.safeParse(sent).error?.issues, undefined, fields.title);
+      assert.strictEqual(kindHolds(fields), true, fields.title);
+      assert.strictEqual(fields.kind, "note", fields.title);
     }
 
     assert.partialDeepStrictEqual(byTitle(hostile, "Old").fields, {

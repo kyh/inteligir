@@ -1,7 +1,7 @@
 import type { Root } from "mdast";
 import type { TElement } from "platejs";
 
-import { COVERS_DIR, isContainerKind, URL_ITEM_KINDS } from "@repo/contract/items/item-kind";
+import { COVERS_DIR, kindHolds, kindProvenBy } from "@repo/contract/items/item-kind";
 import type { ItemKind } from "@repo/contract/items/item-kind";
 import type { BodyBlock } from "@repo/contract/library/derive-item";
 import { importedFields } from "@repo/contract/library/item-makes";
@@ -54,8 +54,13 @@ const imageUrl = (block: TElement | undefined) =>
 
 const under = (dir: string, path: string) => path.startsWith(`${dir}/`);
 
-const originalKind = (kind: ItemKind) =>
-  !URL_ITEM_KINDS.some((url) => url === kind) && kind !== "note" && !isContainerKind(kind);
+interface KindClaim {
+  readonly kind: ItemKind;
+  readonly url: string | null;
+}
+
+const waitsOnFile = ({ kind, url }: KindClaim) =>
+  kindProvenBy(kind, "file") && !(url !== null && kindProvenBy(kind, "url"));
 
 interface HeldFiles {
   cover: string | null;
@@ -64,9 +69,10 @@ interface HeldFiles {
 
 const takeHeldFiles = (
   sections: { first: TElement[]; all: TElement[][] },
-  kind: ItemKind,
+  claim: KindClaim,
   ports: ImportPorts,
 ) => {
+  const { kind } = claim;
   const held: HeldFiles = { cover: null, original: null };
   const firstUrl = imageUrl(sections.first[0]);
   const cover = firstUrl === null ? null : ports.file(firstUrl);
@@ -76,7 +82,7 @@ const takeHeldFiles = (
     sections.first.shift();
   }
 
-  if (!originalKind(kind)) {
+  if (!waitsOnFile(claim)) {
     return held;
   }
 
@@ -105,13 +111,16 @@ const takeHeldFiles = (
 const placed = (blocks: readonly LibraryBlock[], section: LibrarySection) =>
   blocks.map((block) => ({ block, section }));
 
-const fieldsWith = (fields: LibraryItemFields, held: HeldFiles) =>
-  importedFields({
+const fieldsWith = (fields: LibraryItemFields, held: HeldFiles) => {
+  const claimed: LibraryItemFields = {
     ...fields,
     coverSha: held.cover ?? (fields.kind === "image" ? (held.original?.sha ?? null) : null),
     originalName: held.original?.name ?? null,
     originalSha: held.original?.sha ?? null,
-  });
+  };
+
+  return importedFields(kindHolds(claimed) ? claimed : { ...claimed, kind: "note" });
+};
 
 export const importItem = (source: ItemSource, ports: ImportPorts) => {
   const text = lfOnly(source.text);
@@ -131,7 +140,7 @@ export const importItem = (source: ItemSource, ports: ImportPorts) => {
 
   const held = takeHeldFiles(
     { all: [note, article], first: note.length > 0 ? note : article },
-    facts.fields.kind,
+    facts.fields,
     ports,
   );
 

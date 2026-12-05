@@ -29,6 +29,8 @@ const shaOf = (hex: string) => hex.repeat(64) satisfies string;
 const HELD = {
   "clip.mp4": { sha: shaOf("f"), type: "video/mp4" },
   "deck.pdf": { sha: shaOf("d"), type: "application/pdf" },
+  "film.mp4": { sha: shaOf("1"), type: "video/mp4" },
+  "paper.pdf": { sha: shaOf("2"), type: "application/pdf" },
   "photo.jpg": { sha: shaOf("a"), type: "image/jpeg" },
   "Q3 report.pdf": { sha: shaOf("b"), type: "application/pdf" },
   "cover.webp": { sha: shaOf("c"), type: "image/webp" },
@@ -45,6 +47,8 @@ const GONE_ID = "0195f3a0-5c1e-7000-8000-000000000005";
 const TWIN_ID = "0195f3a0-5c1e-7000-8000-000000000006";
 const ODD_ID = "0195f3a0-5c1e-7000-8000-000000000007";
 const TALK_ID = "0195f3a0-5c1e-7000-8000-000000000008";
+const FILM_ID = "0195f3a0-5c1e-7000-8000-000000000009";
+const PAPER_ID = "0195f3a0-5c1e-7000-8000-00000000000a";
 const UNHELD_ID = "0195f3a0-5c1e-7000-8000-0000000000ff";
 
 const TITLES = new Map([
@@ -223,7 +227,33 @@ const ODD: ExportItem = {
   id: ODD_ID,
 };
 
-const LIBRARY = [NOTE, LINK, DECK, BOARD, GONE, TALK, TWIN, ODD];
+const FILM: ExportItem = {
+  blocks: blocks("note", "Shot on the day."),
+  fields: fieldsOf({
+    kind: "video",
+    originalName: "film.mp4",
+    originalSha: HELD["film.mp4"].sha,
+    title: "film",
+  }),
+  folder: [],
+  id: FILM_ID,
+};
+
+const PAPER: ExportItem = {
+  blocks: [],
+  fields: fieldsOf({
+    kind: "pdf",
+    originalName: "paper.pdf",
+    originalSha: HELD["paper.pdf"].sha,
+    reading: { at: CODEC_NOW - DAY, state: "read" },
+    title: "A paper",
+    url: "https://example.com/paper.pdf",
+  }),
+  folder: ["Reading"],
+  id: PAPER_ID,
+};
+
+const LIBRARY = [NOTE, LINK, DECK, BOARD, GONE, TALK, FILM, PAPER, TWIN, ODD];
 
 const typeOf = (sha: string) =>
   (Object.values(HELD).find((file) => file.sha === sha)?.type ??

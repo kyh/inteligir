@@ -169,8 +169,9 @@ agent's lists. Not a doc or a file on disk.
 **kind** — what an item is: `note`, `link`, `video`, `audio`, `image`, `pdf`
 or `file` (`ITEM_KINDS` in `@repo/contract/items/item-kind`). A saved file's is
 its type's, a saved url's `kindForUrl`'s, and an imported markdown file's its
-`kind:` key, a missing or unknown one a note. `link`, `video` and `audio` are
-the url kinds, the only ones a **fill** reads.
+`kind:` key where its address or the file it holds proves it (`kindHolds`), a
+missing, unknown or unproven one a note. `link`, `video` and `audio` are the
+url kinds, the only ones a **fill** reads.
 
 **note** — an item of kind `note`, what a person writes (New note, the Notes
 chip). A saved page, a picture or a PDF is an item, never a note.

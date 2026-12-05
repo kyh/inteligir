@@ -48,6 +48,46 @@ export const URL_ITEM_KINDS = ["link", "video", "audio"] as const satisfies read
 
 export type FileKind = "image" | "pdf" | "video" | "audio" | "file";
 
+const KIND_PARTS = ["url", "file"] as const;
+
+type KindPart = (typeof KIND_PARTS)[number];
+
+type Holding = "proves" | "may" | "never";
+
+const KIND_HOLDS: Readonly<Record<ItemKind, Readonly<Record<KindPart, Holding>>>> = {
+  audio: { file: "proves", url: "proves" },
+  file: { file: "proves", url: "may" },
+  folder: { file: "never", url: "never" },
+  image: { file: "proves", url: "may" },
+  link: { file: "never", url: "proves" },
+  list: { file: "never", url: "never" },
+  note: { file: "never", url: "may" },
+  pdf: { file: "proves", url: "may" },
+  video: { file: "proves", url: "proves" },
+};
+
+export const kindProvenBy = (kind: ItemKind, part: KindPart) =>
+  (KIND_HOLDS[kind][part] === "proves") satisfies boolean;
+
+interface KindHeld {
+  readonly kind: ItemKind;
+  readonly url: string | null;
+  readonly originalSha: string | null;
+  readonly editedSha: string | null;
+  readonly list: object | null;
+}
+
+export const kindHolds = (fields: KindHeld) => {
+  const holds = KIND_HOLDS[fields.kind];
+  const held = { file: fields.originalSha !== null, url: fields.url !== null };
+  const proofs = KIND_PARTS.filter((part) => holds[part] === "proves");
+
+  return (KIND_PARTS.every((part) => !held[part] || holds[part] !== "never") &&
+    (proofs.length === 0 || proofs.some((part) => held[part])) &&
+    (fields.list !== null) === (fields.kind === "list") &&
+    (fields.editedSha === null || (fields.kind === "pdf" && held.file))) satisfies boolean;
+};
+
 export const fileKindOfMime = (mime: string) => {
   const type = mime.toLowerCase();
 
