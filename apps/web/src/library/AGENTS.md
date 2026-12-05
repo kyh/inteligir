@@ -129,10 +129,10 @@ links; `shell/desktop-bridge.ts` the Mac app's update.
 - **The panel starts closed, is flat-tabbed, and is dragged like the rail.** Info and the Agent,
   its width kept through the rail's own resize handle, so there is no second resize mechanism.
   `apps/web/src/library/panel/panel.tsx`.
-- **What the shell holds beside its address is one store the tab makes.** The panel's tab, ⌘P, the
-  agent's composer and the open note, which the leave gate, Undo and the agent's holds read, ride
-  the page's library, since state in the workspace's hooks reaches a
-  screen only as a prop handed down. `apps/web/src/library/workspace-store.ts`.
+- **What the shell holds beside its address is one store the tab makes.** The panel's tab, ⌘P's words
+  (none while it is closed, so Settings and the agent put it away whole), the agent's composer and
+  the open note, which the leave gate, Undo and the agent's holds read, ride the page's library,
+  since state in the workspace's hooks reaches a screen only as a prop handed down. `apps/web/src/library/workspace-store.ts`.
 - **The panel opens through its sidebar's own handle.** A reveal and a toggle ask the provider,
   which holds the window's pref above 768px and a sheet's open below it, since a write of the pref
   alone opens nothing in a narrow window. `apps/web/src/library/workspace-store.ts`.

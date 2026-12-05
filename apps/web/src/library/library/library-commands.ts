@@ -41,7 +41,7 @@ interface CommandPorts {
     | "showWords"
   >;
   readonly verbs: LibraryVerbs;
-  readonly workspace: Pick<WorkspaceStore, "revealPanel" | "setPaletteOpen">;
+  readonly workspace: Pick<WorkspaceStore, "closePalette" | "openPalette" | "revealPanel">;
   readonly queryClient: Pick<QueryClient, "getQueryData">;
   readonly wire: Pick<CloudWire, "orpc">;
 }
@@ -96,6 +96,7 @@ export const libraryCommands = ({ goes, queryClient, verbs, wire, workspace }: C
 
   return {
     askAgent: () => {
+      workspace.closePalette();
       workspace.revealPanel("agent");
     },
     askSite: press(async (filter: ListingFilter) => {
@@ -218,10 +219,11 @@ export const libraryCommands = ({ goes, queryClient, verbs, wire, workspace }: C
       }
     }),
     openItem: goes.openItem,
-    openPalette: () => {
-      workspace.setPaletteOpen(true);
+    openPalette: workspace.openPalette,
+    openSettings: () => {
+      workspace.closePalette();
+      goes.openSettings();
     },
-    openSettings: goes.openSettings,
     pin: press(verbs.pin),
     purge: press(purge),
     refresh: verbs.refresh,

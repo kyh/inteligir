@@ -211,4 +211,26 @@ describe("a command", () => {
       [[{ unasked: true }]],
     );
   });
+
+  it("puts the palette away, words and all, before Settings or the agent opens over it", async () => {
+    const { commands, goes, workspace } = await commandsAt();
+    const palette = () => workspace.store.getState().paletteQuery;
+
+    workspace.typePalette("unseen");
+    assert.strictEqual(palette(), null);
+    commands.openPalette();
+    workspace.typePalette("plans");
+    commands.openPalette();
+    assert.strictEqual(palette(), "plans");
+
+    commands.openSettings();
+    assert.strictEqual(palette(), null);
+    assert.strictEqual(goes.openSettings.mock.callCount(), 1);
+
+    commands.openPalette();
+    assert.strictEqual(palette(), "");
+    commands.askAgent();
+    assert.strictEqual(palette(), null);
+    assert.strictEqual(workspace.store.getState().panelTab, "agent");
+  });
 });

@@ -13,7 +13,7 @@ type PanelTab = (typeof PANEL_TABS)[number];
 
 interface WorkspaceState {
   readonly panelTab: PanelTab;
-  readonly paletteOpen: boolean;
+  readonly paletteQuery: string | null;
   readonly composer: ComposerState;
   readonly openNote: OpenNote | null;
 }
@@ -25,7 +25,9 @@ export interface WorkspaceStore {
   readonly showPanelTab: (tab: PanelTab) => void;
   readonly revealPanel: (tab: PanelTab) => void;
   readonly togglePanel: () => void;
-  readonly setPaletteOpen: (open: boolean) => void;
+  readonly openPalette: () => void;
+  readonly typePalette: (query: string) => void;
+  readonly closePalette: () => void;
   readonly setOpenNote: (note: OpenNote | null) => void;
 }
 
@@ -33,7 +35,7 @@ export const createWorkspaceStore = () => {
   const store = createStore<WorkspaceState>()(() => ({
     composer: COMPOSER_START,
     openNote: null,
-    paletteOpen: false,
+    paletteQuery: null,
     panelTab: "info",
   }));
 
@@ -44,8 +46,14 @@ export const createWorkspaceStore = () => {
   };
 
   return {
+    closePalette: () => {
+      store.setState({ paletteQuery: null });
+    },
     compose: (event) => {
       store.setState(({ composer }) => ({ composer: composerAfter(composer, event) }));
+    },
+    openPalette: () => {
+      store.setState(({ paletteQuery }) => ({ paletteQuery: paletteQuery ?? "" }));
     },
     panel,
     revealPanel: (tab) => {
@@ -55,13 +63,15 @@ export const createWorkspaceStore = () => {
     setOpenNote: (openNote) => {
       store.setState({ openNote });
     },
-    setPaletteOpen: (paletteOpen) => {
-      store.setState({ paletteOpen });
-    },
     showPanelTab,
     store,
     togglePanel: () => {
       panel.current?.toggle();
+    },
+    typePalette: (query) => {
+      store.setState(({ paletteQuery }) => ({
+        paletteQuery: paletteQuery === null ? null : query,
+      }));
     },
   } satisfies WorkspaceStore;
 };
