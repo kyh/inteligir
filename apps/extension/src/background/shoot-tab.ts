@@ -1,4 +1,4 @@
-import type { Subject } from "../messages.ts";
+import type { Subject } from "#/messages.ts";
 import type { ShotKind } from "./menus.ts";
 import type { AreaPick } from "./screenshot.ts";
 import { shotSubject } from "./subjects.ts";

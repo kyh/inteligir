@@ -4,7 +4,7 @@ import { LIBRARY_PAGE_PATH, SIGN_IN_PATH } from "@repo/contract/library-page";
 import { browser } from "wxt/browser";
 import type { Browser, PublicPath } from "wxt/browser";
 
-import { NO_SUGGESTION, UNFILED } from "../messages.ts";
+import { NO_SUGGESTION, UNFILED } from "#/messages.ts";
 import type {
   Filing,
   HeldSaves,
@@ -17,7 +17,7 @@ import type {
   Status,
   Subject,
   WorkerHandlers,
-} from "../messages.ts";
+} from "#/messages.ts";
 import { badged, showOutcome, UNSAID } from "./badge.ts";
 import type { Badged } from "./badge.ts";
 import { offerCard, takeHeld } from "./card.ts";

@@ -17,9 +17,9 @@ import type {
   PageSave,
   Saved,
   Suggested,
-} from "../cloud.ts";
-import type { Connection } from "../connection.ts";
-import type { Session, SignIn } from "../sign-in.ts";
+} from "#/background/cloud.ts";
+import type { Connection } from "#/background/connection.ts";
+import type { Session, SignIn } from "#/background/sign-in.ts";
 
 export const SESSION: Session = {
   bearer: "session-token.signature",

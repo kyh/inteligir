@@ -1,7 +1,7 @@
 import { browser } from "wxt/browser";
 
-import type { Outcome } from "../messages.ts";
-import { outcomeLine } from "../outcome-copy.ts";
+import type { Outcome } from "#/messages.ts";
+import { outcomeLine } from "#/outcome-copy.ts";
 
 const DEFAULT_TITLE = "Save to Inteligir";
 const SAVED_SHOWN_MS = 2000;

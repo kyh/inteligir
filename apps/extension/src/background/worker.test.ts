@@ -8,8 +8,8 @@ import { browser } from "wxt/browser";
 import type { Browser } from "wxt/browser";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 
-import { askWorker as ask } from "../messages.ts";
-import type { Reply, Subject, WireRequest } from "../messages.ts";
+import { askWorker as ask } from "#/messages.ts";
+import type { Reply, Subject, WireRequest } from "#/messages.ts";
 import { offerCard } from "./card.ts";
 import { forgetConnection, keepConnection } from "./connection.ts";
 import { keepSave, queuedSaves, SEND_ALARM } from "./save-queue.ts";

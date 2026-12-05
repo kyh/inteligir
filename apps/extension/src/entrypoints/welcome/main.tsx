@@ -1,8 +1,8 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
-import { askWorker } from "../../messages.ts";
-import "../../styles/globals.css";
+import { askWorker } from "#/messages.ts";
+import "#/styles/globals.css";
 import { Welcome } from "./app.tsx";
 
 const container = document.querySelector("#root");

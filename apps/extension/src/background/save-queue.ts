@@ -6,8 +6,8 @@ import type { CallOutcome } from "@repo/contract/rpc/call-outcome";
 import { browser } from "wxt/browser";
 import { z } from "zod";
 
-import { filingSchema, UNFILED } from "../messages.ts";
-import type { Filing, HeldSaves } from "../messages.ts";
+import { filingSchema, UNFILED } from "#/messages.ts";
+import type { Filing, HeldSaves } from "#/messages.ts";
 import type { Cloud, LinkSave, Saved } from "./cloud.ts";
 import { forgetConnection, readConnection } from "./connection.ts";
 import type { Session, SignIn } from "./sign-in.ts";

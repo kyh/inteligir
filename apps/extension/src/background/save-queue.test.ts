@@ -4,7 +4,7 @@ import { beforeEach, describe, it } from "node:test";
 import { browser } from "wxt/browser";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 
-import type { Outcome, OutcomeReason } from "../messages.ts";
+import type { Outcome, OutcomeReason } from "#/messages.ts";
 import type { Saved } from "./cloud.ts";
 import { keepConnection, readConnection } from "./connection.ts";
 import { saveTab } from "./save-page.ts";

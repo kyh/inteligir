@@ -1,7 +1,7 @@
 import { Spinner } from "@repo/ui/components/spinner";
 import { Suspense, use, useEffect, useState, useTransition } from "react";
 
-import type { AskWorker, Status } from "../../messages.ts";
+import type { AskWorker, Status } from "#/messages.ts";
 
 export interface WelcomeProps {
   ask: AskWorker;

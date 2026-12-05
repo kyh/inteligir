@@ -1,5 +1,5 @@
-import type { Outcome, Status } from "../../messages.ts";
-import { outcomeLine } from "../../outcome-copy.ts";
+import type { Outcome, Status } from "#/messages.ts";
+import { outcomeLine } from "#/outcome-copy.ts";
 
 interface HeadlineProps {
   readonly outcome: Outcome;

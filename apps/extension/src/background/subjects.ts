@@ -5,7 +5,7 @@ import { fieldLine } from "@repo/contract/items/saved-facts";
 import { sniffMedia } from "@repo/contract/items/sniff-media";
 import type { SniffedMedia } from "@repo/contract/items/sniff-media";
 
-import type { Subject } from "../messages.ts";
+import type { Subject } from "#/messages.ts";
 import type { ShotKind } from "./menus.ts";
 
 export interface SubjectTab {

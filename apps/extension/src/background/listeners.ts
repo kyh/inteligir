@@ -1,8 +1,8 @@
 import { browser } from "wxt/browser";
 import type { Browser } from "wxt/browser";
 
-import { answererOf, wireRequestSchema } from "../messages.ts";
-import type { Reply, WorkerHandlers } from "../messages.ts";
+import { answererOf, wireRequestSchema } from "#/messages.ts";
+import type { Reply, WorkerHandlers } from "#/messages.ts";
 
 const fromOwnPages = (sender: Browser.runtime.MessageSender) =>
   sender.id === browser.runtime.id && sender.url?.startsWith(browser.runtime.getURL("/")) === true;

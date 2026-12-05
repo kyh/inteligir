@@ -5,7 +5,7 @@ import { advanceTimers } from "@repo/contract/test-support/timers.test-utils";
 import { browser } from "wxt/browser";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 
-import type { Outcome } from "../messages.ts";
+import type { Outcome } from "#/messages.ts";
 import { badged, showOutcome, UNSAID } from "./badge.ts";
 
 beforeEach(() => {

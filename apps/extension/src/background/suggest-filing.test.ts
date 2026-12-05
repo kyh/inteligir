@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import type { CapturedPage } from "../capture/captured-page.ts";
-import { NO_SUGGESTION } from "../messages.ts";
+import type { CapturedPage } from "#/capture/captured-page.ts";
+import { NO_SUGGESTION } from "#/messages.ts";
 import { suggestFiling } from "./suggest-filing.ts";
 import type { SuggestDeps } from "./suggest-filing.ts";
 import { fakeCloud } from "./test-support/fake-cloud.test-utils.ts";

@@ -16,8 +16,8 @@ import type {
   Status,
   Subject,
   Suggestion,
-} from "../../messages.ts";
-import { INBOX, NO_FOLDER_LABEL } from "../../outcome-copy.ts";
+} from "#/messages.ts";
+import { INBOX, NO_FOLDER_LABEL } from "#/outcome-copy.ts";
 import { Headline } from "./headline.tsx";
 
 const NO_FOLDER = "";

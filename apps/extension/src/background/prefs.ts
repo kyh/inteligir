@@ -1,8 +1,8 @@
 import { serialLock } from "@repo/client/serial-lock";
 import { browser } from "wxt/browser";
 
-import { DEFAULT_PREFS, prefsSchema } from "../messages.ts";
-import type { Prefs, PrefsPatch } from "../messages.ts";
+import { DEFAULT_PREFS, prefsSchema } from "#/messages.ts";
+import type { Prefs, PrefsPatch } from "#/messages.ts";
 
 const PREFS_KEY = "prefs";
 

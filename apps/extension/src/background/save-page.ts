@@ -11,9 +11,9 @@ import { uuidV7 } from "@repo/contract/library/uuid-v7";
 import { QuotaError } from "@repo/contract/rpc/v1-errors";
 import { readHtml } from "@repo/page-reader/read-html";
 
-import type { CapturedPage } from "../capture/captured-page.ts";
-import { UNFILED } from "../messages.ts";
-import type { Filing, Outcome, OutcomeReason } from "../messages.ts";
+import type { CapturedPage } from "#/capture/captured-page.ts";
+import { UNFILED } from "#/messages.ts";
+import type { Filing, Outcome, OutcomeReason } from "#/messages.ts";
 import { CAPTURE_DEADLINE_MS, COVER_TRIES } from "./capture-tab.ts";
 import { sendFile } from "./cloud.ts";
 import type { Cloud, Saved } from "./cloud.ts";

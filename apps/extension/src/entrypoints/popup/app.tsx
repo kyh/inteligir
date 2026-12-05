@@ -5,8 +5,8 @@ import { Switch } from "@repo/ui/components/switch";
 import { Crop01, Expand01, Monitor01 } from "@untitledui/icons";
 import { Suspense, use, useState, useTransition } from "react";
 
-import type { AskWorker, HeldSaves, Opening, Outcome, ShotArea } from "../../messages.ts";
-import { outcomeLine } from "../../outcome-copy.ts";
+import type { AskWorker, HeldSaves, Opening, Outcome, ShotArea } from "#/messages.ts";
+import { outcomeLine } from "#/outcome-copy.ts";
 import { Headline } from "./headline.tsx";
 import { SaveCard } from "./save-card.tsx";
 

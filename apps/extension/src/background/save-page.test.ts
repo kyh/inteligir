@@ -17,8 +17,8 @@ import { browser } from "wxt/browser";
 import type { Browser } from "wxt/browser";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 
-import type { CapturedPage } from "../capture/captured-page.ts";
-import type { Filing, Outcome, OutcomeReason } from "../messages.ts";
+import type { CapturedPage } from "#/capture/captured-page.ts";
+import type { Filing, Outcome, OutcomeReason } from "#/messages.ts";
 import { CAPTURE_DEADLINE_MS } from "./capture-tab.ts";
 import { keepConnection, readConnection } from "./connection.ts";
 import { saveAddress, savePicture, saveTab } from "./save-page.ts";

@@ -4,8 +4,8 @@ import { waitFor } from "@repo/contract/test-support/timers.test-utils";
 import { browser } from "wxt/browser";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 
-import { DEFAULT_PREFS } from "../messages.ts";
-import type { Reply, WorkerHandlers } from "../messages.ts";
+import { DEFAULT_PREFS } from "#/messages.ts";
+import type { Reply, WorkerHandlers } from "#/messages.ts";
 import { ownPagesListener } from "./listeners.ts";
 
 beforeEach(() => {
