@@ -13,7 +13,7 @@ export type Phase =
   | { kind: "download-failed" | "install-failed"; message: string; version: string };
 
 export type UpdateEvent =
-  | { kind: "check-asked" | "download-asked" | "install-asked" }
+  | { kind: "check-asked" | "download-asked" | "install-asked" | "install-stayed" }
   | { kind: "checked"; found: string | null }
   | { kind: "check-ended-badly"; message: string }
   | { kind: "progress"; percent: number }
@@ -107,7 +107,15 @@ const installStep: StepOf = (phase, event) => {
       : null;
   }
 
-  return event.kind === "install-failed" && phase.kind === "installing"
+  if (phase.kind !== "installing") {
+    return null;
+  }
+
+  if (event.kind === "install-stayed") {
+    return { phase: { kind: "downloaded", version: phase.version }, work: null };
+  }
+
+  return event.kind === "install-failed"
     ? {
         phase: { kind: "install-failed", message: event.message, version: phase.version },
         work: null,
@@ -121,9 +129,9 @@ const STEPS: readonly StepOf[] = [checkStep, downloadStep, installStep];
  * The one step of the session: an event moves the phase or leaves it as it stands. An ask that does
  * not fit the phase (a download before a check found one, a second restart) is a no-op, and a check
  * is refused while one runs, a download is under way or an update waits to install, a failed
- * install's included.
+ * install's included. A restart the page keeps the window through waits for its click again.
  */
-export const apply = (phase: Phase, event: UpdateEvent) => {
+export const sessionAfter = (phase: Phase, event: UpdateEvent) => {
   for (const step of STEPS) {
     const moved = step(phase, event);
 
