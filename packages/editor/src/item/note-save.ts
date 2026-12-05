@@ -465,6 +465,7 @@ export class NoteSaver {
       blocks,
       title: this.title,
     });
+
     this.kept ||= written;
 
     return written;

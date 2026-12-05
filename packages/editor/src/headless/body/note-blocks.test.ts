@@ -96,10 +96,12 @@ describe("a note's body as an editor holds it", () => {
 
   it("says a reading is partial when a block grew past what one block holds, never dropping it unsaid", () => {
     const editor = opened(editorValueOf([]));
+
     const lines = Array.from({ length: 10_000 }, (_, at) => ({
       children: [{ text: `line ${String(at).padStart(14, "0")}` }],
       type: "code_line",
     }));
+
     editor.tf.insertNodes({ children: lines, type: "code_block" }, { at: [1] });
     const reading = bodyOfValue(editor.children);
     assert.strictEqual(reading.kind, "partial");

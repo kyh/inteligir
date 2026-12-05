@@ -27,6 +27,7 @@ export const mentionRows = (titles: LibraryTitles | null, typed: string) => {
   }
 
   const { byKey, targets } = titles;
+
   const rows: MentionRow[] = rankTitles(targets, typed)
     .slice(0, MENTION_PICKER_MAX_ROWS)
     .map(

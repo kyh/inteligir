@@ -39,6 +39,7 @@ class Editor implements NoteBody {
 
   readonly mine = () => {
     const blocks = [...this.blocks];
+
     const reading: BodyReading = this.holdsTooLarge
       ? { blocks, kind: "partial" }
       : { blocks, kind: "whole" };
@@ -450,6 +451,8 @@ describe("an open note's saves", () => {
     let held: boolean | null = null;
     void saver.holds().then((answer) => {
       held = answer;
+
+      return answer;
     });
     await advanceTimers(SAVE_MAX_WAIT_MS);
     assert.strictEqual(held, null);
