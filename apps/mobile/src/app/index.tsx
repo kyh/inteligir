@@ -10,6 +10,7 @@ import { Stack } from "expo-router";
 import { useEffect, useState } from "react";
 import {
   ActionSheetIOS,
+  ActivityIndicator,
   Alert,
   FlatList,
   Pressable,
@@ -72,31 +73,18 @@ const saidIfNotSaved = (saved: SaveOutcome): saved is Extract<SaveOutcome, { kin
 };
 
 const SaveField = ({ scope }: { scope: LibraryScope }) => {
-  const { queries, saves } = useLibrary();
-  const queryClient = useQueryClient();
+  const { saves } = useLibrary();
   const [draft, setDraft] = useState("");
-  const [saving, setSaving] = useState(false);
 
-  const save = () => {
-    if (draft.trim() === "" || saving) {
-      return;
-    }
-
-    if (!online()) {
-      return;
-    }
-
-    void (async () => {
-      setSaving(true);
-      const saved = await saves.saveText(draft, { parentId: saveFolderOf(scope) });
-      setSaving(false);
-
+  const saving = useMutation({
+    mutationFn: async (text: string) =>
+      await saves.saveText(text, { parentId: saveFolderOf(scope) }),
+    onSuccess: (saved) => {
       if (!saidIfNotSaved(saved)) {
         return;
       }
 
       setDraft("");
-      void queryClient.invalidateQueries({ queryKey: queries.library.listing.key() });
 
       if (!saved.answer.created) {
         Alert.alert("Already in your library", undefined, [
@@ -109,7 +97,15 @@ const SaveField = ({ scope }: { scope: LibraryScope }) => {
           },
         ]);
       }
-    })();
+    },
+  });
+
+  const save = () => {
+    if (draft.trim() === "" || saving.isPending || !online()) {
+      return;
+    }
+
+    saving.mutate(draft);
   };
 
   return (
@@ -119,14 +115,19 @@ const SaveField = ({ scope }: { scope: LibraryScope }) => {
         className="grow basis-0 rounded-lg border border-input bg-card px-3 py-2 text-16 text-foreground placeholder:text-muted-foreground"
         placeholder="Save a link or a thought"
         value={draft}
-        editable={!saving}
+        editable={!saving.isPending}
         autoCapitalize="none"
         returnKeyType="done"
         submitBehavior="blurAndSubmit"
         onChangeText={setDraft}
         onSubmitEditing={save}
       />
-      <Pressable accessibilityRole="button" disabled={saving} hitSlop={SPACE.sm} onPress={save}>
+      <Pressable
+        accessibilityRole="button"
+        disabled={saving.isPending}
+        hitSlop={SPACE.sm}
+        onPress={save}
+      >
         <Text className="text-16 font-semibold text-foreground">Save</Text>
       </Pressable>
     </View>
@@ -254,31 +255,31 @@ const LibraryScreen = () => {
     });
   };
 
-  const newNote = async () => {
-    if (!online()) {
-      return;
-    }
+  const making = useMutation({
+    mutationFn: async () => await saves.newNote({ parentId: saveFolderOf(scope) }),
+    onSuccess: (made) => {
+      if (saidIfNotSaved(made)) {
+        openItem(made.answer.id, { focus: true });
+      }
+    },
+  });
 
-    const made = await saves.newNote({ parentId: saveFolderOf(scope) });
+  const adding = useMutation({
+    mutationFn: async () => await ingestPhoto(saves, saveFolderOf(scope)),
+    onSuccess: (added) => {
+      if (added.kind === "refused") {
+        Alert.alert("Couldn't add the photo", added.message);
+      } else if (added.kind === "picked") {
+        openViewer(added.itemId);
+      }
+    },
+  });
 
-    if (saidIfNotSaved(made)) {
-      void changedItems();
-      openItem(made.answer.id, { focus: true });
-    }
-  };
+  const adds = making.isPending || adding.isPending;
 
-  const addPhoto = async () => {
-    if (!online()) {
-      return;
-    }
-
-    const added = await ingestPhoto(saves, saveFolderOf(scope));
-
-    if (added.kind === "refused") {
-      Alert.alert("Couldn't add the photo", added.message);
-    } else if (added.kind === "picked") {
-      void changedItems();
-      openViewer(added.itemId);
+  const add = (run: () => void) => {
+    if (!adds && online()) {
+      run();
     }
   };
 
@@ -382,16 +383,18 @@ const LibraryScreen = () => {
           </Stack.Toolbar.Menu>
           <Stack.Toolbar.MenuAction
             hidden={scope.kind === "deleted"}
+            disabled={adds}
             onPress={() => {
-              void newNote();
+              add(making.mutate);
             }}
           >
             New note
           </Stack.Toolbar.MenuAction>
           <Stack.Toolbar.MenuAction
             hidden={scope.kind === "deleted"}
+            disabled={adds}
             onPress={() => {
-              void addPhoto();
+              add(adding.mutate);
             }}
           >
             Add a photo
@@ -433,6 +436,12 @@ const LibraryScreen = () => {
           <>
             <UnsentBanner />
             {scope.kind === "deleted" ? null : <SaveField scope={scope} />}
+            {adding.isPending ? (
+              <View className="flex-row items-center gap-2 pt-3">
+                <ActivityIndicator />
+                <Text className="text-14 text-muted-foreground">Adding the photo…</Text>
+              </View>
+            ) : null}
             <KindChips kinds={kinds} toggle={toggleKind} />
           </>
         }

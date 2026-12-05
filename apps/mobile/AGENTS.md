@@ -52,6 +52,9 @@ The phone: its editor, its cache, its shares and its files, the agent, its look,
   or paused.** What was last read shows offline and a write made there is refused at once
   (`networkMode: "always"`), since the cloud keeps the truth and only a share waits.
   `apps/mobile/src/runtime/compose-runtime.ts`.
+- **A save that lands refreshes the listing from the saves' one `landed` port, and a screen's save
+  runs in `useMutation`**, so no caller invalidates and a pending save holds a second one.
+  `apps/mobile/src/items/phone-saves.ts`.
 - **Whether the phone reaches the cloud is one store: in front and online.** The shares waiting and
   the session's check read it and nothing derives it again, since two derivations disagree at
   `inactive`; an open note reads the network alone, since it saves as the app goes behind.

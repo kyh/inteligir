@@ -40,6 +40,7 @@ export interface PhoneSavesArgs {
   readonly newBlockId: () => string;
   readonly now: () => number;
   readonly sha256Hex: (bytes: Uint8Array<ArrayBuffer>) => Promise<string>;
+  readonly landed: () => void;
 }
 
 const NOTHING_TO_SAVE = "Type a link or a thought to save.";
@@ -62,17 +63,24 @@ const refused = (message: string) =>
     message,
   }) satisfies SaveOutcome;
 
-const answered = async (
-  call: () => Promise<{ readonly item: { readonly id: string }; readonly created?: boolean }>,
-) =>
-  await outcomeOf(async () => {
-    const { created = true, item } = await call();
-
-    return { created, id: item.id };
-  });
-
 export const createPhoneSaves = (args: PhoneSavesArgs) => {
   const { library } = args.client;
+
+  const answered = async (
+    call: () => Promise<{ readonly item: { readonly id: string }; readonly created?: boolean }>,
+  ) => {
+    const outcome = await outcomeOf(async () => {
+      const { created = true, item } = await call();
+
+      return { created, id: item.id };
+    });
+
+    if (outcome.kind === "landed") {
+      args.landed();
+    }
+
+    return outcome;
+  };
 
   const stamp = () =>
     ({ id: args.newId(), opId: args.newId(), savedAt: args.now() }) satisfies SaveStamp;

@@ -33,7 +33,6 @@ export const clearStoredShares = async (storage: KvStorage) => {
 export const createShareOutbox = (args: {
   readonly storage: KvStorage;
   readonly saves: Pick<PhoneSaves, "saveLink" | "saveText" | "stamp">;
-  readonly landed: () => void;
 }) => {
   const shares = sharesIn(args.storage);
   const waiting = createExternalStore<readonly WaitingShare[]>([]);
@@ -51,7 +50,6 @@ export const createShareOutbox = (args: {
 
     if (outcome.kind === "landed") {
       landedIds.set(share.opId, outcome.answer.id);
-      args.landed();
     }
 
     return outcome;
