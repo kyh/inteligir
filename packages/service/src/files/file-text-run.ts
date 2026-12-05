@@ -6,7 +6,6 @@ import { z } from "zod";
 
 import { withArticle } from "../library/article-body.ts";
 import { fileOf } from "../library/file-names.ts";
-import { foldReading } from "../library/library-change-sets.ts";
 import type { JobRun } from "../library/job-queue.ts";
 import { landItem } from "../library/library-landing.ts";
 import { readItemWhole } from "../library/library-rows.ts";
@@ -108,13 +107,6 @@ const landText = async (writer: LibraryWriter, job: FileTextJob, paragraphs: rea
       const { fields } = whole.item;
       const body = bodyOf(whole, job, paragraphs);
       await landItem(scope, { before: whole.item, body, fields, itemId: job.itemId });
-      await foldReading(scope, {
-        after: fields,
-        before: fields,
-        itemId: job.itemId,
-        versionAfter: whole.bodyVersion + 1,
-        versionBefore: whole.bodyVersion,
-      });
 
       return "landed";
     },

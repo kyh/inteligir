@@ -30,7 +30,11 @@ carries, and updates.
 - **A quit is the system's, and the shell asks the tab nothing** (owner decision). Quit is the
   menu's `quit` role with no hook, since a window that is a tab needs no message from main. Closing
   the window hides it; ⌘Q and the dock quit. On Windows, with no dock, closing it quits.
-  `apps/desktop/src/main/window.ts`.
+  `apps/desktop/src/main/window-close.ts`.
+- **A page that keeps its unload gets a browser's Leave or Stay box, and Stay lets the quit go.**
+  Electron otherwise cancels a quit, a restart to update or a reload silently, and a quit flag left
+  set makes the next close quit instead of hide. One `quitting` flag, owned by main, set by
+  `before-quit` and by the updater entering installing. `apps/desktop/src/main/window-close.ts`.
 - **The .app is signed with the hardened runtime and electron-builder's default entitlements, and
   notarized.** Those are the JIT grants V8 needs and nothing more; electron-builder signs and
   notarizes the app, and the pack script notarizes and staples the dmg.
@@ -62,7 +66,8 @@ carries, and updates.
   `apps/desktop/src/main/updater.ts`.
 - **An update waits for a click to download and another to restart** (owner decision). Main drives
   electron-updater behind three commands and one event, its session one phase moved by one pure
-  step, so an ask that does not fit the phase is a no-op. `apps/desktop/src/main/update-session.ts`.
+  step (`sessionAfter`), so an ask that does not fit the phase is a no-op, and a restart the page
+  stays through waits for its click again. `apps/desktop/src/main/update-session.ts`.
 - **A check, a download and an install that failed are each a state of their own.** The page checks
   each time it loads, so a feed it could not read is no update to act on, and puts no toast up over
   nothing. `apps/desktop/src/main/update-session.ts`.
@@ -79,8 +84,8 @@ carries, and updates.
   `CHANGELOG.md`'s top section, refused unless titled for the version, since a list of commit
   subjects says only that something changed. `apps/desktop/scripts/release-notes.ts`.
 - **The shell's logic is proved by its node suites, and the packaged app by the owner's Mac
-  smoke.** The pin, the save path and the update session are pure; only the window opens a
-  browser, saves a download or hides on close. `docs/releasing.md`.
+  smoke.** The pin, the save path, the close and the update session are pure; only the window
+  opens a browser, saves a download, hides on close or shows the Leave box. `docs/releasing.md`.
 - **The shell's plumbing is copied between repos and diverges on purpose.** The window, pin and
   updater are shared with kyh/init and the pin and packaging with kyh/idlebiz, each shaped to its
   product, so a fix is ported by hand. `apps/desktop/src/main/navigation.ts`.

@@ -4,7 +4,8 @@ import { waitFor } from "@repo/contract/test-support/timers.test-utils";
 import { browser } from "wxt/browser";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 
-import type { ExtensionRequest, WorkerAnswer } from "../messages.ts";
+import { DEFAULT_PREFS } from "#/messages.ts";
+import type { Reply, WorkerHandlers } from "#/messages.ts";
 import { ownPagesListener } from "./listeners.ts";
 
 beforeEach(() => {
@@ -16,9 +17,9 @@ afterEach(() => {
 });
 
 const answersOf = () => {
-  const answers: WorkerAnswer[] = [];
+  const answers: Reply[] = [];
 
-  const respond = (answer: WorkerAnswer) => {
+  const respond = (answer: Reply) => {
     answers.push(answer);
   };
 
@@ -30,61 +31,83 @@ const SIGNED_OUT_STATUS = {
   signInUrl: "http://localhost:5174/app/sign-in",
 } as const;
 
+const NONE_HELD = { refused: [], waiting: 0 };
+
+const handlersWith = (status: WorkerHandlers["status"]) =>
+  ({
+    discard: async () => NONE_HELD,
+    file: async () => ({ kind: "refused", reason: "failed" }),
+    fileShot: async () => ({ kind: "refused", reason: "failed" }),
+    open: async () => ({
+      held: NONE_HELD,
+      lead: { kind: "said", outcome: { kind: "refused", reason: "failed" }, tabId: null },
+      prefs: DEFAULT_PREFS,
+      status: null,
+    }),
+    retry: async () => NONE_HELD,
+    selectArea: async () => ({ kind: "selecting" }),
+    setPrefs: async () => DEFAULT_PREFS,
+    shoot: async () => ({ kind: "refused", reason: "failed" }),
+    status,
+    suggest: async () => ({ parentId: null, tags: [] }),
+  }) satisfies WorkerHandlers;
+
 describe("the extension's own pages", () => {
-  const asked: ExtensionRequest[] = [];
+  let statusAsks = 0;
 
-  const listener = ownPagesListener(async (request) => {
-    asked.push(request);
+  const listener = ownPagesListener(
+    handlersWith(async () => {
+      statusAsks += 1;
 
-    return SIGNED_OUT_STATUS;
-  });
+      return SIGNED_OUT_STATUS;
+    }),
+  );
 
   const POPUP = { id: browser.runtime.id, url: browser.runtime.getURL("/popup.html") };
+  const STATUS = { input: {}, type: "status" };
 
   beforeEach(() => {
-    asked.length = 0;
+    statusAsks = 0;
   });
 
   it("are answered what they ask, once the answer is ready", async () => {
     const { answers, respond } = answersOf();
-    assert.strictEqual(listener({ type: "status" }, POPUP, respond), true);
+    assert.strictEqual(listener(STATUS, POPUP, respond), true);
     await waitFor(() => {
-      assert.deepStrictEqual(answers, [SIGNED_OUT_STATUS]);
+      assert.deepStrictEqual(answers, [{ answer: SIGNED_OUT_STATUS, kind: "answered" }]);
     });
-    assert.deepStrictEqual(asked, [{ type: "status" }]);
+    assert.strictEqual(statusAsks, 1);
   });
 
-  it("are answered a failure when the work behind the answer failed", async () => {
-    const failing = ownPagesListener(async () => {
-      await Promise.reject(new Error("storage is full"));
+  it("are answered that the ask failed, in no ask's shape, when the work behind it failed", async () => {
+    const failing = ownPagesListener(
+      handlersWith(async () => {
+        await Promise.reject(new Error("storage is full"));
 
-      return SIGNED_OUT_STATUS;
-    });
+        return SIGNED_OUT_STATUS;
+      }),
+    );
 
     const { answers, respond } = answersOf();
-    assert.strictEqual(failing({ type: "status" }, POPUP, respond), true);
+    assert.strictEqual(failing(STATUS, POPUP, respond), true);
     await waitFor(() => {
-      assert.deepStrictEqual(answers, [{ kind: "refused", reason: "failed" }]);
+      assert.deepStrictEqual(answers, [{ kind: "failed" }]);
     });
   });
 
   it("are the only senders it answers, and only with a message it parses", () => {
     const refused = [
-      [{ ...POPUP, url: "https://example.test/article" }, { type: "status" }],
-      [{ id: browser.runtime.id }, { type: "status" }],
-      [
-        { id: "another-extension", url: "chrome-extension://another-extension/popup.html" },
-        { type: "status" },
-      ],
-      [{ id: "another-extension", url: POPUP.url }, { type: "status" }],
-      [
-        { ...POPUP, url: `chrome-extension://${browser.runtime.id}x/popup.html` },
-        { type: "status" },
-      ],
-      [POPUP, { type: "save" }],
-      [POPUP, { tabId: 1, type: "status" }],
+      [{ ...POPUP, url: "https://example.test/article" }, STATUS],
+      [{ id: browser.runtime.id }, STATUS],
+      [{ id: "another-extension", url: "chrome-extension://another-extension/popup.html" }, STATUS],
+      [{ id: "another-extension", url: POPUP.url }, STATUS],
+      [{ ...POPUP, url: `chrome-extension://${browser.runtime.id}x/popup.html` }, STATUS],
+      [POPUP, { input: {}, type: "file" }],
+      [POPUP, { input: { tabId: 1 }, type: "status" }],
+      [POPUP, { type: "status" }],
+      [POPUP, { input: {}, type: "toString" }],
       [POPUP, "status"],
-      [POPUP, { type: "disconnect" }],
+      [POPUP, { input: {}, type: "disconnect" }],
     ] as const;
 
     const { answers, respond } = answersOf();
@@ -98,6 +121,6 @@ describe("the extension's own pages", () => {
     }
 
     assert.deepStrictEqual(answers, []);
-    assert.deepStrictEqual(asked, []);
+    assert.strictEqual(statusAsks, 0);
   });
 });

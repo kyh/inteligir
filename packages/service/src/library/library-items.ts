@@ -1,4 +1,4 @@
-import { organized, snoozeOf } from "@repo/contract/library/cell-rules";
+import { organized } from "@repo/contract/library/cell-rules";
 import type { OrganizeInput, ParentTarget } from "@repo/contract/library/cell-rules";
 import { fileFields, noteFields, savedNew } from "@repo/contract/library/item-makes";
 import { withReading } from "@repo/contract/library/item-reading";
@@ -16,12 +16,12 @@ import { dropItemFiles, fileOf } from "./file-names.ts";
 import { stampEntryThreads } from "./library-change-sets.ts";
 import { noteBlocksOf } from "./library-codec.ts";
 import { askAutoFile } from "./auto-file-job.ts";
-import { askFills } from "./library-fills.ts";
+import { fillAsksOf } from "./library-fills.ts";
 import { compareText } from "@repo/contract/library/order-key";
 
 import { mintLibraryId } from "./library-ids.ts";
 import { containersUnder, parentOfTarget } from "./library-parents.ts";
-import { landNewItems } from "./library-landing.ts";
+import { askFollowUps, landNewItems } from "./library-landing.ts";
 import type { LiveItemRow, NewItem } from "./library-landing.ts";
 import { refuse, RefusedWriteError } from "./library-refusal.ts";
 import { readItem, readItemWhole, STORED_ITEM_COLUMNS, tagsOf } from "./library-rows.ts";
@@ -30,7 +30,6 @@ import type { WriteScope } from "./library-store.ts";
 import { landFields } from "./library-writes.ts";
 import { askFileTextAgain, readsText } from "./file-text-job.ts";
 import { anyOf } from "./set-sql.ts";
-import { askWakes } from "./wake-job.ts";
 
 export const landNew = async (scope: WriteScope, made: NewItem) => {
   const [landed] = await landNewItems(scope, [made]);
@@ -153,16 +152,6 @@ export const organizeItems = async (scope: WriteScope, input: OrganizeInput) => 
     landed.push(await landFields(scope, held, organized(held.fields, input, parentId, scope.now)));
   }
 
-  const snoozeUntil = snoozeOf(input.inbox);
-
-  if (snoozeUntil !== null) {
-    await askWakes(
-      scope,
-      read.map(({ id }) => id),
-      snoozeUntil,
-    );
-  }
-
   return landed;
 };
 
@@ -276,12 +265,10 @@ export const setDeleted = async (
       changed.push(itemId);
     } else {
       try {
-        const landed = await landFields(scope, held, {
+        await landFields(scope, held, {
           ...held.fields,
           deletedAt: input.deleted ? scope.now : null,
         });
-
-        await askFills(scope, [landed]);
         changed.push(itemId);
       } catch (error) {
         if (!(error instanceof RefusedWriteError) || error.refusal.kind !== "url-held") {
@@ -310,10 +297,11 @@ export const refreshItem = async (scope: WriteScope, itemId: string) => {
     return refuse({ kind: "not-found" });
   }
 
-  const landed = await landFields(scope, held, withReading(held.fields, { kind: "asked" }));
-  await askFills(scope, [landed]);
+  if (held.fields.reading.state === "pending") {
+    await scope.askJobs(fillAsksOf({ before: null, fields: held.fields, id: itemId }));
+  }
 
-  return landed;
+  return await landFields(scope, held, withReading(held.fields, { kind: "asked" }));
 };
 
 export const saveEditedFile = async (
@@ -390,11 +378,20 @@ export const restoreDeleted = async (scope: WriteScope, ids: readonly string[]) 
       .update(item)
       .set({ deletedAt: null, seq, updatedAt: now })
       .where(and(eq(item.accountId, accountId), anyOf(item.id, [...restored])))
-      .returning({ id: item.id, reading: item.reading, url: item.url });
+      .returning({
+        deletedAt: item.deletedAt,
+        editedSha: item.editedSha,
+        id: item.id,
+        inbox: item.inbox,
+        kind: item.kind,
+        originalSha: item.originalSha,
+        reading: item.reading,
+        url: item.url,
+      });
 
-    await askFills(
+    await askFollowUps(
       scope,
-      back.map(({ id, reading, url }) => ({ fields: { deletedAt: null, reading, url }, id })),
+      back.map(({ id, ...fields }) => ({ before: null, fields, id })),
     );
   }
 

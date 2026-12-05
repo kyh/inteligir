@@ -14,6 +14,7 @@ interface NotePage {
   readonly life: NotePageLife;
   readonly deep: boolean;
   readonly asked: number;
+  readonly focus: boolean;
 }
 
 type LifeEvent =
@@ -153,10 +154,22 @@ const lifeAfter = (page: NotePage, event: LifeEvent) => {
   }
 };
 
-export const notePageLife = ({ deep }: { readonly deep: boolean }) => {
+const focusAfter = (step: LifeStep) =>
+  step.page.focus && step.page.life.kind === "released"
+    ? { ...step, page: { ...step.page, focus: false } }
+    : step;
+
+export const notePageLife = ({
+  deep,
+  focus,
+}: {
+  readonly deep: boolean;
+  readonly focus: boolean;
+}) => {
   const store = createExternalStore<NotePage>({
     asked: 0,
     deep,
+    focus: focus && !deep,
     life: { kind: deep ? "released" : "reading" },
   });
 
@@ -199,7 +212,7 @@ export const notePageLife = ({ deep }: { readonly deep: boolean }) => {
 
   const step = (event: LifeEvent) => {
     const page = store.get();
-    const { effect, page: next } = lifeAfter(page, event);
+    const { effect, page: next } = focusAfter(lifeAfter(page, event));
 
     if (page.life.kind === "asking" && next.life.kind !== "asking") {
       clearTimeout(timer);

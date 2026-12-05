@@ -9,7 +9,6 @@ import { z } from "zod";
 
 import { withArticle } from "./article-body.ts";
 import { askAutoFile } from "./auto-file-job.ts";
-import { askFills } from "./library-fills.ts";
 import { parentOfTarget } from "./library-parents.ts";
 import { refuse } from "./library-refusal.ts";
 import type { LibraryRefusal } from "./library-refusal.ts";
@@ -117,7 +116,6 @@ export const saveLink = async (scope: WriteScope, input: SaveLinkInput) => {
     id,
   });
 
-  await askFills(scope, [stub]);
   await askAutoFile(scope, stub.id);
 
   return { created: true, item: stub } satisfies SavedItem;

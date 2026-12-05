@@ -128,7 +128,8 @@ export const recordBody = async (
     .onConflictDoUpdate(keep);
 };
 
-export const foldReading = async (
+/** A machine's write is no person's change, so Undo of the turn that made the item still takes it back. */
+export const foldIntoMade = async (
   scope: WriteScope,
   reading: {
     readonly itemId: string;
@@ -169,6 +170,26 @@ export const foldReading = async (
           changeSetBody.changeSetId,
           folded.map(({ changeSetId }) => changeSetId),
         ),
+      ),
+    );
+};
+
+/** Undo landing a body back to `restored` is no person's write, so a set that left the body there still takes it back. */
+export const carryBodyVersion = async (scope: WriteScope, itemId: string, restored: number) => {
+  const { accountId, tx } = scope;
+  await tx
+    .update(changeSetBody)
+    .set({
+      versionAfter: sql<number>`(${tx
+        .select({ version: itemBody.version })
+        .from(itemBody)
+        .where(and(eq(itemBody.accountId, accountId), eq(itemBody.itemId, itemId)))})`,
+    })
+    .where(
+      and(
+        eq(changeSetBody.accountId, accountId),
+        eq(changeSetBody.itemId, itemId),
+        eq(changeSetBody.versionAfter, restored),
       ),
     );
 };

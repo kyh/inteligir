@@ -11,6 +11,7 @@ import { newId } from "./new-id.ts";
 import { fakePageLibrary } from "../test-support/fake-page-library.test-utils.ts";
 import { libraryQueries } from "./library-queries.ts";
 import { libraryWrites, organizedOverlay } from "./library-writes.ts";
+import type { ContainerOp } from "./library-writes.ts";
 import { createPageQueryClient } from "./v1.ts";
 
 describe(organizedOverlay.name, () => {
@@ -356,5 +357,66 @@ describe("what moved, asked while a write waits", () => {
     });
     assert.deepStrictEqual(pinnedIn(rows()), [mine]);
     unwatch();
+  });
+});
+
+describe("a folder's delete", () => {
+  it("takes every folder under it off the tree, one moved under another listed before it too", async () => {
+    const cell = createFakeCell();
+    const top = cell.seed.folder("Top");
+    const middle = cell.seed.folder("Middle");
+    const bottom = cell.seed.folder("Bottom");
+    const screen = await queuedWrites(cell, ["held", "held", "held"]);
+
+    const write = async (op: ContainerOp) =>
+      await new MutationObserver(screen.queryClient, screen.writes.containers()).mutate(op);
+
+    const landing = [
+      write({ id: middle, op: "move", parentId: top }),
+      write({ id: bottom, op: "move", parentId: middle }),
+      write({ id: top, op: "delete" }),
+    ];
+
+    await waitFor(() => {
+      assert.ok(screen.folders().every((folder) => folder.id !== top));
+    });
+    assert.deepStrictEqual(
+      screen.folders().map((folder) => folder.title),
+      [],
+    );
+    screen.land();
+    await Promise.all(landing);
+  });
+});
+
+describe("a tag write", () => {
+  it("waits behind a pin in the queue, so its read leaves the pin laid", async () => {
+    const cell = createFakeCell();
+    const pinned = cell.seed.item({ title: "Pinned" });
+    cell.seed.item({ tags: ["trips"], title: "Tagged" });
+    const screen = await queuedWrites(cell, ["held"]);
+
+    const pinning = new MutationObserver(screen.queryClient, screen.writes.organize()).mutate({
+      ids: [pinned],
+      pinned: true,
+    });
+
+    const renaming = new MutationObserver(screen.queryClient, screen.writes.renameTag()).mutate({
+      from: "trips",
+      opId: newId(),
+      to: "travel",
+    });
+
+    await waitFor(() => {
+      assert.deepStrictEqual(pinnedIn(screen.listed()), [pinned]);
+    });
+    assert.ok([...cell.items().values()].some((item) => item.fields.tags.includes("trips")));
+    screen.land();
+    await Promise.all([pinning, renaming]);
+    assert.ok([...cell.items().values()].some((item) => item.fields.tags.includes("travel")));
+    await waitFor(() => {
+      assert.strictEqual(screen.queryClient.isFetching(), 0);
+    });
+    assert.deepStrictEqual(pinnedIn(screen.listed()), [pinned]);
   });
 });

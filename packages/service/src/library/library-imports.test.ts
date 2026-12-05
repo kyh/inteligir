@@ -201,6 +201,22 @@ dbSuite("an import", () => {
       assert.deepStrictEqual(await titles(accountId), ["Kept"]);
     });
 
+    it("counts an item of a kind it holds nothing to be as unreadable, and lands the rest", async () => {
+      const { accountId, library } = await personalLibrary();
+
+      const of = (kind: "list" | "link" | "pdf" | "video") => {
+        const made = note(kind);
+
+        return { ...made, fields: { ...made.fields, kind } };
+      };
+
+      assert.deepStrictEqual(
+        await land(library, [of("list"), of("link"), of("pdf"), of("video"), note("Kept")]),
+        { added: 1, alreadySaved: 0, unreadable: 4 },
+      );
+      assert.deepStrictEqual(await titles(accountId), ["Kept"]);
+    });
+
     it("refuses the whole batch once the library is full, landing none of it", async () => {
       const { accountId, library } = await personalLibrary();
       await land(library, [note("Before")]);

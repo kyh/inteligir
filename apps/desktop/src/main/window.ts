@@ -1,11 +1,12 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 
-import { app, BrowserWindow, shell } from "electron";
+import { app, BrowserWindow, dialog, shell } from "electron";
 import type { WebContents } from "electron";
 
 import { APP_ORIGIN_ARG } from "../shared/bridge.ts";
 import { classify, opensExternally, reloadTarget, savePathOf } from "./navigation.ts";
+import { closeVerdict, UNLOAD_BOX, unloadVerdict } from "./window-close.ts";
 
 const openExternally = async (url: string) => {
   try {
@@ -72,14 +73,16 @@ export const pinNavigation = (appUrl: string) => {
 interface WindowOptions {
   appUrl: string;
   quitting: () => boolean;
+  stayed: () => void;
   title: string;
 }
 
 /**
- * The one window, on the site's library tab. On a Mac closing it hides it, so the tab keeps its
- * state; on Windows, with no dock to bring it back, closing it quits.
+ * The one window, on the site's library tab (`window-close.ts`): closing it hides or closes it, and
+ * a page that would keep its unload asks Leave or Stay, a Stay calling `stayed` so a quit asked
+ * before it is let go.
  */
-export const createMainWindow = ({ appUrl, quitting, title }: WindowOptions) => {
+export const createMainWindow = ({ appUrl, quitting, stayed, title }: WindowOptions) => {
   const window = new BrowserWindow({
     height: 800,
     minHeight: 600,
@@ -105,10 +108,21 @@ export const createMainWindow = ({ appUrl, quitting, title }: WindowOptions) => 
     window.show();
   });
   window.on("close", (event) => {
-    if (process.platform === "darwin" && !quitting()) {
+    if (closeVerdict(process.platform, quitting()) === "hide") {
       event.preventDefault();
       window.hide();
     }
+  });
+  window.webContents.on("will-prevent-unload", (event) => {
+    showWindow(window);
+
+    if (unloadVerdict(dialog.showMessageBoxSync(window, UNLOAD_BOX)) === "leave") {
+      event.preventDefault();
+
+      return;
+    }
+
+    stayed();
   });
 
   void load(window, appUrl);

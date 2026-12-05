@@ -304,6 +304,11 @@ spctl --assess --type execute --verbose=4 "$app" && xcrun stapler validate "$app
   `Inteligir library <date>.zip`, a library of several hundred MB exports with
   the window still answering, and Import a zip of notes… in a spare account
   brings back the same items, files opening in the window.
+- **Leave or Stay**: type in a note offline, press ⌘Q: a Leave/Stay sheet shows.
+  Stay keeps the app and the red close button then hides the window; ⌘Q and
+  Leave quits. With an update downloaded and an import running, Restart shows
+  the same box, Stay keeps the import, and Restart still works after. View ›
+  Reload during an import asks too.
 
 ### The browser extension
 
@@ -328,6 +333,21 @@ The unpacked store build, against production, with no dev build loaded.
   words and stays in the popup under Didn't reach your library, listed once
   however often its page is saved, where Try again lands it once there is room,
   or offline leaves it counted as waiting, and Let it go drops it.
+- **Signed out**: never signed in on the site, press the toolbar button: the
+  popup shows Sign in to Inteligir to save as a link, no card.
+- **The card keeps what you set**: type a note and pick a folder, choose Area
+  and drag: the card returns with the shot, the folder, tags and note, and the
+  Area chip lit. Take a Visible shot, go offline, Save: the card stays and says
+  it needs a connection; online, Save lands it.
+- **Captures**: right-click Capture full page and close the card: the toolbar
+  mark clears. Alt+Shift+S twice, drag once: one shade, one capture. Capture an
+  area on the Web Store: the toolbar says it couldn't. Full page twice fast on a
+  page with a sticky header: one capture, header back after. With the card off,
+  popup Full page then close the popup at once: the shot still lands.
+- **Settings and held pages**: turn off Choose folder and tags, save from a
+  card, reopen: the switch and the last folder stay as set. Save a page already
+  held into a folder deleted meanwhile: it says its folder and tags didn't
+  change.
 
 ### The iPhone app, on the internal build
 
@@ -391,6 +411,18 @@ The unpacked store build, against production, with no dev build loaded.
   send, or scrolling back to the end, follows again.
 - **Sign-out**: with a share waiting, a revoke in the foreground and the
   background, and mid-upload; the app's Library/Caches holds nothing after.
+- **Sign-in's steps**: a wrong code, then Use a different email: no error on the
+  email step. Signed out remotely, ask a code: the code step says where it was
+  sent. Six digits, then Send a new code mid-check: the code stays and no mail
+  goes.
+- **Files and new notes**: in Airplane mode open an image not on the phone, then
+  turn it off: the image appears with no relaunch. Add a photo on a slow
+  connection: Adding the photo… shows and both buttons grey. New note, follow
+  two links, Back twice: no keyboard.
+- **Locked blocks**: a table or embed inside columns or tabs shows no Add row,
+  Edit URL or Delete; a link there opens Safari on tap.
+- **A deleted conversation**: delete one on the Mac or web, foreground the
+  phone: it is gone from the list.
 
 ### The iPhone app, in the simulator or a development build
 
@@ -425,6 +457,11 @@ Nothing drives the phone headless; check these by hand.
   every minute, `/api/cron/housekeeping` hourly, `/api/cron/agent` every 15
   minutes and `/api/cron/routines` every minute, each run answering 200 in the logs; a file in Deleted emptied a day
   ago is gone from the Blob store.
+- **Sign up during a connect**: signed out, start connecting an assistant, press
+  Sign up and make an account with an invite: you land on Connect an assistant's
+  consent, and Allow finishes the connect.
+- **The code boxes** lock and show the check while it runs; Use a different
+  email and Send a new code wait for it.
 
 ### The library in a browser tab
 
@@ -474,6 +511,32 @@ Nothing drives the phone headless; check these by hand.
   reads, and ⌘A then Tag over more than 1,000 tags them all within a minute.
 - **Safari on an iPhone with iOS 26**: a dialog's backdrop covers the screen,
   Page not read opens its popover on a tap, and the header fits a phone.
+- **Offline and unread states**: DevTools offline, press a folder or a kind chip
+  not yet opened: Needs a connection under its name, none of the last one's
+  cards; a list scope says the same, never This list is empty. Block
+  `library.listing.scopes` and reload: the sidebar says why in place of Folders
+  and Tags, with no counts. Online, pressing a scope keeps the last cards until
+  its own arrive, with no skeleton flash.
+- **Leave anyway, then Back**: type in a note, press Back, Leave anyway: the
+  grid; Back again leaves the library; Forward reopens the note once. Stay keeps
+  the note and adds no Forward entry.
+- **Saves under a bad connection**: block the `/v1` host while typing, unblock:
+  saved within two seconds, no tab switch. Wi-Fi off mid-save, keep typing, quit
+  within two seconds, reopen offline: every word is there. Paste about 200 KB
+  into a code block: the too-long notice holds the save until it is split. Under
+  `next dev`, open a note, go to another and back: it opens and saves.
+- **Editor**: drag a block and click its handle once: the menu opens.
+  Hard-reload onto a note with `[[links]]`: they click through at once. Type in
+  tab One, click Two, type: the words are in Two. A mistyped formula with Enter
+  stays open with its notice. Edit payload on a chart while the agent changes
+  it: Reload or Save anyway shows. A link in a Deleted note opens its page.
+- **Window**: ⌘P, type, ⌘,: Settings with no search on top. Narrow window: pick
+  a row in the sidebar sheet and it closes. Drag the list column's edge,
+  interrupt the drag: hover doesn't resize. Cmd-A then Delete on a part-read
+  scope: a running line, then the count.
+- **Settings rows**: with a conversation running, save an Anthropic key: Remove
+  is pressable at once. Delete account, then Send a new code: the field and
+  digits stay. A zip of a few hundred files in Import counts Uploaded N of M.
 
 ### The connector
 
@@ -521,6 +584,10 @@ two turns a UTC day, and the dollar ceilings are constants beside them
   another address carrying the library's words, every search and fetch the
   turn made shows among its calls; a link it saved is read at once, and Undo
   this turn still takes it back.
+- **Stop and refusals**: one press greys Stop until the turn ends Stopped, and a
+  call it left unanswered shows stopped. With the agent turned off, sending says
+  to turn it on; with it on and the gateway unreachable, it says out of reach,
+  not off.
 
 ## 6. Publish
 

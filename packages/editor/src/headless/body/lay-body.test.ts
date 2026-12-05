@@ -9,7 +9,7 @@ import type { LibrarySection } from "@repo/contract/library/library-nodes";
 import { ReadOnlyGuardPlugin } from "@repo/editor/edit-guard";
 import { blockChanges } from "./block-changes.ts";
 import { layBody } from "@repo/editor/headless/body/lay-body";
-import { blocksOfValue, editorValueOf } from "@repo/editor/headless/body/note-blocks";
+import { bodyOfValue, editorValueOf } from "@repo/editor/headless/body/note-blocks";
 import { BASE_KIT } from "@repo/editor/headless/kits/base-kit";
 
 const p = (id: string, text: string, section: LibrarySection = "note") =>
@@ -26,7 +26,7 @@ const showing = (blocks: readonly BodyBlock[]) =>
   });
 
 const shown = (editor: SlateEditor) =>
-  blocksOfValue(editor.children).map(
+  bodyOfValue(editor.children).blocks.map(
     ({ block, section }) => `${block.id}:${NodeApi.string(block)}:${section}`,
   );
 
@@ -75,7 +75,7 @@ describe("a body laid over an editor showing another", () => {
 
   it("changes nothing for the body the editor holds", () => {
     const editor = showing(BASE);
-    assert.deepStrictEqual(blockChanges(blocksOfValue(editor.children), BASE), []);
+    assert.deepStrictEqual(blockChanges(bodyOfValue(editor.children).blocks, BASE), []);
     assert.strictEqual(layBody(editor, BASE), true);
     assert.deepStrictEqual(editor.history.undos, []);
   });

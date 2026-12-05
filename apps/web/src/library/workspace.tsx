@@ -3,7 +3,6 @@ import { scopeTitle } from "@repo/client/library-labels";
 import { listingView } from "@repo/client/listing-view";
 import type { LibraryScope } from "@repo/contract/library-scope";
 import type { ListingFilter } from "@repo/contract/library/listing-filter";
-import type { OpenNote } from "@repo/editor/item/item-editor";
 import type { ItemKind } from "@repo/contract/items/item-kind";
 import { Sidebar } from "@repo/ui/components/sidebar";
 import { SidebarInset, SidebarProvider } from "@repo/ui/components/sidebar-core";
@@ -15,7 +14,6 @@ import type { ReactElement } from "react";
 import { useStore } from "zustand";
 
 import { useLibraryQueries, usePageLibrary } from "./cloud/library-context.tsx";
-import { cellStanding } from "./cloud/cell-standing.ts";
 import { bindingFor, useWindowShortcuts } from "./shortcuts.ts";
 import { ItemView } from "./item/item-view.tsx";
 import { useLeaveItem } from "./item/use-leave-item.ts";
@@ -24,9 +22,8 @@ import { useLibraryCommands } from "./library/library-commands-context.tsx";
 import { createLibrarySelection, selectedIn } from "./library/library-selection.ts";
 import { LibraryView } from "./library/library-view.tsx";
 import { ListSplit } from "./item/list-split.tsx";
-import type { ListingPlaceholder } from "./library/library-view.tsx";
-import { listingQuery } from "./library/listing.ts";
-import type { ListedItem } from "./cloud/library-queries.ts";
+import { listingQuery, listingStanding } from "./library/listing.ts";
+import type { ListingStanding } from "./library/listing.ts";
 import { CommandPalette } from "./palette/command-palette.tsx";
 import { Panel } from "./panel/panel.tsx";
 import { usePref, windowLayout } from "./prefs.ts";
@@ -46,33 +43,16 @@ const listIdOf = (
 interface WorkspaceMainProps {
   readonly listId: string | null;
   readonly openItem: string | null;
-  readonly view: { readonly items: readonly ListedItem[]; readonly total: number } | undefined;
-  readonly placeholder: ListingPlaceholder;
-  readonly onNote: (note: OpenNote | null) => void;
+  readonly listing: ListingStanding;
   readonly library: ReactElement;
 }
 
-const WorkspaceMain = ({
-  listId,
-  openItem,
-  view,
-  placeholder,
-  onNote,
-  library,
-}: WorkspaceMainProps) => {
+const WorkspaceMain = ({ listId, openItem, listing, library }: WorkspaceMainProps) => {
   if (listId !== null) {
-    return (
-      <ListSplit
-        listId={listId}
-        rows={placeholder === "other-scope" ? [] : (view?.items ?? [])}
-        total={placeholder === "other-scope" ? null : (view?.total ?? null)}
-        openItem={openItem}
-        onNote={onNote}
-      />
-    );
+    return <ListSplit listId={listId} listing={listing} openItem={openItem} />;
   }
 
-  return openItem === null ? library : <ItemView itemId={openItem} onNote={onNote} />;
+  return openItem === null ? library : <ItemView itemId={openItem} />;
 };
 
 export interface WorkspaceProps {
@@ -96,8 +76,7 @@ export const Workspace = ({ scope, kind, words, filter, openItem, covered }: Wor
   const [railWidth, setRailWidth] = usePref(windowLayout, "railWidth");
   // oxlint-disable-next-line react/hook-use-state -- a per-mount constant: React's lazy initializer, no setter exists
   const [selection] = useState(createLibrarySelection);
-  const noteRef = useRef<OpenNote | null>(null);
-  useLeaveItem(noteRef);
+  useLeaveItem();
   const railRef = useRef<SidebarActions | null>(null);
 
   const folders = useQuery(queries.scopes()).data?.containers ?? [];
@@ -117,22 +96,36 @@ export const Workspace = ({ scope, kind, words, filter, openItem, covered }: Wor
     setListedScope(scopeKey);
   }
 
-  let placeholder: ListingPlaceholder = null;
-
-  if (listing.isPlaceholderData) {
-    placeholder = listedScope === scopeKey ? "same-scope" : "other-scope";
-  }
+  const standing = listingStanding(
+    {
+      data: view,
+      error: listing.error,
+      fetchStatus: listing.fetchStatus,
+      isPlaceholderData: listing.isPlaceholderData,
+    },
+    listedScope === scopeKey,
+  );
 
   const selected = useStore(selection.store, (state) => state.selected);
   const picked = selectedIn(selected, view ?? NOTHING_LISTED);
 
-  const selectedUnder = useRef(scopeKey);
+  const selectionKey = JSON.stringify({ filter, kind, scope, words });
+  const selectedUnder = useRef(selectionKey);
   useEffect(() => {
-    if (selectedUnder.current !== scopeKey) {
-      selectedUnder.current = scopeKey;
+    if (selectedUnder.current !== selectionKey) {
+      selectedUnder.current = selectionKey;
       selection.apply({ kind: "clear" });
     }
-  }, [scopeKey, selection]);
+  }, [selectionKey, selection]);
+
+  const shownKey = JSON.stringify({ covered, filter, kind, openItem, scope, words });
+  const railShownAt = useRef(shownKey);
+  useEffect(() => {
+    if (railShownAt.current !== shownKey) {
+      railShownAt.current = shownKey;
+      railRef.current?.dismiss();
+    }
+  }, [shownKey]);
 
   const spent =
     selected.kind === "scope" && view !== undefined && view.total <= selected.except.size;
@@ -184,7 +177,8 @@ export const Workspace = ({ scope, kind, words, filter, openItem, covered }: Wor
   });
 
   const viewContext = () => {
-    const told = placeholder === null ? picked : selectedIn(selected, NOTHING_LISTED);
+    const own = standing.kind === "answered" && standing.from === "own";
+    const told = own ? picked : selectedIn(selected, NOTHING_LISTED);
 
     return viewContextOf({
       kind,
@@ -225,11 +219,7 @@ export const Workspace = ({ scope, kind, words, filter, openItem, covered }: Wor
                 <WorkspaceMain
                   listId={listId}
                   openItem={openItem}
-                  view={view}
-                  placeholder={placeholder}
-                  onNote={(opened) => {
-                    noteRef.current = opened;
-                  }}
+                  listing={standing}
                   library={
                     <LibraryView
                       scope={scope}
@@ -240,12 +230,7 @@ export const Workspace = ({ scope, kind, words, filter, openItem, covered }: Wor
                             void listing.fetchNextPage();
                           }
                         },
-                        placeholder,
-                        standing: cellStanding({
-                          data: view,
-                          error: listing.error,
-                          fetchStatus: listing.fetchStatus,
-                        }),
+                        standing,
                       }}
                       kind={kind}
                       words={words}
@@ -266,13 +251,7 @@ export const Workspace = ({ scope, kind, words, filter, openItem, covered }: Wor
                 )}
               </SidebarInset>
               <Sidebar side="right" label="Panel" className="h-full print:hidden">
-                <Panel
-                  itemId={panelItem}
-                  viewContext={viewContext}
-                  flushOpen={async () => {
-                    await noteRef.current?.holds();
-                  }}
-                />
+                <Panel itemId={panelItem} viewContext={viewContext} />
               </Sidebar>
             </SidebarProvider>
           </SidebarInset>

@@ -2,17 +2,17 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { skipWhenSignedIn } from "#/lib/auth-server.ts";
-import { authPageSearchSchema } from "#/lib/next-path.ts";
+import { authPageReturn } from "#/lib/next-path.ts";
 
 import { SignUpForm } from "./sign-up-form.tsx";
 
 export const metadata: Metadata = { title: "Create an account" };
 
 const SignUpEntry = async ({ searchParams }: Pick<PageProps<"/app/sign-up">, "searchParams">) => {
-  const { next } = authPageSearchSchema.parse(await searchParams);
-  await skipWhenSignedIn(next);
+  const back = authPageReturn(await searchParams);
+  await skipWhenSignedIn(back);
 
-  return <SignUpForm next={next} />;
+  return <SignUpForm back={back} />;
 };
 
 const SignUpPage = ({ searchParams }: PageProps<"/app/sign-up">) => (

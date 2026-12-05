@@ -37,6 +37,7 @@ export type Built<T> = T extends readonly (infer E)[]
 export interface WriteScope {
   readonly tx: Tx;
   readonly accountId: string;
+  readonly actor: LibraryActor;
   readonly now: number;
   readonly seq: () => Promise<number>;
   readonly set: () => Promise<string | null>;
@@ -121,6 +122,7 @@ const scopeOf: (tx: Tx, writer: LibraryWriter, now: number, taken: Taken) => Wri
 ) =>
   ({
     accountId: writer.accountId,
+    actor: writer.actor,
     askJobs: async (asks) => {
       if (asks.length === 0) {
         return;

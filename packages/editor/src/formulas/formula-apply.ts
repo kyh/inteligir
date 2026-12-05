@@ -34,7 +34,7 @@ const applyFormulaEdit = (editor: SlateEditor, element: TElement, next: Pill) =>
   const at = editor.api.findPath(element);
 
   if (at === undefined) {
-    return;
+    return false;
   }
 
   const readers = respelled(pillEntries(editor.children), at, pillOf(element).name, next.name);
@@ -45,6 +45,8 @@ const applyFormulaEdit = (editor: SlateEditor, element: TElement, next: Pill) =>
       editor.tf.setNodes({ source: reader.source }, { at: reader.at });
     }
   });
+
+  return true;
 };
 
 export const namesBefore = (editor: SlateEditor, element: TElement) => {
@@ -68,12 +70,10 @@ export const nameReadElsewhere = (heldBefore: ReadonlySet<string>, entry: string
 
 /**
  * A pill's entry, applied: its new name and source, every pill that read its old name respelled,
- * and nothing for an entry the note cannot read.
+ * and nothing for an entry the note cannot read. Answers whether it applied.
  */
 export const submitFormulaEntry = (editor: SlateEditor, element: TElement, entry: string) => {
   const pill = pillFromEntryIn(editor, entry);
 
-  if (pill !== null) {
-    applyFormulaEdit(editor, element, pill);
-  }
+  return pill !== null && applyFormulaEdit(editor, element, pill);
 };

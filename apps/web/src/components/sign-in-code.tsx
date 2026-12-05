@@ -10,6 +10,13 @@ import { CONNECTION_FAILED } from "#/components/auth-submit.ts";
 
 type Refusal = string | null;
 
+type CodeStep =
+  | { readonly kind: "typing" | "sending" | "sent" | "checking" | "accepted" }
+  | { readonly kind: "refused"; readonly message: string };
+
+const afterResend = (refusal: Refusal) =>
+  (refusal === null ? { kind: "sent" } : { kind: "refused", message: refusal }) satisfies CodeStep;
+
 const LINK_BUTTON =
   "text-caption text-muted-foreground underline underline-offset-4 disabled:opacity-50";
 
@@ -27,26 +34,23 @@ export const SignInCode = ({
   onAccepted: () => void;
   onBack: () => void;
 }) => {
-  const [error, setError] = useState<Refusal>(null);
-  const [resent, setResent] = useState(false);
-  const [resending, setResending] = useState(false);
+  const [step, setStep] = useState<CodeStep>({ kind: "typing" });
 
   const verify = async (code: string) => {
-    setError(null);
+    setStep({ kind: "checking" });
     const refusal = await check(code).catch(() => CONNECTION_FAILED);
-    setError(refusal);
+    setStep(refusal === null ? { kind: "accepted" } : { kind: "refused", message: refusal });
 
     return refusal === null;
   };
 
   const sendAgain = async () => {
-    setResending(true);
-    setResent(false);
+    setStep({ kind: "sending" });
     const refusal = await resend().catch(() => CONNECTION_FAILED);
-    setResending(false);
-    setError(refusal);
-    setResent(refusal === null);
+    setStep((current) => (current.kind === "sending" ? afterResend(refusal) : current));
   };
+
+  const busy = step.kind === "sending" || step.kind === "checking" || step.kind === "accepted";
 
   return (
     <div className="grid gap-4">
@@ -66,25 +70,25 @@ export const SignInCode = ({
         verify={verify}
         onSuccess={onAccepted}
       />
-      <AuthError message={error} />
-      {resent ? (
+      <AuthError message={step.kind === "refused" ? step.message : null} />
+      {step.kind === "sent" ? (
         <output className="block text-center text-caption text-muted-foreground">
           Sent a new code.
         </output>
       ) : null}
       <div className="flex justify-between">
-        <button type="button" className={LINK_BUTTON} onClick={onBack}>
+        <button type="button" className={LINK_BUTTON} disabled={busy} onClick={onBack}>
           Use a different email
         </button>
         <button
           type="button"
           className={LINK_BUTTON}
-          disabled={resending}
+          disabled={busy}
           onClick={() => {
             void sendAgain();
           }}
         >
-          {resending ? "Sending…" : "Send a new code"}
+          {step.kind === "sending" ? "Sending…" : "Send a new code"}
         </button>
       </div>
     </div>

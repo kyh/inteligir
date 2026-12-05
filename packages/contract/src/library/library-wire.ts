@@ -73,6 +73,11 @@ export const threadRowSchema = z.object({
   updatedAt: instant,
 });
 
+export const threadAnswerSchema = z.object({
+  status: z.enum(THREAD_STATUSES),
+  threadId: idSchema,
+});
+
 export const threadEventRowSchema = z.object({
   at: instant,
   event: z.json(),

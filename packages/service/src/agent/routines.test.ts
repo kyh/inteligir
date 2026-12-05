@@ -180,6 +180,27 @@ dbSuite("routines", () => {
     assert.strictEqual(thread?.title, "Weekly recap");
   });
 
+  it("names a run's conversation only while it is kept", async () => {
+    const { accountId, library } = await personalLibrary();
+    const { id } = await library.routines.save({ ...weeklyRecap(), opId: randomUUID() });
+
+    const started = await runRoutine(runtime, await recordOf(accountId, id), {
+      at: Date.now(),
+      trigger: "manual",
+    });
+
+    await platform.turnsSettled();
+    assert.ok(started.threadId !== null);
+
+    await library.agent.delete({ threadId: started.threadId });
+
+    const { routines } = await library.routines.list();
+    assert.partialDeepStrictEqual(routines, [{ lastRun: { status: "started", threadId: null } }]);
+    assert.partialDeepStrictEqual(await library.routines.runs({ id }), {
+      runs: [{ status: "started", threadId: null }],
+    });
+  });
+
   it("keeps a failed run when the agent is off, and only the latest runs", async () => {
     const { accountId, library } = await personalLibrary();
     const { id } = await library.routines.save({ ...weeklyRecap(), opId: randomUUID() });

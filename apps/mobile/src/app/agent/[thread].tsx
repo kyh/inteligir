@@ -110,9 +110,10 @@ const Block = ({ block, live }: { block: ThreadBlock; live: boolean }) => {
 const Conversation = ({ threadId }: { threadId: string }) => {
   const { queries } = useLibrary();
   const followed = useThreadEvents(threadId);
-  const { blocks, underWay } = conversationOf(followed?.rows ?? [], followed?.draft ?? "");
+  const { blocks, status } = conversationOf(followed?.rows ?? [], followed?.draft ?? "");
+  const underWay = status === "running";
   const cancel = useMutation(queries.library.agent.cancel.mutationOptions());
-  const state = statusWords(underWay ? "running" : "idle");
+  const state = statusWords(status);
   const failure = cancel.error;
 
   return (

@@ -31,12 +31,15 @@ export const memoryNotes = () => {
   let gate: SaveGate = "answer";
   let reads = 0;
   const kept = new Map<string, UnsentNote>();
+  let deviceFull = false;
 
   const unsent: UnsentNotes = {
     read: (itemId) => kept.get(itemId) ?? null,
     write: (itemId, note) => {
       if (note === null) {
         kept.delete(itemId);
+      } else if (deviceFull) {
+        return false;
       } else {
         kept.set(itemId, note);
       }
@@ -150,6 +153,9 @@ export const memoryNotes = () => {
       });
     },
     sent,
+    fillDevice: () => {
+      deviceFull = true;
+    },
     gate: (next: SaveGate) => {
       gate = next;
     },

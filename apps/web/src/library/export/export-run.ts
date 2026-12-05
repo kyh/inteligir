@@ -39,7 +39,7 @@ const IDLE: ExportRun = { kind: "idle" };
 
 type Running = Extract<ExportRun, { kind: "listing" | "writing" }>;
 
-const isRunning = (run: ExportRun): run is Running =>
+export const isRunning = (run: ExportRun): run is Running =>
   run.kind === "listing" || run.kind === "writing";
 
 const afterNews = (news: Extract<ExportMove, { kind: "heard" }>["news"]) => {

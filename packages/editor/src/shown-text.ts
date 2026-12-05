@@ -18,7 +18,7 @@ export const shownText: (node: Descendant) => string = (node: Descendant) => {
   switch (node.type) {
     case "mention": {
       const key = stringProp(node, "key");
-      const now = key === undefined ? undefined : libraryTitles.getState().byId.get(key);
+      const now = key === undefined ? undefined : libraryTitles.getState()?.byId.get(key);
 
       return shownTitle(now ?? stringProp(node, "value") ?? "");
     }

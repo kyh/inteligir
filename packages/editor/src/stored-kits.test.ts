@@ -7,7 +7,7 @@ import type { PlateEditor } from "platejs/react";
 
 import type { BodyBlock } from "@repo/contract/library/derive-item";
 
-import { blocksOfValue, editorValueOf } from "@repo/editor/headless/body/note-blocks";
+import { bodyOfValue, editorValueOf } from "@repo/editor/headless/body/note-blocks";
 import { pillEntries } from "@repo/editor/headless/formulas/pill-nodes";
 import { BASE_KIT } from "@repo/editor/headless/kits/base-kit";
 import { EDITOR_KIT } from "@repo/editor/kits/editor-kit";
@@ -39,9 +39,9 @@ const SEEDED: BodyBlock[] = [
 ];
 
 const reopened = (blocks: readonly BodyBlock[]) =>
-  blocksOfValue(
+  bodyOfValue(
     createSlateEditor({ nodeId: true, plugins: BASE_KIT, value: editorValueOf(blocks) }).children,
-  );
+  ).blocks;
 
 const mounted = (kit: readonly AnyPluginConfig[]) => {
   const device: PlateEditor = createPlateEditor({
@@ -51,7 +51,7 @@ const mounted = (kit: readonly AnyPluginConfig[]) => {
   });
 
   const agree = () => {
-    const saved = blocksOfValue(device.children);
+    const saved = bodyOfValue(device.children).blocks;
     assert.deepStrictEqual(reopened(saved), saved);
   };
 
@@ -63,7 +63,7 @@ for (const [_, kit] of KITS) {
     it("opens a stored note holding what the library's own editor opens, with nothing to save", () => {
       const { agree, device } = mounted(kit);
       agree();
-      assert.deepStrictEqual(blocksOfValue(device.children), reopened(SEEDED));
+      assert.deepStrictEqual(bodyOfValue(device.children).blocks, reopened(SEEDED));
     });
 
     it("stores what a person types, inserts and undoes, a pill's display with its source", () => {

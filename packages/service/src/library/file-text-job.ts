@@ -59,7 +59,10 @@ export const transcribedVideo = (fields: Read) =>
 
 const asksText = ({ before, fields }: Landed) =>
   readsText(fields) &&
-  (before === null || before.kind !== fields.kind || before.originalSha !== fields.originalSha);
+  (before === null ||
+    before.deletedAt !== null ||
+    before.kind !== fields.kind ||
+    before.originalSha !== fields.originalSha);
 
 const asksVideo = ({ before, fields }: Landed) => {
   const video = transcribedVideo(fields);
@@ -67,13 +70,16 @@ const asksVideo = ({ before, fields }: Landed) => {
   return video !== null && (before === null || transcribedVideo(before) !== video) ? video : null;
 };
 
+export const fileTextJobId = (itemId: string) => `file-text:${itemId}`;
+
 const askOf = (payload: FileTextJob) => ({
-  id: `file-text:${payload.itemId}`,
+  id: fileTextJobId(payload.itemId),
   kind: "file-text" as const,
   payload,
 });
 
-const asksOf = (landed: Landed) => {
+/** The read a landing owes: a file's words once its item holds a new file, a video's once it is read. */
+export const fileTextAsksOf = (landed: Landed) => {
   const sha = shownFileSha(landed.fields);
   const video = asksVideo(landed);
 
@@ -82,14 +88,6 @@ const asksOf = (landed: Landed) => {
   }
 
   return video === null ? [] : [askOf({ again: false, itemId: landed.id, video })];
-};
-
-export const askFileTexts = async (scope: WriteScope, items: readonly Landed[]) => {
-  const asks = items.flatMap(asksOf);
-
-  if (asks.length > 0) {
-    await scope.askJobs(asks);
-  }
 };
 
 export const askFileTextAgain = async (scope: WriteScope, itemId: string, sha: string) => {

@@ -270,14 +270,12 @@ const changesOf = (pieces: readonly Piece[], ports: EditPorts) => {
       wiki: links.wiki,
     });
 
-    if (!read.ok && read.reason.kind === "failed") {
-      return { edit: piece.edit, error: read.reason.error, kind: "failed" } satisfies EditOutcome;
-    }
-
-    if (!read.ok || read.refused > 0) {
-      const kind = read.ok ? "unstorable" : "too-deep";
-
-      return { kind: "refused", refusal: { edit: piece.edit, kind } } satisfies EditOutcome;
+    if (!read.ok) {
+      return (
+        read.reason.kind === "failed"
+          ? { edit: piece.edit, error: read.reason.error, kind: "failed" }
+          : { kind: "refused", refusal: { edit: piece.edit, kind: read.reason.kind } }
+      ) satisfies EditOutcome;
     }
 
     lined.set(piece, lineUp(piece.blocks, read.blocks));

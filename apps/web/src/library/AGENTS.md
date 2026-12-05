@@ -28,14 +28,22 @@ links; `shell/desktop-bridge.ts` the Mac app's update.
   tab, so every screen shares one cache, and an answer of what moved reaches a family by oRPC's
   key, never one of ours.
   `apps/web/src/library/cloud/library-queries.ts`.
-- **A write is mutation options beside the reads, and says how it went once.** Its refusal is said
-  by the write's options or by the flow that awaits it, never by a callback handed to `mutate`,
-  since TanStack drops that with the screen that asked.
-  `apps/web/src/library/cloud/library-writes.ts`.
+- **A write is mutation options beside the reads, and says how it went once.** Its refusal and its
+  success are said by the write's options or by the flow that awaits it, never by a callback handed
+  to `mutate`, since TanStack drops that with the screen that asked. A write over what a listing or
+  the scopes show (items, folders, tags, views, a sweep) spreads `queued`, one scope whose read
+  again waits for the queue to empty, since a read settled under another write's overlay draws it
+  away. `apps/web/src/library/cloud/library-writes.ts`.
+- **A write refreshes the reads it moves by each procedure's key, never the agent router's.**
+  `orpc.library.agent.key()` also names the open conversation's stream, a query that answers only
+  as its stream ends, so a write awaiting that invalidation stays pending for as long as a turn
+  runs. `apps/web/src/library/settings/account-section.tsx`.
 - **A cell call pauses offline and says so.** Every query and write of the tab's client runs with
   `networkMode: "online"`, so offline it waits under `NEEDS_CONNECTION`, the one sentence every
-  device says, and a read's standing is one value, `cellStanding`; an import or export starts only
-  online, and a drop ends it. `apps/web/src/library/cloud/needs-connection.tsx`.
+  device says, and a read's standing is one value, `cellStanding`, whose answer says when it is
+  lent, kept from the read before while its own is asked, and a lent answer whose own read waits
+  offline needs a connection like any other; an import or export starts only online, and a drop
+  ends it. `apps/web/src/library/cloud/needs-connection.tsx`.
 - **The library is its own chunks and sheet, and catches up as its connection returns.** A site page
   loads none of it, since the tab is the root's `next/dynamic` import and the site's stylesheet is
   its groups' own; what moved is asked the moment the browser is back online or in front.
@@ -44,8 +52,9 @@ links; `shell/desktop-bridge.ts` the Mac app's update.
   unzips and plans, then asks how each note stands and lands a batch at a time, each id taken from
   the file, so closing the tab stops it, which the browser asks about while it runs, and choosing
   the file again carries on; read in the cloud, a zip waits in the file store as a second copy and
-  each job reads a page of it.
-  `apps/web/src/library/import/import-run.ts`.
+  each job reads a page of it. A reader moves the run only through `ImportProgress` (uploading,
+  planned, counted, landed), which holds the counts and tells the tab, so no reader can count
+  without telling. `apps/web/src/library/import/import-run.ts`.
 - **An import source is an id in `IMPORT_SOURCES`, its pick, and an `ImportReader` in `READERS`;
   a bookmark file is only a parse into `BookmarkRow`s for `bookmarkReader`.** The id's records fail
   to compile until the button and the reader are there, and a second bookmark format would
@@ -69,8 +78,9 @@ links; `shell/desktop-bridge.ts` the Mac app's update.
   so every write after that read is one a later answer names.
   `apps/web/src/library/library-tab.ts`.
 - **The tab asks before it loses the open item's edit.** Every move off the item asks the leave
-  gate before it pushes, Back or Forward puts the item's entry back until the person answers, and
-  the tab's close asks the browser's own prompt, since the item rides the URL; a leave waits for
+  gate before it pushes, Back or Forward steps back to the item's entry by the index each entry
+  carries, one `leaveAfter` step, and on Leave anyway steps again, so the stack stays as the browser
+  had it, and the tab's close asks the browser's own prompt, since the item rides the URL; a leave waits for
   the note to say it stored every edit, and only typing it couldn't save asks, and on a close only
   typing no save sent as the page goes carries (`OpenNote.unloadLoses`).
   `apps/web/src/library/item/leave-item.ts`.
@@ -97,7 +107,9 @@ links; `shell/desktop-bridge.ts` the Mac app's update.
   a scope and all but Deleted with the cell's count, a plain click moving the tab and any other the
   browser's, and a waiting call is the layout's one notice, since an online tab has nothing queued
   to report. Folders lists the scopes' containers, folders and lists both, each a scope of its own.
-  `apps/web/src/library/sidebar/rail.tsx`.
+  Its counts, views, folders and tags are one read of the scopes, drawn only from its answer;
+  unread, the rail says how that read stands, since a zero count and "No tags yet" would call a
+  library it could not read empty. `apps/web/src/library/sidebar/rail.tsx`.
 - **Folders is the library's tree: folders open with their lists and notes, the root's notes after
   the root's containers, and a note opens in place.** Containers come from the scopes and a note's
   rows from `listing.children` read only as its parent opens, so the sidebar holds no library-wide
@@ -119,12 +131,15 @@ links; `shell/desktop-bridge.ts` the Mac app's update.
 - **The panel starts closed, is flat-tabbed, and is dragged like the rail.** Info and the Agent,
   its width kept through the rail's own resize handle, so there is no second resize mechanism.
   `apps/web/src/library/panel/panel.tsx`.
-- **What the shell holds beside its address is one store the tab makes.** The panel's tab, ⌘P and
-  the agent's composer ride the page's library, since state in the workspace's hooks reaches a
-  screen only as a prop handed down. `apps/web/src/library/workspace-store.ts`.
+- **What the shell holds beside its address is one store the tab makes.** The panel's tab, ⌘P's words
+  (none while it is closed, so Settings and the agent put it away whole), the agent's composer and
+  the open note, which the leave gate, Undo and the agent's holds read, ride the page's library,
+  since state in the workspace's hooks reaches a screen only as a prop handed down. `apps/web/src/library/workspace-store.ts`.
 - **The panel opens through its sidebar's own handle.** A reveal and a toggle ask the provider,
   which holds the window's pref above 768px and a sheet's open below it, since a write of the pref
-  alone opens nothing in a narrow window. `apps/web/src/library/workspace-store.ts`.
+  alone opens nothing in a narrow window; the rail's sheet is dismissed through the same handle once
+  the tab moves or Settings covers it, since a row chosen in a narrow window should show what it
+  chose. `apps/web/src/library/workspace-store.ts`, `apps/web/src/library/workspace.tsx`.
 - **Where the tab is rides the URL, and Settings covers a workspace that stays mounted.** The scope
   (`?scope=inbox`, `?folder=<id>`, `?tag=<name>`), the kind, the filter (`?saved=`, `?site=`, `?highlights=1`), a search's words (`?q=`) and the open item are flat
   parameters, each move a shallow `pushState` Next renders nothing for, so Back and Forward walk
@@ -159,12 +174,22 @@ links; `shell/desktop-bridge.ts` the Mac app's update.
   mount drops the worker and file it was handed and loads again forever; a worker per document,
   since pdf.js breaks a shared port once a document is put away; core-js fills in what pdf.js's
   build calls before every browser has it. `apps/web/src/library/item/pdf/pdf-viewer.tsx`.
+- **A scope's listing stands as one value, `listingStanding`.** A read's standing whose answer
+  names whose rows it holds: the scope's own, or those of the listing the tab left, of the same
+  scope under another kind or order or of another scope, lent so a scope on its way draws no
+  skeleton, and asked instead when that listing was empty; the count, the kinds, the selection's
+  target and the agent's context each read that one field, since a placeholder flag carried
+  beside the standing lets a screen draw the scope left as the answer of one pressed offline.
+  `apps/web/src/library/library/listing.ts`.
 - **A list's scope draws its view, grouped by its select, not the grid, and an item opens beside
   it.** The groups are `groupsOf`'s, the empty ones offered while the list groups so a note can be
   made in any; moving a row, by its menu or a drag onto a group, is one property op, and a new note
-  in a group is made and then set. With an item open the list keeps its column, its width dragged
-  and kept as `listWidth`, and ⌘[ and ⌘] step through its rows in the order drawn, since a list is
-  worked down row by row. `apps/web/src/library/library/list-view.tsx`,
+  in a group is made and then set by `newNoteIn`, which opens it however the setting goes, since
+  a refused setting leaves a note that was made. With an item open the list keeps its column, its width dragged
+  and kept as `listWidth` once the drag ends, however it ends, and ⌘[ and ⌘] step through its rows in the order drawn, since a list is
+  worked down row by row. It takes the scope's listing as the grid does, by its standing, and
+  draws only its own scope's rows (`ownScopeOnly`), so a list on its way, offline or unread says
+  so and is never called empty. `apps/web/src/library/library/list-view.tsx`,
   `apps/web/src/library/item/list-split.tsx`.
 - **A list's properties are edited in one popover and land as one `items.setList`.** A rename
   carries `renames`, so what the list holds keeps its values; a deleted property leaves values in
@@ -173,17 +198,20 @@ links; `shell/desktop-bridge.ts` the Mac app's update.
 - **The grid's selection is a store, of ids or of its scope less those left out.** Finder's
   grammar, a click selecting and a double-click opening, and ⌘A names the scope, read or not, since
   the grid holds only the pages it read; an id the listing no longer shows selects nothing, so no
-  effect prunes it id by id, a move to another scope or a scope selection left with no item clears
-  it whole, and the store outlives an open item, since the selection is the panel's subject and the
-  agent's context. `apps/web/src/library/library/library-selection.ts`.
+  effect prunes it id by id, a move to another scope or kind or a scope selection left with no item
+  clears it whole, since a scope selection reads the kind shown when a verb runs and would name
+  what the chip moved to, and the store outlives an open item, since the selection is the panel's
+  subject and the agent's context. `apps/web/src/library/library/library-selection.ts`.
 - **A verb that makes several calls is one run, under one toast with Stop.** A chunk of the items
   the device named or one link or file a call, in order, a failure saying how far it got beside
   Delete's Undo of what went, and a delete of more than fifty asks first, since a loop of a verb's
-  own says less of what landed. `apps/web/src/library/library/bulk-actions.ts`.
+  own says less of what landed. The run is one `BulkState` moved by `bulkAfter`, and the toast only
+  shows it (`bulkShown`). `apps/web/src/library/library/bulk-actions.ts`.
 - **A verb over a scope the grid read only in part is one ask, which the cell lands.** The device
-  holds no id past its pages, so the toast says what the cell took and the grid follows the cell,
-  with no Stop and no Undo of items it never named; Empty Deleted is one, and a selection the grid
-  read whole goes by id. `apps/web/src/library/library/library-verbs.ts`.
+  holds no id past its pages, so it is a run of one call, shown from the first, whose toast says
+  what the cell took, and the grid follows the cell, with no Stop and no Undo of items it never
+  named; Empty Deleted is one, and a selection the grid read whole goes by id.
+  `apps/web/src/library/library/library-verbs.ts`.
 - **A save from the window is a paste or a drop that no field claimed.** Each link and file goes
   where the grid's scope saves, and a file past 100 MB is refused before a byte is queued, since the
   grid has no save field of its own. `apps/web/src/library/library/capture/window-capture.ts`.

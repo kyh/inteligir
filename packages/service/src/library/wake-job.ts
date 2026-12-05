@@ -1,61 +1,33 @@
+import { sameJson } from "@repo/contract/library/canonical-json";
+import type { LibraryItemFields } from "@repo/contract/library/library-item";
 import { z } from "zod";
 
-import type { JobRun } from "./job-queue.ts";
-import { readItem } from "./library-rows.ts";
-import { writeLibrary } from "./library-store.ts";
-import type { WriteScope } from "./library-store.ts";
-import { landFields } from "./library-writes.ts";
-
-const WAKE_TRIES = 6;
-
-const wakeJobSchema = z.strictObject({
+export const wakeJobSchema = z.strictObject({
   itemId: z.string().min(1).max(128),
   until: z.number().int().nonnegative(),
 });
 
-type WakeJob = z.infer<typeof wakeJobSchema>;
+export type WakeJob = z.infer<typeof wakeJobSchema>;
 
-const wokenSchema = z.enum(["woken", "stale"]);
+type Snoozable = Pick<LibraryItemFields, "inbox">;
 
-export const askWakes = async (scope: WriteScope, ids: readonly string[], until: number) => {
-  await scope.askJobs(
-    ids.map((itemId) => ({
-      afterMs: Math.max(0, until - scope.now),
-      id: `wake:${itemId}`,
-      kind: "wake" as const,
-      payload: { itemId, until } satisfies WakeJob,
-    })),
-  );
-};
+interface Landed {
+  readonly id: string;
+  readonly before: Snoozable | null;
+  readonly fields: Snoozable;
+}
 
-export const WAKE_RUN: JobRun<WakeJob> = {
-  payload: wakeJobSchema,
-  run: async ({ itemId, until }, { accountId }) => {
-    const landed = await writeLibrary(
-      { accountId, actor: { kind: "fill" } },
-      { answer: wokenSchema, opId: undefined },
-      async (scope) => {
-        const held = await readItem(scope.tx, scope.accountId, itemId);
-        const inbox = held?.fields.inbox;
+/** The wake a landing owes: one for an item it leaves snoozed at a time it did not wait on before. */
+export const wakeAsksOf = ({ before, fields, id }: Landed, now: number) => {
+  const { inbox } = fields;
 
-        if (held === null || inbox?.state !== "snoozed" || inbox.until !== until) {
-          return "stale";
-        }
+  if (inbox.state !== "snoozed" || (before !== null && sameJson(before.inbox, inbox))) {
+    return [];
+  }
 
-        await landFields(scope, held, { ...held.fields, inbox: { state: "new" } });
+  const payload: WakeJob = { itemId: id, until: inbox.until };
 
-        return "woken";
-      },
-    );
-
-    return !landed.ok && landed.refusal.kind === "busy" ? "retry" : "done";
-  },
-  tries: {
-    exhausted: async ({ itemId }) => {
-      await Promise.resolve();
-      console.warn({ event: "wake-gave-up", itemId });
-    },
-    kind: "at-most",
-    max: WAKE_TRIES,
-  },
+  return [
+    { afterMs: Math.max(0, inbox.until - now), id: `wake:${id}`, kind: "wake" as const, payload },
+  ];
 };

@@ -4,7 +4,7 @@ import {
   Pencil01 as PencilIcon,
   Trash01 as Trash2Icon,
 } from "@untitledui/icons";
-import { useEditorRef, useElement, useReadOnly, useSelected } from "platejs/react";
+import { useEditorRef, useElement, useSelected } from "platejs/react";
 
 import { cn } from "@repo/ui/lib/cn";
 import { isImeComposing } from "@repo/ui/lib/ime";
@@ -12,13 +12,14 @@ import { surfaceClasses } from "@repo/ui/lib/surface-classes";
 import { Button } from "@repo/ui/components/button";
 
 import { stringProp } from "@repo/editor/headless/node-props";
+import { useFrozen } from "@repo/editor/nodes/rich-block-lock";
 
 const BUTTON_CLASS = "rounded-md text-muted-foreground [&_svg:not([class*='size-'])]:size-3.5";
 
 export const MediaToolbar = () => {
   const editor = useEditorRef();
   const element = useElement();
-  const readOnly = useReadOnly();
+  const frozen = useFrozen();
   const selected = useSelected();
   const [editing, setEditing] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -36,7 +37,7 @@ export const MediaToolbar = () => {
     setEditing(false);
   }
 
-  if (readOnly) {
+  if (frozen) {
     return null;
   }
 

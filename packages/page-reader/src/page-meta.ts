@@ -163,6 +163,8 @@ const ldImages = (node: JsonLdNode) =>
 
 export interface HeadReading {
   base: string;
+  description: string | null;
+  title: string | null;
   images: (string | null)[];
   oembed: string | null;
   lang: string | null;
@@ -175,6 +177,7 @@ export const readHead = (document: Document, pageUrl: string) => {
 
   return {
     base,
+    description: metaContent(document, [...property("description"), ...property("og:description")]),
     images: [
       metaContent(document, property("og:image:secure_url")),
       metaContent(document, property("og:image")),
@@ -190,6 +193,10 @@ export const readHead = (document: Document, pageUrl: string) => {
         ?.getAttribute("href") ?? "",
       base,
     ),
+    title:
+      metaContent(document, property("og:title")) ??
+      document.querySelector("head > title")?.textContent ??
+      null,
   } satisfies HeadReading;
 };
 
@@ -204,12 +211,13 @@ export const pageFactsOf = (head: HeadReading, extracted: ExtractedMeta) => {
 
   return {
     author: oneLine(extracted.author, AUTHOR_MAX),
-    description: oneLine(extracted.description, DESCRIPTION_MAX),
+    description:
+      oneLine(extracted.description, DESCRIPTION_MAX) ?? oneLine(head.description, DESCRIPTION_MAX),
     images: [...new Set(images)].slice(0, IMAGES_MAX),
     lang: oneLine(head.lang, 35),
     oembed: head.oembed,
     published: publishedOf(extracted.published),
     site: oneLine(extractedSite, SITE_MAX),
-    title: oneLine(extracted.title, TITLE_MAX),
+    title: oneLine(extracted.title, TITLE_MAX) ?? oneLine(head.title, TITLE_MAX),
   } satisfies PageFacts;
 };

@@ -269,6 +269,34 @@ describe("a zip of notes read on the device", () => {
     );
   });
 
+  it("tells how many files it has sent up, then how many it has added", async () => {
+    const library = fakeCell();
+    const news: ImportNews[] = [];
+    await readImport(
+      { file: await zipOf(lonePdfs(3)), source: "markdown" },
+      library.cell,
+      (heard) => {
+        news.push(heard);
+      },
+    );
+    assert.deepStrictEqual(
+      news.flatMap((heard) => (heard.kind === "reading" ? [] : [heard.kind])),
+      ["keeping", "keeping", "keeping", "keeping", "landing", "landing", "landing", "done"],
+    );
+    assert.deepStrictEqual(news.at(4), { kind: "keeping", kept: 3, total: 3 });
+  });
+
+  it("sends up nothing again, and tells no files sent, when the same zip is read again", async () => {
+    const library = fakeCell();
+    const zip = await zipOf(lonePdfs(3));
+    await read(library.cell, zip, "markdown");
+    const news: ImportNews[] = [];
+    await readImport({ file: zip, source: "markdown" }, library.cell, (heard) => {
+      news.push(heard);
+    });
+    assert.ok(news.every((heard) => heard.kind !== "keeping"));
+  });
+
   it("keeps no file after the library refuses one as full, and lands nothing", async () => {
     const library = fakeCell();
     const slow = slowKeeps(library.cell, 2);

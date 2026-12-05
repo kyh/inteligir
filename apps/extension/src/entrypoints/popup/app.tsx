@@ -1,108 +1,18 @@
 import { savesWaiting } from "@repo/client/waiting-saves";
-import { isWebUrl } from "@repo/contract/items/item-url";
-import { fieldLine } from "@repo/contract/items/saved-facts";
 import { Button } from "@repo/ui/components/button";
 import { Spinner } from "@repo/ui/components/spinner";
 import { Switch } from "@repo/ui/components/switch";
 import { Crop01, Expand01, Monitor01 } from "@untitledui/icons";
 import { Suspense, use, useState, useTransition } from "react";
 
-import { UNFILED } from "../../messages.ts";
-import type {
-  HeldSaves,
-  Outcome,
-  Outline,
-  Prefs,
-  ShotArea,
-  Status,
-  Subject,
-  WorkerAsks,
-} from "../../messages.ts";
-import { outcomeLine } from "../../outcome-copy.ts";
+import type { AskWorker, HeldSaves, Opening, Outcome, ShotArea } from "#/messages.ts";
+import { outcomeLine } from "#/outcome-copy.ts";
+import { Headline } from "./headline.tsx";
 import { SaveCard } from "./save-card.tsx";
 
-const UNSUPPORTED: Outcome = { kind: "refused", reason: "unsupported-page" };
-
-export interface ActiveTab {
-  readonly id: number;
-  readonly title: string | undefined;
-  readonly url: string | undefined;
-}
-
-type Opening =
-  | { readonly kind: "saved"; readonly answer: Outcome; readonly tabId: number | null }
-  | {
-      readonly kind: "card";
-      readonly subject: Subject | null;
-      readonly page: Subject | null;
-      readonly outline: Outline;
-    };
-
-type OpenedSave = Opening & {
-  readonly status: Status | null;
-  readonly held: HeldSaves;
-  readonly prefs: Prefs;
-};
-
-const NONE_HELD: HeldSaves = { refused: [], waiting: 0 };
-const NO_OUTLINE: Outline = { containers: [], tags: [] };
-
-const pageOf = (tab: ActiveTab | null) =>
-  tab === null || tab.url === undefined || !isWebUrl(tab.url)
-    ? null
-    : ({
-        kind: "page",
-        tabId: tab.id,
-        title: fieldLine(tab.title ?? null) ?? "",
-        url: tab.url,
-      } satisfies Subject);
-
-type OpeningAsks = Pick<WorkerAsks, "save" | "status" | "saves" | "held" | "prefs" | "outline">;
-
-const opening = async (tab: ActiveTab | null, ask: OpeningAsks, prefs: Prefs) => {
-  const held = await ask.held();
-
-  if (held !== null || prefs.askFirst) {
-    const page = pageOf(tab);
-
-    return {
-      kind: "card",
-      outline: (await ask.outline()) ?? NO_OUTLINE,
-      page: held === null || held.tabId === page?.tabId ? page : null,
-      subject: held ?? page,
-    } satisfies Opening;
-  }
-
-  return {
-    answer: tab === null ? UNSUPPORTED : await ask.save(tab.id),
-    kind: "saved",
-    tabId: tab?.id ?? null,
-  } satisfies Opening;
-};
-
-export const saveOpenedTab = async (
-  activeTab: () => Promise<ActiveTab | null>,
-  ask: OpeningAsks,
-) => {
-  const [tab, prefs] = await Promise.all([activeTab(), ask.prefs()]);
-  const [opened, status] = await Promise.all([opening(tab, ask, prefs), ask.status()]);
-
-  return {
-    ...opened,
-    held: (await ask.saves()) ?? NONE_HELD,
-    prefs,
-    status,
-  } satisfies OpenedSave;
-};
-
-type RefusedAsks = Pick<WorkerAsks, "retry" | "discard">;
-
-type PopupAsks = RefusedAsks &
-  Pick<WorkerAsks, "file" | "shoot" | "selectArea" | "setPrefs" | "suggest">;
-
 export interface PopupProps {
-  ask: PopupAsks;
-  opened: Promise<OpenedSave>;
+  ask: AskWorker;
+  opened: Promise<Opening>;
   close: () => void;
 }
 
@@ -113,42 +23,7 @@ const Saving = () => (
   </p>
 );
 
-const Headline = ({ outcome, status }: { outcome: Outcome; status: Status | null }) => {
-  const line = outcomeLine(outcome);
-
-  if (line.signIn && status !== null) {
-    return (
-      <a
-        className="text-subtitle text-foreground underline"
-        href={status.signInUrl}
-        rel="noreferrer"
-        target="_blank"
-      >
-        {line.text}
-      </a>
-    );
-  }
-
-  if (outcome.kind === "saved") {
-    return (
-      <div className="flex flex-col gap-1">
-        <p className="text-subtitle text-foreground">{line.text}</p>
-        <p className="truncate text-body text-muted-foreground">{outcome.title}</p>
-      </div>
-    );
-  }
-
-  return (
-    <p
-      className="text-subtitle text-foreground"
-      role={outcome.kind === "refused" ? "alert" : "status"}
-    >
-      {line.text}
-    </p>
-  );
-};
-
-const HeldSavesList = ({ ask, first }: { ask: RefusedAsks; first: HeldSaves }) => {
+const HeldSavesList = ({ ask, first }: { ask: AskWorker; first: HeldSaves }) => {
   const [held, setHeld] = useState(first);
   const [asking, startAsking] = useTransition();
 
@@ -181,7 +56,7 @@ const HeldSavesList = ({ ask, first }: { ask: RefusedAsks; first: HeldSaves }) =
                     disabled={asking}
                     variant="tertiary"
                     onClick={() => {
-                      act(async () => await ask.retry(save.opId));
+                      act(async () => await ask("retry", { opId: save.opId }));
                     }}
                   >
                     Try again
@@ -190,7 +65,7 @@ const HeldSavesList = ({ ask, first }: { ask: RefusedAsks; first: HeldSaves }) =
                     disabled={asking}
                     variant="ghost"
                     onClick={() => {
-                      act(async () => await ask.discard(save.opId));
+                      act(async () => await ask("discard", { opId: save.opId }));
                     }}
                   >
                     Let it go
@@ -213,23 +88,14 @@ const SHOTS = [
   { area: "full", icon: Expand01, label: "Full page" },
 ] as const satisfies readonly { area: ShotArea; icon: unknown; label: string }[];
 
-const Captures = ({
-  ask,
-  tabId,
-  close,
-}: {
-  ask: Pick<WorkerAsks, "file" | "shoot" | "selectArea">;
-  tabId: number;
-  close: () => void;
-}) => {
+const Captures = ({ ask, tabId, close }: { ask: AskWorker; tabId: number; close: () => void }) => {
   const [said, setSaid] = useState<Outcome | null>(null);
   const [shooting, startShooting] = useTransition();
 
   const shoot = (area: ShotArea) => {
     setSaid(null);
     startShooting(async () => {
-      const shot = await ask.shoot(tabId, area);
-      setSaid(shot.kind === "shot" ? await ask.file(shot.subject, UNFILED) : shot);
+      setSaid(await ask("fileShot", { area, tabId }));
     });
   };
 
@@ -258,7 +124,7 @@ const Captures = ({
           disabled={shooting}
           onClick={() => {
             startShooting(async () => {
-              if (await ask.selectArea(tabId)) {
+              if ((await ask("selectArea", { draft: null, tabId })) !== null) {
                 close();
               }
             });
@@ -285,46 +151,47 @@ const Captures = ({
   );
 };
 
-const AskFirst = ({ ask, first }: { ask: Pick<WorkerAsks, "setPrefs">; first: Prefs }) => {
-  const [prefs, setPrefs] = useState(first);
+const AskFirst = ({ ask, first }: { ask: AskWorker; first: boolean }) => {
+  const [askFirst, setAskFirst] = useState(first);
 
   return (
     <section className="-mx-2.5 border-t border-border pt-3">
       <Switch
         label="Choose folder and tags before saving"
-        checked={prefs.askFirst}
-        onCheckedChange={(askFirst) => {
-          const next = { ...prefs, askFirst };
-          setPrefs(next);
-          void ask.setPrefs(next);
+        checked={askFirst}
+        onCheckedChange={(next) => {
+          setAskFirst(next);
+          void ask("setPrefs", { askFirst: next });
         }}
       />
     </section>
   );
 };
 
-const Lead = ({ ask, open, close }: { ask: PopupAsks; open: OpenedSave; close: () => void }) => {
-  if (open.kind === "saved") {
+const Lead = ({ ask, open, close }: { ask: AskWorker; open: Opening; close: () => void }) => {
+  const { lead } = open;
+
+  if (lead.kind === "said") {
     return (
       <>
-        <Headline outcome={open.answer} status={open.status} />
-        {open.tabId === null || open.answer.kind === "refused" ? null : (
-          <Captures ask={ask} tabId={open.tabId} close={close} />
+        <Headline outcome={lead.outcome} status={open.status} />
+        {lead.tabId === null || lead.outcome.kind === "refused" ? null : (
+          <Captures ask={ask} tabId={lead.tabId} close={close} />
         )}
       </>
     );
   }
 
-  return open.subject === null ? (
-    <Headline outcome={UNSUPPORTED} status={open.status} />
-  ) : (
+  return (
     <SaveCard
       ask={ask}
       close={close}
-      outline={open.outline}
-      page={open.page}
-      prefs={open.prefs}
-      subject={open.subject}
+      draft={lead.draft}
+      outline={lead.outline}
+      page={lead.page}
+      lastFolderId={open.prefs.folderId}
+      status={open.status}
+      subject={lead.subject}
     />
   );
 };
@@ -351,7 +218,7 @@ const Opened = ({ ask, opened, close }: PopupProps) => {
         </>
       )}
       <HeldSavesList ask={ask} first={held} />
-      {account === null ? null : <AskFirst ask={ask} first={prefs} />}
+      {account === null ? null : <AskFirst ask={ask} first={prefs.askFirst} />}
     </>
   );
 };

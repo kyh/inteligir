@@ -14,7 +14,7 @@ afterEach(() => {
 });
 
 const lifeOver = (deep = false) => {
-  const life = notePageLife({ deep });
+  const life = notePageLife({ deep, focus: false });
   const heard = { asked: 0, left: 0 };
   let discard: (() => void) | null = null;
 
@@ -179,5 +179,18 @@ describe("a note page's life", () => {
     assert.strictEqual(kind(), "editing");
     life.answer({ ask: 1, holds: true });
     assert.strictEqual(kind(), "editing");
+  });
+
+  it("focuses a new note once, not again when its released page is drawn on the way back", () => {
+    const life = notePageLife({ deep: false, focus: true });
+    assert.strictEqual(life.get().focus, true);
+    life.report("reading");
+    assert.strictEqual(life.get().focus, true, "kept while the page stays drawn");
+
+    life.place(true);
+    assert.strictEqual(life.get().life.kind, "released");
+    life.place(false);
+    assert.strictEqual(life.get().life.kind, "reading");
+    assert.strictEqual(life.get().focus, false);
   });
 });

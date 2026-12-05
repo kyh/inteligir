@@ -2,99 +2,234 @@ import { refusalText } from "@repo/contract/rpc/refusal-text";
 import { toast } from "@repo/ui/lib/toast";
 import { formatCount } from "@repo/ui/lib/plural";
 
-const chunksOf = <T>(items: readonly T[], size: number) => {
-  const chunks: T[][] = [];
-
-  for (let start = 0; start < items.length; start += size) {
-    chunks.push(items.slice(start, start + size));
-  }
-
-  return chunks;
-};
-
 interface ToastAction {
   readonly label: string;
   readonly onClick: () => void;
 }
 
-export interface BulkRun<T> {
-  readonly items: readonly T[];
-  readonly chunk: number;
+export interface BulkCall {
+  readonly size: number;
+  readonly run: () => Promise<number>;
+}
+
+export interface BulkWords {
   readonly verb: string;
   readonly past: string;
   readonly noun?: string;
-  readonly show?: "many" | "always";
-  readonly run: (chunk: readonly T[]) => Promise<number>;
   readonly done: (count: number) => string;
+}
+
+export interface BulkJob extends BulkWords {
+  readonly calls: readonly BulkCall[];
+  readonly show?: "many" | "always";
   readonly action?: () => ToastAction | undefined;
 }
 
-const noneLanded = <T>(total: number, { noun = "item", past }: BulkRun<T>) =>
+export type BulkState =
+  | {
+      readonly kind: "running";
+      readonly total: number;
+      readonly asked: number;
+      readonly landed: number;
+      readonly stopping: boolean;
+    }
+  | { readonly kind: "landed"; readonly total: number; readonly landed: number }
+  | { readonly kind: "stopped"; readonly total: number; readonly landed: number }
+  | {
+      readonly kind: "failed";
+      readonly total: number;
+      readonly landed: number;
+      readonly error: unknown;
+    };
+
+export type BulkMove =
+  | { readonly kind: "ask"; readonly size: number }
+  | { readonly kind: "answer"; readonly count: number }
+  | { readonly kind: "refuse"; readonly error: unknown }
+  | { readonly kind: "stop" }
+  | { readonly kind: "finish" };
+
+export const chunkedCalls = <T>(
+  items: readonly T[],
+  size: number,
+  run: (chunk: readonly T[]) => Promise<number>,
+) => {
+  const calls: BulkCall[] = [];
+  const step = Math.max(1, size);
+
+  for (let start = 0; start < items.length; start += step) {
+    const chunk = items.slice(start, start + step);
+    calls.push({ run: async () => await run(chunk), size: chunk.length });
+  }
+
+  return calls;
+};
+
+export const bulkStarted = (total: number) =>
+  ({ asked: 0, kind: "running", landed: 0, stopping: false, total }) satisfies BulkState;
+
+export const bulkAfter = (state: BulkState, move: BulkMove) => {
+  if (state.kind !== "running") {
+    return state;
+  }
+
+  const { landed, total } = state;
+
+  switch (move.kind) {
+    case "ask": {
+      return (
+        state.stopping
+          ? { kind: "stopped", landed, total }
+          : { ...state, asked: state.asked + move.size }
+      ) satisfies BulkState;
+    }
+
+    case "answer": {
+      return { ...state, landed: landed + Math.max(0, move.count) } satisfies BulkState;
+    }
+
+    case "refuse": {
+      return { error: move.error, kind: "failed", landed, total } satisfies BulkState;
+    }
+
+    case "stop": {
+      return { ...state, stopping: true } satisfies BulkState;
+    }
+
+    case "finish": {
+      return { kind: "landed", landed, total } satisfies BulkState;
+    }
+
+    default: {
+      throw new Error(`unexpected ${String(move satisfies never)}`);
+    }
+  }
+};
+
+type BulkShown =
+  | { readonly kind: "loading"; readonly sentence: string; readonly stop: boolean }
+  | { readonly kind: "success" | "info" | "error"; readonly sentence: string };
+
+const noneLanded = (total: number, { noun = "item", past }: BulkWords) =>
   total === 1
     ? `That ${noun} couldn't be ${past}.`
     : `None of these ${formatCount(total)} ${noun}s could be ${past}.`;
 
-export const runBulk = async <T>(job: BulkRun<T>) => {
-  const total = job.items.length;
+const stoppedAfter = (landed: number, total: number) =>
+  `Stopped after ${formatCount(landed)} of ${formatCount(total)}.`;
 
-  if (total === 0) {
-    return;
-  }
-
-  const calls = chunksOf(job.items, Math.max(1, job.chunk));
-  const shown = job.show === "always" || calls.length > 1;
-  const id = `bulk-${String(Date.now())}-${String(Math.random())}`;
-  let stop = false;
-  let asked = 0;
-  let landed = 0;
-
-  const stopButton: ToastAction = {
-    label: "Stop",
-    onClick: () => {
-      stop = true;
-    },
-  };
-
-  const close = (kind: "success" | "info" | "error", sentence: string) => {
-    toast[kind](sentence, {
-      action: landed > 0 ? job.action?.() : undefined,
-      duration: kind === "error" ? 6000 : 4000,
-      id,
-    });
-  };
-
-  const stopped = () => `Stopped after ${formatCount(landed)} of ${formatCount(total)}.`;
-
-  for (const [at, chunk] of calls.entries()) {
-    if (stop) {
-      close("info", stopped());
-
-      return;
+export const bulkShown = (state: BulkState, words: BulkWords) => {
+  switch (state.kind) {
+    case "running": {
+      return {
+        kind: "loading",
+        sentence: `${words.verb} ${formatCount(state.asked)} of ${formatCount(state.total)}…`,
+        stop: state.asked < state.total,
+      } satisfies BulkShown;
     }
 
-    asked += chunk.length;
+    case "landed": {
+      return (
+        state.landed === 0
+          ? { kind: "error", sentence: noneLanded(state.total, words) }
+          : { kind: "success", sentence: words.done(state.landed) }
+      ) satisfies BulkShown;
+    }
 
-    if (shown) {
-      toast.loading(`${job.verb} ${formatCount(asked)} of ${formatCount(total)}…`, {
-        action: at === calls.length - 1 ? undefined : stopButton,
+    case "stopped": {
+      return {
+        kind: "info",
+        sentence: stoppedAfter(state.landed, state.total),
+      } satisfies BulkShown;
+    }
+
+    case "failed": {
+      const reached =
+        state.landed === 0
+          ? noneLanded(state.total, words)
+          : stoppedAfter(state.landed, state.total);
+
+      return {
+        kind: "error",
+        sentence: `${reached} ${refusalText(state.error, "The library didn't answer.")}`,
+      } satisfies BulkShown;
+    }
+
+    default: {
+      throw new Error(`unexpected ${String(state satisfies never)}`);
+    }
+  }
+};
+
+export const driveBulk = async (
+  calls: readonly BulkCall[],
+  say: (state: BulkState, stop: () => void) => void,
+) => {
+  let total = 0;
+
+  for (const call of calls) {
+    total += call.size;
+  }
+
+  let state: BulkState = bulkStarted(total);
+
+  if (total === 0) {
+    return state;
+  }
+
+  const stop = () => {
+    state = bulkAfter(state, { kind: "stop" });
+  };
+
+  const moved = (move: BulkMove) => {
+    state = bulkAfter(state, move);
+    say(state, stop);
+
+    return state.kind === "running";
+  };
+
+  for (const call of calls) {
+    if (!moved({ kind: "ask", size: call.size })) {
+      return state;
+    }
+
+    let count = 0;
+
+    try {
+      count = await call.run();
+    } catch (error) {
+      moved({ error, kind: "refuse" });
+
+      return state;
+    }
+
+    state = bulkAfter(state, { count, kind: "answer" });
+  }
+
+  moved({ kind: "finish" });
+
+  return state;
+};
+
+export const runBulk = async (job: BulkJob) => {
+  const shown = job.show === "always" || job.calls.length > 1;
+  const id = `bulk-${String(Date.now())}-${String(Math.random())}`;
+
+  await driveBulk(job.calls, (state, stop) => {
+    const said = bulkShown(state, job);
+
+    if (said.kind !== "loading") {
+      toast[said.kind](said.sentence, {
+        action: state.landed > 0 ? job.action?.() : undefined,
+        duration: said.kind === "error" ? 6000 : 4000,
+        id,
+      });
+    } else if (shown) {
+      toast.loading(said.sentence, {
+        action: said.stop ? { label: "Stop", onClick: stop } : undefined,
         duration: Number.POSITIVE_INFINITY,
         id,
       });
     }
-
-    try {
-      landed += Math.min(chunk.length, Math.max(0, await job.run(chunk)));
-    } catch (error) {
-      const reached = landed === 0 ? noneLanded(total, job) : stopped();
-      close("error", `${reached} ${refusalText(error, "The library didn't answer.")}`);
-
-      return;
-    }
-  }
-
-  if (landed === 0) {
-    close("error", noneLanded(total, job));
-  } else {
-    close("success", job.done(landed));
-  }
+  });
 };

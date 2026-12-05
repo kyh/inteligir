@@ -4,7 +4,7 @@ import { beforeEach, describe, it } from "node:test";
 import { browser } from "wxt/browser";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 
-import type { Outcome, OutcomeReason } from "../messages.ts";
+import type { Outcome, OutcomeReason } from "#/messages.ts";
 import type { Saved } from "./cloud.ts";
 import { keepConnection, readConnection } from "./connection.ts";
 import { saveTab } from "./save-page.ts";
@@ -268,6 +268,18 @@ describe("a save that waits", () => {
     assert.partialDeepStrictEqual(cloud.links, [
       { note: "For Tuesday.", parent: { id: "folder-1" }, tags: ["reading"], url: PAGE_URL },
     ]);
+  });
+
+  it("moves and tags a page the library already held as the card said, once its kept save is sent", async () => {
+    const filing = { note: "", parentId: "folder-1", tags: ["reading"] };
+    const save = waiting();
+    await keepSave({ ...save, payload: { ...save.payload, filing } });
+    const cloud = fakeCloud({ saveLink: async () => savedAs("File over app", false) });
+    await sendQueued(depsWith(cloud));
+    assert.deepStrictEqual(cloud.organized, [
+      { addTags: ["reading"], ids: [savedAs("").item.id], parent: { id: "folder-1" } },
+    ]);
+    assert.deepStrictEqual(await queuedSaves(), []);
   });
 
   it("is sent with the empty title of a tab that gave none, a link with no name yet", async () => {

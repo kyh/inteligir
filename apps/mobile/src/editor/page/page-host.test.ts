@@ -254,8 +254,10 @@ describe("the note page's host", () => {
     const { first, host, reads, retitle } = pageOver();
     host.follow(first);
     await nextTask();
-    assert.strictEqual(libraryTitles.getState().targets.length, 1);
-    assert.partialDeepStrictEqual(libraryTitles.getState().targets, [{ id: NOTE, title: "Plans" }]);
+    assert.strictEqual(libraryTitles.getState()?.targets.length, 1);
+    assert.partialDeepStrictEqual(libraryTitles.getState()?.targets, [
+      { id: NOTE, title: "Plans" },
+    ]);
 
     host.follow({ ...first, moved: { ids: [NOTE], seq: 1 } });
     await nextTask();
@@ -265,8 +267,8 @@ describe("the note page's host", () => {
     host.follow({ ...first, moved: { ids: [OTHER], seq: 2 } });
     await nextTask();
     assert.strictEqual(reads(), 2);
-    assert.strictEqual(libraryTitles.getState().targets.length, 1);
-    assert.partialDeepStrictEqual(libraryTitles.getState().targets, [
+    assert.strictEqual(libraryTitles.getState()?.targets.length, 1);
+    assert.partialDeepStrictEqual(libraryTitles.getState()?.targets, [
       { id: OTHER, title: "Later" },
     ]);
   });

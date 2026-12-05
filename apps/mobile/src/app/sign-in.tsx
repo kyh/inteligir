@@ -33,37 +33,41 @@ const SignInScreen = () => {
   const [email, setEmail] = useState("");
   const [inviteCode, setInviteCode] = useState("");
   const [code, setCode] = useState("");
-  const [step, setStep] = useState<"details" | "code">("details");
   const nameInput = useRef<TextInput>(null);
   const emailInput = useRef<TextInput>(null);
   const inviteCodeInput = useRef<TextInput>(null);
-  const busy = signIn.kind === "signing-in";
+  const busy = signIn.status.kind === "busy";
   const creating = door === "sign-up";
-  const asking = step === "code";
+  const { step } = signIn;
+  const asking = step.kind === "code";
 
   const ready = asking
     ? code.trim().length === SIGN_IN_CODE_LENGTH
     : formReady(door, { email, inviteCode, name });
 
-  const reason =
+  const detailsReason =
     (session.kind === "signed-out" ? session.notice : null) ??
-    (asking ? `We sent a ${String(SIGN_IN_CODE_LENGTH)}-digit code to ${email.trim()}.` : null) ??
     (creating
       ? "Create your account with the invite code you were sent."
       : "Sign in with your account to see and edit your library.");
+
+  const reason =
+    step.kind === "code"
+      ? `We sent a ${String(SIGN_IN_CODE_LENGTH)}-digit code to ${step.sentTo}.`
+      : detailsReason;
 
   const enterLabel = creating ? "Create account" : "Sign in";
   const actionLabel = asking ? enterLabel : "Email me a code";
 
   const askCode = async () => {
-    const sent = creating
-      ? await runtime.login.sendSignUpCode({ email, inviteCode })
-      : await runtime.login.sendSignInCode(email);
-
-    if (sent) {
-      setCode("");
-      setStep("code");
+    if (busy) {
+      return;
     }
+
+    setCode("");
+    await (creating
+      ? runtime.login.sendSignUpCode({ email, inviteCode })
+      : runtime.login.sendSignInCode(email));
   };
 
   const enter = (typed: string) => {
@@ -191,8 +195,8 @@ const SignInScreen = () => {
                 ) : null}
               </>
             )}
-            {signIn.kind === "failed" ? (
-              <Text className="text-14 text-destructive">{signIn.message}</Text>
+            {signIn.status.kind === "failed" ? (
+              <Text className="text-14 text-destructive">{signIn.status.message}</Text>
             ) : null}
             <Pressable
               className="mt-2 items-center rounded-lg bg-primary px-6 py-3 active:opacity-80 disabled:opacity-50"
@@ -219,7 +223,7 @@ const SignInScreen = () => {
                     fontSize={14}
                     label="Use a different email"
                     onPress={() => {
-                      setStep("details");
+                      runtime.login.back();
                     }}
                   />
                 </>

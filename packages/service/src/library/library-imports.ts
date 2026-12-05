@@ -6,7 +6,6 @@ import { item, itemFile, purgedItem } from "@repo/db/library-schema";
 import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 
-import { askFills } from "./library-fills.ts";
 import { parentOfTarget } from "./library-parents.ts";
 import { mintLibraryId } from "./library-ids.ts";
 import { restoreDeleted } from "./library-items.ts";
@@ -154,6 +153,7 @@ const landNew = async (scope: WriteScope, made: readonly NewImported[]) => {
       (each) =>
         ({
           blocks: each.blocks,
+          cover: each.cover,
           fields: {
             ...each.fields,
             deletedAt: null,
@@ -165,16 +165,11 @@ const landNew = async (scope: WriteScope, made: readonly NewImported[]) => {
     ),
   );
 
-  const landed = outcomes.flatMap((outcome, at) =>
-    outcome.ok ? [{ ...outcome.value, cover: fresh[at]?.cover ?? null }] : [],
-  );
-
-  await askFills(scope, landed);
   const refusals = outcomes.flatMap((outcome) => (outcome.ok ? [] : [outcome.refusal]));
   const urlHeld = refusals.filter((refusal) => refusal.kind === "url-held").length;
 
   return {
-    added: landed.length,
+    added: outcomes.length - refusals.length,
     alreadySaved: made.length - fresh.length + urlHeld,
     unreadable: refusals.length - urlHeld,
   };

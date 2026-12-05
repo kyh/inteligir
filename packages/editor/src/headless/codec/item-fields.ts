@@ -2,7 +2,7 @@ import { isMap, isScalar, parseDocument, stringify } from "yaml";
 import type { Document, ParsedNode } from "yaml";
 import { z } from "zod";
 
-import { isItemKind, URL_ITEM_KINDS } from "@repo/contract/items/item-kind";
+import { isContainerKind, isItemKind, URL_ITEM_KINDS } from "@repo/contract/items/item-kind";
 import type { ItemKind } from "@repo/contract/items/item-kind";
 import { isWebUrl } from "@repo/contract/items/item-url";
 import { isTagName } from "@repo/contract/knowledge/tag-grammar";
@@ -76,7 +76,7 @@ const instant = (value: PropertyValue) =>
 const kindOf = (value: PropertyValue) => {
   const kind = written(value)?.toLowerCase() ?? "";
 
-  return (isItemKind(kind) ? kind : null) satisfies ItemKind | null;
+  return (isItemKind(kind) && !isContainerKind(kind) ? kind : null) satisfies ItemKind | null;
 };
 
 const urlOf = (value: PropertyValue) => {

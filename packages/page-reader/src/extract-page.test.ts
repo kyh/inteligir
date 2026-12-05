@@ -119,6 +119,14 @@ describe("page meta", () => {
     assert.deepStrictEqual(extracted("bare-title").facts.images, []);
   });
 
+  it("keeps the head's title and description when the extractor gives up on a page nested past it", () => {
+    const html = `<html><head><title>A deep page</title><meta name="description" content="Words far down."></head><body>${"<div>".repeat(300)}<p>deep words</p>${"</div>".repeat(300)}</body></html>`;
+    assert.partialDeepStrictEqual(extractPage({ html, prefer: "article", url: PAGE_URL }).facts, {
+      description: "Words far down.",
+      title: "A deep page",
+    });
+  });
+
   it("finds the oEmbed discovery link and a video's description", () => {
     const { facts } = extracted("video-page");
     assert.strictEqual(
@@ -357,6 +365,26 @@ describe("a page's text the dialect would read as its own", () => {
   });
 });
 
+describe("a page with no words", () => {
+  for (const [name, html] of [
+    ["an empty body", "<html><body></body></html>"],
+    [
+      "a script-only shell",
+      `<html><body><div id="app"></div><script>boot()</script></body></html>`,
+    ],
+    [
+      "an empty page nested past the extractor",
+      `<html><body>${"<div>".repeat(300)}${"</div>".repeat(300)}</body></html>`,
+    ],
+  ] as const) {
+    it(`is not read when it is ${name}`, () => {
+      const { article, rung } = readOf(html);
+      assert.strictEqual(rung, null);
+      assert.deepStrictEqual(article.blocks, []);
+    });
+  }
+});
+
 describe("a page the tree cannot hold", () => {
   it("reads as its words when the page nests past any recursion", () => {
     const depth = 3000;
@@ -405,10 +433,12 @@ describe("every corpus page", () => {
     .map((file) => file.slice(0, -".html".length))
     .toSorted();
 
+  const wordless = new Set(["video-page"]);
+
   for (const name of names) {
     it(`${name} reads as the words its snapshot holds, read as a tree`, (t) => {
       const { article, rung } = read(name);
-      assert.strictEqual(rung, "rich");
+      assert.strictEqual(rung, wordless.has(name) ? null : "rich");
       assert.strictEqual(article.refused, 0);
       t.assert.fileSnapshot(wordsOf(article.blocks), path.join(CORPUS, `${name}.article.txt`), {
         serializers: [String],

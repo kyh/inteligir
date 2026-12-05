@@ -245,6 +245,9 @@ export const composeRuntime = (args: ComposeRuntimeArgs) => {
     const saves = createPhoneSaves({
       client,
       files,
+      landed: () => {
+        void queryClient.invalidateQueries({ queryKey: queries.library.listing.key() });
+      },
       newBlockId: args.newBlockId,
       newId: args.newId,
       now: Date.now,
@@ -254,13 +257,7 @@ export const composeRuntime = (args: ComposeRuntimeArgs) => {
       },
     });
 
-    const shares = createShareOutbox({
-      landed: () => {
-        void queryClient.invalidateQueries({ queryKey: queries.library.listing.key() });
-      },
-      saves,
-      storage: args.storage,
-    });
+    const shares = createShareOutbox({ saves, storage: args.storage });
 
     await shares.load();
     const changes = createLibraryChanges({ client, queries, queryClient });
@@ -366,7 +363,12 @@ export const composeRuntime = (args: ComposeRuntimeArgs) => {
       try {
         kept = await args.auth.cookie();
       } catch (error) {
-        login.fail(`The saved sign-in could not be read: ${messageOf(error)}`);
+        move({
+          kind: "signed-out",
+          notice: `The saved sign-in could not be read: ${messageOf(error)}`,
+        });
+
+        return;
       }
 
       if (kept === null) {

@@ -76,9 +76,9 @@ dbSuite("what moved in the library after a head", () => {
     });
   });
 
-  it("names a thread as it starts running, idles and is deleted, each by the next ask, as its list shows it", async () => {
+  it("names a thread as it starts running, idles and is deleted, each by the next ask, as its list shows it, the delete once its session ended too", async () => {
     const platform = createFakeAgentPlatform();
-    const { runtime } = fakeAgentRuntime(platform);
+    const { runtime, settled } = fakeAgentRuntime(platform);
     const { accountId, library } = await personalLibrary();
 
     const movedSince = async (after: number) => {
@@ -100,7 +100,8 @@ dbSuite("what moved in the library after a head", () => {
     const idle = await movedSince(running.head);
     assert.partialDeepStrictEqual(idle, { listed: ["idle"], threads: [threadId] });
 
-    await deleteAgentThread(null, accountId, threadId);
+    await deleteAgentThread(runtime, accountId, threadId);
+    await settled();
     assert.partialDeepStrictEqual(await movedSince(idle.head), { listed: [], threads: [threadId] });
   });
 

@@ -1,23 +1,30 @@
-import type { OpenNote } from "@repo/editor/item/item-editor";
 import { cn } from "@repo/ui/lib/cn";
-import { useRef } from "react";
+import { useState } from "react";
 
 import { ItemView } from "./item-view.tsx";
-import { LIST_MAX_WIDTH, LIST_MIN_WIDTH, usePref, windowLayout } from "../prefs.ts";
+import { clampListWidth, usePref, windowLayout } from "../prefs.ts";
 import { ListView } from "../library/list-view.tsx";
 import type { ListViewProps } from "../library/list-view.tsx";
 
 const KEY_STEP_PX = 16;
 
-const clamped = (px: number) => Math.min(LIST_MAX_WIDTH, Math.max(LIST_MIN_WIDTH, Math.round(px)));
+interface Drag {
+  readonly x: number;
+  readonly from: number;
+  readonly width: number;
+}
 
-export const ListSplit = ({
-  onNote,
-  ...list
-}: ListViewProps & { readonly onNote: (note: OpenNote | null) => void }) => {
+export const ListSplit = (list: ListViewProps) => {
   const [width, setWidth] = usePref(windowLayout, "listWidth");
-  const dragFrom = useRef<{ readonly x: number; readonly width: number } | null>(null);
+  const [drag, setDrag] = useState<Drag | null>(null);
   const { openItem } = list;
+
+  const endDrag = () => {
+    if (drag !== null) {
+      setWidth(drag.width);
+      setDrag(null);
+    }
+  };
 
   if (openItem === null) {
     return <ListView {...list} />;
@@ -25,7 +32,10 @@ export const ListSplit = ({
 
   return (
     <div className="flex h-full min-h-0">
-      <div className="h-full min-h-0 shrink-0" style={{ width: `${String(width)}px` }}>
+      <div
+        className="h-full min-h-0 shrink-0"
+        style={{ width: `${String(drag?.width ?? width)}px` }}
+      >
         <ListView {...list} />
       </div>
       <button
@@ -38,28 +48,30 @@ export const ListSplit = ({
         )}
         onPointerDown={(event) => {
           event.currentTarget.setPointerCapture(event.pointerId);
-          dragFrom.current = { width, x: event.clientX };
+          setDrag({ from: width, width, x: event.clientX });
         }}
         onPointerMove={(event) => {
-          const from = dragFrom.current;
-
-          if (from !== null) {
-            setWidth(clamped(from.width + event.clientX - from.x));
+          if (drag !== null) {
+            setDrag({ ...drag, width: clampListWidth(drag.from + event.clientX - drag.x) });
           }
         }}
         onPointerUp={(event) => {
+          endDrag();
           event.currentTarget.releasePointerCapture(event.pointerId);
-          dragFrom.current = null;
         }}
+        onPointerCancel={endDrag}
+        onLostPointerCapture={endDrag}
         onKeyDown={(event) => {
           if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
             event.preventDefault();
-            setWidth(clamped(width + (event.key === "ArrowLeft" ? -KEY_STEP_PX : KEY_STEP_PX)));
+            setWidth(
+              clampListWidth(width + (event.key === "ArrowLeft" ? -KEY_STEP_PX : KEY_STEP_PX)),
+            );
           }
         }}
       />
       <div className="h-full min-h-0 min-w-0 flex-1">
-        <ItemView itemId={openItem} onNote={onNote} />
+        <ItemView itemId={openItem} />
       </div>
     </div>
   );

@@ -145,6 +145,7 @@
     "./nodes/equation-node": "./src/nodes/equation-node.tsx",
     "./nodes/file-card": "./src/nodes/file-card.tsx",
     "./nodes/formula-pill-node": "./src/nodes/formula-pill-node.tsx",
+    "./nodes/hidden-caret": "./src/nodes/hidden-caret.ts",
     "./nodes/hr-node": "./src/nodes/hr-node.tsx",
     "./nodes/html-node": "./src/nodes/html-node.tsx",
     "./nodes/image-node": "./src/nodes/image-node.tsx",

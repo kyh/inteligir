@@ -1,5 +1,5 @@
 import { canonicalJson } from "@repo/contract/library/canonical-json";
-import { inboxStateOf, organized, snoozeOf } from "@repo/contract/library/cell-rules";
+import { inboxStateOf, organized } from "@repo/contract/library/cell-rules";
 import { deriveItem } from "@repo/contract/library/derive-item";
 import type { DerivedItem } from "@repo/contract/library/derive-item";
 import { libraryItemFieldsSchema } from "@repo/contract/library/library-item";
@@ -13,7 +13,7 @@ import { z } from "zod";
 import type { InboxMove } from "@repo/contract/library/cell-rules";
 
 import type { JobRun } from "./job-queue.ts";
-import { askWakes } from "./wake-job.ts";
+import { wakeAsksOf } from "./wake-job.ts";
 import { searchVectorOf } from "../search/search-vector.ts";
 import { sweepParent } from "./library-parents.ts";
 import { mintLibraryId } from "./library-ids.ts";
@@ -223,10 +223,14 @@ const organizeSwept = async (
   const filed = await sweepParent(scope, parent, ids);
   await place(scope, filed.ids, { inbox, parentId: filed.parentId, pinned });
 
-  const snoozeUntil = snoozeOf(inbox);
+  const moved = inboxOf(inbox);
 
-  if (snoozeUntil !== null) {
-    await askWakes(scope, filed.ids, snoozeUntil);
+  if (moved !== undefined) {
+    await scope.askJobs(
+      filed.ids.flatMap((id) =>
+        wakeAsksOf({ before: null, fields: { inbox: moved }, id }, scope.now),
+      ),
+    );
   }
 
   if (addTags === undefined && removeTags === undefined) {

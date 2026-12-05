@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 
 import { useOnline } from "../cloud/needs-connection.tsx";
 import { usePageLibrary } from "../cloud/library-context.tsx";
-import { startImport, stopImport, useImportRun } from "../import/import-run.ts";
+import { isRunning, startImport, stopImport, useImportRun } from "../import/import-run.ts";
 import { importSentence } from "./import-sentence.ts";
 import { IMPORT_PICKS, IMPORT_SOURCES } from "../import/import-sources.ts";
 import type { ImportSource } from "../import/import-sources.ts";
@@ -16,7 +16,7 @@ const ImportRow = () => {
   const run = useImportRun();
   const pickerRef = useRef<HTMLInputElement | null>(null);
   const [source, setSource] = useState<ImportSource>("raindrop");
-  const running = run.kind === "reading" || run.kind === "landing";
+  const running = isRunning(run);
 
   return (
     <>

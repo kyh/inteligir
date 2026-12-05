@@ -7,7 +7,7 @@ import type { BodyBlock } from "@repo/contract/library/derive-item";
 import { storableBlockSchema } from "@repo/contract/library/library-nodes";
 
 import { applyBodyChanges } from "@repo/editor/headless/body/body-change";
-import { blocksOfValue, editorValueOf } from "@repo/editor/headless/body/note-blocks";
+import { bodyOfValue, editorValueOf } from "@repo/editor/headless/body/note-blocks";
 import { BASE_KIT } from "@repo/editor/headless/kits/base-kit";
 
 const stored = (element: TElement & { readonly id: string }) => storableBlockSchema.parse(element);
@@ -18,10 +18,10 @@ const opened = (blocks: readonly BodyBlock[]) =>
   createSlateEditor({ nodeId: true, plugins: BASE_KIT, value: editorValueOf(blocks) });
 
 const sectionsOf = (editor: SlateEditor) =>
-  blocksOfValue(editor.children).map(({ block, section }) => [block.id, section]);
+  bodyOfValue(editor.children).blocks.map(({ block, section }) => [block.id, section]);
 
 const linesOf = (editor: SlateEditor) =>
-  blocksOfValue(editor.children).map(({ block, section }) => [NodeApi.string(block), section]);
+  bodyOfValue(editor.children).blocks.map(({ block, section }) => [NodeApi.string(block), section]);
 
 const clipped = () =>
   opened([
@@ -120,7 +120,7 @@ describe("a block's section as the editor makes blocks", () => {
   });
 
   it("opens a block a fix makes in the section of the block it came from", () => {
-    const read = blocksOfValue(
+    const read = bodyOfValue(
       editorValueOf([
         { block: p("mine", "my words"), section: "note" },
         {
@@ -141,7 +141,7 @@ describe("a block's section as the editor makes blocks", () => {
           section: "article",
         },
       ]),
-    );
+    ).blocks;
 
     assert.deepStrictEqual(
       read.map(({ block }) => block.type),

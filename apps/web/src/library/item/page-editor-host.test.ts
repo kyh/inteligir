@@ -255,7 +255,7 @@ describe("the page's editor host", () => {
     install(refused);
 
     await waitFor(() => {
-      assert.strictEqual(libraryTitles.getState().byId.get(id), "Quarterly plan");
+      assert.strictEqual(libraryTitles.getState()?.byId.get(id), "Quarterly plan");
     });
   });
 });

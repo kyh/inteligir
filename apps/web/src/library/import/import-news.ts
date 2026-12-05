@@ -20,6 +20,7 @@ const SESSION_ENDS = ["signed-out", "gone", "outdated"] as const satisfies reado
 
 export const importNewsSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("reading") }),
+  z.strictObject({ kind: z.literal("keeping"), kept: count, total: count }),
   z.strictObject({ counts: countsSchema, kind: z.literal("landing"), total: count }),
   z.strictObject({ counts: countsSchema, kind: z.literal("done") }),
   z.strictObject({ counts: countsSchema, kind: z.literal("failed"), message: z.string() }),

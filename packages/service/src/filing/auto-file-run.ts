@@ -9,6 +9,7 @@ import { z } from "zod";
 import { agentEnabled, filingRulesFor } from "../agent/agent-preference.ts";
 import { autoFileJobSchema } from "../library/auto-file-job.ts";
 import type { AutoFileJob } from "../library/auto-file-job.ts";
+import { fileTextJobId } from "../library/file-text-job.ts";
 import type { JobRun } from "../library/job-queue.ts";
 import { listingScopes } from "../library/library-listing.ts";
 import { readItem } from "../library/library-rows.ts";
@@ -72,7 +73,7 @@ const stillWaits = async (accountId: string, held: StoredItem) => {
   const [text] = await db
     .select({ id: job.id })
     .from(job)
-    .where(and(eq(job.accountId, accountId), eq(job.id, `file-text:${held.id}`)));
+    .where(and(eq(job.accountId, accountId), eq(job.id, fileTextJobId(held.id))));
 
   return text !== undefined;
 };

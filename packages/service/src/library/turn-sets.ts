@@ -1,6 +1,7 @@
+import { agentTurn } from "@repo/db/agent-schema";
 import type { DbExecutor, Tx } from "@repo/db/drizzle-client";
 import { changeSet } from "@repo/db/library-schema";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNotNull, isNull } from "drizzle-orm";
 
 import { mintLibraryId } from "./library-ids.ts";
 import type { TurnActor } from "./library-principal.ts";
@@ -22,6 +23,22 @@ export const joinTurnSet = async (tx: Tx, accountId: string, turn: TurnKey, now:
     .where(turnIs(accountId, turn));
 
   if (held === undefined) {
+    const [settled] = await tx
+      .select({ number: agentTurn.number })
+      .from(agentTurn)
+      .where(
+        and(
+          eq(agentTurn.accountId, accountId),
+          eq(agentTurn.threadId, turn.threadId),
+          eq(agentTurn.number, turn.turn),
+          isNotNull(agentTurn.settledAt),
+        ),
+      );
+
+    if (settled !== undefined) {
+      return refuse({ kind: "turn-ended" });
+    }
+
     const id = mintLibraryId(now);
     await tx.insert(changeSet).values({ accountId, id, threadId: turn.threadId, turn: turn.turn });
 

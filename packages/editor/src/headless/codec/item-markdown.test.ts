@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { ITEM_FIELD_CAPS } from "@repo/contract/items/item-field-caps";
+import { CONTAINER_KINDS, kindHolds } from "@repo/contract/items/item-kind";
 import { BLOCK_MAX_BYTES, LIST_MAX_INDENT } from "@repo/contract/library/library-nodes";
 import type { LibraryBlock, LibrarySection } from "@repo/contract/library/library-nodes";
 
@@ -12,8 +13,9 @@ import { ARTICLE_SECTION_KEY } from "@repo/editor/headless/markdown/md-rules";
 
 import { generateDoc } from "../../test-support/markdown-doc-generator.test-utils.ts";
 import { pretendLibrary, withoutId } from "../../test-support/codec-ports.test-utils.ts";
-import { importItem } from "./item-markdown.ts";
+import { importItem, webNoteBlocks } from "./item-markdown.ts";
 import type { ImportedItem } from "./item-markdown.ts";
+import { readBody, readBodyPart } from "./read-body.ts";
 import { writeBlocks } from "./write-blocks.ts";
 
 const FIXTURES = fileURLToPath(new URL("../../test-support/fixtures/", import.meta.url));
@@ -765,6 +767,30 @@ describe("one file as its item", () => {
     });
   });
 
+  for (const [_name, front] of [
+    ["a folder", "kind: folder"],
+    ["a list", "kind: list"],
+    ["a link, with no address", "kind: link"],
+    ["a pdf, with no file", "kind: pdf\nurl: https://example.com/a.pdf"],
+    ["a video, with neither an address nor a file", "kind: video"],
+  ] as const) {
+    it(`reads a file that says it is ${_name} as a note, its words kept`, () => {
+      const item = imported(`---\n${front}\n---\n\nWords.\n`);
+      assert.strictEqual(item.fields.kind, "note");
+      assert.strictEqual(kindHolds(item.fields), true);
+      assert.deepStrictEqual(
+        item.blocks.map(({ block }) => withoutId(block)),
+        [{ children: [{ text: "Words." }], type: "p" }],
+      );
+    });
+  }
+
+  it("keeps a container's name a property, since no file is one", () => {
+    for (const kind of CONTAINER_KINDS) {
+      assert.deepStrictEqual(imported(`---\nkind: ${kind}\n---\n`).fields.properties, { kind });
+    }
+  });
+
   it("keeps what a field's key holds that the field cannot read", () => {
     const item = imported(
       [
@@ -1042,5 +1068,26 @@ describe("one file as its item", () => {
     const item = imported(`Kept.\n\n${fence}`);
     assert.strictEqual(item.leftOut, 1);
     assert.ok(stored(item).includes("Kept."));
+  });
+
+  it("refuses the same text whole at every door but a file's", () => {
+    const fence = `\`\`\`inteligir-html\n${"x".repeat(BLOCK_MAX_BYTES)}\n\`\`\`\n`;
+    const ports = { links: { image: () => null, item: () => null }, newBlockId: () => "b" };
+
+    assert.deepStrictEqual(readBody(`Kept.\n\n${fence}`, ports), {
+      ok: false,
+      reason: { kind: "unstorable" },
+    });
+    assert.deepStrictEqual(readBodyPart(fence, ports), {
+      ok: false,
+      reason: { kind: "unstorable" },
+    });
+    assert.strictEqual(
+      webNoteBlocks(`Kept.\n\n${fence}`, () => "b"),
+      null,
+    );
+    assert.deepStrictEqual(webNoteBlocks("Kept.\n", () => "b")?.map(withoutId), [
+      { children: [{ text: "Kept." }], type: "p" },
+    ]);
   });
 });

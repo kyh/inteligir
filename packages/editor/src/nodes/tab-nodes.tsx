@@ -9,6 +9,7 @@ import { Tooltip } from "@repo/ui/components/tooltip";
 import { cn } from "@repo/ui/lib/cn";
 
 import { TAB_PANEL_KEY } from "@repo/editor/headless/dialect-node-keys";
+import { leaveHidden } from "@repo/editor/nodes/hidden-caret";
 import { useFrozen, useRichBlocksLocked } from "@repo/editor/nodes/rich-block-lock";
 import { stringProp } from "@repo/editor/headless/node-props";
 import { LockedContent } from "@repo/editor/nodes/rich-block-chrome";
@@ -33,10 +34,20 @@ export const TabGroupElement = (props: PlateElementProps) => {
   const [active, setActive] = useState(0);
   const shown = Math.min(active, Math.max(panels.length - 1, 0));
 
+  const show = (index: number) => {
+    if (path !== undefined) {
+      leaveHidden(editor, path, [...path, index]);
+    }
+
+    setActive(index);
+  };
+
   const addPanel = () => {
     if (path === undefined) {
       return;
     }
+
+    const index = element.children.length;
 
     editor.tf.insertNodes(
       {
@@ -44,9 +55,9 @@ export const TabGroupElement = (props: PlateElementProps) => {
         label: `Tab ${String(panels.length + 1)}`,
         type: TAB_PANEL_KEY,
       },
-      { at: [...path, element.children.length] },
+      { at: [...path, index] },
     );
-    setActive(panels.length);
+    show(index);
   };
 
   const removePanel = (index: number) => {
@@ -55,9 +66,7 @@ export const TabGroupElement = (props: PlateElementProps) => {
     }
 
     editor.tf.removeNodes({ at: [...path, index] });
-    setActive((current) =>
-      Math.max(0, current > index ? current - 1 : Math.min(current, panels.length - 2)),
-    );
+    show(Math.max(0, shown > index ? shown - 1 : Math.min(shown, panels.length - 2)));
   };
 
   return (
@@ -78,7 +87,7 @@ export const TabGroupElement = (props: PlateElementProps) => {
                 event.preventDefault();
               }}
               onClick={() => {
-                setActive(panel.index);
+                show(panel.index);
               }}
               className={cn(
                 "rounded-sm px-2 py-0.5 text-body",

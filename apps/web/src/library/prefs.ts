@@ -66,11 +66,12 @@ const paneWidth = z
   .overwrite((px) => Math.min(SIDEBAR_MAX_WIDTH, Math.max(SIDEBAR_MIN_WIDTH, Math.round(px))));
 
 export const LIST_MIN_WIDTH = 240;
-export const LIST_MAX_WIDTH = 720;
+const LIST_MAX_WIDTH = 720;
 
-const listWidth = z
-  .number()
-  .overwrite((px) => Math.min(LIST_MAX_WIDTH, Math.max(LIST_MIN_WIDTH, Math.round(px))));
+export const clampListWidth = (px: number) =>
+  Math.min(LIST_MAX_WIDTH, Math.max(LIST_MIN_WIDTH, Math.round(px)));
+
+const listWidth = z.number().overwrite(clampListWidth);
 
 const TREE_IDS_MAX = 500;
 

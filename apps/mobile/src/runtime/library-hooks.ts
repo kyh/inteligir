@@ -90,10 +90,16 @@ export const useThreadEvents = (threadId: string) => {
   return useQuery(threadQueries({ client, orpc: queries }).threadEvents(threadId)).data;
 };
 
+type FileRead =
+  | { readonly kind: "loading" }
+  | { readonly kind: "held"; readonly uri: string }
+  | { readonly kind: "none" }
+  | { readonly kind: "unreachable" };
+
 export const useFileUri = (sha: string | null, asCover = false) => {
   const { files } = useLibrary();
 
-  const { data } = useQuery({
+  const { data, failureCount } = useQuery({
     enabled: sha !== null,
     meta: { persist: false },
     networkMode: "always",
@@ -109,5 +115,13 @@ export const useFileUri = (sha: string | null, asCover = false) => {
     staleTime: Number.POSITIVE_INFINITY,
   });
 
-  return data;
+  if (data === null) {
+    return { kind: "none" } satisfies FileRead;
+  }
+
+  if (data !== undefined) {
+    return { kind: "held", uri: data } satisfies FileRead;
+  }
+
+  return (failureCount === 0 ? { kind: "loading" } : { kind: "unreachable" }) satisfies FileRead;
 };

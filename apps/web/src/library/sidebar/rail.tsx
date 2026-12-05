@@ -1,4 +1,5 @@
 import type { LibraryScope } from "@repo/contract/library-scope";
+import type { SavedView } from "@repo/contract/library/saved-views";
 import { CommandShortcut } from "@repo/ui/components/command";
 import {
   DropdownMenu,
@@ -43,7 +44,9 @@ import {
 import { ListPlusIcon } from "lucide-react";
 import type { ComponentProps } from "react";
 
+import { cellStanding } from "../cloud/cell-standing.ts";
 import { useLibraryQueries } from "../cloud/library-context.tsx";
+import { CellAnswer } from "../cloud/needs-connection.tsx";
 import { isViewAt, libraryHref, scopeAddress, viewAddress } from "../library-address.ts";
 import { useLibraryAddress } from "../library-history.ts";
 import { useLibraryCommands } from "../library/library-commands-context.tsx";
@@ -154,9 +157,13 @@ const TagMenu = ({ tag }: { tag: string }) => {
   );
 };
 
-const TagRows = ({ scope, openItem }: RailProps) => {
-  const tags = useQuery(useLibraryQueries().scopes()).data?.tags ?? [];
-
+const TagRows = ({
+  tags,
+  scope,
+  openItem,
+}: RailProps & {
+  readonly tags: readonly { readonly tag: string; readonly items: number }[];
+}) => {
   if (tags.length === 0) {
     return <p className="m-0 px-3 py-1 text-caption text-muted-foreground">No tags yet</p>;
   }
@@ -181,10 +188,9 @@ const TagRows = ({ scope, openItem }: RailProps) => {
   );
 };
 
-const ViewRows = () => {
+const ViewRows = ({ views }: { readonly views: readonly SavedView[] }) => {
   const commands = useLibraryCommands();
   const address = useLibraryAddress();
-  const views = useQuery(useLibraryQueries().scopes()).data?.views ?? [];
 
   if (views.length === 0) {
     return null;
@@ -232,7 +238,8 @@ const ViewRows = () => {
 
 export const Rail = ({ scope, openItem }: RailProps) => {
   const commands = useLibraryCommands();
-  const scopes = useQuery(useLibraryQueries().scopes()).data;
+  const scopes = useQuery(useLibraryQueries().scopes());
+  const counts = cellStanding(scopes);
   const [tagsOpen, setTagsOpen] = usePref(windowLayout, "railTagsOpen");
 
   return (
@@ -264,7 +271,7 @@ export const Rail = ({ scope, openItem }: RailProps) => {
                 icon={InboxIcon}
               >
                 Inbox
-                <Count count={scopes?.inbox ?? 0} />
+                {counts.kind === "answered" ? <Count count={counts.data.inbox} /> : null}
               </ScopeLink>
             </SidebarMenuItem>
             <SidebarMenuItem>
@@ -275,54 +282,60 @@ export const Rail = ({ scope, openItem }: RailProps) => {
                 icon={LibraryIcon}
               >
                 All items
-                <Count count={scopes?.total ?? 0} />
+                {counts.kind === "answered" ? <Count count={counts.data.total} /> : null}
               </ScopeLink>
             </SidebarMenuItem>
           </SidebarMenu>
         </SidebarGroup>
-        <ViewRows />
-        <SidebarGroup>
-          <SidebarGroupLabel>Folders</SidebarGroupLabel>
-          <SidebarGroupActions>
-            <Tooltip content="New list" side="top">
-              <SidebarGroupAction
-                aria-label="New list"
-                onClick={() => {
-                  commands.newList(null);
-                }}
-              >
-                <ListPlusIcon />
-              </SidebarGroupAction>
-            </Tooltip>
-            <Tooltip content="New folder" side="top">
-              <SidebarGroupAction
-                aria-label="New folder"
-                onClick={() => {
-                  commands.newFolder(null);
-                }}
-              >
-                <FolderPlusIcon />
-              </SidebarGroupAction>
-            </Tooltip>
-          </SidebarGroupActions>
-          <LibraryTree scope={scope} openItem={openItem} />
-        </SidebarGroup>
-        <SidebarGroup>
-          <SidebarGroupLabel
-            aria-expanded={tagsOpen}
-            onClick={() => {
-              setTagsOpen(!tagsOpen);
-            }}
-          >
-            Tags
-            <ChevronDownIcon
-              size={12}
-              strokeWidth={1.5}
-              className={tagsOpen ? "shrink-0" : "shrink-0 -rotate-90"}
-            />
-          </SidebarGroupLabel>
-          {tagsOpen ? <TagRows scope={scope} openItem={openItem} /> : null}
-        </SidebarGroup>
+        <CellAnswer query={scopes} failed="Your folders and tags couldn't be read.">
+          {({ containers, tags, views }) => (
+            <>
+              <ViewRows views={views} />
+              <SidebarGroup>
+                <SidebarGroupLabel>Folders</SidebarGroupLabel>
+                <SidebarGroupActions>
+                  <Tooltip content="New list" side="top">
+                    <SidebarGroupAction
+                      aria-label="New list"
+                      onClick={() => {
+                        commands.newList(null);
+                      }}
+                    >
+                      <ListPlusIcon />
+                    </SidebarGroupAction>
+                  </Tooltip>
+                  <Tooltip content="New folder" side="top">
+                    <SidebarGroupAction
+                      aria-label="New folder"
+                      onClick={() => {
+                        commands.newFolder(null);
+                      }}
+                    >
+                      <FolderPlusIcon />
+                    </SidebarGroupAction>
+                  </Tooltip>
+                </SidebarGroupActions>
+                <LibraryTree containers={containers} scope={scope} openItem={openItem} />
+              </SidebarGroup>
+              <SidebarGroup>
+                <SidebarGroupLabel
+                  aria-expanded={tagsOpen}
+                  onClick={() => {
+                    setTagsOpen(!tagsOpen);
+                  }}
+                >
+                  Tags
+                  <ChevronDownIcon
+                    size={12}
+                    strokeWidth={1.5}
+                    className={tagsOpen ? "shrink-0" : "shrink-0 -rotate-90"}
+                  />
+                </SidebarGroupLabel>
+                {tagsOpen ? <TagRows tags={tags} scope={scope} openItem={openItem} /> : null}
+              </SidebarGroup>
+            </>
+          )}
+        </CellAnswer>
       </SidebarContent>
       <SidebarFooter>
         <SidebarMenu aria-label="Deleted and Settings">

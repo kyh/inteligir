@@ -3,8 +3,11 @@ import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it, mock } from "node:test";
 import { advanceTimers } from "@repo/contract/test-support/timers.test-utils";
 
+import { deferred } from "@repo/contract/deferred";
 import type { BodyBlock } from "@repo/contract/library/derive-item";
 import { BODY_MAX_BYTES } from "@repo/contract/library/library-wire";
+
+import type { BodyReading } from "../headless/body/note-blocks.ts";
 
 import type { Reach } from "../host-io.ts";
 import { memoryNotes } from "../test-support/memory-notes.test-utils.ts";
@@ -27,17 +30,29 @@ const textsOf = (blocks: readonly BodyBlock[] | undefined) =>
 
 class Editor implements NoteBody {
   blocks: readonly BodyBlock[];
+  lays = true;
+  holdsTooLarge = false;
 
   constructor(blocks: readonly BodyBlock[]) {
     this.blocks = blocks;
   }
 
-  readonly mine = () => [...this.blocks] satisfies BodyBlock[];
+  readonly mine = () => {
+    const blocks = [...this.blocks];
+
+    const reading: BodyReading = this.holdsTooLarge
+      ? { blocks, kind: "partial" }
+      : { blocks, kind: "whole" };
+
+    return reading;
+  };
 
   readonly lay = (blocks: readonly BodyBlock[]) => {
-    this.blocks = blocks;
+    if (this.lays) {
+      this.blocks = blocks;
+    }
 
-    return true;
+    return this.lays;
   };
 }
 
@@ -201,6 +216,21 @@ describe("an open note's saves", () => {
     assert.strictEqual(saver.unsaved(), false);
   });
 
+  it("saves a merge its editor could not lay once the body drawn anew is bound", async () => {
+    const { editor, notes, saver, type } = await open();
+    editor.lays = false;
+    type("a1", "one, mine");
+    notes.saveElsewhere(A, [p("a1", "one"), p("a2", "two, theirs")]);
+    await advanceTimers(SAVE_PAUSE_MS);
+    const view = openView(saver);
+    assert.strictEqual(view.drawn, 2);
+    assert.deepStrictEqual(textsOf(view.blocks), ["one, mine", "two, theirs"]);
+    saver.bind(new Editor(view.blocks));
+    await advanceTimers(SAVE_MAX_WAIT_MS);
+    assert.deepStrictEqual(textsOf(notes.note(A)?.blocks), ["one, mine", "two, theirs"]);
+    assert.strictEqual(saver.unsaved(), false);
+  });
+
   it("stops, read-only, on a block changed here and elsewhere apart, until the latest is shown", async () => {
     const { notes, saver, type } = await open();
     type("a1", "one, mine");
@@ -282,12 +312,34 @@ describe("an open note's saves", () => {
     assert.strictEqual(notes.sent.length, 0);
     assert.deepStrictEqual(textsOf(notes.kept(A)?.blocks), ["one!!", "two"]);
     assert.strictEqual(saver.unloadLoses(), false);
-    assert.strictEqual(await saver.holds(), false);
+    assert.strictEqual(await saver.holds(), true);
     online(true);
     assert.strictEqual(openView(saver).notice, null);
     await advanceTimers(SAVE_PAUSE_MS);
     assert.deepStrictEqual(textsOf(notes.note(A)?.blocks), ["one!!", "two"]);
     assert.strictEqual(notes.kept(A), null);
+  });
+
+  it("says a leave loses what was typed with no connection when the device would not keep it", async () => {
+    const { notes, online, saver, type } = await open();
+    online(false);
+    notes.fillDevice();
+    type("a1", "one!");
+    await advanceTimers(SAVE_PAUSE_MS);
+    assert.strictEqual(notes.kept(A), null);
+    assert.strictEqual(saver.unloadLoses(), true);
+    assert.strictEqual(await saver.holds(), false);
+  });
+
+  it("keeps what was typed under the agent's edit once it ends with no connection", async () => {
+    const { notes, online, saver, type } = await open();
+    saver.agentEditing("call-1");
+    online(false);
+    type("a1", "one!");
+    await advanceTimers(SAVE_MAX_WAIT_MS);
+    saver.agentEdited("call-1");
+    await advanceTimers(SAVE_MAX_WAIT_MS);
+    assert.deepStrictEqual(textsOf(notes.kept(A)?.blocks), ["one!", "two"]);
   });
 
   it("reopens what a closed page kept, with no connection too, and merges it over what saved meanwhile", async () => {
@@ -343,6 +395,78 @@ describe("an open note's saves", () => {
     assert.strictEqual(await saver.holds(), true);
   });
 
+  it("tries a failed save again though a key is typed while it waits", async () => {
+    const { notes, saver, type } = await open();
+    notes.gate("fail");
+    type("a1", "one!");
+    await advanceTimers(SAVE_PAUSE_MS);
+    assert.strictEqual(notes.sent.length, 1);
+    notes.gate("answer");
+    type("a1", "one!!");
+    await advanceTimers(SAVE_PAUSE_MS);
+    assert.deepStrictEqual(textsOf(notes.note(A)?.blocks), ["one!!", "two"]);
+    assert.strictEqual(saver.unsaved(), false);
+  });
+
+  it("tries a failed save again though the note is saved elsewhere while it waits, and merges", async () => {
+    const { notes, saver, type } = await open();
+    notes.gate("fail");
+    type("a1", "one!");
+    await advanceTimers(SAVE_PAUSE_MS);
+    assert.strictEqual(notes.sent.length, 1);
+    notes.gate("answer");
+    notes.saveElsewhere(A, [p("a1", "one"), p("a2", "two, theirs")]);
+    await advanceTimers(SAVE_PAUSE_MS);
+    assert.deepStrictEqual(textsOf(notes.note(A)?.blocks), ["one!", "two, theirs"]);
+    assert.strictEqual(saver.unsaved(), false);
+  });
+
+  it("keeps typing on the device within the pause once a failed save meets no connection", async () => {
+    const { notes, online, saver, type } = await open();
+    notes.gate("fail");
+    type("a1", "one!");
+    await advanceTimers(SAVE_PAUSE_MS);
+    assert.strictEqual(notes.sent.length, 1);
+    online(false);
+    await advanceTimers(SAVE_PAUSE_MS);
+    assert.deepStrictEqual(textsOf(notes.kept(A)?.blocks), ["one!", "two"]);
+    type("a1", "one!!");
+    await advanceTimers(SAVE_PAUSE_MS);
+    assert.deepStrictEqual(textsOf(notes.kept(A)?.blocks), ["one!!", "two"]);
+    assert.strictEqual(saver.unloadLoses(), false);
+    assert.strictEqual(notes.sent.length, 1);
+    notes.gate("answer");
+    online(true);
+    await advanceTimers(SAVE_PAUSE_MS);
+    assert.deepStrictEqual(textsOf(notes.note(A)?.blocks), ["one!!", "two"]);
+    assert.strictEqual(notes.kept(A), null);
+  });
+
+  it("holds a leave while a pasted file is kept, and counts none for a note that takes no edit", async () => {
+    const { notes, saver } = await open();
+    const file = deferred();
+    saver.keepsFile(file.promise);
+    assert.strictEqual(saver.unsaved(), true);
+    assert.strictEqual(saver.unloadLoses(), true);
+    let held: boolean | null = null;
+    void saver.holds().then((answer) => {
+      held = answer;
+
+      return answer;
+    });
+    await advanceTimers(SAVE_MAX_WAIT_MS);
+    assert.strictEqual(held, null);
+    file.resolve();
+    await advanceTimers(0);
+    assert.strictEqual(held, true);
+    assert.strictEqual(saver.unsaved(), false);
+    notes.setDeleted(A, true);
+    await advanceTimers(0);
+    saver.keepsFile(deferred().promise);
+    assert.strictEqual(saver.unsaved(), false);
+    assert.strictEqual(await saver.holds(), true);
+  });
+
   it("holds a note in Deleted read-only, and takes edits again once it is restored", async () => {
     const { notes, saver } = await open({ deleted: true });
     assert.strictEqual(openView(saver).notice, "deleted");
@@ -395,6 +519,86 @@ describe("an open note's saves", () => {
     await advanceTimers(SAVE_PAUSE_MS);
     assert.strictEqual(openView(saver).notice, null);
     assert.deepStrictEqual(textsOf(notes.note(A)?.blocks), ["short again", "two"]);
+  });
+
+  it("stops saving while a block is too large to store, never sending the note without it", async () => {
+    const { editor, notes, saver } = await open();
+    editor.holdsTooLarge = true;
+    saver.edited();
+    await advanceTimers(SAVE_MAX_WAIT_MS);
+    assert.strictEqual(notes.sent.length, 0);
+    assert.strictEqual(openView(saver).notice, "too-large");
+    assert.strictEqual(takesNoEdit("too-large"), false);
+    assert.strictEqual(saver.unsaved(), true);
+    assert.strictEqual(saver.unloadLoses(), true);
+    assert.strictEqual(await saver.holds(), false);
+    editor.holdsTooLarge = false;
+    editor.blocks = [p("a1", "one, split"), p("a2", "two")];
+    saver.edited();
+    await advanceTimers(SAVE_PAUSE_MS);
+    assert.strictEqual(openView(saver).notice, null);
+    assert.deepStrictEqual(textsOf(notes.note(A)?.blocks), ["one, split", "two"]);
+  });
+
+  it("keeps nothing on the device while a block is too large to store, with no connection", async () => {
+    const { editor, notes, online, saver, type } = await open();
+    online(false);
+    editor.holdsTooLarge = true;
+    type("a2", "two!");
+    await advanceTimers(SAVE_MAX_WAIT_MS);
+    assert.strictEqual(notes.kept(A), null);
+    assert.strictEqual(openView(saver).notice, "too-large");
+    assert.strictEqual(saver.unloadLoses(), true);
+    assert.strictEqual(await saver.holds(), false);
+  });
+});
+
+describe("an open note whose surface is taken down and put back", () => {
+  it("opens once when put back while it was still opening", async () => {
+    const notes = memoryNotes();
+    notes.seed(A, SEEDED);
+    const saver = new NoteSaver(A, notes.host(fakeReach(true).reach), page);
+    savers.push(saver);
+    saver.start();
+    saver.close();
+    saver.start();
+    await advanceTimers(0);
+    assert.deepStrictEqual(textsOf(openView(saver).blocks), ["one", "two"]);
+    assert.strictEqual(openView(saver).drawn, 1);
+  });
+
+  it("keeps saving once put back, over the version the save its close sent made", async () => {
+    const { editor, notes, saver, type } = await open();
+    notes.gate("hold");
+    type("a1", "one!");
+    saver.close();
+    assert.strictEqual(notes.sent.length, 1);
+    saver.bind(editor);
+    saver.start();
+    notes.gate("answer");
+    notes.release();
+    await advanceTimers(SAVE_MAX_WAIT_MS);
+    assert.deepStrictEqual(textsOf(notes.note(A)?.blocks), ["one!", "two"]);
+    assert.strictEqual(saver.unsaved(), false);
+    type("a2", "two!");
+    await advanceTimers(SAVE_PAUSE_MS);
+    assert.deepStrictEqual(textsOf(notes.note(A)?.blocks), ["one!", "two!"]);
+    assert.deepStrictEqual(
+      notes.sent.map(({ save }) => save.baseVersion),
+      [1, 2],
+    );
+    assert.strictEqual(saver.unsaved(), false);
+  });
+
+  it("reads what was saved elsewhere while it was down", async () => {
+    const { editor, notes, saver } = await open();
+    saver.close();
+    notes.saveElsewhere(A, [p("a1", "one"), p("a2", "two"), p("a3", "three")]);
+    saver.bind(editor);
+    saver.start();
+    await advanceTimers(0);
+    assert.deepStrictEqual(textsOf(editor.blocks), ["one", "two", "three"]);
+    assert.strictEqual(openView(saver).drawn, 1);
   });
 });
 

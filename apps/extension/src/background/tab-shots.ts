@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import { bytesOfDataUrl } from "./menus.ts";
 import {
-  areaPickSchema,
+  areaAnswerSchema,
   cropBox,
   fitsLibrary,
   pageSizeSchema,
@@ -103,7 +103,7 @@ const hideStuck = (attribute: string) => {
   for (const element of document.querySelectorAll<HTMLElement>("body *")) {
     const { position } = getComputedStyle(element);
 
-    if (position === "fixed" || position === "sticky") {
+    if ((position === "fixed" || position === "sticky") && !element.hasAttribute(attribute)) {
       element.setAttribute(attribute, element.style.getPropertyValue("visibility"));
       element.style.setProperty("visibility", "hidden", "important");
     }
@@ -175,6 +175,8 @@ export const shootFull = async (tab: ShotTab) => {
   return await shootFullPage(deps);
 };
 
+const UNAVAILABLE = { kind: "unavailable" } as const;
+
 export const pickArea = async (tabId: number) => {
   try {
     const [frame] = await browser.scripting.executeScript({
@@ -182,11 +184,11 @@ export const pickArea = async (tabId: number) => {
       target: { tabId },
     });
 
-    const parsed = areaPickSchema.safeParse(frame?.result);
+    const parsed = areaAnswerSchema.safeParse(frame?.result);
 
-    return parsed.success ? parsed.data : null;
+    return parsed.success ? parsed.data : UNAVAILABLE;
   } catch {
-    return null;
+    return UNAVAILABLE;
   }
 };
 
