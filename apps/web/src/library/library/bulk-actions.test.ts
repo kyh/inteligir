@@ -3,7 +3,14 @@ import { toast } from "@repo/ui/lib/toast";
 import assert from "node:assert/strict";
 import { afterEach, describe, it, mock } from "node:test";
 
-import { bulkAfter, bulkShown, bulkStarted, chunkedCalls, runBulk } from "./bulk-actions.ts";
+import {
+  bulkAfter,
+  bulkShown,
+  bulkStarted,
+  chunkedCalls,
+  driveBulk,
+  runBulk,
+} from "./bulk-actions.ts";
 import type { BulkJob, BulkMove, BulkState } from "./bulk-actions.ts";
 
 afterEach(() => {
@@ -369,6 +376,28 @@ describe(bulkAfter.name, () => {
     });
     assert.strictEqual(bulkAfter(failed, { count: 2, kind: "answer" }), failed);
     assert.strictEqual(bulkAfter(failed, { kind: "finish" }), failed);
+  });
+});
+
+describe(driveBulk.name, () => {
+  it("stops before the next call when Stop is pressed while a call is in flight", async () => {
+    const asked: (readonly string[])[] = [];
+    let stop: (() => void) | null = null;
+
+    const ended = await driveBulk(
+      chunkedCalls(["a", "b", "c"], 1, async (chunk) => {
+        asked.push(chunk);
+        stop?.();
+
+        return await Promise.resolve(chunk.length);
+      }),
+      (_state, stopRun) => {
+        stop = stopRun;
+      },
+    );
+
+    assert.deepStrictEqual(asked, [["a"]]);
+    assert.deepStrictEqual(ended, { kind: "stopped", landed: 1, total: 3 });
   });
 });
 

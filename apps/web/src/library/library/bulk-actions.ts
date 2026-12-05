@@ -161,30 +161,61 @@ export const bulkShown = (state: BulkState, words: BulkWords) => {
   }
 };
 
-export const runBulk = async (job: BulkJob) => {
+export const driveBulk = async (
+  calls: readonly BulkCall[],
+  say: (state: BulkState, stop: () => void) => void,
+) => {
   let total = 0;
 
-  for (const call of job.calls) {
+  for (const call of calls) {
     total += call.size;
   }
 
-  if (total === 0) {
-    return;
-  }
-
-  const shown = job.show === "always" || job.calls.length > 1;
-  const id = `bulk-${String(Date.now())}-${String(Math.random())}`;
   let state: BulkState = bulkStarted(total);
 
-  const stopButton: ToastAction = {
-    label: "Stop",
-    onClick: () => {
-      state = bulkAfter(state, { kind: "stop" });
-    },
+  if (total === 0) {
+    return state;
+  }
+
+  const stop = () => {
+    state = bulkAfter(state, { kind: "stop" });
   };
 
-  const say = (next: BulkState) => {
-    state = next;
+  const moved = (move: BulkMove) => {
+    state = bulkAfter(state, move);
+    say(state, stop);
+
+    return state.kind === "running";
+  };
+
+  for (const call of calls) {
+    if (!moved({ kind: "ask", size: call.size })) {
+      return state;
+    }
+
+    let count = 0;
+
+    try {
+      count = await call.run();
+    } catch (error) {
+      moved({ error, kind: "refuse" });
+
+      return state;
+    }
+
+    state = bulkAfter(state, { count, kind: "answer" });
+  }
+
+  moved({ kind: "finish" });
+
+  return state;
+};
+
+export const runBulk = async (job: BulkJob) => {
+  const shown = job.show === "always" || job.calls.length > 1;
+  const id = `bulk-${String(Date.now())}-${String(Math.random())}`;
+
+  await driveBulk(job.calls, (state, stop) => {
     const said = bulkShown(state, job);
 
     if (said.kind !== "loading") {
@@ -195,28 +226,10 @@ export const runBulk = async (job: BulkJob) => {
       });
     } else if (shown) {
       toast.loading(said.sentence, {
-        action: said.stop ? stopButton : undefined,
+        action: said.stop ? { label: "Stop", onClick: stop } : undefined,
         duration: Number.POSITIVE_INFINITY,
         id,
       });
     }
-
-    return state.kind === "running";
-  };
-
-  for (const call of job.calls) {
-    if (!say(bulkAfter(state, { kind: "ask", size: call.size }))) {
-      return;
-    }
-
-    try {
-      state = bulkAfter(state, { count: await call.run(), kind: "answer" });
-    } catch (error) {
-      say(bulkAfter(state, { error, kind: "refuse" }));
-
-      return;
-    }
-  }
-
-  say(bulkAfter(state, { kind: "finish" }));
+  });
 };
