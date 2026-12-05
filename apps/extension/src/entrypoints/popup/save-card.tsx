@@ -8,8 +8,17 @@ import { Textarea } from "@repo/ui/components/textarea";
 import { ToggleChip, ToggleGroup } from "@repo/ui/components/toggle-group";
 import { useEffect, useId, useOptimistic, useState, useTransition } from "react";
 
-import type { AskWorker, Filing, Outcome, Outline, Subject, Suggestion } from "../../messages.ts";
-import { INBOX, NO_FOLDER_LABEL, outcomeLine } from "../../outcome-copy.ts";
+import type {
+  AskWorker,
+  Filing,
+  Outcome,
+  Outline,
+  Status,
+  Subject,
+  Suggestion,
+} from "../../messages.ts";
+import { INBOX, NO_FOLDER_LABEL } from "../../outcome-copy.ts";
+import { Headline } from "./headline.tsx";
 
 const NO_FOLDER = "";
 
@@ -90,11 +99,14 @@ export interface SaveCardProps {
   readonly page: Subject | null;
   readonly outline: Outline;
   readonly lastFolderId: string | null;
+  readonly status: Status | null;
   readonly close: () => void;
 }
 
+type Refusal = Extract<Outcome, { kind: "refused" }>;
+
 interface Landed {
-  readonly outcome: Outcome;
+  readonly outcome: Exclude<Outcome, Refusal>;
   readonly place: string;
 }
 
@@ -163,6 +175,7 @@ export const SaveCard = ({
   page,
   outline,
   lastFolderId,
+  status,
   close,
 }: SaveCardProps) => {
   const {
@@ -179,7 +192,7 @@ export const SaveCard = ({
   const { note, tags } = filing;
   const [subject, setSubject] = useState(first);
   const [capture, setCapture] = useOptimistic<CaptureChoice | null>(captureOf(subject));
-  const [shotRefused, setShotRefused] = useState<Outcome | null>(null);
+  const [refusal, setRefusal] = useState<Refusal | null>(null);
   const [landed, setLanded] = useState<Landed | null>(null);
   const [shooting, startShooting] = useTransition();
   const [saving, startSaving] = useTransition();
@@ -189,7 +202,7 @@ export const SaveCard = ({
   const noteField = useId();
 
   const choose = (choice: CaptureChoice) => {
-    setShotRefused(null);
+    setRefusal(null);
 
     if (choice === "page") {
       if (page !== null) {
@@ -218,33 +231,29 @@ export const SaveCard = ({
       if (shot.kind === "shot") {
         setSubject(shot.subject);
       } else {
-        setShotRefused(shot);
+        setRefusal(shot);
       }
     });
   };
 
   const save = () => {
+    setRefusal(null);
     startSaving(async () => {
       const outcome = await ask("file", { filing, subject });
-      setLanded({ outcome, place });
 
-      if (outcome.kind !== "refused") {
-        await ask("setPrefs", { folderId: filing.parentId });
+      if (outcome.kind === "refused") {
+        setRefusal(outcome);
+
+        return;
       }
+
+      setLanded({ outcome, place });
+      await ask("setPrefs", { folderId: filing.parentId });
     });
   };
 
   if (landed !== null) {
-    const line = outcomeLine(landed.outcome, landed.place);
-
-    return (
-      <p
-        className="text-subtitle text-foreground"
-        role={landed.outcome.kind === "refused" ? "alert" : "status"}
-      >
-        {line.text}
-      </p>
-    );
+    return <Headline outcome={landed.outcome} place={landed.place} status={status} />;
   }
 
   return (
@@ -282,11 +291,7 @@ export const SaveCard = ({
       ) : (
         <Preview subject={subject} />
       )}
-      {shotRefused === null ? null : (
-        <p className="text-body text-muted-foreground" role="alert">
-          {outcomeLine(shotRefused).text}
-        </p>
-      )}
+      {refusal === null ? null : <Headline outcome={refusal} status={status} />}
       <div className="flex flex-col gap-1.5">
         <label className="text-body text-muted-foreground" htmlFor={folderField}>
           Folder

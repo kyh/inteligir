@@ -5,8 +5,9 @@ import { Switch } from "@repo/ui/components/switch";
 import { Crop01, Expand01, Monitor01 } from "@untitledui/icons";
 import { Suspense, use, useState, useTransition } from "react";
 
-import type { AskWorker, HeldSaves, Opening, Outcome, ShotArea, Status } from "../../messages.ts";
+import type { AskWorker, HeldSaves, Opening, Outcome, ShotArea } from "../../messages.ts";
 import { outcomeLine } from "../../outcome-copy.ts";
+import { Headline } from "./headline.tsx";
 import { SaveCard } from "./save-card.tsx";
 
 export interface PopupProps {
@@ -21,41 +22,6 @@ const Saving = () => (
     Saving…
   </p>
 );
-
-const Headline = ({ outcome, status }: { outcome: Outcome; status: Status | null }) => {
-  const line = outcomeLine(outcome);
-
-  if (line.signIn && status !== null) {
-    return (
-      <a
-        className="text-subtitle text-foreground underline"
-        href={status.signInUrl}
-        rel="noreferrer"
-        target="_blank"
-      >
-        {line.text}
-      </a>
-    );
-  }
-
-  if (outcome.kind === "saved") {
-    return (
-      <div className="flex flex-col gap-1">
-        <p className="text-subtitle text-foreground">{line.text}</p>
-        <p className="truncate text-body text-muted-foreground">{outcome.title}</p>
-      </div>
-    );
-  }
-
-  return (
-    <p
-      className="text-subtitle text-foreground"
-      role={outcome.kind === "refused" ? "alert" : "status"}
-    >
-      {line.text}
-    </p>
-  );
-};
 
 const HeldSavesList = ({ ask, first }: { ask: AskWorker; first: HeldSaves }) => {
   const [held, setHeld] = useState(first);
@@ -223,6 +189,7 @@ const Lead = ({ ask, open, close }: { ask: AskWorker; open: Opening; close: () =
       outline={lead.outline}
       page={lead.page}
       lastFolderId={open.prefs.folderId}
+      status={open.status}
       subject={lead.subject}
     />
   );

@@ -77,7 +77,9 @@ what it may reach, and how it builds.
   The chip lit names what Save files: a picture carries how it was taken, and a shot under way
   lights its chip only until it answers, since a chip set apart from the subject stayed on Full
   page over a refused shot and lit Visible over every area.
-  The popup holds a screenshot's bytes until Save, since the worker dies 30 s after its last event.
+  The popup holds a screenshot's bytes until Save, since the worker dies 30 s after its last event,
+  and a Save refused keeps the card with its line, to try again, since a refusal in its place lost
+  the shot and the note.
   Off, a screenshot button asks the worker to shoot and save in one step, since a popup closed
   mid-shot drops the bytes it was to send back.
   A page the library already holds is moved and tagged as the card said, a waiting save's too once
