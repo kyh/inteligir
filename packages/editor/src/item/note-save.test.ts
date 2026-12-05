@@ -517,6 +517,7 @@ describe("an open note's saves", () => {
     assert.strictEqual(openView(saver).notice, null);
     assert.deepStrictEqual(textsOf(notes.note(A)?.blocks), ["short again", "two"]);
   });
+
   it("stops saving while a block is too large to store, never sending the note without it", async () => {
     const { editor, notes, saver } = await open();
     editor.holdsTooLarge = true;
@@ -534,6 +535,18 @@ describe("an open note's saves", () => {
     await advanceTimers(SAVE_PAUSE_MS);
     assert.strictEqual(openView(saver).notice, null);
     assert.deepStrictEqual(textsOf(notes.note(A)?.blocks), ["one, split", "two"]);
+  });
+
+  it("keeps nothing on the device while a block is too large to store, with no connection", async () => {
+    const { editor, notes, online, saver, type } = await open();
+    online(false);
+    editor.holdsTooLarge = true;
+    type("a2", "two!");
+    await advanceTimers(SAVE_MAX_WAIT_MS);
+    assert.strictEqual(notes.kept(A), null);
+    assert.strictEqual(openView(saver).notice, "too-large");
+    assert.strictEqual(saver.unloadLoses(), true);
+    assert.strictEqual(await saver.holds(), false);
   });
 });
 

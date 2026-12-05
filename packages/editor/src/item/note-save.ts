@@ -409,16 +409,16 @@ export class NoteSaver {
       return "agent" as const;
     }
 
+    if (this.tooLarge) {
+      return "too-large" as const;
+    }
+
     if (this.offline) {
       return "offline" as const;
     }
 
     if (this.full) {
       return "full" as const;
-    }
-
-    if (this.tooLarge) {
-      return "too-large" as const;
     }
 
     return (this.fileMissing === null ? null : "file-missing") satisfies NoteNotice | null;
@@ -544,6 +544,12 @@ export class NoteSaver {
       return;
     }
 
+    if (this.tooLarge) {
+      this.emit();
+
+      return;
+    }
+
     if (this.offline) {
       this.keep(blocks);
       this.emit();
@@ -556,7 +562,7 @@ export class NoteSaver {
     const outlives = bytes <= KEEPALIVE_MAX_BYTES;
     const refused = this.fileMissing !== null && sameBody(blocks, this.fileMissing);
 
-    if (this.full || this.tooLarge || refused || (leaving && !outlives)) {
+    if (this.full || refused || (leaving && !outlives)) {
       this.emit();
 
       return;
