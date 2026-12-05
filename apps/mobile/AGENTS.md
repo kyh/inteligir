@@ -28,8 +28,9 @@ The phone: its editor, its cache, its shares and its files, the agent, its look,
   never as the app goes behind, since React Native hears the app leave about a quarter second
   before the page hears it hidden and a read-only note would never send its hidden flush.
   `apps/mobile/src/screens/use-note-page.ts`.
-- **A note page's life is one value**, since a second ask or leave must not be representable.
-  `apps/mobile/src/editor/note-page-life.ts`.
+- **A note page's life is one value**, since a second ask or leave must not be representable, and
+  it owes a new note's focus only until its page is first released, so Back never raises the
+  keyboard again. `apps/mobile/src/editor/note-page-life.ts`.
 - **New note opens with the caret at the end and the keyboard up, and a tag chip does nothing on
   the phone** (owner decision). `apps/mobile/src/editor/page/page-host.ts`.
 
