@@ -30,8 +30,10 @@ routes over `@repo/service`. The cloud's decisions are
   a value of the wrong shape, fails the typecheck instead of a validator
   nobody runs. `apps/web/src/lib/structured-data.ts`.
 - **A sign-in or sign-up lands in the library unless something asked it back,
-  and the site links the library.** Only a document load opens the account just
-  signed in to. `apps/web/src/lib/next-path.ts`.
+  and the site links the library; an assistant's connect is Better Auth's signed
+  query, kept whole across both pages and handed on by the sign-up too.** Only a
+  document load opens the account just signed in to, and a rewritten query no
+  longer verifies. `apps/web/src/lib/next-path.ts`.
 - **`proxy.ts` sends a request with no session cookie for a signed-in page to
   sign in, before any of it renders, and reads no session to do it.** A read
   would cost every library document a database query, so a cookie whose

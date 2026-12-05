@@ -1,3 +1,4 @@
+import { CONNECTOR_CONSENT_PATH } from "@repo/contract/connector";
 import { user } from "@repo/db/auth-schema";
 import { db } from "@repo/db/drizzle-client";
 import { dbSuite } from "@repo/db/test-database";
@@ -21,6 +22,7 @@ import {
   signUp,
   signUpUser,
 } from "../test-support/auth-requests.test-utils.ts";
+import { connectSignedOut } from "../test-support/connector-grants.test-utils.ts";
 
 const UNLISTED_AUTH_ROUTES = [
   ["GET", "/list-sessions"],
@@ -37,6 +39,8 @@ const ACCOUNT_EXISTS = "An account already uses that email. Sign in instead.";
 const CODE_REFUSED = "That code didn't work. Check it, or send a new one.";
 
 const signInBodySchema = z.looseObject({ token: z.string() });
+
+const handedOnSchema = z.object({ redirect: z.literal(true), url: z.string() });
 
 const signInAs = async (email: string) => await signInWithCode(email, { origin: ORIGIN });
 
@@ -116,6 +120,38 @@ dbSuite("invite-gated sign-up", () => {
     assert.strictEqual(row?.redeemedAt, null);
     assert.strictEqual(row?.redeemedBy, null);
     assert.deepStrictEqual(await accountsAt("wrong@example.test"), []);
+  });
+
+  it("hands a sign-up begun by an assistant's connect on to its consent", async () => {
+    await mintCode("INVITE-CONNECT");
+    const oauthQuery = await connectSignedOut("Joining");
+
+    const response = await signUp({
+      ...(await invited("joining@example.test", "INVITE-CONNECT")),
+      oauthQuery,
+    });
+
+    assert.strictEqual(response.status, 200);
+    const handedOn = handedOnSchema.parse(await response.json());
+    assert.strictEqual(new URL(handedOn.url, ORIGIN).pathname, CONNECTOR_CONSENT_PATH);
+    const signedIn = await sessionOf({ cookie: cookieHeaderOf(response) });
+    assert.strictEqual(signedIn?.user.email, "joining@example.test");
+  });
+
+  it("makes the account and lands it home when the connect's link no longer verifies", async () => {
+    await mintCode("INVITE-STALE");
+    const signed = new URLSearchParams(await connectSignedOut("Stale"));
+    signed.set("scope", "library");
+
+    const response = await signUp({
+      ...(await invited("stale@example.test", "INVITE-STALE")),
+      oauthQuery: signed.toString(),
+    });
+
+    assert.strictEqual(response.status, 200);
+    assert.strictEqual(handedOnSchema.safeParse(await response.json()).success, false);
+    const row = await readCode("INVITE-STALE");
+    assert.strictEqual(row?.redeemedBy, "stale@example.test");
   });
 
   it("refuses a malformed body or code before touching the invite", async () => {

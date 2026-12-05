@@ -44,9 +44,11 @@ DOM (`oxlint.config.ts`).
 - **Sign-up is invite-gated: `POST /api/sign-up/code` mails a code only for an
   open invite and an unused address, and `POST /api/sign-up` claims the invite in
   one update, forwards the code to a second Better Auth instance and releases
-  the claim if the sign-up fails.** Better Auth reads `disableSignUp` per
+  the claim if the sign-up fails; an assistant's signed query rides along as
+  `oauth_query` only while it verifies.** Better Auth reads `disableSignUp` per
   instance, so the public one refuses sign-up outright and mails no unknown
-  address. `packages/service/src/auth/invite.ts`.
+  address; a stale query would fail the code, so it is dropped and the account
+  lands home. `packages/service/src/auth/invite.ts`.
 - **The auth door answers the Better Auth routes a client calls, by method and
   path, an assistant's five OAuth routes among them, and a plain 404 to every
   other.** A list of routes to shut leaves open the one a release adds.

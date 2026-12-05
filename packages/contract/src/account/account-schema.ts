@@ -53,6 +53,7 @@ export type SignUpCodeRequest = z.infer<typeof signUpCodeRequestSchema>;
 export const signUpRequestSchema = signUpCodeRequestSchema.extend({
   code: signInCodeSchema,
   name: z.string().trim().min(1),
+  oauthQuery: z.string().min(1).optional(),
 });
 
 export type SignUpRequest = z.infer<typeof signUpRequestSchema>;

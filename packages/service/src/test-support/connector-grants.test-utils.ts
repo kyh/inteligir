@@ -1,6 +1,7 @@
 import { createHash, generateKeyPairSync, randomBytes, randomUUID, sign } from "node:crypto";
 
 import { CONNECTOR_CONSENT_PATH } from "@repo/contract/connector";
+import { SIGN_IN_PATH } from "@repo/contract/library-page";
 import assert from "node:assert/strict";
 import { z } from "zod";
 
@@ -105,6 +106,28 @@ interface Connecting {
   readonly dpop?: DpopKey;
   readonly registered?: string;
 }
+
+export const connectSignedOut = async (name: string) => {
+  const redirectUri = `https://${name.toLowerCase()}.example/callback`;
+  const clientId = await registerAssistant(name, redirectUri);
+
+  const authorize = new URLSearchParams({
+    client_id: clientId,
+    code_challenge: createHash("sha256").update(randomBytes(32)).digest("base64url"),
+    code_challenge_method: "S256",
+    redirect_uri: redirectUri,
+    resource: CONNECTOR_RESOURCE,
+    response_type: "code",
+    scope: "library:read",
+    state: randomBytes(8).toString("hex"),
+  });
+
+  const asked = await authFetch(`/oauth2/authorize?${authorize.toString()}`);
+  const signInPage = new URL(asked.headers.get("location") ?? "", ORIGIN);
+  assert.strictEqual(signInPage.pathname, SIGN_IN_PATH);
+
+  return signInPage.search.slice(1);
+};
 
 export const connectAssistant = async (
   name: string,

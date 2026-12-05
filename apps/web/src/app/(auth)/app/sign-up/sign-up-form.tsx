@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { z } from "zod";
 
 import { AUTH_API_PATHS } from "@repo/contract/account/account-schema";
-import type { SignUpCodeRequest } from "@repo/contract/account/account-schema";
+import type { SignUpCodeRequest, SignUpRequest } from "@repo/contract/account/account-schema";
 import { SIGN_IN_PATH } from "@repo/contract/library-page";
 import { Button } from "@repo/ui/components/button";
 
@@ -14,24 +14,43 @@ import { fieldValue, leaveForm, useAuthSubmit } from "#/components/auth-submit.t
 import { SignInCode } from "#/components/sign-in-code.tsx";
 import { AUTH_FALLBACK_ERROR } from "#/lib/auth-client.ts";
 import { authPageHref, signedInLanding } from "#/lib/next-path.ts";
+import type { AuthReturn } from "#/lib/next-path.ts";
 
 const refusalSchema = z.looseObject({ message: z.string().min(1) });
 
-const postSignUp = async (path: string, body: SignUpCodeRequest & Record<string, string>) => {
+const handedOffSchema = z.looseObject({ redirect: z.literal(true), url: z.string().min(1) });
+
+type Posted =
+  | { readonly kind: "accepted"; readonly handedOffTo: string | null }
+  | { readonly kind: "refused"; readonly message: string };
+
+const postSignUp = async (path: string, body: SignUpCodeRequest | SignUpRequest) => {
   const response = await fetch(path, {
     body: JSON.stringify(body),
     headers: { "content-type": "application/json" },
     method: "POST",
   });
 
+  const answer: unknown = await response.json().catch(() => null);
+
   if (response.ok) {
-    return null;
+    const handedOff = handedOffSchema.safeParse(answer);
+
+    return {
+      handedOffTo: handedOff.success ? handedOff.data.url : null,
+      kind: "accepted",
+    } satisfies Posted;
   }
 
-  const refusal = refusalSchema.safeParse(await response.json().catch(() => null));
+  const refusal = refusalSchema.safeParse(answer);
 
-  return refusal.success ? refusal.data.message : AUTH_FALLBACK_ERROR;
+  return {
+    kind: "refused",
+    message: refusal.success ? refusal.data.message : AUTH_FALLBACK_ERROR,
+  } satisfies Posted;
 };
+
+const refusalOf = (posted: Posted) => (posted.kind === "refused" ? posted.message : null);
 
 interface Applicant extends SignUpCodeRequest {
   readonly name: string;
@@ -51,10 +70,12 @@ const DetailsStep = ({
       name: fieldValue(form, "name").trim(),
     } satisfies Applicant;
 
-    const refusal = await postSignUp(AUTH_API_PATHS.signUpCode, {
-      email: typed.email,
-      inviteCode: typed.inviteCode,
-    });
+    const refusal = refusalOf(
+      await postSignUp(AUTH_API_PATHS.signUpCode, {
+        email: typed.email,
+        inviteCode: typed.inviteCode,
+      }),
+    );
 
     if (refusal === null) {
       onSent(typed);
@@ -102,11 +123,26 @@ const DetailsStep = ({
 
 const NOBODY: Applicant = { email: "", inviteCode: "", name: "" };
 
-export const SignUpForm = ({ next }: { next: string | undefined }) => {
+export const SignUpForm = ({ back }: { back: AuthReturn }) => {
   const [applicant, setApplicant] = useState(NOBODY);
   const [step, setStep] = useState<"details" | "code">("details");
+  const landing = useRef(signedInLanding(back));
 
   const { email, inviteCode } = applicant;
+
+  const check = async (code: string) => {
+    const posted = await postSignUp(AUTH_API_PATHS.signUp, {
+      ...applicant,
+      code,
+      oauthQuery: back.kind === "connect" ? back.oauthQuery : undefined,
+    });
+
+    if (posted.kind === "accepted" && posted.handedOffTo !== null) {
+      landing.current = posted.handedOffTo;
+    }
+
+    return refusalOf(posted);
+  };
 
   return (
     <AuthShell
@@ -115,7 +151,7 @@ export const SignUpForm = ({ next }: { next: string | undefined }) => {
       footer={
         <>
           Already have an account?{" "}
-          <Link href={authPageHref(SIGN_IN_PATH, next)} className="underline underline-offset-4">
+          <Link href={authPageHref(SIGN_IN_PATH, back)} className="underline underline-offset-4">
             Sign in
           </Link>
         </>
@@ -132,10 +168,12 @@ export const SignUpForm = ({ next }: { next: string | undefined }) => {
       ) : (
         <SignInCode
           email={email}
-          check={async (code) => await postSignUp(AUTH_API_PATHS.signUp, { ...applicant, code })}
-          resend={async () => await postSignUp(AUTH_API_PATHS.signUpCode, { email, inviteCode })}
+          check={check}
+          resend={async () =>
+            refusalOf(await postSignUp(AUTH_API_PATHS.signUpCode, { email, inviteCode }))
+          }
           onAccepted={() => {
-            leaveForm(signedInLanding(next));
+            leaveForm(landing.current);
           }}
           onBack={() => {
             setStep("details");
