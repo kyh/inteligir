@@ -671,6 +671,10 @@ DOM (`oxlint.config.ts`).
   is kept as a failed run, and only the last 20 runs are kept.** Two crons at
   once then never both send, a missed slot runs once and moves on, and a
   person sees why a run didn't happen. `packages/service/src/agent/routines.ts`.
+- **A run names its conversation only while the conversation is kept: every
+  read of a run joins the live `agent_thread`, and no foreign key holds it.** A
+  deleted conversation left Open last run on a dead thread, and a composite key
+  set null would null the run's account. `liveThread` in `packages/service/src/agent/routines.ts`.
 - **A cron route answers only Vercel Cron's bearer, and none with no
   `CRON_SECRET`.** Its address is public. `packages/service/src/cron.ts`.
 
