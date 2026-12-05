@@ -128,7 +128,8 @@ export const recordBody = async (
     .onConflictDoUpdate(keep);
 };
 
-export const foldReading = async (
+/** A machine's write is no person's change, so Undo of the turn that made the item still takes it back. */
+export const foldIntoMade = async (
   scope: WriteScope,
   reading: {
     readonly itemId: string;

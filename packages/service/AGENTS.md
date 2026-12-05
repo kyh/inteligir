@@ -446,9 +446,11 @@ DOM (`oxlint.config.ts`).
   still waiting for it, in a write of its own after the page was read.** A
   page's seconds on the network never hold the account's lock, and a save
   meanwhile wins. `packages/service/src/fill/fill-landing.ts`.
-- **A reading of a link an agent's turn made folds into what that turn's set
-  made.** A reading is no person's change, and Undo would keep the link as
-  changed since the turn. `packages/service/src/library/library-change-sets.ts`.
+- **A machine's landing on an item an agent's turn made folds into what that
+  turn's set made**: a reading, a file's words, a filing, a wake. It is no
+  person's change, and Undo would keep the item as changed since the turn;
+  `landItem` folds for the `fill` actor, so no job can forget.
+  `packages/service/src/library/library-landing.ts`.
 - **The cloud keeps a page's cover as the site served it, a library file kept
   before its item names it, and each device decodes it at the size it draws.**
   A cover whose item stopped waiting goes with housekeeping a day on, like any

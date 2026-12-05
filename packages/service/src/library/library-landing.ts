@@ -18,7 +18,7 @@ import { settledBody } from "@repo/editor/headless/formulas/pill-nodes";
 import { and, eq, isNull, ne } from "drizzle-orm";
 
 import { missingFiles, nameItemFiles, nameNewItemFiles } from "./file-names.ts";
-import { recordBody, recordLanding } from "./library-change-sets.ts";
+import { foldIntoMade, recordBody, recordLanding } from "./library-change-sets.ts";
 import { holdRoomFor } from "./library-quota.ts";
 import { refuse } from "./library-refusal.ts";
 import type { LibraryRefusal, LibraryResult } from "./library-refusal.ts";
@@ -70,6 +70,7 @@ interface LandedBody {
   readonly version: number;
   readonly written: WrittenBody | null;
   readonly priorDigest: BodyDigest;
+  readonly priorVersion: number;
 }
 
 const itemIs = (accountId: string, itemId: string) =>
@@ -102,21 +103,28 @@ const landedBody = async (scope: WriteScope, landing: Landing) => {
     throw new Error(`the item ${itemId} has no body row`);
   }
 
-  const priorDigest = held.digest;
+  const { digest: priorDigest, version: priorVersion } = held;
 
   if (body === null) {
     return {
       digest: priorDigest,
       priorDigest,
-      version: held.version,
+      priorVersion,
+      version: priorVersion,
       written: null,
     } satisfies LandedBody;
   }
 
-  const version = held.version + 1;
+  const version = priorVersion + 1;
   const written = bodyAt(scope.accountId, itemId, body, version) ?? refuse({ kind: "too-large" });
 
-  return { digest: written.derived.digest, priorDigest, version, written } satisfies LandedBody;
+  return {
+    digest: written.derived.digest,
+    priorDigest,
+    priorVersion,
+    version,
+    written,
+  } satisfies LandedBody;
 };
 
 const urlHeldByAnother = async (scope: WriteScope, key: string, itemId: string) => {
@@ -288,6 +296,16 @@ export const landItem = async (scope: WriteScope, landing: Landing) => {
       before: before.fields,
       bodyFiles: written === null ? [] : landed.priorDigest.files,
       itemId,
+    });
+  }
+
+  if (scope.actor.kind === "fill") {
+    await foldIntoMade(scope, {
+      after: fields,
+      before: before.fields,
+      itemId,
+      versionAfter: landed.version,
+      versionBefore: landed.priorVersion,
     });
   }
 
