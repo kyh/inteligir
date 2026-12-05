@@ -198,6 +198,23 @@ describe("the tab's history over an open item with unsaved typing", () => {
     assert.strictEqual(libraryGoes.now().openItem, ITEM);
   });
 
+  it("puts an entry with no index back by a push, then leaves by another", async () => {
+    browser.window.history.pushState(null, "", `/library?item=${ITEM}`);
+    assert.strictEqual(libraryGoes.now().openItem, ITEM);
+    typing = true;
+
+    answers.push(true);
+    browser.back();
+    await settled();
+
+    assert.strictEqual(asked, 1);
+    assert.deepStrictEqual(browser.hrefs(), {
+      at: 2,
+      hrefs: ["/library", `/library?item=${ITEM}`, "/library"],
+    });
+    assert.strictEqual(libraryGoes.now().openItem, null);
+  });
+
   it("asks nothing for a pop that keeps the item", async () => {
     libraryGoes.openItem(ITEM);
     await settled();
