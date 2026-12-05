@@ -65,7 +65,21 @@ export const askDeviceCode = async (network: Network, site: string) => {
 
 type Polled =
   | { readonly kind: "granted"; readonly bearer: string }
-  | { readonly kind: "waiting"; readonly error: string };
+  | { readonly kind: "pending" | "slow-down" | "denied" | "expired" | "unanswered" }
+  | { readonly kind: "refused"; readonly code: string };
+
+const BY_CODE = {
+  access_denied: { kind: "denied" },
+  authorization_pending: { kind: "pending" },
+  expired_token: { kind: "expired" },
+  server_error: { kind: "unanswered" },
+  slow_down: { kind: "slow-down" },
+} satisfies Record<string, Polled>;
+
+const isKnownCode = (code: string): code is keyof typeof BY_CODE => Object.hasOwn(BY_CODE, code);
+
+const polledOfCode = (code: string) =>
+  isKnownCode(code) ? BY_CODE[code] : ({ code, kind: "refused" } satisfies Polled);
 
 const pollOnce = async (network: Network, site: string, deviceCode: string) => {
   const response = await network.fetch(authUrl(site, "/device/token"), {
@@ -85,11 +99,14 @@ const pollOnce = async (network: Network, site: string, deviceCode: string) => {
     return { bearer: granted.data.access_token, kind: "granted" } satisfies Polled;
   }
 
-  return {
-    error: refusedSchema.safeParse(body).data?.error ?? "",
-    kind: "waiting",
-  } satisfies Polled;
+  const refused = refusedSchema.safeParse(body);
+
+  return refused.success
+    ? polledOfCode(refused.data.error)
+    : ({ kind: "unanswered" } satisfies Polled);
 };
+
+const RAN_OUT = "That sign-in code ran out. Run `inteligir sign-in` again.";
 
 export const awaitBearer = async (network: Network, site: string, ask: DeviceAsk) => {
   let { expires_in: left, interval } = ask;
@@ -99,31 +116,42 @@ export const awaitBearer = async (network: Network, site: string, ask: DeviceAsk
     left -= interval;
     const polled = await pollOnce(network, site, ask.device_code);
 
-    if (polled.kind === "granted") {
-      return polled.bearer;
-    }
+    switch (polled.kind) {
+      case "granted": {
+        return polled.bearer;
+      }
 
-    switch (polled.error) {
-      case "authorization_pending": {
+      case "pending":
+      case "unanswered": {
         break;
       }
 
-      case "slow_down": {
+      case "slow-down": {
         interval += SLOW_DOWN_SECONDS;
         break;
       }
 
-      case "access_denied": {
+      case "denied": {
         throw new SignInError("Signing in was turned down on the site.");
       }
 
+      case "expired": {
+        throw new SignInError(RAN_OUT);
+      }
+
+      case "refused": {
+        throw new SignInError(
+          `The site refused that sign-in code (${polled.code}). Run \`inteligir sign-in\` again.`,
+        );
+      }
+
       default: {
-        throw new SignInError("That sign-in code ran out. Run `inteligir sign-in` again.");
+        throw new Error(`unexpected ${String(polled satisfies never)}`);
       }
     }
   }
 
-  throw new SignInError("That sign-in code ran out. Run `inteligir sign-in` again.");
+  throw new SignInError(RAN_OUT);
 };
 
 export const signedInEmail = async (network: Network, site: string, bearer: string) => {

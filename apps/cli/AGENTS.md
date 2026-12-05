@@ -20,6 +20,12 @@ connector).
   Auth's own session), a code needs no listener or port, and the person signs
   it out in Settings › Account › Devices like any device.
   `apps/cli/src/device-sign-in.ts`.
+- **A poll's answer is read by RFC 8628's codes, and a site that doesn't answer
+  is waited through.** A 5xx, a page that isn't JSON or `server_error` polls
+  again at the same pace until the code's time runs out, only `expired_token`
+  says it ran out, and a code with no wait (`invalid_grant`) stops at once by
+  name, since a blip while the person approves is not an expired code.
+  `apps/cli/src/device-sign-in.ts`.
 - **What it keeps is one file, `$XDG_CONFIG_HOME/inteligir/credentials.json`
   (`~/.config` unset), written 0600 under a 0700 folder: the site, the email
   and the bearer.** The bearer is the person's library for as long as a session
