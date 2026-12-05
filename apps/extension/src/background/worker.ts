@@ -33,7 +33,7 @@ import { cloudSignIn, heldSignIn, saveSignIn, setsSession } from "./sign-in.ts";
 import type { Session } from "./sign-in.ts";
 import { pageSubject, pictureSubject } from "./subjects.ts";
 import { suggestFiling } from "./suggest-filing.ts";
-import { shootTab } from "./shoot-tab.ts";
+import { onePerTab, shootTab } from "./shoot-tab.ts";
 import type { ShootDeps, ShootTab } from "./shoot-tab.ts";
 import { pickArea, shootArea, shootFull, shootVisible } from "./tab-shots.ts";
 
@@ -164,10 +164,15 @@ const outlineFor = async (signIn: Awaited<ReturnType<typeof saveSignIn>>) => {
 const shoot = async (tabId: number, area: "visible" | "full") => {
   const tab = await tabOf(tabId);
   const shotTab = tab === null ? null : shotTabOf(tab);
-  const shot = shotTab === null ? null : await shotOf(shotTab, area);
+
+  if (shotTab === null) {
+    return { kind: "refused", reason: "no-capture" } satisfies Shot;
+  }
+
+  const shot = await onePerTab(shotTab.id, async () => await shotOf(shotTab, area));
 
   return (
-    shot?.kind === "shot"
+    shot.kind === "shot"
       ? { kind: "shot", subject: shot.subject }
       : { kind: "refused", reason: "no-capture" }
   ) satisfies Shot;
@@ -287,27 +292,31 @@ export const startWorker = ({ storeBuild }: WorkerBuild) => {
       return;
     }
 
-    await withBadge(shotTab.id, async () => {
-      const shot = await shotOf(shotTab, area);
+    await onePerTab(
+      shotTab.id,
+      async () =>
+        await withBadge(shotTab.id, async () => {
+          const shot = await shotOf(shotTab, area);
 
-      switch (shot.kind) {
-        case "shot": {
-          return await deliver(shot.subject, tab.windowId);
-        }
+          switch (shot.kind) {
+            case "shot": {
+              return await deliver(shot.subject, tab.windowId);
+            }
 
-        case "cancelled": {
-          return UNSAID;
-        }
+            case "cancelled": {
+              return UNSAID;
+            }
 
-        case "refused": {
-          return refused("no-capture");
-        }
+            case "refused": {
+              return refused("no-capture");
+            }
 
-        default: {
-          throw new Error(`unexpected ${String(shot satisfies never)}`);
-        }
-      }
-    });
+            default: {
+              throw new Error(`unexpected ${String(shot satisfies never)}`);
+            }
+          }
+        }),
+    );
   };
 
   const selectArea = async (tabId: number) => {

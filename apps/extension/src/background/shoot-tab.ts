@@ -77,3 +77,21 @@ export const shootTab = async (deps: ShootDeps, tab: ShootTab, kind: ShotKind) =
     }
   }
 };
+
+export const BUSY = { kind: "busy" } as const;
+
+const capturing = new Set<number>();
+
+export const onePerTab = async <T>(tabId: number, run: () => Promise<T>) => {
+  if (capturing.has(tabId)) {
+    return BUSY;
+  }
+
+  capturing.add(tabId);
+
+  try {
+    return await run();
+  } finally {
+    capturing.delete(tabId);
+  }
+};

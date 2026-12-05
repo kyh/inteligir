@@ -1,7 +1,8 @@
+import { deferred } from "@repo/contract/deferred";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { shootTab } from "./shoot-tab.ts";
+import { BUSY, onePerTab, shootTab } from "./shoot-tab.ts";
 import type { ShootDeps } from "./shoot-tab.ts";
 
 const PNG = Uint8Array.from([
@@ -63,5 +64,39 @@ describe("a tab's screenshot", () => {
       ),
       { kind: "refused" },
     );
+  });
+});
+
+describe("one capture a tab", () => {
+  it("answers busy to a second capture on a tab still capturing, and runs nothing for it", async () => {
+    const first = deferred<string>();
+    const running = onePerTab(TAB.id, async () => await first.promise);
+    let ran = false;
+
+    const second = await onePerTab(TAB.id, async () => {
+      ran = true;
+
+      return await Promise.resolve("second");
+    });
+
+    assert.strictEqual(second, BUSY);
+    assert.strictEqual(ran, false);
+    assert.strictEqual(
+      await onePerTab(TAB.id + 1, async () => await Promise.resolve("other")),
+      "other",
+    );
+    first.resolve("first");
+    assert.strictEqual(await running, "first");
+    assert.strictEqual(
+      await onePerTab(TAB.id, async () => await Promise.resolve("third")),
+      "third",
+    );
+  });
+
+  it("frees the tab once a capture throws", async () => {
+    await assert.rejects(
+      onePerTab(TAB.id, async () => await Promise.reject(new Error("the tab closed"))),
+    );
+    assert.strictEqual(await onePerTab(TAB.id, async () => await Promise.resolve("next")), "next");
   });
 });

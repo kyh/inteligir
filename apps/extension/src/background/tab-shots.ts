@@ -103,7 +103,7 @@ const hideStuck = (attribute: string) => {
   for (const element of document.querySelectorAll<HTMLElement>("body *")) {
     const { position } = getComputedStyle(element);
 
-    if (position === "fixed" || position === "sticky") {
+    if ((position === "fixed" || position === "sticky") && !element.hasAttribute(attribute)) {
       element.setAttribute(attribute, element.style.getPropertyValue("visibility"));
       element.style.setProperty("visibility", "hidden", "important");
     }
