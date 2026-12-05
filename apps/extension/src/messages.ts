@@ -148,6 +148,11 @@ const PROTOCOL = {
     outcomeSchema,
     SAVE_FAILED,
   ),
+  fileShot: askOf(
+    z.strictObject({ area: z.enum(SHOT_AREAS), tabId: tabIdSchema }),
+    outcomeSchema,
+    SAVE_FAILED,
+  ),
   held: askOf(NO_INPUT, heldSchema, { held: null }),
   outline: askOf(NO_INPUT, outlineSchema, null),
   prefs: askOf(NO_INPUT, prefsSchema, DEFAULT_PREFS),

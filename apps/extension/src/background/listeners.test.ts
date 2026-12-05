@@ -37,6 +37,7 @@ const handlersWith = (status: WorkerHandlers["status"]) =>
   ({
     discard: async () => NONE_HELD,
     file: async () => ({ kind: "refused", reason: "failed" }),
+    fileShot: async () => ({ kind: "refused", reason: "failed" }),
     held: async () => ({ held: null }),
     outline: async () => ({ containers: [], tags: [] }),
     prefs: async () => DEFAULT_PREFS,

@@ -5,7 +5,6 @@ import { Switch } from "@repo/ui/components/switch";
 import { Crop01, Expand01, Monitor01 } from "@untitledui/icons";
 import { Suspense, use, useState, useTransition } from "react";
 
-import { UNFILED } from "../../messages.ts";
 import type {
   AskWorker,
   HeldSaves,
@@ -199,10 +198,7 @@ const Captures = ({ ask, tabId, close }: { ask: AskWorker; tabId: number; close:
   const shoot = (area: ShotArea) => {
     setSaid(null);
     startShooting(async () => {
-      const shot = await ask("shoot", { area, tabId });
-      setSaid(
-        shot.kind === "shot" ? await ask("file", { filing: UNFILED, subject: shot.subject }) : shot,
-      );
+      setSaid(await ask("fileShot", { area, tabId }));
     });
   };
 

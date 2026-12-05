@@ -11,6 +11,7 @@ import type {
   Outcome,
   Outline,
   Shot,
+  ShotArea,
   Status,
   Subject,
   WorkerHandlers,
@@ -285,13 +286,11 @@ export const startWorker = ({ storeBuild }: WorkerBuild) => {
     return await fileOf(subject, UNFILED);
   };
 
-  const shootAndDeliver = async (tab: Browser.tabs.Tab, area: ShotKind) => {
-    const shotTab = shotTabOf(tab);
-
-    if (shotTab === null) {
-      return;
-    }
-
+  const shootThen = async (
+    shotTab: ShootTab,
+    area: ShotKind,
+    then: (subject: Subject) => Promise<Badged>,
+  ) =>
     await onePerTab(
       shotTab.id,
       async () =>
@@ -300,7 +299,7 @@ export const startWorker = ({ storeBuild }: WorkerBuild) => {
 
           switch (shot.kind) {
             case "shot": {
-              return await deliver(shot.subject, tab.windowId);
+              return await then(shot.subject);
             }
 
             case "cancelled": {
@@ -317,6 +316,26 @@ export const startWorker = ({ storeBuild }: WorkerBuild) => {
           }
         }),
     );
+
+  const shootAndDeliver = async (tab: Browser.tabs.Tab, area: ShotKind) => {
+    const shotTab = shotTabOf(tab);
+
+    if (shotTab !== null) {
+      await shootThen(shotTab, area, async (subject) => await deliver(subject, tab.windowId));
+    }
+  };
+
+  const fileShot = async (tabId: number, area: ShotArea) => {
+    const tab = await tabOf(tabId);
+    const shotTab = tab === null ? null : shotTabOf(tab);
+
+    if (shotTab === null) {
+      return refused("no-capture");
+    }
+
+    const filed = await shootThen(shotTab, area, async (subject) => await fileOf(subject, UNFILED));
+
+    return filed.kind === "busy" || filed.kind === "unsaid" ? refused("no-capture") : filed;
   };
 
   const selectArea = async (tabId: number) => {
@@ -335,6 +354,7 @@ export const startWorker = ({ storeBuild }: WorkerBuild) => {
     },
     file: async ({ filing, subject }) =>
       await withBadge(subject.tabId, async () => await fileOf(subject, filing)),
+    fileShot: async ({ area, tabId }) => await fileShot(tabId, area),
     held: async () => await Promise.resolve({ held: takeHeld() }),
     outline,
     prefs: readPrefs,

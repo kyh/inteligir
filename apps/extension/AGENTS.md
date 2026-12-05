@@ -71,6 +71,8 @@ what it may reach, and how it builds.
   would get anyway, unless the person picked one first; a folder it names that is gone leaves the
   last one saved to.
   The popup holds a screenshot's bytes until Save, since the worker dies 30 s after its last event.
+  Off, a screenshot button asks the worker to shoot and save in one step, since a popup closed
+  mid-shot drops the bytes it was to send back.
   A page the library already holds is moved and tagged as the card said; its note is not added.
   The switch and the card's folder each send only what they changed, merged into storage by the
   worker one write at a time, since a whole copy from either writes back the other's old value.
