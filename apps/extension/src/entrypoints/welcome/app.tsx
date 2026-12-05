@@ -1,10 +1,10 @@
 import { Spinner } from "@repo/ui/components/spinner";
 import { useEffect, useState } from "react";
 
-import type { Status, WorkerAsks } from "../../messages.ts";
+import type { AskWorker, Status } from "../../messages.ts";
 
 export interface WelcomeProps {
-  ask: Pick<WorkerAsks, "status">;
+  ask: AskWorker;
 }
 
 const SIGN_IN_COPY = "Sign in to Inteligir in this browser to save to your library.";
@@ -68,7 +68,7 @@ export const Welcome = ({ ask }: WelcomeProps) => {
     let live = true;
 
     const look = async () => {
-      const answer = (await ask.status()) ?? "unreadable";
+      const answer = (await ask("status")) ?? "unreadable";
 
       if (live) {
         setStatus(answer);

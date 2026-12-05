@@ -1,33 +1,34 @@
 import { browser } from "wxt/browser";
 import type { Browser } from "wxt/browser";
 
-import { extensionRequestSchema } from "../messages.ts";
-import type { ExtensionRequest, WorkerAnswer } from "../messages.ts";
+import { answererOf, wireRequestSchema } from "../messages.ts";
+import type { Reply, WorkerHandlers } from "../messages.ts";
 
 const fromOwnPages = (sender: Browser.runtime.MessageSender) =>
   sender.id === browser.runtime.id && sender.url?.startsWith(browser.runtime.getURL("/")) === true;
 
 type MessageListener = Parameters<typeof browser.runtime.onMessage.addListener>[0];
 
-export const ownPagesListener = (answer: (request: ExtensionRequest) => Promise<WorkerAnswer>) =>
+export const ownPagesListener = (handlers: WorkerHandlers) =>
   ((message, sender, sendResponse) => {
     if (!fromOwnPages(sender)) {
       return false;
     }
 
-    const parsed = extensionRequestSchema.safeParse(message);
+    const request = wireRequestSchema.safeParse(message);
+    const answer = request.success ? answererOf(handlers, request.data) : null;
 
-    if (!parsed.success) {
+    if (answer === null) {
       return false;
     }
 
     void (async () => {
-      let reply: WorkerAnswer;
+      let reply: Reply;
 
       try {
-        reply = await answer(parsed.data);
+        reply = { answer: await answer(), kind: "answered" };
       } catch {
-        reply = { kind: "refused", reason: "failed" };
+        reply = { kind: "failed" };
       }
 
       sendResponse(reply);

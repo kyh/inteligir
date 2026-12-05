@@ -6,7 +6,6 @@ import type { Browser, PublicPath } from "wxt/browser";
 
 import { NO_SUGGESTION, UNFILED } from "../messages.ts";
 import type {
-  ExtensionRequest,
   Filing,
   HeldSaves,
   Outcome,
@@ -14,7 +13,7 @@ import type {
   Shot,
   Status,
   Subject,
-  WorkerAnswer,
+  WorkerHandlers,
 } from "../messages.ts";
 import { showOutcome, showSaving } from "./badge.ts";
 import { offerCard, takeHeld } from "./card.ts";
@@ -334,78 +333,40 @@ export const startWorker = ({ storeBuild }: WorkerBuild) => {
     }
   };
 
-  const answer = async (request: ExtensionRequest) => {
-    switch (request.type) {
-      case "save": {
-        const tab = await tabOf(request.tabId);
-        const facts = tab === null ? null : tabFacts(tab);
+  const handlers: WorkerHandlers = {
+    discard: async ({ opId }) => {
+      await discardSave(opId);
 
-        if (facts === null) {
-          return refused("unsupported-page") satisfies WorkerAnswer;
-        }
+      return await held();
+    },
+    file: async ({ filing, subject }) => await fileSubject(subject, filing),
+    held: async () => await Promise.resolve({ held: takeHeld() }),
+    outline,
+    prefs: readPrefs,
+    retry: async ({ opId }) => {
+      await retrySave(opId);
+      await sendQueued(sendDeps);
 
-        return await withBadge(facts.id, async () => await saveTab(saveDeps, { tab: facts }));
-      }
+      return await held();
+    },
+    save: async ({ tabId }) => {
+      const tab = await tabOf(tabId);
+      const facts = tab === null ? null : tabFacts(tab);
 
-      case "file": {
-        return await fileSubject(request.subject, request.filing);
-      }
+      return facts === null
+        ? refused("unsupported-page")
+        : await withBadge(facts.id, async () => await saveTab(saveDeps, { tab: facts }));
+    },
+    saves: held,
+    selectArea: async ({ tabId }) => {
+      void selectArea(tabId);
 
-      case "shoot": {
-        return await shoot(request.tabId, request.area);
-      }
-
-      case "selectArea": {
-        void selectArea(request.tabId);
-
-        return { kind: "selecting" } satisfies WorkerAnswer;
-      }
-
-      case "held": {
-        return { held: takeHeld() } satisfies WorkerAnswer;
-      }
-
-      case "outline": {
-        return await outline();
-      }
-
-      case "suggest": {
-        return await suggest(request.subject);
-      }
-
-      case "prefs": {
-        return await readPrefs();
-      }
-
-      case "setPrefs": {
-        return await keepPrefs(request.prefs);
-      }
-
-      case "status": {
-        return await status();
-      }
-
-      case "saves": {
-        return await held();
-      }
-
-      case "retry": {
-        await retrySave(request.opId);
-        await sendQueued(sendDeps);
-
-        return await held();
-      }
-
-      case "discard": {
-        await discardSave(request.opId);
-
-        return await held();
-      }
-
-      default: {
-        throw new Error(`unexpected ${String(request satisfies never)}`);
-      }
-    }
+      return await Promise.resolve({ kind: "selecting" });
+    },
+    setPrefs: async ({ prefs }) => await keepPrefs(prefs),
+    shoot: async ({ area, tabId }) => await shoot(tabId, area),
+    status,
+    suggest: async ({ subject }) => await suggest(subject),
   };
 
   const clicked = async (info: Browser.contextMenus.OnClickData, tab?: Browser.tabs.Tab) => {
@@ -493,7 +454,7 @@ export const startWorker = ({ storeBuild }: WorkerBuild) => {
   };
 
   // oxlint-disable-next-line typescript/strict-void-return -- a listener answers later by returning true, as the extension messaging docs say, which WXT's types declare void
-  browser.runtime.onMessage.addListener(ownPagesListener(answer));
+  browser.runtime.onMessage.addListener(ownPagesListener(handlers));
   browser.contextMenus.onClicked.addListener((info, tab) => {
     void clicked(info, tab);
   });

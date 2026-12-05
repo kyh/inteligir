@@ -1,0 +1,56 @@
+import assert from "node:assert/strict";
+import { afterEach, describe, it, mock } from "node:test";
+import { browser } from "wxt/browser";
+
+import { askWorker, DEFAULT_PREFS } from "./messages.ts";
+import type { Reply, WireRequest } from "./messages.ts";
+
+afterEach(() => {
+  mock.restoreAll();
+});
+
+const workerReplies = (reply: () => Promise<Reply>) => {
+  const sent: WireRequest[] = [];
+  mock.method(browser.runtime, "sendMessage", async (message: WireRequest) => {
+    sent.push(message);
+
+    return await reply();
+  });
+
+  return sent;
+};
+
+const PREFS = { askFirst: false, folderId: "folder-1" };
+
+describe("an ask of the worker", () => {
+  it("sends its type and input, and reads the answer in its own shape", async () => {
+    const sent = workerReplies(async () => ({ answer: PREFS, kind: "answered" }));
+    assert.deepStrictEqual(await askWorker("prefs"), PREFS);
+    assert.deepStrictEqual(await askWorker("selectArea", { tabId: 3 }), null);
+    assert.deepStrictEqual(sent, [
+      { input: {}, type: "prefs" },
+      { input: { tabId: 3 }, type: "selectArea" },
+    ]);
+  });
+
+  it("reads as its own unread answer when the worker failed, answered another ask's shape or is gone", async () => {
+    workerReplies(async () => ({ kind: "failed" }));
+    assert.deepStrictEqual(await askWorker("prefs"), DEFAULT_PREFS);
+    assert.deepStrictEqual(await askWorker("save", { tabId: 1 }), {
+      kind: "refused",
+      reason: "failed",
+    });
+    mock.restoreAll();
+    workerReplies(async () => ({
+      answer: { kind: "refused", reason: "failed" },
+      kind: "answered",
+    }));
+    assert.deepStrictEqual(await askWorker("status"), null);
+    assert.deepStrictEqual(await askWorker("held"), { held: null });
+    mock.restoreAll();
+    workerReplies(
+      async () => await Promise.reject<Reply>(new Error("Receiving end does not exist.")),
+    );
+    assert.deepStrictEqual(await askWorker("outline"), null);
+  });
+});

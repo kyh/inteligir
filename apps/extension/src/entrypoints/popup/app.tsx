@@ -9,6 +9,7 @@ import { Suspense, use, useState, useTransition } from "react";
 
 import { UNFILED } from "../../messages.ts";
 import type {
+  AskWorker,
   HeldSaves,
   Outcome,
   Outline,
@@ -16,7 +17,6 @@ import type {
   ShotArea,
   Status,
   Subject,
-  WorkerAsks,
 } from "../../messages.ts";
 import { outcomeLine } from "../../outcome-copy.ts";
 import { SaveCard } from "./save-card.tsx";
@@ -57,51 +57,41 @@ const pageOf = (tab: ActiveTab | null) =>
         url: tab.url,
       } satisfies Subject);
 
-type OpeningAsks = Pick<WorkerAsks, "save" | "status" | "saves" | "held" | "prefs" | "outline">;
-
-const opening = async (tab: ActiveTab | null, ask: OpeningAsks, prefs: Prefs) => {
-  const held = await ask.held();
+const opening = async (tab: ActiveTab | null, ask: AskWorker, prefs: Prefs) => {
+  const { held } = await ask("held");
 
   if (held !== null || prefs.askFirst) {
     const page = pageOf(tab);
 
     return {
       kind: "card",
-      outline: (await ask.outline()) ?? NO_OUTLINE,
+      outline: (await ask("outline")) ?? NO_OUTLINE,
       page: held === null || held.tabId === page?.tabId ? page : null,
       subject: held ?? page,
     } satisfies Opening;
   }
 
   return {
-    answer: tab === null ? UNSUPPORTED : await ask.save(tab.id),
+    answer: tab === null ? UNSUPPORTED : await ask("save", { tabId: tab.id }),
     kind: "saved",
     tabId: tab?.id ?? null,
   } satisfies Opening;
 };
 
-export const saveOpenedTab = async (
-  activeTab: () => Promise<ActiveTab | null>,
-  ask: OpeningAsks,
-) => {
-  const [tab, prefs] = await Promise.all([activeTab(), ask.prefs()]);
-  const [opened, status] = await Promise.all([opening(tab, ask, prefs), ask.status()]);
+export const saveOpenedTab = async (activeTab: () => Promise<ActiveTab | null>, ask: AskWorker) => {
+  const [tab, prefs] = await Promise.all([activeTab(), ask("prefs")]);
+  const [opened, status] = await Promise.all([opening(tab, ask, prefs), ask("status")]);
 
   return {
     ...opened,
-    held: (await ask.saves()) ?? NONE_HELD,
+    held: (await ask("saves")) ?? NONE_HELD,
     prefs,
     status,
   } satisfies OpenedSave;
 };
 
-type RefusedAsks = Pick<WorkerAsks, "retry" | "discard">;
-
-type PopupAsks = RefusedAsks &
-  Pick<WorkerAsks, "file" | "shoot" | "selectArea" | "setPrefs" | "suggest">;
-
 export interface PopupProps {
-  ask: PopupAsks;
+  ask: AskWorker;
   opened: Promise<OpenedSave>;
   close: () => void;
 }
@@ -148,7 +138,7 @@ const Headline = ({ outcome, status }: { outcome: Outcome; status: Status | null
   );
 };
 
-const HeldSavesList = ({ ask, first }: { ask: RefusedAsks; first: HeldSaves }) => {
+const HeldSavesList = ({ ask, first }: { ask: AskWorker; first: HeldSaves }) => {
   const [held, setHeld] = useState(first);
   const [asking, startAsking] = useTransition();
 
@@ -181,7 +171,7 @@ const HeldSavesList = ({ ask, first }: { ask: RefusedAsks; first: HeldSaves }) =
                     disabled={asking}
                     variant="tertiary"
                     onClick={() => {
-                      act(async () => await ask.retry(save.opId));
+                      act(async () => await ask("retry", { opId: save.opId }));
                     }}
                   >
                     Try again
@@ -190,7 +180,7 @@ const HeldSavesList = ({ ask, first }: { ask: RefusedAsks; first: HeldSaves }) =
                     disabled={asking}
                     variant="ghost"
                     onClick={() => {
-                      act(async () => await ask.discard(save.opId));
+                      act(async () => await ask("discard", { opId: save.opId }));
                     }}
                   >
                     Let it go
@@ -213,23 +203,17 @@ const SHOTS = [
   { area: "full", icon: Expand01, label: "Full page" },
 ] as const satisfies readonly { area: ShotArea; icon: unknown; label: string }[];
 
-const Captures = ({
-  ask,
-  tabId,
-  close,
-}: {
-  ask: Pick<WorkerAsks, "file" | "shoot" | "selectArea">;
-  tabId: number;
-  close: () => void;
-}) => {
+const Captures = ({ ask, tabId, close }: { ask: AskWorker; tabId: number; close: () => void }) => {
   const [said, setSaid] = useState<Outcome | null>(null);
   const [shooting, startShooting] = useTransition();
 
   const shoot = (area: ShotArea) => {
     setSaid(null);
     startShooting(async () => {
-      const shot = await ask.shoot(tabId, area);
-      setSaid(shot.kind === "shot" ? await ask.file(shot.subject, UNFILED) : shot);
+      const shot = await ask("shoot", { area, tabId });
+      setSaid(
+        shot.kind === "shot" ? await ask("file", { filing: UNFILED, subject: shot.subject }) : shot,
+      );
     });
   };
 
@@ -258,7 +242,7 @@ const Captures = ({
           disabled={shooting}
           onClick={() => {
             startShooting(async () => {
-              if (await ask.selectArea(tabId)) {
+              if ((await ask("selectArea", { tabId })) !== null) {
                 close();
               }
             });
@@ -285,7 +269,7 @@ const Captures = ({
   );
 };
 
-const AskFirst = ({ ask, first }: { ask: Pick<WorkerAsks, "setPrefs">; first: Prefs }) => {
+const AskFirst = ({ ask, first }: { ask: AskWorker; first: Prefs }) => {
   const [prefs, setPrefs] = useState(first);
 
   return (
@@ -296,14 +280,14 @@ const AskFirst = ({ ask, first }: { ask: Pick<WorkerAsks, "setPrefs">; first: Pr
         onCheckedChange={(askFirst) => {
           const next = { ...prefs, askFirst };
           setPrefs(next);
-          void ask.setPrefs(next);
+          void ask("setPrefs", { prefs: next });
         }}
       />
     </section>
   );
 };
 
-const Lead = ({ ask, open, close }: { ask: PopupAsks; open: OpenedSave; close: () => void }) => {
+const Lead = ({ ask, open, close }: { ask: AskWorker; open: OpenedSave; close: () => void }) => {
   if (open.kind === "saved") {
     return (
       <>

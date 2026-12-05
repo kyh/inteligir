@@ -45,6 +45,10 @@ what it may reach, and how it builds.
   only what stops with it.** A pass and a first try under way are memory's, since a mark of either
   on disk outlives the worker that made it; `storage.local` is open to trusted contexts alone, and
   every listener registers in `main()`'s first turn. `apps/extension/src/entrypoints/background.ts`.
+- **The pages' asks and the worker's answers are one map of input, answer and unread schemas.**
+  The popup's `askWorker`, the request's parse and the worker's handler record all come from it,
+  so a handler answers only its own ask, a failed one replies `failed` in no ask's shape, and an
+  ask is one entry. `apps/extension/src/messages.ts`.
 - **A screenshot is `captureVisibleTab` under `activeTab`, and a full page is frames stitched in the
   worker, never the `debugger` permission.** The page scrolls a viewport at a time, fixed and sticky
   bars hidden after the first frame, frames drawn on an `OffscreenCanvas` and the scroll put back,

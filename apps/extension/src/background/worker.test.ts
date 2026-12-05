@@ -8,7 +8,8 @@ import { browser } from "wxt/browser";
 import type { Browser } from "wxt/browser";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 
-import type { ExtensionRequest, WorkerAnswer } from "../messages.ts";
+import { askWorker as ask } from "../messages.ts";
+import type { Reply, WireRequest } from "../messages.ts";
 import { keepConnection } from "./connection.ts";
 import { keepSave, queuedSaves, SEND_ALARM } from "./save-queue.ts";
 import { KEPT, SESSION } from "./test-support/fake-cloud.test-utils.ts";
@@ -144,14 +145,16 @@ after(() => {
 
 const PAGE = { id: browser.runtime.id, url: browser.runtime.getURL("/welcome.html") };
 
-const ask = async (request: ExtensionRequest) => {
-  const answered = deferred<WorkerAnswer>();
-  void fakeBrowser.runtime.onMessage.trigger(request, PAGE, (answer: WorkerAnswer) => {
-    answered.resolve(answer);
-  });
+beforeEach(() => {
+  mock.method(browser.runtime, "sendMessage", async (message: WireRequest) => {
+    const answered = deferred<Reply>();
+    void fakeBrowser.runtime.onMessage.trigger(message, PAGE, (reply: Reply) => {
+      answered.resolve(reply);
+    });
 
-  return await answered.promise;
-};
+    return await answered.promise;
+  });
+});
 
 describe("the worker", () => {
   it("sends what waited as it starts where no alarm stands, under the browser's session, and holds the alarm for a call the cloud left unanswered", async () => {
@@ -173,7 +176,7 @@ describe("the worker", () => {
     await browser.alarms.create(SEND_ALARM, { periodInMinutes: 0.5 });
     const { asked } = cloudAnswers();
     startWorker({ storeBuild: false });
-    await ask({ type: "status" });
+    await ask("status");
     assert.deepStrictEqual(asked, [GET_SESSION]);
     await fakeBrowser.alarms.onAlarm.trigger({
       name: SEND_ALARM,
@@ -190,12 +193,12 @@ describe("the worker", () => {
     await keepSave(WAITING);
     const { asked } = cloudAnswers();
     startWorker({ storeBuild: false });
-    await ask({ type: "status" });
+    await ask("status");
     assert.deepStrictEqual(asked, []);
     assert.strictEqual(await alarmStands(), false);
     jarHolds(true);
     jarTells("overwrite");
-    await ask({ type: "status" });
+    await ask("status");
     assert.deepStrictEqual(asked, [GET_SESSION]);
     jarTells("explicit");
     await waitFor(() => {
@@ -207,7 +210,7 @@ describe("the worker", () => {
     jarHolds(true);
     cloudAnswers();
     startWorker({ storeBuild: false });
-    assert.deepStrictEqual(await ask({ type: "status" }), {
+    assert.deepStrictEqual(await ask("status"), {
       account: { email: SESSION.email, libraryUrl: `${SESSION.origin}/library` },
       signInUrl: `${SESSION.origin}/app/sign-in`,
     });
@@ -217,7 +220,7 @@ describe("the worker", () => {
     jarHolds(false);
     const { asked } = cloudAnswers();
     startWorker({ storeBuild: false });
-    assert.deepStrictEqual(await ask({ type: "status" }), {
+    assert.deepStrictEqual(await ask("status"), {
       account: null,
       signInUrl: `${SESSION.origin}/app/sign-in`,
     });
@@ -228,7 +231,7 @@ describe("the worker", () => {
     jarHolds(false);
     cloudAnswers();
     startWorker({ storeBuild: true });
-    assert.deepStrictEqual(await ask({ type: "status" }), {
+    assert.deepStrictEqual(await ask("status"), {
       account: null,
       signInUrl: "https://www.inteligir.com/app/sign-in",
     });
@@ -259,11 +262,11 @@ describe("the worker", () => {
     };
 
     await waitFor(async () => {
-      assert.deepStrictEqual(await ask({ type: "saves" }), parked);
+      assert.deepStrictEqual(await ask("saves"), parked);
     });
-    assert.deepStrictEqual(await ask({ opId: WAITING.opId, type: "retry" }), parked);
+    assert.deepStrictEqual(await ask("retry", { opId: WAITING.opId }), parked);
     answer = lands;
-    assert.deepStrictEqual(await ask({ opId: WAITING.opId, type: "retry" }), NONE_HELD);
+    assert.deepStrictEqual(await ask("retry", { opId: WAITING.opId }), NONE_HELD);
     assert.strictEqual(asked.filter((pathname) => pathname === SAVE_LINK).length, 3);
     assert.deepStrictEqual(await queuedSaves(), []);
   });
@@ -274,21 +277,21 @@ describe("the worker", () => {
     cloudAnswers(refusesFull);
     startWorker({ storeBuild: false });
     await waitFor(async () => {
-      const saves = await ask({ type: "saves" });
-      assert.ok("refused" in saves && saves.refused.length === 1);
+      const saves = await ask("saves");
+      assert.ok(saves !== null && saves.refused.length === 1);
     });
     jarHolds(false);
-    assert.deepStrictEqual(await ask({ type: "saves" }), NONE_HELD);
+    assert.deepStrictEqual(await ask("saves"), NONE_HELD);
     jarHolds(true);
-    assert.deepStrictEqual(await ask({ opId: WAITING.opId, type: "discard" }), NONE_HELD);
+    assert.deepStrictEqual(await ask("discard", { opId: WAITING.opId }), NONE_HELD);
     assert.deepStrictEqual(await queuedSaves(), []);
   });
 
   it("asks for a folder, tags and a note before saving until the popup turns that off", async () => {
     startWorker({ storeBuild: false });
-    assert.deepStrictEqual(await ask({ type: "prefs" }), { askFirst: true, folderId: null });
+    assert.deepStrictEqual(await ask("prefs"), { askFirst: true, folderId: null });
     const off = { askFirst: false, folderId: null };
-    await ask({ prefs: off, type: "setPrefs" });
-    assert.deepStrictEqual(await ask({ type: "prefs" }), off);
+    await ask("setPrefs", { prefs: off });
+    assert.deepStrictEqual(await ask("prefs"), off);
   });
 });

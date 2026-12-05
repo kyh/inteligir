@@ -8,7 +8,7 @@ import { Textarea } from "@repo/ui/components/textarea";
 import { ToggleChip, ToggleGroup } from "@repo/ui/components/toggle-group";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 
-import type { Filing, Outcome, Outline, Prefs, Subject, WorkerAsks } from "../../messages.ts";
+import type { AskWorker, Filing, Outcome, Outline, Prefs, Subject } from "../../messages.ts";
 import { INBOX, NO_FOLDER_LABEL, outcomeLine } from "../../outcome-copy.ts";
 
 const NO_FOLDER = "";
@@ -56,10 +56,8 @@ const Preview = ({ subject }: { subject: Subject }) => {
   );
 };
 
-type CardAsks = Pick<WorkerAsks, "file" | "shoot" | "selectArea" | "setPrefs" | "suggest">;
-
 export interface SaveCardProps {
-  readonly ask: CardAsks;
+  readonly ask: AskWorker;
   readonly subject: Subject;
   readonly page: Subject | null;
   readonly outline: Outline;
@@ -100,7 +98,7 @@ export const SaveCard = ({ ask, subject: first, page, outline, prefs, close }: S
     let live = true;
 
     const fill = async () => {
-      const suggestion = await ask.suggest(first);
+      const suggestion = await ask("suggest", { subject: first });
 
       if (!live) {
         return;
@@ -160,7 +158,7 @@ export const SaveCard = ({ ask, subject: first, page, outline, prefs, close }: S
 
     if (choice === "area") {
       startShooting(async () => {
-        if (await ask.selectArea(subject.tabId)) {
+        if ((await ask("selectArea", { tabId: subject.tabId })) !== null) {
           close();
         }
       });
@@ -169,7 +167,7 @@ export const SaveCard = ({ ask, subject: first, page, outline, prefs, close }: S
     }
 
     startShooting(async () => {
-      const shot = await ask.shoot(subject.tabId, choice);
+      const shot = await ask("shoot", { area: choice, tabId: subject.tabId });
 
       if (shot.kind === "shot") {
         setSubject(shot.subject);
@@ -181,11 +179,11 @@ export const SaveCard = ({ ask, subject: first, page, outline, prefs, close }: S
 
   const save = () => {
     startSaving(async () => {
-      const outcome = await ask.file(subject, filing);
+      const outcome = await ask("file", { filing, subject });
       setLanded({ outcome, place });
 
       if (outcome.kind !== "refused") {
-        await ask.setPrefs({ ...prefs, folderId: filing.parentId });
+        await ask("setPrefs", { prefs: { ...prefs, folderId: filing.parentId } });
       }
     });
   };
