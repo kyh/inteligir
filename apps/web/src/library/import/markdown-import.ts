@@ -179,24 +179,20 @@ export const readMarkdownZip: ImportReader = async (file, cell, progress) => {
   const unwrapped = unwrapExport(listing);
   const held = await heldFiles(cell, unwrapped);
 
-  const toKeep = new Set(
-    unwrapped.flatMap(({ path }) =>
-      importPathKind(path) === "file" && !held.has(path) ? [path] : [],
-    ),
-  );
-
+  const sentUp = ({ path }: Listed) => importPathKind(path) === "file" && !held.has(path);
+  const toKeep = unwrapped.filter(sentUp).length;
   let kept = 0;
 
-  if (toKeep.size > 0) {
-    progress.keeping(kept, toKeep.size);
+  if (toKeep > 0) {
+    progress.keeping(kept, toKeep);
   }
 
   const reads = await inPool(unwrapped, PATHS_AT_ONCE, async (listed) => {
     const read = await readListed(cell, held, listed);
 
-    if (toKeep.has(listed.path)) {
+    if (sentUp(listed)) {
       kept += 1;
-      progress.keeping(kept, toKeep.size);
+      progress.keeping(kept, toKeep);
     }
 
     return { entry: listed.entry, read };
