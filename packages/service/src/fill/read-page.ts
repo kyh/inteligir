@@ -162,7 +162,7 @@ const articleOf = (
 ) => {
   const markup = oembed?.html ?? null;
 
-  return read.article.blocks.length > 0 || markup === null
+  return read.rung !== null || markup === null
     ? read.article
     : readHtml({ html: markup, prefer: "article", url }, newBlockId).article;
 };

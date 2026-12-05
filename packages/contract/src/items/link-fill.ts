@@ -55,9 +55,9 @@ export const preferredText = (saved: string, landed: string = saved) =>
     ? "article"
     : "description") satisfies "article" | "description";
 
-export const deviceKeepsReading = (article: readonly unknown[]) => article.length > 0;
+export const deviceKeepsReading = (read: { readonly rung: string | null }) => read.rung !== null;
 
 export const fillKeepsReading = (read: {
   readonly rung: string | null;
   readonly facts: { readonly title: string | null; readonly description: string | null };
-}) => read.rung !== null || read.facts.title !== null || read.facts.description !== null;
+}) => deviceKeepsReading(read) || read.facts.title !== null || read.facts.description !== null;

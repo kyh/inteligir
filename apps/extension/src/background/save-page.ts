@@ -84,7 +84,7 @@ const readCapture = (deps: SaveDeps, html: string, url: string) => {
   try {
     const read = readHtml({ html, prefer: preferredText(url), url }, deps.newBlockId);
 
-    return deviceKeepsReading(read.article.blocks) ? read : null;
+    return deviceKeepsReading(read) ? read : null;
   } catch {
     return null;
   }
