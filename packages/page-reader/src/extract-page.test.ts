@@ -119,6 +119,14 @@ describe("page meta", () => {
     assert.deepStrictEqual(extracted("bare-title").facts.images, []);
   });
 
+  it("keeps the head's title and description when the extractor gives up on a page nested past it", () => {
+    const html = `<html><head><title>A deep page</title><meta name="description" content="Words far down."></head><body>${"<div>".repeat(300)}<p>deep words</p>${"</div>".repeat(300)}</body></html>`;
+    assert.partialDeepStrictEqual(extractPage({ html, prefer: "article", url: PAGE_URL }).facts, {
+      description: "Words far down.",
+      title: "A deep page",
+    });
+  });
+
   it("finds the oEmbed discovery link and a video's description", () => {
     const { facts } = extracted("video-page");
     assert.strictEqual(

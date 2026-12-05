@@ -22,6 +22,9 @@ through `read-html`; the host fetches the bytes, and nothing here dials. `pnpm -
 - **A page read to no blocks is not read: its `rung` is null, and only a read with blocks has
   one.** `rung !== null` is the one spelling of read for the fill and the device, so a wordless,
   untitled page fails as unsaved text instead of landing blank. `packages/page-reader/src/page-facts.ts`.
+- **A page's title and description are the extractor's, else the head's.** A page the extractor
+  gives up on loses only its article, so a deeply nested page still lands named.
+  `packages/page-reader/src/page-meta.ts`.
 - **A page's article is its readable part's leading 192 KiB of markup, cut between whole blocks.**
   The string is cut before its tree is parsed, since a tree costs heap by its markup's length
   (36 MB a MiB), so every device reads by the one budget.
