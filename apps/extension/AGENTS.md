@@ -70,6 +70,10 @@ what it may reach, and how it builds.
   The switch and the card's folder each send only what they changed, merged into storage by the
   worker one write at a time, since a whole copy from either writes back the other's old value.
   `apps/extension/src/entrypoints/popup/save-card.tsx`.
+- **The toolbar's progress mark is one scope, `badged`, that every save runs inside and always
+  leaves**: on the outcome, or back to idle where the card took the save over or the run threw,
+  since a mark set and ended from separate calls stays on a path that forgets to end it.
+  `apps/extension/src/background/badge.ts`.
 - **`activeTab` and the cloud's site, never `<all_urls>`.** The site's host reads its session cookie
   with no CORS and a click grants the tab a save is made over, since `<all_urls>` warns that every
   page is readable at any time.

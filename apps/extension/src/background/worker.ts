@@ -15,7 +15,8 @@ import type {
   Subject,
   WorkerHandlers,
 } from "../messages.ts";
-import { showOutcome, showSaving } from "./badge.ts";
+import { badged, showOutcome, UNSAID } from "./badge.ts";
+import type { Badged } from "./badge.ts";
 import { offerCard, takeHeld } from "./card.ts";
 import { captureTab, fetchCover, fetchPicture } from "./capture-tab.ts";
 import { cloudOf } from "./cloud.ts";
@@ -209,16 +210,14 @@ export const startWorker = ({ storeBuild }: WorkerBuild) => {
     signIn: async () => await cloudSignIn(await origin()),
   };
 
-  const withBadge = async (tabId: number, run: () => Promise<Outcome>) => {
-    await showSaving(tabId);
-    const outcome = await run();
-    await showOutcome(tabId, outcome);
+  const withBadge = async <T extends Badged>(tabId: number, run: () => Promise<T>) => {
+    const result = await badged(tabId, run);
 
-    if (outcome.kind === "saved") {
+    if (result.kind === "saved") {
       void sendQueued(sendDeps);
     }
 
-    return outcome;
+    return result;
   };
 
   const status = async () => {
@@ -250,55 +249,54 @@ export const startWorker = ({ storeBuild }: WorkerBuild) => {
       : NO_SUGGESTION;
   };
 
-  const fileSubject = async (subject: Subject, filing: Filing) =>
-    await withBadge(subject.tabId, async () => {
-      switch (subject.kind) {
-        case "page": {
-          const tab = await tabOf(subject.tabId);
-          const facts = tab === null ? null : tabFacts(tab);
+  const fileOf = async (subject: Subject, filing: Filing) => {
+    switch (subject.kind) {
+      case "page": {
+        const tab = await tabOf(subject.tabId);
+        const facts = tab === null ? null : tabFacts(tab);
 
-          if (facts !== null && facts.url === subject.url) {
-            return await saveTab(saveDeps, { filing, tab: facts });
-          }
-
-          return isWebUrl(subject.url)
-            ? await saveAddress(saveDeps, subject.url, filing)
-            : refused("unsupported-page");
+        if (facts !== null && facts.url === subject.url) {
+          return await saveTab(saveDeps, { filing, tab: facts });
         }
 
-        case "address": {
-          return isWebUrl(subject.url)
-            ? await saveAddress(saveDeps, subject.url, filing)
-            : refused("unsupported-page");
-        }
-
-        case "picture": {
-          const bytes = await bytesOfDataUrl(subject.dataUrl);
-
-          return bytes === null
-            ? refused("failed")
-            : await savePicture(saveDeps, {
-                bytes,
-                filing,
-                name: () => subject.name,
-                title: subject.title,
-              });
-        }
-
-        default: {
-          throw new Error(`unexpected ${String(subject satisfies never)}`);
-        }
+        return isWebUrl(subject.url)
+          ? await saveAddress(saveDeps, subject.url, filing)
+          : refused("unsupported-page");
       }
-    });
+
+      case "address": {
+        return isWebUrl(subject.url)
+          ? await saveAddress(saveDeps, subject.url, filing)
+          : refused("unsupported-page");
+      }
+
+      case "picture": {
+        const bytes = await bytesOfDataUrl(subject.dataUrl);
+
+        return bytes === null
+          ? refused("failed")
+          : await savePicture(saveDeps, {
+              bytes,
+              filing,
+              name: () => subject.name,
+              title: subject.title,
+            });
+      }
+
+      default: {
+        throw new Error(`unexpected ${String(subject satisfies never)}`);
+      }
+    }
+  };
 
   const deliver = async (subject: Subject, windowId: number | undefined) => {
     const prefs = await readPrefs();
 
     if (prefs.askFirst && (await offerCard(subject, windowId))) {
-      return;
+      return UNSAID;
     }
 
-    await fileSubject(subject, UNFILED);
+    return await fileOf(subject, UNFILED);
   };
 
   const shootAndDeliver = async (tab: Browser.tabs.Tab, area: ShotKind) => {
@@ -307,7 +305,15 @@ export const startWorker = ({ storeBuild }: WorkerBuild) => {
     }
 
     if (area === "full") {
-      await showSaving(tab.id);
+      await withBadge(tab.id, async () => {
+        const subject = await shotOf(tab, area);
+
+        return subject === null || subject === undefined
+          ? refused("no-capture")
+          : await deliver(subject, tab.windowId);
+      });
+
+      return;
     }
 
     const subject = await shotOf(tab, area);
@@ -322,7 +328,7 @@ export const startWorker = ({ storeBuild }: WorkerBuild) => {
       return;
     }
 
-    await deliver(subject, tab.windowId);
+    await withBadge(tab.id, async () => await deliver(subject, tab.windowId));
   };
 
   const selectArea = async (tabId: number) => {
@@ -339,7 +345,8 @@ export const startWorker = ({ storeBuild }: WorkerBuild) => {
 
       return await held();
     },
-    file: async ({ filing, subject }) => await fileSubject(subject, filing),
+    file: async ({ filing, subject }) =>
+      await withBadge(subject.tabId, async () => await fileOf(subject, filing)),
     held: async () => await Promise.resolve({ held: takeHeld() }),
     outline,
     prefs: readPrefs,
@@ -380,28 +387,34 @@ export const startWorker = ({ storeBuild }: WorkerBuild) => {
 
     switch (action.kind) {
       case "page": {
-        await deliver(pageSubject(facts), tab.windowId);
+        await withBadge(facts.id, async () => await deliver(pageSubject(facts), tab.windowId));
 
         return;
       }
 
       case "address": {
-        await deliver(
-          { kind: "address", tabId: facts.id, title: "", url: action.url },
-          tab.windowId,
+        await withBadge(
+          facts.id,
+          async () =>
+            await deliver(
+              { kind: "address", tabId: facts.id, title: "", url: action.url },
+              tab.windowId,
+            ),
         );
 
         return;
       }
 
       case "image": {
-        const bytes = await fetchPicture(action.url, facts.url ?? "");
-        const picture = bytes === null ? null : pictureSubject(bytes, facts, action.url);
+        await withBadge(facts.id, async () => {
+          const bytes = await fetchPicture(action.url, facts.url ?? "");
+          const picture = bytes === null ? null : pictureSubject(bytes, facts, action.url);
 
-        await deliver(
-          picture ?? { kind: "address", tabId: facts.id, title: "", url: action.url },
-          tab.windowId,
-        );
+          return await deliver(
+            picture ?? { kind: "address", tabId: facts.id, title: "", url: action.url },
+            tab.windowId,
+          );
+        });
 
         return;
       }
@@ -415,7 +428,7 @@ export const startWorker = ({ storeBuild }: WorkerBuild) => {
           return;
         }
 
-        await deliver(picture, tab.windowId);
+        await withBadge(facts.id, async () => await deliver(picture, tab.windowId));
 
         return;
       }
