@@ -73,7 +73,9 @@ what it may reach, and how it builds.
   The popup holds a screenshot's bytes until Save, since the worker dies 30 s after its last event.
   Off, a screenshot button asks the worker to shoot and save in one step, since a popup closed
   mid-shot drops the bytes it was to send back.
-  A page the library already holds is moved and tagged as the card said; its note is not added.
+  A page the library already holds is moved and tagged as the card said, a waiting save's too once
+  sent, since the cloud's save leaves a held page where it was; its note is not added, and a move
+  that did not land says so, since "Already in your library" alone reads as filed.
   The switch and the card's folder each send only what they changed, merged into storage by the
   worker one write at a time, since a whole copy from either writes back the other's old value.
   `apps/extension/src/entrypoints/popup/save-card.tsx`.

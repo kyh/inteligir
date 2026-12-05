@@ -270,6 +270,18 @@ describe("a save that waits", () => {
     ]);
   });
 
+  it("moves and tags a page the library already held as the card said, once its kept save is sent", async () => {
+    const filing = { note: "", parentId: "folder-1", tags: ["reading"] };
+    const save = waiting();
+    await keepSave({ ...save, payload: { ...save.payload, filing } });
+    const cloud = fakeCloud({ saveLink: async () => savedAs("File over app", false) });
+    await sendQueued(depsWith(cloud));
+    assert.deepStrictEqual(cloud.organized, [
+      { addTags: ["reading"], ids: [savedAs("").item.id], parent: { id: "folder-1" } },
+    ]);
+    assert.deepStrictEqual(await queuedSaves(), []);
+  });
+
   it("is sent with the empty title of a tab that gave none, a link with no name yet", async () => {
     await keepSave(waiting({ title: "" }));
     const cloud = fakeCloud({});

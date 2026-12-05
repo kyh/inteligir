@@ -67,7 +67,15 @@ const OUTCOME_REASONS = [
 export type OutcomeReason = (typeof OUTCOME_REASONS)[number];
 
 const outcomeSchema = z.discriminatedUnion("kind", [
-  z.object({ created: z.boolean(), kind: z.literal("saved"), title: z.string() }),
+  z.discriminatedUnion("created", [
+    z.object({ created: z.literal(true), kind: z.literal("saved"), title: z.string() }),
+    z.object({
+      created: z.literal(false),
+      filingMissed: z.boolean(),
+      kind: z.literal("saved"),
+      title: z.string(),
+    }),
+  ]),
   z.object({ kind: z.literal("queued"), waitsFor: z.enum(WAITS) }),
   z.discriminatedUnion("reason", [
     z.object({ kind: z.literal("refused"), reason: z.enum(OUTCOME_REASONS) }),

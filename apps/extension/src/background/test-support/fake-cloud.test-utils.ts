@@ -78,6 +78,7 @@ export const fakeCloud = (script: {
   save?: Answer<Saved>;
   saveLink?: Answer<Saved>;
   createFile?: Answer<Pick<Saved, "item">>;
+  organize?: Answer<Awaited<ReturnType<Cloud["organize"]>>>;
   outline?: Answer<Outlined>;
   suggest?: Answer<Suggested>;
   upload?: Answer<Response>;
@@ -98,7 +99,7 @@ export const fakeCloud = (script: {
       organize: async (input) => {
         fake.organized.push(input);
 
-        return { items: [] };
+        return await (script.organize ?? (async () => ({ items: [] })))();
       },
       outline: async () =>
         await (script.outline ?? (async () => ({ containers: [], tags: [], views: [] })))(),

@@ -17,7 +17,7 @@ import type { Filing, Outcome, OutcomeReason } from "../messages.ts";
 import { CAPTURE_DEADLINE_MS, COVER_TRIES } from "./capture-tab.ts";
 import { sendFile } from "./cloud.ts";
 import type { Cloud, Saved } from "./cloud.ts";
-import { accountGone, keepSave, linkOf, sendKept } from "./save-queue.ts";
+import { accountGone, filingMissedOn, keepSave, linkOf, sendKept } from "./save-queue.ts";
 import type { QueuedSave } from "./save-queue.ts";
 import type { Session, SignIn } from "./sign-in.ts";
 
@@ -46,14 +46,16 @@ const refusedByLibrary = (message: string) =>
     reason: "library",
   }) satisfies Outcome;
 
-const said = (outcome: CallOutcome<Saved>) => {
+const said = (outcome: CallOutcome<Saved>, filingMissed: boolean) => {
   switch (outcome.kind) {
     case "landed": {
-      return {
-        created: outcome.answer.created,
-        kind: "saved",
-        title: outcome.answer.item.card.title,
-      } satisfies Outcome;
+      const { title } = outcome.answer.item.card;
+
+      return (
+        outcome.answer.created
+          ? { created: true, kind: "saved", title }
+          : { created: false, filingMissed, kind: "saved", title }
+      ) satisfies Outcome;
     }
 
     case "wait": {
@@ -143,25 +145,6 @@ const queuedFor = (
     refused: null,
     savedAt: now,
   } satisfies QueuedSave;
-};
-
-const fileHeld = async (cloud: Cloud, outcome: CallOutcome<Saved>, filing: Filing) => {
-  if (
-    outcome.kind !== "landed" ||
-    outcome.answer.created ||
-    (filing.parentId === null && filing.tags.length === 0)
-  ) {
-    return;
-  }
-
-  await outcomeOf(
-    async () =>
-      await cloud.organize({
-        addTags: filing.tags.length === 0 ? undefined : [...filing.tags],
-        ids: [outcome.answer.item.id],
-        parent: filing.parentId === null ? undefined : { id: filing.parentId },
-      }),
-  );
 };
 
 export interface TabSave {
@@ -258,9 +241,7 @@ export const saveTab = async (deps: SaveDeps, args: TabSave) => {
     return refusesReading(reading) ? await saveLink() : reading;
   });
 
-  await fileHeld(cloud, outcome, filing);
-
-  return said(outcome);
+  return said(outcome, await filingMissedOn(cloud, outcome, filing));
 };
 
 export const saveAddress = async (deps: SaveDeps, url: string, filing: Filing = UNFILED) => {
@@ -284,9 +265,7 @@ export const saveAddress = async (deps: SaveDeps, url: string, filing: Filing = 
         async () => await outcomeOf(async () => await cloud.saveLink(linkOf(queued))),
       );
 
-      await fileHeld(cloud, outcome, filing);
-
-      return said(outcome);
+      return said(outcome, await filingMissedOn(cloud, outcome, filing));
     }
 
     default: {

@@ -68,6 +68,18 @@ describe("the toolbar's badge", () => {
     );
   });
 
+  it("stays on a page already held whose folder and tags didn't change, and says so", async () => {
+    await showOutcome(TAB, { created: false, filingMissed: false, kind: "saved", title: "Held" });
+    assert.strictEqual(await badge(), "✓");
+    await showOutcome(TAB, { created: false, filingMissed: true, kind: "saved", title: "Held" });
+    await advanceTimers(2000);
+    assert.strictEqual(await badge(), "!");
+    assert.strictEqual(
+      await browser.action.getTitle({ tabId: TAB }),
+      "Already in your library, but its folder and tags didn't change",
+    );
+  });
+
   it("shows a later save's check mark for its own two seconds", async () => {
     await showOutcome(TAB, { created: true, kind: "saved", title: "File over app" });
     await advanceTimers(1500);

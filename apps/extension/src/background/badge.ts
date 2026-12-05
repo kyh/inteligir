@@ -37,7 +37,11 @@ export const showOutcome = async (tabId: number, outcome: Outcome) => {
   cancelClear(tabId);
   const line = outcomeLine(outcome);
 
-  if (outcome.kind === "refused" || line.signIn) {
+  if (
+    outcome.kind === "refused" ||
+    line.signIn ||
+    (outcome.kind === "saved" && !outcome.created && outcome.filingMissed)
+  ) {
     await setBadge(tabId, "!", line.text);
 
     return;
