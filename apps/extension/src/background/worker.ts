@@ -363,7 +363,7 @@ export const startWorker = ({ storeBuild }: WorkerBuild) => {
 
       return await Promise.resolve({ kind: "selecting" });
     },
-    setPrefs: async ({ prefs }) => await keepPrefs(prefs),
+    setPrefs: keepPrefs,
     shoot: async ({ area, tabId }) => await shoot(tabId, area),
     status,
     suggest: async ({ subject }) => await suggest(subject),

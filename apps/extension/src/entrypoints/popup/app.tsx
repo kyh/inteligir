@@ -269,18 +269,17 @@ const Captures = ({ ask, tabId, close }: { ask: AskWorker; tabId: number; close:
   );
 };
 
-const AskFirst = ({ ask, first }: { ask: AskWorker; first: Prefs }) => {
-  const [prefs, setPrefs] = useState(first);
+const AskFirst = ({ ask, first }: { ask: AskWorker; first: boolean }) => {
+  const [askFirst, setAskFirst] = useState(first);
 
   return (
     <section className="-mx-2.5 border-t border-border pt-3">
       <Switch
         label="Choose folder and tags before saving"
-        checked={prefs.askFirst}
-        onCheckedChange={(askFirst) => {
-          const next = { ...prefs, askFirst };
-          setPrefs(next);
-          void ask("setPrefs", { prefs: next });
+        checked={askFirst}
+        onCheckedChange={(next) => {
+          setAskFirst(next);
+          void ask("setPrefs", { askFirst: next });
         }}
       />
     </section>
@@ -307,7 +306,7 @@ const Lead = ({ ask, open, close }: { ask: AskWorker; open: OpenedSave; close: (
       close={close}
       outline={open.outline}
       page={open.page}
-      prefs={open.prefs}
+      lastFolderId={open.prefs.folderId}
       subject={open.subject}
     />
   );
@@ -335,7 +334,7 @@ const Opened = ({ ask, opened, close }: PopupProps) => {
         </>
       )}
       <HeldSavesList ask={ask} first={held} />
-      {account === null ? null : <AskFirst ask={ask} first={prefs} />}
+      {account === null ? null : <AskFirst ask={ask} first={prefs.askFirst} />}
     </>
   );
 };

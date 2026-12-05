@@ -67,6 +67,8 @@ what it may reach, and how it builds.
   last one saved to.
   The popup holds a screenshot's bytes until Save, since the worker dies 30 s after its last event.
   A page the library already holds is moved and tagged as the card said; its note is not added.
+  The switch and the card's folder each send only what they changed, merged into storage by the
+  worker one write at a time, since a whole copy from either writes back the other's old value.
   `apps/extension/src/entrypoints/popup/save-card.tsx`.
 - **`activeTab` and the cloud's site, never `<all_urls>`.** The site's host reads its session cookie
   with no CORS and a click grants the tab a save is made over, since `<all_urls>` warns that every

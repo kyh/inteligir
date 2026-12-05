@@ -8,7 +8,7 @@ import { Textarea } from "@repo/ui/components/textarea";
 import { ToggleChip, ToggleGroup } from "@repo/ui/components/toggle-group";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 
-import type { AskWorker, Filing, Outcome, Outline, Prefs, Subject } from "../../messages.ts";
+import type { AskWorker, Filing, Outcome, Outline, Subject } from "../../messages.ts";
 import { INBOX, NO_FOLDER_LABEL, outcomeLine } from "../../outcome-copy.ts";
 
 const NO_FOLDER = "";
@@ -61,7 +61,7 @@ export interface SaveCardProps {
   readonly subject: Subject;
   readonly page: Subject | null;
   readonly outline: Outline;
-  readonly prefs: Prefs;
+  readonly lastFolderId: string | null;
   readonly close: () => void;
 }
 
@@ -70,7 +70,14 @@ interface Landed {
   readonly place: string;
 }
 
-export const SaveCard = ({ ask, subject: first, page, outline, prefs, close }: SaveCardProps) => {
+export const SaveCard = ({
+  ask,
+  subject: first,
+  page,
+  outline,
+  lastFolderId,
+  close,
+}: SaveCardProps) => {
   const folders = folderPaths(outline.containers);
 
   const options = [
@@ -79,8 +86,8 @@ export const SaveCard = ({ ask, subject: first, page, outline, prefs, close }: S
   ];
 
   const remembered =
-    prefs.folderId !== null && folders.some((folder) => folder.id === prefs.folderId)
-      ? prefs.folderId
+    lastFolderId !== null && folders.some((folder) => folder.id === lastFolderId)
+      ? lastFolderId
       : NO_FOLDER;
 
   const [subject, setSubject] = useState(first);
@@ -183,7 +190,7 @@ export const SaveCard = ({ ask, subject: first, page, outline, prefs, close }: S
       setLanded({ outcome, place });
 
       if (outcome.kind !== "refused") {
-        await ask("setPrefs", { prefs: { ...prefs, folderId: filing.parentId } });
+        await ask("setPrefs", { folderId: filing.parentId });
       }
     });
   };

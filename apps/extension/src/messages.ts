@@ -42,12 +42,14 @@ export type Filing = z.infer<typeof filingSchema>;
 
 export const UNFILED: Filing = { note: "", parentId: null, tags: [] };
 
-const prefsSchema = z.strictObject({
+export const prefsSchema = z.strictObject({
   askFirst: z.boolean(),
   folderId: z.string().min(1).nullable(),
 });
 
 export type Prefs = z.infer<typeof prefsSchema>;
+
+export type PrefsPatch = Partial<Prefs>;
 
 export const DEFAULT_PREFS: Prefs = { askFirst: true, folderId: null };
 
@@ -153,7 +155,7 @@ const PROTOCOL = {
   save: askOf(z.strictObject({ tabId: tabIdSchema }), outcomeSchema, SAVE_FAILED),
   saves: askOf(NO_INPUT, heldSavesSchema, null),
   selectArea: askOf(z.strictObject({ tabId: tabIdSchema }), selectingSchema, null),
-  setPrefs: askOf(z.strictObject({ prefs: prefsSchema }), prefsSchema, null),
+  setPrefs: askOf(prefsSchema.partial(), prefsSchema, null),
   shoot: askOf(
     z.strictObject({ area: z.enum(SHOT_AREAS), tabId: tabIdSchema }),
     shotSchema,
@@ -209,7 +211,8 @@ const replySchema = z.discriminatedUnion("kind", [
 
 export type Reply = z.infer<typeof replySchema>;
 
-type InputArgs<K extends AskType> = Record<string, never> extends InputOf<K> ? [] : [InputOf<K>];
+type InputArgs<K extends AskType> =
+  Record<string, never> extends InputOf<K> ? [input?: InputOf<K>] : [input: InputOf<K>];
 
 export const askWorker = async <K extends AskType>(type: K, ...[input]: InputArgs<K>) => {
   const { output, unread } = ASKS[type];

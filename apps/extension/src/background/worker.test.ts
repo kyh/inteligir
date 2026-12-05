@@ -290,8 +290,18 @@ describe("the worker", () => {
   it("asks for a folder, tags and a note before saving until the popup turns that off", async () => {
     startWorker({ storeBuild: false });
     assert.deepStrictEqual(await ask("prefs"), { askFirst: true, folderId: null });
-    const off = { askFirst: false, folderId: null };
-    await ask("setPrefs", { prefs: off });
-    assert.deepStrictEqual(await ask("prefs"), off);
+    assert.deepStrictEqual(await ask("setPrefs", { askFirst: false }), {
+      askFirst: false,
+      folderId: null,
+    });
+    assert.deepStrictEqual(await ask("prefs"), { askFirst: false, folderId: null });
+  });
+
+  it("keeps each setting the popup changes, whichever of its parts changed it first", async () => {
+    startWorker({ storeBuild: false });
+    await Promise.all([ask("setPrefs", { askFirst: false }), ask("setPrefs", { folderId: "f-1" })]);
+    assert.deepStrictEqual(await ask("prefs"), { askFirst: false, folderId: "f-1" });
+    await ask("setPrefs", { askFirst: true });
+    assert.deepStrictEqual(await ask("prefs"), { askFirst: true, folderId: "f-1" });
   });
 });
