@@ -1,4 +1,3 @@
-import type { OpenNote } from "@repo/editor/item/item-editor";
 import { cn } from "@repo/ui/lib/cn";
 import { useRef } from "react";
 
@@ -11,10 +10,7 @@ const KEY_STEP_PX = 16;
 
 const clamped = (px: number) => Math.min(LIST_MAX_WIDTH, Math.max(LIST_MIN_WIDTH, Math.round(px)));
 
-export const ListSplit = ({
-  onNote,
-  ...list
-}: ListViewProps & { readonly onNote: (note: OpenNote | null) => void }) => {
+export const ListSplit = (list: ListViewProps) => {
   const [width, setWidth] = usePref(windowLayout, "listWidth");
   const dragFrom = useRef<{ readonly x: number; readonly width: number } | null>(null);
   const { openItem } = list;
@@ -59,7 +55,7 @@ export const ListSplit = ({
         }}
       />
       <div className="h-full min-h-0 min-w-0 flex-1">
-        <ItemView itemId={openItem} onNote={onNote} />
+        <ItemView itemId={openItem} />
       </div>
     </div>
   );

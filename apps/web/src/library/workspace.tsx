@@ -3,7 +3,6 @@ import { scopeTitle } from "@repo/client/library-labels";
 import { listingView } from "@repo/client/listing-view";
 import type { LibraryScope } from "@repo/contract/library-scope";
 import type { ListingFilter } from "@repo/contract/library/listing-filter";
-import type { OpenNote } from "@repo/editor/item/item-editor";
 import type { ItemKind } from "@repo/contract/items/item-kind";
 import { Sidebar } from "@repo/ui/components/sidebar";
 import { SidebarInset, SidebarProvider } from "@repo/ui/components/sidebar-core";
@@ -45,16 +44,15 @@ interface WorkspaceMainProps {
   readonly listId: string | null;
   readonly openItem: string | null;
   readonly listing: ListingStanding;
-  readonly onNote: (note: OpenNote | null) => void;
   readonly library: ReactElement;
 }
 
-const WorkspaceMain = ({ listId, openItem, listing, onNote, library }: WorkspaceMainProps) => {
+const WorkspaceMain = ({ listId, openItem, listing, library }: WorkspaceMainProps) => {
   if (listId !== null) {
-    return <ListSplit listId={listId} listing={listing} openItem={openItem} onNote={onNote} />;
+    return <ListSplit listId={listId} listing={listing} openItem={openItem} />;
   }
 
-  return openItem === null ? library : <ItemView itemId={openItem} onNote={onNote} />;
+  return openItem === null ? library : <ItemView itemId={openItem} />;
 };
 
 export interface WorkspaceProps {
@@ -78,8 +76,7 @@ export const Workspace = ({ scope, kind, words, filter, openItem, covered }: Wor
   const [railWidth, setRailWidth] = usePref(windowLayout, "railWidth");
   // oxlint-disable-next-line react/hook-use-state -- a per-mount constant: React's lazy initializer, no setter exists
   const [selection] = useState(createLibrarySelection);
-  const noteRef = useRef<OpenNote | null>(null);
-  useLeaveItem(noteRef);
+  useLeaveItem();
   const railRef = useRef<SidebarActions | null>(null);
 
   const folders = useQuery(queries.scopes()).data?.containers ?? [];
@@ -213,9 +210,6 @@ export const Workspace = ({ scope, kind, words, filter, openItem, covered }: Wor
                   listId={listId}
                   openItem={openItem}
                   listing={standing}
-                  onNote={(opened) => {
-                    noteRef.current = opened;
-                  }}
                   library={
                     <LibraryView
                       scope={scope}
@@ -247,13 +241,7 @@ export const Workspace = ({ scope, kind, words, filter, openItem, covered }: Wor
                 )}
               </SidebarInset>
               <Sidebar side="right" label="Panel" className="h-full print:hidden">
-                <Panel
-                  itemId={panelItem}
-                  viewContext={viewContext}
-                  flushOpen={async () => {
-                    await noteRef.current?.holds();
-                  }}
-                />
+                <Panel itemId={panelItem} viewContext={viewContext} />
               </Sidebar>
             </SidebarProvider>
           </SidebarInset>

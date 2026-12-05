@@ -1,5 +1,4 @@
 import { ItemEditor } from "@repo/editor/item/item-editor";
-import type { OpenNote } from "@repo/editor/item/item-editor";
 import { setFindBarAnchor } from "@repo/editor/find-bar";
 import { jumpToFindMatch } from "@repo/editor/find-bar-kit";
 import { onLiveEditor } from "@repo/editor/live-editor";
@@ -12,6 +11,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { ArrowLeft as ArrowLeftIcon, LayoutRight as PanelRightIcon } from "@untitledui/icons";
 import { useEffect, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
+import { useStore } from "zustand";
 
 import { useLibraryQueries, useLibraryWrites, usePageLibrary } from "../cloud/library-context.tsx";
 import { useLibraryCommands } from "../library/library-commands-context.tsx";
@@ -23,7 +23,6 @@ import { useAgentHolds } from "./use-agent-holds.ts";
 
 export interface ItemViewProps {
   readonly itemId: string;
-  readonly onNote: (note: OpenNote | null) => void;
 }
 
 const TitleField = ({
@@ -80,14 +79,13 @@ const EditorScroller = ({ children }: { children: ReactNode }) => (
   </div>
 );
 
-export const ItemView = ({ itemId, onNote }: ItemViewProps) => {
+export const ItemView = ({ itemId }: ItemViewProps) => {
   const { workspace } = usePageLibrary();
   const commands = useLibraryCommands();
   const item = useQuery(useLibraryQueries().item(itemId));
   const modifier = platformShortcutModifier();
   const { find } = useLibraryAddress();
-  const [note, setNote] = useState<OpenNote | null>(null);
-  useAgentHolds(note);
+  useAgentHolds(useStore(workspace.store, (state) => state.openNote));
 
   useEffect(() => {
     if (find === null) {
@@ -190,8 +188,7 @@ export const ItemView = ({ itemId, onNote }: ItemViewProps) => {
           <ItemEditor
             itemId={itemId}
             onNote={(opened) => {
-              setNote(opened);
-              onNote(opened);
+              workspace.setOpenNote(opened);
             }}
           />
         </EditorScroller>

@@ -1,3 +1,4 @@
+import type { OpenNote } from "@repo/editor/item/item-editor";
 import type { SidebarActions } from "@repo/ui/components/sidebar-core";
 import type { RefObject } from "react";
 import { createStore } from "zustand/vanilla";
@@ -14,6 +15,7 @@ interface WorkspaceState {
   readonly panelTab: PanelTab;
   readonly paletteOpen: boolean;
   readonly composer: ComposerState;
+  readonly openNote: OpenNote | null;
 }
 
 export interface WorkspaceStore {
@@ -24,11 +26,13 @@ export interface WorkspaceStore {
   readonly revealPanel: (tab: PanelTab) => void;
   readonly togglePanel: () => void;
   readonly setPaletteOpen: (open: boolean) => void;
+  readonly setOpenNote: (note: OpenNote | null) => void;
 }
 
 export const createWorkspaceStore = () => {
   const store = createStore<WorkspaceState>()(() => ({
     composer: COMPOSER_START,
+    openNote: null,
     paletteOpen: false,
     panelTab: "info",
   }));
@@ -47,6 +51,9 @@ export const createWorkspaceStore = () => {
     revealPanel: (tab) => {
       showPanelTab(tab);
       panel.current?.open();
+    },
+    setOpenNote: (openNote) => {
+      store.setState({ openNote });
     },
     setPaletteOpen: (paletteOpen) => {
       store.setState({ paletteOpen });

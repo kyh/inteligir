@@ -31,7 +31,6 @@ import { UNDO_SCOPE, undoToEnd, useUndoWaits } from "./undo-queue.ts";
 
 export interface AgentPanelProps {
   readonly viewContext: () => AgentViewContext | undefined;
-  readonly flushOpen: () => Promise<void>;
 }
 
 const EntryRow = ({
@@ -195,13 +194,12 @@ const onSendRefused = (cause: unknown) => {
 const ConversationRows = ({
   conversation: { blocks, underWay },
   threadId,
-  flushOpen,
 }: {
   conversation: ReturnType<typeof conversationOf>;
   threadId: string;
-  flushOpen: () => Promise<void>;
 }) => {
-  const { client, orpc } = usePageLibrary().wire;
+  const { wire, workspace } = usePageLibrary();
+  const { client, orpc } = wire;
   const queryClient = useQueryClient();
   const undoable = useQuery(useLibraryQueries().undoable(threadId)).data?.turns ?? [];
   const cancel = useMutation(orpc.library.agent.cancel.mutationOptions({ onError: onRefused }));
@@ -212,7 +210,9 @@ const ConversationRows = ({
       onError: (cause) => {
         toast.error(refusalText(cause, "That couldn't be undone."));
       },
-      onMutate: flushOpen,
+      onMutate: async () => {
+        await workspace.store.getState().openNote?.holds();
+      },
       onSettled: async () => {
         await queryClient.invalidateQueries({ queryKey: orpc.library.agent.undoable.key() });
       },
@@ -276,13 +276,7 @@ const ConversationRows = ({
   );
 };
 
-const Conversation = ({
-  threadId,
-  flushOpen,
-}: {
-  threadId: string;
-  flushOpen: () => Promise<void>;
-}) => {
+const Conversation = ({ threadId }: { threadId: string }) => {
   const followed = useQuery(useLibraryQueries().threadEvents(threadId));
 
   return (
@@ -294,11 +288,7 @@ const Conversation = ({
       ) : (
         <CellAnswer query={followed} failed="This conversation couldn't be read.">
           {({ draft, rows }) => (
-            <ConversationRows
-              conversation={conversationOf(rows, draft)}
-              threadId={threadId}
-              flushOpen={flushOpen}
-            />
+            <ConversationRows conversation={conversationOf(rows, draft)} threadId={threadId} />
           )}
         </CellAnswer>
       )}
@@ -368,7 +358,7 @@ const Composer = ({ viewContext }: { viewContext: () => AgentViewContext | undef
   );
 };
 
-export const AgentPanel = ({ viewContext, flushOpen }: AgentPanelProps) => {
+export const AgentPanel = ({ viewContext }: AgentPanelProps) => {
   const { workspace } = usePageLibrary();
 
   const threadId = useStore(workspace.store, ({ composer }) => composer.threadId);
@@ -396,7 +386,7 @@ export const AgentPanel = ({ viewContext, flushOpen }: AgentPanelProps) => {
       {threadId === null ? (
         <ThreadList onThread={onThread} />
       ) : (
-        <Conversation threadId={threadId} flushOpen={flushOpen} />
+        <Conversation threadId={threadId} />
       )}
       <Composer viewContext={viewContext} />
     </div>
