@@ -117,6 +117,15 @@ export const Workspace = ({ scope, kind, words, filter, openItem, covered }: Wor
     }
   }, [scopeKey, selection]);
 
+  const shownKey = JSON.stringify({ covered, filter, kind, openItem, scope, words });
+  const railShownAt = useRef(shownKey);
+  useEffect(() => {
+    if (railShownAt.current !== shownKey) {
+      railShownAt.current = shownKey;
+      railRef.current?.dismiss();
+    }
+  }, [shownKey]);
+
   const spent =
     selected.kind === "scope" && view !== undefined && view.total <= selected.except.size;
 
