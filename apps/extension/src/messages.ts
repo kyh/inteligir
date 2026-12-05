@@ -45,6 +45,11 @@ export type Filing = z.infer<typeof filingSchema>;
 
 export const UNFILED: Filing = { note: "", parentId: null, tags: [] };
 
+export interface Handed {
+  readonly subject: Subject;
+  readonly draft: Filing | null;
+}
+
 export const prefsSchema = z.strictObject({
   askFirst: z.boolean(),
   folderId: z.string().min(1).nullable(),
@@ -134,6 +139,7 @@ const leadSchema = z.discriminatedUnion("kind", [
     tabId: tabIdSchema.nullable(),
   }),
   z.strictObject({
+    draft: filingSchema.nullable(),
     kind: z.literal("card"),
     outline: outlineSchema,
     page: subjectSchema.nullable(),
@@ -196,7 +202,11 @@ const PROTOCOL = {
   ),
   open: askOf(z.strictObject({ tabId: tabIdSchema.nullable() }), openingSchema, OPENING_FAILED),
   retry: askOf(opIdSchema, heldSavesSchema, null),
-  selectArea: askOf(z.strictObject({ tabId: tabIdSchema }), selectingSchema, null),
+  selectArea: askOf(
+    z.strictObject({ draft: filingSchema.nullable(), tabId: tabIdSchema }),
+    selectingSchema,
+    null,
+  ),
   setPrefs: askOf(prefsSchema.partial(), prefsSchema, null),
   shoot: askOf(
     z.strictObject({ area: z.enum(SHOT_AREAS), tabId: tabIdSchema }),

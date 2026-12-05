@@ -124,7 +124,7 @@ const Captures = ({ ask, tabId, close }: { ask: AskWorker; tabId: number; close:
           disabled={shooting}
           onClick={() => {
             startShooting(async () => {
-              if ((await ask("selectArea", { tabId })) !== null) {
+              if ((await ask("selectArea", { draft: null, tabId })) !== null) {
                 close();
               }
             });
@@ -186,6 +186,7 @@ const Lead = ({ ask, open, close }: { ask: AskWorker; open: Opening; close: () =
     <SaveCard
       ask={ask}
       close={close}
+      draft={lead.draft}
       outline={lead.outline}
       page={lead.page}
       lastFolderId={open.prefs.folderId}

@@ -66,7 +66,8 @@ what it may reach, and how it builds.
 - **Choosing a folder, tags and a note before saving is a setting, on by default.** On, the popup
   opens a card, and a right-click, the area shortcut or a drag hands the card what it caught through
   `action.openPopup`, saving at once where the popup cannot open; off, the popup saves its tab as it
-  opens.
+  opens. An area chosen on the card hands back the folder, tags and note it had, as picked, since
+  the popup closes for the drag and its fields went with it.
   The popup opens on one ask, `open`, which the worker answers whole: what it said or the card,
   who is signed in and the saves held, read after the site's answer, since five asks in the popup
   kept their order only by its awaits. A browser signed in to no account opens on the sign-in

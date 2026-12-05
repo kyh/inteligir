@@ -99,6 +99,7 @@ export interface SaveCardProps {
   readonly page: Subject | null;
   readonly outline: Outline;
   readonly lastFolderId: string | null;
+  readonly draft: Filing | null;
   readonly status: Status | null;
   readonly close: () => void;
 }
@@ -110,12 +111,14 @@ interface Landed {
   readonly place: string;
 }
 
-const useFiling = (
-  ask: AskWorker,
-  first: Subject,
-  outline: Outline,
-  lastFolderId: string | null,
-) => {
+interface FilingStart {
+  readonly first: Subject;
+  readonly outline: Outline;
+  readonly lastFolderId: string | null;
+  readonly draft: Filing | null;
+}
+
+const useFiling = (ask: AskWorker, { first, outline, lastFolderId, draft }: FilingStart) => {
   const folders = folderPaths(outline.containers);
 
   const options = [
@@ -129,11 +132,19 @@ const useFiling = (
       : NO_FOLDER;
 
   const [suggestion, setSuggestion] = useState<Suggestion | null>(null);
-  const [pickedFolderId, setPickedFolderId] = useState<string | null>(null);
-  const [pickedTags, setPickedTags] = useState<readonly string[] | null>(null);
-  const [note, setNote] = useState("");
+
+  const [pickedFolderId, setPickedFolderId] = useState(
+    draft === null ? null : (draft.parentId ?? NO_FOLDER),
+  );
+
+  const [pickedTags, setPickedTags] = useState(draft?.tags ?? null);
+  const [note, setNote] = useState(draft?.note ?? "");
 
   useEffect(() => {
+    if (draft !== null) {
+      return;
+    }
+
     let live = true;
 
     const fill = async () => {
@@ -149,7 +160,7 @@ const useFiling = (
     return () => {
       live = false;
     };
-  }, [ask, first]);
+  }, [ask, first, draft]);
 
   const folderId = pickedFolderId ?? suggestedFolderOf(suggestion, outline) ?? remembered;
   const tags = pickedTags ?? suggestion?.tags ?? [];
@@ -165,7 +176,7 @@ const useFiling = (
     setNote,
     setPickedFolderId,
     setPickedTags,
-    suggesting: suggestion === null,
+    suggesting: draft === null && suggestion === null,
   };
 };
 
@@ -175,6 +186,7 @@ export const SaveCard = ({
   page,
   outline,
   lastFolderId,
+  draft,
   status,
   close,
 }: SaveCardProps) => {
@@ -187,7 +199,7 @@ export const SaveCard = ({
     setPickedFolderId,
     setPickedTags,
     suggesting,
-  } = useFiling(ask, first, outline, lastFolderId);
+  } = useFiling(ask, { draft, first, lastFolderId, outline });
 
   const { note, tags } = filing;
   const [subject, setSubject] = useState(first);
@@ -216,7 +228,7 @@ export const SaveCard = ({
       startShooting(async () => {
         setCapture(choice);
 
-        if ((await ask("selectArea", { tabId: subject.tabId })) !== null) {
+        if ((await ask("selectArea", { draft: filing, tabId: subject.tabId })) !== null) {
           close();
         }
       });

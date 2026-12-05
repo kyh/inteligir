@@ -26,10 +26,10 @@ describe("an ask of the worker", () => {
   it("sends its type and input, and reads the answer in its own shape", async () => {
     const sent = workerReplies(async () => ({ answer: PREFS, kind: "answered" }));
     assert.deepStrictEqual(await askWorker("setPrefs", { askFirst: false }), PREFS);
-    assert.deepStrictEqual(await askWorker("selectArea", { tabId: 3 }), null);
+    assert.deepStrictEqual(await askWorker("selectArea", { draft: null, tabId: 3 }), null);
     assert.deepStrictEqual(sent, [
       { input: { askFirst: false }, type: "setPrefs" },
-      { input: { tabId: 3 }, type: "selectArea" },
+      { input: { draft: null, tabId: 3 }, type: "selectArea" },
     ]);
   });
 

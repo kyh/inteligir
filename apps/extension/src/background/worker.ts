@@ -7,6 +7,7 @@ import type { Browser, PublicPath } from "wxt/browser";
 import { NO_SUGGESTION, UNFILED } from "../messages.ts";
 import type {
   Filing,
+  Handed,
   HeldSaves,
   Lead,
   Opening,
@@ -198,7 +199,7 @@ const factsOf = async (tabId: number | null) => {
   return tab === null ? null : tabFacts(tab);
 };
 
-const cardLead = async (handed: Subject | null, facts: TabFacts | null, signIn: SignIn) => {
+const cardLead = async (handed: Handed | null, facts: TabFacts | null, signIn: SignIn) => {
   const said = (outcome: Outcome) =>
     ({ kind: "said", outcome, tabId: facts?.id ?? null }) satisfies Lead;
 
@@ -207,16 +208,17 @@ const cardLead = async (handed: Subject | null, facts: TabFacts | null, signIn: 
   }
 
   const page = facts === null ? null : pageSubject(facts);
-  const subject = handed ?? page;
+  const subject = handed?.subject ?? page;
 
   if (subject === null) {
     return said(refused("unsupported-page"));
   }
 
   return {
+    draft: handed?.draft ?? null,
     kind: "card",
     outline: await outlineFor(signIn),
-    page: handed === null || handed.tabId === page?.tabId ? page : null,
+    page: handed === null || handed.subject.tabId === page?.tabId ? page : null,
     subject,
   } satisfies Lead;
 };
@@ -309,14 +311,14 @@ export const startWorker = ({ storeBuild }: WorkerBuild) => {
     }
   };
 
-  const deliver = async (subject: Subject, windowId: number | undefined) => {
+  const deliver = async (handed: Handed, windowId: number | undefined) => {
     const prefs = await readPrefs();
 
-    if (prefs.askFirst && (await offerCard(subject, windowId))) {
+    if (prefs.askFirst && (await offerCard(handed, windowId))) {
       return UNSAID;
     }
 
-    return await fileOf(subject, UNFILED);
+    return await fileOf(handed.subject, handed.draft ?? UNFILED);
   };
 
   const shootThen = async (
@@ -350,11 +352,15 @@ export const startWorker = ({ storeBuild }: WorkerBuild) => {
         }),
     );
 
-  const shootAndDeliver = async (tab: Browser.tabs.Tab, area: ShotKind) => {
+  const shootAndDeliver = async (tab: Browser.tabs.Tab, area: ShotKind, draft: Filing | null) => {
     const shotTab = shotTabOf(tab);
 
     if (shotTab !== null) {
-      await shootThen(shotTab, area, async (subject) => await deliver(subject, tab.windowId));
+      await shootThen(
+        shotTab,
+        area,
+        async (subject) => await deliver({ draft, subject }, tab.windowId),
+      );
     }
   };
 
@@ -371,11 +377,11 @@ export const startWorker = ({ storeBuild }: WorkerBuild) => {
     return filed.kind === "busy" || filed.kind === "unsaid" ? refused("no-capture") : filed;
   };
 
-  const selectArea = async (tabId: number) => {
+  const selectArea = async (tabId: number, draft: Filing | null) => {
     const tab = await tabOf(tabId);
 
     if (tab !== null) {
-      await shootAndDeliver(tab, "area");
+      await shootAndDeliver(tab, "area", draft);
     }
   };
 
@@ -423,8 +429,8 @@ export const startWorker = ({ storeBuild }: WorkerBuild) => {
 
       return await held();
     },
-    selectArea: async ({ tabId }) => {
-      void selectArea(tabId);
+    selectArea: async ({ draft, tabId }) => {
+      void selectArea(tabId, draft);
 
       return await Promise.resolve({ kind: "selecting" });
     },
@@ -453,7 +459,10 @@ export const startWorker = ({ storeBuild }: WorkerBuild) => {
           return;
         }
 
-        await withBadge(facts.id, async () => await deliver(page, tab.windowId));
+        await withBadge(
+          facts.id,
+          async () => await deliver({ draft: null, subject: page }, tab.windowId),
+        );
 
         return;
       }
@@ -463,7 +472,10 @@ export const startWorker = ({ storeBuild }: WorkerBuild) => {
           facts.id,
           async () =>
             await deliver(
-              { kind: "address", tabId: facts.id, title: "", url: action.url },
+              {
+                draft: null,
+                subject: { kind: "address", tabId: facts.id, title: "", url: action.url },
+              },
               tab.windowId,
             ),
         );
@@ -477,7 +489,10 @@ export const startWorker = ({ storeBuild }: WorkerBuild) => {
           const picture = bytes === null ? null : pictureSubject(bytes, facts, action.url);
 
           return await deliver(
-            picture ?? { kind: "address", tabId: facts.id, title: "", url: action.url },
+            {
+              draft: null,
+              subject: picture ?? { kind: "address", tabId: facts.id, title: "", url: action.url },
+            },
             tab.windowId,
           );
         });
@@ -494,13 +509,16 @@ export const startWorker = ({ storeBuild }: WorkerBuild) => {
           return;
         }
 
-        await withBadge(facts.id, async () => await deliver(picture, tab.windowId));
+        await withBadge(
+          facts.id,
+          async () => await deliver({ draft: null, subject: picture }, tab.windowId),
+        );
 
         return;
       }
 
       case "shot": {
-        await shootAndDeliver(tab, action.area);
+        await shootAndDeliver(tab, action.area, null);
 
         return;
       }
@@ -519,7 +537,7 @@ export const startWorker = ({ storeBuild }: WorkerBuild) => {
 
   const commanded = async (command: string, tab?: Browser.tabs.Tab) => {
     if (command === CAPTURE_AREA_COMMAND && tab !== undefined) {
-      await shootAndDeliver(tab, "area");
+      await shootAndDeliver(tab, "area", null);
     }
   };
 

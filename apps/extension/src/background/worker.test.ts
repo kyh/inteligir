@@ -358,6 +358,7 @@ describe("the popup's opening", () => {
     const tabId = await tabAt(ARTICLE);
     const page = { kind: "page", tabId, title: "", url: ARTICLE };
     assert.deepStrictEqual(await leadOn(tabId), {
+      draft: null,
       kind: "card",
       outline: NO_OUTLINE,
       page,
@@ -396,14 +397,15 @@ describe("the popup's opening", () => {
       url: "https://example.test/linked",
     };
 
-    assert.ok(await offerCard(link, undefined));
+    assert.ok(await offerCard({ draft: null, subject: link }, undefined));
     assert.deepStrictEqual(await leadOn(tabId), {
+      draft: null,
       kind: "card",
       outline: NO_OUTLINE,
       page,
       subject: link,
     });
-    assert.ok(await offerCard(link, undefined));
+    assert.ok(await offerCard({ draft: null, subject: link }, undefined));
     assert.partialDeepStrictEqual(await leadOn(elsewhere), {
       page: null,
       subject: link,
@@ -428,5 +430,26 @@ describe("the popup's opening", () => {
       outcome: unsupported,
       tabId: null,
     });
+  });
+
+  it("opens the card an area hands back with the folder, tags and note the card had before the drag", async () => {
+    jarHolds(true);
+    cloudAnswers();
+    mock.method(browser.action, "openPopup", async () => {});
+    startWorker({ storeBuild: false });
+    const tabId = await tabAt(ARTICLE);
+    const draft = { note: "for the essay", parentId: "f-1", tags: ["essays"] };
+
+    const shot: Subject = {
+      dataUrl: "data:image/png;base64,iVBORw0KGgo=",
+      kind: "picture",
+      name: "shot.png",
+      source: "area",
+      tabId,
+      title: "Screenshot of File over app",
+    };
+
+    assert.ok(await offerCard({ draft, subject: shot }, undefined));
+    assert.partialDeepStrictEqual(await leadOn(tabId), { draft, kind: "card", subject: shot });
   });
 });
