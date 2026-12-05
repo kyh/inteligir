@@ -147,23 +147,27 @@ type ToolUse = {
   | { readonly kind: "running" }
   | { readonly kind: "done" }
   | { readonly kind: "failed"; readonly message: string }
+  | { readonly kind: "stopped" }
 );
 
-const toolUseNext = (
-  use: ToolUse,
-  { isError, summary }: Extract<AgentEvent, { type: "agent.tool_result" }>,
-) => {
+type CallEnd = Extract<AgentEvent, { type: "agent.tool_result" | "turn.ended" }>;
+
+const toolUseNext = (use: ToolUse, event: CallEnd) => {
   if (use.kind !== "running") {
     return null;
   }
 
   const { label, name, reads, toolUseId } = use;
 
+  if (event.type === "turn.ended") {
+    return { kind: "stopped", label, name, reads, toolUseId } satisfies ToolUse;
+  }
+
   return (
-    isError
-      ? { kind: "failed", label, message: summary, name, reads, toolUseId }
+    event.isError
+      ? { kind: "failed", label, message: event.summary, name, reads, toolUseId }
       : { kind: "done", label, name, reads, toolUseId }
-  ) satisfies ToolUse | null;
+  ) satisfies ToolUse;
 };
 
 interface WorkNote {
@@ -253,6 +257,14 @@ export const conversationOf = (rows: readonly ThreadEventRow[], draft: string) =
       }
 
       case "turn.ended": {
+        for (const use of uses.values()) {
+          const next = toolUseNext(use, event);
+
+          if (next !== null) {
+            uses.set(use.toolUseId, next);
+          }
+        }
+
         run = null;
         underWay = false;
         drafts.push({ entry, key: eventId, kind: "entry" });

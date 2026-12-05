@@ -42,8 +42,10 @@ say one thing of one library.
   functions over the contract's union, so the Mac, the tab and the phone say one thing of one
   conversation. `packages/client/src/agent-send.ts`.
 - **A conversation is read once, in order, and each call has one state; a turn is under way from
-  a message until a turn ends.** `conversationOf` is every device's one way in, and reads Stop off
-  the events, since a message sent mid-turn joins the turn and the thread list follows a beat behind.
+  a message until a turn ends, and a call its turn ended unanswered is stopped.** `conversationOf`
+  is every device's one way in, and reads Stop off the events, since a message sent mid-turn joins
+  the turn and the thread list follows a beat behind; a cancelled or cron-failed turn would
+  otherwise leave its call spinning.
   `packages/client/src/thread-entries.ts`.
 - **A thread's events are one query that follows its stream from after the last one held.** A
   stream the cloud cut or a device left picks up by `lastEventId`, so nothing reads a whole

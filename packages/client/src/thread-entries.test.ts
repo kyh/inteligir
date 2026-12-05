@@ -211,6 +211,25 @@ describe("a conversation's blocks", () => {
     ]);
   });
 
+  it("stops a call its turn ended without answering, and keeps the ones it answered", () => {
+    const { blocks } = conversation(
+      { text: "Go.", type: "user.message" },
+      used("a"),
+      result("a"),
+      used("b", "edit_item"),
+      ended("failed"),
+      result("b"),
+    );
+
+    assert.deepStrictEqual(
+      usesOf(blocks).map(({ kind, toolUseId }) => ({ kind, toolUseId })),
+      [
+        { kind: "done", toolUseId: "a" },
+        { kind: "stopped", toolUseId: "b" },
+      ],
+    );
+  });
+
   it("tells a call that changes nothing in the library from one that writes", () => {
     assert.deepStrictEqual(readsOf("read_item"), [true]);
     assert.deepStrictEqual(readsOf("web_fetch"), [true]);
