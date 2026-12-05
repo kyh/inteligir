@@ -3,11 +3,25 @@ import { toast } from "@repo/ui/lib/toast";
 import assert from "node:assert/strict";
 import { afterEach, describe, it, mock } from "node:test";
 
-import { runBulk } from "./bulk-actions.ts";
+import { bulkAfter, bulkShown, bulkStarted, chunkedCalls, runBulk } from "./bulk-actions.ts";
+import type { BulkJob, BulkMove, BulkState } from "./bulk-actions.ts";
 
 afterEach(() => {
   mock.restoreAll();
 });
+
+const runChunked = async <T>({
+  chunk,
+  items,
+  run,
+  ...job
+}: Omit<BulkJob, "calls"> & {
+  readonly chunk: number;
+  readonly items: readonly T[];
+  readonly run: (chunk: readonly T[]) => Promise<number>;
+}) => {
+  await runBulk({ ...job, calls: chunkedCalls(items, chunk, run) });
+};
 
 const closing = (sentence: string) =>
   toast.getToasts().find((shown) => "title" in shown && shown.title === sentence);
@@ -15,7 +29,7 @@ const closing = (sentence: string) =>
 describe("a bulk verb", () => {
   it("counts only what each chunk landed", async () => {
     const success = mock.method(toast, "success");
-    await runBulk({
+    await runChunked({
       chunk: 1,
       done: (count) => `Moved ${String(count)} to Reading`,
       items: ["a.md", "taken.md", "b.md"],
@@ -39,19 +53,19 @@ describe("a bulk verb", () => {
       verb: "Moving",
     };
 
-    await runBulk({ ...job, items: Array.from({ length: 12 }, (_, at) => String(at)) });
+    await runChunked({ ...job, items: Array.from({ length: 12 }, (_, at) => String(at)) });
     assert.strictEqual(
       failed.mock.calls.at(-1)?.arguments[0],
       "None of these 12 items could be moved.",
     );
-    await runBulk({ ...job, items: ["taken.md"] });
+    await runChunked({ ...job, items: ["taken.md"] });
     assert.strictEqual(failed.mock.calls.at(-1)?.arguments[0], "That item couldn't be moved.");
     assert.strictEqual(success.mock.callCount(), 0);
   });
 
   it("says nothing for a run with nothing in it", async () => {
     const said = [mock.method(toast, "success"), mock.method(toast, "error")];
-    await runBulk({
+    await runChunked({
       chunk: 1,
       done: (count) => `Moved ${String(count)} to Reading`,
       items: [],
@@ -76,7 +90,7 @@ describe("a bulk verb", () => {
       verb: "Deleting",
     };
 
-    await runBulk({ ...job, items: Array.from({ length: 12 }, (_, at) => String(at)) });
+    await runChunked({ ...job, items: Array.from({ length: 12 }, (_, at) => String(at)) });
     assert.strictEqual(
       failed.mock.calls.at(-1)?.arguments[0],
       "None of these 12 items could be deleted. The library didn't answer.",
@@ -86,7 +100,7 @@ describe("a bulk verb", () => {
   it("counts what landed when it stops, not what it tried", async () => {
     const failed = mock.method(toast, "error");
     let asked = 0;
-    await runBulk({
+    await runChunked({
       chunk: 2,
       done: (count) => `Moved ${String(count)} to Reading`,
       items: ["a", "b", "c", "d", "e"],
@@ -130,7 +144,7 @@ describe("a bulk verb", () => {
       return await Promise.resolve(chunk.length);
     };
 
-    await runBulk({ ...job, run: stopsAtTheSecond(new Error("the socket closed")) });
+    await runChunked({ ...job, run: stopsAtTheSecond(new Error("the socket closed")) });
     assert.strictEqual(
       failed.mock.calls.at(-1)?.arguments[0],
       "Stopped after 2 of 5. The library didn't answer.",
@@ -149,7 +163,7 @@ describe("a bulk verb", () => {
       message: "Your library is full.",
     });
 
-    await runBulk({ ...job, run: stopsAtTheSecond(refusal) });
+    await runChunked({ ...job, run: stopsAtTheSecond(refusal) });
     assert.strictEqual(
       failed.mock.calls.at(-1)?.arguments[0],
       "Stopped after 2 of 5. Your library is full.",
@@ -168,9 +182,9 @@ describe("a bulk verb", () => {
       verb: "Saving",
     };
 
-    await runBulk({ ...job, items: ["https://example.com"] });
+    await runChunked({ ...job, items: ["https://example.com"] });
     assert.strictEqual(failed.mock.calls.at(-1)?.arguments[0], "That link couldn't be saved.");
-    await runBulk({ ...job, items: ["https://example.com", "https://example.org"] });
+    await runChunked({ ...job, items: ["https://example.com", "https://example.org"] });
     assert.strictEqual(
       failed.mock.calls.at(-1)?.arguments[0],
       "None of these 2 links could be saved.",
@@ -179,7 +193,7 @@ describe("a bulk verb", () => {
 
   it("shows a call that takes a while from the first, with nothing after it to stop", async () => {
     const running = mock.method(toast, "loading");
-    await runBulk({
+    await runChunked({
       chunk: 1,
       done: (count) => `Added ${String(count)}`,
       items: ["photo.png"],
@@ -196,7 +210,7 @@ describe("a bulk verb", () => {
 
   it("offers Stop only while a call after the one in flight is left, and counts through it", async () => {
     const running = mock.method(toast, "loading");
-    await runBulk({
+    await runChunked({
       chunk: 2,
       done: (count) => `Moved ${String(count)} to Reading`,
       items: ["a", "b", "c"],
@@ -234,9 +248,9 @@ describe("a bulk verb", () => {
       return asked === 2 ? await Promise.reject(new Error("the socket closed")) : 1;
     };
 
-    await runBulk({ ...job, run: async () => await Promise.resolve(1) });
-    await runBulk({ ...job, run: secondFails });
-    await runBulk({
+    await runChunked({ ...job, run: async () => await Promise.resolve(1) });
+    await runChunked({ ...job, run: secondFails });
+    await runChunked({
       ...job,
       run: async () => await Promise.reject(new Error("the socket closed")),
     });
@@ -266,7 +280,7 @@ describe("a bulk verb", () => {
     ],
   ] as const) {
     it(`offers no Stop on the toast of a run that ${_case}`, async () => {
-      await runBulk({
+      await runChunked({
         chunk: 1,
         done: (count) => `Moved ${String(count)} to Reading`,
         items: ["a", "b"],
@@ -279,4 +293,98 @@ describe("a bulk verb", () => {
       assert.ok(shown === undefined || !("action" in shown) || shown.action === undefined);
     });
   }
+});
+
+const MOVING = {
+  done: (count: number) => `Moved ${String(count)} to Reading`,
+  past: "moved",
+  verb: "Moving",
+};
+
+const after = (moves: readonly BulkMove[], total = 5) => {
+  let state: BulkState = bulkStarted(total);
+
+  for (const move of moves) {
+    state = bulkAfter(state, move);
+  }
+
+  return state;
+};
+
+describe(bulkAfter.name, () => {
+  it("counts what each call answered, and offers Stop only while a call is left after the one asked", () => {
+    const asking = after([
+      { kind: "ask", size: 2 },
+      { count: 2, kind: "answer" },
+      { kind: "ask", size: 3 },
+    ]);
+
+    assert.deepStrictEqual(bulkShown(asking, MOVING), {
+      kind: "loading",
+      sentence: "Moving 5 of 5…",
+      stop: false,
+    });
+    assert.deepStrictEqual(bulkShown(after([{ kind: "ask", size: 2 }]), MOVING), {
+      kind: "loading",
+      sentence: "Moving 2 of 5…",
+      stop: true,
+    });
+  });
+
+  it("stops at the next call once Stop is pressed, and a Stop during the last call lands the run", () => {
+    const stopped = after([
+      { kind: "ask", size: 2 },
+      { kind: "stop" },
+      { count: 2, kind: "answer" },
+      { kind: "ask", size: 3 },
+    ]);
+
+    assert.deepStrictEqual(bulkShown(stopped, MOVING), {
+      kind: "info",
+      sentence: "Stopped after 2 of 5.",
+    });
+
+    const finished = after([
+      { kind: "ask", size: 5 },
+      { kind: "stop" },
+      { count: 5, kind: "answer" },
+      { kind: "finish" },
+    ]);
+
+    assert.deepStrictEqual(bulkShown(finished, MOVING), {
+      kind: "success",
+      sentence: "Moved 5 to Reading",
+    });
+  });
+
+  it("ends at a refusal, and nothing moves a run that ended", () => {
+    const failed = after([
+      { kind: "ask", size: 2 },
+      { error: new Error("the socket closed"), kind: "refuse" },
+    ]);
+
+    assert.deepStrictEqual(bulkShown(failed, MOVING), {
+      kind: "error",
+      sentence: "None of these 5 items could be moved. The library didn't answer.",
+    });
+    assert.strictEqual(bulkAfter(failed, { count: 2, kind: "answer" }), failed);
+    assert.strictEqual(bulkAfter(failed, { kind: "finish" }), failed);
+  });
+});
+
+describe("a verb over a scope the grid read in part", () => {
+  it("shows its one call from the first, and closes on the count the cell answered", async () => {
+    const running = mock.method(toast, "loading");
+    const success = mock.method(toast, "success");
+    await runBulk({
+      ...MOVING,
+      calls: [{ run: async () => await Promise.resolve(8513), size: 8512 }],
+      show: "always",
+    });
+    assert.deepStrictEqual(
+      running.mock.calls.map(({ arguments: [title, options] }) => [title, options?.action]),
+      [["Moving 8,512 of 8,512…", undefined]],
+    );
+    assert.strictEqual(success.mock.calls.at(-1)?.arguments[0], "Moved 8513 to Reading");
+  });
 });

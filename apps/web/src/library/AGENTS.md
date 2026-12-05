@@ -205,11 +205,13 @@ links; `shell/desktop-bridge.ts` the Mac app's update.
 - **A verb that makes several calls is one run, under one toast with Stop.** A chunk of the items
   the device named or one link or file a call, in order, a failure saying how far it got beside
   Delete's Undo of what went, and a delete of more than fifty asks first, since a loop of a verb's
-  own says less of what landed. `apps/web/src/library/library/bulk-actions.ts`.
+  own says less of what landed. The run is one `BulkState` moved by `bulkAfter`, and the toast only
+  shows it (`bulkShown`). `apps/web/src/library/library/bulk-actions.ts`.
 - **A verb over a scope the grid read only in part is one ask, which the cell lands.** The device
-  holds no id past its pages, so the toast says what the cell took and the grid follows the cell,
-  with no Stop and no Undo of items it never named; Empty Deleted is one, and a selection the grid
-  read whole goes by id. `apps/web/src/library/library/library-verbs.ts`.
+  holds no id past its pages, so it is a run of one call, shown from the first, whose toast says
+  what the cell took, and the grid follows the cell, with no Stop and no Undo of items it never
+  named; Empty Deleted is one, and a selection the grid read whole goes by id.
+  `apps/web/src/library/library/library-verbs.ts`.
 - **A save from the window is a paste or a drop that no field claimed.** Each link and file goes
   where the grid's scope saves, and a file past 100 MB is refused before a byte is queued, since the
   grid has no save field of its own. `apps/web/src/library/library/capture/window-capture.ts`.

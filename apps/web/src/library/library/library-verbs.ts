@@ -3,7 +3,6 @@ import type { InboxMove } from "@repo/contract/library/cell-rules";
 import type { PropertyOp } from "@repo/contract/library/field-ops";
 import { BULK_ITEMS_MAX } from "@repo/contract/library/library-wire";
 import type { SavedView } from "@repo/contract/library/saved-views";
-import { refusalText } from "@repo/contract/rpc/refusal-text";
 import type { V1Client } from "@repo/contract/rpc/v1-contract";
 import { toast } from "@repo/ui/lib/toast";
 import { plural } from "@repo/ui/lib/plural";
@@ -11,8 +10,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { useLibraryWrites, usePageLibrary } from "../cloud/library-context.tsx";
 import type { SaveInto } from "../cloud/library-writes.ts";
-import { runBulk } from "./bulk-actions.ts";
-import type { BulkRun } from "./bulk-actions.ts";
+import { chunkedCalls, runBulk } from "./bulk-actions.ts";
+import type { BulkCall, BulkJob } from "./bulk-actions.ts";
 import type { CapturedLink } from "./capture/capture-payload.ts";
 import type { Target } from "./library-selection.ts";
 import { newId } from "../cloud/new-id.ts";
@@ -50,30 +49,40 @@ export const useLibraryVerbs = () => {
 
   const bulk = async (
     target: Target,
-    job: Omit<BulkRun<string>, "chunk" | "items"> & { readonly sweep: SweepVerb },
+    {
+      run,
+      sweep: verb,
+      sweptRefused,
+      ...job
+    }: Omit<BulkJob, "calls"> & {
+      readonly run: (chunk: readonly string[]) => Promise<number>;
+      readonly sweep: SweepVerb;
+      readonly sweptRefused?: (count: number) => void;
+    },
   ) => {
     if (target.kind === "ids") {
-      await runBulk({ ...job, chunk: BULK_ITEMS_MAX, items: target.ids });
+      await runBulk({ ...job, calls: chunkedCalls(target.ids, BULK_ITEMS_MAX, run) });
 
-      return 0;
+      return;
     }
 
-    try {
-      const { items, refused } = await sweep.mutateAsync({ ...target.swept, verb: job.sweep });
-      toast.success(job.done(items - refused.length));
+    const swept: BulkCall = {
+      run: async () => {
+        const { items, refused } = await sweep.mutateAsync({ ...target.swept, verb });
+        sweptRefused?.(refused.length);
 
-      return refused.length;
-    } catch (error) {
-      toast.error(refusalText(error, `Those items couldn't be ${job.past}.`));
+        return items - refused.length;
+      },
+      size: target.count,
+    };
 
-      return 0;
-    }
+    await runBulk({ ...job, calls: [swept], show: "always" });
   };
 
   const restoreItems = async (target: Target) => {
     let held = 0;
 
-    const sweptHeld = await bulk(target, {
+    await bulk(target, {
       done: (count) => `Restored ${plural(count, "item")}.`,
       past: "restored",
       run: async (chunk) => {
@@ -83,10 +92,11 @@ export const useLibraryVerbs = () => {
         return restored.length;
       },
       sweep: { kind: "restore" },
+      sweptRefused: (count) => {
+        held += count;
+      },
       verb: "Restoring",
     });
-
-    held += sweptHeld;
 
     if (held > 0) {
       toast.info(`${plural(held, "item")} stayed in Deleted: another item holds the same address.`);
@@ -96,18 +106,16 @@ export const useLibraryVerbs = () => {
   return {
     addFiles: async (files: readonly File[], into: SaveInto) => {
       await runBulk({
-        chunk: 1,
-        done: (count) => `Added ${plural(count, "file")}.`,
-        items: files,
-        noun: "file",
-        past: "added",
-        run: async (chunk) => {
+        calls: chunkedCalls(files, 1, async (chunk) => {
           for (const file of chunk) {
             await addFile.mutateAsync({ file, into });
           }
 
           return chunk.length;
-        },
+        }),
+        done: (count) => `Added ${plural(count, "file")}.`,
+        noun: "file",
+        past: "added",
         show: "always",
         verb: "Adding",
       });
@@ -179,12 +187,15 @@ export const useLibraryVerbs = () => {
     remove: async (target: Target) => {
       const went: string[] = [];
       await bulk(target, {
-        action: () => ({
-          label: "Undo",
-          onClick: () => {
-            void restoreItems({ ids: went, kind: "ids" });
-          },
-        }),
+        action: () =>
+          went.length === 0
+            ? undefined
+            : {
+                label: "Undo",
+                onClick: () => {
+                  void restoreItems({ ids: went, kind: "ids" });
+                },
+              },
         done: (count) => `Moved ${plural(count, "item")} to Deleted.`,
         past: "deleted",
         run: async (chunk) => {
@@ -220,18 +231,7 @@ export const useLibraryVerbs = () => {
                 },
               };
         },
-        chunk: 1,
-        done: (count) => {
-          if (count > 1) {
-            return `Saved ${plural(count, "link")}.`;
-          }
-
-          return made[0]?.created === false ? "Your library already holds that link." : "Saved.";
-        },
-        items: links,
-        noun: "link",
-        past: "saved",
-        run: async (chunk) => {
+        calls: chunkedCalls(links, 1, async (chunk) => {
           for (const { title, url } of chunk) {
             const link = {
               parent: into.parentId === null ? null : { id: into.parentId },
@@ -247,7 +247,16 @@ export const useLibraryVerbs = () => {
           }
 
           return chunk.length;
+        }),
+        done: (count) => {
+          if (count > 1) {
+            return `Saved ${plural(count, "link")}.`;
+          }
+
+          return made[0]?.created === false ? "Your library already holds that link." : "Saved.";
         },
+        noun: "link",
+        past: "saved",
         verb: "Saving",
       });
     },
