@@ -77,7 +77,7 @@ const searchShown = (
   switch (standing.kind) {
     case "answered": {
       const hits = standing.data.items;
-      const none = hits.length === 0 && !standing.lent;
+      const none = hits.length === 0;
 
       return { hits, said: none ? "Nothing in your library matches." : null };
     }

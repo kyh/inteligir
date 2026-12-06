@@ -44,10 +44,7 @@ export type ListingStanding<V = ListingView> =
     }
   | Exclude<CellStanding<V>, { readonly kind: "answered" }>;
 
-export const listingStanding = <V extends { readonly total: number }>(
-  read: CellRead<V>,
-  sameScope: boolean,
-) => {
+export const listingStanding = <V>(read: CellRead<V>, sameScope: boolean) => {
   const standing = cellStanding(read);
 
   if (standing.kind !== "answered") {
@@ -58,10 +55,6 @@ export const listingStanding = <V extends { readonly total: number }>(
 
   if (!lent) {
     return { data, from: "own", kind: "answered" } satisfies ListingStanding<V>;
-  }
-
-  if (data.total === 0) {
-    return { kind: "loading" } satisfies ListingStanding<V>;
   }
 
   return {
@@ -76,11 +69,9 @@ export const ownScopeOnly = <V>(standing: ListingStanding<V>) => {
     return standing;
   }
 
-  const { data, from } = standing;
-
-  return from === "other-scope"
+  return standing.from === "other-scope"
     ? ({ kind: "loading" } satisfies ListingStanding<V>)
-    : ({ data, from, kind: "answered" } satisfies ListingStanding<V>);
+    : standing;
 };
 
 export const saveTagsOf = (scope: LibraryScope) =>

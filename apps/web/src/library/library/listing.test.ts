@@ -62,15 +62,6 @@ describe("where the scope's listing stands", () => {
     });
   });
 
-  it("is asked, never empty, while the listing the tab left held nothing", () => {
-    assert.deepStrictEqual(listingStanding({ ...lent, data: { total: 0 } }, true), {
-      kind: "loading",
-    });
-    assert.deepStrictEqual(listingStanding({ ...lent, data: { total: 0 } }, false), {
-      kind: "loading",
-    });
-  });
-
   it("stands as any read of the cell does with no listing to show", () => {
     const none = { data: undefined, isPlaceholderData: false } as const;
     assert.deepStrictEqual(
