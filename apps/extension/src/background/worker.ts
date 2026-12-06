@@ -90,6 +90,12 @@ const shotTabOf = (tab: Browser.tabs.Tab) => {
   return (facts === null ? null : { ...facts, windowId: tab.windowId }) satisfies ShootTab | null;
 };
 
+const shotTabFor = async (tabId: number) => {
+  const tab = await tabOf(tabId);
+
+  return tab === null ? null : shotTabOf(tab);
+};
+
 const shotOf = async (shotTab: ShootTab, kind: ShotKind) =>
   await awake(async () => await shootTab(SHOOT_DEPS, shotTab, kind));
 
@@ -137,6 +143,9 @@ const NONE_HELD: HeldSaves = { refused: [], waiting: 0 };
 
 const NO_OUTLINE: Outline = { containers: [], tags: [] };
 
+const heldFor = async (signIn: SignIn) =>
+  signIn.kind === "signed-in" ? await heldSaves(signIn.session.email) : NONE_HELD;
+
 const outlineFor = async (signIn: SignIn) => {
   if (signIn.kind !== "signed-in") {
     return NO_OUTLINE;
@@ -166,8 +175,7 @@ const outlineFor = async (signIn: SignIn) => {
 };
 
 const shoot = async (tabId: number, area: "visible" | "full") => {
-  const tab = await tabOf(tabId);
-  const shotTab = tab === null ? null : shotTabOf(tab);
+  const shotTab = await shotTabFor(tabId);
 
   if (shotTab === null) {
     return { kind: "refused", reason: "no-capture" } satisfies Shot;
@@ -175,11 +183,7 @@ const shoot = async (tabId: number, area: "visible" | "full") => {
 
   const shot = await onePerTab(shotTab.id, async () => await shotOf(shotTab, area));
 
-  return (
-    shot.kind === "shot"
-      ? { kind: "shot", subject: shot.subject }
-      : { kind: "refused", reason: "no-capture" }
-  ) satisfies Shot;
+  return (shot.kind === "shot" ? shot : { kind: "refused", reason: "no-capture" }) satisfies Shot;
 };
 
 const signInNow = async (at: string) => (await cloudSignIn(at)) ?? (await heldSignIn(at));
@@ -257,11 +261,7 @@ export const startWorker = ({ storeBuild }: WorkerBuild) => {
     return statusOf(at, await signInNow(at));
   };
 
-  const held = async () => {
-    const signIn = await heldSignIn(await origin());
-
-    return signIn.kind === "signed-in" ? await heldSaves(signIn.session.email) : NONE_HELD;
-  };
+  const held = async () => await heldFor(await heldSignIn(await origin()));
 
   const suggest = async (subject: Subject) => {
     const signIn = await saveSignIn(await origin());
@@ -271,25 +271,21 @@ export const startWorker = ({ storeBuild }: WorkerBuild) => {
       : NO_SUGGESTION;
   };
 
+  const addressSave = async (url: string, filing: Filing) =>
+    isWebUrl(url) ? await saveAddress(saveDeps, url, filing) : refused("unsupported-page");
+
   const fileOf = async (subject: Subject, filing: Filing) => {
     switch (subject.kind) {
       case "page": {
-        const tab = await tabOf(subject.tabId);
-        const facts = tab === null ? null : tabFacts(tab);
+        const facts = await factsOf(subject.tabId);
 
-        if (facts !== null && facts.url === subject.url) {
-          return await saveTab(saveDeps, { filing, tab: facts });
-        }
-
-        return isWebUrl(subject.url)
-          ? await saveAddress(saveDeps, subject.url, filing)
-          : refused("unsupported-page");
+        return facts !== null && facts.url === subject.url
+          ? await saveTab(saveDeps, { filing, tab: facts })
+          : await addressSave(subject.url, filing);
       }
 
       case "address": {
-        return isWebUrl(subject.url)
-          ? await saveAddress(saveDeps, subject.url, filing)
-          : refused("unsupported-page");
+        return await addressSave(subject.url, filing);
       }
 
       case "picture": {
@@ -365,8 +361,7 @@ export const startWorker = ({ storeBuild }: WorkerBuild) => {
   };
 
   const fileShot = async (tabId: number, area: ShotArea) => {
-    const tab = await tabOf(tabId);
-    const shotTab = tab === null ? null : shotTabOf(tab);
+    const shotTab = await shotTabFor(tabId);
 
     if (shotTab === null) {
       return refused("no-capture");
@@ -400,14 +395,24 @@ export const startWorker = ({ storeBuild }: WorkerBuild) => {
     const [at, prefs, facts] = await Promise.all([origin(), readPrefs(), factsOf(tabId)]);
     const signingIn = signInNow(at);
 
+    const localSignIn = async () => {
+      const kept = await heldSignIn(at);
+
+      return kept.kind === "none" ? await signingIn : kept;
+    };
+
+    const local = localSignIn();
+
     const leadOf = async () =>
       handed === null && !prefs.askFirst
         ? await savedLead(facts)
-        : await cardLead(handed, facts, await signingIn);
+        : await cardLead(handed, facts, await local);
 
-    const [lead, signIn] = await Promise.all([leadOf(), signingIn]);
+    const heldOf = async () => await heldFor(await local);
 
-    return { held: await held(), lead, prefs, status: statusOf(at, signIn) } satisfies Opening;
+    const [signIn, lead, heldNow] = await Promise.all([signingIn, leadOf(), heldOf()]);
+
+    return { held: heldNow, lead, prefs, status: statusOf(at, signIn) } satisfies Opening;
   };
 
   const handlers: WorkerHandlers = {
@@ -446,6 +451,12 @@ export const startWorker = ({ storeBuild }: WorkerBuild) => {
 
     const action = await menuAction(info);
 
+    const deliverHere = async (subject: Subject) =>
+      await deliver({ draft: null, subject }, tab.windowId);
+
+    const handOver = async (subject: Subject) =>
+      await withBadge(facts.id, async () => await deliverHere(subject));
+
     switch (action.kind) {
       case "page": {
         const page = pageSubject(facts);
@@ -456,26 +467,13 @@ export const startWorker = ({ storeBuild }: WorkerBuild) => {
           return;
         }
 
-        await withBadge(
-          facts.id,
-          async () => await deliver({ draft: null, subject: page }, tab.windowId),
-        );
+        await handOver(page);
 
         return;
       }
 
       case "address": {
-        await withBadge(
-          facts.id,
-          async () =>
-            await deliver(
-              {
-                draft: null,
-                subject: { kind: "address", tabId: facts.id, title: "", url: action.url },
-              },
-              tab.windowId,
-            ),
-        );
+        await handOver({ kind: "address", tabId: facts.id, title: "", url: action.url });
 
         return;
       }
@@ -485,12 +483,8 @@ export const startWorker = ({ storeBuild }: WorkerBuild) => {
           const bytes = await fetchPicture(action.url, facts.url ?? "");
           const picture = bytes === null ? null : pictureSubject(bytes, facts, action.url);
 
-          return await deliver(
-            {
-              draft: null,
-              subject: picture ?? { kind: "address", tabId: facts.id, title: "", url: action.url },
-            },
-            tab.windowId,
+          return await deliverHere(
+            picture ?? { kind: "address", tabId: facts.id, title: "", url: action.url },
           );
         });
 
@@ -506,10 +500,7 @@ export const startWorker = ({ storeBuild }: WorkerBuild) => {
           return;
         }
 
-        await withBadge(
-          facts.id,
-          async () => await deliver({ draft: null, subject: picture }, tab.windowId),
-        );
+        await handOver(picture);
 
         return;
       }

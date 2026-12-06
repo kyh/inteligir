@@ -11,8 +11,10 @@ if (container === null) {
   throw new Error("the welcome page has no #root to mount into");
 }
 
+const firstLook = askWorker("status");
+
 createRoot(container).render(
   <StrictMode>
-    <Welcome ask={askWorker} />
+    <Welcome ask={askWorker} firstLook={firstLook} />
   </StrictMode>,
 );

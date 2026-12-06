@@ -69,7 +69,7 @@ what it may reach, and how it builds.
   opens. An area chosen on the card hands back the folder, tags and note it had, as picked, since
   the popup closes for the drag and its fields went with it.
   The popup opens on one ask, `open`, which the worker answers whole: what it said or the card,
-  who is signed in and the saves held, read after the site's answer, since five asks in the popup
+  who is signed in and the saves held, read together in one round, since five asks in the popup
   kept their order only by its awaits. A browser signed in to no account opens on the sign-in
   line, never a card, since no Save it takes could land.
   The card fills its folder and tags from the library's `organize.suggest`, the filing a save

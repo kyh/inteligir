@@ -5,6 +5,7 @@ import type { AskWorker, Status } from "#/messages.ts";
 
 export interface WelcomeProps {
   ask: AskWorker;
+  firstLook: Promise<Status | null>;
 }
 
 const SIGN_IN_COPY = "Sign in to Inteligir in this browser to save to your library.";
@@ -61,8 +62,8 @@ const Account = ({ looked }: { looked: Promise<Status | null> }) => {
   );
 };
 
-export const Welcome = ({ ask }: WelcomeProps) => {
-  const [looked, setLooked] = useState(async () => await ask("status"));
+export const Welcome = ({ ask, firstLook }: WelcomeProps) => {
+  const [looked, setLooked] = useState(firstLook);
   const [, startLooking] = useTransition();
 
   useEffect(() => {
