@@ -538,15 +538,15 @@ export class NoteSaver {
     const { blocks } = reading;
     this.tooLarge = reading.kind === "partial";
 
-    if (!this.tooLarge && sameBody(blocks, base.blocks)) {
-      this.dirtySince = null;
-      this.forgetKept();
+    if (this.tooLarge) {
       this.emit();
 
       return;
     }
 
-    if (this.tooLarge) {
+    if (sameBody(blocks, base.blocks)) {
+      this.dirtySince = null;
+      this.forgetKept();
       this.emit();
 
       return;

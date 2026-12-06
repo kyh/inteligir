@@ -206,6 +206,7 @@ interface Conversation {
 
 export const conversationOf = (rows: readonly ThreadEventRow[], draft: string) => {
   const uses = new Map<string, ToolUse>();
+  const running = new Set<string>();
   const drafts: (Run | EntryBlock)[] = [];
   let run: Run | null = null;
   let status: ThreadStatus = "idle";
@@ -239,6 +240,7 @@ export const conversationOf = (rows: readonly ThreadEventRow[], draft: string) =
             reads: readsOnly(name),
             toolUseId,
           });
+          running.add(toolUseId);
           run.useIds.push(toolUseId);
         }
 
@@ -251,19 +253,23 @@ export const conversationOf = (rows: readonly ThreadEventRow[], draft: string) =
 
         if (next !== null) {
           uses.set(event.toolUseId, next);
+          running.delete(event.toolUseId);
         }
 
         break;
       }
 
       case "turn.ended": {
-        for (const use of uses.values()) {
-          const next = toolUseNext(use, event);
+        for (const toolUseId of running) {
+          const use = uses.get(toolUseId);
+          const next = use === undefined ? null : toolUseNext(use, event);
 
           if (next !== null) {
-            uses.set(use.toolUseId, next);
+            uses.set(toolUseId, next);
           }
         }
+
+        running.clear();
 
         run = null;
         status = "idle";

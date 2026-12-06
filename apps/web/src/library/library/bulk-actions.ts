@@ -21,7 +21,7 @@ export interface BulkWords {
 
 export interface BulkJob extends BulkWords {
   readonly calls: readonly BulkCall[];
-  readonly show?: "many" | "always";
+  readonly show?: "always";
   readonly action?: () => ToastAction | undefined;
 }
 

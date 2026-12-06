@@ -11,7 +11,7 @@ import { CONNECTION_FAILED } from "#/components/auth-submit.ts";
 type Refusal = string | null;
 
 type CodeStep =
-  | { readonly kind: "typing" | "sending" | "sent" | "checking" | "accepted" }
+  | { readonly kind: "typing" | "sending" | "sent" | "checking" }
   | { readonly kind: "refused"; readonly message: string };
 
 const afterResend = (refusal: Refusal) =>
@@ -39,7 +39,10 @@ export const SignInCode = ({
   const verify = async (code: string) => {
     setStep({ kind: "checking" });
     const refusal = await check(code).catch(() => CONNECTION_FAILED);
-    setStep(refusal === null ? { kind: "accepted" } : { kind: "refused", message: refusal });
+
+    if (refusal !== null) {
+      setStep({ kind: "refused", message: refusal });
+    }
 
     return refusal === null;
   };
@@ -50,7 +53,7 @@ export const SignInCode = ({
     setStep((current) => (current.kind === "sending" ? afterResend(refusal) : current));
   };
 
-  const busy = step.kind === "sending" || step.kind === "checking" || step.kind === "accepted";
+  const busy = step.kind === "sending" || step.kind === "checking";
 
   return (
     <div className="grid gap-4">

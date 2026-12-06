@@ -370,7 +370,7 @@ const DeleteAccountSteps = () => {
   const [code, setCode] = useState("");
 
   const send = useMutation({
-    mutationFn: async (_ask: "first" | "again") =>
+    mutationFn: async () =>
       await authClient.emailOtp.sendVerificationOtp({
         email: account.email,
         fetchOptions: { throw: true },
@@ -379,12 +379,8 @@ const DeleteAccountSteps = () => {
     onError: (cause) => {
       toast.error(refusalText(cause, "The code couldn't be sent. Try again."));
     },
-    onSuccess: (_sent, ask) => {
+    onSuccess: () => {
       setStep("code");
-
-      if (ask === "again") {
-        toast.success("Sent a new code.");
-      }
     },
   });
 
@@ -404,7 +400,7 @@ const DeleteAccountSteps = () => {
         variant="secondary"
         disabled={send.isPending}
         onClick={() => {
-          send.mutate("first");
+          send.mutate();
         }}
       >
         Email me a code
@@ -444,7 +440,11 @@ const DeleteAccountSteps = () => {
         variant="ghost"
         disabled={send.isPending}
         onClick={() => {
-          send.mutate("again");
+          send.mutate(undefined, {
+            onSuccess: () => {
+              toast.success("Sent a new code.");
+            },
+          });
         }}
       >
         Send a new code

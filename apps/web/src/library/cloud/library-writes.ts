@@ -3,6 +3,7 @@ import { inLibraryQueue, LIBRARY_WRITES } from "@repo/client/library-cache";
 import type { V1Queries } from "@repo/client/library-cache";
 import { keptFileType } from "@repo/contract/items/item-kind";
 import { organized } from "@repo/contract/library/cell-rules";
+import { ItemTree } from "@repo/contract/library/item-tree";
 import { applyPropertyOps, mergeListField } from "@repo/contract/library/field-ops";
 import type { PropertyOp } from "@repo/contract/library/field-ops";
 import type { LibraryItemFields } from "@repo/contract/library/library-item";
@@ -310,20 +311,7 @@ const containersAfter = (scopes: ScopesAnswer, op: ContainerOp) => {
     }
 
     case "delete": {
-      const gone = new Set([op.id]);
-      let grew = true;
-
-      while (grew) {
-        const before = gone.size;
-
-        for (const held of scopes.containers) {
-          if (held.parentId !== null && gone.has(held.parentId)) {
-            gone.add(held.id);
-          }
-        }
-
-        grew = gone.size > before;
-      }
+      const gone = new ItemTree(scopes.containers).subtree(op.id);
 
       return {
         ...scopes,

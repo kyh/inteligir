@@ -10,7 +10,6 @@ const KEY_STEP_PX = 16;
 
 interface Drag {
   readonly x: number;
-  readonly from: number;
   readonly width: number;
 }
 
@@ -48,18 +47,13 @@ export const ListSplit = (list: ListViewProps) => {
         )}
         onPointerDown={(event) => {
           event.currentTarget.setPointerCapture(event.pointerId);
-          setDrag({ from: width, width, x: event.clientX });
+          setDrag({ width, x: event.clientX });
         }}
         onPointerMove={(event) => {
           if (drag !== null) {
-            setDrag({ ...drag, width: clampListWidth(drag.from + event.clientX - drag.x) });
+            setDrag({ ...drag, width: clampListWidth(width + event.clientX - drag.x) });
           }
         }}
-        onPointerUp={(event) => {
-          endDrag();
-          event.currentTarget.releasePointerCapture(event.pointerId);
-        }}
-        onPointerCancel={endDrag}
         onLostPointerCapture={endDrag}
         onKeyDown={(event) => {
           if (event.key === "ArrowLeft" || event.key === "ArrowRight") {

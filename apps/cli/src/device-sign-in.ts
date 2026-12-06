@@ -65,14 +65,14 @@ export const askDeviceCode = async (network: Network, site: string) => {
 
 type Polled =
   | { readonly kind: "granted"; readonly bearer: string }
-  | { readonly kind: "pending" | "slow-down" | "denied" | "expired" | "unanswered" }
+  | { readonly kind: "pending" | "slow-down" | "denied" | "expired" }
   | { readonly kind: "refused"; readonly code: string };
 
 const BY_CODE = {
   access_denied: { kind: "denied" },
   authorization_pending: { kind: "pending" },
   expired_token: { kind: "expired" },
-  server_error: { kind: "unanswered" },
+  server_error: { kind: "pending" },
   slow_down: { kind: "slow-down" },
 } satisfies Record<string, Polled>;
 
@@ -103,7 +103,7 @@ const pollOnce = async (network: Network, site: string, deviceCode: string) => {
 
   return refused.success
     ? polledOfCode(refused.data.error)
-    : ({ kind: "unanswered" } satisfies Polled);
+    : ({ kind: "pending" } satisfies Polled);
 };
 
 const RAN_OUT = "That sign-in code ran out. Run `inteligir sign-in` again.";
@@ -121,8 +121,7 @@ export const awaitBearer = async (network: Network, site: string, ask: DeviceAsk
         return polled.bearer;
       }
 
-      case "pending":
-      case "unanswered": {
+      case "pending": {
         break;
       }
 
