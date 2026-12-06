@@ -120,7 +120,7 @@ and no read casts.
   idle note is unsaved, so everything a send waits on calls it as it changes (a key, a bound body,
   a row, the agent's edit ending, the connection); the retry is the failing phase's, cleared by
   leaving it, since a handle two paths share is one either can cancel. Only a request that failed
-  enters failing, a second later it is sent again, and a send that is declined, or a connection
+  enters failing, and it is sent again after 1, 2, 5, 10, then every 30 seconds until one saves, and a send that is declined, or a connection
   that goes, leaves the note idle for the pause. `packages/editor/src/item/note-save.ts`.
 - **A note's saver starts and closes with its surface, any number of times.** React runs an
   effect's setup, cleanup and setup again over one instance, so a close ends a start, not the

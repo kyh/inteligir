@@ -390,9 +390,33 @@ describe("an open note's saves", () => {
     assert.strictEqual(notes.sent.length, 1);
     assert.strictEqual(await saver.holds(), false);
     notes.gate("answer");
-    await advanceTimers(SAVE_PAUSE_MS);
+    await advanceTimers(2000);
     assert.deepStrictEqual(textsOf(notes.note(A)?.blocks), ["one!", "two"]);
     assert.strictEqual(await saver.holds(), true);
+  });
+
+  it("waits longer before each try of a save the network keeps failing, and starts over once one saves", async () => {
+    const { notes, type } = await open();
+    const sent = () => notes.sent.length;
+    notes.gate("fail");
+    type("a1", "one!");
+    await advanceTimers(SAVE_PAUSE_MS);
+    assert.strictEqual(sent(), 1);
+    await advanceTimers(1000);
+    assert.strictEqual(sent(), 2);
+    await advanceTimers(1999);
+    assert.strictEqual(sent(), 2);
+    await advanceTimers(1);
+    assert.strictEqual(sent(), 3);
+    notes.gate("answer");
+    await advanceTimers(5000);
+    assert.deepStrictEqual(textsOf(notes.note(A)?.blocks), ["one!", "two"]);
+    notes.gate("fail");
+    type("a1", "one!!");
+    await advanceTimers(SAVE_PAUSE_MS);
+    const failed = sent();
+    await advanceTimers(1000);
+    assert.strictEqual(sent(), failed + 1);
   });
 
   it("tries a failed save again though a key is typed while it waits", async () => {

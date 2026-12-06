@@ -11,7 +11,7 @@ import type { NoteHost, NoteStanding, UnsentNote } from "@repo/editor/host-io";
 export const SAVE_PAUSE_MS = 1000;
 export const SAVE_MAX_WAIT_MS = 5000;
 const KEEPALIVE_MAX_BYTES = 60 * 1024;
-const RETRY_MS = 1000;
+const RETRY_MS = [1000, 2000, 5000, 10_000, 30_000];
 
 export interface NoteBody {
   readonly mine: () => BodyReading;
@@ -99,6 +99,7 @@ export class NoteSaver {
   private flushing = false;
   private behind = false;
   private requests = 0;
+  private failures = 0;
   private deleted = false;
   private full = false;
   private tooLarge = false;
@@ -607,6 +608,7 @@ export class NoteSaver {
     }
 
     if (answer?.kind === "saved") {
+      this.failures = 0;
       this.enter(IDLE);
       this.forgetKept();
 
@@ -666,10 +668,13 @@ export class NoteSaver {
   }
 
   private fail() {
+    const delay = RETRY_MS[Math.min(this.failures, RETRY_MS.length - 1)];
+    this.failures += 1;
+
     const retry = setTimeout(() => {
       this.enter(IDLE);
       this.send();
-    }, RETRY_MS);
+    }, delay);
 
     this.enter({ kind: "failing", retry });
     this.emit();
