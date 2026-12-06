@@ -164,6 +164,10 @@ dbSuite("the connector", () => {
 
     const refused = await callTool(tokens.access_token, "read_item", { id: "not-an-id" });
     assert.strictEqual(refused.isError, true);
+    assert.match(
+      refused.content[0]?.text ?? "",
+      /"guidance":"Fix id \(Invalid UUID\), then call again\."/u,
+    );
 
     const assistants = await listAssistants(userId);
     assert.strictEqual(assistants.length, 1);
