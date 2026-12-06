@@ -1,6 +1,4 @@
 import { saveFolderOf } from "@repo/client/library-labels";
-import { NEEDS_CONNECTION } from "@repo/contract/needs-connection";
-import { refusalText } from "@repo/contract/rpc/refusal-text";
 import type { ItemKind } from "@repo/contract/items/item-kind";
 import { Button } from "@repo/ui/components/button";
 import { MediaCardSkeleton } from "@repo/ui/components/media-card";
@@ -39,6 +37,7 @@ import { useLibraryCommands } from "./library-commands-context.tsx";
 import { LibraryGrid } from "./library-grid.tsx";
 import type { LibrarySelectionStore } from "./library-selection.ts";
 import type { ListingStanding } from "./listing.ts";
+import { Unanswered } from "../cloud/needs-connection.tsx";
 
 interface LibraryListing {
   readonly standing: ListingStanding;
@@ -347,35 +346,14 @@ const LibraryBody = ({ scope, listing, kind, words, filter, selection }: Library
   const commands = useLibraryCommands();
   const { standing, more } = listing;
 
-  switch (standing.kind) {
-    case "needs-connection": {
-      return (
-        <p className="m-0 p-4 text-body text-muted-foreground" data-needs-connection>
-          {NEEDS_CONNECTION}
-        </p>
-      );
-    }
-
-    case "missing":
-    case "unreachable": {
-      return (
-        <p className="m-0 p-4 text-body text-muted-foreground">
-          {refusalText(standing.error, "Your library couldn't be read.")}
-        </p>
-      );
-    }
-
-    case "loading": {
-      return <Skeleton />;
-    }
-
-    case "answered": {
-      break;
-    }
-
-    default: {
-      throw new Error(`unexpected ${String(standing satisfies never)}`);
-    }
+  if (standing.kind !== "answered") {
+    return (
+      <Unanswered
+        standing={standing}
+        failed="Your library couldn't be read."
+        loading={<Skeleton />}
+      />
+    );
   }
 
   const { data: page, from } = standing;

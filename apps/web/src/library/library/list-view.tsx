@@ -3,8 +3,6 @@ import type { ItemKind } from "@repo/contract/items/item-kind";
 import type { PropertyOp } from "@repo/contract/library/field-ops";
 import type { ListSettings, PropertyValue } from "@repo/contract/library/library-item";
 import { groupsOf } from "@repo/contract/library/list-settings";
-import { NEEDS_CONNECTION } from "@repo/contract/needs-connection";
-import { refusalText } from "@repo/contract/rpc/refusal-text";
 import { Badge } from "@repo/ui/components/badge";
 import { Button } from "@repo/ui/components/button";
 import {
@@ -45,6 +43,7 @@ import { useLibraryCommands } from "./library-commands-context.tsx";
 import { ownScopeOnly } from "./listing.ts";
 import type { ListingStanding } from "./listing.ts";
 import type { ListedItem } from "../cloud/library-queries.ts";
+import { Unanswered } from "../cloud/needs-connection.tsx";
 
 const KIND_ICONS = {
   audio: MusicIcon,
@@ -359,39 +358,6 @@ const Skeleton = () => (
   </div>
 );
 
-const Unlisted = ({
-  standing,
-}: {
-  readonly standing: Exclude<ListingStanding, { readonly kind: "answered" }>;
-}) => {
-  switch (standing.kind) {
-    case "needs-connection": {
-      return (
-        <p className="m-0 px-3 py-2 text-body text-muted-foreground" data-needs-connection>
-          {NEEDS_CONNECTION}
-        </p>
-      );
-    }
-
-    case "missing":
-    case "unreachable": {
-      return (
-        <p className="m-0 px-3 py-2 text-body text-muted-foreground">
-          {refusalText(standing.error, "This list couldn't be read.")}
-        </p>
-      );
-    }
-
-    case "loading": {
-      return <Skeleton />;
-    }
-
-    default: {
-      throw new Error(`unexpected ${String(standing satisfies never)}`);
-    }
-  }
-};
-
 export interface ListViewProps {
   readonly listId: string;
   readonly listing: ListingStanding;
@@ -533,7 +499,15 @@ export const ListView = ({ listId, listing, openItem }: ListViewProps) => {
         </div>
       </TopBar>
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-6">
-        {standing.kind === "answered" ? listed : <Unlisted standing={standing} />}
+        {standing.kind === "answered" ? (
+          listed
+        ) : (
+          <Unanswered
+            standing={standing}
+            failed="This list couldn't be read."
+            loading={<Skeleton />}
+          />
+        )}
       </div>
     </div>
   );

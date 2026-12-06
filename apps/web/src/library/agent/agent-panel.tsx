@@ -21,7 +21,6 @@ import { Plus as PlusIcon } from "@untitledui/icons";
 import { useEffect, useRef } from "react";
 import { useStore } from "zustand";
 
-import { cellStanding } from "../cloud/cell-standing.ts";
 import { useLibraryQueries, usePageLibrary } from "../cloud/library-context.tsx";
 import { CellAnswer } from "../cloud/needs-connection.tsx";
 import { refusalText } from "@repo/contract/rpc/refusal-text";
@@ -281,17 +280,15 @@ const Conversation = ({ threadId }: { threadId: string }) => {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {cellStanding(followed).kind === "missing" ? (
-        <p className="m-0 px-3 py-2 text-body text-muted-foreground">
-          This conversation isn’t here.
-        </p>
-      ) : (
-        <CellAnswer query={followed} failed="This conversation couldn't be read.">
-          {({ draft, rows }) => (
-            <ConversationRows conversation={conversationOf(rows, draft)} threadId={threadId} />
-          )}
-        </CellAnswer>
-      )}
+      <CellAnswer
+        query={followed}
+        failed="This conversation couldn't be read."
+        missing="This conversation isn’t here."
+      >
+        {({ draft, rows }) => (
+          <ConversationRows conversation={conversationOf(rows, draft)} threadId={threadId} />
+        )}
+      </CellAnswer>
     </div>
   );
 };

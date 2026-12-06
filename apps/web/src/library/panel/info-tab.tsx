@@ -11,7 +11,6 @@ import { useIsMutating, useMutation, useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 
 import { useLibraryQueries, useLibraryWrites, usePageLibrary } from "../cloud/library-context.tsx";
-import { cellStanding } from "../cloud/cell-standing.ts";
 import { CellAnswer } from "../cloud/needs-connection.tsx";
 import { isUrlItem, readsFileText } from "../library/item-labels.ts";
 import { useLibraryCommands } from "../library/library-commands-context.tsx";
@@ -126,12 +125,8 @@ export const InfoTab = ({ itemId }: { itemId: string }) => {
   const item = useQuery(queries.item(itemId));
   const refreshing = useIsMutating({ mutationKey: orpc.library.items.refresh.mutationKey() }) > 0;
 
-  if (cellStanding(item).kind === "missing") {
-    return <p className="m-0 p-3 text-body text-muted-foreground">This item isn’t here.</p>;
-  }
-
   return (
-    <CellAnswer query={item} failed="This item couldn't be read.">
+    <CellAnswer query={item} failed="This item couldn't be read." missing="This item isn’t here.">
       {({ id, fields, card }) => (
         <div className="flex flex-col gap-3 p-3" data-info-item={itemId}>
           <dl className="m-0">

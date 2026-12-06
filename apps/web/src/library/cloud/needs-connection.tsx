@@ -6,29 +6,25 @@ import { onlineManager, useIsMutating } from "@tanstack/react-query";
 import { useEffect, useSyncExternalStore } from "react";
 
 import { cellStanding } from "./cell-standing.ts";
-import type { CellRead } from "./cell-standing.ts";
+import type { CellRead, CellStanding } from "./cell-standing.ts";
 
 const subscribeOnline = (listener: () => void) => onlineManager.subscribe(listener);
 const readOnline = () => onlineManager.isOnline();
 
 export const useOnline = () => useSyncExternalStore(subscribeOnline, readOnline);
 
-export const CellAnswer = <T,>({
-  query,
+export const Unanswered = ({
+  standing,
   failed,
-  children,
+  missing,
+  loading,
 }: {
-  query: CellRead<T>;
+  standing: Exclude<CellStanding<unknown>, { readonly kind: "answered" }>;
   failed: string;
-  children: (data: T) => React.ReactNode;
+  missing?: string;
+  loading?: React.JSX.Element;
 }) => {
-  const standing = cellStanding(query);
-
   switch (standing.kind) {
-    case "answered": {
-      return <>{children(standing.data)}</>;
-    }
-
     case "needs-connection": {
       return (
         <p className="m-0 px-3 py-2 text-body text-muted-foreground" data-needs-connection>
@@ -37,7 +33,18 @@ export const CellAnswer = <T,>({
       );
     }
 
-    case "missing":
+    case "missing": {
+      if (missing !== undefined) {
+        return <p className="m-0 px-3 py-2 text-body text-muted-foreground">{missing}</p>;
+      }
+
+      return (
+        <p className="m-0 px-3 py-2 text-body text-destructive">
+          {refusalText(standing.error, failed)}
+        </p>
+      );
+    }
+
     case "unreachable": {
       return (
         <p className="m-0 px-3 py-2 text-body text-destructive">
@@ -47,13 +54,33 @@ export const CellAnswer = <T,>({
     }
 
     case "loading": {
-      return <LoadingState className="px-3 py-2" label="Asking your library" />;
+      return loading ?? <LoadingState className="px-3 py-2" label="Asking your library" />;
     }
 
     default: {
       throw new Error(`unexpected ${String(standing satisfies never)}`);
     }
   }
+};
+
+export const CellAnswer = <T,>({
+  query,
+  failed,
+  missing,
+  children,
+}: {
+  query: CellRead<T>;
+  failed: string;
+  missing?: string;
+  children: (data: T) => React.ReactNode;
+}) => {
+  const standing = cellStanding(query);
+
+  return standing.kind === "answered" ? (
+    <>{children(standing.data)}</>
+  ) : (
+    <Unanswered standing={standing} failed={failed} missing={missing} />
+  );
 };
 
 const PAUSED_NOTICE = "needs-connection";
