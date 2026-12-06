@@ -19,6 +19,7 @@ src/auth/send-email.ts  the sign-in code's one transport, in EMAIL_MODE's way
 src/auth/delete-account.ts account.delete: the mailed code checked by a fresh sign-in, then deleteUser
 src/auth/oauth.ts       the connector's sign-in: Better Auth's OAuth provider and cimd, PKCE
 src/mcp/connector-server.ts /connector: the library's tools to a connected assistant, its grant read each call
+src/mcp/connector-guidance.ts guidance on each connector tool error: what the assistant should do next
 src/seed.ts             pnpm db:seed: the dev account and DEV-INVITE
 src/rpc/v1-rpc.ts       /v1/rpc: admit, then the whole contract's rows, a fault in the protocol
 src/rpc/admit.ts        the build floor, the door and its session, before a call is read

@@ -164,6 +164,7 @@ dbSuite("the connector", () => {
 
     const refused = await callTool(tokens.access_token, "read_item", { id: "not-an-id" });
     assert.strictEqual(refused.isError, true);
+    assert.match(refused.content[0]?.text ?? "", /search_library or list_items/u);
 
     const assistants = await listAssistants(userId);
     assert.strictEqual(assistants.length, 1);
