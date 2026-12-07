@@ -1,5 +1,6 @@
 import { createORPCErrorFromJson } from "@orpc/client";
 import type { threadEventRowSchema } from "@repo/contract/library/library-wire";
+import type { AgentUnavailable } from "@repo/contract/rpc/v1-errors";
 import type { z } from "zod";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
@@ -84,11 +85,11 @@ describe("a thread's entries", () => {
 
   it("holds a turn under way from a message until a turn ends, a message sent mid-turn joining it", () => {
     const message = { text: "File these.", type: "user.message" };
-    assert.strictEqual(conversation().underWay, false);
-    assert.strictEqual(conversation(message).underWay, true);
-    assert.strictEqual(conversation(message, ended("done")).underWay, false);
-    assert.strictEqual(conversation(message, message, ended("cancelled")).underWay, false);
-    assert.strictEqual(conversation(message, ended("done"), message, used("a")).underWay, true);
+    assert.strictEqual(conversation().status, "idle");
+    assert.strictEqual(conversation(message).status, "running");
+    assert.strictEqual(conversation(message, ended("done")).status, "idle");
+    assert.strictEqual(conversation(message, message, ended("cancelled")).status, "idle");
+    assert.strictEqual(conversation(message, ended("done"), message, used("a")).status, "running");
   });
 
   it("says a tool and an ending in the person's words", () => {
@@ -114,7 +115,7 @@ describe("a thread's entries", () => {
   });
 });
 
-const refused = (code: string, data?: { readonly resetsAt: number }) =>
+const refused = (code: string, data?: AgentUnavailable | { readonly resetsAt: number }) =>
   createORPCErrorFromJson({ code, data, defined: true, message: code });
 
 describe("a refused send", () => {
@@ -127,15 +128,26 @@ describe("a refused send", () => {
   });
 
   it("says every account's day is spent apart from the person's own allowance", () => {
-    const full = refused("SERVICE_UNAVAILABLE", { resetsAt: Date.UTC(2026, 10, 6, 0, 0) });
+    const full = refused("SERVICE_UNAVAILABLE", {
+      reason: "capacity",
+      resetsAt: Date.UTC(2026, 10, 6, 0, 0),
+    });
+
     const words = sendRefusalWords(full, Date.UTC(2026, 10, 5, 12, 0));
     assert.match(words, /^The built-in agent is at capacity for today\. It’s back at /u);
     assert.doesNotMatch(words, /allowance|Settings/u);
   });
 
-  it("says the agent is off or out of reach, and any other refusal in its own sentence", () => {
-    const off = refused("SERVICE_UNAVAILABLE");
+  it("says the agent is off only when it is, and any other refusal in its own sentence", () => {
+    const off = refused("SERVICE_UNAVAILABLE", { reason: "off" });
     assert.match(sendRefusalWords(off, 0), /turn it on in Settings/u);
+
+    for (const reason of ["unreachable", "rejected"] as const) {
+      const words = sendRefusalWords(refused("SERVICE_UNAVAILABLE", { reason }), 0);
+      assert.doesNotMatch(words, /Settings|is off/u);
+      assert.match(words, /^The built-in agent /u);
+    }
+
     assert.strictEqual(sendRefusalWords(refused("NOT_FOUND"), 0), "NOT_FOUND");
     assert.strictEqual(sendRefusalWords(new Error("offline"), 0), "The agent couldn't be reached.");
   });
@@ -197,6 +209,25 @@ describe("a conversation's blocks", () => {
         toolUseId: "a",
       },
     ]);
+  });
+
+  it("stops a call its turn ended without answering, and keeps the ones it answered", () => {
+    const { blocks } = conversation(
+      { text: "Go.", type: "user.message" },
+      used("a"),
+      result("a"),
+      used("b", "edit_item"),
+      ended("failed"),
+      result("b"),
+    );
+
+    assert.deepStrictEqual(
+      usesOf(blocks).map(({ kind, toolUseId }) => ({ kind, toolUseId })),
+      [
+        { kind: "done", toolUseId: "a" },
+        { kind: "stopped", toolUseId: "b" },
+      ],
+    );
   });
 
   it("tells a call that changes nothing in the library from one that writes", () => {

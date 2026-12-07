@@ -71,10 +71,20 @@ describe("a pill's entry, applied", () => {
     ]);
   });
 
-  it("leaves the pill as it was for an entry that names a pill the note lacks", () => {
+  it("leaves the pill as it was, and says so, for an entry that names a pill the note lacks", () => {
     const { editor, lines, pill } = noteOf(NOTE);
-    submitFormulaEntry(editor, pill("10"), "price+tax");
+    assert.strictEqual(submitFormulaEntry(editor, pill("10"), "price+tax"), false);
     assert.match(lines().at(-1) ?? "", /:formula\[10\]\{source="price\+price"\}/u);
+  });
+
+  it("says an entry it read was applied, and that prose was not", () => {
+    const { editor, lines, pill } = noteOf(NOTE);
+    const before = lines();
+    assert.strictEqual(submitFormulaEntry(editor, pill("10"), "twice the price"), false);
+    assert.deepStrictEqual(lines(), before);
+
+    assert.strictEqual(submitFormulaEntry(editor, pill("10"), "price*2"), true);
+    assert.match(lines().at(-1) ?? "", /:formula\[10\]\{source="price\*2"\}/u);
   });
 });
 

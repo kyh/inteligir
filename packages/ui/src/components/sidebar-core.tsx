@@ -83,6 +83,7 @@ const useIsMobile = () => {
 export interface SidebarActions {
   open: () => void;
   toggle: () => void;
+  dismiss: () => void;
 }
 
 interface SidebarProviderProps extends HTMLAttributes<HTMLDivElement> {
@@ -131,7 +132,13 @@ const SidebarProvider = ({
 
   useEffect(() => {
     if (actionsRef !== undefined) {
-      actionsRef.current = { open: openSidebar, toggle: toggleSidebar };
+      actionsRef.current = {
+        dismiss: () => {
+          setOpenMobile(false);
+        },
+        open: openSidebar,
+        toggle: toggleSidebar,
+      };
     }
   }, [actionsRef, openSidebar, toggleSidebar]);
 

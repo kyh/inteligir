@@ -1,6 +1,6 @@
 import { ElementApi, KEYS, NodeApi, PathApi } from "platejs";
 import type { Operation, Path, SlateEditor, TElement, TRange } from "platejs";
-import { createPlatePlugin, useEditorRef, useReadOnly } from "platejs/react";
+import { createPlatePlugin, useEditorRef, useElement, useReadOnly } from "platejs/react";
 
 import {
   CANVAS_BLOCK_KEY,
@@ -152,7 +152,9 @@ export const useRichBlocksLocked = () => {
 };
 
 export const useFrozen = () => {
+  const editor = useEditorRef();
+  const element = useElement();
   const readOnly = useReadOnly();
 
-  return useRichBlocksLocked() || readOnly;
+  return readOnly || lockHolds(editor, element);
 };

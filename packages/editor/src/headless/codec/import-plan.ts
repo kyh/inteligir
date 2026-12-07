@@ -184,19 +184,23 @@ export interface PlanReader {
   readonly files: ReadonlyMap<string, PlannedFile>;
 }
 
+const docsById = (docs: readonly PlannedDoc[]) => {
+  const byId = new Map(docs.map((doc) => [doc.itemId, doc]));
+
+  for (const doc of docs) {
+    const fileId = doc.fileId?.toLowerCase();
+
+    if (fileId !== undefined && !byId.has(fileId)) {
+      byId.set(fileId, doc);
+    }
+  }
+
+  return byId;
+};
+
 export const openPlan = (plan: ImportPlan) =>
   ({
-    byId: new Map(
-      plan.docs.flatMap(
-        (doc) =>
-          (doc.fileId === null
-            ? [[doc.itemId, doc]]
-            : [
-                [doc.fileId.toLowerCase(), doc],
-                [doc.itemId, doc],
-              ]) satisfies [string, PlannedDoc][],
-      ),
-    ),
+    byId: docsById(plan.docs),
     docs: new Map(plan.docs.map((doc) => [doc.path, doc])),
     files: new Map(plan.files.map((file) => [file.path, file])),
     resolver: buildResolver(

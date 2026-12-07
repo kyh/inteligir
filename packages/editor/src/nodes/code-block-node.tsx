@@ -7,6 +7,7 @@ import type { PlateElementProps, PlateLeafProps } from "platejs/react";
 import { cn } from "@repo/ui/lib/cn";
 
 import { stringProp } from "@repo/editor/headless/node-props";
+import { leaveHidden } from "@repo/editor/nodes/hidden-caret";
 
 const MermaidPreview = lazy(async () => await import("@repo/editor/nodes/code-block-mermaid"));
 
@@ -22,8 +23,10 @@ const MermaidCodeBlock = (props: PlateElementProps) => {
   const { editor } = props;
 
   const showPreview = () => {
-    if (editor.selection && editor.api.some({ match: (n) => n === props.element })) {
-      editor.tf.deselect();
+    const path = editor.api.findPath(props.element);
+
+    if (path !== undefined) {
+      leaveHidden(editor, path);
     }
 
     setMode("preview");

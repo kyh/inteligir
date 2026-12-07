@@ -1,5 +1,6 @@
 "use dom";
 
+// WARNING: zod-jitless stays the first import, or every save throws under the page's policy.
 import "./zod-jitless.ts";
 import "./note-page.css";
 

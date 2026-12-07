@@ -1,7 +1,7 @@
 import { browser } from "wxt/browser";
 
-import type { Outcome } from "../messages.ts";
-import { outcomeLine } from "../outcome-copy.ts";
+import type { Outcome } from "#/messages.ts";
+import { outcomeLine } from "#/outcome-copy.ts";
 
 const DEFAULT_TITLE = "Save to Inteligir";
 const SAVED_SHOWN_MS = 2000;
@@ -24,16 +24,24 @@ const cancelClear = (tabId: number) => {
   pendingClears.delete(tabId);
 };
 
-export const showSaving = async (tabId: number) => {
+export const UNSAID = { kind: "unsaid" } as const;
+
+export type Badged = Outcome | typeof UNSAID;
+
+const showIdle = async (tabId: number) => {
   cancelClear(tabId);
-  await setBadge(tabId, SAVING, DEFAULT_TITLE);
+  await setBadge(tabId, "", DEFAULT_TITLE);
 };
 
 export const showOutcome = async (tabId: number, outcome: Outcome) => {
   cancelClear(tabId);
   const line = outcomeLine(outcome);
 
-  if (outcome.kind === "refused" || line.signIn) {
+  if (
+    outcome.kind === "refused" ||
+    line.signIn ||
+    (outcome.kind === "saved" && !outcome.created && outcome.filingMissed)
+  ) {
     await setBadge(tabId, "!", line.text);
 
     return;
@@ -47,4 +55,22 @@ export const showOutcome = async (tabId: number, outcome: Outcome) => {
       void setBadge(tabId, "", DEFAULT_TITLE);
     }, SAVED_SHOWN_MS),
   );
+};
+
+export const badged = async <T extends Badged>(tabId: number, run: () => Promise<T>) => {
+  cancelClear(tabId);
+  await setBadge(tabId, SAVING, DEFAULT_TITLE);
+  let result: T;
+
+  try {
+    result = await run();
+  } catch (error) {
+    await showIdle(tabId);
+    throw error;
+  }
+
+  const ended: Badged = result;
+  await (ended.kind === "unsaid" ? showIdle(tabId) : showOutcome(tabId, ended));
+
+  return result;
 };

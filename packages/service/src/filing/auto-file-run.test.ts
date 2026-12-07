@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import { paragraph } from "@repo/contract/test-support/library-items.test-utils";
 import { agentPreference } from "@repo/db/agent-schema";
 import { db } from "@repo/db/drizzle-client";
@@ -9,7 +11,8 @@ import { drainJobs } from "../jobs/drain-jobs.ts";
 import { JOB_RUNS, leasedRun } from "../jobs/job-kinds.ts";
 import { mintLibraryId } from "../library/library-ids.ts";
 import { readItem } from "../library/library-rows.ts";
-import { createFolder, personalLibrary } from "../test-support/library.fixture.ts";
+import { sealTurnSet } from "../library/turn-sets.ts";
+import { createFolder, libraryAs, personalLibrary } from "../test-support/library.fixture.ts";
 import { autoFileRun, suggestFiling } from "./auto-file-run.ts";
 import type { FilingAnswer, FilingAsk } from "./filing-ask.ts";
 
@@ -145,6 +148,26 @@ dbSuite("filing a saved page", () => {
     assert.partialDeepStrictEqual(await readItem(db, accountId, item.id), {
       fields: { description: "Soup.", parentId: reading, tags: ["food"] },
     });
+  });
+
+  it("leaves a page the agent saved for Undo to take back once it is filed", async () => {
+    const { accountId, library, recipes } = await kitchen();
+    const threadId = randomUUID();
+    const turn = libraryAs({ accountId, actor: { kind: "agent", threadId, turn: 1 } });
+    const { item } = await turn.items.save(pageSave("https://example.com/agent", "Soup."));
+    await sealTurnSet(db, accountId, { threadId, turn: 1 }, Date.now());
+    const { filer: answered } = filer({ folder: "Recipes", summary: "Soup.", tags: ["food"] });
+    await drainedWith(accountId, autoFileRun(answered));
+    assert.partialDeepStrictEqual(await readItem(db, accountId, item.id), {
+      fields: { description: "Soup.", parentId: recipes },
+    });
+
+    assert.partialDeepStrictEqual(await library.agent.undo({ threadId, turn: 1 }), {
+      kept: [],
+      reverted: [item.id],
+    });
+    const undone = await readItem(db, accountId, item.id);
+    assert.notStrictEqual(undone?.fields.deletedAt ?? null, null);
   });
 
   it("suggests where a page belongs before it is saved, from the same folders, tags and rules", async () => {

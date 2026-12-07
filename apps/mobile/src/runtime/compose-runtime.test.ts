@@ -129,6 +129,25 @@ describe("the phone's runtime", () => {
     assert.deepStrictEqual(runtime.session.get(), { kind: "signed-out", notice: null });
   });
 
+  it("is signed out with a notice when the saved sign-in cannot be read", async () => {
+    const keys = fakePhoneAuth();
+
+    const unreadable = {
+      ...keys,
+      auth: {
+        ...keys.auth,
+        cookie: async () => await Promise.reject(new Error("Keychain locked")),
+      },
+    };
+
+    const { runtime } = runtimeOver(createFakeCell(), { keys: unreadable });
+    await runtime.start();
+    assert.deepStrictEqual(runtime.session.get(), {
+      kind: "signed-out",
+      notice: "The saved sign-in could not be read: Keychain locked",
+    });
+  });
+
   it("keeps a sign-in's session, then reads the account's library", async () => {
     const cell = createFakeCell();
     await noteOnTheMac(cell);
@@ -137,7 +156,10 @@ describe("the phone's runtime", () => {
     await runtime.start();
     await runtime.login.login(SIGN_IN);
 
-    assert.deepStrictEqual(runtime.login.get(), { kind: "idle" });
+    assert.deepStrictEqual(runtime.login.get(), {
+      status: { kind: "idle" },
+      step: { kind: "details" },
+    });
     assert.strictEqual(keys.held(), KEPT_SESSION);
     const { queries } = signedIn(runtime);
     assert.deepStrictEqual(
@@ -153,7 +175,7 @@ describe("the phone's runtime", () => {
     await runtime.start();
     await runtime.login.login(SIGN_IN);
 
-    assert.deepStrictEqual(runtime.login.get(), {
+    assert.deepStrictEqual(runtime.login.get().status, {
       kind: "failed",
       message: "This iPhone couldn't keep your sign-in.",
     });

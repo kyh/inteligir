@@ -61,7 +61,15 @@ const ToolChipList = ({
 type ToolUse =
   | { readonly kind: "running" }
   | { readonly kind: "done" }
-  | { readonly kind: "failed"; readonly message: string };
+  | { readonly kind: "failed"; readonly message: string }
+  | { readonly kind: "stopped" };
+
+const LABEL_TONES = {
+  done: "text-foreground",
+  failed: "text-destructive",
+  running: "text-foreground",
+  stopped: "text-muted-foreground",
+} satisfies Record<ToolUse["kind"], string>;
 
 interface ToolChipProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   icon: ToolIcon;
@@ -117,9 +125,7 @@ const ToolChip = ({
             />
           ) : null}
         </span>
-        <span className={cn("shrink-0 text-body", failed ? "text-destructive" : "text-foreground")}>
-          {label}
-        </span>
+        <span className={cn("shrink-0 text-body", LABEL_TONES[use.kind])}>{label}</span>
         {use.kind === "running" ? (
           <span className="inline-flex h-5.5 min-w-0 flex-1 items-center truncate rounded-md bg-muted px-1.5 text-caption text-muted-foreground">
             …

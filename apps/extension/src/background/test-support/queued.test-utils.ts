@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { queuedSaves } from "../save-queue.ts";
+import { queuedSaves } from "#/background/save-queue.ts";
 
 /** The queue holds exactly these saves, in order, each matching the fields it names. */
 export const assertQueued = async (...saves: readonly object[]) => {

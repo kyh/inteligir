@@ -1,25 +1,24 @@
+import { serialLock } from "@repo/client/serial-lock";
 import { browser } from "wxt/browser";
-import { z } from "zod";
 
-import { DEFAULT_PREFS } from "../messages.ts";
-import type { Prefs } from "../messages.ts";
+import { DEFAULT_PREFS, prefsSchema } from "#/messages.ts";
+import type { Prefs, PrefsPatch } from "#/messages.ts";
 
 const PREFS_KEY = "prefs";
 
-const keptSchema = z.object({
-  askFirst: z.boolean(),
-  folderId: z.string().min(1).nullable(),
-});
-
 export const readPrefs = async () => {
   const held = await browser.storage.local.get(PREFS_KEY);
-  const parsed = keptSchema.safeParse(held[PREFS_KEY]);
+  const parsed = prefsSchema.safeParse(held[PREFS_KEY]);
 
-  return (parsed.success ? parsed.data : DEFAULT_PREFS) satisfies Prefs;
+  return parsed.success ? parsed.data : DEFAULT_PREFS;
 };
 
-export const keepPrefs = async (prefs: Prefs) => {
-  await browser.storage.local.set({ [PREFS_KEY]: prefs });
+const writing = serialLock();
 
-  return prefs;
-};
+export const keepPrefs = async (patch: PrefsPatch) =>
+  await writing(async () => {
+    const prefs: Prefs = { ...(await readPrefs()), ...patch };
+    await browser.storage.local.set({ [PREFS_KEY]: prefs });
+
+    return prefs;
+  });

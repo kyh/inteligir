@@ -45,25 +45,54 @@ what it may reach, and how it builds.
   only what stops with it.** A pass and a first try under way are memory's, since a mark of either
   on disk outlives the worker that made it; `storage.local` is open to trusted contexts alone, and
   every listener registers in `main()`'s first turn. `apps/extension/src/entrypoints/background.ts`.
+- **The pages' asks and the worker's answers are one map of input, answer and unread schemas.**
+  The popup's `askWorker`, the request's parse and the worker's handler record all come from it,
+  so a handler answers only its own ask, a failed one replies `failed` in no ask's shape, and an
+  ask is one entry. `apps/extension/src/messages.ts`.
 - **A screenshot is `captureVisibleTab` under `activeTab`, and a full page is frames stitched in the
   worker, never the `debugger` permission.** The page scrolls a viewport at a time, fixed and sticky
   bars hidden after the first frame, frames drawn on an `OffscreenCanvas` and the scroll put back,
   capped at 32,000 pixels tall and 40 frames, since `debugger` warns that the browser is being
   controlled. An area is an overlay the worker injects that answers the box dragged, cropped from one
-  frame. `apps/extension/src/background/tab-shots.ts`.
+  frame, or cancelled; one overlay a tab, as an injection that finds one live answers cancelled
+  at once, since a second shade stacks on the first and captures twice. A capture answers a shot,
+  cancelled or refused (`shoot-tab.ts`), and a refused one badges, since a page the worker cannot
+  script otherwise ends in silence. One capture a tab at a time, from its shot to its outcome, in
+  the worker's memory, and a second meanwhile does nothing, since two full-page runs on one tab
+  leave its fixed bars hidden. `apps/extension/src/background/tab-shots.ts`.
 - **A web picture right-clicked is fetched by the worker and saved as a file; only one it cannot
   reach is saved as its address for the cloud to fetch.** Its cookies go only to the tab's own
   origin, which `activeTab` grants. `apps/extension/src/entrypoints/background.ts`.
 - **Choosing a folder, tags and a note before saving is a setting, on by default.** On, the popup
   opens a card, and a right-click, the area shortcut or a drag hands the card what it caught through
   `action.openPopup`, saving at once where the popup cannot open; off, the popup saves its tab as it
-  opens.
+  opens. An area chosen on the card hands back the folder, tags and note it had, as picked, since
+  the popup closes for the drag and its fields went with it.
+  The popup opens on one ask, `open`, which the worker answers whole: what it said or the card,
+  who is signed in and the saves held, read together in one round, since five asks in the popup
+  kept their order only by its awaits. A browser signed in to no account opens on the sign-in
+  line, never a card, since no Save it takes could land.
   The card fills its folder and tags from the library's `organize.suggest`, the filing a save
   would get anyway, unless the person picked one first; a folder it names that is gone leaves the
   last one saved to.
-  The popup holds a screenshot's bytes until Save, since the worker dies 30 s after its last event.
-  A page the library already holds is moved and tagged as the card said; its note is not added.
+  The chip lit names what Save files: a picture carries how it was taken, and a shot under way
+  lights its chip only until it answers, since a chip set apart from the subject stayed on Full
+  page over a refused shot and lit Visible over every area.
+  The popup holds a screenshot's bytes until Save, since the worker dies 30 s after its last event,
+  and a Save refused keeps the card with its line, to try again, since a refusal in its place lost
+  the shot and the note.
+  Off, a screenshot button asks the worker to shoot and save in one step, since a popup closed
+  mid-shot drops the bytes it was to send back.
+  A page the library already holds is moved and tagged as the card said, a waiting save's too once
+  sent, since the cloud's save leaves a held page where it was; its note is not added, and a move
+  that did not land says so, since "Already in your library" alone reads as filed.
+  The switch and the card's folder each send only what they changed, merged into storage by the
+  worker one write at a time, since a whole copy from either writes back the other's old value.
   `apps/extension/src/entrypoints/popup/save-card.tsx`.
+- **The toolbar's progress mark is one scope, `badged`, that every save runs inside and always
+  leaves**: on the outcome, or back to idle where the card took the save over or the run threw,
+  since a mark set and ended from separate calls stays on a path that forgets to end it.
+  `apps/extension/src/background/badge.ts`.
 - **`activeTab` and the cloud's site, never `<all_urls>`.** The site's host reads its session cookie
   with no CORS and a click grants the tab a save is made over, since `<all_urls>` warns that every
   page is readable at any time.

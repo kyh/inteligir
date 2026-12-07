@@ -15,12 +15,11 @@ import {
 import { and, asc, desc, eq, exists, gt, isNotNull, lt, or } from "drizzle-orm";
 import { z } from "zod";
 
-import { dropEntries, ENTRY_COLUMNS, entryOf } from "./library-change-sets.ts";
+import { carryBodyVersion, dropEntries, ENTRY_COLUMNS, entryOf } from "./library-change-sets.ts";
 import { FILING_RULES_STATE, filingRulesIn, putFilingRules } from "../agent/agent-preference.ts";
 import { ROUTINE_STATE, routineState } from "../agent/routines.ts";
 import { undoStates } from "./change-set-state.ts";
 import type { SetState } from "./change-set-state.ts";
-import { askFills } from "./library-fills.ts";
 import { landItem, landNewItems } from "./library-landing.ts";
 import type { LiveItemRow } from "./library-landing.ts";
 import { refuse } from "./library-refusal.ts";
@@ -381,10 +380,20 @@ const undoLot = async (
     const back = verdict.items.get(itemId);
 
     if (back !== undefined) {
-      const landed = await scope.attempt(
-        async (part) =>
-          await landItem(part, { before, body: back.blocks, fields: back.fields, itemId }),
-      );
+      const landed = await scope.attempt(async (part) => {
+        const row = await landItem(part, {
+          before,
+          body: back.blocks,
+          fields: back.fields,
+          itemId,
+        });
+
+        if (back.blocks !== null) {
+          await carryBodyVersion(part, itemId, back.bodyVersion);
+        }
+
+        return row;
+      });
 
       if (landed.ok) {
         reverted.push(landed.value);
@@ -409,7 +418,6 @@ const undoLot = async (
     refuse(first);
   }
 
-  await askFills(scope, reverted);
   const keptIds = new Set(verdict.kept.map((kept) => `${kept.setId}/${kept.itemId}`));
   await dropEntries(
     scope,

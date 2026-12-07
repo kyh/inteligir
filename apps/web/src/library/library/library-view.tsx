@@ -1,6 +1,4 @@
 import { saveFolderOf } from "@repo/client/library-labels";
-import { NEEDS_CONNECTION } from "@repo/contract/needs-connection";
-import { refusalText } from "@repo/contract/rpc/refusal-text";
 import type { ItemKind } from "@repo/contract/items/item-kind";
 import { Button } from "@repo/ui/components/button";
 import { MediaCardSkeleton } from "@repo/ui/components/media-card";
@@ -38,14 +36,11 @@ import { KindChips } from "./kind-chips.tsx";
 import { useLibraryCommands } from "./library-commands-context.tsx";
 import { LibraryGrid } from "./library-grid.tsx";
 import type { LibrarySelectionStore } from "./library-selection.ts";
-import type { ListingView } from "@repo/client/listing-view";
-import type { CellStanding } from "../cloud/cell-standing.ts";
-
-export type ListingPlaceholder = "same-scope" | "other-scope" | null;
+import type { ListingStanding } from "./listing.ts";
+import { Unanswered } from "../cloud/needs-connection.tsx";
 
 interface LibraryListing {
-  readonly standing: CellStanding<ListingView>;
-  readonly placeholder: ListingPlaceholder;
+  readonly standing: ListingStanding;
   readonly more: () => void;
 }
 
@@ -349,45 +344,19 @@ const NO_MATCH = { body: "Nothing here holds those words.", title: "No matches" 
 
 const LibraryBody = ({ scope, listing, kind, words, filter, selection }: LibraryBodyProps) => {
   const commands = useLibraryCommands();
-  const { standing, more, placeholder } = listing;
+  const { standing, more } = listing;
 
-  switch (standing.kind) {
-    case "needs-connection": {
-      return (
-        <p className="m-0 p-4 text-body text-muted-foreground" data-needs-connection>
-          {NEEDS_CONNECTION}
-        </p>
-      );
-    }
-
-    case "missing":
-    case "unreachable": {
-      return (
-        <p className="m-0 p-4 text-body text-muted-foreground">
-          {refusalText(standing.error, "Your library couldn't be read.")}
-        </p>
-      );
-    }
-
-    case "loading": {
-      return <Skeleton />;
-    }
-
-    case "answered": {
-      break;
-    }
-
-    default: {
-      throw new Error(`unexpected ${String(standing satisfies never)}`);
-    }
+  if (standing.kind !== "answered") {
+    return (
+      <Unanswered
+        standing={standing}
+        failed="Your library couldn't be read."
+        loading={<Skeleton />}
+      />
+    );
   }
 
-  const page = standing.data;
-
-  if (placeholder !== null && page.total === 0) {
-    return <Skeleton />;
-  }
-
+  const { data: page, from } = standing;
   let empty = words === null ? emptyWords(scope) : NO_MATCH;
 
   if (words === null && isFiltered(filter)) {
@@ -396,7 +365,7 @@ const LibraryBody = ({ scope, listing, kind, words, filter, selection }: Library
 
   return (
     <>
-      {placeholder === "other-scope" ? null : (
+      {from === "other-scope" ? null : (
         <KindChips
           counts={page.kindCounts}
           kind={kind}
@@ -413,7 +382,7 @@ const LibraryBody = ({ scope, listing, kind, words, filter, selection }: Library
       ) : (
         <LibraryGrid
           listing={page}
-          shown={placeholder === null && words === null ? { filter, kind, scope } : null}
+          shown={from === "own" && words === null ? { filter, kind, scope } : null}
           selection={selection}
           onNearEnd={more}
         />
@@ -458,7 +427,7 @@ export const LibraryView = ({
   const counts = useQuery(useLibraryQueries().scopes()).data;
 
   const total =
-    listing.standing.kind === "answered" && listing.placeholder !== "other-scope"
+    listing.standing.kind === "answered" && listing.standing.from !== "other-scope"
       ? listing.standing.data.total
       : null;
 

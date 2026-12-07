@@ -1,9 +1,9 @@
 import { refusalText } from "@repo/contract/rpc/refusal-text";
 
 import { readBookmarksHtml } from "./browser-bookmarks.ts";
-import { freshTally, ImportStoppedError } from "./import-landing.ts";
-import type { ImportCell, ImportReader, ImportTally } from "./import-landing.ts";
-import type { ImportAsk, ImportCounts, ImportNews } from "./import-news.ts";
+import { ImportStoppedError, importProgress } from "./import-landing.ts";
+import type { ImportCell, ImportReader } from "./import-landing.ts";
+import type { ImportAsk, ImportNews } from "./import-news.ts";
 import type { ImportSource } from "./import-sources.ts";
 import { readInstagramSaved } from "./instagram-saved.ts";
 import { readMarkdownZip } from "./markdown-import.ts";
@@ -27,35 +27,20 @@ const READERS: Readonly<Record<ImportSource, ImportReader>> = {
   youtube: readYoutubePlaylists,
 };
 
-const countsOf = ({ added, alreadySaved, unreadable }: ImportTally) =>
-  ({
-    added,
-    alreadySaved,
-    unreadable,
-  }) satisfies ImportCounts;
-
 export const readImport = async (
   ask: ImportAsk,
   cell: ImportCell,
   tell: (news: ImportNews) => void,
 ) => {
-  const tally = freshTally();
+  const { counts, progress } = importProgress(tell);
   tell({ kind: "reading" });
 
-  const heard = () => {
-    tell(
-      tally.total === null
-        ? { kind: "reading" }
-        : { counts: countsOf(tally), kind: "landing", total: tally.total },
-    );
-  };
-
   try {
-    await READERS[ask.source](ask.file, cell, tally, heard);
-    tell({ counts: countsOf(tally), kind: "done" });
+    await READERS[ask.source](ask.file, cell, progress);
+    tell({ counts: counts(), kind: "done" });
   } catch (error) {
     tell({
-      counts: countsOf(tally),
+      counts: counts(),
       kind: "failed",
       message:
         error instanceof ImportStoppedError

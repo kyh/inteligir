@@ -2,9 +2,9 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { browser } from "wxt/browser";
 
-import { askWorker } from "../../messages.ts";
-import "../../styles/globals.css";
-import { Popup, saveOpenedTab } from "./app.tsx";
+import { askWorker } from "#/messages.ts";
+import "#/styles/globals.css";
+import { Popup } from "./app.tsx";
 
 const container = document.querySelector("#root");
 
@@ -12,13 +12,13 @@ if (container === null) {
   throw new Error("the popup has no #root to mount into");
 }
 
-const activeTab = async () => {
+const opening = async () => {
   const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
 
-  return tab?.id === undefined ? null : { id: tab.id, title: tab.title, url: tab.url };
+  return await askWorker("open", { tabId: tab?.id ?? null });
 };
 
-const opened = saveOpenedTab(activeTab, askWorker);
+const opened = opening();
 
 createRoot(container).render(
   <StrictMode>

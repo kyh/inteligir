@@ -13,7 +13,7 @@ import { BASE_KIT } from "@repo/editor/headless/kits/base-kit";
 import { stringProp } from "@repo/editor/headless/node-props";
 
 import { layBody } from "@repo/editor/headless/body/lay-body";
-import { blocksOfValue } from "@repo/editor/headless/body/note-blocks";
+import { bodyOfValue } from "@repo/editor/headless/body/note-blocks";
 
 const line = (id: string, pill: Pill, display: string) =>
   storableBlockSchema.parse({
@@ -101,7 +101,7 @@ describe("a pill's display in the editor that changes one", () => {
   });
 });
 
-const stored = (editor: SlateEditor) => blocksOfValue(editor.children);
+const stored = (editor: SlateEditor) => bodyOfValue(editor.children).blocks;
 
 describe("a pill's display in a body laid from elsewhere", () => {
   it("lands as the body that was saved, with nothing left to settle and nothing in the undo", () => {

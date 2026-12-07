@@ -4,7 +4,7 @@ import type { MouseEvent } from "react";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@repo/ui/components/hover-card";
 import { cn } from "@repo/ui/lib/cn";
 
-import { useTitleOf } from "@repo/editor/host";
+import { useTitleOf, useTitlesHeld } from "@repo/editor/host";
 import { getEditorHostIo } from "@repo/editor/host-io";
 
 import { shownTitle } from "@repo/contract/items/item-name";
@@ -24,12 +24,13 @@ const openItem = (itemId: string) => {
 
 export const MentionChip = ({ itemId, title }: { itemId: string; title: string }) => {
   const live = useTitleOf(itemId);
+  const held = useTitlesHeld();
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewText, setPreviewText] = useState<string | null>(null);
   const previewFor = useRef<string | null>(null);
 
   const label = shownTitle(live ?? title);
-  const resolved = live === null ? null : itemId;
+  const resolved = live !== null || !held ? itemId : null;
 
   const readPreview = async (target: string) => {
     try {

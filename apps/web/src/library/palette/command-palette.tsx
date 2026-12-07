@@ -16,7 +16,6 @@ import type { CommandRow, CommandRowGroup } from "@repo/ui/components/command";
 import { hotkeyCaps, platformShortcutModifier } from "@repo/ui/lib/hotkey-spelling";
 import { useQuery } from "@tanstack/react-query";
 import type { UseQueryResult } from "@tanstack/react-query";
-import { useState } from "react";
 import { useStore } from "zustand";
 
 import { useLibraryQueries, usePageLibrary } from "../cloud/library-context.tsx";
@@ -73,21 +72,18 @@ const searchShown = (
     return { hits: [], said: null };
   }
 
-  const standing = cellStanding({
-    data: search.isPlaceholderData ? undefined : search.data,
-    error: search.error,
-    fetchStatus: search.fetchStatus,
-  });
+  const standing = cellStanding(search);
 
   switch (standing.kind) {
     case "answered": {
       const hits = standing.data.items;
+      const none = hits.length === 0;
 
-      return { hits, said: hits.length === 0 ? "Nothing in your library matches." : null };
+      return { hits, said: none ? "Nothing in your library matches." : null };
     }
 
     case "loading": {
-      return { hits: search.data?.items ?? [], said: null };
+      return { hits: [], said: null };
     }
 
     case "needs-connection": {
@@ -108,18 +104,12 @@ const searchShown = (
 export const CommandPalette = () => {
   const { workspace } = usePageLibrary();
   const commands = useLibraryCommands();
-  const open = useStore(workspace.store, (state) => state.paletteOpen);
-  const [query, setQuery] = useState("");
-  const typed = query.trim();
+  const query = useStore(workspace.store, (state) => state.paletteQuery);
+  const typed = query?.trim() ?? "";
   const { hits, said } = searchShown(typed, useQuery(useLibraryQueries().search(typed)));
 
-  const close = () => {
-    workspace.setPaletteOpen(false);
-    setQuery("");
-  };
-
   const run = (verb: () => void) => () => {
-    close();
+    workspace.closePalette();
     verb();
   };
 
@@ -186,18 +176,20 @@ export const CommandPalette = () => {
 
   return (
     <CommandDialog
-      open={open}
+      open={query !== null}
       onOpenChange={(next) => {
         if (next) {
-          workspace.setPaletteOpen(true);
+          workspace.openPalette();
         } else {
-          close();
+          workspace.closePalette();
         }
       }}
       title="Search"
       description="Search the library, or run a command"
-      query={query}
-      onQueryChange={setQuery}
+      query={query ?? ""}
+      onQueryChange={(next) => {
+        workspace.typePalette(next);
+      }}
       groups={groups}
     >
       <CommandInput aria-label="Search the library" placeholder="Search the library…" />

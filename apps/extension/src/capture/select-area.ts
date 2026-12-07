@@ -2,6 +2,7 @@ export const AREA_HINT = "Drag over what to capture. Esc cancels.";
 const AREA_DEADLINE_MS = 120_000;
 
 const MIN_SIDE = 4;
+const AREA_HOST = "data-inteligir-area";
 
 const STYLES = `
   :host { all: initial; }
@@ -33,6 +34,12 @@ export interface AreaPick {
   readonly viewportWidth: number;
 }
 
+type AreaAnswer =
+  | { readonly kind: "picked"; readonly pick: AreaPick }
+  | { readonly kind: "cancelled" };
+
+const CANCELLED: AreaAnswer = { kind: "cancelled" };
+
 type AreaWindow = Pick<Window, "innerWidth" | "requestAnimationFrame"> & EventTarget;
 
 const painted = async (win: AreaWindow) => {
@@ -52,7 +59,12 @@ const element = (doc: Document, className: string) => {
 };
 
 export const selectArea = async (doc: Document, win: AreaWindow) => {
+  if (doc.querySelector(`[${AREA_HOST}]`) !== null) {
+    return CANCELLED;
+  }
+
   const host = doc.createElement("div");
+  host.toggleAttribute(AREA_HOST, true);
   const root = host.attachShadow({ mode: "open" });
   const style = doc.createElement("style");
   style.textContent = STYLES;
@@ -68,7 +80,7 @@ export const selectArea = async (doc: Document, win: AreaWindow) => {
   host.style.setProperty("z-index", "2147483647");
 
   let start: { x: number; y: number } | null = null;
-  let picked: AreaPick | null = null;
+  let answer: AreaAnswer = CANCELLED;
 
   const span = (event: PointerEvent) => {
     const from = start ?? { x: event.clientX, y: event.clientY };
@@ -147,7 +159,7 @@ export const selectArea = async (doc: Document, win: AreaWindow) => {
           return;
         }
 
-        picked = pick;
+        answer = { kind: "picked", pick };
         finish();
       },
       { signal },
@@ -171,5 +183,5 @@ export const selectArea = async (doc: Document, win: AreaWindow) => {
   host.remove();
   await painted(win);
 
-  return picked;
+  return answer;
 };

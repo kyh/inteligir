@@ -1,8 +1,13 @@
 import { browser } from "wxt/browser";
 
-import type { Subject } from "../messages.ts";
+import type { Filing, Subject } from "#/messages.ts";
 
-let held: Subject | null = null;
+export interface Handed {
+  readonly subject: Subject;
+  readonly draft: Filing | null;
+}
+
+let held: Handed | null = null;
 
 export const takeHeld = () => {
   const taken = held;
@@ -11,8 +16,8 @@ export const takeHeld = () => {
   return taken;
 };
 
-export const offerCard = async (subject: Subject, windowId: number | undefined) => {
-  held = subject;
+export const offerCard = async (handed: Handed, windowId: number | undefined) => {
+  held = handed;
 
   try {
     await browser.action.openPopup(windowId === undefined ? {} : { windowId });

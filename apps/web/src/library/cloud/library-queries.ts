@@ -1,5 +1,5 @@
 import { threadQueries } from "@repo/client/thread-queries";
-import { keepPreviousData, skipToken } from "@tanstack/react-query";
+import { skipToken } from "@tanstack/react-query";
 
 import type { listedItemSchema, listingPageInputSchema } from "@repo/contract/library/library-wire";
 import type { z } from "zod";
@@ -28,7 +28,7 @@ export const libraryQueries = ({ client, orpc }: CloudWire) => ({
       getNextPageParam: (last) => last.cursor,
       initialPageParam: undefined,
       input: (cursor: number | undefined) => ({ ...query, cursor, limit: LISTING_PAGE }),
-      placeholderData: keepPreviousData,
+      placeholderData: (previous) => (previous?.pages.at(-1)?.total === 0 ? undefined : previous),
     }),
 
   scopes: () => orpc.library.listing.scopes.queryOptions(),
@@ -36,7 +36,7 @@ export const libraryQueries = ({ client, orpc }: CloudWire) => ({
   search: (words: string) =>
     orpc.library.listing.page.queryOptions({
       input: words === "" ? skipToken : { limit: SEARCH_LIMIT, scope: { kind: "all" }, words },
-      placeholderData: keepPreviousData,
+      placeholderData: (previous) => (previous?.items.length === 0 ? undefined : previous),
     }),
 
   titles: () => orpc.library.listing.titles.queryOptions(),

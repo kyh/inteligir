@@ -42,6 +42,11 @@ random bytes and fresh ids are injected.
 - **What may hold what is one table, checked by every writer before a parent lands.** A folder
   holds anything, a list anything but a container, a note notes and saved things; a cycle or a
   kind no parent takes is a conflict. `packages/contract/src/items/item-kind.ts`.
+- **What a kind holds is one table, checked on every new item, and the item stays one shape.** A
+  link is proven by its address, a file kind by its file and a video or a recording by either; a
+  container holds neither, only a list holds settings and only a PDF an edited file, since a
+  kind with nothing behind it is a card that opens nothing, and a shape per kind would be a
+  second model every reader branches on. `packages/contract/src/items/item-kind.ts`.
 - **A list's settings are its `list` field: its properties (text, url or select) and the select
   it groups by, and what it holds keeps each value in its own `properties` by the property's
   name.** Values keyed by name read as themselves in Info, export and the agent's reads; a rename

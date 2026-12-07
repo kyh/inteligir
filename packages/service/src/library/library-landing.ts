@@ -1,3 +1,4 @@
+import { kindHolds } from "@repo/contract/items/item-kind";
 import { urlKey } from "@repo/contract/items/item-url";
 import { sameJson } from "@repo/contract/library/canonical-json";
 import { itemFilesOf } from "@repo/contract/library/cell-rules";
@@ -17,7 +18,7 @@ import { settledBody } from "@repo/editor/headless/formulas/pill-nodes";
 import { and, eq, isNull, ne } from "drizzle-orm";
 
 import { missingFiles, nameItemFiles, nameNewItemFiles } from "./file-names.ts";
-import { recordBody, recordLanding } from "./library-change-sets.ts";
+import { foldIntoMade, recordBody, recordLanding } from "./library-change-sets.ts";
 import { holdRoomFor } from "./library-quota.ts";
 import { refuse } from "./library-refusal.ts";
 import type { LibraryRefusal, LibraryResult } from "./library-refusal.ts";
@@ -32,8 +33,10 @@ import {
 import type { StoredItem } from "./library-rows.ts";
 import type { WriteScope } from "./library-store.ts";
 import { askMeaning } from "./meaning-job.ts";
-import { askFileTexts } from "./file-text-job.ts";
+import { fileTextAsksOf } from "./file-text-job.ts";
+import { fillAsksOf } from "./library-fills.ts";
 import { anyOf, chunksOf } from "./set-sql.ts";
+import { wakeAsksOf } from "./wake-job.ts";
 
 export interface LiveItemRow {
   readonly card: ItemCard;
@@ -54,6 +57,7 @@ export interface NewItem {
   readonly id: string;
   readonly fields: LibraryItemFields;
   readonly blocks: readonly BodyBlock[];
+  readonly cover?: string | null | undefined;
 }
 
 interface WrittenBody {
@@ -66,6 +70,7 @@ interface LandedBody {
   readonly version: number;
   readonly written: WrittenBody | null;
   readonly priorDigest: BodyDigest;
+  readonly priorVersion: number;
 }
 
 const itemIs = (accountId: string, itemId: string) =>
@@ -98,21 +103,28 @@ const landedBody = async (scope: WriteScope, landing: Landing) => {
     throw new Error(`the item ${itemId} has no body row`);
   }
 
-  const priorDigest = held.digest;
+  const { digest: priorDigest, version: priorVersion } = held;
 
   if (body === null) {
     return {
       digest: priorDigest,
       priorDigest,
-      version: held.version,
+      priorVersion,
+      version: priorVersion,
       written: null,
     } satisfies LandedBody;
   }
 
-  const version = held.version + 1;
+  const version = priorVersion + 1;
   const written = bodyAt(scope.accountId, itemId, body, version) ?? refuse({ kind: "too-large" });
 
-  return { digest: written.derived.digest, priorDigest, version, written } satisfies LandedBody;
+  return {
+    digest: written.derived.digest,
+    priorDigest,
+    priorVersion,
+    version,
+    written,
+  } satisfies LandedBody;
 };
 
 const urlHeldByAnother = async (scope: WriteScope, key: string, itemId: string) => {
@@ -221,6 +233,21 @@ const replaceSearch = async (
     });
 };
 
+type FollowedUp = Parameters<typeof fillAsksOf>[0] &
+  Parameters<typeof fileTextAsksOf>[0] &
+  Parameters<typeof wakeAsksOf>[0];
+
+/** Asks every job a change of fields calls for; a set statement that moves fields past a landing asks it too. */
+export const askFollowUps = async (scope: WriteScope, landed: readonly FollowedUp[]) => {
+  await scope.askJobs(
+    landed.flatMap((each) => [
+      ...fillAsksOf(each),
+      ...fileTextAsksOf(each),
+      ...wakeAsksOf(each, scope.now),
+    ]),
+  );
+};
+
 export const landItem = async (scope: WriteScope, landing: Landing) => {
   const { accountId, now, tx } = scope;
   const { before, fields, itemId } = landing;
@@ -272,7 +299,17 @@ export const landItem = async (scope: WriteScope, landing: Landing) => {
     });
   }
 
-  await askFileTexts(scope, [{ before: before.fields, fields, id: itemId }]);
+  if (scope.actor.kind === "fill") {
+    await foldIntoMade(scope, {
+      after: fields,
+      before: before.fields,
+      itemId,
+      versionAfter: landed.version,
+      versionBefore: landed.priorVersion,
+    });
+  }
+
+  await askFollowUps(scope, [{ before: before.fields, fields, id: itemId }]);
 
   return { card: derived.card, fields, id: itemId, seq, updatedAt: now } satisfies LiveItemRow;
 };
@@ -330,7 +367,7 @@ const candidateOf = (accountId: string, made: NewItem, held: HeldKeys) => {
     return refused({ kind: "conflict" });
   }
 
-  if (!libraryItemFieldsSchema.validate(made.fields)) {
+  if (!libraryItemFieldsSchema.validate(made.fields) || !kindHolds(made.fields)) {
     return refused({ kind: "too-large" });
   }
 
@@ -444,9 +481,14 @@ const insertMade = async (scope: WriteScope, landed: readonly Candidate[]) => {
     now,
   );
 
-  await askFileTexts(
+  await askFollowUps(
     scope,
-    landed.map(({ made }) => ({ before: null, fields: made.fields, id: made.id })),
+    landed.map(({ made }) => ({
+      before: null,
+      cover: made.cover,
+      fields: made.fields,
+      id: made.id,
+    })),
   );
 
   if (setId !== null) {

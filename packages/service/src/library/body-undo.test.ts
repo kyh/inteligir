@@ -164,4 +164,53 @@ dbSuite("Undo of the built-in agent's edits of a note", () => {
     assert.notStrictEqual(fields.deletedAt, null);
     assert.deepStrictEqual(await library.agent.undoable({ threadId }), { turns: [] });
   });
+
+  it("takes a body back through two turns undone one at a time, newest first", async () => {
+    const { accountId, library } = await personalLibrary();
+    const held = noteOf(["First."]);
+    await library.items.create(held);
+    const threadId = randomUUID();
+    const first = turnOf(accountId, threadId, 1);
+    await first.edit(held.id, "First.", "Second.");
+    await first.end();
+    const second = turnOf(accountId, threadId, 2);
+    await second.edit(held.id, "Second.", "Third.");
+    await second.end();
+
+    assert.deepStrictEqual(await library.agent.undo({ threadId, turn: 2 }), {
+      ...NOTHING_LEFT,
+      reverted: [held.id],
+    });
+    assert.deepStrictEqual(await textsOf(library, held.id), ["Second."]);
+    assert.deepStrictEqual(await library.agent.undo({ threadId, turn: 1 }), {
+      ...NOTHING_LEFT,
+      reverted: [held.id],
+    });
+    assert.deepStrictEqual(await textsOf(library, held.id), ["First."]);
+  });
+
+  it("keeps an older turn's body the person saved over between two undos", async () => {
+    const { accountId, library } = await personalLibrary();
+    const held = noteOf(["First."]);
+    await library.items.create(held);
+    const threadId = randomUUID();
+    const first = turnOf(accountId, threadId, 1);
+    await first.edit(held.id, "First.", "Second.");
+    await first.end();
+    const second = turnOf(accountId, threadId, 2);
+    await second.edit(held.id, "Second.", "Third.");
+    await second.end();
+    await library.agent.undo({ threadId, turn: 2 });
+    const { blocks, bodyVersion } = await library.items.get({ id: held.id });
+    await library.items.saveBody({
+      baseVersion: bodyVersion,
+      blocks: [...blocks, line("The person's words since.")],
+      id: held.id,
+    });
+
+    assert.deepStrictEqual(await library.agent.undo({ threadId, turn: 1 }), {
+      ...NOTHING_LEFT,
+      kept: [held.id],
+    });
+  });
 });

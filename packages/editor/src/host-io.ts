@@ -19,14 +19,10 @@ export interface LibraryTitles {
   readonly byKey: ReadonlyMap<string, LinkTarget | null>;
 }
 
-const titles = createStore<LibraryTitles>()(() => ({
-  byId: new Map(),
-  byKey: new Map(),
-  targets: [],
-}));
+const titles = createStore<LibraryTitles | null>()(() => null);
 
 export const libraryTitles: Pick<
-  StoreApi<LibraryTitles>,
+  StoreApi<LibraryTitles | null>,
   "getState" | "getInitialState" | "subscribe"
 > = titles;
 
@@ -41,11 +37,14 @@ export const setLibraryTitles = (targets: readonly LinkTarget[]) => {
     }
   }
 
-  titles.setState({
-    byId: new Map(targets.map((target) => [target.id, target.title])),
-    byKey,
-    targets: targets.map((target) => ({ ...target, folded: foldTitle(target.title) })),
-  });
+  titles.setState(
+    {
+      byId: new Map(targets.map((target) => [target.id, target.title])),
+      byKey,
+      targets: targets.map((target) => ({ ...target, folded: foldTitle(target.title) })),
+    },
+    true,
+  );
 };
 
 export interface EditorHostIo {

@@ -13,14 +13,13 @@ const panelTabSchema = z.enum(PANEL_TABS);
 export interface PanelProps {
   readonly itemId: string | null;
   readonly viewContext: () => AgentViewContext | undefined;
-  readonly flushOpen: () => Promise<void>;
 }
 
 const NoItem = () => (
   <p className="m-0 p-3 text-body text-muted-foreground">Select an item to see it here.</p>
 );
 
-export const Panel = ({ itemId, viewContext, flushOpen }: PanelProps) => {
+export const Panel = ({ itemId, viewContext }: PanelProps) => {
   const { workspace } = usePageLibrary();
   const tab = useStore(workspace.store, (state) => state.panelTab);
 
@@ -44,7 +43,7 @@ export const Panel = ({ itemId, viewContext, flushOpen }: PanelProps) => {
         {itemId === null ? <NoItem /> : <InfoTab itemId={itemId} />}
       </TabsContent>
       <TabsContent value="agent" className="flex min-h-0 flex-1 flex-col">
-        <AgentPanel viewContext={viewContext} flushOpen={flushOpen} />
+        <AgentPanel viewContext={viewContext} />
       </TabsContent>
     </Tabs>
   );

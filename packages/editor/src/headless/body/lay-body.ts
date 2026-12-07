@@ -4,7 +4,7 @@ import type { BodyBlock } from "@repo/contract/library/derive-item";
 
 import { applyBodyChanges } from "./body-change.ts";
 import { blockChanges, sectionChanges } from "./block-changes.ts";
-import { blocksOfValue } from "./note-blocks.ts";
+import { bodyOfValue } from "./note-blocks.ts";
 import { setSection } from "@repo/editor/headless/kits/note-section";
 import { blockId } from "@repo/editor/headless/node-props";
 
@@ -13,7 +13,7 @@ const laying = new WeakSet<SlateEditor>();
 export const laysBody = (editor: SlateEditor) => laying.has(editor);
 
 export const layBody = (editor: SlateEditor, blocks: readonly BodyBlock[]) => {
-  const held = blocksOfValue(editor.children);
+  const held = bodyOfValue(editor.children).blocks;
   const changes = blockChanges(held, blocks);
   const sections = sectionChanges(held, blocks);
 

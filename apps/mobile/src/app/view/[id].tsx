@@ -73,7 +73,7 @@ const ViewerScreen = () => {
   const sha = item?.fields.originalSha ?? null;
   const kind = item?.fields.kind ?? null;
   const shown = kind === "image" || kind === "pdf";
-  const uri = useFileUri(shown ? sha : null);
+  const file = useFileUri(shown ? sha : null);
 
   let body = (
     <View className={CENTERED}>
@@ -81,20 +81,20 @@ const ViewerScreen = () => {
     </View>
   );
 
-  if (read.kind === "missing" || (item !== null && sha === null)) {
+  if (read.kind === "missing" || (item !== null && sha === null) || file.kind === "none") {
     body = <Centered>This file is not in your library.</Centered>;
   } else if (read.kind === "unreachable") {
     body = <Centered>{UNREACHABLE}</Centered>;
   } else if (item !== null && !shown) {
     body = <Centered>This file opens on your Mac.</Centered>;
-  } else if (uri === null) {
+  } else if (file.kind === "unreachable") {
     body = (
       <Centered>
         This file is not on this iPhone yet. It comes once your library can be reached.
       </Centered>
     );
-  } else if (uri !== undefined) {
-    body = kind === "pdf" ? <DocumentView uri={uri} /> : <ImageView uri={uri} />;
+  } else if (file.kind === "held") {
+    body = kind === "pdf" ? <DocumentView uri={file.uri} /> : <ImageView uri={file.uri} />;
   }
 
   return (

@@ -1,7 +1,7 @@
 import type { BodyBlock } from "@repo/contract/library/derive-item";
 import { db } from "@repo/db/drizzle-client";
 import { applyBodyChanges } from "@repo/editor/headless/body/body-change";
-import { blocksOfValue, editorValueOf } from "@repo/editor/headless/body/note-blocks";
+import { bodyOfValue, editorValueOf } from "@repo/editor/headless/body/note-blocks";
 import type { ViewEdit } from "@repo/editor/headless/body/item-edit";
 import { BASE_KIT } from "@repo/editor/headless/kits/base-kit";
 import { createSlateEditor } from "platejs";
@@ -40,7 +40,7 @@ const makeEdit = async (accountId: string, input: EditInput) => {
   const value = editorValueOf(whole.blocks);
 
   const outcome = await editOutcomeOf(db, accountId, {
-    blocks: blocksOfValue(value),
+    blocks: bodyOfValue(value).blocks,
     edits: input.edits,
     itemId: input.id,
   });
@@ -67,9 +67,15 @@ const makeEdit = async (accountId: string, input: EditInput) => {
         throw new Error(`an edit of ${input.id} named blocks its own reading did not hold`);
       }
 
+      const edited = bodyOfValue(editor.children);
+
+      if (edited.kind === "partial") {
+        return { ok: false, refusal: { kind: "too-large" } } satisfies LibraryResult<MadeEdit>;
+      }
+
       return {
         ok: true,
-        value: { baseVersion: whole.bodyVersion, blocks: blocksOfValue(editor.children) },
+        value: { baseVersion: whole.bodyVersion, blocks: edited.blocks },
       } satisfies LibraryResult<MadeEdit>;
     }
 

@@ -11,6 +11,7 @@ import { fieldValue, leaveForm, useAuthSubmit } from "#/components/auth-submit.t
 import { SignInCode } from "#/components/sign-in-code.tsx";
 import { authClient, authErrorMessage } from "#/lib/auth-client.ts";
 import { authPageHref, signedInLanding } from "#/lib/next-path.ts";
+import type { AuthReturn } from "#/lib/next-path.ts";
 import { siteConfig } from "#/lib/site-config.ts";
 
 const handedOffSchema = z.object({ redirect: z.literal(true), url: z.string() });
@@ -53,7 +54,7 @@ const EmailStep = ({ email, onSent }: { email: string; onSent: (email: string) =
   );
 };
 
-export const SignInForm = ({ next }: { next: string | undefined }) => {
+export const SignInForm = ({ back }: { back: AuthReturn }) => {
   const [email, setEmail] = useState("");
   const [step, setStep] = useState<"email" | "code">("email");
   const handedOff = useRef(false);
@@ -77,7 +78,7 @@ export const SignInForm = ({ next }: { next: string | undefined }) => {
       footer={
         <>
           No account?{" "}
-          <Link href={authPageHref("/app/sign-up", next)} className="underline underline-offset-4">
+          <Link href={authPageHref("/app/sign-up", back)} className="underline underline-offset-4">
             Sign up
           </Link>
         </>
@@ -98,7 +99,7 @@ export const SignInForm = ({ next }: { next: string | undefined }) => {
           resend={async () => await sendCode(email)}
           onAccepted={() => {
             if (!handedOff.current) {
-              leaveForm(signedInLanding(next));
+              leaveForm(signedInLanding(back));
             }
           }}
           onBack={() => {

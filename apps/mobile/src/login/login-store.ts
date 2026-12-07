@@ -6,10 +6,18 @@ import { messageOf } from "../lib/error-message.ts";
 import { createExternalStore } from "../lib/external-store.ts";
 import type { ReadableStore } from "../lib/external-store.ts";
 
-export type LoginState =
-  | { readonly kind: "idle" }
-  | { readonly kind: "signing-in" }
+type LoginStep = { readonly kind: "details" } | { readonly kind: "code"; readonly sentTo: string };
+
+type LoginStatus =
+  | { readonly kind: "idle" | "busy" }
   | { readonly kind: "failed"; readonly message: string };
+
+export interface LoginState {
+  readonly step: LoginStep;
+  readonly status: LoginStatus;
+}
+
+const DETAILS: LoginState = { status: { kind: "idle" }, step: { kind: "details" } };
 
 const emailSchema = z.string().trim().pipe(z.email());
 
@@ -29,11 +37,11 @@ export interface LoginStoreArgs {
 }
 
 export interface LoginStore extends ReadableStore<LoginState> {
-  readonly sendSignInCode: (email: string) => Promise<boolean>;
-  readonly sendSignUpCode: (request: SignUpCodeRequest) => Promise<boolean>;
+  readonly sendSignInCode: (email: string) => Promise<void>;
+  readonly sendSignUpCode: (request: SignUpCodeRequest) => Promise<void>;
   readonly login: (request: LoginRequest) => Promise<void>;
   readonly signUp: (request: SignUpRequest) => Promise<void>;
-  readonly fail: (message: string) => void;
+  readonly back: () => void;
 }
 
 const DID_NOT_WORK = "That didn't work. Check your connection and try again.";
@@ -53,19 +61,28 @@ const saidOf = (answer: Exclude<AuthAnswer, { kind: "accepted" }>) => {
 };
 
 export const createLoginStore = (args: LoginStoreArgs) => {
-  const state = createExternalStore<LoginState>({ kind: "idle" });
+  const state = createExternalStore(DETAILS);
+  const busy = () => state.get().status.kind === "busy";
+
+  const at = (step: LoginStep, status: LoginStatus) => {
+    state.set({ status, step });
+  };
+
+  const fail = (message: string) => {
+    at(state.get().step, { kind: "failed", message });
+  };
 
   const failed = async (message: string) => {
     await args.auth.signOut();
-    state.set({ kind: "failed", message });
+    fail(message);
   };
 
-  const enter = async (ask: () => Promise<AuthAnswer>) => {
-    state.set({ kind: "signing-in" });
+  const enter = async (sentTo: string, ask: () => Promise<AuthAnswer>) => {
+    at({ kind: "code", sentTo }, { kind: "busy" });
     const answer = await ask();
 
     if (answer.kind !== "accepted") {
-      state.set({ kind: "failed", message: saidOf(answer) });
+      fail(saidOf(answer));
 
       return;
     }
@@ -88,73 +105,75 @@ export const createLoginStore = (args: LoginStoreArgs) => {
 
     try {
       await args.signedIn();
-      state.set({ kind: "idle" });
+      state.set(DETAILS);
     } catch (error) {
       await failed(messageOf(error));
     }
   };
 
-  const send = async (ask: () => Promise<AuthAnswer>) => {
-    if (state.get().kind === "signing-in") {
-      return false;
+  const send = async (sentTo: string, ask: () => Promise<AuthAnswer>) => {
+    if (busy()) {
+      return;
     }
 
-    state.set({ kind: "signing-in" });
+    at(state.get().step, { kind: "busy" });
     const answer = await ask();
 
     if (answer.kind !== "accepted") {
-      state.set({ kind: "failed", message: saidOf(answer) });
+      fail(saidOf(answer));
 
-      return false;
+      return;
     }
 
-    state.set({ kind: "idle" });
-
-    return true;
+    at({ kind: "code", sentTo }, { kind: "idle" });
   };
 
   return {
-    fail(message) {
-      state.set({ kind: "failed", message });
+    back() {
+      if (!busy()) {
+        state.set(DETAILS);
+      }
     },
     get: state.get,
     async login(request) {
-      if (state.get().kind === "signing-in") {
+      if (busy()) {
         return;
       }
 
       const asked = loginRequestSchema.safeParse(request);
 
       if (!asked.success) {
-        state.set({
-          kind: "failed",
-          message: emailSchema.safeParse(request.email).success ? NOT_A_CODE : NOT_AN_EMAIL,
-        });
+        fail(emailSchema.safeParse(request.email).success ? NOT_A_CODE : NOT_AN_EMAIL);
 
         return;
       }
 
-      await enter(async () => await args.auth.signIn(asked.data));
+      await enter(asked.data.email, async () => await args.auth.signIn(asked.data));
     },
     async sendSignInCode(email) {
+      if (busy()) {
+        return;
+      }
+
       const asked = emailSchema.safeParse(email);
 
       if (!asked.success) {
-        state.set({ kind: "failed", message: NOT_AN_EMAIL });
+        fail(NOT_AN_EMAIL);
 
-        return false;
-      }
-
-      return await send(async () => await args.auth.sendSignInCode(asked.data));
-    },
-    sendSignUpCode: async (request) =>
-      await send(async () => await args.auth.sendSignUpCode(request)),
-    async signUp(request) {
-      if (state.get().kind === "signing-in") {
         return;
       }
 
-      await enter(async () => await args.auth.signUp(request));
+      await send(asked.data, async () => await args.auth.sendSignInCode(asked.data));
+    },
+    async sendSignUpCode(request) {
+      await send(request.email.trim(), async () => await args.auth.sendSignUpCode(request));
+    },
+    async signUp(request) {
+      if (busy()) {
+        return;
+      }
+
+      await enter(request.email.trim(), async () => await args.auth.signUp(request));
     },
     subscribe: state.subscribe,
   } satisfies LoginStore;

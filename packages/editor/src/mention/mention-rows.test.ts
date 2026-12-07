@@ -115,4 +115,11 @@ describe("]] after typed words", () => {
     linkWords(editor, titles, "Someday");
     assert.strictEqual(markdown(), "see \\[\\[Someday]]\n");
   });
+
+  it("offers no Create and links nothing before the library's titles are in", () => {
+    const { editor, markdown } = library([{ id: PLAN, title: "Plan" }]);
+    assert.deepStrictEqual(mentionRows(null, "Plan"), []);
+    linkWords(editor, null, "Plan");
+    assert.strictEqual(markdown(), "see \\[\\[Plan]]\n");
+  });
 });

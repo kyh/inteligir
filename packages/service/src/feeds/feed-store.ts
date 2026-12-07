@@ -6,7 +6,6 @@ import { feed, job } from "@repo/db/library-schema";
 import { and, asc, count, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 
-import { askFills } from "../library/library-fills.ts";
 import { mintLibraryId } from "../library/library-ids.ts";
 import { landNewItems } from "../library/library-landing.ts";
 import { parentOfTarget } from "../library/library-parents.ts";
@@ -16,6 +15,8 @@ import type { ResolvedFeed } from "./feed-fetch.ts";
 import type { FeedPost } from "./feed-read.ts";
 
 const SEEN_MAX = 500;
+const FIRST_TAKE = 10;
+const LATER_TAKE = 50;
 const CHECK_EVERY_MS = 60 * 60_000;
 
 export const feedJobSchema = z.strictObject({ feedId: z.string().min(1).max(128) });
@@ -156,27 +157,13 @@ export const checkFeedNow = async (scope: WriteScope, feedId: string) => {
   return { asked: true } as const;
 };
 
-export interface HeldFeed {
-  readonly id: string;
-  readonly source: string;
-  readonly checkedAt: number | null;
-  readonly parentId: string | null;
-  readonly seen: readonly string[];
-}
-
-export const heldFeed = async (db: DbExecutor, accountId: string, feedId: string) => {
+export const feedSource = async (db: DbExecutor, accountId: string, feedId: string) => {
   const [row] = await db
-    .select({
-      checkedAt: feed.checkedAt,
-      id: feed.id,
-      parentId: feed.parentId,
-      seen: feed.seen,
-      source: feed.source,
-    })
+    .select({ source: feed.source })
     .from(feed)
     .where(and(eq(feed.accountId, accountId), eq(feed.id, feedId)));
 
-  return (row ?? null) satisfies HeldFeed | null;
+  return row?.source ?? null;
 };
 
 const liveParent = async (scope: WriteScope, parentId: string | null) => {
@@ -218,48 +205,63 @@ const landPosts = async (
 
   const outcomes = await landNewItems(scope, made);
 
-  const landed = outcomes.flatMap((outcome, at) =>
-    outcome.ok ? [{ ...outcome.value, cover: made[at]?.cover ?? null }] : [],
-  );
-
-  await askFills(scope, landed);
-
-  return landed.length;
+  return outcomes.filter((outcome) => outcome.ok).length;
 };
 
-export const LIBRARY_FULL = "Your library is full, so new posts wait until there's room.";
+const unlisted = (seen: readonly string[], posts: readonly FeedPost[]) => {
+  const known = new Set(seen);
+  const keys = posts.map((post) => post.key);
+  const listed = new Set(keys);
 
-export interface FeedCheck {
-  readonly posts: readonly FeedPost[];
-  readonly seen: readonly string[];
-  readonly title: string | null;
-  readonly failure: string | null;
-}
+  return {
+    posts: posts
+      .filter((post) => !known.has(post.key))
+      .slice(0, seen.length === 0 ? FIRST_TAKE : LATER_TAKE),
+    seen: [...keys, ...seen.filter((key) => !listed.has(key))].slice(0, SEEN_MAX),
+  };
+};
 
-export const keepCheck = async (scope: WriteScope, held: HeldFeed, check: FeedCheck) => {
-  const [still] = await scope.tx
-    .select({ id: feed.id })
+export type FeedCheck =
+  | { readonly kind: "listed"; readonly posts: readonly FeedPost[]; readonly title: string }
+  | { readonly kind: "failed"; readonly sentence: string };
+
+export const keepCheck = async (scope: WriteScope, feedId: string, check: FeedCheck) => {
+  const thisFeed = and(eq(feed.accountId, scope.accountId), eq(feed.id, feedId));
+
+  const [row] = await scope.tx
+    .select({ parentId: feed.parentId, seen: feed.seen })
     .from(feed)
-    .where(and(eq(feed.accountId, scope.accountId), eq(feed.id, held.id)))
+    .where(thisFeed)
     .for("update");
 
-  if (still === undefined) {
+  if (row === undefined) {
     return { landed: 0 };
   }
 
-  const landed = await landPosts(scope, check.posts, held.parentId);
+  await checkSoon(scope, feedId, CHECK_EVERY_MS);
+
+  if (check.kind === "failed") {
+    await scope.tx
+      .update(feed)
+      .set({ checkedAt: scope.now, failure: check.sentence })
+      .where(thisFeed);
+
+    return { landed: 0 };
+  }
+
+  const fresh = unlisted(row.seen, check.posts);
+  const landed = await landPosts(scope, fresh.posts, row.parentId);
 
   await scope.tx
     .update(feed)
     .set({
       checkedAt: scope.now,
-      failure: check.failure,
+      failure: null,
       landed: sql`${feed.landed} + ${landed}`,
-      seen: check.seen.slice(0, SEEN_MAX),
-      title: check.title ?? sql`${feed.title}`,
+      seen: fresh.seen,
+      title: check.title,
     })
-    .where(and(eq(feed.accountId, scope.accountId), eq(feed.id, held.id)));
-  await checkSoon(scope, held.id, CHECK_EVERY_MS);
+    .where(thisFeed);
 
   return { landed };
 };

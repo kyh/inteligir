@@ -41,7 +41,7 @@ const openAndCommitFormulaPicker = (editor: Editor, offset?: number) => {
     throw new Error("{{ did not insert the formula input element");
   }
 
-  commitComboboxInput(editor, element, false);
+  commitComboboxInput(editor, element);
 };
 
 describe("formula picker completion", () => {

@@ -182,6 +182,101 @@ describe("signing in", () => {
   });
 });
 
+const askedCode = () =>
+  http.post(`${SITE}/api/auth/device/code`, () =>
+    HttpResponse.json({
+      device_code: "device-1",
+      expires_in: 600,
+      interval: 5,
+      user_code: "ABCDEFGH",
+      verification_uri: `${SITE}/connect/device`,
+      verification_uri_complete: `${SITE}/connect/device?user_code=ABCDEFGH`,
+    }),
+  );
+
+describe("a sign-in's wait", () => {
+  it("keeps waiting through a site that doesn't answer, at the same pace", async () => {
+    const { call, env, waited } = await harness();
+    let polls = 0;
+
+    site.use(
+      askedCode(),
+      http.post(`${SITE}/api/auth/device/token`, () => {
+        polls += 1;
+
+        if (polls === 1) {
+          return new HttpResponse("<html>Bad gateway</html>", { status: 502 });
+        }
+
+        return polls === 2
+          ? HttpResponse.json({ error: "server_error" }, { status: 500 })
+          : HttpResponse.json({ access_token: BEARER, token_type: "Bearer" });
+      }),
+    );
+    sessionAnswers();
+
+    assert.strictEqual(await call("sign-in", "--site", SITE), 0);
+    assert.deepStrictEqual(waited, [5000, 5000, 5000]);
+    const held = await readHeld(credentialsPath(env));
+    assert.strictEqual(held?.bearer, BEARER);
+  });
+
+  it("says a code ran out only when the site says so", async () => {
+    const { call, said } = await harness();
+
+    site.use(
+      askedCode(),
+      http.post(`${SITE}/api/auth/device/token`, () =>
+        HttpResponse.json({ error: "expired_token" }, { status: 400 }),
+      ),
+    );
+
+    assert.strictEqual(await call("sign-in", "--site", SITE), 1);
+    assert.ok(said.join("\n").includes("ran out"));
+  });
+
+  it("stops at once on a code the site refuses, saying so", async () => {
+    const { call, said, waited } = await harness();
+
+    site.use(
+      askedCode(),
+      http.post(`${SITE}/api/auth/device/token`, () =>
+        HttpResponse.json(
+          { error: "invalid_grant", error_description: "Invalid device code" },
+          { status: 400 },
+        ),
+      ),
+    );
+
+    assert.strictEqual(await call("sign-in", "--site", SITE), 1);
+    assert.deepStrictEqual(waited, [5000]);
+    assert.ok(said.join("\n").includes("refused"));
+    assert.ok(!said.join("\n").includes("ran out"));
+  });
+
+  it("says a code ran out when the site never answered before it did", async () => {
+    const { call, said, waited } = await harness();
+
+    site.use(
+      http.post(`${SITE}/api/auth/device/code`, () =>
+        HttpResponse.json({
+          device_code: "device-1",
+          expires_in: 10,
+          interval: 5,
+          user_code: "ABCDEFGH",
+          verification_uri: `${SITE}/connect/device`,
+          verification_uri_complete: `${SITE}/connect/device?user_code=ABCDEFGH`,
+        }),
+      ),
+      http.post(`${SITE}/api/auth/device/token`, () => new HttpResponse(null, { status: 503 })),
+    );
+
+    assert.strictEqual(await call("sign-in", "--site", SITE), 1);
+    assert.deepStrictEqual(waited, [5000, 5000]);
+    assert.ok(said.join("\n").includes("ran out"));
+  });
+});
+
 describe("a tool", () => {
   it("calls its row on /v1 as the signed-in session, and prints the answer as JSON", async () => {
     const { call, out, signedIn } = await harness();

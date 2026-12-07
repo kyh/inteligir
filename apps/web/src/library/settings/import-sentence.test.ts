@@ -12,6 +12,10 @@ describe("what an import says", () => {
       "Reading the file…",
     );
     assert.strictEqual(
+      importSentence({ kept: 12, kind: "keeping", source: "markdown", total: 1500 }),
+      "Uploaded 12 of 1,500 files…",
+    );
+    assert.strictEqual(
       importSentence({
         counts: { ...NONE, added: 40 },
         kind: "landing",

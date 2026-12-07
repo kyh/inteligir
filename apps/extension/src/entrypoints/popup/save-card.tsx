@@ -6,10 +6,19 @@ import { ComboboxChips, ComboboxSelect } from "@repo/ui/components/combobox";
 import { Spinner } from "@repo/ui/components/spinner";
 import { Textarea } from "@repo/ui/components/textarea";
 import { ToggleChip, ToggleGroup } from "@repo/ui/components/toggle-group";
-import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useOptimistic, useState, useTransition } from "react";
 
-import type { Filing, Outcome, Outline, Prefs, Subject, WorkerAsks } from "../../messages.ts";
-import { INBOX, NO_FOLDER_LABEL, outcomeLine } from "../../outcome-copy.ts";
+import type {
+  AskWorker,
+  Filing,
+  Outcome,
+  Outline,
+  Status,
+  Subject,
+  Suggestion,
+} from "#/messages.ts";
+import { INBOX, NO_FOLDER_LABEL } from "#/outcome-copy.ts";
+import { Headline } from "./headline.tsx";
 
 const NO_FOLDER = "";
 
@@ -21,6 +30,34 @@ const CAPTURES = [
 ] as const;
 
 type CaptureChoice = (typeof CAPTURES)[number]["value"];
+
+const captureOf = (subject: Subject) => {
+  switch (subject.kind) {
+    case "page": {
+      return "page" satisfies CaptureChoice;
+    }
+
+    case "address": {
+      return null;
+    }
+
+    case "picture": {
+      return subject.source === "image" ? null : subject.source;
+    }
+
+    default: {
+      throw new Error(`unexpected ${String(subject satisfies never)}`);
+    }
+  }
+};
+
+const suggestedFolderOf = (suggestion: Suggestion | null, outline: Outline) => {
+  const parentId = suggestion?.parentId ?? null;
+
+  return parentId !== null && outline.containers.some((container) => container.id === parentId)
+    ? parentId
+    : null;
+};
 
 const tagOf = (typed: string) => {
   const tag = typed.trim().replace(/^#/u, "").replaceAll(/\s+/gu, "-");
@@ -56,23 +93,32 @@ const Preview = ({ subject }: { subject: Subject }) => {
   );
 };
 
-type CardAsks = Pick<WorkerAsks, "file" | "shoot" | "selectArea" | "setPrefs" | "suggest">;
-
 export interface SaveCardProps {
-  readonly ask: CardAsks;
+  readonly ask: AskWorker;
   readonly subject: Subject;
   readonly page: Subject | null;
   readonly outline: Outline;
-  readonly prefs: Prefs;
+  readonly lastFolderId: string | null;
+  readonly draft: Filing | null;
+  readonly status: Status | null;
   readonly close: () => void;
 }
 
+type Refusal = Extract<Outcome, { kind: "refused" }>;
+
 interface Landed {
-  readonly outcome: Outcome;
+  readonly outcome: Exclude<Outcome, Refusal>;
   readonly place: string;
 }
 
-export const SaveCard = ({ ask, subject: first, page, outline, prefs, close }: SaveCardProps) => {
+interface FilingStart {
+  readonly first: Subject;
+  readonly outline: Outline;
+  readonly lastFolderId: string | null;
+  readonly draft: Filing | null;
+}
+
+const useFiling = (ask: AskWorker, { first, outline, lastFolderId, draft }: FilingStart) => {
   const folders = folderPaths(outline.containers);
 
   const options = [
@@ -81,46 +127,32 @@ export const SaveCard = ({ ask, subject: first, page, outline, prefs, close }: S
   ];
 
   const remembered =
-    prefs.folderId !== null && folders.some((folder) => folder.id === prefs.folderId)
-      ? prefs.folderId
+    lastFolderId !== null && folders.some((folder) => folder.id === lastFolderId)
+      ? lastFolderId
       : NO_FOLDER;
 
-  const [subject, setSubject] = useState(first);
+  const [suggestion, setSuggestion] = useState<Suggestion | null>(null);
 
-  const [capture, setCapture] = useState<CaptureChoice>(
-    first.kind === "picture" ? "visible" : "page",
+  const [pickedFolderId, setPickedFolderId] = useState(
+    draft === null ? null : (draft.parentId ?? NO_FOLDER),
   );
 
-  const [folderId, setFolderId] = useState(remembered);
-  const [tags, setTags] = useState<string[]>([]);
-  const [suggesting, setSuggesting] = useState(true);
-  const touched = useRef({ folder: false, tags: false });
+  const [pickedTags, setPickedTags] = useState(draft?.tags ?? null);
+  const [note, setNote] = useState(draft?.note ?? "");
 
   useEffect(() => {
+    if (draft !== null) {
+      return;
+    }
+
     let live = true;
 
     const fill = async () => {
-      const suggestion = await ask.suggest(first);
+      const suggested = await ask("suggest", { subject: first });
 
-      if (!live) {
-        return;
+      if (live) {
+        setSuggestion(suggested);
       }
-
-      const { parentId } = suggestion;
-
-      if (
-        !touched.current.folder &&
-        parentId !== null &&
-        outline.containers.some((container) => container.id === parentId)
-      ) {
-        setFolderId(parentId);
-      }
-
-      if (!touched.current.tags && suggestion.tags.length > 0) {
-        setTags(suggestion.tags);
-      }
-
-      setSuggesting(false);
     };
 
     void fill();
@@ -128,9 +160,51 @@ export const SaveCard = ({ ask, subject: first, page, outline, prefs, close }: S
     return () => {
       live = false;
     };
-  }, [ask, first, outline]);
-  const [note, setNote] = useState("");
-  const [shotRefused, setShotRefused] = useState<Outcome | null>(null);
+  }, [ask, first, draft]);
+
+  const folderId = pickedFolderId ?? suggestedFolderOf(suggestion, outline) ?? remembered;
+  const tags = pickedTags ?? suggestion?.tags ?? [];
+
+  return {
+    filing: { note, parentId: folderId === NO_FOLDER ? null : folderId, tags } satisfies Filing,
+    folderId,
+    options,
+    place:
+      folderId === NO_FOLDER
+        ? INBOX
+        : (options.find((option) => option.value === folderId)?.label ?? INBOX),
+    setNote,
+    setPickedFolderId,
+    setPickedTags,
+    suggesting: draft === null && suggestion === null,
+  };
+};
+
+export const SaveCard = ({
+  ask,
+  subject: first,
+  page,
+  outline,
+  lastFolderId,
+  draft,
+  status,
+  close,
+}: SaveCardProps) => {
+  const {
+    filing,
+    folderId,
+    options,
+    place,
+    setNote,
+    setPickedFolderId,
+    setPickedTags,
+    suggesting,
+  } = useFiling(ask, { draft, first, lastFolderId, outline });
+
+  const { note, tags } = filing;
+  const [subject, setSubject] = useState(first);
+  const [capture, setCapture] = useOptimistic<CaptureChoice | null>(captureOf(subject));
+  const [refusal, setRefusal] = useState<Refusal | null>(null);
   const [landed, setLanded] = useState<Landed | null>(null);
   const [shooting, startShooting] = useTransition();
   const [saving, startSaving] = useTransition();
@@ -139,16 +213,8 @@ export const SaveCard = ({ ask, subject: first, page, outline, prefs, close }: S
   const tagsField = useId();
   const noteField = useId();
 
-  const filing: Filing = { note, parentId: folderId === NO_FOLDER ? null : folderId, tags };
-
-  const place =
-    folderId === NO_FOLDER
-      ? INBOX
-      : (options.find((option) => option.value === folderId)?.label ?? INBOX);
-
   const choose = (choice: CaptureChoice) => {
-    setShotRefused(null);
-    setCapture(choice);
+    setRefusal(null);
 
     if (choice === "page") {
       if (page !== null) {
@@ -160,7 +226,9 @@ export const SaveCard = ({ ask, subject: first, page, outline, prefs, close }: S
 
     if (choice === "area") {
       startShooting(async () => {
-        if (await ask.selectArea(subject.tabId)) {
+        setCapture(choice);
+
+        if ((await ask("selectArea", { draft: filing, tabId: subject.tabId })) !== null) {
           close();
         }
       });
@@ -169,38 +237,35 @@ export const SaveCard = ({ ask, subject: first, page, outline, prefs, close }: S
     }
 
     startShooting(async () => {
-      const shot = await ask.shoot(subject.tabId, choice);
+      setCapture(choice);
+      const shot = await ask("shoot", { area: choice, tabId: subject.tabId });
 
       if (shot.kind === "shot") {
         setSubject(shot.subject);
       } else {
-        setShotRefused(shot);
+        setRefusal(shot);
       }
     });
   };
 
   const save = () => {
+    setRefusal(null);
     startSaving(async () => {
-      const outcome = await ask.file(subject, filing);
-      setLanded({ outcome, place });
+      const outcome = await ask("file", { filing, subject });
 
-      if (outcome.kind !== "refused") {
-        await ask.setPrefs({ ...prefs, folderId: filing.parentId });
+      if (outcome.kind === "refused") {
+        setRefusal(outcome);
+
+        return;
       }
+
+      setLanded({ outcome, place });
+      await ask("setPrefs", { folderId: filing.parentId });
     });
   };
 
   if (landed !== null) {
-    const line = outcomeLine(landed.outcome, landed.place);
-
-    return (
-      <p
-        className="text-subtitle text-foreground"
-        role={landed.outcome.kind === "refused" ? "alert" : "status"}
-      >
-        {line.text}
-      </p>
-    );
+    return <Headline outcome={landed.outcome} place={landed.place} status={status} />;
   }
 
   return (
@@ -214,7 +279,7 @@ export const SaveCard = ({ ask, subject: first, page, outline, prefs, close }: S
       {page === null ? null : (
         <ToggleGroup<CaptureChoice>
           aria-label="What to save"
-          value={[capture]}
+          value={capture === null ? [] : [capture]}
           onValueChange={(next) => {
             const [picked] = next;
 
@@ -238,11 +303,7 @@ export const SaveCard = ({ ask, subject: first, page, outline, prefs, close }: S
       ) : (
         <Preview subject={subject} />
       )}
-      {shotRefused === null ? null : (
-        <p className="text-body text-muted-foreground" role="alert">
-          {outcomeLine(shotRefused).text}
-        </p>
-      )}
+      {refusal === null ? null : <Headline outcome={refusal} status={status} />}
       <div className="flex flex-col gap-1.5">
         <label className="text-body text-muted-foreground" htmlFor={folderField}>
           Folder
@@ -254,8 +315,7 @@ export const SaveCard = ({ ask, subject: first, page, outline, prefs, close }: S
           value={folderId}
           empty="No folder by that name"
           onValueChange={(picked) => {
-            touched.current.folder = true;
-            setFolderId(picked);
+            setPickedFolderId(picked);
           }}
         />
       </div>
@@ -279,8 +339,7 @@ export const SaveCard = ({ ask, subject: first, page, outline, prefs, close }: S
             return tag === null ? null : { label: `Add #${tag}`, value: tag };
           }}
           onValuesChange={(picked) => {
-            touched.current.tags = true;
-            setTags(picked);
+            setPickedTags(picked);
           }}
         />
         {suggesting ? (

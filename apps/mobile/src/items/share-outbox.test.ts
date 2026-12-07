@@ -38,6 +38,9 @@ const phoneOver = (device: FakeDevice, storage: MemoryKv = memoryKv()) => {
       },
     },
     newBlockId: idSource(),
+    landed: () => {
+      landings += 1;
+    },
     newId: idSource(),
     now: () => 1_700_000_000_000,
     sha256Hex: async (bytes) => await Promise.resolve(fileSha(bytes)),
@@ -46,15 +49,9 @@ const phoneOver = (device: FakeDevice, storage: MemoryKv = memoryKv()) => {
     },
   });
 
-  const shares = createShareOutbox({
-    landed: () => {
-      landings += 1;
-    },
-    saves,
-    storage,
-  });
+  const shares = createShareOutbox({ saves, storage });
 
-  return { ended, landings: () => landings, shares, storage };
+  return { ended, landings: () => landings, saves, shares, storage };
 };
 
 const itemsAt = (cell: FakeCell, url: string) =>
@@ -202,5 +199,27 @@ describe("the shares this phone keeps until the cloud takes them", () => {
       await shares.keep({ kind: "link", note: null, title: null, url: PAGE }),
       null,
     );
+  });
+});
+
+describe("the saves this phone makes", () => {
+  it("says each save that landed, a note or a photo too, and never a file kept for a note", async () => {
+    const cell = createFakeCell();
+    const device = cell.device("phone");
+    const { landings, saves } = phoneOver(device);
+    const photo = { bytes: Uint8Array.of(1, 2, 3), mime: "image/png" };
+    const note = await saves.newNote({ parentId: null });
+    const kept = await saves.keepFile(photo);
+
+    assert.deepStrictEqual([note.kind, kept.kind], ["landed", "landed"]);
+    assert.strictEqual(landings(), 1, "a file kept for a note lists nothing new");
+
+    const added = await saves.addFile({ ...photo, name: "Photo.png" }, { parentId: null });
+    const thought = await saves.saveText("A thought", { parentId: null });
+    device.setOffline(true);
+    const offline = await saves.newNote({ parentId: null });
+
+    assert.deepStrictEqual([added.kind, thought.kind, offline.kind], ["landed", "landed", "wait"]);
+    assert.strictEqual(landings(), 3);
   });
 });

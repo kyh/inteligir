@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 
 import { signedInLanding } from "#/lib/next-path.ts";
+import type { AuthReturn } from "#/lib/next-path.ts";
 
 export const getSession = cache(async () => await readSession(await headers()));
 
@@ -17,8 +18,8 @@ const signedIn = async () => {
   }
 };
 
-export const skipWhenSignedIn = async (next: string | undefined) => {
-  if (await signedIn()) {
-    redirect(signedInLanding(next));
+export const skipWhenSignedIn = async (back: AuthReturn) => {
+  if (back.kind === "next" && (await signedIn())) {
+    redirect(signedInLanding(back));
   }
 };

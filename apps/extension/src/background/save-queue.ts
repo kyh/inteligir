@@ -6,9 +6,9 @@ import type { CallOutcome } from "@repo/contract/rpc/call-outcome";
 import { browser } from "wxt/browser";
 import { z } from "zod";
 
-import { filingSchema, UNFILED } from "../messages.ts";
-import type { HeldSaves } from "../messages.ts";
-import type { Cloud, LinkSave } from "./cloud.ts";
+import { filingSchema, UNFILED } from "#/messages.ts";
+import type { Filing, HeldSaves } from "#/messages.ts";
+import type { Cloud, LinkSave, Saved } from "./cloud.ts";
 import { forgetConnection, readConnection } from "./connection.ts";
 import type { Session, SignIn } from "./sign-in.ts";
 
@@ -75,6 +75,27 @@ export const linkOf = (save: QueuedSave) => {
     title,
     url,
   } satisfies LinkSave;
+};
+
+export const filingMissedOn = async (cloud: Cloud, outcome: CallOutcome<Saved>, filing: Filing) => {
+  if (
+    outcome.kind !== "landed" ||
+    outcome.answer.created ||
+    (filing.parentId === null && filing.tags.length === 0)
+  ) {
+    return false;
+  }
+
+  const organized = await outcomeOf(
+    async () =>
+      await cloud.organize({
+        addTags: filing.tags.length === 0 ? undefined : [...filing.tags],
+        ids: [outcome.answer.item.id],
+        parent: filing.parentId === null ? undefined : { id: filing.parentId },
+      }),
+  );
+
+  return organized.kind !== "landed";
 };
 
 const trying = new Set<string>();
@@ -153,7 +174,14 @@ const sendPass = async (deps: SendDeps) => {
       return SKIPPED;
     }
 
-    return await met(save, await outcomeOf(async () => await sender.cloud.saveLink(linkOf(save))));
+    const outcome = await met(
+      save,
+      await outcomeOf(async () => await sender.cloud.saveLink(linkOf(save))),
+    );
+
+    await filingMissedOn(sender.cloud, outcome, save.payload.filing ?? UNFILED);
+
+    return outcome;
   });
   await (unanswered > before || trying.size > 0 ? holdAlarm() : browser.alarms.clear(SEND_ALARM));
 };

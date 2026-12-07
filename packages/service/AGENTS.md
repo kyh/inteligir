@@ -44,9 +44,11 @@ DOM (`oxlint.config.ts`).
 - **Sign-up is invite-gated: `POST /api/sign-up/code` mails a code only for an
   open invite and an unused address, and `POST /api/sign-up` claims the invite in
   one update, forwards the code to a second Better Auth instance and releases
-  the claim if the sign-up fails.** Better Auth reads `disableSignUp` per
+  the claim if the sign-up fails; an assistant's signed query rides along as
+  `oauth_query` only while it verifies.** Better Auth reads `disableSignUp` per
   instance, so the public one refuses sign-up outright and mails no unknown
-  address. `packages/service/src/auth/invite.ts`.
+  address; a stale query would fail the code, so it is dropped and the account
+  lands home. `packages/service/src/auth/invite.ts`.
 - **The auth door answers the Better Auth routes a client calls, by method and
   path, an assistant's five OAuth routes among them, and a plain 404 to every
   other.** A list of routes to shut leaves open the one a release adds.
@@ -236,7 +238,8 @@ DOM (`oxlint.config.ts`).
   that escaped the store would reach the client as a fault.
   `packages/service/src/library/library-access.ts`.
 - **A landing checks every rule before it writes a row: fields and body within
-  their caps, one live item per url, only files the library holds.** A refusal
+  their caps, a new item's kind holding what proves it, one live item per url,
+  only files the library holds.** A refusal
   then has nothing of the item to roll back, so a bulk write can leave one item
   and land the rest. `packages/service/src/library/library-landing.ts`.
 - **A write reads the account's folders once and lands its ops on that copy.**
@@ -247,6 +250,13 @@ DOM (`oxlint.config.ts`).
   reading is never asked by a write that rolled back nor lost by one that
   landed, a save calls no model, and the built-in agent reads the web itself, so
   its turn holds nothing back. `packages/service/src/library/library-fills.ts`.
+- **A landing asks the jobs its item's change calls for, a link's reading, a
+  file's text and a snooze's wake, each job's module saying when from the
+  fields before and after.** A caller that lands cannot forget an ask, so Undo,
+  an import and a feed ask as a save does, and an edit to a link still waiting
+  leaves its reading's tries alone; a set statement asks over the rows it
+  moved, and Refresh asks a waiting link's reading again itself.
+  `packages/service/src/library/library-landing.ts`.
 - **A landing writes an item's tag rows only when its derived tags move, and
   its search row only when its body or its derived search text does.** The
   vector's rebuild is most of a pin, a move or a delete by id, and comparing
@@ -271,14 +281,16 @@ DOM (`oxlint.config.ts`).
   check against the statement's snapshot, and the second fails it whole on
   `item_one_url`. `packages/service/src/library/library-items.ts`.
 - **Only the built-in agent's writes keep a change set, one a turn, made by its
-  first landing and sealed by the turn's end; a sweep or an import keeps none.**
-  Undo reaches only the agent's turns, and the apps alone ask a sweep.
-  `packages/service/src/library/library-change-sets.ts`.
+  first landing and sealed by the turn's end, and a landing after that end is
+  refused whether or not the turn wrote before; a sweep or an import keeps
+  none.** Undo reaches only the agent's turns, and the apps alone ask a sweep.
+  `packages/service/src/library/turn-sets.ts`.
 - **A set's entry keeps an item's fields as guarded ops back and its body as it
   stood before the turn, with the versions before and after it; Undo lands an
   item whole or not at all.** A body written since keeps the item, named,
-  rather than a merge of two writers' blocks, and turns undone together chain
-  by those versions. `packages/service/src/library/revert-change.ts`.
+  rather than a merge of two writers' blocks, and turns undone together or one
+  at a time chain by those versions, Undo's own landing carrying an older set's
+  on. `packages/service/src/library/revert-change.ts`.
 - **A set also keeps the account's settings the turn changed, by key (`views`,
   `filingRules`, a family's `name:id`), as the value before and after, and the
   items it deleted forever whole, their files held; Undo puts a setting back
@@ -345,9 +357,11 @@ DOM (`oxlint.config.ts`).
   at 4.5 MB, and the store takes one PUT up to the 100 MB a file may be.
   `packages/service/src/files/file-landing.ts`.
 - **The store is a port: Vercel Blob when `BLOB_READ_WRITE_TOKEN` is set, a
-  folder at `FILE_STORE_DIR` otherwise, and none on Vercel without the token.**
-  Development and the suites need no cloud account, and a deployment never
-  writes to a function's disk. `packages/service/src/files/file-store-of.ts`.
+  folder at `FILE_STORE_DIR` otherwise, and none on Vercel without the token,
+  which lists no folder and refuses every byte.** Development and the suites
+  need no cloud account, a deployment never writes to a function's disk, and
+  housekeeping's sweep of a store that holds nothing finds nothing.
+  `packages/service/src/files/file-store-of.ts`.
 - **One contract suite holds both stores, the folder on every run and Blob only
   on a run given its key, which reaches no other suite.** CI holds no secret,
   and every other suite reads the folder's own upload route.
@@ -408,6 +422,12 @@ DOM (`oxlint.config.ts`).
   read through the kind's schema when it runs; one that no longer reads is
   dropped.** A kind with no entry fails to compile, and a payload an older build
   wrote never wedges the drain. `packages/service/src/jobs/job-kinds.ts`.
+- **Housekeeping's steps run in turn, each settled alone: the answer names
+  every step's count or its failure, a failed step is logged by name, any
+  failure answers 500, and the store's sweep runs last.** One step's throw
+  costs that step alone, so a feed that lost its job is still asked for;
+  Vercel flags the run all the same, and only the sweep may take the route's
+  whole time. `packages/service/src/cron.ts`.
 - **Housekeeping, hourly, lets a file go once nothing has named it for a day:
   its row deleted under its account's lock, its object removed by a
   `file-release` job.** What is unnamed is read once the lock is held, so a name
@@ -433,18 +453,21 @@ DOM (`oxlint.config.ts`).
   still waiting for it, in a write of its own after the page was read.** A
   page's seconds on the network never hold the account's lock, and a save
   meanwhile wins. `packages/service/src/fill/fill-landing.ts`.
-- **A reading of a link an agent's turn made folds into what that turn's set
-  made.** A reading is no person's change, and Undo would keep the link as
-  changed since the turn. `packages/service/src/library/library-change-sets.ts`.
+- **A machine's landing on an item an agent's turn made folds into what that
+  turn's set made**: a reading, a file's words, a filing, a wake. It is no
+  person's change, and Undo would keep the item as changed since the turn;
+  `landItem` folds for the `fill` actor, so no job can forget.
+  `packages/service/src/library/library-landing.ts`.
 - **The cloud keeps a page's cover as the site served it, a library file kept
   before its item names it, and each device decodes it at the size it draws.**
   A cover whose item stopped waiting goes with housekeeping a day on, like any
   file no row names. `packages/service/src/fill/fill-run.ts`.
 - **A PDF's, a picture's or a recording's words are its article, read by a
   `file-text` job any landing asks once its item holds a new file of those
-  kinds, and never over an article it already has.** Search, the agent, find
-  and export then read a file as they read a saved page, whoever added it, and
-  the read runs after the commit, never under the lock.
+  kinds or comes back from Deleted, and never over an article it already
+  has.** Search, the agent, find and export then read a file as they read a
+  saved page, whoever added it, a file deleted before its words landed gets
+  them once restored, and the read runs after the commit, never under the lock.
   `packages/service/src/files/file-text-run.ts`.
 - **A read YouTube link's spoken words close its article under a `Transcript`
   heading (block id `transcript`), asked of the same `file-text` job, keyed by
@@ -484,10 +507,11 @@ DOM (`oxlint.config.ts`).
   save stays instant and free of a model, a folder or tag nobody made is a
   guess the person never asked for, and an import is the person's own filing,
   so it asks none. `packages/service/src/filing/auto-file-run.ts`.
-- **A snooze asks one `wake` job per item, `wake:<id>`, for its time, and the wake makes
-  the item new only if it still waits on that same time.** A later snooze or a done
-  replaces or outlives the job, so a stale wake changes nothing.
-  `packages/service/src/library/wake-job.ts`.
+- **A landing that leaves an item snoozed at a time it did not wait on asks one
+  `wake` job, `wake:<id>`, for that time, and the wake makes the item new only if
+  it still waits on that same time.** A later snooze or a done replaces or
+  outlives the job, so a stale wake changes nothing, and an Undo that puts a
+  snooze back asks its wake again. `packages/service/src/library/wake-job.ts`.
 - **A filing moves only an item still in no folder, tags only one saved with no
   tags, and writes its summary as `description` only over the one it read.**
   The person filing meanwhile, or tagging it as they saved it, wins, and a
@@ -512,9 +536,11 @@ DOM (`oxlint.config.ts`).
   and a feed never waits on a cron of its own.
   `packages/service/src/feeds/feed-store.ts`.
 - **A check lands what its feed never listed before, by the keys it keeps (500
-  at most): the ten newest on the first check, fifty at most after.** A post
-  the person deleted never comes back, and following a feed never floods the
-  library with its archive. `packages/service/src/feeds/feed-run.ts`.
+  at most), read with its folder as the check is kept: the ten newest while it
+  keeps none, fifty at most after.** A post the person deleted never comes
+  back, a feed whose first checks failed never floods the library with its
+  archive, and a feed filed during a fetch lands its posts where it now stands.
+  `packages/service/src/feeds/feed-store.ts`.
 - **A feed's posts land as unread links that ask their fill, under the feed's
   folder while it lives and in no folder after, and ask no filing.** The fill
   reads each page as it reads a saved link, and a feed's dozens of posts a day
@@ -536,6 +562,20 @@ DOM (`oxlint.config.ts`).
   `<thread>.<number>`.** eve ends a session on a failed model call or a week
   idle, and a create retried under its operation id answers the same session.
   `packages/service/src/agent/agent-sessions.ts`.
+- **A send that finds its thread with no live session takes the thread's lock,
+  reads the row again as `heldSession` (none, or its id, number and start), and
+  creates the next session only while the one it first read still stands; a
+  thread's first message is delivered by that create alone.** A thread with no
+  session keeps number 1 through its first create, so a waiter is told apart
+  by the session id it read, and eve keys a create by its operation id, never
+  the message's op id, so a resend sent on to the session would reach the turn
+  twice. `packages/service/src/agent/agent-sessions.ts`.
+- **A thread is listed once it holds a session, and one an hour old that never
+  got its first is deleted by the agent's cron.** The row precedes the create,
+  since the channel admits a create only for a live thread, so a first message
+  eve never took leaves a row: unlisted, it is a conversation on no device, a
+  resend under its op id still finds it, and an hour outlasts any send still
+  creating its session. `packages/service/src/agent/agent-threads.ts`.
 - **The record hook keeps what eve did as rows keyed by where eve recorded it,
   and a turn by its eve turn id in its session.** eve delivers a hook at least
   once and numbers turns per session, so a replay writes nothing and session
@@ -562,6 +602,10 @@ DOM (`oxlint.config.ts`).
   it as it names an item, so another device's list follows within a beat, and
   the row is locked in the order every write locks it.
   `packages/service/src/agent/agent-threads.ts`.
+- **A thread's status is read off its turns in the statement that ends every
+  turn write: running while one is open, idle once none is.** Set by hand, a
+  settle would idle a thread whose later turn still runs, and a redelivered
+  start would run one that ended. `turnMoved` in `packages/service/src/agent/agent-threads.ts`.
 - **The stream has its own route, cut at 280 s inside its 300 s
   `maxDuration`.** A cut reads as a dropped connection, so the device
   reconnects where it left off; every other call keeps `/v1/rpc`'s default
@@ -592,11 +636,19 @@ DOM (`oxlint.config.ts`).
 - **A send's op id answers its resend from `op_answer`, before the limits.**
   A resend after the day ran out would otherwise refuse a message eve already
   took. `packages/service/src/agent/agent-sessions.ts`.
+- **A send the agent can't take names why in its refusal's `reason`: off,
+  unreachable, rejected, or capacity with its `resetsAt`.** Told apart by a
+  field's presence, an agent already on was told to turn it on, and a routine
+  re-read the switch to guess. `agentUnavailable` in `packages/service/src/agent/availability.ts`.
+- **Stop and delete take no op id: each is its own resend.** A stop on a turn
+  that ended stops nothing, and a delete that finds its thread's tombstone
+  answers as the first did, so an op id would promise an answer no row keeps.
+  `packages/service/src/agent/agent-sessions.ts`.
 - **The agent's cron settles a turn open an hour as failed, keeping its end past
   what the thread kept of its session, and seals every set whose turn no longer
   runs; whichever settle reaches a turn first keeps its end.** A settle eve
-  recorded but couldn't deliver, or a landing after one, leaves a turn every
-  device shows running and a set Undo and the prune never reach.
+  recorded but couldn't deliver leaves a turn every device shows running and
+  a set Undo and the prune never reach.
   `packages/service/src/eve/eve-agent.ts`.
 - **A deleted account's eve sessions are kept apart by Better Auth's
   `beforeDelete`, ended once its `deleteUser` returns and by the agent's cron
@@ -604,12 +656,16 @@ DOM (`oxlint.config.ts`).
   kept.** eve runs a session past the rows the delete takes by cascade, the
   account is gone whatever its ends answer, and eve already ended an idle one.
   `packages/service/src/agent/deleted-account-sessions.ts`.
-- **A deleted thread is a tombstone at once, purged after the response, and
-  by the agent's cron every 15 minutes where that failed, those it never tried
-  first.** Ending its eve session can fail, and a row gone first would leave
-  the session running for nobody; the channel refuses the session's every
-  route but stop once its thread is deleted, and a few that keep failing must
-  not starve the rest. `packages/service/src/agent/agent-sessions.ts`.
+- **A deleted thread is a tombstone at once, its title and events gone in the
+  delete's own write; its eve session is ended after the response, and by the
+  agent's cron every 15 minutes where that failed, those it never tried first,
+  and the cron deletes the row a week on, once it holds no session.** The
+  tombstone's sequence is all that tells another device of the delete
+  (`library.changes`), and a week is the longest the phone keeps what it read;
+  a row gone before its session ended would leave the session running for
+  nobody, the channel refuses the session's every route but stop once its
+  thread is deleted, and a few ends that keep failing must not starve the
+  rest. `packages/service/src/agent/agent-sessions.ts`.
 - **A routine is a saved instruction the agent runs on its own, as a new
   conversation named for it: at a time on chosen days in the person's time
   zone, or every few hours; Run now runs it even paused. No trigger on new
@@ -622,6 +678,10 @@ DOM (`oxlint.config.ts`).
   is kept as a failed run, and only the last 20 runs are kept.** Two crons at
   once then never both send, a missed slot runs once and moves on, and a
   person sees why a run didn't happen. `packages/service/src/agent/routines.ts`.
+- **A run names its conversation only while the conversation is kept: every
+  read of a run joins the live `agent_thread`, and no foreign key holds it.** A
+  deleted conversation left Open last run on a dead thread, and a composite key
+  set null would null the run's account. `liveThread` in `packages/service/src/agent/routines.ts`.
 - **A cron route answers only Vercel Cron's bearer, and none with no
   `CRON_SECRET`.** Its address is public. `packages/service/src/cron.ts`.
 
@@ -660,6 +720,11 @@ DOM (`oxlint.config.ts`).
   and a hashed bag of our own stems otherwise.** Development, the suites and a
   deployer with no gateway key still get related items by shared words, and
   never a call off the machine. `packages/service/src/meaning/embedder.ts`.
+- **A batch the model refuses (400) is asked text by text, and a refused text
+  by halves down to 500 characters; a text no prefix of passes is left out and
+  logged by item id.** Unordered, a refused batch is picked again every run, so
+  one text the model cannot take stalled every embedding behind it; any other
+  failure throws, and the run retries. `packages/service/src/meaning/embedder.ts`.
 - **A search asked with `meaning` ranks the word hits first, then up to 50
   items within a cosine distance of 0.75 of the query's embedding.** A word
   typed is what the person asked for, and meaning fills in what no word

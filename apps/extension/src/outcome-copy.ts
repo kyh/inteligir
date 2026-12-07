@@ -21,6 +21,7 @@ const REFUSAL_COPY = {
 export const NO_FOLDER_LABEL = "No folder";
 export const INBOX = "your inbox";
 const ALREADY_SAVED = "Already in your library";
+const ALREADY_SAVED_UNFILED = "Already in your library, but its folder and tags didn't change";
 
 const WAITING_COPY = {
   connection: { signIn: false, text: "Saved when you're back online" },
@@ -31,9 +32,13 @@ const WAITING_COPY = {
 export const outcomeLine = (outcome: Outcome, place: string = INBOX) => {
   switch (outcome.kind) {
     case "saved": {
+      if (outcome.created) {
+        return { signIn: false, text: `Saved to ${place}` } satisfies OutcomeLine;
+      }
+
       return {
         signIn: false,
-        text: outcome.created ? `Saved to ${place}` : ALREADY_SAVED,
+        text: outcome.filingMissed ? ALREADY_SAVED_UNFILED : ALREADY_SAVED,
       } satisfies OutcomeLine;
     }
 

@@ -1,27 +1,28 @@
 import { Spinner } from "@repo/ui/components/spinner";
-import { useEffect, useState } from "react";
+import { Suspense, use, useEffect, useState, useTransition } from "react";
 
-import type { Status, WorkerAsks } from "../../messages.ts";
+import type { AskWorker, Status } from "#/messages.ts";
 
 export interface WelcomeProps {
-  ask: Pick<WorkerAsks, "status">;
+  ask: AskWorker;
+  firstLook: Promise<Status | null>;
 }
 
 const SIGN_IN_COPY = "Sign in to Inteligir in this browser to save to your library.";
 const SIGNED_IN_COPY = "Signing out of Inteligir in this browser signs this extension out too.";
 const UNREADABLE_COPY = "Couldn't read whose library this is. Close this page and try again.";
 
-const Account = ({ status }: { status: Status | "unreadable" | null }) => {
-  if (status === null) {
-    return (
-      <p className="flex items-center gap-2 text-subtitle text-muted-foreground">
-        <Spinner />
-        Looking for your library…
-      </p>
-    );
-  }
+const Looking = () => (
+  <p className="flex items-center gap-2 text-subtitle text-muted-foreground">
+    <Spinner />
+    Looking for your library…
+  </p>
+);
 
-  if (status === "unreadable") {
+const Account = ({ looked }: { looked: Promise<Status | null> }) => {
+  const status = use(looked);
+
+  if (status === null) {
     return (
       <p className="text-subtitle text-foreground" role="alert">
         {UNREADABLE_COPY}
@@ -61,32 +62,22 @@ const Account = ({ status }: { status: Status | "unreadable" | null }) => {
   );
 };
 
-export const Welcome = ({ ask }: WelcomeProps) => {
-  const [status, setStatus] = useState<Status | "unreadable" | null>(null);
+export const Welcome = ({ ask, firstLook }: WelcomeProps) => {
+  const [looked, setLooked] = useState(firstLook);
+  const [, startLooking] = useTransition();
 
   useEffect(() => {
-    let live = true;
-
-    const look = async () => {
-      const answer = (await ask.status()) ?? "unreadable";
-
-      if (live) {
-        setStatus(answer);
-      }
-    };
-
-    void look();
-
     const again = () => {
       if (document.visibilityState === "visible") {
-        void look();
+        startLooking(() => {
+          setLooked(ask("status"));
+        });
       }
     };
 
     document.addEventListener("visibilitychange", again);
 
     return () => {
-      live = false;
       document.removeEventListener("visibilitychange", again);
     };
   }, [ask]);
@@ -94,7 +85,9 @@ export const Welcome = ({ ask }: WelcomeProps) => {
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-4 bg-background p-8 text-foreground">
       <h1 className="text-display">Save to Inteligir</h1>
-      <Account status={status} />
+      <Suspense fallback={<Looking />}>
+        <Account looked={looked} />
+      </Suspense>
       <p className="text-body text-muted-foreground">
         Click the Inteligir button in the toolbar to save the page you&rsquo;re on, or right-click a
         page, a link or an image. The button and the right-click menu also take a screenshot of what

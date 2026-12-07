@@ -8,8 +8,10 @@ import { browser } from "wxt/browser";
 import type { Browser } from "wxt/browser";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 
-import type { ExtensionRequest, WorkerAnswer } from "../messages.ts";
-import { keepConnection } from "./connection.ts";
+import { askWorker as ask } from "#/messages.ts";
+import type { Reply, Subject, WireRequest } from "#/messages.ts";
+import { offerCard } from "./card.ts";
+import { forgetConnection, keepConnection } from "./connection.ts";
 import { keepSave, queuedSaves, SEND_ALARM } from "./save-queue.ts";
 import { KEPT, SESSION } from "./test-support/fake-cloud.test-utils.ts";
 import { assertQueued } from "./test-support/queued.test-utils.ts";
@@ -144,14 +146,45 @@ after(() => {
 
 const PAGE = { id: browser.runtime.id, url: browser.runtime.getURL("/welcome.html") };
 
-const ask = async (request: ExtensionRequest) => {
-  const answered = deferred<WorkerAnswer>();
-  void fakeBrowser.runtime.onMessage.trigger(request, PAGE, (answer: WorkerAnswer) => {
-    answered.resolve(answer);
-  });
+beforeEach(() => {
+  mock.method(browser.runtime, "sendMessage", async (message: WireRequest) => {
+    const answered = deferred<Reply>();
+    void fakeBrowser.runtime.onMessage.trigger(message, PAGE, (reply: Reply) => {
+      answered.resolve(reply);
+    });
 
-  return await answered.promise;
+    return await answered.promise;
+  });
+});
+
+const leadOn = async (tabId: number | null) => {
+  const { lead } = await ask("open", { tabId });
+
+  return lead;
 };
+
+const heldOnOpening = async () => {
+  const { held } = await ask("open", { tabId: null });
+
+  return held;
+};
+
+const prefsOnOpening = async () => {
+  const { prefs } = await ask("open", { tabId: null });
+
+  return prefs;
+};
+
+const ARTICLE = "https://example.test/file-over-app";
+
+const tabAt = async (url: string) => {
+  const { id } = await browser.tabs.create({ url });
+  assert.ok(id !== undefined);
+
+  return id;
+};
+
+const NO_OUTLINE = { containers: [], tags: [] };
 
 describe("the worker", () => {
   it("sends what waited as it starts where no alarm stands, under the browser's session, and holds the alarm for a call the cloud left unanswered", async () => {
@@ -173,7 +206,7 @@ describe("the worker", () => {
     await browser.alarms.create(SEND_ALARM, { periodInMinutes: 0.5 });
     const { asked } = cloudAnswers();
     startWorker({ storeBuild: false });
-    await ask({ type: "status" });
+    await ask("status");
     assert.deepStrictEqual(asked, [GET_SESSION]);
     await fakeBrowser.alarms.onAlarm.trigger({
       name: SEND_ALARM,
@@ -190,12 +223,12 @@ describe("the worker", () => {
     await keepSave(WAITING);
     const { asked } = cloudAnswers();
     startWorker({ storeBuild: false });
-    await ask({ type: "status" });
+    await ask("status");
     assert.deepStrictEqual(asked, []);
     assert.strictEqual(await alarmStands(), false);
     jarHolds(true);
     jarTells("overwrite");
-    await ask({ type: "status" });
+    await ask("status");
     assert.deepStrictEqual(asked, [GET_SESSION]);
     jarTells("explicit");
     await waitFor(() => {
@@ -207,7 +240,7 @@ describe("the worker", () => {
     jarHolds(true);
     cloudAnswers();
     startWorker({ storeBuild: false });
-    assert.deepStrictEqual(await ask({ type: "status" }), {
+    assert.deepStrictEqual(await ask("status"), {
       account: { email: SESSION.email, libraryUrl: `${SESSION.origin}/library` },
       signInUrl: `${SESSION.origin}/app/sign-in`,
     });
@@ -217,7 +250,7 @@ describe("the worker", () => {
     jarHolds(false);
     const { asked } = cloudAnswers();
     startWorker({ storeBuild: false });
-    assert.deepStrictEqual(await ask({ type: "status" }), {
+    assert.deepStrictEqual(await ask("status"), {
       account: null,
       signInUrl: `${SESSION.origin}/app/sign-in`,
     });
@@ -228,7 +261,7 @@ describe("the worker", () => {
     jarHolds(false);
     cloudAnswers();
     startWorker({ storeBuild: true });
-    assert.deepStrictEqual(await ask({ type: "status" }), {
+    assert.deepStrictEqual(await ask("status"), {
       account: null,
       signInUrl: "https://www.inteligir.com/app/sign-in",
     });
@@ -259,11 +292,11 @@ describe("the worker", () => {
     };
 
     await waitFor(async () => {
-      assert.deepStrictEqual(await ask({ type: "saves" }), parked);
+      assert.deepStrictEqual(await heldOnOpening(), parked);
     });
-    assert.deepStrictEqual(await ask({ opId: WAITING.opId, type: "retry" }), parked);
+    assert.deepStrictEqual(await ask("retry", { opId: WAITING.opId }), parked);
     answer = lands;
-    assert.deepStrictEqual(await ask({ opId: WAITING.opId, type: "retry" }), NONE_HELD);
+    assert.deepStrictEqual(await ask("retry", { opId: WAITING.opId }), NONE_HELD);
     assert.strictEqual(asked.filter((pathname) => pathname === SAVE_LINK).length, 3);
     assert.deepStrictEqual(await queuedSaves(), []);
   });
@@ -274,21 +307,149 @@ describe("the worker", () => {
     cloudAnswers(refusesFull);
     startWorker({ storeBuild: false });
     await waitFor(async () => {
-      const saves = await ask({ type: "saves" });
-      assert.ok("refused" in saves && saves.refused.length === 1);
+      const { refused } = await heldOnOpening();
+      assert.strictEqual(refused.length, 1);
     });
     jarHolds(false);
-    assert.deepStrictEqual(await ask({ type: "saves" }), NONE_HELD);
+    assert.deepStrictEqual(await heldOnOpening(), NONE_HELD);
     jarHolds(true);
-    assert.deepStrictEqual(await ask({ opId: WAITING.opId, type: "discard" }), NONE_HELD);
+    assert.deepStrictEqual(await ask("discard", { opId: WAITING.opId }), NONE_HELD);
     assert.deepStrictEqual(await queuedSaves(), []);
   });
 
   it("asks for a folder, tags and a note before saving until the popup turns that off", async () => {
     startWorker({ storeBuild: false });
-    assert.deepStrictEqual(await ask({ type: "prefs" }), { askFirst: true, folderId: null });
-    const off = { askFirst: false, folderId: null };
-    await ask({ prefs: off, type: "setPrefs" });
-    assert.deepStrictEqual(await ask({ type: "prefs" }), off);
+    assert.deepStrictEqual(await prefsOnOpening(), { askFirst: true, folderId: null });
+    assert.deepStrictEqual(await ask("setPrefs", { askFirst: false }), {
+      askFirst: false,
+      folderId: null,
+    });
+    assert.deepStrictEqual(await prefsOnOpening(), { askFirst: false, folderId: null });
+  });
+
+  it("keeps each setting the popup changes, whichever of its parts changed it first", async () => {
+    startWorker({ storeBuild: false });
+    await Promise.all([ask("setPrefs", { askFirst: false }), ask("setPrefs", { folderId: "f-1" })]);
+    assert.deepStrictEqual(await prefsOnOpening(), { askFirst: false, folderId: "f-1" });
+    await ask("setPrefs", { askFirst: true });
+    assert.deepStrictEqual(await prefsOnOpening(), { askFirst: true, folderId: "f-1" });
+  });
+});
+
+describe("the popup's opening", () => {
+  it("opens on the sign-in line, not a card, for a browser signed in to no account", async () => {
+    await forgetConnection();
+    jarHolds(false);
+    cloudAnswers();
+    startWorker({ storeBuild: false });
+    const tabId = await tabAt(ARTICLE);
+    assert.deepStrictEqual(await ask("open", { tabId }), {
+      held: NONE_HELD,
+      lead: { kind: "said", outcome: { kind: "refused", reason: "not-connected" }, tabId },
+      prefs: { askFirst: true, folderId: null },
+      status: { account: null, signInUrl: `${SESSION.origin}/app/sign-in` },
+    });
+  });
+
+  it("opens the card on the tab's page for an account signed out on the site, whose save waits for its sign-in", async () => {
+    jarHolds(false);
+    cloudAnswers();
+    startWorker({ storeBuild: false });
+    const tabId = await tabAt(ARTICLE);
+    const page = { kind: "page", tabId, title: "", url: ARTICLE };
+    assert.deepStrictEqual(await leadOn(tabId), {
+      draft: null,
+      kind: "card",
+      outline: NO_OUTLINE,
+      page,
+      subject: page,
+    });
+  });
+
+  it("asks the site whose session it is before reading the saves held for that account", async () => {
+    jarHolds(true);
+    await keepSave(WAITING);
+    await browser.alarms.create(SEND_ALARM, { periodInMinutes: 0.5 });
+    await forgetConnection();
+    const { asked } = cloudAnswers();
+    startWorker({ storeBuild: false });
+    const tabId = await tabAt(ARTICLE);
+    const opened = await ask("open", { tabId });
+    assert.deepStrictEqual(opened.held, { refused: [], waiting: 1 });
+    assert.deepStrictEqual(opened.status?.account?.email, SESSION.email);
+    assert.strictEqual(opened.lead.kind, "card");
+    assert.strictEqual(asked[0], GET_SESSION);
+  });
+
+  it("opens the card on what a right-click or a drag handed it, with the tab's page beside it only on that tab", async () => {
+    jarHolds(true);
+    cloudAnswers();
+    mock.method(browser.action, "openPopup", async () => {});
+    startWorker({ storeBuild: false });
+    const tabId = await tabAt(ARTICLE);
+    const elsewhere = await tabAt("https://example.test/elsewhere");
+    const page = { kind: "page", tabId, title: "", url: ARTICLE };
+
+    const link: Subject = {
+      kind: "address",
+      tabId,
+      title: "",
+      url: "https://example.test/linked",
+    };
+
+    assert.ok(await offerCard({ draft: null, subject: link }, undefined));
+    assert.deepStrictEqual(await leadOn(tabId), {
+      draft: null,
+      kind: "card",
+      outline: NO_OUTLINE,
+      page,
+      subject: link,
+    });
+    assert.ok(await offerCard({ draft: null, subject: link }, undefined));
+    assert.partialDeepStrictEqual(await leadOn(elsewhere), {
+      page: null,
+      subject: link,
+    });
+    assert.partialDeepStrictEqual(await leadOn(tabId), { subject: page });
+  });
+
+  it("says a page no save takes, or no tab, can't be saved, and opens no card for it", async () => {
+    jarHolds(true);
+    cloudAnswers();
+    startWorker({ storeBuild: false });
+    const tabId = await tabAt("chrome://settings");
+    const unsupported = { kind: "refused", reason: "unsupported-page" };
+    assert.deepStrictEqual(await leadOn(tabId), {
+      kind: "said",
+      outcome: unsupported,
+      tabId,
+    });
+    await ask("setPrefs", { askFirst: false });
+    assert.deepStrictEqual(await leadOn(null), {
+      kind: "said",
+      outcome: unsupported,
+      tabId: null,
+    });
+  });
+
+  it("opens the card an area hands back with the folder, tags and note the card had before the drag", async () => {
+    jarHolds(true);
+    cloudAnswers();
+    mock.method(browser.action, "openPopup", async () => {});
+    startWorker({ storeBuild: false });
+    const tabId = await tabAt(ARTICLE);
+    const draft = { note: "for the essay", parentId: "f-1", tags: ["essays"] };
+
+    const shot: Subject = {
+      dataUrl: "data:image/png;base64,iVBORw0KGgo=",
+      kind: "picture",
+      name: "shot.png",
+      source: "area",
+      tabId,
+      title: "Screenshot of File over app",
+    };
+
+    assert.ok(await offerCard({ draft, subject: shot }, undefined));
+    assert.partialDeepStrictEqual(await leadOn(tabId), { draft, kind: "card", subject: shot });
   });
 });

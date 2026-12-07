@@ -128,7 +128,7 @@ asked, asking nothing more. The person meets it in the panel's
 Agent tab and switches it in Settings › Account
 (`apps/web/src/library/agent/agent-panel.tsx`); "The agent has used today's
 allowance" is its `AGENT_BUDGET` refusal, and "at capacity for today" its
-`SERVICE_UNAVAILABLE` once every account's day is spent. Not a **connected
+`SERVICE_UNAVAILABLE` with reason `capacity` once every account's day is spent. Not a **connected
 assistant**.
 
 **turn** — one message to the **built-in agent** and the work it does until
@@ -152,7 +152,8 @@ every device shows it: a row of `agent_thread` over one eve session at a time,
 and its events as rows of `agent_thread_event`
 (`packages/service/src/agent/agent-sessions.ts`), which a device follows as one
 stream, the reply drawn as it is written (`packages/service/src/agent/relay.ts`).
-Deleting one hides it at once and ends its eve session after. The panel calls it
+Deleting one hides it and drops what it said at once, ends its eve session
+after, and keeps its id a week for the devices yet to ask. The panel calls it
 a conversation.
 
 ## The library
@@ -168,8 +169,9 @@ agent's lists. Not a doc or a file on disk.
 **kind** — what an item is: `note`, `link`, `video`, `audio`, `image`, `pdf`
 or `file` (`ITEM_KINDS` in `@repo/contract/items/item-kind`). A saved file's is
 its type's, a saved url's `kindForUrl`'s, and an imported markdown file's its
-`kind:` key, a missing or unknown one a note. `link`, `video` and `audio` are
-the url kinds, the only ones a **fill** reads.
+`kind:` key where its address or the file it holds proves it (`kindHolds`), a
+missing, unknown or unproven one a note. `link`, `video` and `audio` are the
+url kinds, the only ones a **fill** reads.
 
 **note** — an item of kind `note`, what a person writes (New note, the Notes
 chip). A saved page, a picture or a PDF is an item, never a note.

@@ -9,7 +9,13 @@ import type { LibraryToolName, WebToolName } from "@repo/contract/library/agent-
 import type { THREAD_STATUSES, threadEventRowSchema } from "@repo/contract/library/library-wire";
 import { refusalText } from "@repo/contract/rpc/refusal-text";
 import { z } from "zod";
-import { AgentBudgetError, AgentUnavailableError, isOrpcError } from "@repo/contract/rpc/v1-errors";
+import {
+  AGENT_UNAVAILABLE_TEXT,
+  AgentBudgetError,
+  AgentUnavailableError,
+  agentUnavailableSchema,
+  isOrpcError,
+} from "@repo/contract/rpc/v1-errors";
 
 type ThreadEventRow = z.infer<typeof threadEventRowSchema>;
 
@@ -112,17 +118,21 @@ export const sendRefusalWords = (cause: unknown, nowMs: number) => {
     return callRefusalWords(cause);
   }
 
-  const named = resetsAtSchema.safeParse(cause.data);
-  const resetsAt = named.success ? named.data.resetsAt : null;
-
   if (cause.code === AgentBudgetError.code) {
-    return `The agent has used today’s allowance.${backAt(resetsAt, nowMs)}`;
+    const named = resetsAtSchema.safeParse(cause.data);
+
+    return `The agent has used today’s allowance.${backAt(named.data?.resetsAt ?? null, nowMs)}`;
   }
 
-  if (cause.code === AgentUnavailableError.code) {
-    return resetsAt === null
-      ? "The built-in agent is off or can’t be reached right now. You can turn it on in Settings."
-      : `The built-in agent is at capacity for today.${backAt(resetsAt, nowMs)}`;
+  const unavailable =
+    cause.code === AgentUnavailableError.code ? agentUnavailableSchema.safeParse(cause.data) : null;
+
+  if (unavailable?.success === true) {
+    const said = AGENT_UNAVAILABLE_TEXT[unavailable.data.reason];
+
+    return unavailable.data.reason === "capacity"
+      ? `${said}${backAt(unavailable.data.resetsAt, nowMs)}`
+      : said;
   }
 
   return callRefusalWords(cause);
@@ -137,23 +147,27 @@ type ToolUse = {
   | { readonly kind: "running" }
   | { readonly kind: "done" }
   | { readonly kind: "failed"; readonly message: string }
+  | { readonly kind: "stopped" }
 );
 
-const toolUseNext = (
-  use: ToolUse,
-  { isError, summary }: Extract<AgentEvent, { type: "agent.tool_result" }>,
-) => {
+type CallEnd = Extract<AgentEvent, { type: "agent.tool_result" | "turn.ended" }>;
+
+const toolUseNext = (use: ToolUse, event: CallEnd) => {
   if (use.kind !== "running") {
     return null;
   }
 
   const { label, name, reads, toolUseId } = use;
 
+  if (event.type === "turn.ended") {
+    return { kind: "stopped", label, name, reads, toolUseId } satisfies ToolUse;
+  }
+
   return (
-    isError
-      ? { kind: "failed", label, message: summary, name, reads, toolUseId }
+    event.isError
+      ? { kind: "failed", label, message: event.summary, name, reads, toolUseId }
       : { kind: "done", label, name, reads, toolUseId }
-  ) satisfies ToolUse | null;
+  ) satisfies ToolUse;
 };
 
 interface WorkNote {
@@ -187,14 +201,15 @@ interface Run {
 
 interface Conversation {
   readonly blocks: readonly ThreadBlock[];
-  readonly underWay: boolean;
+  readonly status: ThreadStatus;
 }
 
 export const conversationOf = (rows: readonly ThreadEventRow[], draft: string) => {
   const uses = new Map<string, ToolUse>();
+  const running = new Set<string>();
   const drafts: (Run | EntryBlock)[] = [];
   let run: Run | null = null;
-  let underWay = false;
+  let status: ThreadStatus = "idle";
 
   const openRun = (key: string) => {
     const opened: Run = { key, kind: "run", notes: [], useIds: [] };
@@ -225,6 +240,7 @@ export const conversationOf = (rows: readonly ThreadEventRow[], draft: string) =
             reads: readsOnly(name),
             toolUseId,
           });
+          running.add(toolUseId);
           run.useIds.push(toolUseId);
         }
 
@@ -237,21 +253,33 @@ export const conversationOf = (rows: readonly ThreadEventRow[], draft: string) =
 
         if (next !== null) {
           uses.set(event.toolUseId, next);
+          running.delete(event.toolUseId);
         }
 
         break;
       }
 
       case "turn.ended": {
+        for (const toolUseId of running) {
+          const use = uses.get(toolUseId);
+          const next = use === undefined ? null : toolUseNext(use, event);
+
+          if (next !== null) {
+            uses.set(toolUseId, next);
+          }
+        }
+
+        running.clear();
+
         run = null;
-        underWay = false;
+        status = "idle";
         drafts.push({ entry, key: eventId, kind: "entry" });
         break;
       }
 
       case "user.message": {
         run = null;
-        underWay = true;
+        status = "running";
         drafts.push({ entry, key: eventId, kind: "entry" });
         break;
       }
@@ -290,6 +318,6 @@ export const conversationOf = (rows: readonly ThreadEventRow[], draft: string) =
 
   return {
     blocks: draft === "" ? blocks : [...blocks, { key: "draft", kind: "draft", text: draft }],
-    underWay,
+    status,
   } satisfies Conversation;
 };

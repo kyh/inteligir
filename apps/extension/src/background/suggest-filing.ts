@@ -6,9 +6,9 @@ import { deriveBody } from "@repo/contract/library/derive-item";
 import { FILING_TEXT_MAX } from "@repo/contract/rpc/library-contract";
 import { readHtml } from "@repo/page-reader/read-html";
 
-import type { CapturedPage } from "../capture/captured-page.ts";
-import { NO_SUGGESTION } from "../messages.ts";
-import type { Subject, Suggestion } from "../messages.ts";
+import type { CapturedPage } from "#/capture/captured-page.ts";
+import { NO_SUGGESTION } from "#/messages.ts";
+import type { Subject, Suggestion } from "#/messages.ts";
 import type { Cloud, FilingAsk } from "./cloud.ts";
 
 export interface SuggestDeps {

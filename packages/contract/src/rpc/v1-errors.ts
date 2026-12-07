@@ -59,8 +59,24 @@ export const AgentBudgetError = error("AGENT_BUDGET", {
   message: "The agent has used today's allowance.",
 });
 
+export const agentUnavailableSchema = z.discriminatedUnion("reason", [
+  z.object({ reason: z.literal("off") }),
+  z.object({ reason: z.literal("unreachable") }),
+  z.object({ reason: z.literal("rejected") }),
+  z.object({ reason: z.literal("capacity"), resetsAt: z.number().int().nonnegative() }),
+]);
+
+export type AgentUnavailable = z.infer<typeof agentUnavailableSchema>;
+
+export const AGENT_UNAVAILABLE_TEXT = {
+  capacity: "The built-in agent is at capacity for today.",
+  off: "The built-in agent is off. You can turn it on in Settings.",
+  rejected: "The built-in agent couldn’t take that message.",
+  unreachable: "The built-in agent can’t be reached right now.",
+} satisfies Record<AgentUnavailable["reason"], string>;
+
 export const AgentUnavailableError = error("SERVICE_UNAVAILABLE", {
-  data: z.object({ resetsAt: z.number().int().nonnegative() }).optional(),
+  data: agentUnavailableSchema,
   message: "The agent can't be reached right now.",
 });
 

@@ -110,19 +110,32 @@ describe("the phone's copy of the library's files", () => {
     assert.deepStrictEqual(asked, [SHA_B], "what the phone sent is never downloaded");
   });
 
-  it("answers nothing for a file the cloud holds none of, or cannot be reached for", async () => {
+  it("answers nothing for a file the cloud holds none of, and fails one it cannot reach until it can", async () => {
+    const asked: string[] = [];
+    let down = true;
+
     const { cache } = cacheOver({
       download: async (sha) => {
-        if (sha === SHA_B) {
+        asked.push(sha);
+
+        if (down) {
           throw new TypeError("the network is down");
         }
 
-        return await Promise.resolve(null);
+        return await Promise.resolve(
+          sha === SHA_B ? servedFile(bytesOf(24, pngHead(640, 400))) : null,
+        );
       },
     });
 
+    await assert.rejects(cache.fileUri(SHA_B), /the network is down/u);
+    await assert.rejects(cache.coverUri(SHA_B), /the network is down/u);
+    await assert.rejects(cache.heldFile(SHA_B), /the network is down/u);
+
+    down = false;
     assert.strictEqual(await cache.fileUri(SHA_A), null);
-    assert.strictEqual(await cache.fileUri(SHA_B), null);
+    assert.strictEqual(await cache.coverUri(SHA_B), `memory://${SHA_B}`, "asked again");
+    assert.deepStrictEqual(asked, [SHA_B, SHA_B, SHA_B, SHA_A, SHA_B]);
   });
 
   it("fetches a file the OS purged again", async () => {

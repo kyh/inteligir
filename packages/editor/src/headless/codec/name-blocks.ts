@@ -9,7 +9,7 @@ import { libraryJsonOf, namedBlockJson } from "./read-blocks.ts";
 import type { DraftBlock } from "./read-blocks.ts";
 import { isText, leaf, marksOf } from "./slate-leaves.ts";
 
-export interface NamedBlocks {
+interface NamedBlocks {
   readonly blocks: readonly LibraryBlock[];
   readonly refused: number;
 }

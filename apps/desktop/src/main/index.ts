@@ -30,9 +30,21 @@ const showsSite = (window: BrowserWindow) => {
   }
 };
 
+const live = () => (mainWindow !== null && !mainWindow.isDestroyed() ? mainWindow : null);
+
 const send = <E extends BridgeEvent>(event: E, payload: EventPayloads[E]) => {
-  if (mainWindow && !mainWindow.isDestroyed() && showsSite(mainWindow)) {
-    mainWindow.webContents.send(channelOf(event), payload);
+  const window = live();
+
+  if (window !== null && showsSite(window)) {
+    window.webContents.send(channelOf(event), payload);
+  }
+};
+
+const reveal = () => {
+  const window = live();
+
+  if (window !== null) {
+    showWindow(window);
   }
 };
 
@@ -95,18 +107,22 @@ const start = async () => {
   }
 
   installMenu(() => {
-    if (mainWindow) {
-      reloadWindow(mainWindow, SITE_URL);
+    const window = live();
+
+    if (window !== null) {
+      reloadWindow(window, SITE_URL);
     }
   });
 
-  mainWindow = createMainWindow({ appUrl: SITE_URL, quitting: () => quitting, title: APP_NAME });
-
-  const reveal = () => {
-    if (mainWindow) {
-      showWindow(mainWindow);
-    }
-  };
+  mainWindow = createMainWindow({
+    appUrl: SITE_URL,
+    quitting: () => quitting,
+    stayed: () => {
+      quitting = false;
+      updater.stayed();
+    },
+    title: APP_NAME,
+  });
 
   app.on("activate", reveal);
   app.on("second-instance", reveal);

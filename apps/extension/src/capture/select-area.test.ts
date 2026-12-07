@@ -62,11 +62,8 @@ describe("an area dragged over", () => {
     assert.ok(shade.textContent.includes(AREA_HINT));
     drag(shade, [300, 200], [100, 50]);
     assert.deepStrictEqual(await picked, {
-      height: 150,
-      viewportWidth: VIEWPORT_WIDTH,
-      width: 200,
-      x: 100,
-      y: 50,
+      kind: "picked",
+      pick: { height: 150, viewportWidth: VIEWPORT_WIDTH, width: 200, x: 100, y: 50 },
     });
     assert.strictEqual(hostOf(doc), null);
   });
@@ -77,17 +74,31 @@ describe("an area dragged over", () => {
     const shade = overlay(doc);
     drag(shade, [10, 10], [12, 11]);
     drag(shade, [10, 10], [60, 40]);
-    assert.partialDeepStrictEqual(await picked, { height: 30, width: 50 });
+    assert.partialDeepStrictEqual(await picked, { pick: { height: 30, width: 50 } });
   });
 
-  it("answers nothing as Esc is pressed, and stops listening to the page's keys", async () => {
+  it("answers cancelled as Esc is pressed, and stops listening to the page's keys", async () => {
     const { doc, win } = tab();
     const picked = selectArea(doc, win);
     overlay(doc);
     win.dispatchEvent(escape());
-    assert.strictEqual(await picked, null);
+    assert.deepStrictEqual(await picked, { kind: "cancelled" });
     const later = escape();
     win.dispatchEvent(later);
     assert.strictEqual(later.defaultPrevented, false);
+  });
+
+  it("answers cancelled at once on a tab already selecting, and leaves the first overlay alone", async () => {
+    const { doc, drag, win } = tab();
+    const first = selectArea(doc, win);
+    const shade = overlay(doc);
+    assert.deepStrictEqual(await selectArea(doc, win), { kind: "cancelled" });
+    assert.strictEqual(
+      [...doc.documentElement.children].filter((child) => child.tagName === "DIV").length,
+      1,
+    );
+    drag(shade, [10, 10], [60, 40]);
+    assert.partialDeepStrictEqual(await first, { kind: "picked" });
+    assert.strictEqual(hostOf(doc), null);
   });
 });

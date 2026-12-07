@@ -17,9 +17,9 @@ import type {
   PageSave,
   Saved,
   Suggested,
-} from "../cloud.ts";
-import type { Connection } from "../connection.ts";
-import type { Session, SignIn } from "../sign-in.ts";
+} from "#/background/cloud.ts";
+import type { Connection } from "#/background/connection.ts";
+import type { Session, SignIn } from "#/background/sign-in.ts";
 
 export const SESSION: Session = {
   bearer: "session-token.signature",
@@ -78,6 +78,7 @@ export const fakeCloud = (script: {
   save?: Answer<Saved>;
   saveLink?: Answer<Saved>;
   createFile?: Answer<Pick<Saved, "item">>;
+  organize?: Answer<Awaited<ReturnType<Cloud["organize"]>>>;
   outline?: Answer<Outlined>;
   suggest?: Answer<Suggested>;
   upload?: Answer<Response>;
@@ -98,7 +99,7 @@ export const fakeCloud = (script: {
       organize: async (input) => {
         fake.organized.push(input);
 
-        return { items: [] };
+        return await (script.organize ?? (async () => ({ items: [] })))();
       },
       outline: async () =>
         await (script.outline ?? (async () => ({ containers: [], tags: [], views: [] })))(),

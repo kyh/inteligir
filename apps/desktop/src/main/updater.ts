@@ -1,7 +1,7 @@
 import electronUpdater from "electron-updater";
 
 import type { UpdateState } from "../shared/bridge.ts";
-import { apply, percentOf, wire } from "./update-session.ts";
+import { sessionAfter, percentOf, wire } from "./update-session.ts";
 import type { Phase, UpdateEvent } from "./update-session.ts";
 
 const messageOf = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause));
@@ -9,7 +9,9 @@ const messageOf = (cause: unknown) => (cause instanceof Error ? cause.message : 
 /**
  * The update flow the page drives, one phase moved by one pure step (`update-session.ts`). Nothing
  * moves without the person: the page checks when it loads, and the download and the restart each
- * wait for a click.
+ * wait for a click. `installing` hears when the phase enters and leaves installing, so the quit
+ * flag is set before `quitAndInstall` (whose `before-quit` comes late) and let go when the install
+ * fails or the page keeps the window.
  */
 export const createUpdater = (
   enabled: boolean,
@@ -18,22 +20,17 @@ export const createUpdater = (
 ) => {
   const { autoUpdater } = electronUpdater;
   let phase: Phase = { kind: "idle" };
-  let quitting = false;
-
-  const installFailed = (message: string) => {
-    if (quitting) {
-      quitting = false;
-      installing(false);
-    }
-
-    step({ kind: "install-failed", message });
-  };
 
   const step = (event: UpdateEvent) => {
-    const before = wire(phase);
-    const next = apply(phase, event);
+    const was = phase;
+    const before = wire(was);
+    const next = sessionAfter(was, event);
     ({ phase } = next);
     const after = wire(phase);
+
+    if ((was.kind === "installing") !== (phase.kind === "installing")) {
+      installing(phase.kind === "installing");
+    }
 
     if (JSON.stringify(after) !== JSON.stringify(before)) {
       announce(after);
@@ -48,7 +45,7 @@ export const createUpdater = (
       step({ kind: "progress", percent: percentOf(progress.percent) });
     });
     autoUpdater.on("error", (error) => {
-      installFailed(error.message);
+      step({ kind: "install-failed", message: error.message });
     });
   }
 
@@ -94,13 +91,10 @@ export const createUpdater = (
 
     if (work === "install") {
       setImmediate(() => {
-        quitting = true;
-        installing(true);
-
         try {
           autoUpdater.quitAndInstall();
         } catch (error: unknown) {
-          installFailed(messageOf(error));
+          step({ kind: "install-failed", message: messageOf(error) });
         }
       });
     }
@@ -108,5 +102,9 @@ export const createUpdater = (
     return state;
   };
 
-  return { check, download, install };
+  const stayed = () => {
+    step({ kind: "install-stayed" });
+  };
+
+  return { check, download, install, stayed };
 };

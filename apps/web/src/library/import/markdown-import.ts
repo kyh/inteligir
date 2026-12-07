@@ -160,7 +160,7 @@ const settleDocs = async (cell: ImportCell, docs: readonly PlannedDoc[]) =>
     });
   });
 
-export const readMarkdownZip: ImportReader = async (file, cell, tally, heard) => {
+export const readMarkdownZip: ImportReader = async (file, cell, progress) => {
   const listing = await listZip(file);
 
   if (listing === null) {
@@ -179,14 +179,28 @@ export const readMarkdownZip: ImportReader = async (file, cell, tally, heard) =>
   const unwrapped = unwrapExport(listing);
   const held = await heldFiles(cell, unwrapped);
 
-  const reads = await inPool(unwrapped, PATHS_AT_ONCE, async (listed) => ({
-    entry: listed.entry,
-    read: await readListed(cell, held, listed),
-  }));
+  const sentUp = ({ path }: Listed) => importPathKind(path) === "file" && !held.has(path);
+  const toKeep = unwrapped.filter(sentUp).length;
+  let kept = 0;
+
+  if (toKeep > 0) {
+    progress.keeping(kept, toKeep);
+  }
+
+  const reads = await inPool(unwrapped, PATHS_AT_ONCE, async (listed) => {
+    const read = await readListed(cell, held, listed);
+
+    if (sentUp(listed)) {
+      kept += 1;
+      progress.keeping(kept, toKeep);
+    }
+
+    return { entry: listed.entry, read };
+  });
 
   for (const { entry, read } of reads) {
     if (read === "unreadable") {
-      tally.unreadable += 1;
+      progress.counted({ unreadable: 1 });
     } else if (read !== "skipped") {
       entries.push(read);
 
@@ -198,14 +212,13 @@ export const readMarkdownZip: ImportReader = async (file, cell, tally, heard) =>
 
   const plan = planImport(entries, ids);
   const settled = await settleDocs(cell, plan.docs);
-  tally.total = settled.length;
-  heard();
+  progress.planned(settled.length);
   const reader = openPlan({ docs: settled.map(({ doc }) => doc), files: plan.files });
-  const batcher = createBatcher(cell, tally, heard);
+  const batcher = createBatcher(cell, progress);
 
   for (const { doc, standing } of settled) {
     if (standing === "held") {
-      tally.alreadySaved += 1;
+      progress.counted({ alreadySaved: 1 });
     } else if (standing === "deleted") {
       await batcher.add({ id: doc.itemId, kind: "restore" });
     } else {
@@ -221,7 +234,7 @@ export const readMarkdownZip: ImportReader = async (file, cell, tally, heard) =>
             });
 
       if (read?.ok === true) {
-        tally.unreadable += read.read.item.leftOut;
+        progress.counted({ unreadable: read.read.item.leftOut });
         await batcher.add({
           blocks: [...read.read.item.blocks],
           cover: null,
@@ -231,7 +244,7 @@ export const readMarkdownZip: ImportReader = async (file, cell, tally, heard) =>
           kind: "new",
         });
       } else {
-        tally.unreadable += 1;
+        progress.counted({ unreadable: 1 });
       }
     }
   }
@@ -253,8 +266,7 @@ export const readMarkdownZip: ImportReader = async (file, cell, tally, heard) =>
     Date.now(),
   );
 
-  tally.total = settled.length + fileItems.length;
-  heard();
+  progress.planned(settled.length + fileItems.length);
 
   for (const item of fileItems) {
     await batcher.add({

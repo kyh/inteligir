@@ -6,12 +6,10 @@ import type { DbExecutor, Tx } from "@repo/db/drizzle-client";
 import { changeSet } from "@repo/db/library-schema";
 import { and, desc, eq, isNull, lt, notExists } from "drizzle-orm";
 import { activeTurn, call, runs } from "eve/events";
-import type { AnyColumn } from "drizzle-orm";
 import type { Fact, Progress, SessionView, TurnSettled } from "eve/events";
 import type { ToolModelOutput } from "eve/tools";
 
 import { sealTurnSet } from "../library/turn-sets.ts";
-import { takeLibraryHead } from "../library/library-store.ts";
 import type { TurnStop, UsageAt } from "../agent/agent-limits.ts";
 import { AGENT_TURN_STEPS, bookTurn, chargeSpend } from "../agent/agent-limits.ts";
 import { agentEnabled, filingRulesFor } from "../agent/agent-preference.ts";
@@ -21,10 +19,12 @@ import { AGENT_TOOLS, callAgentTool } from "./agent-tools.ts";
 import type { TurnAt } from "../agent/agent-threads.ts";
 import {
   keepTurn,
-  moveThread,
+  openTurnOf,
   stampTurnStop,
+  threadFollowsTurns,
   threadOf,
   turnIs,
+  turnMoved,
   turnOf,
 } from "../agent/agent-threads.ts";
 import { eveCallerOf } from "../agent/eve-admission.ts";
@@ -98,9 +98,7 @@ const keepEvent = async (executor: DbExecutor, at: EventAt, event: AgentEvent, n
 };
 
 const startTurn = async (at: TurnAt, now: number) => {
-  const { accountId, threadId } = at;
-  await db.transaction(async (tx) => {
-    await moveThread(tx, accountId, threadId, { status: "running", updatedAt: now });
+  await turnMoved(at, now, async (tx) => {
     await keepTurn(tx, at, now);
   });
 };
@@ -112,8 +110,7 @@ const settleTurn = async (
   now: number,
 ) => {
   const { accountId, threadId } = at;
-  await db.transaction(async (tx) => {
-    await moveThread(tx, accountId, threadId, { status: "idle", updatedAt: now });
+  await turnMoved(at, now, async (tx) => {
     const turn = await turnOf(tx, at);
 
     if (turn === null) {
@@ -177,19 +174,6 @@ export const recordEveFact = async ({ at: now, auth, event, position }: Recorded
 
 const TURN_STRANDED_MS = 60 * 60 * 1000;
 
-const openTurnOf = (accountId: AnyColumn, threadId: AnyColumn, number?: AnyColumn) =>
-  db
-    .select({ number: agentTurn.number })
-    .from(agentTurn)
-    .where(
-      and(
-        eq(agentTurn.accountId, accountId),
-        eq(agentTurn.threadId, threadId),
-        number === undefined ? undefined : eq(agentTurn.number, number),
-        isNull(agentTurn.settledAt),
-      ),
-    );
-
 const STRANDED_BATCH = 100;
 
 const pastKept = async (tx: Tx, at: TurnAt) => {
@@ -212,9 +196,8 @@ const pastKept = async (tx: Tx, at: TurnAt) => {
 };
 
 const settleStranded = async (at: TurnAt, now: number) =>
-  await db.transaction(async (tx) => {
+  await turnMoved(at, now, async (tx) => {
     const { accountId, threadId } = at;
-    await moveThread(tx, accountId, threadId, { status: "idle", updatedAt: now });
 
     const [settled] = await tx
       .update(agentTurn)
@@ -236,23 +219,6 @@ const settleStranded = async (at: TurnAt, now: number) =>
 
     return true;
   });
-
-const idleUnheld = async (accountId: string, threadId: string, now: number) => {
-  await db.transaction(async (tx) => {
-    const seq = await takeLibraryHead(tx, accountId);
-    await tx
-      .update(agentThread)
-      .set({ seq, status: "idle", updatedAt: now })
-      .where(
-        and(
-          eq(agentThread.accountId, accountId),
-          eq(agentThread.id, threadId),
-          eq(agentThread.status, "running"),
-          notExists(openTurnOf(agentThread.accountId, agentThread.id)),
-        ),
-      );
-  });
-};
 
 export const settleStrandedTurns = async (now: number) => {
   const stranded = await db
@@ -287,7 +253,7 @@ export const settleStrandedTurns = async (now: number) => {
     .limit(STRANDED_BATCH);
 
   for (const { accountId, id } of unheld) {
-    await idleUnheld(accountId, id, now);
+    await threadFollowsTurns({ accountId, threadId: id }, now);
   }
 
   const sealed = await db

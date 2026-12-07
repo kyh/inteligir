@@ -8,7 +8,6 @@ import { db } from "@repo/db/drizzle-client";
 import { z } from "zod";
 
 import { withArticle } from "../library/article-body.ts";
-import { foldReading } from "../library/library-change-sets.ts";
 import { landItem } from "../library/library-landing.ts";
 import { readItemRow, readItemWhole } from "../library/library-rows.ts";
 import type { StoredItem } from "../library/library-rows.ts";
@@ -124,13 +123,6 @@ const landOnce = async (writer: LibraryWriter, job: FillJob, landing: FillLandin
 
       const { body, fields } = landedOn(whole, landing, scope.now);
       await landItem(scope, { before: whole.item, body, fields, itemId: job.itemId });
-      await foldReading(scope, {
-        after: fields,
-        before: whole.item.fields,
-        itemId: job.itemId,
-        versionAfter: body === null ? whole.bodyVersion : whole.bodyVersion + 1,
-        versionBefore: whole.bodyVersion,
-      });
 
       return landing.kind === "failed" ? "failed" : "filled";
     },

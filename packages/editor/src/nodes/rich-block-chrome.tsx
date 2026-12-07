@@ -51,19 +51,25 @@ export const DegradedPayloadView = ({ reason, value }: { reason: string; value: 
   </div>
 );
 
+const PAYLOAD_BUTTON_CLASS =
+  "rounded-md px-2 py-0.5 text-body text-muted-foreground hover:text-foreground";
+
 const PayloadEditor = ({
-  initial,
   onCancel,
   onSave,
+  stored,
   validate,
 }: {
-  initial: string;
+  stored: string;
   onCancel: () => void;
   validate: (value: string) => string | null;
   onSave: (value: string) => void;
 }) => {
-  const [value, setValue] = useState(initial);
-  const [refusal, setRefusal] = useState<string | null>(null);
+  const [draft, setDraft] = useState<{ over: string; text: string } | null>(null);
+  const [refused, setRefused] = useState<{ reason: string; text: string } | null>(null);
+  const value = draft?.text ?? stored;
+  const stale = draft !== null && draft.over !== stored && draft.text !== stored;
+  const refusal = refused?.text === value ? refused.reason : null;
 
   return (
     <div className="p-2">
@@ -77,33 +83,44 @@ const PayloadEditor = ({
           refusal === null ? "border-border" : "border-destructive",
         )}
         onChange={(event) => {
-          setValue(event.target.value);
-          setRefusal(null);
+          setDraft({ over: draft?.over ?? stored, text: event.target.value });
         }}
       />
       {refusal === null ? null : <p className="pt-1 text-body text-destructive">{refusal}</p>}
+      {stale ? (
+        <p className="pt-1 text-body text-amber-600 dark:text-amber-500">
+          This block changed while you were editing it.
+        </p>
+      ) : null}
       <div className="flex justify-end gap-2 pt-1.5">
-        <button
-          type="button"
-          className="rounded-md px-2 py-0.5 text-body text-muted-foreground hover:text-foreground"
-          onClick={onCancel}
-        >
+        <button type="button" className={PAYLOAD_BUTTON_CLASS} onClick={onCancel}>
           Cancel
         </button>
+        {stale ? (
+          <button
+            type="button"
+            className={PAYLOAD_BUTTON_CLASS}
+            onClick={() => {
+              setDraft(null);
+            }}
+          >
+            Reload
+          </button>
+        ) : null}
         <button
           type="button"
           className="rounded-md bg-primary px-2 py-0.5 text-body text-primary-foreground"
           onClick={() => {
-            const verdict = validate(value);
+            const reason = validate(value);
 
-            if (verdict === null) {
+            if (reason === null) {
               onSave(value);
             } else {
-              setRefusal(verdict);
+              setRefused({ reason, text: value });
             }
           }}
         >
-          Save
+          {stale ? "Save anyway" : "Save"}
         </button>
       </div>
     </div>
@@ -165,7 +182,7 @@ export const RichBlock = <T,>({
     if (shown === "raw") {
       return (
         <PayloadEditor
-          initial={value}
+          stored={value}
           validate={(next) => {
             const verdict = parse(next);
 

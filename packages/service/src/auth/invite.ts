@@ -4,6 +4,7 @@ import {
   signUpRequestSchema,
 } from "@repo/contract/account/account-schema";
 import type { SignUpRequest } from "@repo/contract/account/account-schema";
+import { verifyOAuthQueryParams } from "@better-auth/oauth-provider";
 import { APIError } from "better-auth/api";
 import type { z } from "zod";
 
@@ -77,13 +78,28 @@ export const handleSignUpCode = async (request: Request) => {
   return Response.json({ sent: true });
 };
 
+const liveOAuthQuery = async (oauthQuery: string | undefined) => {
+  if (oauthQuery === undefined) {
+    return {};
+  }
+
+  const { secret } = await getSignUpAuth().$context;
+
+  return (await verifyOAuthQueryParams(oauthQuery, secret)) ? { oauth_query: oauthQuery } : {};
+};
+
 const forwardSignUp = async (request: Request, body: SignUpRequest) => {
   const headers = new Headers(request.headers);
   headers.delete("content-length");
   headers.set("content-type", "application/json");
 
   const forwarded = new Request(new URL("/api/auth/sign-in/email-otp", request.url), {
-    body: JSON.stringify({ email: body.email, name: body.name, otp: body.code }),
+    body: JSON.stringify({
+      email: body.email,
+      name: body.name,
+      otp: body.code,
+      ...(await liveOAuthQuery(body.oauthQuery)),
+    }),
     headers,
     method: "POST",
   });

@@ -1,10 +1,10 @@
 import type { JsonValue } from "@repo/contract/library/canonical-json";
 import { ROUTINES_MAX, routineWhenSchema } from "@repo/contract/library/routines";
 import type { RoutineInput, RoutineRow, RoutineRun } from "@repo/contract/library/routines";
-import { agentRoutine, agentRoutineRun } from "@repo/db/agent-schema";
+import { agentRoutine, agentRoutineRun, agentThread } from "@repo/db/agent-schema";
 import { db } from "@repo/db/drizzle-client";
 import type { DbExecutor } from "@repo/db/drizzle-client";
-import { and, asc, count, desc, eq, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, getColumns, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { recordState } from "../library/change-set-state.ts";
@@ -15,6 +15,14 @@ import type { WriteScope } from "../library/library-store.ts";
 import { nextRunAfter } from "./routine-schedule.ts";
 
 export type RoutineRecord = typeof agentRoutine.$inferSelect;
+
+const runWithLiveThread = { ...getColumns(agentRoutineRun), threadId: agentThread.id };
+
+const liveThread = and(
+  eq(agentThread.accountId, agentRoutineRun.accountId),
+  eq(agentThread.id, agentRoutineRun.threadId),
+  isNull(agentThread.deletedAt),
+);
 
 type RunRecord = typeof agentRoutineRun.$inferSelect;
 
@@ -54,8 +62,9 @@ export const routineOf = async (accountId: string, id: string, executor: DbExecu
 
 const lastRunsOf = async (accountId: string, executor: DbExecutor) => {
   const runs = await executor
-    .selectDistinctOn([agentRoutineRun.routineId])
+    .selectDistinctOn([agentRoutineRun.routineId], runWithLiveThread)
     .from(agentRoutineRun)
+    .leftJoin(agentThread, liveThread)
     .where(eq(agentRoutineRun.accountId, accountId))
     .orderBy(agentRoutineRun.routineId, desc(agentRoutineRun.at));
 
@@ -64,8 +73,9 @@ const lastRunsOf = async (accountId: string, executor: DbExecutor) => {
 
 const answerOf = async (routine: RoutineRecord, executor: DbExecutor) => {
   const [lastRun] = await executor
-    .select()
+    .select(runWithLiveThread)
     .from(agentRoutineRun)
+    .leftJoin(agentThread, liveThread)
     .where(
       and(
         eq(agentRoutineRun.accountId, routine.accountId),
@@ -98,8 +108,9 @@ export const listRoutines = async (accountId: string) =>
 
 export const listRoutineRuns = async (accountId: string, id: string, limit: number) => {
   const runs = await db
-    .select()
+    .select(runWithLiveThread)
     .from(agentRoutineRun)
+    .leftJoin(agentThread, liveThread)
     .where(and(eq(agentRoutineRun.accountId, accountId), eq(agentRoutineRun.routineId, id)))
     .orderBy(desc(agentRoutineRun.at))
     .limit(limit);

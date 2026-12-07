@@ -3,12 +3,14 @@ import { inLibraryQueue, LIBRARY_WRITES } from "@repo/client/library-cache";
 import type { V1Queries } from "@repo/client/library-cache";
 import { keptFileType } from "@repo/contract/items/item-kind";
 import { organized } from "@repo/contract/library/cell-rules";
+import { ItemTree } from "@repo/contract/library/item-tree";
 import { applyPropertyOps, mergeListField } from "@repo/contract/library/field-ops";
 import type { PropertyOp } from "@repo/contract/library/field-ops";
 import type { LibraryItemFields } from "@repo/contract/library/library-item";
 import type { LibraryBlock } from "@repo/contract/library/library-nodes";
 import { refusalText } from "@repo/contract/rpc/refusal-text";
 import type { V1Client } from "@repo/contract/rpc/v1-contract";
+import { plural } from "@repo/ui/lib/plural";
 import { toast } from "@repo/ui/lib/toast";
 import { mutationOptions, notifyManager } from "@tanstack/react-query";
 import type {
@@ -309,13 +311,7 @@ const containersAfter = (scopes: ScopesAnswer, op: ContainerOp) => {
     }
 
     case "delete": {
-      const gone = new Set([op.id]);
-
-      for (const held of scopes.containers) {
-        if (held.parentId !== null && gone.has(held.parentId)) {
-          gone.add(held.id);
-        }
-      }
+      const gone = new ItemTree(scopes.containers).subtree(op.id);
 
       return {
         ...scopes,
@@ -347,6 +343,24 @@ interface EditedPdf {
   readonly id: string;
 }
 
+const readAgainAfter = (queued: boolean, reads: readonly QueryKey[]) =>
+  (async (_data, _error, _input, _held, { client: queryClient }) => {
+    if (queryClient.isMutating({ predicate: inLibraryQueue }) > (queued ? 1 : 0)) {
+      return;
+    }
+
+    await Promise.all(
+      reads.map(async (queryKey) => {
+        await queryClient.invalidateQueries({ queryKey });
+      }),
+    );
+  }) satisfies Settled;
+
+const queuedReading = (reads: readonly QueryKey[]) => ({
+  onSettled: readAgainAfter(true, reads),
+  scope: LIBRARY_WRITES,
+});
+
 const EMPTY_NOTE: NoteMade = { blocks: [], title: "" };
 
 export const libraryWrites = ({
@@ -356,20 +370,11 @@ export const libraryWrites = ({
   readonly cloud: FileCloud;
   readonly wire: CloudWire;
 }) => {
-  const readAgainAfter = (queued: boolean) =>
-    (async (_data, _error, _input, _held, { client: queryClient }) => {
-      if (queryClient.isMutating({ predicate: inLibraryQueue }) > (queued ? 1 : 0)) {
-        return;
-      }
-
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: orpc.library.listing.key() }),
-        queryClient.invalidateQueries({ queryKey: orpc.library.items.row.key() }),
-      ]);
-    }) satisfies Settled;
-
-  const readAgain = readAgainAfter(true);
-  const readAgainSaved = readAgainAfter(false);
+  const moved = [orpc.library.listing.key(), orpc.library.items.row.key()];
+  const retagged = [orpc.library.listing.key(), orpc.library.items.key()];
+  const viewed = [orpc.library.listing.scopes.key()];
+  const queued = queuedReading(moved);
+  const unqueued = { onSettled: readAgainAfter(false, moved) };
 
   const overlaid = <I>(
     idsOf: (input: I) => readonly string[],
@@ -390,8 +395,7 @@ export const libraryWrites = ({
     },
     onMutate: async (input: I, { client: queryClient }: MutationFunctionContext) =>
       await layOver(queryClient, orpc, new Set(idsOf(input)), overlayOf(input)),
-    onSettled: readAgain,
-    scope: LIBRARY_WRITES,
+    ...queued,
   });
 
   return {
@@ -492,8 +496,7 @@ export const libraryWrites = ({
 
           return changesIn(before.containers, after?.containers ?? before.containers);
         },
-        onSettled: readAgain,
-        scope: LIBRARY_WRITES,
+        ...queued,
       }),
     refresh: () =>
       orpc.library.items.refresh.mutationOptions({
@@ -522,9 +525,9 @@ export const libraryWrites = ({
 
           return item.id;
         },
-        onSettled: readAgainSaved,
+        ...unqueued,
       }),
-    saveLink: () => orpc.library.items.saveLink.mutationOptions({ onSettled: readAgainSaved }),
+    saveLink: () => orpc.library.items.saveLink.mutationOptions(unqueued),
     addFile: () =>
       mutationOptions({
         mutationFn: async ({ file, into }: { file: File; into: SaveInto }) => {
@@ -545,9 +548,43 @@ export const libraryWrites = ({
 
           return item;
         },
-        onSettled: readAgainSaved,
+        ...unqueued,
       }),
-    sweep: () => orpc.library.items.sweep.mutationOptions({ scope: LIBRARY_WRITES }),
+    sweep: () => orpc.library.items.sweep.mutationOptions(queued),
+    renameTag: () =>
+      orpc.library.tags.rename.mutationOptions({
+        onError: (cause) => {
+          toast.error(refusalText(cause, "The tag couldn't be renamed."));
+        },
+        onSuccess: ({ items }, { to }) => {
+          toast.success(`Moved ${plural(items, "item")} to #${to}.`);
+        },
+        ...queuedReading(retagged),
+      }),
+    removeTag: () =>
+      orpc.library.tags.remove.mutationOptions({
+        onError: (cause) => {
+          toast.error(refusalText(cause, "The tag couldn't be deleted."));
+        },
+        onSuccess: ({ items }, { tag }) => {
+          toast.success(`Took #${tag} off ${plural(items, "item")}.`);
+        },
+        ...queuedReading(retagged),
+      }),
+    saveView: () =>
+      orpc.library.views.save.mutationOptions({
+        onError: (cause) => {
+          toast.error(refusalText(cause, "The view couldn't be saved."));
+        },
+        ...queuedReading(viewed),
+      }),
+    removeView: () =>
+      orpc.library.views.remove.mutationOptions({
+        onError: (cause) => {
+          toast.error(refusalText(cause, "The view couldn't be deleted."));
+        },
+        ...queuedReading(viewed),
+      }),
     saveEditedPdf: () =>
       mutationOptions({
         mutationFn: async ({ bytes, edits, id }: EditedPdf) => {
@@ -567,14 +604,14 @@ export const libraryWrites = ({
               : refusalText(cause, "The edited PDF couldn't be saved."),
           );
         },
-        onSettled: readAgainSaved,
+        ...unqueued,
       }),
     revertPdf: () =>
       orpc.library.items.saveEdited.mutationOptions({
         onError: (cause) => {
           toast.error(refusalText(cause, "The PDF couldn't go back to its original."));
         },
-        onSettled: readAgainSaved,
+        ...unqueued,
       }),
   };
 };

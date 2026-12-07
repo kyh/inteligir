@@ -22,14 +22,16 @@ The phone: its editor, its cache, its shares and its files, the agent, its look,
   Expo's door into the page carries no nonce, so only the editor's own script may run, and the
   library is reached only through native's actions. zod runs jitless, set by the page's first
   import, since it decides to compile a parser with `Function` as each schema is built, and a
-  compiled parser throws under the policy on every save. `apps/mobile/src/editor/page/page-policy.ts`.
+  compiled parser throws under the policy on every save; a suite pins that first import.
+  `apps/mobile/src/editor/page/page-policy.ts`.
 - **The phone saves a note whole as every device does, through native's `readNote` and `saveNote`,
   and reads what it last held with no connection.** It turns read-only only when the network goes,
   never as the app goes behind, since React Native hears the app leave about a quarter second
   before the page hears it hidden and a read-only note would never send its hidden flush.
   `apps/mobile/src/screens/use-note-page.ts`.
-- **A note page's life is one value**, since a second ask or leave must not be representable.
-  `apps/mobile/src/editor/note-page-life.ts`.
+- **A note page's life is one value**, since a second ask or leave must not be representable, and
+  it owes a new note's focus only until its page is first released, so Back never raises the
+  keyboard again. `apps/mobile/src/editor/note-page-life.ts`.
 - **New note opens with the caret at the end and the keyboard up, and a tag chip does nothing on
   the phone** (owner decision). `apps/mobile/src/editor/page/page-host.ts`.
 
@@ -52,6 +54,9 @@ The phone: its editor, its cache, its shares and its files, the agent, its look,
   or paused.** What was last read shows offline and a write made there is refused at once
   (`networkMode: "always"`), since the cloud keeps the truth and only a share waits.
   `apps/mobile/src/runtime/compose-runtime.ts`.
+- **A save that lands refreshes the listing from the saves' one `landed` port, and a screen's save
+  runs in `useMutation`**, so no caller invalidates and a pending save holds a second one.
+  `apps/mobile/src/items/phone-saves.ts`.
 - **Whether the phone reaches the cloud is one store: in front and online.** The shares waiting and
   the session's check read it and nothing derives it again, since two derivations disagree at
   `inactive`; an open note reads the network alone, since it saves as the app goes behind.
@@ -63,8 +68,9 @@ The phone: its editor, its cache, its shares and its files, the agent, its look,
 - **A file's bytes are kept by their hash, fetched once, in the purgeable cache, and a row's cover
   is that file, judged once from its bytes.** React Native's Image decodes it at the row's size,
   and a GIF, whose frames it decodes whole, or a picture past `FILL_LIMITS.coverMaxPixels` shows
-  the placeholder, since a few bytes can name a bitmap that kills the app on every launch.
-  `apps/mobile/src/files/file-cache.ts`.
+  the placeholder, since a few bytes can name a bitmap that kills the app on every launch. A fetch
+  that fails throws, so the screen's query retries it and says unreachable, while a file the cloud
+  holds none of answers null. `apps/mobile/src/files/file-cache.ts`.
 - **The phone signs in with a Better Auth session, kept by its Expo client in the Keychain, this
   device only, while unlocked.** Every call sends it under `expo-origin` with `credentials: "omit"`,
   since a credential of the phone's own is a second kind of sign-in for no gain.

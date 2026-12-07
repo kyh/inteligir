@@ -11,7 +11,7 @@ import {
 } from "@repo/contract/library/library-wire";
 import type { z } from "zod";
 
-import type { ImportCounts } from "./import-news.ts";
+import type { ImportCounts, ImportNews } from "./import-news.ts";
 
 export type ImportedItem = z.infer<typeof importedItemSchema>;
 
@@ -41,27 +41,62 @@ export class ImportStoppedError extends Error {
 export const LIBRARY_FULL =
   "Your library is full, so the import stopped. Free some room and import again.";
 
-export interface ImportTally {
-  added: number;
-  alreadySaved: number;
-  unreadable: number;
-  total: number | null;
+export interface ImportProgress {
+  readonly keeping: (kept: number, total: number) => void;
+  readonly planned: (total: number) => void;
+  readonly counted: (more: Partial<ImportCounts>) => void;
+  readonly landed: (more: ImportCounts) => void;
 }
 
 export type ImportReader = (
   file: Blob,
   cell: ImportCell,
-  tally: ImportTally,
-  heard: () => void,
+  progress: ImportProgress,
 ) => Promise<void>;
 
-export const freshTally = () =>
-  ({
-    added: 0,
-    alreadySaved: 0,
-    total: null,
-    unreadable: 0,
-  }) satisfies ImportTally;
+type ProgressPhase =
+  | { readonly kind: "reading" }
+  | { readonly kind: "keeping"; readonly kept: number; readonly total: number }
+  | { readonly kind: "landing"; readonly total: number };
+
+const newsOf = (phase: ProgressPhase, counts: ImportCounts) =>
+  (phase.kind === "landing"
+    ? { counts, kind: "landing", total: phase.total }
+    : phase) satisfies ImportNews;
+
+export const importProgress = (tell: (news: ImportNews) => void) => {
+  let counts: ImportCounts = { added: 0, alreadySaved: 0, unreadable: 0 };
+  let phase: ProgressPhase = { kind: "reading" };
+
+  const counted = (more: Partial<ImportCounts>) => {
+    counts = {
+      added: counts.added + (more.added ?? 0),
+      alreadySaved: counts.alreadySaved + (more.alreadySaved ?? 0),
+      unreadable: counts.unreadable + (more.unreadable ?? 0),
+    };
+  };
+
+  const moved = (next: ProgressPhase) => {
+    phase = next;
+    tell(newsOf(phase, counts));
+  };
+
+  const progress: ImportProgress = {
+    counted,
+    keeping: (kept, total) => {
+      moved({ kind: "keeping", kept, total });
+    },
+    landed: (more) => {
+      counted(more);
+      tell(newsOf(phase, counts));
+    },
+    planned: (total) => {
+      moved({ kind: "landing", total });
+    },
+  };
+
+  return { counts: () => counts, progress };
+};
 
 const encoder = new TextEncoder();
 
@@ -145,7 +180,7 @@ interface Batcher {
   readonly flush: () => Promise<void>;
 }
 
-export const createBatcher = (cell: ImportCell, tally: ImportTally, heard: () => void) => {
+export const createBatcher = (cell: ImportCell, progress: ImportProgress) => {
   let batch: ImportedItem[] = [];
   let bytes = 0;
 
@@ -157,24 +192,20 @@ export const createBatcher = (cell: ImportCell, tally: ImportTally, heard: () =>
     const sent = batch;
     batch = [];
     bytes = 0;
-    const landed = await cell.land(sent);
-    tally.added += landed.added;
-    tally.alreadySaved += landed.alreadySaved;
-    tally.unreadable += landed.unreadable;
-    heard();
+    progress.landed(await cell.land(sent));
   };
 
   const add = async (item: ImportedItem) => {
     const parsed = importedItemSchema.safeParse(item);
 
     if (!parsed.success) {
-      tally.unreadable += 1;
+      progress.counted({ unreadable: 1 });
 
       return;
     }
 
     if (parsed.data.kind === "new" && bodyBytes(parsed.data.blocks) > BODY_MAX_BYTES) {
-      tally.unreadable += 1;
+      progress.counted({ unreadable: 1 });
 
       return;
     }

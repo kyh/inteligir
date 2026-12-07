@@ -62,6 +62,7 @@ const DevicesRow = () => {
                     variant="ghost"
                     className="ml-auto"
                     aria-label={`Sign out ${device.name}`}
+                    disabled={revoke.isPending && revoke.variables.id === device.id}
                     onClick={() => {
                       revoke.mutate({ id: device.id });
                     }}
@@ -116,6 +117,7 @@ const AssistantsRow = () => {
                     variant="ghost"
                     className="ml-auto"
                     aria-label={`Disconnect ${assistant.clientName}`}
+                    disabled={revoke.isPending && revoke.variables.grantId === assistant.grantId}
                     onClick={() => {
                       revoke.mutate({ grantId: assistant.grantId });
                     }}
@@ -198,7 +200,10 @@ const ModelKeyRow = () => {
             ? "Removed. The agent runs on the daily allowance again."
             : "Saved. The agent's next answer runs on your key.",
         );
-        await queryClient.invalidateQueries({ queryKey: orpc.library.agent.key() });
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: orpc.library.agent.status.key() }),
+          queryClient.invalidateQueries({ queryKey: orpc.library.agent.modelKey.key() }),
+        ]);
       },
     }),
   );
@@ -359,9 +364,9 @@ const FilingRulesRow = () => {
   );
 };
 
-const DeleteAccount = () => {
+const DeleteAccountSteps = () => {
   const { account, left, wire } = usePageLibrary();
-  const [open, setOpen] = useState(false);
+  const [step, setStep] = useState<"ask" | "code">("ask");
   const [code, setCode] = useState("");
 
   const send = useMutation({
@@ -373,6 +378,9 @@ const DeleteAccount = () => {
       }),
     onError: (cause) => {
       toast.error(refusalText(cause, "The code couldn't be sent. Try again."));
+    },
+    onSuccess: () => {
+      setStep("code");
     },
   });
 
@@ -386,8 +394,68 @@ const DeleteAccount = () => {
     },
   });
 
+  if (step === "ask") {
+    return (
+      <Button
+        variant="secondary"
+        disabled={send.isPending}
+        onClick={() => {
+          send.mutate();
+        }}
+      >
+        Email me a code
+      </Button>
+    );
+  }
+
   const typed = code.trim();
   const complete = typed.length === SIGN_IN_CODE_LENGTH;
+
+  return (
+    <form
+      className="flex flex-col gap-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+
+        if (complete) {
+          remove.mutate(typed);
+        }
+      }}
+    >
+      <Input
+        aria-label="Code from the email"
+        autoComplete="one-time-code"
+        inputMode="numeric"
+        maxLength={SIGN_IN_CODE_LENGTH}
+        value={code}
+        onChange={(event) => {
+          setCode(event.target.value);
+        }}
+      />
+      <Button type="submit" variant="destructive" disabled={!complete || remove.isPending}>
+        Delete everything
+      </Button>
+      <Button
+        type="button"
+        variant="ghost"
+        disabled={send.isPending}
+        onClick={() => {
+          send.mutate(undefined, {
+            onSuccess: () => {
+              toast.success("Sent a new code.");
+            },
+          });
+        }}
+      >
+        Send a new code
+      </Button>
+    </form>
+  );
+};
+
+const DeleteAccount = () => {
+  const { account } = usePageLibrary();
+  const [open, setOpen] = useState(false);
 
   return (
     <Row
@@ -409,52 +477,7 @@ const DeleteAccount = () => {
             Your library, its files and your conversations with the agent are deleted from our cloud
             for good. To go on, enter the code we email to {account.email}.
           </DialogDescription>
-          {send.isSuccess ? (
-            <form
-              className="flex flex-col gap-2"
-              onSubmit={(event) => {
-                event.preventDefault();
-
-                if (complete) {
-                  remove.mutate(typed);
-                }
-              }}
-            >
-              <Input
-                aria-label="Code from the email"
-                autoComplete="one-time-code"
-                inputMode="numeric"
-                maxLength={SIGN_IN_CODE_LENGTH}
-                value={code}
-                onChange={(event) => {
-                  setCode(event.target.value);
-                }}
-              />
-              <Button type="submit" variant="destructive" disabled={!complete || remove.isPending}>
-                Delete everything
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                disabled={send.isPending}
-                onClick={() => {
-                  send.mutate();
-                }}
-              >
-                Send a new code
-              </Button>
-            </form>
-          ) : (
-            <Button
-              variant="secondary"
-              disabled={send.isPending}
-              onClick={() => {
-                send.mutate();
-              }}
-            >
-              Email me a code
-            </Button>
-          )}
+          <DeleteAccountSteps />
         </DialogContent>
       </Dialog>
     </Row>

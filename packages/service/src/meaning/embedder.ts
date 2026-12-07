@@ -1,5 +1,6 @@
 import { MEANING_DIMENSIONS } from "@repo/db/library-schema";
 import { embedMany } from "ai";
+import { z } from "zod";
 
 import { gatewayReachable } from "../agent/availability.ts";
 import { isStopword, stemToken, tokenize } from "../search/search-query.ts";
@@ -40,6 +41,71 @@ const hashedEmbedding = (text: string) => {
   return unit(vector);
 };
 
+const PREFIX_MIN = 500;
+
+const refusedInput = z.object({ statusCode: z.literal(400) });
+
+const prefixesOf = (text: string) => {
+  const prefixes = [text];
+
+  for (
+    let length = Math.floor(text.length / 2);
+    length >= PREFIX_MIN;
+    length = Math.floor(length / 2)
+  ) {
+    prefixes.push(text.slice(0, length));
+  }
+
+  return prefixes;
+};
+
+type EmbedBatch = (values: readonly string[]) => Promise<number[][]>;
+
+const embedAlone = async (text: string, embedBatch: EmbedBatch) => {
+  for (const prefix of prefixesOf(text)) {
+    try {
+      const [embedding] = await embedBatch([prefix]);
+
+      return embedding ?? null;
+    } catch (error) {
+      if (!refusedInput.safeParse(error).success) {
+        throw error;
+      }
+    }
+  }
+
+  return null;
+};
+
+export const embedApart = async (texts: readonly string[], embedBatch: EmbedBatch) => {
+  try {
+    return await embedBatch(texts);
+  } catch (error) {
+    if (!refusedInput.safeParse(error).success) {
+      throw error;
+    }
+  }
+
+  const embeddings: (number[] | null)[] = [];
+
+  for (const text of texts) {
+    embeddings.push(await embedAlone(text, embedBatch));
+  }
+
+  return embeddings;
+};
+
+const gatewayBatch = async (values: readonly string[]) => {
+  const { embeddings } = await embedMany({
+    dimensions: MEANING_DIMENSIONS,
+    maxRetries: 1,
+    model: GATEWAY_MODEL,
+    values: values.map((value) => value.slice(0, MEANING_TEXT_MAX)),
+  });
+
+  return embeddings;
+};
+
 export const embedTexts = async (texts: readonly string[]) => {
   if (texts.length === 0) {
     return [];
@@ -49,12 +115,5 @@ export const embedTexts = async (texts: readonly string[]) => {
     return texts.map(hashedEmbedding);
   }
 
-  const { embeddings } = await embedMany({
-    dimensions: MEANING_DIMENSIONS,
-    maxRetries: 1,
-    model: GATEWAY_MODEL,
-    values: texts.map((text) => text.slice(0, MEANING_TEXT_MAX)),
-  });
-
-  return embeddings;
+  return await embedApart(texts, gatewayBatch);
 };

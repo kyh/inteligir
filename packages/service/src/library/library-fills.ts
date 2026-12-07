@@ -1,24 +1,28 @@
 import type { LibraryItemFields } from "@repo/contract/library/library-item";
 
 import type { FillJob } from "./fill-job.ts";
-import type { WriteScope } from "./library-store.ts";
+
+type Read = Pick<LibraryItemFields, "deletedAt" | "reading" | "url">;
 
 interface Landed {
   readonly id: string;
-  readonly fields: Pick<LibraryItemFields, "deletedAt" | "reading" | "url">;
-  readonly cover?: string | null;
+  readonly before: Read | null;
+  readonly fields: Read;
+  readonly cover?: string | null | undefined;
 }
 
-export const askFills = async (scope: WriteScope, items: readonly Landed[]) => {
-  await scope.askJobs(
-    items.flatMap(({ cover = null, fields, id }) => {
-      if (fields.reading.state !== "pending" || fields.url === null || fields.deletedAt !== null) {
-        return [];
-      }
+const awaitedUrl = ({ deletedAt, reading, url }: Read) =>
+  reading.state === "pending" && deletedAt === null ? url : null;
 
-      const payload: FillJob = { coverHint: cover, itemId: id, url: fields.url };
+/** The reading a landing owes: one for a live link it leaves waiting on a page it did not wait on before. */
+export const fillAsksOf = ({ before, cover = null, fields, id }: Landed) => {
+  const url = awaitedUrl(fields);
 
-      return [{ id: `fill:${id}`, kind: "fill" as const, payload }];
-    }),
-  );
+  if (url === null || (before !== null && awaitedUrl(before) === url)) {
+    return [];
+  }
+
+  const payload: FillJob = { coverHint: cover, itemId: id, url };
+
+  return [{ id: `fill:${id}`, kind: "fill" as const, payload }];
 };

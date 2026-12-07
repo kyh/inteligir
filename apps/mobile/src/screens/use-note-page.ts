@@ -56,8 +56,8 @@ export const useNotePage = (itemId: string, { deep, focus }: NotePageOptions) =>
     [library],
   );
   // oxlint-disable-next-line react/hook-use-state -- a per-mount constant: React's lazy initializer, no setter exists
-  const [life] = useState(() => notePageLife({ deep }));
-  const { asked, life: now } = useSyncExternalStore(life.subscribe, life.get);
+  const [life] = useState(() => notePageLife({ deep, focus }));
+  const { asked, focus: focusOwed, life: now } = useSyncExternalStore(life.subscribe, life.get);
   useEffect(() => {
     life.place(deep);
   }, [life, deep]);
@@ -88,7 +88,7 @@ export const useNotePage = (itemId: string, { deep, focus }: NotePageOptions) =>
     leave: life.leave,
     props: {
       ...actions,
-      focus,
+      focus: focusOwed,
       itemId,
       keepUnsent,
       moved,

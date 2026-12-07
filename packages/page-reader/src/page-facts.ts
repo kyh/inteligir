@@ -19,8 +19,11 @@ export interface PageFacts {
 
 export type Rung = "rich" | "text";
 
-export interface ExtractedPageBlocks {
-  readonly facts: PageFacts;
-  readonly article: ArticleBlocks;
-  readonly rung: Rung | null;
-}
+export type ArticleRead =
+  | { readonly rung: Rung; readonly article: ArticleBlocks }
+  | {
+      readonly rung: null;
+      readonly article: { readonly blocks: readonly []; readonly refused: number };
+    };
+
+export type ExtractedPageBlocks = { readonly facts: PageFacts } & ArticleRead;

@@ -75,12 +75,12 @@ describe("a reading", () => {
   const facts = { description: null, title: null };
 
   it("with an article is kept by every reader", () => {
-    assert.strictEqual(deviceKeepsReading(["a block"]), true);
+    assert.strictEqual(deviceKeepsReading({ rung: "rich" }), true);
     assert.strictEqual(fillKeepsReading({ facts, rung: "rich" }), true);
   });
 
   it("of a page that only named itself goes from a device to the fill, which keeps it", () => {
-    assert.strictEqual(deviceKeepsReading([]), false);
+    assert.strictEqual(deviceKeepsReading({ rung: null }), false);
     assert.strictEqual(
       fillKeepsReading({ facts: { ...facts, title: "A shell" }, rung: null }),
       true,

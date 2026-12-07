@@ -9,7 +9,7 @@ import type { LibraryBlock } from "@repo/contract/library/library-nodes";
 
 import { applyBodyChanges } from "@repo/editor/headless/body/body-change";
 import type { BodyChange } from "@repo/editor/headless/body/body-change";
-import { blocksOfValue, editorValueOf } from "@repo/editor/headless/body/note-blocks";
+import { bodyOfValue, editorValueOf } from "@repo/editor/headless/body/note-blocks";
 import { BASE_KIT } from "@repo/editor/headless/kits/base-kit";
 
 const stored = (element: TElement & { readonly id: string }) => storableBlockSchema.parse(element);
@@ -40,7 +40,7 @@ const editorOver = (value: TElement[]) =>
 
 const note = (blocks: readonly LibraryBlock[]) => {
   const editor = editorOver(editorValueOf(blocks.map((block) => ({ block, section: "note" }))));
-  const read = () => blocksOfValue(editor.children);
+  const read = () => bodyOfValue(editor.children).blocks;
 
   const base = (id: string) => {
     const found = read().find(({ block }) => block.id === id);
@@ -129,7 +129,7 @@ describe("a body change applied through an editor holding the body", () => {
 
   it("replaces a block it reshapes, under its id and in its section", () => {
     const editor = editorOver(editorValueOf([{ block: p("one", "words"), section: "article" }]));
-    const [read] = blocksOfValue(editor.children);
+    const [read] = bodyOfValue(editor.children).blocks;
 
     if (read === undefined) {
       throw new Error("a block");
@@ -142,7 +142,9 @@ describe("a body change applied through an editor holding the body", () => {
     });
 
     applyBodyChanges(editor, [{ base: read.block, block: code, blockId: "one", kind: "put" }]);
-    assert.deepStrictEqual(blocksOfValue(editor.children), [{ block: code, section: "article" }]);
+    assert.deepStrictEqual(bodyOfValue(editor.children).blocks, [
+      { block: code, section: "article" },
+    ]);
   });
 
   it("sets a text block's type in place, so a point in it keeps its words", () => {
@@ -257,7 +259,10 @@ describe("a body change applied through an editor holding the body", () => {
       { ...p("one", "1"), section: "note" },
     ]);
 
-    assert.strictEqual(ids(blocksOfValue(editor.children)).filter((id) => id === "one").length, 2);
+    assert.strictEqual(
+      ids(bodyOfValue(editor.children).blocks).filter((id) => id === "one").length,
+      2,
+    );
     assert.deepStrictEqual(
       applyBodyChanges(editor, [
         { base: p("one", "1"), block: p("one", "uno"), blockId: "one", kind: "put" },

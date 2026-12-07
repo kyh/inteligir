@@ -45,9 +45,10 @@ const SANITIZE = {
   numeric: /[^0-9]/gu,
 } satisfies Record<"numeric" | "alphanumeric", RegExp>;
 
-type VerifyState = "idle" | "success" | "error";
+type VerifyState = "idle" | "checking" | "success" | "error";
 
 const LIVE_MESSAGE: Record<VerifyState, string> = {
+  checking: "Checking the code.",
   error: "Wrong code, the field will clear. Try again.",
   idle: "",
   success: "Code verified.",
@@ -63,6 +64,7 @@ const idleTone = (selected: boolean, active: boolean) => {
 
 const CELL_TONE = {
   active: "border-ring bg-input/40 text-foreground ring-3 ring-ring/50",
+  checking: "border-input bg-input/40 text-muted-foreground",
   error: "border-destructive/50 bg-input/40 text-destructive",
   idle: "border-input bg-input/40 text-foreground",
   selected: "border-input bg-primary/25 text-foreground",
@@ -224,26 +226,38 @@ const OTPInput = ({
   });
 
   useEffect(() => {
-    let cancelled = false;
+    if (state !== "idle" || value.length !== length) {
+      return;
+    }
 
-    const timer =
-      state === "idle" && value.length === length
-        ? window.setTimeout(() => {
-            void (async () => {
-              const result = await runVerify(value);
-
-              if (!cancelled) {
-                settle(result, value);
-              }
-            })();
-          }, VERIFY_DELAY_MS)
-        : undefined;
+    const timer = window.setTimeout(() => {
+      setState("checking");
+    }, VERIFY_DELAY_MS);
 
     return () => {
-      cancelled = true;
       clearTimeout(timer);
     };
   }, [value, state, length]);
+
+  useEffect(() => {
+    if (state !== "checking") {
+      return;
+    }
+
+    let cancelled = false;
+
+    void (async () => {
+      const result = await runVerify(value);
+
+      if (!cancelled) {
+        settle(result, value);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [value, state]);
 
   useEffect(
     () => () => {
@@ -316,6 +330,7 @@ const OTPInput = ({
             autoComplete="one-time-code"
             autoCapitalize={validationType === "alphanumeric" ? "characters" : "off"}
             aria-invalid={state === "error" || undefined}
+            aria-busy={state === "checking" || undefined}
             spellCheck={false}
             autoCorrect="off"
             readOnly={state !== "idle"}

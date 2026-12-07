@@ -17,8 +17,8 @@ import { browser } from "wxt/browser";
 import type { Browser } from "wxt/browser";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 
-import type { CapturedPage } from "../capture/captured-page.ts";
-import type { Filing, Outcome, OutcomeReason } from "../messages.ts";
+import type { CapturedPage } from "#/capture/captured-page.ts";
+import type { Filing, Outcome, OutcomeReason } from "#/messages.ts";
 import { CAPTURE_DEADLINE_MS } from "./capture-tab.ts";
 import { keepConnection, readConnection } from "./connection.ts";
 import { saveAddress, savePicture, saveTab } from "./save-page.ts";
@@ -453,13 +453,39 @@ describe("a save filed from the card", () => {
 
   it("moves and tags a page the library already holds as the card said, and leaves it be when it said nothing", async () => {
     const held = fakeCloud({ save: async () => savedAs("File over app", false) });
-    await saveTab(depsWith(held).deps, { filing: FILED, tab: TAB });
+    assert.partialDeepStrictEqual(await saveTab(depsWith(held).deps, { filing: FILED, tab: TAB }), {
+      created: false,
+      filingMissed: false,
+    });
     assert.deepStrictEqual(held.organized, [
       { addTags: ["reading", "work"], ids: [savedAs("").item.id], parent: { id: FOLDER } },
     ]);
     const unfiled = fakeCloud({ save: async () => savedAs("File over app", false) });
     await saveTab(depsWith(unfiled).deps, { tab: TAB });
     assert.deepStrictEqual(unfiled.organized, []);
+  });
+
+  it("says so when a page the library already holds was not moved and tagged as the card said", async () => {
+    const held = fakeCloud({
+      organize: refusal("NOT_FOUND"),
+      save: async () => savedAs("File over app", false),
+    });
+
+    assert.partialDeepStrictEqual(await saveTab(depsWith(held).deps, { filing: FILED, tab: TAB }), {
+      created: false,
+      filingMissed: true,
+      kind: "saved",
+    });
+
+    const linked = fakeCloud({
+      organize: refusal("NOT_FOUND"),
+      saveLink: async () => savedAs("A link", false),
+    });
+
+    assert.partialDeepStrictEqual(
+      await saveAddress(depsWith(linked).deps, "https://example.test/a-link", FILED),
+      { filingMissed: true },
+    );
   });
 
   it("files a picture with its folder, tags, note and title", async () => {

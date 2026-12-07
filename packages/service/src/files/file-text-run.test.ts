@@ -87,6 +87,12 @@ const savedPdf = async (bytes: Uint8Array) =>
 const drained = async (accountId: string) =>
   await drainJobs({ accountId, budgetMs: 10_000, runs: JOB_RUNS });
 
+const articleOf = async (accountId: string, id: string) => {
+  const whole = await readItemWhole(db, accountId, id);
+
+  return whole?.blocks.filter(({ section }) => section === "article").length;
+};
+
 describe("a picture's transcript", () => {
   it("keeps each paragraph on one line, and none for a picture with no words", () => {
     assert.deepStrictEqual(
@@ -156,6 +162,35 @@ dbSuite("a PDF's text", () => {
     assert.partialDeepStrictEqual(await readItemWhole(db, accountId, id), {
       bodyVersion: read?.bodyVersion,
     });
+  });
+
+  it("reads a PDF deleted before its words landed once it is back, restored alone or in a sweep", async () => {
+    const alone = await savedPdf(PAPER);
+    await alone.library.items.delete({ ids: [alone.id] });
+    assert.partialDeepStrictEqual(await drained(alone.accountId), { failed: 0, ran: 1 });
+    assert.strictEqual(await articleOf(alone.accountId, alone.id), 0);
+    await alone.library.items.restore({ ids: [alone.id] });
+    assert.partialDeepStrictEqual(await drained(alone.accountId), { failed: 0, ran: 1 });
+    assert.strictEqual(await articleOf(alone.accountId, alone.id), 2);
+
+    const read = await readItemWhole(db, alone.accountId, alone.id);
+    await alone.library.items.delete({ ids: [alone.id] });
+    await alone.library.items.restore({ ids: [alone.id] });
+    await drained(alone.accountId);
+    assert.partialDeepStrictEqual(await readItemWhole(db, alone.accountId, alone.id), {
+      bodyVersion: read?.bodyVersion,
+    });
+
+    const swept = await savedPdf(PAPER);
+    await swept.library.items.delete({ ids: [swept.id] });
+    await drained(swept.accountId);
+    await swept.library.items.sweep({
+      except: [],
+      scope: { kind: "deleted" },
+      verb: { kind: "restore" },
+    });
+    assert.partialDeepStrictEqual(await drained(swept.accountId), { failed: 0, ran: 1 });
+    assert.strictEqual(await articleOf(swept.accountId, swept.id), 2);
   });
 
   it("reads a PDF's text again on asking, over the article as it was edited", async () => {

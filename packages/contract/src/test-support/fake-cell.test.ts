@@ -4,7 +4,7 @@ import { describe, it } from "node:test";
 import type { BodyBlock } from "../library/derive-item.ts";
 import { fileSha } from "../library/file-sha.ts";
 import { uploadBlob } from "../rpc/call-outcome.ts";
-import { BlobMissingError } from "../rpc/v1-errors.ts";
+import { BlobMissingError, PayloadTooLargeError } from "../rpc/v1-errors.ts";
 import { cellConformance } from "./cell-conformance.test-utils.ts";
 import { createFakeCell } from "./fake-cell.test-utils.ts";
 
@@ -73,6 +73,14 @@ describe("the rows a suite seeds in the fake cell", () => {
 
     assert.throws(() => cell.seed.item({}, [picture]), BlobMissingError);
     assert.throws(() => cell.seed.item({ coverSha: sha }), BlobMissingError);
+    assert.strictEqual(cell.items().size, 0);
+  });
+
+  it("refuses one of a kind it holds nothing to be, as no write could land it", () => {
+    const cell = createFakeCell();
+    assert.throws(() => cell.seed.item({ kind: "link" }), PayloadTooLargeError);
+    assert.throws(() => cell.seed.item({ kind: "list" }), PayloadTooLargeError);
+    assert.throws(() => cell.seed.item({ kind: "pdf" }), PayloadTooLargeError);
     assert.strictEqual(cell.items().size, 0);
   });
 });

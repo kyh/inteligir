@@ -16,7 +16,7 @@ export const pageSizeSchema = z.object({
 
 export type PageSize = z.infer<typeof pageSizeSchema>;
 
-export const areaPickSchema = z.object({
+const areaPickSchema = z.object({
   height: z.number(),
   viewportWidth: z.number().positive(),
   width: z.number(),
@@ -25,6 +25,11 @@ export const areaPickSchema = z.object({
 });
 
 export type AreaPick = z.infer<typeof areaPickSchema>;
+
+export const areaAnswerSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("picked"), pick: areaPickSchema }),
+  z.object({ kind: z.literal("cancelled") }),
+]);
 
 export const shotPlan = (size: PageSize) => {
   const tallest = Math.floor(SHOT_MAX_PIXELS / size.pixelRatio);
