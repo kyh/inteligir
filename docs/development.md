@@ -26,7 +26,7 @@ pnpm dev:web            # apps/web: next dev on :5174 (pinned), over the Postgre
 pnpm sign-in-code       # A fresh sign-in code for dev@inteligir.local (or the email given), mailing nothing
 pnpm cli <args>         # apps/cli: builds and runs the inteligir command (sign-in --site http://localhost:5174 for pnpm dev:web's app)
 pnpm dev:extension      # apps/extension: WXT's dev loop, rebuilding and reloading on change; it connects to pnpm dev:web's app
-pnpm package:desktop    # The Mac app's release: the .app and dmg, signed and notarized, and its update (owner; docs/releasing.md)
+pnpm release           # The Mac app's release: packs, signs, notarizes and publishes it to GitHub (owner; --check alone for agents; docs/releasing.md)
 pnpm package:extension  # The Web Store zip (wxt zip, checked) and the unpacked store build, under apps/extension/.output
 pnpm testflight:mobile  # The phone: EAS builds it for iOS and submits it to TestFlight (owner; docs/releasing.md)
 pnpm build              # Build all
@@ -106,9 +106,10 @@ that database (`AGENTS.md` § Seeded login). An edit to main or the preload
 rebuilds and relaunches it. Only the updater needs the shell; a tab's Settings
 says updates come with the Mac app.
 
-`pnpm package:desktop` is the owner's release of the .app, the shell alone
-around the site's URL, and fails without the release's keys
-(`apps/desktop/README.md` § Packaging).
+`pnpm release` is the owner's release of the .app, the shell alone around
+the site's URL: it checks, packs and publishes in one run, and fails without
+the release's keys (`apps/desktop/README.md` § Releasing). `pnpm release
+--check` runs every check and builds nothing, the one form an agent runs.
 
 From curl, a session is Better Auth's: sign in at `/api/auth/sign-in/email-otp`
 with `pnpm sign-in-code`'s code and `-c jar` (`AGENTS.md` § Seeded login), then call `/v1` as the phone does, `-b jar -H 'expo-origin:
