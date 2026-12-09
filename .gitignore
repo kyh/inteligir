@@ -36,7 +36,7 @@ dist/
 .DS_Store
 *.pem
 *.p8
-# the publishing material: the notarization key and ids (apps/desktop/README.md § Packaging)
+# the owner's release material kept off git (docs/releasing.md); the notary key lives in ~/.appstoreconnect
 .release/
 
 # debug

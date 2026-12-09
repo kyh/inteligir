@@ -536,9 +536,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.11
-      dotenv-cli:
-        specifier: 'catalog:'
-        version: 11.1.0
       knip:
         specifier: ^6.50.0
         version: 6.50.0(@clack/prompts@1.9.0)
