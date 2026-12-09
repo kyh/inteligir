@@ -209,7 +209,8 @@ production, which waits for CI's `check`.
   tooling goes in a commit of its own.
 - **Edit your surface's smoke list in `docs/releasing.md` § 5** for what no agent can run.
 - **Native apps release from the owner's machine.** CI checks and tests only.
-  Mac app: `pnpm package:desktop` signs with the local Developer ID. Phone:
+  Mac app: `pnpm release` packs, signs and publishes it (agents run only
+  `pnpm release --check`). Phone:
   `pnpm testflight:mobile` (EAS). Steps: `docs/releasing.md`.
 
 ## Across workspaces

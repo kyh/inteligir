@@ -3,8 +3,8 @@
 THE runbook. One product version ships as three artifacts, and every step here
 runs on the owner's machine: each needs a credential no CI run holds (the
 Developer ID and the notary key, the Apple team behind EAS, production's
-database). An agent there can pack and publish the Mac app; production's
-schema push and the store uploads stay the owner's.
+database). An agent there runs only `pnpm release --check`; the Mac app's
+publish, production's schema push and the store uploads stay the owner's.
 
 | Artifact       | Who gets it                                                     | How it ships                                                         |
 | -------------- | --------------------------------------------------------------- | -------------------------------------------------------------------- |
@@ -37,22 +37,21 @@ passed; § 7's checks need the published release.
 
 ## Once per machine
 
-- **`.release/`** (gitignored) at the repo root: `release.env` and the
-  notary's `.p8`, with the Developer ID Application certificate in the login
-  keychain (`security find-identity -v -p codesigning` lists it). `release.env`
-  is all a pack signs with, under the names electron-builder reads, each value
-  taken as written and each path absolute:
+- **Signing and notarizing**: the Developer ID Application certificate in the
+  login keychain (`security find-identity -v -p codesigning` lists it; with
+  several, `APPLE_SIGNING_IDENTITY` names one, with or without its
+  `Developer ID Application: ` prefix), the App Store Connect key's `.p8` at
+  `~/.appstoreconnect/private_keys/AuthKey_<the key's id>.p8`, never in the
+  checkout, which an agent run can read, and two lines in the root `.env`:
 
   ```sh
-  CSC_NAME="<name> (<team id>)"
-  APPLE_API_KEY=/<path to the repo>/.release/AuthKey_<the key's id>.p8
-  APPLE_API_KEY_ID=<the key's id>
+  APPLE_API_KEY=<the key's id>
   APPLE_API_ISSUER=<the App Store Connect key's issuer id>
   ```
 
-  `CSC_NAME` is the Developer ID Application identity without its
-  `Developer ID Application: ` prefix, which electron-builder adds. A pack
-  missing any of them is no release, and fails (§ 2).
+  `pnpm release` reads only those names, clears every `CSC_*`, `APPLE_*`,
+  `GH_TOKEN` and `GITHUB_TOKEN` from what electron-builder sees and hands it
+  only what it decided, and refuses a `.p8` it finds in the checkout.
 
 - **GitHub**: `gh auth status` has push rights on the repo.
 - **Production's database**: the root `.env.production.local` holds the
@@ -166,17 +165,15 @@ On main, clean, at the commit to ship:
 ## 2. Gates
 
 ```sh
-pnpm format:fix && pnpm verify && pnpm smoke && pnpm package:desktop && pnpm package:extension
+pnpm format:fix && pnpm verify && pnpm smoke && pnpm release --pack && pnpm package:extension
 ```
 
-`package:desktop` is `electron-vite build`, then
-`apps/desktop/scripts/package.ts` with `.release/release.env`: electron-builder
-signs and notarizes the app, the script notarizes and staples the dmg, and the
-release's assets land in `apps/desktop/.output/bin`. A pack is a release or it
-fails: the script refuses to start without every `release.env` name, and to
-finish without a stapled app and every asset § 6 uploads. Package only through
-`pnpm package:desktop`: turbo's strict env mode strips every `APPLE_*` and
-`CSC_*` exported in a shell, so a pack signs with `release.env` alone. A notarization
+`release --pack` is the Mac app's pack alone, for § 5's checks: it checks the
+identity, the notary key and Xcode's tools, runs `electron-vite build`, then
+electron-builder signs with the hardened runtime and notarizes the app, the
+script notarizes and staples the dmg, rewrites the dmg's sha512 and size in
+`latest-mac.yml`, and verifies the app with `codesign`, `stapler` and `spctl`;
+the assets land in `apps/desktop/.output/bin` and nothing is published. A notarization
 refused with a 403 saying "A required agreement is missing or has expired"
 waits on the team's Account Holder accepting Apple's updated agreement at
 developer.apple.com/account; pack again once it is accepted.
@@ -230,7 +227,7 @@ green: `gh run list --commit "$(git rev-parse HEAD)"`.
 One smoke list per surface, each check needing what no agent can run: a
 device, signing, a store, a real model turn, the Vercel or Supabase
 dashboard, or claude.ai and ChatGPT. Run them on the release's own artifacts:
-the Mac app `pnpm package:desktop` left at
+the Mac app `pnpm release --pack` left at
 `apps/desktop/.output/bin/mac-arm64/Inteligir.app` (dragged to
 `/Applications` and opened from Finder), the extension `pnpm package:extension`
 left at `apps/extension/.output/chrome-mv3-store-unpacked`, and the iPhone build
@@ -593,28 +590,28 @@ two turns a UTC day, and the dollar ceilings are constants beside them
 
 Only once every check in § 5 has passed, and the three close together.
 
-1. **The Mac app.** Tag and publish. The site's Download button links
-   `releases/latest/download/Inteligir-arm64.dmg`, so the release must carry
-   the dmg under that fixed name (`DMG_NAME` in
-   `apps/desktop/scripts/package.ts`), and every installed app reads
-   `latest-mac.yml` and the zip it names. The notes are
-   the changelog's top section, which `apps/desktop/scripts/release-notes.ts`
-   prints only once it is titled for this version, so a refusal stops the
-   chain before the tag:
+1. **The Mac app.** From the release commit, on main and pushed:
 
    ```sh
-   node apps/desktop/scripts/release-notes.ts > .release/notes.md &&
-     git tag v<version> && git push origin v<version> &&
-     gh release create v<version> --notes-file .release/notes.md \
-       apps/desktop/.output/bin/Inteligir-arm64.dmg \
-       apps/desktop/.output/bin/Inteligir-arm64.zip \
-       apps/desktop/.output/bin/Inteligir-arm64.zip.blockmap \
-       apps/desktop/.output/bin/latest-mac.yml
+   pnpm release --check   # every check, builds nothing
+   pnpm release
    ```
 
-   A release missing `latest-mac.yml` or the zip is one no installed app can
-   update to, and one missing `Inteligir-arm64.dmg` leaves the Download button
-   a 404.
+   `--check` reports every failed check at once: the version is
+   major.minor.patch and newer than the latest release, the tag `v<version>`
+   is unused here and on origin, the tree is clean with nothing untracked,
+   HEAD is on main and is origin's main, the changelog's top section is
+   titled for this version (`apps/desktop/scripts/release-notes.ts`, run
+   before anything is built or tagged), and the signing material of Once per
+   machine is in place. `pnpm release` runs those checks, packs afresh from
+   the release commit as `--pack` does (§ 5 checked the same source), then creates the release `v<version>` as a draft on HEAD
+   with the notes, uploads the dmg, the zip, its blockmap and
+   `latest-mac.yml`, and only then publishes it as latest; an upload that
+   fails deletes the draft, which has no tag yet, so nothing is half
+   published. The site's Download button links
+   `releases/latest/download/Inteligir-arm64.dmg`, so the dmg keeps that fixed
+   name (`DMG_NAME` in `apps/desktop/scripts/release.ts`), and every installed
+   app reads `latest-mac.yml` and the zip it names.
 
 2. **The phone's cohort.** Add the build to the `Cohort` group with its What
    to Test, in the words a tester reads:

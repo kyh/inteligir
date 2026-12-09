@@ -37,24 +37,31 @@ carries, and updates.
   `before-quit` and by the updater entering installing. `apps/desktop/src/main/window-close.ts`.
 - **The .app is signed with the hardened runtime and electron-builder's default entitlements, and
   notarized.** Those are the JIT grants V8 needs and nothing more; electron-builder signs and
-  notarizes the app, and the pack script notarizes and staples the dmg.
-  `apps/desktop/electron-builder.yml`, `apps/desktop/scripts/package.ts`.
+  notarizes the app, and the release script notarizes and staples the dmg.
+  `apps/desktop/electron-builder.yml`, `apps/desktop/scripts/release.ts`.
 - **The app targets macOS and Windows, never Linux** (owner decision), as kyh/init's and
   dataembed's do. Windows packs with NSIS and draws no menu, since a menu there is a bar across the
-  library; nothing packs or publishes it yet, since `pnpm package:desktop` packs the Mac app
+  library; nothing packs or publishes it yet, since `pnpm release` packs the Mac app
   only. `apps/desktop/electron-builder.yml`, `apps/desktop/src/main/menu.ts`.
-- **The app packs only on the owner's machine** (`pnpm package:desktop`, `docs/releasing.md`
-  § 2), as kyh/init's does; CI runs the shell's tests under node in `verify` and packs nothing.
-  Why: native releases sign with the owner's Developer ID, and a macOS runner bills about ten
-  times a Linux one. `apps/desktop/scripts/package.ts`.
+- **The app releases in one command, only on the owner's machine** (`pnpm release`,
+  `docs/releasing.md` § 6), as kyh/idlebiz's does; agents run only `pnpm release --check`, and CI
+  runs the shell's tests under node in `verify` and packs nothing. Why: native releases sign with
+  the owner's Developer ID, and a macOS runner bills about ten times a Linux one.
+  `apps/desktop/scripts/release.ts`.
+- **The notary key lives outside the checkout, and the release hands electron-builder only what
+  it chose.** The root `.env` names the key's id and issuer, the `.p8` sits in
+  `~/.appstoreconnect/private_keys`, and every `CSC_*`, `APPLE_*`, `GH_TOKEN` and `GITHUB_TOKEN`
+  from the shell is cleared first. Why: an agent run reads the checkout, and a stray shell
+  variable would sign or notarize as someone else. `apps/desktop/scripts/release.ts`.
 - **The .app's fuses are off for anything that runs other code as it**: running as plain Node,
   `NODE_OPTIONS`, `--inspect`, any app code but the `app.asar` whose integrity the bundle
   records, and `file://`'s extra privileges, since no page loads from a file, as Electron's
   security checklist asks. `apps/desktop/electron-builder.yml`.
-- **A pack is a release or fails.** It refuses to start without the signing identity and the
-  notary key, and refuses to finish without a stapled app, a notarized dmg and every asset a
-  release carries, since a half-release differs from a release only by a log line.
-  `apps/desktop/scripts/package.ts`.
+- **A release is whole or not at all.** It refuses to start until every check passes, all
+  reported at once, refuses to finish a pack without a stapled app, a notarized dmg and every asset
+  a release carries, and goes up as a draft made latest only after every upload, deleted if one
+  fails, since a half-release differs from a release only by a log line.
+  `apps/desktop/scripts/release.ts`.
 - **The icon is a committed `Assets.car` compiled from the phone's `app.icon`, beside the `.icns`.**
   macOS 26 reads the catalog's `app` icon (`CFBundleIconName`) and older Macs the `.icns`; compile
   it beside an empty `.xcassets` with `--app-icon app`, macOS 13.5 as the minimum deployment

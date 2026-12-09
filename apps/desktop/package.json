@@ -8,7 +8,6 @@
   "scripts": {
     "build": "electron-vite build",
     "dev": "electron-vite dev --watch",
-    "package": "electron-vite build && dotenv --no-expand -e ../../.release/release.env -- node scripts/package.ts",
     "test": "node --test --test-concurrency=2 --max-old-space-size=512 \"src/**/*.test.ts\"",
     "typecheck": "tsc --noEmit && tsc --noEmit -p scripts"
   },

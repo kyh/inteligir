@@ -15,7 +15,7 @@ src/main/       the main process: the window and its origin pin, the menu, the u
 src/preload/    the sandboxed preload: window.desktopBridge, on the site's origin only
 src/shared/     what the two share: the bridge's commands, events and update states
 resources/      the icon, and the Assets.car compiled from the phone's app.icon
-scripts/        the pack and the release notes, TypeScript node runs as it stands
+scripts/        the release and its notes, TypeScript node runs as it stands
 ```
 
 ## Seams
@@ -39,17 +39,24 @@ shell. A dev window has Chromium's DevTools in its View menu. `pnpm test`
 covers the origin pin, the download path and the update session; the packaged
 app is the owner's Mac smoke (`docs/releasing.md` § 5).
 
-## Packaging
+## Releasing
+
+From the repo root, on the owner's Mac:
 
 ```bash
-pnpm package:desktop      # the release → .output/bin/mac-arm64/Inteligir.app, and its assets in .output/bin
+pnpm release --check   # every check at once, builds nothing: the only form an agent runs
+pnpm release --pack    # the signed, notarized pack alone → .output/bin, nothing published
+pnpm release           # checks, packs, then publishes v<version> to GitHub's releases
 ```
 
-A pack is `electron-vite build`, then `scripts/package.ts` with
-`<repo>/.release/release.env`, taken as written (`dotenv --no-expand`, since a
-value may hold a `$`). It runs electron-builder on `electron-builder.yml`, which signs with the
-hardened runtime and notarizes the app, then notarizes and staples the dmg,
-and refuses to finish without the dmg, the zip, its blockmap and
-`latest-mac.yml` as a release carries them. The npm packages' notices are
-Vite's (`.output/app/main/notices/npm-packages.md`); Chromium's ship inside
-Electron. The release path is `docs/releasing.md`.
+`scripts/release.ts` checks the version, the tag, the tree, main, the
+changelog's notes (`scripts/release-notes.ts`), the Developer ID identity and
+the notary key, and reports every failure at once. It runs `electron-vite
+build`, then electron-builder on `electron-builder.yml`, which signs with the
+hardened runtime and notarizes the app; it notarizes and staples the dmg,
+rewrites the dmg's sha512 and size in `latest-mac.yml`, verifies the app, and
+refuses to finish without the dmg, the zip, its blockmap and `latest-mac.yml`.
+The release goes up as a draft, published as latest only once every asset
+uploaded. The npm packages' notices are Vite's
+(`.output/app/main/notices/npm-packages.md`); Chromium's ship inside Electron.
+The keys and the whole release are `docs/releasing.md`.
