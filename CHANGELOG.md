@@ -2,7 +2,7 @@
 
 What changed in Inteligir (the Mac app, the iPhone app, the browser extension and inteligir.com), newest first. The top section becomes the next release's notes on GitHub, word for word; earlier releases' notes are on their release pages.
 
-## Unreleased
+## 0.8.0 — 2026-12-09
 
 ### New
 

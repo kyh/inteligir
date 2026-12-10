@@ -75,8 +75,7 @@ const envSchema = z
 
     LIBRARY_STORAGE_CAP_BYTES: byteCount(GIB),
 
-    // WARNING: the next release owes the floor: /v1 dropped folders.write and the folder fields 0.7.0 reads, and account.delete takes a code, not the password
-    MIN_CLIENT_BUILD: buildFloor("0.7.0"),
+    MIN_CLIENT_BUILD: buildFloor("0.8.0"),
 
     POSTGRES_URL: postgresUrl,
 

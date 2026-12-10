@@ -27,7 +27,7 @@ describe("env", () => {
     const env = parseEnv({});
     assert.deepStrictEqual(env.MIN_CLIENT_BUILD, {
       major: 0,
-      minor: 7,
+      minor: 8,
       patch: 0,
       prerelease: false,
     });
