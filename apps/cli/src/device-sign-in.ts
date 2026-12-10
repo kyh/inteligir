@@ -159,12 +159,32 @@ export const awaitBearer = async (network: Network, site: string, ask: DeviceAsk
   throw new SignInError(RAN_OUT);
 };
 
-export const signedInEmail = async (network: Network, site: string, bearer: string) => {
-  const response = await network.fetch(authUrl(site, "/get-session"), {
-    headers: { authorization: `Bearer ${bearer}`, "user-agent": network.userAgent },
-  });
+const sessionOf = async (response: Response) => {
+  try {
+    return sessionSchema.safeParse(await response.json());
+  } catch {
+    return null;
+  }
+};
 
-  const session = sessionSchema.safeParse(await bodyOf(response));
+type SessionCheck =
+  | { readonly kind: "signed-in"; readonly email: string }
+  | { readonly kind: "signed-out" | "unknown" };
 
-  return response.ok && session.success && session.data !== null ? session.data.user.email : null;
+export const checkSession = async (network: Network, site: string, bearer: string) => {
+  const response = await network
+    .fetch(authUrl(site, "/get-session"), {
+      headers: { authorization: `Bearer ${bearer}`, "user-agent": network.userAgent },
+    })
+    .catch(() => null);
+
+  const session = response?.ok === true ? await sessionOf(response) : null;
+
+  if (session === null || !session.success) {
+    return { kind: "unknown" } satisfies SessionCheck;
+  }
+
+  return session.data === null
+    ? ({ kind: "signed-out" } satisfies SessionCheck)
+    : ({ email: session.data.user.email, kind: "signed-in" } satisfies SessionCheck);
 };

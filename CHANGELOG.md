@@ -6,7 +6,7 @@ What changed in Inteligir (the Mac app, the iPhone app, the browser extension an
 
 ### Fixed
 
-- **`inteligir sign-in` keeps a sign-in only once inteligir.com confirms it**, instead of saving one every command then refused, and it checks less often when the site asks it to.
+- **`inteligir sign-in` no longer keeps a sign-in inteligir.com says doesn't work**, which every command then refused, and it checks less often when the site asks it to.
 - **`inteligir sign-out` says when the site didn't end the sign-in**, so you know to sign that device out in Settings › Account › Devices.
 
 ## 0.8.0 — 2026-12-09
