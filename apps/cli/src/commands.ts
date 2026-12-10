@@ -11,7 +11,7 @@ import { COMMAND_TOOLS } from "./command-tools.ts";
 import type { CommandTool } from "./command-tools.ts";
 import { credentialsPath, forgetHeld, readHeld, writeHeld } from "./credentials.ts";
 import type { Held } from "./credentials.ts";
-import { askDeviceCode, awaitBearer, SignInError, signedInEmail } from "./device-sign-in.ts";
+import { askDeviceCode, awaitBearer, checkSession, SignInError } from "./device-sign-in.ts";
 import { libraryLink } from "./library-link.ts";
 import { printable } from "./output.ts";
 import type { Answer } from "./output.ts";
@@ -100,14 +100,24 @@ const signIn = (io: Io) =>
       io.say.start("Waiting for you to allow it…");
 
       const bearer = await awaitBearer(io, site, ask);
-      const email = (await signedInEmail(io, site, bearer)) ?? "";
+      const checked = await checkSession(io, site, bearer);
+
+      if (checked.kind === "signed-out") {
+        throw new SignInError(
+          `${site} allowed the code but doesn't take the sign-in. Run \`inteligir sign-in\` again.`,
+        );
+      }
+
+      const email = checked.kind === "signed-in" ? checked.email : "";
       const held = { bearer, email, site } satisfies Held;
       await writeHeld(credentialsPath(io.env), held);
 
       if (flags.json === true) {
         printAnswer(io, { email, site }, null);
-      } else {
+      } else if (checked.kind === "signed-in") {
         io.say.success(`Signed in to ${site} as ${email}.`);
+      } else {
+        io.say.success(`Signed in to ${site}. Run \`inteligir whoami\` to see as whom.`);
       }
     },
   });
@@ -123,13 +133,16 @@ const signOut = (io: Io) =>
       const held = await readHeld(file);
 
       if (held !== null) {
-        try {
-          await io.fetch(new URL("/api/auth/sign-out", held.site), {
+        const ended = await io
+          .fetch(new URL("/api/auth/sign-out", held.site), {
             headers: { authorization: `Bearer ${held.bearer}`, "user-agent": io.userAgent },
             method: "POST",
-          });
-        } catch {
-          io.say.warn("The site couldn't be reached, so only this computer forgets the sign-in.");
+          })
+          .then((response) => response.ok)
+          .catch(() => false);
+
+        if (!ended) {
+          io.say.warn("The site didn't end the sign-in, so only this computer forgets it.");
         }
       }
 
@@ -145,12 +158,17 @@ const whoami = (io: Io) =>
     run: async ({ args }) => {
       const flags = flagsOf(args);
       const held = await heldOrSignedOut(io);
-      const email = await signedInEmail(io, held.site, held.bearer);
+      const checked = await checkSession(io, held.site, held.bearer);
 
-      if (email === null) {
+      if (checked.kind === "signed-out") {
         throw new SignedOutError();
       }
 
+      if (checked.kind === "unknown") {
+        throw new SignInError(`${held.site} didn't say who's signed in. Try again.`);
+      }
+
+      const { email } = checked;
       const answer = { email, site: held.site };
 
       if (flags.json === true || flags.field !== undefined) {
