@@ -2,6 +2,13 @@
 
 What changed in Inteligir (the Mac app, the iPhone app, the browser extension and inteligir.com), newest first. The top section becomes the next release's notes on GitHub, word for word; earlier releases' notes are on their release pages.
 
+## Unreleased
+
+### Fixed
+
+- **`inteligir sign-in` keeps a sign-in only once inteligir.com confirms it**, instead of saving one every command then refused, and it checks less often when the site asks it to.
+- **`inteligir sign-out` says when the site didn't end the sign-in**, so you know to sign that device out in Settings › Account › Devices.
+
 ## 0.8.0 — 2026-12-09
 
 ### New

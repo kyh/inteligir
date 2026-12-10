@@ -5,6 +5,8 @@ const DEVICE_GRANT = "urn:ietf:params:oauth:grant-type:device_code";
 
 const SLOW_DOWN_SECONDS = 5;
 
+const TOO_MANY = 429;
+
 export class SignInError extends Error {
   constructor(message: string) {
     super(message);
@@ -91,6 +93,10 @@ const pollOnce = async (network: Network, site: string, deviceCode: string) => {
     headers: { "content-type": "application/json", "user-agent": network.userAgent },
     method: "POST",
   });
+
+  if (response.status === TOO_MANY) {
+    return { kind: "slow-down" } satisfies Polled;
+  }
 
   const body = await bodyOf(response);
   const granted = grantedSchema.safeParse(body);

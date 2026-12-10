@@ -100,7 +100,14 @@ const signIn = (io: Io) =>
       io.say.start("Waiting for you to allow it…");
 
       const bearer = await awaitBearer(io, site, ask);
-      const email = (await signedInEmail(io, site, bearer)) ?? "";
+      const email = await signedInEmail(io, site, bearer);
+
+      if (email === null) {
+        throw new SignInError(
+          `${site} allowed the code but doesn't take the sign-in. Run \`inteligir sign-in\` again.`,
+        );
+      }
+
       const held = { bearer, email, site } satisfies Held;
       await writeHeld(credentialsPath(io.env), held);
 
@@ -123,13 +130,16 @@ const signOut = (io: Io) =>
       const held = await readHeld(file);
 
       if (held !== null) {
-        try {
-          await io.fetch(new URL("/api/auth/sign-out", held.site), {
+        const ended = await io
+          .fetch(new URL("/api/auth/sign-out", held.site), {
             headers: { authorization: `Bearer ${held.bearer}`, "user-agent": io.userAgent },
             method: "POST",
-          });
-        } catch {
-          io.say.warn("The site couldn't be reached, so only this computer forgets the sign-in.");
+          })
+          .then((response) => response.ok)
+          .catch(() => false);
+
+        if (!ended) {
+          io.say.warn("The site didn't end the sign-in, so only this computer forgets it.");
         }
       }
 
