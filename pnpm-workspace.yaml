@@ -7,19 +7,19 @@ catalog:
   "@base-ui/react": ^1.9.0
   # exact: the v2 beta breaks between patches, and @orpc/mcp pins its siblings exactly, so every
   # oRPC package must resolve to one build
-  "@orpc/client": 2.0.0-beta.54
-  "@orpc/contract": 2.0.0-beta.54
-  "@orpc/mcp": 2.0.0-beta.54
-  "@orpc/server": 2.0.0-beta.54
-  "@orpc/tanstack-query": 2.0.0-beta.54
+  "@orpc/client": 2.0.0-beta.55
+  "@orpc/contract": 2.0.0-beta.55
+  "@orpc/mcp": 2.0.0-beta.55
+  "@orpc/server": 2.0.0-beta.55
+  "@orpc/tanstack-query": 2.0.0-beta.55
   # exact: @orpc/mcp's peer, whose tool annotations the library's tools carry
   "@modelcontextprotocol/server": 2.4.0
   # the React Compiler, react.dev's Vite path: @vitejs/plugin-react's `reactCompilerPreset` run by
-  # @rolldown/plugin-babel over Babel's core. The plugin's caret stays under 0.3, its
+  # @rolldown/plugin-babel over Babel's core. The plugin's caret stays under 0.4, its
   # next 0.x minor and so a breaking one; the core stays on 7, the major the compiler's
   # Babel plugin is built against (its @babel/types ^7)
-  "@babel/core": ^7.29.16
-  "@rolldown/plugin-babel": ^0.2.4
+  "@babel/core": ^7.29.17
+  "@rolldown/plugin-babel": ^0.3.2
   "@types/babel__core": ^7.20.5
   babel-plugin-react-compiler: ^1.0.0
   # a routine's next run: a wall-clock time in the person's time zone as an instant, across DST
@@ -27,12 +27,12 @@ catalog:
   "@expo/metro-runtime": ~57.0.16
   "@expo/plist": ~0.8.1
   # the body face: @repo/ui declares it, and the site preloads its Latin file
-  "@fontsource-variable/inter": ^5.3.0
+  "@fontsource-variable/inter": ^5.3.1
   # every workspace's tsconfig extends its base.json, dom.json or node.json, as kyh/init's do
   "@kyh/tsconfig": ^1.4.0
   # sha256 for a block's hash: pure and synchronous, so the cell's transaction, the page and the
   # phone compute one hash with no platform crypto
-  "@noble/hashes": ^2.4.0
+  "@noble/hashes": ^2.5.0
   # an edited PDF's font: a system font's bytes, subset into the saved version
   "@pdf-lib/fontkit": ^1.1.1
   # pdf-lib's own metrics of the fourteen standard fonts, which a PDF may name with no widths
@@ -41,11 +41,11 @@ catalog:
   # plugin
   "@tailwindcss/postcss": ^4.3.5
   "@tailwindcss/vite": ^4.3.5
-  "@tanstack/react-query": ^5.108.4
+  "@tanstack/react-query": ^5.108.6
   # exact, the react-query build the lockfile resolves: each persister peers react-query at its own
   # version, and the phone's persisted cache is read back in the shape that build dehydrates
-  "@tanstack/query-async-storage-persister": 5.108.4
-  "@tanstack/react-query-persist-client": 5.108.4
+  "@tanstack/query-async-storage-persister": 5.108.6
+  "@tanstack/react-query-persist-client": 5.108.6
   "@types/mdast": ^4.0.4
   # tracks engines.node; newer types let a 25+-only API typecheck and throw at runtime. apps/cli
   # spells its own ^24, the floor its engines.node promises a person's shell
@@ -58,14 +58,14 @@ catalog:
   "@vercel/blob": 2.9.0
   "@zip.js/zip.js": ^2.25.1
   # the built-in agent's SDK, eve's peer: the agent's tools and hooks type against its model output
-  ai: ^7.0.187
+  ai: ^7.1.1
   # exact, and the same as the @better-auth/core override: they are released in lockstep, and a
   # pair one patch apart resolves a second core
-  "@better-auth/cimd": 1.7.29
-  "@better-auth/drizzle-adapter": 1.7.29
-  "@better-auth/expo": 1.7.29
-  "@better-auth/oauth-provider": 1.7.29
-  better-auth: 1.7.29
+  "@better-auth/cimd": 1.7.30
+  "@better-auth/drizzle-adapter": 1.7.30
+  "@better-auth/expo": 1.7.30
+  "@better-auth/oauth-provider": 1.7.30
+  better-auth: 1.7.30
   cn: ^0.5.2
   # what the shared packages call that the phone's Hermes lacks (Array.prototype.toSorted)
   # the inteligir command's commands, flags and help, as the vibedgames command's
@@ -81,10 +81,10 @@ catalog:
   drizzle-orm: 1.0.0-rc.6
   # exact: `pnpm testflight:mobile` uploads the build through it, and apps/mobile/eas.json floors
   # cli.version at this release; a bump moves both
-  eas-cli: 27.11.0
+  eas-cli: 28.2.0
   # exact: the built-in agent's framework (apps/web/agent), whose session store strands a session on
   # any upgrade off Vercel Workflow, and whose docs the agent's code is written against
-  eve: 1.6.1
+  eve: 1.10.0
   # a followed feed's posts: RSS, Atom, RDF and JSON Feed read into one shape, and OPML
   feedsmith: ^3.1.0
   # a block's order key, between two neighbours, with no renumbering
@@ -113,17 +113,17 @@ catalog:
   # only `image-size/types/heif` is imported, an AVIF's or a HEIC's size from its header: the root
   # entry reads twenty formats, and `sniffMedia` alone says what a file is
   image-size: ^2.3.0
-  lucide-react: ^1.86.0
+  lucide-react: ^1.88.0
   "@untitledui/icons": ^0.0.23
-  mdast-util-to-markdown: ^2.2.5
+  mdast-util-to-markdown: ^2.2.6
   # the popups' and controls' motion, imported from `motion/react` (motion.dev/docs/react-upgrade-guide)
-  motion: ^14.14.0
+  motion: ^15.0.1
   # the suites' network: a test answers a request it names, and an unnamed one fails it
   # 2.x: 3 intercepts at the socket, so a request's init (credentials) no longer reaches a handler,
   # and its exports refuse `msw/node` under the browser conditions the extension's suites run with
   msw: ^2.15.0
   # exact: the patch below keys this release
-  next: 16.5.0
+  next: 16.5.1
   # exact: nativewind's one Tailwind 4 line is a release candidate, which moves between
   # candidates, and peers this react-native-css exactly; lift both when nativewind 5 ships stable
   nativewind: 5.0.0-rc.1
@@ -163,7 +163,7 @@ catalog:
   remark-gfm: ^4.0.1
   remark-parse: ^11.0.0
   # exact, dataembed's: the password-reset mail's one transport
-  resend: 6.41.0
+  resend: 6.42.0
   # exact, the one @platejs/slate pins: the live binding narrows Plate's editor to slate's own type
   # with its guard, so the two must be one slate, and it moves only with a Plate bump
   stemmer: ^2.0.1
@@ -174,14 +174,14 @@ catalog:
   typescript: ^7.0.2
   # the fill's fetch on Node: its own `fetch`, matched to the Agent whose lookup refuses private
   # addresses, where Node's global fetch runs an older undici beside it
-  undici: ^8.14.0
+  undici: ^8.14.1
   unified: ^11.0.5
   # the library tab's PDF viewer's worker and types, pinned to the version react-pdf draws with
   pdfjs-dist: 6.5.438
   # an edited PDF's saved version, written in the tab
   pdf-lib: ^1.17.1
   # a PDF's text for search and the agent: pdf.js's serverless build, no canvas or worker
-  unpdf: ^2.2.3
+  unpdf: ^3.0.0
   vite: ^8.3.8
   yaml: ^2.9.1
   zod: ^4.6.7
@@ -211,8 +211,6 @@ minimumReleaseAge: 1440
 # an exclusion admits one version still inside the cooldown and is deleted once that version is a
 # day old; an install drops by itself one the lockfile no longer resolves
 minimumReleaseAgeExcludePrune: true
-minimumReleaseAgeExclude:
-  - "@kyh/tsconfig@1.4.0"
 
 # an install drops a catalog entry no manifest spells any more
 catalogPrune: true
@@ -237,7 +235,7 @@ allowBuilds:
 
 overrides:
   # the adapter's auto-installed peer would otherwise resolve a second, newer core beside better-auth's
-  "@better-auth/core": 1.7.29
+  "@better-auth/core": 1.7.30
   # NativeWind 5's install pins lightningcss at 1.30.1, since past it react-native-css "may encounter
   # deserialization errors" on the phone's sheet (nativewind.dev/v5/getting-started/installation);
   # scoped to the two that compile that sheet, since Tailwind pins its own, exactly
@@ -270,7 +268,7 @@ patchedDependencies:
   micromark@4.0.3: patches/micromark@4.0.3.patch
   # the react-dom patch's change, in the react-dom Next bundles into every page it serves, which the
   # npm package's patch never reaches
-  next@16.5.0: patches/next@16.5.0.patch
+  next@16.5.1: patches/next@16.5.1.patch
   # a pooled client on a lost or closed socket: postgres.js writes a query to the missing socket and
   # waits forever, sends a transaction's late COMMIT down a connection already serving another
   # caller, and reconnects a pool already ended; the patch fails each instead, as dataembed's does,

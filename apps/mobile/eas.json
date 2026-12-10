@@ -1,6 +1,6 @@
 {
   "cli": {
-    "version": ">= 27.11.0",
+    "version": ">= 28.2.0",
     "appVersionSource": "remote"
   },
   "build": {
@@ -9,7 +9,7 @@
       "autoIncrement": true,
       "channel": "production",
       "node": "26.14.0",
-      "pnpm": "12.25.1"
+      "pnpm": "12.28.0"
     }
   },
   "submit": {
