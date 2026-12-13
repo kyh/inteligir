@@ -1,10 +1,4 @@
-import {
-  keepPreviousData,
-  useInfiniteQuery,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 import type { FetchStatus } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import { useEffect, useState } from "react";
@@ -203,8 +197,7 @@ const emptyLabel = (
 const LibraryScreen = () => {
   const runtime = useRuntime();
   const theme = useTheme();
-  const { newId, queries, saves } = useLibrary();
-  const queryClient = useQueryClient();
+  const { newId, queries, refreshItems, saves } = useLibrary();
   const [chosenScope, setChosenScope] = useState<LibraryScope>({ kind: "all" });
   const [kinds, setKinds] = useState<ReadonlySet<ItemKind>>(() => new Set());
   const [query, setQuery] = useState("");
@@ -225,14 +218,10 @@ const LibraryScreen = () => {
 
   const rows = listingView(listing.data?.pages ?? [])?.items ?? [];
 
-  const changedItems = async () => {
-    await queryClient.invalidateQueries({ queryKey: queries.library.key() });
-  };
-
   const moveToDeleted = useMoveToDeleted();
 
   const restore = useMutation(
-    queries.library.items.restore.mutationOptions({ onSettled: changedItems }),
+    queries.library.items.restore.mutationOptions({ onSettled: refreshItems }),
   );
 
   const refresh = async () => {

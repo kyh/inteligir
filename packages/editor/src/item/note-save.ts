@@ -55,8 +55,8 @@ interface Loaded {
 
 type Phase =
   | { readonly kind: "idle" }
-  | { readonly kind: "saving"; readonly request: number; readonly outlives: boolean }
-  | { readonly kind: "merging"; readonly request: number }
+  | { readonly kind: "saving"; readonly outlives: boolean }
+  | { readonly kind: "merging" }
   | { readonly kind: "failing"; readonly retry: ReturnType<typeof setTimeout> }
   | { readonly kind: "conflict"; readonly theirs: HeldNote };
 
@@ -98,7 +98,6 @@ export class NoteSaver {
   private sentSince: number | null = null;
   private flushing = false;
   private behind = false;
-  private requests = 0;
   private failures = 0;
   private deleted = false;
   private full = false;
@@ -491,6 +490,8 @@ export class NoteSaver {
     }
 
     this.phase = phase;
+
+    return phase;
   }
 
   private next() {
@@ -570,16 +571,14 @@ export class NoteSaver {
       return;
     }
 
-    this.requests += 1;
-    const request = this.requests;
     this.sentSince = earliest(this.sentSince, this.dirtySince);
     this.dirtySince = null;
-    this.enter({ kind: "saving", outlives, request });
-    this.emit();
-    void this.save(request, { baseVersion: base.version, blocks, id: this.itemId }, outlives);
+    void this.save({ baseVersion: base.version, blocks, id: this.itemId }, outlives);
   }
 
-  private async save(request: number, save: NoteSave, outlives: boolean) {
+  private async save(save: NoteSave, outlives: boolean) {
+    const saving = this.enter({ kind: "saving", outlives });
+    this.emit();
     let answer: NoteSaved | null = null;
 
     try {
@@ -592,9 +591,7 @@ export class NoteSaver {
       this.base = { blocks: save.blocks, version: answer.version };
     }
 
-    const { phase } = this;
-
-    if (phase.kind === "saving" && phase.request === request) {
+    if (this.phase === saving) {
       this.answered(answer, save.blocks);
     }
   }
@@ -681,23 +678,21 @@ export class NoteSaver {
   }
 
   private async merge() {
-    this.requests += 1;
-    const request = this.requests;
-    this.enter({ kind: "merging", request });
+    const merging = this.enter({ kind: "merging" });
     this.emit();
     let theirs: HeldNote | null = null;
 
     try {
       theirs = await this.host.read(this.itemId);
     } catch {
-      if (this.phase.kind === "merging" && this.phase.request === request) {
+      if (this.phase === merging) {
         this.fail();
       }
 
       return;
     }
 
-    if (this.phase.kind !== "merging" || this.phase.request !== request) {
+    if (this.phase !== merging) {
       return;
     }
 

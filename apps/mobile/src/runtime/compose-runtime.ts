@@ -47,6 +47,7 @@ export interface ComposeRuntimeArgs {
 }
 
 export interface PhoneLibrary {
+  readonly refreshItems: () => Promise<void>;
   readonly client: V1Client;
   readonly queries: ReturnType<typeof createTanstackQueryUtils<V1Client>>;
   readonly files: FileCache;
@@ -267,6 +268,12 @@ export const composeRuntime = (args: ComposeRuntimeArgs) => {
       files,
       newId: args.newId,
       onItems: changes.onItems,
+      refreshItems: async () => {
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: queries.library.items.key() }),
+          queryClient.invalidateQueries({ queryKey: queries.library.listing.key() }),
+        ]);
+      },
       queries,
       saves,
       shares,

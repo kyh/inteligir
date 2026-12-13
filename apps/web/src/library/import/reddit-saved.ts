@@ -1,7 +1,7 @@
 import { isWebUrl } from "@repo/contract/items/item-url";
 import Papa from "papaparse";
 
-import { bookmarkRow } from "./bookmark-plan.ts";
+import { bookmarkRow, parsedBookmarks } from "./bookmark-plan.ts";
 import type { BookmarkParse, BookmarkRow } from "./bookmark-plan.ts";
 import { bookmarkReader } from "./bookmark-reader.ts";
 import { baseName, exportFiles } from "./export-files.ts";
@@ -66,11 +66,7 @@ export const parseRedditSaved = (files: readonly ExportFile[] | null) => {
     return { ok: false, reason: "not-saved" } satisfies SavedParse;
   }
 
-  const rows = read.flatMap((each) => each ?? []);
-
-  return rows.length === 0
-    ? ({ ok: false, reason: "empty" } satisfies SavedParse)
-    : ({ ok: true, rows, skipped: 0 } satisfies SavedParse);
+  return parsedBookmarks(read.flatMap((each) => each ?? []));
 };
 
 export const readRedditSaved = bookmarkReader({

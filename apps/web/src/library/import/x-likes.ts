@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { bookmarkRow } from "./bookmark-plan.ts";
+import { bookmarkRow, parsedBookmarks } from "./bookmark-plan.ts";
 import type { BookmarkParse, BookmarkRow } from "./bookmark-plan.ts";
 import { bookmarkReader } from "./bookmark-reader.ts";
 import { exportFiles } from "./export-files.ts";
@@ -75,9 +75,7 @@ export const parseXLikes = (files: readonly ExportFile[] | null) => {
     ),
   );
 
-  return rows.length === 0
-    ? ({ ok: false, reason: "empty" } satisfies LikesParse)
-    : ({ ok: true, rows, skipped: 0 } satisfies LikesParse);
+  return parsedBookmarks(rows);
 };
 
 export const readXLikes = bookmarkReader({

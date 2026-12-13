@@ -367,6 +367,9 @@ The unpacked store build, against production, with no dev build loaded.
   while the note is open and not typed in, Back and the edge swipe leave a note
   not typed in at once, and Leave without saving asks over typing made in
   airplane mode.
+- **A conversation stays open during a change to Deleted**. Start a long reply, go back to the
+  library, move an item to Deleted and restore it. Both changes finish while the agent works.
+  Return to the conversation and check the reply appears once.
 - **The agent edits an open note**: with a note open on the phone, ask the
   agent on the Mac to add a line to it; the line shows on the phone within 15
   seconds, and a paragraph typed on the phone meanwhile is kept beside it.

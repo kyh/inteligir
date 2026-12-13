@@ -1,4 +1,4 @@
-import { isContainerKind } from "@repo/contract/items/item-kind";
+import { CONTAINER_KINDS } from "@repo/contract/items/item-kind";
 import type { ItemKind } from "@repo/contract/items/item-kind";
 import { lineOf, parentRefusal } from "@repo/contract/library/cell-rules";
 import type { ParentNode, ParentTarget } from "@repo/contract/library/cell-rules";
@@ -7,7 +7,7 @@ import { noteFields } from "@repo/contract/library/item-makes";
 import type { LibraryItemFields } from "@repo/contract/library/library-item";
 import { FOLDER_NAME_MAX, folderPathNames } from "@repo/contract/library/library-wire";
 import { item } from "@repo/db/library-schema";
-import { and, eq, inArray, or } from "drizzle-orm";
+import { and, eq, inArray, isNull, or } from "drizzle-orm";
 
 import { mintLibraryId } from "./library-ids.ts";
 import { landNewItems } from "./library-landing.ts";
@@ -136,21 +136,32 @@ export const sweepParent = async (
 };
 
 export const containersUnder = async (scope: WriteScope, ids: readonly string[]) => {
-  const held = await heldParents(scope);
-  const found = [...ids];
+  const containers = await scope.tx
+    .select({ id: item.id, parentId: item.parentId })
+    .from(item)
+    .where(
+      and(
+        eq(item.accountId, scope.accountId),
+        isNull(item.deletedAt),
+        inArray(item.kind, [...CONTAINER_KINDS]),
+      ),
+    );
+
+  const children = new Map<string | null, string[]>();
+
+  for (const { id, parentId } of containers) {
+    const siblings = children.get(parentId) ?? [];
+    siblings.push(id);
+    children.set(parentId, siblings);
+  }
+
+  const found = new Set(ids);
 
   for (const id of found) {
-    for (const row of held.values()) {
-      if (
-        row.parentId === id &&
-        row.deletedAt === null &&
-        isContainerKind(row.kind) &&
-        !found.includes(row.id)
-      ) {
-        found.push(row.id);
-      }
+    for (const child of children.get(id) ?? []) {
+      found.add(child);
     }
   }
 
-  return found;
+  return [...found];
 };

@@ -60,7 +60,14 @@ describe(organizedOverlay.name, () => {
       title: "Trip",
     };
 
-    const laid = organizedOverlay(input).item(cell.held(id));
+    const overlay = organizedOverlay(input);
+    const laid = overlay.item(cell.held(id));
+    assert.deepStrictEqual(overlay.row(cell.listed(id))?.tags, [
+      "Spring",
+      "Trips",
+      "work",
+      "plans",
+    ]);
     await cell.device("laptop").client.library.items.organize(input);
 
     assert.deepStrictEqual(laid.fields.tags, ["Spring", "Trips", "work", "plans"]);

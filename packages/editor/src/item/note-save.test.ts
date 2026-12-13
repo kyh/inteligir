@@ -651,6 +651,26 @@ describe("an open note as its page goes", () => {
     assert.strictEqual(saver.unloadLoses(), false);
   });
 
+  it("ignores a late answer to the save replaced when the page closed", async () => {
+    const { notes, saver, type } = await open();
+    notes.gate("hold");
+    type("a1", "x".repeat(61 * 1024));
+    await advanceTimers(SAVE_PAUSE_MS);
+    notes.gate("answer");
+    type("a1", "short");
+    windowEvents.dispatchEvent(new Event("pagehide"));
+    await advanceTimers(0);
+    assert.strictEqual(saver.unsaved(), false);
+
+    type("a2", "newer");
+    notes.release();
+    await advanceTimers(0);
+    assert.strictEqual(saver.unsaved(), true);
+    await advanceTimers(SAVE_PAUSE_MS);
+    assert.deepStrictEqual(textsOf(notes.note(A)?.blocks), ["short", "newer"]);
+    assert.strictEqual(saver.unsaved(), false);
+  });
+
   it("sends what is unsaved to outlive the page as it goes, over a plain save in flight", async () => {
     const { notes, type } = await open();
     notes.gate("hold");

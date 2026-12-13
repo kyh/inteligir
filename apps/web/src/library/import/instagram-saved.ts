@@ -1,7 +1,7 @@
 import { isWebUrl } from "@repo/contract/items/item-url";
 import { z } from "zod";
 
-import { bookmarkRow } from "./bookmark-plan.ts";
+import { bookmarkRow, parsedBookmarks } from "./bookmark-plan.ts";
 import type { BookmarkParse, BookmarkRow } from "./bookmark-plan.ts";
 import { bookmarkReader } from "./bookmark-reader.ts";
 import { baseName, exportFiles } from "./export-files.ts";
@@ -112,11 +112,7 @@ export const parseInstagramSaved = (files: readonly ExportFile[] | null) => {
     (each.saved_saved_media ?? []).flatMap((entry) => rowOf(entry, [FOLDER]) ?? []),
   );
 
-  const rows = [...inCollections, ...saved];
-
-  return rows.length === 0
-    ? ({ ok: false, reason: "empty" } satisfies SavedParse)
-    : ({ ok: true, rows, skipped: 0 } satisfies SavedParse);
+  return parsedBookmarks([...inCollections, ...saved]);
 };
 
 const HOW =

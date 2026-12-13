@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { createContext, use } from "react";
 import { Alert } from "react-native";
 import { threadQueries } from "@repo/client/thread-queries";
@@ -50,14 +50,11 @@ export const useItem = (itemId: string) => {
 };
 
 export const useMoveToDeleted = () => {
-  const { newId, queries } = useLibrary();
-  const queryClient = useQueryClient();
+  const { newId, queries, refreshItems } = useLibrary();
 
   const { mutateAsync } = useMutation(
     queries.library.items.delete.mutationOptions({
-      onSettled: async () => {
-        await queryClient.invalidateQueries({ queryKey: queries.library.key() });
-      },
+      onSettled: refreshItems,
     }),
   );
 

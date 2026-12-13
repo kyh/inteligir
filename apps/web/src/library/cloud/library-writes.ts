@@ -2,9 +2,9 @@ import type { InferClientInputs, InferClientOutputs } from "@orpc/client";
 import { inLibraryQueue, LIBRARY_WRITES } from "@repo/client/library-cache";
 import type { V1Queries } from "@repo/client/library-cache";
 import { keptFileType } from "@repo/contract/items/item-kind";
-import { organized } from "@repo/contract/library/cell-rules";
+import { organized, tagsAfter } from "@repo/contract/library/cell-rules";
 import { ItemTree } from "@repo/contract/library/item-tree";
-import { applyPropertyOps, mergeListField } from "@repo/contract/library/field-ops";
+import { applyPropertyOps } from "@repo/contract/library/field-ops";
 import type { PropertyOp } from "@repo/contract/library/field-ops";
 import type { LibraryItemFields } from "@repo/contract/library/library-item";
 import type { LibraryBlock } from "@repo/contract/library/library-nodes";
@@ -223,16 +223,6 @@ const knownParentId = (parent: OrganizeInput["parent"]) => {
 };
 
 export const organizedOverlay = (input: OrganizeInput) => {
-  const removed = new Set((input.removeTags ?? []).map((tag) => tag.toLowerCase()));
-
-  const retagged = (tags: readonly string[]) =>
-    mergeListField(
-      "tags",
-      tags.filter((tag) => !removed.has(tag.toLowerCase())),
-      [],
-      input.addTags ?? [],
-    );
-
   const parentId = knownParentId(input.parent);
   const now = Date.now();
 
@@ -247,7 +237,7 @@ export const organizedOverlay = (input: OrganizeInput) => {
       ...row,
       card: retitled(row.card),
       fields: fields(row.fields),
-      tags: retagged(row.tags),
+      tags: tagsAfter(row.tags, input),
     }),
   } satisfies Overlay;
 };
