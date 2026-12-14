@@ -79,7 +79,7 @@ const toolWords = (name: string) =>
   isLibraryToolName(name) || isWebToolName(name) ? TOOL_WORDS[name] : "Used the library";
 
 const readsOnly = (name: string) =>
-  isWebToolName(name) || (isLibraryToolName(name) && LIBRARY_TOOLS[name].reads);
+  isWebToolName(name) || (isLibraryToolName(name) && LIBRARY_TOOLS[name] === "read");
 
 const ENDINGS = {
   allowance: "The agent has used today’s allowance.",

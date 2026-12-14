@@ -364,25 +364,40 @@ export const searchInputSchema = z.strictObject({
 
 const RELATED_MAX = 20;
 
+const existing = signedBase.errors({ [NotFoundError.code]: NotFoundError });
+
+const quotaChange = signedBase.errors({
+  [ConflictError.code]: ConflictError,
+  [NotFoundError.code]: NotFoundError,
+  [PayloadTooLargeError.code]: PayloadTooLargeError,
+  [QuotaError.code]: QuotaError,
+});
+
+const itemChange = signedBase.errors({
+  [ConflictError.code]: ConflictError,
+  [NotFoundError.code]: NotFoundError,
+  [PayloadTooLargeError.code]: PayloadTooLargeError,
+});
+
+const fileChange = signedBase.errors({
+  [BlobMissingError.code]: BlobMissingError,
+  [NotFoundError.code]: NotFoundError,
+});
+
+const sizeLimited = signedBase.errors({ [PayloadTooLargeError.code]: PayloadTooLargeError });
+
 const itemsContract = {
   list: signedBase
     .input(listInputSchema)
     .output(z.object({ cursor: nextCursor, items: z.array(itemSummarySchema) })),
 
-  read: signedBase
-    .errors({ [NotFoundError.code]: NotFoundError })
-    .input(readInputSchema)
-    .output(itemReadSchema),
+  read: existing.input(readInputSchema).output(itemReadSchema),
 
-  get: signedBase
-    .errors({ [NotFoundError.code]: NotFoundError })
+  get: existing
     .input(z.strictObject({ id: idSchema }))
     .output(openItemRow.extend({ blocks: z.array(bodyBlockSchema) })),
 
-  row: signedBase
-    .errors({ [NotFoundError.code]: NotFoundError })
-    .input(z.strictObject({ id: idSchema }))
-    .output(openItemRow),
+  row: existing.input(z.strictObject({ id: idSchema })).output(openItemRow),
 
   related: signedBase
     .input(
@@ -450,13 +465,7 @@ const itemsContract = {
     )
     .output(landed),
 
-  createFolder: signedBase
-    .errors({
-      [ConflictError.code]: ConflictError,
-      [NotFoundError.code]: NotFoundError,
-      [PayloadTooLargeError.code]: PayloadTooLargeError,
-      [QuotaError.code]: QuotaError,
-    })
+  createFolder: quotaChange
     .input(
       z.strictObject({
         kind: z
@@ -530,15 +539,7 @@ const itemsContract = {
     )
     .output(saved),
 
-  saveLink: signedBase
-    .errors({
-      [ConflictError.code]: ConflictError,
-      [NotFoundError.code]: NotFoundError,
-      [PayloadTooLargeError.code]: PayloadTooLargeError,
-      [QuotaError.code]: QuotaError,
-    })
-    .input(saveLinkInputSchema)
-    .output(saved),
+  saveLink: quotaChange.input(saveLinkInputSchema).output(saved),
 
   saveLinks: signedBase
     .errors({ [QuotaError.code]: QuotaError })
@@ -595,12 +596,7 @@ const itemsContract = {
     )
     .output(z.object({ seq: seqSchema })),
 
-  setList: signedBase
-    .errors({
-      [ConflictError.code]: ConflictError,
-      [NotFoundError.code]: NotFoundError,
-      [PayloadTooLargeError.code]: PayloadTooLargeError,
-    })
+  setList: itemChange
     .input(
       z.strictObject({
         id: idSchema.describe(`The list to change: ${ITEM_ID}.`),
@@ -619,8 +615,7 @@ const itemsContract = {
     )
     .output(landed),
 
-  saveBody: signedBase
-    .errors({ [BlobMissingError.code]: BlobMissingError, [NotFoundError.code]: NotFoundError })
+  saveBody: fileChange
     .input(
       z.strictObject({
         baseVersion: bodyVersionSchema,
@@ -630,12 +625,7 @@ const itemsContract = {
     )
     .output(bodyWriteSchema),
 
-  organize: signedBase
-    .errors({
-      [ConflictError.code]: ConflictError,
-      [NotFoundError.code]: NotFoundError,
-      [PayloadTooLargeError.code]: PayloadTooLargeError,
-    })
+  organize: itemChange
     .input(
       organizeInputSchema.refine((input) => input.title === undefined || input.ids.length === 1, {
         error: "a title names one item",
@@ -674,8 +664,7 @@ const itemsContract = {
     .input(sweptSchema.extend({ opId, verb: sweepVerbSchema }))
     .output(z.object({ items: count, refused: changedIds })),
 
-  refresh: signedBase
-    .errors({ [NotFoundError.code]: NotFoundError })
+  refresh: existing
     .input(
       z.strictObject({
         id: idSchema.describe(`The saved page, picture or file to read again: ${ITEM_ID}.`),
@@ -684,8 +673,7 @@ const itemsContract = {
     )
     .output(landed),
 
-  saveEdited: signedBase
-    .errors({ [BlobMissingError.code]: BlobMissingError, [NotFoundError.code]: NotFoundError })
+  saveEdited: fileChange
     .input(z.strictObject({ id: idSchema, opId, sha: FIELDS.editedSha }))
     .output(landed),
 };
@@ -851,13 +839,11 @@ const agentContract = {
     .input(z.strictObject({ cursor, limit }))
     .output(z.object({ cursor: nextCursor, threads: z.array(threadRowSchema) })),
 
-  events: signedBase
-    .errors({ [NotFoundError.code]: NotFoundError })
+  events: existing
     .input(z.strictObject({ threadId: idSchema }))
     .output(eventIterator(threadStreamEventSchema)),
 
-  delete: signedBase
-    .errors({ [NotFoundError.code]: NotFoundError })
+  delete: existing
     .input(z.strictObject({ threadId: idSchema }))
     .output(z.object({ deleted: z.literal(true) })),
 
@@ -924,8 +910,7 @@ const agentContract = {
 const tagNameInput = FIELDS.tags.element;
 
 const tagsContract = {
-  rename: signedBase
-    .errors({ [PayloadTooLargeError.code]: PayloadTooLargeError })
+  rename: sizeLimited
     .input(
       z.strictObject({
         from: tagNameInput.describe(
@@ -939,8 +924,7 @@ const tagsContract = {
     )
     .output(z.object({ items: count })),
 
-  remove: signedBase
-    .errors({ [PayloadTooLargeError.code]: PayloadTooLargeError })
+  remove: sizeLimited
     .input(
       z.strictObject({
         opId,
@@ -961,18 +945,13 @@ const routinesContract = {
     .input(z.strictObject({ id: routineIdSchema, opId }))
     .output(z.object({ removed: z.boolean() })),
 
-  runs: signedBase
-    .errors({ [NotFoundError.code]: NotFoundError })
+  runs: existing
     .input(z.strictObject({ id: idSchema }))
     .output(z.object({ runs: z.array(routineRunSchema) })),
 
-  save: signedBase
-    .errors({ [PayloadTooLargeError.code]: PayloadTooLargeError })
-    .input(routineInputSchema.extend({ opId }))
-    .output(routineRowSchema),
+  save: sizeLimited.input(routineInputSchema.extend({ opId })).output(routineRowSchema),
 
-  setPaused: signedBase
-    .errors({ [NotFoundError.code]: NotFoundError })
+  setPaused: existing
     .input(
       z.strictObject({
         id: routineIdSchema,
@@ -982,10 +961,7 @@ const routinesContract = {
     )
     .output(routineRowSchema),
 
-  run: signedBase
-    .errors({ [NotFoundError.code]: NotFoundError })
-    .input(z.strictObject({ id: idSchema, opId }))
-    .output(routineRunSchema),
+  run: existing.input(z.strictObject({ id: idSchema, opId })).output(routineRunSchema),
 };
 
 const viewsContract = {
@@ -998,8 +974,7 @@ const viewsContract = {
     )
     .output(z.object({ seq: seqSchema })),
 
-  save: signedBase
-    .errors({ [PayloadTooLargeError.code]: PayloadTooLargeError })
+  save: sizeLimited
     .input(
       z.strictObject({
         opId,
@@ -1020,8 +995,7 @@ const viewsContract = {
 };
 
 const feedsContract = {
-  check: signedBase
-    .errors({ [NotFoundError.code]: NotFoundError })
+  check: existing
     .input(z.strictObject({ id: idSchema.describe("The feed's id, as list_feeds gave it.") }))
     .output(z.object({ asked: z.literal(true) })),
 
@@ -1046,8 +1020,7 @@ const feedsContract = {
     )
     .output(z.object({ created: z.boolean(), feed: feedRowSchema })),
 
-  file: signedBase
-    .errors({ [NotFoundError.code]: NotFoundError })
+  file: existing
     .input(z.strictObject({ id: idSchema, opId, parentId: idSchema.nullable() }))
     .output(z.object({ feed: feedRowSchema })),
 
@@ -1087,12 +1060,7 @@ export const libraryContract = {
 
   views: viewsContract,
 
-  write: signedBase
-    .errors({
-      [ConflictError.code]: ConflictError,
-      [NotFoundError.code]: NotFoundError,
-      [PayloadTooLargeError.code]: PayloadTooLargeError,
-    })
+  write: itemChange
     .input(
       z.strictObject({
         itemId: idSchema,

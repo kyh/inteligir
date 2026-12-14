@@ -34,7 +34,7 @@ it("tags each of the contract's tool names once, read-only as its table says", (
   );
 
   for (const { name, readOnly } of named) {
-    assert.strictEqual(readOnly, LIBRARY_TOOLS[name].reads, name);
+    assert.strictEqual(readOnly, LIBRARY_TOOLS[name] === "read", name);
   }
 });
 

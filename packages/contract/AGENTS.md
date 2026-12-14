@@ -82,9 +82,10 @@ random bytes and fresh ids are injected.
   place.** An item spelled by hand at each landing reads one way on the device
   that drew it and another once the cell answers.
   `packages/contract/src/library/item-makes.ts`.
-- **A library tool has one name, in a plain table the connector's rows, the
-  agent's policies and each device's words are typed against.** A name spelled
-  in each package lets a rename compile and draw as "Used the library".
+- **The library tool table names each tool and describes its effect.** The connector derives
+  its hints and each device identifies reads from the same table. The two connector-only reads
+  stay in the service. A name spelled in each package lets a rename compile and draw as "Used
+  the library".
   `packages/contract/src/library/agent-tools.ts`.
 - **Every action a screen takes on the library is a tool too, save what needs bytes or a device
   (a file's upload, imports, a PDF's edit, a device's preferences), the account's security (devices,
