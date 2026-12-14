@@ -31,6 +31,8 @@ say one thing of one library.
   are the same (one page for one account, one link with the same words), so a page saved three
   times offline waits and is counted once, and is listed once while the library refuses it.
   `packages/client/src/waiting-saves.ts`.
+- **Write the replacement before removing the earlier save.** If storage fills up, the previous
+  capture or refusal must still be available after a restart. `packages/client/src/waiting-saves.ts`.
 - **The queue reads its store at every step and changes it one step at a time.** Nothing rests on
   memory a stopped host loses, and a try's answer never brings back a save let go while its call
   was on its way, since a read and a write a clear can land between is a save that returns.

@@ -6,6 +6,7 @@ import {
   PDFName,
   PDFRawStream,
   decodePDFRawStream,
+  mergeUint8Arrays,
   rgb,
 } from "pdf-lib";
 import type { PDFFont, PDFPage } from "pdf-lib";
@@ -44,18 +45,10 @@ const streamsOf = (page: PDFPage) => {
   return streams;
 };
 
-const joined = (parts: readonly Uint8Array[]) => {
-  const out = new Uint8Array(parts.reduce((total, part) => total + part.length + 1, 0));
-  let offset = 0;
+const LINE_FEED = Uint8Array.of(10);
 
-  for (const part of parts) {
-    out.set(part, offset);
-    out[offset + part.length] = 10;
-    offset += part.length + 1;
-  }
-
-  return out;
-};
+const joined = (parts: readonly Uint8Array[]) =>
+  mergeUint8Arrays(parts.flatMap((part) => [part, LINE_FEED]));
 
 const fontsOf = (page: PDFPage) => {
   const resources = page.node.Resources();

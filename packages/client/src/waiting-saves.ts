@@ -34,27 +34,6 @@ interface WaitingSaves<P> {
   readonly onChange: (listener: (saves: readonly WaitingSave<P>[]) => void) => () => void;
 }
 
-const settled = <P>(save: WaitingSave<P>, outcome: CallOutcome<unknown>) => {
-  switch (outcome.kind) {
-    case "landed":
-    case "gone": {
-      return null;
-    }
-
-    case "refused": {
-      return { ...save, refused: outcome.message } satisfies WaitingSave<P> | null;
-    }
-
-    case "wait": {
-      return save;
-    }
-
-    default: {
-      throw new Error(`unexpected ${String(outcome satisfies never)}`);
-    }
-  }
-};
-
 const oldestFirst = (a: SaveStamp, b: SaveStamp) =>
   a.savedAt - b.savedAt || (a.opId < b.opId ? -1 : 1);
 
@@ -144,13 +123,12 @@ export const waitingSaves = <P>(args: {
   const settle: WaitingSaves<P>["settle"] = async (opId, outcome) => {
     await change(async () => {
       const save = await read(keyOf(opId));
-      const next = save === null ? null : settled(save, outcome);
 
-      if (next === save) {
+      if (save === null || outcome.kind === "wait") {
         return false;
       }
 
-      if (next === null) {
+      if (outcome.kind === "gone" || outcome.kind === "landed") {
         await storage.removeItem(keyOf(opId));
 
         return true;
@@ -160,14 +138,13 @@ export const waitingSaves = <P>(args: {
 
       const parked = saves.find(
         (kept) =>
-          kept.refused !== null && kept.opId !== opId && sameSave(kept.payload, next.payload),
+          kept.refused !== null && kept.opId !== opId && sameSave(kept.payload, save.payload),
       );
 
-      if (parked === undefined) {
-        await write(next);
-      } else {
+      await write({ ...(parked ?? save), refused: outcome.message });
+
+      if (parked !== undefined) {
         await storage.removeItem(keyOf(opId));
-        await write({ ...parked, refused: next.refused });
       }
 
       return true;
@@ -197,13 +174,14 @@ export const waitingSaves = <P>(args: {
       };
 
       await change(async () => {
-        for (const kept of await list()) {
-          if (kept.refused === null && sameSave(kept.payload, payload)) {
+        const previous = await list();
+        await write(save);
+
+        for (const kept of previous) {
+          if (kept.opId !== save.opId && kept.refused === null && sameSave(kept.payload, payload)) {
             await storage.removeItem(keyOf(kept.opId));
           }
         }
-
-        await write(save);
 
         return true;
       });

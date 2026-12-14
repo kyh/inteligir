@@ -48,6 +48,9 @@ links; `shell/desktop-bridge.ts` the Mac app's update.
   loads none of it, since the tab is the root's `next/dynamic` import and the site's stylesheet is
   its groups' own; what moved is asked the moment the browser is back online or in front.
   `apps/web/src/library/library-root.tsx`.
+- **Only the current worker can update a transfer.** A stopped worker can still report a result
+  after a restart. The tab checks the worker before handling a message and again after callbacks
+  that can stop the transfer. `apps/web/src/library/transfer.ts`.
 - **An import is read in the tab, on a module worker, and the cell only lands it.** The worker
   unzips and plans, then asks how each note stands and lands a batch at a time, each id taken from
   the file, so closing the tab stops it, which the browser asks about while it runs, and choosing

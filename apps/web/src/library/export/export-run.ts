@@ -1,7 +1,9 @@
 import type { SessionEnd } from "@repo/contract/rpc/call-outcome";
 import { saveBlob } from "@repo/ui/lib/save-blob";
-import { useEffect, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 
+import { createTransfer, useTransferUnload, workerThread } from "../transfer.ts";
+import type { TransferEvents, TransferThread } from "../transfer.ts";
 import type { TabSession, TabSessionStore } from "../cloud/library-context.tsx";
 import { exportNewsSchema } from "./export-news.ts";
 import type { ExportAsk, ExportCounts, ExportNews } from "./export-news.ts";
@@ -42,30 +44,6 @@ type Running = Extract<ExportRun, { kind: "listing" | "writing" }>;
 export const isRunning = (run: ExportRun): run is Running =>
   run.kind === "listing" || run.kind === "writing";
 
-const afterNews = (news: Extract<ExportMove, { kind: "heard" }>["news"]) => {
-  switch (news.kind) {
-    case "listing": {
-      return { kind: "listing" } satisfies ExportRun;
-    }
-
-    case "writing": {
-      return { kind: "writing", total: news.total, written: news.written } satisfies ExportRun;
-    }
-
-    case "done": {
-      return { counts: news.counts, kind: "done" } satisfies ExportRun;
-    }
-
-    case "failed": {
-      return { kind: "failed", message: news.message } satisfies ExportRun;
-    }
-
-    default: {
-      throw new Error(`unexpected ${String(news satisfies never)}`);
-    }
-  }
-};
-
 export const exportAfter = (run: ExportRun, move: ExportMove) => {
   if (move.kind === "start") {
     return (isRunning(run) ? run : { kind: "listing" }) satisfies ExportRun;
@@ -77,7 +55,15 @@ export const exportAfter = (run: ExportRun, move: ExportMove) => {
 
   switch (move.kind) {
     case "heard": {
-      return afterNews(move.news) satisfies ExportRun;
+      const { news } = move;
+
+      if (news.kind === "done") {
+        return { counts: news.counts, kind: "done" } satisfies ExportRun;
+      }
+
+      return news.kind === "failed"
+        ? ({ kind: "failed", message: news.message } satisfies ExportRun)
+        : news;
     }
 
     case "stop": {
@@ -102,15 +88,9 @@ export interface ExportTarget {
   readonly name: string;
 }
 
-export interface ExportThread {
-  readonly send: (ask: ExportAsk) => void;
-  readonly close: () => void;
-}
+export type ExportThread = TransferThread<ExportAsk>;
 
-export interface ThreadEars {
-  readonly heard: (news: ExportNews) => void;
-  readonly broke: () => void;
-}
+export type ThreadEars = TransferEvents<ExportNews>;
 
 export interface ExportHost {
   readonly spawn: (ears: ThreadEars) => ExportThread;
@@ -119,39 +99,25 @@ export interface ExportHost {
 }
 
 export const createExportStore = ({ choose, deliver, spawn }: ExportHost) => {
-  const listeners = new Set<() => void>();
-  let run: ExportRun = IDLE;
-  let thread: ExportThread | null = null;
+  const transfer = createTransfer<ExportRun, ExportAsk, ExportNews>({
+    failed: (run) => exportAfter(run, { kind: "broke" }),
+    idle: IDLE,
+    running: isRunning,
+    spawn,
+    stopped: (run) => exportAfter(run, { kind: "stop" }),
+  });
+
   let choosing = false;
 
-  const move = (next: ExportMove) => {
-    const after = exportAfter(run, next);
-
-    if (after === run) {
-      return;
-    }
-
-    run = after;
-
-    if (!isRunning(run)) {
-      thread?.close();
-      thread = null;
-    }
-
-    for (const listener of listeners) {
-      listener();
-    }
-  };
-
   return {
-    get: () => run satisfies ExportRun,
+    ...transfer,
     start: async (onSessionEnd: (end: SessionEnd) => void) => {
-      if (isRunning(run) || choosing) {
+      if (isRunning(transfer.get()) || choosing) {
         return;
       }
 
       choosing = true;
-      let target: ExportTarget | null = null;
+      let target: ExportTarget | null;
 
       try {
         target = await choose();
@@ -159,44 +125,24 @@ export const createExportStore = ({ choose, deliver, spawn }: ExportHost) => {
         choosing = false;
       }
 
-      if (target === null || isRunning(run)) {
+      if (target === null) {
         return;
       }
 
       const { ask, name } = target;
-      move({ kind: "start" });
+      transfer.start(ask, exportAfter(IDLE, { kind: "start" }), (run, news) => {
+        if (news.kind === "session-ended") {
+          onSessionEnd(news.end);
 
-      const started = spawn({
-        broke: () => {
-          move({ kind: "broke" });
-        },
-        heard: (news) => {
-          if (news.kind === "session-ended") {
-            onSessionEnd(news.end);
+          return run;
+        }
 
-            return;
-          }
+        if (news.kind === "done" && news.zip !== null) {
+          deliver(news.zip, name);
+        }
 
-          if (news.kind === "done" && news.zip !== null && isRunning(run)) {
-            deliver(news.zip, name);
-          }
-
-          move({ kind: "heard", news });
-        },
+        return exportAfter(run, { kind: "heard", news });
       });
-
-      thread = started;
-      started.send(ask);
-    },
-    stop: () => {
-      move({ kind: "stop" });
-    },
-    subscribe: (listener: () => void) => {
-      listeners.add(listener);
-
-      return (() => {
-        listeners.delete(listener);
-      }) satisfies () => void;
     },
   };
 };
@@ -238,27 +184,7 @@ const spawnWorker = (ears: ThreadEars) => {
     type: "module",
   });
 
-  worker.addEventListener("message", (event) => {
-    const news = exportNewsSchema.safeParse(event.data);
-
-    if (news.success) {
-      ears.heard(news.data);
-    } else {
-      ears.broke();
-    }
-  });
-  worker.addEventListener("error", () => {
-    ears.broke();
-  });
-
-  return {
-    close: () => {
-      worker.terminate();
-    },
-    send: (ask) => {
-      worker.postMessage(ask, { transfer: [] });
-    },
-  } satisfies ExportThread;
+  return workerThread(worker, exportNewsSchema, ears);
 };
 
 const tabExport = createExportStore({
@@ -277,17 +203,5 @@ export const exportUnloadAsks = (run: ExportRun, session: TabSession) =>
   (session.kind === "live" && isRunning(run)) satisfies boolean;
 
 export const useExportUnloadAsk = (session: TabSessionStore) => {
-  useEffect(() => {
-    const asksOnUnload = (event: BeforeUnloadEvent) => {
-      if (exportUnloadAsks(tabExport.get(), session.get())) {
-        event.preventDefault();
-      }
-    };
-
-    window.addEventListener("beforeunload", asksOnUnload);
-
-    return () => {
-      window.removeEventListener("beforeunload", asksOnUnload);
-    };
-  }, [session]);
+  useTransferUnload(session, tabExport.get, exportUnloadAsks);
 };

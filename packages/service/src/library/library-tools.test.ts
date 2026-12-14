@@ -15,6 +15,7 @@ const DESCRIPTION_MAX = 4096;
 it("states every hint and a description a client loads whole", () => {
   for (const { path, tool } of TAGGED_ROWS) {
     assert.strictEqual(EXPLICIT_HINTS.safeParse(tool.annotations).success, true, path.join("."));
+    assert.strictEqual(tool.annotations?.title, tool.title);
     assert.ok((tool.description?.length ?? 0) > 0);
     assert.ok((tool.description?.length ?? 0) <= DESCRIPTION_MAX);
   }

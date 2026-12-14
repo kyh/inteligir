@@ -21,7 +21,7 @@ const TARGET: ExportTarget = {
 const fakeHost = (target: ExportTarget | null = TARGET) => {
   const sent: ExportAsk[] = [];
   const delivered: { zip: Blob; name: string }[] = [];
-  let ears: ThreadEars | null = null;
+  const workers: ThreadEars[] = [];
   let closed = 0;
 
   const store = createExportStore({
@@ -30,7 +30,7 @@ const fakeHost = (target: ExportTarget | null = TARGET) => {
       delivered.push({ name, zip });
     },
     spawn: (heard) => {
-      ears = heard;
+      workers.push(heard);
 
       return {
         close: () => {
@@ -44,10 +44,10 @@ const fakeHost = (target: ExportTarget | null = TARGET) => {
   });
 
   const tell = (news: ExportNews) => {
-    ears?.heard(news);
+    workers.at(-1)?.heard(news);
   };
 
-  return { closed: () => closed, delivered, sent, store, tell };
+  return { closed: () => closed, delivered, sent, store, tell, workers };
 };
 
 describe(exportAfter.name, () => {
@@ -111,6 +111,20 @@ describe(createExportStore.name, () => {
     assert.strictEqual(host.closed(), 1);
     host.tell({ counts: COUNTS, kind: "done", zip: new Blob(["zip"]) });
     assert.deepStrictEqual(host.delivered, []);
+  });
+
+  it("ignores a stopped worker after a second export starts", async () => {
+    const host = fakeHost();
+    await host.store.start(() => {});
+    host.store.stop();
+    await host.store.start(() => {});
+    const [first] = host.workers;
+    assert.ok(first);
+    first.heard({ counts: COUNTS, kind: "done", zip: new Blob(["old"]) });
+    first.broke();
+    assert.deepStrictEqual(host.delivered, []);
+    assert.deepStrictEqual(host.store.get(), { kind: "listing" });
+    assert.strictEqual(host.closed(), 1);
   });
 
   it("hands a session's end to the tab, and goes on", async () => {

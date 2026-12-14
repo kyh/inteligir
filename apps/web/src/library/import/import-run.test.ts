@@ -99,6 +99,34 @@ describe(createImportStore.name, () => {
     assert.strictEqual(thread.closed(), 1);
   });
 
+  it("can start again after the browser refuses to create its worker", () => {
+    const thread = fakeThread();
+    let blocked = true;
+
+    const store = createImportStore((ears) => {
+      if (blocked) {
+        throw new Error("worker unavailable");
+      }
+
+      return thread.spawn(ears);
+    });
+
+    store.start(ASK, () => {});
+    assert.deepStrictEqual(store.get(), { counts: NONE, kind: "failed", message: IMPORT_BROKE });
+    blocked = false;
+    store.start(ASK, () => {});
+    assert.deepStrictEqual(thread.sent, [ASK]);
+  });
+
+  it("stays stopped when the session handler cancels the import", () => {
+    const thread = fakeThread();
+    const store = createImportStore(thread.spawn);
+    store.start(ASK, store.stop);
+    thread.tell({ end: "signed-out", kind: "session-ended" });
+    assert.deepStrictEqual(store.get(), { counts: NONE, kind: "stopped" });
+    assert.strictEqual(thread.closed(), 1);
+  });
+
   it("hands a session's end to the tab, and goes on", () => {
     const thread = fakeThread();
     const store = createImportStore(thread.spawn);

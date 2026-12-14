@@ -261,6 +261,32 @@ describe("a waiting save", () => {
     ]);
   });
 
+  it("retains the previous capture across a restart if its replacement cannot be written", async () => {
+    const { saves, storage } = queueOver();
+    const page = pageOf(FIRST);
+    const previous = await saves.keep(stampOf(FIRST), page);
+    storage.failWrites(true);
+    await assert.rejects(saves.keep(stampOf(SECOND), page), /full/u);
+    storage.failWrites(false);
+    const relaunched = queueOver(storage).saves;
+    assert.deepStrictEqual(await relaunched.list(), [previous]);
+    const replacement = await relaunched.keep(stampOf(SECOND), page);
+    await relaunched.keep(stampOf(SECOND), page);
+    assert.deepStrictEqual(await relaunched.list(), [replacement]);
+  });
+
+  it("keeps both records if it cannot update an earlier refusal", async () => {
+    const { saves, storage } = queueOver();
+    const page = pageOf(FIRST);
+    const first = await saves.keep(stampOf(FIRST), page);
+    await saves.settle(FIRST, FULL);
+    const next = await saves.keep(stampOf(SECOND), page);
+    storage.failWrites(true);
+    await assert.rejects(saves.settle(SECOND, FULL), /full/u);
+    storage.failWrites(false);
+    assert.deepStrictEqual(await saves.list(), [{ ...first, refused: FULL.message }, next]);
+  });
+
   it("says a store that would not write, and keeps nothing", async () => {
     const { saves, storage } = queueOver();
     storage.failWrites(true);

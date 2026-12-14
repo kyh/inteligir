@@ -6,6 +6,8 @@ What changed in Inteligir (the Mac app, the iPhone app, the browser extension an
 
 ### Fixed
 
+- **Offline saves survive a failed replacement** when your device runs out of storage.
+- **Imports and exports can restart safely** if your browser blocks a worker or a previous transfer finishes after you cancel it.
 - **On iPhone, moving an item to Deleted or restoring it keeps an open conversation connected** while the library refreshes.
 - **Changing a tag’s capitalization keeps it in place** in the list while the change saves.
 - **`inteligir sign-in` no longer keeps a sign-in inteligir.com says doesn't work**, which every command then refused, and it checks less often when the site asks it to.

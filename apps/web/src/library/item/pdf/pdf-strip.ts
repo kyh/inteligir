@@ -1,3 +1,5 @@
+import { mergeUint8Arrays } from "pdf-lib";
+
 import type { Operand, Operation } from "./content-stream.ts";
 import type { FontMetrics } from "./pdf-fonts.ts";
 
@@ -394,13 +396,6 @@ export const spliced = (bytes: Uint8Array, splices: readonly Splice[]) => {
   }
 
   parts.push(bytes.subarray(at));
-  const out = new Uint8Array(parts.reduce((total, part) => total + part.length, 0));
-  let offset = 0;
 
-  for (const part of parts) {
-    out.set(part, offset);
-    offset += part.length;
-  }
-
-  return out;
+  return mergeUint8Arrays(parts);
 };

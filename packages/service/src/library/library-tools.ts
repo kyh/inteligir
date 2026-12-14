@@ -12,8 +12,12 @@ const { agent, feeds, guide, items, organize, routines, search, tags, views } = 
 const READ = { openWorldHint: false, readOnlyHint: true } as const;
 const ADDS = { destructiveHint: false, openWorldHint: false } as const;
 const CHANGES = { destructiveHint: true, openWorldHint: false } as const;
+const REPEATABLE_CHANGE = { ...CHANGES, idempotentHint: true } as const;
+const WEB_WRITE = { destructiveHint: false, idempotentHint: true, openWorldHint: true } as const;
 
-type ToolTag = McpToolMeta & { readonly name: LibraryToolName };
+type ToolTag = McpToolMeta & {
+  readonly name: LibraryToolName | "read_filing_rules" | "read_guide";
+};
 
 const tagTool = ({ annotations, ...meta }: ToolTag) =>
   mcp.tool({ ...meta, annotations: { ...annotations, title: meta.title } });
@@ -23,8 +27,8 @@ export const libraryTools = {
   agent: {
     ...agent,
     rules: agent.rules.meta(
-      mcp.tool({
-        annotations: { ...READ, title: "Read the filing rules" },
+      tagTool({
+        annotations: READ,
         description:
           "Answers the person's filing rules: their own words on where new saves go and how they are tagged, which the library follows when it files a save. null when they wrote none.",
         name: "read_filing_rules",
@@ -33,7 +37,7 @@ export const libraryTools = {
     ),
     setRules: agent.setRules.meta(
       tagTool({
-        annotations: { ...CHANGES, idempotentHint: true },
+        annotations: REPEATABLE_CHANGE,
         description:
           "Replaces the person's filing rules, their own words on where new saves go and how they are tagged, which the library follows when it files each new save. Write the whole rules, keeping what still holds of the ones there; empty clears them.",
         name: "set_filing_rules",
@@ -45,7 +49,7 @@ export const libraryTools = {
     ...feeds,
     check: feeds.check.meta(
       tagTool({
-        annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: true },
+        annotations: WEB_WRITE,
         description:
           "Checks a followed feed for new posts now instead of waiting for its next hourly check; new posts are saved within a minute.",
         name: "check_feed",
@@ -54,7 +58,7 @@ export const libraryTools = {
     ),
     follow: feeds.follow.meta(
       tagTool({
-        annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: true },
+        annotations: WEB_WRITE,
         description:
           "Follows a feed: a site or its RSS, Atom or JSON feed, a YouTube channel or playlist, or an Are.na channel. Its newest posts are saved as links within the hour and new ones as they appear, filed under the parent given or left in no folder. Following one already followed only changes where its posts are filed.",
         name: "follow_feed",
@@ -72,7 +76,7 @@ export const libraryTools = {
     ),
     unfollow: feeds.unfollow.meta(
       tagTool({
-        annotations: { ...CHANGES, idempotentHint: true },
+        annotations: REPEATABLE_CHANGE,
         description: "Stops following a feed. The posts it already saved stay in the library.",
         name: "unfollow_feed",
         title: "Unfollow a feed",
@@ -80,8 +84,8 @@ export const libraryTools = {
     ),
   },
   guide: guide.meta(
-    mcp.tool({
-      annotations: { ...READ, title: "Read the writing guide" },
+    tagTool({
+      annotations: READ,
       description:
         "Answers how this library's notes are written, as markdown: the exact spelling of each block beyond plain markdown (links between items, dates, formulas, callouts, tabs, toggles, columns, charts, canvases and HTML), how an item's text reads, and how items are saved, filed and tagged. A block spelled wrong is kept as literal text with no error, so read this before create_note or edit_item writes one.",
       name: "read_guide",
@@ -110,7 +114,7 @@ export const libraryTools = {
     ),
     delete: items.delete.meta(
       tagTool({
-        annotations: { ...CHANGES, idempotentHint: true },
+        annotations: REPEATABLE_CHANGE,
         description:
           "Moves items to Deleted, where the person can restore them. The answer names the ids that matched nothing.",
         name: "delete_items",
@@ -119,7 +123,7 @@ export const libraryTools = {
     ),
     purge: items.purge.meta(
       tagTool({
-        annotations: { ...CHANGES, idempotentHint: true },
+        annotations: REPEATABLE_CHANGE,
         description:
           "Deletes items in Deleted forever, with their files: they leave Deleted and stop counting toward storage. Undo this turn brings them back to Deleted for seven days; after that they are gone. Purge only what the person asked to delete forever, such as emptying Deleted.",
         name: "purge_items",
@@ -128,7 +132,7 @@ export const libraryTools = {
     ),
     refresh: items.refresh.meta(
       tagTool({
-        annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: true },
+        annotations: WEB_WRITE,
         description:
           "Reads a saved page again from the web, or a picture's, PDF's or recording's text again, in the background, replacing what was read before. The person's own note on it stays.",
         name: "refresh_item",
@@ -155,7 +159,7 @@ export const libraryTools = {
     ),
     saveLinks: items.saveLinks.meta(
       tagTool({
-        annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: true },
+        annotations: WEB_WRITE,
         description:
           "Saves up to 100 web addresses in one write, each optionally titled, tagged, filed, with a note and the date it was first saved: the way to bring in bookmarks or a list of links exported from elsewhere. Pages are read in the background; an address already held is answered unchanged.",
         name: "save_links",
@@ -191,7 +195,7 @@ export const libraryTools = {
     ),
     organize: items.organize.meta(
       tagTool({
-        annotations: { ...CHANGES, idempotentHint: true },
+        annotations: REPEATABLE_CHANGE,
         description:
           "Adds and removes tags, files under a parent (a folder, list or note by its id, or a folder path made when new), pins or unpins, marks inbox items done or snoozes them, sets list properties such as a status, and renames, for one or more items in one write. A #tag written in an item's text, which its answer and list_items name among the item's tags, stays after a remove: only edit_item takes one out of the text.",
         name: "organize_items",
@@ -210,7 +214,7 @@ export const libraryTools = {
     ),
     saveLink: items.saveLink.meta(
       tagTool({
-        annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: true },
+        annotations: WEB_WRITE,
         description:
           "Saves a web address as an item, optionally titled, tagged, filed and with a note; the page is read in the background. A link the library already holds answers that item unchanged; tag or file it with organize_items.",
         name: "save_link",
@@ -234,7 +238,7 @@ export const libraryTools = {
     ...tags,
     remove: tags.remove.meta(
       tagTool({
-        annotations: { ...CHANGES, idempotentHint: true },
+        annotations: REPEATABLE_CHANGE,
         description:
           "Takes a tag off every item that has it, including each #tag written in an item's text, where the word stays without its #. Tags nested under it stay. The answer counts the items changed.",
         name: "delete_tag",
@@ -243,7 +247,7 @@ export const libraryTools = {
     ),
     rename: tags.rename.meta(
       tagTool({
-        annotations: { ...CHANGES, idempotentHint: true },
+        annotations: REPEATABLE_CHANGE,
         description:
           "Renames a tag on every item that has it, with the tags nested under it, including each #tag written in an item's text. Renaming to a tag that already exists merges the two. The answer counts the items changed.",
         name: "rename_tag",
@@ -264,7 +268,7 @@ export const libraryTools = {
     ),
     remove: routines.remove.meta(
       tagTool({
-        annotations: { ...CHANGES, idempotentHint: true },
+        annotations: REPEATABLE_CHANGE,
         description:
           "Deletes a routine for good, with its record of past runs. What its runs already wrote stays in the library.",
         name: "delete_routine",
@@ -273,7 +277,7 @@ export const libraryTools = {
     ),
     save: routines.save.meta(
       tagTool({
-        annotations: { ...CHANGES, idempotentHint: true },
+        annotations: REPEATABLE_CHANGE,
         description:
           "Creates a routine: an instruction the agent carries out on its own, daily at a time on chosen weekdays or every few hours. Each run is a conversation of its own that changes the library directly, with nobody to answer questions, so write the instruction to stand alone. Given a routine's id, it changes that routine instead, replacing every field, so pass the ones to keep as list_routines gave them. A routine keeps its paused state across a change.",
         name: "save_routine",
@@ -282,7 +286,7 @@ export const libraryTools = {
     ),
     setPaused: routines.setPaused.meta(
       tagTool({
-        annotations: { ...CHANGES, idempotentHint: true },
+        annotations: REPEATABLE_CHANGE,
         description:
           "Pauses a routine so it stops running until resumed, or resumes it. A resumed routine runs at its next time from now and skips the runs it missed.",
         name: "pause_routine",
@@ -294,7 +298,7 @@ export const libraryTools = {
     ...views,
     remove: views.remove.meta(
       tagTool({
-        annotations: { ...CHANGES, idempotentHint: true },
+        annotations: REPEATABLE_CHANGE,
         description: "Deletes a saved view. The items it showed stay as they are.",
         name: "delete_view",
         title: "Delete a saved view",
@@ -302,7 +306,7 @@ export const libraryTools = {
     ),
     save: views.save.meta(
       tagTool({
-        annotations: { ...CHANGES, idempotentHint: true },
+        annotations: REPEATABLE_CHANGE,
         description:
           "Saves a named view in the sidebar: a scope (everything, the inbox, a tag or a folder), with optional kinds, search words and filters for site, saved within a day, week, month or year, and highlights. Given a saved view's id, it replaces that view.",
         name: "save_view",

@@ -269,16 +269,20 @@ const panelOf = (node: ContainerDirective, deco: MdDecoration, options: Deserial
 const partsOf = (
   node: ContainerDirective,
   part: ContainerDirectiveName,
-  read: (child: ContainerDirective) => TElement,
+  read: typeof columnOf,
   deco: MdDecoration,
   options: DeserializeMdOptions,
 ) => {
+  if (node.name === part) {
+    return [read(node, deco, options)];
+  }
+
   const parts: TElement[] = [];
   const strays: TElement[] = [];
 
   for (const child of bodyOf(node)) {
     if (child.type === "containerDirective" && child.name === part) {
-      parts.push(read(child));
+      parts.push(read(child, deco, options));
       continue;
     }
 
@@ -293,7 +297,7 @@ const partsOf = (
   }
 
   if (strays.length > 0 || parts.length === 0) {
-    const first = read(container(part, []));
+    const first = read(container(part, []), deco, options);
     parts.unshift({ ...first, children: strays.length > 0 ? strays : first.children });
   }
 
@@ -318,29 +322,20 @@ const readContainer = (
       return { children: blocksOf(children, deco, options), type: KEYS.toggle } satisfies TElement;
     }
 
-    case "columns": {
-      return {
-        children: partsOf(node, "column", (child) => columnOf(child, deco, options), deco, options),
-        type: KEYS.columnGroup,
-      } satisfies TElement;
-    }
-
+    case "columns":
     case "column": {
       return {
-        children: [columnOf(node, deco, options)],
+        children: partsOf(node, "column", columnOf, deco, options),
         type: KEYS.columnGroup,
       } satisfies TElement;
     }
 
-    case "tabs": {
+    case "tabs":
+    case "tab": {
       return {
-        children: partsOf(node, "tab", (child) => panelOf(child, deco, options), deco, options),
+        children: partsOf(node, "tab", panelOf, deco, options),
         type: TAB_GROUP_KEY,
       } satisfies TElement;
-    }
-
-    case "tab": {
-      return { children: [panelOf(node, deco, options)], type: TAB_GROUP_KEY } satisfies TElement;
     }
 
     case "article": {

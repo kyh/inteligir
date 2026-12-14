@@ -472,6 +472,21 @@ const MARKDOWN_ROWS: MarkdownRow[] = [
     node: "column outside a group",
   },
   {
+    expected: [el("tab_group", [el("tab_panel", [p(t("alone"))], { label: "One" })])],
+    md: ":::tab[One]\nalone\n:::",
+    node: "tab outside a group",
+  },
+  {
+    expected: [
+      el("tab_group", [
+        el("tab_panel", [p(t("before"))], { label: "" }),
+        el("tab_panel", [p(t("inside")), p(t("after"))], { label: "Two" }),
+      ]),
+    ],
+    md: "::::tabs\nbefore\n:::tab[Two]\ninside\n:::\nafter\n::::",
+    node: "tabs keep paragraphs on both sides of a panel",
+  },
+  {
     expected: [el("column_group", [el("column", [p(t("stray"))]), el("column", [p(t("x"))])])],
     md: "::::columns\nstray\n:::column\nx\n:::\n::::",
     node: "columns holding a stray paragraph",
