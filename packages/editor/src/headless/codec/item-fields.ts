@@ -2,7 +2,7 @@ import { isMap, isScalar, parseDocument, stringify } from "yaml";
 import type { Document, ParsedNode } from "yaml";
 import { z } from "zod";
 
-import { isContainerKind, isItemKind, URL_ITEM_KINDS } from "@repo/contract/items/item-kind";
+import { isContainerKind, isItemKind, isUrlKind } from "@repo/contract/items/item-kind";
 import type { ItemKind } from "@repo/contract/items/item-kind";
 import { isWebUrl } from "@repo/contract/items/item-url";
 import { isTagName } from "@repo/contract/knowledge/tag-grammar";
@@ -127,11 +127,7 @@ const pageReading = (kind: ItemKind, at: number | null, error: string | null) =>
     return { at, state: "read" } satisfies Reading;
   }
 
-  return (
-    URL_ITEM_KINDS.some((urlKind) => urlKind === kind)
-      ? { at, state: "pending" }
-      : { state: "none" }
-  ) satisfies Reading;
+  return (isUrlKind(kind) ? { at, state: "pending" } : { state: "none" }) satisfies Reading;
 };
 
 const holdLeft = (left: KeyValues, own: ReadonlySet<string>) => {
@@ -270,15 +266,12 @@ const keyValues = (yaml: string) => {
   }
 
   try {
-    return new Map(
-      doc.contents.items.map(
-        ({ key, value }) =>
-          [isScalar(key) ? String(key.value) : String(key), valueOf(value, doc, yaml)] satisfies [
-            string,
-            PropertyValue,
-          ],
-      ),
-    ) satisfies KeyValues | null;
+    return new Map<string, PropertyValue>(
+      doc.contents.items.map(({ key, value }) => [
+        String(isScalar(key) ? key.value : key),
+        valueOf(value, doc, yaml),
+      ]),
+    );
   } catch {
     return null satisfies KeyValues | null;
   }
@@ -300,23 +293,11 @@ export const factsOf = (front: Frontmatter) =>
   (front.kind === "fields" ? front.facts : readKeys(new Map()).facts) satisfies FileFacts;
 
 export const unheldYaml = (front: Frontmatter) => {
-  switch (front.kind) {
-    case "none": {
-      return null satisfies string | null;
-    }
-
-    case "invalid": {
-      return front.yaml satisfies string | null;
-    }
-
-    case "fields": {
-      return front.unheld satisfies string | null;
-    }
-
-    default: {
-      throw new Error(`unexpected ${String(front satisfies never)}`);
-    }
+  if (front.kind === "none") {
+    return null;
   }
+
+  return front.kind === "invalid" ? front.yaml : front.unheld;
 };
 
 export const titleOf = (facts: FileFacts, name: string) =>

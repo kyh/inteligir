@@ -46,6 +46,8 @@ export const isItemKind = (value: string): value is ItemKind =>
 
 export const URL_ITEM_KINDS = ["link", "video", "audio"] as const satisfies readonly ItemKind[];
 
+export const isUrlKind = (kind: ItemKind) => URL_ITEM_KINDS.some((urlKind) => urlKind === kind);
+
 export type FileKind = "image" | "pdf" | "video" | "audio" | "file";
 
 const KIND_PARTS = ["url", "file"] as const;

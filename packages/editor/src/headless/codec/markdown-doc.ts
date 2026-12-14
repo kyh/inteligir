@@ -5,11 +5,7 @@ import { MarkdownPlugin } from "@platejs/markdown";
 import { BASE_KIT } from "@repo/editor/headless/kits/base-kit";
 import { readMarkdown } from "@repo/editor/headless/markdown/md-read";
 import type { MarkdownRead, ReadOptions } from "@repo/editor/headless/markdown/md-read";
-import {
-  ARTICLE_SECTION_KEY,
-  markListNesting,
-  pruneEmptyEquations,
-} from "@repo/editor/headless/markdown/md-rules";
+import { ARTICLE_SECTION_KEY, prepareMarkdown } from "@repo/editor/headless/markdown/md-rules";
 
 export const headlessEditor = () => createSlateEditor({ plugins: BASE_KIT });
 
@@ -58,9 +54,7 @@ export const parseMarkdownSections = (
 };
 
 export const serializeNote = (editor: SlateEditor, value: Value = editor.children) =>
-  editor
-    .getApi(MarkdownPlugin)
-    .markdown.serialize({ value: markListNesting(pruneEmptyEquations(value)) });
+  editor.getApi(MarkdownPlugin).markdown.serialize({ value: prepareMarkdown(value) });
 
 const LETTER_RE = /[\p{L}\p{N}]/gu;
 

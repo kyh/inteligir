@@ -1,10 +1,9 @@
-export const CHART_LANG = "inteligir-chart";
-export const CANVAS_LANG = "inteligir-canvas";
-export const HTML_LANG = "inteligir-html";
+import { CANVAS_BLOCK_KEY, CHART_BLOCK_KEY, HTML_BLOCK_KEY } from "./dialect-node-keys.ts";
 
-export const RICH_FENCE_LANGS: ReadonlyMap<string, "canvas_block" | "chart_block" | "html_block"> =
-  new Map([
-    [CANVAS_LANG, "canvas_block"],
-    [CHART_LANG, "chart_block"],
-    [HTML_LANG, "html_block"],
-  ]);
+const FENCES = [
+  ["inteligir-canvas", CANVAS_BLOCK_KEY],
+  ["inteligir-chart", CHART_BLOCK_KEY],
+  ["inteligir-html", HTML_BLOCK_KEY],
+] as const;
+
+export const RICH_FENCE_LANGS: ReadonlyMap<string, (typeof FENCES)[number][1]> = new Map(FENCES);
