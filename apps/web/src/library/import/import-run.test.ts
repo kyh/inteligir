@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import type { ImportAsk, ImportNews } from "./import-news.ts";
-import { createImportStore, IMPORT_BROKE, importAfter, importUnloadAsks } from "./import-run.ts";
+import { createImportStore, IMPORT_BROKE, importUnloadAsks } from "./import-run.ts";
 import type { ImportRun, ImportThread, ThreadEars } from "./import-run.ts";
 
 const NONE = { added: 0, alreadySaved: 0, unreadable: 0 };
@@ -30,52 +30,57 @@ const fakeThread = () => {
     ears?.heard(news);
   };
 
-  return { closed: () => closed, sent, spawn, tell };
+  return {
+    closed: () => closed,
+    sent,
+    spawn,
+    tell,
+    broke: () => {
+      ears?.broke();
+    },
+  };
 };
 
-describe(importAfter.name, () => {
-  it("starts only from rest, and moves only while it runs", () => {
-    const reading = importAfter({ kind: "idle" }, { kind: "start", source: "markdown" });
-    assert.deepStrictEqual(reading, { kind: "reading", source: "markdown" });
-    assert.strictEqual(importAfter(reading, { kind: "start", source: "raindrop" }), reading);
-    const done = importAfter(reading, { kind: "heard", news: { counts: NONE, kind: "done" } });
+describe(createImportStore.name, () => {
+  it("ignores starts while reading and stop and error messages after completion", () => {
+    const thread = fakeThread();
+    const store = createImportStore(thread.spawn);
+    store.start({ ...ASK, source: "markdown" }, () => {});
+    store.start(ASK, () => {});
+    assert.deepStrictEqual(store.get(), { kind: "reading", source: "markdown" });
+    thread.tell({ counts: NONE, kind: "done" });
+    const done = store.get();
     assert.deepStrictEqual(done, { counts: NONE, kind: "done" });
-    assert.strictEqual(importAfter(done, { kind: "stop" }), done);
-    assert.strictEqual(importAfter(done, { kind: "broke" }), done);
+    store.stop();
+    thread.broke();
+    assert.strictEqual(store.get(), done);
   });
 
-  it("counts the files it uploads, and stops with none added while it uploads", () => {
-    const keeping = importAfter(
-      { kind: "reading", source: "markdown" },
-      { kind: "heard", news: { kept: 2, kind: "keeping", total: 5 } },
-    );
-
-    assert.deepStrictEqual(keeping, { kept: 2, kind: "keeping", source: "markdown", total: 5 });
-    assert.deepStrictEqual(importAfter(keeping, { kind: "stop" }), {
-      counts: NONE,
-      kind: "stopped",
-    });
+  it("counts file uploads and stops with none added while uploading", () => {
+    const thread = fakeThread();
+    const store = createImportStore(thread.spawn);
+    store.start(ASK, () => {});
+    thread.tell({ kept: 2, kind: "keeping", total: 5 });
+    assert.deepStrictEqual(store.get(), { kept: 2, kind: "keeping", source: ASK.source, total: 5 });
+    store.stop();
+    assert.deepStrictEqual(store.get(), { counts: NONE, kind: "stopped" });
   });
 
   it("keeps what it added when it stops or its thread breaks", () => {
-    const landing = importAfter(
-      { kind: "reading", source: "raindrop" },
-      { kind: "heard", news: { counts: { ...NONE, added: 4 }, kind: "landing", total: 9 } },
-    );
-
-    assert.deepStrictEqual(importAfter(landing, { kind: "stop" }), {
-      counts: { ...NONE, added: 4 },
-      kind: "stopped",
-    });
-    assert.deepStrictEqual(importAfter(landing, { kind: "broke" }), {
-      counts: { ...NONE, added: 4 },
-      kind: "failed",
-      message: IMPORT_BROKE,
-    });
+    const thread = fakeThread();
+    const store = createImportStore(thread.spawn);
+    const counts = { ...NONE, added: 4 };
+    const landing = { counts, kind: "landing", total: 9 } satisfies ImportNews;
+    store.start(ASK, () => {});
+    thread.tell(landing);
+    store.stop();
+    assert.deepStrictEqual(store.get(), { counts, kind: "stopped" });
+    store.start(ASK, () => {});
+    thread.tell(landing);
+    thread.broke();
+    assert.deepStrictEqual(store.get(), { counts, kind: "failed", message: IMPORT_BROKE });
   });
-});
 
-describe(createImportStore.name, () => {
   it("hands the thread its file, and closes it at the run's end", () => {
     const thread = fakeThread();
     const store = createImportStore(thread.spawn);

@@ -115,7 +115,11 @@ export const createTransfer = <Run, Ask, News>({
     get,
     start,
     stop: () => {
-      update(stopped(get()));
+      const run = get();
+
+      if (running(run)) {
+        update(stopped(run));
+      }
     },
     subscribe,
   };

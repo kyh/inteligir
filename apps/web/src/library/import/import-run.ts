@@ -8,76 +8,23 @@ import { importNewsSchema } from "./import-news.ts";
 import type { ImportAsk, ImportCounts, ImportNews } from "./import-news.ts";
 import type { ImportSource } from "./import-sources.ts";
 
+type Progress = Extract<ImportNews, { kind: "reading" | "keeping" | "landing" }>;
+
 export type ImportRun =
   | { readonly kind: "idle" }
-  | { readonly kind: "reading"; readonly source: ImportSource }
-  | {
-      readonly kind: "keeping";
-      readonly source: ImportSource;
-      readonly kept: number;
-      readonly total: number;
-    }
-  | {
-      readonly kind: "landing";
-      readonly source: ImportSource;
-      readonly counts: ImportCounts;
-      readonly total: number;
-    }
-  | { readonly kind: "done"; readonly counts: ImportCounts }
-  | { readonly kind: "stopped"; readonly counts: ImportCounts }
-  | { readonly kind: "failed"; readonly counts: ImportCounts; readonly message: string };
-
-type ImportMove =
-  | { readonly kind: "start"; readonly source: ImportSource }
-  | { readonly kind: "heard"; readonly news: Exclude<ImportNews, { kind: "session-ended" }> }
-  | { readonly kind: "stop" }
-  | { readonly kind: "broke" };
+  | (Progress & { readonly source: ImportSource })
+  | Extract<ImportNews, { kind: "done" | "failed" }>
+  | { readonly kind: "stopped"; readonly counts: ImportCounts };
 
 export const IMPORT_BROKE =
   "The import couldn't run in this window. Reload the page and try again.";
 
 const NONE: ImportCounts = { added: 0, alreadySaved: 0, unreadable: 0 };
 
-const IDLE: ImportRun = { kind: "idle" };
-
-type Running = Extract<ImportRun, { kind: "reading" | "keeping" | "landing" }>;
-
-export const isRunning = (run: ImportRun): run is Running =>
+export const isRunning = (run: ImportRun) =>
   run.kind === "reading" || run.kind === "keeping" || run.kind === "landing";
 
-const countsOf = (run: Running) => (run.kind === "landing" ? run.counts : NONE);
-
-export const importAfter = (run: ImportRun, move: ImportMove) => {
-  if (move.kind === "start") {
-    return (isRunning(run) ? run : { kind: "reading", source: move.source }) satisfies ImportRun;
-  }
-
-  if (!isRunning(run)) {
-    return run;
-  }
-
-  switch (move.kind) {
-    case "heard": {
-      const { news } = move;
-
-      return news.kind === "done" || news.kind === "failed"
-        ? news
-        : { ...news, source: run.source };
-    }
-
-    case "stop": {
-      return { counts: countsOf(run), kind: "stopped" } satisfies ImportRun;
-    }
-
-    case "broke": {
-      return { counts: countsOf(run), kind: "failed", message: IMPORT_BROKE } satisfies ImportRun;
-    }
-
-    default: {
-      throw new Error(`unexpected ${String(move satisfies never)}`);
-    }
-  }
-};
+const countsOf = (run: ImportRun) => (run.kind === "landing" ? run.counts : NONE);
 
 export type ImportThread = TransferThread<ImportAsk>;
 
@@ -85,25 +32,25 @@ export type ThreadEars = TransferEvents<ImportNews>;
 
 export const createImportStore = (spawn: (ears: ThreadEars) => ImportThread) => {
   const transfer = createTransfer<ImportRun, ImportAsk, ImportNews>({
-    failed: (run) => importAfter(run, { kind: "broke" }),
-    idle: IDLE,
+    failed: (run) => ({ kind: "failed", counts: countsOf(run), message: IMPORT_BROKE }),
+    idle: { kind: "idle" },
     running: isRunning,
     spawn,
-    stopped: (run) => importAfter(run, { kind: "stop" }),
+    stopped: (run) => ({ kind: "stopped", counts: countsOf(run) }),
   });
 
   return {
     ...transfer,
     start: (ask: ImportAsk, onSessionEnd: (end: SessionEnd) => void) => {
-      const initial = importAfter(IDLE, { kind: "start", source: ask.source });
-      transfer.start(ask, initial, (run, news) => {
+      const { source } = ask;
+      transfer.start(ask, { kind: "reading", source }, (run, news) => {
         if (news.kind === "session-ended") {
           onSessionEnd(news.end);
 
           return run;
         }
 
-        return importAfter(run, { kind: "heard", news });
+        return news.kind === "done" || news.kind === "failed" ? news : { ...news, source };
       });
     },
   };

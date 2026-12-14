@@ -28,60 +28,10 @@ export type ExportRun =
   | { readonly kind: "stopped"; readonly written: number }
   | { readonly kind: "failed"; readonly message: string };
 
-type ExportMove =
-  | { readonly kind: "start" }
-  | { readonly kind: "heard"; readonly news: Exclude<ExportNews, { kind: "session-ended" }> }
-  | { readonly kind: "stop" }
-  | { readonly kind: "broke" };
-
 export const EXPORT_BROKE =
   "The export couldn't run in this window. Reload the page and try again.";
 
-const IDLE: ExportRun = { kind: "idle" };
-
-type Running = Extract<ExportRun, { kind: "listing" | "writing" }>;
-
-export const isRunning = (run: ExportRun): run is Running =>
-  run.kind === "listing" || run.kind === "writing";
-
-export const exportAfter = (run: ExportRun, move: ExportMove) => {
-  if (move.kind === "start") {
-    return (isRunning(run) ? run : { kind: "listing" }) satisfies ExportRun;
-  }
-
-  if (!isRunning(run)) {
-    return run satisfies ExportRun;
-  }
-
-  switch (move.kind) {
-    case "heard": {
-      const { news } = move;
-
-      if (news.kind === "done") {
-        return { counts: news.counts, kind: "done" } satisfies ExportRun;
-      }
-
-      return news.kind === "failed"
-        ? ({ kind: "failed", message: news.message } satisfies ExportRun)
-        : news;
-    }
-
-    case "stop": {
-      return {
-        kind: "stopped",
-        written: run.kind === "writing" ? run.written : 0,
-      } satisfies ExportRun;
-    }
-
-    case "broke": {
-      return { kind: "failed", message: EXPORT_BROKE } satisfies ExportRun;
-    }
-
-    default: {
-      throw new Error(`unexpected ${String(move satisfies never)}`);
-    }
-  }
-};
+export const isRunning = (run: ExportRun) => run.kind === "listing" || run.kind === "writing";
 
 export interface ExportTarget {
   readonly ask: ExportAsk;
@@ -100,11 +50,11 @@ export interface ExportHost {
 
 export const createExportStore = ({ choose, deliver, spawn }: ExportHost) => {
   const transfer = createTransfer<ExportRun, ExportAsk, ExportNews>({
-    failed: (run) => exportAfter(run, { kind: "broke" }),
-    idle: IDLE,
+    failed: () => ({ kind: "failed", message: EXPORT_BROKE }),
+    idle: { kind: "idle" },
     running: isRunning,
     spawn,
-    stopped: (run) => exportAfter(run, { kind: "stop" }),
+    stopped: (run) => ({ kind: "stopped", written: run.kind === "writing" ? run.written : 0 }),
   });
 
   let choosing = false;
@@ -130,18 +80,22 @@ export const createExportStore = ({ choose, deliver, spawn }: ExportHost) => {
       }
 
       const { ask, name } = target;
-      transfer.start(ask, exportAfter(IDLE, { kind: "start" }), (run, news) => {
+      transfer.start(ask, { kind: "listing" }, (run, news) => {
         if (news.kind === "session-ended") {
           onSessionEnd(news.end);
 
           return run;
         }
 
-        if (news.kind === "done" && news.zip !== null) {
-          deliver(news.zip, name);
+        if (news.kind === "done") {
+          if (news.zip !== null) {
+            deliver(news.zip, name);
+          }
+
+          return { counts: news.counts, kind: "done" };
         }
 
-        return exportAfter(run, { kind: "heard", news });
+        return news.kind === "failed" ? { kind: "failed", message: news.message } : news;
       });
     },
   };

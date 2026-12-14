@@ -2,13 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import type { ExportAsk, ExportNews } from "./export-news.ts";
-import {
-  createExportStore,
-  EXPORT_BROKE,
-  exportAfter,
-  exportFileName,
-  exportUnloadAsks,
-} from "./export-run.ts";
+import { createExportStore, EXPORT_BROKE, exportFileName, exportUnloadAsks } from "./export-run.ts";
 import type { ExportRun, ExportTarget, ExportThread, ThreadEars } from "./export-run.ts";
 
 const COUNTS = { filesMissing: 0, items: 2, propertiesLeftOut: 0 };
@@ -50,37 +44,35 @@ const fakeHost = (target: ExportTarget | null = TARGET) => {
   return { closed: () => closed, delivered, sent, store, tell, workers };
 };
 
-describe(exportAfter.name, () => {
-  it("starts only from rest, and moves only while it runs", () => {
-    const listing = exportAfter({ kind: "idle" }, { kind: "start" });
-    assert.deepStrictEqual(listing, { kind: "listing" });
-    assert.strictEqual(exportAfter(listing, { kind: "start" }), listing);
-
-    const done = exportAfter(listing, {
-      kind: "heard",
-      news: { counts: COUNTS, kind: "done", zip: null },
-    });
-
-    assert.deepStrictEqual(done, { counts: COUNTS, kind: "done" });
-    assert.strictEqual(exportAfter(done, { kind: "stop" }), done);
-    assert.strictEqual(exportAfter(done, { kind: "broke" }), done);
-  });
-
-  it("says how far it got when it stops, and fails when its thread breaks", () => {
-    const writing = exportAfter(
-      { kind: "listing" },
-      { kind: "heard", news: { kind: "writing", total: 9, written: 4 } },
-    );
-
-    assert.deepStrictEqual(exportAfter(writing, { kind: "stop" }), { kind: "stopped", written: 4 });
-    assert.deepStrictEqual(exportAfter(writing, { kind: "broke" }), {
-      kind: "failed",
-      message: EXPORT_BROKE,
-    });
-  });
-});
-
 describe(createExportStore.name, () => {
+  it("ignores starts while listing and stop and error messages after completion", async () => {
+    const host = fakeHost();
+    await host.store.start(() => {});
+    const listing = host.store.get();
+    assert.deepStrictEqual(listing, { kind: "listing" });
+    await host.store.start(() => {});
+    assert.strictEqual(host.store.get(), listing);
+    host.tell({ counts: COUNTS, kind: "done", zip: null });
+    const done = host.store.get();
+    assert.deepStrictEqual(done, { counts: COUNTS, kind: "done" });
+    host.store.stop();
+    host.workers.at(-1)?.broke();
+    assert.strictEqual(host.store.get(), done);
+  });
+
+  it("says how far it got when it stops, and fails when its thread breaks", async () => {
+    const host = fakeHost();
+    const writing = { kind: "writing", total: 9, written: 4 } satisfies ExportNews;
+    await host.store.start(() => {});
+    host.tell(writing);
+    host.store.stop();
+    assert.deepStrictEqual(host.store.get(), { kind: "stopped", written: 4 });
+    await host.store.start(() => {});
+    host.tell(writing);
+    host.workers.at(-1)?.broke();
+    assert.deepStrictEqual(host.store.get(), { kind: "failed", message: EXPORT_BROKE });
+  });
+
   it("hands the thread where the zip goes, downloads a zip it hands back, and closes it at the end", async () => {
     const host = fakeHost();
     await host.store.start(() => {});
