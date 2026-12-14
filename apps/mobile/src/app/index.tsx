@@ -221,7 +221,20 @@ const LibraryScreen = () => {
   const moveToDeleted = useMoveToDeleted();
 
   const restore = useMutation(
-    queries.library.items.restore.mutationOptions({ onSettled: refreshItems }),
+    queries.library.items.restore.mutationOptions({
+      onSettled: refreshItems,
+      onError: (error) => {
+        Alert.alert("Couldn't restore", refusalText(error, UNREACHABLE));
+      },
+      onSuccess: ({ addressHeld }) => {
+        if (addressHeld.length > 0) {
+          Alert.alert(
+            "Couldn't restore",
+            "Another item already holds this address. Delete it and try again.",
+          );
+        }
+      },
+    }),
   );
 
   const refresh = async () => {
@@ -272,25 +285,6 @@ const LibraryScreen = () => {
     }
   };
 
-  const restoreRow = async (row: ListedItem) => {
-    if (!online()) {
-      return;
-    }
-
-    try {
-      const { addressHeld } = await restore.mutateAsync({ ids: [row.id], opId: newId() });
-
-      if (addressHeld.length > 0) {
-        Alert.alert(
-          "Couldn't restore",
-          "Another item already holds this address. Delete it and try again.",
-        );
-      }
-    } catch (error) {
-      Alert.alert("Couldn't restore", refusalText(error, UNREACHABLE));
-    }
-  };
-
   const rowActions = (row: ListedItem) => {
     const deleted = row.fields.deletedAt !== null;
     const options = ["Cancel", "Open", deleted ? "Restore" : "Move to Deleted"];
@@ -304,8 +298,10 @@ const LibraryScreen = () => {
       (index) => {
         if (index === 1) {
           openRow(row);
-        } else if (index === 2) {
-          void (deleted ? restoreRow(row) : moveToDeleted(row.id));
+        } else if (index === 2 && !deleted) {
+          void moveToDeleted(row.id);
+        } else if (index === 2 && online()) {
+          restore.mutate({ ids: [row.id], opId: newId() });
         }
       },
     );

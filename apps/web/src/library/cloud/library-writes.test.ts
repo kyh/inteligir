@@ -161,6 +161,27 @@ describe("a refused write", () => {
     assert.notStrictEqual(cell.item(second)?.fields.pinnedAt, null);
   });
 
+  it("keeps a later rename of the same item in the listing and open row", async () => {
+    const cell = createFakeCell();
+    const id = cell.seed.item({ title: "Before" });
+    const screen = await queuedWrites(cell, ["refused", "held"]);
+
+    const rename = async (title: string) =>
+      await new MutationObserver(screen.queryClient, screen.writes.organize()).mutate({
+        ids: [id],
+        title,
+      });
+
+    const refused = rename("Refused");
+    const landing = rename("Latest");
+    await assert.rejects(refused, /The cell refused it\./u);
+    assert.strictEqual(screen.item(id)?.card.title, "Latest");
+    assert.strictEqual(screen.listed()[0]?.card.title, "Latest");
+    screen.land();
+    await landing;
+    assert.strictEqual(cell.item(id)?.fields.title, "Latest");
+  });
+
   it("asked after one already refused, leaves that one's items as its refusal put them", async () => {
     const cell = createFakeCell();
     const first = cell.seed.item({ title: "First" });

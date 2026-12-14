@@ -1,5 +1,5 @@
 import type { LibraryScope } from "@repo/contract/library-scope";
-import { compareTreeNodes } from "@repo/contract/library/item-tree";
+import { containerBranches } from "@repo/client/folder-paths";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -24,7 +24,7 @@ import {
   Folder as FolderIcon,
   List as ListIcon,
 } from "@untitledui/icons";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import type { ComponentProps, MouseEvent, ReactNode } from "react";
 
 import { useLibraryQueries } from "../cloud/library-context.tsx";
@@ -46,24 +46,6 @@ export const opensElsewhere = (event: MouseEvent) =>
 interface Counted extends ContainerNode {
   readonly items: number;
 }
-
-const childrenOf = (containers: readonly Counted[]) => {
-  const ids = new Set(containers.map(({ id }) => id));
-  const children = new Map<string | null, Counted[]>();
-
-  for (const container of containers) {
-    const parent =
-      container.parentId !== null && ids.has(container.parentId) ? container.parentId : null;
-
-    children.set(parent, [...(children.get(parent) ?? []), container]);
-  }
-
-  for (const [parent, held] of children) {
-    children.set(parent, held.toSorted(compareTreeNodes));
-  }
-
-  return children;
-};
 
 interface TreeState {
   readonly scope: LibraryScope;
@@ -363,30 +345,16 @@ const Level = ({
 }) => (
   <>
     {(branches.get(parentId) ?? []).map((node) => (
-      <ContainerBranch key={node.id} node={node} depth={depth} tree={tree} branches={branches} />
+      <Fragment key={node.id}>
+        <ContainerRow node={node} depth={depth} tree={tree} />
+        {node.kind === "folder" && tree.isOpen(node.id, "folder") ? (
+          <Level parentId={node.id} depth={depth + 1} tree={tree} branches={branches} />
+        ) : null}
+      </Fragment>
     ))}
     {parentId === null ? null : (
       <NoteRows parentId={parentId} under="container" depth={depth} tree={tree} />
     )}
-  </>
-);
-
-const ContainerBranch = ({
-  node,
-  depth,
-  tree,
-  branches,
-}: {
-  readonly node: Counted;
-  readonly depth: number;
-  readonly tree: TreeState;
-  readonly branches: ReadonlyMap<string | null, readonly Counted[]>;
-}) => (
-  <>
-    <ContainerRow node={node} depth={depth} tree={tree} />
-    {node.kind === "folder" && tree.isOpen(node.id, "folder") ? (
-      <Level parentId={node.id} depth={depth + 1} tree={tree} branches={branches} />
-    ) : null}
   </>
 );
 
@@ -404,7 +372,7 @@ export const LibraryTree = ({
 }) => {
   const [closed, setClosed] = usePref(windowLayout, "railClosed");
   const [openNotes, setOpenNotes] = usePref(windowLayout, "railOpenNotes");
-  const branches = childrenOf(containers);
+  const branches = containerBranches(containers);
 
   const tree: TreeState = {
     isOpen: (id, kind) => (kind === "folder" ? !closed.includes(id) : openNotes.includes(id)),

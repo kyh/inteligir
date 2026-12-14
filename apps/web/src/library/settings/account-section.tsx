@@ -1,3 +1,4 @@
+import { showRefusal } from "../cloud/show-refusal.ts";
 import { SIGN_IN_CODE_LENGTH } from "@repo/contract/account/account-schema";
 import { FILING_RULES_MAX, modelKeySchema } from "@repo/contract/library/library-wire";
 import { Button } from "@repo/ui/components/button";
@@ -11,33 +12,22 @@ import { useState } from "react";
 
 import { authClient } from "#/lib/auth-client.ts";
 import { usePageLibrary } from "../cloud/library-context.tsx";
-import { refusalText } from "@repo/contract/rpc/refusal-text";
 import { CellAnswer } from "../cloud/needs-connection.tsx";
-import type { CloudWire } from "../cloud/v1.ts";
 import { relativeTimeLabel, useNow } from "../relative-time.ts";
 import { FILING_RULES_TEXT } from "./filing-rules.ts";
 import { Row, Section } from "./settings-chrome.tsx";
 
 const ACCOUNT_FRESH_MS = 30_000;
 
-const accountReads = (orpc: CloudWire["orpc"]) => ({
-  agent: orpc.library.agent.status.queryOptions({ staleTime: ACCOUNT_FRESH_MS }),
-  assistants: orpc.account.assistants.list.queryOptions({ staleTime: ACCOUNT_FRESH_MS }),
-  devices: orpc.account.devices.list.queryOptions({ staleTime: ACCOUNT_FRESH_MS }),
-  modelKey: orpc.library.agent.modelKey.queryOptions({ staleTime: ACCOUNT_FRESH_MS }),
-});
-
 const DevicesRow = () => {
   const { orpc } = usePageLibrary().wire;
   const queryClient = useQueryClient();
   const nowMs = useNow();
-  const devices = useQuery(accountReads(orpc).devices);
+  const devices = useQuery(orpc.account.devices.list.queryOptions({ staleTime: ACCOUNT_FRESH_MS }));
 
   const revoke = useMutation(
     orpc.account.devices.revoke.mutationOptions({
-      onError: (cause) => {
-        toast.error(refusalText(cause, "That device couldn't be signed out."));
-      },
+      onError: showRefusal("That device couldn't be signed out."),
       onSuccess: async () => {
         await queryClient.invalidateQueries({ queryKey: orpc.account.devices.key() });
       },
@@ -82,13 +72,14 @@ const DevicesRow = () => {
 const AssistantsRow = () => {
   const { orpc } = usePageLibrary().wire;
   const queryClient = useQueryClient();
-  const assistants = useQuery(accountReads(orpc).assistants);
+
+  const assistants = useQuery(
+    orpc.account.assistants.list.queryOptions({ staleTime: ACCOUNT_FRESH_MS }),
+  );
 
   const revoke = useMutation(
     orpc.account.assistants.revoke.mutationOptions({
-      onError: (cause) => {
-        toast.error(refusalText(cause, "That assistant couldn't be disconnected."));
-      },
+      onError: showRefusal("That assistant couldn't be disconnected."),
       onSuccess: async () => {
         toast.success("Disconnected. It can't reach your library anymore.");
         await queryClient.invalidateQueries({ queryKey: orpc.account.assistants.key() });
@@ -139,13 +130,11 @@ const TIME = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-di
 const AgentRow = () => {
   const { orpc } = usePageLibrary().wire;
   const queryClient = useQueryClient();
-  const status = useQuery(accountReads(orpc).agent);
+  const status = useQuery(orpc.library.agent.status.queryOptions({ staleTime: ACCOUNT_FRESH_MS }));
 
   const setEnabled = useMutation(
     orpc.library.agent.setEnabled.mutationOptions({
-      onError: (cause) => {
-        toast.error(refusalText(cause, "The built-in agent couldn't be switched."));
-      },
+      onError: showRefusal("The built-in agent couldn't be switched."),
       onSuccess: async () => {
         await queryClient.invalidateQueries({ queryKey: orpc.library.agent.status.key() });
       },
@@ -184,15 +173,13 @@ const AgentRow = () => {
 const ModelKeyRow = () => {
   const { orpc } = usePageLibrary().wire;
   const queryClient = useQueryClient();
-  const held = useQuery(accountReads(orpc).modelKey);
+  const held = useQuery(orpc.library.agent.modelKey.queryOptions({ staleTime: ACCOUNT_FRESH_MS }));
   const [typed, setTyped] = useState("");
   const [wrong, setWrong] = useState<string | null>(null);
 
   const save = useMutation(
     orpc.library.agent.setModelKey.mutationOptions({
-      onError: (cause) => {
-        toast.error(refusalText(cause, "Your key couldn't be saved."));
-      },
+      onError: showRefusal("Your key couldn't be saved."),
       onSuccess: async (data) => {
         setTyped("");
         toast.success(
@@ -289,9 +276,7 @@ const RulesEditor = ({ initial, onSaved }: { initial: string; onSaved: () => voi
 
   const save = useMutation(
     orpc.library.agent.setRules.mutationOptions({
-      onError: (cause) => {
-        toast.error(refusalText(cause, "The filing rules couldn't be saved."));
-      },
+      onError: showRefusal("The filing rules couldn't be saved."),
       onSuccess: async () => {
         toast.success("Saved. The agent follows them from its next answer.");
         await queryClient.invalidateQueries({ queryKey: orpc.library.agent.rules.key() });
@@ -376,9 +361,7 @@ const DeleteAccountSteps = () => {
         fetchOptions: { throw: true },
         type: "sign-in",
       }),
-    onError: (cause) => {
-      toast.error(refusalText(cause, "The code couldn't be sent. Try again."));
-    },
+    onError: showRefusal("The code couldn't be sent. Try again."),
     onSuccess: () => {
       setStep("code");
     },
@@ -386,9 +369,7 @@ const DeleteAccountSteps = () => {
 
   const remove = useMutation({
     mutationFn: async (typed: string) => await wire.client.account.delete({ code: typed }),
-    onError: (cause) => {
-      toast.error(refusalText(cause, "The account couldn't be deleted."));
-    },
+    onError: showRefusal("The account couldn't be deleted."),
     onSuccess: () => {
       left("deleted");
     },
@@ -491,9 +472,7 @@ export const AccountSection = () => {
     mutationFn: async () => {
       await authClient.signOut({ fetchOptions: { throw: true } });
     },
-    onError: (cause) => {
-      toast.error(refusalText(cause, "Signing out didn't work. Try again."));
-    },
+    onError: showRefusal("Signing out didn't work. Try again."),
     onSuccess: () => {
       left("signed-out");
     },

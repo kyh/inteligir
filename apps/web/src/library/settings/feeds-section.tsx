@@ -1,6 +1,6 @@
+import { showRefusal } from "../cloud/show-refusal.ts";
 import { feedKindName } from "@repo/contract/library/feeds";
 import type { FeedRow } from "@repo/contract/library/feeds";
-import { refusalText } from "@repo/contract/rpc/refusal-text";
 import { Button } from "@repo/ui/components/button";
 import {
   DropdownMenu,
@@ -62,9 +62,7 @@ const FollowRow = () => {
 
   const follow = useMutation(
     orpc.library.feeds.follow.mutationOptions({
-      onError: (cause) => {
-        toast.error(refusalText(cause, "That feed couldn't be followed."));
-      },
+      onError: showRefusal("That feed couldn't be followed."),
       onSuccess: async ({ created, feed }) => {
         toast.success(created ? `Following ${feed.title}.` : `You already follow ${feed.title}.`);
         setAddress("");
@@ -116,9 +114,7 @@ const FeedMenu = ({ feed }: { feed: FeedRow }) => {
 
   const check = useMutation(
     orpc.library.feeds.check.mutationOptions({
-      onError: (cause) => {
-        toast.error(refusalText(cause, "The feed couldn't be checked."));
-      },
+      onError: showRefusal("The feed couldn't be checked."),
       onSuccess: () => {
         toast.success(`Checking ${feed.title} now.`);
       },
@@ -127,18 +123,14 @@ const FeedMenu = ({ feed }: { feed: FeedRow }) => {
 
   const file = useMutation(
     orpc.library.feeds.file.mutationOptions({
-      onError: (cause) => {
-        toast.error(refusalText(cause, "The feed's folder couldn't be changed."));
-      },
+      onError: showRefusal("The feed's folder couldn't be changed."),
       onSuccess: refresh,
     }),
   );
 
   const unfollow = useMutation(
     orpc.library.feeds.unfollow.mutationOptions({
-      onError: (cause) => {
-        toast.error(refusalText(cause, "The feed couldn't be unfollowed."));
-      },
+      onError: showRefusal("The feed couldn't be unfollowed."),
       onSuccess: async () => {
         toast.success(`Unfollowed ${feed.title}. What it saved stays.`);
         await refresh();

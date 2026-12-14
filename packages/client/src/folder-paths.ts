@@ -16,21 +16,32 @@ interface FolderRow {
   readonly label: string;
 }
 
-export const folderPaths = (containers: readonly ContainerNode[]) => {
-  const children = new Map<string | null, ContainerNode[]>();
+export const containerBranches = <T extends ContainerNode>(containers: readonly T[]) => {
+  const children = new Map<string | null, T[]>();
   const ids = new Set(containers.map((container) => container.id));
 
   for (const container of containers) {
     const parent =
       container.parentId !== null && ids.has(container.parentId) ? container.parentId : null;
 
-    children.set(parent, [...(children.get(parent) ?? []), container]);
+    const siblings = children.get(parent) ?? [];
+    siblings.push(container);
+    children.set(parent, siblings);
   }
 
+  for (const siblings of children.values()) {
+    siblings.sort(compareTreeNodes);
+  }
+
+  return children;
+};
+
+export const folderPaths = (containers: readonly ContainerNode[]) => {
+  const children = containerBranches(containers);
   const rows: FolderRow[] = [];
 
   const walk = (parent: string | null, depth: number, above: string) => {
-    for (const container of (children.get(parent) ?? []).toSorted(compareTreeNodes)) {
+    for (const container of children.get(parent) ?? []) {
       const label = above === "" ? container.title : `${above} / ${container.title}`;
       rows.push({ depth, id: container.id, kind: container.kind, label, name: container.title });
       walk(container.id, depth + 1, label);

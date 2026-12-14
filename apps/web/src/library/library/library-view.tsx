@@ -1,3 +1,4 @@
+import { cn } from "@repo/ui/lib/cn";
 import { saveFolderOf } from "@repo/client/library-labels";
 import type { ItemKind } from "@repo/contract/items/item-kind";
 import { Button } from "@repo/ui/components/button";
@@ -71,48 +72,28 @@ interface EmptyWords {
   readonly body: string;
 }
 
-const emptyWords = (scope: LibraryScope) => {
-  switch (scope.kind) {
-    case "deleted": {
-      return {
-        body: "What you delete waits here until you empty it.",
-        title: "Nothing deleted",
-      } satisfies EmptyWords;
-    }
-
-    case "inbox": {
-      return {
-        body: "New saves wait here until you mark them done or snooze them.",
-        title: "Inbox zero",
-      } satisfies EmptyWords;
-    }
-
-    case "tag": {
-      return {
-        body: "No item carries this tag now.",
-        title: "Nothing tagged",
-      } satisfies EmptyWords;
-    }
-
-    case "parent": {
-      return {
-        body: "Save a link here, add a file, or write a note.",
-        title: "This folder is empty",
-      } satisfies EmptyWords;
-    }
-
-    case "all": {
-      return {
-        body: "Save a link, add a file or write a note, and it appears here.",
-        title: "Your library is empty",
-      } satisfies EmptyWords;
-    }
-
-    default: {
-      throw new Error(`unexpected ${String(scope satisfies never)}`);
-    }
-  }
-};
+const EMPTY_WORDS = {
+  deleted: {
+    body: "What you delete waits here until you empty it.",
+    title: "Nothing deleted",
+  },
+  inbox: {
+    body: "New saves wait here until you mark them done or snooze them.",
+    title: "Inbox zero",
+  },
+  tag: {
+    body: "No item carries this tag now.",
+    title: "Nothing tagged",
+  },
+  parent: {
+    body: "Save a link here, add a file, or write a note.",
+    title: "This folder is empty",
+  },
+  all: {
+    body: "Save a link, add a file or write a note, and it appears here.",
+    title: "Your library is empty",
+  },
+} satisfies Record<LibraryScope["kind"], EmptyWords>;
 
 const AddMenu = ({ scope }: { scope: LibraryScope }) => {
   const commands = useLibraryCommands();
@@ -288,14 +269,27 @@ const FilterMenu = ({ filter }: { filter: ListingFilter }) => {
   );
 };
 
-const FilterChip = ({ label, onClear }: { label: string; onClear: () => void }) => (
-  <span className="flex min-w-0 shrink-0 items-center gap-0.5 rounded-md bg-muted py-0.5 pr-0.5 pl-2 text-body">
+const FilterChip = ({
+  label,
+  onClear,
+  words = false,
+}: {
+  label: string;
+  onClear: () => void;
+  words?: boolean;
+}) => (
+  <span
+    className={cn(
+      "flex min-w-0 items-center gap-0.5 rounded-md bg-muted py-0.5 pr-0.5 pl-2 text-body",
+      !words && "shrink-0",
+    )}
+  >
     <span className="truncate">{label}</span>
     <Button
       variant="ghost"
       size="icon"
       className="size-5 shrink-0"
-      aria-label={`Clear ${label}`}
+      aria-label={words ? "Clear the words" : `Clear ${label}`}
       onClick={onClear}
     >
       <XIcon />
@@ -357,7 +351,7 @@ const LibraryBody = ({ scope, listing, kind, words, filter, selection }: Library
   }
 
   const { data: page, from } = standing;
-  let empty = words === null ? emptyWords(scope) : NO_MATCH;
+  let empty = words === null ? EMPTY_WORDS[scope.kind] : NO_MATCH;
 
   if (words === null && isFiltered(filter)) {
     empty = FILTERED_EMPTY;
@@ -395,20 +389,13 @@ const WordsChip = ({ words }: { words: string }) => {
   const commands = useLibraryCommands();
 
   return (
-    <span className="flex min-w-0 items-center gap-0.5 rounded-md bg-muted py-0.5 pr-0.5 pl-2 text-body">
-      <span className="truncate">“{words}”</span>
-      <Button
-        variant="ghost"
-        size="icon"
-        className="size-5 shrink-0"
-        aria-label="Clear the words"
-        onClick={() => {
-          commands.showWords(null);
-        }}
-      >
-        <XIcon />
-      </Button>
-    </span>
+    <FilterChip
+      words
+      label={`“${words}”`}
+      onClear={() => {
+        commands.showWords(null);
+      }}
+    />
   );
 };
 
