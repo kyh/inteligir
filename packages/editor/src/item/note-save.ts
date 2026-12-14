@@ -27,16 +27,8 @@ export type NoteNotice =
   | "too-large"
   | "file-missing";
 
-const TAKES_EDITS: ReadonlySet<NoteNotice> = new Set([
-  "agent",
-  "full",
-  "too-large",
-  "file-missing",
-  "offline",
-]);
-
 export const takesNoEdit = (notice: NoteNotice | null) =>
-  notice !== null && !TAKES_EDITS.has(notice);
+  notice === "conflict" || notice === "deleted";
 
 export type NoteView =
   | { readonly kind: "opening"; readonly stalled: boolean }
@@ -55,7 +47,7 @@ interface Loaded {
 
 type Phase =
   | { readonly kind: "idle" }
-  | { readonly kind: "saving"; readonly outlives: boolean }
+  | { readonly kind: "saving"; readonly outlives: boolean; readonly since: number | null }
   | { readonly kind: "merging" }
   | { readonly kind: "failing"; readonly retry: ReturnType<typeof setTimeout> }
   | { readonly kind: "conflict"; readonly theirs: HeldNote };
@@ -81,13 +73,18 @@ export interface NotePage {
   readonly window: PageTarget;
 }
 
+interface NoteSession {
+  readonly stops: (() => void)[];
+  refresh: "idle" | "reading" | "again";
+}
+
 export class NoteSaver {
   readonly itemId: string;
   private readonly host: NoteHost;
   private readonly page: NotePage;
   private readonly listeners = new Set<() => void>();
   private current: NoteView = { kind: "opening", stalled: false };
-  private session: symbol | null = null;
+  private session: NoteSession | null = null;
   private body: NoteBody | null = null;
   private base: Loaded | null = null;
   private title = "";
@@ -95,7 +92,6 @@ export class NoteSaver {
   private phase: Phase = IDLE;
   private dirtySince: number | null = null;
   private lastEdit = 0;
-  private sentSince: number | null = null;
   private flushing = false;
   private behind = false;
   private failures = 0;
@@ -107,11 +103,7 @@ export class NoteSaver {
   private kept = false;
   private readonly agentCalls = new Set<string>();
   private readonly filesKeeping = new Set<Promise<void>>();
-  private readsAsked = 0;
-  private reading = false;
   private pause: ReturnType<typeof setTimeout> | undefined;
-  private readonly waiters = new Set<() => void>();
-  private readonly stops: (() => void)[] = [];
 
   constructor(itemId: string, host: NoteHost, page: NotePage) {
     this.itemId = itemId;
@@ -134,10 +126,10 @@ export class NoteSaver {
       return;
     }
 
-    this.session = Symbol("a start");
+    this.session = { refresh: "idle", stops: [] };
     const { reach } = this.host;
     this.offline = !reach.get();
-    this.stops.push(
+    this.session.stops.push(
       reach.subscribe(() => {
         this.reached(reach.get());
       }),
@@ -162,20 +154,23 @@ export class NoteSaver {
       return;
     }
 
+    const { stops } = this.session;
     this.flush();
     this.session = null;
     clearTimeout(this.pause);
 
     if (this.phase.kind !== "idle" && this.phase.kind !== "conflict") {
-      this.dirtySince = earliest(this.sentSince, this.dirtySince);
-      this.sentSince = null;
+      if (this.phase.kind === "saving") {
+        this.dirtySince = earliest(this.phase.since, this.dirtySince);
+      }
+
       this.flushing = false;
       this.enter(IDLE);
     }
 
     this.agentCalls.clear();
 
-    for (const stop of this.stops.splice(0)) {
+    for (const stop of stops) {
       stop();
     }
 
@@ -222,11 +217,9 @@ export class NoteSaver {
 
     if (this.phase.kind === "idle") {
       this.send();
-
-      return;
+    } else {
+      this.flushing = true;
     }
-
-    this.flushing = true;
   };
 
   readonly holds = async () => {
@@ -268,7 +261,7 @@ export class NoteSaver {
       return this.dirtySince !== null;
     }
 
-    if ((phase.kind !== "idle" && phase.kind !== "saving") || this.blocked()) {
+    if ((phase.kind !== "idle" && phase.kind !== "saving") || this.blocked() !== null) {
       return true;
     }
 
@@ -378,9 +371,7 @@ export class NoteSaver {
     this.base = { blocks: unsent.baseBlocks, version: unsent.baseVersion };
     this.title = unsent.title;
     this.redraw(unsent.blocks);
-    this.lastEdit = Date.now();
-    this.dirtySince = this.lastEdit;
-    this.next();
+    this.edited();
   }
 
   private loaded(note: HeldNote) {
@@ -397,16 +388,10 @@ export class NoteSaver {
   }
 
   private notice() {
-    if (this.phase.kind === "conflict") {
-      return "conflict" as const;
-    }
+    const blocked = this.blocked();
 
-    if (this.deleted) {
-      return "deleted" as const;
-    }
-
-    if (this.agentCalls.size > 0) {
-      return "agent" as const;
+    if (blocked !== null) {
+      return blocked;
     }
 
     if (this.tooLarge) {
@@ -425,7 +410,15 @@ export class NoteSaver {
   }
 
   private blocked() {
-    return this.phase.kind === "conflict" || this.deleted || this.agentCalls.size > 0;
+    if (this.phase.kind === "conflict") {
+      return "conflict" as const;
+    }
+
+    if (this.deleted) {
+      return "deleted" as const;
+    }
+
+    return (this.agentCalls.size > 0 ? "agent" : null) satisfies NoteNotice | null;
   }
 
   private typingUnsaved() {
@@ -472,7 +465,7 @@ export class NoteSaver {
   }
 
   private forgetKept() {
-    if (this.kept && this.dirtySince === null && this.phase.kind === "idle") {
+    if (this.kept && !this.typingUnsaved()) {
       this.kept = false;
       this.host.unsent.write(this.itemId, null);
     }
@@ -484,7 +477,7 @@ export class NoteSaver {
     return kind === "saving" || kind === "merging";
   }
 
-  private enter(phase: Phase) {
+  private enter<P extends Phase>(phase: P) {
     if (this.phase.kind === "failing") {
       clearTimeout(this.phase.retry);
     }
@@ -524,15 +517,11 @@ export class NoteSaver {
     this.emit();
   }
 
-  private send(leaving = false) {
+  private pendingSave(leaving: boolean) {
     const { base, body } = this;
-    clearTimeout(this.pause);
-    this.flushing = false;
 
-    if (base === null || body === null || this.session === null || this.blocked()) {
-      this.emit();
-
-      return;
+    if (base === null || body === null || this.session === null || this.blocked() !== null) {
+      return null;
     }
 
     const reading = body.mine();
@@ -540,24 +529,20 @@ export class NoteSaver {
     this.tooLarge = reading.kind === "partial";
 
     if (this.tooLarge) {
-      this.emit();
-
-      return;
+      return null;
     }
 
     if (sameBody(blocks, base.blocks)) {
       this.dirtySince = null;
       this.forgetKept();
-      this.emit();
 
-      return;
+      return null;
     }
 
     if (this.offline) {
       this.keep(blocks);
-      this.emit();
 
-      return;
+      return null;
     }
 
     const bytes = bodyBytes(blocks);
@@ -566,20 +551,29 @@ export class NoteSaver {
     const refused = this.fileMissing !== null && sameBody(blocks, this.fileMissing);
 
     if (this.full || refused || (leaving && !outlives)) {
-      this.emit();
-
-      return;
+      return null;
     }
 
-    this.sentSince = earliest(this.sentSince, this.dirtySince);
-    this.dirtySince = null;
-    void this.save({ baseVersion: base.version, blocks, id: this.itemId }, outlives);
+    return { save: { baseVersion: base.version, blocks, id: this.itemId }, outlives };
+  }
+
+  private send(leaving = false) {
+    clearTimeout(this.pause);
+    this.flushing = false;
+    const pending = this.pendingSave(leaving);
+
+    if (pending === null) {
+      this.emit();
+    } else {
+      void this.save(pending.save, pending.outlives);
+    }
   }
 
   private async save(save: NoteSave, outlives: boolean) {
-    const saving = this.enter({ kind: "saving", outlives });
+    const saving = this.enter({ kind: "saving", outlives, since: this.dirtySince });
+    this.dirtySince = null;
     this.emit();
-    let answer: NoteSaved | null = null;
+    let answer: NoteSaved | null;
 
     try {
       answer = await this.host.save(save, outlives);
@@ -591,20 +585,29 @@ export class NoteSaver {
       this.base = { blocks: save.blocks, version: answer.version };
     }
 
-    if (this.phase === saving) {
-      this.answered(answer, save.blocks);
-    }
-  }
-
-  private answered(answer: NoteSaved | null, sent: readonly BodyBlock[]) {
-    const unsent = this.sentSince;
-    this.sentSince = null;
-
-    if (answer !== null && answer.kind !== "stale") {
-      this.fileMissing = answer.kind === "file-missing" ? sent : null;
+    if (this.phase !== saving) {
+      return;
     }
 
-    if (answer?.kind === "saved") {
+    if (answer?.kind !== "saved") {
+      this.dirtySince = earliest(saving.since, this.dirtySince);
+    }
+
+    if (answer === null) {
+      this.fail();
+
+      return;
+    }
+
+    if (answer.kind === "stale") {
+      void this.merge();
+
+      return;
+    }
+
+    this.fileMissing = answer.kind === "file-missing" ? save.blocks : null;
+
+    if (answer.kind === "saved") {
       this.failures = 0;
       this.enter(IDLE);
       this.forgetKept();
@@ -619,46 +622,14 @@ export class NoteSaver {
       return;
     }
 
-    this.dirtySince = earliest(unsent, this.dirtySince);
-
-    if (answer === null) {
-      this.fail();
+    if (answer.kind === "missing") {
+      this.gone();
 
       return;
     }
 
-    switch (answer.kind) {
-      case "stale": {
-        void this.merge();
-
-        return;
-      }
-
-      case "full": {
-        this.full = true;
-        break;
-      }
-
-      case "deleted": {
-        this.deleted = true;
-        break;
-      }
-
-      case "file-missing": {
-        break;
-      }
-
-      case "missing": {
-        this.gone();
-
-        return;
-      }
-
-      default: {
-        throw new Error(`unexpected ${String(answer satisfies never)}`);
-      }
-    }
-
+    this.full ||= answer.kind === "full";
+    this.deleted ||= answer.kind === "deleted";
     this.enter(IDLE);
     this.flushing = false;
     this.next();
@@ -733,34 +704,40 @@ export class NoteSaver {
   }
 
   private async readLatest() {
-    if (this.session === null || this.base === null) {
+    const { session } = this;
+
+    if (session === null || this.base === null) {
       return;
     }
 
-    this.readsAsked += 1;
+    if (session.refresh !== "idle") {
+      session.refresh = "again";
 
-    if (this.reading) {
       return;
     }
 
-    this.reading = true;
-    let answered = 0;
-
-    while (answered < this.readsAsked && this.session !== null) {
-      answered = this.readsAsked;
-
+    do {
+      session.refresh = "reading";
       const [read] = await Promise.allSettled([this.host.read(this.itemId)]);
+
+      if (this.session !== session) {
+        return;
+      }
 
       if (read.status === "fulfilled") {
         if (read.value === null) {
           this.gone();
-        } else if (this.session !== null) {
+        } else {
           this.fresh(read.value);
         }
       }
-    }
+    } while (this.session === session && this.refreshPending());
 
-    this.reading = false;
+    session.refresh = "idle";
+  }
+
+  private refreshPending() {
+    return this.session?.refresh === "again";
   }
 
   private fresh(theirs: HeldNote) {
@@ -771,11 +748,11 @@ export class NoteSaver {
     if (base !== null && theirs.version > base.version) {
       this.seeUnheardEdit();
 
-      if (this.phase.kind === "idle" && this.dirtySince === null) {
+      if (this.typingUnsaved()) {
+        this.behind = true;
+      } else {
         this.loaded(theirs);
         this.lay(theirs.blocks);
-      } else {
-        this.behind = true;
       }
     }
 
@@ -871,7 +848,7 @@ export class NoteSaver {
         return;
       }
 
-      this.dirtySince = earliest(this.sentSince, this.dirtySince);
+      this.dirtySince = earliest(phase.since, this.dirtySince);
       this.send(true);
     };
 
@@ -887,13 +864,12 @@ export class NoteSaver {
   private async nextMove() {
     const moved = deferred();
 
-    const waiter = () => {
+    const stop = this.subscribe(() => {
+      stop();
       moved.resolve();
-    };
+    });
 
-    this.waiters.add(waiter);
     await moved.promise;
-    this.waiters.delete(waiter);
   }
 
   private emit() {
@@ -911,10 +887,6 @@ export class NoteSaver {
   }
 
   private tell() {
-    for (const waiter of this.waiters) {
-      waiter();
-    }
-
     for (const listener of this.listeners) {
       listener();
     }

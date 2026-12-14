@@ -6,6 +6,7 @@ What changed in Inteligir (the Mac app, the iPhone app, the browser extension an
 
 ### Fixed
 
+- **Reopening a note loads the latest edits** even when a refresh from the last time it was open is still waiting.
 - **Offline saves survive a failed replacement** when your device runs out of storage.
 - **Imports and exports can restart safely** if your browser blocks a worker or a previous transfer finishes after you cancel it.
 - **On iPhone, moving an item to Deleted or restoring it keeps an open conversation connected** while the library refreshes.

@@ -524,7 +524,9 @@ Nothing drives the phone headless; check these by hand.
   saved within two seconds, no tab switch. Wi-Fi off mid-save, keep typing, quit
   within two seconds, reopen offline: every word is there. Paste about 200 KB
   into a code block: the too-long notice holds the save until it is split. Under
-  `next dev`, open a note, go to another and back: it opens and saves.
+  `next dev`, open a note, go to another and back: it opens and saves. While a refresh is
+  delayed, close and reopen that note after editing it on a second device. Check that the new
+  text stays visible when the delayed response arrives.
 - **Editor**: drag a block and click its handle once: the menu opens.
   Hard-reload onto a note with `[[links]]`: they click through at once. Type in
   tab One, click Two, type: the words are in Two. A mistyped formula with Enter

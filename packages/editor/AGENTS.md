@@ -37,8 +37,8 @@ and no read casts.
   pills, `$$` math, GitHub alerts, `inteligir-*` fences and `:::` containers; what markdown cannot
   spell is lost on a write, each loss in the changelog.
   `packages/editor/src/headless/markdown/md-rules.ts`.
-- **Every fence name lives in `@repo/editor/headless/markdown/fence-langs`.** A drifted spelling
-  opens the block as plain code. `packages/editor/src/headless/fence-langs.ts`.
+- **Markdown reading and writing share the fence names in `@repo/editor/headless/fence-langs`.**
+  A drifted spelling opens the block as plain code. `packages/editor/src/headless/fence-langs.ts`.
 - **A directive the dialect does not name is its text, and typed text stays text.** An unknown
   directive is restored to the bytes that wrote it, and a `:` is escaped only before `date` or
   `formula`, so `10:30` stays as typed.
@@ -125,7 +125,8 @@ and no read casts.
 - **A note's saver starts and closes with its surface, any number of times.** React runs an
   effect's setup, cleanup and setup again over one instance, so a close ends a start, not the
   saver: it flushes, stops waiting on what is in flight and keeps that unsaved, and the next start
-  opens, or reads the latest and saves on, while an open an ended start asked for is dropped.
+  opens or reads the latest and saves on. Each start owns its refresh requests. Reopening never
+  waits on a refresh from a previous start, and a late response cannot replace the current note.
   `packages/editor/src/item/note-save.ts`.
 - **A body saved elsewhere is laid into the open editor, not drawn anew, over the caret the page
   shows.** Its block changes land outside undo with every guard let by, so the caret, the scroll

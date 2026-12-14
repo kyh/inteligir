@@ -614,6 +614,43 @@ describe("an open note whose surface is taken down and put back", () => {
     assert.strictEqual(saver.unsaved(), false);
   });
 
+  it("reopens without waiting for an old refresh and ignores its late missing answer", async () => {
+    const notes = memoryNotes();
+    notes.seed(A, SEEDED);
+    const host = notes.host(fakeReach(true).reach);
+    const pending = deferred<null>();
+    let hold = false;
+
+    const saver = new NoteSaver(
+      A,
+      {
+        ...host,
+        read: async (id) => await (hold ? pending.promise : host.read(id)),
+      },
+      page,
+    );
+
+    savers.push(saver);
+    saver.start();
+    await advanceTimers(0);
+    const editor = new Editor(openView(saver).blocks);
+    saver.bind(editor);
+    hold = true;
+    saver.agentEditing("edit");
+    saver.agentEdited("edit");
+    saver.close();
+    notes.saveElsewhere(A, [p("a1", "newer")]);
+    hold = false;
+    saver.bind(editor);
+    saver.start();
+    await advanceTimers(0);
+    assert.deepStrictEqual(textsOf(editor.blocks), ["newer"]);
+    pending.resolve(null);
+    await advanceTimers(0);
+    assert.strictEqual(saver.view().kind, "open");
+    assert.deepStrictEqual(textsOf(editor.blocks), ["newer"]);
+  });
+
   it("reads what was saved elsewhere while it was down", async () => {
     const { editor, notes, saver } = await open();
     saver.close();
