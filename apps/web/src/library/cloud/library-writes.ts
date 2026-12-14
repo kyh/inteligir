@@ -1,6 +1,6 @@
 import { showRefusal } from "./show-refusal.ts";
 import type { InferClientInputs, InferClientOutputs } from "@orpc/client";
-import { inLibraryQueue, LIBRARY_WRITES } from "@repo/client/library-cache";
+import { libraryRefresh } from "@repo/client/library-cache";
 import type { V1Queries } from "@repo/client/library-cache";
 import { keptFileType } from "@repo/contract/items/item-kind";
 import { organized, tagsAfter } from "@repo/contract/library/cell-rules";
@@ -8,23 +8,18 @@ import { ItemTree } from "@repo/contract/library/item-tree";
 import { applyPropertyOps } from "@repo/contract/library/field-ops";
 import type { PropertyOp } from "@repo/contract/library/field-ops";
 import type { LibraryItemFields } from "@repo/contract/library/library-item";
-import type { LibraryBlock } from "@repo/contract/library/library-nodes";
+import { createNote } from "@repo/client/note-bodies";
+import type { NoteMade } from "@repo/client/note-bodies";
 import { refusalText } from "@repo/contract/rpc/refusal-text";
 import type { V1Client } from "@repo/contract/rpc/v1-contract";
 import { plural } from "@repo/ui/lib/plural";
 import { toast } from "@repo/ui/lib/toast";
 import { mutationOptions, notifyManager } from "@tanstack/react-query";
-import type {
-  InfiniteData,
-  MutationFunctionContext,
-  MutationOptions,
-  QueryClient,
-  QueryKey,
-} from "@tanstack/react-query";
+import type { InfiniteData, MutationFunctionContext, QueryClient } from "@tanstack/react-query";
 
 import { UnwritableTextError } from "../item/pdf/text-edits.ts";
 import type { TextEdit } from "../item/pdf/text-edits.ts";
-import type { ListedItem } from "./library-queries.ts";
+import type { ListedItem } from "@repo/client/library-queries";
 import { newId } from "./new-id.ts";
 import { uploadFile } from "./library-files.ts";
 import type { FileCloud } from "./library-files.ts";
@@ -273,16 +268,9 @@ const containersAfter = (containers: ScopesAnswer["containers"], op: ContainerOp
   return containers.map((held) => (held.id === op.id ? { ...held, ...patch } : held));
 };
 
-type Settled = NonNullable<MutationOptions<unknown, unknown, unknown>["onSettled"]>;
-
 export interface SaveInto {
   readonly parentId: string | null;
   readonly tags: readonly string[];
-}
-
-interface NoteMade {
-  readonly title: string;
-  readonly blocks: readonly LibraryBlock[];
 }
 
 interface EditedPdf {
@@ -290,24 +278,6 @@ interface EditedPdf {
   readonly edits: readonly TextEdit[];
   readonly id: string;
 }
-
-const readAgainAfter = (queued: boolean, reads: readonly QueryKey[]) =>
-  (async (_data, _error, _input, _held, { client: queryClient }) => {
-    if (queryClient.isMutating({ predicate: inLibraryQueue }) > (queued ? 1 : 0)) {
-      return;
-    }
-
-    await Promise.all(
-      reads.map(async (queryKey) => {
-        await queryClient.invalidateQueries({ queryKey });
-      }),
-    );
-  }) satisfies Settled;
-
-const queuedReading = (reads: readonly QueryKey[]) => ({
-  onSettled: readAgainAfter(true, reads),
-  scope: LIBRARY_WRITES,
-});
 
 const selected = (input: { ids: readonly string[] }) => input.ids;
 
@@ -320,11 +290,7 @@ export const libraryWrites = ({
   readonly cloud: FileCloud;
   readonly wire: CloudWire;
 }) => {
-  const moved = [orpc.library.listing.key(), orpc.library.items.row.key()];
-  const retagged = [orpc.library.listing.key(), orpc.library.items.key()];
-  const viewed = [orpc.library.listing.scopes.key()];
-  const queued = queuedReading(moved);
-  const unqueued = { onSettled: readAgainAfter(false, moved) };
+  const { moved: queued, retagged, viewed, unqueued } = libraryRefresh(orpc);
 
   const overlaid = <I>(
     idsOf: (input: I) => readonly string[],
@@ -441,18 +407,8 @@ export const libraryWrites = ({
       }),
     createNote: () =>
       mutationOptions({
-        mutationFn: async ({ into, note = EMPTY_NOTE }: { into: SaveInto; note?: NoteMade }) => {
-          const { item } = await client.library.items.create({
-            blocks: note.blocks.map((block) => ({ block, section: "note" })),
-            parentId: into.parentId,
-            id: newId(),
-            savedAt: Date.now(),
-            tags: [...into.tags],
-            title: note.title,
-          });
-
-          return item.id;
-        },
+        mutationFn: async ({ into, note = EMPTY_NOTE }: { into: SaveInto; note?: NoteMade }) =>
+          await createNote(client, note, { ...into, id: newId() }),
         ...unqueued,
       }),
     saveLink: () => orpc.library.items.saveLink.mutationOptions(unqueued),
@@ -485,7 +441,7 @@ export const libraryWrites = ({
         onSuccess: ({ items }, { to }) => {
           toast.success(`Moved ${plural(items, "item")} to #${to}.`);
         },
-        ...queuedReading(retagged),
+        ...retagged,
       }),
     removeTag: () =>
       orpc.library.tags.remove.mutationOptions({
@@ -493,17 +449,17 @@ export const libraryWrites = ({
         onSuccess: ({ items }, { tag }) => {
           toast.success(`Took #${tag} off ${plural(items, "item")}.`);
         },
-        ...queuedReading(retagged),
+        ...retagged,
       }),
     saveView: () =>
       orpc.library.views.save.mutationOptions({
         onError: showRefusal("The view couldn't be saved."),
-        ...queuedReading(viewed),
+        ...viewed,
       }),
     removeView: () =>
       orpc.library.views.remove.mutationOptions({
         onError: showRefusal("The view couldn't be deleted."),
-        ...queuedReading(viewed),
+        ...viewed,
       }),
     saveEditedPdf: () =>
       mutationOptions({

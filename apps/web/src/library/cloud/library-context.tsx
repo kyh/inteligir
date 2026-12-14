@@ -1,13 +1,9 @@
 import type { SessionEnd } from "@repo/contract/rpc/call-outcome";
 import { createContext, useContext, useEffect } from "react";
 
-import type { FileCloud } from "./library-files.ts";
-import { libraryQueries } from "./library-queries.ts";
-import { libraryWrites } from "./library-writes.ts";
+import type { pageData } from "./page-data.ts";
 import type { SignedIn } from "#/lib/auth-client.ts";
-import type { LibraryChanges } from "@repo/client/library-changes";
 import type { WorkspaceStore } from "../workspace-store.ts";
-import type { CloudWire } from "./v1.ts";
 
 export type LeaveReason = "signed-out" | "deleted";
 
@@ -21,11 +17,9 @@ export interface TabSessionStore {
   readonly subscribe: (heard: () => void) => () => void;
 }
 
-export interface PageLibrary {
+export interface PageLibrary extends ReturnType<typeof pageData> {
   readonly account: SignedIn;
-  readonly wire: CloudWire;
-  readonly cloud: FileCloud;
-  readonly changes: Pick<LibraryChanges, "start">;
+  readonly start: () => () => void;
   readonly session: TabSessionStore;
   readonly workspace: WorkspaceStore;
   readonly left: (reason: LeaveReason) => void;
@@ -43,9 +37,9 @@ export const usePageLibrary = () => {
   return library;
 };
 
-export const useLibraryQueries = () => libraryQueries(usePageLibrary().wire);
+export const useLibraryQueries = () => usePageLibrary().queries;
 
-export const useLibraryWrites = () => libraryWrites(usePageLibrary());
+export const useLibraryWrites = () => usePageLibrary().writes;
 
 export const PageLibraryProvider = ({
   library,
@@ -54,8 +48,7 @@ export const PageLibraryProvider = ({
   library: PageLibrary;
   children: React.ReactNode;
 }) => {
-  const { changes } = library;
-  useEffect(() => changes.start(), [changes]);
+  useEffect(() => library.start(), [library]);
 
   return <PageLibraryContext value={library}>{children}</PageLibraryContext>;
 };

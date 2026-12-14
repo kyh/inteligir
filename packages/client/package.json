@@ -17,7 +17,7 @@
     "./serial-lock": "./src/serial-lock.ts",
     "./test-support/memory-kv.test-utils": "./src/test-support/memory-kv.test-utils.ts",
     "./thread-entries": "./src/thread-entries.ts",
-    "./thread-queries": "./src/thread-queries.ts",
+    "./library-queries": "./src/library-queries.ts",
     "./waiting-saves": "./src/waiting-saves.ts"
   },
   "scripts": {

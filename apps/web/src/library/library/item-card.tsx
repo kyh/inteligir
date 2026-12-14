@@ -24,7 +24,7 @@ import type { KeyboardEvent, MouseEvent } from "react";
 import { fileUrl } from "../cloud/library-files.ts";
 import { cardMeta, coverOf, fileExtensionLabel } from "./item-labels.ts";
 import type { MenuOpener } from "./item-menu.tsx";
-import type { ListedItem } from "../cloud/library-queries.ts";
+import type { ListedItem } from "@repo/client/library-queries";
 
 export interface ItemCardProps {
   readonly row: ListedItem;

@@ -6,6 +6,10 @@ say one thing of one library.
 
 ## The library on a device
 
+- **The tab and phone use the same oRPC query options.** Each session builds them once.
+  The device chooses its page size and what stays visible during a fetch. The shared client
+  owns pagination, query keys and conversation streams. `packages/client/src/library-queries.ts`.
+
 - **A device learns what moved by asking `library.changes` for what moved after the head it
   holds: one query observer, asked the moment `library.heads` tells a new head, every minute
   besides while in front, at once on focus and reconnect.** The heads are one streamed `/v1`

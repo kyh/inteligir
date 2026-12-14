@@ -6,7 +6,7 @@ import type { ListingFilter } from "@repo/contract/library/listing-filter";
 
 import { cellStanding } from "../cloud/cell-standing.ts";
 import type { CellRead, CellStanding } from "../cloud/cell-standing.ts";
-import type { ListingQuery } from "../cloud/library-queries.ts";
+import type { ListingQuery } from "@repo/client/library-queries";
 import type { LibrarySort } from "../prefs.ts";
 
 export interface LibraryFilter {

@@ -1,4 +1,4 @@
-import { readNote, saveNote } from "@repo/client/note-bodies";
+import { noteStanding, readNote, saveNote } from "@repo/client/note-bodies";
 import { BLOB_MAX_BYTES } from "@repo/contract/library/library-blobs";
 import { isOrpcError, NotFoundError } from "@repo/contract/rpc/v1-errors";
 import { installEditorHost, setLibraryTitles } from "@repo/editor/host-io";
@@ -8,16 +8,11 @@ import { MutationObserver, onlineManager, QueryObserver } from "@tanstack/react-
 import type { QueryClient } from "@tanstack/react-query";
 
 import { fileUrl, readFile, uploadFile } from "../cloud/library-files.ts";
-import type { FileCloud } from "../cloud/library-files.ts";
-import { libraryQueries } from "../cloud/library-queries.ts";
-import { libraryWrites } from "../cloud/library-writes.ts";
-import type { CloudWire } from "../cloud/v1.ts";
+import type { pageData } from "../cloud/page-data.ts";
 import type { LibraryGoes } from "../library-history.ts";
 import type { WorkspaceStore } from "../workspace-store.ts";
 
-interface PageEditorPorts {
-  readonly wire: CloudWire;
-  readonly cloud: FileCloud;
+interface PageEditorPorts extends ReturnType<typeof pageData> {
   readonly queryClient: QueryClient;
   readonly goes: Pick<LibraryGoes, "now" | "openItem" | "showScope">;
   readonly workspace: Pick<WorkspaceStore, "compose" | "revealPanel">;
@@ -38,26 +33,14 @@ const orNone = async <T>(read: Promise<T>) => {
 export const installPageEditorHost = ({
   cloud,
   goes,
+  queries,
+  writes,
   queryClient,
   wire,
   workspace,
 }: PageEditorPorts) => {
   const { client, outliving } = wire;
-  const queries = libraryQueries(wire);
-  const makeNote = new MutationObserver(queryClient, libraryWrites({ cloud, wire }).createNote());
-
-  const titles = new QueryObserver(queryClient, queries.titles());
-
-  const handTitles = () => {
-    const { data } = titles.getCurrentResult();
-
-    if (data !== undefined) {
-      setLibraryTitles(data.targets);
-    }
-  };
-
-  handTitles();
-  titles.subscribe(handTitles);
+  const makeNote = new MutationObserver(queryClient, writes.createNote());
 
   const io: EditorHostIo = {
     fileMaxBytes: BLOB_MAX_BYTES,
@@ -69,7 +52,7 @@ export const installPageEditorHost = ({
 
         return row.subscribe(({ data }) => {
           if (data !== undefined) {
-            listener({ deleted: data.fields.deletedAt !== null, version: data.bodyVersion });
+            listener(noteStanding(data));
           }
         });
       },
@@ -124,4 +107,20 @@ export const installPageEditorHost = ({
     },
     io,
   });
+
+  return () => {
+    const titles = new QueryObserver(queryClient, queries.titles());
+
+    const handTitles = () => {
+      const { data } = titles.getCurrentResult();
+
+      if (data !== undefined) {
+        setLibraryTitles(data.targets);
+      }
+    };
+
+    handTitles();
+
+    return titles.subscribe(handTitles);
+  };
 };

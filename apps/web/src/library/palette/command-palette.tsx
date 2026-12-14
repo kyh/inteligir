@@ -21,7 +21,7 @@ import { useStore } from "zustand";
 import { useLibraryQueries, usePageLibrary } from "../cloud/library-context.tsx";
 import { cellStanding } from "../cloud/cell-standing.ts";
 import { useLibraryCommands } from "../library/library-commands-context.tsx";
-import type { ListedItem } from "../cloud/library-queries.ts";
+import type { ListedItem } from "@repo/client/library-queries";
 import { hotkeyFor } from "../shortcuts.ts";
 import type { ShortcutIn } from "../shortcuts.ts";
 

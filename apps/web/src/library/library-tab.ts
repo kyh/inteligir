@@ -17,7 +17,9 @@ import type {
   TabSessionStore,
 } from "./cloud/library-context.tsx";
 import type { FileCloud } from "./cloud/library-files.ts";
-import { libraryQueries } from "./cloud/library-queries.ts";
+import { pageData } from "./cloud/page-data.ts";
+import { installPageEditorHost } from "./item/page-editor-host.ts";
+import { libraryGoes } from "./library-history.ts";
 import { createCloudWire, createPageQueryClient } from "./cloud/v1.ts";
 import { followDevicePrefs } from "./document-prefs.ts";
 import { createWorkspaceStore } from "./workspace-store.ts";
@@ -26,40 +28,10 @@ type TabEnd =
   | { readonly kind: "ended"; readonly why: SessionEnd }
   | { readonly kind: "left"; readonly why: LeaveReason };
 
-type TabEffect = { readonly kind: "forget" } | { readonly kind: "go"; readonly to: string };
-
-interface TabStep {
-  readonly session: TabSession;
-  readonly effects: readonly TabEffect[];
-}
-
 export type TabOpening =
   | { readonly kind: "open"; readonly library: PageLibrary; readonly queryClient: QueryClient }
   | { readonly kind: "unreached" }
   | { readonly kind: "leaving" };
-
-const tabAfter = (
-  session: TabSession,
-  end: TabEnd,
-  here: Pick<Location, "pathname" | "search">,
-) => {
-  if (session.kind !== "live") {
-    return { effects: [], session } satisfies TabStep;
-  }
-
-  if (end.kind === "left") {
-    return {
-      effects: [{ kind: "forget" }, { kind: "go", to: end.why === "deleted" ? "/" : SIGN_IN_PATH }],
-      session: { kind: "left" },
-    } satisfies TabStep;
-  }
-
-  return {
-    effects:
-      end.why === "outdated" ? [] : [{ kind: "forget" }, { kind: "go", to: signInHref(here) }],
-    session: { kind: "ended", why: end.why },
-  } satisfies TabStep;
-};
 
 interface TabSessionArgs {
   readonly read: () => Promise<SessionState>;
@@ -71,35 +43,30 @@ export const createTabSession = ({ read, forget, location }: TabSessionArgs) => 
   const standing = createStore<TabSession>()(() => ({ kind: "live" }));
 
   const end = (cause: TabEnd) => {
-    const now = standing.getState();
-    const next = tabAfter(now, cause, location);
-
-    if (next.session === now) {
+    if (standing.getState().kind !== "live") {
       return;
     }
 
-    standing.setState(next.session, true);
+    stopChecking();
 
-    for (const effect of next.effects) {
-      switch (effect.kind) {
-        case "forget": {
-          forget();
-          break;
-        }
+    if (cause.kind === "left") {
+      standing.setState({ kind: "left" }, true);
+      forget();
+      location.assign(cause.why === "deleted" ? "/" : SIGN_IN_PATH);
 
-        case "go": {
-          location.assign(effect.to);
-          break;
-        }
+      return;
+    }
 
-        default: {
-          throw new Error(`unexpected ${String(effect satisfies never)}`);
-        }
-      }
+    standing.setState(cause, true);
+
+    if (cause.why !== "outdated") {
+      const to = signInHref(location);
+      forget();
+      location.assign(to);
     }
   };
 
-  keepSession(async () => {
+  const stopChecking = keepSession(async () => {
     const { kind } = await read();
 
     if (kind === "signed-out") {
@@ -151,22 +118,33 @@ const open = async () => {
   const queryClient = createPageQueryClient();
   const changes = createLibraryChanges({ client: wire.client, queries: wire.orpc, queryClient });
 
+  const data = pageData(wire, cloud);
+  const workspace = createWorkspaceStore();
+  const watchTitles = installPageEditorHost({ ...data, goes: libraryGoes, queryClient, workspace });
+
   const library: PageLibrary = {
+    ...data,
     account: { email: user.email, name: user.name },
-    changes,
-    cloud,
     left: (why) => {
       tab.end({ kind: "left", why });
     },
     session: tab.store,
-    wire,
-    workspace: createWorkspaceStore(),
+    start: () => {
+      const stopChanges = changes.start();
+      const stopTitles = watchTitles();
+
+      return () => {
+        stopTitles();
+        stopChanges();
+      };
+    },
+    workspace,
   };
 
   if (onlineManager.isOnline()) {
     await changes.poll();
     await Promise.allSettled([
-      queryClient.query({ ...libraryQueries(wire).scopes(), retry: 0, staleTime: "static" }),
+      queryClient.query({ ...data.queries.scopes(), retry: 0, staleTime: "static" }),
     ]);
   }
 

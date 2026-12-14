@@ -197,24 +197,20 @@ const emptyLabel = (
 const LibraryScreen = () => {
   const runtime = useRuntime();
   const theme = useTheme();
-  const { newId, queries, refreshItems, saves } = useLibrary();
+  const { newId, queries, reads, refreshItems, saves } = useLibrary();
   const [chosenScope, setChosenScope] = useState<LibraryScope>({ kind: "all" });
   const [kinds, setKinds] = useState<ReadonlySet<ItemKind>>(() => new Set());
   const [query, setQuery] = useState("");
   const [refreshing, setRefreshing] = useState(false);
-  const scopes = useQuery(queries.library.listing.scopes.queryOptions());
+  const scopes = useQuery(reads.scopes());
   const containers = scopes.data?.containers ?? [];
   const scope = scopes.data === undefined ? chosenScope : listedScope(chosenScope, containers);
   const words = usePaused(query.trim());
 
-  const listing = useInfiniteQuery(
-    queries.library.listing.page.infiniteOptions({
-      getNextPageParam: (page) => page.cursor ?? undefined,
-      initialPageParam: undefined,
-      input: (cursor: number | undefined) => listingPage({ kinds, scope, words }, cursor),
-      placeholderData: keepPreviousData,
-    }),
-  );
+  const listing = useInfiniteQuery({
+    ...reads.listing(listingPage({ kinds, scope, words })),
+    placeholderData: keepPreviousData,
+  });
 
   const rows = listingView(listing.data?.pages ?? [])?.items ?? [];
 

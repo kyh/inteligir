@@ -14,7 +14,6 @@ import type { FakePhoneAuth } from "../test-support/fake-phone-auth.test-utils.t
 import { memoryFolder } from "../test-support/memory-folder.test-utils.ts";
 import type { MemoryFolder } from "../test-support/memory-folder.test-utils.ts";
 import { memoryKv } from "@repo/client/test-support/memory-kv.test-utils";
-import { threadQueries } from "@repo/client/thread-queries";
 import type { MemoryKv } from "@repo/client/test-support/memory-kv.test-utils";
 import { composeRuntime, COPY_NOT_CLEARED, SIGNED_OUT_ELSEWHERE } from "./compose-runtime.ts";
 import type { AppRuntime, PhoneLibrary } from "./compose-runtime.ts";
@@ -595,12 +594,9 @@ describe("a conversation, as the phone follows it", () => {
     });
 
     await runtime.start();
-    const { client, queries } = signedIn(runtime);
+    const { reads } = signedIn(runtime);
 
-    const shown = new QueryObserver(
-      runtime.queryClient,
-      threadQueries({ client, orpc: queries }).threadEvents(THREAD),
-    );
+    const shown = new QueryObserver(runtime.queryClient, reads.threadEvents(THREAD));
 
     const types = () => shown.getCurrentResult().data?.rows.map((row) => row.type) ?? [];
 

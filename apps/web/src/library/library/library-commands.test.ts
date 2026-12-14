@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { describe, it, mock } from "node:test";
 import { isDeepStrictEqual } from "node:util";
 
-import { libraryQueries } from "../cloud/library-queries.ts";
+import { libraryQueries } from "@repo/client/library-queries";
 import { createPageQueryClient } from "../cloud/v1.ts";
 import type { LibraryGoes } from "../library-history.ts";
 import { createWorkspaceStore } from "../workspace-store.ts";

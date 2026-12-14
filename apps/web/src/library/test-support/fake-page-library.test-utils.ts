@@ -1,3 +1,4 @@
+import { pageData } from "../cloud/page-data.ts";
 import { createORPCClient, DynamicLink } from "@orpc/client";
 import { createTanstackQueryUtils } from "@orpc/tanstack-query";
 import { createFakeCell } from "@repo/contract/test-support/fake-cell.test-utils";
@@ -104,11 +105,13 @@ export const fakePageLibrary = ({
     calls,
     library: {
       account: { email: "person@example.com", name: "" },
-      changes: { start: () => nothingToStop },
-      cloud: { fetch: unread, onSessionEnd: unread, origin: "https://library.test" },
+      start: () => nothingToStop,
       left: unread,
       session: { get: () => LIVE, subscribe: () => () => {} },
-      wire: { client, orpc: createTanstackQueryUtils(client), outliving: client },
+      ...pageData(
+        { client, orpc: createTanstackQueryUtils(client), outliving: client },
+        { fetch: unread, onSessionEnd: unread, origin: "https://library.test" },
+      ),
       workspace: createWorkspaceStore(),
     },
   } satisfies FakeLibrary;

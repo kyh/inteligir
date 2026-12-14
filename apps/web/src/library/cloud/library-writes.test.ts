@@ -9,8 +9,7 @@ import { waitFor } from "@repo/contract/test-support/timers.test-utils";
 
 import { newId } from "./new-id.ts";
 import { fakePageLibrary } from "../test-support/fake-page-library.test-utils.ts";
-import { libraryQueries } from "./library-queries.ts";
-import { libraryWrites, organizedOverlay } from "./library-writes.ts";
+import { organizedOverlay } from "./library-writes.ts";
 import type { ContainerOp } from "./library-writes.ts";
 import { createPageQueryClient } from "./v1.ts";
 
@@ -112,7 +111,7 @@ const queuedWrites = async (cell: FakeCell, plan: readonly ("refused" | "held")[
   });
 
   const queryClient = createPageQueryClient();
-  const queries = libraryQueries(library.wire);
+  const { queries } = library;
   const listing = queries.listing({ scope: { kind: "all" } });
   await Promise.all([
     queryClient.infiniteQuery(listing),
@@ -129,7 +128,7 @@ const queuedWrites = async (cell: FakeCell, plan: readonly ("refused" | "held")[
     listed: () =>
       queryClient.getQueryData(listing.queryKey)?.pages.flatMap((page) => page.items) ?? [],
     queryClient,
-    writes: libraryWrites(library),
+    writes: library.writes,
   };
 };
 
@@ -265,6 +264,40 @@ describe("a refused write", () => {
 });
 
 describe("a write waiting behind another", () => {
+  it("refreshes the item after a queued rename followed by a saved view change", async () => {
+    const cell = createFakeCell();
+    const id = cell.seed.item({ title: "Before" });
+    const view = deferred();
+
+    const { library } = fakePageLibrary({
+      answer: async ({ path }) => {
+        if (path === "library.views.remove") {
+          await view.promise;
+
+          return { seq: 2 };
+        }
+      },
+      cell,
+    });
+
+    const client = createPageQueryClient();
+    const row = library.queries.item(id);
+    await client.query(row);
+    const { writes } = library;
+
+    const rename = new MutationObserver(client, writes.organize()).mutate({
+      ids: [id],
+      title: "After",
+    });
+
+    const remove = new MutationObserver(client, writes.removeView()).mutate({ id: newId() });
+    await rename;
+    assert.strictEqual(client.getQueryState(row.queryKey)?.isInvalidated, false);
+    view.resolve();
+    await remove;
+    assert.strictEqual(client.getQueryState(row.queryKey)?.isInvalidated, true);
+  });
+
   it("stays laid over a watched listing while the one ahead of it lands, until it lands too", async () => {
     const cell = createFakeCell();
     const first = cell.seed.item({ title: "First" });
@@ -286,7 +319,7 @@ describe("a write waiting behind another", () => {
     });
 
     const queryClient = createPageQueryClient();
-    const listing = libraryQueries(library.wire).listing({ scope: { kind: "all" } });
+    const listing = library.queries.listing({ scope: { kind: "all" } });
 
     const unwatch = new InfiniteQueryObserver(queryClient, listing).subscribe(() => {});
 
@@ -300,7 +333,7 @@ describe("a write waiting behind another", () => {
     await waitFor(() => {
       assert.notStrictEqual(queryClient.getQueryData(listing.queryKey), undefined);
     });
-    const writes = libraryWrites(library);
+    const { writes } = library;
 
     const pin = async (id: string) =>
       await new MutationObserver(queryClient, writes.organize()).mutate({
@@ -354,7 +387,7 @@ describe("what moved, asked while a write waits", () => {
     });
 
     await changes.poll();
-    const listing = libraryQueries(library.wire).listing({ scope: { kind: "all" } });
+    const listing = library.queries.listing({ scope: { kind: "all" } });
 
     const unwatch = new InfiniteQueryObserver(queryClient, listing).subscribe(() => {});
 
@@ -365,7 +398,7 @@ describe("what moved, asked while a write waits", () => {
       assert.strictEqual(rows().length, 2);
     });
 
-    const landing = new MutationObserver(queryClient, libraryWrites(library).organize()).mutate({
+    const landing = new MutationObserver(queryClient, library.writes.organize()).mutate({
       ids: [mine],
       pinned: true,
     });

@@ -1,5 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { readNote, saveNote } from "@repo/client/note-bodies";
+import { createNote, noteStanding, readNote, saveNote } from "@repo/client/note-bodies";
 import { base64FromBytes, bytesFromBase64 } from "@repo/contract/bytes";
 import { isOrpcError } from "@repo/contract/rpc/v1-errors";
 import type { PhoneLibrary } from "../runtime/compose-runtime.ts";
@@ -34,20 +34,15 @@ export const noteActions = ({ itemId, library, openItem, queryClient }: NoteActi
     keepUnsent: async (id, note) => {
       await unsent.write(id, note);
     },
-    createNote: async ({ blocks, title }) => {
+    createNote: async (note) => {
       const beside = await orNone(client.library.items.row({ id: itemId }));
 
-      const { item } = await client.library.items.create({
-        blocks: blocks.map((block) => ({ block, section: "note" })),
+      return await createNote(client, note, {
         parentId: beside?.fields.parentId ?? null,
         id: newId(),
         opId: newId(),
-        savedAt: Date.now(),
         tags: [],
-        title,
       });
-
-      return item.id;
     },
     keepFile: async ({ base64, mediaType }) => {
       const kept = await saves.keepFile({ bytes: bytesFromBase64(base64), mime: mediaType });
@@ -77,9 +72,7 @@ export const noteActions = ({ itemId, library, openItem, queryClient }: NoteActi
     noteStanding: async (id) => {
       const row = await orNone(client.library.items.row({ id }));
 
-      return row === null
-        ? null
-        : { deleted: row.fields.deletedAt !== null, version: row.bodyVersion };
+      return row === null ? null : noteStanding(row);
     },
     openItem,
     readFile: async (sha) => {

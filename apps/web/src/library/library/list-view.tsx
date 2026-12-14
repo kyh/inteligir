@@ -42,7 +42,7 @@ import { ListProperties } from "./list-properties.tsx";
 import { useLibraryCommands } from "./library-commands-context.tsx";
 import { ownScopeOnly } from "./listing.ts";
 import type { ListingStanding } from "./listing.ts";
-import type { ListedItem } from "../cloud/library-queries.ts";
+import type { ListedItem } from "@repo/client/library-queries";
 import { Unanswered } from "../cloud/needs-connection.tsx";
 
 const KIND_ICONS = {

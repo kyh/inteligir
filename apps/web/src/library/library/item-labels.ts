@@ -3,7 +3,7 @@ import { KIND_LABELS } from "@repo/client/library-labels";
 import { isUrlKind } from "@repo/contract/items/item-kind";
 import { urlHost } from "@repo/contract/items/item-url";
 import { relativeTimeLabel } from "../relative-time.ts";
-import type { ListedItem } from "../cloud/library-queries.ts";
+import type { ListedItem } from "@repo/client/library-queries";
 
 export const coverOf = (row: ListedItem) =>
   row.fields.coverSha ?? (row.fields.kind === "image" ? row.fields.originalSha : null);

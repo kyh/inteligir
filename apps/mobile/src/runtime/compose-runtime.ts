@@ -1,3 +1,4 @@
+import { libraryQueries } from "@repo/client/library-queries";
 import { createTanstackQueryUtils } from "@orpc/tanstack-query";
 import { defaultShouldDehydrateQuery, QueryClient } from "@tanstack/react-query";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
@@ -49,6 +50,7 @@ export interface ComposeRuntimeArgs {
 export interface PhoneLibrary {
   readonly refreshItems: () => Promise<void>;
   readonly client: V1Client;
+  readonly reads: ReturnType<typeof libraryQueries>;
   readonly queries: ReturnType<typeof createTanstackQueryUtils<V1Client>>;
   readonly files: FileCache;
   readonly saves: PhoneSaves;
@@ -275,6 +277,7 @@ export const composeRuntime = (args: ComposeRuntimeArgs) => {
         ]);
       },
       queries,
+      reads: libraryQueries({ client, orpc: queries }),
       saves,
       shares,
       unsent: createUnsentStore(args.storage),
