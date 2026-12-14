@@ -1,10 +1,13 @@
-import { threadQueries } from "@repo/client/thread-queries";
-import { skipToken } from "@tanstack/react-query";
+import { skipToken } from "@tanstack/query-core";
 
 import type { listedItemSchema, listingPageInputSchema } from "@repo/contract/library/library-wire";
 import type { z } from "zod";
 
-import type { CloudWire } from "./v1.ts";
+import { PAGE_MAX } from "@repo/contract/library/library-wire";
+import type { V1Client } from "@repo/contract/rpc/v1-contract";
+
+import type { V1Queries } from "./library-cache.ts";
+import { threadStream } from "./thread-stream.ts";
 
 export type ListedItem = z.infer<typeof listedItemSchema>;
 
@@ -13,8 +16,33 @@ export type ListingQuery = Omit<z.input<typeof listingPageInputSchema>, "cursor"
 const LISTING_PAGE = 200;
 const SEARCH_LIMIT = 20;
 
-export const libraryQueries = ({ client, orpc }: CloudWire) => ({
-  ...threadQueries({ client, orpc }),
+export const libraryQueries = ({
+  client,
+  orpc,
+}: {
+  readonly client: V1Client;
+  readonly orpc: V1Queries;
+}) => ({
+  threadEvents: threadStream({ client, orpc }),
+
+  threads: () =>
+    orpc.library.agent.list.queryOptions({
+      input: {},
+      queryFn: async ({ signal }) => {
+        const threads = [];
+        let cursor: number | undefined;
+
+        do {
+          const page = await client.library.agent.list({ cursor, limit: PAGE_MAX }, { signal });
+          threads.push(...page.threads);
+          cursor = page.cursor ?? undefined;
+        } while (cursor !== undefined);
+
+        return { cursor: null, threads };
+      },
+    }),
+
+  body: (id: string) => orpc.library.items.get.queryOptions({ input: { id } }),
 
   children: (parentId: string | null) =>
     orpc.library.listing.children.queryOptions({ input: { parentId } }),
@@ -23,11 +51,15 @@ export const libraryQueries = ({ client, orpc }: CloudWire) => ({
 
   related: (id: string) => orpc.library.items.related.queryOptions({ input: { id } }),
 
-  listing: (query: ListingQuery) =>
+  listing: (query: ListingQuery & { readonly limit?: number }) =>
     orpc.library.listing.page.infiniteOptions({
       getNextPageParam: (last) => last.cursor,
       initialPageParam: undefined,
-      input: (cursor: number | undefined) => ({ ...query, cursor, limit: LISTING_PAGE }),
+      input: (cursor: number | undefined) => ({
+        ...query,
+        cursor,
+        limit: query.limit ?? LISTING_PAGE,
+      }),
       placeholderData: (previous) => (previous?.pages.at(-1)?.total === 0 ? undefined : previous),
     }),
 

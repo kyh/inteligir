@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "cd ../.. && pnpm install --frozen-lockfile",
   "regions": ["iad1"],
   "crons": [
     { "path": "/api/cron/agent", "schedule": "*/15 * * * *" },

@@ -17,7 +17,7 @@ import type { ShortcutIn } from "../shortcuts.ts";
 import { isSelected, selectedIn, targetOf } from "./library-selection.ts";
 import type { LibrarySelectionStore, MoveDelta, Shown } from "./library-selection.ts";
 import { QuickLook } from "./quick-look.tsx";
-import type { ListedItem } from "../cloud/library-queries.ts";
+import type { ListedItem } from "@repo/client/library-queries";
 
 const MIN_CELL_WIDTH = 200;
 

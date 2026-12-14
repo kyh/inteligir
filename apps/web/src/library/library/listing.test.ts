@@ -6,7 +6,6 @@ import { InfiniteQueryObserver, onlineManager } from "@tanstack/react-query";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { libraryQueries } from "../cloud/library-queries.ts";
 import { createPageQueryClient } from "../cloud/v1.ts";
 import { fakePageLibrary } from "../test-support/fake-page-library.test-utils.ts";
 import { listingQuery, listingStanding, ownScopeOnly, saveTagsOf } from "./listing.ts";
@@ -78,7 +77,7 @@ describe("where the scope's listing stands", () => {
     const cell = createFakeCell();
     cell.seed.item({ title: "First" });
     const folder = cell.seed.folder("Trips");
-    const queries = libraryQueries(fakePageLibrary({ cell }).library.wire);
+    const { queries } = fakePageLibrary({ cell }).library;
 
     const asked = (scope: LibraryScope) =>
       queries.listing(listingQuery({ filter: {}, kind: null, scope, sort: "saved", words: null }));

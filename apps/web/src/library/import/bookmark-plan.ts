@@ -50,6 +50,11 @@ export type BookmarkParse<Reason extends string> =
   | { ok: true; rows: BookmarkRow[]; skipped: number; notes?: readonly NoteRow[] }
   | { ok: false; reason: Reason | "empty" };
 
+export const parsedBookmarks = (rows: BookmarkRow[]) =>
+  (rows.length === 0
+    ? { ok: false, reason: "empty" }
+    : { ok: true, rows, skipped: 0 }) satisfies BookmarkParse<never>;
+
 export interface PlannedBookmark {
   readonly cover: string | null;
   readonly description: string | null;

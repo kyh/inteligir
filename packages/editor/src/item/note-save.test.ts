@@ -614,6 +614,43 @@ describe("an open note whose surface is taken down and put back", () => {
     assert.strictEqual(saver.unsaved(), false);
   });
 
+  it("reopens without waiting for an old refresh and ignores its late missing answer", async () => {
+    const notes = memoryNotes();
+    notes.seed(A, SEEDED);
+    const host = notes.host(fakeReach(true).reach);
+    const pending = deferred<null>();
+    let hold = false;
+
+    const saver = new NoteSaver(
+      A,
+      {
+        ...host,
+        read: async (id) => await (hold ? pending.promise : host.read(id)),
+      },
+      page,
+    );
+
+    savers.push(saver);
+    saver.start();
+    await advanceTimers(0);
+    const editor = new Editor(openView(saver).blocks);
+    saver.bind(editor);
+    hold = true;
+    saver.agentEditing("edit");
+    saver.agentEdited("edit");
+    saver.close();
+    notes.saveElsewhere(A, [p("a1", "newer")]);
+    hold = false;
+    saver.bind(editor);
+    saver.start();
+    await advanceTimers(0);
+    assert.deepStrictEqual(textsOf(editor.blocks), ["newer"]);
+    pending.resolve(null);
+    await advanceTimers(0);
+    assert.strictEqual(saver.view().kind, "open");
+    assert.deepStrictEqual(textsOf(editor.blocks), ["newer"]);
+  });
+
   it("reads what was saved elsewhere while it was down", async () => {
     const { editor, notes, saver } = await open();
     saver.close();
@@ -649,6 +686,26 @@ describe("an open note as its page goes", () => {
     assert.strictEqual(saver.unloadLoses(), false);
     type("a1", "one!");
     assert.strictEqual(saver.unloadLoses(), false);
+  });
+
+  it("ignores a late answer to the save replaced when the page closed", async () => {
+    const { notes, saver, type } = await open();
+    notes.gate("hold");
+    type("a1", "x".repeat(61 * 1024));
+    await advanceTimers(SAVE_PAUSE_MS);
+    notes.gate("answer");
+    type("a1", "short");
+    windowEvents.dispatchEvent(new Event("pagehide"));
+    await advanceTimers(0);
+    assert.strictEqual(saver.unsaved(), false);
+
+    type("a2", "newer");
+    notes.release();
+    await advanceTimers(0);
+    assert.strictEqual(saver.unsaved(), true);
+    await advanceTimers(SAVE_PAUSE_MS);
+    assert.deepStrictEqual(textsOf(notes.note(A)?.blocks), ["short", "newer"]);
+    assert.strictEqual(saver.unsaved(), false);
   });
 
   it("sends what is unsaved to outlive the page as it goes, over a plain save in flight", async () => {

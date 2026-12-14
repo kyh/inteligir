@@ -14,7 +14,6 @@ import type { FakePhoneAuth } from "../test-support/fake-phone-auth.test-utils.t
 import { memoryFolder } from "../test-support/memory-folder.test-utils.ts";
 import type { MemoryFolder } from "../test-support/memory-folder.test-utils.ts";
 import { memoryKv } from "@repo/client/test-support/memory-kv.test-utils";
-import { threadQueries } from "@repo/client/thread-queries";
 import type { MemoryKv } from "@repo/client/test-support/memory-kv.test-utils";
 import { composeRuntime, COPY_NOT_CLEARED, SIGNED_OUT_ELSEWHERE } from "./compose-runtime.ts";
 import type { AppRuntime, PhoneLibrary } from "./compose-runtime.ts";
@@ -554,6 +553,16 @@ describe("what moved, as the phone asks it", () => {
     assert.deepStrictEqual(moved, [new Set([NOTE])]);
   });
 
+  it("refreshes both the held note and its listing after a change to Deleted", async () => {
+    const { asked, runtime } = await askingPhone();
+    const library = signedIn(runtime);
+    const scopes: QueryKey = library.queries.library.listing.scopes.queryKey();
+    runtime.queryClient.setQueryData(scopes, "held");
+    await library.refreshItems();
+    assert.strictEqual(asked(), true);
+    assert.strictEqual(runtime.queryClient.getQueryState(scopes)?.isInvalidated, true);
+  });
+
   it("stops asking once signed out", async () => {
     const { asks, runtime } = await askingPhone();
     assert.deepStrictEqual(await runtime.logout(), { kind: "signed-out" });
@@ -585,12 +594,9 @@ describe("a conversation, as the phone follows it", () => {
     });
 
     await runtime.start();
-    const { client, queries } = signedIn(runtime);
+    const { reads } = signedIn(runtime);
 
-    const shown = new QueryObserver(
-      runtime.queryClient,
-      threadQueries({ client, orpc: queries }).threadEvents(THREAD),
-    );
+    const shown = new QueryObserver(runtime.queryClient, reads.threadEvents(THREAD));
 
     const types = () => shown.getCurrentResult().data?.rows.map((row) => row.type) ?? [];
 
@@ -600,6 +606,10 @@ describe("a conversation, as the phone follows it", () => {
       assert.deepStrictEqual(types(), ["user.message"]);
     });
     assert.strictEqual(followed[0]?.headers.get("cookie"), KEPT_SESSION);
+    const refresh = signedIn(runtime).refreshItems();
+    await nextTask();
+    assert.strictEqual(followed.length, 1);
+    await refresh;
 
     cell.threadEvent(THREAD, { text: "Filed 3 items.", type: "agent.message" });
     await waitFor(() => {

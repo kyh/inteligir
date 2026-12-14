@@ -1,5 +1,6 @@
 import type { RouterUtils } from "@orpc/tanstack-query";
-import type { Mutation, QueryClient } from "@tanstack/query-core";
+import { matchQuery } from "@tanstack/query-core";
+import type { Mutation, MutationOptions, QueryClient, QueryKey } from "@tanstack/query-core";
 import type { z } from "zod";
 
 import type { libraryMovedSchema } from "@repo/contract/library/library-wire";
@@ -16,8 +17,46 @@ const QUERY_TRIES = 3;
 
 export const LIBRARY_WRITES = { id: "library" };
 
-export const inLibraryQueue = (mutation: Mutation<unknown, unknown>) =>
+const inLibraryQueue = (mutation: Mutation<unknown, unknown>) =>
   mutation.options.scope?.id === LIBRARY_WRITES.id;
+
+type Settled = NonNullable<MutationOptions<unknown, unknown, unknown>["onSettled"]>;
+
+export const libraryRefresh = ({ library }: V1Queries) => {
+  const pending = new Set<QueryKey>();
+  const listing = library.listing.key();
+  const items = library.items.key();
+  const rows = [listing, library.items.row.key()];
+
+  const after = (queued: boolean, keys: readonly QueryKey[]) =>
+    (async (_data, _error, _input, _held, { client }) => {
+      for (const key of keys) {
+        pending.add(key);
+      }
+
+      if (client.isMutating({ predicate: inLibraryQueue }) > (queued ? 1 : 0)) {
+        return;
+      }
+
+      const reads = [...pending];
+      pending.clear();
+      await client.invalidateQueries({
+        predicate: (query) => reads.some((queryKey) => matchQuery({ queryKey }, query)),
+      });
+    }) satisfies Settled;
+
+  const queued = (keys: readonly QueryKey[]) => ({
+    onSettled: after(true, keys),
+    scope: LIBRARY_WRITES,
+  });
+
+  return {
+    moved: queued(rows),
+    retagged: queued([listing, items]),
+    viewed: queued([library.listing.scopes.key()]),
+    unqueued: { onSettled: after(false, rows) },
+  };
+};
 
 const onceQueueEmpty = (queryClient: QueryClient, read: () => void) => {
   const waits = () => queryClient.isMutating({ predicate: inLibraryQueue }) > 0;
@@ -47,43 +86,34 @@ export const invalidateMoved = (
   queryClient: QueryClient,
   moved: LibraryMoved,
 ) => {
-  let items: ItemsMoved = new Set();
+  const { items } = moved;
 
-  if (moved.items === "all") {
-    items = null;
-    void queryClient.invalidateQueries({ queryKey: library.items.get.key() });
-    onceQueueEmpty(queryClient, () => {
-      void queryClient.invalidateQueries({ queryKey: library.items.row.key() });
-      void queryClient.invalidateQueries({ queryKey: library.listing.key() });
-      void queryClient.invalidateQueries({ queryKey: library.items.related.key() });
-    });
-  } else if (moved.items.length > 0) {
-    const named = moved.items;
-    items = new Set(named.map(({ id }) => id));
+  const refresh = (part: "get" | "row") => {
+    const procedure = library.items[part];
 
-    for (const { id, seq } of named) {
-      const whole = library.items.get.queryKey({ input: { id } });
+    if (items === "all") {
+      void queryClient.invalidateQueries({ queryKey: procedure.key() });
 
-      if ((queryClient.getQueryData(whole)?.seq ?? -1) < seq) {
-        void queryClient.invalidateQueries({ exact: true, queryKey: whole });
-      }
+      return;
     }
 
-    onceQueueEmpty(queryClient, () => {
-      for (const { id, seq } of named) {
-        const row = library.items.row.queryKey({ input: { id } });
+    for (const { id, seq } of items) {
+      const key = procedure.queryKey({ input: { id } });
 
-        if ((queryClient.getQueryData(row)?.seq ?? -1) < seq) {
-          void queryClient.invalidateQueries({ exact: true, queryKey: row });
-        }
+      if ((queryClient.getQueryData(key)?.seq ?? -1) < seq) {
+        void queryClient.invalidateQueries({ exact: true, queryKey: key });
       }
+    }
+  };
 
+  if (items === "all" || items.length > 0) {
+    refresh("get");
+    onceQueueEmpty(queryClient, () => {
+      refresh("row");
       void queryClient.invalidateQueries({ queryKey: library.listing.key() });
       void queryClient.invalidateQueries({ queryKey: library.items.related.key() });
     });
-  }
-
-  if (moved.tree) {
+  } else if (moved.tree) {
     onceQueueEmpty(queryClient, () => {
       void queryClient.invalidateQueries({ queryKey: library.listing.scopes.key() });
       void queryClient.invalidateQueries({ queryKey: library.listing.children.key() });
@@ -95,5 +125,5 @@ export const invalidateMoved = (
     void queryClient.invalidateQueries({ queryKey: library.agent.undoable.key() });
   }
 
-  return items;
+  return items === "all" ? null : new Set(items.map(({ id }) => id));
 };

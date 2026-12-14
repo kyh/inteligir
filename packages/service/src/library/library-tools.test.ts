@@ -15,6 +15,7 @@ const DESCRIPTION_MAX = 4096;
 it("states every hint and a description a client loads whole", () => {
   for (const { path, tool } of TAGGED_ROWS) {
     assert.strictEqual(EXPLICIT_HINTS.safeParse(tool.annotations).success, true, path.join("."));
+    assert.strictEqual(tool.annotations?.title, tool.title);
     assert.ok((tool.description?.length ?? 0) > 0);
     assert.ok((tool.description?.length ?? 0) <= DESCRIPTION_MAX);
   }
@@ -33,7 +34,7 @@ it("tags each of the contract's tool names once, read-only as its table says", (
   );
 
   for (const { name, readOnly } of named) {
-    assert.strictEqual(readOnly, LIBRARY_TOOLS[name].reads, name);
+    assert.strictEqual(readOnly, LIBRARY_TOOLS[name] === "read", name);
   }
 });
 

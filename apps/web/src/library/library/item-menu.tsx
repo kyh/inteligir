@@ -12,7 +12,7 @@ import { copyText } from "../copy-text.ts";
 import { useLibraryCommands } from "./library-commands-context.tsx";
 import { targetCount } from "./library-selection.ts";
 import type { Target } from "./library-selection.ts";
-import type { ListedItem } from "../cloud/library-queries.ts";
+import type { ListedItem } from "@repo/client/library-queries";
 import { SNOOZES } from "./snooze-times.ts";
 
 export type MenuOpener = "pointer" | "key";

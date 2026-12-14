@@ -1,3 +1,4 @@
+import { showRefusal } from "../cloud/show-refusal.ts";
 import { composerPlaceholder, deviceTimeZone, sendInput } from "@repo/client/agent-send";
 import type { AgentViewContext } from "@repo/client/agent-send";
 import {
@@ -23,7 +24,6 @@ import { useStore } from "zustand";
 
 import { useLibraryQueries, usePageLibrary } from "../cloud/library-context.tsx";
 import { CellAnswer } from "../cloud/needs-connection.tsx";
-import { refusalText } from "@repo/contract/rpc/refusal-text";
 import { relativeTimeLabel, useNow } from "../relative-time.ts";
 import { announceUndo } from "./undo-answer.ts";
 import { UNDO_SCOPE, undoToEnd, useUndoWaits } from "./undo-queue.ts";
@@ -206,9 +206,7 @@ const ConversationRows = ({
   const undo = useMutation(
     orpc.library.agent.undo.mutationOptions({
       mutationFn: async (press) => await undoToEnd(client, press),
-      onError: (cause) => {
-        toast.error(refusalText(cause, "That couldn't be undone."));
-      },
+      onError: showRefusal("That couldn't be undone."),
       onMutate: async () => {
         await workspace.store.getState().openNote?.holds();
       },

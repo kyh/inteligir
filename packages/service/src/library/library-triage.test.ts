@@ -8,7 +8,7 @@ import { and, eq } from "drizzle-orm";
 import assert from "node:assert/strict";
 import { it } from "node:test";
 
-import { libraryAs, personalLibrary } from "../test-support/library.fixture.ts";
+import { createFolder, libraryAs, personalLibrary } from "../test-support/library.fixture.ts";
 import { mintLibraryId } from "./library-ids.ts";
 import { sealTurnSet } from "./turn-sets.ts";
 import { WAKE_RUN } from "./wake-run.ts";
@@ -26,6 +26,54 @@ const wakeOf = async (accountId: string, itemId: string) => {
 
   return wake;
 };
+
+dbSuite("bulk item selection", () => {
+  it("organizes once in request order and refuses a foreign item before creating its destination", async () => {
+    const { library } = await personalLibrary();
+    const other = await personalLibrary();
+    const foreign = await createFolder(other.library, "Private");
+    const first = await createFolder(library, "First");
+    const second = await createFolder(library, "Second");
+
+    await assert.rejects(
+      library.items.organize({ ids: [first, foreign], parent: { path: "New" } }),
+      { code: "NOT_FOUND" },
+    );
+    const refused = await library.listing.scopes();
+    assert.strictEqual(refused.containers.length, 2);
+    const move = { ids: [second, first, second], opId: randomUUID(), parent: { path: "New" } };
+    const answer = await library.items.organize(move);
+    assert.deepStrictEqual(
+      answer.items.map(({ id }) => id),
+      [second, first],
+    );
+    assert.deepStrictEqual(await library.items.organize(move), answer);
+    const moved = await library.listing.scopes();
+    assert.strictEqual(moved.containers.length, 3);
+  });
+
+  it("deletes overlapping trees once and reports only missing selections on restore", async () => {
+    const { library } = await personalLibrary();
+    const other = await personalLibrary();
+    const foreign = await createFolder(other.library, "Private");
+    const root = await createFolder(library, "Root");
+    const child = await createFolder(library, "Child", { parentId: root });
+    const list = await createFolder(library, "List", { kind: "list", parentId: child });
+    const missing = randomUUID();
+    const ids = [child, foreign, root, child, missing, foreign];
+    assert.deepStrictEqual(await library.items.delete({ ids }), {
+      deleted: [child, root, list],
+      missing: [foreign, missing],
+    });
+    assert.deepStrictEqual(await library.items.restore({ ids: [...ids, list] }), {
+      addressHeld: [],
+      missing: [foreign, missing],
+      restored: [root, child, list].toSorted(),
+    });
+    const untouched = await other.library.items.row({ id: foreign });
+    assert.strictEqual(untouched.fields.deletedAt, null);
+  });
+});
 
 dbSuite("the inbox, tag moves and listing filters", () => {
   it("keeps a save in the inbox until it is done, and wakes a snoozed one when its time comes", async () => {

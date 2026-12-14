@@ -46,6 +46,7 @@ const heldReads = () => {
   }
 
   return {
+    keys,
     moved: (moved: Parameters<typeof invalidateMoved>[2]) =>
       invalidateMoved(queries, queryClient, moved),
     note,
@@ -97,17 +98,38 @@ describe("what an answer of what moved reads again", () => {
   });
 });
 
+const queueWrite = (queryClient: QueryClient) => {
+  const answer = deferred();
+
+  const landing = new MutationObserver(queryClient, {
+    mutationFn: async () => {
+      await answer.promise;
+    },
+    scope: LIBRARY_WRITES,
+  }).mutate();
+
+  return async () => {
+    answer.resolve();
+    await landing;
+  };
+};
+
 describe("what moved, while a write waits in the library's queue", () => {
+  it("keeps a row already refreshed by the time the queue drains", async () => {
+    const { keys, moved, note, queryClient, staleOf } = heldReads();
+    const finish = queueWrite(queryClient);
+    const seq = note.seq + 1;
+
+    moved({ items: [{ id: note.id, seq }], threads: [THREAD], tree: true });
+    assert.deepStrictEqual(staleOf(), ["threads", "undoable"]);
+    queryClient.setQueryData(keys.note, { ...note, seq });
+    await finish();
+    assert.deepStrictEqual(staleOf(), ["page", "scopes", "threads", "titles", "undoable"]);
+  });
+
   it("reads again what the write is laid over only once the queue is empty", async () => {
     const { moved, note, other, queryClient, staleOf } = heldReads();
-    const answer = deferred();
-
-    const landing = new MutationObserver(queryClient, {
-      mutationFn: async () => {
-        await answer.promise;
-      },
-      scope: LIBRARY_WRITES,
-    }).mutate();
+    const finish = queueWrite(queryClient);
 
     moved({
       tree: true,
@@ -118,8 +140,7 @@ describe("what moved, while a write waits in the library's queue", () => {
       threads: [],
     });
     assert.deepStrictEqual(staleOf(), ["other"]);
-    answer.resolve();
-    await landing;
+    await finish();
     assert.deepStrictEqual(staleOf(), ["note", "other", "page", "scopes", "titles"]);
   });
 });

@@ -9,7 +9,7 @@ import { useNow } from "../relative-time.ts";
 import { fileUrl } from "../cloud/library-files.ts";
 import { cardMeta, coverOf, readingNotice } from "./item-labels.ts";
 import { shortcutFor } from "../shortcuts.ts";
-import type { ListedItem } from "../cloud/library-queries.ts";
+import type { ListedItem } from "@repo/client/library-queries";
 
 export interface QuickLookProps {
   readonly row: ListedItem | null;

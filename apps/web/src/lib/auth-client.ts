@@ -50,7 +50,11 @@ export const activeSession: () => Promise<SessionState> = async () => {
 export const SESSION_READ_MS = 3_600_000;
 
 export const keepSession = (read: () => Promise<void>) => {
-  setInterval(() => {
+  const timer = setInterval(() => {
     void read();
   }, SESSION_READ_MS);
+
+  return () => {
+    clearInterval(timer);
+  };
 };

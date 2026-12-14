@@ -1,3 +1,4 @@
+import { LIBRARY_TOOLS, isLibraryToolName } from "@repo/contract/library/agent-tools";
 import type { LibraryToolName } from "@repo/contract/library/agent-tools";
 import { libraryContract } from "@repo/contract/rpc/library-contract";
 import { ProcedureContract } from "@orpc/contract";
@@ -9,315 +10,273 @@ import type { AnyProcedure } from "@orpc/server";
 
 const { agent, feeds, guide, items, organize, routines, search, tags, views } = libraryContract;
 
-const READ = { openWorldHint: false, readOnlyHint: true } as const;
-const ADDS = { destructiveHint: false, openWorldHint: false } as const;
-const CHANGES = { destructiveHint: true, openWorldHint: false } as const;
+const HINTS = {
+  read: { openWorldHint: false, readOnlyHint: true },
+  add: { destructiveHint: false, openWorldHint: false },
+  change: { destructiveHint: true, openWorldHint: false },
+  repeatableChange: { destructiveHint: true, idempotentHint: true, openWorldHint: false },
+  webWrite: { destructiveHint: false, idempotentHint: true, openWorldHint: true },
+  restore: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
+} as const;
 
-type ToolTag = McpToolMeta & { readonly name: LibraryToolName };
+const tagTool = (
+  name: LibraryToolName | "read_filing_rules" | "read_guide",
+  title: string,
+  description: string,
+  extra?: McpToolMeta["_meta"],
+) => {
+  const effect = isLibraryToolName(name) ? LIBRARY_TOOLS[name] : "read";
 
-const tagTool = ({ annotations, ...meta }: ToolTag) =>
-  mcp.tool({ ...meta, annotations: { ...annotations, title: meta.title } });
+  const meta = {
+    annotations: { ...HINTS[effect], title },
+    description,
+    name,
+    title,
+  };
+
+  return mcp.tool(extra === undefined ? meta : { ...meta, _meta: extra });
+};
 
 export const libraryTools = {
   ...libraryContract,
   agent: {
     ...agent,
     rules: agent.rules.meta(
-      mcp.tool({
-        annotations: { ...READ, title: "Read the filing rules" },
-        description:
-          "Answers the person's filing rules: their own words on where new saves go and how they are tagged, which the library follows when it files a save. null when they wrote none.",
-        name: "read_filing_rules",
-        title: "Read the filing rules",
-      }),
+      tagTool(
+        "read_filing_rules",
+        "Read the filing rules",
+        "Answers the person's filing rules: their own words on where new saves go and how they are tagged, which the library follows when it files a save. null when they wrote none.",
+      ),
     ),
     setRules: agent.setRules.meta(
-      tagTool({
-        annotations: { ...CHANGES, idempotentHint: true },
-        description:
-          "Replaces the person's filing rules, their own words on where new saves go and how they are tagged, which the library follows when it files each new save. Write the whole rules, keeping what still holds of the ones there; empty clears them.",
-        name: "set_filing_rules",
-        title: "Set the filing rules",
-      }),
+      tagTool(
+        "set_filing_rules",
+        "Set the filing rules",
+        "Replaces the person's filing rules, their own words on where new saves go and how they are tagged, which the library follows when it files each new save. Write the whole rules, keeping what still holds of the ones there; empty clears them.",
+      ),
     ),
   },
   feeds: {
     ...feeds,
     check: feeds.check.meta(
-      tagTool({
-        annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: true },
-        description:
-          "Checks a followed feed for new posts now instead of waiting for its next hourly check; new posts are saved within a minute.",
-        name: "check_feed",
-        title: "Check a feed now",
-      }),
+      tagTool(
+        "check_feed",
+        "Check a feed now",
+        "Checks a followed feed for new posts now instead of waiting for its next hourly check; new posts are saved within a minute.",
+      ),
     ),
     follow: feeds.follow.meta(
-      tagTool({
-        annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: true },
-        description:
-          "Follows a feed: a site or its RSS, Atom or JSON feed, a YouTube channel or playlist, or an Are.na channel. Its newest posts are saved as links within the hour and new ones as they appear, filed under the parent given or left in no folder. Following one already followed only changes where its posts are filed.",
-        name: "follow_feed",
-        title: "Follow a feed",
-      }),
+      tagTool(
+        "follow_feed",
+        "Follow a feed",
+        "Follows a feed: a site or its RSS, Atom or JSON feed, a YouTube channel or playlist, or an Are.na channel. Its newest posts are saved as links within the hour and new ones as they appear, filed under the parent given or left in no folder. Following one already followed only changes where its posts are filed.",
+      ),
     ),
     list: feeds.list.meta(
-      tagTool({
-        annotations: READ,
-        description:
-          "Lists the feeds the library follows: each one's id, title, kind, address, where its posts are filed, how many it has saved, when it was last checked and why that check failed, if it did.",
-        name: "list_feeds",
-        title: "List followed feeds",
-      }),
+      tagTool(
+        "list_feeds",
+        "List followed feeds",
+        "Lists the feeds the library follows: each one's id, title, kind, address, where its posts are filed, how many it has saved, when it was last checked and why that check failed, if it did.",
+      ),
     ),
     unfollow: feeds.unfollow.meta(
-      tagTool({
-        annotations: { ...CHANGES, idempotentHint: true },
-        description: "Stops following a feed. The posts it already saved stay in the library.",
-        name: "unfollow_feed",
-        title: "Unfollow a feed",
-      }),
+      tagTool(
+        "unfollow_feed",
+        "Unfollow a feed",
+        "Stops following a feed. The posts it already saved stay in the library.",
+      ),
     ),
   },
   guide: guide.meta(
-    mcp.tool({
-      annotations: { ...READ, title: "Read the writing guide" },
-      description:
-        "Answers how this library's notes are written, as markdown: the exact spelling of each block beyond plain markdown (links between items, dates, formulas, callouts, tabs, toggles, columns, charts, canvases and HTML), how an item's text reads, and how items are saved, filed and tagged. A block spelled wrong is kept as literal text with no error, so read this before create_note or edit_item writes one.",
-      name: "read_guide",
-      title: "Read the writing guide",
-    }),
+    tagTool(
+      "read_guide",
+      "Read the writing guide",
+      "Answers how this library's notes are written, as markdown: the exact spelling of each block beyond plain markdown (links between items, dates, formulas, callouts, tabs, toggles, columns, charts, canvases and HTML), how an item's text reads, and how items are saved, filed and tagged. A block spelled wrong is kept as literal text with no error, so read this before create_note or edit_item writes one.",
+    ),
   ),
   items: {
     ...items,
     createFolder: items.createFolder.meta(
-      tagTool({
-        annotations: ADDS,
-        description:
-          "Creates an empty folder, or a list whose notes are grouped by a select property, titled and filed under a parent folder or at the top. A note or save goes into it with organize_items.",
-        name: "create_folder",
-        title: "Create a folder or list",
-      }),
+      tagTool(
+        "create_folder",
+        "Create a folder or list",
+        "Creates an empty folder, or a list whose notes are grouped by a select property, titled and filed under a parent folder or at the top. A note or save goes into it with organize_items.",
+      ),
     ),
     createNote: items.createNote.meta(
-      tagTool({
-        annotations: ADDS,
-        description:
-          "Creates a note from markdown, optionally titled, tagged and filed under a parent: a folder, list or note by its id, or a folder path made when new. A link to another item is written [Title](mention:id), or [[Title]] for the one item so titled.",
-        name: "create_note",
-        title: "Create a note",
-      }),
+      tagTool(
+        "create_note",
+        "Create a note",
+        "Creates a note from markdown, optionally titled, tagged and filed under a parent: a folder, list or note by its id, or a folder path made when new. A link to another item is written [Title](mention:id), or [[Title]] for the one item so titled.",
+      ),
     ),
     delete: items.delete.meta(
-      tagTool({
-        annotations: { ...CHANGES, idempotentHint: true },
-        description:
-          "Moves items to Deleted, where the person can restore them. The answer names the ids that matched nothing.",
-        name: "delete_items",
-        title: "Move items to Deleted",
-      }),
+      tagTool(
+        "delete_items",
+        "Move items to Deleted",
+        "Moves items to Deleted, where the person can restore them. The answer names the ids that matched nothing.",
+      ),
     ),
     purge: items.purge.meta(
-      tagTool({
-        annotations: { ...CHANGES, idempotentHint: true },
-        description:
-          "Deletes items in Deleted forever, with their files: they leave Deleted and stop counting toward storage. Undo this turn brings them back to Deleted for seven days; after that they are gone. Purge only what the person asked to delete forever, such as emptying Deleted.",
-        name: "purge_items",
-        title: "Delete items forever",
-      }),
+      tagTool(
+        "purge_items",
+        "Delete items forever",
+        "Deletes items in Deleted forever, with their files: they leave Deleted and stop counting toward storage. Undo this turn brings them back to Deleted for seven days; after that they are gone. Purge only what the person asked to delete forever, such as emptying Deleted.",
+      ),
     ),
     refresh: items.refresh.meta(
-      tagTool({
-        annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: true },
-        description:
-          "Reads a saved page again from the web, or a picture's, PDF's or recording's text again, in the background, replacing what was read before. The person's own note on it stays.",
-        name: "refresh_item",
-        title: "Read an item again",
-      }),
+      tagTool(
+        "refresh_item",
+        "Read an item again",
+        "Reads a saved page again from the web, or a picture's, PDF's or recording's text again, in the background, replacing what was read before. The person's own note on it stays.",
+      ),
     ),
     related: items.related.meta(
-      tagTool({
-        annotations: READ,
-        description:
-          "Finds the items closest in meaning to one item, closest first, by what they say rather than by shared words or tags.",
-        name: "find_related",
-        title: "Find related items",
-      }),
+      tagTool(
+        "find_related",
+        "Find related items",
+        "Finds the items closest in meaning to one item, closest first, by what they say rather than by shared words or tags.",
+      ),
     ),
     restore: items.restore.meta(
-      tagTool({
-        annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
-        description:
-          "Brings items back from Deleted to where they were. A saved link whose address a live item now holds stays in Deleted, answered under addressHeld.",
-        name: "restore_items",
-        title: "Restore items",
-      }),
+      tagTool(
+        "restore_items",
+        "Restore items",
+        "Brings items back from Deleted to where they were. A saved link whose address a live item now holds stays in Deleted, answered under addressHeld.",
+      ),
     ),
     saveLinks: items.saveLinks.meta(
-      tagTool({
-        annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: true },
-        description:
-          "Saves up to 100 web addresses in one write, each optionally titled, tagged, filed, with a note and the date it was first saved: the way to bring in bookmarks or a list of links exported from elsewhere. Pages are read in the background; an address already held is answered unchanged.",
-        name: "save_links",
-        title: "Save many links",
-      }),
+      tagTool(
+        "save_links",
+        "Save many links",
+        "Saves up to 100 web addresses in one write, each optionally titled, tagged, filed, with a note and the date it was first saved: the way to bring in bookmarks or a list of links exported from elsewhere. Pages are read in the background; an address already held is answered unchanged.",
+      ),
     ),
     setList: items.setList.meta(
-      tagTool({
-        annotations: CHANGES,
-        description:
-          "Sets a list's properties (text, url or select with its options) and the select it groups its notes by, replacing its settings; renames move the values its items hold. Set an item's values with organize_items.",
-        name: "set_list",
-        title: "Set a list's properties",
-      }),
+      tagTool(
+        "set_list",
+        "Set a list's properties",
+        "Sets a list's properties (text, url or select with its options) and the select it groups its notes by, replacing its settings; renames move the values its items hold. Set an item's values with organize_items.",
+      ),
     ),
     edit: items.edit.meta(
-      tagTool({
-        annotations: CHANGES,
-        description:
-          "Changes an item's note by exact passages of its markdown, as read_item returned it. Each old text must stand exactly once in the note as it is now, and an empty old text adds its new text after the note; other passages, and anything written there meanwhile, are left as they are. A saved page's article is the page as it was read, and no edit changes it. New text links another item as [Title](mention:id), or [[Title]] for the one item so titled.",
-        name: "edit_item",
-        title: "Edit an item",
-      }),
+      tagTool(
+        "edit_item",
+        "Edit an item",
+        "Changes an item's note by exact passages of its markdown, as read_item returned it. Each old text must stand exactly once in the note as it is now, and an empty old text adds its new text after the note; other passages, and anything written there meanwhile, are left as they are. A saved page's article is the page as it was read, and no edit changes it. New text links another item as [Title](mention:id), or [[Title]] for the one item so titled.",
+      ),
     ),
     list: items.list.meta(
-      tagTool({
-        annotations: READ,
-        description:
-          "Lists items by folder, tag, kind, pin, inbox, site, saved date or highlights, or those in Deleted, newest saved first unless sorted otherwise, 50 at most per page, with a cursor for the next. An item's tags include each #tag written in its text, which organize_items cannot remove: only edit_item takes one out of the text.",
-        name: "list_items",
-        title: "List items",
-      }),
+      tagTool(
+        "list_items",
+        "List items",
+        "Lists items by folder, tag, kind, pin, inbox, site, saved date or highlights, or those in Deleted, newest saved first unless sorted otherwise, 50 at most per page, with a cursor for the next. An item's tags include each #tag written in its text, which organize_items cannot remove: only edit_item takes one out of the text.",
+      ),
     ),
     organize: items.organize.meta(
-      tagTool({
-        annotations: { ...CHANGES, idempotentHint: true },
-        description:
-          "Adds and removes tags, files under a parent (a folder, list or note by its id, or a folder path made when new), pins or unpins, marks inbox items done or snoozes them, sets list properties such as a status, and renames, for one or more items in one write. A #tag written in an item's text, which its answer and list_items name among the item's tags, stays after a remove: only edit_item takes one out of the text.",
-        name: "organize_items",
-        title: "Organize items",
-      }),
+      tagTool(
+        "organize_items",
+        "Organize items",
+        "Adds and removes tags, files under a parent (a folder, list or note by its id, or a folder path made when new), pins or unpins, marks inbox items done or snoozes them, sets list properties such as a status, and renames, for one or more items in one write. A #tag written in an item's text, which its answer and list_items name among the item's tags, stays after a remove: only edit_item takes one out of the text.",
+      ),
     ),
     read: items.read.meta(
-      tagTool({
-        _meta: { "anthropic/maxResultSizeChars": 100_000 },
-        annotations: READ,
-        description:
-          "Reads an item: its fields, a page of its text as markdown from a block position, and the items it links to and from. Links to other items are written [Title](mention:id). Its tags are those organize_items adds and removes; a #tag written in its text, which list_items also names among an item's tags, changes only by edit_item.",
-        name: "read_item",
-        title: "Read an item",
-      }),
+      tagTool(
+        "read_item",
+        "Read an item",
+        "Reads an item: its fields, a page of its text as markdown from a block position, and the items it links to and from. Links to other items are written [Title](mention:id). Its tags are those organize_items adds and removes; a #tag written in its text, which list_items also names among an item's tags, changes only by edit_item.",
+        { "anthropic/maxResultSizeChars": 100_000 },
+      ),
     ),
     saveLink: items.saveLink.meta(
-      tagTool({
-        annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: true },
-        description:
-          "Saves a web address as an item, optionally titled, tagged, filed and with a note; the page is read in the background. A link the library already holds answers that item unchanged; tag or file it with organize_items.",
-        name: "save_link",
-        title: "Save a link",
-      }),
+      tagTool(
+        "save_link",
+        "Save a link",
+        "Saves a web address as an item, optionally titled, tagged, filed and with a note; the page is read in the background. A link the library already holds answers that item unchanged; tag or file it with organize_items.",
+      ),
     ),
   },
   organize: {
     ...organize,
     outline: organize.outline.meta(
-      tagTool({
-        annotations: READ,
-        description:
-          "Lists the folders and lists as a tree, every tag, each with how many items it holds, and the saved views.",
-        name: "list_tags_and_folders",
-        title: "List tags and folders",
-      }),
+      tagTool(
+        "list_tags_and_folders",
+        "List tags and folders",
+        "Lists the folders and lists as a tree, every tag, each with how many items it holds, and the saved views.",
+      ),
     ),
   },
   tags: {
     ...tags,
     remove: tags.remove.meta(
-      tagTool({
-        annotations: { ...CHANGES, idempotentHint: true },
-        description:
-          "Takes a tag off every item that has it, including each #tag written in an item's text, where the word stays without its #. Tags nested under it stay. The answer counts the items changed.",
-        name: "delete_tag",
-        title: "Delete a tag",
-      }),
+      tagTool(
+        "delete_tag",
+        "Delete a tag",
+        "Takes a tag off every item that has it, including each #tag written in an item's text, where the word stays without its #. Tags nested under it stay. The answer counts the items changed.",
+      ),
     ),
     rename: tags.rename.meta(
-      tagTool({
-        annotations: { ...CHANGES, idempotentHint: true },
-        description:
-          "Renames a tag on every item that has it, with the tags nested under it, including each #tag written in an item's text. Renaming to a tag that already exists merges the two. The answer counts the items changed.",
-        name: "rename_tag",
-        title: "Rename a tag",
-      }),
+      tagTool(
+        "rename_tag",
+        "Rename a tag",
+        "Renames a tag on every item that has it, with the tags nested under it, including each #tag written in an item's text. Renaming to a tag that already exists merges the two. The answer counts the items changed.",
+      ),
     ),
   },
   routines: {
     ...routines,
     list: routines.list.meta(
-      tagTool({
-        annotations: READ,
-        description:
-          "Lists the routines: jobs the agent runs on its own on a schedule, with nobody watching. Each one's id, name, instruction, when it runs and in which time zone, whether it is paused, when it runs next, and how its last run went.",
-        name: "list_routines",
-        title: "List routines",
-      }),
+      tagTool(
+        "list_routines",
+        "List routines",
+        "Lists the routines: jobs the agent runs on its own on a schedule, with nobody watching. Each one's id, name, instruction, when it runs and in which time zone, whether it is paused, when it runs next, and how its last run went.",
+      ),
     ),
     remove: routines.remove.meta(
-      tagTool({
-        annotations: { ...CHANGES, idempotentHint: true },
-        description:
-          "Deletes a routine for good, with its record of past runs. What its runs already wrote stays in the library.",
-        name: "delete_routine",
-        title: "Delete a routine",
-      }),
+      tagTool(
+        "delete_routine",
+        "Delete a routine",
+        "Deletes a routine for good, with its record of past runs. What its runs already wrote stays in the library.",
+      ),
     ),
     save: routines.save.meta(
-      tagTool({
-        annotations: { ...CHANGES, idempotentHint: true },
-        description:
-          "Creates a routine: an instruction the agent carries out on its own, daily at a time on chosen weekdays or every few hours. Each run is a conversation of its own that changes the library directly, with nobody to answer questions, so write the instruction to stand alone. Given a routine's id, it changes that routine instead, replacing every field, so pass the ones to keep as list_routines gave them. A routine keeps its paused state across a change.",
-        name: "save_routine",
-        title: "Create or change a routine",
-      }),
+      tagTool(
+        "save_routine",
+        "Create or change a routine",
+        "Creates a routine: an instruction the agent carries out on its own, daily at a time on chosen weekdays or every few hours. Each run is a conversation of its own that changes the library directly, with nobody to answer questions, so write the instruction to stand alone. Given a routine's id, it changes that routine instead, replacing every field, so pass the ones to keep as list_routines gave them. A routine keeps its paused state across a change.",
+      ),
     ),
     setPaused: routines.setPaused.meta(
-      tagTool({
-        annotations: { ...CHANGES, idempotentHint: true },
-        description:
-          "Pauses a routine so it stops running until resumed, or resumes it. A resumed routine runs at its next time from now and skips the runs it missed.",
-        name: "pause_routine",
-        title: "Pause or resume a routine",
-      }),
+      tagTool(
+        "pause_routine",
+        "Pause or resume a routine",
+        "Pauses a routine so it stops running until resumed, or resumes it. A resumed routine runs at its next time from now and skips the runs it missed.",
+      ),
     ),
   },
   views: {
     ...views,
     remove: views.remove.meta(
-      tagTool({
-        annotations: { ...CHANGES, idempotentHint: true },
-        description: "Deletes a saved view. The items it showed stay as they are.",
-        name: "delete_view",
-        title: "Delete a saved view",
-      }),
+      tagTool(
+        "delete_view",
+        "Delete a saved view",
+        "Deletes a saved view. The items it showed stay as they are.",
+      ),
     ),
     save: views.save.meta(
-      tagTool({
-        annotations: { ...CHANGES, idempotentHint: true },
-        description:
-          "Saves a named view in the sidebar: a scope (everything, the inbox, a tag or a folder), with optional kinds, search words and filters for site, saved within a day, week, month or year, and highlights. Given a saved view's id, it replaces that view.",
-        name: "save_view",
-        title: "Save a view",
-      }),
+      tagTool(
+        "save_view",
+        "Save a view",
+        "Saves a named view in the sidebar: a scope (everything, the inbox, a tag or a folder), with optional kinds, search words and filters for site, saved within a day, week, month or year, and highlights. Given a saved view's id, it replaces that view.",
+      ),
     ),
   },
   search: search.meta(
-    tagTool({
-      annotations: READ,
-      description:
-        "Searches item titles, notes and saved articles, with optional kind, tag, folder, site, highlight and saved-date filters, best matches first, with a cursor for the next page.",
-      name: "search_library",
-      title: "Search the library",
-    }),
+    tagTool(
+      "search_library",
+      "Search the library",
+      "Searches item titles, notes and saved articles, with optional kind, tag, folder, site, highlight and saved-date filters, best matches first, with a cursor for the next page.",
+    ),
   ),
 };
 

@@ -69,7 +69,9 @@ routes over `@repo/service`. The cloud's decisions are
 - **The licences page is written at prebuild from pnpm's list of every
   production package the site's workspace reaches.** Turbopack has no
   counterpart of Vite's `build.license`, so the list over-includes what only
-  the server loads. `apps/web/scripts/write-licenses.ts`.
+  the server loads. Vercel installs from the workspace root so pnpm places
+  the virtual store where its licence report looks for package files.
+  `apps/web/vercel.json`, `apps/web/scripts/write-licenses.ts`.
 - **The home page's orb is plain three.js an effect mounts, and no React
   renderer draws it.** A renderer for one mesh is a second reconciler, whose
   peer ranges reach the catalog's React and name react-native and expo.

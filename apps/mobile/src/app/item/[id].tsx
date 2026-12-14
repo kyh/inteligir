@@ -81,15 +81,15 @@ const ItemScreen = () => {
   const itemId = firstParam(params.id) ?? "";
   const route = useRoute();
   const depth = useNavigationState((state) => depthOf(state.routes, route.key));
-  const { queries } = useLibrary();
+  const { reads } = useLibrary();
   const read = useItem(itemId);
   const item = read.kind === "held" ? read.item : null;
-  const containers = useQuery(queries.library.listing.scopes.queryOptions()).data?.containers ?? [];
+  const containers = useQuery(reads.scopes()).data?.containers ?? [];
   const parentId = item?.fields.parentId ?? null;
   const parentNoted = parentId !== null && !containers.some(({ id }) => id === parentId);
 
   const parentNote = useQuery({
-    ...queries.library.items.row.queryOptions({ input: { id: parentId ?? "" } }),
+    ...reads.item(parentId ?? ""),
     enabled: parentNoted,
   }).data;
 

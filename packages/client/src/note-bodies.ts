@@ -1,3 +1,4 @@
+import type { LibraryBlock } from "@repo/contract/library/library-nodes";
 import type { HeldNote, NoteSave, NoteSaved } from "@repo/contract/library/held-note";
 import type { V1Client } from "@repo/contract/rpc/v1-contract";
 import { BlobMissingError, isOrpcError, NotFoundError } from "@repo/contract/rpc/v1-errors";
@@ -9,12 +10,40 @@ type ItemAnswer = Awaited<ReturnType<V1Client["library"]["items"]["get"]>>;
 
 export const HOLDS_ANSWER_MS = 5000;
 
+export interface NoteMade {
+  readonly title: string;
+  readonly blocks: readonly LibraryBlock[];
+}
+
+interface Destination {
+  readonly id: string;
+  readonly opId?: string;
+  readonly parentId: string | null;
+  readonly tags: readonly string[];
+}
+
+export const createNote = async (client: V1Client, note: NoteMade, destination: Destination) => {
+  const { item } = await client.library.items.create({
+    ...destination,
+    blocks: note.blocks.map((block) => ({ block, section: "note" })),
+    savedAt: Date.now(),
+    tags: [...destination.tags],
+    title: note.title,
+  });
+
+  return item.id;
+};
+
+export const noteStanding = (item: Pick<ItemAnswer, "fields" | "bodyVersion">) => ({
+  deleted: item.fields.deletedAt !== null,
+  version: item.bodyVersion,
+});
+
 const heldOf = (item: ItemAnswer) =>
   ({
     blocks: item.blocks,
-    deleted: item.fields.deletedAt !== null,
+    ...noteStanding(item),
     title: item.fields.title,
-    version: item.bodyVersion,
   }) satisfies HeldNote;
 
 export const readNote = async ({ library }: V1Queries, queryClient: QueryClient, id: string) => {

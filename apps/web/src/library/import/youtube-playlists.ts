@@ -1,6 +1,6 @@
 import Papa from "papaparse";
 
-import { bookmarkRow } from "./bookmark-plan.ts";
+import { bookmarkRow, parsedBookmarks } from "./bookmark-plan.ts";
 import type { BookmarkParse, BookmarkRow } from "./bookmark-plan.ts";
 import { bookmarkReader } from "./bookmark-reader.ts";
 import { baseName, exportFiles } from "./export-files.ts";
@@ -52,11 +52,7 @@ export const parseYoutubePlaylists = (files: readonly ExportFile[] | null) => {
     return { ok: false, reason: "not-playlists" } satisfies PlaylistsParse;
   }
 
-  const rows = lists.flatMap(rowsOf);
-
-  return rows.length === 0
-    ? ({ ok: false, reason: "empty" } satisfies PlaylistsParse)
-    : ({ ok: true, rows, skipped: 0 } satisfies PlaylistsParse);
+  return parsedBookmarks(lists.flatMap(rowsOf));
 };
 
 export const readYoutubePlaylists = bookmarkReader({

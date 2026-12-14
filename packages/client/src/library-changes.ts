@@ -11,7 +11,7 @@ const BEAT_MS = 60_000;
 
 const REFOLLOW_MS = 2000;
 
-export interface LibraryChanges {
+interface LibraryChanges {
   readonly start: () => () => void;
   readonly poll: () => Promise<void>;
   readonly onItems: (listener: (moved: ItemsMoved) => void) => () => void;

@@ -199,7 +199,7 @@ draw it.
 
 **fence blocks** — the three rich blocks the **dialect** writes as a fenced
 code block named `inteligir-chart`, `inteligir-canvas` or `inteligir-html`
-(`@repo/editor/headless/markdown/fence-langs`). Not a code block, whose
+(`@repo/editor/headless/fence-langs`). Not a code block, whose
 fence names a programming language.
 
 **item link** — a link from one item to another: Plate's mention, its key the

@@ -1,7 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { createContext, use } from "react";
 import { Alert } from "react-native";
-import { threadQueries } from "@repo/client/thread-queries";
 import { UNREACHABLE } from "@repo/contract/rpc/call-outcome";
 import { refusalText } from "@repo/contract/rpc/refusal-text";
 import type { V1Client } from "@repo/contract/rpc/v1-contract";
@@ -30,11 +29,9 @@ type ItemRead =
   | { readonly kind: "unreachable" };
 
 export const useItem = (itemId: string) => {
-  const { queries } = useLibrary();
+  const { reads } = useLibrary();
 
-  const { data, error, fetchStatus } = useQuery(
-    queries.library.items.get.queryOptions({ input: { id: itemId } }),
-  );
+  const { data, error, fetchStatus } = useQuery(reads.body(itemId));
 
   if (data !== undefined) {
     return { item: data, kind: "held" } satisfies ItemRead;
@@ -50,14 +47,11 @@ export const useItem = (itemId: string) => {
 };
 
 export const useMoveToDeleted = () => {
-  const { newId, queries } = useLibrary();
-  const queryClient = useQueryClient();
+  const { newId, queries, refreshItems } = useLibrary();
 
   const { mutateAsync } = useMutation(
     queries.library.items.delete.mutationOptions({
-      onSettled: async () => {
-        await queryClient.invalidateQueries({ queryKey: queries.library.key() });
-      },
+      onSettled: refreshItems,
     }),
   );
 
@@ -79,15 +73,15 @@ export const useMoveToDeleted = () => {
 };
 
 export const useThreads = () => {
-  const { client, queries } = useLibrary();
+  const { reads } = useLibrary();
 
-  return useQuery(threadQueries({ client, orpc: queries }).threads()).data?.threads;
+  return useQuery(reads.threads()).data?.threads;
 };
 
 export const useThreadEvents = (threadId: string) => {
-  const { client, queries } = useLibrary();
+  const { reads } = useLibrary();
 
-  return useQuery(threadQueries({ client, orpc: queries }).threadEvents(threadId)).data;
+  return useQuery(reads.threadEvents(threadId)).data;
 };
 
 type FileRead =

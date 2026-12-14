@@ -10,7 +10,8 @@ import assert from "node:assert/strict";
 import { describe, it, mock } from "node:test";
 import { waitFor } from "@repo/contract/test-support/timers.test-utils";
 
-import { libraryQueries } from "../cloud/library-queries.ts";
+import { pageData } from "../cloud/page-data.ts";
+import { libraryQueries } from "@repo/client/library-queries";
 import { createPageQueryClient } from "../cloud/v1.ts";
 import type { LibraryGoes } from "../library-history.ts";
 import { createWorkspaceStore } from "../workspace-store.ts";
@@ -58,15 +59,14 @@ const install = (
     showScope: mock.fn<LibraryGoes["showScope"]>(),
   } satisfies Pick<LibraryGoes, "now" | "openItem" | "showScope">;
 
-  installPageEditorHost({
-    cloud: { fetch: upload, onSessionEnd: nothing, origin: ORIGIN },
+  const watchTitles = installPageEditorHost({
+    ...pageData(wire, { fetch: upload, onSessionEnd: nothing, origin: ORIGIN }),
     goes,
     queryClient,
-    wire,
     workspace,
   });
 
-  return { goes, queryClient, workspace };
+  return { goes, queryClient, stop: watchTitles(), watchTitles, workspace };
 };
 
 const refused = async () => await Promise.resolve(new Response(null, { status: 500 }));
@@ -252,10 +252,17 @@ describe("the page's editor host", () => {
 
   it("hands the editor the library's titles as the page's query of them answers", async () => {
     const id = cell.seed.item({ title: "Quarterly plan" });
-    install(refused);
+    const { queryClient, stop, watchTitles } = install(refused);
 
     await waitFor(() => {
       assert.strictEqual(libraryTitles.getState()?.byId.get(id), "Quarterly plan");
     });
+
+    stop();
+    queryClient.setQueryData(libraryQueries(wire).titles().queryKey, { targets: [] });
+    assert.strictEqual(libraryTitles.getState()?.byId.get(id), "Quarterly plan");
+    const stopAgain = watchTitles();
+    assert.strictEqual(libraryTitles.getState()?.byId.has(id), false);
+    stopAgain();
   });
 });

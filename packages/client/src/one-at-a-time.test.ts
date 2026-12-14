@@ -1,3 +1,4 @@
+import { setImmediate } from "node:timers/promises";
 import { deferred } from "@repo/contract/deferred";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
@@ -43,4 +44,34 @@ describe(oneAtATime.name, () => {
     await pass();
     assert.strictEqual(ran, 2);
   });
+});
+
+it("keeps a synchronous second request waiting for the same drain", async () => {
+  const hold = deferred();
+  let passes = 0;
+  let finished = false;
+
+  const pass = oneAtATime(async () => {
+    passes += 1;
+
+    if (passes === 1) {
+      void follow();
+    }
+
+    await hold.promise;
+  });
+
+  const follow = async () => {
+    await pass();
+    finished = true;
+  };
+
+  const first = pass();
+  await setImmediate();
+  assert.strictEqual(finished, false);
+  hold.resolve();
+  await first;
+  await setImmediate();
+  assert.strictEqual(passes, 2);
+  assert.strictEqual(finished, true);
 });

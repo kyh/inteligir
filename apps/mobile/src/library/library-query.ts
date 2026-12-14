@@ -9,8 +9,7 @@ export interface LibraryFilter {
   readonly words: string;
 }
 
-export const listingPage = ({ kinds, scope, words }: LibraryFilter, cursor?: number) => ({
-  cursor,
+export const listingPage = ({ kinds, scope, words }: LibraryFilter) => ({
   kinds: kinds.size === 0 ? undefined : [...kinds],
   limit: LISTING_PAGE,
   scope,

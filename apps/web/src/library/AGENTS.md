@@ -27,13 +27,15 @@ links; `shell/desktop-bridge.ts` the Mac app's update.
 - **The query client is the tab's, and its keys are oRPC's.** One `QueryClient` opens with the
   tab, so every screen shares one cache, and an answer of what moved reaches a family by oRPC's
   key, never one of ours.
-  `apps/web/src/library/cloud/library-queries.ts`.
+  The tab creates its reads, writes and editor host once. The provider subscribes to library
+  changes and editor titles while mounted and releases both subscriptions together.
+  `apps/web/src/library/library-tab.ts`.
 - **A write is mutation options beside the reads, and says how it went once.** Its refusal and its
   success are said by the write's options or by the flow that awaits it, never by a callback handed
   to `mutate`, since TanStack drops that with the screen that asked. A write over what a listing or
-  the scopes show (items, folders, tags, views, a sweep) spreads `queued`, one scope whose read
-  again waits for the queue to empty, since a read settled under another write's overlay draws it
-  away. `apps/web/src/library/cloud/library-writes.ts`.
+  the scopes show (items, folders, tags, views, a sweep) shares one mutation scope.
+  The tab refreshes the combined set of affected queries when that queue empties.
+  Refreshing sooner can hide another pending edit. `apps/web/src/library/cloud/library-writes.ts`.
 - **A write refreshes the reads it moves by each procedure's key, never the agent router's.**
   `orpc.library.agent.key()` also names the open conversation's stream, a query that answers only
   as its stream ends, so a write awaiting that invalidation stays pending for as long as a turn
@@ -48,6 +50,9 @@ links; `shell/desktop-bridge.ts` the Mac app's update.
   loads none of it, since the tab is the root's `next/dynamic` import and the site's stylesheet is
   its groups' own; what moved is asked the moment the browser is back online or in front.
   `apps/web/src/library/library-root.tsx`.
+- **Only the current worker can update a transfer.** A stopped worker can still report a result
+  after a restart. The tab checks the worker before handling a message and again after callbacks
+  that can stop the transfer. `apps/web/src/library/transfer.ts`.
 - **An import is read in the tab, on a module worker, and the cell only lands it.** The worker
   unzips and plans, then asks how each note stands and lands a batch at a time, each id taken from
   the file, so closing the tab stops it, which the browser asks about while it runs, and choosing

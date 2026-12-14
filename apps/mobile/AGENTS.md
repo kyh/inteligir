@@ -54,6 +54,9 @@ The phone: its editor, its cache, its shares and its files, the agent, its look,
   or paused.** What was last read shows offline and a write made there is refused at once
   (`networkMode: "always"`), since the cloud keeps the truth and only a share waits.
   `apps/mobile/src/runtime/compose-runtime.ts`.
+- **Moving to Deleted and restoring refresh items and listings only.** Refreshing the whole
+  library restarts a live conversation and makes the write wait for its stream to end.
+  `apps/mobile/src/runtime/compose-runtime.ts`.
 - **A save that lands refreshes the listing from the saves' one `landed` port, and a screen's save
   runs in `useMutation`**, so no caller invalidates and a pending save holds a second one.
   `apps/mobile/src/items/phone-saves.ts`.

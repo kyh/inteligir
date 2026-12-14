@@ -63,6 +63,7 @@ describe("where a tab's session stands", () => {
 
   it("says a browser the floor refused is too old, and keeps its session and its page", () => {
     const { counts, standing, tab, went } = tabOver();
+
     tab.end({ kind: "ended", why: "outdated" });
     tab.end({ kind: "ended", why: "signed-out" });
     assert.deepStrictEqual(went, []);
@@ -84,6 +85,20 @@ describe("where a tab's session stands", () => {
     tab.end({ kind: "left", why: "signed-out" });
     assert.deepStrictEqual(went, [signInHref(HERE)]);
     assert.strictEqual(counts.forgotten, 1);
+  });
+
+  it("stops checking the session once this tab is out of date", async () => {
+    const read = mock.fn(async () => await Promise.resolve(SIGNED_IN));
+
+    const tab = createTabSession({
+      read,
+      forget: () => {},
+      location: { ...HERE, assign: () => {} },
+    });
+
+    tab.end({ kind: "ended", why: "outdated" });
+    await advanceTimers(SESSION_READ_MS);
+    assert.strictEqual(read.mock.callCount(), 0);
   });
 
   it("finds out at the keeper's read that the session ended elsewhere, and leaves once", async () => {

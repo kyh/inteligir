@@ -1,52 +1,33 @@
-type Pass = { readonly kind: "idle" } | { readonly kind: "running"; readonly again: boolean };
-
-const passAfter = (pass: Pass, event: "asked" | "finished" | "failed") => {
-  switch (event) {
-    case "asked": {
-      return { again: pass.kind === "running", kind: "running" } satisfies Pass;
-    }
-
-    case "finished": {
-      return (
-        pass.kind === "running" && pass.again ? { again: false, kind: "running" } : { kind: "idle" }
-      ) satisfies Pass;
-    }
-
-    case "failed": {
-      return { kind: "idle" } satisfies Pass;
-    }
-
-    default: {
-      throw new Error(`unexpected ${String(event satisfies never)}`);
-    }
-  }
-};
+import { deferred } from "@repo/contract/deferred";
 
 export const oneAtATime = <A extends readonly unknown[]>(run: (...args: A) => Promise<void>) => {
-  let pass: Pass = { kind: "idle" };
-  let drained: Promise<void> = Promise.resolve();
+  let running: Promise<void> | undefined;
+  let again = false;
 
   const drain = async (args: A) => {
-    do {
-      try {
+    try {
+      do {
+        again = false;
         await run(...args);
-      } catch (error) {
-        pass = passAfter(pass, "failed");
-        throw error;
-      }
-
-      pass = passAfter(pass, "finished");
-    } while (pass.kind === "running");
+      } while (again);
+    } finally {
+      running = undefined;
+    }
   };
 
-  return (async (...args) => {
-    const starts = pass.kind === "idle";
-    pass = passAfter(pass, "asked");
+  return async (...args: A) => {
+    if (running !== undefined) {
+      again = true;
 
-    if (starts) {
-      drained = drain(args);
+      await running;
+
+      return;
     }
 
-    await drained;
-  }) satisfies (...args: A) => Promise<void>;
+    const done = deferred();
+    running = done.promise;
+    done.resolve(drain(args));
+
+    await done.promise;
+  };
 };

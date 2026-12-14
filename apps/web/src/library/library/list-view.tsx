@@ -32,7 +32,7 @@ import {
   Plus as PlusIcon,
 } from "@untitledui/icons";
 import type { IconComponent } from "@repo/ui/lib/icon";
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { z } from "zod";
 
 import { useLibraryQueries, useLibraryWrites } from "../cloud/library-context.tsx";
@@ -42,7 +42,7 @@ import { ListProperties } from "./list-properties.tsx";
 import { useLibraryCommands } from "./library-commands-context.tsx";
 import { ownScopeOnly } from "./listing.ts";
 import type { ListingStanding } from "./listing.ts";
-import type { ListedItem } from "../cloud/library-queries.ts";
+import type { ListedItem } from "@repo/client/library-queries";
 import { Unanswered } from "../cloud/needs-connection.tsx";
 
 const KIND_ICONS = {
@@ -236,59 +236,67 @@ const ListGroup = ({
 }) => {
   const [closed, setClosed] = useState(false);
   const [over, setOver] = useState(false);
-  const [target, setTarget] = useState<HTMLElement | null>(null);
+  const section = useRef<HTMLElement>(null);
   const label = groupLabel(placing.list, option);
-  const held = new Set(rows.map((row) => row.id));
 
   const dropped = useEffectEvent((id: string) => {
     const row = placing.find(id);
 
-    if (row !== undefined && !held.has(id)) {
+    if (row !== undefined && !rows.some((held) => held.id === id)) {
       placing.place(row, option);
     }
   });
 
   useEffect(() => {
+    const target = section.current;
+
     if (target === null || !grouped) {
       return;
     }
 
     const carries = (event: DragEvent) => event.dataTransfer?.types.includes(DRAG_TYPE) === true;
 
-    const onOver = (event: DragEvent) => {
-      if (carries(event)) {
-        event.preventDefault();
-        setOver(true);
-      }
-    };
+    const controller = new AbortController();
+    const { signal } = controller;
 
-    const onLeave = () => {
-      setOver(false);
-    };
+    target.addEventListener(
+      "dragover",
+      (event) => {
+        if (carries(event)) {
+          event.preventDefault();
+          setOver(true);
+        }
+      },
+      { signal },
+    );
+    target.addEventListener(
+      "dragleave",
+      () => {
+        setOver(false);
+      },
+      { signal },
+    );
+    target.addEventListener(
+      "drop",
+      (event) => {
+        setOver(false);
 
-    const onDrop = (event: DragEvent) => {
-      setOver(false);
-
-      if (carries(event)) {
-        event.preventDefault();
-        dropped(event.dataTransfer?.getData(DRAG_TYPE) ?? "");
-      }
-    };
-
-    target.addEventListener("dragover", onOver);
-    target.addEventListener("dragleave", onLeave);
-    target.addEventListener("drop", onDrop);
+        if (carries(event)) {
+          event.preventDefault();
+          dropped(event.dataTransfer?.getData(DRAG_TYPE) ?? "");
+        }
+      },
+      { signal },
+    );
 
     return () => {
-      target.removeEventListener("dragover", onOver);
-      target.removeEventListener("dragleave", onLeave);
-      target.removeEventListener("drop", onDrop);
+      controller.abort();
     };
-  }, [target, grouped]);
+  }, [grouped]);
 
   return (
     <section
-      ref={setTarget}
+      ref={section}
       aria-label={label}
       data-list-group={option ?? ""}
       className={cn(
@@ -471,9 +479,7 @@ export const ListView = ({ listId, listing, openItem }: ListViewProps) => {
           openItem={openItem}
           placing={placing}
           grouped={grouped}
-          onNew={(picked) => {
-            newNote(picked);
-          }}
+          onNew={newNote}
         />
       ))
     );

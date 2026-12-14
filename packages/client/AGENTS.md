@@ -6,6 +6,10 @@ say one thing of one library.
 
 ## The library on a device
 
+- **The tab and phone use the same oRPC query options.** Each session builds them once.
+  The device chooses its page size and what stays visible during a fetch. The shared client
+  owns pagination, query keys and conversation streams. `packages/client/src/library-queries.ts`.
+
 - **A device learns what moved by asking `library.changes` for what moved after the head it
   holds: one query observer, asked the moment `library.heads` tells a new head, every minute
   besides while in front, at once on focus and reconnect.** The heads are one streamed `/v1`
@@ -31,6 +35,8 @@ say one thing of one library.
   are the same (one page for one account, one link with the same words), so a page saved three
   times offline waits and is counted once, and is listed once while the library refuses it.
   `packages/client/src/waiting-saves.ts`.
+- **Write the replacement before removing the earlier save.** If storage fills up, the previous
+  capture or refusal must still be available after a restart. `packages/client/src/waiting-saves.ts`.
 - **The queue reads its store at every step and changes it one step at a time.** Nothing rests on
   memory a stopped host loses, and a try's answer never brings back a save let go while its call
   was on its way, since a read and a write a clear can land between is a save that returns.

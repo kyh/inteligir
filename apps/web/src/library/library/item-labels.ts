@@ -1,15 +1,15 @@
 import type { Reading } from "@repo/contract/library/item-reading";
 import { KIND_LABELS } from "@repo/client/library-labels";
-import { URL_ITEM_KINDS } from "@repo/contract/items/item-kind";
+import { isUrlKind } from "@repo/contract/items/item-kind";
 import { urlHost } from "@repo/contract/items/item-url";
 import { relativeTimeLabel } from "../relative-time.ts";
-import type { ListedItem } from "../cloud/library-queries.ts";
+import type { ListedItem } from "@repo/client/library-queries";
 
 export const coverOf = (row: ListedItem) =>
   row.fields.coverSha ?? (row.fields.kind === "image" ? row.fields.originalSha : null);
 
 export const isUrlItem = (fields: Pick<ListedItem["fields"], "kind" | "url">) =>
-  fields.url !== null && URL_ITEM_KINDS.some((kind) => kind === fields.kind);
+  fields.url !== null && isUrlKind(fields.kind);
 
 export const readsFileText = (
   fields: Pick<ListedItem["fields"], "deletedAt" | "kind" | "originalSha" | "url">,
@@ -32,37 +32,18 @@ export const fileExtensionLabel = (name: string | null) => {
 const whereFrom = (row: ListedItem) =>
   row.fields.site ?? (row.fields.url === null ? null : urlHost(row.fields.url));
 
-export const cardMeta = (row: ListedItem, nowMs: number) => {
-  const parts: string[] = [];
+const cardKind = (row: ListedItem) => {
+  const { kind, originalName } = row.fields;
 
-  switch (row.fields.kind) {
-    case "link":
-    case "video":
-    case "audio": {
-      parts.push(whereFrom(row) ?? KIND_LABELS[row.fields.kind]);
-      break;
-    }
-
-    case "folder":
-    case "image":
-    case "list":
-    case "pdf":
-    case "note": {
-      parts.push(KIND_LABELS[row.fields.kind]);
-      break;
-    }
-
-    case "file": {
-      parts.push(fileExtensionLabel(row.fields.originalName) || KIND_LABELS.file);
-      break;
-    }
-
-    default: {
-      const exhaustive: never = row.fields.kind;
-
-      return exhaustive;
-    }
+  if (kind === "file") {
+    return fileExtensionLabel(originalName) || KIND_LABELS.file;
   }
+
+  return isUrlKind(kind) ? (whereFrom(row) ?? KIND_LABELS[kind]) : KIND_LABELS[kind];
+};
+
+export const cardMeta = (row: ListedItem, nowMs: number) => {
+  const parts = [cardKind(row)];
 
   parts.push(
     relativeTimeLabel(row.fields.savedAt, nowMs, { inSentence: true }).replace(/ ago$/u, ""),
@@ -77,22 +58,9 @@ export const cardMeta = (row: ListedItem, nowMs: number) => {
 };
 
 export const readingNotice = (reading: Reading) => {
-  switch (reading.state) {
-    case "pending": {
-      return "Not read yet. The page is read in the cloud, and its text appears here soon.";
-    }
-
-    case "failed": {
-      return reading.error;
-    }
-
-    case "none":
-    case "read": {
-      return null;
-    }
-
-    default: {
-      throw new Error(`unexpected ${String(reading satisfies never)}`);
-    }
+  if (reading.state === "pending") {
+    return "Not read yet. The page is read in the cloud, and its text appears here soon.";
   }
+
+  return reading.state === "failed" ? reading.error : null;
 };

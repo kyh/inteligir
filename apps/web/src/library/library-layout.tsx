@@ -3,7 +3,7 @@ import { Toaster } from "@repo/ui/components/sonner";
 import { TooltipProvider } from "@repo/ui/components/tooltip";
 import { MotionPolicy } from "@repo/ui/lib/motion-policy";
 import { QueryClientProvider, useQuery } from "@tanstack/react-query";
-import { use, useState, useSyncExternalStore } from "react";
+import { use, useSyncExternalStore } from "react";
 
 import { ThemeProvider } from "#/components/theme-provider.tsx";
 
@@ -13,11 +13,10 @@ import { OpenFailedPage } from "./cloud/open-failed-page.tsx";
 import { DesktopUpdateBanner } from "./desktop-update-banner.tsx";
 import { useExportUnloadAsk } from "./export/export-run.ts";
 import { useImportUnloadAsk } from "./import/import-run.ts";
-import { installPageEditorHost } from "./item/page-editor-host.ts";
 import { AskDialogHost } from "./library/ask-dialog-host.tsx";
 import { LibraryCommandsProvider } from "./library/library-commands-context.tsx";
 import { shownScope } from "./library-address.ts";
-import { libraryGoes, useLibraryAddress } from "./library-history.ts";
+import { useLibraryAddress } from "./library-history.ts";
 import { pageTab } from "./library-tab.ts";
 import type { TabOpening } from "./library-tab.ts";
 import { SettingsPage } from "./settings/settings-page.tsx";
@@ -52,17 +51,6 @@ const WorkspaceLayout = () => {
 type Opened = Extract<TabOpening, { kind: "open" }>;
 
 const OpenLibrary = ({ library, queryClient }: Opened) => {
-  // oxlint-disable-next-line react/hook-use-state -- a once-a-mount install: React's lazy initializer, with no value to keep
-  useState(() => {
-    const { cloud, wire, workspace } = library;
-    installPageEditorHost({
-      cloud,
-      goes: libraryGoes,
-      queryClient,
-      wire,
-      workspace,
-    });
-  });
   useImportUnloadAsk(library.session);
   useExportUnloadAsk(library.session);
   const standing = useSyncExternalStore(library.session.subscribe, library.session.get);

@@ -1,10 +1,4 @@
-import {
-  keepPreviousData,
-  useInfiniteQuery,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 import type { FetchStatus } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import { useEffect, useState } from "react";
@@ -203,36 +197,40 @@ const emptyLabel = (
 const LibraryScreen = () => {
   const runtime = useRuntime();
   const theme = useTheme();
-  const { newId, queries, saves } = useLibrary();
-  const queryClient = useQueryClient();
+  const { newId, queries, reads, refreshItems, saves } = useLibrary();
   const [chosenScope, setChosenScope] = useState<LibraryScope>({ kind: "all" });
   const [kinds, setKinds] = useState<ReadonlySet<ItemKind>>(() => new Set());
   const [query, setQuery] = useState("");
   const [refreshing, setRefreshing] = useState(false);
-  const scopes = useQuery(queries.library.listing.scopes.queryOptions());
+  const scopes = useQuery(reads.scopes());
   const containers = scopes.data?.containers ?? [];
   const scope = scopes.data === undefined ? chosenScope : listedScope(chosenScope, containers);
   const words = usePaused(query.trim());
 
-  const listing = useInfiniteQuery(
-    queries.library.listing.page.infiniteOptions({
-      getNextPageParam: (page) => page.cursor ?? undefined,
-      initialPageParam: undefined,
-      input: (cursor: number | undefined) => listingPage({ kinds, scope, words }, cursor),
-      placeholderData: keepPreviousData,
-    }),
-  );
+  const listing = useInfiniteQuery({
+    ...reads.listing(listingPage({ kinds, scope, words })),
+    placeholderData: keepPreviousData,
+  });
 
   const rows = listingView(listing.data?.pages ?? [])?.items ?? [];
-
-  const changedItems = async () => {
-    await queryClient.invalidateQueries({ queryKey: queries.library.key() });
-  };
 
   const moveToDeleted = useMoveToDeleted();
 
   const restore = useMutation(
-    queries.library.items.restore.mutationOptions({ onSettled: changedItems }),
+    queries.library.items.restore.mutationOptions({
+      onSettled: refreshItems,
+      onError: (error) => {
+        Alert.alert("Couldn't restore", refusalText(error, UNREACHABLE));
+      },
+      onSuccess: ({ addressHeld }) => {
+        if (addressHeld.length > 0) {
+          Alert.alert(
+            "Couldn't restore",
+            "Another item already holds this address. Delete it and try again.",
+          );
+        }
+      },
+    }),
   );
 
   const refresh = async () => {
@@ -283,25 +281,6 @@ const LibraryScreen = () => {
     }
   };
 
-  const restoreRow = async (row: ListedItem) => {
-    if (!online()) {
-      return;
-    }
-
-    try {
-      const { addressHeld } = await restore.mutateAsync({ ids: [row.id], opId: newId() });
-
-      if (addressHeld.length > 0) {
-        Alert.alert(
-          "Couldn't restore",
-          "Another item already holds this address. Delete it and try again.",
-        );
-      }
-    } catch (error) {
-      Alert.alert("Couldn't restore", refusalText(error, UNREACHABLE));
-    }
-  };
-
   const rowActions = (row: ListedItem) => {
     const deleted = row.fields.deletedAt !== null;
     const options = ["Cancel", "Open", deleted ? "Restore" : "Move to Deleted"];
@@ -315,8 +294,10 @@ const LibraryScreen = () => {
       (index) => {
         if (index === 1) {
           openRow(row);
-        } else if (index === 2) {
-          void (deleted ? restoreRow(row) : moveToDeleted(row.id));
+        } else if (index === 2 && !deleted) {
+          void moveToDeleted(row.id);
+        } else if (index === 2 && online()) {
+          restore.mutate({ ids: [row.id], opId: newId() });
         }
       },
     );

@@ -64,7 +64,7 @@ export const parentRefusal = (
 
 const tagKey = (tag: string) => tag.toLowerCase();
 
-const tagsAfter = (tags: string[], input: OrganizeInput) => {
+export const tagsAfter = (tags: string[], input: OrganizeInput) => {
   if (input.addTags === undefined && input.removeTags === undefined) {
     return tags;
   }

@@ -127,17 +127,36 @@ export const createFolder = async (scope: WriteScope, input: CreateFolderInput) 
   });
 };
 
-export const organizeItems = async (scope: WriteScope, input: OrganizeInput) => {
+const readSelection = async ({ accountId, tx }: WriteScope, ids: readonly string[]) => {
+  const unique = [...new Set(ids)];
+
+  const rows = await tx
+    .select(STORED_ITEM_COLUMNS)
+    .from(item)
+    .where(and(eq(item.accountId, accountId), anyOf(item.id, unique)));
+
+  const byId = new Map(rows.map((row) => [row.id, row]));
   const read: StoredItem[] = [];
+  const missing: string[] = [];
 
-  for (const itemId of new Set(input.ids)) {
-    const held = await readItem(scope.tx, scope.accountId, itemId);
+  for (const id of unique) {
+    const row = byId.get(id);
 
-    if (held === null) {
-      return refuse({ kind: "not-found" });
+    if (row === undefined) {
+      missing.push(id);
+    } else {
+      read.push(row);
     }
+  }
 
-    read.push(held);
+  return { missing, read };
+};
+
+export const organizeItems = async (scope: WriteScope, input: OrganizeInput) => {
+  const { missing, read } = await readSelection(scope, input.ids);
+
+  if (missing.length > 0) {
+    return refuse({ kind: "not-found" });
   }
 
   const parentId = await parentOfTarget(
@@ -240,22 +259,9 @@ export const setDeleted = async (
   input: { readonly ids: readonly string[]; readonly deleted: boolean },
 ) => {
   const changed: string[] = [];
-  const missing: string[] = [];
   const addressHeld: string[] = [];
-  const read: StoredItem[] = [];
-
   const asked = input.deleted ? await containersUnder(scope, input.ids) : input.ids;
-
-  for (const itemId of new Set(asked)) {
-    const held = await readItem(scope.tx, scope.accountId, itemId);
-
-    if (held === null) {
-      missing.push(itemId);
-    } else {
-      read.push(held);
-    }
-  }
-
+  const { missing, read } = await readSelection(scope, asked);
   const ordered = input.deleted ? read : read.toSorted(deletedLastFirst);
 
   for (const held of ordered) {

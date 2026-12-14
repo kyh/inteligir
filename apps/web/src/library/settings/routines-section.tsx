@@ -1,3 +1,4 @@
+import { showRefusal } from "../cloud/show-refusal.ts";
 import { deviceTimeZone } from "@repo/client/agent-send";
 import {
   ROUTINE_EVERY_HOURS_MAX,
@@ -5,7 +6,6 @@ import {
   ROUTINE_NAME_MAX,
 } from "@repo/contract/library/routines";
 import type { RoutineRow, RoutineWhen } from "@repo/contract/library/routines";
-import { refusalText } from "@repo/contract/rpc/refusal-text";
 import { Button } from "@repo/ui/components/button";
 import { confirm } from "@repo/ui/lib/confirm";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@repo/ui/components/dialog";
@@ -72,25 +72,10 @@ const BLANK: RoutinePreset = {
   when: { days: [1], kind: "daily", time: "09:00" },
 };
 
-const whenOf = (draft: Draft) => {
-  switch (draft.kind) {
-    case "daily": {
-      return {
-        days: draft.days.map(Number),
-        kind: "daily",
-        time: draft.time,
-      } satisfies RoutineWhen;
-    }
-
-    case "every": {
-      return { hours: draft.hours, kind: "every" } satisfies RoutineWhen;
-    }
-
-    default: {
-      throw new Error(`unexpected ${String(draft.kind satisfies never)}`);
-    }
-  }
-};
+const whenOf = (draft: Draft) =>
+  (draft.kind === "daily"
+    ? { days: draft.days.map(Number), kind: draft.kind, time: draft.time }
+    : { hours: draft.hours, kind: draft.kind }) satisfies RoutineWhen;
 
 const ready = (draft: Draft) =>
   draft.name.trim() !== "" &&
@@ -165,9 +150,7 @@ const RoutineEditor = ({ initial, onSaved }: { initial: Draft; onSaved: () => vo
 
   const save = useMutation(
     orpc.library.routines.save.mutationOptions({
-      onError: (cause) => {
-        toast.error(refusalText(cause, "The routine couldn't be saved."));
-      },
+      onError: showRefusal("The routine couldn't be saved."),
       onSuccess: async () => {
         await refreshed();
         onSaved();
@@ -275,18 +258,14 @@ const RoutineItem = ({
 
   const setPaused = useMutation(
     orpc.library.routines.setPaused.mutationOptions({
-      onError: (cause) => {
-        toast.error(refusalText(cause, "The routine couldn't be switched."));
-      },
+      onError: showRefusal("The routine couldn't be switched."),
       onSuccess: refreshed,
     }),
   );
 
   const run = useMutation(
     orpc.library.routines.run.mutationOptions({
-      onError: (cause) => {
-        toast.error(refusalText(cause, "The routine couldn't be started."));
-      },
+      onError: showRefusal("The routine couldn't be started."),
       onSuccess: async (outcome) => {
         await refreshed();
 
@@ -303,9 +282,7 @@ const RoutineItem = ({
 
   const remove = useMutation(
     orpc.library.routines.remove.mutationOptions({
-      onError: (cause) => {
-        toast.error(refusalText(cause, "The routine couldn't be deleted."));
-      },
+      onError: showRefusal("The routine couldn't be deleted."),
       onSuccess: refreshed,
     }),
   );

@@ -87,6 +87,23 @@ const rowsOf = (parsed: { ok: true; rows: unknown[] } | { ok: false; reason: str
   return parsed.rows;
 };
 
+it("recognizes an empty export from each social site", () => {
+  const empty = { ok: false, reason: "empty" };
+  assert.deepStrictEqual(parseXLikes([{ path: "like.js", text: "[]" }]), empty);
+  assert.deepStrictEqual(
+    parseInstagramSaved([{ path: "saved_posts.json", text: '{"saved_saved_media":[]}' }]),
+    empty,
+  );
+  assert.deepStrictEqual(
+    parseRedditSaved([{ path: "saved_posts.csv", text: "id,permalink" }]),
+    empty,
+  );
+  assert.deepStrictEqual(
+    parseYoutubePlaylists([{ path: "playlists/Watch.csv", text: "Video ID,Time Added" }]),
+    empty,
+  );
+});
+
 describe("X likes", () => {
   it("reads like.js into links to each post, titled by its words and dated by its id", () => {
     const rows = rowsOf(parseXLikes([{ path: "data/like.js", text: LIKES }]));

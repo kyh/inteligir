@@ -27,20 +27,12 @@ import type {
 
 import { UNTITLED } from "@repo/contract/items/item-name";
 import {
-  CANVAS_BLOCK_KEY,
-  CHART_BLOCK_KEY,
   FORMULA_PILL_KEY,
-  HTML_BLOCK_KEY,
   TAB_GROUP_KEY,
   TAB_PANEL_KEY,
 } from "@repo/editor/headless/dialect-node-keys";
 import { embedTypeForUrl } from "@repo/editor/headless/lib/embed-url";
-import {
-  CANVAS_LANG,
-  CHART_LANG,
-  HTML_LANG,
-  RICH_FENCE_LANGS,
-} from "@repo/editor/headless/fence-langs";
+import { RICH_FENCE_LANGS } from "@repo/editor/headless/fence-langs";
 import { alertProp, numberProp, stringProp } from "@repo/editor/headless/node-props";
 
 import {
@@ -132,7 +124,12 @@ const markedAt = (block: TElement, depth: number) =>
     type: LIST_NESTED_KEY,
   }) satisfies TElement;
 
-export const markListNesting = (blocks: readonly Descendant[]) => {
+const isEmptyInlineEquation = (node: Descendant) =>
+  ElementApi.isElement(node) &&
+  node.type === KEYS.inlineEquation &&
+  (stringProp(node, "texExpression") ?? "") === "";
+
+export const prepareMarkdown = (blocks: readonly Descendant[], lists = true) => {
   const marked: Descendant[] = [];
   let place: ListPlace = "outside";
 
@@ -143,9 +140,17 @@ export const markListNesting = (blocks: readonly Descendant[]) => {
       continue;
     }
 
-    const inner: TElement = CONTAINER_TYPES.has(block.type)
-      ? { ...block, children: markListNesting(block.children) }
-      : block;
+    const children = prepareMarkdown(
+      block.children.filter((child) => !isEmptyInlineEquation(child)),
+      lists && CONTAINER_TYPES.has(block.type),
+    );
+
+    const inner: TElement = { ...block, children: children.length > 0 ? children : [{ text: "" }] };
+
+    if (!lists) {
+      marked.push(inner);
+      continue;
+    }
 
     const indent = numberProp(inner, "indent");
 
@@ -164,26 +169,6 @@ export const markListNesting = (blocks: readonly Descendant[]) => {
 
   return marked;
 };
-
-const isEmptyInlineEquation = (node: Descendant) =>
-  ElementApi.isElement(node) &&
-  node.type === KEYS.inlineEquation &&
-  (stringProp(node, "texExpression") ?? "") === "";
-
-const withoutEmptyEquations: (node: Descendant) => Descendant = (node: Descendant) => {
-  if (!ElementApi.isElement(node)) {
-    return node;
-  }
-
-  const kept = node.children
-    .filter((child) => !isEmptyInlineEquation(child))
-    .map(withoutEmptyEquations);
-
-  return { ...node, children: kept.length > 0 ? kept : [{ text: "" }] } satisfies Descendant;
-};
-
-export const pruneEmptyEquations = (value: readonly Descendant[]) =>
-  value.map(withoutEmptyEquations);
 
 const flowOf = (children: readonly Descendant[], options: SerializeMdOptions) => {
   const [only, ...rest] = children;
@@ -269,16 +254,20 @@ const panelOf = (node: ContainerDirective, deco: MdDecoration, options: Deserial
 const partsOf = (
   node: ContainerDirective,
   part: ContainerDirectiveName,
-  read: (child: ContainerDirective) => TElement,
+  read: typeof columnOf,
   deco: MdDecoration,
   options: DeserializeMdOptions,
 ) => {
+  if (node.name === part) {
+    return [read(node, deco, options)];
+  }
+
   const parts: TElement[] = [];
   const strays: TElement[] = [];
 
   for (const child of bodyOf(node)) {
     if (child.type === "containerDirective" && child.name === part) {
-      parts.push(read(child));
+      parts.push(read(child, deco, options));
       continue;
     }
 
@@ -293,7 +282,7 @@ const partsOf = (
   }
 
   if (strays.length > 0 || parts.length === 0) {
-    const first = read(container(part, []));
+    const first = read(container(part, []), deco, options);
     parts.unshift({ ...first, children: strays.length > 0 ? strays : first.children });
   }
 
@@ -318,29 +307,20 @@ const readContainer = (
       return { children: blocksOf(children, deco, options), type: KEYS.toggle } satisfies TElement;
     }
 
-    case "columns": {
-      return {
-        children: partsOf(node, "column", (child) => columnOf(child, deco, options), deco, options),
-        type: KEYS.columnGroup,
-      } satisfies TElement;
-    }
-
+    case "columns":
     case "column": {
       return {
-        children: [columnOf(node, deco, options)],
+        children: partsOf(node, "column", columnOf, deco, options),
         type: KEYS.columnGroup,
       } satisfies TElement;
     }
 
-    case "tabs": {
+    case "tabs":
+    case "tab": {
       return {
-        children: partsOf(node, "tab", (child) => panelOf(child, deco, options), deco, options),
+        children: partsOf(node, "tab", panelOf, deco, options),
         type: TAB_GROUP_KEY,
       } satisfies TElement;
-    }
-
-    case "tab": {
-      return { children: [panelOf(node, deco, options)], type: TAB_GROUP_KEY } satisfies TElement;
     }
 
     case "article": {
@@ -810,6 +790,22 @@ const columnDirective = (node: TElement, options: SerializeMdOptions) => {
   return container("column", flowOf(node.children, options), width === undefined ? {} : { width });
 };
 
+const tabDirective = (node: TElement, options: SerializeMdOptions) =>
+  container("tab", [
+    ...labelParagraph(stringProp(node, "label") ?? ""),
+    ...flowOf(node.children, options),
+  ]);
+
+const groupRule = (name: "tabs" | "columns", childType: string, write: typeof columnDirective) => ({
+  serialize: (node: TElement, options: SerializeMdOptions) =>
+    container(
+      name,
+      node.children.flatMap((child) =>
+        ElementApi.isElement(child) && child.type === childType ? [write(child, options)] : [],
+      ),
+    ),
+});
+
 const writeFormula = (node: TElement) => {
   const name = stringProp(node, "name");
   const source = stringProp(node, "source") ?? "";
@@ -835,19 +831,15 @@ const linkRule: WideMdRule = {
 
 const blockquoteRule: WideMdRule = { deserialize: readBlockquote, serialize: writeBlockquote };
 
-const inlineEquationRule: WideMdRule = {
-  serialize: (node: TElement) => {
-    const value = stringProp(node, "texExpression") ?? "";
-
-    return value === "" ? undefined : { type: "inlineMath", value };
-  },
-};
-
 const paragraphRule: WideMdRule = { deserialize: readParagraph };
 
 const cellRule: WideMdRule = { serialize: writeCell };
 
 export const MD_RULES: MdRules = {
+  ...Object.fromEntries(
+    [...RICH_FENCE_LANGS].map(([lang, type]) => [type, { serialize: richFence(lang) }]),
+  ),
+
   [LIST_NESTED_KEY]: {
     serialize: (node: TElement, options: SerializeMdOptions) => {
       const inner = convertNodesSerialize(node.children, options).find(isFlow);
@@ -866,10 +858,6 @@ export const MD_RULES: MdRules = {
 
   blockquote: blockquoteRule,
 
-  [CANVAS_BLOCK_KEY]: { serialize: richFence(CANVAS_LANG) },
-
-  [CHART_BLOCK_KEY]: { serialize: richFence(CHART_LANG) },
-
   code_block: {
     deserialize: (node: Code, deco: MdDecoration, options: DeserializeMdOptions) => {
       const richBlock = RICH_FENCE_LANGS.get(node.lang ?? "");
@@ -887,30 +875,11 @@ export const MD_RULES: MdRules = {
       container("columns", [columnDirective(node, options)]),
   },
 
-  [KEYS.columnGroup]: {
-    serialize: (node: TElement, options: SerializeMdOptions) =>
-      container(
-        "columns",
-        node.children.flatMap((column) =>
-          ElementApi.isElement(column) && column.type === KEYS.column
-            ? [columnDirective(column, options)]
-            : [],
-        ),
-      ),
-  },
+  [KEYS.columnGroup]: groupRule("columns", KEYS.column, columnDirective),
 
   containerDirective: { deserialize: readContainer },
 
-  [KEYS.highlight]: {
-    mark: true,
-    serialize: () =>
-      ({
-        attributes: {},
-        children: [],
-        name: "highlight",
-        type: "textDirective",
-      }) satisfies TextDirective,
-  },
+  [KEYS.highlight]: { mark: true, serialize: () => textDirective("highlight", "", {}) },
 
   [KEYS.date]: {
     serialize: (node: TElement) => textDirective("date", stringProp(node, "date") ?? "", {}),
@@ -939,8 +908,6 @@ export const MD_RULES: MdRules = {
 
   [FORMULA_PILL_KEY]: { serialize: writeFormula },
 
-  [HTML_BLOCK_KEY]: { serialize: richFence(HTML_LANG) },
-
   html: {
     deserialize: (node: Html, deco: MdDecoration) =>
       ({
@@ -948,8 +915,6 @@ export const MD_RULES: MdRules = {
         text: BR_RE.test(node.value.trim()) ? "\n" : node.value,
       }) satisfies TText,
   },
-
-  inline_equation: inlineEquationRule,
 
   list: {
     deserialize: (node: List, deco: MdDecoration, options: DeserializeMdOptions) => {
@@ -969,22 +934,7 @@ export const MD_RULES: MdRules = {
 
   p: paragraphRule,
 
-  [TAB_GROUP_KEY]: {
-    serialize: (node: TElement, options: SerializeMdOptions) =>
-      container(
-        "tabs",
-        node.children.flatMap((panel) =>
-          ElementApi.isElement(panel) && panel.type === TAB_PANEL_KEY
-            ? [
-                container("tab", [
-                  ...labelParagraph(stringProp(panel, "label") ?? ""),
-                  ...flowOf(panel.children, options),
-                ]),
-              ]
-            : [],
-        ),
-      ),
-  },
+  [TAB_GROUP_KEY]: groupRule("tabs", TAB_PANEL_KEY, tabDirective),
 
   table: {
     deserialize: (node: Table, deco: MdDecoration, options: DeserializeMdOptions) => {
