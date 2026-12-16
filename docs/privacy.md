@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Effective as of November 26, 2026.
+Effective as of December 16, 2026.
 
 To view previous versions of this Privacy Policy, see its [history on
 GitHub](https://github.com/kyh/inteligir/commits/main/docs/privacy.md).
@@ -69,6 +69,12 @@ through the Service or otherwise includes:
     cloud runs. There is no password: each sign-in, and deleting the account,
     asks for a six-digit code we email you through Resend. Our cloud keeps the
     code until it is used, three wrong tries, or five minutes pass.
+  - **Claude sign-in**: if you sign in with your Claude account instead, Claude
+    tells us your email address, your name and an identifier that is the same
+    each time you sign in to us and different for each service you sign in to.
+    We keep the identifier with your account to recognize you next time, along
+    with the tokens Claude gives us for that sign-in. It signs in only an account
+    that already uses that email.
   - **Sessions**: one per device you sign in, browser, Mac app and iPhone alike,
     holding a random token our cloud keeps to recognize that device, the IP
     address and user agent it signed in from (by which Settings › Account names
@@ -118,6 +124,8 @@ that we obtain from other sources, such as:
   the Service or our business, such as Apple, which, when you test the iPhone
   app through TestFlight, shares with us under its own terms the crash reports,
   feedback and screenshots you choose to send.
+- **Anthropic**, when you sign in with your Claude account: your email address,
+  your name and an identifier for your Claude account.
 
 **Automatic data collection.** We and our service providers may automatically
 log information about you, your computer or mobile device, and your interaction

@@ -64,6 +64,10 @@ const envSchema = z
 
     BLOB_READ_WRITE_TOKEN: optionalText,
 
+    CLAUDE_CLIENT_ID: optionalText,
+
+    CLAUDE_CLIENT_SECRET: optionalText,
+
     CRON_SECRET: optionalText,
 
     EMAIL_FROM: optionalText,

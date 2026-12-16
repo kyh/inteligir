@@ -9,6 +9,7 @@ import { APIError, createAuthMiddleware, formCsrfMiddleware, isAPIError } from "
 import { bearer } from "better-auth/plugins/bearer";
 import { deviceAuthorization } from "better-auth/plugins/device-authorization";
 import { emailOTP } from "better-auth/plugins/email-otp";
+import { genericOAuth } from "better-auth/plugins/generic-oauth";
 
 import { keepDeletedAccountSessions } from "../agent/deleted-account-sessions.ts";
 import { APP_URL, DEPLOYMENT_ORIGIN } from "../app-url.ts";
@@ -16,6 +17,7 @@ import { startBackground } from "../background.ts";
 import { env } from "../env.ts";
 import { AUTH_RATE_WINDOW_SECONDS } from "../rate-limit.ts";
 import { CLIENT_IP } from "../client-ip.ts";
+import { claudeSignInOf, requireClaudeIssuer } from "./claude-sign-in.ts";
 import { forgetInviteRedeemer } from "./invite-codes.ts";
 import { oauthPlugins } from "./oauth.ts";
 import { EMAIL_MODE, emailModeWarning } from "./send-email.ts";
@@ -36,7 +38,14 @@ const FRESH_SESSION_SECONDS = 60;
 
 const DEVICE_POLLS_A_MINUTE = 20;
 
+const claudeSignIn = claudeSignInOf(env);
+
+/** Off, the sign-in page offers no Claude button and no Continue with Claude view. */
+export const CLAUDE_SIGN_IN = claudeSignIn !== null;
+
 const guardSignInCodes = createAuthMiddleware(async (endpoint) => {
+  await requireClaudeIssuer(endpoint);
+
   if (endpoint.path === SIGN_IN_CODE_PATH) {
     await formCsrfMiddleware(endpoint);
   }
@@ -106,6 +115,9 @@ const createAuth = (disableSignUp: boolean) =>
         },
       }),
       ...oauthPlugins(),
+      genericOAuth({
+        config: claudeSignIn === null ? [] : [{ ...claudeSignIn, disableSignUp: true }],
+      }),
     ],
     rateLimit: {
       customRules: {
