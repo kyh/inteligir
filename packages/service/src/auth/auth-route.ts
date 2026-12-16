@@ -11,6 +11,7 @@ const CLIENT_ROUTES: ReadonlySet<string> = new Set([
   "POST /api/auth/device/code",
   "POST /api/auth/device/deny",
   DEVICE_TOKEN_ROUTE,
+  "GET /api/auth/callback/claude",
   "GET /api/auth/get-session",
   "GET /api/auth/oauth2/authorize",
   "POST /api/auth/oauth2/consent",
@@ -19,6 +20,7 @@ const CLIENT_ROUTES: ReadonlySet<string> = new Set([
   "POST /api/auth/oauth2/token",
   "POST /api/auth/email-otp/send-verification-otp",
   "POST /api/auth/sign-in/email-otp",
+  "POST /api/auth/sign-in/social",
   "POST /api/auth/sign-out",
 ]);
 
