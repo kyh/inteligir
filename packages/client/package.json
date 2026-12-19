@@ -33,7 +33,7 @@
     "@orpc/tanstack-query": "catalog:",
     "@repo/contract": "workspace:*",
     "@supabase/realtime-js": "^2.120.1",
-    "@tanstack/query-core": "^5.108.6",
+    "@tanstack/query-core": "^5.108.8",
     "zod": "catalog:"
   },
   "devDependencies": {
