@@ -3,6 +3,7 @@ import { createTanstackQueryUtils } from "@orpc/tanstack-query";
 import { defaultShouldDehydrateQuery, QueryClient } from "@tanstack/react-query";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
 import type { PersistQueryClientProviderProps } from "@tanstack/react-query-persist-client";
+import { installOfflineWrites } from "@repo/client/offline-writes";
 import { retryUnlessRefused } from "@repo/client/workspace-cache";
 import type { FilesMoved } from "@repo/client/workspace-cache";
 import { createWorkspaceChanges } from "@repo/client/workspace-changes";
@@ -88,6 +89,8 @@ export interface AppRuntime {
   readonly login: LoginStore;
   readonly queryClient: QueryClient;
   readonly persistOptions: PersistQueryClientProviderProps["persistOptions"];
+  /** Sends the writes an earlier launch kept, once the cache is restored. */
+  readonly resumeWrites: () => Promise<void>;
   readonly start: () => Promise<void>;
   readonly logout: (options?: { readonly discardWaiting?: boolean }) => Promise<LogoutOutcome>;
   readonly reach: ReadableStore<boolean>;
@@ -149,6 +152,16 @@ export const composeRuntime = (args: ComposeRuntimeArgs) => {
     fetch: args.fetch,
     origin: args.cloudUrl,
   });
+
+  // Writes kept from an earlier launch resume before any workspace opens, so they run on a client
+  // of their own that reports a lapsed session to whichever workspace is open.
+  const keptClient = v1Client(transport, (end) => {
+    if (state.kind === "open") {
+      sessionEnded(state.workspace, end);
+    }
+  });
+
+  installOfflineWrites(queryClient, keptClient, createTanstackQueryUtils(keptClient));
 
   const files = createBlobCache({
     download: async (sha) =>
@@ -335,7 +348,7 @@ export const composeRuntime = (args: ComposeRuntimeArgs) => {
     persistOptions: {
       buster: clientBuildValue(args.build),
       dehydrateOptions: {
-        shouldDehydrateMutation: () => false,
+        shouldDehydrateMutation: (mutation) => mutation.state.isPaused,
         shouldDehydrateQuery: (query) =>
           defaultShouldDehydrateQuery(query) && query.meta?.persist !== false,
       },
@@ -344,6 +357,9 @@ export const composeRuntime = (args: ComposeRuntimeArgs) => {
     },
     queryClient,
     reach,
+    resumeWrites: async () => {
+      await queryClient.resumePausedMutations();
+    },
     session,
     setReach,
     async start() {

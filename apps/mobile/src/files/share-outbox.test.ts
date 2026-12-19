@@ -203,23 +203,22 @@ describe("the shares this phone keeps until the cloud takes them", () => {
 });
 
 describe("the saves this phone makes", () => {
-  it("says each save that landed, a note or a photo too, and never a file kept for a note", async () => {
+  it("says each save that landed, a photo too, and never a file kept for a note", async () => {
     const cell = createFakeCell();
     const device = cell.device("phone");
     const { landings, saves } = phoneOver(device);
     const photo = { bytes: Uint8Array.of(1, 2, 3), mime: "image/png" };
-    const note = await saves.newNote({ parentId: null });
     const kept = await saves.keepBlob(photo);
 
-    assert.deepStrictEqual([note.kind, kept.kind], ["landed", "landed"]);
-    assert.strictEqual(landings(), 1, "a file kept for a note lists nothing new");
+    assert.strictEqual(kept.kind, "landed");
+    assert.strictEqual(landings(), 0, "a file kept for a note lists nothing new");
 
     const added = await saves.addFile({ ...photo, name: "Photo.png" }, { parentId: null });
     const thought = await saves.saveText("A thought", { parentId: null });
     device.setOffline(true);
-    const offline = await saves.newNote({ parentId: null });
+    const offline = await saves.saveText("Another thought", { parentId: null });
 
     assert.deepStrictEqual([added.kind, thought.kind, offline.kind], ["landed", "landed", "wait"]);
-    assert.strictEqual(landings(), 3);
+    assert.strictEqual(landings(), 2);
   });
 });

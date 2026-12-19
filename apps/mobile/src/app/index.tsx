@@ -1,4 +1,12 @@
-import { keepPreviousData, useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { MAKE_NOTE, showMadeNote } from "@repo/client/offline-writes";
+import type { NoteToMake } from "@repo/client/offline-writes";
 import type { FetchStatus } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import { useEffect, useState } from "react";
@@ -197,6 +205,7 @@ const WorkspaceScreen = () => {
   const runtime = useRuntime();
   const theme = useTheme();
   const { newId, queries, reads, refreshFiles, saves } = useWorkspace();
+  const queryClient = useQueryClient();
   const [chosenScope, setChosenScope] = useState<WorkspaceScope>({ kind: "all" });
   const [kinds, setKinds] = useState<ReadonlySet<FileKind>>(() => new Set());
   const [query, setQuery] = useState("");
@@ -252,14 +261,31 @@ const WorkspaceScreen = () => {
     });
   };
 
-  const making = useMutation({
-    mutationFn: async () => await saves.newNote({ parentId: saveFolderOf(scope) }),
-    onSuccess: (made) => {
-      if (saidIfNotSaved(made)) {
-        openFile(made.answer.id, { focus: true });
-      }
+  // A new note's id is made here, so it opens and takes typing offline; the workspace makes it
+  // once this iPhone is back online.
+  const making = useMutation<unknown, Error, NoteToMake>({
+    mutationKey: [...MAKE_NOTE],
+    onError: (error) => {
+      Alert.alert("Couldn't make the note", refusalText(error, UNREACHABLE));
     },
+    onMutate: (note) => {
+      showMadeNote(queryClient, queries, note);
+    },
+    onSettled: refreshFiles,
   });
+
+  const makeNote = () => {
+    const id = newId();
+
+    making.mutate({
+      blocks: [],
+      id,
+      parentId: saveFolderOf(scope),
+      savedAt: Date.now(),
+      title: "",
+    });
+    openFile(id, { focus: true });
+  };
 
   const adding = useMutation({
     mutationFn: async () => await ingestPhoto(saves, saveFolderOf(scope)),
@@ -272,7 +298,7 @@ const WorkspaceScreen = () => {
     },
   });
 
-  const adds = making.isPending || adding.isPending;
+  const adds = adding.isPending;
 
   const add = (run: () => void) => {
     if (!adds && online()) {
@@ -294,8 +320,8 @@ const WorkspaceScreen = () => {
         if (index === 1) {
           openRow(row);
         } else if (index === 2 && !deleted) {
-          void moveToDeleted(row.id);
-        } else if (index === 2 && online()) {
+          moveToDeleted(row.id);
+        } else if (index === 2) {
           restore.mutate({ ids: [row.id], opId: newId() });
         }
       },
@@ -366,9 +392,7 @@ const WorkspaceScreen = () => {
           <Stack.Toolbar.MenuAction
             hidden={scope.kind === "deleted"}
             disabled={adds}
-            onPress={() => {
-              add(making.mutate);
-            }}
+            onPress={makeNote}
           >
             New note
           </Stack.Toolbar.MenuAction>

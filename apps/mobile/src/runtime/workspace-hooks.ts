@@ -5,7 +5,6 @@ import { UNREACHABLE } from "@repo/contract/rpc/call-outcome";
 import { refusalText } from "@repo/contract/rpc/refusal-text";
 import type { V1Client } from "@repo/contract/rpc/v1-contract";
 import { isOrpcError } from "@repo/contract/rpc/v1-errors";
-import { online } from "../ui/needs-connection.ts";
 import type { PhoneWorkspace } from "./compose-runtime.ts";
 
 export const WorkspaceContext = createContext<PhoneWorkspace | null>(null);
@@ -49,27 +48,19 @@ export const useFile = (fileId: string) => {
 export const useMoveToDeleted = () => {
   const { newId, queries, refreshFiles } = useWorkspace();
 
-  const { mutateAsync } = useMutation(
+  // Offline, the move waits on this iPhone and goes once it's back online.
+  const { mutate } = useMutation(
     queries.workspace.files.delete.mutationOptions({
+      onError: (error) => {
+        Alert.alert("Couldn't move it to Deleted", refusalText(error, UNREACHABLE));
+      },
       onSettled: refreshFiles,
     }),
   );
 
-  return (async (fileId) => {
-    if (!online()) {
-      return false;
-    }
-
-    try {
-      await mutateAsync({ ids: [fileId], opId: newId() });
-
-      return true;
-    } catch (error) {
-      Alert.alert("Couldn't move it to Deleted", refusalText(error, UNREACHABLE));
-
-      return false;
-    }
-  }) satisfies (fileId: string) => Promise<boolean>;
+  return ((fileId) => {
+    mutate({ ids: [fileId], opId: newId() });
+  }) satisfies (fileId: string) => void;
 };
 
 export const useThreads = () => {

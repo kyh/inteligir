@@ -27,6 +27,8 @@ export interface MovedFiles {
 export interface PageProps extends WorkspaceActions, NoteReports {
   readonly fileId: string;
   readonly offline: boolean;
+  /** This iPhone made the note and the workspace doesn't have it yet. */
+  readonly making: boolean;
   readonly moved: MovedFiles;
   readonly settle: number;
   readonly focus: boolean;
@@ -141,8 +143,7 @@ export const installPageHost = (first: PageProps) => {
         await props.keepBlob({ base64: base64FromBytes(bytes), mediaType: mime }),
       notes: {
         keep: keptOnDevice,
-        // The phone makes a note only once the workspace answers, so none is on its way.
-        making: () => false,
+        making: () => props.making,
         follow: (_fileId, listener) => {
           followers.add(listener);
 
@@ -184,6 +185,11 @@ export const installPageHost = (first: PageProps) => {
         for (const listener of reachListeners) {
           listener();
         }
+      }
+
+      // The note landed: ask for it now rather than at the next retry.
+      if (before.making && !next.making) {
+        tellFollowers();
       }
 
       if (next.moved.seq !== before.moved.seq) {

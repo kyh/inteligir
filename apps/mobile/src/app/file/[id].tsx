@@ -96,11 +96,8 @@ const FileScreen = () => {
         { style: "cancel", text: "Cancel" },
         {
           onPress: () => {
-            void (async () => {
-              if (await moveToDeleted(fileId)) {
-                router.back();
-              }
-            })();
+            moveToDeleted(fileId);
+            router.back();
           },
           style: "destructive",
           text: "Move to Deleted",

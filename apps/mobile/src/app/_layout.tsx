@@ -53,11 +53,15 @@ const Root = () => {
   }
 
   const workspace = session.kind === "signed-in" ? session.workspace : null;
-  const { persistOptions, queryClient } = runtime;
+  const { persistOptions, queryClient, resumeWrites } = runtime;
 
   return (
     <SafeAreaProvider>
-      <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
+      <PersistQueryClientProvider
+        client={queryClient}
+        persistOptions={persistOptions}
+        onSuccess={resumeWrites}
+      >
         <WorkspaceContext value={workspace}>
           <ShareIntentProvider options={SHARE_OPTIONS}>
             <Stack

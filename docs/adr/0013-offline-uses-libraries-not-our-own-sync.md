@@ -1,6 +1,6 @@
 # 0013. Offline uses libraries, not our own sync
 
-Status: Accepted. Landed in the rebuild, 2026-12-19, on the web and Mac; the iPhone keeps note bodies offline but its other writes still need a connection.
+Status: Accepted. Landed in the rebuild, 2026-12-19, on the web, Mac and iPhone.
 
 ## Context
 
@@ -27,8 +27,8 @@ client and phone, with a conflict prompt and an "agent is editing" pause.
   the stored document as a change, so a device merges them like any other edit.
 - **A refused update is not merged** (a note too long, a block too large, a missing attachment, a
   file in Deleted). The device keeps it and says why; it resends once the cause clears.
-- **Every other write is a TanStack Query mutation that pauses offline**, kept in `localStorage`
-  by TanStack's persister (only paused mutations, never reads) and resumed on the next launch
+- **Every other write is a TanStack Query mutation that pauses offline**, kept by TanStack's
+  persister (`localStorage` in the tab, the app's storage on the iPhone) (only paused mutations, never reads) and resumed on the next launch
   through the function registered for its key (`@repo/client/offline-writes`). Writes run one at
   a time in the workspace's queue, so a property set on a new note waits for the note.
 - **A new note opens offline.** Its id is minted on the device, its row is shown before the
@@ -42,7 +42,7 @@ client and phone, with a conflict prompt and an "agent is editing" pause.
 - Typing that never reached the server stays in IndexedDB until that note is opened again: nothing
   flushes it in the background.
 - A kept write resumes without its screen's optimistic overlay: the screen shows it once it lands.
-- Adding a file (its bytes) and reading a page again still need a connection.
+- Adding a file or photo (its bytes) and reading a page again still need a connection.
 - Signing out of the iPhone app does not yet clear the editor webview's IndexedDB, and whether
   Expo DOM keeps IndexedDB across launches on iOS is unverified.
 - A tab closed within a moment of typing may lose that last keystroke batch before IndexedDB

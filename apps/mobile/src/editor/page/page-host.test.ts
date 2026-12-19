@@ -36,6 +36,7 @@ const pageOver = () => {
     noteState: (state) => {
       states.push(state);
     },
+    making: false,
     offline: false,
     openFile: (fileId) => {
       opened.push(fileId);

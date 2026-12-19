@@ -12,6 +12,7 @@ import type { WorkspaceBlock } from "@repo/contract/workspace/workspace-nodes";
 import type { ListSettings } from "@repo/contract/workspace/workspace-file";
 
 import { createNote } from "./note-bodies.ts";
+import { WORKSPACE_WRITES } from "./workspace-cache.ts";
 import type { V1Queries } from "./workspace-cache.ts";
 
 /**
@@ -83,6 +84,10 @@ export const writeFolder = async (client: V1Client, op: FolderOp) => {
   }
 };
 
+// Waits out a lost connection, and runs one at a time in the workspace's queue, so a property set
+// on a new note waits for the note.
+const KEPT = { networkMode: "online", scope: WORKSPACE_WRITES } as const;
+
 export const makeNote = async (client: V1Client, note: NoteToMake) =>
   await createNote(client, note, { id: note.id, parentId: note.parentId });
 
@@ -97,6 +102,7 @@ export const installOfflineWrites = (
     readonly mutationOptions: () => { readonly mutationFn?: MutationFunction<D, V> };
   }) => {
     queryClient.setMutationDefaults(procedure.mutationKey(), {
+      ...KEPT,
       mutationFn: procedure.mutationOptions().mutationFn,
     });
   };
@@ -112,10 +118,12 @@ export const installOfflineWrites = (
   keep(workspace.views.remove);
 
   queryClient.setMutationDefaults([...MAKE_NOTE], {
+    ...KEPT,
     mutationFn: async (note: NoteToMake) => await makeNote(client, note),
   });
 
   queryClient.setMutationDefaults([...FOLDER_WRITE], {
+    ...KEPT,
     mutationFn: async (op: FolderOp) => await writeFolder(client, op),
   });
 };
@@ -126,19 +134,31 @@ const isNoteToMake = (variables: unknown): variables is NoteToMake =>
 const makesNote = (id: string) => (mutation: Mutation) =>
   isNoteToMake(mutation.state.variables) && mutation.state.variables.id === id;
 
+/** The mutations making this note on this device, for `isMutating` and `useIsMutating`. */
+export const makingNote = (id: string) => ({
+  mutationKey: [...MAKE_NOTE],
+  predicate: makesNote(id),
+});
+
 /** Whether a note made on this device is still on its way to the workspace. */
 export const isMakingNote = (queryClient: QueryClient, id: string) =>
-  queryClient.isMutating({ mutationKey: [...MAKE_NOTE], predicate: makesNote(id) }) > 0;
+  queryClient.isMutating(makingNote(id)) > 0;
 
 /**
  * Shows a note made on this device before the workspace has it, so it opens offline; the
  * workspace's own row replaces it once the note lands.
  */
 export const showMadeNote = (queryClient: QueryClient, orpc: V1Queries, note: NoteToMake) => {
-  const key = orpc.workspace.files.row.queryKey({ input: { id: note.id } });
+  const row = madeNoteRow(note);
+  const rowKey = orpc.workspace.files.row.queryKey({ input: { id: note.id } });
+  const fileKey = orpc.workspace.files.get.queryKey({ input: { id: note.id } });
 
-  if (queryClient.getQueryData(key) === undefined) {
-    queryClient.setQueryData(key, madeNoteRow(note));
+  if (queryClient.getQueryData(rowKey) === undefined) {
+    queryClient.setQueryData(rowKey, row);
+  }
+
+  if (queryClient.getQueryData(fileKey) === undefined) {
+    queryClient.setQueryData(fileKey, { ...row, blocks: [] });
   }
 };
 

@@ -1,4 +1,5 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useIsMutating, useQueryClient } from "@tanstack/react-query";
+import { makingNote } from "@repo/client/offline-writes";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useOnline } from "#/ui/needs-connection.ts";
 import { useWorkspace } from "#/runtime/workspace-hooks.ts";
@@ -28,6 +29,7 @@ export const useNotePage = (fileId: string, { deep, focus }: NotePageOptions) =>
   const [actions] = useState(() => noteActions({ fileId, workspace, openFile, queryClient }));
 
   const offline = !useOnline();
+  const making = useIsMutating(makingNote(fileId)) > 0;
   const [moved, setMoved] = useState<MovedFiles>({ ids: [], seq: 0 });
   useEffect(
     () =>
@@ -55,6 +57,7 @@ export const useNotePage = (fileId: string, { deep, focus }: NotePageOptions) =>
       ...actions,
       focus: focusOwed,
       fileId,
+      making,
       moved,
       noteState: life.report,
       offline,

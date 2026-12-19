@@ -24,7 +24,6 @@ export interface PhoneSaves {
     stamp?: SaveStamp,
   ) => Promise<SaveOutcome>;
   readonly saveText: (text: string, target: SaveTarget, stamp?: SaveStamp) => Promise<SaveOutcome>;
-  readonly newNote: (target: SaveTarget) => Promise<SaveOutcome>;
   readonly keepBlob: (file: HeldBlob) => Promise<CallOutcome<string>>;
   readonly addFile: (
     file: HeldBlob & { readonly name: string },
@@ -142,21 +141,6 @@ export const createPhoneSaves = (args: PhoneSavesArgs) => {
       );
     },
     keepBlob,
-    newNote: async ({ parentId }) => {
-      const ids = stamp();
-
-      return await answered(
-        async () =>
-          await workspace.files.create({
-            blocks: [],
-            parentId,
-            id: ids.id,
-            opId: ids.opId,
-            savedAt: ids.savedAt,
-            title: "",
-          }),
-      );
-    },
     saveLink,
     saveText: async (text, target, ids = stamp()) => {
       const trimmed = text.trim();
