@@ -38,11 +38,11 @@
     "@orpc/client": "catalog:",
     "@repo/contract": "workspace:*",
     "@types/node": "catalog:",
-    "knip": "^6.53.0",
-    "oxfmt": "^0.82.0",
-    "oxlint": "^1.96.0",
+    "knip": "^6.56.2",
+    "oxfmt": "^0.83.0",
+    "oxlint": "^1.98.0",
     "oxlint-tsgolint": "catalog:",
-    "turbo": "^2.11.14",
+    "turbo": "^2.11.17",
     "typescript": "catalog:",
     "ultracite": "^8.3.2",
     "zod": "catalog:"
@@ -57,5 +57,5 @@
   "engines": {
     "node": "26.x"
   },
-  "packageManager": "pnpm@12.28.0"
+  "packageManager": "pnpm@12.30.1"
 }

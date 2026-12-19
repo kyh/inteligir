@@ -27,7 +27,7 @@
   "dependencies": {
     "@orpc/tanstack-query": "catalog:",
     "@repo/contract": "workspace:*",
-    "@tanstack/query-core": "^5.108.6",
+    "@tanstack/query-core": "^5.108.8",
     "zod": "catalog:"
   },
   "devDependencies": {
