@@ -177,6 +177,22 @@ export const fileVersion = pgTable.withRLS(
   ],
 );
 
+// A file or folder anyone with its link can read: `slug` is the link's secret.
+export const publication = pgTable.withRLS(
+  "publication",
+  {
+    accountId: text("account_id").notNull(),
+    fileId: text("file_id").notNull(),
+    publishedAt: ms("published_at").notNull(),
+    slug: text("slug").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.accountId, table.fileId] }),
+    uniqueIndex("publication_slug").on(table.slug),
+    fileFk("publication_file_fk", [table.accountId, table.fileId]),
+  ],
+);
+
 export const fileSearch = pgTable.withRLS(
   "file_search",
   {

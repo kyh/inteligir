@@ -35,10 +35,12 @@ export const nextConfig: NextConfig = {
   cacheComponents: true,
   headers: async () =>
     await Promise.resolve([
-      { headers: SITE_HEADERS, source: "/((?!v1/blobs/).*)" },
+      { headers: SITE_HEADERS, source: "/((?!v1/blobs/|p/[^/]+/blobs/).*)" },
       { headers: PRIVATE_DOCUMENT_HEADERS, source: `${WORKSPACE_PAGE_PATH}/:path*` },
       { headers: PRIVATE_DOCUMENT_HEADERS, source: "/app/:path*" },
       { headers: PRIVATE_DOCUMENT_HEADERS, source: "/connect/:path*" },
+      // A published link is a secret: it never leaves in a Referer or lands in a search index.
+      { headers: PRIVATE_DOCUMENT_HEADERS, source: "/p/:path*" },
     ]),
   partialPrefetching: true,
   reactCompiler: true,

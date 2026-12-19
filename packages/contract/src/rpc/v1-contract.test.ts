@@ -69,6 +69,7 @@ const WORKSPACE_READS = new Set([
   "imports.named",
   "imports.settle",
   "files.get",
+  "files.publication",
   "files.list",
   "files.read",
   "files.attachments",

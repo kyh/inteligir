@@ -27,3 +27,7 @@ export const getCloudUrl = (raw: string | undefined) => {
 
   return url.origin;
 };
+
+/** The page anyone with the link reads; the slug is the link's secret. */
+export const publishedLink = (slug: string) =>
+  `${getCloudUrl(process.env.EXPO_PUBLIC_CLOUD_URL)}/p/${slug}`;

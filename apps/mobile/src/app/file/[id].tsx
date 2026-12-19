@@ -18,6 +18,7 @@ import { EVERY_ORIGIN, loadVerdict, openWindowVerdict } from "#/editor/web-view-
 import type { LoadVerdict } from "#/editor/web-view-policy.ts";
 import { FileInfoSheet } from "#/files/file-info-sheet.tsx";
 import { useFile, useWorkspace, useMoveToDeleted } from "#/runtime/workspace-hooks.ts";
+import { usePublication } from "#/files/use-publication.ts";
 import { FOCUS, firstParam, openAgent, openFile, openViewer } from "#/lib/routes.ts";
 import { screenStyle, useTheme } from "#/lib/theme.ts";
 import { online } from "#/ui/needs-connection.ts";
@@ -74,6 +75,8 @@ const FileScreen = () => {
       },
     }),
   );
+
+  const publishing = usePublication(fileId, file !== null && file.fields.ownerId === null);
 
   const askRestore = (savedAt: number) => {
     Alert.alert(
@@ -231,6 +234,21 @@ const FileScreen = () => {
                 {WHEN.format(version.savedAt)}
               </Stack.Toolbar.MenuAction>
             ))}
+          </Stack.Toolbar.Menu>
+          <Stack.Toolbar.MenuAction
+            hidden={!publishing.canPublish}
+            icon="globe"
+            onPress={publishing.handlePublish}
+          >
+            Publish to the web
+          </Stack.Toolbar.MenuAction>
+          <Stack.Toolbar.Menu title="Published to the web" hidden={!publishing.published}>
+            <Stack.Toolbar.MenuAction icon="square.and.arrow.up" onPress={publishing.handleShare}>
+              Share link
+            </Stack.Toolbar.MenuAction>
+            <Stack.Toolbar.MenuAction destructive onPress={publishing.handleUnpublish}>
+              Stop publishing
+            </Stack.Toolbar.MenuAction>
           </Stack.Toolbar.Menu>
           <Stack.Toolbar.MenuAction
             hidden={file === null}

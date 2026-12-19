@@ -10,6 +10,7 @@ import { fileOf, servedNameOf } from "../workspace/file-names.ts";
 import type { HeldFile } from "../workspace/file-names.ts";
 import { FILE_STORE } from "../blobs/blob-store-of.ts";
 import { plainText } from "../fill/plain-text.ts";
+import { publishedBlobOwner } from "../publish/publication.ts";
 import type { ByteRange } from "../blobs/blob-store.ts";
 
 const BLOB_PATH = /^\/v1\/blobs\/(?<sha>[^/]+)$/u;
@@ -248,6 +249,37 @@ export const fileReadRoute = async (request: Request) => {
     }
 
     return await readHeld(request, { door: actor.door, held, name, sha });
+  } catch (error) {
+    logUnhandled(request, error);
+
+    return rpcFault();
+  }
+};
+
+const PUBLISHED_BLOB_PATH = /^\/p\/(?<slug>[\w-]{1,64})\/blobs\/(?<sha>[^/]+)$/u;
+
+/** A file a published page shows, read by anyone holding the page's link. */
+export const publishedBlobRoute = async (request: Request) => {
+  const url = new URL(request.url);
+  const groups = PUBLISHED_BLOB_PATH.exec(url.pathname)?.groups;
+  const sha = groups?.sha ?? "";
+  const slug = groups?.slug ?? "";
+
+  if (!SHA256_HEX_RE.test(sha) || slug === "") {
+    return plainText(404, "A file is named by its SHA-256.");
+  }
+
+  try {
+    const accountId = await publishedBlobOwner(db, slug, sha);
+    const held = accountId === null ? null : await fileOf(db, accountId, sha);
+
+    if (accountId === null || held === null) {
+      return plainText(404, "That file isn't published.");
+    }
+
+    const name = await servedNameOf(db, accountId, sha, url.searchParams.get(V1_BLOBS_NAME_PARAM));
+
+    return await readHeld(request, { door: "page", held, name, sha });
   } catch (error) {
     logUnhandled(request, error);
 

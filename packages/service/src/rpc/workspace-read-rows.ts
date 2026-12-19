@@ -20,6 +20,7 @@ import {
 } from "../workspace/workspace-listing.ts";
 import { savedViews } from "../workspace/workspace-views.ts";
 import { automationsOf } from "../workspace/workspace-automations.ts";
+import { publicationOf } from "../publish/publication.ts";
 import { propertyDefs } from "../workspace/workspace-properties.ts";
 import {
   workspaceOutline,
@@ -70,6 +71,12 @@ export const workspaceReadRows = {
     versions: reading.files.versions.handler(async ({ context, input }) => ({
       versions: await listVersions(db, context.workspace.accountId, input.id),
     })),
+    publication: reading.files.publication.handler(
+      async ({ context, input }) =>
+        await readWorkspace(
+          async (tx) => await publicationOf(tx, context.workspace.accountId, input.id),
+        ),
+    ),
     version: reading.files.version.handler(async ({ context, input }) => {
       const blocks = await readVersion(db, context.workspace.accountId, input.id, input.savedAt);
 

@@ -41,3 +41,4 @@ Add one in the same commit as the code it explains. Supersede, don't edit histor
 - [0036. Version history keeps block snapshots](0036-version-history-keeps-block-snapshots.md): Accepted
 - [0037. Automations run inside the write](0037-automations-run-inside-the-write.md): Accepted
 - [0038. Properties fill themselves from a job](0038-properties-fill-themselves-from-a-job.md): Accepted
+- [0039. Publishing is a secret link to a live file](0039-publishing-is-a-secret-link-to-a-live-file.md): Accepted

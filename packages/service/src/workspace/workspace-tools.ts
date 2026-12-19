@@ -157,6 +157,27 @@ export const workspaceTools = {
         "Lists the earlier versions of a note's text, newest first, each by when it read that way and its word count. The workspace keeps one at most every ten minutes of editing, up to 100 a note.",
       ),
     ),
+    publish: files.publish.meta(
+      tagTool(
+        "publish_file",
+        "Publish to the web",
+        "Publishes a note, file or folder: anyone with its link can read it, and a folder's link shows the files under it too. It answers the link's slug: the page is at /p/<slug> on this site. Publishing again keeps the same link. Ask the person first: the link is public.",
+      ),
+    ),
+    unpublish: files.unpublish.meta(
+      tagTool(
+        "unpublish_file",
+        "Stop publishing",
+        "Takes a published file or folder's link down: it reads as not found from then on.",
+      ),
+    ),
+    publication: files.publication.meta(
+      tagTool(
+        "read_publication",
+        "Read a file's web link",
+        "Answers whether a file or folder is published, and its link's slug if it is.",
+      ),
+    ),
     restoreVersion: files.restoreVersion.meta(
       tagTool(
         "restore_version",

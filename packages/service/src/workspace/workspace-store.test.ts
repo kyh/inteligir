@@ -18,6 +18,7 @@ import {
   file,
   fileBlob,
   fileVersion,
+  publication,
   fileMeaning,
   job,
   workspaceState,
@@ -451,6 +452,9 @@ const fillWorkspace = async (accountId: string) => {
     await tx
       .insert(fileVersion)
       .values({ accountId, blocks: [], fileId: note.id, savedAt: 1, words: 0 });
+    await tx
+      .insert(publication)
+      .values({ accountId, fileId: note.id, publishedAt: 1, slug: `slug-${accountId}` });
     await tx.insert(changeSetBlob).values({ accountId, changeSetId, fileId: note.id, sha256 });
     await tx.insert(job).values({
       accountId,

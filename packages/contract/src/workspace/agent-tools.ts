@@ -18,8 +18,10 @@ export const WORKSPACE_TOOLS = {
   list_folders: "read",
   organize_files: "repeatableChange",
   pause_routine: "repeatableChange",
+  publish_file: "webWrite",
   purge_files: "repeatableChange",
   read_file: "read",
+  read_publication: "read",
   refresh_file: "webWrite",
   restore_files: "restore",
   restore_version: "change",
@@ -29,6 +31,7 @@ export const WORKSPACE_TOOLS = {
   save_property: "change",
   save_routine: "repeatableChange",
   save_view: "repeatableChange",
+  unpublish_file: "repeatableChange",
   search_workspace: "read",
   set_filing_rules: "repeatableChange",
 } as const;

@@ -133,6 +133,9 @@ const NEW_TITLE = (what: string) =>
 
 const changedIds = z.array(idSchema);
 
+// A published file's link is ${origin}/p/${slug}; null while it isn't published.
+const publishedSchema = z.object({ slug: z.string().nullable() });
+
 const folderPathSchema = z
   .string()
   .max(1000)
@@ -382,6 +385,18 @@ const filesContract = {
       }),
     )
     .output(landed),
+
+  publication: signedBase
+    .input(z.strictObject({ id: idSchema.describe(`The file or folder: ${FILE_ID}.`) }))
+    .output(publishedSchema),
+
+  publish: signedBase
+    .input(z.strictObject({ id: idSchema.describe(`The file or folder: ${FILE_ID}.`), opId }))
+    .output(publishedSchema),
+
+  unpublish: signedBase
+    .input(z.strictObject({ id: idSchema.describe(`The file or folder: ${FILE_ID}.`), opId }))
+    .output(publishedSchema),
 
   related: signedBase
     .input(

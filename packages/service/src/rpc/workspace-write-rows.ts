@@ -22,6 +22,7 @@ import {
 } from "../workspace/workspace-files.ts";
 import { duplicateFile } from "../workspace/workspace-duplicate.ts";
 import { restoreVersion } from "../workspace/workspace-versions.ts";
+import { publishFile, unpublishFile } from "../publish/publication.ts";
 import {
   savedLinksSchema,
   savedSchema,
@@ -42,6 +43,7 @@ const changedSchema = z.object({ addressHeld: ids, changed: ids, missing: ids })
 const purgedSchema = z.object({ missing: ids, purged: ids });
 const seqSchema = z.object({ seq: z.number() });
 const savedViewAnswerSchema = seqSchema.extend({ id: z.string() });
+const publishedAnswerSchema = z.object({ slug: z.string().nullable() });
 
 export const workspaceWriteRows = {
   agent: {
@@ -152,6 +154,24 @@ export const workspaceWriteRows = {
           context.workspace,
           { answer: landedSchema, opId: input.opId },
           async (scope) => ({ file: await duplicateFile(scope, input) }),
+        ),
+      ),
+    ),
+    publish: writing.files.publish.handler(async ({ context, input }) =>
+      answer(
+        await writeWorkspace(
+          context.workspace,
+          { answer: publishedAnswerSchema, opId: input.opId },
+          async (scope) => await publishFile(scope, input.id),
+        ),
+      ),
+    ),
+    unpublish: writing.files.unpublish.handler(async ({ context, input }) =>
+      answer(
+        await writeWorkspace(
+          context.workspace,
+          { answer: publishedAnswerSchema, opId: input.opId },
+          async (scope) => await unpublishFile(scope, input.id),
         ),
       ),
     ),

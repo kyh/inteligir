@@ -16,6 +16,7 @@ import {
   usePageWorkspace,
 } from "../cloud/workspace-context.tsx";
 import { CellAnswer } from "../cloud/needs-connection.tsx";
+import { copyText } from "../copy-text.ts";
 import { isUrlFile, readsFileText } from "../workspace/file-labels.ts";
 import { useWorkspaceCommands } from "../workspace/workspace-commands-context.tsx";
 import { folderPaths } from "@repo/client/folder-paths";
@@ -126,6 +127,85 @@ const Versions = ({ id }: { readonly id: string }) => {
           </li>
         ))}
       </ul>
+    </section>
+  );
+};
+
+const publishedLink = (slug: string) => `${window.location.origin}/p/${slug}`;
+
+const Publish = ({ id }: { readonly id: string }) => {
+  const queries = useWorkspaceQueries();
+  const writes = useWorkspaceWrites();
+  const queryClient = useQueryClient();
+  const held = queries.publication(id);
+  const slug = useQuery(held).data?.slug ?? null;
+
+  const settled = {
+    onSuccess: (answer: { readonly slug: string | null }) => {
+      queryClient.setQueryData(held.queryKey, answer);
+    },
+  };
+
+  const publish = useMutation({ ...writes.publish(), ...settled });
+  const unpublish = useMutation({ ...writes.unpublish(), ...settled });
+  const busy = publish.isPending || unpublish.isPending;
+
+  return (
+    <section aria-label="Publish" className="flex flex-col gap-1.5">
+      <h3 className="m-0 text-caption text-muted-foreground">Published to the web</h3>
+      {slug === null ? (
+        <Button
+          variant="secondary"
+          disabled={busy}
+          onClick={() => {
+            publish.mutate(
+              { id, opId: crypto.randomUUID() },
+              {
+                onSuccess: (answer) => {
+                  if (answer.slug !== null) {
+                    void copyText(publishedLink(answer.slug), "Published. Link copied");
+                  }
+                },
+              },
+            );
+          }}
+        >
+          Publish to the web
+        </Button>
+      ) : (
+        <>
+          <a
+            href={publishedLink(slug)}
+            target="_blank"
+            rel="noreferrer"
+            className="truncate text-body text-primary underline-offset-4 hover:underline"
+          >
+            {publishedLink(slug)}
+          </a>
+          <div className="flex gap-1.5">
+            <Button
+              variant="secondary"
+              onClick={() => {
+                void copyText(publishedLink(slug), "Link copied");
+              }}
+            >
+              Copy link
+            </Button>
+            <Button
+              variant="ghost"
+              disabled={busy}
+              onClick={() => {
+                unpublish.mutate({ id, opId: crypto.randomUUID() });
+              }}
+            >
+              Stop publishing
+            </Button>
+          </div>
+          <p className="m-0 text-caption text-muted-foreground">
+            Anyone with the link can read it, and everything inside it if it&apos;s a folder.
+          </p>
+        </>
+      )}
     </section>
   );
 };
@@ -301,6 +381,7 @@ export const InfoTab = ({ fileId }: { fileId: string }) => {
           {fields.deletedAt === null && (fields.kind === "md" || fields.kind === "folder") ? (
             <Versions id={id} />
           ) : null}
+          {fields.deletedAt === null && fields.ownerId === null ? <Publish id={id} /> : null}
           {fields.deletedAt === null ? <Related id={id} /> : null}
         </div>
       )}

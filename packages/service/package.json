@@ -27,6 +27,7 @@
     "./workspace/workspace-tools": "./src/workspace/workspace-tools.ts",
     "./live/live-notices": "./src/live/live-notices.ts",
     "./mcp/connector-server": "./src/mcp/connector-server.ts",
+    "./publish/publication": "./src/publish/publication.ts",
     "./rpc/file-read-route": "./src/rpc/file-read-route.ts",
     "./rpc/v1-rpc": "./src/rpc/v1-rpc.ts"
   },

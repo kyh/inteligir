@@ -387,6 +387,15 @@ export const workspaceWrites = ({
         },
         ...queued,
       }),
+    // Online only: the link is the answer, so a publish queued for later would show none.
+    publish: () =>
+      orpc.workspace.files.publish.mutationOptions({
+        onError: showRefusal("That couldn't be published."),
+      }),
+    unpublish: () =>
+      orpc.workspace.files.unpublish.mutationOptions({
+        onError: showRefusal("That couldn't be taken down."),
+      }),
     duplicate: () =>
       orpc.workspace.files.duplicate.mutationOptions({
         onError: showRefusal("That couldn't be copied."),
