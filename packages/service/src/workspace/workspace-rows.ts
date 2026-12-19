@@ -58,7 +58,6 @@ const FIELD_COLUMNS = {
   parentId: file.parentId,
   kind: file.kind,
   lang: file.lang,
-  list: file.list,
   originalName: file.originalName,
   originalSha: file.originalSha,
   ownerId: file.ownerId,

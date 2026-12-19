@@ -249,7 +249,6 @@ export const fileReadSchema = z.object({
     description: z.string().nullable(),
     parentId: idSchema.nullable(),
     kind: fileKindSchema,
-    list: workspaceFileFieldsSchema.shape.list.optional(),
     ownerId: idSchema.nullable(),
     pinned: z.boolean(),
     properties: z.record(z.string(), z.json()).optional(),

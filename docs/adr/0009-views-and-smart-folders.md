@@ -11,7 +11,8 @@ table, board and calendar views like any workspace.
 
 - A **view** is a saved look at a folder: table, board, list, gallery, calendar, timeline or chart,
   each with its own filter, sort, grouping and chosen columns.
-- A folder can keep several views, shown as tabs above its contents.
+- A folder can keep several views, shown as tabs after its plain Files tab. A view looks at the
+  folder's own files, not its subfolders'.
 - A view saved over every file instead of a folder is a **smart folder**, shown in the sidebar. Its
   filter does what a search did: title contains, kind is, saved after.
 - Views compute in shared TypeScript over the rows, the same on every surface
@@ -20,6 +21,14 @@ table, board and calendar views like any workspace.
 - A date rule names a day or one relative to today, read in the device's own time, so a smart
   folder like "saved this week" stays true without being saved again.
 
+- A board with no grouping of its own sorts by the first select or status the workspace types.
+  Dragging a card sets that property; the card carries the property's own editor too, so the
+  keyboard can do the same.
+- A filter rule with no value yet keeps every file, so a half-written rule never empties a view.
+
 ## Consequences
 
-- Views replace the old saved views and filters: one concept.
+- Views replace the old saved views, listing filters and list settings: one concept. "New list" is
+  gone; a list is a folder with a view.
+- A view's edits save at once on the device and the server's answer settles them, like any other
+  write, so dragging a column or toggling a property feels instant.

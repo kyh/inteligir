@@ -13,17 +13,16 @@ and two that read the public web:
 | Find files like one file                         | `find_related`                                     |
 | Browse by folder, kind, pin, site or date        | `list_files`                                       |
 | See what is in Deleted                           | `list_files` with `deleted`                        |
-| See the folder tree and the saved views          | `list_folders`                                     |
+| See the folder tree, its views and smart folders | `list_folders`                                     |
 | Read a file: its fields, its text, links         | `read_file`                                        |
 | Save a web address, or many at once              | `save_link`, `save_links`                          |
 | Read a saved page or file again                  | `refresh_file`                                     |
 | Write a new note                                 | `create_note`                                      |
-| Make a folder, with or without a list            | `create_folder`                                    |
+| Make a folder                                    | `create_folder`                                    |
 | Change a file's text                             | `edit_file`                                        |
 | File, pin, rename, set property values           | `organize_files`                                   |
 | See the properties and their types               | `list_properties`                                  |
 | Add, rename, retype or delete a property         | `save_property`, `delete_property`                 |
-| Change a list's properties and grouping          | `set_list`                                         |
 | Move files to Deleted, or bring them back        | `delete_files`, `restore_files`                    |
 | Delete files in Deleted forever                  | `purge_files`                                      |
 | Save or delete a folder's view or a smart folder | `save_view`, `delete_view`                         |

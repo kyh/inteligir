@@ -31,7 +31,6 @@ import {
   Trash01 as Trash2Icon,
   XClose as XIcon,
 } from "@untitledui/icons";
-import { ListPlusIcon } from "lucide-react";
 import type { ComponentProps } from "react";
 
 import { cellStanding } from "../cloud/cell-standing.ts";
@@ -82,12 +81,14 @@ type ScopeLinkProps = RailProps &
 
 const ScopeLink = ({ target, scope, openFile, ...props }: ScopeLinkProps) => {
   const commands = useWorkspaceCommands();
-  const { words } = useWorkspaceAddress();
+  const { view, words } = useWorkspaceAddress();
+  // A smart folder sits over every file, but it, not All files, is what shows.
+  const smart = target.kind === "all" && view !== null;
 
   return (
     <SidebarMenuButton
       {...props}
-      isActive={words === null && isLit(scope, openFile, target)}
+      isActive={words === null && !smart && isLit(scope, openFile, target)}
       render={(link) => (
         <a {...link} href={workspaceHref(scopeAddress(target))}>
           {link.children}
@@ -142,7 +143,7 @@ const ViewRows = ({ views }: { readonly views: readonly View[] }) => {
             <SidebarMenuAction
               aria-label={`Delete the view ${view.name}`}
               onClick={() => {
-                commands.removeView(view.id);
+                commands.removeView(view);
               }}
             >
               <XIcon />
@@ -200,16 +201,6 @@ export const Rail = ({ scope, openFile }: RailProps) => {
               <SidebarGroup>
                 <SidebarGroupLabel>Folders</SidebarGroupLabel>
                 <SidebarGroupActions>
-                  <Tooltip content="New list" side="top">
-                    <SidebarGroupAction
-                      aria-label="New list"
-                      onClick={() => {
-                        commands.newList(null);
-                      }}
-                    >
-                      <ListPlusIcon />
-                    </SidebarGroupAction>
-                  </Tooltip>
                   <Tooltip content="New folder" side="top">
                     <SidebarGroupAction
                       aria-label="New folder"

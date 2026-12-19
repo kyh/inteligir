@@ -193,13 +193,6 @@ const ContainerRow = ({
               >
                 New folder inside…
               </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={() => {
-                  commands.newList(node.id);
-                }}
-              >
-                New list inside…
-              </DropdownMenuItem>
             </>
           ) : null}
           <DropdownMenuItem

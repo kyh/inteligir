@@ -71,7 +71,6 @@ export const file = pgTable.withRLS(
     id: text("id").notNull(),
     kind: fileKind("kind").notNull(),
     lang: text("lang"),
-    list: jsonb("list").$type<WorkspaceFileFields["list"]>(),
     originalName: text("original_name"),
     originalSha: text("original_sha"),
     ownerId: text("owner_id"),

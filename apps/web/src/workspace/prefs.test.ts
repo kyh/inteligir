@@ -3,12 +3,7 @@ import { describe, it } from "node:test";
 import { SIDEBAR_MAX_WIDTH } from "@repo/ui/lib/sidebar-bounds";
 
 import { APPEARANCE_DEFAULTS } from "./appearance-options.ts";
-import {
-  accountPrefsSchema,
-  devicePrefsSchema,
-  LIST_MIN_WIDTH,
-  windowLayoutSchema,
-} from "./prefs.ts";
+import { accountPrefsSchema, devicePrefsSchema, windowLayoutSchema } from "./prefs.ts";
 
 describe("prefs with nothing stored", () => {
   it("read every field as its default", () => {
@@ -19,7 +14,6 @@ describe("prefs with nothing stored", () => {
     });
     assert.deepStrictEqual(windowLayoutSchema.parse({}), {
       workspaceSort: "saved",
-      listWidth: 360,
       panelOpen: false,
       panelWidth: 320,
       railClosed: [],
@@ -43,7 +37,6 @@ describe("prefs already stored", () => {
     assert.deepStrictEqual(
       windowLayoutSchema.parse({
         workspaceSort: "size",
-        listWidth: 10,
         panelOpen: "yes",
         panelWidth: 280.4,
         railClosed: ["work"],
@@ -52,7 +45,6 @@ describe("prefs already stored", () => {
       }),
       {
         workspaceSort: "saved",
-        listWidth: LIST_MIN_WIDTH,
         panelOpen: false,
         panelWidth: 280,
         railClosed: ["work"],

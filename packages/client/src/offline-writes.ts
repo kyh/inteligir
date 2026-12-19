@@ -9,7 +9,6 @@ import type {
 import { madeNoteRow } from "@repo/contract/workspace/file-makes";
 import type { V1Client } from "@repo/contract/rpc/v1-contract";
 import type { WorkspaceBlock } from "@repo/contract/workspace/workspace-nodes";
-import type { ListSettings } from "@repo/contract/workspace/workspace-file";
 
 import { createNote } from "./note-bodies.ts";
 import { WORKSPACE_WRITES } from "./workspace-cache.ts";
@@ -33,7 +32,6 @@ export type FolderOp =
   | {
       readonly op: "create";
       readonly id: string;
-      readonly list: ListSettings | null;
       readonly parentId: string | null;
       readonly title: string;
       readonly opId: string;
@@ -49,18 +47,15 @@ export const FOLDER_WRITE = ["workspace", "folder"] as const;
 export const writeFolder = async (client: V1Client, op: FolderOp) => {
   switch (op.op) {
     case "create": {
-      const made = await client.workspace.files.create({
+      return await client.workspace.files.create({
         blocks: [],
         id: op.id,
         kind: "folder",
+        opId: op.opId,
         parentId: op.parentId,
         savedAt: Date.now(),
         title: op.title,
       });
-
-      return op.list === null
-        ? made
-        : await client.workspace.files.setList({ id: op.id, list: op.list, opId: op.opId });
     }
 
     case "rename": {
@@ -111,11 +106,12 @@ export const installOfflineWrites = (
   keep(workspace.files.delete);
   keep(workspace.files.restore);
   keep(workspace.files.purge);
-  keep(workspace.files.setList);
   keep(workspace.files.saveLink);
   keep(workspace.write);
   keep(workspace.views.save);
   keep(workspace.views.remove);
+  keep(workspace.properties.save);
+  keep(workspace.properties.remove);
 
   queryClient.setMutationDefaults([...MAKE_NOTE], {
     ...KEPT,

@@ -358,6 +358,11 @@ const matchesRule = (rule: Rule, row: ViewRow, defs: readonly PropertyDef[], tod
     return !isEmpty(value);
   }
 
+  // A rule still being written, with nothing to test against yet, keeps every file.
+  if (rule.value === undefined || rule.value === "") {
+    return true;
+  }
+
   if (isDateField(rule.on, defs)) {
     const held = dayIn(value);
     const wanted = ruleDay(rule.value, today);

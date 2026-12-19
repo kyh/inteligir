@@ -8,6 +8,7 @@ import { FileTree } from "@repo/contract/workspace/file-tree";
 import { applyPropertyOps } from "@repo/contract/workspace/field-ops";
 import type { PropertyOp } from "@repo/contract/workspace/field-ops";
 import type { WorkspaceFileFields } from "@repo/contract/workspace/workspace-file";
+import { viewSchema, viewsWith, viewsWithout } from "@repo/contract/workspace/views";
 import {
   FOLDER_WRITE,
   MAKE_NOTE,
@@ -35,6 +36,8 @@ type Inputs = InferClientInputs<V1Client>["workspace"];
 type ListingAnswer = Outputs["listing"]["page"];
 
 type FileAnswer = Outputs["files"]["row"];
+
+type ViewRowsAnswer = Outputs["views"]["rows"];
 
 type ScopesAnswer = Outputs["listing"]["scopes"];
 
@@ -115,7 +118,12 @@ const layOver = async (
 ) => {
   const listings = { queryKey: orpc.workspace.listing.page.key({ type: "infinite" }) };
   const files = { queryKey: orpc.workspace.files.row.key() };
-  await Promise.all([queryClient.cancelQueries(listings), queryClient.cancelQueries(files)]);
+  const viewRows = { queryKey: orpc.workspace.views.rows.key() };
+  await Promise.all([
+    queryClient.cancelQueries(listings),
+    queryClient.cancelQueries(files),
+    queryClient.cancelQueries(viewRows),
+  ]);
 
   const undo: Rollback[] = [];
 
@@ -130,6 +138,23 @@ const layOver = async (
       undo.push(() => {
         if (shown !== undefined && queryClient.getQueryData(key) === shown) {
           queryClient.setQueryData<FileAnswer>(key, before);
+        }
+      });
+    }
+
+    for (const [key, before] of queryClient.getQueriesData<ViewRowsAnswer>(viewRows)) {
+      if (before === undefined || !before.files.some((row) => ids.has(row.id))) {
+        continue;
+      }
+
+      const shown = queryClient.setQueryData<ViewRowsAnswer>(key, {
+        ...before,
+        files: before.files.flatMap((row) => (ids.has(row.id) ? (overlay.row(row) ?? []) : row)),
+      });
+
+      undo.push(() => {
+        if (shown !== undefined && queryClient.getQueryData(key) === shown) {
+          queryClient.setQueryData<ViewRowsAnswer>(key, before);
         }
       });
     }
@@ -167,6 +192,27 @@ const layOver = async (
         rollback();
       }
     });
+  };
+};
+
+// A view shows as saved at once; the scopes read puts back what the server kept.
+const viewsOver = async (
+  queryClient: QueryClient,
+  orpc: V1Queries,
+  change: (views: ScopesAnswer["views"]) => ScopesAnswer["views"],
+) => {
+  const key = orpc.workspace.listing.scopes.queryKey();
+  await queryClient.cancelQueries({ queryKey: key });
+  const before = queryClient.getQueryData<ScopesAnswer>(key);
+
+  if (before === undefined) {
+    return null;
+  }
+
+  queryClient.setQueryData<ScopesAnswer>(key, { ...before, views: change(before.views) });
+
+  return () => {
+    queryClient.setQueryData<ScopesAnswer>(key, before);
   };
 };
 
@@ -267,7 +313,7 @@ export const workspaceWrites = ({
   readonly cloud: FileCloud;
   readonly wire: CloudWire;
 }) => {
-  const { moved: queued, viewed, unqueued } = workspaceRefresh(orpc);
+  const { moved: queued, typed, viewed, unqueued } = workspaceRefresh(orpc);
 
   const overlaid = <I>(
     idsOf: (input: I) => readonly string[],
@@ -293,22 +339,16 @@ export const workspaceWrites = ({
     restore: () =>
       orpc.workspace.files.restore.mutationOptions(overlaid(selected, () => deletedAt(null), null)),
     purge: () => orpc.workspace.files.purge.mutationOptions(overlaid(selected, () => PURGED, null)),
+    // A written property can type a new name or add an option, so definitions read again too.
     writeFields: () =>
-      orpc.workspace.write.mutationOptions(
-        overlaid(
+      orpc.workspace.write.mutationOptions({
+        ...overlaid(
           (input: Inputs["write"]) => [input.fileId],
           (input) => fieldsOverlay(input.ops),
           "That couldn't be changed.",
         ),
-      ),
-    setList: () =>
-      orpc.workspace.files.setList.mutationOptions(
-        overlaid(
-          (input: Inputs["files"]["setList"]) => [input.id],
-          (input) => changeFields((fields) => ({ ...fields, list: input.list })),
-          "That list couldn't be changed.",
-        ),
-      ),
+        ...typed,
+      }),
     containers: () =>
       mutationOptions<unknown, Error, FolderOp, readonly Change<Container>[]>({
         mutationFn: async (op: FolderOp) => await writeFolder(client, op),
@@ -391,13 +431,37 @@ export const workspaceWrites = ({
     sweep: () => orpc.workspace.files.sweep.mutationOptions(queued),
     saveView: () =>
       orpc.workspace.views.save.mutationOptions({
-        onError: showRefusal("The view couldn't be saved."),
+        onMutate: async ({ view }, { client: queryClient }) =>
+          await viewsOver(queryClient, orpc, (views) => {
+            const whole = viewSchema.safeParse(view);
+
+            return whole.success ? (viewsWith(views, whole.data) ?? views) : views;
+          }),
+        onError: (cause, _input, rollback) => {
+          rollback?.();
+          showRefusal("The view couldn't be saved.")(cause);
+        },
         ...viewed,
       }),
     removeView: () =>
       orpc.workspace.views.remove.mutationOptions({
-        onError: showRefusal("The view couldn't be deleted."),
+        onMutate: async ({ id }, { client: queryClient }) =>
+          await viewsOver(queryClient, orpc, (views) => viewsWithout(views, id)),
+        onError: (cause, _input, rollback) => {
+          rollback?.();
+          showRefusal("The view couldn't be deleted.")(cause);
+        },
         ...viewed,
+      }),
+    saveProperty: () =>
+      orpc.workspace.properties.save.mutationOptions({
+        onError: showRefusal("The property couldn't be saved."),
+        ...typed,
+      }),
+    removeProperty: () =>
+      orpc.workspace.properties.remove.mutationOptions({
+        onError: showRefusal("The property couldn't be deleted."),
+        ...typed,
       }),
   };
 };

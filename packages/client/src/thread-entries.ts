@@ -65,7 +65,6 @@ const TOOL_WORDS = {
   save_property: "Saved a property",
   save_view: "Saved a view",
   set_filing_rules: "Changed the filing rules",
-  set_list: "Changed a list's properties",
   read_file: "Read a file",
   save_link: "Saved a link",
   save_links: "Saved links",

@@ -19,7 +19,6 @@ import {
   purgeFiles,
   refreshFile,
   setDeleted,
-  setList,
 } from "../workspace/workspace-files.ts";
 import {
   savedLinksSchema,
@@ -80,15 +79,6 @@ export const workspaceWriteRows = {
           context.workspace,
           { answer: landedSchema, opId: input.opId },
           async (scope) => ({ file: await createFile(scope, input) }),
-        ),
-      ),
-    ),
-    setList: writing.files.setList.handler(async ({ context, input }) =>
-      answer(
-        await writeWorkspace(
-          context.workspace,
-          { answer: landedSchema, opId: input.opId },
-          async (scope) => ({ file: await setList(scope, input) }),
         ),
       ),
     ),

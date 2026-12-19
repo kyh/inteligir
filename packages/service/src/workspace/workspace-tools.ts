@@ -68,8 +68,8 @@ export const workspaceTools = {
     createFolder: files.createFolder.meta(
       tagTool(
         "create_folder",
-        "Create a folder or list",
-        "Creates an empty folder, titled and filed under a parent folder or at the top; give it list settings to show its files as a list grouped by a select property. A note or save goes into it with organize_files.",
+        "Create a folder",
+        "Creates an empty folder, titled and filed under a parent folder or at the top. A note or save goes into it with organize_files; save_view gives it a table, board or other view of its files.",
       ),
     ),
     createNote: files.createNote.meta(
@@ -119,13 +119,6 @@ export const workspaceTools = {
         "save_links",
         "Save many links",
         "Saves up to 100 web addresses in one write, each optionally titled, filed, with a note and the date it was first saved: the way to bring in bookmarks or a list of links exported from elsewhere. Pages are read in the background; an address already held is answered unchanged.",
-      ),
-    ),
-    setList: files.setList.meta(
-      tagTool(
-        "set_list",
-        "Set a folder's list properties",
-        "Sets a folder's list properties (text, url or select with its options) and the select it groups its files by, replacing its settings; renames move the values its files hold. Set a file's values with organize_files.",
       ),
     ),
     edit: files.edit.meta(

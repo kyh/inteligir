@@ -8,6 +8,7 @@ import type { z } from "zod";
 
 import { PAGE_MAX } from "@repo/contract/workspace/workspace-wire";
 import type { V1Client } from "@repo/contract/rpc/v1-contract";
+import type { ViewSource } from "@repo/contract/workspace/views";
 
 import type { V1Queries } from "./workspace-cache.ts";
 import { threadStream } from "./thread-stream.ts";
@@ -69,6 +70,10 @@ export const workspaceQueries = ({
     }),
 
   scopes: () => orpc.workspace.listing.scopes.queryOptions(),
+
+  properties: () => orpc.workspace.properties.list.queryOptions(),
+
+  viewRows: (source: ViewSource) => orpc.workspace.views.rows.queryOptions({ input: { source } }),
 
   search: (words: string) =>
     orpc.workspace.listing.page.queryOptions({

@@ -4,6 +4,7 @@ import { listingView } from "@repo/client/listing-view";
 import type { WorkspaceScope } from "@repo/contract/workspace-scope";
 import type { ListingFilter } from "@repo/contract/workspace/listing-filter";
 import type { FileKind } from "@repo/contract/files/file-kind";
+import type { View } from "@repo/contract/workspace/views";
 import { Sidebar } from "@repo/ui/components/sidebar";
 import { SidebarInset, SidebarProvider } from "@repo/ui/components/sidebar-core";
 import type { SidebarActions } from "@repo/ui/components/sidebar-core";
@@ -21,9 +22,8 @@ import { useWindowCapture } from "./workspace/capture/window-capture.ts";
 import { useWorkspaceCommands } from "./workspace/workspace-commands-context.tsx";
 import { createWorkspaceSelection, selectedIn } from "./workspace/workspace-selection.ts";
 import { WorkspaceView } from "./workspace/workspace-view.tsx";
-import { ListSplit } from "./file/list-split.tsx";
+import { ViewPage } from "./views/view-page.tsx";
 import { listingQuery, listingStanding } from "./workspace/listing.ts";
-import type { ListingStanding } from "./workspace/listing.ts";
 import { CommandPalette } from "./palette/command-palette.tsx";
 import { Panel } from "./panel/panel.tsx";
 import { usePref, windowLayout } from "./prefs.ts";
@@ -32,18 +32,18 @@ import { Rail } from "./sidebar/rail.tsx";
 const NOTHING_LISTED = { files: [], total: 0 };
 
 interface FrameMainProps {
-  readonly listId: string | null;
+  readonly view: View | null;
+  readonly title: string;
   readonly openFile: string | null;
-  readonly listing: ListingStanding;
   readonly workspace: ReactElement;
 }
 
-const FrameMain = ({ listId, openFile, listing, workspace }: FrameMainProps) => {
-  if (listId !== null) {
-    return <ListSplit listId={listId} listing={listing} openFile={openFile} />;
+const FrameMain = ({ view, title, openFile, workspace }: FrameMainProps) => {
+  if (openFile !== null) {
+    return <FileView fileId={openFile} />;
   }
 
-  return openFile === null ? workspace : <FileView fileId={openFile} />;
+  return view === null ? workspace : <ViewPage view={view} title={title} />;
 };
 
 export interface FrameProps {
@@ -52,10 +52,19 @@ export interface FrameProps {
   readonly words: string | null;
   readonly filter: ListingFilter;
   readonly openFile: string | null;
+  readonly view: string | null;
   readonly covered: boolean;
 }
 
-export const Frame = ({ scope, kind, words, filter, openFile, covered }: FrameProps) => {
+export const Frame = ({
+  scope,
+  kind,
+  words,
+  filter,
+  openFile,
+  view: viewId,
+  covered,
+}: FrameProps) => {
   const { frame } = usePageWorkspace();
   const queries = useWorkspaceQueries();
   const commands = useWorkspaceCommands();
@@ -70,18 +79,11 @@ export const Frame = ({ scope, kind, words, filter, openFile, covered }: FramePr
   useLeaveFile();
   const railRef = useRef<SidebarActions | null>(null);
 
-  const folders = useQuery(queries.scopes()).data?.containers ?? [];
+  const scopes = useQuery(queries.scopes()).data;
+  const folders = scopes?.containers ?? [];
   const scopeName = scopeTitle(scope, folders, "All files");
-
-  const openFolder = useQuery({
-    ...queries.file(scope.kind === "parent" ? scope.parentId : ""),
-    enabled: scope.kind === "parent",
-  }).data;
-
-  const listId =
-    scope.kind === "parent" && openFolder?.fields.list !== null && openFolder !== undefined
-      ? scope.parentId
-      : null;
+  const shownView = scopes?.views.find((each) => each.id === viewId) ?? null;
+  const viewTitle = shownView?.source.kind === "all" ? shownView.name : scopeName;
 
   const listing = useInfiniteQuery(
     queries.listing(listingQuery({ filter, kind, scope, sort, words })),
@@ -217,9 +219,9 @@ export const Frame = ({ scope, kind, words, filter, openFile, covered }: FramePr
             >
               <SidebarInset className="relative bg-background">
                 <FrameMain
-                  listId={listId}
+                  view={shownView}
+                  title={viewTitle}
                   openFile={openFile}
-                  listing={standing}
                   workspace={
                     <WorkspaceView
                       scope={scope}

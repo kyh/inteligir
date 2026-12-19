@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { deriveBody, deriveFile } from "@repo/contract/workspace/derive-file";
 import type { BodyBlock } from "@repo/contract/workspace/derive-file";
-import type { ListSettings, WorkspaceFileFields } from "@repo/contract/workspace/workspace-file";
+import type { WorkspaceFileFields } from "@repo/contract/workspace/workspace-file";
 import { user } from "@repo/db/auth-schema";
 import { db } from "@repo/db/drizzle-client";
 import { blankFileFields } from "@repo/contract/workspace/file-makes";
@@ -130,7 +130,7 @@ type FixtureWorkspace = ReturnType<typeof workspaceAs>;
 export const createFolder = async (
   workspace: FixtureWorkspace,
   title: string,
-  more: { readonly list?: ListSettings; readonly parentId?: string | null } = {},
+  more: { readonly parentId?: string | null } = {},
 ) => {
   const id = mintWorkspaceId(Date.now());
   await workspace.files.create({
@@ -141,10 +141,6 @@ export const createFolder = async (
     savedAt: 1,
     title,
   });
-
-  if (more.list !== undefined) {
-    await workspace.files.setList({ id, list: more.list, opId: randomUUID() });
-  }
 
   return id;
 };

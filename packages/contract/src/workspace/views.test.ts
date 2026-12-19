@@ -64,6 +64,14 @@ describe(runView.name, () => {
     assert.deepStrictEqual(ids(runView(either, ROWS, DEFS, TODAY)), [["a1", "c3"]]);
   });
 
+  it("keeps every file under a rule that has nothing to test against yet", () => {
+    const unfinished = view({
+      filter: { match: "all", rules: [{ on: { property: "Points" }, op: "is", value: "" }] },
+    });
+
+    assert.deepStrictEqual(ids(runView(unfinished, ROWS, DEFS, TODAY)), [["a1", "b2", "c3"]]);
+  });
+
   it("sorts by options in their order and numbers by size, empty values last", () => {
     const sorted = view({
       sorts: [

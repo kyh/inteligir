@@ -2,10 +2,6 @@ import { organized } from "@repo/contract/workspace/cell-rules";
 import type { OrganizeInput, ParentTarget } from "@repo/contract/workspace/cell-rules";
 import { fileFields, noteFields } from "@repo/contract/workspace/file-makes";
 import { withReading } from "@repo/contract/workspace/file-reading";
-import { sameJson } from "@repo/contract/workspace/canonical-json";
-import type { ListSettings } from "@repo/contract/workspace/workspace-file";
-import { renamedProperties } from "@repo/contract/workspace/list-settings";
-import type { PropertyRename } from "@repo/contract/workspace/list-settings";
 import { fileListing, fileSummary } from "@repo/contract/workspace/workspace-index";
 import { changeSetPurge, file, fileBlob, purgedFile } from "@repo/db/workspace-schema";
 import { and, eq, isNotNull, isNull, notExists, or, sql } from "drizzle-orm";
@@ -100,7 +96,6 @@ export const createNote = async (scope: WriteScope, input: CreateNoteInput) => {
 };
 
 interface CreateFolderInput {
-  readonly list?: ListSettings | undefined;
   readonly parent?: ParentTarget | undefined;
   readonly title: string;
 }
@@ -118,7 +113,6 @@ export const createFolder = async (scope: WriteScope, input: CreateFolderInput) 
         title: input.title,
       }),
       kind: "folder",
-      list: input.list ?? null,
     },
     id,
   });
@@ -193,46 +187,10 @@ export const createFile = async (scope: WriteScope, input: CreateFileInput) => {
     fields: {
       ...noteFields(input),
       kind: input.kind,
-      list: null,
       ownerId,
     },
     id: input.id,
   });
-};
-
-export interface SetListInput {
-  readonly id: string;
-  readonly list: ListSettings;
-  readonly renames: readonly PropertyRename[];
-}
-
-export const setList = async (scope: WriteScope, input: SetListInput) => {
-  const held = await readFile(scope.tx, scope.accountId, input.id);
-
-  if (held === null) {
-    return refuse({ kind: "not-found" });
-  }
-
-  if (held.fields.kind !== "folder" || held.fields.deletedAt !== null) {
-    return refuse({ kind: "conflict" });
-  }
-
-  if (input.renames.length > 0) {
-    const children = await scope.tx
-      .select(STORED_FILE_COLUMNS)
-      .from(file)
-      .where(and(eq(file.accountId, scope.accountId), eq(file.parentId, input.id)));
-
-    for (const child of children) {
-      const properties = renamedProperties(child.fields.properties, input.renames);
-
-      if (!sameJson(properties, child.fields.properties)) {
-        await landFields(scope, child, { ...child.fields, properties });
-      }
-    }
-  }
-
-  return await landFields(scope, held, { ...held.fields, list: input.list });
 };
 
 export const landedSummaries = (rows: readonly LiveFileRow[]) =>

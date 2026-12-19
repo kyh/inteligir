@@ -38,6 +38,7 @@ import { WorkspaceGrid } from "./workspace-grid.tsx";
 import type { WorkspaceSelectionStore } from "./workspace-selection.ts";
 import type { ListingStanding } from "./listing.ts";
 import { Unanswered } from "../cloud/needs-connection.tsx";
+import { ViewTabs } from "../views/view-tabs.tsx";
 
 interface WorkspaceListing {
   readonly standing: ListingStanding;
@@ -441,6 +442,7 @@ export const WorkspaceView = ({
           )}
         </div>
       </TopBar>
+      {scope.kind === "parent" ? <ViewTabs folderId={scope.parentId} current={null} /> : null}
       <WorkspaceBody
         scope={scope}
         listing={listing}

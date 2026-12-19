@@ -25,7 +25,7 @@ type Settled = NonNullable<MutationOptions<unknown, unknown, unknown>["onSettled
 export const workspaceRefresh = ({ workspace }: V1Queries) => {
   const pending = new Set<QueryKey>();
   const listing = workspace.listing.key();
-  const rows = [listing, workspace.files.row.key()];
+  const rows = [listing, workspace.files.row.key(), workspace.views.rows.key()];
 
   const after = (queued: boolean, keys: readonly QueryKey[]) =>
     (async (_data, _error, _input, _held, { client }) => {
@@ -52,6 +52,8 @@ export const workspaceRefresh = ({ workspace }: V1Queries) => {
   return {
     moved: queued(rows),
     viewed: queued([workspace.listing.scopes.key()]),
+    // A property's change moves values on files too, so every read of them goes again.
+    typed: queued([...rows, workspace.properties.list.key(), workspace.files.get.key()]),
     unqueued: { onSettled: after(false, rows) },
   };
 };
@@ -111,11 +113,15 @@ export const invalidateMoved = (
       void queryClient.invalidateQueries({ queryKey: workspace.listing.key() });
       void queryClient.invalidateQueries({ queryKey: workspace.files.related.key() });
       void queryClient.invalidateQueries({ queryKey: workspace.files.attachments.key() });
+      void queryClient.invalidateQueries({ queryKey: workspace.views.rows.key() });
+      void queryClient.invalidateQueries({ queryKey: workspace.properties.list.key() });
     });
   } else if (moved.tree) {
     onceQueueEmpty(queryClient, () => {
       void queryClient.invalidateQueries({ queryKey: workspace.listing.scopes.key() });
       void queryClient.invalidateQueries({ queryKey: workspace.listing.children.key() });
+      void queryClient.invalidateQueries({ queryKey: workspace.views.rows.key() });
+      void queryClient.invalidateQueries({ queryKey: workspace.properties.list.key() });
     });
   }
 

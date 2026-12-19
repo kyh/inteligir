@@ -19,7 +19,6 @@ export const blankFileFields = (savedAt: number) =>
     parentId: null,
     kind: "md",
     lang: null,
-    list: null,
     originalName: null,
     originalSha: null,
     ownerId: null,

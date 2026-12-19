@@ -65,14 +65,6 @@ const paneWidth = z
   .number()
   .overwrite((px) => Math.min(SIDEBAR_MAX_WIDTH, Math.max(SIDEBAR_MIN_WIDTH, Math.round(px))));
 
-export const LIST_MIN_WIDTH = 240;
-const LIST_MAX_WIDTH = 720;
-
-export const clampListWidth = (px: number) =>
-  Math.min(LIST_MAX_WIDTH, Math.max(LIST_MIN_WIDTH, Math.round(px)));
-
-const listWidth = z.number().overwrite(clampListWidth);
-
 const TREE_IDS_MAX = 500;
 
 export const WORKSPACE_SORTS = listingSortSchema.options;
@@ -89,7 +81,6 @@ export const devicePrefs = persisted(DEVICE_PREFS, devicePrefsSchema);
 
 export const windowLayoutSchema = z.object({
   workspaceSort: field(listingSortSchema, "saved"),
-  listWidth: field(listWidth, 360),
   panelOpen: field(z.boolean(), false),
   panelWidth: field(paneWidth, 320),
   railOpen: field(z.boolean(), true),

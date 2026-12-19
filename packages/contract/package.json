@@ -43,7 +43,6 @@
     "./workspace/listing-sort": "./src/workspace/listing-sort.ts",
     "./workspace/listing-filter": "./src/workspace/listing-filter.ts",
     "./workspace/workspace-file": "./src/workspace/workspace-file.ts",
-    "./workspace/list-settings": "./src/workspace/list-settings.ts",
     "./workspace/workspace-nodes": "./src/workspace/workspace-nodes.ts",
     "./workspace/workspace-wire": "./src/workspace/workspace-wire.ts",
     "./workspace/order-key": "./src/workspace/order-key.ts",

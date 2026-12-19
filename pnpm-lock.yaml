@@ -916,9 +916,6 @@ importers:
       eve:
         specifier: 'catalog:'
         version: 1.10.0(ai@7.1.1(zod@4.6.7))(next@16.5.1(patch_hash=bbfc1beae5b002d345444c8c206866fc61de2231035ca3cb0c36221781ced08f)(@babel/core@7.29.17(supports-color@8.1.1))(@types/node@26.6.11)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.8(patch_hash=4c603404c60581818ef6d35348ac18c39e0581e83dbc05216b6966588fb7f877)(react@19.2.8))(react@19.2.8))(react@19.2.8)(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
-      lucide-react:
-        specifier: 'catalog:'
-        version: 1.88.0(@types/react@19.2.17)(react@19.2.8)
       negotiator:
         specifier: ^1.1.0
         version: 1.1.0

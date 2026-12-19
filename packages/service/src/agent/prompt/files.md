@@ -32,8 +32,9 @@ text fills in on its own. One whose read `failed` keeps its address and says why
 ## Folders
 
 A page, link or file saved lands in no folder unless it names a `parent`.
-Folders are files too, and only a folder holds other files, folders among them. A folder with list
-settings (`set_list`) shows its files as a list with properties. `organize_files` files into a
+Folders are files too, and only a folder holds other files, folders among them. A folder can keep
+views (`save_view`): a table, board, list, gallery, calendar, timeline or chart of its files,
+filtered, sorted and grouped by their properties. `organize_files` files into a
 folder by its id or by its path (`Reading/Essays`), making the folders a new path needs; it refuses
 a folder filed under itself, and anything filed under a file that is not a folder. Deleting a
 folder deletes the folders under it, and what they held shows in no folder until they come back.

@@ -46,7 +46,6 @@ import {
 import type { FileKind } from "../files/file-kind.ts";
 import { urlKey } from "../files/file-url.ts";
 import { canonicalJson, sameJson } from "../workspace/canonical-json.ts";
-import { renamedProperties } from "../workspace/list-settings.ts";
 import {
   attachmentRefusal,
   fileBlobsOf,
@@ -840,7 +839,6 @@ export const createFakeCell = ({ docs, notices = false }: FakeCellOptions = {}) 
               {
                 ...noteFields(input),
                 kind: input.kind,
-                list: null,
                 ownerId,
               },
               input.blocks,
@@ -914,28 +912,6 @@ export const createFakeCell = ({ docs, notices = false }: FakeCellOptions = {}) 
         related: os.workspace.files.related.handler(({ input }) => related(input.id, input.limit)),
         row: os.workspace.files.row.handler(({ input }) => openRow(input.id)),
         syncBody: os.workspace.files.syncBody.handler(({ input }) => syncBody(input)),
-        setList: os.workspace.files.setList.handler(({ input }) =>
-          once(input.opId, landedSchema, () => {
-            const { fields } = holding(input.id);
-
-            if (fields.kind !== "folder" || fields.deletedAt !== null) {
-              throw new ConflictError();
-            }
-
-            for (const [childId, child] of files) {
-              const renamed = renamedProperties(child.fields.properties, input.renames);
-
-              if (
-                child.fields.parentId === input.id &&
-                !sameJson(renamed, child.fields.properties)
-              ) {
-                landFields(childId, { ...child.fields, properties: renamed });
-              }
-            }
-
-            return landFields(input.id, { ...fields, list: input.list });
-          }),
-        ),
         save: os.workspace.files.save.handler(({ input }) =>
           once(input.opId, savedSchema, () => {
             const article = input.article.map(

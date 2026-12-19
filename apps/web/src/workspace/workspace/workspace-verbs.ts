@@ -1,8 +1,8 @@
 import type { InferClientInputs } from "@orpc/client";
 import type { PropertyOp } from "@repo/contract/workspace/field-ops";
-import type { ListSettings } from "@repo/contract/workspace/workspace-file";
 import { BULK_FILES_MAX } from "@repo/contract/workspace/workspace-wire";
 import type { View } from "@repo/contract/workspace/views";
+import type { PropertySave } from "@repo/contract/workspace/properties";
 import type { V1Client } from "@repo/contract/rpc/v1-contract";
 import { toast } from "@repo/ui/lib/toast";
 import { plural } from "@repo/ui/lib/plural";
@@ -36,6 +36,8 @@ export const useWorkspaceVerbs = () => {
 
   const saveView = useMutation(writes.saveView());
   const removeView = useMutation(writes.removeView());
+  const saveProperty = useMutation(writes.saveProperty());
+  const removeProperty = useMutation(writes.removeProperty());
 
   const containers = () =>
     queryClient.getQueryData(orpc.workspace.listing.scopes.queryKey())?.containers ?? [];
@@ -241,10 +243,9 @@ export const useWorkspaceVerbs = () => {
       });
     },
 
-    createFolder: (name: string, parentId: string | null, list: ListSettings | null = null) => {
+    createFolder: (name: string, parentId: string | null) => {
       writeContainers.mutate({
         id: newId(),
-        list,
         op: "create",
         opId: newId(),
         parentId,
@@ -262,6 +263,22 @@ export const useWorkspaceVerbs = () => {
     },
     saveView: (view: View) => {
       saveView.mutate({ opId: newId(), view });
+    },
+    saveProperty: (save: PropertySave) => {
+      const input: Parameters<typeof saveProperty.mutate>[0] = {
+        name: save.name,
+        opId: newId(),
+        property: save.property,
+      };
+
+      if (save.renamedOptions !== undefined) {
+        input.renamedOptions = [...save.renamedOptions];
+      }
+
+      saveProperty.mutate(input);
+    },
+    removeProperty: (name: string) => {
+      removeProperty.mutate({ name, opId: newId() });
     },
     renameFolder: (parentId: string, name: string) => {
       const held = containers().find((container) => container.id === parentId);

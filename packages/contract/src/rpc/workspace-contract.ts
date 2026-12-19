@@ -6,8 +6,6 @@ import { propertyOpSchema } from "../workspace/field-ops.ts";
 import {
   importedFieldsSchema,
   workspaceFileFieldsSchema,
-  LIST_PROPERTIES_MAX,
-  listSettingsSchema,
   propertyKeySchema,
   shaSchema,
 } from "../workspace/workspace-file.ts";
@@ -421,11 +419,6 @@ const filesContract = {
   createFolder: quotaChange
     .input(
       z.strictObject({
-        list: listSettingsSchema
-          .optional()
-          .describe(
-            "Properties for the folder's files and the select its list view groups them by, as set_list takes them. Omit it for a plain folder.",
-          ),
         opId,
         parent: parentTargetSchema
           .optional()
@@ -541,25 +534,6 @@ const filesContract = {
       }),
     )
     .output(z.object({ seq: seqSchema })),
-
-  setList: fileChange
-    .input(
-      z.strictObject({
-        id: idSchema.describe(`The folder whose list settings change: ${FILE_ID}.`),
-        list: listSettingsSchema.describe(
-          `The folder's whole list settings, replacing what it has: its properties, up to ${String(LIST_PROPERTIES_MAX)}, each {"name", "type"} with type text, url or select, a select also with "options" [{"name": ...}]; and groupBy, a select property's name to group the list by, or null. read_file answers the folder's list settings as they are now.`,
-        ),
-        opId,
-        renames: z
-          .array(z.strictObject({ from: propertyKeySchema, to: propertyKeySchema }))
-          .max(LIST_PROPERTIES_MAX)
-          .default([])
-          .describe(
-            'Properties renamed, each {"from": old name, "to": new name}, so the values the folder\'s files hold move to the new name; omit it when none is renamed. A property left out of the settings keeps its values on the files, hidden.',
-          ),
-      }),
-    )
-    .output(landed),
 
   syncBody: existing.input(bodySyncInputSchema).output(bodySyncedSchema),
 

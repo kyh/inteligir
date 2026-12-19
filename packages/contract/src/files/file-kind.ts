@@ -75,7 +75,6 @@ interface KindHeld {
   readonly kind: FileKind;
   readonly url: string | null;
   readonly originalSha: string | null;
-  readonly list: object | null;
 }
 
 export const kindHolds = (fields: KindHeld) => {
@@ -84,8 +83,7 @@ export const kindHolds = (fields: KindHeld) => {
   const proofs = KIND_PARTS.filter((part) => holds[part] === "proves");
 
   return (KIND_PARTS.every((part) => !held[part] || holds[part] !== "never") &&
-    (proofs.length === 0 || proofs.some((part) => held[part])) &&
-    (fields.list === null || fields.kind === "folder")) satisfies boolean;
+    (proofs.length === 0 || proofs.some((part) => held[part]))) satisfies boolean;
 };
 
 export const blobKindOfMime = (mime: string) => {

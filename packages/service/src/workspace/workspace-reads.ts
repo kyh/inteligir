@@ -177,7 +177,6 @@ export const readFileView = async (
       description: fields.description,
       parentId: fields.parentId,
       kind: fields.kind,
-      list: fields.list ?? undefined,
       ownerId: fields.ownerId,
       pinned: fields.pinnedAt !== null,
       properties: detailed ? fields.properties : undefined,

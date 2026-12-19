@@ -9,7 +9,6 @@ import type { WorkspaceBlock } from "../workspace/workspace-nodes.ts";
 import type { View } from "../workspace/views.ts";
 import type { V1Client } from "../rpc/v1-contract.ts";
 import { isOrpcError } from "../rpc/v1-errors.ts";
-import { NEW_LIST } from "../workspace/list-settings.ts";
 import { paragraph } from "./workspace-files.test-utils.ts";
 
 type Workspace = V1Client["workspace"];
@@ -336,67 +335,6 @@ export const cellConformance = (withHost: WithHost) => {
         assert.strictEqual(await attempt(folder), "CONFLICT");
         assert.strictEqual(await attempt(attached.id), "CONFLICT");
         assert.strictEqual(await attempt(newId()), "NOT_FOUND");
-      });
-    });
-
-    it("gives a folder list settings, renames a property across what it holds, and refuses list settings on anything but a folder", async () => {
-      await withLaptop(async ({ workspace, newId }) => {
-        const list = newId();
-
-        const make = async (id: string, kind: "folder" | "md", parentId: string | null) =>
-          await workspace.files.create({
-            blocks: [],
-            id,
-            kind,
-            parentId,
-            savedAt: 1,
-            title: kind,
-          });
-
-        const made = await make(list, "folder", null);
-        assert.strictEqual(made.file.fields.list, null);
-        const listed = await workspace.files.setList({ id: list, list: NEW_LIST });
-        assert.partialDeepStrictEqual(listed.file.fields.list, { groupBy: "Status" });
-        const task = newId();
-        await make(task, "md", list);
-        await workspace.write({
-          fileId: task,
-          ops: [{ key: "Status", op: "property", value: "Done" }],
-        });
-
-        const renamed = await workspace.files.setList({
-          id: list,
-          list: {
-            groupBy: "Stage",
-            properties: [
-              {
-                name: "Stage",
-                options: [{ name: "To do" }, { name: "Done" }],
-                type: "select",
-              },
-              { name: "Link", type: "url" },
-            ],
-          },
-          renames: [{ from: "Status", to: "Stage" }],
-        });
-
-        assert.strictEqual(renamed.file.fields.list?.groupBy, "Stage");
-        assert.partialDeepStrictEqual(await workspace.files.get({ id: task }), {
-          fields: { properties: { Stage: "Done" } },
-        });
-
-        assert.strictEqual(
-          await codeOf(
-            workspace.files.setList({ id: task, list: { groupBy: null, properties: [] } }),
-          ),
-          "CONFLICT",
-        );
-        assert.strictEqual(
-          await codeOf(
-            workspace.files.setList({ id: newId(), list: { groupBy: null, properties: [] } }),
-          ),
-          "NOT_FOUND",
-        );
       });
     });
 

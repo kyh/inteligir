@@ -123,6 +123,8 @@ export const InfoTab = ({ fileId }: { fileId: string }) => {
   const writes = useWorkspaceWrites();
   const pin = useMutation(writes.organize("That couldn't be pinned."));
   const writeFields = useMutation(writes.writeFields());
+  const saveProperty = useMutation(writes.saveProperty());
+  const defs = useQuery(queries.properties()).data?.properties ?? [];
   const refresh = useMutation(writes.refresh());
   const { orpc } = usePageWorkspace().wire;
   const file = useQuery(queries.file(fileId));
@@ -190,8 +192,12 @@ export const InfoTab = ({ fileId }: { fileId: string }) => {
             <PropertiesPanel
               key={id}
               properties={fields.properties}
+              defs={defs}
               onWrite={(op) => {
                 writeFields.mutate({ fileId: id, opId: crypto.randomUUID(), ops: [op] });
+              }}
+              onMake={(property) => {
+                saveProperty.mutate({ name: property.name, opId: crypto.randomUUID(), property });
               }}
             />
           ) : null}

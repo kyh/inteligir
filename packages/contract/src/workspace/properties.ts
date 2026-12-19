@@ -12,7 +12,7 @@ import type { PropertyValue } from "./workspace-file.ts";
  * these definitions say what a value of each name may be.
  */
 
-const PROPERTY_TYPES = [
+export const PROPERTY_TYPES = [
   "text",
   "number",
   "select",

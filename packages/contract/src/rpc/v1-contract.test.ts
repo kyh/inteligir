@@ -340,7 +340,6 @@ describe("the workspace's wire", () => {
         parentId: null,
         kind: "md",
         lang: null,
-        list: null,
         originalName: null,
         originalSha: null,
         ownerId: null,

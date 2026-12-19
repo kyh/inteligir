@@ -43,6 +43,8 @@ const spyVerbs = () => {
     removeView: mock.fn<WorkspaceVerbs["removeView"]>(),
     saveLinks: mock.fn<WorkspaceVerbs["saveLinks"]>(),
     saveView: mock.fn<WorkspaceVerbs["saveView"]>(),
+    saveProperty: mock.fn<WorkspaceVerbs["saveProperty"]>(),
+    removeProperty: mock.fn<WorkspaceVerbs["removeProperty"]>(),
     setProperty: mock.fn<WorkspaceVerbs["setProperty"]>(async () => {
       await Promise.reject(new Error("The cell refused it."));
     }),

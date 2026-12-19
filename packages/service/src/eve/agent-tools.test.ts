@@ -109,22 +109,32 @@ const idOf = (answer: JsonValue) =>
   z.object({ file: z.object({ id: z.string() }) }).parse(answer).file.id;
 
 dbSuite("the agent reaches what the workspace's screens do", () => {
-  it("makes a list, sets its properties and the values its notes hold, in one batch", async () => {
+  it("makes a folder with a board view, and sets the values its notes hold, in one batch", async () => {
     const { run } = await agentTurn();
-    const listId = idOf(await run("create_folder", { title: "Reading" }));
+    const folderId = idOf(await run("create_folder", { title: "Reading" }));
 
-    await run("set_list", {
-      id: listId,
-      list: {
-        groupBy: "Stage",
-        properties: [
-          { name: "Stage", options: [{ name: "Next" }, { name: "Read" }], type: "select" },
+    await run("save_property", {
+      name: "Stage",
+      property: {
+        name: "Stage",
+        options: [
+          { color: "gray", name: "Next" },
+          { color: "green", name: "Read" },
         ],
+        type: "select",
+      },
+    });
+    await run("save_view", {
+      view: {
+        groupBy: { property: "Stage" },
+        layout: "board",
+        name: "Board",
+        source: { folderId, kind: "folder" },
       },
     });
 
-    const first = idOf(await run("create_note", { markdown: "One", parent: { id: listId } }));
-    const second = idOf(await run("create_note", { markdown: "Two", parent: { id: listId } }));
+    const first = idOf(await run("create_note", { markdown: "One", parent: { id: folderId } }));
+    const second = idOf(await run("create_note", { markdown: "Two", parent: { id: folderId } }));
 
     await run("organize_files", {
       ids: [first, second],
@@ -138,11 +148,14 @@ dbSuite("the agent reaches what the workspace's screens do", () => {
 
     assert.deepStrictEqual(read.fields.properties, { Stage: "Read" });
 
-    const list = z
-      .object({ fields: z.object({ list: z.object({ groupBy: z.string().nullable() }) }) })
-      .parse(await run("read_file", { id: listId }));
+    const properties = z
+      .object({ properties: z.array(z.object({ name: z.string(), type: z.string() })) })
+      .parse(await run("list_properties", {}));
 
-    assert.strictEqual(list.fields.list.groupBy, "Stage");
+    assert.deepStrictEqual(
+      properties.properties.map(({ name, type }) => `${name} ${type}`),
+      ["Stage select", "Owner text"],
+    );
   });
 
   it("lists Deleted, restores from it and deletes forever only what is there", async () => {

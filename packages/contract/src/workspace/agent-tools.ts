@@ -24,7 +24,6 @@ export const WORKSPACE_TOOLS = {
   save_view: "repeatableChange",
   search_workspace: "read",
   set_filing_rules: "repeatableChange",
-  set_list: "change",
 } as const;
 
 export type WorkspaceToolName = keyof typeof WORKSPACE_TOOLS;

@@ -1,4 +1,3 @@
-import { NEW_LIST } from "@repo/contract/workspace/list-settings";
 import { saveFolderOf } from "@repo/client/workspace-labels";
 import { isWebUrl } from "@repo/contract/files/file-url";
 import { confirm } from "@repo/ui/lib/confirm";
@@ -17,12 +16,36 @@ import { targetCount } from "./workspace-selection.ts";
 import type { Target } from "./workspace-selection.ts";
 import type { WorkspaceVerbs } from "./workspace-verbs.ts";
 import { newId } from "../cloud/new-id.ts";
-import type { View } from "@repo/contract/workspace/views";
+import type { View, ViewSource } from "@repo/contract/workspace/views";
 import { siteKeyOf } from "@repo/contract/workspace/listing-filter";
 import type { ListingFilter } from "@repo/contract/workspace/listing-filter";
 import type { PropertyOp } from "@repo/contract/workspace/field-ops";
+import { newDef } from "@repo/contract/workspace/properties";
+import type { PropertyDef, PropertyType } from "@repo/contract/workspace/properties";
+import { propertyKeySchema } from "@repo/contract/workspace/workspace-file";
 
 const DELETE_ASKS_OVER = 50;
+
+// A new type keeps the options it can: a select turned status keeps its names and colours.
+const retyped = (def: PropertyDef, type: PropertyType) => {
+  const options = "options" in def ? def.options.map(({ color, name }) => ({ color, name })) : [];
+
+  if (options.length === 0) {
+    return newDef(def.name, type);
+  }
+
+  if (type === "status") {
+    return {
+      name: def.name,
+      options: options.map((option) => ({ ...option, group: "todo" as const })),
+      type,
+    } satisfies PropertyDef;
+  }
+
+  return type === "select" || type === "multi_select"
+    ? ({ name: def.name, options, type } satisfies PropertyDef)
+    : newDef(def.name, type);
+};
 
 interface CommandPorts {
   readonly goes: Pick<
@@ -44,8 +67,6 @@ interface CommandPorts {
 }
 
 const FOLDER_NAME = { initial: "", label: "Folder name" };
-
-const LIST_NAME = { initial: "", label: "List name" };
 
 const refuseSite = (typed: string) =>
   siteKeyOf(typed) === null ? "Type a site like github.com" : null;
@@ -152,13 +173,6 @@ export const workspaceCommands = ({ goes, queryClient, verbs, wire, frame }: Com
         verbs.createFolder(name, parentId);
       }
     }),
-    newList: press(async (parentId: string | null) => {
-      const name = await askName({ ...LIST_NAME, confirm: "Create", title: "New list" });
-
-      if (name !== null) {
-        verbs.createFolder(name, parentId, NEW_LIST);
-      }
-    }),
     newNote: () => {
       goes.openFile(verbs.createNote(into()));
     },
@@ -215,7 +229,94 @@ export const workspaceCommands = ({ goes, queryClient, verbs, wire, frame }: Com
         verbs.renameFolder(parentId, next);
       }
     }),
-    removeView: verbs.removeView,
+    addView: (source: ViewSource) => {
+      const view = {
+        chart: null,
+        columns: [],
+        dateBy: null,
+        filter: { match: "all", rules: [] },
+        groupBy: null,
+        id: newId(),
+        layout: "table",
+        name: "Table",
+        sorts: [],
+        source,
+      } satisfies View;
+
+      verbs.saveView(view);
+      goes.showView(view);
+    },
+    changeView: verbs.saveView,
+    renameView: press(async (view: View) => {
+      const name = await askName({
+        confirm: "Rename",
+        initial: view.name,
+        label: "View name",
+        title: "Rename view",
+      });
+
+      if (name !== null && name !== view.name) {
+        verbs.saveView({ ...view, name });
+      }
+    }),
+    removeView: press(async (view: View) => {
+      const sure = await confirm({
+        body: "Its files stay where they are.",
+        confirmLabel: "Delete view",
+        destructive: true,
+        title: `Delete the view “${view.name}”?`,
+      });
+
+      if (sure) {
+        verbs.removeView(view.id);
+        goes.showScope(
+          view.source.kind === "all"
+            ? view.source
+            : { kind: "parent", parentId: view.source.folderId },
+        );
+      }
+    }),
+    saveProperty: verbs.saveProperty,
+    renameProperty: press(async (def: PropertyDef) => {
+      const name = await askName({
+        confirm: "Rename",
+        initial: def.name,
+        label: "Property name",
+        refuse: (typed) =>
+          propertyKeySchema.safeParse(typed).success ? null : "No property can take that name.",
+        title: "Rename property",
+      });
+
+      if (name !== null && name !== def.name) {
+        verbs.saveProperty({ name: def.name, property: { ...def, name } });
+      }
+    }),
+    retypeProperty: press(async (def: PropertyDef, type: PropertyType) => {
+      const sure = await confirm({
+        body: "Values that can't be read as the new type are cleared.",
+        confirmLabel: "Change type",
+        title: `Change the type of “${def.name}”?`,
+      });
+
+      if (sure) {
+        verbs.saveProperty({ name: def.name, property: retyped(def, type) });
+      }
+    }),
+    removeProperty: press(async (name: string) => {
+      const sure = await confirm({
+        body: "Every file loses its value for it.",
+        confirmLabel: "Delete property",
+        destructive: true,
+        title: `Delete the property “${name}”?`,
+      });
+
+      if (sure) {
+        verbs.removeProperty(name);
+      }
+    }),
+    setProperty: (fileId: string, op: PropertyOp) => {
+      void verbs.setProperty(fileId, op).catch(() => null);
+    },
     restore: press(verbs.restore),
     save: (payload: CapturePayload) => {
       for (const sentence of payload.refused) {
@@ -276,6 +377,7 @@ export const workspaceCommands = ({ goes, queryClient, verbs, wire, frame }: Com
       };
 
       verbs.saveView(view);
+      goes.showView(view);
     }),
     showFilter: goes.showFilter,
     showKind: goes.showKind,

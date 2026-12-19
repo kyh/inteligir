@@ -3,7 +3,6 @@ import { describe, it } from "node:test";
 
 import { fileFields, noteFields, stubFields } from "../workspace/file-makes.ts";
 import type { WorkspaceFileFields } from "../workspace/workspace-file.ts";
-import { NEW_LIST } from "../workspace/list-settings.ts";
 import {
   bytesFolderPath,
   COVERS_DIR,
@@ -99,7 +98,6 @@ describe("what a kind holds", () => {
     ["a link a fill found to be a pdf", { ...pdf, url: URL }],
     ["a video with its address and its file", { ...fileOf("a.mp4", "video/mp4"), url: URL }],
     ["a folder", { ...note, kind: "folder" }],
-    ["a folder with list settings", { ...note, kind: "folder", list: NEW_LIST }],
   ] satisfies [string, WorkspaceFileFields][]) {
     it(`takes ${name}`, () => {
       assert.strictEqual(kindHolds(fields), true);
@@ -113,8 +111,6 @@ describe("what a kind holds", () => {
     ["a pdf with no file", { ...link, kind: "pdf" }],
     ["an image with no file", { ...note, kind: "image" }],
     ["a note with a file", { ...pdf, kind: "md" }],
-    ["a note with a list's settings", { ...note, list: NEW_LIST }],
-    ["a link with a list's settings", { ...link, list: NEW_LIST }],
     ["a folder with an address", { ...note, kind: "folder", url: URL }],
     ["a folder with a file", { ...pdf, kind: "folder" }],
   ] satisfies [string, WorkspaceFileFields][]) {
