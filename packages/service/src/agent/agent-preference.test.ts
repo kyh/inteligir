@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { agentPreference, agentUsage } from "@repo/db/agent-schema";
+import { agentUsage } from "@repo/db/agent-schema";
 import { db } from "@repo/db/drizzle-client";
 import { dbSuite } from "@repo/db/test-database";
 import { and, eq } from "drizzle-orm";
@@ -16,7 +16,6 @@ import { personalLibrary } from "../test-support/library.fixture.ts";
 import { caughtUp, readStream, shownOf } from "../test-support/thread-reads.test-utils.ts";
 import type { LibraryWriter } from "../library/library-store.ts";
 import { filingRulesFor } from "./agent-preference.ts";
-import { ownModelKey } from "./model-key.ts";
 import { sendToAgent, setAgentEnabled } from "./agent-sessions.ts";
 import { threadOf } from "./agent-threads.ts";
 import type { AgentRuntime } from "./runtime.ts";
@@ -78,30 +77,6 @@ dbSuite("the person's standing with the built-in agent", () => {
       "Filing rules: none",
       "Filing rules: File birds under Birds.",
     ]);
-  });
-
-  it("keeps the person's own key sealed, answers only its last four, and lets it go", async () => {
-    const { accountId, library } = await personalLibrary();
-    const key = `sk-ant-api03-${"x".repeat(36)}wxyz`;
-    assert.deepStrictEqual(await library.agent.modelKey(), { hint: null });
-    assert.deepStrictEqual(await library.agent.setModelKey({ key: ` ${key} ` }), {
-      hint: "wxyz",
-    });
-    assert.deepStrictEqual(await library.agent.modelKey(), { hint: "wxyz" });
-    assert.strictEqual(await ownModelKey(accountId), key);
-
-    const [stored] = await db
-      .select({ sealed: agentPreference.modelKey })
-      .from(agentPreference)
-      .where(eq(agentPreference.accountId, accountId));
-
-    assert.ok(!(stored?.sealed ?? "").includes("sk-ant"));
-
-    assert.deepStrictEqual(await library.agent.setModelKey({ key: null }), { hint: null });
-    assert.strictEqual(await ownModelKey(accountId), null);
-    await assert.rejects(library.agent.setModelKey({ key: "not-a-key" }), {
-      code: "BAD_REQUEST",
-    });
   });
 
   it("switches through its row, keeping the rules", async () => {

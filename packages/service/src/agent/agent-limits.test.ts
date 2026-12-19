@@ -21,8 +21,6 @@ import { deleteAgentThread, sendToAgent } from "./agent-sessions.ts";
 import { threadOf } from "./agent-threads.ts";
 import type { AgentRuntime } from "./runtime.ts";
 
-const OWN_KEY = `sk-ant-api03-${"k".repeat(40)}`;
-
 const CREATE_NOTE = 'call create_note {"markdown":"Water the garden.","title":"Garden"}';
 
 let platform: FakeAgentPlatform;
@@ -144,30 +142,6 @@ dbSuite("the built-in agent's limits", () => {
       code: "AGENT_BUDGET",
     });
     assert.partialDeepStrictEqual(await library.agent.status(), { turnsLeft: 0 });
-  });
-
-  it("charges the account no dollars for a model call on the person's own key, and lifts the day's turns", async () => {
-    const { accountId, library } = await personalLibrary();
-    await library.agent.setModelKey({ key: OWN_KEY });
-    const threadId = await turnIn(accountId, `${CREATE_NOTE}\ntokens 60000`);
-
-    const shown = await shownIn(library, threadId);
-    assert.partialDeepStrictEqual(shown.at(-1), { reason: "done", type: "turn.ended" });
-
-    const spent = await db
-      .select({ cost: agentUsage.costMicroUsd, kind: agentUsage.kind })
-      .from(agentUsage)
-      .where(eq(agentUsage.accountId, accountId));
-
-    assert.ok(spent.some(({ kind }) => kind === "model"));
-    assert.strictEqual(
-      spent.every(({ cost }) => cost === 0),
-      true,
-    );
-    assert.partialDeepStrictEqual(await library.agent.status(), { turnsLeft: 199 });
-
-    await library.agent.setModelKey({ key: null });
-    assert.partialDeepStrictEqual(await library.agent.status(), { turnsLeft: 1 });
   });
 
   it("stops a turn at its 21st model call, after its 20th step", async () => {

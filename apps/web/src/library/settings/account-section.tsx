@@ -1,6 +1,6 @@
 import { showRefusal } from "../cloud/show-refusal.ts";
 import { SIGN_IN_CODE_LENGTH } from "@repo/contract/account/account-schema";
-import { FILING_RULES_MAX, modelKeySchema } from "@repo/contract/library/library-wire";
+import { FILING_RULES_MAX } from "@repo/contract/library/library-wire";
 import { Button } from "@repo/ui/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@repo/ui/components/dialog";
 import { Input } from "@repo/ui/components/input";
@@ -166,105 +166,6 @@ const AgentRow = () => {
           </span>
         </Row>
       )}
-    </CellAnswer>
-  );
-};
-
-const ModelKeyRow = () => {
-  const { orpc } = usePageLibrary().wire;
-  const queryClient = useQueryClient();
-  const held = useQuery(orpc.library.agent.modelKey.queryOptions({ staleTime: ACCOUNT_FRESH_MS }));
-  const [typed, setTyped] = useState("");
-  const [wrong, setWrong] = useState<string | null>(null);
-
-  const save = useMutation(
-    orpc.library.agent.setModelKey.mutationOptions({
-      onError: showRefusal("Your key couldn't be saved."),
-      onSuccess: async (data) => {
-        setTyped("");
-        toast.success(
-          data.hint === null
-            ? "Removed. The agent runs on the daily allowance again."
-            : "Saved. The agent's next answer runs on your key.",
-        );
-        await Promise.all([
-          queryClient.invalidateQueries({ queryKey: orpc.library.agent.status.key() }),
-          queryClient.invalidateQueries({ queryKey: orpc.library.agent.modelKey.key() }),
-        ]);
-      },
-    }),
-  );
-
-  return (
-    <CellAnswer query={held} failed="Your key couldn't be read.">
-      {(data) =>
-        data.hint === null ? (
-          <Row
-            label="Your Anthropic key"
-            description="Optional. With your own key the agent answers up to 200 turns a day, billed to your Anthropic account."
-            stacked
-          >
-            <form
-              className="flex flex-col gap-1"
-              onSubmit={(event) => {
-                event.preventDefault();
-                const parsed = modelKeySchema.safeParse(typed);
-
-                if (parsed.success) {
-                  setWrong(null);
-                  save.mutate({ key: parsed.data });
-                } else {
-                  setWrong(parsed.error.issues[0]?.message ?? "That key can't be read.");
-                }
-              }}
-            >
-              <div className="flex gap-2">
-                <Input
-                  type="password"
-                  aria-label="Anthropic key"
-                  autoComplete="off"
-                  placeholder="sk-ant-…"
-                  value={typed}
-                  onChange={(event) => {
-                    setTyped(event.target.value);
-                    setWrong(null);
-                  }}
-                />
-                <Button
-                  type="submit"
-                  variant="secondary"
-                  disabled={typed.trim() === "" || save.isPending}
-                >
-                  Save
-                </Button>
-              </div>
-              {wrong === null ? null : (
-                <span className="text-caption text-destructive" role="alert">
-                  {wrong}
-                </span>
-              )}
-            </form>
-          </Row>
-        ) : (
-          <Row
-            label="Your Anthropic key"
-            description="The agent runs on your key, up to 200 turns a day, billed to your Anthropic account."
-          >
-            <span className="flex items-center gap-2">
-              <span className="text-muted-foreground">Ending …{data.hint}</span>
-              <Button
-                variant="secondary"
-                disabled={save.isPending}
-                onClick={() => {
-                  save.mutate({ key: null });
-                }}
-              >
-                Remove
-              </Button>
-            </span>
-          </Row>
-        )
-      }
     </CellAnswer>
   );
 };
@@ -501,7 +402,6 @@ export const AccountSection = () => {
       </Section>
       <Section id="agent" title="Agent">
         <AgentRow />
-        <ModelKeyRow />
         <FilingRulesRow />
       </Section>
     </>

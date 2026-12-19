@@ -9,7 +9,6 @@ import {
   setAgentEnabled,
 } from "./agent-sessions.ts";
 import { listThreads } from "./agent-threads.ts";
-import { modelKeyAnswerSchema, heldKeyHint, writeModelKey } from "./model-key.ts";
 import { followThread } from "./relay.ts";
 import { deploymentAgentRuntime } from "./runtime.ts";
 
@@ -23,9 +22,6 @@ export const agentReadRows = {
   ),
   list: reading.agent.list.handler(
     async ({ context, input }) => await listThreads(context.library.accountId, input),
-  ),
-  modelKey: reading.agent.modelKey.handler(
-    async ({ context }) => await heldKeyHint(context.library.accountId),
   ),
   rules: reading.agent.rules.handler(async ({ context }) => ({
     rules: await readFilingRules(context.library.accountId),
@@ -51,15 +47,6 @@ export const agentWriteRows = {
   setEnabled: writing.agent.setEnabled.handler(
     async ({ context, input }) =>
       await setAgentEnabled(deploymentAgentRuntime(), context.library, input),
-  ),
-  setModelKey: writing.agent.setModelKey.handler(async ({ context, input }) =>
-    answer(
-      await writeLibrary(
-        context.library,
-        { answer: modelKeyAnswerSchema, opId: input.opId },
-        async (scope) => await writeModelKey(scope, input.key),
-      ),
-    ),
   ),
   setRules: writing.agent.setRules.handler(async ({ context, input }) =>
     answer(

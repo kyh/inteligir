@@ -478,10 +478,6 @@ Nothing drives the phone headless; check these by hand.
   allowed `inteligir tools` lists the tools and `inteligir search_library
   query=…` answers JSON; Disconnect in Settings makes the next call ask for a
   sign-in.
-- **Your own Anthropic key**, on a deployment with the gateway: saved in
-  Settings › Account, the agent answers, Settings shows 199 turns left after
-  one, and the turn's tokens appear on that key's Anthropic console, not the
-  team's; a revoked key's next turn fails, and Remove brings back the allowance.
 - **A PDF item**, in Chrome, Safari and the Mac app: its pages draw sharp at
   the window's width, their words select and copy, and Download saves it under
   the name it was added with. Edit text, click a line, change a word, Save: the
@@ -536,8 +532,7 @@ Nothing drives the phone headless; check these by hand.
   a row in the sidebar sheet and it closes. Drag the list column's edge,
   interrupt the drag: hover doesn't resize. Cmd-A then Delete on a part-read
   scope: a running line, then the count.
-- **Settings rows**: with a conversation running, save an Anthropic key: Remove
-  is pressable at once. Delete account, then Send a new code: the field and
+- **Settings rows**: Delete account, then Send a new code: the field and
   digits stay. A zip of a few hundred files in Import counts Uploaded N of M.
 
 ### The connector

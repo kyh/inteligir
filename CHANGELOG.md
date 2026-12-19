@@ -4,6 +4,10 @@ What changed in Inteligir (the Mac app, the iPhone app, the browser extension an
 
 ## Unreleased
 
+### Removed
+
+- **Your own Anthropic key is gone from Settings › Agent.** The agent runs on the daily allowance. To use your own Claude plan, connect Claude to Inteligir as an assistant.
+
 ### Fixed
 
 - **Renaming an item while deleting a saved view updates both** when the changes finish saving.
