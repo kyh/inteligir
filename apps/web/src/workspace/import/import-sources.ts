@@ -11,10 +11,10 @@ interface ImportPick {
 
 export const IMPORT_PICKS: Readonly<Record<ImportSource, ImportPick>> = {
   markdown: {
-    accept: ".zip,application/zip",
-    hint: "Markdown files in a zip, their folders kept.",
-    label: "Import a zip of notes…",
-    title: "A zip of notes",
+    accept: ".zip,.md,.markdown,.csv,.html,.htm",
+    hint: "A zip of a folder of notes, or a workspace export, with its folders, folder notes and attachments kept. Or one Markdown, CSV or web page file: a CSV becomes a folder with a note for each row.",
+    label: "Import notes or files…",
+    title: "Notes and files",
   },
   raindrop: {
     accept: ".csv,text/csv",

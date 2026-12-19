@@ -6,10 +6,11 @@ import { file, fileBlob, purgedFile } from "@repo/db/workspace-schema";
 import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 
-import { parentOfTarget } from "./workspace-parents.ts";
+import { heldFolderAt, parentOfTarget } from "./workspace-parents.ts";
+import { readFile } from "./workspace-rows.ts";
 import { mintWorkspaceId } from "./workspace-ids.ts";
 import { restoreDeleted } from "./workspace-files.ts";
-import { landNewFiles } from "./workspace-landing.ts";
+import { landFile, landNewFiles } from "./workspace-landing.ts";
 import type { NewFile } from "./workspace-landing.ts";
 import type { WriteScope } from "./workspace-store.ts";
 import { anyOf } from "./set-sql.ts";
@@ -134,8 +135,50 @@ const heldIds = async (scope: WriteScope, made: readonly NewImported[]) => {
   return new Set(rows.map((row) => row.id)) satisfies Set<string>;
 };
 
-const landNew = async (scope: WriteScope, made: readonly NewImported[]) => {
-  const held = await heldIds(scope, made);
+const folderPathOf = ({ fields, folder }: NewImported) =>
+  folder === null ? fields.title : `${folder}/${fields.title}`;
+
+/**
+ * A folder's note whose folder the workspace already has becomes that folder's note, where the
+ * folder has none yet, instead of a second folder of the same name.
+ */
+const landOnHeldFolders = async (scope: WriteScope, made: readonly NewImported[]) => {
+  const landed = { alreadySaved: 0, added: 0 };
+  const rest: NewImported[] = [];
+
+  for (const each of made) {
+    const heldId =
+      each.fields.kind === "folder" ? await heldFolderAt(scope, folderPathOf(each)) : null;
+
+    const before = heldId === null ? null : await readFile(scope.tx, scope.accountId, heldId);
+
+    if (before === null) {
+      rest.push(each);
+    } else if (before.card.words > 0 || each.blocks.length === 0) {
+      landed.alreadySaved += 1;
+    } else {
+      await landFile(scope, {
+        before,
+        body: each.blocks,
+        fields: before.fields,
+        fileId: before.id,
+      });
+      landed.added += 1;
+    }
+  }
+
+  return { landed, rest };
+};
+
+const landNew = async (scope: WriteScope, asked: readonly NewImported[]) => {
+  const held = await heldIds(scope, asked);
+
+  const onHeld = await landOnHeldFolders(
+    scope,
+    asked.filter(({ id }) => !held.has(id)),
+  );
+
+  const made = [...asked.filter(({ id }) => held.has(id)), ...onHeld.rest];
   const seen = new Set<string>();
 
   const fresh = made.filter(({ id }) => {
@@ -169,8 +212,8 @@ const landNew = async (scope: WriteScope, made: readonly NewImported[]) => {
   const urlHeld = refusals.filter((refusal) => refusal.kind === "url-held").length;
 
   return {
-    added: outcomes.length - refusals.length,
-    alreadySaved: made.length - fresh.length + urlHeld,
+    added: outcomes.length - refusals.length + onHeld.landed.added,
+    alreadySaved: made.length - fresh.length + urlHeld + onHeld.landed.alreadySaved,
     unreadable: refusals.length - urlHeld,
   };
 };

@@ -187,7 +187,7 @@ describe("a zip of notes read on the device", () => {
     const alpha = titled(workspace.files, "Alpha");
     const beta = titled(workspace.files, "Beta");
     assert.partialDeepStrictEqual(alpha, {
-      fields: { properties: { tags: ["project"] } },
+      fields: { properties: { Tags: ["project"] } },
       folder: "Notes",
     });
     const alphaText = JSON.stringify(alpha.blocks);
@@ -319,6 +319,81 @@ describe("a zip of notes read on the device", () => {
       kind: "failed",
       message: NOT_A_ZIP,
     });
+  });
+});
+
+const NOTION_ID = "0123456789abcdef0123456789abcdef";
+
+const idOf = (name: string) => `${name} ${NOTION_ID}`;
+
+describe("folders, tables and lone files read on the device", () => {
+  it("lands a folder's note as the folder itself, inside it or beside it, before what it holds", async () => {
+    const workspace = fakeCell();
+
+    const zip = await zipOf({
+      "Trips/Rome.md": encoder.encode("Pasta.\n"),
+      "Trips/Trips.md": encoder.encode("Where we go.\n"),
+      "Work.md": encoder.encode("---\ntags: [job]\n---\nWhat I do.\n"),
+      "Work/Plan.md": encoder.encode("The plan.\n"),
+    });
+
+    await read(workspace.cell, zip, "markdown");
+    const trips = titled(workspace.files, "Trips");
+    const work = titled(workspace.files, "Work");
+    assert.partialDeepStrictEqual(trips, { fields: { kind: "folder" }, folder: null });
+    assert.partialDeepStrictEqual(work, {
+      fields: { kind: "folder", properties: { Tags: ["job"] } },
+      folder: null,
+    });
+    assert.ok(JSON.stringify(trips.blocks).includes("Where we go."));
+    assert.partialDeepStrictEqual(titled(workspace.files, "Rome"), { folder: "Trips" });
+    assert.partialDeepStrictEqual(titled(workspace.files, "Plan"), { folder: "Work" });
+    const order = [...workspace.files.values()].map((file) => file.fields.title);
+    assert.ok(order.indexOf("Trips") < order.indexOf("Rome"));
+    assert.ok(order.indexOf("Work") < order.indexOf("Plan"));
+  });
+
+  it("drops an exported workspace's ids, and lands a table's rows as its pages' properties", async () => {
+    const workspace = fakeCell();
+    const tasks = `${idOf("Projects")}/${idOf("Tasks")}`;
+
+    const zip = await zipOf({
+      [`${idOf("Projects")}.md`]: encoder.encode("# Projects\n\nAll of them.\n"),
+      [`${tasks}.csv`]: encoder.encode('Name,Status,Tags\nWrite docs,Done,"a, b"\n'),
+      [`${tasks}/${idOf("Write docs")}.md`]: encoder.encode(
+        "# Write docs\n\nStatus: Done\nTags: a, b\n\nThe body.\n",
+      ),
+    });
+
+    await read(workspace.cell, zip, "markdown");
+    assert.partialDeepStrictEqual(titled(workspace.files, "Projects"), {
+      fields: { kind: "folder" },
+    });
+    const row = titled(workspace.files, "Write docs");
+    assert.partialDeepStrictEqual(row, {
+      fields: { properties: { Status: "Done", Tags: ["a", "b"] } },
+      folder: "Projects/Tasks",
+    });
+    const body = JSON.stringify(row.blocks);
+    assert.ok(body.includes("The body."));
+    assert.ok(!body.includes("Status: Done"));
+  });
+
+  it("lands a lone table as a folder with a note for each row, and a lone note or page as itself", async () => {
+    const workspace = fakeCell();
+    const books = new File(["Title,Author,Read\nDune,Herbert,yes\nEmma,Austen,\n"], "Books.csv");
+    await read(workspace.cell, books, "markdown");
+    assert.partialDeepStrictEqual(titled(workspace.files, "Dune"), {
+      fields: { properties: { Author: "Herbert", Read: "yes" } },
+      folder: "Books",
+    });
+    assert.partialDeepStrictEqual(titled(workspace.files, "Emma"), {
+      fields: { properties: { Author: "Austen" } },
+    });
+    await read(workspace.cell, new File(["# Lone\n\nOne note.\n"], "Lone.md"), "markdown");
+    assert.partialDeepStrictEqual(titled(workspace.files, "Lone"), { folder: null });
+    await read(workspace.cell, new File(["<p>A page</p>"], "Saved.html"), "markdown");
+    assert.partialDeepStrictEqual(titled(workspace.files, "Saved"), { fields: { kind: "html" } });
   });
 });
 

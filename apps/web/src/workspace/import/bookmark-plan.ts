@@ -5,6 +5,8 @@ import type { WorkspaceFileFields } from "@repo/contract/workspace/workspace-fil
 import type { WorkspaceBlock } from "@repo/contract/workspace/workspace-nodes";
 import { parseFileTime } from "@repo/editor/headless/files/file-time";
 
+import { TAGS_PROPERTY } from "./import-layout.ts";
+
 export interface BookmarkHighlight {
   readonly note: string;
   readonly quote: string;
@@ -57,8 +59,6 @@ interface ImportPlan {
 const DESCRIPTION_MAX = 1000;
 const MS_PER_SECOND = 1000;
 const DATE_MAX_MS = 8.64e15;
-
-const TAGS_PROPERTY = "Tags";
 
 const sameTag = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 

@@ -127,6 +127,43 @@ dbSuite("an import", () => {
       );
     });
 
+    it("lands a folder's note as its folder, or as the note of a folder it holds by that name", async () => {
+      const { accountId, workspace } = await personalWorkspace();
+
+      const folderNote = (title: string, folder: string | null = null) => {
+        const made = note(title);
+
+        return { ...made, fields: { ...made.fields, kind: "folder" as const }, folder };
+      };
+
+      await land(workspace, [note("Rome", { folder: "Trips" })]);
+
+      assert.deepStrictEqual(await land(workspace, [folderNote("Trips"), folderNote("Work")]), {
+        added: 2,
+        alreadySaved: 0,
+        unreadable: 0,
+      });
+      assert.deepStrictEqual(await land(workspace, [folderNote("Trips")]), {
+        added: 0,
+        alreadySaved: 1,
+        unreadable: 0,
+      });
+
+      const folders = await db
+        .select({ title: file.title, words: file.card })
+        .from(file)
+        .where(and(eq(file.accountId, accountId), eq(file.kind, "folder")))
+        .orderBy(asc(file.title));
+
+      assert.deepStrictEqual(
+        folders.map((row) => [row.title, row.words.words > 0]),
+        [
+          ["Trips", true],
+          ["Work", true],
+        ],
+      );
+    });
+
     it("asks for the page of each link it lands unread, and kicks the drain that reads it", async () => {
       const accountId = await makeAccount();
       const kickJobs = mock.fn();

@@ -37,6 +37,15 @@ import type { LinkedFile } from "./read-blocks.ts";
 
 type ImportPathKind = "doc" | "file" | "skipped";
 
+// Workspace exports end each page's and folder's name with a 32-hex id: "Trip plan 1a2b….md".
+const EXPORT_ID = / [\da-f]{32}(?=\.[^./]+$|$)/u;
+
+export const withoutExportIds = (path: string) =>
+  path
+    .split("/")
+    .map((name) => name.replace(EXPORT_ID, ""))
+    .join("/");
+
 const FILE_ONLY_EXTENSIONS = new Set([".canvas", ".base"]);
 
 export const importPathKind = (raw: string) => {
@@ -277,7 +286,9 @@ export const importPlannedDoc = (
 
   const asset = (url: string) => {
     const target = mdLinkTarget(url);
-    const path = target === null ? null : reader.resolver.resolveMd(target, doc.path);
+
+    const path =
+      target === null ? null : reader.resolver.resolveMd(withoutExportIds(target), doc.path);
 
     return path === null ? null : assetAt(path);
   };

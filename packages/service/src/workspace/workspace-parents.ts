@@ -92,6 +92,24 @@ const folderAtPath = async (scope: WriteScope, held: Map<string, HeldParent>, pa
   return parentId;
 };
 
+/** The live folder at a path of names, or null where a name along it holds no folder. */
+export const heldFolderAt = async (scope: WriteScope, path: string) => {
+  const held = await heldParents(scope);
+  let parentId: string | null = null;
+
+  for (const written of folderPathNames(path)) {
+    const found = folderNamed(held, parentId, written.slice(0, FOLDER_NAME_MAX).trim());
+
+    if (found === undefined) {
+      return null;
+    }
+
+    parentId = found.id;
+  }
+
+  return parentId;
+};
+
 export const parentOfTarget = async (
   scope: WriteScope,
   target: ParentTarget | undefined,

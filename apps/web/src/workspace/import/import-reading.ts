@@ -4,14 +4,14 @@ import { ImportStoppedError, importProgress } from "./import-landing.ts";
 import type { ImportCell, ImportReader } from "./import-landing.ts";
 import type { ImportAsk, ImportNews } from "./import-news.ts";
 import type { ImportSource } from "./import-sources.ts";
-import { readMarkdownZip } from "./markdown-import.ts";
+import { readNotes } from "./markdown-import.ts";
 import { readRaindropCsv } from "./raindrop-csv.ts";
 
 const IMPORT_INTERRUPTED =
   "The import stopped before it finished. Choose the file again to carry on; what it added stays.";
 
 const READERS: Readonly<Record<ImportSource, ImportReader>> = {
-  markdown: readMarkdownZip,
+  markdown: readNotes,
   raindrop: readRaindropCsv,
 };
 
