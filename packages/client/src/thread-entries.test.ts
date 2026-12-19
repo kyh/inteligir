@@ -187,7 +187,7 @@ describe("a conversation's blocks", () => {
         reads: false,
         toolUseId: "b",
       },
-      { kind: "running", label: "Read an file", name: "read_file", reads: true, toolUseId: "c" },
+      { kind: "running", label: "Read a file", name: "read_file", reads: true, toolUseId: "c" },
     ]);
   });
 

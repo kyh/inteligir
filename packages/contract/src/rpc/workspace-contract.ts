@@ -16,6 +16,7 @@ import { storableBlockSchema } from "../workspace/workspace-nodes.ts";
 import { siteSchema } from "../workspace/listing-filter.ts";
 import { listingSortSchema } from "../workspace/listing-sort.ts";
 import { savedViewSchema, savedViewsSchema } from "../workspace/saved-views.ts";
+import { propertyDefSchema, propertyDefsSchema } from "../workspace/properties.ts";
 import {
   routineInputSchema,
   routineRowSchema,
@@ -112,8 +113,7 @@ const landed = z.object({ file: liveFileRowSchema });
 const openFileRow = liveFileRowSchema.extend({ bodyVersion: bodyVersionSchema });
 const saved = z.object({ created: z.boolean(), file: liveFileRowSchema });
 
-const FILE_ID =
-  "an file's id (a UUID), as list_files, search_workspace or a write's answer gave it";
+const FILE_ID = "a file's id (a UUID), as list_files, search_workspace or a write's answer gave it";
 
 const PARENT_FILTER =
   "Keeps files inside this folder, list or note, at any depth: its id (a UUID), as list_folders, list_files or search_workspace gave it. Omit it for the whole workspace.";
@@ -591,7 +591,7 @@ const filesContract = {
     .input(
       z.strictObject({
         ids: ids.describe(
-          `Ids of files in Deleted to delete forever, 1 to ${String(BULK_FILES_MAX)}, as list_files with deleted gave them. An file not in Deleted is answered under missing and kept.`,
+          `Ids of files in Deleted to delete forever, 1 to ${String(BULK_FILES_MAX)}, as list_files with deleted gave them. A file not in Deleted is answered under missing and kept.`,
         ),
         opId,
       }),
@@ -860,6 +860,39 @@ const routinesContract = {
   run: existing.input(z.strictObject({ id: idSchema, opId })).output(routineRunSchema),
 };
 
+const PROPERTY_FORM = `A property: {"name", "type"} with type one of text, number (with "format": number, percent, dollar, euro, pound or yen), select or multi_select (with "options": [{"name", "color"}]), status (options also carry "group": todo, doing or done), date, checkbox, url, email, phone or files. Colors: gray, brown, orange, yellow, green, blue, purple, pink, red.`;
+
+const propertiesContract = {
+  list: signedBase.output(z.object({ properties: propertyDefsSchema })),
+
+  remove: signedBase
+    .input(
+      z.strictObject({
+        name: propertyKeySchema.describe("The property's name, as list_properties gave it."),
+        opId,
+      }),
+    )
+    .output(z.object({ seq: seqSchema })),
+
+  save: sizeLimited
+    .errors({ [ConflictError.code]: ConflictError })
+    .input(
+      z.strictObject({
+        name: propertyKeySchema.describe(
+          "The name the property has now, or the new property's name. A different name in property renames it on every file.",
+        ),
+        opId,
+        property: propertyDefSchema.describe(PROPERTY_FORM),
+        renamedOptions: z
+          .array(z.strictObject({ from: z.string(), to: z.string() }))
+          .max(200)
+          .optional()
+          .describe("Options renamed in this change, so files holding the old name follow."),
+      }),
+    )
+    .output(z.object({ seq: seqSchema })),
+};
+
 const viewsContract = {
   remove: signedBase
     .input(
@@ -907,6 +940,7 @@ export const workspaceContract = {
   files: filesContract,
   listing: listingContract,
   organize: organizeContract,
+  properties: propertiesContract,
   routines: routinesContract,
 
   search: signedBase

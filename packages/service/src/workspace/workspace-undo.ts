@@ -30,6 +30,7 @@ import { writeWorkspace } from "./workspace-store.ts";
 import type { WorkspaceWriter, WriteScope } from "./workspace-store.ts";
 import { revertChangeSets } from "./revert-change.ts";
 import { savedViews, VIEWS_STATE, writeViews } from "./saved-views.ts";
+import { PROPERTIES_STATE, propertiesState } from "./workspace-properties.ts";
 import type { BodyEntry, HeldEntry } from "./revert-change.ts";
 import { anyOf } from "./set-sql.ts";
 
@@ -278,6 +279,7 @@ const SET_STATES = {
       await putFilingRules(scope, z.string().catch("").parse(value));
     },
   },
+  [PROPERTIES_STATE]: propertiesState,
   [ROUTINE_STATE]: routineState,
   [VIEWS_STATE]: {
     read: async (scope) => {
@@ -348,13 +350,6 @@ const undoPurges = async (scope: WriteScope, setIds: readonly string[]) => {
   };
 };
 
-const undoExtras = async (scope: WriteScope, setIds: readonly string[]) => {
-  const purges = await undoPurges(scope, setIds);
-  const states = await undoStates(scope, setIds, SET_STATES);
-
-  return { ...purges, states: states.reverted.length };
-};
-
 const undoLot = async (
   scope: WriteScope,
   target: UndoTarget,
@@ -375,6 +370,9 @@ const undoLot = async (
   const verdict = revertChangeSets({ at: scope.now, sets });
   const reverted: LiveFileRow[] = [];
   const refused = new Map<string, WorkspaceRefusal>();
+  // Settings go back before files do, so a file's old property values land on the definitions
+  // they were written under.
+  const states = window === null ? await undoStates(scope, setIds, SET_STATES) : null;
 
   for (const [fileId, before] of files) {
     const back = verdict.files.get(fileId);
@@ -403,8 +401,7 @@ const undoLot = async (
     }
   }
 
-  const extras =
-    window === null ? await undoExtras(scope, setIds) : { refused: [], restored: [], states: 0 };
+  const extras = window === null ? await undoPurges(scope, setIds) : { refused: [], restored: [] };
 
   for (const [fileId, refusal] of extras.refused) {
     refused.set(fileId, refusal);
@@ -414,7 +411,12 @@ const undoLot = async (
 
   const [first] = refused.values();
 
-  if (first !== undefined && reverted.length === 0 && extras.states === 0 && refuseHeldBack) {
+  if (
+    first !== undefined &&
+    reverted.length === 0 &&
+    (states?.reverted.length ?? 0) === 0 &&
+    refuseHeldBack
+  ) {
     refuse(first);
   }
 

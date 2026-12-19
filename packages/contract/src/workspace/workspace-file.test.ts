@@ -5,7 +5,7 @@ import { workspaceFileFieldsSchema } from "./workspace-file.ts";
 import { FILE_FIELD_CAPS } from "../files/file-field-caps.ts";
 import { noteFixture } from "../test-support/workspace-files.test-utils.ts";
 
-describe("an file's fields", () => {
+describe("a file's fields", () => {
   it("hold a note, a saved link and a file", () => {
     assert.strictEqual(workspaceFileFieldsSchema.validate(noteFixture()), true);
     assert.strictEqual(

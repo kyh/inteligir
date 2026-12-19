@@ -73,7 +73,7 @@ describe("a file's frontmatter, read once", () => {
     });
   });
 
-  it("keeps no block as fields an file refuses", () => {
+  it("keeps no block as fields a file refuses", () => {
     for (const yaml of [
       "saved: 1965-01-01\nurl: https://a.com\nfetched: 1969-12-31T23:59:59Z\n",
       `aliases: [${LONG_ALIASES.join(", ")}]\n`,
@@ -114,7 +114,7 @@ describe("a file's frontmatter, read once", () => {
   });
 });
 
-describe("the keys an file's fields are read from", () => {
+describe("the keys a file's fields are read from", () => {
   it("folds the kind, and leaves one no file is a property", () => {
     assert.strictEqual(said("kind: ' URL '\n").fields.kind, "url");
     assert.partialDeepStrictEqual(said("kind: bookmark\n"), {
@@ -127,7 +127,7 @@ describe("the keys an file's fields are read from", () => {
     });
   });
 
-  it("keeps only a web url an file holds, as written, and any kind may carry one", () => {
+  it("keeps only a web url a file holds, as written, and any kind may carry one", () => {
     assert.partialDeepStrictEqual(said("url: ftp://a.com\n"), {
       fields: { url: null },
       properties: { url: "ftp://a.com" },
@@ -200,7 +200,7 @@ describe("the keys an file's fields are read from", () => {
     assert.strictEqual(unheldYaml(readFrontmatter("id: abc\nsaved: 2026-10-17\n")), null);
   });
 
-  it("saves an file at the import's instant where `saved:` is before 1970", () => {
+  it("saves a file at the import's instant where `saved:` is before 1970", () => {
     assert.partialDeepStrictEqual(fieldsOf("saved: 1965-01-01\npinned: true\n"), {
       pinnedAt: NOW,
       properties: {},
@@ -266,7 +266,7 @@ describe("a file's aliases", () => {
     assert.deepStrictEqual(said("aliases:\n").properties, {});
   });
 
-  it("takes no more than an file holds, and leaves the rest", () => {
+  it("takes no more than a file holds, and leaves the rest", () => {
     const names = Array.from(
       { length: FILE_FIELD_CAPS.listEntries + 1 },
       (_, index) => `a${String(index)}`,

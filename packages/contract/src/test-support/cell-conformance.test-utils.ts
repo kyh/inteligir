@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
+import type { PropertyValue } from "../workspace/workspace-file.ts";
 import type { BodyBlock } from "../workspace/derive-file.ts";
 import { FILE_FIELD_CAPS } from "../files/file-field-caps.ts";
 import { newIdSchema } from "../workspace/workspace-wire.ts";
@@ -128,7 +129,7 @@ export const cellConformance = (withHost: WithHost) => {
   };
 
   describe("what a client reads of a cell", () => {
-    it("answers an file whole in reading order and its row without its body, one in Deleted too, and none it lacks", async () => {
+    it("answers a file whole in reading order and its row without its body, one in Deleted too, and none it lacks", async () => {
       await withLaptop(async ({ workspace, newId, noteOf }) => {
         const made = noteOf(["First line.", "Second line."], { title: "Two lines" });
         const { id } = made;
@@ -151,7 +152,7 @@ export const cellConformance = (withHost: WithHost) => {
       });
     });
 
-    it("searches the live side for an file's exact text in any case, with the passage that matched", async () => {
+    it("searches the live side for a file's exact text in any case, with the passage that matched", async () => {
       await withLaptop(async ({ workspace, note }) => {
         const gone = await note(["A fox long gone."]);
         await workspace.files.delete({ ids: [gone] });
@@ -172,7 +173,7 @@ export const cellConformance = (withHost: WithHost) => {
       });
     });
 
-    it("searches Deleted for an file's exact text in any case, apart from the live side", async () => {
+    it("searches Deleted for a file's exact text in any case, apart from the live side", async () => {
       await withLaptop(async ({ workspace, note }) => {
         const gone = await note(["A fox long gone."]);
         const dog = await note(["A dog long gone."]);
@@ -242,7 +243,7 @@ export const cellConformance = (withHost: WithHost) => {
       });
     });
 
-    it("refuses an organize naming an file or a folder it lacks, landing none of it", async () => {
+    it("refuses an organize naming a file or a folder it lacks, landing none of it", async () => {
       await withLaptop(async ({ workspace, newId, note }) => {
         const id = await note(["Kept."], { title: "Kept" });
 
@@ -384,6 +385,62 @@ export const cellConformance = (withHost: WithHost) => {
       });
     });
 
+    it("types a property by its first value across the workspace, and carries a rename, retype or removal to every file", async () => {
+      await withLaptop(async ({ workspace, note }) => {
+        const first = await note(["First."]);
+        const second = await note(["Second."]);
+
+        const set = async (fileId: string, key: string, value: PropertyValue) =>
+          await workspace.write({ fileId, ops: [{ key, op: "property", value }] });
+
+        await set(first, "Due", "2026-12-19");
+        await set(first, "Points", "3");
+        await set(second, "Stage", ["Draft"]);
+        await set(second, "points", 5);
+
+        assert.partialDeepStrictEqual(await workspace.files.get({ id: first }), {
+          fields: { properties: { Due: { end: null, start: "2026-12-19" }, Points: "3" } },
+        });
+        assert.partialDeepStrictEqual(await workspace.files.get({ id: second }), {
+          fields: { properties: { Points: "5", Stage: ["Draft"] } },
+        });
+        assert.strictEqual(await codeOf(set(second, "Due", "someday")), "BAD_REQUEST");
+
+        const { properties } = await workspace.properties.list();
+        assert.deepStrictEqual(
+          properties.map(({ name, type }) => [name, type]),
+          [
+            ["Due", "date"],
+            ["Points", "text"],
+            ["Stage", "multi_select"],
+          ],
+        );
+
+        await workspace.properties.save({
+          name: "Points",
+          property: { format: "number", name: "Score", type: "number" },
+        });
+        await workspace.properties.save({
+          name: "Stage",
+          property: { name: "Stage", options: [{ color: "blue", name: "Ready" }], type: "select" },
+          renamedOptions: [{ from: "Draft", to: "Ready" }],
+        });
+        assert.partialDeepStrictEqual(await workspace.files.get({ id: second }), {
+          fields: { properties: { Score: 5, Stage: "Ready" } },
+        });
+        assert.strictEqual(
+          await codeOf(
+            workspace.properties.save({ name: "Score", property: { name: "Due", type: "date" } }),
+          ),
+          "CONFLICT",
+        );
+
+        await workspace.properties.remove({ name: "due" });
+        const held = await workspace.files.get({ id: first });
+        assert.deepStrictEqual(held.fields.properties, { Score: 3 });
+      });
+    });
+
     it("deletes and restores files, naming the ids it could not change, and moves none already there", async () => {
       await withLaptop(async ({ workspace, newId, note }) => {
         const id = await note(["Soon gone."]);
@@ -410,7 +467,7 @@ export const cellConformance = (withHost: WithHost) => {
       });
     });
 
-    it("leaves in Deleted an file whose address another file holds now, and says which", async () => {
+    it("leaves in Deleted a file whose address another file holds now, and says which", async () => {
       await withLaptop(async ({ workspace }) => {
         const url = "https://example.com/held";
         const { file: first } = await workspace.files.saveLink({ url });
@@ -640,7 +697,7 @@ export const cellConformance = (withHost: WithHost) => {
       });
     });
 
-    it("refuses a landing past an file's caps, landing none of it", async () => {
+    it("refuses a landing past a file's caps, landing none of it", async () => {
       await withLaptop(async ({ workspace, note }) => {
         const id = await note(["Full."]);
         const before = await workspace.files.row({ id });
@@ -676,7 +733,7 @@ export const cellConformance = (withHost: WithHost) => {
   });
 
   describe("what a cell finds by meaning", () => {
-    it("names the files nearest an file, never itself or one deleted, once its jobs ran", async () => {
+    it("names the files nearest a file, never itself or one deleted, once its jobs ran", async () => {
       await withLaptop(async ({ workspace, note, runDue }) => {
         const pools = await note(["Tidal pools hold anemones, starfish and periwinkles."]);
         const rocks = await note(["Starfish and anemones crowd the tidal rock pools at dawn."]);
@@ -807,7 +864,7 @@ export const cellConformance = (withHost: WithHost) => {
       });
     });
 
-    it("moves a scope to Deleted, back, and out of it for good, leaving in Deleted an file whose address another holds now", async () => {
+    it("moves a scope to Deleted, back, and out of it for good, leaving in Deleted a file whose address another holds now", async () => {
       await withLaptop(async ({ workspace, note, page, runDue }) => {
         const kept = await note(["Left out."]);
         const swept = await note(["Swept."]);

@@ -12,7 +12,7 @@ import { describe, it } from "node:test";
 import { makeAccount, seedFile } from "../test-support/workspace.fixture.ts";
 import { linkRowsOf, readFile } from "./workspace-rows.ts";
 
-dbSuite("an file's rows", () => {
+dbSuite("a file's rows", () => {
   it("read back as the file they were written from, times and JSON whole", async () => {
     const accountId = await makeAccount();
 
@@ -85,7 +85,7 @@ dbSuite("an file's rows", () => {
 });
 
 describe(linkRowsOf.name, () => {
-  it("keeps a link to an file and one to an address apart", () => {
+  it("keeps a link to a file and one to an address apart", () => {
     assert.deepStrictEqual(
       linkRowsOf("account", "source", [
         { targetId: "file", targetKey: null },

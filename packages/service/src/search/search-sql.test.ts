@@ -175,7 +175,7 @@ dbSuite("a search in Postgres", () => {
     assert.strictEqual(found.hits[0]?.snippet, "Roadmap");
   });
 
-  it("finds an file in Deleted only from Deleted, by its words alone", async () => {
+  it("finds a file in Deleted only from Deleted, by its words alone", async () => {
     const { accountId, workspace } = await personalWorkspace();
     const gone = await note(accountId, ["A fox long gone."], { deletedAt: SAVED_AT + 5 });
     const kept = await note(accountId, ["The fox naps in the sun."]);
@@ -209,7 +209,7 @@ dbSuite("a search in Postgres", () => {
     );
   });
 
-  it("cuts a passage from what an file's fields say when its body holds no match", async () => {
+  it("cuts a passage from what a file's fields say when its body holds no match", async () => {
     const { accountId, workspace } = await personalWorkspace();
     const described = await note(accountId, ["Nothing here."], { description: "gardening" });
     const found = await workspace.search({ query: "garden" });
@@ -261,7 +261,7 @@ dbSuite("a search in Postgres", () => {
     assert.strictEqual(named.size, 200);
   });
 
-  it("keeps an file's search row through a pin, a move and Deleted and back, and writes it again for a new name, tag, alias or note", async () => {
+  it("keeps a file's search row through a pin, a move and Deleted and back, and writes it again for a new name, tag, alias or note", async () => {
     const { accountId, workspace } = await personalWorkspace();
     const id = await note(accountId, ["Quarterly planning."], { title: "Roadmap" });
 

@@ -395,7 +395,7 @@ const VALUE_ROWS: ValueRow[] = [
       li("task 2", { checked: true, indent: 1, listStyleType: "todo" }),
     ],
   },
-  { node: "list as deep as an file holds", value: deepList(128) },
+  { node: "list as deep as a file holds", value: deepList(128) },
   ...HEADINGS.map(
     (type) =>
       ({
@@ -612,7 +612,7 @@ const MARKDOWN_ROWS: MarkdownRow[] = [
   {
     expected: Array.from({ length: 128 }, (_, index) => li("x", bullet(index + 1))),
     md: Array.from({ length: 128 }, (_, index) => `${"  ".repeat(index)}- x`).join("\n"),
-    node: "list as deep as an file holds",
+    node: "list as deep as a file holds",
   },
   {
     expected: [
@@ -674,13 +674,13 @@ describe("markdown read, then written and read again", () => {
     });
   }
 
-  it("refuses a list one level deeper than an file holds", () => {
+  it("refuses a list one level deeper than a file holds", () => {
     const md = Array.from({ length: 129 }, (_, index) => `${"  ".repeat(index)}- x`).join("\n");
     assert.deepStrictEqual(parseMarkdown(md), { ok: false, reason: { kind: "too-deep" } });
   });
 });
 
-describe("an file's page", () => {
+describe("a file's page", () => {
   it("writes its section around containers of its own and reads back as the page", () => {
     const page = [
       p(t("read page")),

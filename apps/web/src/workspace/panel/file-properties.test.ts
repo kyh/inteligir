@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 
 import { nameRefusal, propertyOp, rowsOf } from "./file-properties.ts";
 
-describe("an file's properties as the panel's rows", () => {
+describe("a file's properties as the panel's rows", () => {
   it("reads each property as the row its value types", () => {
     assert.deepStrictEqual(
       rowsOf({

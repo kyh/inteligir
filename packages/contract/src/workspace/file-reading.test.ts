@@ -32,7 +32,7 @@ const landed = (reading: Reading, event: ReadingEvent) =>
   withReading(linkWith(reading), event).reading;
 
 describe("a saved page's reading", () => {
-  it("is one value an file's fields hold, and no other pairing of its parts", () => {
+  it("is one value a file's fields hold, and no other pairing of its parts", () => {
     for (const reading of [NONE, WAITING, AGAIN, READ, FAILED]) {
       assert.deepStrictEqual(workspaceFileFieldsSchema.parse(linkWith(reading)).reading, reading);
     }

@@ -14,7 +14,7 @@ const MOVED_IDS_MAX = 200;
 const EVERYTHING: WorkspaceMoved = { files: "all", threads: "all", tree: true };
 
 export const workspaceChanges = async (db: DbExecutor, accountId: string, after?: number) => {
-  const { head, viewsSeq } = await savedViews(db, accountId);
+  const { head, schemaSeq } = await savedViews(db, accountId);
 
   if (after === undefined || after === head) {
     return { head, moved: null };
@@ -57,7 +57,7 @@ export const workspaceChanges = async (db: DbExecutor, accountId: string, after?
   ]);
 
   const stamped = [...files, ...purged];
-  const treeMoved = parents.length > 0 || purged.length > 0 || viewsSeq > after;
+  const treeMoved = parents.length > 0 || purged.length > 0 || schemaSeq > after;
 
   if (stamped.length === 0 && threads.length === 0 && !treeMoved) {
     return { head, moved: null };

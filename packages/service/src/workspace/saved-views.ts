@@ -15,12 +15,12 @@ export const savedViews = async (db: DbExecutor, accountId: string) => {
     .select({
       head: workspaceState.head,
       views: workspaceState.views,
-      viewsSeq: workspaceState.viewsSeq,
+      schemaSeq: workspaceState.schemaSeq,
     })
     .from(workspaceState)
     .where(eq(workspaceState.accountId, accountId));
 
-  return row ?? { head: 0, views: [], viewsSeq: 0 };
+  return row ?? { head: 0, schemaSeq: 0, views: [] };
 };
 
 export const VIEWS_STATE = "views";
@@ -32,7 +32,7 @@ export const writeViews = async (scope: WriteScope, views: readonly SavedView[])
 
   await scope.tx
     .update(workspaceState)
-    .set({ views: [...views], viewsSeq: seq })
+    .set({ schemaSeq: seq, views: [...views] })
     .where(eq(workspaceState.accountId, scope.accountId));
 
   return { seq };

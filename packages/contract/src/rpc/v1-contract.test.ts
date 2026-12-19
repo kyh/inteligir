@@ -79,6 +79,7 @@ const WORKSPACE_READS = new Set([
   "listing.titles",
   "organize.outline",
   "organize.suggest",
+  "properties.list",
   "routines.list",
   "routines.runs",
   "search",
@@ -365,7 +366,7 @@ describe("the workspace's wire", () => {
     assert.deepStrictEqual(parsed, row);
   });
 
-  it("says when an file's page was read, as the file's own reading always does", () => {
+  it("says when a file's page was read, as the file's own reading always does", () => {
     const { reading } = fileReadSchema.shape.fields.shape;
     const at = "2026-10-01T00:00:00.000Z";
     assert.strictEqual(reading.validate({ at: null, state: "read" }), false);

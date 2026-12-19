@@ -61,7 +61,7 @@ const heldReads = () => {
 };
 
 describe("what an answer of what moved reads again", () => {
-  it("reads again an file it holds an older copy of, and what the workspace lists, and no more", () => {
+  it("reads again a file it holds an older copy of, and what the workspace lists, and no more", () => {
     const { moved, note, other, staleOf } = heldReads();
 
     const files = moved({

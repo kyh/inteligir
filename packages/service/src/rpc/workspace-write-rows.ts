@@ -31,7 +31,8 @@ import {
 import { writeWorkspace } from "../workspace/workspace-store.ts";
 import { sweepFiles, sweptAnswerSchema } from "../workspace/workspace-sweeps.ts";
 import { undoTurns } from "../workspace/workspace-undo.ts";
-import { landedSchema, landPropertyOps } from "../workspace/workspace-writes.ts";
+import { landedSchema, landFields, landPropertyOps } from "../workspace/workspace-writes.ts";
+import { removeProperty, saveProperty } from "../workspace/workspace-properties.ts";
 import { removeView, saveView } from "../workspace/saved-views.ts";
 
 const ids = z.array(z.string());
@@ -228,6 +229,26 @@ export const workspaceWriteRows = {
       ),
     ),
   ),
+  properties: {
+    remove: writing.properties.remove.handler(async ({ context, input }) =>
+      answer(
+        await writeWorkspace(
+          context.workspace,
+          { answer: seqSchema, opId: input.opId },
+          async (scope) => await removeProperty(scope, input.name, landFields),
+        ),
+      ),
+    ),
+    save: writing.properties.save.handler(async ({ context, input }) =>
+      answer(
+        await writeWorkspace(
+          context.workspace,
+          { answer: seqSchema, opId: input.opId },
+          async (scope) => await saveProperty(scope, input, landFields),
+        ),
+      ),
+    ),
+  },
   views: {
     remove: writing.views.remove.handler(async ({ context, input }) =>
       answer(

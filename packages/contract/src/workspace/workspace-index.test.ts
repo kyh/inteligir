@@ -345,7 +345,7 @@ describe(sweptIds.name, () => {
 });
 
 describe(fileSummary.name, () => {
-  it("names an file by its row, with its saved time as a date", () => {
+  it("names a file by its row, with its saved time as a date", () => {
     const saved = row("a", {
       parentId: "work",
       pinnedAt: 3,

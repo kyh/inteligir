@@ -17,6 +17,7 @@ import {
   relatedFiles,
 } from "../workspace/workspace-listing.ts";
 import { savedViews } from "../workspace/saved-views.ts";
+import { propertyDefs } from "../workspace/workspace-properties.ts";
 import {
   workspaceOutline,
   listFiles,
@@ -136,6 +137,13 @@ export const workspaceReadRows = {
     suggest: reading.organize.suggest.handler(
       async ({ context, input }) => await suggestFiling(context.workspace.accountId, input),
     ),
+  },
+  properties: {
+    list: reading.properties.list.handler(async ({ context }) => ({
+      properties: await readWorkspace(
+        async (tx) => await propertyDefs(tx, context.workspace.accountId),
+      ),
+    })),
   },
   search: reading.search.handler(
     async ({ context, input }) =>

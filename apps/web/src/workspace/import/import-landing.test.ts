@@ -37,7 +37,7 @@ const noteOf = (id: string, blocks: number, text: string) =>
   }) satisfies ImportedFile;
 
 describe(createBatcher.name, () => {
-  it("counts an file past what a body holds unreadable, and sends none of it", async () => {
+  it("counts a file past what a body holds unreadable, and sends none of it", async () => {
     const { batches, cell } = keepingCell();
     const { counts, progress } = importProgress(() => {});
     const batcher = createBatcher(cell, progress);

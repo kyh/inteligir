@@ -16,7 +16,7 @@ export interface PanelProps {
 }
 
 const NoFile = () => (
-  <p className="m-0 p-3 text-body text-muted-foreground">Select an file to see it here.</p>
+  <p className="m-0 p-3 text-body text-muted-foreground">Select a file to see it here.</p>
 );
 
 export const Panel = ({ fileId, viewContext }: PanelProps) => {

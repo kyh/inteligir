@@ -108,7 +108,7 @@ describe("result formatting", () => {
   });
 });
 
-describe("what an file's pills show", () => {
+describe("what a file's pills show", () => {
   it("is each formula's value", () => {
     assert.deepStrictEqual(displaysOf([{ source: "2+2" }, { source: "1000*12" }]), ["4", "12,000"]);
   });

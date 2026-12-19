@@ -212,7 +212,7 @@ describe("a zip of notes read on the device", () => {
     assert.deepStrictEqual([...workspace.files.keys()], ids);
   });
 
-  it("sends up no file again that an file holds when the same zip is read again", async () => {
+  it("sends up no file again that a file holds when the same zip is read again", async () => {
     const workspace = fakeCell();
     const kept: string[] = [];
 

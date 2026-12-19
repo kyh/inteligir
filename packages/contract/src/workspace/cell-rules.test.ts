@@ -29,7 +29,7 @@ const held = new Map([
 
 const reader: ParentReader = { file: (id) => held.get(id) ?? null };
 
-describe("a parent an file is filed under", () => {
+describe("a parent a file is filed under", () => {
   it("takes the root and any live parent that holds the file's kind", () => {
     assert.strictEqual(parentRefusal(reader, { id: NEW, kind: "url" }, null), null);
     assert.strictEqual(parentRefusal(reader, { id: NEW, kind: "md" }, LIST), null);

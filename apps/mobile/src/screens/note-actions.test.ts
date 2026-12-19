@@ -96,7 +96,7 @@ const noteFiled = async (cell: FakeCell, parentId: string | null) => {
 };
 
 describe("the note page's actions, as the page receives them", () => {
-  it("answers an file's blocks, and none for an file the workspace holds none of", async () => {
+  it("answers a file's blocks, and none for a file the workspace holds none of", async () => {
     const cell = createFakeCell();
     await noteFiled(cell, null);
     const { actions } = await pageOver(cell);

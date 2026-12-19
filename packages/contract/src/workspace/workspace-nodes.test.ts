@@ -159,7 +159,7 @@ describe("the persisted node set", () => {
       { children: [{ children: leaf, type: "tag", value: "work" }], id: "p", type: "p" },
     ],
     [
-      "an file link to no file",
+      "a file link to no file",
       {
         children: [{ children: leaf, key: "", type: "mention", value: "Note" }],
         id: "p",
@@ -167,7 +167,7 @@ describe("the persisted node set", () => {
       },
     ],
     [
-      "a wiki link, which an file link stands for",
+      "a wiki link, which a file link stands for",
       {
         children: [{ children: leaf, fileId: "i", title: "N", type: "wikiLink" }],
         id: "p",

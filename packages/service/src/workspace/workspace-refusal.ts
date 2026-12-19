@@ -1,3 +1,4 @@
+import type { PropertyType } from "@repo/contract/workspace/properties";
 import type { editRefusalSchema } from "@repo/contract/workspace/workspace-wire";
 import type { z } from "zod";
 
@@ -13,6 +14,7 @@ export type WorkspaceRefusal =
   | { readonly kind: "blob-too-large" }
   | { readonly kind: "gone" }
   | { readonly kind: "url-held" }
+  | { readonly kind: "property-type"; readonly name: string; readonly type: PropertyType }
   | { readonly kind: "edit-refused"; readonly refusal: EditRefusal }
   | {
       readonly kind: "markdown-refused";

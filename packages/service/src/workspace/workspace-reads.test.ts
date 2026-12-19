@@ -47,7 +47,7 @@ const codeOf = async (call: Promise<unknown>) => {
 };
 
 dbSuite("what the workspace answers a read of one file", () => {
-  it("reads an file back as markdown a page of blocks at a time, and none another account holds", async () => {
+  it("reads a file back as markdown a page of blocks at a time, and none another account holds", async () => {
     const { accountId, workspace } = await personalWorkspace();
 
     const { id } = await seedFile(accountId, {
@@ -106,7 +106,7 @@ dbSuite("what the workspace answers a read of one file", () => {
     });
   });
 
-  it("reads an file in Deleted with when it went there", async () => {
+  it("reads a file in Deleted with when it went there", async () => {
     const { accountId, workspace } = await personalWorkspace();
 
     const { id } = await seedFile(accountId, {
@@ -156,7 +156,7 @@ dbSuite("what the workspace answers a read of one file", () => {
     }
   });
 
-  it("writes an file link under its file's title as it stands, and names the files linking in and out", async () => {
+  it("writes a file link under its file's title as it stands, and names the files linking in and out", async () => {
     const { accountId, workspace } = await personalWorkspace();
     const renamed = await seedFile(accountId, { fields: noteFixture({ title: "New name" }) });
 

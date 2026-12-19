@@ -25,7 +25,7 @@ const TOO_DEEP_NOTE = `${"> ".repeat(12_000)}too deep`;
 const NESTS_TOO_DEEP = {
   code: "PAYLOAD_TOO_LARGE",
   message:
-    "That new text nests deeper than an file holds. Nest its lists and quotes fewer levels deep.",
+    "That new text nests deeper than a file holds. Nest its lists and quotes fewer levels deep.",
 };
 
 const refusalOf = async (call: Promise<unknown>) => {

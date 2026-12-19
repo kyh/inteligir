@@ -31,7 +31,7 @@ describe(organizedOverlay.name, () => {
     assert.strictEqual(laid.card.title, "Trip");
   });
 
-  it("lays an file's fields as the fake cell lands them", async () => {
+  it("lays a file's fields as the fake cell lands them", async () => {
     const cell = createFakeCell();
     const parentId = cell.seed.folder("Trips");
     const id = cell.seed.file({ title: "Plans" });

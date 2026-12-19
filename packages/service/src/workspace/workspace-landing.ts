@@ -30,6 +30,7 @@ import { askMeaning } from "./meaning-job.ts";
 import { fileTextAsksOf } from "./file-text-job.ts";
 import { fillAsksOf } from "./workspace-fills.ts";
 import { anyOf, chunksOf } from "./set-sql.ts";
+import { typeFields } from "./workspace-properties.ts";
 
 export interface LiveFileRow {
   readonly card: FileCard;
@@ -242,8 +243,25 @@ export const askFollowUps = async (scope: WriteScope, landed: readonly FollowedU
   await scope.askJobs(landed.flatMap((each) => [...fillAsksOf(each), ...fileTextAsksOf(each)]));
 };
 
-export const landFile = async (scope: WriteScope, landing: Landing) => {
+const typedLanding = async (scope: WriteScope, landing: Landing) => {
+  if (sameJson(landing.before.fields.properties, landing.fields.properties)) {
+    return landing;
+  }
+
+  const [typed] = await typeFields(scope, [landing.fields]);
+
+  if (typed === undefined) {
+    throw new Error("typing one file's fields answered none");
+  }
+
+  return typed.ok
+    ? ({ ...landing, fields: typed.fields } satisfies Landing)
+    : refuse(typed.refusal);
+};
+
+export const landFile = async (scope: WriteScope, asked: Landing) => {
   const { accountId, now, tx } = scope;
+  const landing = await typedLanding(scope, asked);
   const { before, fields, fileId } = landing;
   const { derived, files, landed, priorFiles } = await checkLanding(scope, landing);
   const setId = await scope.set();
@@ -506,7 +524,24 @@ export const landNewFiles: (
   }
 
   const held = await heldKeys(scope, made);
-  const checked = made.map((each) => candidateOf(accountId, each, held));
+
+  const typed = await typeFields(
+    scope,
+    made.map(({ fields }) => fields),
+  );
+
+  const checked = made.map((each, index) => {
+    const outcome = typed[index];
+
+    if (outcome === undefined) {
+      return refused({ kind: "conflict" });
+    }
+
+    return outcome.ok
+      ? candidateOf(accountId, { ...each, fields: outcome.fields }, held)
+      : refused(outcome.refusal);
+  });
+
   const named = checked.flatMap((outcome) => (outcome.ok ? outcome.value.files : []));
   const outcomes = claimed(checked, new Set(await missingFiles(tx, accountId, named)));
   const landed = outcomes.flatMap((outcome) => (outcome.ok ? [outcome.value] : []));

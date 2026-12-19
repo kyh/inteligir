@@ -160,7 +160,7 @@ dbSuite("an import", () => {
       );
     });
 
-    it("counts an file it holds by id or address, and brings one back from Deleted", async () => {
+    it("counts a file it holds by id or address, and brings one back from Deleted", async () => {
       const { accountId, workspace } = await personalWorkspace();
       const held = note("Held", { url: "https://a.example/held" });
       const deleted = note("Deleted");
@@ -188,7 +188,7 @@ dbSuite("an import", () => {
       });
     });
 
-    it("counts an file a rule refuses as unreadable, and lands the rest", async () => {
+    it("counts a file a rule refuses as unreadable, and lands the rest", async () => {
       const { accountId, workspace } = await personalWorkspace();
       const refused = note("Refused");
       assert.deepStrictEqual(
@@ -201,7 +201,7 @@ dbSuite("an import", () => {
       assert.deepStrictEqual(await titles(accountId), ["Kept"]);
     });
 
-    it("counts an file of a kind it holds nothing to be as unreadable, and lands the rest", async () => {
+    it("counts a file of a kind it holds nothing to be as unreadable, and lands the rest", async () => {
       const { accountId, workspace } = await personalWorkspace();
 
       const of = (kind: "image" | "url" | "pdf" | "video") => {

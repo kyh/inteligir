@@ -260,6 +260,36 @@ dbSuite("Undo of what the agent changes beyond files", () => {
     assert.deepStrictEqual(await workspace.agent.rules(), { rules: "Mine, since." });
   });
 
+  it("puts back a turn's property changes and the values they moved on every file", async () => {
+    const { accountId, workspace } = await personalWorkspace();
+    const made = noteOf(["Task."]);
+    await workspace.files.create(made);
+    await workspace.write({
+      fileId: made.id,
+      ops: [{ key: "Points", op: "property", value: "3" }],
+    });
+
+    const threadId = randomUUID();
+    const turn = turnOf(accountId, threadId, 1);
+    await turn.workspace.properties.save({
+      name: "Points",
+      property: { format: "number", name: "Score", type: "number" },
+    });
+    await turn.end();
+
+    assert.partialDeepStrictEqual(await workspace.files.get({ id: made.id }), {
+      fields: { properties: { Score: 3 } },
+    });
+    await workspace.agent.undo({ threadId, turn: 1 });
+
+    assert.deepStrictEqual(await workspace.properties.list(), {
+      properties: [{ name: "Points", type: "text" }],
+    });
+    assert.partialDeepStrictEqual(await workspace.files.get({ id: made.id }), {
+      fields: { properties: { Points: "3" } },
+    });
+  });
+
   it("puts back a turn's routines, unless the person changed them since", async () => {
     const { accountId, workspace } = await personalWorkspace();
 

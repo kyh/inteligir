@@ -182,7 +182,7 @@ dbSuite("a file's read", () => {
     );
   });
 
-  it("is named by the name an file holds it under, the one asked for if an file holds it so, and never by another", async () => {
+  it("is named by the name a file holds it under, the one asked for if a file holds it so, and never by another", async () => {
     const { auth, cookie } = await signedIn("blob-named@example.test");
     const { workspace } = v1Link(auth);
     const pdf = await uploaded(auth, "%PDF-1.7 named", "application/pdf");

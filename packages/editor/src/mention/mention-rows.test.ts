@@ -88,7 +88,7 @@ describe("the [[ picker's rows", () => {
     ]);
   });
 
-  it("offers no Create for a title an file has, whatever its case", () => {
+  it("offers no Create for a title a file has, whatever its case", () => {
     const { titles } = workspace([{ id: PLAN, title: "Plan" }]);
     assert.deepStrictEqual(shown(mentionRows(titles, "plan")), ["Plan"]);
   });

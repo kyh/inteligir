@@ -2,10 +2,18 @@ import { on } from "node:events";
 import { createORPCClient } from "@orpc/client";
 import type { ClientContext, ClientLink } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
-import { implement, withEventMeta } from "@orpc/server";
+import { implement, ORPCError, withEventMeta } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
 import { V1_BLOBS_PATH } from "../workspace/workspace-blobs.ts";
 import { viewsWith, viewsWithout } from "../workspace/saved-views.ts";
+import {
+  holdsProperty,
+  propertyRemoved,
+  propertySaved,
+  typeProperties,
+  wrongTypeMessage,
+} from "../workspace/properties.ts";
+import type { PropertyDef } from "../workspace/properties.ts";
 import type { SavedView } from "../workspace/saved-views.ts";
 import type { AgentEvent } from "../workspace/agent-events.ts";
 import type { BodySynced, listedFileSchema, LiveNotices } from "../workspace/workspace-wire.ts";
@@ -167,7 +175,8 @@ export const createFakeCell = ({ docs, notices = false }: FakeCellOptions = {}) 
   let head = 0;
   let signedOut = false;
   let views: SavedView[] = [];
-  let viewsSeq = 0;
+  let properties: readonly PropertyDef[] = [];
+  let schemaSeq = 0;
   const files = new Map<string, CellFile>();
   const tombstones = new Map<string, number>();
 
@@ -309,8 +318,33 @@ export const createFakeCell = ({ docs, notices = false }: FakeCellOptions = {}) 
     }
   };
 
-  const land = (id: string, fields: WorkspaceFileFields, blocks: readonly BodyBlock[]) => {
+  const typed = (prior: CellFile | undefined, fields: WorkspaceFileFields) => {
+    if (prior !== undefined && sameJson(prior.fields.properties, fields.properties)) {
+      return fields;
+    }
+
+    const outcome = typeProperties(properties, fields.properties);
+
+    if (outcome.kind === "refused") {
+      throw new ORPCError("BAD_REQUEST", { message: wrongTypeMessage(outcome.name, outcome.type) });
+    }
+
+    if (!sameJson(z.json().parse(properties), z.json().parse(outcome.defs))) {
+      properties = outcome.defs;
+      schemaSeq = head + 1;
+    }
+
+    return { ...fields, properties: outcome.properties };
+  };
+
+  const land = (id: string, written: WorkspaceFileFields, blocks: readonly BodyBlock[]) => {
     const prior = files.get(id);
+
+    if (!workspaceFileFieldsSchema.validate(written)) {
+      throw new PayloadTooLargeError();
+    }
+
+    const fields = typed(prior, written);
 
     if (
       !workspaceFileFieldsSchema.validate(fields) ||
@@ -378,6 +412,28 @@ export const createFakeCell = ({ docs, notices = false }: FakeCellOptions = {}) 
     return canonicalJson(file.fields) === canonicalJson(fields)
       ? { file: liveRow(id, file) }
       : land(id, fields, file.blocks);
+  };
+
+  const rewriteProperty = (
+    defs: readonly PropertyDef[],
+    rewrite: {
+      readonly name: string;
+      readonly next: (held: WorkspaceFileFields["properties"]) => WorkspaceFileFields["properties"];
+    } | null,
+  ) => {
+    head += 1;
+    schemaSeq = head;
+    properties = defs;
+
+    if (rewrite === null) {
+      return;
+    }
+
+    for (const [id, file] of files) {
+      if (holdsProperty(file.fields.properties, rewrite.name)) {
+        land(id, { ...file.fields, properties: rewrite.next(file.fields.properties) }, file.blocks);
+      }
+    }
   };
 
   const write = (input: { readonly fileId: string; readonly ops: readonly PropertyOp[] }) => {
@@ -678,7 +734,7 @@ export const createFakeCell = ({ docs, notices = false }: FakeCellOptions = {}) 
         files: stamped,
         threads: [],
         tree:
-          viewsSeq > after ||
+          schemaSeq > after ||
           [...files.values()].some(
             ({ fields, seq }) => seq > after && canHoldChildren(fields.kind),
           ) ||
@@ -991,12 +1047,39 @@ export const createFakeCell = ({ docs, notices = false }: FakeCellOptions = {}) 
         })),
         titles: os.workspace.listing.titles.handler(() => listing().titles()),
       },
+      properties: {
+        list: os.workspace.properties.list.handler(() => ({ properties: [...properties] })),
+        remove: os.workspace.properties.remove.handler(({ input }) =>
+          once(input.opId, seqAnswerSchema, () => {
+            const removed = propertyRemoved(properties, input.name);
+
+            if (removed !== null) {
+              rewriteProperty(removed.defs, removed.rewrite);
+            }
+
+            return { seq: head };
+          }),
+        ),
+        save: os.workspace.properties.save.handler(({ input }) =>
+          once(input.opId, seqAnswerSchema, () => {
+            const saved = propertySaved(properties, input);
+
+            if (saved.kind === "refused") {
+              throw saved.reason === "conflict" ? new ConflictError() : new PayloadTooLargeError();
+            }
+
+            rewriteProperty(saved.defs, saved.rewrite);
+
+            return { seq: head };
+          }),
+        ),
+      },
       views: {
         remove: os.workspace.views.remove.handler(({ input }) =>
           once(input.opId, seqAnswerSchema, () => {
             if (views.some(({ id }) => id === input.id)) {
               head += 1;
-              viewsSeq = head;
+              schemaSeq = head;
               views = viewsWithout(views, input.id);
             }
 
@@ -1013,7 +1096,7 @@ export const createFakeCell = ({ docs, notices = false }: FakeCellOptions = {}) 
             }
 
             head += 1;
-            viewsSeq = head;
+            schemaSeq = head;
             views = next;
 
             return { id: view.id, seq: head };

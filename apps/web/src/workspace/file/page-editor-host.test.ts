@@ -75,7 +75,7 @@ const install = (
 const refused = async () => await Promise.resolve(new Response(null, { status: 500 }));
 
 describe("the page's editor host", () => {
-  it("answers an embedded file's blocks as the cell holds them, and none for an file it lacks", async () => {
+  it("answers an embedded file's blocks as the cell holds them, and none for a file it lacks", async () => {
     await client.workspace.files.create({
       blocks: [{ block: paragraph, section: "note" }],
       parentId: null,

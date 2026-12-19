@@ -84,7 +84,7 @@ describe(revertFileChange.name, () => {
     assert.deepStrictEqual(fieldsOf(revert(changeOf(x, y), nowOf(y))).aliases, ["Foo"]);
   });
 
-  it("moves an file it made to Deleted unless a person touched it since, in its fields or its note", () => {
+  it("moves a file it made to Deleted unless a person touched it since, in its fields or its note", () => {
     const made = noteFixture({ kind: "url", reading: { at: null, state: "pending" } });
     const change = changeOf(null, made);
     assert.strictEqual(fieldsOf(revert(change, nowOf(made))).deletedAt, AT);
@@ -98,7 +98,7 @@ describe(revertFileChange.name, () => {
     assert.strictEqual(fieldsOf(revert(touched, nowOf(retitled))).deletedAt, AT);
   });
 
-  it("brings back an file the set deleted", () => {
+  it("brings back a file the set deleted", () => {
     const x = noteFixture();
     const y = { ...x, deletedAt: 5 };
     assert.strictEqual(fieldsOf(revert(changeOf(x, y), nowOf(y))).deletedAt, null);

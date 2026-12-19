@@ -6,5 +6,5 @@ How the agent files what you save, as it lands and whenever you ask it to file s
 - Things to read later go in **Reading**.
 - Recipes go in **Cooking**.
 - Make a new folder only when five or more files belong in it. Otherwise leave them in no folder and say so.
-- Never move an file already filed in a folder, never delete anything, and never change an file's text.
+- Never move a file already filed in a folder, never delete anything, and never change a file's text.
 `;

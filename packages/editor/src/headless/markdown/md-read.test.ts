@@ -46,7 +46,7 @@ describe(readMarkdown.name, () => {
     });
   });
 
-  it("refuses a list nested past what an file holds as too deep, and reads one at it", () => {
+  it("refuses a list nested past what a file holds as too deep, and reads one at it", () => {
     assert.strictEqual(read(`${"- ".repeat(LIST_MAX_INDENT)}x\n`).ok, true);
     assert.deepStrictEqual(read(`${"- ".repeat(LIST_MAX_INDENT + 1)}x\n`), {
       ok: false,
@@ -251,7 +251,7 @@ describe(readMdast.name, () => {
     );
   });
 
-  it("refuses a tree nested past what an file holds as too deep, wherever a stack would run out", () => {
+  it("refuses a tree nested past what a file holds as too deep, wherever a stack would run out", () => {
     assert.strictEqual(readMdast(headlessEditor(), tree(quoted(8))).ok, true);
 
     for (const depth of [500, 12_000]) {

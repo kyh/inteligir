@@ -80,7 +80,7 @@ describe("both policies", () => {
     ["per request", workspacePolicy(SITE, "n")],
     ["prerendered", SITE_POLICY],
   ] as const) {
-    it(`${_document}, draw an file from this origin and the bytes the page holds, and are never framed`, () => {
+    it(`${_document}, draw a file from this origin and the bytes the page holds, and are never framed`, () => {
       assert.strictEqual(directiveOf(policy, "default-src"), "default-src 'self'");
       assert.strictEqual(directiveOf(policy, "img-src"), "img-src 'self' data: blob:");
       assert.strictEqual(directiveOf(policy, "media-src"), "media-src 'self' blob:");

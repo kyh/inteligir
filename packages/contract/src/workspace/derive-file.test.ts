@@ -31,7 +31,7 @@ const linked: WorkspaceBlock = {
 };
 
 describe(deriveBody.name, () => {
-  it("reads an file link by its file's id and a url by its key, and a `[[…]]` the text it is", () => {
+  it("reads a file link by its file's id and a url by its key, and a `[[…]]` the text it is", () => {
     const derived = derive(noteFixture(), bodyOf([linked]));
     assert.deepStrictEqual(derived.body.links, [
       { targetId: "item-2", targetKey: null },
@@ -39,7 +39,7 @@ describe(deriveBody.name, () => {
     ]);
   });
 
-  it("reads an file link as its title's words", () => {
+  it("reads a file link as its title's words", () => {
     const mentioned: WorkspaceBlock = {
       children: [
         { text: "See " },
@@ -128,7 +128,7 @@ describe(deriveBody.name, () => {
     );
   });
 
-  it("cards an file: its first paragraph, its outline and its words", () => {
+  it("cards a file: its first paragraph, its outline and its words", () => {
     const blocks = bodyOf([
       { children: [{ text: "Intro" }], id: "h", type: "h1" },
       { children: [{ text: "a list file" }], id: "l", listStyleType: "disc", type: "p" },

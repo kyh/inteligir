@@ -10,6 +10,7 @@ import {
   TooManyRequestsError,
 } from "@repo/contract/rpc/v1-errors";
 import { implement, ORPCError, os } from "@orpc/server";
+import { wrongTypeMessage } from "@repo/contract/workspace/properties";
 
 import { changesWorkspace, workspaceActorOf } from "./workspace-principal.ts";
 import type { WorkspacePrincipal } from "./workspace-principal.ts";
@@ -28,7 +29,7 @@ type MarkdownFault = Extract<WorkspaceRefusal, { kind: "markdown-refused" }>["fa
 
 const MARKDOWN_REFUSED: Record<MarkdownFault, string> = {
   "too-deep":
-    "That new text nests deeper than an file holds. Nest its lists and quotes fewer levels deep.",
+    "That new text nests deeper than a file holds. Nest its lists and quotes fewer levels deep.",
   unstorable:
     "That new text holds a block the workspace can't keep. Split that part up or write it more plainly.",
 };
@@ -56,6 +57,12 @@ const refusalError = (refusal: WorkspaceRefusal) => {
     case "url-held": {
       return new ConflictError({
         message: "Another file in your workspace already holds this link.",
+      }) satisfies Error;
+    }
+
+    case "property-type": {
+      return new ORPCError("BAD_REQUEST", {
+        message: wrongTypeMessage(refusal.name, refusal.type),
       }) satisfies Error;
     }
 

@@ -360,7 +360,7 @@ describe("an export read back by the import is the same workspace", () => {
     }
   });
 
-  it("holds every out the workspace's files hold, and lands none as an file of its own", () => {
+  it("holds every out the workspace's files hold, and lands none as a file of its own", () => {
     const written = new Set(outs.flatMap((out) => out.files.map((held) => held.sha)));
     assert.deepStrictEqual(written, new Set(WORKSPACE.flatMap(heldShas)));
     const attached = new Set(back.flatMap(({ file }) => heldShas(file)));

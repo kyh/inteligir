@@ -104,7 +104,7 @@ think for a living (writers, researchers, analysts, operators, founders), not fo
   admin panels to manage.
 - **Yours to take out.** Every note is markdown underneath, and Export the workspace writes every
   file as a markdown file in its folders, which Import reads back as the same files.
-- **Saving is part of writing.** A saved page is an file beside your notes, readable as its
+- **Saving is part of writing.** A saved page is a file beside your notes, readable as its
   article and linkable from any note. Saving is instant and free: the extension reads the page you
   save from it when it can, our cloud reads it otherwise, and neither calls a model.
 - **The agent is built in.** It runs in our cloud on our account with Anthropic, so you need no plan

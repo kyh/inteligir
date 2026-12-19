@@ -211,7 +211,7 @@ describe("Obsidian's spellings and the dialect's look-alikes, typed as text", ()
     const typed = typedFile("note", [
       { children: [{ text: "A title ^2" }], id: "heading", type: "h2" },
       {
-        children: [{ text: "an file ^2 ==and== %%more%%" }],
+        children: [{ text: "a file ^2 ==and== %%more%%" }],
         id: "file",
         indent: 1,
         listStyleType: "disc",
@@ -252,10 +252,10 @@ describe("Obsidian's spellings and the dialect's look-alikes, typed as text", ()
   });
 
   it("reads a highlight, a comment and a ref in a file as the text they spell", () => {
-    const first = imported("An ==important== line %%not shown%% here. ^goal\n\n- an file ^file\n");
+    const first = imported("An ==important== line %%not shown%% here. ^goal\n\n- a file ^file\n");
     assert.deepStrictEqual(types(first), ["p", "p"]);
     assert.ok(stored(first).includes('"text":"An ==important== line %%not shown%% here. ^goal"'));
-    assert.ok(stored(first).includes('"text":"an file ^file"'));
+    assert.ok(stored(first).includes('"text":"a file ^file"'));
     assert.deepStrictEqual(content(reimported(first)), content(first));
   });
 
@@ -301,7 +301,7 @@ describe("a block a list file opens with", () => {
     ["a numbered file", `1. first\n2. ${WEB_IMAGE}\n`, ["p", "p", "media_embed"]],
     ["a nested file", `- a\n  - ${WEB_IMAGE}\n`, ["p", "p", "media_embed"]],
     ["words either side", `- text ${WEB_IMAGE} more\n`, ["p", "media_embed", "p"]],
-    ["an file's next line", `- ${WEB_IMAGE}\n  more\n`, ["p", "media_embed", "p"]],
+    ["a file's next line", `- ${WEB_IMAGE}\n  more\n`, ["p", "media_embed", "p"]],
     ["a to-do", `- [ ] ${WEB_IMAGE}\n`, ["p", "media_embed"]],
     ["a done to-do", `- [x] ${WEB_IMAGE}\n`, ["p", "media_embed"]],
   ] as const) {
@@ -350,7 +350,7 @@ describe("a block a list file opens with", () => {
     ["tabs", "- ::::tabs\n  :::tab[One]\n  kept\n  :::\n  ::::\n", "tab_group"],
     ["columns", "- ::::columns\n  :::column\n  kept\n  :::\n  ::::\n", "column_group"],
   ] as const) {
-    it(`nests ${_name} an file opens with under the file's empty line`, () => {
+    it(`nests ${_name} a file opens with under the file's empty line`, () => {
       const file = imported(text);
       assert.strictEqual(file.leftOut, 0);
       assert.deepStrictEqual(types(file), ["p", type]);
@@ -376,13 +376,13 @@ describe("a block a list file opens with", () => {
     });
   }
 
-  it("nests a list an file opens with under that file's empty line, its to-dos kept", () => {
+  it("nests a list a file opens with under that file's empty line, its to-dos kept", () => {
     const file = imported("- - [ ] a\n  - [x] b\n- c\n");
     assert.strictEqual(bodyOf(file), "-\n  - [ ] a\n  - [x] b\n- c\n");
     assert.deepStrictEqual(content(reimported(file)), content(file));
   });
 
-  it("keeps a heading an file opens with as the file's words", () => {
+  it("keeps a heading a file opens with as the file's words", () => {
     const file = imported("- # kept\n");
     assert.deepStrictEqual(types(file), ["p"]);
     assert.strictEqual(bodyOf(file), "- kept\n");
@@ -405,7 +405,7 @@ describe("a block a list file opens with", () => {
   });
 });
 
-describe("a list as deep as an file holds", () => {
+describe("a list as deep as a file holds", () => {
   const SPELLINGS = [
     ["a line of openers", (depth: number) => `${"- ".repeat(depth)}x\n`],
     [
@@ -432,7 +432,7 @@ describe("a list as deep as an file holds", () => {
     });
   }
 
-  it("refuses a block nested under an file at the last level", () => {
+  it("refuses a block nested under a file at the last level", () => {
     const text = `${"- ".repeat(LIST_MAX_INDENT)}x\n\n${"  ".repeat(LIST_MAX_INDENT)}after\n`;
     assert.deepStrictEqual(importFile({ name: "Deep", text }, workspace.importPorts()), {
       ok: false,

@@ -8,7 +8,7 @@ import type { McpToolMeta } from "@orpc/mcp";
 import { walkProcedureContractsSync } from "@orpc/server";
 import type { AnyProcedure } from "@orpc/server";
 
-const { agent, guide, files, organize, routines, search, views } = workspaceContract;
+const { agent, guide, files, organize, properties, routines, search, views } = workspaceContract;
 
 const HINTS = {
   read: { openWorldHint: false, readOnlyHint: true },
@@ -60,7 +60,7 @@ export const workspaceTools = {
     tagTool(
       "read_guide",
       "Read the writing guide",
-      "Answers how this workspace's notes are written, as markdown: the exact spelling of each block beyond plain markdown (links between files, dates, formulas, callouts, tabs, toggles, columns, charts, canvases and HTML), how an file's text reads, and how files are saved and filed. A block spelled wrong is kept as literal text with no error, so read this before create_note or edit_file writes one.",
+      "Answers how this workspace's notes are written, as markdown: the exact spelling of each block beyond plain markdown (links between files, dates, formulas, callouts, tabs, toggles, columns, charts, canvases and HTML), how a file's text reads, and how files are saved and filed. A block spelled wrong is kept as literal text with no error, so read this before create_note or edit_file writes one.",
     ),
   ),
   files: {
@@ -96,7 +96,7 @@ export const workspaceTools = {
     refresh: files.refresh.meta(
       tagTool(
         "refresh_file",
-        "Read an file again",
+        "Read a file again",
         "Reads a saved page again from the web, or a picture's, PDF's or recording's text again, in the background, replacing what was read before. The person's own note on it stays.",
       ),
     ),
@@ -131,8 +131,8 @@ export const workspaceTools = {
     edit: files.edit.meta(
       tagTool(
         "edit_file",
-        "Edit an file",
-        "Changes an file's note by exact passages of its markdown, as read_file returned it. Each old text must stand exactly once in the note as it is now, and an empty old text adds its new text after the note; other passages, and anything written there meanwhile, are left as they are. A saved page's article is the page as it was read, and no edit changes it. New text links another file as [Title](mention:id), or [[Title]] for the one file so titled.",
+        "Edit a file",
+        "Changes a file's note by exact passages of its markdown, as read_file returned it. Each old text must stand exactly once in the note as it is now, and an empty old text adds its new text after the note; other passages, and anything written there meanwhile, are left as they are. A saved page's article is the page as it was read, and no edit changes it. New text links another file as [Title](mention:id), or [[Title]] for the one file so titled.",
       ),
     ),
     list: files.list.meta(
@@ -152,8 +152,8 @@ export const workspaceTools = {
     read: files.read.meta(
       tagTool(
         "read_file",
-        "Read an file",
-        "Reads an file: its fields, a page of its text as markdown from a block position, and the files it links to and from. Links to other files are written [Title](mention:id).",
+        "Read a file",
+        "Reads a file: its fields, a page of its text as markdown from a block position, and the files it links to and from. Links to other files are written [Title](mention:id).",
         { "anthropic/maxResultSizeChars": 100_000 },
       ),
     ),
@@ -161,7 +161,7 @@ export const workspaceTools = {
       tagTool(
         "save_link",
         "Save a link",
-        "Saves a web address as an file, optionally titled, filed and with a note; the page is read in the background. A link the workspace already holds answers that file unchanged; file it with organize_files.",
+        "Saves a web address as a file, optionally titled, filed and with a note; the page is read in the background. A link the workspace already holds answers that file unchanged; file it with organize_files.",
       ),
     ),
   },
@@ -204,6 +204,30 @@ export const workspaceTools = {
         "pause_routine",
         "Pause or resume a routine",
         "Pauses a routine so it stops running until resumed, or resumes it. A resumed routine runs at its next time from now and skips the runs it missed.",
+      ),
+    ),
+  },
+  properties: {
+    ...properties,
+    list: properties.list.meta(
+      tagTool(
+        "list_properties",
+        "List properties",
+        "Lists the workspace's properties: each name's type, and the options of a select, multi-select or status. A name has one type across the workspace.",
+      ),
+    ),
+    remove: properties.remove.meta(
+      tagTool(
+        "delete_property",
+        "Delete a property",
+        "Deletes a property and clears its value from every file that has one.",
+      ),
+    ),
+    save: properties.save.meta(
+      tagTool(
+        "save_property",
+        "Add or change a property",
+        "Adds a property or changes one: renames it on every file, changes its type (values that can't be read as the new type are cleared), or sets its options. Setting a value on a file with organize_files adds a property the workspace doesn't have yet, typed by that value.",
       ),
     ),
   },

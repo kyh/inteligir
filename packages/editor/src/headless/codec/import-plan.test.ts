@@ -420,7 +420,7 @@ describe("an Obsidian vault read into the workspace", () => {
     );
   });
 
-  it("plans no more aliases than an file holds", () => {
+  it("plans no more aliases than a file holds", () => {
     const aliases = Array.from(
       { length: FILE_FIELD_CAPS.listEntries + 1 },
       (_, index) => `- a${String(index)}`,
@@ -434,7 +434,7 @@ describe("an Obsidian vault read into the workspace", () => {
     assert.strictEqual(plan.docs[0]?.aliases.length, FILE_FIELD_CAPS.listEntries);
   });
 
-  it("embeds an image with its width and a canvas as a file, and keeps the canvas an file", () => {
+  it("embeds an image with its width and a canvas as a file, and keeps the canvas a file", () => {
     const media = daily.blocks.flatMap(({ block }) =>
       block.type === "img" || block.type === "file" ? [block] : [],
     );
@@ -455,7 +455,7 @@ describe("an Obsidian vault read into the workspace", () => {
     });
   });
 
-  it("makes a picture no note shows an file that is its own cover", () => {
+  it("makes a picture no note shows a file that is its own cover", () => {
     const sha = shaOf("Photos/shot.png");
     const { files } = readFolder({}, new Map([["Photos/shot.png", sha]]));
     assert.strictEqual(files.length, 1);
@@ -486,7 +486,7 @@ describe("an Obsidian vault read into the workspace", () => {
     }
   });
 
-  it("plans every note of frontmatter no field takes as written as an file the workspace takes", () => {
+  it("plans every note of frontmatter no field takes as written as a file the workspace takes", () => {
     const hostile = readFolder(HOSTILE_NOTES, new Map());
     assert.deepStrictEqual(hostile.files.map((file) => file.fields.title).toSorted(), [
       "Aliases",

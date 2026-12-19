@@ -148,7 +148,7 @@ dbSuite("the workspace's rows that write", () => {
   });
 
   describe("what a screen writes beyond its ops", () => {
-    it("answers an file whole in reading order and its row without its body, one in Deleted too, and none it lacks", async () => {
+    it("answers a file whole in reading order and its row without its body, one in Deleted too, and none it lacks", async () => {
       const { workspace } = await personalWorkspace();
       const made = noteOf(["First line.", "Second line."], { title: "Two lines" });
       const { id } = made;
@@ -192,7 +192,7 @@ dbSuite("the workspace's rows that write", () => {
       });
     });
 
-    it("refuses an organize naming an file or a folder it lacks, landing none of it", async () => {
+    it("refuses an organize naming a file or a folder it lacks, landing none of it", async () => {
       const { accountId, workspace } = await personalWorkspace();
       const id = await note(workspace, ["Kept."], { title: "Kept" });
       const head = await headOf(accountId);
@@ -236,7 +236,7 @@ dbSuite("the workspace's rows that write", () => {
       });
     });
 
-    it("leaves in Deleted an file whose address another file holds now, and says which", async () => {
+    it("leaves in Deleted a file whose address another file holds now, and says which", async () => {
       const { accountId, workspace } = await personalWorkspace();
       const url = "https://example.com/held";
 
@@ -664,7 +664,7 @@ dbSuite("the workspace's rows that write", () => {
       );
     });
 
-    it("touches the files an file named as it is purged, so they wait a day for another name", async () => {
+    it("touches the files a file named as it is purged, so they wait a day for another name", async () => {
       const { accountId, workspace } = await personalWorkspace();
       await seedBlob(accountId, SHA, { touchedAt: 1 });
       const id = newId();

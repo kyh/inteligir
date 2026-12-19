@@ -202,6 +202,14 @@ frontmatter, which an import reads into the file's fields once
 (`@repo/editor/headless/codec/file-fields`): a file has no frontmatter of
 its own.
 
+**property definition** — a property name's type and options, one per name
+across the workspace, held in `workspace_state.properties`
+(`@repo/contract/workspace/properties`). A write types each value by its
+name's definition (`typeProperties`): a name nothing defines yet is defined by
+its first value, a select's new option joins the definition, and a value of
+another type is refused. Saving or deleting a definition rewrites the value on
+every file that holds it.
+
 **dialect** — the markdown the workspace reads and writes: stock CommonMark and
 GFM with directives, file links, pills, alerts and **fence blocks**
 (`packages/editor/src/headless/markdown/md-rules.ts`). One spec teaches it

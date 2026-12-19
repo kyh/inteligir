@@ -35,7 +35,7 @@ const el = (node: Descendant | undefined) => {
 };
 
 describe("a list's depth", () => {
-  it("stops at what an file stores, so a Tab past it leaves nothing no write can save", () => {
+  it("stops at what a file stores, so a Tab past it leaves nothing no write can save", () => {
     const editor = createSlateEditor({
       plugins: EDITOR_KIT,
       value: [
@@ -124,7 +124,7 @@ const type = (editor: ReturnType<typeof makeEditor>, text: string) => {
 
 const PAGE = "0190a000-0000-7000-8000-000000000001";
 
-describe("an file link typed outside the picker", () => {
+describe("a file link typed outside the picker", () => {
   it("stays the text it is, which a save keeps as text", () => {
     const editor = makeEditor("x\n");
     editor.tf.select(editor.api.end([0]));

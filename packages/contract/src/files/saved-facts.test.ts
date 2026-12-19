@@ -4,7 +4,7 @@ import { describe, it } from "node:test";
 
 import { fieldLine, savedFacts } from "./saved-facts.ts";
 
-describe("a page's facts as an file keeps them", () => {
+describe("a page's facts as a file keeps them", () => {
   it("trims each, clips it to its field's cap, and keeps nothing for a blank one", () => {
     assert.strictEqual(fieldLine("  A. Writer \n"), "A. Writer");
     assert.strictEqual(fieldLine("   "), null);

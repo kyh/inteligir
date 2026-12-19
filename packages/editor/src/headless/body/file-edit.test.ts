@@ -198,7 +198,7 @@ describe("an edit beside a pill", () => {
   });
 });
 
-describe("the agent's view of an file", () => {
+describe("the agent's view of a file", () => {
   it("writes a link with its file's live title and id", () => {
     assert.ok(textOf(storedOf(NOTE)).includes(`[Other note](mention:${OTHER_ID})`));
   });
@@ -559,7 +559,7 @@ describe("an edit made on the view", () => {
 
   for (const [where, text, read] of [
     ["a page the file holds alone", PAGE_ONLY, "My summary.\n\n:::article\n\nPage.\n\n:::\n"],
-    ["an file that holds nothing", "", "My summary.\n"],
+    ["a file that holds nothing", "", "My summary.\n"],
   ] as const) {
     it(`writes a note into ${where}`, () => {
       const blocks = storedOf(text);

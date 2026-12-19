@@ -14,5 +14,6 @@ export const workspaceRouter = {
   },
   imports: { ...workspaceReadRows.imports, ...workspaceWriteRows.imports },
   files: { ...workspaceReadRows.files, ...workspaceWriteRows.files },
+  properties: { ...workspaceReadRows.properties, ...workspaceWriteRows.properties },
   routines: routineRows,
 };

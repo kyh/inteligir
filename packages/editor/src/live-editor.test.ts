@@ -13,7 +13,7 @@ afterEach(() => {
 });
 
 describe("the live editors, by the file each holds", () => {
-  it("answers for an file while its editor is registered, and not once it leaves", () => {
+  it("answers for a file while its editor is registered, and not once it leaves", () => {
     const editor = createSlateEditor();
     const off = registerLiveEditor("item-a", editor);
     assert.strictEqual(getLiveEditor("item-a"), editor);

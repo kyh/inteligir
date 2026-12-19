@@ -194,7 +194,7 @@ dbSuite("a saved link's reading", () => {
     });
   }
 
-  it("fills an file whose redirects end at an address longer than an file holds", async () => {
+  it("fills a file whose redirects end at an address longer than a file holds", async () => {
     const url = "https://pages.example/long-redirect";
     const longer = `https://pages.example/${"a".repeat(9000)}`;
     const saved = await savedLink(url);
@@ -514,7 +514,7 @@ dbSuite("a job the run meets", () => {
     assert.deepStrictEqual(web.asked, []);
   });
 
-  it("reads nothing for an file that no longer waits, and lands a job met twice once", async () => {
+  it("reads nothing for a file that no longer waits, and lands a job met twice once", async () => {
     const url = "https://pages.example/twice";
     const saved = await savedLink(url);
     const web = serveWeb({ [url]: htmlPage(blogPost) });

@@ -70,7 +70,7 @@ dbSuite("a workspace tool the agent calls", () => {
       }),
       {
         kind: "failed",
-        text: "That new text nests deeper than an file holds. Nest its lists and quotes fewer levels deep.",
+        text: "That new text nests deeper than a file holds. Nest its lists and quotes fewer levels deep.",
       },
     );
   });
