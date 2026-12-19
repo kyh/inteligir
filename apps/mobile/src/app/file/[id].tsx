@@ -10,14 +10,14 @@ import { Alert, KeyboardAvoidingView, Linking, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { UNREACHABLE } from "@repo/contract/rpc/call-outcome";
 import { shownTitle } from "@repo/contract/files/file-name";
+import type { FileKind } from "@repo/contract/files/file-kind";
 import NotePage from "#/editor/page/note-page.tsx";
 import { useNotePage } from "#/screens/use-note-page.ts";
 import { EVERY_ORIGIN, loadVerdict, openWindowVerdict } from "#/editor/web-view-policy.ts";
 import type { LoadVerdict } from "#/editor/web-view-policy.ts";
 import { FileInfoSheet } from "#/files/file-info-sheet.tsx";
-import type { InfoFolder } from "#/files/file-info-sheet.tsx";
 import { useFile, useWorkspace, useMoveToDeleted } from "#/runtime/workspace-hooks.ts";
-import { FOCUS, firstParam, openAgent } from "#/lib/routes.ts";
+import { FOCUS, firstParam, openAgent, openFile, openViewer } from "#/lib/routes.ts";
 import { screenStyle, useTheme } from "#/lib/theme.ts";
 import { UnsentBanner } from "#/workspace/unsent-banner.tsx";
 import { online } from "#/ui/needs-connection.ts";
@@ -45,33 +45,7 @@ const followVerdict = (verdict: LoadVerdict) => {
   return verdict.kind === "allow";
 };
 
-interface HeldParent {
-  readonly id: string;
-  readonly card: { readonly title: string };
-  readonly fields: { readonly parentId: string | null; readonly deletedAt: number | null };
-}
-
-const filedPlace = (
-  containers: readonly InfoFolder[],
-  parent: HeldParent | undefined,
-  parentId: string | null,
-) => {
-  if (parent === undefined) {
-    return { folders: containers, parentId };
-  }
-
-  if (parent.fields.deletedAt !== null) {
-    return { folders: containers, parentId: null };
-  }
-
-  return {
-    folders: [
-      ...containers,
-      { id: parent.id, parentId: parent.fields.parentId, title: shownTitle(parent.card.title) },
-    ],
-    parentId,
-  };
-};
+const VIEWED_KINDS: ReadonlySet<FileKind> = new Set(["image", "pdf", "html"]);
 
 const FileScreen = () => {
   const theme = useTheme();
@@ -85,15 +59,7 @@ const FileScreen = () => {
   const read = useFile(fileId);
   const file = read.kind === "held" ? read.file : null;
   const containers = useQuery(reads.scopes()).data?.containers ?? [];
-  const parentId = file?.fields.parentId ?? null;
-  const parentNoted = parentId !== null && !containers.some(({ id }) => id === parentId);
-
-  const parentNote = useQuery({
-    ...reads.file(parentId ?? ""),
-    enabled: parentNoted,
-  }).data;
-
-  const filed = filedPlace(containers, parentNoted ? parentNote : undefined, parentId);
+  const attachments = useQuery(reads.attachments(fileId)).data?.files ?? [];
 
   const moveToDeleted = useMoveToDeleted();
   const [showInfo, setShowInfo] = useState(false);
@@ -205,6 +171,23 @@ const FileScreen = () => {
           >
             Open original
           </Stack.Toolbar.MenuAction>
+          <Stack.Toolbar.Menu title="Attachments" hidden={attachments.length === 0}>
+            {attachments.map((attached) => (
+              <Stack.Toolbar.MenuAction
+                key={attached.id}
+                icon="paperclip"
+                onPress={() => {
+                  if (VIEWED_KINDS.has(attached.kind)) {
+                    openViewer(attached.id);
+                  } else {
+                    openFile(attached.id);
+                  }
+                }}
+              >
+                {shownTitle(attached.title)}
+              </Stack.Toolbar.MenuAction>
+            ))}
+          </Stack.Toolbar.Menu>
           <Stack.Toolbar.MenuAction
             hidden={file === null}
             onPress={() => {
@@ -235,8 +218,8 @@ const FileScreen = () => {
       </KeyboardAvoidingView>
       {file === null ? null : (
         <FileInfoSheet
-          fields={{ ...file.fields, parentId: filed.parentId }}
-          folders={filed.folders}
+          fields={file.fields}
+          folders={containers}
           visible={showInfo}
           onClose={() => {
             setShowInfo(false);
