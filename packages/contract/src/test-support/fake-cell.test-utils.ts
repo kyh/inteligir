@@ -37,7 +37,7 @@ import {
 import type { FileKind } from "../files/file-kind.ts";
 import { urlKey } from "../files/file-url.ts";
 import { canonicalJson, sameJson } from "../workspace/canonical-json.ts";
-import { NEW_LIST, renamedProperties } from "../workspace/list-settings.ts";
+import { renamedProperties } from "../workspace/list-settings.ts";
 import { fileBlobsOf, lineOf, organized, parentRefusal } from "../workspace/cell-rules.ts";
 import type { OrganizeInput, ParentReader, ParentTarget } from "../workspace/cell-rules.ts";
 import { applyPropertyOps } from "../workspace/field-ops.ts";
@@ -722,7 +722,7 @@ export const createFakeCell = () => {
               {
                 ...noteFields(input),
                 kind: input.kind,
-                list: input.kind === "list" ? NEW_LIST : null,
+                list: null,
               },
               input.blocks,
             );
@@ -782,7 +782,7 @@ export const createFakeCell = () => {
           once(input.opId, landedSchema, () => {
             const { fields } = holding(input.id);
 
-            if (fields.kind !== "list" || fields.deletedAt !== null) {
+            if (fields.kind !== "folder" || fields.deletedAt !== null) {
               throw new ConflictError();
             }
 

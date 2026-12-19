@@ -64,7 +64,6 @@ export const emptyKindCounts = () =>
     folder: 0,
     image: 0,
     url: 0,
-    list: 0,
     md: 0,
     pdf: 0,
     video: 0,
@@ -92,10 +91,7 @@ const bySort = (a: ListingRow, b: ListingRow, sort: ListingSort) => {
   }
 };
 
-export const treeChildrenOf = (
-  rows: readonly Pick<ListingRow, "id" | "kind" | "title">[],
-  parents: ReadonlySet<string>,
-) => {
+export const treeChildrenOf = (rows: readonly Pick<ListingRow, "id" | "kind" | "title">[]) => {
   const notes = rows
     .flatMap((row) =>
       row.kind === "md" ? [{ id: row.id, kind: row.kind, parentId: null, title: row.title }] : [],
@@ -103,12 +99,7 @@ export const treeChildrenOf = (
     .toSorted(compareTreeNodes);
 
   return {
-    children: notes.slice(0, TREE_CHILDREN_MAX).map(({ id, kind, title }) => ({
-      hasChildren: parents.has(id),
-      id,
-      kind,
-      title,
-    })),
+    children: notes.slice(0, TREE_CHILDREN_MAX).map(({ id, kind, title }) => ({ id, kind, title })),
     more: notes.length > TREE_CHILDREN_MAX,
   } satisfies z.infer<typeof treeChildrenSchema>;
 };
@@ -263,13 +254,7 @@ export class WorkspaceIndex<R extends ListingRow> {
       row.deletedAt === null && tree.liveParentOf(row.parentId, row.id) === parentId ? [row] : [],
     );
 
-    const parents = new Set(
-      [...this.entries.values()].flatMap((row) =>
-        row.deletedAt === null && row.kind === "md" && row.parentId !== null ? [row.parentId] : [],
-      ),
-    );
-
-    return treeChildrenOf(rows, parents);
+    return treeChildrenOf(rows);
   }
 
   private passes(row: R, query: ListingQuery, within: ReadonlySet<string> | null) {

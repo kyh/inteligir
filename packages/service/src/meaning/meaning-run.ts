@@ -34,7 +34,7 @@ const unread = async (executor: DbExecutor, accountId: string) =>
       and(
         eq(fileSearch.accountId, accountId),
         isNull(file.deletedAt),
-        notInArray(file.kind, ["folder", "list"]),
+        notInArray(file.kind, ["folder"]),
         sql`btrim(${fileSearch.text}) <> ''`,
         or(isNull(fileMeaning.textSha), ne(fileMeaning.textSha, textSha)),
       ),

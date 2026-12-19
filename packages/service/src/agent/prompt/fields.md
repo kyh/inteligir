@@ -6,11 +6,11 @@ the file's markdown, so a field is never something you type into the text.
 
 ## What You Change
 
-| Field      | Change it with                                  | Contract                                                          |
-| ---------- | ----------------------------------------------- | ----------------------------------------------------------------- |
-| `title`    | `organize_files` with `title`, one file at once | What the person sees on the card and in links                     |
-| `parentId` | `organize_files` with `parent` (id or path)     | An id names a folder, list or note; a path, folders made when new |
-| `pinned`   | `organize_files` with `pinned`                  | Keeps the file first; the person's choice, mostly                 |
+| Field      | Change it with                                  | Contract                                            |
+| ---------- | ----------------------------------------------- | --------------------------------------------------- |
+| `title`    | `organize_files` with `title`, one file at once | What the person sees on the card and in links       |
+| `parentId` | `organize_files` with `parent` (id or path)     | An id names a folder; a path, folders made when new |
+| `pinned`   | `organize_files` with `pinned`                  | Keeps the file first; the person's choice, mostly   |
 
 A note's title is its own field: an H1 in its text is a heading, not the title, and renaming an
 file rewrites nothing, since every link to it names it by id and shows its title as it is now.

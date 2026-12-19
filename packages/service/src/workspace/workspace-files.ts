@@ -4,7 +4,7 @@ import { fileFields, noteFields } from "@repo/contract/workspace/file-makes";
 import { withReading } from "@repo/contract/workspace/file-reading";
 import { sameJson } from "@repo/contract/workspace/canonical-json";
 import type { ListSettings } from "@repo/contract/workspace/workspace-file";
-import { NEW_LIST, renamedProperties } from "@repo/contract/workspace/list-settings";
+import { renamedProperties } from "@repo/contract/workspace/list-settings";
 import type { PropertyRename } from "@repo/contract/workspace/list-settings";
 import { fileListing, fileSummary } from "@repo/contract/workspace/workspace-index";
 import { changeSetPurge, file, fileBlob, purgedFile } from "@repo/db/workspace-schema";
@@ -93,19 +93,14 @@ export const createNote = async (scope: WriteScope, input: CreateNoteInput) => {
 };
 
 interface CreateFolderInput {
-  readonly kind: "folder" | "list";
   readonly list?: ListSettings | undefined;
   readonly parent?: ParentTarget | undefined;
   readonly title: string;
 }
 
 export const createFolder = async (scope: WriteScope, input: CreateFolderInput) => {
-  if (input.list !== undefined && input.kind !== "list") {
-    return refuse({ kind: "conflict" });
-  }
-
   const id = mintWorkspaceId(scope.now);
-  const parentId = await parentOfTarget(scope, input.parent, [{ id, kind: input.kind }]);
+  const parentId = await parentOfTarget(scope, input.parent, [{ id, kind: "folder" }]);
 
   return await landNew(scope, {
     blocks: [],
@@ -115,8 +110,8 @@ export const createFolder = async (scope: WriteScope, input: CreateFolderInput) 
         savedAt: scope.now,
         title: input.title,
       }),
-      kind: input.kind,
-      list: input.kind === "list" ? (input.list ?? NEW_LIST) : null,
+      kind: "folder",
+      list: input.list ?? null,
     },
     id,
   });
@@ -171,7 +166,7 @@ export const organizeFiles = async (scope: WriteScope, input: OrganizeInput) => 
 
 export interface CreateFileInput {
   readonly id: string;
-  readonly kind: "md" | "folder" | "list";
+  readonly kind: "md" | "folder";
   readonly blocks: NewFile["blocks"];
   readonly parentId: string | null;
   readonly savedAt: number;
@@ -188,7 +183,7 @@ export const createFile = async (scope: WriteScope, input: CreateFileInput) => {
     fields: {
       ...noteFields(input),
       kind: input.kind,
-      list: input.kind === "list" ? NEW_LIST : null,
+      list: null,
     },
     id: input.id,
   });
@@ -207,7 +202,7 @@ export const setList = async (scope: WriteScope, input: SetListInput) => {
     return refuse({ kind: "not-found" });
   }
 
-  if (held.fields.kind !== "list" || held.fields.deletedAt !== null) {
+  if (held.fields.kind !== "folder" || held.fields.deletedAt !== null) {
     return refuse({ kind: "conflict" });
   }
 

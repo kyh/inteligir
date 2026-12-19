@@ -211,7 +211,7 @@ describe("a refused write", () => {
 
     const refused = new MutationObserver(screen.queryClient, screen.writes.containers()).mutate({
       id: newId(),
-      kind: "folder",
+      list: null,
       op: "create",
       parentId: null,
       title: "Plans",

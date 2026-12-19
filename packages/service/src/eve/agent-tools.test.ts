@@ -111,7 +111,7 @@ const idOf = (answer: JsonValue) =>
 dbSuite("the agent reaches what the workspace's screens do", () => {
   it("makes a list, sets its properties and the values its notes hold, in one batch", async () => {
     const { run } = await agentTurn();
-    const listId = idOf(await run("create_folder", { kind: "list", title: "Reading" }));
+    const listId = idOf(await run("create_folder", { title: "Reading" }));
 
     await run("set_list", {
       id: listId,

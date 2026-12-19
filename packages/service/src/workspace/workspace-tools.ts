@@ -69,7 +69,7 @@ export const workspaceTools = {
       tagTool(
         "create_folder",
         "Create a folder or list",
-        "Creates an empty folder, or a list whose notes are grouped by a select property, titled and filed under a parent folder or at the top. A note or save goes into it with organize_files.",
+        "Creates an empty folder, titled and filed under a parent folder or at the top; give it list settings to show its files as a list grouped by a select property. A note or save goes into it with organize_files.",
       ),
     ),
     createNote: files.createNote.meta(
@@ -124,8 +124,8 @@ export const workspaceTools = {
     setList: files.setList.meta(
       tagTool(
         "set_list",
-        "Set a list's properties",
-        "Sets a list's properties (text, url or select with its options) and the select it groups its notes by, replacing its settings; renames move the values its files hold. Set an file's values with organize_files.",
+        "Set a folder's list properties",
+        "Sets a folder's list properties (text, url or select with its options) and the select it groups its files by, replacing its settings; renames move the values its files hold. Set a file's values with organize_files.",
       ),
     ),
     edit: files.edit.meta(
@@ -171,7 +171,7 @@ export const workspaceTools = {
       tagTool(
         "list_folders",
         "List folders",
-        "Lists the folders and lists as a tree, each with how many files it holds, and the saved views.",
+        "Lists the folders as a tree, each with how many files it holds, and the saved views.",
       ),
     ),
   },

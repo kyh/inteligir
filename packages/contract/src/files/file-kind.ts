@@ -11,12 +11,11 @@ export const FILE_KINDS = [
   "pdf",
   "file",
   "folder",
-  "list",
 ] as const;
 
 export type FileKind = (typeof FILE_KINDS)[number];
 
-export const CONTAINER_KINDS = ["folder", "list"] as const satisfies readonly FileKind[];
+export const CONTAINER_KINDS = ["folder"] as const satisfies readonly FileKind[];
 
 export type ContainerKind = (typeof CONTAINER_KINDS)[number];
 
@@ -24,15 +23,14 @@ export const isContainerKind = (kind: FileKind): kind is ContainerKind =>
   CONTAINER_KINDS.some((container) => container === kind);
 
 const PARENT_KINDS_OF: Readonly<Record<FileKind, readonly FileKind[]>> = {
-  audio: ["folder", "list", "md"],
-  file: ["folder", "list", "md"],
+  audio: ["folder"],
+  file: ["folder"],
   folder: ["folder"],
-  image: ["folder", "list", "md"],
-  url: ["folder", "list", "md"],
-  list: ["folder"],
-  md: ["folder", "list", "md"],
-  pdf: ["folder", "list", "md"],
-  video: ["folder", "list", "md"],
+  image: ["folder"],
+  url: ["folder"],
+  md: ["folder"],
+  pdf: ["folder"],
+  video: ["folder"],
 };
 
 export const canHoldKind = (parent: FileKind, child: FileKind) =>
@@ -62,7 +60,6 @@ const KIND_HOLDS: Readonly<Record<FileKind, Readonly<Record<KindPart, Holding>>>
   folder: { file: "never", url: "never" },
   image: { file: "proves", url: "may" },
   url: { file: "never", url: "proves" },
-  list: { file: "never", url: "never" },
   md: { file: "never", url: "may" },
   pdf: { file: "proves", url: "may" },
   video: { file: "proves", url: "proves" },
@@ -85,7 +82,7 @@ export const kindHolds = (fields: KindHeld) => {
 
   return (KIND_PARTS.every((part) => !held[part] || holds[part] !== "never") &&
     (proofs.length === 0 || proofs.some((part) => held[part])) &&
-    (fields.list !== null) === (fields.kind === "list")) satisfies boolean;
+    (fields.list === null || fields.kind === "folder")) satisfies boolean;
 };
 
 export const blobKindOfMime = (mime: string) => {

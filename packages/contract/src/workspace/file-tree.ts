@@ -14,7 +14,7 @@ export interface TreeNode {
   readonly title: string;
 }
 
-const KIND_PLACE: Readonly<Partial<Record<FileKind, number>>> = { folder: 0, list: 1 };
+const KIND_PLACE: Readonly<Partial<Record<FileKind, number>>> = { folder: 0 };
 
 export const compareTreeNodes = (a: TreeNode, b: TreeNode) =>
   (KIND_PLACE[a.kind] ?? 2) - (KIND_PLACE[b.kind] ?? 2) ||

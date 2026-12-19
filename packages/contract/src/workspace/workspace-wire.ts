@@ -158,7 +158,6 @@ export const containerCountSchema = z.object({
 });
 
 const treeChildSchema = z.object({
-  hasChildren: z.boolean(),
   id: idSchema,
   kind: fileKindSchema,
   title: z.string(),

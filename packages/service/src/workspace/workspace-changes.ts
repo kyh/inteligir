@@ -44,7 +44,7 @@ export const workspaceChanges = async (db: DbExecutor, accountId: string, after?
         and(
           eq(file.accountId, accountId),
           gt(file.seq, after),
-          inArray(file.kind, ["folder", "list", "md"]),
+          inArray(file.kind, ["folder", "md"]),
         ),
       )
       .limit(1),

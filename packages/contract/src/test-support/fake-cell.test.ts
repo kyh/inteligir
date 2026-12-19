@@ -79,7 +79,7 @@ describe("the rows a suite seeds in the fake cell", () => {
   it("refuses one of a kind it holds nothing to be, as no write could land it", () => {
     const cell = createFakeCell();
     assert.throws(() => cell.seed.file({ kind: "url" }), PayloadTooLargeError);
-    assert.throws(() => cell.seed.file({ kind: "list" }), PayloadTooLargeError);
+    assert.throws(() => cell.seed.file({ kind: "image" }), PayloadTooLargeError);
     assert.throws(() => cell.seed.file({ kind: "pdf" }), PayloadTooLargeError);
     assert.strictEqual(cell.files().size, 0);
   });

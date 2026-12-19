@@ -78,7 +78,7 @@ moved since (`packages/db/src/workspace-schema.ts`).
 
 **what moved** — `workspace.changes`' answer to a device holding a **head**: the
 workspace's head now, and which files moved past the one sent and at which
-sequence, whether the **tree** moved (a folder, list or note), and which threads, a long list saying "all"
+sequence, whether the **tree** moved (a folder or note), and which threads, a long list saying "all"
 (`packages/service/src/workspace/workspace-changes.ts`). A device asks the moment
 the **heads** it follows say the workspace moved, every minute besides while in
 front, and at once on focus and reconnect, its first ask learning the head alone
@@ -210,15 +210,15 @@ link, and not `[[Title]]`, which only an import and the agent's text read, as
 a file link to the one file so titled or as the text it is
 (`@repo/editor/headless/markdown/remark-wiki-import`).
 
-**parent** — the file a file is filed under, by its `parentId`: a folder, a
-list or a note, as `canHoldKind` allows (`@repo/contract/files/file-kind`),
+**parent** — the file a file is filed under, by its `parentId`: always a
+folder, as `canHoldKind` allows (`@repo/contract/files/file-kind`),
 never the file itself or one under it (`parentRefusal`,
 `@repo/contract/workspace/cell-rules`). A parent that is deleted or gone leaves
-its children at the root. A folder or list is a **container**: it shows in the
+its children at the root. A folder is the one **container**: it shows in the
 rail's tree, never as a card in a live listing, and deleting one deletes the
 containers under it. Not a tag, and not a section.
 
-**tree** — the workspace's folders, lists and notes by their live parents
+**tree** — the workspace's folders and notes by their live parents
 (`@repo/contract/workspace/file-tree`): `listing.scopes` answers its containers
 with what each holds, and `listing.children` the notes right under a parent,
 read as the rail opens one. A `parent` scope lists everything filed anywhere

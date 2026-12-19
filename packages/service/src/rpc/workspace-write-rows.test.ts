@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { NEW_LIST } from "@repo/contract/workspace/list-settings";
 
 import type { BodyBlock } from "@repo/contract/workspace/derive-file";
 import { BLOCK_MAX_BYTES } from "@repo/contract/workspace/workspace-nodes";
@@ -332,12 +333,12 @@ dbSuite("the workspace's rows that write", () => {
     });
   });
 
-  describe("folders and lists", () => {
-    it("makes folders and lists as files, refusing a parent gone or of a kind that holds no such child", async () => {
+  describe("folders", () => {
+    it("makes folders as files, with or without list settings, refusing a parent gone or a note", async () => {
       const { accountId, workspace } = await personalWorkspace();
       const travel = await createFolder(workspace, "Travel");
       const rome = await createFolder(workspace, "Rome", { parentId: travel });
-      const shelf = await createFolder(workspace, "Shelf", { kind: "list", parentId: travel });
+      const shelf = await createFolder(workspace, "Shelf", { list: NEW_LIST, parentId: travel });
       const inShelf = await note(workspace, ["Read."], { parentId: shelf });
 
       assert.partialDeepStrictEqual(await workspace.files.row({ id: rome }), {
@@ -350,22 +351,23 @@ dbSuite("the workspace's rows that write", () => {
         await refusalOf(createFolder(workspace, "Lost", { parentId: newId() })),
         { code: "NOT_FOUND", defined: true },
       );
+      assert.partialDeepStrictEqual(await workspace.files.row({ id: shelf }), {
+        fields: { kind: "folder", list: NEW_LIST },
+      });
       assert.partialDeepStrictEqual(
-        await refusalOf(createFolder(workspace, "Nested", { parentId: shelf })),
-        { code: "CONFLICT", defined: true },
-      );
-      assert.partialDeepStrictEqual(
-        await refusalOf(
-          createFolder(workspace, "Under a note", { kind: "list", parentId: inShelf }),
-        ),
+        await refusalOf(createFolder(workspace, "Under a note", { parentId: inShelf })),
         { code: "CONFLICT", defined: true },
       );
       const folders = await liveFolders(accountId);
-      assert.strictEqual(folders.length, 2);
-      assert.partialDeepStrictEqual(folders, [{ name: "Rome" }, { name: "Travel" }]);
+      assert.strictEqual(folders.length, 3);
+      assert.partialDeepStrictEqual(folders, [
+        { name: "Rome" },
+        { name: "Shelf" },
+        { name: "Travel" },
+      ]);
     });
 
-    it("refuses moving a folder under itself or below, and an file under a kind that holds no such child", async () => {
+    it("refuses moving a folder under itself or below, and a file under anything but a folder", async () => {
       const { workspace } = await personalWorkspace();
       const top = await createFolder(workspace, "Top");
       const under = await createFolder(workspace, "Under", { parentId: top });
@@ -385,8 +387,8 @@ dbSuite("the workspace's rows that write", () => {
         { code: "CONFLICT", defined: true },
       );
       assert.partialDeepStrictEqual(
-        await workspace.files.organize({ ids: [link.file.id], parent: { id: idea } }),
-        { files: [{ id: link.file.id, parentId: idea }] },
+        await refusalOf(workspace.files.organize({ ids: [link.file.id], parent: { id: idea } })),
+        { code: "CONFLICT", defined: true },
       );
       assert.partialDeepStrictEqual(
         await workspace.files.organize({ ids: [under], parent: null }),
@@ -396,11 +398,11 @@ dbSuite("the workspace's rows that write", () => {
       );
     });
 
-    it("deletes the folders and lists under a folder it deletes, and lists what they held at the top", async () => {
+    it("deletes the folders under a folder it deletes, and lists what they held at the top", async () => {
       const { accountId, workspace } = await personalWorkspace();
       const travel = await createFolder(workspace, "Travel");
       const rome = await createFolder(workspace, "Rome", { parentId: travel });
-      const shelf = await createFolder(workspace, "Shelf", { kind: "list", parentId: travel });
+      const shelf = await createFolder(workspace, "Shelf", { list: NEW_LIST, parentId: travel });
       const kept = await note(workspace, ["Kept."], { parentId: rome });
 
       const deleted = await workspace.files.delete({ ids: [travel] });

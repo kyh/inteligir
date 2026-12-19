@@ -162,45 +162,26 @@ describe(WorkspaceIndex.name, () => {
     assert.deepStrictEqual(ids(index, { parentId: null }), ["pinned", "new", "old"]);
   });
 
-  it("keeps folders and lists out of a live listing and its counts, and in Deleted", () => {
+  it("keeps folders out of a live listing and its counts, and in Deleted", () => {
     const index = filled();
-    index.upsert(row("shelf", { kind: "list", parentId: "work", title: "Shelf" }));
+    index.upsert(row("shelf", { kind: "folder", parentId: "work", title: "Shelf" }));
     index.upsert(row("bin", { deletedAt: 6, kind: "folder", title: "Bin" }));
     assert.deepStrictEqual(ids(index), ["pinned", "new", "link", "old"]);
     assert.deepStrictEqual(ids(index, { deleted: true }), ["binned", "bin"]);
     assert.partialDeepStrictEqual(index.scopes(), { deleted: 2, total: 4 });
   });
 
-  it("lists a note's place in the tree: the notes right under a parent, saying which hold more", () => {
+  it("lists the notes right under a parent, and the loose ones at the top", () => {
     const index = filled();
-    index.upsert(row("sub", { parentId: "new", title: "Sub" }));
     index.upsert(row("clip", { kind: "url", parentId: "work", title: "Clip" }));
     assert.deepStrictEqual(index.children("work"), {
-      children: [{ hasChildren: true, id: "new", kind: "md", title: "Alpha" }],
+      children: [{ id: "new", kind: "md", title: "Alpha" }],
       more: false,
     });
-    assert.deepStrictEqual(
-      index.children("new").children.map(({ id }) => id),
-      ["sub"],
-    );
     assert.deepStrictEqual(
       index.children(null).children.map(({ id }) => id),
       ["old", "pinned"],
     );
-    index.upsert(row("saved", { kind: "url", parentId: "old", title: "Saved" }));
-    assert.partialDeepStrictEqual(
-      index.children(null).children.find(({ id }) => id === "old"),
-      {
-        hasChildren: false,
-      },
-    );
-  });
-
-  it("files an file under a note and lists it in the note's folder too", () => {
-    const index = filled();
-    index.upsert(row("sub", { parentId: "new", savedAt: 7, title: "Sub" }));
-    assert.deepStrictEqual(ids(index, { parentId: "work" }), ["sub", "new", "link"]);
-    assert.deepStrictEqual(ids(index, { parentId: "new" }), ["sub"]);
   });
 
   it("titles every file outside Deleted, pinned first", () => {

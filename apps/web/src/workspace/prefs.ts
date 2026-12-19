@@ -94,7 +94,6 @@ export const windowLayoutSchema = z.object({
   panelWidth: field(paneWidth, 320),
   railOpen: field(z.boolean(), true),
   railClosed: field(z.array(z.string()).max(TREE_IDS_MAX), []),
-  railOpenNotes: field(z.array(z.string()).max(TREE_IDS_MAX), []),
   railWidth: field(paneWidth, 260),
 });
 

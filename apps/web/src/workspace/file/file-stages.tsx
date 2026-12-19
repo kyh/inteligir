@@ -64,7 +64,6 @@ export const FileStage = ({ fields, title }: { fields: WorkspaceFileFields; titl
     case "file":
     case "folder":
     case "url":
-    case "list":
     case "md": {
       return (
         <div className="px-8 pt-4">

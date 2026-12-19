@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { noteFields, stubFields } from "@repo/contract/workspace/file-makes";
 import { paragraph } from "@repo/contract/test-support/workspace-files.test-utils";
+import { isOrpcError } from "@repo/contract/rpc/v1-errors";
 import { db } from "@repo/db/drizzle-client";
 import { file, workspaceState, purgedFile } from "@repo/db/workspace-schema";
 import { dbSuite } from "@repo/db/test-database";
@@ -15,6 +16,20 @@ import { mintWorkspaceId } from "./workspace-ids.ts";
 import { landNewFiles } from "./workspace-landing.ts";
 import type { NewFile } from "./workspace-landing.ts";
 import { writeWorkspace } from "./workspace-store.ts";
+
+const codeOf = async (call: Promise<unknown>) => {
+  try {
+    await call;
+  } catch (error) {
+    if (isOrpcError(error)) {
+      return error.code;
+    }
+
+    throw error;
+  }
+
+  throw new Error("the call landed what the test expected it to refuse");
+};
 
 const PERSON = { kind: "person" } as const;
 const SAVED_AT = 1_700_000_000_000;
@@ -185,30 +200,24 @@ dbSuite("a sweep over a scope", () => {
     assert.strictEqual(linkRow.fields.pinnedAt, null);
   });
 
-  it("files a scope under a note, leaving the note and the notes above it where they stand", async () => {
+  it("refuses filing a scope under a note, moving nothing", async () => {
     const { accountId, workspace } = await personalWorkspace();
-    const top = noteOf("Top.");
-    const under = { ...noteOf("Under."), fields: { ...noteOf("").fields, parentId: top.id } };
+    const target = noteOf("Target.");
     const loose = noteOf("Loose.");
-    await seed(accountId, [top, loose]);
-    await seed(accountId, [under]);
+    await seed(accountId, [target, loose]);
 
-    assert.deepStrictEqual(
-      await workspace.files.sweep({
-        except: [],
-        scope: { kind: "all" },
-        verb: { kind: "organize", parent: { id: under.id } },
-      }),
-      { files: 3, refused: [] },
+    assert.strictEqual(
+      await codeOf(
+        workspace.files.sweep({
+          except: [],
+          scope: { kind: "all" },
+          verb: { kind: "organize", parent: { id: target.id } },
+        }),
+      ),
+      "CONFLICT",
     );
     assert.partialDeepStrictEqual(await workspace.files.row({ id: loose.id }), {
-      fields: { parentId: under.id },
-    });
-    assert.partialDeepStrictEqual(await workspace.files.row({ id: top.id }), {
       fields: { parentId: null },
-    });
-    assert.partialDeepStrictEqual(await workspace.files.row({ id: under.id }), {
-      fields: { parentId: top.id },
     });
   });
 });

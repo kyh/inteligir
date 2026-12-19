@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { NEW_LIST } from "@repo/contract/workspace/list-settings";
 
 import { dbSuite } from "@repo/db/test-database";
 import assert from "node:assert/strict";
@@ -40,7 +41,7 @@ dbSuite("bulk file selection", () => {
     const foreign = await createFolder(other.workspace, "Private");
     const root = await createFolder(workspace, "Root");
     const child = await createFolder(workspace, "Child", { parentId: root });
-    const list = await createFolder(workspace, "List", { kind: "list", parentId: child });
+    const list = await createFolder(workspace, "List", { list: NEW_LIST, parentId: child });
     const missing = randomUUID();
     const ids = [child, foreign, root, child, missing, foreign];
     assert.deepStrictEqual(await workspace.files.delete({ ids }), {

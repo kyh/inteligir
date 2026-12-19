@@ -25,7 +25,6 @@ import {
   count,
   desc,
   eq,
-  exists,
   gte,
   inArray,
   isNotNull,
@@ -57,7 +56,7 @@ const BROWSE_ORDER = {
   title: [desc(file.pinned), sql`${file.titleSort} collate "C"`, ID_ORDER],
 } as const;
 
-const PARENT_KINDS = ["folder", "list", "md"] as const satisfies readonly FileKind[];
+const PARENT_KINDS = ["folder"] as const satisfies readonly FileKind[];
 
 const CARD_TITLE = sql<string>`${file.card}->>'title'`;
 
@@ -385,35 +384,15 @@ export const listingChildren = async (
   parentId: string | null,
 ) => {
   const tree = await liveTree(db, accountId);
-  const under = alias(file, "under");
 
   const notes = await db
-    .select({
-      hasChildren: exists(
-        pool
-          .select({ held: sql`1` })
-          .from(under)
-          .where(
-            and(
-              eq(under.accountId, file.accountId),
-              eq(under.parentId, file.id),
-              eq(under.kind, "md"),
-              isNull(under.deletedAt),
-            ),
-          ),
-      ).mapWith(Boolean),
-      id: file.id,
-      kind: file.kind,
-      parentId: file.parentId,
-      title: CARD_TITLE,
-    })
+    .select({ id: file.id, kind: file.kind, parentId: file.parentId, title: CARD_TITLE })
     .from(file)
     .where(and(eq(file.accountId, accountId), isNull(file.deletedAt), eq(file.kind, "md")));
 
   const placed = notes.filter((row) => tree.liveParentOf(row.parentId, row.id) === parentId);
-  const parents = new Set(placed.flatMap((row) => (row.hasChildren ? [row.id] : [])));
 
-  return treeChildrenOf(placed, parents);
+  return treeChildrenOf(placed);
 };
 
 export const listingTitles = async (db: DbExecutor, accountId: string) => ({

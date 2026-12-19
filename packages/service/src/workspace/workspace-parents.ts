@@ -24,8 +24,6 @@ export interface ParentChild {
   readonly kind: FileKind;
 }
 
-const PARENT_KINDS = ["folder", "list", "md"] as const satisfies readonly FileKind[];
-
 const heldParents = async (scope: WriteScope, also: string | null = null) => {
   const rows = await scope.tx
     .select({
@@ -39,7 +37,7 @@ const heldParents = async (scope: WriteScope, also: string | null = null) => {
     .where(
       and(
         eq(file.accountId, scope.accountId),
-        or(inArray(file.kind, [...PARENT_KINDS]), also === null ? undefined : eq(file.id, also)),
+        or(inArray(file.kind, [...CONTAINER_KINDS]), also === null ? undefined : eq(file.id, also)),
       ),
     );
 
@@ -129,7 +127,12 @@ export const sweepParent = async (
     return { ids, parentId };
   }
 
-  const held = await heldParents(scope);
+  const held = await heldParents(scope, parentId);
+
+  if (held.get(parentId)?.kind !== "folder") {
+    return refuse({ kind: "conflict" });
+  }
+
   const above = lineOf({ file: (id) => held.get(id) ?? null }, parentId);
 
   return { ids: ids.filter((id) => !above.has(id)), parentId };

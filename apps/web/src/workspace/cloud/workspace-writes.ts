@@ -7,7 +7,7 @@ import { organized } from "@repo/contract/workspace/cell-rules";
 import { FileTree } from "@repo/contract/workspace/file-tree";
 import { applyPropertyOps } from "@repo/contract/workspace/field-ops";
 import type { PropertyOp } from "@repo/contract/workspace/field-ops";
-import type { WorkspaceFileFields } from "@repo/contract/workspace/workspace-file";
+import type { ListSettings, WorkspaceFileFields } from "@repo/contract/workspace/workspace-file";
 import { createNote } from "@repo/client/note-bodies";
 import type { NoteMade } from "@repo/client/note-bodies";
 import { refusalText } from "@repo/contract/rpc/refusal-text";
@@ -40,7 +40,7 @@ export type ContainerOp =
   | {
       readonly op: "create";
       readonly id: string;
-      readonly kind: Container["kind"];
+      readonly list: ListSettings | null;
       readonly parentId: string | null;
       readonly title: string;
     }
@@ -244,9 +244,9 @@ const PURGED: Overlay = { file: (file) => file, row: () => null };
 
 const containersAfter = (containers: ScopesAnswer["containers"], op: ContainerOp) => {
   if (op.op === "create") {
-    const { id, kind, parentId, title } = op;
+    const { id, parentId, title } = op;
 
-    return [...containers, { id, files: 0, kind, parentId, title }];
+    return [...containers, { id, files: 0, kind: "folder" as const, parentId, title }];
   }
 
   if (op.op === "delete") {
@@ -322,14 +322,24 @@ export const workspaceWrites = ({
         mutationFn: async (op: ContainerOp) => {
           switch (op.op) {
             case "create": {
-              return await client.workspace.files.create({
+              const made = await client.workspace.files.create({
                 blocks: [],
                 id: op.id,
-                kind: op.kind,
+                kind: "folder",
                 parentId: op.parentId,
                 savedAt: Date.now(),
                 title: op.title,
               });
+
+              if (op.list !== null) {
+                return await client.workspace.files.setList({
+                  id: op.id,
+                  list: op.list,
+                  opId: newId(),
+                });
+              }
+
+              return made;
             }
 
             case "rename": {

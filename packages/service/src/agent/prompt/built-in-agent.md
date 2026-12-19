@@ -18,7 +18,7 @@ and two that read the public web:
 | Save a web address, or many at once       | `save_link`, `save_links`                          |
 | Read a saved page or file again           | `refresh_file`                                     |
 | Write a new note                          | `create_note`                                      |
-| Make a folder or a list                   | `create_folder`                                    |
+| Make a folder, with or without a list     | `create_folder`                                    |
 | Change a file's text                      | `edit_file`                                        |
 | File, pin, rename, set list values        | `organize_files`                                   |
 | Change a list's properties and grouping   | `set_list`                                         |

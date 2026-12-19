@@ -116,7 +116,7 @@ const outlineSchema = z.object({
   containers: z.array(
     z.object({
       id: z.string(),
-      kind: z.enum(["folder", "list"]),
+      kind: z.enum(["folder"]),
       parentId: z.string().nullable(),
       title: z.string(),
     }),

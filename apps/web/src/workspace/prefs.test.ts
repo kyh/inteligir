@@ -24,7 +24,6 @@ describe("prefs with nothing stored", () => {
       panelWidth: 320,
       railClosed: [],
       railOpen: true,
-      railOpenNotes: [],
       railWidth: 260,
     });
     assert.deepStrictEqual(accountPrefsSchema.parse({}), { accountId: null });
@@ -49,7 +48,6 @@ describe("prefs already stored", () => {
         panelWidth: 280.4,
         railClosed: ["work"],
         railOpen: false,
-        railOpenNotes: "trip",
         railWidth: 9999,
       }),
       {
@@ -59,7 +57,6 @@ describe("prefs already stored", () => {
         panelWidth: 280,
         railClosed: ["work"],
         railOpen: false,
-        railOpenNotes: [],
         railWidth: SIDEBAR_MAX_WIDTH,
       },
     );

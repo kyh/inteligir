@@ -8,6 +8,7 @@ import type { WorkspaceBlock } from "../workspace/workspace-nodes.ts";
 import type { SavedView } from "../workspace/saved-views.ts";
 import type { V1Client } from "../rpc/v1-contract.ts";
 import { isOrpcError } from "../rpc/v1-errors.ts";
+import { NEW_LIST } from "../workspace/list-settings.ts";
 import { paragraph } from "./workspace-files.test-utils.ts";
 
 type Workspace = V1Client["workspace"];
@@ -259,11 +260,11 @@ export const cellConformance = (withHost: WithHost) => {
       });
     });
 
-    it("makes a list with a status to group by, renames a property across what it holds, and refuses a list's settings on anything else", async () => {
+    it("gives a folder list settings, renames a property across what it holds, and refuses list settings on anything but a folder", async () => {
       await withLaptop(async ({ workspace, newId }) => {
         const list = newId();
 
-        const make = async (id: string, kind: "folder" | "list" | "md", parentId: string | null) =>
+        const make = async (id: string, kind: "folder" | "md", parentId: string | null) =>
           await workspace.files.create({
             blocks: [],
             id,
@@ -273,8 +274,10 @@ export const cellConformance = (withHost: WithHost) => {
             title: kind,
           });
 
-        const made = await make(list, "list", null);
-        assert.partialDeepStrictEqual(made.file.fields.list, { groupBy: "Status" });
+        const made = await make(list, "folder", null);
+        assert.strictEqual(made.file.fields.list, null);
+        const listed = await workspace.files.setList({ id: list, list: NEW_LIST });
+        assert.partialDeepStrictEqual(listed.file.fields.list, { groupBy: "Status" });
         const task = newId();
         await make(task, "md", list);
         await workspace.write({
@@ -303,11 +306,9 @@ export const cellConformance = (withHost: WithHost) => {
           fields: { properties: { Stage: "Done" } },
         });
 
-        const folder = newId();
-        await make(folder, "folder", null);
         assert.strictEqual(
           await codeOf(
-            workspace.files.setList({ id: folder, list: { groupBy: null, properties: [] } }),
+            workspace.files.setList({ id: task, list: { groupBy: null, properties: [] } }),
           ),
           "CONFLICT",
         );

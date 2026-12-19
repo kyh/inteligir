@@ -1,5 +1,6 @@
 import type { InferClientInputs } from "@orpc/client";
 import type { PropertyOp } from "@repo/contract/workspace/field-ops";
+import type { ListSettings } from "@repo/contract/workspace/workspace-file";
 import { BULK_FILES_MAX } from "@repo/contract/workspace/workspace-wire";
 import type { SavedView } from "@repo/contract/workspace/saved-views";
 import type { V1Client } from "@repo/contract/rpc/v1-contract";
@@ -229,8 +230,8 @@ export const useWorkspaceVerbs = () => {
       });
     },
 
-    createFolder: (name: string, parentId: string | null, kind: "folder" | "list" = "folder") => {
-      writeContainers.mutate({ id: newId(), kind, op: "create", parentId, title: name });
+    createFolder: (name: string, parentId: string | null, list: ListSettings | null = null) => {
+      writeContainers.mutate({ id: newId(), list, op: "create", parentId, title: name });
     },
     deleteFolder: (parentId: string) => {
       writeContainers.mutate({ id: parentId, op: "delete" });

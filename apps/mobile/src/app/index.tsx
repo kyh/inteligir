@@ -335,7 +335,7 @@ const WorkspaceScreen = () => {
               {containers.map((container) => (
                 <Stack.Toolbar.MenuAction
                   key={container.id}
-                  icon={container.kind === "list" ? "list.bullet" : "folder"}
+                  icon="folder"
                   isOn={scope.kind === "parent" && scope.parentId === container.id}
                   onPress={() => {
                     setChosenScope({ kind: "parent", parentId: container.id });

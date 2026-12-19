@@ -1,4 +1,4 @@
-import type { ContainerKind } from "@repo/contract/files/file-kind";
+import { NEW_LIST } from "@repo/contract/workspace/list-settings";
 import { saveFolderOf } from "@repo/client/workspace-labels";
 import { isWebUrl } from "@repo/contract/files/file-url";
 import { refusalText } from "@repo/contract/rpc/refusal-text";
@@ -119,12 +119,12 @@ export const workspaceCommands = ({ goes, queryClient, verbs, wire, frame }: Com
     closeFile: () => {
       goes.closeFile();
     },
-    deleteFolder: press(async (parentId: string, name: string, kind: ContainerKind = "folder") => {
+    deleteFolder: press(async (parentId: string, name: string) => {
       const sure = await confirm({
         body: "Its files stay in your workspace, in no folder.",
-        confirmLabel: kind === "list" ? "Delete list" : "Delete folder",
+        confirmLabel: "Delete folder",
         destructive: true,
-        title: `Delete the ${kind} “${name}”?`,
+        title: `Delete the folder “${name}”?`,
       });
 
       if (sure) {
@@ -157,7 +157,7 @@ export const workspaceCommands = ({ goes, queryClient, verbs, wire, frame }: Com
       const name = await askName({ ...LIST_NAME, confirm: "Create", title: "New list" });
 
       if (name !== null) {
-        verbs.createFolder(name, parentId, "list");
+        verbs.createFolder(name, parentId, NEW_LIST);
       }
     }),
     newNote: press(async () => {
@@ -217,12 +217,12 @@ export const workspaceCommands = ({ goes, queryClient, verbs, wire, frame }: Com
 
       await verbs.remove(target);
     }),
-    renameFolder: press(async (parentId: string, name: string, kind: ContainerKind = "folder") => {
+    renameFolder: press(async (parentId: string, name: string) => {
       const next = await askName({
-        ...(kind === "list" ? LIST_NAME : FOLDER_NAME),
+        ...FOLDER_NAME,
         confirm: "Rename",
         initial: name,
-        title: kind === "list" ? "Rename list" : "Rename folder",
+        title: "Rename folder",
       });
 
       if (next !== null) {

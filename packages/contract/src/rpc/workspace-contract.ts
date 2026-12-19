@@ -75,7 +75,7 @@ import {
   WRITE_OPS_MAX,
 } from "../workspace/workspace-wire.ts";
 
-const CREATED_KINDS = ["md", "folder", "list"] as const;
+const CREATED_KINDS = ["md", "folder"] as const;
 
 const FIELDS = workspaceFileFieldsSchema.shape;
 
@@ -147,7 +147,7 @@ const parentTargetSchema = z
   .union([
     z.strictObject({
       id: idSchema.describe(
-        "The id (a UUID) of a folder, list or note to file under, as list_folders, list_files or search_workspace gave it. A folder or list goes only in a folder.",
+        "The id (a UUID) of the folder to file under, as list_folders gave it. Only a folder holds files.",
       ),
     }),
     z.strictObject({
@@ -159,7 +159,7 @@ const parentTargetSchema = z
   .nullable();
 
 const PARENT_TARGET =
-  'Where to file it: {"id": ...} for a folder, list or note by its id, {"path": ...} for a folder path made when new, or null for the top of the workspace.';
+  'Where to file it: {"id": ...} for a folder by its id, {"path": ...} for a folder path made when new, or null for the top of the workspace.';
 
 const saveLinkInputSchema = z.strictObject({
   parent: parentTargetSchema
@@ -249,7 +249,7 @@ export const listInputSchema = z.strictObject({
     .boolean()
     .optional()
     .describe(
-      "true lists only files in Deleted, folders and lists among them, which restore_files brings back and purge_files deletes forever. Omit it for the live workspace.",
+      "true lists only files in Deleted, folders among them, which restore_files brings back and purge_files deletes forever. Omit it for the live workspace.",
     ),
   parentId: idSchema.optional().describe(PARENT_FILTER),
   kinds: kindsSchema.optional().describe(KINDS_FILTER),
@@ -418,22 +418,16 @@ const filesContract = {
   createFolder: quotaChange
     .input(
       z.strictObject({
-        kind: z
-          .enum(["folder", "list"])
-          .default("folder")
-          .describe(
-            "folder (the default) holds anything; list holds notes and saved things, grouped by a select property, and goes only in a folder or at the top.",
-          ),
         list: listSettingsSchema
           .optional()
           .describe(
-            `A new list's properties and the select it groups by, as set_list takes them; omit it for one select, Status (To do, In progress, Done), grouped by. Only with kind list.`,
+            "Properties for the folder's files and the select its list view groups them by, as set_list takes them. Omit it for a plain folder.",
           ),
         opId,
         parent: parentTargetSchema
           .optional()
           .describe(`${PARENT_TARGET} Omit it to make it at the top of the workspace.`),
-        title: FIELDS.title.min(1).describe(NEW_TITLE("folder or list")),
+        title: FIELDS.title.min(1).describe(NEW_TITLE("folder")),
       }),
     )
     .output(landed),
@@ -547,9 +541,9 @@ const filesContract = {
   setList: fileChange
     .input(
       z.strictObject({
-        id: idSchema.describe(`The list to change: ${FILE_ID}.`),
+        id: idSchema.describe(`The folder whose list settings change: ${FILE_ID}.`),
         list: listSettingsSchema.describe(
-          `The list's whole settings, replacing what it has: its properties, up to ${String(LIST_PROPERTIES_MAX)}, each {"name", "type"} with type text, url or select, a select also with "options" [{"name": ...}]; and groupBy, a select property's name to group the list by, or null. read_file answers the list's settings as they are now.`,
+          `The folder's whole list settings, replacing what it has: its properties, up to ${String(LIST_PROPERTIES_MAX)}, each {"name", "type"} with type text, url or select, a select also with "options" [{"name": ...}]; and groupBy, a select property's name to group the list by, or null. read_file answers the folder's list settings as they are now.`,
         ),
         opId,
         renames: z
@@ -557,7 +551,7 @@ const filesContract = {
           .max(LIST_PROPERTIES_MAX)
           .default([])
           .describe(
-            'Properties renamed, each {"from": old name, "to": new name}, so the values the list\'s files hold move to the new name; omit it when none is renamed. A property left out of the settings keeps its values on the files, hidden.',
+            'Properties renamed, each {"from": old name, "to": new name}, so the values the folder\'s files hold move to the new name; omit it when none is renamed. A property left out of the settings keeps its values on the files, hidden.',
           ),
       }),
     )

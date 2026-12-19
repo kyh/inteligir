@@ -11,35 +11,34 @@ search, every device and you work on every file alike.
 A file's `kind` is `md` (a note), `url` (a saved link), `video`, `audio`, `image`, `pdf` or `file`. `read_file` answers
 its fields; the ones you change, you change with `organize_files`, and the rest are the workspace's.
 
-| Field         | What it is                                          | Who changes it             |
-| ------------- | --------------------------------------------------- | -------------------------- |
-| `title`       | What the file is called                             | you, with `organize_files` |
-| `parentId`    | The folder, list or note it is filed under, or none | you, with `organize_files` |
-| `pinned`      | Kept first                                          | you, with `organize_files` |
-| `kind`        | What the file is                                    | the save and the page read |
-| `url`         | Where a saved link points, as it was saved          | the save, once             |
-| `site`        | The publisher's name                                | the page read              |
-| `author`      | Who wrote the page                                  | the page read              |
-| `published`   | When the page says it was published                 | the page read              |
-| `description` | One line on what the file is                        | the page read              |
-| `savedAt`     | When it was saved                                   | the save, once             |
-| `reading`     | Where the page's read stands, by its `state`        | the page read              |
+| Field         | What it is                                   | Who changes it             |
+| ------------- | -------------------------------------------- | -------------------------- |
+| `title`       | What the file is called                      | you, with `organize_files` |
+| `parentId`    | The folder it is filed under, or none        | you, with `organize_files` |
+| `pinned`      | Kept first                                   | you, with `organize_files` |
+| `kind`        | What the file is                             | the save and the page read |
+| `url`         | Where a saved link points, as it was saved   | the save, once             |
+| `site`        | The publisher's name                         | the page read              |
+| `author`      | Who wrote the page                           | the page read              |
+| `published`   | When the page says it was published          | the page read              |
+| `description` | One line on what the file is                 | the page read              |
+| `savedAt`     | When it was saved                            | the save, once             |
+| `reading`     | Where the page's read stands, by its `state` | the page read              |
 
 A link whose `reading` is `pending` is waiting for the workspace to read its page; leave it, and its
 text fills in on its own. One whose read `failed` keeps its address and says why in the reading's
 `error`. A note or a file has no page, so its `reading` is `none`.
 
-## Folders And Lists
+## Folders
 
 A page, link or file saved lands in no folder unless it names a `parent`.
-Folders and lists are files too: a folder holds
-anything, folders and lists among it, a list holds notes, links and files, and a note can hold
-notes, links and files under it. `organize_files` files under a parent by its id, or into a folder
-by its path (`Reading/Essays`), making the folders a new path needs; it refuses a folder filed
-under itself, or a list or folder under a list or a note. Deleting a folder deletes the folders and
-lists under it, and what they held shows in no folder until they come back.
+Folders are files too, and only a folder holds other files, folders among them. A folder with list
+settings (`set_list`) shows its files as a list with properties. `organize_files` files into a
+folder by its id or by its path (`Reading/Essays`), making the folders a new path needs; it refuses
+a folder filed under itself, and anything filed under a file that is not a folder. Deleting a
+folder deletes the folders under it, and what they held shows in no folder until they come back.
 
-`list_folders` lists the folders and lists, as a tree. Reuse
+`list_folders` lists the folders, as a tree. Reuse
 what is there: a folder `Reading` next to one called `To read` splits one group in two. Without the
 person's own filing rules, file by topic into folders that exist, make a new folder only for five
 or more files, and file by topic, never by kind.
@@ -48,7 +47,7 @@ or more files, and file by topic, never by kind.
 
 - Save a web address with `save_link`, never by writing a note that holds it: the save mints the
   file, finds the one the workspace already holds for that address, and reads the page. A save of an
-  address the workspace holds answers that file unchanged, with none of the folder or note you
+  address the workspace holds answers that file unchanged, with none of the folder you
   passed; file it with `organize_files`, and add to its note with `edit_file`.
 - `search_workspace` finds files by what their titles, notes and articles say;
   `list_files` browses by folder, kind or pin, newest first. Both answer a page at a time.

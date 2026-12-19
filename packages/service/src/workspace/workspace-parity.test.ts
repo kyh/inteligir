@@ -88,8 +88,6 @@ const rowOf = (id: string, fields: WorkspaceFileFields, blocks: BodyBlock[], upd
   } satisfies ListingRow;
 };
 
-const PARENT_KINDS = ["folder", "folder", "folder", "list", "md"] as const;
-
 const randomParents = async (
   accountId: string,
   rand: () => number,
@@ -102,7 +100,7 @@ const randomParents = async (
 
     const fields = noteFixture({
       deletedAt: n % 5 === 4 ? SAVED_AT : null,
-      kind: pick(rand, PARENT_KINDS),
+      kind: "folder",
       parentId: all.length === 0 || chance(rand, 0.4) ? null : pick(rand, all),
       savedAt: SAVED_AT,
       title: pick(rand, FOLDER_NAMES),

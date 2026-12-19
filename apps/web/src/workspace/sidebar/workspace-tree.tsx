@@ -22,10 +22,9 @@ import {
   DotsHorizontal as EllipsisIcon,
   File04 as FileTextIcon,
   Folder as FolderIcon,
-  List as ListIcon,
 } from "@untitledui/icons";
 import { Fragment, useState } from "react";
-import type { ComponentProps, MouseEvent, ReactNode } from "react";
+import type { ComponentProps, MouseEvent } from "react";
 
 import { useWorkspaceQueries } from "../cloud/workspace-context.tsx";
 import { workspaceHref, scopeAddress } from "../workspace-address.ts";
@@ -50,8 +49,8 @@ interface Counted extends ContainerNode {
 interface TreeState {
   readonly scope: WorkspaceScope;
   readonly openFile: string | null;
-  readonly isOpen: (id: string, kind: "folder" | "md") => boolean;
-  readonly toggle: (id: string, kind: "folder" | "md") => void;
+  readonly isOpen: (id: string) => boolean;
+  readonly toggle: (id: string) => void;
 }
 
 const Chevron = ({
@@ -129,7 +128,7 @@ const ContainerRow = ({
   const lit =
     tree.openFile === null && tree.scope.kind === "parent" && tree.scope.parentId === node.id;
 
-  const open = node.kind === "folder" && tree.isOpen(node.id, "folder");
+  const open = node.kind === "folder" && tree.isOpen(node.id);
 
   return (
     <SidebarMenuItem>
@@ -139,14 +138,14 @@ const ContainerRow = ({
           open={open}
           title={node.title}
           onToggle={() => {
-            tree.toggle(node.id, "folder");
+            tree.toggle(node.id);
           }}
         />
       ) : null}
       <ScopeRow
         target={{ kind: "parent", parentId: node.id }}
         isActive={lit}
-        icon={node.kind === "list" ? ListIcon : FolderIcon}
+        icon={FolderIcon}
         style={indentOf(depth)}
         onContextMenu={(event) => {
           event.preventDefault();
@@ -197,7 +196,7 @@ const ContainerRow = ({
           ) : null}
           <DropdownMenuItem
             onClick={() => {
-              commands.renameFolder(node.id, node.title, node.kind);
+              commands.renameFolder(node.id, node.title);
             }}
           >
             Rename…
@@ -206,10 +205,10 @@ const ContainerRow = ({
           <DropdownMenuItem
             variant="destructive"
             onClick={() => {
-              commands.deleteFolder(node.id, node.title, node.kind);
+              commands.deleteFolder(node.id, node.title);
             }}
           >
-            {node.kind === "list" ? "Delete list…" : "Delete folder…"}
+            Delete folder…
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -219,12 +218,10 @@ const ContainerRow = ({
 
 const NoteRows = ({
   parentId,
-  under,
   depth,
   tree,
 }: {
   readonly parentId: string | null;
-  readonly under: "container" | "note";
   readonly depth: number;
   readonly tree: TreeState;
 }) => {
@@ -237,37 +234,15 @@ const NoteRows = ({
 
   return (
     <>
-      {answer.children.map((note) => {
-        const title = note.title === "" ? "Untitled" : note.title;
-        const open = note.hasChildren && tree.isOpen(note.id, "md");
-
-        return (
-          <NoteRow
-            key={note.id}
-            id={note.id}
-            title={title}
-            depth={depth}
-            tree={tree}
-            chevron={
-              note.hasChildren ? (
-                <Chevron
-                  depth={depth}
-                  open={open}
-                  title={title}
-                  onToggle={() => {
-                    tree.toggle(note.id, "md");
-                  }}
-                />
-              ) : null
-            }
-            below={
-              open ? (
-                <NoteRows parentId={note.id} under="note" depth={depth + 1} tree={tree} />
-              ) : null
-            }
-          />
-        );
-      })}
+      {answer.children.map((note) => (
+        <NoteRow
+          key={note.id}
+          id={note.id}
+          title={note.title === "" ? "Untitled" : note.title}
+          depth={depth}
+          tree={tree}
+        />
+      ))}
       {parentId === null && answer.more ? (
         <SidebarMenuItem>
           <ScopeRow target={{ kind: "all" }} icon={EllipsisIcon} style={indentOf(depth)}>
@@ -280,11 +255,7 @@ const NoteRows = ({
           <SidebarMenuButton
             style={indentOf(depth)}
             onClick={() => {
-              if (under === "container") {
-                commands.showScope({ kind: "parent", parentId });
-              } else {
-                commands.openFile(parentId);
-              }
+              commands.showScope({ kind: "parent", parentId });
             }}
           >
             More…
@@ -300,35 +271,27 @@ const NoteRow = ({
   title,
   depth,
   tree,
-  chevron,
-  below,
 }: {
   readonly id: string;
   readonly title: string;
   readonly depth: number;
   readonly tree: TreeState;
-  readonly chevron: ReactNode;
-  readonly below: ReactNode;
 }) => {
   const commands = useWorkspaceCommands();
 
   return (
-    <>
-      <SidebarMenuItem>
-        {chevron}
-        <SidebarMenuButton
-          isActive={tree.openFile === id}
-          icon={FileTextIcon}
-          style={indentOf(depth)}
-          onClick={() => {
-            commands.openFile(id);
-          }}
-        >
-          {title}
-        </SidebarMenuButton>
-      </SidebarMenuItem>
-      {below}
-    </>
+    <SidebarMenuItem>
+      <SidebarMenuButton
+        isActive={tree.openFile === id}
+        icon={FileTextIcon}
+        style={indentOf(depth)}
+        onClick={() => {
+          commands.openFile(id);
+        }}
+      >
+        {title}
+      </SidebarMenuButton>
+    </SidebarMenuItem>
   );
 };
 
@@ -347,14 +310,12 @@ const Level = ({
     {(branches.get(parentId) ?? []).map((node) => (
       <Fragment key={node.id}>
         <ContainerRow node={node} depth={depth} tree={tree} />
-        {node.kind === "folder" && tree.isOpen(node.id, "folder") ? (
+        {node.kind === "folder" && tree.isOpen(node.id) ? (
           <Level parentId={node.id} depth={depth + 1} tree={tree} branches={branches} />
         ) : null}
       </Fragment>
     ))}
-    {parentId === null ? null : (
-      <NoteRows parentId={parentId} under="container" depth={depth} tree={tree} />
-    )}
+    {parentId === null ? null : <NoteRows parentId={parentId} depth={depth} tree={tree} />}
   </>
 );
 
@@ -371,26 +332,21 @@ export const WorkspaceTree = ({
   readonly openFile: string | null;
 }) => {
   const [closed, setClosed] = usePref(windowLayout, "railClosed");
-  const [openNotes, setOpenNotes] = usePref(windowLayout, "railOpenNotes");
   const branches = containerBranches(containers);
 
   const tree: TreeState = {
-    isOpen: (id, kind) => (kind === "folder" ? !closed.includes(id) : openNotes.includes(id)),
+    isOpen: (id) => !closed.includes(id),
     openFile,
     scope,
-    toggle: (id, kind) => {
-      if (kind === "folder") {
-        setClosed(toggled(closed, id));
-      } else {
-        setOpenNotes(toggled(openNotes, id));
-      }
+    toggle: (id) => {
+      setClosed(toggled(closed, id));
     },
   };
 
   return (
     <SidebarMenu aria-label="Folders">
       <Level parentId={null} depth={0} tree={tree} branches={branches} />
-      <NoteRows parentId={null} under="container" depth={0} tree={tree} />
+      <NoteRows parentId={null} depth={0} tree={tree} />
     </SidebarMenu>
   );
 };

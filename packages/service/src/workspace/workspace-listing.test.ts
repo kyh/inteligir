@@ -138,9 +138,9 @@ dbSuite("what the apps read of the workspace", () => {
     assert.deepStrictEqual(await workspace.organize.outline(), { containers, views });
   });
 
-  it("keeps folders and lists out of live listings, counts and titles, and lists them in Deleted", async () => {
+  it("keeps folders out of live listings, counts and titles, and lists them in Deleted", async () => {
     const { accountId, workspace, note } = await laptop();
-    const shelf = await seedFolder(accountId, { kind: "list", name: "Shelf" });
+    const shelf = await seedFolder(accountId, { name: "Shelf" });
     const bin = await seedFolder(accountId, { deletedAt: SAVED_AT, name: "Bin" });
     const kept = await note("Kept", { parentId: shelf });
 
@@ -149,14 +149,14 @@ dbSuite("what the apps read of the workspace", () => {
       all.files.map(({ id }) => id),
       [kept],
     );
-    assert.partialDeepStrictEqual(all.kindCounts, { folder: 0, list: 0, md: 1 });
+    assert.partialDeepStrictEqual(all.kindCounts, { folder: 0, md: 1 });
     const binned = await workspace.listing.page({ limit: 10, scope: { kind: "deleted" } });
     assert.deepStrictEqual(
       binned.files.map(({ id }) => id),
       [bin],
     );
     assert.partialDeepStrictEqual(await workspace.listing.scopes(), {
-      containers: [{ id: shelf, files: 1, kind: "list", parentId: null, title: "Shelf" }],
+      containers: [{ id: shelf, files: 1, kind: "folder", parentId: null, title: "Shelf" }],
       deleted: 1,
       total: 1,
     });
@@ -165,25 +165,20 @@ dbSuite("what the apps read of the workspace", () => {
     });
   });
 
-  it("lists the notes right under a parent for the tree, saying which hold more, and the root's", async () => {
+  it("lists the notes right under a parent for the tree, and the root's", async () => {
     const { accountId, workspace, note } = await laptop();
     const projects = await seedFolder(accountId, { name: "Projects" });
     const plan = await note("Plan", { parentId: projects });
-    const sub = await note("Sub", { parentId: plan });
     await note("Clip", { kind: "url", parentId: projects, url: "https://example.com/clip" });
     const loose = await note("Loose");
     await note("Gone", { deletedAt: SAVED_AT, parentId: projects });
 
     assert.deepStrictEqual(await workspace.listing.children({ parentId: projects }), {
-      children: [{ hasChildren: true, id: plan, kind: "md", title: "Plan" }],
-      more: false,
-    });
-    assert.deepStrictEqual(await workspace.listing.children({ parentId: plan }), {
-      children: [{ hasChildren: false, id: sub, kind: "md", title: "Sub" }],
+      children: [{ id: plan, kind: "md", title: "Plan" }],
       more: false,
     });
     assert.deepStrictEqual(await workspace.listing.children({ parentId: null }), {
-      children: [{ hasChildren: false, id: loose, kind: "md", title: "Loose" }],
+      children: [{ id: loose, kind: "md", title: "Loose" }],
       more: false,
     });
 
@@ -195,7 +190,7 @@ dbSuite("what the apps read of the workspace", () => {
 
     assert.deepStrictEqual(
       inProjects.files.map(({ card }) => card.title),
-      ["Clip", "Plan", "Sub"],
+      ["Clip", "Plan"],
     );
   });
 

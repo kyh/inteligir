@@ -31,15 +31,6 @@ import { Rail } from "./sidebar/rail.tsx";
 
 const NOTHING_LISTED = { files: [], total: 0 };
 
-const listIdOf = (
-  scope: WorkspaceScope,
-  containers: readonly { readonly id: string; readonly kind: "folder" | "list" }[],
-) =>
-  scope.kind === "parent" &&
-  containers.some((held) => held.id === scope.parentId && held.kind === "list")
-    ? scope.parentId
-    : null;
-
 interface FrameMainProps {
   readonly listId: string | null;
   readonly openFile: string | null;
@@ -81,7 +72,16 @@ export const Frame = ({ scope, kind, words, filter, openFile, covered }: FramePr
 
   const folders = useQuery(queries.scopes()).data?.containers ?? [];
   const scopeName = scopeTitle(scope, folders, "All files");
-  const listId = listIdOf(scope, folders);
+
+  const openFolder = useQuery({
+    ...queries.file(scope.kind === "parent" ? scope.parentId : ""),
+    enabled: scope.kind === "parent",
+  }).data;
+
+  const listId =
+    scope.kind === "parent" && openFolder?.fields.list !== null && openFolder !== undefined
+      ? scope.parentId
+      : null;
 
   const listing = useInfiniteQuery(
     queries.listing(listingQuery({ filter, kind, scope, sort, words })),

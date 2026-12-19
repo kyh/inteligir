@@ -30,7 +30,7 @@ const filedSchema = z.enum(["filed", "stale"]);
 
 interface Container {
   readonly id: string;
-  readonly kind: "folder" | "list";
+  readonly kind: "folder";
   readonly parentId: string | null;
   readonly title: string;
 }
