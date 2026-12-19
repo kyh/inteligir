@@ -1,0 +1,18 @@
+# 0026. Notes are stock markdown with directives
+
+Status: Accepted, 2026-12-19
+
+## Context
+
+Notes must export as plain markdown and round-trip through agents.
+
+## Decision
+
+- Bodies are Plate blocks. Markdown is read and written by Plate's markdown plugin plus one
+  `remark-directive` rule per custom block.
+- A read keeps every letter. A write keeps what the blocks mean, not byte-exact source.
+- A file's properties are its frontmatter.
+
+## Consequences
+
+- Agents read and edit markdown, never JSON blocks.

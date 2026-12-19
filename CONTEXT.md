@@ -283,7 +283,7 @@ item holds answers that item. Not what an item's url holds: that is
 
 ## The words the user sees
 
-The product speaks the person's words (`AGENTS.md` § Rules that matter), so
+The product speaks the person's words (`AGENTS.md` § Hard rules), so
 each word below stands for a concept with another name in code; reading a
 report or a screenshot means translating back.
 

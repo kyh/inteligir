@@ -11,7 +11,7 @@ ends validate against. Its decisions are this package's
 
 `/v1` is a deployment answering installs that may be months stale, so every
 client and the service compile against one spelling of it, and it breaks only
-behind the client build floor (`packages/service/AGENTS.md` § The wire). It
+behind the client build floor (`docs/adr/0025-a-client-build-floor-gates-the-wire.md`). It
 loads in the Mac's and the browser's page, on node and in React Native, so it
 names no platform, no workspace and no markdown parser, and no client bundles
 the service's code, `@repo/db`'s drizzle, MCP or OpenAPI (`oxlint.config.ts`).

@@ -62,7 +62,7 @@ unset one fails the run. `pnpm --filter @repo/db stop` leaves the file, so with
 Postgres stopped they fail to connect: `pnpm db:start`.
 
 Never `pnpm db:push-remote` (`@repo/db`'s `push:remote`): it pushes the
-PRODUCTION Postgres (`AGENTS.md` § Seeded login). It prints the plan
+PRODUCTION Postgres (`AGENTS.md` § Quickstart). It prints the plan
 (`drizzle-kit push --explain`, a dry run) and applies only after a typed `yes`.
 
 ## Running
@@ -71,7 +71,7 @@ PRODUCTION Postgres (`AGENTS.md` § Seeded login). It prints the plan
 app runs on, with no server running: it writes `.env` from `.env.example` with a
 fresh `BETTER_AUTH_SECRET` when there is none, starts local Postgres
 (`pnpm db:start`) unless one already answers where `POSTGRES_URL` points, then
-runs `pnpm db:push` and `pnpm db:seed` (`AGENTS.md` § Seeded login). Worktrees
+runs `pnpm db:push` and `pnpm db:seed` (`AGENTS.md` § Quickstart). Worktrees
 share the one local Postgres on 54622, so a second worktree's bootstrap reuses
 the first's, writing its URL into `.env.database` when no env file of its own names
 one, as an `.env` copied from another checkout does not. Run again, it changes nothing already there; `--dry-run` prints
@@ -102,7 +102,7 @@ protection. On CI a leg that cannot run fails rather than skips.
 launched on `http://localhost:5174/library`, as an app of its own ("Inteligir
 (Dev)", with its own user data). Electron downloads its binary on first use,
 from GitHub's releases. Its first run is the site's sign-in with an account of
-that database (`AGENTS.md` § Seeded login). An edit to main or the preload
+that database (`AGENTS.md` § Quickstart). An edit to main or the preload
 rebuilds and relaunches it. Only the updater needs the shell; a tab's Settings
 says updates come with the Mac app.
 
@@ -112,7 +112,7 @@ the release's keys (`apps/desktop/README.md` § Releasing). `pnpm release
 --check` runs every check and builds nothing, the one form an agent runs.
 
 From curl, a session is Better Auth's: sign in at `/api/auth/sign-in/email-otp`
-with `pnpm sign-in-code`'s code and `-c jar` (`AGENTS.md` § Seeded login), then call `/v1` as the phone does, `-b jar -H 'expo-origin:
+with `pnpm sign-in-code`'s code and `-c jar` (`AGENTS.md` § Quickstart), then call `/v1` as the phone does, `-b jar -H 'expo-origin:
 inteligir://'` and the `x-inteligir-build` header, or as the extension does,
 the jar's signed `better-auth.session_token` value as `Authorization: Bearer`.
 A raw, unsigned token is refused, and a build below `MIN_CLIENT_BUILD` (0.7.0

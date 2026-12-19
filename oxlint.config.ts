@@ -401,6 +401,8 @@ export default defineConfig({
   rules: {
     "anti-slop/require-safety-comment-for-type-assertion": "off",
     "import/extensions": ["error", "always", { checkTypeImports: true, ignorePackages: true }],
+    // Short why-comments are welcome where code is tricky (docs/adr/0029).
+    "landmines-style/no-comments": "off",
     "landmines-testing/no-fixed-sleep": ["error", { allow: WAITED_OUT }],
     "landmines-testing/no-flake-masking": ["error", { allow: SLOW_SUITES }],
     "no-restricted-imports": restrictedImports([]),
