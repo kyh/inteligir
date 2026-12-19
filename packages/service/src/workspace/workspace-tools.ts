@@ -1,0 +1,284 @@
+import { WORKSPACE_TOOLS, isWorkspaceToolName } from "@repo/contract/workspace/agent-tools";
+import type { WorkspaceToolName } from "@repo/contract/workspace/agent-tools";
+import { workspaceContract } from "@repo/contract/rpc/workspace-contract";
+import { ProcedureContract } from "@orpc/contract";
+import type { AnyProcedureContract } from "@orpc/contract";
+import { getMcpToolMeta, mcp } from "@orpc/mcp";
+import type { McpToolMeta } from "@orpc/mcp";
+import { walkProcedureContractsSync } from "@orpc/server";
+import type { AnyProcedure } from "@orpc/server";
+
+const { agent, guide, files, listing, organize, properties, routines, search, views } =
+  workspaceContract;
+
+const HINTS = {
+  read: { openWorldHint: false, readOnlyHint: true },
+  add: { destructiveHint: false, openWorldHint: false },
+  change: { destructiveHint: true, openWorldHint: false },
+  repeatableChange: { destructiveHint: true, idempotentHint: true, openWorldHint: false },
+  webWrite: { destructiveHint: false, idempotentHint: true, openWorldHint: true },
+  restore: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
+} as const;
+
+const tagTool = (
+  name: WorkspaceToolName | "read_filing_rules" | "read_guide",
+  title: string,
+  description: string,
+  extra?: McpToolMeta["_meta"],
+) => {
+  const effect = isWorkspaceToolName(name) ? WORKSPACE_TOOLS[name] : "read";
+
+  const meta = {
+    annotations: { ...HINTS[effect], title },
+    description,
+    name,
+    title,
+  };
+
+  return mcp.tool(extra === undefined ? meta : { ...meta, _meta: extra });
+};
+
+export const workspaceTools = {
+  ...workspaceContract,
+  agent: {
+    ...agent,
+    rules: agent.rules.meta(
+      tagTool(
+        "read_filing_rules",
+        "Read the filing rules",
+        "Answers the person's filing rules: their own words on where new saves go, which the workspace follows when it files a save. null when they wrote none.",
+      ),
+    ),
+    setRules: agent.setRules.meta(
+      tagTool(
+        "set_filing_rules",
+        "Set the filing rules",
+        "Replaces the person's filing rules, their own words on where new saves go, which the workspace follows when it files each new save. Write the whole rules, keeping what still holds of the ones there; empty clears them.",
+      ),
+    ),
+  },
+  guide: guide.meta(
+    tagTool(
+      "read_guide",
+      "Read the writing guide",
+      "Answers how this workspace's notes are written, as markdown: the exact spelling of each block beyond plain markdown (links between files, dates, formulas, callouts, tabs, toggles, columns, charts, canvases and HTML), how a file's text reads, and how files are saved and filed. A block spelled wrong is kept as literal text with no error, so read this before create_note or edit_file writes one.",
+    ),
+  ),
+  files: {
+    ...files,
+    createFolder: files.createFolder.meta(
+      tagTool(
+        "create_folder",
+        "Create a folder",
+        "Creates an empty folder, titled and filed under a parent folder or at the top. A note or save goes into it with organize_files; save_view gives it a table, board or other view of its files.",
+      ),
+    ),
+    createNote: files.createNote.meta(
+      tagTool(
+        "create_note",
+        "Create a note",
+        "Creates a note from markdown, optionally titled and filed under a parent: a folder, list or note by its id, or a folder path made when new. A link to another file is written [Title](mention:id), or [[Title]] for the one file so titled.",
+      ),
+    ),
+    delete: files.delete.meta(
+      tagTool(
+        "delete_files",
+        "Move files to Deleted",
+        "Moves files to Deleted, where the person can restore them. The answer names the ids that matched nothing.",
+      ),
+    ),
+    purge: files.purge.meta(
+      tagTool(
+        "purge_files",
+        "Delete files forever",
+        "Deletes files in Deleted forever, with their files: they leave Deleted and stop counting toward storage. Undo this turn brings them back to Deleted for seven days; after that they are gone. Purge only what the person asked to delete forever, such as emptying Deleted.",
+      ),
+    ),
+    refresh: files.refresh.meta(
+      tagTool(
+        "refresh_file",
+        "Read a file again",
+        "Reads a saved page again from the web, or a picture's, PDF's or recording's text again, in the background, replacing what was read before. The person's own note on it stays.",
+      ),
+    ),
+    related: files.related.meta(
+      tagTool(
+        "find_related",
+        "Find related files",
+        "Finds the files closest in meaning to one file, closest first, by what they say rather than by shared words.",
+      ),
+    ),
+    restore: files.restore.meta(
+      tagTool(
+        "restore_files",
+        "Restore files",
+        "Brings files back from Deleted to where they were. A saved link whose address a live file now holds stays in Deleted, answered under addressHeld.",
+      ),
+    ),
+    saveLinks: files.saveLinks.meta(
+      tagTool(
+        "save_links",
+        "Save many links",
+        "Saves up to 100 web addresses in one write, each optionally titled, filed, with a note and the date it was first saved: the way to bring in bookmarks or a list of links exported from elsewhere. Pages are read in the background; an address already held is answered unchanged.",
+      ),
+    ),
+    edit: files.edit.meta(
+      tagTool(
+        "edit_file",
+        "Edit a file",
+        "Changes a file's note by exact passages of its markdown, as read_file returned it. Each old text must stand exactly once in the note as it is now, and an empty old text adds its new text after the note; other passages, and anything written there meanwhile, are left as they are. A saved page's article is the page as it was read, and no edit changes it. New text links another file as [Title](mention:id), or [[Title]] for the one file so titled.",
+      ),
+    ),
+    list: files.list.meta(
+      tagTool(
+        "list_files",
+        "List files",
+        "Lists files by folder, kind, pin, site or saved date, or those in Deleted, newest saved first unless sorted otherwise, 50 at most per page, with a cursor for the next.",
+      ),
+    ),
+    organize: files.organize.meta(
+      tagTool(
+        "organize_files",
+        "Organize files",
+        "Files under a parent (a folder, list or note by its id, or a folder path made when new), pins or unpins, sets list properties such as a status, and renames, for one or more files in one write.",
+      ),
+    ),
+    read: files.read.meta(
+      tagTool(
+        "read_file",
+        "Read a file",
+        "Reads a file: its fields, a page of its text as markdown from a block position, and the files it links to and from. Links to other files are written [Title](mention:id).",
+        { "anthropic/maxResultSizeChars": 100_000 },
+      ),
+    ),
+    saveLink: files.saveLink.meta(
+      tagTool(
+        "save_link",
+        "Save a link",
+        "Saves a web address as a file, optionally titled, filed and with a note; the page is read in the background. A link the workspace already holds answers that file unchanged; file it with organize_files.",
+      ),
+    ),
+  },
+  listing: {
+    ...listing,
+    reminders: listing.reminders.meta(
+      tagTool(
+        "list_reminders",
+        "List reminders",
+        'Lists every reminder the notes hold, soonest first: its day and time, the note and the line it sits in. A reminder is a date in a note written :date[YYYY-MM-DD]{remind="HH:MM"}; add, move or drop one by editing that note.',
+      ),
+    ),
+  },
+  organize: {
+    ...organize,
+    outline: organize.outline.meta(
+      tagTool(
+        "list_folders",
+        "List folders",
+        "Lists the folders as a tree, each with how many files it holds, and the saved views.",
+      ),
+    ),
+  },
+
+  routines: {
+    ...routines,
+    list: routines.list.meta(
+      tagTool(
+        "list_routines",
+        "List routines",
+        "Lists the routines: jobs the agent runs on its own on a schedule, with nobody watching. Each one's id, name, instruction, when it runs and in which time zone, whether it is paused, when it runs next, and how its last run went.",
+      ),
+    ),
+    remove: routines.remove.meta(
+      tagTool(
+        "delete_routine",
+        "Delete a routine",
+        "Deletes a routine for good, with its record of past runs. What its runs already wrote stays in the workspace.",
+      ),
+    ),
+    save: routines.save.meta(
+      tagTool(
+        "save_routine",
+        "Create or change a routine",
+        "Creates a routine: an instruction the agent carries out on its own, daily at a time on chosen weekdays or every few hours. Each run is a conversation of its own that changes the workspace directly, with nobody to answer questions, so write the instruction to stand alone. Given a routine's id, it changes that routine instead, replacing every field, so pass the ones to keep as list_routines gave them. A routine keeps its paused state across a change.",
+      ),
+    ),
+    setPaused: routines.setPaused.meta(
+      tagTool(
+        "pause_routine",
+        "Pause or resume a routine",
+        "Pauses a routine so it stops running until resumed, or resumes it. A resumed routine runs at its next time from now and skips the runs it missed.",
+      ),
+    ),
+  },
+  properties: {
+    ...properties,
+    list: properties.list.meta(
+      tagTool(
+        "list_properties",
+        "List properties",
+        "Lists the workspace's properties: each name's type, and the options of a select, multi-select or status. A name has one type across the workspace.",
+      ),
+    ),
+    remove: properties.remove.meta(
+      tagTool(
+        "delete_property",
+        "Delete a property",
+        "Deletes a property and clears its value from every file that has one.",
+      ),
+    ),
+    save: properties.save.meta(
+      tagTool(
+        "save_property",
+        "Add or change a property",
+        "Adds a property or changes one: renames it on every file, changes its type (values that can't be read as the new type are cleared), or sets its options. Setting a value on a file with organize_files adds a property the workspace doesn't have yet, typed by that value.",
+      ),
+    ),
+  },
+  views: {
+    ...views,
+    remove: views.remove.meta(
+      tagTool(
+        "delete_view",
+        "Delete a view",
+        "Deletes a view: a folder's tab or a smart folder. The files it showed stay as they are.",
+      ),
+    ),
+    save: views.save.meta(
+      tagTool(
+        "save_view",
+        "Save a view",
+        "Saves a view: a tab on a folder, or a smart folder in the sidebar over every file. It shows the files its filter keeps, sorted and grouped, as a table, board, list, gallery, calendar, timeline or chart. Given a view's id, it replaces that view.",
+      ),
+    ),
+  },
+  search: search.meta(
+    tagTool(
+      "search_workspace",
+      "Search the workspace",
+      "Searches file titles, notes and saved articles, with optional kind, folder, site and saved-date filters, best matches first, with a cursor for the next page.",
+    ),
+  ),
+};
+
+/** The MCP tool meta on a walked or routed procedure; `ProcedureContract`'s `instanceof` admits both. */
+export const toolMetaOf = (procedure: AnyProcedureContract | AnyProcedure) =>
+  procedure instanceof ProcedureContract ? getMcpToolMeta(procedure) : undefined;
+
+export interface TaggedRow {
+  readonly path: readonly string[];
+  readonly tool: McpToolMeta;
+}
+
+export const TAGGED_ROWS: readonly TaggedRow[] = (() => {
+  const rows: TaggedRow[] = [];
+  walkProcedureContractsSync(workspaceTools, (contract, path) => {
+    const tool = toolMetaOf(contract);
+
+    if (tool !== undefined) {
+      rows.push({ path, tool });
+    }
+  });
+
+  return rows;
+})();

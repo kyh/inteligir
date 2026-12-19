@@ -49,7 +49,7 @@ const SignInScreen = () => {
     (session.kind === "signed-out" ? session.notice : null) ??
     (creating
       ? "Create your account with the invite code you were sent."
-      : "Sign in with your account to see and edit your library.");
+      : "Sign in with your account to see and edit your workspace.");
 
   const reason =
     step.kind === "code"

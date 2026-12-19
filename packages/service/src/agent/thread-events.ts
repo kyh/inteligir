@@ -1,4 +1,4 @@
-import type { AgentEvent, TurnEndReason } from "@repo/contract/library/agent-events";
+import type { AgentEvent, TurnEndReason } from "@repo/contract/workspace/agent-events";
 import type { CallSettled, Fact, JsonValue, Progress, TurnSettled } from "eve/events";
 import { z } from "zod";
 

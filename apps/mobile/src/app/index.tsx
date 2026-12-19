@@ -1,4 +1,12 @@
-import { keepPreviousData, useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { MAKE_NOTE, showMadeNote } from "@repo/client/offline-writes";
+import type { NoteToMake } from "@repo/client/offline-writes";
 import type { FetchStatus } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import { useEffect, useState } from "react";
@@ -20,24 +28,25 @@ import {
   KIND_CHIP_LABELS,
   saveFolderOf,
   scopeTitle,
-} from "@repo/client/library-labels";
+} from "@repo/client/workspace-labels";
 import { listingView } from "@repo/client/listing-view";
 import { UNREACHABLE } from "@repo/contract/rpc/call-outcome";
 import { NEEDS_CONNECTION } from "@repo/contract/needs-connection";
 import { refusalText } from "@repo/contract/rpc/refusal-text";
-import { listedScope } from "@repo/contract/library-scope";
-import type { LibraryScope } from "@repo/contract/library-scope";
-import type { ItemKind } from "@repo/contract/items/item-kind";
-import { shownTitle } from "@repo/contract/items/item-name";
-import { ingestPhoto } from "#/items/photo-ingest.ts";
-import type { SaveOutcome } from "#/items/phone-saves.ts";
-import { useLibrary, useMoveToDeleted } from "#/runtime/library-hooks.ts";
-import { openConversations, openItem, openViewer } from "#/lib/routes.ts";
+import { listedScope } from "@repo/contract/workspace-scope";
+import type { WorkspaceScope } from "@repo/contract/workspace-scope";
+import type { FileKind } from "@repo/contract/files/file-kind";
+import { shownTitle } from "@repo/contract/files/file-name";
+import { ingestPhoto } from "#/files/photo-ingest.ts";
+import type { SaveOutcome } from "#/files/phone-saves.ts";
+import { useWorkspace, useMoveToDeleted } from "#/runtime/workspace-hooks.ts";
+import { openConversations, openFile, openView, openViewer } from "#/lib/routes.ts";
+import { useViewActions } from "#/views/use-view-actions.ts";
+import { viewsOf } from "@repo/contract/workspace/views";
 import { screenStyle, SPACE, useTheme } from "#/lib/theme.ts";
-import { LibraryCardRow } from "#/library/library-card.tsx";
-import type { ListedItem } from "#/library/library-card.tsx";
-import { listingPage } from "#/library/library-query.ts";
-import { UnsentBanner } from "#/library/unsent-banner.tsx";
+import { WorkspaceCardRow } from "#/workspace/workspace-card.tsx";
+import type { ListedFile } from "#/workspace/workspace-card.tsx";
+import { listingPage } from "#/workspace/workspace-query.ts";
 import { confirmSignOut } from "#/runtime/confirm-sign-out.ts";
 import { useRuntime } from "#/runtime/runtime-context.ts";
 import { online } from "#/ui/needs-connection.ts";
@@ -46,14 +55,14 @@ const SEARCH_PAUSE_MS = 300;
 
 const NOT_SAVED = `${UNREACHABLE} Try again once it can.`;
 
-const openRow = (row: ListedItem) => {
+const openRow = (row: ListedFile) => {
   if (row.fields.kind === "image" || row.fields.kind === "pdf") {
     openViewer(row.id);
 
     return;
   }
 
-  openItem(row.id);
+  openFile(row.id);
 };
 
 const saidIfNotSaved = (saved: SaveOutcome): saved is Extract<SaveOutcome, { kind: "landed" }> => {
@@ -66,8 +75,8 @@ const saidIfNotSaved = (saved: SaveOutcome): saved is Extract<SaveOutcome, { kin
   return saved.kind === "landed";
 };
 
-const SaveField = ({ scope }: { scope: LibraryScope }) => {
-  const { saves } = useLibrary();
+const SaveField = ({ scope }: { scope: WorkspaceScope }) => {
+  const { saves } = useWorkspace();
   const [draft, setDraft] = useState("");
 
   const saving = useMutation({
@@ -81,11 +90,11 @@ const SaveField = ({ scope }: { scope: LibraryScope }) => {
       setDraft("");
 
       if (!saved.answer.created) {
-        Alert.alert("Already in your library", undefined, [
+        Alert.alert("Already in your workspace", undefined, [
           { style: "cancel", text: "OK" },
           {
             onPress: () => {
-              openItem(saved.answer.id);
+              openFile(saved.answer.id);
             },
             text: "Open",
           },
@@ -132,8 +141,8 @@ const KindChips = ({
   kinds,
   toggle,
 }: {
-  kinds: ReadonlySet<ItemKind>;
-  toggle: (kind: ItemKind) => void;
+  kinds: ReadonlySet<FileKind>;
+  toggle: (kind: FileKind) => void;
 }) => (
   <ScrollView
     horizontal
@@ -186,7 +195,7 @@ const emptyLabel = (
   }
 
   if (listing.isPending) {
-    return listing.fetchStatus === "paused" ? NEEDS_CONNECTION : "Loading your library…";
+    return listing.fetchStatus === "paused" ? NEEDS_CONNECTION : "Loading your workspace…";
   }
 
   return filtered
@@ -194,17 +203,26 @@ const emptyLabel = (
     : "Nothing saved yet. Share a page to Inteligir, or type a link or a thought above.";
 };
 
-const LibraryScreen = () => {
+const WorkspaceScreen = () => {
   const runtime = useRuntime();
   const theme = useTheme();
-  const { newId, queries, reads, refreshItems, saves } = useLibrary();
-  const [chosenScope, setChosenScope] = useState<LibraryScope>({ kind: "all" });
-  const [kinds, setKinds] = useState<ReadonlySet<ItemKind>>(() => new Set());
+  const { newId, queries, reads, refreshFiles, saves } = useWorkspace();
+  const queryClient = useQueryClient();
+  const [chosenScope, setChosenScope] = useState<WorkspaceScope>({ kind: "all" });
+  const [kinds, setKinds] = useState<ReadonlySet<FileKind>>(() => new Set());
   const [query, setQuery] = useState("");
   const [refreshing, setRefreshing] = useState(false);
   const scopes = useQuery(reads.scopes());
   const containers = scopes.data?.containers ?? [];
   const scope = scopes.data === undefined ? chosenScope : listedScope(chosenScope, containers);
+  const { addView } = useViewActions();
+
+  const viewSource =
+    scope.kind === "parent" ? { folderId: scope.parentId, kind: "folder" as const } : scope;
+
+  const shownViews =
+    viewSource.kind === "deleted" ? [] : viewsOf(scopes.data?.views ?? [], viewSource);
+
   const words = usePaused(query.trim());
 
   const listing = useInfiniteQuery({
@@ -212,13 +230,13 @@ const LibraryScreen = () => {
     placeholderData: keepPreviousData,
   });
 
-  const rows = listingView(listing.data?.pages ?? [])?.items ?? [];
+  const rows = listingView(listing.data?.pages ?? [])?.files ?? [];
 
   const moveToDeleted = useMoveToDeleted();
 
   const restore = useMutation(
-    queries.library.items.restore.mutationOptions({
-      onSettled: refreshItems,
+    queries.workspace.files.restore.mutationOptions({
+      onSettled: refreshFiles,
       onError: (error) => {
         Alert.alert("Couldn't restore", refusalText(error, UNREACHABLE));
       },
@@ -226,7 +244,7 @@ const LibraryScreen = () => {
         if (addressHeld.length > 0) {
           Alert.alert(
             "Couldn't restore",
-            "Another item already holds this address. Delete it and try again.",
+            "Another file already holds this address. Delete it and try again.",
           );
         }
       },
@@ -239,7 +257,7 @@ const LibraryScreen = () => {
     setRefreshing(false);
   };
 
-  const toggleKind = (kind: ItemKind) => {
+  const toggleKind = (kind: FileKind) => {
     setKinds((held) => {
       const next = new Set(held);
 
@@ -253,14 +271,31 @@ const LibraryScreen = () => {
     });
   };
 
-  const making = useMutation({
-    mutationFn: async () => await saves.newNote({ parentId: saveFolderOf(scope) }),
-    onSuccess: (made) => {
-      if (saidIfNotSaved(made)) {
-        openItem(made.answer.id, { focus: true });
-      }
+  // A new note's id is made here, so it opens and takes typing offline; the workspace makes it
+  // once this iPhone is back online.
+  const making = useMutation<unknown, Error, NoteToMake>({
+    mutationKey: [...MAKE_NOTE],
+    onError: (error) => {
+      Alert.alert("Couldn't make the note", refusalText(error, UNREACHABLE));
     },
+    onMutate: (note) => {
+      showMadeNote(queryClient, queries, note);
+    },
+    onSettled: refreshFiles,
   });
+
+  const makeNote = () => {
+    const id = newId();
+
+    making.mutate({
+      blocks: [],
+      id,
+      parentId: saveFolderOf(scope),
+      savedAt: Date.now(),
+      title: "",
+    });
+    openFile(id, { focus: true });
+  };
 
   const adding = useMutation({
     mutationFn: async () => await ingestPhoto(saves, saveFolderOf(scope)),
@@ -268,12 +303,12 @@ const LibraryScreen = () => {
       if (added.kind === "refused") {
         Alert.alert("Couldn't add the photo", added.message);
       } else if (added.kind === "picked") {
-        openViewer(added.itemId);
+        openViewer(added.fileId);
       }
     },
   });
 
-  const adds = making.isPending || adding.isPending;
+  const adds = adding.isPending;
 
   const add = (run: () => void) => {
     if (!adds && online()) {
@@ -281,7 +316,7 @@ const LibraryScreen = () => {
     }
   };
 
-  const rowActions = (row: ListedItem) => {
+  const rowActions = (row: ListedFile) => {
     const deleted = row.fields.deletedAt !== null;
     const options = ["Cancel", "Open", deleted ? "Restore" : "Move to Deleted"];
     ActionSheetIOS.showActionSheetWithOptions(
@@ -295,8 +330,8 @@ const LibraryScreen = () => {
         if (index === 1) {
           openRow(row);
         } else if (index === 2 && !deleted) {
-          void moveToDeleted(row.id);
-        } else if (index === 2 && online()) {
+          moveToDeleted(row.id);
+        } else if (index === 2) {
           restore.mutate({ ids: [row.id], opId: newId() });
         }
       },
@@ -315,13 +350,13 @@ const LibraryScreen = () => {
             onChangeText: (event) => {
               setQuery(event.nativeEvent.text);
             },
-            placeholder: "Search your library",
+            placeholder: "Search your workspace",
           },
-          title: scopeTitle(scope, containers, "Library"),
+          title: scopeTitle(scope, containers, "Workspace"),
         }}
       />
       <Stack.Toolbar placement="right">
-        <Stack.Toolbar.Menu accessibilityLabel="Library" icon="line.3.horizontal.decrease.circle">
+        <Stack.Toolbar.Menu accessibilityLabel="Workspace" icon="line.3.horizontal.decrease.circle">
           <Stack.Toolbar.Menu inline title="Show">
             <Stack.Toolbar.MenuAction
               isOn={scope.kind === "all"}
@@ -329,21 +364,13 @@ const LibraryScreen = () => {
                 setChosenScope({ kind: "all" });
               }}
             >
-              All items
-            </Stack.Toolbar.MenuAction>
-            <Stack.Toolbar.MenuAction
-              isOn={scope.kind === "inbox"}
-              onPress={() => {
-                setChosenScope({ kind: "inbox" });
-              }}
-            >
-              Inbox
+              All files
             </Stack.Toolbar.MenuAction>
             <Stack.Toolbar.Menu title="Folders" hidden={containers.length === 0}>
               {containers.map((container) => (
                 <Stack.Toolbar.MenuAction
                   key={container.id}
-                  icon={container.kind === "list" ? "list.bullet" : "folder"}
+                  icon="folder"
                   isOn={scope.kind === "parent" && scope.parentId === container.id}
                   onPress={() => {
                     setChosenScope({ kind: "parent", parentId: container.id });
@@ -363,11 +390,42 @@ const LibraryScreen = () => {
             </Stack.Toolbar.MenuAction>
           </Stack.Toolbar.Menu>
           <Stack.Toolbar.MenuAction
+            hidden={scope.kind !== "parent"}
+            onPress={() => {
+              if (scope.kind === "parent") {
+                openFile(scope.parentId);
+              }
+            }}
+          >
+            Folder note
+          </Stack.Toolbar.MenuAction>
+          <Stack.Toolbar.Menu title="Views" hidden={viewSource.kind === "deleted"}>
+            {shownViews.map((view) => (
+              <Stack.Toolbar.MenuAction
+                key={view.id}
+                icon="tablecells"
+                onPress={() => {
+                  openView(view.id);
+                }}
+              >
+                {view.name}
+              </Stack.Toolbar.MenuAction>
+            ))}
+            <Stack.Toolbar.MenuAction
+              icon="plus"
+              onPress={() => {
+                if (viewSource.kind !== "deleted") {
+                  addView(viewSource);
+                }
+              }}
+            >
+              New view
+            </Stack.Toolbar.MenuAction>
+          </Stack.Toolbar.Menu>
+          <Stack.Toolbar.MenuAction
             hidden={scope.kind === "deleted"}
             disabled={adds}
-            onPress={() => {
-              add(making.mutate);
-            }}
+            onPress={makeNote}
           >
             New note
           </Stack.Toolbar.MenuAction>
@@ -415,7 +473,6 @@ const LibraryScreen = () => {
         }}
         ListHeaderComponent={
           <>
-            <UnsentBanner />
             {scope.kind === "deleted" ? null : <SaveField scope={scope} />}
             {adding.isPending ? (
               <View className="flex-row items-center gap-2 pt-3">
@@ -434,7 +491,7 @@ const LibraryScreen = () => {
           </View>
         }
         renderItem={({ item: row }) => (
-          <LibraryCardRow
+          <WorkspaceCardRow
             row={row}
             onPress={() => {
               openRow(row);
@@ -449,4 +506,4 @@ const LibraryScreen = () => {
   );
 };
 
-export default LibraryScreen;
+export default WorkspaceScreen;

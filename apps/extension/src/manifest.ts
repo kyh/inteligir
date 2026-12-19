@@ -53,7 +53,7 @@ export const extensionManifest = (flavor: ExtensionFlavor, version: string) => {
         suggested_key: { default: "Alt+Shift+S" },
       },
     },
-    description: "Save the page you're on, a picture or a screenshot to your Inteligir library.",
+    description: "Save the page you're on, a picture or a screenshot to your Inteligir workspace.",
     host_permissions: [cloudHostPattern(flavor)],
     icons,
     manifest_version: 3,

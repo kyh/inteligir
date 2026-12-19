@@ -2,7 +2,7 @@
 
 Shared web UI on Base UI: the shadcn components, the Fluid Functionalism
 sidebar and system helpers, and the Beautiful UI surfaces in `ai/`, vendored
-once and this repo's own now. The library tab, the editor, the phone's editor
+once and this repo's own now. The workspace tab, the editor, the phone's editor
 page, the site and the extension's pages draw it. It stays a leaf, with no
 `@repo/*` runtime dependency, and consumers import path exports such as
 `@repo/ui/components/button` and `@repo/ui/globals.css`. Its decisions are this

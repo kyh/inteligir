@@ -1,16 +1,16 @@
-import { V1_BLOBS_NAME_PARAM } from "@repo/contract/library/library-blobs";
-import { SHA256_HEX_RE } from "@repo/contract/library/library-item";
+import { V1_BLOBS_NAME_PARAM } from "@repo/contract/workspace/workspace-blobs";
+import { SHA256_HEX_RE } from "@repo/contract/workspace/workspace-file";
 import { db } from "@repo/db/drizzle-client";
 
 import { logUnhandled } from "../log.ts";
 import { admit } from "./admit.ts";
-import type { SessionDoor } from "../library/library-principal.ts";
+import type { SessionDoor } from "../workspace/workspace-principal.ts";
 import { rpcFault, rpcRefusal } from "./rpc-refusal.ts";
-import { fileOf, servedNameOf } from "../library/file-names.ts";
-import type { HeldFile } from "../library/file-names.ts";
-import { FILE_STORE } from "../files/file-store-of.ts";
-import { plainText } from "../files/plain-text.ts";
-import type { ByteRange } from "../files/file-store.ts";
+import { fileOf, servedNameOf } from "../workspace/file-names.ts";
+import type { HeldFile } from "../workspace/file-names.ts";
+import { FILE_STORE } from "../blobs/blob-store-of.ts";
+import { plainText } from "../fill/plain-text.ts";
+import type { ByteRange } from "../blobs/blob-store.ts";
 
 const BLOB_PATH = /^\/v1\/blobs\/(?<sha>[^/]+)$/u;
 
@@ -20,7 +20,7 @@ const PDF_POLICY =
   "default-src 'none'; object-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'self'";
 
 const HTML_POLICY =
-  "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src data:";
+  "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src data:; frame-ancestors 'self'";
 
 // WARNING: an <img> never runs an svg's script, but a navigation to its url would, so every other file is sandboxed
 const SANDBOX_POLICY = "default-src 'none'; sandbox";
@@ -215,7 +215,7 @@ const readHeld = async (
   const read = await FILE_STORE.read(held.pathname, asked);
 
   if (read === null) {
-    return plainText(404, "That file isn't in the library.");
+    return plainText(404, "That file isn't in the workspace.");
   }
 
   return answered(headers, read.body, read.range, held.bytes);
@@ -244,7 +244,7 @@ export const fileReadRoute = async (request: Request) => {
     ]);
 
     if (held === null) {
-      return plainText(404, "That file isn't in the library.");
+      return plainText(404, "That file isn't in the workspace.");
     }
 
     return await readHeld(request, { door: actor.door, held, name, sha });

@@ -1,18 +1,15 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { createNote, noteStanding, readNote, saveNote } from "@repo/client/note-bodies";
+import { createNote, readBlocks, syncNote } from "@repo/client/note-bodies";
 import { base64FromBytes, bytesFromBase64 } from "@repo/contract/bytes";
 import { isOrpcError } from "@repo/contract/rpc/v1-errors";
-import type { PhoneLibrary } from "../runtime/compose-runtime.ts";
-import type { LibraryActions } from "../editor/page/library-actions.ts";
+import type { PhoneWorkspace } from "../runtime/compose-runtime.ts";
+import type { WorkspaceActions } from "../editor/page/workspace-actions.ts";
 
 export interface NoteActionsArgs {
-  readonly itemId: string;
-  readonly library: Pick<
-    PhoneLibrary,
-    "client" | "files" | "newId" | "queries" | "saves" | "unsent"
-  >;
+  readonly fileId: string;
+  readonly workspace: Pick<PhoneWorkspace, "client" | "files" | "newId" | "queries" | "saves">;
   readonly queryClient: QueryClient;
-  readonly openItem: (itemId: string) => void;
+  readonly openFile: (fileId: string) => void;
 }
 
 const orNone = async <T>(read: Promise<T>) => {
@@ -27,25 +24,22 @@ const orNone = async <T>(read: Promise<T>) => {
   }
 };
 
-export const noteActions = ({ itemId, library, openItem, queryClient }: NoteActionsArgs) => {
-  const { client, files, newId, queries, saves, unsent } = library;
+export const noteActions = ({ fileId, workspace, openFile, queryClient }: NoteActionsArgs) => {
+  const { client, files, newId, queries, saves } = workspace;
 
   return {
-    keepUnsent: async (id, note) => {
-      await unsent.write(id, note);
-    },
-    createNote: async (note) => {
-      const beside = await orNone(client.library.items.row({ id: itemId }));
+    createNote: async ({ parentId, ...note }) => {
+      const beside =
+        parentId === undefined ? await orNone(client.workspace.files.row({ id: fileId })) : null;
 
       return await createNote(client, note, {
-        parentId: beside?.fields.parentId ?? null,
+        parentId: parentId === undefined ? (beside?.fields.parentId ?? null) : parentId,
         id: newId(),
         opId: newId(),
-        tags: [],
       });
     },
-    keepFile: async ({ base64, mediaType }) => {
-      const kept = await saves.keepFile({ bytes: bytesFromBase64(base64), mime: mediaType });
+    keepBlob: async ({ base64, mediaType }) => {
+      const kept = await saves.keepBlob({ bytes: bytesFromBase64(base64), mime: mediaType });
 
       if (kept.kind !== "landed") {
         throw new Error(
@@ -56,7 +50,7 @@ export const noteActions = ({ itemId, library, openItem, queryClient }: NoteActi
       return { sha: kept.answer };
     },
     linkTargets: async () => {
-      const options = queries.library.listing.titles.queryOptions();
+      const options = queries.workspace.listing.titles.queryOptions();
       let answer = queryClient.getQueryData(options.queryKey);
 
       try {
@@ -67,25 +61,29 @@ export const noteActions = ({ itemId, library, openItem, queryClient }: NoteActi
         }
       }
 
-      return answer.targets.map(({ id, title }) => ({ id, title }));
+      return { folders: answer.folders, targets: answer.targets };
     },
-    noteStanding: async (id) => {
-      const row = await orNone(client.library.items.row({ id }));
-
-      return row === null ? null : noteStanding(row);
-    },
-    openItem,
-    readFile: async (sha) => {
+    openFile,
+    readBlob: async (sha) => {
       const file = await files.heldFile(sha);
 
       return file === null ? null : { base64: base64FromBytes(file.bytes), mediaType: file.mime };
     },
-    readItem: async (id) => {
-      const note = await readNote(queries, queryClient, id);
+    readFile: async (id) => {
+      const blocks = await readBlocks(queries, queryClient, id);
 
-      return note?.blocks.map(({ block }) => block) ?? null;
+      return blocks === null ? null : [...blocks];
     },
-    readNote: async (id) => await readNote(queries, queryClient, id),
-    saveNote: async (save) => await saveNote(client, save),
-  } satisfies LibraryActions;
+    syncNote: async (id, update, vector) => {
+      const synced = await syncNote(client, id, bytesFromBase64(update), bytesFromBase64(vector));
+
+      return synced.kind === "deleted" || synced.kind === "missing"
+        ? synced
+        : {
+            kind: synced.kind,
+            update: base64FromBytes(synced.update),
+            vector: base64FromBytes(synced.vector),
+          };
+    },
+  } satisfies WorkspaceActions;
 };

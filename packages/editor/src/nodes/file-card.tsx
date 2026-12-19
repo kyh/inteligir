@@ -3,6 +3,7 @@ import {
   File01 as FileIcon,
   File04 as FileTextIcon,
   Film01 as FilmIcon,
+  Globe01 as GlobeIcon,
   Image01 as ImageIcon,
   MusicNote01 as MusicIcon,
 } from "@untitledui/icons";
@@ -14,11 +15,11 @@ import { cn } from "@repo/ui/lib/cn";
 import { saveBlob } from "@repo/ui/lib/save-blob";
 
 import { getEditorHostIo } from "@repo/editor/host-io";
-import { fileKindOf } from "@repo/contract/items/item-kind";
-import type { FileKind } from "@repo/contract/items/item-kind";
+import { fileKindOf } from "@repo/contract/files/file-kind";
+import type { BlobKind } from "@repo/contract/files/file-kind";
 
 export const FileKindIcon = ({ name, ...props }: { name: string } & IconProps) => {
-  const kind: FileKind | null = fileKindOf(name);
+  const kind: BlobKind | null = fileKindOf(name);
 
   switch (kind) {
     case "audio": {
@@ -27,6 +28,10 @@ export const FileKindIcon = ({ name, ...props }: { name: string } & IconProps) =
 
     case "file": {
       return <FileArchiveIcon {...props} />;
+    }
+
+    case "html": {
+      return <GlobeIcon {...props} />;
     }
 
     case "image": {
@@ -53,9 +58,9 @@ export const FileKindIcon = ({ name, ...props }: { name: string } & IconProps) =
   }
 };
 
-const download = async (readFile: (sha: string) => Promise<Blob>, sha: string, name: string) => {
+const download = async (readBlob: (sha: string) => Promise<Blob>, sha: string, name: string) => {
   try {
-    saveBlob(await readFile(sha), name);
+    saveBlob(await readBlob(sha), name);
   } catch {
     toast.error(`${name} isn't on this device yet. Try again once you're online.`);
   }
@@ -70,7 +75,7 @@ export const FileCard = ({
   name: string;
   selected: boolean;
 }) => {
-  const { readFile } = getEditorHostIo();
+  const { readBlob } = getEditorHostIo();
 
   return (
     <div
@@ -82,12 +87,12 @@ export const FileCard = ({
     >
       <FileKindIcon name={name} className="size-4 shrink-0 text-muted-foreground" />
       <p className="m-0 min-w-0 flex-1 truncate text-subtitle">{name}</p>
-      {readFile === null ? null : (
+      {readBlob === null ? null : (
         <Button
           variant="secondary"
           size="compact"
           onClick={() => {
-            void download(readFile, sha, name);
+            void download(readBlob, sha, name);
           }}
         >
           Download

@@ -4,15 +4,16 @@ import type { NextRequest } from "next/server.js";
 
 import { COMMAND_DEVICE_PATH } from "@repo/contract/command-sign-in";
 import { CONNECTOR_CONSENT_PATH } from "@repo/contract/connector";
-import { LIBRARY_PAGE_PATH } from "@repo/contract/library-page";
+import { WORKSPACE_PAGE_PATH } from "@repo/contract/workspace-page";
+import { liveSocketOrigin } from "@repo/service/live/live-notices";
 
 import { prefersMarkdown } from "#/lib/content-negotiation.ts";
-import { libraryPolicy, mintNonce } from "#/lib/document-policy.ts";
+import { workspacePolicy, mintNonce } from "#/lib/document-policy.ts";
 import { signInHref } from "#/lib/next-path.ts";
 
 const NONCE_DOCUMENTS: ReadonlySet<string> = new Set([
-  LIBRARY_PAGE_PATH,
-  `${LIBRARY_PAGE_PATH}/settings`,
+  WORKSPACE_PAGE_PATH,
+  `${WORKSPACE_PAGE_PATH}/settings`,
   "/app/sign-in",
   "/app/sign-up",
   CONNECTOR_CONSENT_PATH,
@@ -20,7 +21,7 @@ const NONCE_DOCUMENTS: ReadonlySet<string> = new Set([
 ]);
 
 const SIGNED_IN_ONLY = (pathname: string) =>
-  pathname === LIBRARY_PAGE_PATH || pathname.startsWith(`${LIBRARY_PAGE_PATH}/`);
+  pathname === WORKSPACE_PAGE_PATH || pathname.startsWith(`${WORKSPACE_PAGE_PATH}/`);
 
 const MARKDOWN_ROUTE = "/api/markdown";
 
@@ -41,7 +42,7 @@ export const proxy = (request: NextRequest) => {
     }
 
     const nonce = mintNonce();
-    const policy = libraryPolicy(nextUrl, nonce);
+    const policy = workspacePolicy(nextUrl, nonce, liveSocketOrigin());
     const headers = new Headers(request.headers);
     headers.set("content-security-policy", policy);
     headers.set("x-nonce", nonce);
@@ -70,8 +71,8 @@ export const proxy = (request: NextRequest) => {
  */
 export const config = {
   matcher: [
-    "/library",
-    "/library/settings",
+    "/workspace",
+    "/workspace/settings",
     "/app/sign-in",
     "/app/sign-up",
     "/connect/authorize",

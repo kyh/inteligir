@@ -10,9 +10,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { z } from "zod";
 
-import { utf8ByteLength } from "../bytes.ts";
-import type { BodyBlock } from "../library/derive-item.ts";
-import { BODY_MAX_BYTES, itemReadSchema, liveItemRowSchema } from "../library/library-wire.ts";
+import { base64FromBytes } from "../bytes.ts";
+import { BODY_MAX_BYTES, fileReadSchema, liveFileRowSchema } from "../workspace/workspace-wire.ts";
 import { V1_RPC_PATH, v1Contract } from "./v1-contract.ts";
 import type { V1Client } from "./v1-contract.ts";
 import { V1_CUSTOM_ERROR_STATUS, V1_ERROR_STATUS_MAP } from "./v1-errors.ts";
@@ -56,31 +55,33 @@ const jsonObjectSchema = z.looseObject({
   required: z.array(z.string()).optional(),
 });
 
-const LIBRARY_READS = new Set([
+const WORKSPACE_READS = new Set([
   "agent.events",
   "agent.list",
-  "agent.modelKey",
   "agent.rules",
   "agent.status",
   "agent.undoable",
+  "blobs.reserve",
   "changes",
-  "feeds.list",
-  "files.reserve",
   "guide",
-  "heads",
+  "live",
   "imports.named",
   "imports.settle",
-  "items.get",
-  "items.list",
-  "items.read",
-  "items.related",
-  "items.row",
+  "files.get",
+  "files.list",
+  "files.read",
+  "files.attachments",
+  "files.related",
+  "files.row",
   "listing.children",
   "listing.page",
   "listing.scopes",
+  "listing.reminders",
   "listing.titles",
   "organize.outline",
   "organize.suggest",
+  "properties.list",
+  "views.rows",
   "routines.list",
   "routines.runs",
   "search",
@@ -90,9 +91,8 @@ const RESENT_UNKEYED = new Set([
   "agent.cancel",
   "agent.delete",
   "agent.undo",
-  "feeds.check",
-  "files.settle",
-  "items.saveBody",
+  "blobs.settle",
+  "files.syncBody",
 ]);
 
 const UUID_V7 = "01890a5d-ac96-774b-bcce-b302099a8057";
@@ -105,14 +105,7 @@ const FILE = {
   name: "report.pdf",
   savedAt: 1_700_000_000_000,
   sha: SHA,
-  tags: [],
 };
-
-const heavyBlock = (at: number) =>
-  ({
-    block: { children: [{ text: "é".repeat(1000) }], id: `b${String(at)}`, type: "p" },
-    section: "note",
-  }) satisfies BodyBlock;
 
 interface ErrorCase {
   readonly code: keyof typeof V1_CUSTOM_ERROR_STATUS;
@@ -192,11 +185,11 @@ describe("/v1's error statuses", () => {
       code: "AGENT_BUDGET",
       data: { resetsAt: 1_700_000_000_000 },
       refusal: async (client) =>
-        await refusalOf(client.library.agent.send({ text: "tidy my reading list" })),
+        await refusalOf(client.workspace.agent.send({ text: "tidy my reading list" })),
       router: {
-        library: {
+        workspace: {
           agent: {
-            send: os.library.agent.send.handler(({ errors }) => {
+            send: os.workspace.agent.send.handler(({ errors }) => {
               throw errors.AGENT_BUDGET({ data: { resetsAt: 1_700_000_000_000 } });
             }),
           },
@@ -206,11 +199,11 @@ describe("/v1's error statuses", () => {
     {
       code: "BLOB_MISSING",
       data: { shas: [SHA] },
-      refusal: async (client) => await refusalOf(client.library.items.createFile(FILE)),
+      refusal: async (client) => await refusalOf(client.workspace.files.upload(FILE)),
       router: {
-        library: {
-          items: {
-            createFile: os.library.items.createFile.handler(({ errors }) => {
+        workspace: {
+          files: {
+            upload: os.workspace.files.upload.handler(({ errors }) => {
               throw errors.BLOB_MISSING({ data: { shas: [SHA] } });
             }),
           },
@@ -232,21 +225,6 @@ describe("/v1's error statuses", () => {
       },
     },
     {
-      code: "FEED_REFUSED",
-      data: { reason: "not-a-feed" },
-      refusal: async (client) =>
-        await refusalOf(client.library.feeds.follow({ address: "https://a.example/" })),
-      router: {
-        library: {
-          feeds: {
-            follow: os.library.feeds.follow.handler(({ errors }) => {
-              throw errors.FEED_REFUSED({ data: { reason: "not-a-feed" } });
-            }),
-          },
-        },
-      },
-    },
-    {
       code: "INVALID_CREDENTIALS",
       data: undefined,
       refusal: async (client) => await refusalOf(client.account.delete({ code: "123456" })),
@@ -261,11 +239,11 @@ describe("/v1's error statuses", () => {
     {
       code: "QUOTA",
       data: { bytesCap: 1024 ** 3, bytesUsed: 1024 ** 3 },
-      refusal: async (client) => await refusalOf(client.library.items.createFile(FILE)),
+      refusal: async (client) => await refusalOf(client.workspace.files.upload(FILE)),
       router: {
-        library: {
-          items: {
-            createFile: os.library.items.createFile.handler(({ errors }) => {
+        workspace: {
+          files: {
+            upload: os.workspace.files.upload.handler(({ errors }) => {
               throw errors.QUOTA({ data: { bytesCap: 1024 ** 3, bytesUsed: 1024 ** 3 } });
             }),
           },
@@ -294,9 +272,9 @@ describe("/v1's error statuses", () => {
 });
 
 describe("/v1's rows", () => {
-  it("takes an optional opId on every library write, so a resend lands once", () => {
-    const writes = rowsOf(v1Contract.library).filter(
-      (row) => !LIBRARY_READS.has(row.path) && !RESENT_UNKEYED.has(row.path),
+  it("takes an optional opId on every workspace write, so a resend lands once", () => {
+    const writes = rowsOf(v1Contract.workspace).filter(
+      (row) => !WORKSPACE_READS.has(row.path) && !RESENT_UNKEYED.has(row.path),
     );
 
     assert.ok(writes.length > 0);
@@ -328,9 +306,9 @@ describe("/v1's rows", () => {
   });
 
   it("names every row it exempts", () => {
-    const paths = new Set(rowsOf(v1Contract.library).map((row) => row.path));
+    const paths = new Set(rowsOf(v1Contract.workspace).map((row) => row.path));
     assert.deepStrictEqual(
-      [...LIBRARY_READS, ...RESENT_UNKEYED].filter((path) => !paths.has(path)),
+      [...WORKSPACE_READS, ...RESENT_UNKEYED].filter((path) => !paths.has(path)),
       [],
     );
   });
@@ -350,7 +328,7 @@ describe("/v1's rows", () => {
   });
 });
 
-describe("the library's wire", () => {
+describe("the workspace's wire", () => {
   it("drops a field a newer cell adds to a row, rather than refusing the row", () => {
     const row = {
       card: { outline: [], preview: "", title: "Ada", words: 0 },
@@ -360,21 +338,18 @@ describe("the library's wire", () => {
         coverSha: null,
         deletedAt: null,
         description: null,
-        editedSha: null,
-        inbox: { state: "done" },
         parentId: null,
-        kind: "note",
+        kind: "md",
         lang: null,
-        list: null,
         originalName: null,
         originalSha: null,
+        ownerId: null,
         pinnedAt: null,
         properties: {},
         published: null,
         reading: { state: "none" },
         savedAt: 1,
         site: null,
-        tags: [],
         title: "Ada",
         url: null,
       },
@@ -383,7 +358,7 @@ describe("the library's wire", () => {
       updatedAt: 1,
     };
 
-    const parsed = liveItemRowSchema.parse({
+    const parsed = liveFileRowSchema.parse({
       ...row,
       fields: { ...row.fields, rating: 5, reading: { state: "none", tries: 2 } },
       later: true,
@@ -392,8 +367,8 @@ describe("the library's wire", () => {
     assert.deepStrictEqual(parsed, row);
   });
 
-  it("says when an item's page was read, as the item's own reading always does", () => {
-    const { reading } = itemReadSchema.shape.fields.shape;
+  it("says when a file's page was read, as the file's own reading always does", () => {
+    const { reading } = fileReadSchema.shape.fields.shape;
     const at = "2026-10-01T00:00:00.000Z";
     assert.strictEqual(reading.validate({ at: null, state: "read" }), false);
     assert.strictEqual(reading.validate({ at, state: "read" }), true);
@@ -401,53 +376,44 @@ describe("the library's wire", () => {
     assert.strictEqual(reading.validate({ at: null, error: "Timed out.", state: "failed" }), true);
   });
 
-  it("carries a body as heavy as a body may be in a save a function takes", async () => {
-    const blocks = [];
-
-    for (let bytes = 1; bytes < BODY_MAX_BYTES; bytes += 1) {
-      const next = heavyBlock(blocks.length);
-      blocks.push(next);
-      bytes += utf8ByteLength(JSON.stringify(next));
-    }
-
-    assert.ok(utf8ByteLength(JSON.stringify(blocks)) >= BODY_MAX_BYTES);
+  it("carries a body's whole document, twice a body's bytes, in a sync a function takes", async () => {
+    const state = base64FromBytes(new Uint8Array(2 * BODY_MAX_BYTES).fill(7));
     const os = implement(v1Contract);
     const received: number[] = [];
 
     const { client, sent } = served({
-      library: {
-        items: {
-          saveBody: os.library.items.saveBody.handler(({ input }) => {
-            received.push(input.blocks.length);
+      workspace: {
+        files: {
+          syncBody: os.workspace.files.syncBody.handler(({ input }) => {
+            received.push(input.update.length);
 
-            return { kind: "full", maxBytes: BODY_MAX_BYTES };
+            return { kind: "full", update: "AAA=", vector: "AA==" };
           }),
         },
       },
     });
 
     assert.deepStrictEqual(
-      await client.library.items.saveBody({ baseVersion: 1, blocks, id: UUID_V7 }),
-      { kind: "full", maxBytes: BODY_MAX_BYTES },
+      await client.workspace.files.syncBody({ id: UUID_V7, update: state, vector: "AA==" }),
+      { kind: "full", update: "AAA=", vector: "AA==" },
     );
-    assert.deepStrictEqual(received, [blocks.length]);
+    assert.deepStrictEqual(received, [state.length]);
     const [bytes] = sent;
     assert.ok(bytes !== undefined);
-    assert.ok(bytes > BODY_MAX_BYTES);
     assert.ok(bytes < 4_500_000);
   });
 
-  it("refuses a title for many items and a write that changes nothing", () => {
-    const organize = v1Contract.library.items.organize["~orpc"].inputSchemas;
+  it("refuses a title for many files and a write that changes nothing", () => {
+    const organize = v1Contract.workspace.files.organize["~orpc"].inputSchemas;
     const [schema] = schemasOf(organize);
     assert.strictEqual(schema?.validate({ ids: [UUID_V7], title: "One" }), true);
     assert.strictEqual(schema?.validate({ ids: [UUID_V7, UUID_V4], title: "Both" }), false);
-    const [write] = schemasOf(v1Contract.library.write["~orpc"].inputSchemas);
-    assert.strictEqual(write?.validate({ itemId: UUID_V7, ops: [] }), false);
+    const [write] = schemasOf(v1Contract.workspace.write["~orpc"].inputSchemas);
+    assert.strictEqual(write?.validate({ fileId: UUID_V7, ops: [] }), false);
   });
 
   it("takes a property's op alone on a write, so no device sets a field the cell's verbs move", () => {
-    const [write] = schemasOf(v1Contract.library.write["~orpc"].inputSchemas);
+    const [write] = schemasOf(v1Contract.workspace.write["~orpc"].inputSchemas);
 
     const ops = [
       { key: "status", op: "property", value: "draft" },
@@ -462,7 +428,7 @@ describe("the library's wire", () => {
     ];
 
     assert.deepStrictEqual(
-      ops.map((op) => write?.validate({ itemId: UUID_V7, ops: [op] })),
+      ops.map((op) => write?.validate({ fileId: UUID_V7, ops: [op] })),
       [true, false, false, false],
     );
   });

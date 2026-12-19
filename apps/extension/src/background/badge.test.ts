@@ -68,7 +68,7 @@ describe("the toolbar's badge", () => {
     );
   });
 
-  it("stays on a page already held whose folder and tags didn't change, and says so", async () => {
+  it("stays on a page already held whose folder didn't change, and says so", async () => {
     await showOutcome(TAB, { created: false, filingMissed: false, kind: "saved", title: "Held" });
     assert.strictEqual(await badge(), "✓");
     await showOutcome(TAB, { created: false, filingMissed: true, kind: "saved", title: "Held" });
@@ -76,7 +76,7 @@ describe("the toolbar's badge", () => {
     assert.strictEqual(await badge(), "!");
     assert.strictEqual(
       await browser.action.getTitle({ tabId: TAB }),
-      "Already in your library, but its folder and tags didn't change",
+      "Already in your workspace, but its folder didn't change",
     );
   });
 

@@ -1,16 +1,16 @@
 import { KEYS, NodeApi, PathApi } from "platejs";
 import type { Path, SlateEditor, TElement } from "platejs";
 
-import { shownTitle } from "@repo/contract/items/item-name";
-import { sameJson } from "@repo/contract/library/canonical-json";
-import type { LibraryBlock } from "@repo/contract/library/library-nodes";
+import { shownTitle } from "@repo/contract/files/file-name";
+import { sameJson } from "@repo/contract/workspace/canonical-json";
+import type { WorkspaceBlock } from "@repo/contract/workspace/workspace-nodes";
 import { toast } from "@repo/ui/lib/toast";
 
 import { settledAlone } from "@repo/editor/headless/formulas/pill-nodes";
 import { getEditorHostActions } from "@repo/editor/host-io";
 import { blockOfElement } from "@repo/editor/headless/body/element-block";
 import { getLiveEditor } from "@repo/editor/live-editor";
-import { OpenItemPlugin } from "@repo/editor/open-item";
+import { OpenFilePlugin } from "@repo/editor/open-file";
 
 const HEADING_TYPES = new Set<string>([KEYS.h1, KEYS.h2, KEYS.h3, KEYS.h4, KEYS.h5, KEYS.h6]);
 const TITLE_MAX_CHARS = 80;
@@ -40,7 +40,7 @@ const blocksAt = (editor: SlateEditor, paths: readonly Path[]) =>
   });
 
 const storedBlocks = (elements: readonly TElement[]) => {
-  const blocks: LibraryBlock[] = [];
+  const blocks: WorkspaceBlock[] = [];
 
   for (const element of settledAlone(elements)) {
     const block = blockOfElement(element);
@@ -55,11 +55,11 @@ const storedBlocks = (elements: readonly TElement[]) => {
   return blocks;
 };
 
-const linkParagraph = (editor: SlateEditor, itemId: string, title: string) =>
+const linkParagraph = (editor: SlateEditor, fileId: string, title: string) =>
   ({
     children: [
       { text: "" },
-      { children: [{ text: "" }], key: itemId, type: editor.getType(KEYS.mention), value: title },
+      { children: [{ text: "" }], key: fileId, type: editor.getType(KEYS.mention), value: title },
       { text: "" },
     ],
     type: editor.getType(KEYS.p),
@@ -68,8 +68,8 @@ const linkParagraph = (editor: SlateEditor, itemId: string, title: string) =>
 export const extractBlocksToNote = async (editor: SlateEditor, paths: readonly Path[]) => {
   const sorted = [...paths].toSorted(PathApi.compare);
   const elements = blocksAt(editor, sorted);
-  const itemId = editor.getOption(OpenItemPlugin, "itemId");
-  const answers = () => itemId !== null && getLiveEditor(itemId) === editor;
+  const fileId = editor.getOption(OpenFilePlugin, "fileId");
+  const answers = () => fileId !== null && getLiveEditor(fileId) === editor;
 
   if (elements.length === 0 || !answers()) {
     return null;
@@ -88,7 +88,7 @@ export const extractBlocksToNote = async (editor: SlateEditor, paths: readonly P
   let created: string;
 
   try {
-    created = await getEditorHostActions().items.createNote({ blocks, title });
+    created = await getEditorHostActions().files.createNote({ blocks, title });
   } catch {
     for (const ref of refs) {
       ref.unref();
@@ -119,7 +119,7 @@ export const extractBlocksToNote = async (editor: SlateEditor, paths: readonly P
 
   if (!unchanged) {
     toast.warning(
-      `Made ${shownTitle(title)}, but this item changed meanwhile, so the blocks stayed.`,
+      `Made ${shownTitle(title)}, but this file changed meanwhile, so the blocks stayed.`,
     );
 
     return null;

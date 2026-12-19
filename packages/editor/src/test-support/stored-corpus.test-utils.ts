@@ -2,9 +2,9 @@ import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { TElement } from "platejs";
 
-import type { BodyBlock } from "@repo/contract/library/derive-item";
-import { storableBlockSchema } from "@repo/contract/library/library-nodes";
-import type { LibraryBlock } from "@repo/contract/library/library-nodes";
+import type { BodyBlock } from "@repo/contract/workspace/derive-file";
+import { storableBlockSchema } from "@repo/contract/workspace/workspace-nodes";
+import type { WorkspaceBlock } from "@repo/contract/workspace/workspace-nodes";
 
 import { blockOfElement } from "@repo/editor/headless/body/element-block";
 
@@ -44,6 +44,43 @@ const UNSPELLED: TElement[] = [
       { children: [{ children: [{ text: "right" }], type: "p" }], type: "column", width: "60%" },
     ],
     type: "column_group",
+  },
+  { children: [{ text: "" }], indent: 1, type: "toc_block" },
+  { children: [{ text: "" }], indent: 1, type: "breadcrumb_block" },
+  {
+    children: [{ text: "" }],
+    indent: 1,
+    type: "view_block",
+    viewId: "01a28e92-7255-765c-9cc4-47ed08b709bd",
+  },
+  {
+    blockId: "b1",
+    children: [{ text: "" }],
+    fileId: "01a28e92-3efb-7a9b-b4f8-f3d3ba21ba78",
+    indent: 1,
+    type: "synced_block",
+  },
+  {
+    children: [{ text: "" }],
+    folderId: "01a28e92-7255-765c-9cc4-47ed08b709bd",
+    fromId: "01a28e92-3efb-7a9b-b4f8-f3d3ba21ba78",
+    indent: 1,
+    label: "New task",
+    type: "button_block",
+  },
+  {
+    children: [{ text: "" }],
+    insertId: "01a28e92-3efb-7a9b-b4f8-f3d3ba21ba78",
+    label: "Log a day",
+    type: "button_block",
+  },
+  {
+    children: [
+      { text: "call " },
+      { children: [{ text: "" }], date: "2026-01-02", remind: "09:30", type: "date" },
+      { text: "" },
+    ],
+    type: "p",
   },
   { children: [{ text: "four" }], type: "h4" },
   { children: [{ text: "five" }], type: "h5" },
@@ -90,12 +127,12 @@ const withListProps = (elements: readonly TElement[]) =>
       .slice(0, 1),
   );
 
-export const LISTED: LibraryBlock[] = stored(
+export const LISTED: WorkspaceBlock[] = stored(
   withListProps([...FILES, ...GENERATED, ...UNSPELLED]),
   "listed",
 );
 
-export const CORPUS: LibraryBlock[] = [
+export const CORPUS: WorkspaceBlock[] = [
   ...stored(FILES, "file"),
   ...stored(GENERATED, "gen"),
   ...stored(UNSPELLED, "unspelled"),

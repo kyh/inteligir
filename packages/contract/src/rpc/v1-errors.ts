@@ -3,9 +3,8 @@ import { error, oc } from "@orpc/contract";
 import { z } from "zod";
 
 import { SIGN_IN_CODE_REFUSED } from "../account/account-schema.ts";
-import { FEED_REFUSALS } from "../library/feeds.ts";
-import { shaSchema } from "../library/library-item.ts";
-import { editRefusalSchema } from "../library/library-wire.ts";
+import { shaSchema } from "../workspace/workspace-file.ts";
+import { editRefusalSchema } from "../workspace/workspace-wire.ts";
 
 export const isOrpcError = (cause: unknown): cause is ORPCError<string, unknown> =>
   cause instanceof ORPCError;
@@ -29,7 +28,7 @@ export const AccountGoneError = error("GONE", { message: "This account was delet
 
 export const ConflictError = error("CONFLICT", { message: "This changed since it was read." });
 
-export const NotFoundError = error("NOT_FOUND", { message: "That isn't in the library." });
+export const NotFoundError = error("NOT_FOUND", { message: "That isn't in the workspace." });
 
 export const BlobMissingError = error("BLOB_MISSING", {
   data: z.object({ shas: z.array(shaSchema).min(1) }),
@@ -41,17 +40,17 @@ export const BlobMismatchError = error("BAD_REQUEST", {
 });
 
 export const PayloadTooLargeError = error("PAYLOAD_TOO_LARGE", {
-  message: "This is too large to keep in one item.",
+  message: "This is too large to keep in one file.",
 });
 
 export const QuotaError = error("QUOTA", {
   data: z.object({ bytesCap: z.number().int().positive(), bytesUsed: z.number().int().min(0) }),
-  message: "Your library is full.",
+  message: "Your workspace is full.",
 });
 
 export const EditRefusedError = error("UNPROCESSABLE_CONTENT", {
   data: editRefusalSchema,
-  message: "That edit doesn't match the item's text.",
+  message: "That edit doesn't match the file's text.",
 });
 
 export const AgentBudgetError = error("AGENT_BUDGET", {
@@ -80,11 +79,6 @@ export const AgentUnavailableError = error("SERVICE_UNAVAILABLE", {
   message: "The agent can't be reached right now.",
 });
 
-export const FeedRefusedError = error("FEED_REFUSED", {
-  data: z.object({ reason: z.enum(FEED_REFUSALS) }),
-  message: "That feed couldn't be followed.",
-});
-
 export const InvalidCredentialsError = error("INVALID_CREDENTIALS", {
   message: SIGN_IN_CODE_REFUSED,
 });
@@ -100,7 +94,6 @@ export const V1_CUSTOM_ERROR_STATUS = {
   [AgentBudgetError.code]: 429,
   [BlobMissingError.code]: 409,
   [ClientOutdatedError.code]: 426,
-  [FeedRefusedError.code]: 422,
   [InvalidCredentialsError.code]: 401,
   [QuotaError.code]: 507,
 } as const;

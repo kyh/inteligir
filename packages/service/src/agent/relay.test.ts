@@ -9,7 +9,7 @@ import {
   fakeAgentRuntime,
 } from "../test-support/fake-agent-platform.test-utils.ts";
 import type { FakeAgentPlatform } from "../test-support/fake-agent-platform.test-utils.ts";
-import { personalLibrary } from "../test-support/library.fixture.ts";
+import { personalWorkspace } from "../test-support/workspace.fixture.ts";
 import type { Streamed } from "../test-support/thread-reads.test-utils.ts";
 import { caughtUp, readStream, rowsOf, shownOf } from "../test-support/thread-reads.test-utils.ts";
 import { deleteAgentThread, sendToAgent } from "./agent-sessions.ts";
@@ -55,7 +55,7 @@ const idsOf = (read: readonly Streamed[]) => rowsOf(read).map(({ eventId }) => e
 
 dbSuite("a thread followed as it happens", () => {
   it("streams what the thread kept, then caughtUp, then the turn live with its reply's draft", async () => {
-    const { accountId } = await personalLibrary();
+    const { accountId } = await personalWorkspace();
     const { threadId } = await sendToAgent(runtime, accountId, { text: CREATE_NOTE });
     await platform.turnsSettled();
     await sendToAgent(runtime, accountId, { text: "long 300", threadId });
@@ -92,22 +92,22 @@ dbSuite("a thread followed as it happens", () => {
   });
 
   it("shows a live turn's end once its settle is kept, so what Undo takes back counts it", async () => {
-    const { accountId, library } = await personalLibrary();
+    const { accountId, workspace } = await personalWorkspace();
 
     const { threadId } = await sendToAgent(runtime, accountId, {
       text: `${CREATE_NOTE}\nlong 300`,
     });
 
     await follow(accountId, threadId, endsTurn(1));
-    assert.deepStrictEqual(await library.agent.undoable({ threadId }), { turns: [1] });
-    const { threads } = await library.agent.list({});
+    assert.deepStrictEqual(await workspace.agent.undoable({ threadId }), { turns: [1] });
+    const { threads } = await workspace.agent.list({});
     assert.strictEqual(threads.length, 1);
     assert.partialDeepStrictEqual(threads, [{ id: threadId, status: "idle" }]);
     await platform.turnsSettled();
   });
 
   it("holds a live turn's end its settle is kept late, nothing after it first, then streams every event once", async () => {
-    const { accountId } = await personalLibrary();
+    const { accountId } = await personalWorkspace();
     const release = platform.holdHooks("turn.settled");
     const { threadId } = await sendToAgent(runtime, accountId, { text: "Hello" });
     await platform.turnsSettled();
@@ -147,7 +147,7 @@ dbSuite("a thread followed as it happens", () => {
   });
 
   it("holds a live turn's end whose turn is kept after it, and streams every event once", async () => {
-    const { accountId } = await personalLibrary();
+    const { accountId } = await personalWorkspace();
     const { threadId } = await sendToAgent(runtime, accountId, { text: "Hello" });
     await platform.turnsSettled();
 
@@ -189,7 +189,7 @@ dbSuite("a thread followed as it happens", () => {
   });
 
   it("resumes after the last id read, mid-history and mid-turn, with nothing missed or repeated", async () => {
-    const { accountId } = await personalLibrary();
+    const { accountId } = await personalWorkspace();
     const { threadId } = await sendToAgent(runtime, accountId, { text: CREATE_NOTE });
     await platform.turnsSettled();
 
@@ -223,7 +223,7 @@ dbSuite("a thread followed as it happens", () => {
   });
 
   it("follows a thread into its next eve session", async () => {
-    const { accountId } = await personalLibrary();
+    const { accountId } = await personalWorkspace();
     const { threadId } = await sendToAgent(runtime, accountId, { text: "Hello" });
     await platform.turnsSettled();
     await platform.expire(platform.sessionFor(threadId, 1) ?? "");
@@ -239,7 +239,7 @@ dbSuite("a thread followed as it happens", () => {
   });
 
   it("ends once its thread is deleted", async () => {
-    const { accountId } = await personalLibrary();
+    const { accountId } = await personalWorkspace();
     const { threadId } = await sendToAgent(runtime, accountId, { text: "Hello" });
     await platform.turnsSettled();
 

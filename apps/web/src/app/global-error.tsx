@@ -2,7 +2,7 @@
 
 import { SiteCrash } from "#/components/site-crash.tsx";
 import { SiteProviders } from "#/components/site-providers.tsx";
-import { noFlashThemeScript } from "#/library/no-flash-theme.ts";
+import { noFlashThemeScript } from "#/workspace/no-flash-theme.ts";
 
 import "#/styles/globals.css";
 

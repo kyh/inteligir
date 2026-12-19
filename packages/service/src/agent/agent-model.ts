@@ -8,15 +8,7 @@ interface GatewayOptions {
   [key: string]: Json;
 }
 
-export const agentGatewayOptions = (key: string | null) => {
-  const options: GatewayOptions = { caching: "auto", only: ["anthropic"] };
-
-  if (key !== null) {
-    options.byok = { anthropic: [{ apiKey: key }] };
-  }
-
-  return options;
-};
+export const AGENT_GATEWAY_OPTIONS: GatewayOptions = { caching: "auto", only: ["anthropic"] };
 
 export const EVE_SESSION_IDLE_MS = 7 * 24 * 60 * 60 * 1000;
 

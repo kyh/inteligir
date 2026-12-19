@@ -13,7 +13,7 @@ import { Button } from "@repo/ui/components/button";
 import { Popover, PopoverContent } from "@repo/ui/components/popover";
 
 import { openExternalUrl } from "@repo/editor/lib/open-external-url";
-import { isWebUrl } from "@repo/contract/items/item-url";
+import { isWebUrl } from "@repo/contract/files/file-url";
 import { stringProp } from "@repo/editor/headless/node-props";
 import { useFrozen } from "@repo/editor/nodes/rich-block-lock";
 

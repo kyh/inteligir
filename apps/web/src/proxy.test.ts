@@ -17,8 +17,8 @@ const MARKDOWN = { accept: "text/markdown" };
 const SIGNED_IN = { cookie: "better-auth.session_token=token.signature" };
 
 const NONCE_DOCUMENTS = [
-  "/library",
-  "/library/settings",
+  "/workspace",
+  "/workspace/settings",
   "/app/sign-in",
   "/app/sign-up",
   "/connect/authorize",
@@ -49,7 +49,7 @@ describe("which requests the proxy sees", () => {
     });
   }
 
-  for (const path of ["/", "/privacy", "/library/nope", "/app/nope", "/app"]) {
+  for (const path of ["/", "/privacy", "/workspace/nope", "/app/nope", "/app"]) {
     it(`not ${path} asked for as a page, which is prerendered or no page at all`, () => {
       assert.strictEqual(sees(path), false);
     });
@@ -79,16 +79,16 @@ describe("which requests the proxy sees", () => {
 
 describe("a signed-in page", () => {
   it("sends a visit with no session cookie to sign in and back", () => {
-    const response = asked("/library/settings?from=mail");
+    const response = asked("/workspace/settings?from=mail");
     assert.strictEqual(response.status, 307);
     assert.strictEqual(
       getRedirectUrl(response),
-      `${ORIGIN}/app/sign-in?next=${encodeURIComponent("/library/settings?from=mail")}`,
+      `${ORIGIN}/app/sign-in?next=${encodeURIComponent("/workspace/settings?from=mail")}`,
     );
   });
 
   it("renders for a session cookie under this request's nonce", () => {
-    const response = asked("/library", SIGNED_IN);
+    const response = asked("/workspace", SIGNED_IN);
     const nonce = forwarded(response, "x-nonce") ?? "";
     assert.notStrictEqual(nonce, "");
     assert.ok((response.headers.get("content-security-policy") ?? "").includes(`'nonce-${nonce}'`));
@@ -138,21 +138,21 @@ describe("the site's headers", () => {
   });
 
   it("turn off the camera, the microphone, the location and ad topics, which no page asks for", async () => {
-    const headers = await policyAt("/library");
+    const headers = await policyAt("/workspace");
     assert.strictEqual(
       headers.get("permissions-policy"),
       "camera=(), microphone=(), geolocation=(), browsing-topics=()",
     );
   });
 
-  it("leave a library file to set its own", async () => {
+  it("leave a workspace file to set its own", async () => {
     const headers = await policyAt("/v1/blobs/abc");
     assert.strictEqual(headers.get("content-security-policy"), null);
     assert.strictEqual(headers.get("permissions-policy"), null);
     assert.strictEqual(headers.get("x-content-type-options"), null);
   });
 
-  for (const path of ["/library", "/library/settings"]) {
+  for (const path of ["/workspace", "/workspace/settings"]) {
     it(`keep ${path} out of search and its address from other sites`, async () => {
       const headers = await policyAt(path);
       assert.strictEqual(headers.get("x-robots-tag"), "noindex, nofollow");
@@ -160,9 +160,9 @@ describe("the site's headers", () => {
     });
   }
 
-  it("send bare /app on to the library", async () => {
+  it("send bare /app on to the workspace", async () => {
     const response = await configured("/app");
     assert.strictEqual(response.status, 307);
-    assert.strictEqual(getRedirectUrl(response), `${ORIGIN}/library`);
+    assert.strictEqual(getRedirectUrl(response), `${ORIGIN}/workspace`);
   });
 });

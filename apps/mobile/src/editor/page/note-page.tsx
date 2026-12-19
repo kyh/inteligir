@@ -7,7 +7,8 @@ import "./note-page.css";
 import type { DOMProps } from "expo/dom";
 import { useEffect, useState } from "react";
 import { EditorProfileProvider } from "@repo/editor/editor-profile";
-import { ItemEditor } from "@repo/editor/item/item-editor";
+import { ViewEmbedProvider } from "@repo/editor/view-embed";
+import { FileEditor } from "@repo/editor/file/file-editor";
 import { onLiveEditor } from "@repo/editor/live-editor";
 import { ConfirmDialogHost } from "@repo/ui/components/confirm-dialog";
 import { Toaster } from "@repo/ui/components/sonner";
@@ -16,10 +17,12 @@ import { MotionPolicy } from "@repo/ui/lib/motion-policy";
 import { ThemeProvider } from "@repo/ui/lib/theme";
 
 import { installPageHost } from "./page-host.ts";
+import { PageViewsProvider, drawView, pageViews } from "./page-views.tsx";
+import type { PageViewProps } from "./page-views.tsx";
 import type { PageProps } from "./page-host.ts";
 import { insertPagePolicy } from "./page-policy.ts";
 
-interface NotePageProps extends PageProps {
+interface NotePageProps extends PageProps, PageViewProps {
   readonly dom?: DOMProps;
 }
 
@@ -27,29 +30,32 @@ interface NotePageProps extends PageProps {
 const keepSystemTheme = () => {};
 
 const NotePage = (props: NotePageProps) => {
-  const { focus, itemId } = props;
+  const { focus, fileId } = props;
 
   // oxlint-disable-next-line react/hook-use-state -- a per-mount constant: React's lazy initializer, no setter exists
-  const [host] = useState(() => {
+  const [{ host, views }] = useState(() => {
     if (process.env.NODE_ENV === "production") {
       insertPagePolicy();
     }
 
-    return installPageHost(props);
+    const embeds = pageViews(props);
+
+    return { host: installPageHost(props, embeds.views), views: embeds };
   });
 
   useEffect(() => {
     host.follow(props);
+    views.follow(props);
   });
   useEffect(() => {
     if (!focus) {
       return;
     }
 
-    return onLiveEditor(itemId, (editor) => {
+    return onLiveEditor(fileId, (editor) => {
       editor.tf.focus({ edge: "endEditor" });
     });
-  }, [focus, itemId]);
+  }, [focus, fileId]);
 
   return (
     <ThemeProvider theme="system" setTheme={keepSystemTheme}>
@@ -60,12 +66,16 @@ const NotePage = (props: NotePageProps) => {
               data-editor-scroller=""
               className="isolate h-dvh overflow-y-auto bg-background pt-[env(safe-area-inset-top)] text-foreground antialiased"
             >
-              <ItemEditor
-                itemId={itemId}
-                onNote={(note) => {
-                  host.noteIs(note);
-                }}
-              />
+              <PageViewsProvider bridge={views.bridge}>
+                <ViewEmbedProvider draw={drawView}>
+                  <FileEditor
+                    fileId={fileId}
+                    onNote={(note) => {
+                      host.noteIs(note);
+                    }}
+                  />
+                </ViewEmbedProvider>
+              </PageViewsProvider>
             </main>
           </EditorProfileProvider>
           <ConfirmDialogHost />

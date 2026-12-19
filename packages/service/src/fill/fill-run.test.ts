@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
 
 import { utf8ByteLength } from "@repo/contract/bytes";
-import type { BodyBlock } from "@repo/contract/library/derive-item";
-import { stubFields } from "@repo/contract/library/item-makes";
-import { BODY_MAX_BYTES } from "@repo/contract/library/library-wire";
-import { paragraph } from "@repo/contract/test-support/library-items.test-utils";
+import type { BodyBlock } from "@repo/contract/workspace/derive-file";
+import { stubFields } from "@repo/contract/workspace/file-makes";
+import { BODY_MAX_BYTES } from "@repo/contract/workspace/workspace-wire";
+import { paragraph } from "@repo/contract/test-support/workspace-files.test-utils";
 import { db } from "@repo/db/drizzle-client";
-import { file, itemFile, job } from "@repo/db/library-schema";
+import { blob, fileBlob, job } from "@repo/db/workspace-schema";
 import { dbSuite } from "@repo/db/test-database";
 import bareTitle from "@repo/page-reader/test-support/corpus/bare-title.html?raw";
 import blogPost from "@repo/page-reader/test-support/corpus/blog-post.html?raw";
@@ -21,13 +21,13 @@ import { and, eq } from "drizzle-orm";
 import assert from "node:assert/strict";
 import { it, mock } from "node:test";
 
-import { fileOf } from "../library/file-names.ts";
-import { FILE_STORE } from "../files/file-store-of.ts";
-import { releaseUnnamedFiles } from "../files/file-release.ts";
+import { fileOf } from "../workspace/file-names.ts";
+import { FILE_STORE } from "../blobs/blob-store-of.ts";
+import { releaseUnnamedBlobs } from "../blobs/blob-release.ts";
 import { drainJobs } from "../jobs/drain-jobs.ts";
 import { JOB_RUNS, leasedRun } from "../jobs/job-kinds.ts";
-import { sealTurnSet } from "../library/turn-sets.ts";
-import { readItemWhole } from "../library/library-rows.ts";
+import { sealTurnSet } from "../workspace/turn-sets.ts";
+import { readFileWhole } from "../workspace/workspace-rows.ts";
 import {
   filePage,
   htmlPage,
@@ -36,13 +36,13 @@ import {
   serveWeb,
 } from "../test-support/fill-web.test-utils.ts";
 import {
-  libraryAs,
+  workspaceAs,
   makeAccount,
-  personalLibrary,
-  seedItem,
+  personalWorkspace,
+  seedFile,
   sessionPrincipal,
-} from "../test-support/library.fixture.ts";
-import type { FillJob } from "../library/fill-job.ts";
+} from "../test-support/workspace.fixture.ts";
+import type { FillJob } from "../workspace/fill-job.ts";
 import { fillRun } from "./fill-run.ts";
 import { oembedEndpoint } from "./oembed.ts";
 import { pageFetch } from "./page-fetch.ts";
@@ -60,7 +60,7 @@ const CORPUS = {
   "video-page": videoPage,
 } as const;
 
-const PDF = new TextEncoder().encode("%PDF-1.7\n% a file a link answered with\n");
+const PDF = new TextEncoder().encode("%PDF-1.7\n% a blob a link answered with\n");
 
 const SHELL = "<html><head><title>X</title></head><body><div id=root></div></body></html>";
 
@@ -82,18 +82,18 @@ const pageDiscovering = (endpoint: string) =>
 
 interface SavedLink {
   readonly accountId: string;
-  readonly itemId: string;
+  readonly fileId: string;
   readonly job: FillJob;
 }
 
 const savedLink = async (url: string) => {
-  const { accountId, library } = await personalLibrary();
-  const saved = await library.items.saveLink({ url });
+  const { accountId, workspace } = await personalWorkspace();
+  const saved = await workspace.files.saveLink({ url });
 
   return {
     accountId,
-    itemId: saved.item.id,
-    job: { coverHint: null, itemId: saved.item.id, url: saved.item.fields.url ?? url },
+    fileId: saved.file.id,
+    job: { coverHint: null, fileId: saved.file.id, url: saved.file.fields.url ?? url },
   } satisfies SavedLink;
 };
 
@@ -110,27 +110,27 @@ const deliver = async (
   await runOver(web)({
     accountId,
     attempts,
-    id: `fill:${payload.itemId}`,
+    id: `fill:${payload.fileId}`,
     kind: "fill",
     payload,
     runAt: 0,
   });
 
-const itemIn = async (accountId: string, itemId: string) => {
-  const whole = await readItemWhole(db, accountId, itemId);
+const fileIn = async (accountId: string, fileId: string) => {
+  const whole = await readFileWhole(db, accountId, fileId);
 
-  return whole === null ? null : { blocks: whole.blocks, fields: whole.item.fields };
+  return whole === null ? null : { blocks: whole.blocks, fields: whole.file.fields };
 };
 
-const fieldsIn = async (accountId: string, itemId: string) => {
-  const item = await itemIn(accountId, itemId);
+const fieldsIn = async (accountId: string, fileId: string) => {
+  const file = await fileIn(accountId, fileId);
 
-  return item?.fields ?? null;
+  return file?.fields ?? null;
 };
 
-const textOfSection = (item: Awaited<ReturnType<typeof itemIn>>, section: "note" | "article") =>
+const textOfSection = (file: Awaited<ReturnType<typeof fileIn>>, section: "note" | "article") =>
   JSON.stringify(
-    (item?.blocks ?? []).filter((held) => held.section === section).map((held) => held.block),
+    (file?.blocks ?? []).filter((held) => held.section === section).map((held) => held.block),
   );
 
 const keptBytes = async (accountId: string, sha: string) => {
@@ -142,15 +142,15 @@ const keptBytes = async (accountId: string, sha: string) => {
   ) satisfies Uint8Array | null;
 };
 
-const namedBy = async (accountId: string, itemId: string) =>
+const namedBy = async (accountId: string, fileId: string) =>
   await db
-    .select({ sha: itemFile.sha256 })
-    .from(itemFile)
-    .where(and(eq(itemFile.accountId, accountId), eq(itemFile.itemId, itemId)));
+    .select({ sha: fileBlob.sha256 })
+    .from(fileBlob)
+    .where(and(eq(fileBlob.accountId, accountId), eq(fileBlob.fileId, fileId)));
 
 dbSuite("a saved link's reading", () => {
-  it("reads the page into the item: its article, its facts, a title for the address, its cover kept and named", async () => {
-    const url = "https://pages.example/posts/item";
+  it("reads the page into the file: its article, its facts, a title for the address, its cover kept and named", async () => {
+    const url = "https://pages.example/posts/file";
     const saved = await savedLink(url);
     const cover = pngOf(1200, 630);
 
@@ -160,8 +160,8 @@ dbSuite("a saved link's reading", () => {
     });
 
     assert.strictEqual(await deliver(saved, web), "done");
-    const item = await itemIn(saved.accountId, saved.itemId);
-    assert.partialDeepStrictEqual(item?.fields, {
+    const file = await fileIn(saved.accountId, saved.fileId);
+    assert.partialDeepStrictEqual(file?.fields, {
       author: "Ada Lindqvist",
       description: "A short argument for plain files over databases.",
       lang: "en",
@@ -170,16 +170,16 @@ dbSuite("a saved link's reading", () => {
       site: "Field Notes",
       title: "Keep your notes in files",
     });
-    assert.ok(textOfSection(item, "article").includes("contract with the future"));
-    assert.strictEqual(textOfSection(item, "note"), "[]");
+    assert.ok(textOfSection(file, "article").includes("contract with the future"));
+    assert.strictEqual(textOfSection(file, "note"), "[]");
     assert.deepStrictEqual(
       web.asked.map((hop) => hop.url),
       [url, "https://cdn.fieldnotes.example/cover@2x.jpg"],
     );
     assert.ok((web.asked[0]?.headers.get("user-agent") ?? "").includes("inteligir"));
-    const coverSha = item?.fields.coverSha ?? "";
+    const coverSha = file?.fields.coverSha ?? "";
     assert.deepStrictEqual(await keptBytes(saved.accountId, coverSha), cover);
-    assert.deepStrictEqual(await namedBy(saved.accountId, saved.itemId), [{ sha: coverSha }]);
+    assert.deepStrictEqual(await namedBy(saved.accountId, saved.fileId), [{ sha: coverSha }]);
   });
 
   for (const [name, html] of Object.entries(CORPUS)) {
@@ -187,19 +187,19 @@ dbSuite("a saved link's reading", () => {
       const url = `https://pages.example/corpus/${name}`;
       const saved = await savedLink(url);
       assert.strictEqual(await deliver(saved, serveWeb({ [url]: htmlPage(html) })), "done");
-      const item = await itemIn(saved.accountId, saved.itemId);
-      assert.partialDeepStrictEqual(item?.fields, { reading: { state: "read" } });
-      const article = (item?.blocks ?? []).filter((held) => held.section === "article");
-      assert.strictEqual(article.length > 0 || item?.fields.description !== null, true);
+      const file = await fileIn(saved.accountId, saved.fileId);
+      assert.partialDeepStrictEqual(file?.fields, { reading: { state: "read" } });
+      const article = (file?.blocks ?? []).filter((held) => held.section === "article");
+      assert.strictEqual(article.length > 0 || file?.fields.description !== null, true);
     });
   }
 
-  it("fills an item whose redirects end at an address longer than an item holds", async () => {
+  it("fills a file whose redirects end at an address longer than a file holds", async () => {
     const url = "https://pages.example/long-redirect";
     const longer = `https://pages.example/${"a".repeat(9000)}`;
     const saved = await savedLink(url);
     await deliver(saved, serveWeb({ [longer]: htmlPage(blogPost), [url]: redirect(longer) }));
-    assert.partialDeepStrictEqual(await fieldsIn(saved.accountId, saved.itemId), {
+    assert.partialDeepStrictEqual(await fieldsIn(saved.accountId, saved.fileId), {
       reading: { state: "read" },
       url,
     });
@@ -220,13 +220,13 @@ dbSuite("a saved link's reading", () => {
 
     await deliver(saved, web);
     assert.ok(web.asked.map((hop) => hop.url).includes(endpoint));
-    const item = await itemIn(saved.accountId, saved.itemId);
-    assert.partialDeepStrictEqual(item?.fields, {
+    const file = await fileIn(saved.accountId, saved.fileId);
+    assert.partialDeepStrictEqual(file?.fields, {
       author: "Crumb Kitchen",
       kind: "video",
       reading: { state: "read" },
     });
-    assert.notStrictEqual(textOfSection(item, "article"), "[]");
+    assert.notStrictEqual(textOfSection(file, "article"), "[]");
   });
 
   it("reads a short link to a video as the video it became, its description the article", async () => {
@@ -234,9 +234,9 @@ dbSuite("a saved link's reading", () => {
     const video = "https://www.youtube.com/watch?v=abc123";
     const saved = await savedLink(url);
     await deliver(saved, serveWeb({ [url]: redirect(video, 301), [video]: htmlPage(videoPage) }));
-    const item = await itemIn(saved.accountId, saved.itemId);
-    assert.partialDeepStrictEqual(item?.fields, { kind: "video", reading: { state: "read" } });
-    const article = textOfSection(item, "article");
+    const file = await fileIn(saved.accountId, saved.fileId);
+    assert.partialDeepStrictEqual(file?.fields, { kind: "video", reading: { state: "read" } });
+    const article = textOfSection(file, "article");
     assert.ok(article.includes("A quick guide to a first loaf"));
     assert.ok(!article.includes("Great video"));
   });
@@ -246,9 +246,9 @@ dbSuite("a saved link's reading", () => {
     const moved = "https://open.spotify.com/intl-de/track/abc123";
     const saved = await savedLink(url);
     await deliver(saved, serveWeb({ [moved]: htmlPage(videoPage), [url]: redirect(moved, 301) }));
-    const item = await itemIn(saved.accountId, saved.itemId);
-    assert.partialDeepStrictEqual(item?.fields, { kind: "audio", reading: { state: "read" } });
-    assert.ok(textOfSection(item, "article").includes("A quick guide to a first loaf"));
+    const file = await fileIn(saved.accountId, saved.fileId);
+    assert.partialDeepStrictEqual(file?.fields, { kind: "audio", reading: { state: "read" } });
+    assert.ok(textOfSection(file, "article").includes("A quick guide to a first loaf"));
   });
 
   it("reads a post an app shell hides from what the host's oEmbed says of it", async () => {
@@ -258,13 +258,13 @@ dbSuite("a saved link's reading", () => {
       saved,
       serveWeb({ [oembedEndpoint(url, null) ?? ""]: hostsWords, [url]: htmlPage(SHELL) }),
     );
-    const item = await itemIn(saved.accountId, saved.itemId);
-    assert.partialDeepStrictEqual(item?.fields, {
+    const file = await fileIn(saved.accountId, saved.fileId);
+    assert.partialDeepStrictEqual(file?.fields, {
       author: "A Poster",
       reading: { state: "read" },
       site: "X",
     });
-    assert.ok(textOfSection(item, "article").includes("Words only the host's answer holds."));
+    assert.ok(textOfSection(file, "article").includes("Words only the host's answer holds."));
   });
 
   it("asks the host a short link landed on for what an app shell hides", async () => {
@@ -279,8 +279,8 @@ dbSuite("a saved link's reading", () => {
         [url]: redirect(post, 301),
       }),
     );
-    const item = await itemIn(saved.accountId, saved.itemId);
-    assert.ok(textOfSection(item, "article").includes("Words only the host's answer holds."));
+    const file = await fileIn(saved.accountId, saved.fileId);
+    assert.ok(textOfSection(file, "article").includes("Words only the host's answer holds."));
   });
 
   it("asks the saved address's host when the page landed on a sign-in", async () => {
@@ -295,8 +295,8 @@ dbSuite("a saved link's reading", () => {
         [url]: redirect(login),
       }),
     );
-    const item = await itemIn(saved.accountId, saved.itemId);
-    assert.ok(textOfSection(item, "article").includes("Words only the host's answer holds."));
+    const file = await fileIn(saved.accountId, saved.fileId);
+    assert.ok(textOfSection(file, "article").includes("Words only the host's answer holds."));
   });
 
   for (const endpoint of [
@@ -318,13 +318,13 @@ dbSuite("a saved link's reading", () => {
         web.asked.map((hop) => hop.url),
         [url],
       );
-      const item = await itemIn(saved.accountId, saved.itemId);
-      assert.partialDeepStrictEqual(item?.fields, {
+      const file = await fileIn(saved.accountId, saved.fileId);
+      assert.partialDeepStrictEqual(file?.fields, {
         author: null,
         reading: { state: "read" },
         title: "A post",
       });
-      assert.ok(textOfSection(item, "article").includes("Words worth keeping."));
+      assert.ok(textOfSection(file, "article").includes("Words worth keeping."));
     });
   }
 
@@ -340,28 +340,28 @@ dbSuite("a saved link's reading", () => {
 
     assert.strictEqual(await deliver(saved, web), "done");
     assert.ok(web.asked.map((hop) => hop.url).includes(endpoint));
-    assert.partialDeepStrictEqual(await fieldsIn(saved.accountId, saved.itemId), {
+    assert.partialDeepStrictEqual(await fieldsIn(saved.accountId, saved.fileId), {
       author: null,
       reading: { state: "read" },
       title: "A post",
     });
   });
 
-  it("keeps a PDF the address answered with as the item's original", async () => {
+  it("keeps a PDF the address answered with as the file's original", async () => {
     const url = "https://papers.example/files-over-apps.pdf";
     const saved = await savedLink(url);
     await deliver(saved, serveWeb({ [url]: filePage(PDF, "application/pdf") }));
-    const fields = await fieldsIn(saved.accountId, saved.itemId);
+    const fields = await fieldsIn(saved.accountId, saved.fileId);
     assert.partialDeepStrictEqual(fields, { kind: "pdf", reading: { state: "read" } });
     const held = await fileOf(db, saved.accountId, fields?.originalSha ?? "");
     assert.partialDeepStrictEqual(held, { bytes: PDF.length, mime: "application/pdf" });
   });
 
-  it("keeps a picture the address answered with as the item and its cover", async () => {
+  it("keeps a picture the address answered with as the file and its cover", async () => {
     const url = "https://photos.example/harbour";
     const saved = await savedLink(url);
     await deliver(saved, serveWeb({ [url]: filePage(pngOf(800, 600), "image/png") }));
-    const fields = await fieldsIn(saved.accountId, saved.itemId);
+    const fields = await fieldsIn(saved.accountId, saved.fileId);
     assert.strictEqual(fields?.kind, "image");
     assert.strictEqual(fields?.coverSha, fields?.originalSha);
   });
@@ -375,7 +375,7 @@ dbSuite("a saved link's reading", () => {
       await drainJobs({ accountId: saved.accountId, budgetMs: 10_000, runs }),
       { dropped: 0, failed: 0, ran: 1 },
     );
-    assert.partialDeepStrictEqual(await fieldsIn(saved.accountId, saved.itemId), {
+    assert.partialDeepStrictEqual(await fieldsIn(saved.accountId, saved.fileId), {
       reading: { state: "read" },
     });
     assert.deepStrictEqual(
@@ -389,7 +389,7 @@ dbSuite("a saved link's reading", () => {
 });
 
 dbSuite("a reading that did not land a page", () => {
-  it("asks a busy site again until its last try, which says so in the item", async () => {
+  it("asks a busy site again until its last try, which says so in the file", async () => {
     const url = "https://busy.example/post";
     const saved = await savedLink(url);
     const web = serveWeb({ [url]: htmlPage("<p>busy</p>", 503) });
@@ -398,11 +398,11 @@ dbSuite("a reading that did not land a page", () => {
       assert.strictEqual(await deliver(saved, web, attempts), "retry");
     }
 
-    assert.partialDeepStrictEqual(await fieldsIn(saved.accountId, saved.itemId), {
+    assert.partialDeepStrictEqual(await fieldsIn(saved.accountId, saved.fileId), {
       reading: { state: "pending" },
     });
     assert.strictEqual(await deliver(saved, web, 4), "done");
-    assert.partialDeepStrictEqual(await fieldsIn(saved.accountId, saved.itemId), {
+    assert.partialDeepStrictEqual(await fieldsIn(saved.accountId, saved.fileId), {
       reading: { error: "The site answered 503 (service unavailable).", state: "failed" },
     });
   });
@@ -410,7 +410,7 @@ dbSuite("a reading that did not land a page", () => {
   it("says a page that is not there at once, with no try again", async () => {
     const saved = await savedLink("https://gone.example/post");
     assert.strictEqual(await deliver(saved, serveWeb({})), "done");
-    assert.partialDeepStrictEqual(await fieldsIn(saved.accountId, saved.itemId), {
+    assert.partialDeepStrictEqual(await fieldsIn(saved.accountId, saved.fileId), {
       reading: { error: "The site answered 404 (not found).", state: "failed" },
     });
   });
@@ -430,7 +430,7 @@ dbSuite("a reading that did not land a page", () => {
       const web = serveWeb({});
       assert.strictEqual(await deliver(saved, web), "done");
       assert.deepStrictEqual(web.asked, []);
-      assert.partialDeepStrictEqual(await fieldsIn(saved.accountId, saved.itemId), {
+      assert.partialDeepStrictEqual(await fieldsIn(saved.accountId, saved.fileId), {
         reading: { error, state: "failed" },
       });
     });
@@ -445,7 +445,7 @@ dbSuite("a reading that did not land a page", () => {
       web.asked.map((hop) => hop.url),
       [url],
     );
-    assert.partialDeepStrictEqual(await fieldsIn(saved.accountId, saved.itemId), {
+    assert.partialDeepStrictEqual(await fieldsIn(saved.accountId, saved.fileId), {
       reading: {
         error: "The page pointed at an address on your own network, so it isn't read.",
         state: "failed",
@@ -458,12 +458,12 @@ dbSuite("a reading that did not land a page", () => {
     const web = serveWeb({});
     assert.strictEqual(await deliver(saved, web, 5), "done");
     assert.deepStrictEqual(web.asked, []);
-    assert.partialDeepStrictEqual(await fieldsIn(saved.accountId, saved.itemId), {
+    assert.partialDeepStrictEqual(await fieldsIn(saved.accountId, saved.fileId), {
       reading: { error: "The page couldn't be reached.", state: "failed" },
     });
   });
 
-  it("says a page whose text the item can't hold as text that couldn't be saved", async () => {
+  it("says a page whose text the file can't hold as text that couldn't be saved", async () => {
     const accountId = await makeAccount();
     const url = "https://pages.example/too-much";
     const size = utf8ByteLength(JSON.stringify(thousandWs()));
@@ -472,14 +472,14 @@ dbSuite("a reading that did not land a page", () => {
       thousandWs(),
     );
 
-    const seeded = await seedItem(accountId, {
+    const seeded = await seedFile(accountId, {
       blocks,
-      fields: stubFields({ parentId: null, savedAt: Date.now(), tags: [], url }),
+      fields: stubFields({ parentId: null, savedAt: Date.now(), url }),
     });
 
     const warned = mock.method(console, "warn");
     await deliver(
-      { accountId, job: { coverHint: null, itemId: seeded.id, url } },
+      { accountId, job: { coverHint: null, fileId: seeded.id, url } },
       serveWeb({ [url]: htmlPage(blogPost) }),
     );
     assert.deepStrictEqual(
@@ -487,12 +487,12 @@ dbSuite("a reading that did not land a page", () => {
       [[{ event: "fill-landing-refused", refusal: "too-large" }]],
     );
     warned.mock.restore();
-    const item = await itemIn(accountId, seeded.id);
-    assert.partialDeepStrictEqual(item?.fields.reading, {
+    const file = await fileIn(accountId, seeded.id);
+    assert.partialDeepStrictEqual(file?.fields.reading, {
       error: "The page's text couldn't be saved.",
       state: "failed",
     });
-    assert.strictEqual(item?.blocks.length, blocks.length);
+    assert.strictEqual(file?.blocks.length, blocks.length);
   });
 });
 
@@ -506,7 +506,7 @@ dbSuite("a job the run meets", () => {
         attempts: 1,
         id: "fill:x",
         kind: "fill",
-        payload: { itemId: "x", url: "ftp://nowhere" },
+        payload: { fileId: "x", url: "ftp://nowhere" },
         runAt: 0,
       }),
       "unreadable",
@@ -514,32 +514,32 @@ dbSuite("a job the run meets", () => {
     assert.deepStrictEqual(web.asked, []);
   });
 
-  it("reads nothing for an item that no longer waits, and lands a job met twice once", async () => {
+  it("reads nothing for a file that no longer waits, and lands a job met twice once", async () => {
     const url = "https://pages.example/twice";
     const saved = await savedLink(url);
     const web = serveWeb({ [url]: htmlPage(blogPost) });
     await deliver(saved, web);
-    const first = await itemIn(saved.accountId, saved.itemId);
+    const first = await fileIn(saved.accountId, saved.fileId);
     const asked = web.asked.length;
     assert.strictEqual(await deliver(saved, web), "done");
     assert.strictEqual(web.asked.length, asked);
-    assert.deepStrictEqual(await itemIn(saved.accountId, saved.itemId), first);
+    assert.deepStrictEqual(await fileIn(saved.accountId, saved.fileId), first);
 
     const deleted = await savedLink("https://pages.example/deleted");
-    await libraryAs(sessionPrincipal(deleted.accountId)).items.delete({ ids: [deleted.itemId] });
+    await workspaceAs(sessionPrincipal(deleted.accountId)).files.delete({ ids: [deleted.fileId] });
     assert.strictEqual(await deliver(deleted, web), "done");
     assert.strictEqual(web.asked.length, asked);
   });
 
-  it("lets go a cover the item stopped waiting for while its page was read, by housekeeping", async () => {
+  it("lets go a cover the file stopped waiting for while its page was read, by housekeeping", async () => {
     const url = "https://pages.example/deleted-meanwhile";
     const saved = await savedLink(url);
     const cover = pngOf(1200, 630);
-    const library = libraryAs(sessionPrincipal(saved.accountId));
+    const workspace = workspaceAs(sessionPrincipal(saved.accountId));
 
     const web = serveWeb({
       "https://cdn.fieldnotes.example/cover@2x.jpg": async () => {
-        await library.items.delete({ ids: [saved.itemId] });
+        await workspace.files.delete({ ids: [saved.fileId] });
 
         return filePage(cover, "image/png")();
       },
@@ -547,21 +547,21 @@ dbSuite("a job the run meets", () => {
     });
 
     await deliver(saved, web);
-    assert.partialDeepStrictEqual(await fieldsIn(saved.accountId, saved.itemId), {
+    assert.partialDeepStrictEqual(await fieldsIn(saved.accountId, saved.fileId), {
       reading: { state: "pending" },
     });
 
     const kept = await db
-      .select({ sha: file.sha256 })
-      .from(file)
-      .where(eq(file.accountId, saved.accountId));
+      .select({ sha: blob.sha256 })
+      .from(blob)
+      .where(eq(blob.accountId, saved.accountId));
 
     assert.strictEqual(kept.length, 1);
-    assert.deepStrictEqual(await namedBy(saved.accountId, saved.itemId), []);
+    assert.deepStrictEqual(await namedBy(saved.accountId, saved.fileId), []);
     const dayOn = Date.now() + 25 * 60 * 60_000;
-    assert.strictEqual(await db.transaction(async (tx) => await releaseUnnamedFiles(tx, dayOn)), 1);
+    assert.strictEqual(await db.transaction(async (tx) => await releaseUnnamedBlobs(tx, dayOn)), 1);
     assert.deepStrictEqual(
-      await db.select().from(file).where(eq(file.accountId, saved.accountId)),
+      await db.select().from(blob).where(eq(blob.accountId, saved.accountId)),
       [],
     );
   });
@@ -571,23 +571,23 @@ dbSuite("a link the built-in agent saved", () => {
   it("is read at once, its turn still open, and the turn's Undo still takes it back", async () => {
     const accountId = await makeAccount();
     const threadId = randomUUID();
-    const turn = libraryAs({ accountId, actor: { kind: "agent", threadId, turn: 1 } });
+    const turn = workspaceAs({ accountId, actor: { kind: "agent", threadId, turn: 1 } });
     const url = "https://pages.example/agent-saved";
-    const saved = await turn.items.saveLink({ url });
+    const saved = await turn.files.saveLink({ url });
     await deliver(
-      { accountId, job: { coverHint: null, itemId: saved.item.id, url } },
+      { accountId, job: { coverHint: null, fileId: saved.file.id, url } },
       serveWeb({ [url]: htmlPage(blogPost) }),
     );
-    assert.partialDeepStrictEqual(await fieldsIn(accountId, saved.item.id), {
+    assert.partialDeepStrictEqual(await fieldsIn(accountId, saved.file.id), {
       reading: { state: "read" },
     });
     await sealTurnSet(db, accountId, { threadId, turn: 1 }, Date.now());
-    const person = libraryAs(sessionPrincipal(accountId));
+    const person = workspaceAs(sessionPrincipal(accountId));
     assert.partialDeepStrictEqual(await person.agent.undo({ threadId, turn: 1 }), {
       kept: [],
-      reverted: [saved.item.id],
+      reverted: [saved.file.id],
     });
-    const undone = await fieldsIn(accountId, saved.item.id);
+    const undone = await fieldsIn(accountId, saved.file.id);
     assert.notStrictEqual(undone?.deletedAt, null);
   });
 });

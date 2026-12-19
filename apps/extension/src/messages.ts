@@ -38,12 +38,11 @@ export type Subject = z.infer<typeof subjectSchema>;
 export const filingSchema = z.strictObject({
   note: z.string(),
   parentId: z.string().min(1).nullable(),
-  tags: z.array(z.string().min(1)).readonly(),
 });
 
 export type Filing = z.infer<typeof filingSchema>;
 
-export const UNFILED: Filing = { note: "", parentId: null, tags: [] };
+export const UNFILED: Filing = { note: "", parentId: null };
 
 export const prefsSchema = z.strictObject({
   askFirst: z.boolean(),
@@ -82,14 +81,14 @@ const outcomeSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("queued"), waitsFor: z.enum(WAITS) }),
   z.discriminatedUnion("reason", [
     z.object({ kind: z.literal("refused"), reason: z.enum(OUTCOME_REASONS) }),
-    z.object({ kind: z.literal("refused"), message: z.string(), reason: z.literal("library") }),
+    z.object({ kind: z.literal("refused"), message: z.string(), reason: z.literal("workspace") }),
   ]),
 ]);
 
 export type Outcome = z.infer<typeof outcomeSchema>;
 
 const statusSchema = z.object({
-  account: z.object({ email: z.string(), libraryUrl: z.string() }).nullable(),
+  account: z.object({ email: z.string(), workspaceUrl: z.string() }).nullable(),
   signInUrl: z.string(),
 });
 
@@ -117,12 +116,11 @@ const outlineSchema = z.object({
   containers: z.array(
     z.object({
       id: z.string(),
-      kind: z.enum(["folder", "list"]),
+      kind: z.enum(["folder"]),
       parentId: z.string().nullable(),
       title: z.string(),
     }),
   ),
-  tags: z.array(z.string()),
 });
 
 export type Outline = z.infer<typeof outlineSchema>;
@@ -155,12 +153,11 @@ export type Opening = z.infer<typeof openingSchema>;
 
 const suggestionSchema = z.object({
   parentId: z.string().min(1).nullable(),
-  tags: z.array(z.string().min(1)),
 });
 
 export type Suggestion = z.infer<typeof suggestionSchema>;
 
-export const NO_SUGGESTION: Suggestion = { parentId: null, tags: [] };
+export const NO_SUGGESTION: Suggestion = { parentId: null };
 
 const SAVE_FAILED: Outcome = { kind: "refused", reason: "failed" };
 

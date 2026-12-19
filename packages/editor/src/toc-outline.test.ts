@@ -38,7 +38,7 @@ describe("outline targets", () => {
     assert.deepStrictEqual(rows(), ["1 Top", "2.0 Quoted", "3 Tails"]);
   });
 
-  it("names a heading by its words, an item link, a date and a formula among them", () => {
+  it("names a heading by its words, a file link, a date and a formula among them", () => {
     const editor = editorOver([
       {
         children: [

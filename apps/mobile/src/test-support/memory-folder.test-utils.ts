@@ -1,6 +1,6 @@
-import type { FileFolder } from "../files/file-cache.ts";
+import type { BlobFolder } from "../blobs/blob-cache.ts";
 
-export interface MemoryFolder extends FileFolder {
+export interface MemoryFolder extends BlobFolder {
   readonly held: () => readonly string[];
 }
 

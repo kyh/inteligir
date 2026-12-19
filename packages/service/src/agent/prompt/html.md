@@ -45,14 +45,14 @@ Size belongs in the document's CSS, not on the fence line.
 ## The Sandbox
 
 The frame is isolated, and that is the point — a note should never be able to
-reach the app or the library. What that costs you:
+reach the app or the workspace. What that costs you:
 
 - Inline CSS works; script never runs. The reader sees the document as its
   HTML and CSS draw it, so a `<script>` is dead weight.
 - Forms, `localStorage`, cookies and any parent-window API are unavailable.
 - Network requests are blocked: no remote stylesheet, image or font. **The
   document must be complete with no network and no script.**
-- A library file's address, `assets/<sha>`, does not resolve inside the frame.
+- A workspace file's address, `assets/<sha>`, does not resolve inside the frame.
   A small required image must be an inline `data:` URI. Never use `file://` or
   an absolute local path.
 

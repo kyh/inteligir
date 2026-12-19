@@ -97,27 +97,27 @@ const NOTE_PAGE_WALL = {
   regex: "^(?:\\.\\./|#/)",
 };
 
-const DESKTOP_BRIDGE = "apps/web/src/library/shell/desktop-bridge.ts";
+const DESKTOP_BRIDGE = "apps/web/src/workspace/shell/desktop-bridge.ts";
 
 const SHELL_API = {
   message:
-    "only the library's shell/desktop-bridge.ts reaches the Mac app, through its preload's window.desktopBridge",
+    "only the workspace's shell/desktop-bridge.ts reaches the Mac app, through its preload's window.desktopBridge",
   regex: "^electron(?:/|$)",
 };
 
-const LIBRARY_IMPORTS = [
-  { message: "the library runs in a browser, where no node module loads", regex: NODE },
+const WORKSPACE_IMPORTS = [
+  { message: "the workspace runs in a browser, where no node module loads", regex: NODE },
 ];
 
-const IMPORT_RUN = "apps/web/src/library/import/import-run.ts";
-const EXPORT_RUN = "apps/web/src/library/export/export-run.ts";
+const IMPORT_RUN = "apps/web/src/workspace/import/import-run.ts";
+const EXPORT_RUN = "apps/web/src/workspace/export/export-run.ts";
 
 const WORKER_PLATFORM = {
   message: "an import and an export run in a module worker: no React half, @repo/ui or stylesheet",
   regex: PAGE_ONLY,
 };
 
-const NEW_ID = "apps/web/src/library/cloud/new-id.ts";
+const NEW_ID = "apps/web/src/workspace/cloud/new-id.ts";
 
 const IMPORT_WORKER_WALL = {
   group: ["../**", "!../cloud/new-id.ts", "./import-run.ts"],
@@ -139,7 +139,7 @@ const NEW_ID_LEAF = {
 const PHONE_ROOT = "apps/mobile/src/app/_layout.tsx";
 
 const PHONE_NO_DOM = {
-  message: "only the phone's note page (src/editor/page/) draws DOM",
+  message: "only the phone's web pages (src/editor/page/: the note and the view) draw DOM",
   regex: "^(?:@repo/(?:editor|ui)(?:/|$)|react-dom(?:/|$))",
 };
 
@@ -155,24 +155,24 @@ const restrictedImports = (patterns: readonly ImportPattern[]) => [
 
 const BROWSER_STAND_INS = [
   "apps/extension/src/background/worker.test.ts",
-  "apps/web/src/library/desktop-updates.test.ts",
-  "apps/web/src/library/shell/desktop-bridge.test.ts",
-  "apps/web/src/library/test-support/desktop-shell.test-utils.ts",
-  "packages/editor/src/item/note-save.test.ts",
-  "packages/service/src/files/file-release.test.ts",
+  "apps/web/src/workspace/desktop-updates.test.ts",
+  "apps/web/src/workspace/shell/desktop-bridge.test.ts",
+  "apps/web/src/workspace/test-support/desktop-shell.test-utils.ts",
+  "packages/editor/src/file/note-save.test.ts",
+  "packages/service/src/blobs/blob-release.test.ts",
   "packages/service/src/rpc/v1-rpc.test.ts",
 ];
 
 const HARNESS_DRIVEN_SUITES = ["apps/mobile/src/styles.test.ts"];
 
 const SLOW_SUITES = {
-  "packages/editor/src/headless/body/item-edit.test.ts": 1,
-  "packages/editor/src/headless/codec/item-markdown.test.ts": 3,
+  "packages/editor/src/headless/body/file-edit.test.ts": 1,
+  "packages/editor/src/headless/codec/file-markdown.test.ts": 3,
   "packages/editor/src/headless/codec/link-resolve-oracle.test.ts": 1,
-  "packages/service/src/files/file-store.contract.test.ts": 1,
-  "packages/service/src/library/library-imports.test.ts": 1,
-  "packages/service/src/library/library-parity.test.ts": 1,
-  "packages/service/src/library/library-sweeps.test.ts": 2,
+  "packages/service/src/blobs/blob-store.contract.test.ts": 1,
+  "packages/service/src/workspace/workspace-imports.test.ts": 1,
+  "packages/service/src/workspace/workspace-parity.test.ts": 1,
+  "packages/service/src/workspace/workspace-sweeps.test.ts": 2,
 };
 
 const WAITED_OUT = {
@@ -193,7 +193,7 @@ export default defineConfig({
   overrides: [
     { files: ["apps/web/**"], plugins: next.plugins, rules: next.rules },
     {
-      files: ["apps/web/src/library/**"],
+      files: ["apps/web/src/workspace/**"],
       plugins: next.plugins,
       rules: { "nextjs/no-img-element": "off" },
     },
@@ -291,6 +291,12 @@ export default defineConfig({
     platformPurity("packages/client", CLIENT_IMPORTS, "@repo/client names no platform and no UI"),
     platformPurity("apps/extension", NODE, "@repo/extension runs in the browser"),
     platformPurity("packages/ui", NODE, "@repo/ui is browser-only", NO_ORPC_IN_PAGE),
+    platformPurity(
+      "packages/views",
+      "^(?:node:|@tanstack/)",
+      "@repo/views draws what its host hands it: no node, no queries",
+      NO_ORPC_IN_PAGE,
+    ),
     {
       excludeFiles: tests,
       files: ["apps/mobile/src/editor/page/**"],
@@ -318,19 +324,19 @@ export default defineConfig({
     },
     {
       excludeFiles: [...tests, DESKTOP_BRIDGE],
-      files: ["apps/web/src/library/**"],
-      rules: { "no-restricted-imports": restrictedImports([...LIBRARY_IMPORTS, SHELL_API]) },
+      files: ["apps/web/src/workspace/**"],
+      rules: { "no-restricted-imports": restrictedImports([...WORKSPACE_IMPORTS, SHELL_API]) },
     },
     {
       files: [DESKTOP_BRIDGE],
-      rules: { "no-restricted-imports": restrictedImports(LIBRARY_IMPORTS) },
+      rules: { "no-restricted-imports": restrictedImports(WORKSPACE_IMPORTS) },
     },
     {
       excludeFiles: [...tests, IMPORT_RUN],
-      files: ["apps/web/src/library/import/**"],
+      files: ["apps/web/src/workspace/import/**"],
       rules: {
         "no-restricted-imports": restrictedImports([
-          ...LIBRARY_IMPORTS,
+          ...WORKSPACE_IMPORTS,
           SHELL_API,
           WORKER_PLATFORM,
           IMPORT_WORKER_WALL,
@@ -340,10 +346,10 @@ export default defineConfig({
     },
     {
       excludeFiles: [...tests, EXPORT_RUN],
-      files: ["apps/web/src/library/export/**"],
+      files: ["apps/web/src/workspace/export/**"],
       rules: {
         "no-restricted-imports": restrictedImports([
-          ...LIBRARY_IMPORTS,
+          ...WORKSPACE_IMPORTS,
           SHELL_API,
           WORKER_PLATFORM,
           EXPORT_WORKER_WALL,
@@ -355,7 +361,7 @@ export default defineConfig({
       files: [NEW_ID],
       rules: {
         "no-restricted-imports": restrictedImports([
-          ...LIBRARY_IMPORTS,
+          ...WORKSPACE_IMPORTS,
           SHELL_API,
           WORKER_PLATFORM,
           NEW_ID_LEAF,
@@ -380,7 +386,7 @@ export default defineConfig({
         "packages/editor/src/headless/formulas/displays.ts",
         "packages/editor/src/headless/formulas/expression.ts",
         "packages/editor/src/headless/formulas/format-result.ts",
-        "packages/editor/src/headless/items/**",
+        "packages/editor/src/headless/files/**",
         "packages/editor/src/headless/knowledge/**",
         "packages/editor/src/headless/markdown/**",
         "packages/editor/src/headless/text/**",
@@ -401,6 +407,8 @@ export default defineConfig({
   rules: {
     "anti-slop/require-safety-comment-for-type-assertion": "off",
     "import/extensions": ["error", "always", { checkTypeImports: true, ignorePackages: true }],
+    // Short why-comments are welcome where code is tricky (docs/adr/0029).
+    "landmines-style/no-comments": "off",
     "landmines-testing/no-fixed-sleep": ["error", { allow: WAITED_OUT }],
     "landmines-testing/no-flake-masking": ["error", { allow: SLOW_SUITES }],
     "no-restricted-imports": restrictedImports([]),

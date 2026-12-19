@@ -1,7 +1,7 @@
 import { createAuthClient } from "better-auth/client";
 import type { BetterAuthClientPlugin } from "better-auth/client";
 import { emailOTPClient } from "better-auth/client/plugins";
-import type { JsonValue } from "@repo/contract/library/canonical-json";
+import type { JsonValue } from "@repo/contract/workspace/canonical-json";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { waitFor } from "@repo/contract/test-support/timers.test-utils";

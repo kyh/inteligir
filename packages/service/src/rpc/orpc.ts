@@ -2,8 +2,8 @@ import { v1Contract } from "@repo/contract/rpc/v1-contract";
 import { implement } from "@orpc/server";
 import type { ResponseHeadersHandlerPluginContext } from "@orpc/server/plugins";
 
-import type { JobKick } from "../library/library-store.ts";
-import type { AppPrincipal } from "../library/library-principal.ts";
+import type { JobKick } from "../workspace/workspace-store.ts";
+import type { AppPrincipal } from "../workspace/workspace-principal.ts";
 
 export interface RpcContext extends ResponseHeadersHandlerPluginContext {
   readonly principal: AppPrincipal;

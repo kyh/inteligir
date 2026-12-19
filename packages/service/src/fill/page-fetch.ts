@@ -2,7 +2,7 @@ import {
   isAddressLiteral,
   isLoopbackName,
   isPrivateUseName,
-} from "@repo/contract/items/host-names";
+} from "@repo/contract/files/host-names";
 
 import { fetch as undiciFetch } from "undici";
 import type { Dispatcher } from "undici";

@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
 
 import { deferred } from "@repo/contract/deferred";
-import type { BodyBlock } from "@repo/contract/library/derive-item";
+import type { BodyBlock } from "@repo/contract/workspace/derive-file";
 import { isOrpcError } from "@repo/contract/rpc/v1-errors";
-import { paragraph } from "@repo/contract/test-support/library-items.test-utils";
+import { paragraph } from "@repo/contract/test-support/workspace-files.test-utils";
 import { db } from "@repo/db/drizzle-client";
 import type { Tx } from "@repo/db/drizzle-client";
-import { itemBody, libraryState } from "@repo/db/library-schema";
+import { fileBody, workspaceState } from "@repo/db/workspace-schema";
 import { dbSuite } from "@repo/db/test-database";
 import { and, eq, sql } from "drizzle-orm";
 import assert from "node:assert/strict";
@@ -14,9 +14,9 @@ import { it } from "node:test";
 import { waitFor } from "@repo/contract/test-support/timers.test-utils";
 import { z } from "zod";
 
-import { libraryAs, personalLibrary } from "../test-support/library.fixture.ts";
-import { mintLibraryId } from "../library/library-ids.ts";
-import { writeLibrary } from "../library/library-store.ts";
+import { workspaceAs, personalWorkspace } from "../test-support/workspace.fixture.ts";
+import { mintWorkspaceId } from "../workspace/workspace-ids.ts";
+import { writeWorkspace } from "../workspace/workspace-store.ts";
 import { writeBody } from "./write-body.ts";
 
 const PERSON = { kind: "person" } as const;
@@ -30,19 +30,18 @@ const line = (text: string, section: "note" | "article" = "note") =>
 const noteOf = (blocks: readonly BodyBlock[]) => ({
   blocks: [...blocks],
   parentId: null,
-  id: mintLibraryId(Date.now()),
+  id: mintWorkspaceId(Date.now()),
   savedAt: Date.now(),
-  tags: [],
   title: "",
 });
 
 const agentOf = (accountId: string) =>
-  libraryAs({ accountId, actor: { kind: "agent", threadId: randomUUID(), turn: 1 } });
+  workspaceAs({ accountId, actor: { kind: "agent", threadId: randomUUID(), turn: 1 } });
 
-type Library = ReturnType<typeof libraryAs>;
+type Workspace = ReturnType<typeof workspaceAs>;
 
-const textsOf = async (library: Library, id: string) => {
-  const { blocks } = await library.items.get({ id });
+const textsOf = async (workspace: Workspace, id: string) => {
+  const { blocks } = await workspace.files.get({ id });
 
   return blocks.map(({ block }) =>
     "children" in block
@@ -96,16 +95,16 @@ const lockWaiters = async () =>
     ),
   ).length;
 
-const holdSave = (accountId: string, itemId: string) => {
+const holdSave = (accountId: string, fileId: string) => {
   const holder = deferred<number>();
   const letGo = deferred<{ baseVersion: number; blocks: readonly BodyBlock[] }>();
 
-  const held = writeLibrary(
+  const held = writeWorkspace(
     { accountId, actor: PERSON },
     { answer: z.null(), opId: undefined },
     async (scope) => {
       holder.resolve(await backendOf(scope.tx));
-      await writeBody(scope, { ...(await letGo.promise), itemId });
+      await writeBody(scope, { ...(await letGo.promise), fileId });
 
       return null;
     },
@@ -120,22 +119,22 @@ const holdSave = (accountId: string, itemId: string) => {
   };
 };
 
-const holdVersion = (accountId: string, itemId: string) => {
+const holdVersion = (accountId: string, fileId: string) => {
   const holder = deferred<number>();
   const letGo = deferred();
 
   const held = db.transaction(async (tx) => {
     await tx
-      .select({ accountId: libraryState.accountId })
-      .from(libraryState)
-      .where(eq(libraryState.accountId, accountId))
+      .select({ accountId: workspaceState.accountId })
+      .from(workspaceState)
+      .where(eq(workspaceState.accountId, accountId))
       .for("update");
     holder.resolve(await backendOf(tx));
     await letGo.promise;
     await tx
-      .update(itemBody)
-      .set({ version: sql`${itemBody.version} + 1` })
-      .where(and(eq(itemBody.accountId, accountId), eq(itemBody.itemId, itemId)));
+      .update(fileBody)
+      .set({ version: sql`${fileBody.version} + 1` })
+      .where(and(eq(fileBody.accountId, accountId), eq(fileBody.fileId, fileId)));
   });
 
   return {
@@ -148,8 +147,8 @@ const holdVersion = (accountId: string, itemId: string) => {
 };
 
 dbSuite("an edit of a note by passages", () => {
-  it("replaces a passage in place, every other block kept with its id, and answers the item's sequence", async () => {
-    const { accountId, library } = await personalLibrary();
+  it("replaces a passage in place, every other block kept with its id, and answers the file's sequence", async () => {
+    const { accountId, workspace } = await personalWorkspace();
 
     const [alpha, bravo, charlie] = [
       line("Alpha one."),
@@ -158,28 +157,28 @@ dbSuite("an edit of a note by passages", () => {
     ];
 
     const made = noteOf([alpha, bravo, charlie]);
-    await library.items.create(made);
+    await workspace.files.create(made);
     const agent = agentOf(accountId);
 
-    const { seq } = await agent.items.edit({
+    const { seq } = await agent.files.edit({
       edits: [{ newText: "Bravo, edited.", oldText: "Bravo two." }],
       id: made.id,
     });
 
-    const edited = await library.items.get({ id: made.id });
+    const edited = await workspace.files.get({ id: made.id });
     assert.partialDeepStrictEqual(edited, { bodyVersion: 2, seq });
     assert.deepStrictEqual(
       edited.blocks.map(({ block }) => block.id),
       [alpha, bravo, charlie].map(({ block }) => block.id),
     );
-    assert.deepStrictEqual(await textsOf(library, made.id), [
+    assert.deepStrictEqual(await textsOf(workspace, made.id), [
       "Alpha one.",
       "Bravo, edited.",
       "Charlie three.",
     ]);
 
-    await agent.items.edit({ edits: [{ newText: "Delta.", oldText: "" }], id: made.id });
-    assert.deepStrictEqual(await textsOf(library, made.id), [
+    await agent.files.edit({ edits: [{ newText: "Delta.", oldText: "" }], id: made.id });
+    assert.deepStrictEqual(await textsOf(workspace, made.id), [
       "Alpha one.",
       "Bravo, edited.",
       "Charlie three.",
@@ -188,13 +187,13 @@ dbSuite("an edit of a note by passages", () => {
   });
 
   it("refuses old text that stands nowhere, more than once or in the article, landing nothing", async () => {
-    const { accountId, library } = await personalLibrary();
+    const { accountId, workspace } = await personalWorkspace();
     const made = noteOf([line("Same."), line("Same."), line("Article words.", "article")]);
-    await library.items.create(made);
+    await workspace.files.create(made);
     const agent = agentOf(accountId);
 
     const edit = async (oldText: string) =>
-      await refusalOf(agent.items.edit({ edits: [{ newText: "New.", oldText }], id: made.id }));
+      await refusalOf(agent.files.edit({ edits: [{ newText: "New.", oldText }], id: made.id }));
 
     assert.deepStrictEqual(await edit("Nowhere."), {
       code: "UNPROCESSABLE_CONTENT",
@@ -208,30 +207,30 @@ dbSuite("an edit of a note by passages", () => {
       code: "UNPROCESSABLE_CONTENT",
       data: { edit: 0, kind: "section" },
     });
-    assert.partialDeepStrictEqual(await library.items.row({ id: made.id }), { bodyVersion: 1 });
+    assert.partialDeepStrictEqual(await workspace.files.row({ id: made.id }), { bodyVersion: 1 });
   });
 
   it("refuses an edit of a note in Deleted, or of one never made, as not found", async () => {
-    const { accountId, library } = await personalLibrary();
+    const { accountId, workspace } = await personalWorkspace();
     const made = noteOf([line("Soon deleted.")]);
-    await library.items.create(made);
-    await library.items.delete({ ids: [made.id] });
+    await workspace.files.create(made);
+    await workspace.files.delete({ ids: [made.id] });
     const agent = agentOf(accountId);
     const edits = [{ newText: "Late.", oldText: "Soon deleted." }];
 
-    assert.partialDeepStrictEqual(await refusalOf(agent.items.edit({ edits, id: made.id })), {
+    assert.partialDeepStrictEqual(await refusalOf(agent.files.edit({ edits, id: made.id })), {
       code: "NOT_FOUND",
     });
     assert.partialDeepStrictEqual(
-      await refusalOf(agent.items.edit({ edits, id: mintLibraryId(Date.now()) })),
+      await refusalOf(agent.files.edit({ edits, id: mintWorkspaceId(Date.now()) })),
       { code: "NOT_FOUND" },
     );
   });
 
   it("answers an edit sent again under its op id from what it landed", async () => {
-    const { accountId, library } = await personalLibrary();
+    const { accountId, workspace } = await personalWorkspace();
     const made = noteOf([line("Before.")]);
-    await library.items.create(made);
+    await workspace.files.create(made);
     const agent = agentOf(accountId);
 
     const call = {
@@ -240,20 +239,20 @@ dbSuite("an edit of a note by passages", () => {
       opId: randomUUID(),
     };
 
-    const landed = await agent.items.edit(call);
-    assert.deepStrictEqual(await agent.items.edit(call), landed);
-    assert.deepStrictEqual(await textsOf(library, made.id), ["After."]);
-    assert.partialDeepStrictEqual(await library.items.row({ id: made.id }), { bodyVersion: 2 });
+    const landed = await agent.files.edit(call);
+    assert.deepStrictEqual(await agent.files.edit(call), landed);
+    assert.deepStrictEqual(await textsOf(workspace, made.id), ["After."]);
+    assert.partialDeepStrictEqual(await workspace.files.row({ id: made.id }), { bodyVersion: 2 });
   });
 
   it("makes an edit again over a save that landed while it was made, keeping both", async () => {
-    const { accountId, library } = await personalLibrary();
+    const { accountId, workspace } = await personalWorkspace();
     const made = noteOf([line("Alpha."), line("Bravo.")]);
-    await library.items.create(made);
+    await workspace.files.create(made);
     const save = holdSave(accountId, made.id);
     const holder = await save.holder;
 
-    const edit = agentOf(accountId).items.edit({
+    const edit = agentOf(accountId).files.edit({
       edits: [{ newText: "Alpha, edited.", oldText: "Alpha." }],
       id: made.id,
     });
@@ -265,11 +264,11 @@ dbSuite("an edit of a note by passages", () => {
     await save.held;
 
     const { seq } = await edit;
-    assert.partialDeepStrictEqual(await library.items.row({ id: made.id }), {
+    assert.partialDeepStrictEqual(await workspace.files.row({ id: made.id }), {
       bodyVersion: 3,
       seq,
     });
-    assert.deepStrictEqual(await textsOf(library, made.id), [
+    assert.deepStrictEqual(await textsOf(workspace, made.id), [
       "Alpha, edited.",
       "Bravo.",
       "Charlie, typed meanwhile.",
@@ -277,14 +276,14 @@ dbSuite("an edit of a note by passages", () => {
   });
 
   it("refuses an edit as busy when the body moves under each of its tries", async () => {
-    const { accountId, library } = await personalLibrary();
+    const { accountId, workspace } = await personalWorkspace();
     const made = noteOf([line("Alpha.")]);
-    await library.items.create(made);
+    await workspace.files.create(made);
     const first = holdVersion(accountId, made.id);
     const firstHolder = await first.holder;
 
     const edit = refusalOf(
-      agentOf(accountId).items.edit({
+      agentOf(accountId).files.edit({
         edits: [{ newText: "Alpha, edited.", oldText: "Alpha." }],
         id: made.id,
       }),
@@ -306,7 +305,7 @@ dbSuite("an edit of a note by passages", () => {
 
     assert.partialDeepStrictEqual(await edit, { code: "TOO_MANY_REQUESTS" });
     await Promise.all([first.held, second.held]);
-    assert.partialDeepStrictEqual(await library.items.get({ id: made.id }), {
+    assert.partialDeepStrictEqual(await workspace.files.get({ id: made.id }), {
       blocks: made.blocks,
       bodyVersion: 3,
     });

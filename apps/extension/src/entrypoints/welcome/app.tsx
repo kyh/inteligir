@@ -8,14 +8,14 @@ export interface WelcomeProps {
   firstLook: Promise<Status | null>;
 }
 
-const SIGN_IN_COPY = "Sign in to Inteligir in this browser to save to your library.";
+const SIGN_IN_COPY = "Sign in to Inteligir in this browser to save to your workspace.";
 const SIGNED_IN_COPY = "Signing out of Inteligir in this browser signs this extension out too.";
-const UNREADABLE_COPY = "Couldn't read whose library this is. Close this page and try again.";
+const UNREADABLE_COPY = "Couldn't read whose workspace this is. Close this page and try again.";
 
 const Looking = () => (
   <p className="flex items-center gap-2 text-subtitle text-muted-foreground">
     <Spinner />
-    Looking for your library…
+    Looking for your workspace…
   </p>
 );
 
@@ -48,14 +48,14 @@ const Account = ({ looked }: { looked: Promise<Status | null> }) => {
 
   return (
     <div className="flex flex-col items-start gap-3">
-      <p className="text-subtitle text-foreground">{`Saving to ${status.account.email}'s library`}</p>
+      <p className="text-subtitle text-foreground">{`Saving to ${status.account.email}'s workspace`}</p>
       <a
         className="text-subtitle text-foreground underline"
-        href={status.account.libraryUrl}
+        href={status.account.workspaceUrl}
         rel="noreferrer"
         target="_blank"
       >
-        Open your library
+        Open your workspace
       </a>
       <p className="text-body text-muted-foreground">{SIGNED_IN_COPY}</p>
     </div>
@@ -92,7 +92,7 @@ export const Welcome = ({ ask, firstLook }: WelcomeProps) => {
         Click the Inteligir button in the toolbar to save the page you&rsquo;re on, or right-click a
         page, a link or an image. The button and the right-click menu also take a screenshot of what
         shows, the whole page or an area you drag over (Alt+Shift+S). Before it saves, you pick a
-        folder, tags and a note, or turn that off in the popup to save straight to your inbox.
+        folder and a note, or turn that off in the popup to save straight to your workspace.
       </p>
     </main>
   );

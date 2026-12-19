@@ -78,7 +78,7 @@ describe("[[ opens Plate's mention input", () => {
 const PLAN = "0190a000-0000-7000-8000-000000000001";
 
 describe("picker completion", () => {
-  it("links a picked item by its id, with the title it goes by, consuming the literal [", () => {
+  it("links a picked file by its id, with the title it goes by, consuming the literal [", () => {
     const editor = makeEditor("see ");
     const element = openPicker(editor);
     commitComboboxInput(editor, element);

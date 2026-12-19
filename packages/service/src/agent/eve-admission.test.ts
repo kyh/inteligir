@@ -8,13 +8,13 @@ import {
   createFakeAgentPlatform,
   fakeAgentRuntime,
 } from "../test-support/fake-agent-platform.test-utils.ts";
-import { personalLibrary } from "../test-support/library.fixture.ts";
+import { personalWorkspace } from "../test-support/workspace.fixture.ts";
 import { deleteAgentThread, sendToAgent } from "./agent-sessions.ts";
 import { admitEveRequest, eveCallerOf } from "./eve-admission.ts";
 import { eveOperationId, mintEveToken } from "./eve-token.ts";
 
 const threadOfOwn = async () => {
-  const { accountId } = await personalLibrary();
+  const { accountId } = await personalWorkspace();
   const platform = createFakeAgentPlatform();
   const { runtime, settled } = fakeAgentRuntime(platform);
   const { threadId } = await sendToAgent(runtime, accountId, { text: "Hello" });

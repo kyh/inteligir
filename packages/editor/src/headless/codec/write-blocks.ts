@@ -1,6 +1,6 @@
 import type { Descendant, TElement, TText } from "platejs";
 
-import type { LibraryBlock, LibraryNode } from "@repo/contract/library/library-nodes";
+import type { WorkspaceBlock, WorkspaceNode } from "@repo/contract/workspace/workspace-nodes";
 
 import { INLINE_TYPES } from "./read-blocks.ts";
 import { isText, leaf, marksOf, tidyInlines } from "./slate-leaves.ts";
@@ -13,7 +13,7 @@ export interface WrittenFile {
 }
 
 export interface WritePorts {
-  readonly target: (itemId: string) => string | null;
+  readonly target: (fileId: string) => string | null;
   readonly path: (file: WrittenFile) => string;
 }
 
@@ -26,7 +26,7 @@ const voidLeaf = (node: { children: readonly TText[] }) =>
 const indentOf = (node: { indent?: number | undefined }) =>
   (node.indent === undefined ? {} : { indent: node.indent }) satisfies { indent?: number };
 
-type Element<T extends string> = Extract<LibraryNode, { type: T }>;
+type Element<T extends string> = Extract<WorkspaceNode, { type: T }>;
 
 const spellMention = (node: Element<"mention">, ports: WritePorts) =>
   ({
@@ -81,8 +81,8 @@ const writeFileBlock = (node: Element<"file"> | Element<"video">, ports: WritePo
   } satisfies TElement;
 };
 
-const writeNode: (node: LibraryNode, ports: WritePorts) => Descendant = (
-  node: LibraryNode,
+const writeNode: (node: WorkspaceNode, ports: WritePorts) => Descendant = (
+  node: WorkspaceNode,
   ports: WritePorts,
 ) => {
   if ("text" in node) {
@@ -112,7 +112,7 @@ const writeNode: (node: LibraryNode, ports: WritePorts) => Descendant = (
   }
 };
 
-export const writeBlocks = (blocks: readonly LibraryBlock[], ports: WritePorts) =>
+export const writeBlocks = (blocks: readonly WorkspaceBlock[], ports: WritePorts) =>
   blocks.flatMap((block) => {
     const written = writeNode(block, ports);
 

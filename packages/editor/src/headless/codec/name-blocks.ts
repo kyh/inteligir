@@ -1,23 +1,23 @@
 import type { Descendant, TElement } from "platejs";
 
-import { canonicalJson } from "@repo/contract/library/canonical-json";
+import { canonicalJson } from "@repo/contract/workspace/canonical-json";
 import { utf8ByteLength } from "@repo/contract/bytes";
-import { BLOCK_MAX_BYTES, storableBlockSchema } from "@repo/contract/library/library-nodes";
-import type { LibraryBlock } from "@repo/contract/library/library-nodes";
+import { BLOCK_MAX_BYTES, storableBlockSchema } from "@repo/contract/workspace/workspace-nodes";
+import type { WorkspaceBlock } from "@repo/contract/workspace/workspace-nodes";
 
-import { libraryJsonOf, namedBlockJson } from "./read-blocks.ts";
+import { workspaceJsonOf, namedBlockJson } from "./read-blocks.ts";
 import type { DraftBlock } from "./read-blocks.ts";
 import { isText, leaf, marksOf } from "./slate-leaves.ts";
 
 interface NamedBlocks {
-  readonly blocks: readonly LibraryBlock[];
+  readonly blocks: readonly WorkspaceBlock[];
   readonly refused: number;
 }
 
 const CUT_BUDGET = BLOCK_MAX_BYTES - 4096;
 const UNITS_PER_PIECE = Math.floor(CUT_BUDGET / 6);
 
-const bytesOf = (node: Descendant) => utf8ByteLength(canonicalJson(libraryJsonOf(node)));
+const bytesOf = (node: Descendant) => utf8ByteLength(canonicalJson(workspaceJsonOf(node)));
 
 const LOW_SURROGATE_MIN = 0xdc_00;
 const LOW_SURROGATE_MAX = 0xdf_ff;
@@ -81,7 +81,7 @@ const cutElement = (element: TElement) => {
 };
 
 export const nameDrafts = (drafts: readonly DraftBlock[], newBlockId: () => string) => {
-  const blocks: LibraryBlock[] = [];
+  const blocks: WorkspaceBlock[] = [];
   let refused = 0;
 
   for (const draft of drafts) {

@@ -6,10 +6,10 @@ import type { PlateElementProps } from "platejs/react";
 
 import { cn } from "@repo/ui/lib/cn";
 
-import { isWebUrl } from "@repo/contract/items/item-url";
+import { isWebUrl } from "@repo/contract/files/file-url";
 
 import { stringProp } from "@repo/editor/headless/node-props";
-import { useLibraryFile } from "@repo/editor/nodes/library-file";
+import { useWorkspaceFile } from "@repo/editor/nodes/workspace-file";
 import { MediaToolbar } from "@repo/editor/nodes/media-toolbar";
 import { RemoteContentCard } from "@repo/editor/nodes/remote-content-card";
 
@@ -21,8 +21,8 @@ const Unplayable = ({ children }: { children: ReactNode }) => (
 
 const NOT_HERE = "This recording isn't on this device yet.";
 
-const LibraryVideo = ({ selected, sha }: { selected: boolean; sha: string }) => {
-  const [file, failed] = useLibraryFile(sha);
+const WorkspaceVideo = ({ selected, sha }: { selected: boolean; sha: string }) => {
+  const [file, failed] = useWorkspaceFile(sha);
 
   if (file.kind === "ready") {
     return (
@@ -52,7 +52,7 @@ export const remoteMediaElement = (kind: "video" | "page") =>
 
     const body = () => {
       if (sha !== null) {
-        return <LibraryVideo selected={focused && selected} sha={sha} />;
+        return <WorkspaceVideo selected={focused && selected} sha={sha} />;
       }
 
       if (isWebUrl(url)) {

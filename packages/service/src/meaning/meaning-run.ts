@@ -1,42 +1,42 @@
 import { db } from "@repo/db/drizzle-client";
 import type { DbExecutor } from "@repo/db/drizzle-client";
-import { item, itemMeaning, itemSearch } from "@repo/db/library-schema";
+import { file, fileMeaning, fileSearch } from "@repo/db/workspace-schema";
 import { and, eq, isNull, ne, notInArray, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
-import type { JobRun } from "../library/job-queue.ts";
-import { askMeaning, meaningJobSchema } from "../library/meaning-job.ts";
-import type { MeaningJob } from "../library/meaning-job.ts";
-import type { LibraryWriter } from "../library/library-store.ts";
-import { writeLibrary } from "../library/library-store.ts";
-import { anyOf } from "../library/set-sql.ts";
+import type { JobRun } from "../workspace/job-queue.ts";
+import { askMeaning, meaningJobSchema } from "../workspace/meaning-job.ts";
+import type { MeaningJob } from "../workspace/meaning-job.ts";
+import type { WorkspaceWriter } from "../workspace/workspace-store.ts";
+import { writeWorkspace } from "../workspace/workspace-store.ts";
+import { anyOf } from "../workspace/set-sql.ts";
 import { embedTexts, MEANING_TEXT_MAX } from "./embedder.ts";
 
 const BATCH = 64;
 
-const meaningText = sql<string>`left(${itemSearch.text}, ${MEANING_TEXT_MAX})`;
+const meaningText = sql<string>`left(${fileSearch.text}, ${MEANING_TEXT_MAX})`;
 
 const textSha = sql<string>`encode(sha256(convert_to(${meaningText}, 'UTF8')), 'hex')`;
 
 const unread = async (executor: DbExecutor, accountId: string) =>
   await executor
-    .select({ id: itemSearch.itemId, sha: textSha, text: meaningText })
-    .from(itemSearch)
-    .innerJoin(item, and(eq(item.accountId, itemSearch.accountId), eq(item.id, itemSearch.itemId)))
+    .select({ id: fileSearch.fileId, sha: textSha, text: meaningText })
+    .from(fileSearch)
+    .innerJoin(file, and(eq(file.accountId, fileSearch.accountId), eq(file.id, fileSearch.fileId)))
     .leftJoin(
-      itemMeaning,
+      fileMeaning,
       and(
-        eq(itemMeaning.accountId, itemSearch.accountId),
-        eq(itemMeaning.itemId, itemSearch.itemId),
+        eq(fileMeaning.accountId, fileSearch.accountId),
+        eq(fileMeaning.fileId, fileSearch.fileId),
       ),
     )
     .where(
       and(
-        eq(itemSearch.accountId, accountId),
-        isNull(item.deletedAt),
-        notInArray(item.kind, ["folder", "list"]),
-        sql`btrim(${itemSearch.text}) <> ''`,
-        or(isNull(itemMeaning.textSha), ne(itemMeaning.textSha, textSha)),
+        eq(fileSearch.accountId, accountId),
+        isNull(file.deletedAt),
+        notInArray(file.kind, ["folder"]),
+        sql`btrim(${fileSearch.text}) <> ''`,
+        or(isNull(fileMeaning.textSha), ne(fileMeaning.textSha, textSha)),
       ),
     )
     .limit(BATCH);
@@ -47,16 +47,16 @@ interface Read {
   readonly embedding: number[];
 }
 
-const keep = async (writer: LibraryWriter, read: readonly Read[], more: boolean) =>
-  await writeLibrary(writer, { answer: z.number(), opId: undefined }, async (scope) => {
+const keep = async (writer: WorkspaceWriter, read: readonly Read[], more: boolean) =>
+  await writeWorkspace(writer, { answer: z.number(), opId: undefined }, async (scope) => {
     const live = await scope.tx
-      .select({ id: item.id })
-      .from(item)
+      .select({ id: file.id })
+      .from(file)
       .where(
         and(
-          eq(item.accountId, scope.accountId),
+          eq(file.accountId, scope.accountId),
           anyOf(
-            item.id,
+            file.id,
             read.map(({ id }) => id),
           ),
         ),
@@ -67,18 +67,18 @@ const keep = async (writer: LibraryWriter, read: readonly Read[], more: boolean)
 
     if (rows.length > 0) {
       await scope.tx
-        .insert(itemMeaning)
+        .insert(fileMeaning)
         .values(
           rows.map(({ embedding, id, sha }) => ({
             accountId: scope.accountId,
             embedding,
-            itemId: id,
+            fileId: id,
             textSha: sha,
           })),
         )
         .onConflictDoUpdate({
           set: { embedding: sql`excluded.embedding`, textSha: sql`excluded.text_sha` },
-          target: [itemMeaning.accountId, itemMeaning.itemId],
+          target: [fileMeaning.accountId, fileMeaning.fileId],
         });
     }
 
@@ -112,7 +112,7 @@ export const MEANING_RUN = {
       const embedding = embeddings[at] ?? null;
 
       if (embedding === null) {
-        console.warn({ event: "meaning-refused", itemId: id });
+        console.warn({ event: "meaning-refused", fileId: id });
 
         return [];
       }
@@ -120,7 +120,7 @@ export const MEANING_RUN = {
       return [{ embedding, id, sha }];
     });
 
-    const writer = { accountId, actor: { kind: "fill" } } satisfies LibraryWriter;
+    const writer = { accountId, actor: { kind: "fill" } } satisfies WorkspaceWriter;
     const kept = await keep(writer, read, due.length === BATCH && read.length > 0);
 
     return !kept.ok && kept.refusal.kind === "busy" ? "retry" : "done";

@@ -40,30 +40,30 @@ const headingIds = (children: readonly TElement[]) =>
     }),
   ) satisfies ReadonlySet<string>;
 
-export const toggleFold = (itemId: string, headingId: string, children: readonly TElement[]) => {
+export const toggleFold = (fileId: string, headingId: string, children: readonly TElement[]) => {
   const held = headingIds(children);
-  foldsStore.setState(({ [itemId]: folded = [], ...others }) => {
+  foldsStore.setState(({ [fileId]: folded = [], ...others }) => {
     const flipped = folded.includes(headingId)
       ? folded.filter((id) => id !== headingId)
       : [...folded, headingId];
 
     const kept = flipped.filter((id) => held.has(id));
 
-    return kept.length === 0 ? others : { ...others, [itemId]: kept };
+    return kept.length === 0 ? others : { ...others, [fileId]: kept };
   }, true);
 };
 
 export const NO_FOLDS: readonly string[] = [];
 
 export interface Derived {
-  itemId: string;
+  fileId: string;
   folded: readonly string[];
   hidden: ReadonlySet<string>;
 }
 
 export const derive = (
   children: readonly TElement[],
-  itemId: string,
+  fileId: string,
   folded: readonly string[],
 ) => {
   const hidden = new Set<string>();
@@ -92,5 +92,5 @@ export const derive = (
     }
   }
 
-  return { folded, hidden, itemId } satisfies Derived;
+  return { folded, hidden, fileId } satisfies Derived;
 };

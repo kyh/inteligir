@@ -6,7 +6,7 @@ import canvas from "../agent/prompt/canvas.md?raw";
 import fields from "../agent/prompt/fields.md?raw";
 import formulas from "../agent/prompt/formulas.md?raw";
 import html from "../agent/prompt/html.md?raw";
-import items from "../agent/prompt/items.md?raw";
+import files from "../agent/prompt/files.md?raw";
 import links from "../agent/prompt/links.md?raw";
 import notes from "../agent/prompt/notes.md?raw";
 import writing from "../agent/prompt/writing.md?raw";
@@ -28,16 +28,16 @@ interface Skill {
   readonly name: string;
 }
 
-const NAME = "library-notes";
+const NAME = "workspace-notes";
 
 const DESCRIPTION =
-  "Write, edit, save, file and tag items in this Inteligir library: the exact spelling of its blocks beyond plain markdown (links between items, dates, callouts, tabs, toggles, columns, charts, formulas, canvases, HTML) and where items go. Use before create_note, edit_item, save_link or organize_items.";
+  "Write, edit, save and file files in this Inteligir workspace: the exact spelling of its blocks beyond plain markdown (links between files, dates, callouts, tabs, toggles, columns, charts, formulas, canvases, HTML) and where files go. Use before create_note, edit_file, save_link or organize_files.";
 
 const REFERENCES = [
   { path: "references/writing.md", text: writing, when: "shaping a note a person will skim" },
-  { path: "references/items.md", text: items, when: "saving, finding, filing or tagging items" },
-  { path: "references/fields.md", text: fields, when: "changing a title, tag, folder or pin" },
-  { path: "references/links.md", text: links, when: "linking items, the web, embeds or files" },
+  { path: "references/files.md", text: files, when: "saving, finding or filing files" },
+  { path: "references/fields.md", text: fields, when: "changing a title, folder or pin" },
+  { path: "references/links.md", text: links, when: "linking files, the web, embeds or files" },
   { path: "references/formulas.md", text: formulas, when: "writing a formula or variable pill" },
   { path: "references/canvas.md", text: canvas, when: "writing or editing a canvas" },
   { path: "references/html.md", text: html, when: "writing an inteligir-html block" },
@@ -93,7 +93,7 @@ export const connectorSkillCatalog = async () => {
   return await catalog;
 };
 
-/** Serves the library's skills over the skills extension: each file a `skill://` resource, `skills/list` and `skills/get` its catalog. */
+/** Serves the workspace's skills over the skills extension: each file a `skill://` resource, `skills/list` and `skills/get` its catalog. */
 export const registerConnectorSkills = (server: McpServer) => {
   server.server.registerCapabilities({ extensions: { [SKILLS_EXTENSION]: {} }, resources: {} });
 

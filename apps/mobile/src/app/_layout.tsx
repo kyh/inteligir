@@ -7,9 +7,10 @@ import { useEffect } from "react";
 import { Text, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ShareInbox } from "#/screens/share-inbox.tsx";
+import { ReminderNotifications } from "#/reminders/use-reminder-notifications.ts";
 import { appRuntime } from "#/runtime/app-runtime.ts";
 import type { PhoneSession } from "#/runtime/compose-runtime.ts";
-import { LibraryContext } from "#/runtime/library-hooks.ts";
+import { WorkspaceContext } from "#/runtime/workspace-hooks.ts";
 import { RuntimeContext, useRuntime, useSession } from "#/runtime/runtime-context.ts";
 import { useTheme } from "#/lib/theme.ts";
 
@@ -21,8 +22,8 @@ const SHARE_OPTIONS = { resetOnBackground: false };
 
 const stoppedLine = (session: Extract<PhoneSession, { kind: "outdated" | "failed" }>) =>
   session.kind === "outdated"
-    ? "This version of Inteligir is too old for your library. Update it from the App Store to go on."
-    : `Your library couldn't open on this iPhone: ${session.message}`;
+    ? "This version of Inteligir is too old for your workspace. Update it from the App Store to go on."
+    : `Your workspace couldn't open on this iPhone: ${session.message}`;
 
 const Root = () => {
   const runtime = useRuntime();
@@ -52,13 +53,17 @@ const Root = () => {
     );
   }
 
-  const library = session.kind === "signed-in" ? session.library : null;
-  const { persistOptions, queryClient } = runtime;
+  const workspace = session.kind === "signed-in" ? session.workspace : null;
+  const { persistOptions, queryClient, resumeWrites } = runtime;
 
   return (
     <SafeAreaProvider>
-      <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
-        <LibraryContext value={library}>
+      <PersistQueryClientProvider
+        client={queryClient}
+        persistOptions={persistOptions}
+        onSuccess={resumeWrites}
+      >
+        <WorkspaceContext value={workspace}>
           <ShareIntentProvider options={SHARE_OPTIONS}>
             <Stack
               screenOptions={{
@@ -68,21 +73,22 @@ const Root = () => {
                 headerTintColor: theme.foreground,
               }}
             >
-              <Stack.Protected guard={library !== null}>
+              <Stack.Protected guard={workspace !== null}>
                 <Stack.Screen name="index" />
-                <Stack.Screen name="item/[id]" />
+                <Stack.Screen name="file/[id]" />
                 <Stack.Screen name="view/[id]" />
                 <Stack.Screen name="agent/index" options={{ title: "Conversations" }} />
                 <Stack.Screen name="agent/[thread]" />
               </Stack.Protected>
-              <Stack.Protected guard={library === null}>
+              <Stack.Protected guard={workspace === null}>
                 <Stack.Screen name="sign-in" />
               </Stack.Protected>
             </Stack>
-            {library === null ? null : <ShareInbox />}
+            {workspace === null ? null : <ShareInbox />}
+            {workspace === null ? null : <ReminderNotifications />}
             <StatusBar />
           </ShareIntentProvider>
-        </LibraryContext>
+        </WorkspaceContext>
       </PersistQueryClientProvider>
     </SafeAreaProvider>
   );

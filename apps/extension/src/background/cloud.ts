@@ -1,5 +1,5 @@
 import { clientBuildHeaders } from "@repo/contract/client-build";
-import { fileSha } from "@repo/contract/library/file-sha";
+import { fileSha } from "@repo/contract/workspace/file-sha";
 import { outcomeOf, uploadBlob, v1Client } from "@repo/contract/rpc/call-outcome";
 import type { V1Transport } from "@repo/contract/rpc/call-outcome";
 import type { V1Client } from "@repo/contract/rpc/v1-contract";
@@ -7,33 +7,33 @@ import type { V1Client } from "@repo/contract/rpc/v1-contract";
 import { CALL_DEADLINE_MS } from "./connection.ts";
 import type { Session } from "./sign-in.ts";
 
-type Items = V1Client["library"]["items"];
+type Files = V1Client["workspace"]["files"];
 
-export type PageSave = Parameters<Items["save"]>[0];
+export type PageSave = Parameters<Files["save"]>[0];
 
-export type LinkSave = Parameters<Items["saveLink"]>[0];
+export type LinkSave = Parameters<Files["saveLink"]>[0];
 
-export type FileCreate = Parameters<Items["createFile"]>[0];
+export type AddFileInput = Parameters<Files["upload"]>[0];
 
-export type Organize = Parameters<Items["organize"]>[0];
+export type Organize = Parameters<Files["organize"]>[0];
 
-type Organized = Awaited<ReturnType<Items["organize"]>>;
+type Organized = Awaited<ReturnType<Files["organize"]>>;
 
-export type Outlined = Awaited<ReturnType<V1Client["library"]["organize"]["outline"]>>;
+export type Outlined = Awaited<ReturnType<V1Client["workspace"]["organize"]["outline"]>>;
 
-export type FilingAsk = Parameters<V1Client["library"]["organize"]["suggest"]>[0];
+export type FilingAsk = Parameters<V1Client["workspace"]["organize"]["suggest"]>[0];
 
-export type Suggested = Awaited<ReturnType<V1Client["library"]["organize"]["suggest"]>>;
+export type Suggested = Awaited<ReturnType<V1Client["workspace"]["organize"]["suggest"]>>;
 
 export interface Saved {
   readonly created: boolean;
-  readonly item: { readonly id: string; readonly card: { readonly title: string } };
+  readonly file: { readonly id: string; readonly card: { readonly title: string } };
 }
 
 export interface Cloud {
   readonly save: (input: PageSave) => Promise<Saved>;
   readonly saveLink: (input: LinkSave) => Promise<Saved>;
-  readonly createFile: (input: FileCreate) => Promise<Pick<Saved, "item">>;
+  readonly addFile: (input: AddFileInput) => Promise<Pick<Saved, "file">>;
   readonly organize: (input: Organize) => Promise<Organized>;
   readonly outline: () => Promise<Outlined>;
   readonly suggest: (input: FilingAsk) => Promise<Suggested>;
@@ -64,15 +64,15 @@ export const cloudOf = (session: Session, version: string, keepAwake: () => void
     origin: session.origin,
   };
 
-  const { items, organize } = v1Client(transport).library;
+  const { files, organize } = v1Client(transport).workspace;
 
   return {
-    createFile: async (input) => await items.createFile(input),
+    addFile: async (input) => await files.upload(input),
     keepAwake,
-    organize: async (input) => await items.organize(input),
+    organize: async (input) => await files.organize(input),
     outline: async () => await organize.outline(),
-    save: async (input) => await items.save(input),
-    saveLink: async (input) => await items.saveLink(input),
+    save: async (input) => await files.save(input),
+    saveLink: async (input) => await files.saveLink(input),
     suggest: async (input) => await organize.suggest(input),
     transport,
   } satisfies Cloud;

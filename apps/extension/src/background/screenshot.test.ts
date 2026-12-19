@@ -21,7 +21,7 @@ describe("a full page's shot plan", () => {
     assert.deepStrictEqual(shotPlan({ ...PAGE, scrollHeight: 600 }), { height: 1000, stops: [0] });
   });
 
-  it("stops at the tallest picture the library keeps, and at a bounded number of frames", () => {
+  it("stops at the tallest picture the workspace keeps, and at a bounded number of frames", () => {
     assert.strictEqual(shotPlan({ ...PAGE, scrollHeight: 1_000_000 }).height, SHOT_MAX_PIXELS / 2);
     const tiny = shotPlan({ ...PAGE, pixelRatio: 1, scrollHeight: 1_000_000, viewportHeight: 100 });
     assert.strictEqual(tiny.stops.length, SHOT_MAX_STOPS);

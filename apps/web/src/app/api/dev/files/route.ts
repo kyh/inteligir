@@ -1,1 +1,1 @@
-export { devFilesRoute as PUT } from "@repo/service/files/dev-files-route";
+export { devBlobsRoute as PUT } from "@repo/service/blobs/dev-blobs-route";

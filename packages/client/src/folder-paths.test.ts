@@ -26,14 +26,14 @@ describe(folderPaths.name, () => {
     );
   });
 
-  it("orders titles case aside, and folders before lists", () => {
+  it("orders titles case aside", () => {
     assert.deepStrictEqual(
       folderPaths([
-        { ...folder("l", "Alpha", null), kind: "list" },
-        folder("a", "apple", null),
         folder("b", "Banana", null),
+        folder("l", "Alpha", null),
+        folder("a", "apple", null),
       ]).map((row) => row.label),
-      ["apple", "Banana", "Alpha"],
+      ["Alpha", "apple", "Banana"],
     );
   });
 

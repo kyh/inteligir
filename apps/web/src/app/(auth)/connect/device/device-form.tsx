@@ -53,8 +53,8 @@ export const DeviceForm = ({ code, email }: { code: string; email: string }) => 
     >
       <form onSubmit={onSubmit} className="grid gap-4 text-body">
         <p>
-          The command on your computer will be able to search and read everything in your library,
-          save links, write notes and change your items.
+          The command on your computer will be able to search and read everything in your workspace,
+          save links, write notes and change your files.
         </p>
         <AuthField
           id={codeId}

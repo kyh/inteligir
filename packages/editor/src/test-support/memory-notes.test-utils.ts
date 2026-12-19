@@ -1,194 +1,111 @@
-import { deferred } from "@repo/contract/deferred";
-import { sameBody } from "@repo/contract/library/derive-item";
-import type { BodyBlock } from "@repo/contract/library/derive-item";
-import type { HeldNote, NoteSave, NoteSaved } from "@repo/contract/library/held-note";
-import { BODY_MAX_BYTES, bodyBytes } from "@repo/contract/library/library-wire";
+import type { BodyBlock } from "@repo/contract/workspace/derive-file";
+import type { NoteSynced } from "@repo/contract/workspace/held-note";
+import { BODY_MAX_BYTES, bodyBytes } from "@repo/contract/workspace/workspace-wire";
 
-import type { NoteHost, NoteStanding, Reach, UnsentNote, UnsentNotes } from "../host-io.ts";
+import { BODY_DOCS } from "../headless/body/body-doc.ts";
+import type { NoteHost, Reach } from "../host-io.ts";
 
-export interface StoredNote {
+interface StoredNote {
   readonly blocks: readonly BodyBlock[];
-  readonly version: number;
-  readonly title: string;
+  readonly doc: Uint8Array | null;
   readonly deleted: boolean;
 }
 
-interface SentSave {
-  readonly save: NoteSave;
-  readonly outlives: boolean;
-}
-
-type SaveGate = "answer" | "fail" | "hold";
-
 export type MemoryNotes = ReturnType<typeof memoryNotes>;
 
+/** A server of notes in memory, merging bodies the way the real one does. */
 export const memoryNotes = () => {
   const stored = new Map<string, StoredNote>();
-  const followers = new Map<string, Set<(standing: NoteStanding) => void>>();
-  const sent: SentSave[] = [];
-  const held: (() => void)[] = [];
-  const unheldFiles = new Set<string>();
-  let gate: SaveGate = "answer";
-  let reads = 0;
-  const kept = new Map<string, UnsentNote>();
-  let deviceFull = false;
+  const followers = new Map<string, Set<() => void>>();
+  let syncs = 0;
 
-  const unsent: UnsentNotes = {
-    read: (itemId) => kept.get(itemId) ?? null,
-    write: (itemId, note) => {
-      if (note === null) {
-        kept.delete(itemId);
-      } else if (deviceFull) {
-        return false;
-      } else {
-        kept.set(itemId, note);
-      }
-
-      return true;
-    },
-  };
-
-  const tell = (itemId: string) => {
-    const note = stored.get(itemId);
-
-    if (note === undefined) {
-      return;
-    }
-
-    for (const listener of followers.get(itemId) ?? []) {
-      listener({ deleted: note.deleted, version: note.version });
+  const tell = (fileId: string) => {
+    for (const listener of followers.get(fileId) ?? []) {
+      listener();
     }
   };
 
-  const answer = ({ baseVersion, blocks, id }: NoteSave) => {
-    const note = stored.get(id);
+  const answer = (fileId: string, update: Uint8Array, vector: Uint8Array) => {
+    const note = stored.get(fileId);
 
     if (note === undefined) {
-      return { kind: "missing" } satisfies NoteSaved;
+      return { kind: "missing" } satisfies NoteSynced;
     }
 
     if (note.deleted) {
-      return { kind: "deleted" } satisfies NoteSaved;
+      return { kind: "deleted" } satisfies NoteSynced;
     }
 
-    if (bodyBytes(blocks) > BODY_MAX_BYTES) {
-      return { kind: "full" } satisfies NoteSaved;
+    const { held, merged } = BODY_DOCS.merge(note.doc, note.blocks, update);
+    let doc = held;
+    let kind: "synced" | "full" | "too-large" = "synced";
+
+    if (merged === null) {
+      stored.set(fileId, { ...note, doc });
+    } else if (merged.blocks === null) {
+      kind = "too-large";
+    } else if (bodyBytes(merged.blocks) > BODY_MAX_BYTES) {
+      kind = "full";
+    } else {
+      doc = merged.state;
+      stored.set(fileId, { ...note, blocks: merged.blocks, doc });
     }
 
-    if (blocks.some(({ block }) => unheldFiles.has(block.id))) {
-      return { kind: "file-missing" } satisfies NoteSaved;
-    }
-
-    if (note.version !== baseVersion) {
-      return (
-        sameBody(note.blocks, blocks) ? { kind: "saved", version: note.version } : { kind: "stale" }
-      ) satisfies NoteSaved;
-    }
-
-    stored.set(id, { ...note, blocks, version: note.version + 1 });
-    tell(id);
-
-    return { kind: "saved", version: note.version + 1 } satisfies NoteSaved;
+    return { kind, ...BODY_DOCS.reply(doc, vector) } satisfies NoteSynced;
   };
 
-  const host = (reach: Reach) =>
+  const host = (reach: Reach, making: (fileId: string) => boolean = () => false) =>
     ({
-      follow: (itemId, listener) => {
-        const listeners = followers.get(itemId) ?? new Set();
+      follow: (fileId, listener) => {
+        const listeners = followers.get(fileId) ?? new Set();
         listeners.add(listener);
-        followers.set(itemId, listeners);
+        followers.set(fileId, listeners);
 
         return () => {
           listeners.delete(listener);
         };
       },
+      keep: () => ({ loaded: Promise.resolve(), stop: Function.prototype.bind(null) }),
+      making,
       reach,
-      read: async (itemId) => {
-        reads += 1;
+      sync: async (fileId, update, vector) => {
+        syncs += 1;
 
         if (!reach.get()) {
           throw new Error("no connection");
         }
 
-        const note = stored.get(itemId);
-        const read: HeldNote | null = note === undefined ? null : { ...note };
-
-        return await Promise.resolve(read);
+        return await Promise.resolve(answer(fileId, update, vector));
       },
-      save: async (save, outlives) => {
-        sent.push({ outlives, save });
-
-        if (gate === "hold") {
-          const through = deferred();
-          held.push(() => {
-            through.resolve();
-          });
-          await through.promise;
-        }
-
-        if (gate === "fail" || !reach.get()) {
-          throw new Error("the network failed the save");
-        }
-
-        return answer(save);
-      },
-      unsent,
     }) satisfies NoteHost;
 
   return {
+    blocks: (fileId: string) => stored.get(fileId)?.blocks ?? null,
     host,
-    kept: (itemId: string) => kept.get(itemId) ?? null,
-    note: (itemId: string) => stored.get(itemId),
-    reads: () => reads,
-    seed: (
-      itemId: string,
-      blocks: readonly BodyBlock[],
-      options: { readonly title?: string; readonly deleted?: boolean } = {},
-    ) => {
-      stored.set(itemId, {
-        blocks,
-        deleted: options.deleted ?? false,
-        title: options.title ?? "Item",
-        version: 1,
-      });
+    seed: (fileId: string, blocks: readonly BodyBlock[]) => {
+      stored.set(fileId, { blocks, deleted: false, doc: null });
     },
-    sent,
-    fillDevice: () => {
-      deviceFull = true;
-    },
-    gate: (next: SaveGate) => {
-      gate = next;
-    },
-    release: () => {
-      for (const through of held.splice(0)) {
-        through();
+    /** A write from elsewhere, as the agent's: laid onto the document and told to followers. */
+    write: (fileId: string, blocks: readonly BodyBlock[]) => {
+      const note = stored.get(fileId);
+
+      if (note !== undefined) {
+        stored.set(fileId, {
+          ...note,
+          blocks,
+          doc: note.doc === null ? null : BODY_DOCS.lay(note.doc, blocks),
+        });
+        tell(fileId);
       }
     },
-    saveElsewhere: (itemId: string, blocks: readonly BodyBlock[]) => {
-      const note = stored.get(itemId);
+    remove: (fileId: string) => {
+      const note = stored.get(fileId);
 
-      if (note === undefined) {
-        throw new Error(`no note ${itemId}`);
+      if (note !== undefined) {
+        stored.set(fileId, { ...note, deleted: true });
+        tell(fileId);
       }
-
-      stored.set(itemId, { ...note, blocks, version: note.version + 1 });
-      tell(itemId);
     },
-    setDeleted: (itemId: string, deleted: boolean) => {
-      const note = stored.get(itemId);
-
-      if (note === undefined) {
-        throw new Error(`no note ${itemId}`);
-      }
-
-      stored.set(itemId, { ...note, deleted });
-      tell(itemId);
-    },
-    remove: (itemId: string) => {
-      stored.delete(itemId);
-    },
-    loseFileOf: (blockId: string) => {
-      unheldFiles.add(blockId);
-    },
+    syncs: () => syncs,
   };
 };

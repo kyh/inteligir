@@ -1,13 +1,13 @@
-import { BLOB_MAX_BYTES } from "@repo/contract/library/library-blobs";
-import { fieldLine, savedFacts } from "@repo/contract/items/saved-facts";
-import { coverPicture, deviceKeepsReading, preferredText } from "@repo/contract/items/link-fill";
-import { namesPrivateSpace } from "@repo/contract/items/host-names";
-import type { originalFileName } from "@repo/contract/items/item-name";
-import { isWebUrl } from "@repo/contract/items/item-url";
-import { sniffMedia } from "@repo/contract/items/sniff-media";
+import { BLOB_MAX_BYTES } from "@repo/contract/workspace/workspace-blobs";
+import { fieldLine, savedFacts } from "@repo/contract/files/saved-facts";
+import { coverPicture, deviceKeepsReading, preferredText } from "@repo/contract/files/link-fill";
+import { namesPrivateSpace } from "@repo/contract/files/host-names";
+import type { originalFileName } from "@repo/contract/files/file-name";
+import { isWebUrl } from "@repo/contract/files/file-url";
+import { sniffMedia } from "@repo/contract/files/sniff-media";
 import { outcomeOf } from "@repo/contract/rpc/call-outcome";
 import type { CallOutcome, WaitsFor } from "@repo/contract/rpc/call-outcome";
-import { uuidV7 } from "@repo/contract/library/uuid-v7";
+import { uuidV7 } from "@repo/contract/workspace/uuid-v7";
 import { QuotaError } from "@repo/contract/rpc/v1-errors";
 import { readHtml } from "@repo/page-reader/read-html";
 
@@ -39,17 +39,17 @@ export interface TabFacts {
 
 const refused = (reason: OutcomeReason) => ({ kind: "refused", reason }) satisfies Outcome;
 
-const refusedByLibrary = (message: string) =>
+const refusedByWorkspace = (message: string) =>
   ({
     kind: "refused",
     message,
-    reason: "library",
+    reason: "workspace",
   }) satisfies Outcome;
 
 const said = (outcome: CallOutcome<Saved>, filingMissed: boolean) => {
   switch (outcome.kind) {
     case "landed": {
-      const { title } = outcome.answer.item.card;
+      const { title } = outcome.answer.file.card;
 
       return (
         outcome.answer.created
@@ -63,7 +63,7 @@ const said = (outcome: CallOutcome<Saved>, filingMissed: boolean) => {
     }
 
     case "refused": {
-      return refusedByLibrary(outcome.message);
+      return refusedByWorkspace(outcome.message);
     }
 
     case "gone": {
@@ -126,9 +126,7 @@ const keepCover = async (
 const noteOf = (filing: Filing) => (filing.note.trim() === "" ? undefined : filing.note);
 
 const filed = (filing: Filing) =>
-  filing.parentId === null && filing.tags.length === 0 && noteOf(filing) === undefined
-    ? undefined
-    : filing;
+  filing.parentId === null && noteOf(filing) === undefined ? undefined : filing;
 
 const queuedFor = (
   deps: SaveDeps,
@@ -231,7 +229,6 @@ export const saveTab = async (deps: SaveDeps, args: TabSave) => {
           id: queued.id,
           opId: queued.opId,
           savedAt: queued.savedAt,
-          tags: [...filing.tags],
           title: fieldLine(read.facts.title) ?? queued.payload.title,
           url,
           note: noteOf(filing),
@@ -320,14 +317,13 @@ export const savePicture = async (deps: SaveDeps, picture: PictureSave) => {
     stored.kind === "landed"
       ? await outcomeOf(
           async () =>
-            await cloud.createFile({
+            await cloud.addFile({
               parentId: filing.parentId,
               id: uuidV7(now, deps.randomBytes(16)),
               name: picture.name(sniffed.mediaType),
               opId: uuidV7(now, deps.randomBytes(16)),
               savedAt: now,
               sha: stored.answer,
-              tags: [...filing.tags],
               title: title ?? undefined,
               note: noteOf(filing),
             }),
@@ -336,7 +332,7 @@ export const savePicture = async (deps: SaveDeps, picture: PictureSave) => {
 
   switch (made.kind) {
     case "landed": {
-      return { created: true, kind: "saved", title: made.answer.item.card.title } satisfies Outcome;
+      return { created: true, kind: "saved", title: made.answer.file.card.title } satisfies Outcome;
     }
 
     case "wait": {
@@ -344,7 +340,7 @@ export const savePicture = async (deps: SaveDeps, picture: PictureSave) => {
     }
 
     case "refused": {
-      return refusedByLibrary(made.message);
+      return refusedByWorkspace(made.message);
     }
 
     case "gone": {

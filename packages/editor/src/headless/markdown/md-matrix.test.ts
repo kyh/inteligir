@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Descendant, TElement, TText } from "platejs";
 
-import { ALERT_VARIANTS, storableBlockSchema } from "@repo/contract/library/library-nodes";
+import { ALERT_VARIANTS, storableBlockSchema } from "@repo/contract/workspace/workspace-nodes";
 
-import { schemaPairs, usedPairs } from "../../test-support/library-node-pairs.test-utils.ts";
+import { schemaPairs, usedPairs } from "../../test-support/workspace-node-pairs.test-utils.ts";
 import {
   meaningOf,
   readValue,
@@ -114,7 +114,7 @@ const VALUE_ROWS: ValueRow[] = [
   { node: "alert, empty", value: [el("blockquote", [p()], { alert: "NOTE" })] },
   {
     node: "alert opening with a list",
-    value: [el("blockquote", [li("item", bullet(1)), p(t("after"))], { alert: "TIP" })],
+    value: [el("blockquote", [li("file", bullet(1)), p(t("after"))], { alert: "TIP" })],
   },
   {
     node: "alert whose words open like a marker",
@@ -132,7 +132,7 @@ const VALUE_ROWS: ValueRow[] = [
   { node: "toggle, empty", value: [el("toggle", [p()])] },
   {
     node: "toggle holding a list",
-    value: [el("toggle", [p(t("Summary")), li("item", bullet(1))])],
+    value: [el("toggle", [p(t("Summary")), li("file", bullet(1))])],
   },
   {
     node: "column_group, its columns' widths",
@@ -171,6 +171,39 @@ const VALUE_ROWS: ValueRow[] = [
   { node: "code_block holding a fence", value: [code("md", ["```js", "x", "```"])] },
   { node: "chart_block", value: [voidEl("chart_block", { value: '{"type":"bar"}' })] },
   { node: "canvas_block", value: [voidEl("canvas_block", { value: "a b\nc d" })] },
+  { node: "toc_block", value: [voidEl("toc_block", {}), p(t("after"))] },
+  { node: "breadcrumb_block", value: [voidEl("breadcrumb_block", {})] },
+  {
+    node: "view_block",
+    value: [voidEl("view_block", { viewId: "01a28e92-7255-765c-9cc4-47ed08b709bd" })],
+  },
+  {
+    node: "synced_block",
+    value: [
+      voidEl("synced_block", { blockId: "Ab_9-x", fileId: "01a28e92-3efb-7a9b-b4f8-f3d3ba21ba78" }),
+    ],
+  },
+  { node: "button_block doing nothing", value: [voidEl("button_block", { label: "Press" })] },
+  {
+    node: "button_block adding blocks",
+    value: [
+      voidEl("button_block", {
+        insertId: "01a28e92-3efb-7a9b-b4f8-f3d3ba21ba78",
+        label: "Log a day",
+      }),
+    ],
+  },
+  {
+    node: "button_block making a note",
+    value: [
+      voidEl("button_block", {
+        folderId: "01a28e92-7255-765c-9cc4-47ed08b709bd",
+        fromId: "01a28e92-3efb-7a9b-b4f8-f3d3ba21ba78",
+        label: "New task",
+      }),
+    ],
+  },
+  { node: "text that reads like a leaf block", value: [p(t("::toc"))] },
   {
     node: "html_block",
     value: [voidEl("html_block", { value: '<div class="x">```</div>\n<!-- c -->' })],
@@ -310,8 +343,12 @@ const VALUE_ROWS: ValueRow[] = [
     node: "mention whose key and title need escapes",
     value: [p(voidEl("mention", { key: "a b/c(d)", value: "A [b] *c*" }))],
   },
-  { node: "mention of an untitled item", value: [p(voidEl("mention", { key: "abc", value: "" }))] },
+  { node: "mention of an untitled file", value: [p(voidEl("mention", { key: "abc", value: "" }))] },
   { node: "date", value: [p(t("due "), voidEl("date", { date: "2026-01-02" }), t("."))] },
+  {
+    node: "date that reminds",
+    value: [p(t("call "), voidEl("date", { date: "2026-01-02", remind: "09:30" }), t("."))],
+  },
   {
     node: "formulaPill whose source is text, with its name",
     value: [
@@ -395,17 +432,17 @@ const VALUE_ROWS: ValueRow[] = [
       li("task 2", { checked: true, indent: 1, listStyleType: "todo" }),
     ],
   },
-  { node: "list as deep as an item holds", value: deepList(128) },
+  { node: "list as deep as a file holds", value: deepList(128) },
   ...HEADINGS.map(
     (type) =>
       ({
         expected: [el(type, [t("head")])],
-        node: `${type} made a list item`,
+        node: `${type} made a list file`,
         value: [el(type, [t("head")], bullet(1))],
       }) satisfies ValueRow,
   ),
   {
-    node: "blocks nested under a list item",
+    node: "blocks nested under a list file",
     value: [
       li("a", bullet(1)),
       el("blockquote", [p(t("q"))], { indent: 2 }),
@@ -415,7 +452,7 @@ const VALUE_ROWS: ValueRow[] = [
   },
   {
     expected: [el("blockquote", [p(t("q"))]), el("toggle", [p(t("t"))]), code("js", ["x"])],
-    node: "blocks made list items",
+    node: "blocks made list files",
     value: [
       el("blockquote", [p(t("q"))], bullet(1)),
       el("toggle", [p(t("t"))], bullet(1)),
@@ -423,7 +460,7 @@ const VALUE_ROWS: ValueRow[] = [
     ],
   },
   {
-    node: "every block nested under a list item",
+    node: "every block nested under a list file",
     value: [
       li("a", { indent: 1, listStart: 1, listStyleType: "decimal" }),
       { ...voidEl("hr", {}), indent: 2 },
@@ -435,6 +472,17 @@ const VALUE_ROWS: ValueRow[] = [
       { ...voidEl("chart_block", { value: "{}" }), indent: 2 },
       { ...voidEl("canvas_block", { value: "." }), indent: 2 },
       { ...voidEl("html_block", { value: "<b>x</b>" }), indent: 2 },
+      { ...voidEl("toc_block", {}), indent: 2 },
+      { ...voidEl("breadcrumb_block", {}), indent: 2 },
+      { ...voidEl("view_block", { viewId: "01a28e92-7255-765c-9cc4-47ed08b709bd" }), indent: 2 },
+      {
+        ...voidEl("synced_block", {
+          blockId: "b1",
+          fileId: "01a28e92-3efb-7a9b-b4f8-f3d3ba21ba78",
+        }),
+        indent: 2,
+      },
+      { ...voidEl("button_block", { label: "Go" }), indent: 2 },
       el("column_group", [el("column", [p(t("c1"))]), el("column", [p(t("c2"))])], { indent: 2 }),
       el("tab_group", [el("tab_panel", [p(t("tp"))], { label: "L" })], { indent: 2 }),
       el("h2", [t("nested heading")], { indent: 2 }),
@@ -543,12 +591,12 @@ const MARKDOWN_ROWS: MarkdownRow[] = [
   {
     expected: [li("", bullet(1)), { ...code("js", ["code()"]), indent: 2 }, li("next", bullet(1))],
     md: "- ```js\n  code()\n  ```\n- next",
-    node: "list item opened by a fence",
+    node: "list file opened by a fence",
   },
   {
     expected: [el("p", [t("<div>x</div>")], bullet(1)), li("next", bullet(1))],
     md: "- <div>x</div>\n- next",
-    node: "list item opened by html",
+    node: "list file opened by html",
   },
   {
     expected: [
@@ -564,12 +612,12 @@ const MARKDOWN_ROWS: MarkdownRow[] = [
       li("next", bullet(1)),
     ],
     md: "- | a | b |\n  | - | - |\n  | 1 | 2 |\n- next",
-    node: "list item opened by a table",
+    node: "list file opened by a table",
   },
   {
     expected: [li("Title", bullet(1)), li("next", bullet(1))],
     md: "- # Title\n- next",
-    node: "list item opened by a heading",
+    node: "list file opened by a heading",
   },
   {
     expected: [
@@ -582,7 +630,7 @@ const MARKDOWN_ROWS: MarkdownRow[] = [
       li("Weigh.", { indent: 1, listStart: 3, listStyleType: "decimal" }),
     ],
     md: "1. Lay out.\n\n   Seeing it all.\n\n   - Sleeping bag\n   - Clothes\n     - shirt\n2. Check off.\n3. Weigh.\n",
-    node: "list after a list item's continuation paragraph",
+    node: "list after a list file's continuation paragraph",
   },
   {
     expected: [
@@ -612,7 +660,7 @@ const MARKDOWN_ROWS: MarkdownRow[] = [
   {
     expected: Array.from({ length: 128 }, (_, index) => li("x", bullet(index + 1))),
     md: Array.from({ length: 128 }, (_, index) => `${"  ".repeat(index)}- x`).join("\n"),
-    node: "list as deep as an item holds",
+    node: "list as deep as a file holds",
   },
   {
     expected: [
@@ -640,6 +688,47 @@ const MARKDOWN_ROWS: MarkdownRow[] = [
     expected: [p(t(":::unknown")), p(t("body")), p(t(":::"))],
     md: ":::unknown\nbody\n:::",
     node: "container no block is",
+  },
+  { expected: [p(t("::nothing"))], md: "::nothing", node: "leaf no block is" },
+  {
+    expected: [p(t('call :date[2026-01-02]{remind="9am"}'))],
+    md: 'call :date[2026-01-02]{remind="9am"}',
+    node: "date reminding at no time",
+  },
+  {
+    expected: [p(t('call :date[2026-01-02]{at="09:00"}'))],
+    md: 'call :date[2026-01-02]{at="09:00"}',
+    node: "date with an attribute it lacks",
+  },
+  { expected: [p(t('::toc{x="1"}'))], md: '::toc{x="1"}', node: "leaf block with attributes" },
+  { expected: [p(t('::view{id="x"}'))], md: '::view{id="x"}', node: "view naming no view" },
+  { expected: [p(t("::view"))], md: "::view", node: "view naming nothing" },
+  {
+    expected: [p(t('::synced{block="a b" file="01a28e92-3efb-7a9b-b4f8-f3d3ba21ba78"}'))],
+    md: '::synced{block="a b" file="01a28e92-3efb-7a9b-b4f8-f3d3ba21ba78"}',
+    node: "synced naming a block id with a space",
+  },
+  {
+    expected: [p(t('::synced{block="b1"}'))],
+    md: '::synced{block="b1"}',
+    node: "synced naming no file",
+  },
+  { expected: [p(t("::button"))], md: "::button", node: "button with no label" },
+  {
+    expected: [
+      p(
+        t(
+          '::button{label="Go" insert="01a28e92-3efb-7a9b-b4f8-f3d3ba21ba78" folder="01a28e92-7255-765c-9cc4-47ed08b709bd"}',
+        ),
+      ),
+    ],
+    md: '::button{label="Go" insert="01a28e92-3efb-7a9b-b4f8-f3d3ba21ba78" folder="01a28e92-7255-765c-9cc4-47ed08b709bd"}',
+    node: "button both adding blocks and making a note",
+  },
+  {
+    expected: [p(t('::button{label="Go" from="01a28e92-3efb-7a9b-b4f8-f3d3ba21ba78"}'))],
+    md: '::button{label="Go" from="01a28e92-3efb-7a9b-b4f8-f3d3ba21ba78"}',
+    node: "button with a template and no folder",
   },
 ];
 
@@ -674,13 +763,13 @@ describe("markdown read, then written and read again", () => {
     });
   }
 
-  it("refuses a list one level deeper than an item holds", () => {
+  it("refuses a list one level deeper than a file holds", () => {
     const md = Array.from({ length: 129 }, (_, index) => `${"  ".repeat(index)}- x`).join("\n");
     assert.deepStrictEqual(parseMarkdown(md), { ok: false, reason: { kind: "too-deep" } });
   });
 });
 
-describe("an item's page", () => {
+describe("a file's page", () => {
   it("writes its section around containers of its own and reads back as the page", () => {
     const page = [
       p(t("read page")),
@@ -702,7 +791,7 @@ describe("an item's page", () => {
 });
 
 const LIST_LINE_ONLY =
-  "only a paragraph is a list item's line: another block keeps its indent, never a box or a number";
+  "only a paragraph is a list file's line: another block keeps its indent, never a box or a number";
 
 const NOT_IN_MATRIX = new Map([
   ...["h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "toggle", "code_block"].flatMap((type) =>
@@ -716,7 +805,7 @@ const NOT_IN_MATRIX = new Map([
 ]);
 
 describe("the matrix", () => {
-  it("holds every node, mark and prop the library persists, or says why not", () => {
+  it("holds every node, mark and prop the workspace persists, or says why not", () => {
     const used = new Set<string>();
 
     for (const { value } of VALUE_ROWS) {

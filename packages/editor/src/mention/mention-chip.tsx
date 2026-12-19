@@ -7,8 +7,8 @@ import { cn } from "@repo/ui/lib/cn";
 import { useTitleOf, useTitlesHeld } from "@repo/editor/host";
 import { getEditorHostIo } from "@repo/editor/host-io";
 
-import { shownTitle } from "@repo/contract/items/item-name";
-import { cardPreview } from "@repo/contract/library/derive-item";
+import { shownTitle } from "@repo/contract/files/file-name";
+import { cardPreview } from "@repo/contract/workspace/derive-file";
 
 const HOVER_PREVIEW_DELAY_MS = 350;
 
@@ -18,23 +18,23 @@ const RESOLVED_CHIP_CLASS =
 const UNRESOLVED_CHIP_CLASS =
   "cursor-pointer rounded-sm px-1 text-muted-foreground underline decoration-dashed decoration-muted-foreground/60 underline-offset-2 transition-colors hover:bg-muted";
 
-const openItem = (itemId: string) => {
-  getEditorHostIo().openItem(itemId);
+const openFile = (fileId: string) => {
+  getEditorHostIo().openFile(fileId);
 };
 
-export const MentionChip = ({ itemId, title }: { itemId: string; title: string }) => {
-  const live = useTitleOf(itemId);
+export const MentionChip = ({ fileId, title }: { fileId: string; title: string }) => {
+  const live = useTitleOf(fileId);
   const held = useTitlesHeld();
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewText, setPreviewText] = useState<string | null>(null);
   const previewFor = useRef<string | null>(null);
 
   const label = shownTitle(live ?? title);
-  const resolved = live !== null || !held ? itemId : null;
+  const resolved = live !== null || !held ? fileId : null;
 
   const readPreview = async (target: string) => {
     try {
-      const blocks = await getEditorHostIo().readItemBlocks(target);
+      const blocks = await getEditorHostIo().readFileBlocks(target);
 
       if (previewFor.current !== target) {
         return;
@@ -81,7 +81,7 @@ export const MentionChip = ({ itemId, title }: { itemId: string; title: string }
     closePreview();
 
     if (resolved !== null) {
-      openItem(resolved);
+      openFile(resolved);
     }
   };
 
@@ -109,7 +109,7 @@ export const MentionChip = ({ itemId, title }: { itemId: string; title: string }
           className="block w-full px-3 pt-2.5 pb-1 text-left text-body font-semibold hover:underline"
           onClick={() => {
             closePreview();
-            openItem(resolved);
+            openFile(resolved);
           }}
         >
           {label}

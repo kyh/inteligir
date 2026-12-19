@@ -1,8 +1,8 @@
 import type { PlateEditor } from "platejs/react";
 
-import { titleKey } from "@repo/contract/library/derive-item";
+import { titleKey } from "@repo/contract/workspace/derive-file";
 
-import type { LibraryTitles, LinkTarget } from "@repo/editor/host-io";
+import type { WorkspaceTitles, LinkTarget } from "@repo/editor/host-io";
 import type { PickerRow } from "@repo/editor/inline-combobox";
 import { createAndLink, insertPageLink } from "@repo/editor/mention/mention-insert";
 import { rankTitles } from "@repo/editor/rank-titles";
@@ -19,9 +19,9 @@ type MentionRow = PickerRow &
 
 /**
  * The `[[` picker's rows for what was typed: the best titles, capped, then Create for a new one,
- * offered only once the library's titles are in.
+ * offered only once the workspace's titles are in.
  */
-export const mentionRows = (titles: LibraryTitles | null, typed: string) => {
+export const mentionRows = (titles: WorkspaceTitles | null, typed: string) => {
   if (titles === null) {
     return [] satisfies MentionRow[];
   }
@@ -57,12 +57,12 @@ export const mentionRows = (titles: LibraryTitles | null, typed: string) => {
 };
 
 /**
- * What `]]` after typed words does: links the one item titled so, else leaves the words as the text
- * they are, as the library's own link reads them.
+ * What `]]` after typed words does: links the one file titled so, else leaves the words as the text
+ * they are, as the workspace's own link reads them.
  */
 export const linkWords = (
   editor: PlateEditor,
-  titles: Pick<LibraryTitles, "byKey"> | null,
+  titles: Pick<WorkspaceTitles, "byKey"> | null,
   words: string,
 ) => {
   const named = titles?.byKey.get(titleKey(words));

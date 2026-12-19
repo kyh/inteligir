@@ -19,7 +19,7 @@ const accessedApiTypes = [
   },
   {
     NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryFileTimestamp",
-    NSPrivacyAccessedAPITypeReasons: ["0A2A.1", "3B52.1"],
+    NSPrivacyAccessedAPITypeReasons: ["0A2A.1", "3B52.1", "C617.1"],
   },
   {
     NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryUserDefaults",
@@ -59,9 +59,11 @@ const appConfig = ({ config }) => ({
     [
       "expo-image-picker",
       {
-        cameraPermission: "Inteligir uses the camera when you take a photo to add to your library.",
+        cameraPermission:
+          "Inteligir uses the camera when you take a photo to add to your workspace.",
         microphonePermission: false,
-        photosPermission: "Inteligir opens your photos when you choose one to add to your library.",
+        photosPermission:
+          "Inteligir opens your photos when you choose one to add to your workspace.",
       },
     ],
     ["expo-secure-store", { faceIDPermission: false }],

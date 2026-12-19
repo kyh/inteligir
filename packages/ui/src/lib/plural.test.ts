@@ -8,6 +8,6 @@ describe("a count in product copy", () => {
     assert.strictEqual(formatCount(8512), "8,512");
     assert.strictEqual(plural(8512, "item"), "8,512 items");
     assert.strictEqual(plural(1, "item"), "1 item");
-    assert.strictEqual(plural(0, "library call"), "0 library calls");
+    assert.strictEqual(plural(0, "workspace call"), "0 workspace calls");
   });
 });

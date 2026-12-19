@@ -20,7 +20,7 @@ export const insertPageLink = (editor: SlateEditor, target: LinkTarget) => {
 
 const createLinkedNote = async (title: string) => {
   try {
-    return await getEditorHostActions().items.createNote({ blocks: [], title });
+    return await getEditorHostActions().files.createNote({ blocks: [], title });
   } catch {
     toast.error(`Couldn't make the note ${title}.`);
 
@@ -31,7 +31,7 @@ const createLinkedNote = async (title: string) => {
 export const createAndLink = async (editor: SlateEditor, title: string) => {
   consumeTriggerLead(editor, "[");
   const at = editor.selection === null ? null : editor.api.pointRef(editor.selection.anchor);
-  const itemId = await createLinkedNote(title);
+  const fileId = await createLinkedNote(title);
   const point = at?.unref() ?? null;
 
   if (point === null) {
@@ -40,11 +40,11 @@ export const createAndLink = async (editor: SlateEditor, title: string) => {
 
   editor.tf.select(point);
 
-  if (itemId === null) {
+  if (fileId === null) {
     editor.tf.insertText(`[[${title}]]`);
 
     return;
   }
 
-  linkTo(editor, { id: itemId, title });
+  linkTo(editor, { id: fileId, title });
 };

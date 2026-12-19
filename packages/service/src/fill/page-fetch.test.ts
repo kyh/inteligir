@@ -280,7 +280,7 @@ describe("a page that did not answer", () => {
 
     const read = await readPage(
       { fetch: patient, keep: async () => await Promise.resolve(null) },
-      { coverHint: null, itemId: "i", url: "https://slow.example/" },
+      { coverHint: null, fileId: "i", url: "https://slow.example/" },
     );
 
     assert.deepStrictEqual(read, { kind: "retry", sentence: "The page took too long to answer." });

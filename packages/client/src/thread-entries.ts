@@ -1,12 +1,15 @@
-import { agentEventSchema } from "@repo/contract/library/agent-events";
-import type { AgentEvent, TurnEndReason } from "@repo/contract/library/agent-events";
+import { agentEventSchema } from "@repo/contract/workspace/agent-events";
+import type { AgentEvent, TurnEndReason } from "@repo/contract/workspace/agent-events";
 import {
-  isLibraryToolName,
+  isWorkspaceToolName,
   isWebToolName,
-  LIBRARY_TOOLS,
-} from "@repo/contract/library/agent-tools";
-import type { LibraryToolName, WebToolName } from "@repo/contract/library/agent-tools";
-import type { THREAD_STATUSES, threadEventRowSchema } from "@repo/contract/library/library-wire";
+  WORKSPACE_TOOLS,
+} from "@repo/contract/workspace/agent-tools";
+import type { WorkspaceToolName, WebToolName } from "@repo/contract/workspace/agent-tools";
+import type {
+  THREAD_STATUSES,
+  threadEventRowSchema,
+} from "@repo/contract/workspace/workspace-wire";
 import { refusalText } from "@repo/contract/rpc/refusal-text";
 import { z } from "zod";
 import {
@@ -42,44 +45,41 @@ const entriesOf = (rows: readonly ThreadEventRow[]) =>
   });
 
 const TOOL_WORDS = {
-  check_feed: "Checked a feed",
   create_folder: "Made a folder",
   create_note: "Wrote a note",
-  delete_items: "Moved items to Deleted",
+  delete_files: "Moved files to Deleted",
   delete_routine: "Deleted a routine",
+  delete_property: "Deleted a property",
   delete_view: "Deleted a saved view",
-  edit_item: "Edited an item",
-  find_related: "Looked for related items",
-  follow_feed: "Followed a feed",
-  list_feeds: "Read the followed feeds",
-  list_items: "Looked through the library",
+  edit_file: "Edited a file",
+  find_related: "Looked for related files",
+  list_files: "Looked through the workspace",
+  list_properties: "Read the properties",
+  list_reminders: "Read the reminders",
   list_routines: "Read the routines",
-  list_tags_and_folders: "Read the folders and tags",
-  organize_items: "Filed items",
+  list_folders: "Read the folders",
+  organize_files: "Filed files",
   pause_routine: "Paused or resumed a routine",
-  purge_items: "Deleted items forever",
-  refresh_item: "Read an item again",
-  restore_items: "Restored items",
+  purge_files: "Deleted files forever",
+  refresh_file: "Read a file again",
+  restore_files: "Restored files",
+  save_property: "Saved a property",
   save_view: "Saved a view",
   set_filing_rules: "Changed the filing rules",
-  set_list: "Changed a list's properties",
-  rename_tag: "Renamed a tag",
-  delete_tag: "Deleted a tag",
-  read_item: "Read an item",
+  read_file: "Read a file",
   save_link: "Saved a link",
   save_links: "Saved links",
   save_routine: "Saved a routine",
-  search_library: "Searched the library",
-  unfollow_feed: "Unfollowed a feed",
+  search_workspace: "Searched the workspace",
   web_fetch: "Read a page",
   web_search: "Searched the web",
-} satisfies Record<LibraryToolName | WebToolName, string>;
+} satisfies Record<WorkspaceToolName | WebToolName, string>;
 
 const toolWords = (name: string) =>
-  isLibraryToolName(name) || isWebToolName(name) ? TOOL_WORDS[name] : "Used the library";
+  isWorkspaceToolName(name) || isWebToolName(name) ? TOOL_WORDS[name] : "Used the workspace";
 
 const readsOnly = (name: string) =>
-  isWebToolName(name) || (isLibraryToolName(name) && LIBRARY_TOOLS[name] === "read");
+  isWebToolName(name) || (isWorkspaceToolName(name) && WORKSPACE_TOOLS[name] === "read");
 
 const ENDINGS = {
   allowance: "The agent has used today’s allowance.",
@@ -93,7 +93,7 @@ const ENDINGS = {
 
 export const endingWords = (reason: TurnEndReason) => ENDINGS[reason];
 
-export const EMPTY_WORDS = "Ask the agent to file, tag, find or summarize what you have saved.";
+export const EMPTY_WORDS = "Ask the agent to file, find or summarize what you have saved.";
 
 const workWords = (steps: number) => {
   if (steps === 0) {

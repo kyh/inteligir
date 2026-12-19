@@ -15,12 +15,12 @@ export const mulberry32 = (seed: number) => {
 };
 /* oxlint-enable no-bitwise */
 
-export const pick = <T>(rand: () => number, items: readonly T[]) => {
-  const item = items[Math.floor(rand() * items.length)];
+export const pick = <T>(rand: () => number, files: readonly T[]) => {
+  const file = files[Math.floor(rand() * files.length)];
 
-  if (item === undefined) {
+  if (file === undefined) {
     throw new Error("pick from empty list");
   }
 
-  return item;
+  return file;
 };

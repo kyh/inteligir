@@ -11,14 +11,14 @@ const find = os.input(z.object({ id: z.string().min(3) })).handler(({ input }) =
   }
 
   if (input.id === "held") {
-    throw toolError("CONFLICT", "Item held is locked.", "Call unlock_item first.");
+    throw toolError("CONFLICT", "Item held is locked.", "Call unlock_file first.");
   }
 
   if (input.id === "boom") {
     throw new Error("connection string postgres://secret@db");
   }
 
-  throw new ORPCError("NOT_FOUND", { message: "That isn't in the library." });
+  throw new ORPCError("NOT_FOUND", { message: "That isn't in the workspace." });
 });
 
 const refusal = z.object({
@@ -44,21 +44,21 @@ describe("guideErrors", () => {
     const refused = await refusalOf("held");
 
     assert.equal(refused.code, "CONFLICT");
-    assert.equal(refused.data.guidance, "Call unlock_item first.");
+    assert.equal(refused.data.guidance, "Call unlock_file first.");
   });
 
-  it("gives a library refusal its code's guidance and keeps its data", async () => {
+  it("gives a workspace refusal its code's guidance and keeps its data", async () => {
     const refused = await refusalOf("full");
 
-    assert.match(refused.data.guidance, /library is full/u);
+    assert.match(refused.data.guidance, /workspace is full/u);
     assert.equal(refused.data.bytesCap, 10);
   });
 
-  it("points a missing item at search_library", async () => {
+  it("points a missing file at search_workspace", async () => {
     const refused = await refusalOf("gone");
 
-    assert.equal(refused.message, "That isn't in the library.");
-    assert.match(refused.data.guidance, /search_library or list_items/u);
+    assert.equal(refused.message, "That isn't in the workspace.");
+    assert.match(refused.data.guidance, /search_workspace or list_files/u);
   });
 
   it("names each field a validation failure rejected", async () => {

@@ -19,9 +19,9 @@ const REFUSAL_COPY = {
 } satisfies Record<OutcomeReason, OutcomeLine>;
 
 export const NO_FOLDER_LABEL = "No folder";
-export const INBOX = "your inbox";
-const ALREADY_SAVED = "Already in your library";
-const ALREADY_SAVED_UNFILED = "Already in your library, but its folder and tags didn't change";
+export const WORKSPACE = "your workspace";
+const ALREADY_SAVED = "Already in your workspace";
+const ALREADY_SAVED_UNFILED = "Already in your workspace, but its folder didn't change";
 
 const WAITING_COPY = {
   connection: { signIn: false, text: "Saved when you're back online" },
@@ -29,7 +29,7 @@ const WAITING_COPY = {
   update: { signIn: false, text: "Saved once this extension updates" },
 } satisfies Record<WaitsFor, OutcomeLine>;
 
-export const outcomeLine = (outcome: Outcome, place: string = INBOX) => {
+export const outcomeLine = (outcome: Outcome, place: string = WORKSPACE) => {
   switch (outcome.kind) {
     case "saved": {
       if (outcome.created) {
@@ -48,7 +48,7 @@ export const outcomeLine = (outcome: Outcome, place: string = INBOX) => {
 
     case "refused": {
       return (
-        outcome.reason === "library"
+        outcome.reason === "workspace"
           ? { signIn: false, text: outcome.message }
           : REFUSAL_COPY[outcome.reason]
       ) satisfies OutcomeLine;

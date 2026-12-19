@@ -84,7 +84,7 @@ export const EmbedPrompt = () => {
         <DialogHeader>
           <DialogTitle>Embed from URL</DialogTitle>
           <DialogDescription>
-            A video, tweet, PDF or page. Your library loads nothing from the web, so it shows as a
+            A video, tweet, PDF or page. Your workspace loads nothing from the web, so it shows as a
             card that opens in your browser.
           </DialogDescription>
         </DialogHeader>

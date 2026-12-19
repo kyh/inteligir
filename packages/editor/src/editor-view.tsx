@@ -16,6 +16,11 @@ import { CursorOverlay } from "@repo/editor/cursor-overlay";
 import type { EditorProfile } from "@repo/editor/editor-profile";
 import { EmbedPromptPlugin } from "@repo/editor/embed-prompt";
 import { EmbedPrompt } from "@repo/editor/embed-url-dialog";
+import { ViewPromptPlugin } from "@repo/editor/view-prompt";
+import { ViewPrompt } from "@repo/editor/view-picker-dialog";
+import { ButtonBlockElement } from "@repo/editor/nodes/button-node";
+import { SyncedBlockElement } from "@repo/editor/nodes/synced-block-node";
+import { ViewBlockElement } from "@repo/editor/nodes/view-block-node";
 import { FindBar, FindMatchLeaf } from "@repo/editor/find-bar";
 import { FindBarPlugin, FindMatchPlugin } from "@repo/editor/find-bar-kit";
 import { FormulaInputElement } from "@repo/editor/formulas/formula-autocomplete";
@@ -33,11 +38,18 @@ import {
   htmlBasePlugin,
 } from "@repo/editor/headless/kits/rich-blocks-base";
 import { tabGroupBasePlugin, tabPanelBasePlugin } from "@repo/editor/headless/kits/tabs-base";
+import {
+  breadcrumbBasePlugin,
+  buttonBlockBasePlugin,
+  syncedBlockBasePlugin,
+  tocBasePlugin,
+  viewBlockBasePlugin,
+} from "@repo/editor/headless/kits/leaf-blocks-base";
 import { classNameElement, semanticLeaf } from "@repo/editor/kits/kit-utils";
-import { TagChipPlugin } from "@repo/editor/kits/tag-chip-kit";
 import { MentionInputElement } from "@repo/editor/mention/mention-input";
 import { HEADING_ELEMENTS, ParagraphElement } from "@repo/editor/nodes/basic-block-nodes";
 import { BlockquoteElement } from "@repo/editor/nodes/blockquote-node";
+import { BreadcrumbElement } from "@repo/editor/nodes/breadcrumb-node";
 import { CanvasElement } from "@repo/editor/nodes/canvas-node";
 import { ChartElement } from "@repo/editor/nodes/chart-node";
 import {
@@ -58,7 +70,7 @@ import { FileElement } from "@repo/editor/nodes/pdf-node";
 import { remoteMediaElement } from "@repo/editor/nodes/remote-media-node";
 import { TabGroupElement, TabPanelElement } from "@repo/editor/nodes/tab-nodes";
 import { TableElement } from "@repo/editor/nodes/table-node";
-import { TagChipLeaf } from "@repo/editor/nodes/tag-chip-node";
+import { TocBlockElement } from "@repo/editor/nodes/toc-block-node";
 import { ToggleElement } from "@repo/editor/nodes/toggle-node";
 import { SelectionToolbarKit } from "@repo/editor/selection-toolbar";
 import { SlashInputElement } from "@repo/editor/slash-menu";
@@ -103,10 +115,14 @@ const COMPONENTS: NodeComponents = {
   [chartBasePlugin.key]: ChartElement,
   [canvasBasePlugin.key]: CanvasElement,
   [htmlBasePlugin.key]: HtmlElement,
+  [tocBasePlugin.key]: TocBlockElement,
+  [breadcrumbBasePlugin.key]: BreadcrumbElement,
+  [viewBlockBasePlugin.key]: ViewBlockElement,
+  [syncedBlockBasePlugin.key]: SyncedBlockElement,
+  [buttonBlockBasePlugin.key]: ButtonBlockElement,
   [tabGroupBasePlugin.key]: TabGroupElement,
   [tabPanelBasePlugin.key]: TabPanelElement,
   [formulaInputBasePlugin.key]: FormulaInputElement,
-  [TagChipPlugin.key]: TagChipLeaf,
   [KEYS.slashInput]: SlashInputElement,
   [FindMatchPlugin.key]: FindMatchLeaf,
 };
@@ -128,6 +144,7 @@ const RENDERS = {
   [CursorOverlayPlugin.key]: { render: { afterEditable: () => <CursorOverlay /> } },
   [FindBarPlugin.key]: { render: { afterEditable: () => <FindBar /> } },
   [EmbedPromptPlugin.key]: { render: { afterEditable: EmbedPrompt } },
+  [ViewPromptPlugin.key]: { render: { afterEditable: ViewPrompt } },
 } satisfies Record<string, Partial<EditorPlatePlugin>>;
 
 const VIEW_PLUGINS = {

@@ -1,9 +1,9 @@
-import { fileKindOf } from "@repo/contract/items/item-kind";
-import type { LibraryBlock } from "@repo/contract/library/library-nodes";
+import { fileKindOf } from "@repo/contract/files/file-kind";
+import type { WorkspaceBlock } from "@repo/contract/workspace/workspace-nodes";
 import type { WikiReach, WikiTarget } from "@repo/editor/headless/markdown/remark-wiki-import";
 
-import type { FoundFile, ImportPorts } from "../headless/codec/item-markdown.ts";
-import type { LinkedItem } from "../headless/codec/read-blocks.ts";
+import type { FoundAsset, ImportPorts } from "../headless/codec/file-markdown.ts";
+import type { LinkedFile } from "../headless/codec/read-blocks.ts";
 import type { WritePorts, WrittenFile } from "../headless/codec/write-blocks.ts";
 
 export const CODEC_NOW = 1_780_004_800_000;
@@ -26,17 +26,17 @@ const fakeSha = (path: string) => {
   return hex.slice(0, 64);
 };
 
-interface PretendLibrary {
+interface PretendWorkspace {
   readonly importPorts: () => ImportPorts;
   readonly writePorts: () => WritePorts;
   readonly titles: ReadonlyMap<string, string>;
 }
 
-export const pretendLibrary = () => {
+export const pretendWorkspace = () => {
   const titles = new Map<string, string>();
   const paths = new Map<string, string>();
 
-  const fileAt = (path: string) => {
+  const assetAt = (path: string) => {
     const kind = fileKindOf(path);
 
     if (kind === null || path.includes("://") || !/\.[A-Za-z0-9]+$/u.test(path)) {
@@ -52,41 +52,41 @@ export const pretendLibrary = () => {
       path,
       place: path,
       sha,
-    } satisfies FoundFile | null;
+    } satisfies FoundAsset | null;
   };
 
   const wiki = (link: WikiTarget, embed: boolean) => {
     if (embed) {
-      const file = fileAt(link.target);
+      const asset = assetAt(link.target);
 
-      if (file !== null) {
-        return { kind: "file", url: file.path } satisfies WikiReach;
+      if (asset !== null) {
+        return { kind: "asset", url: asset.path } satisfies WikiReach;
       }
     }
 
-    const itemId = `item-${fakeSha(link.target).slice(0, 12)}`;
-    titles.set(itemId, link.target);
+    const fileId = `item-${fakeSha(link.target).slice(0, 12)}`;
+    titles.set(fileId, link.target);
 
-    return { itemId, kind: "item", title: link.target } satisfies WikiReach;
+    return { fileId, kind: "file", title: link.target } satisfies WikiReach;
   };
 
-  const item = (key: string) => {
+  const file = (key: string) => {
     const title = titles.get(key);
 
-    return (title === undefined ? null : { itemId: key, title }) satisfies LinkedItem | null;
+    return (title === undefined ? null : { fileId: key, title }) satisfies LinkedFile | null;
   };
 
   return {
     writePorts: () => ({
-      path: (file: WrittenFile) => paths.get(file.sha) ?? `assets/${file.sha}`,
-      target: (itemId: string) => titles.get(itemId) ?? null,
+      path: (asset: WrittenFile) => paths.get(asset.sha) ?? `assets/${asset.sha}`,
+      target: (fileId: string) => titles.get(fileId) ?? null,
     }),
     importPorts: () => {
       let blocks = 0;
 
       return {
-        file: fileAt,
-        item,
+        asset: assetAt,
+        file,
         newBlockId: () => {
           blocks += 1;
 
@@ -97,10 +97,10 @@ export const pretendLibrary = () => {
       };
     },
     titles,
-  } satisfies PretendLibrary;
+  } satisfies PretendWorkspace;
 };
 
-export const withoutId = (block: LibraryBlock) => {
+export const withoutId = (block: WorkspaceBlock) => {
   const { id: _id, ...content } = block;
 
   return content;

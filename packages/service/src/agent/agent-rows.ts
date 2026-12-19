@@ -1,5 +1,5 @@
-import { answer, reading, writing } from "../library/library-access.ts";
-import { writeLibrary } from "../library/library-store.ts";
+import { answer, reading, writing } from "../workspace/workspace-access.ts";
+import { writeWorkspace } from "../workspace/workspace-store.ts";
 import { readFilingRules, rulesSchema, writeFilingRules } from "./agent-preference.ts";
 import {
   agentStatus,
@@ -9,62 +9,53 @@ import {
   setAgentEnabled,
 } from "./agent-sessions.ts";
 import { listThreads } from "./agent-threads.ts";
-import { modelKeyAnswerSchema, heldKeyHint, writeModelKey } from "./model-key.ts";
 import { followThread } from "./relay.ts";
 import { deploymentAgentRuntime } from "./runtime.ts";
 
 export const agentReadRows = {
   events: reading.agent.events.handler(
     async ({ context, input, lastEventId, signal }) =>
-      await followThread(deploymentAgentRuntime(), context.library.accountId, input.threadId, {
+      await followThread(deploymentAgentRuntime(), context.workspace.accountId, input.threadId, {
         lastEventId,
         signal,
       }),
   ),
   list: reading.agent.list.handler(
-    async ({ context, input }) => await listThreads(context.library.accountId, input),
-  ),
-  modelKey: reading.agent.modelKey.handler(
-    async ({ context }) => await heldKeyHint(context.library.accountId),
+    async ({ context, input }) => await listThreads(context.workspace.accountId, input),
   ),
   rules: reading.agent.rules.handler(async ({ context }) => ({
-    rules: await readFilingRules(context.library.accountId),
+    rules: await readFilingRules(context.workspace.accountId),
   })),
   status: reading.agent.status.handler(
-    async ({ context }) => await agentStatus(context.library.accountId, Date.now()),
+    async ({ context }) => await agentStatus(context.workspace.accountId, Date.now()),
   ),
 };
 
 export const agentWriteRows = {
   cancel: writing.agent.cancel.handler(
     async ({ context, input }) =>
-      await cancelAgentTurn(deploymentAgentRuntime(), context.library.accountId, input.threadId),
+      await cancelAgentTurn(deploymentAgentRuntime(), context.workspace.accountId, input.threadId),
   ),
   delete: writing.agent.delete.handler(
     async ({ context, input }) =>
-      await deleteAgentThread(deploymentAgentRuntime(), context.library.accountId, input.threadId),
+      await deleteAgentThread(
+        deploymentAgentRuntime(),
+        context.workspace.accountId,
+        input.threadId,
+      ),
   ),
   send: writing.agent.send.handler(
     async ({ context, input }) =>
-      await sendToAgent(deploymentAgentRuntime(), context.library.accountId, input),
+      await sendToAgent(deploymentAgentRuntime(), context.workspace.accountId, input),
   ),
   setEnabled: writing.agent.setEnabled.handler(
     async ({ context, input }) =>
-      await setAgentEnabled(deploymentAgentRuntime(), context.library, input),
-  ),
-  setModelKey: writing.agent.setModelKey.handler(async ({ context, input }) =>
-    answer(
-      await writeLibrary(
-        context.library,
-        { answer: modelKeyAnswerSchema, opId: input.opId },
-        async (scope) => await writeModelKey(scope, input.key),
-      ),
-    ),
+      await setAgentEnabled(deploymentAgentRuntime(), context.workspace, input),
   ),
   setRules: writing.agent.setRules.handler(async ({ context, input }) =>
     answer(
-      await writeLibrary(
-        context.library,
+      await writeWorkspace(
+        context.workspace,
         { answer: rulesSchema, opId: input.opId },
         async (scope) => await writeFilingRules(scope, input.rules),
       ),
