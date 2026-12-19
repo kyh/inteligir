@@ -33,7 +33,7 @@ import { sweepFiles, sweptAnswerSchema } from "../workspace/workspace-sweeps.ts"
 import { undoTurns } from "../workspace/workspace-undo.ts";
 import { landedSchema, landFields, landPropertyOps } from "../workspace/workspace-writes.ts";
 import { removeProperty, saveProperty } from "../workspace/workspace-properties.ts";
-import { removeView, saveView } from "../workspace/saved-views.ts";
+import { removeView, saveView } from "../workspace/workspace-views.ts";
 
 const ids = z.array(z.string());
 const changedSchema = z.object({ addressHeld: ids, changed: ids, missing: ids });

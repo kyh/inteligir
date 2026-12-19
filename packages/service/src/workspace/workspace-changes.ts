@@ -5,7 +5,7 @@ import { file, purgedFile } from "@repo/db/workspace-schema";
 import { and, asc, eq, gt, inArray } from "drizzle-orm";
 import type { z } from "zod";
 
-import { savedViews } from "./saved-views.ts";
+import { savedViews } from "./workspace-views.ts";
 
 type WorkspaceMoved = z.infer<typeof workspaceMovedSchema>;
 

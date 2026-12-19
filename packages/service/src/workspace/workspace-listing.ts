@@ -16,6 +16,7 @@ import type {
 } from "@repo/contract/workspace/workspace-index";
 import type { listingPageInputSchema, sweptSchema } from "@repo/contract/workspace/workspace-wire";
 import { compareText } from "@repo/contract/workspace/order-key";
+import { VIEW_ROWS_MAX } from "@repo/contract/workspace/views";
 import { db as pool } from "@repo/db/drizzle-client";
 import type { DbExecutor, Tx } from "@repo/db/drizzle-client";
 import { SITE_OF_KEY } from "@repo/contract/workspace/listing-filter";
@@ -415,3 +416,19 @@ export const listingTitles = async (db: DbExecutor, accountId: string) => ({
     .where(and(eq(file.accountId, accountId), isNull(file.deletedAt), notContainer))
     .orderBy(...BROWSE_ORDER.title),
 });
+
+/** The files a view looks over: a folder's own, or every live file for a smart folder. */
+export const viewRows = async (
+  db: DbExecutor,
+  accountId: string,
+  source: { readonly kind: "all" } | { readonly kind: "folder"; readonly folderId: string },
+) => {
+  const page = await listingFiles(db, accountId, {
+    ...scopeFilter(source.kind === "all" ? source : { kind: "parent", parentId: source.folderId }),
+    limit: VIEW_ROWS_MAX,
+    offset: 0,
+    order: { by: "saved" },
+  });
+
+  return { files: page.files.map((row) => listedFile(row)), truncated: page.next !== null };
+};

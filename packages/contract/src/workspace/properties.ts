@@ -136,7 +136,7 @@ const valueSchemas = {
   url: z.string().max(FILE_FIELD_CAPS.url).refine(isWebUrl, { error: "is not a web address" }),
 } satisfies Record<PropertyType, z.ZodType>;
 
-const defNamed = (defs: readonly PropertyDef[], name: string) =>
+export const defNamed = (defs: readonly PropertyDef[], name: string) =>
   defs.find((def) => def.name.toLowerCase() === name.toLowerCase()) ?? null;
 
 const NUMERIC = z.coerce.number();

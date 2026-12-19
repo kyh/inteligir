@@ -1,5 +1,6 @@
 import type { WorkspaceScope } from "@repo/contract/workspace-scope";
-import type { SavedView } from "@repo/contract/workspace/saved-views";
+import { viewsOf } from "@repo/contract/workspace/views";
+import type { View } from "@repo/contract/workspace/views";
 import { CommandShortcut } from "@repo/ui/components/command";
 import {
   SidebarContent,
@@ -104,19 +105,20 @@ const ScopeLink = ({ target, scope, openFile, ...props }: ScopeLinkProps) => {
   );
 };
 
-const ViewRows = ({ views }: { readonly views: readonly SavedView[] }) => {
+const ViewRows = ({ views }: { readonly views: readonly View[] }) => {
   const commands = useWorkspaceCommands();
   const address = useWorkspaceAddress();
+  const smart = viewsOf(views, { kind: "all" });
 
-  if (views.length === 0) {
+  if (smart.length === 0) {
     return null;
   }
 
   return (
     <SidebarGroup>
-      <SidebarGroupLabel>Views</SidebarGroupLabel>
-      <SidebarMenu aria-label="Views">
-        {views.map((view) => (
+      <SidebarGroupLabel>Smart folders</SidebarGroupLabel>
+      <SidebarMenu aria-label="Smart folders">
+        {smart.map((view) => (
           <SidebarMenuItem key={view.id}>
             <SidebarMenuButton
               icon={FilterIcon}

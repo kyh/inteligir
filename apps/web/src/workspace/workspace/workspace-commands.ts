@@ -17,8 +17,8 @@ import { targetCount } from "./workspace-selection.ts";
 import type { Target } from "./workspace-selection.ts";
 import type { WorkspaceVerbs } from "./workspace-verbs.ts";
 import { newId } from "../cloud/new-id.ts";
-import type { SavedView } from "@repo/contract/workspace/saved-views";
-import { isFiltered, siteKeyOf } from "@repo/contract/workspace/listing-filter";
+import type { View } from "@repo/contract/workspace/views";
+import { siteKeyOf } from "@repo/contract/workspace/listing-filter";
 import type { ListingFilter } from "@repo/contract/workspace/listing-filter";
 import type { PropertyOp } from "@repo/contract/workspace/field-ops";
 
@@ -244,19 +244,36 @@ export const workspaceCommands = ({ goes, queryClient, verbs, wire, frame }: Com
         return;
       }
 
-      const view: SavedView = { id: newId(), name, scope };
+      const rules: View["filter"]["rules"] = [];
 
       if (kind !== null) {
-        view.kinds = [kind];
+        rules.push({ on: { field: "kind" }, op: "is", value: kind });
       }
 
       if (words !== null) {
-        view.words = words;
+        rules.push({ on: { field: "title" }, op: "contains", value: words });
       }
 
-      if (isFiltered(filter)) {
-        view.filter = filter;
+      if (filter.savedWithin !== undefined) {
+        rules.push({
+          on: { field: "saved" },
+          op: "on_or_after",
+          value: filter.savedWithin === "day" ? "today" : `one_${filter.savedWithin}_ago`,
+        });
       }
+
+      const view: View = {
+        chart: null,
+        columns: [],
+        dateBy: null,
+        filter: { match: "all", rules },
+        groupBy: null,
+        id: newId(),
+        layout: "table",
+        name,
+        sorts: [],
+        source: scope.kind === "all" ? scope : { folderId: scope.parentId, kind: "folder" },
+      };
 
       verbs.saveView(view);
     }),

@@ -3,7 +3,7 @@ import type { FileKind } from "@repo/contract/files/file-kind";
 import { WORKSPACE_PAGE_PATH } from "@repo/contract/workspace-page";
 import { workspaceScopeSchema, listedScope } from "@repo/contract/workspace-scope";
 import type { WorkspaceScope } from "@repo/contract/workspace-scope";
-import type { SavedView } from "@repo/contract/workspace/saved-views";
+import type { View } from "@repo/contract/workspace/views";
 import { SAVED_WITHIN, siteSchema } from "@repo/contract/workspace/listing-filter";
 import type { ListingFilter } from "@repo/contract/workspace/listing-filter";
 import { z } from "zod";
@@ -18,6 +18,8 @@ export interface WorkspaceAddress {
   readonly words: string | null;
   readonly filter: ListingFilter;
   readonly settings: boolean;
+  // The view drawn over the scope's files: a folder's tab or a smart folder.
+  readonly view: string | null;
 }
 
 const fileId = z.uuid();
@@ -69,6 +71,7 @@ export const parseWorkspaceAddress = (pathname: string, search: URLSearchParams)
   const file = search.get("file");
   const find = search.get("find");
   const words = search.get("q")?.trim() ?? "";
+  const view = search.get("view");
 
   return {
     filter: filterOf(search),
@@ -77,6 +80,7 @@ export const parseWorkspaceAddress = (pathname: string, search: URLSearchParams)
     openFile: fileId.safeParse(file).success ? file : null,
     scope: scopeOf(search),
     settings: pathname === SETTINGS_PATH,
+    view: fileId.safeParse(view).success ? view : null,
     words: words === "" ? null : words,
   } satisfies WorkspaceAddress;
 };
@@ -109,15 +113,16 @@ export const scopeAddress = (scope: WorkspaceScope) =>
     openFile: null,
     scope,
     settings: false,
+    view: null,
     words: null,
   }) satisfies WorkspaceAddress;
 
-export const viewAddress = (view: SavedView) =>
+export const viewAddress = (view: View) =>
   ({
-    ...scopeAddress(view.scope),
-    filter: view.filter ?? {},
-    kind: view.kinds?.[0] ?? null,
-    words: view.words ?? null,
+    ...scopeAddress(
+      view.source.kind === "all" ? view.source : { kind: "parent", parentId: view.source.folderId },
+    ),
+    view: view.id,
   }) satisfies WorkspaceAddress;
 
 export const workspaceHref = (address: WorkspaceAddress) => {
@@ -139,6 +144,10 @@ export const workspaceHref = (address: WorkspaceAddress) => {
     search.set("site", address.filter.site);
   }
 
+  if (address.view !== null) {
+    search.set("view", address.view);
+  }
+
   if (address.openFile !== null) {
     search.set("file", address.openFile);
   }
@@ -158,6 +167,5 @@ export const shownScope = (
   listed: { readonly containers: readonly { readonly id: string }[] } | undefined,
 ) => (listed === undefined ? addressed : listedScope(addressed, listed.containers));
 
-export const isViewAt = (view: SavedView, address: WorkspaceAddress) =>
-  address.openFile === null &&
-  workspaceHref(viewAddress(view)) === workspaceHref({ ...address, find: null });
+export const isViewAt = (view: View, address: WorkspaceAddress) =>
+  address.openFile === null && address.view === view.id;

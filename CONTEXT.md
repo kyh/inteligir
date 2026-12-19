@@ -202,6 +202,11 @@ frontmatter, which an import reads into the file's fields once
 (`@repo/editor/headless/codec/file-fields`): a file has no frontmatter of
 its own.
 
+**view** — a saved look at files (`@repo/contract/workspace/views`): a folder's tab, or a
+**smart folder** over every file, with a layout (table, board, list, gallery, calendar,
+timeline, chart), a filter of rules, sorts, a grouping and columns. `runView` computes it on the
+device over the rows `views.rows` sends.
+
 **property definition** — a property name's type and options, one per name
 across the workspace, held in `workspace_state.properties`
 (`@repo/contract/workspace/properties`). A write types each value by its

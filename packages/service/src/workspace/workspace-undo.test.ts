@@ -226,14 +226,14 @@ dbSuite("Undo of what the agent changes beyond files", () => {
     await workspace.agent.setRules({ rules: "Mine." });
 
     const { id: kept } = await workspace.views.save({
-      view: { name: "Kept", scope: { kind: "all" } },
+      view: { layout: "table", name: "Kept", source: { kind: "all" } },
     });
 
     const threadId = randomUUID();
     const turn = turnOf(accountId, threadId, 1);
 
     const { id: made } = await turn.workspace.views.save({
-      view: { name: "Made", scope: { kind: "all" } },
+      view: { layout: "table", name: "Made", source: { kind: "all" } },
     });
 
     await turn.workspace.views.remove({ id: kept });

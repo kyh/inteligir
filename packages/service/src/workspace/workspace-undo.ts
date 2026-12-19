@@ -1,7 +1,7 @@
 import { workspaceFileFieldsSchema } from "@repo/contract/workspace/workspace-file";
 import { bodyBlockSchema, BULK_FILES_MAX } from "@repo/contract/workspace/workspace-wire";
 import type { DbExecutor } from "@repo/db/drizzle-client";
-import { savedViewsSchema } from "@repo/contract/workspace/saved-views";
+import { viewsSchema } from "@repo/contract/workspace/views";
 import {
   changeSet,
   changeSetBody,
@@ -29,7 +29,7 @@ import type { StoredFile } from "./workspace-rows.ts";
 import { writeWorkspace } from "./workspace-store.ts";
 import type { WorkspaceWriter, WriteScope } from "./workspace-store.ts";
 import { revertChangeSets } from "./revert-change.ts";
-import { savedViews, VIEWS_STATE, writeViews } from "./saved-views.ts";
+import { savedViews, VIEWS_STATE, writeViews } from "./workspace-views.ts";
 import { PROPERTIES_STATE, propertiesState } from "./workspace-properties.ts";
 import type { BodyEntry, HeldEntry } from "./revert-change.ts";
 import { anyOf } from "./set-sql.ts";
@@ -288,7 +288,7 @@ const SET_STATES = {
       return z.json().parse(views);
     },
     write: async (scope, _key, value) => {
-      await writeViews(scope, savedViewsSchema.parse(value));
+      await writeViews(scope, viewsSchema.parse(value));
     },
   },
 } satisfies Record<string, SetState>;

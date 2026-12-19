@@ -180,11 +180,21 @@ dbSuite("the agent reaches what the workspace's screens do", () => {
 
     const saved = z.object({ id: z.string() }).parse(
       await run("save_view", {
-        view: { filter: { savedWithin: "week" }, name: "This week", scope: { kind: "all" } },
+        view: {
+          filter: {
+            match: "all",
+            rules: [{ on: { field: "saved" }, op: "on_or_after", value: "one_week_ago" }],
+          },
+          layout: "table",
+          name: "This week",
+          source: { kind: "all" },
+        },
       }),
     );
 
-    await run("save_view", { view: { id: saved.id, name: "Inbox", scope: { kind: "all" } } });
+    await run("save_view", {
+      view: { id: saved.id, layout: "board", name: "Inbox", source: { kind: "all" } },
+    });
 
     const viewsOf = async () =>
       z

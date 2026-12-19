@@ -1,7 +1,7 @@
 import { FILE_KINDS } from "@repo/contract/files/file-kind";
 import type { BodyBlock, BodyDigest, FileCard } from "@repo/contract/workspace/derive-file";
 import type { WorkspaceFileFields } from "@repo/contract/workspace/workspace-file";
-import type { SavedView } from "@repo/contract/workspace/saved-views";
+import type { View } from "@repo/contract/workspace/views";
 import type { PropertyDef } from "@repo/contract/workspace/properties";
 import { sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
@@ -53,7 +53,7 @@ export const workspaceState = pgTable.withRLS("workspace_state", {
   properties: jsonb("properties").$type<PropertyDef[]>().default([]).notNull(),
   // The seq of the last change to the workspace's views or property definitions.
   schemaSeq: ms("schema_seq").default(0).notNull(),
-  views: jsonb("views").$type<SavedView[]>().default([]).notNull(),
+  views: jsonb("views").$type<View[]>().default([]).notNull(),
 });
 
 export const file = pgTable.withRLS(

@@ -71,6 +71,7 @@ const commandsAt = async (
       openFile: null,
       scope: { kind: "all" },
       settings: false,
+      view: null,
       words: null,
       ...place,
     }),

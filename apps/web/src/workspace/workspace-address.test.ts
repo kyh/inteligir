@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
+import { viewSchema } from "@repo/contract/workspace/views";
 import {
   isViewAt,
   workspaceHref,
@@ -10,6 +11,7 @@ import {
 } from "./workspace-address.ts";
 
 const FOLDER = "01a0f4c2-c400-78d9-a955-7935ec13d6d5";
+const VIEW = "01a0f4c2-c400-78d9-a955-7935ec13d6d6";
 
 const scopeAt = (search: string) =>
   parseWorkspaceAddress("/workspace", new URLSearchParams(search)).scope;
@@ -54,19 +56,22 @@ describe("the tab's address", () => {
     );
   });
 
-  it("opens a saved view at its address, and lights it there alone", () => {
-    const view = {
-      id: FOLDER,
-      kinds: ["pdf" as const],
+  it("opens a view at its folder's address, and lights it there alone", () => {
+    const view = viewSchema.parse({
+      id: VIEW,
+      layout: "board",
       name: "Grid papers",
-      scope: { kind: "parent" as const, parentId: FOLDER },
-      words: "grid",
-    };
+      source: { folderId: FOLDER, kind: "folder" },
+    });
 
     const at = viewAddress(view);
-    assert.strictEqual(workspaceHref(at), `/workspace?folder=${FOLDER}&kind=pdf&q=grid`);
+    assert.strictEqual(workspaceHref(at), `/workspace?folder=${FOLDER}&view=${VIEW}`);
+    assert.deepStrictEqual(
+      parseWorkspaceAddress("/workspace", new URLSearchParams(`folder=${FOLDER}&view=${VIEW}`)),
+      at,
+    );
     assert.strictEqual(isViewAt(view, at), true);
-    assert.strictEqual(isViewAt(view, { ...at, words: null }), false);
+    assert.strictEqual(isViewAt(view, { ...at, view: null }), false);
     assert.strictEqual(isViewAt(view, { ...at, openFile: FOLDER }), false);
   });
 });

@@ -236,15 +236,15 @@ export const workspaceTools = {
     remove: views.remove.meta(
       tagTool(
         "delete_view",
-        "Delete a saved view",
-        "Deletes a saved view. The files it showed stay as they are.",
+        "Delete a view",
+        "Deletes a view: a folder's tab or a smart folder. The files it showed stay as they are.",
       ),
     ),
     save: views.save.meta(
       tagTool(
         "save_view",
         "Save a view",
-        "Saves a named view in the sidebar: a scope (everything or a folder), with optional kinds, search words and filters for site, and saved within a day, week, month or year. Given a saved view's id, it replaces that view.",
+        "Saves a view: a tab on a folder, or a smart folder in the sidebar over every file. It shows the files its filter keeps, sorted and grouped, as a table, board, list, gallery, calendar, timeline or chart. Given a view's id, it replaces that view.",
       ),
     ),
   },

@@ -6,7 +6,7 @@ import type { BodyBlock } from "../workspace/derive-file.ts";
 import { FILE_FIELD_CAPS } from "../files/file-field-caps.ts";
 import { newIdSchema } from "../workspace/workspace-wire.ts";
 import type { WorkspaceBlock } from "../workspace/workspace-nodes.ts";
-import type { SavedView } from "../workspace/saved-views.ts";
+import type { View } from "../workspace/views.ts";
 import type { V1Client } from "../rpc/v1-contract.ts";
 import { isOrpcError } from "../rpc/v1-errors.ts";
 import { NEW_LIST } from "../workspace/list-settings.ts";
@@ -59,6 +59,21 @@ const refusalOf = async (call: Promise<unknown>) => {
 
   throw new Error("the call landed what the test expected it to refuse");
 };
+
+const viewOf = (at: number, name: string, extra: Partial<View> = {}) =>
+  ({
+    chart: null,
+    columns: [],
+    dateBy: null,
+    filter: { match: "all", rules: [] },
+    groupBy: null,
+    id: idOf(at),
+    layout: "table",
+    name,
+    sorts: [],
+    source: { kind: "all" },
+    ...extra,
+  }) satisfies View;
 
 const codeOf = async (call: Promise<unknown>) => {
   const { code } = await refusalOf(call);
@@ -772,56 +787,89 @@ export const cellConformance = (withHost: WithHost) => {
     });
   });
 
-  describe("a cell's saved views", () => {
+  describe("a cell's views", () => {
     it("keeps views by name, a save of one id replacing it, a remove dropping it, and each tells a device the tree moved", async () => {
       await withLaptop(async ({ workspace }) => {
         const { head } = await workspace.changes({});
 
-        const reading: SavedView = {
-          id: idOf(901),
-          name: "Reading",
-          scope: { kind: "all" },
-          words: "essay",
-        };
+        const reading = viewOf(901, "Reading", {
+          filter: {
+            match: "all",
+            rules: [{ on: { property: "Status" }, op: "is", value: "Reading" }],
+          },
+        });
 
-        const pdfs: SavedView = {
-          id: idOf(902),
-          kinds: ["pdf"],
-          name: "Papers",
-          scope: { kind: "all" },
-        };
+        const papers = viewOf(902, "Papers", { layout: "gallery" });
 
         await workspace.views.save({ view: reading });
-        await workspace.views.save({ view: pdfs });
+        await workspace.views.save({ view: papers });
         const saved = await workspace.listing.scopes();
-        assert.deepStrictEqual(saved.views, [pdfs, reading]);
+        assert.deepStrictEqual(saved.views, [papers, reading]);
         assert.partialDeepStrictEqual(await workspace.changes({ after: head }), {
           moved: { tree: true },
         });
 
-        const renamed: SavedView = { ...reading, name: "Essays" };
+        const renamed: View = { ...reading, name: "Essays" };
         await workspace.views.save({ view: renamed });
-        await workspace.views.remove({ id: pdfs.id });
+        await workspace.views.remove({ id: papers.id });
         const left = await workspace.listing.scopes();
         assert.deepStrictEqual(left.views, [renamed]);
       });
     });
 
-    it("refuses a view past fifty", async () => {
-      await withLaptop(async ({ workspace }) => {
-        for (let at = 0; at < 50; at += 1) {
-          await workspace.views.save({
-            view: { id: idOf(1000 + at), name: `View ${String(at)}`, scope: { kind: "all" } },
-          });
-        }
+    it("keeps a folder's view only on a live folder, and sends a view the files it looks over", async () => {
+      await withLaptop(async ({ workspace, newId, note }) => {
+        const folder = newId();
+        await workspace.files.create({
+          blocks: [],
+          id: folder,
+          kind: "folder",
+          parentId: null,
+          savedAt: 1,
+          title: "Projects",
+        });
+        const inside = newId();
+        await workspace.files.create({
+          blocks: [],
+          id: inside,
+          kind: "md",
+          parentId: folder,
+          savedAt: 2,
+          title: "Plan",
+        });
+        const outside = await note(["Loose."]);
+
+        const tab = viewOf(903, "Board", { source: { folderId: folder, kind: "folder" } });
+        await workspace.views.save({ view: tab });
+
+        const rows = await workspace.views.rows({ source: tab.source });
+        assert.deepStrictEqual(
+          rows.files.map(({ id }) => id),
+          [inside],
+        );
+        assert.strictEqual(rows.truncated, false);
+
+        const every = await workspace.views.rows({ source: { kind: "all" } });
+        assert.deepStrictEqual(
+          new Set(every.files.map(({ id }) => id)),
+          new Set([inside, outside]),
+        );
 
         assert.strictEqual(
           await codeOf(
             workspace.views.save({
-              view: { id: idOf(2000), name: "One more", scope: { kind: "all" } },
+              view: viewOf(904, "Nowhere", { source: { folderId: outside, kind: "folder" } }),
             }),
           ),
-          "PAYLOAD_TOO_LARGE",
+          "CONFLICT",
+        );
+        assert.strictEqual(
+          await codeOf(
+            workspace.views.save({
+              view: viewOf(905, "Gone", { source: { folderId: newId(), kind: "folder" } }),
+            }),
+          ),
+          "NOT_FOUND",
         );
       });
     });

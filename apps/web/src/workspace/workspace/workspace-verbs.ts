@@ -2,7 +2,7 @@ import type { InferClientInputs } from "@orpc/client";
 import type { PropertyOp } from "@repo/contract/workspace/field-ops";
 import type { ListSettings } from "@repo/contract/workspace/workspace-file";
 import { BULK_FILES_MAX } from "@repo/contract/workspace/workspace-wire";
-import type { SavedView } from "@repo/contract/workspace/saved-views";
+import type { View } from "@repo/contract/workspace/views";
 import type { V1Client } from "@repo/contract/rpc/v1-contract";
 import { toast } from "@repo/ui/lib/toast";
 import { plural } from "@repo/ui/lib/plural";
@@ -260,7 +260,7 @@ export const useWorkspaceVerbs = () => {
     setProperty: async (fileId: string, op: PropertyOp) => {
       await writeFields.mutateAsync({ fileId, opId: newId(), ops: [op] });
     },
-    saveView: (view: SavedView) => {
+    saveView: (view: View) => {
       saveView.mutate({ opId: newId(), view });
     },
     renameFolder: (parentId: string, name: string) => {

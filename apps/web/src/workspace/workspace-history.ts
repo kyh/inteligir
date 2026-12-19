@@ -1,7 +1,7 @@
 import type { FileKind } from "@repo/contract/files/file-kind";
 import type { WorkspaceScope } from "@repo/contract/workspace-scope";
 import type { ListingFilter } from "@repo/contract/workspace/listing-filter";
-import type { SavedView } from "@repo/contract/workspace/saved-views";
+import type { View } from "@repo/contract/workspace/views";
 import { useSyncExternalStore } from "react";
 import { z } from "zod";
 
@@ -306,7 +306,7 @@ export const workspaceGoes = {
   showScope: (scope: WorkspaceScope) => {
     void go(scopeAddress(scope));
   },
-  showView: (view: SavedView) => {
+  showView: (view: View) => {
     void go(viewAddress(view));
   },
   showWords: (words: string | null, scope?: WorkspaceScope) => {

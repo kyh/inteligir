@@ -56,6 +56,7 @@ const install = (
       openFile,
       scope: { kind: "all" },
       settings: false,
+      view: null,
       words: null,
     }),
     openFile: mock.fn<WorkspaceGoes["openFile"]>(),

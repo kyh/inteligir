@@ -15,7 +15,7 @@ import { FILE_FIELD_CAPS } from "../files/file-field-caps.ts";
 import { storableBlockSchema } from "../workspace/workspace-nodes.ts";
 import { siteSchema } from "../workspace/listing-filter.ts";
 import { listingSortSchema } from "../workspace/listing-sort.ts";
-import { savedViewSchema, savedViewsSchema } from "../workspace/saved-views.ts";
+import { viewSchema, viewSourceSchema, viewsSchema } from "../workspace/views.ts";
 import { propertyDefSchema, propertyDefsSchema } from "../workspace/properties.ts";
 import {
   routineInputSchema,
@@ -627,7 +627,7 @@ const listingContract = {
       deleted: count,
       containers: z.array(containerCountSchema),
       total: count,
-      views: savedViewsSchema,
+      views: viewsSchema,
     }),
   ),
 
@@ -646,7 +646,7 @@ const organizeContract = {
   outline: signedBase.output(
     z.object({
       containers: z.array(containerCountSchema),
-      views: savedViewsSchema,
+      views: viewsSchema,
     }),
   ),
 
@@ -893,31 +893,35 @@ const propertiesContract = {
     .output(z.object({ seq: seqSchema })),
 };
 
+const VIEW_FORM = `A view: its name; source {"kind": "folder", "folderId": ...} for a folder's tab, or {"kind": "all"} for a smart folder over every file; layout (table, board, list, gallery, calendar, timeline or chart); and optionally filter {"match": "all" or "any", "rules": [{"on", "op", "value"}]}, sorts [{"on", "direction": "asc" or "desc"}], groupBy, columns (what shows, in order), dateBy (the date property a calendar or timeline places files by) and chart {"kind": bar, line or donut, "value": {"kind": "count"} or {"kind": "sum" or "average", "property"}} (a chart's bars are its groups). A field ("on", groupBy, a column) is {"property": name} or {"field": "title", "kind", "saved" or "edited"}. Ops: is, is_not, contains, not_contains, starts_with, ends_with, greater_than, less_than, before, after, on_or_before, on_or_after, is_empty, is_not_empty; a date's value is a day (YYYY-MM-DD) or today, tomorrow, yesterday, one_week_ago, one_week_from_now, one_month_ago, one_month_from_now, one_year_ago.`;
+
 const viewsContract = {
   remove: signedBase
     .input(
       z.strictObject({
-        id: idSchema.describe("The saved view's id, as list_folders gave it."),
+        id: idSchema.describe("The view's id, as list_folders gave it."),
         opId,
       }),
     )
     .output(z.object({ seq: seqSchema })),
 
-  save: sizeLimited
+  rows: signedBase
+    .input(z.strictObject({ source: viewSourceSchema }))
+    .output(z.object({ files: z.array(listedFileSchema), truncated: z.boolean() })),
+
+  save: fileChange
     .input(
       z.strictObject({
         opId,
-        view: savedViewSchema
+        view: viewSchema
           .extend({
-            id: savedViewSchema.shape.id
+            id: viewSchema.shape.id
               .optional()
               .describe(
-                "The id of a saved view to replace, as list_folders gave it; omit it to save a new one.",
+                "The id of a view to replace, as list_folders gave it; omit it to save a new one.",
               ),
           })
-          .describe(
-            `The view: its name; scope, one of {"kind": "all"} or {"kind": "parent", "parentId": ...}; and optionally kinds, words to search for, and filter {"site", "savedWithin" (day, week, month or year)}.`,
-          ),
+          .describe(VIEW_FORM),
       }),
     )
     .output(z.object({ id: idSchema, seq: seqSchema })),

@@ -21,7 +21,7 @@ import { searchHits } from "../search/search-sql.ts";
 import { listingFiles, listingScopes } from "./workspace-listing.ts";
 import { readFileWhole } from "./workspace-rows.ts";
 import { liveAttachmentsOf } from "./workspace-attachments.ts";
-import { savedViews } from "./saved-views.ts";
+import { savedViews } from "./workspace-views.ts";
 import type { StoredFile } from "./workspace-rows.ts";
 
 type FileSummary = z.infer<typeof fileSummarySchema>;

@@ -5,7 +5,7 @@ import { RPCLink } from "@orpc/client/fetch";
 import { implement, ORPCError, withEventMeta } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
 import { V1_BLOBS_PATH } from "../workspace/workspace-blobs.ts";
-import { viewsWith, viewsWithout } from "../workspace/saved-views.ts";
+import { VIEW_ROWS_MAX, viewsWith, viewsWithout } from "../workspace/views.ts";
 import {
   holdsProperty,
   propertyRemoved,
@@ -14,7 +14,7 @@ import {
   wrongTypeMessage,
 } from "../workspace/properties.ts";
 import type { PropertyDef } from "../workspace/properties.ts";
-import type { SavedView } from "../workspace/saved-views.ts";
+import type { View } from "../workspace/views.ts";
 import type { AgentEvent } from "../workspace/agent-events.ts";
 import type { BodySynced, listedFileSchema, LiveNotices } from "../workspace/workspace-wire.ts";
 import type { BodyDocs } from "../workspace/body-docs.ts";
@@ -76,6 +76,7 @@ import {
   fileSummary,
   WorkspaceIndex,
   listedFile,
+  scopeFilter,
   listingPageOf,
   sweptIds,
 } from "../workspace/workspace-index.ts";
@@ -174,7 +175,7 @@ interface FakeCellOptions {
 export const createFakeCell = ({ docs, notices = false }: FakeCellOptions = {}) => {
   let head = 0;
   let signedOut = false;
-  let views: SavedView[] = [];
+  let views: View[] = [];
   let properties: readonly PropertyDef[] = [];
   let schemaSeq = 0;
   const files = new Map<string, CellFile>();
@@ -1086,9 +1087,39 @@ export const createFakeCell = ({ docs, notices = false }: FakeCellOptions = {}) 
             return { seq: head };
           }),
         ),
+        rows: os.workspace.views.rows.handler(({ input }) => {
+          const page = listing().files({
+            ...scopeFilter(
+              input.source.kind === "all"
+                ? input.source
+                : { kind: "parent", parentId: input.source.folderId },
+            ),
+            limit: VIEW_ROWS_MAX,
+            offset: 0,
+            order: { by: "saved" },
+          });
+
+          return {
+            files: page.files.map((row) => listedFile(row)),
+            truncated: page.next !== null,
+          };
+        }),
         save: os.workspace.views.save.handler(({ input }) =>
           once(input.opId, savedViewAnswerSchema, () => {
             const view = { ...input.view, id: input.view.id ?? mintId() };
+
+            if (view.source.kind === "folder") {
+              const folder = files.get(view.source.folderId);
+
+              if (folder === undefined || folder.fields.deletedAt !== null) {
+                throw new NotFoundError();
+              }
+
+              if (folder.fields.kind !== "folder") {
+                throw new ConflictError();
+              }
+            }
+
             const next = viewsWith(views, view);
 
             if (next === null) {

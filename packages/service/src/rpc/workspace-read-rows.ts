@@ -15,8 +15,9 @@ import {
   listingTitles,
   readWorkspace,
   relatedFiles,
+  viewRows,
 } from "../workspace/workspace-listing.ts";
-import { savedViews } from "../workspace/saved-views.ts";
+import { savedViews } from "../workspace/workspace-views.ts";
 import { propertyDefs } from "../workspace/workspace-properties.ts";
 import {
   workspaceOutline,
@@ -144,6 +145,14 @@ export const workspaceReadRows = {
         async (tx) => await propertyDefs(tx, context.workspace.accountId),
       ),
     })),
+  },
+  views: {
+    rows: reading.views.rows.handler(
+      async ({ context, input }) =>
+        await readWorkspace(
+          async (tx) => await viewRows(tx, context.workspace.accountId, input.source),
+        ),
+    ),
   },
   search: reading.search.handler(
     async ({ context, input }) =>

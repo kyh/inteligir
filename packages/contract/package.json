@@ -49,7 +49,7 @@
     "./workspace/order-key": "./src/workspace/order-key.ts",
     "./workspace/properties": "./src/workspace/properties.ts",
     "./workspace/routines": "./src/workspace/routines.ts",
-    "./workspace/saved-views": "./src/workspace/saved-views.ts",
+    "./workspace/views": "./src/workspace/views.ts",
     "./workspace/uuid-v7": "./src/workspace/uuid-v7.ts",
     "./needs-connection": "./src/needs-connection.ts",
     "./origin": "./src/cloud-origin.ts",

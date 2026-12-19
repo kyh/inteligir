@@ -6,6 +6,7 @@ What changed in Inteligir (the Mac app, the iPhone app, the browser extension an
 
 ### Changed
 
+- **Saved views are now smart folders.** A view keeps a layout, rules, sorts and grouping over a folder or over every file; the ones over every file show in the sidebar under Smart folders. Saved views you had are gone: save them again from Save view. The agent's and connector's `save_view` takes the new shape.
 - **A property has one type across the workspace.** The first value set under a name types it (a date, a number, a checkbox, a link, a list of options or text), and later values are read as that type: `3` set on a number reads as 3, and a value that can't be read as the type is refused with a message that says so. A select's options belong to its name everywhere, and a new option you type joins them. The agent and the connector can list, add, rename, retype and delete properties with `list_properties`, `save_property` and `delete_property`; a rename, retype or deletion follows on every file, and Undo takes the agent's back.
 - **Work offline on the web, Mac and iPhone.** Make notes, move, rename, delete and set properties with no connection: each change waits on the device, through a reload or relaunch too, and goes once you're back online.
 - **Notes merge across devices.** Type in the same note on your Mac and iPhone, offline on either, or while the agent edits it, and every change lands with no conflict prompt. Typing offline stays on the device and saves once you're back, and undo only takes back your own typing.
