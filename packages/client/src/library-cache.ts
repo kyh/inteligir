@@ -25,7 +25,6 @@ type Settled = NonNullable<MutationOptions<unknown, unknown, unknown>["onSettled
 export const libraryRefresh = ({ library }: V1Queries) => {
   const pending = new Set<QueryKey>();
   const listing = library.listing.key();
-  const items = library.items.key();
   const rows = [listing, library.items.row.key()];
 
   const after = (queued: boolean, keys: readonly QueryKey[]) =>
@@ -52,7 +51,6 @@ export const libraryRefresh = ({ library }: V1Queries) => {
 
   return {
     moved: queued(rows),
-    retagged: queued([listing, items]),
     viewed: queued([library.listing.scopes.key()]),
     unqueued: { onSettled: after(false, rows) },
   };

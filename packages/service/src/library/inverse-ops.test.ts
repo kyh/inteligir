@@ -35,13 +35,15 @@ describe(applyInverse.name, () => {
   });
 
   it("merges a list as a set, so what someone added since stays", () => {
-    const tagged = applied(noteFixture({ tags: ["later"] }), [
-      { base: [], op: "tags", value: ["mine"] },
+    const aliased = applied(noteFixture({ aliases: ["later"] }), [
+      { base: [], op: "aliases", value: ["mine"] },
     ]);
 
-    assert.deepStrictEqual(tagged.tags, ["later", "mine"]);
+    assert.deepStrictEqual(aliased.aliases, ["later", "mine"]);
     assert.partialDeepStrictEqual(
-      applyInverse(noteFixture({ tags: ["Foo"] }), [{ base: ["Foo"], op: "tags", value: ["foo"] }]),
+      applyInverse(noteFixture({ aliases: ["Foo"] }), [
+        { base: ["Foo"], op: "aliases", value: ["foo"] },
+      ]),
       { changed: true, kind: "applied" },
     );
   });
@@ -69,7 +71,7 @@ describe(applyInverse.name, () => {
 describe("an op of the way back", () => {
   it("has a set op for every field that is not a list", () => {
     const fields = noteFixture();
-    assert.strictEqual(SCALAR_FIELDS.length, Object.keys(fields).length - 3);
+    assert.strictEqual(SCALAR_FIELDS.length, Object.keys(fields).length - 2);
 
     for (const field of SCALAR_FIELDS) {
       const value = fields[field];
@@ -85,16 +87,12 @@ describe("an op of the way back", () => {
     assert.strictEqual(
       inverseOpSchema.array().validate([
         { base: null, field: "pinnedAt", op: "set", value: 1 },
-        { base: [], op: "tags", value: ["work"] },
+        { base: [], op: "aliases", value: ["work"] },
       ]),
       true,
     );
     assert.strictEqual(
       inverseOpSchema.validate({ base: null, field: "pinnedAt", op: "set", value: "soon" }),
-      false,
-    );
-    assert.strictEqual(
-      inverseOpSchema.validate({ base: [], op: "tags", value: ["not a tag"] }),
       false,
     );
   });
@@ -118,7 +116,10 @@ const randomLanding = (rand: () => number, fields: LibraryItemFields) => {
   }
 
   if (rand() < 0.4) {
-    change.tags = [...fields.tags, `${pick(rand, ["x", "y", "z"])}${String(fields.tags.length)}`];
+    change.aliases = [
+      ...fields.aliases,
+      `${pick(rand, ["x", "y", "z"])}${String(fields.aliases.length)}`,
+    ];
   }
 
   if (rand() < 0.3) {
@@ -138,12 +139,12 @@ const randomLanding = (rand: () => number, fields: LibraryItemFields) => {
 
 describe(composeInverse.name, () => {
   it("takes several landings back to the fields before the first, one op a slot", () => {
-    const x = noteFixture({ tags: ["keep"] });
-    const one = land([], x, { tags: ["keep", "one"], title: "B" });
+    const x = noteFixture({ aliases: ["keep"] });
+    const one = land([], x, { aliases: ["keep", "one"], title: "B" });
 
     const two = land(one.inverse, one.after, {
       properties: { rating: 5 },
-      tags: ["keep", "two"],
+      aliases: ["keep", "two"],
       title: "C",
     });
 
@@ -157,26 +158,26 @@ describe(composeInverse.name, () => {
   });
 
   it("never takes back an edit someone made between two landings", () => {
-    const one = land([], noteFixture({ tags: ["keep"] }), {
-      tags: ["keep", "first"],
+    const one = land([], noteFixture({ aliases: ["keep"] }), {
+      aliases: ["keep", "first"],
       title: "The writer's",
     });
 
     const between: LibraryItemFields = {
       ...one.after,
       pinnedAt: 1,
-      tags: ["keep", "first", "theirs"],
+      aliases: ["keep", "first", "theirs"],
       title: "Someone's",
     };
 
     const two = land(one.inverse, between, {
-      tags: ["keep", "first", "theirs", "second"],
+      aliases: ["keep", "first", "theirs", "second"],
       title: "The writer's again",
     });
 
     assert.deepStrictEqual(applied(two.after, two.inverse), {
       ...between,
-      tags: ["keep", "theirs"],
+      aliases: ["keep", "theirs"],
     });
   });
 
@@ -187,10 +188,10 @@ describe(composeInverse.name, () => {
     assert.deepStrictEqual(applyInverse(since, two.inverse), { kind: "conflict" });
   });
 
-  it("takes a tag's new spelling back across landings", () => {
-    const one = land([], noteFixture({ tags: ["Foo"] }), { tags: ["foo"] });
-    const two = land(one.inverse, one.after, { tags: ["foo", "bar"] });
-    assert.deepStrictEqual(applied(two.after, two.inverse).tags, ["Foo"]);
+  it("takes an alias's new spelling back across landings", () => {
+    const one = land([], noteFixture({ aliases: ["Foo"] }), { aliases: ["foo"] });
+    const two = land(one.inverse, one.after, { aliases: ["foo", "bar"] });
+    assert.deepStrictEqual(applied(two.after, two.inverse).aliases, ["Foo"]);
   });
 
   it("takes any run of one writer's landings back to where it began (seeded)", () => {

@@ -3,9 +3,9 @@ import { randomUUID } from "node:crypto";
 import type { BodyBlock } from "@repo/contract/library/derive-item";
 import { noteFixture, paragraph } from "@repo/contract/test-support/library-items.test-utils";
 import { db } from "@repo/db/drizzle-client";
-import { item, itemBody, itemLink, itemTag } from "@repo/db/library-schema";
+import { item, itemBody, itemLink } from "@repo/db/library-schema";
 import { dbSuite } from "@repo/db/test-database";
-import { asc, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
@@ -20,8 +20,7 @@ dbSuite("an item's rows", () => {
       aliases: ["Other name"],
       deletedAt: 1_700_000_000_123,
       pinnedAt: 1_700_000_000_456,
-      properties: { rating: 5, status: "draft", tags: ["a", "b"] },
-      tags: ["Work"],
+      properties: { rating: 5, status: "draft" },
       title: "Ünïcode Title",
     });
 
@@ -48,7 +47,7 @@ dbSuite("an item's rows", () => {
     assert.strictEqual(await readItem(db, accountId, randomUUID()), null);
   });
 
-  it("keep the body's bytes, its tags by their lowercased key and each link once", async () => {
+  it("keep the body's bytes and each link once", async () => {
     const accountId = await makeAccount();
     const target = randomUUID();
 
@@ -67,7 +66,7 @@ dbSuite("an item's rows", () => {
       },
     ];
 
-    const stored = await seedItem(accountId, { blocks, fields: noteFixture({ tags: ["Work"] }) });
+    const stored = await seedItem(accountId, { blocks, fields: noteFixture({}) });
 
     const [body] = await db
       .select({ bytes: itemBody.bytes })
@@ -75,17 +74,6 @@ dbSuite("an item's rows", () => {
       .where(eq(itemBody.itemId, stored.id));
 
     assert.strictEqual(body?.bytes, Buffer.byteLength(JSON.stringify(blocks)));
-    assert.deepStrictEqual(
-      await db
-        .select({ origin: itemTag.origin, tag: itemTag.tag, tagKey: itemTag.tagKey })
-        .from(itemTag)
-        .where(eq(itemTag.itemId, stored.id))
-        .orderBy(asc(itemTag.origin)),
-      [
-        { origin: "field", tag: "Work", tagKey: "work" },
-        { origin: "inline", tag: "Inline", tagKey: "inline" },
-      ],
-    );
     assert.deepStrictEqual(
       await db
         .select({ targetId: itemLink.targetId })

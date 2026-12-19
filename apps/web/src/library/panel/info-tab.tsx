@@ -2,7 +2,6 @@ import { KIND_LABELS } from "@repo/client/library-labels";
 import { shownTitle } from "@repo/contract/items/item-name";
 import type { Reading } from "@repo/contract/library/item-reading";
 import type { PropertyValue } from "@repo/contract/library/library-item";
-import { Badge } from "@repo/ui/components/badge";
 import { Button } from "@repo/ui/components/button";
 import { Switch } from "@repo/ui/components/switch";
 import { cn } from "@repo/ui/lib/cn";
@@ -164,21 +163,6 @@ export const InfoTab = ({ itemId }: { itemId: string }) => {
                 <span className="select-text">{fields.description}</span>
               </Row>
             )}
-            <Row label="Tags">
-              <span className="flex flex-wrap items-center gap-1.5">
-                {fields.tags.map((tag) => (
-                  <Badge key={tag}>#{tag}</Badge>
-                ))}
-                <Button
-                  variant="ghost"
-                  onClick={() => {
-                    commands.tag({ ids: [id], kind: "ids" }, [fields.tags]);
-                  }}
-                >
-                  Tag…
-                </Button>
-              </span>
-            </Row>
             <Row label="Pinned" control>
               <span className="-ml-2.5 flex">
                 <Switch

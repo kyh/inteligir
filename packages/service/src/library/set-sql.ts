@@ -13,5 +13,3 @@ export const chunksOf = <T>(rows: readonly T[], size: number) => {
 
 export const anyOf = (column: AnyColumn, values: readonly string[]) =>
   sql`${column} = any(${sql.param([...values])}::text[])`;
-
-export const textArray = (values: readonly string[]) => sql`${sql.param([...values])}::text[]`;

@@ -33,10 +33,6 @@ const rowsOf = (fields: LibraryItemFields, folders: readonly InfoFolder[]) =>
     { label: "Saved", value: new Date(fields.savedAt).toLocaleString() },
     { label: "Kind", value: KIND_LABELS[fields.kind] },
     { label: "Folder", value: folderPath(folders, fields.parentId) },
-    {
-      label: "Tags",
-      value: fields.tags.length === 0 ? null : fields.tags.map((tag) => `#${tag}`).join(" "),
-    },
   ].flatMap((row) => (row.value === null ? [] : [{ label: row.label, value: row.value }]));
 
 export const ItemInfoSheet = ({

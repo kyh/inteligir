@@ -93,7 +93,7 @@ through the Service or otherwise includes:
   has been formatted or edited. Metadata also includes information that users
   can add or can have added to their content, such as keywords, geographical or
   location information, and other similar data. Specifically:
-  - Every change a device of yours makes to items, files, folders and tags goes
+  - Every change a device of yours makes to items, files and folders goes
     to your library in our cloud. A note saves a second after you stop typing
     in it, and every 5 seconds while you keep typing, as the whole note; while
     the built-in agent edits a note you have open, the note keeps what you type
@@ -166,7 +166,7 @@ as:
   Vercel.** Vercel logs each request our cloud answers, the pages of our website
   included, such as the address asked for, the answer's status and the time, for
   us to diagnose failures with. An address holds no file's name, and nothing you
-  wrote but what you put into your library's address yourself, such as a tag or
+  wrote but what you put into your library's address yourself, such as a folder or
   the words after `find=`, since the apps send what you write in a request's
   body; a file's address holds a fingerprint of its contents, which identifies
   that exact file. Our cloud's error lines give that address or the name of what
@@ -493,7 +493,7 @@ and email delivery). Specifically:
 - **Resend** delivers your sign-in codes.
 - **Anthropic** answers the built-in agent for us, on our account, not yours.
   What you ask it, what you were looking at, everything it reads of your
-  library to answer you (items, their text, folders and tags), and the pages
+  library to answer you (items, their text and folders), and the pages
   and search results it reads go to Anthropic in each request it makes, through
   Vercel's AI Gateway, under Anthropic's terms with us, each with a fingerprint
   of your account's id, not the id itself. Anthropic also runs the agent's web
@@ -513,8 +513,8 @@ from our cloud:
 - **Your library, to an assistant you connect.** When you allow Claude, ChatGPT
   or another assistant on our consent page, which names the assistant as it
   named itself and where its access is sent, our cloud answers its requests from
-  your library: what it searches for and reads (items, their text, folders and
-  tags) goes to that assistant's provider under the provider's own terms, as
+  your library: what it searches for and reads (items, their text and folders)
+  goes to that assistant's provider under the provider's own terms, as
   part of your conversation there. What it writes lands in your library as a
   change named for it, which you can ask it to change back, and one you allowed
   only to read can change nothing. [Retention](#retention) says how its access

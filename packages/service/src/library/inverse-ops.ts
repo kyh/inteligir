@@ -14,10 +14,10 @@ import { libraryItemFieldsSchema } from "@repo/contract/library/library-item";
 import type { LibraryItemFields } from "@repo/contract/library/library-item";
 import { z } from "zod";
 
-type ScalarField = Exclude<keyof LibraryItemFields, "aliases" | "properties" | "tags">;
+type ScalarField = Exclude<keyof LibraryItemFields, "aliases" | "properties">;
 
 const isScalarField = (field: keyof LibraryItemFields): field is ScalarField =>
-  field !== "aliases" && field !== "properties" && field !== "tags";
+  field !== "aliases" && field !== "properties";
 
 export const SCALAR_FIELDS = libraryItemFieldsSchema.keyof().options.filter(isScalarField);
 
@@ -51,12 +51,6 @@ const setOpSchema = z.discriminatedUnion("field", [
   setOf("url"),
 ]);
 
-const tagsOpSchema = z.strictObject({
-  base: FIELDS.tags,
-  op: z.literal("tags"),
-  value: FIELDS.tags,
-});
-
 const aliasesOpSchema = z.strictObject({
   base: FIELDS.aliases,
   op: z.literal("aliases"),
@@ -65,7 +59,6 @@ const aliasesOpSchema = z.strictObject({
 
 export const inverseOpSchema = z.discriminatedUnion("op", [
   setOpSchema,
-  tagsOpSchema,
   aliasesOpSchema,
   propertyOpSchema,
 ]);
@@ -95,12 +88,11 @@ const verdictOf = (fields: LibraryItemFields, op: InverseOp) => {
       return (sameJson(current, op.value) ? "satisfied" : "conflict") satisfies OpVerdict;
     }
 
-    case "tags":
     case "aliases": {
-      const current = fields[op.op];
+      const current = fields.aliases;
 
       return (
-        sameList(mergeListField(op.op, current, op.base, op.value), current) ? "satisfied" : "apply"
+        sameList(mergeListField(current, op.base, op.value), current) ? "satisfied" : "apply"
       ) satisfies OpVerdict;
     }
 
@@ -126,11 +118,10 @@ const landOp = (fields: LibraryItemFields, op: InverseOp) => {
       return withField(fields, op.field, op.value);
     }
 
-    case "tags":
     case "aliases": {
       return {
         ...fields,
-        [op.op]: mergeListField(op.op, fields[op.op], op.base, op.value),
+        aliases: mergeListField(fields.aliases, op.base, op.value),
       } satisfies LibraryItemFields;
     }
 
@@ -157,7 +148,6 @@ const slotOf = (op: InverseOp) => {
       return `property:${op.key}`;
     }
 
-    case "tags":
     case "aliases": {
       return op.op;
     }
@@ -177,10 +167,8 @@ const opsBetween = (from: LibraryItemFields, to: LibraryItemFields) => {
     }
   }
 
-  for (const op of ["tags", "aliases"] as const) {
-    if (!sameList(from[op], to[op])) {
-      ops.push({ base: from[op], op, value: to[op] });
-    }
+  if (!sameList(from.aliases, to.aliases)) {
+    ops.push({ base: from.aliases, op: "aliases", value: to.aliases });
   }
 
   for (const key of new Set([...Object.keys(from.properties), ...Object.keys(to.properties)])) {

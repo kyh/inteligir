@@ -53,11 +53,6 @@ export const LibraryCardRow = ({
             {caption}
           </Text>
         )}
-        {row.tags.length === 0 ? null : (
-          <Text className="text-12 text-muted-foreground" numberOfLines={1}>
-            {row.tags.map((tag) => `#${tag}`).join(" ")}
-          </Text>
-        )}
       </View>
       {row.fields.coverSha === null ? null : <Thumb cover={row.fields.coverSha} />}
     </Pressable>

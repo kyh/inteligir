@@ -2,7 +2,6 @@ import { CONTAINER_KINDS, ITEM_KINDS } from "@repo/contract/items/item-kind";
 import type { ItemKind } from "@repo/contract/items/item-kind";
 import { ItemTree } from "@repo/contract/library/item-tree";
 import {
-  compareTagCounts,
   emptyKindCounts,
   filterQuery,
   itemListing,
@@ -16,11 +15,10 @@ import { compareText } from "@repo/contract/library/order-key";
 import { db as pool } from "@repo/db/drizzle-client";
 import type { DbExecutor, Tx } from "@repo/db/drizzle-client";
 import { SITE_OF_KEY } from "@repo/contract/library/listing-filter";
-import { item, itemBody, itemTag } from "@repo/db/library-schema";
+import { item, itemBody } from "@repo/db/library-schema";
 import {
   and,
   count,
-  countDistinct,
   desc,
   eq,
   exists,
@@ -39,7 +37,7 @@ import type { z } from "zod";
 
 import { likeLiteral, searchHits } from "../search/search-sql.ts";
 import type { SearchHits } from "../search/search-sql.ts";
-import { STORED_ITEM_COLUMNS, tagsOf } from "./library-rows.ts";
+import { STORED_ITEM_COLUMNS } from "./library-rows.ts";
 import type { StoredItem } from "./library-rows.ts";
 import { anyOf } from "./set-sql.ts";
 import { nearItem, nearWords } from "../meaning/meaning-sql.ts";
@@ -74,24 +72,6 @@ const liveTree = async (db: DbExecutor, accountId: string) =>
   );
 
 const notContainer = not(inArray(item.kind, [...CONTAINER_KINDS]));
-
-const inTagFamily = (tag: string) => {
-  const key = tag.toLowerCase();
-  const under = `${likeLiteral(key)}/%`;
-
-  return exists(
-    pool
-      .select({ held: sql`1` })
-      .from(itemTag)
-      .where(
-        and(
-          eq(itemTag.accountId, item.accountId),
-          eq(itemTag.itemId, item.id),
-          or(eq(itemTag.tagKey, key), sql`${itemTag.tagKey} like ${under} escape '\\'`),
-        ),
-      ),
-  );
-};
 
 const parentItem = alias(item, "parent_item");
 
@@ -165,7 +145,7 @@ const highlightedFilter = exists(
 
 type ListingFilter = Pick<
   ListingQuery,
-  "beforeMs" | "deleted" | "highlighted" | "parentId" | "pinned" | "sinceMs" | "site" | "tag"
+  "beforeMs" | "deleted" | "highlighted" | "parentId" | "pinned" | "sinceMs" | "site"
 >;
 
 const filterOf = async (db: DbExecutor, accountId: string, query: ListingFilter) =>
@@ -173,7 +153,6 @@ const filterOf = async (db: DbExecutor, accountId: string, query: ListingFilter)
     eq(item.accountId, accountId),
     query.deleted ? isNotNull(item.deletedAt) : and(isNull(item.deletedAt), notContainer),
     await parentFilter(db, accountId, query.parentId),
-    query.tag === undefined ? undefined : inTagFamily(query.tag),
     pinnedFilter(query.pinned),
     query.site === undefined ? undefined : siteFilter(query.site),
     query.highlighted === true ? highlightedFilter : undefined,
@@ -181,15 +160,7 @@ const filterOf = async (db: DbExecutor, accountId: string, query: ListingFilter)
     query.beforeMs === undefined ? undefined : lt(item.savedAt, query.beforeMs),
   );
 
-const asListings = async (db: DbExecutor, accountId: string, rows: readonly StoredItem[]) => {
-  const tags = await tagsOf(
-    db,
-    accountId,
-    rows.map(({ id }) => id),
-  );
-
-  return rows.map((row) => itemListing(row, tags.get(row.id) ?? []));
-};
+const asListings = (rows: readonly StoredItem[]) => rows.map((row) => itemListing(row));
 
 const selectStored = (db: DbExecutor) => db.select(STORED_ITEM_COLUMNS).from(item);
 
@@ -244,7 +215,7 @@ const browsePage = async (
           .limit(query.limit)
           .offset(query.offset);
 
-  return pageOf(await asListings(db, accountId, rows), query, total, kindCounts);
+  return pageOf(asListings(rows), query, total, kindCounts);
 };
 
 const rankedPage = async (
@@ -280,7 +251,7 @@ const rankedPage = async (
 
   const rows = ordered.slice(query.offset, query.offset + query.limit);
 
-  return pageOf(await asListings(db, accountId, rows), query, ordered.length, kindCounts);
+  return pageOf(asListings(rows), query, ordered.length, kindCounts);
 };
 
 export const listingItems = async (db: DbExecutor, accountId: string, query: ListingQuery) =>
@@ -320,7 +291,7 @@ export const relatedItems = async (
     (a, b) => (place.get(a.id) ?? place.size) - (place.get(b.id) ?? place.size),
   );
 
-  const listed = await asListings(db, accountId, ordered);
+  const listed = asListings(ordered);
 
   return { items: listed.map((row) => listedItem(row)) };
 };
@@ -413,23 +384,9 @@ export const listingScopes = async (db: DbExecutor, accountId: string) => {
     }
   }
 
-  const itemOfTag = and(eq(item.accountId, itemTag.accountId), eq(item.id, itemTag.itemId));
-  const liveTags = and(eq(itemTag.accountId, accountId), isNull(item.deletedAt), notContainer);
-
-  const tags = await db
-    .select({
-      items: countDistinct(itemTag.itemId),
-      tag: sql<string>`(array_agg(${itemTag.tag} order by ${item.pinned} desc, ${item.savedAt} desc, ${item.id} collate "C", ${itemTag.tag} collate "C"))[1]`,
-    })
-    .from(itemTag)
-    .innerJoin(item, itemOfTag)
-    .where(liveTags)
-    .groupBy(itemTag.tagKey);
-
   return {
     containers: tree.containers(direct),
     deleted,
-    tags: tags.toSorted(compareTagCounts),
     total,
   };
 };

@@ -75,7 +75,6 @@ const savedFile = async (bytes: Uint8Array, mime: string, name: string) => {
     parentId: null,
     savedAt,
     sha: kept.value,
-    tags: [],
   });
 
   return { accountId, id, library };

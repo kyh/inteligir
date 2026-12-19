@@ -307,7 +307,6 @@ const fileItemFields = (file: PlannedFile, now: number) =>
       name: basenamePath(file.path),
       savedAt: now,
       sha: file.sha,
-      tags: [],
     }),
   );
 

@@ -26,11 +26,6 @@ const OP_ID = "0190a000-0000-7000-8000-0000000000aa";
 const FACTS = { author: null, description: null, lang: null, published: null, site: null };
 const PNG = "image/png";
 
-const TAGS_AT_CAP = Array.from(
-  { length: ITEM_FIELD_CAPS.listEntries },
-  (_, at) => `t${String(at)}`,
-);
-
 const bytesOf = (text: string) => Uint8Array.from(new TextEncoder().encode(text));
 
 const pictureBlock = (id: string, sha: string) =>
@@ -71,7 +66,6 @@ const codeOf = async (call: Promise<unknown>) => {
 
 interface Filing {
   readonly title?: string;
-  readonly tags?: string[];
 }
 
 const laptopOn = (host: CellHost) => {
@@ -98,7 +92,6 @@ const laptopOn = (host: CellHost) => {
       parentId: null,
       id,
       savedAt: SAVED_AT + next,
-      tags: filing.tags ?? [],
       title: filing.title ?? "",
     };
   };
@@ -110,14 +103,13 @@ const laptopOn = (host: CellHost) => {
     return made.id;
   };
 
-  const page = (url: string, article: LibraryBlock[], tags: string[] = []) => ({
+  const page = (url: string, article: LibraryBlock[]) => ({
     article,
     coverSha: null,
     facts: { ...FACTS, site: "example.com" },
     parentId: null,
     id: newId(),
     savedAt: SAVED_AT,
-    tags,
     title: "A page",
     url,
   });
@@ -155,16 +147,6 @@ export const cellConformance = (withHost: WithHost) => {
         const stranger = newId();
         assert.strictEqual(await codeOf(library.items.get({ id: stranger })), "NOT_FOUND");
         assert.strictEqual(await codeOf(library.items.row({ id: stranger })), "NOT_FOUND");
-      });
-    });
-
-    it("lists every tag an item carries, its field's and its body's, each spelling once", async () => {
-      await withLaptop(async ({ library, note }) => {
-        const id = await note(["Weeding the #garden, #garden again."], { tags: ["Work"] });
-        const page = await library.listing.page({ limit: 10, scope: { kind: "all" } });
-        assert.strictEqual(page.items.length, 1);
-        assert.partialDeepStrictEqual(page.items, [{ id }]);
-        assert.deepStrictEqual(page.items[0]?.tags, ["Work", "garden"]);
       });
     });
 
@@ -222,7 +204,7 @@ export const cellConformance = (withHost: WithHost) => {
       });
     });
 
-    it("organizes: tags case by case, a folder by its id, a pin and a title, and answers every tag the item carries", async () => {
+    it("organizes: a folder by its id, a pin and a title", async () => {
       await withLaptop(async ({ library, newId, note }) => {
         const reading = newId();
         await library.items.create({
@@ -231,17 +213,14 @@ export const cellConformance = (withHost: WithHost) => {
           kind: "folder",
           parentId: null,
           savedAt: 1,
-          tags: [],
           title: "Reading",
         });
-        const id = await note(["Plans for #later."], { tags: ["Spring", "trips"], title: "Plans" });
+        const id = await note(["Plans for later."], { title: "Plans" });
 
         const { items } = await library.items.organize({
-          addTags: ["SPRING", "plans"],
           parent: { id: reading },
           ids: [id],
           pinned: true,
-          removeTags: ["TRIPS"],
           title: "Trip",
         });
 
@@ -251,14 +230,11 @@ export const cellConformance = (withHost: WithHost) => {
             parentId: reading,
             id,
             pinned: true,
-            tags: ["Spring", "later", "plans"],
             title: "Trip",
           },
         ]);
-        assert.deepStrictEqual(items[0]?.tags, ["Spring", "later", "plans"]);
         const { fields: tripFields } = await library.items.get({ id });
         assert.partialDeepStrictEqual(tripFields, { parentId: reading, title: "Trip" });
-        assert.deepStrictEqual(tripFields.tags, ["Spring", "plans"]);
       });
     });
 
@@ -295,7 +271,6 @@ export const cellConformance = (withHost: WithHost) => {
             kind,
             parentId,
             savedAt: 1,
-            tags: [],
             title: kind,
           });
 
@@ -421,18 +396,13 @@ export const cellConformance = (withHost: WithHost) => {
       await withLaptop(async ({ library, page }) => {
         const url = "https://example.com/fox";
 
-        const first = await library.items.save(
-          page(url, [paragraph("p1", "The fox jumps.")], ["animals"]),
-        );
+        const first = await library.items.save(page(url, [paragraph("p1", "The fox jumps.")]));
 
         assert.strictEqual(first.created, true);
-        assert.deepStrictEqual(first.item.fields.tags, ["animals"]);
 
         const held = { created: false, item: first.item };
         assert.deepStrictEqual(
-          await library.items.save(
-            page(`${url}#top`, [paragraph("p2", "Now the fox naps.")], ["Animals", "dogs"]),
-          ),
+          await library.items.save(page(`${url}#top`, [paragraph("p2", "Now the fox naps.")])),
           held,
         );
         assert.deepStrictEqual(
@@ -527,19 +497,17 @@ export const cellConformance = (withHost: WithHost) => {
         });
 
         const landed = await library.items.save({
-          ...page(url, [paragraph("p1", "The fox jumps.")], ["animals"]),
+          ...page(url, [paragraph("p1", "The fox jumps.")]),
           facts: { ...FACTS, author: "A. Writer" },
           note: "Words the read brought.",
         });
 
-        assert.deepStrictEqual(landed.item.fields.tags, []);
         assert.partialDeepStrictEqual(landed, {
           created: false,
           item: {
             fields: {
               author: "A. Writer",
               reading: { state: "read" },
-              tags: [],
               title: "My name for it",
             },
             id: stub.item.id,
@@ -564,7 +532,6 @@ export const cellConformance = (withHost: WithHost) => {
           name: "pier.png",
           savedAt: SAVED_AT,
           sha,
-          tags: [],
         });
 
         assert.deepStrictEqual(await refusalOf(library.items.createFile(fileOf(SHA))), {
@@ -642,18 +609,11 @@ export const cellConformance = (withHost: WithHost) => {
       });
     });
 
-    it("refuses a landing past an item's caps, by a property and by an organize, landing none of it", async () => {
+    it("refuses a landing past an item's caps, landing none of it", async () => {
       await withLaptop(async ({ library, note }) => {
-        const roomy = await note(["Room."]);
-        const id = await note(["Full."], { tags: TAGS_AT_CAP });
+        const id = await note(["Full."]);
         const before = await library.items.row({ id });
-        const roomyBefore = await library.items.row({ id: roomy });
 
-        assert.strictEqual(
-          await codeOf(library.items.organize({ addTags: ["more"], ids: [roomy, id] })),
-          "PAYLOAD_TOO_LARGE",
-        );
-        assert.deepStrictEqual(await library.items.row({ id: roomy }), roomyBefore);
         assert.strictEqual(
           await codeOf(
             library.write({
@@ -780,7 +740,7 @@ export const cellConformance = (withHost: WithHost) => {
   });
 
   describe("a sweep of a cell, read once its jobs ran", () => {
-    it("organizes every item its scope lists but those left out, leaving a change of tags past an item's cap and saying so", async () => {
+    it("organizes every item its scope lists but those left out", async () => {
       await withLaptop(async ({ library, newId, note, runDue }) => {
         const reading = newId();
         await library.items.create({
@@ -789,40 +749,30 @@ export const cellConformance = (withHost: WithHost) => {
           kind: "folder",
           parentId: null,
           savedAt: 1,
-          tags: [],
           title: "Reading",
         });
-        const kept = await note(["Left out."], { tags: ["field"] });
-        const swept = await note(["Swept."], { tags: ["field", "Spring"] });
-        const full = await note(["Full."], { tags: TAGS_AT_CAP });
+        const kept = await note(["Left out."]);
+        const swept = await note(["Swept."]);
 
         assert.deepStrictEqual(
           await library.items.sweep({
             except: [kept],
             scope: { kind: "all" },
             verb: {
-              addTags: ["done"],
               parent: { id: reading },
               kind: "organize",
               pinned: true,
-              removeTags: ["FIELD"],
             },
           }),
-          { items: 2, refused: [full] },
+          { items: 1, refused: [] },
         );
         await runDue();
 
         const { fields: sweptFields } = await library.items.get({ id: swept });
-        const { fields: fullFields } = await library.items.get({ id: full });
         assert.strictEqual(sweptFields.parentId, reading);
-        assert.deepStrictEqual(sweptFields.tags, ["Spring", "done"]);
-        assert.strictEqual(fullFields.parentId, reading);
-        assert.deepStrictEqual(fullFields.tags, TAGS_AT_CAP);
         assert.ok(Number.isFinite(sweptFields.pinnedAt));
-        assert.ok(Number.isFinite(fullFields.pinnedAt));
         const { fields: keptFields } = await library.items.get({ id: kept });
         assert.partialDeepStrictEqual(keptFields, { parentId: null, pinnedAt: null });
-        assert.deepStrictEqual(keptFields.tags, ["field"]);
       });
     });
 

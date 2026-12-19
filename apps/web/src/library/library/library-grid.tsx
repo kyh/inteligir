@@ -97,9 +97,7 @@ export const LibraryGrid = ({ listing, shown, selection, onNearEnd }: LibraryGri
     }
   };
 
-  const actOnSelection = (
-    action: "delete-selection" | "move-selection" | "tag-selection" | "pin-selection",
-  ) => {
+  const actOnSelection = (action: "delete-selection" | "move-selection" | "pin-selection") => {
     const subjects = selectedRows();
     const target = targetOf(state.selected, listing, shown);
 
@@ -115,11 +113,6 @@ export const LibraryGrid = ({ listing, shown, selection, onNearEnd }: LibraryGri
       commands.remove(target);
     } else if (action === "move-selection") {
       commands.move(target);
-    } else if (action === "tag-selection") {
-      commands.tag(
-        target,
-        subjects.map((subject) => subject.fields.tags),
-      );
     } else {
       commands.pin(
         target,
@@ -190,7 +183,6 @@ export const LibraryGrid = ({ listing, shown, selection, onNearEnd }: LibraryGri
 
       case "delete-selection":
       case "move-selection":
-      case "tag-selection":
       case "pin-selection": {
         if (actOnSelection(shortcut.action)) {
           event.preventDefault();

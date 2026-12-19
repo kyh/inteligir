@@ -68,7 +68,6 @@ import {
   seqSchema,
   sweptSchema,
   bodyBlockSchema,
-  tagCountSchema,
   threadAnswerSchema,
   threadRowSchema,
   threadStreamEventSchema,
@@ -112,13 +111,8 @@ const saved = z.object({ created: z.boolean(), item: liveItemRowSchema });
 
 const ITEM_ID = "an item's id (a UUID), as list_items, search_library or a write's answer gave it";
 
-const TAG_NAMES = `Tag names without the #, e.g. ["reading", "work/clients"]: each starts with a letter and holds letters, digits, _ or -, with / before a nested tag; matched ignoring case.`;
-
-const TAG_FILTER =
-  'Keeps items with this tag, or one nested under it ("work" also matches "work/clients"), ignoring case; written without the #. It includes #tags written in an item\'s text.';
-
 const PARENT_FILTER =
-  "Keeps items inside this folder, list or note, at any depth: its id (a UUID), as list_tags_and_folders, list_items or search_library gave it. Omit it for the whole library.";
+  "Keeps items inside this folder, list or note, at any depth: its id (a UUID), as list_folders, list_items or search_library gave it. Omit it for the whole library.";
 
 const SITE_FILTER =
   'Keeps items saved from this site or its subdomains, as a bare host without www, e.g. "nytimes.com"; omit it for every site.';
@@ -132,7 +126,7 @@ const SAVED_AFTER =
 const SAVED_BEFORE =
   "Keeps items saved on or before this day, as an ISO date (YYYY-MM-DD, read in UTC), the whole day included; omit it for no upper bound.";
 
-const KINDS_FILTER = `Item kinds to keep, one or more of ${ITEM_KINDS.filter((kind) => !isContainerKind(kind)).join(", ")}; omit for every kind. Folders and lists never appear here: list_tags_and_folders lists them.`;
+const KINDS_FILTER = `Item kinds to keep, one or more of ${ITEM_KINDS.filter((kind) => !isContainerKind(kind)).join(", ")}; omit for every kind. Folders and lists never appear here: list_folders lists them.`;
 
 const NEW_TITLE = (what: string) =>
   `Title for the new ${what}, up to ${String(ITEM_FIELD_CAPS.line)} characters.`;
@@ -155,7 +149,7 @@ const parentTargetSchema = z
   .union([
     z.strictObject({
       id: idSchema.describe(
-        "The id (a UUID) of a folder, list or note to file under, as list_tags_and_folders, list_items or search_library gave it. A folder or list goes only in a folder.",
+        "The id (a UUID) of a folder, list or note to file under, as list_folders, list_items or search_library gave it. A folder or list goes only in a folder.",
       ),
     }),
     z.strictObject({
@@ -191,9 +185,6 @@ const saveLinkInputSchema = z.strictObject({
     .describe(
       "When the link was saved, as whole milliseconds since the Unix epoch (e.g. 1767225600000 for 2026-01-01); defaults to now.",
     ),
-  tags: FIELDS.tags
-    .optional()
-    .describe(`${TAG_NAMES} Up to ${String(ITEM_FIELD_CAPS.listEntries)}; omit for none.`),
   title: FIELDS.title
     .optional()
     .describe(
@@ -222,9 +213,6 @@ const propertyValueSchema = z.union([
 ]);
 
 const organizeInputSchema = z.strictObject({
-  addTags: FIELDS.tags
-    .optional()
-    .describe(`Tags to add. ${TAG_NAMES} A tag the item already has is not added twice.`),
   parent: parentTargetSchema
     .optional()
     .describe(`${PARENT_TARGET} Omit it to leave the items where they are.`),
@@ -241,11 +229,6 @@ const organizeInputSchema = z.strictObject({
     .optional()
     .describe(
       'Property values to set, by property name, e.g. {"Status": "Done", "Owner": "Ana"}: a select takes one of its option names, as list_items or read_item show the list\'s properties; null clears one. Properties not named stay as they are.',
-    ),
-  removeTags: FIELDS.tags
-    .optional()
-    .describe(
-      `Tags to remove. ${TAG_NAMES} A #tag written in an item's text stays: only edit_item takes it out.`,
     ),
   title: FIELDS.title
     .min(1)
@@ -279,7 +262,7 @@ export const listInputSchema = z.strictObject({
     .optional()
     .describe("true lists only pinned items and false only unpinned ones; omit it for both."),
   responseFormat: responseFormat.describe(
-    "concise (the default) answers each item's id, title, kind, tags, parent, pin, address and saved time; detailed adds a preview of its text and its site.",
+    "concise (the default) answers each item's id, title, kind, parent, pin, address and saved time; detailed adds a preview of its text and its site.",
   ),
   savedAfter: isoDate.optional().describe(SAVED_AFTER),
   savedBefore: isoDate.optional().describe(SAVED_BEFORE),
@@ -289,7 +272,6 @@ export const listInputSchema = z.strictObject({
     .describe(
       "saved (the default) lists newest saved first, modified most recently changed first, title A to Z; pinned items come first in every order.",
     ),
-  tag: FIELDS.tags.element.optional().describe(TAG_FILTER),
 });
 
 export const readInputSchema = z.strictObject({
@@ -336,7 +318,6 @@ export const searchInputSchema = z.strictObject({
   savedAfter: isoDate.optional().describe(SAVED_AFTER),
   savedBefore: isoDate.optional().describe(SAVED_BEFORE),
   site: siteSchema.optional().describe(SITE_FILTER),
-  tag: FIELDS.tags.element.optional().describe(TAG_FILTER),
 });
 
 const RELATED_MAX = 20;
@@ -407,7 +388,6 @@ const itemsContract = {
         opId,
         parentId: idSchema.nullable(),
         savedAt: FIELDS.savedAt,
-        tags: FIELDS.tags,
         title: FIELDS.title,
       }),
     )
@@ -432,9 +412,6 @@ const itemsContract = {
             `The note's text as markdown, up to ${String(MARKDOWN_MAX)} characters, with the library's own blocks spelled as read_guide says; link another item as [Title](mention:id).`,
           ),
         opId,
-        tags: FIELDS.tags
-          .optional()
-          .describe(`${TAG_NAMES} Up to ${String(ITEM_FIELD_CAPS.listEntries)}; omit for none.`),
         title: FIELDS.title
           .optional()
           .describe(`${NEW_TITLE("note")} Omit it and the note shows by its first line.`),
@@ -480,7 +457,6 @@ const itemsContract = {
         opId,
         savedAt: FIELDS.savedAt,
         sha: shaSchema,
-        tags: FIELDS.tags,
         title: FIELDS.title.optional(),
       }),
     )
@@ -509,7 +485,6 @@ const itemsContract = {
         note: z.string().max(MARKDOWN_MAX).optional(),
         opId,
         savedAt: FIELDS.savedAt,
-        tags: FIELDS.tags,
         title: FIELDS.title,
         url: FIELDS.url.unwrap(),
       }),
@@ -527,7 +502,7 @@ const itemsContract = {
           .min(1)
           .max(BULK_ITEMS_MAX)
           .describe(
-            `The links to save, 1 to ${String(BULK_ITEMS_MAX)}, each as save_link takes one: url, and optionally title, tags, parent, note and savedAt (keep the date it was first saved when importing). An address already held is answered unchanged.`,
+            `The links to save, 1 to ${String(BULK_ITEMS_MAX)}, each as save_link takes one: url, and optionally title, parent, note and savedAt (keep the date it was first saved when importing). An address already held is answered unchanged.`,
           ),
         opId,
       }),
@@ -665,7 +640,6 @@ const listingContract = {
     z.object({
       deleted: count,
       containers: z.array(containerCountSchema),
-      tags: z.array(tagCountSchema),
       total: count,
       views: savedViewsSchema,
     }),
@@ -686,7 +660,6 @@ const organizeContract = {
   outline: signedBase.output(
     z.object({
       containers: z.array(containerCountSchema),
-      tags: z.array(tagCountSchema),
       views: savedViewsSchema,
     }),
   ),
@@ -700,7 +673,7 @@ const organizeContract = {
         url: FIELDS.url,
       }),
     )
-    .output(z.object({ parentId: idSchema.nullable(), tags: z.array(z.string()) })),
+    .output(z.object({ parentId: idSchema.nullable() })),
 };
 
 export const importedItemSchema = z.discriminatedUnion("kind", [
@@ -841,7 +814,7 @@ const agentContract = {
           .string()
           .max(FILING_RULES_MAX)
           .describe(
-            `The whole filing rules, replacing what is there, in plain words up to ${String(FILING_RULES_MAX)} characters, e.g. "Recipes go in Cooking, tagged by cuisine."; empty clears them.`,
+            `The whole filing rules, replacing what is there, in plain words up to ${String(FILING_RULES_MAX)} characters, e.g. "Recipes go in Cooking."; empty clears them.`,
           ),
       }),
     )
@@ -871,35 +844,6 @@ const agentContract = {
         reverted: z.array(idSchema),
       }),
     ),
-};
-
-const tagNameInput = FIELDS.tags.element;
-
-const tagsContract = {
-  rename: sizeLimited
-    .input(
-      z.strictObject({
-        from: tagNameInput.describe(
-          `The tag to rename, without the #, matched ignoring case; tags nested under it move with it ("work" takes "work/clients" along).`,
-        ),
-        opId,
-        to: tagNameInput.describe(
-          "Its new name, without the #. A tag already so named takes in every item of the old one, merging the two.",
-        ),
-      }),
-    )
-    .output(z.object({ items: count })),
-
-  remove: sizeLimited
-    .input(
-      z.strictObject({
-        opId,
-        tag: tagNameInput.describe(
-          "The tag to take off every item, without the #, matched ignoring case. Tags nested under it stay.",
-        ),
-      }),
-    )
-    .output(z.object({ items: count })),
 };
 
 const routineIdSchema = idSchema.describe("The routine's id, as list_routines gave it.");
@@ -934,7 +878,7 @@ const viewsContract = {
   remove: signedBase
     .input(
       z.strictObject({
-        id: idSchema.describe("The saved view's id, as list_tags_and_folders gave it."),
+        id: idSchema.describe("The saved view's id, as list_folders gave it."),
         opId,
       }),
     )
@@ -949,11 +893,11 @@ const viewsContract = {
             id: savedViewSchema.shape.id
               .optional()
               .describe(
-                "The id of a saved view to replace, as list_tags_and_folders gave it; omit it to save a new one.",
+                "The id of a saved view to replace, as list_folders gave it; omit it to save a new one.",
               ),
           })
           .describe(
-            `The view: its name; scope, one of {"kind": "all"}, {"kind": "tag", "tag": ...} or {"kind": "parent", "parentId": ...}; and optionally kinds, words to search for, and filter {"site", "savedWithin" (day, week, month or year), "highlighted": true}.`,
+            `The view: its name; scope, one of {"kind": "all"} or {"kind": "parent", "parentId": ...}; and optionally kinds, words to search for, and filter {"site", "savedWithin" (day, week, month or year), "highlighted": true}.`,
           ),
       }),
     )
@@ -982,8 +926,6 @@ export const libraryContract = {
   search: signedBase
     .input(searchInputSchema)
     .output(z.object({ cursor: nextCursor, hits: z.array(searchHitSchema) })),
-
-  tags: tagsContract,
 
   views: viewsContract,
 

@@ -77,7 +77,7 @@ describe("item kinds", () => {
 });
 
 describe("what a kind holds", () => {
-  const FILED = { parentId: null, savedAt: 1, tags: [] };
+  const FILED = { parentId: null, savedAt: 1 };
   const SHA = "a".repeat(64);
   const URL = "https://example.com/a";
   const note = noteFields({ ...FILED, title: "Note" });

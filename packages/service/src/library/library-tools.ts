@@ -8,7 +8,7 @@ import type { McpToolMeta } from "@orpc/mcp";
 import { walkProcedureContractsSync } from "@orpc/server";
 import type { AnyProcedure } from "@orpc/server";
 
-const { agent, guide, items, organize, routines, search, tags, views } = libraryContract;
+const { agent, guide, items, organize, routines, search, views } = libraryContract;
 
 const HINTS = {
   read: { openWorldHint: false, readOnlyHint: true },
@@ -45,14 +45,14 @@ export const libraryTools = {
       tagTool(
         "read_filing_rules",
         "Read the filing rules",
-        "Answers the person's filing rules: their own words on where new saves go and how they are tagged, which the library follows when it files a save. null when they wrote none.",
+        "Answers the person's filing rules: their own words on where new saves go, which the library follows when it files a save. null when they wrote none.",
       ),
     ),
     setRules: agent.setRules.meta(
       tagTool(
         "set_filing_rules",
         "Set the filing rules",
-        "Replaces the person's filing rules, their own words on where new saves go and how they are tagged, which the library follows when it files each new save. Write the whole rules, keeping what still holds of the ones there; empty clears them.",
+        "Replaces the person's filing rules, their own words on where new saves go, which the library follows when it files each new save. Write the whole rules, keeping what still holds of the ones there; empty clears them.",
       ),
     ),
   },
@@ -60,7 +60,7 @@ export const libraryTools = {
     tagTool(
       "read_guide",
       "Read the writing guide",
-      "Answers how this library's notes are written, as markdown: the exact spelling of each block beyond plain markdown (links between items, dates, formulas, callouts, tabs, toggles, columns, charts, canvases and HTML), how an item's text reads, and how items are saved, filed and tagged. A block spelled wrong is kept as literal text with no error, so read this before create_note or edit_item writes one.",
+      "Answers how this library's notes are written, as markdown: the exact spelling of each block beyond plain markdown (links between items, dates, formulas, callouts, tabs, toggles, columns, charts, canvases and HTML), how an item's text reads, and how items are saved and filed. A block spelled wrong is kept as literal text with no error, so read this before create_note or edit_item writes one.",
     ),
   ),
   items: {
@@ -76,7 +76,7 @@ export const libraryTools = {
       tagTool(
         "create_note",
         "Create a note",
-        "Creates a note from markdown, optionally titled, tagged and filed under a parent: a folder, list or note by its id, or a folder path made when new. A link to another item is written [Title](mention:id), or [[Title]] for the one item so titled.",
+        "Creates a note from markdown, optionally titled and filed under a parent: a folder, list or note by its id, or a folder path made when new. A link to another item is written [Title](mention:id), or [[Title]] for the one item so titled.",
       ),
     ),
     delete: items.delete.meta(
@@ -104,7 +104,7 @@ export const libraryTools = {
       tagTool(
         "find_related",
         "Find related items",
-        "Finds the items closest in meaning to one item, closest first, by what they say rather than by shared words or tags.",
+        "Finds the items closest in meaning to one item, closest first, by what they say rather than by shared words.",
       ),
     ),
     restore: items.restore.meta(
@@ -118,7 +118,7 @@ export const libraryTools = {
       tagTool(
         "save_links",
         "Save many links",
-        "Saves up to 100 web addresses in one write, each optionally titled, tagged, filed, with a note and the date it was first saved: the way to bring in bookmarks or a list of links exported from elsewhere. Pages are read in the background; an address already held is answered unchanged.",
+        "Saves up to 100 web addresses in one write, each optionally titled, filed, with a note and the date it was first saved: the way to bring in bookmarks or a list of links exported from elsewhere. Pages are read in the background; an address already held is answered unchanged.",
       ),
     ),
     setList: items.setList.meta(
@@ -139,21 +139,21 @@ export const libraryTools = {
       tagTool(
         "list_items",
         "List items",
-        "Lists items by folder, tag, kind, pin, site, saved date or highlights, or those in Deleted, newest saved first unless sorted otherwise, 50 at most per page, with a cursor for the next. An item's tags include each #tag written in its text, which organize_items cannot remove: only edit_item takes one out of the text.",
+        "Lists items by folder, kind, pin, site, saved date or highlights, or those in Deleted, newest saved first unless sorted otherwise, 50 at most per page, with a cursor for the next.",
       ),
     ),
     organize: items.organize.meta(
       tagTool(
         "organize_items",
         "Organize items",
-        "Adds and removes tags, files under a parent (a folder, list or note by its id, or a folder path made when new), pins or unpins, sets list properties such as a status, and renames, for one or more items in one write. A #tag written in an item's text, which its answer and list_items name among the item's tags, stays after a remove: only edit_item takes one out of the text.",
+        "Files under a parent (a folder, list or note by its id, or a folder path made when new), pins or unpins, sets list properties such as a status, and renames, for one or more items in one write.",
       ),
     ),
     read: items.read.meta(
       tagTool(
         "read_item",
         "Read an item",
-        "Reads an item: its fields, a page of its text as markdown from a block position, and the items it links to and from. Links to other items are written [Title](mention:id). Its tags are those organize_items adds and removes; a #tag written in its text, which list_items also names among an item's tags, changes only by edit_item.",
+        "Reads an item: its fields, a page of its text as markdown from a block position, and the items it links to and from. Links to other items are written [Title](mention:id).",
         { "anthropic/maxResultSizeChars": 100_000 },
       ),
     ),
@@ -161,7 +161,7 @@ export const libraryTools = {
       tagTool(
         "save_link",
         "Save a link",
-        "Saves a web address as an item, optionally titled, tagged, filed and with a note; the page is read in the background. A link the library already holds answers that item unchanged; tag or file it with organize_items.",
+        "Saves a web address as an item, optionally titled, filed and with a note; the page is read in the background. A link the library already holds answers that item unchanged; file it with organize_items.",
       ),
     ),
   },
@@ -169,29 +169,13 @@ export const libraryTools = {
     ...organize,
     outline: organize.outline.meta(
       tagTool(
-        "list_tags_and_folders",
-        "List tags and folders",
-        "Lists the folders and lists as a tree, every tag, each with how many items it holds, and the saved views.",
+        "list_folders",
+        "List folders",
+        "Lists the folders and lists as a tree, each with how many items it holds, and the saved views.",
       ),
     ),
   },
-  tags: {
-    ...tags,
-    remove: tags.remove.meta(
-      tagTool(
-        "delete_tag",
-        "Delete a tag",
-        "Takes a tag off every item that has it, including each #tag written in an item's text, where the word stays without its #. Tags nested under it stay. The answer counts the items changed.",
-      ),
-    ),
-    rename: tags.rename.meta(
-      tagTool(
-        "rename_tag",
-        "Rename a tag",
-        "Renames a tag on every item that has it, with the tags nested under it, including each #tag written in an item's text. Renaming to a tag that already exists merges the two. The answer counts the items changed.",
-      ),
-    ),
-  },
+
   routines: {
     ...routines,
     list: routines.list.meta(
@@ -236,7 +220,7 @@ export const libraryTools = {
       tagTool(
         "save_view",
         "Save a view",
-        "Saves a named view in the sidebar: a scope (everything, a tag or a folder), with optional kinds, search words and filters for site, saved within a day, week, month or year, and highlights. Given a saved view's id, it replaces that view.",
+        "Saves a named view in the sidebar: a scope (everything or a folder), with optional kinds, search words and filters for site, saved within a day, week, month or year, and highlights. Given a saved view's id, it replaces that view.",
       ),
     ),
   },
@@ -244,7 +228,7 @@ export const libraryTools = {
     tagTool(
       "search_library",
       "Search the library",
-      "Searches item titles, notes and saved articles, with optional kind, tag, folder, site, highlight and saved-date filters, best matches first, with a cursor for the next page.",
+      "Searches item titles, notes and saved articles, with optional kind, folder, site, highlight and saved-date filters, best matches first, with a cursor for the next page.",
     ),
   ),
 };

@@ -8,7 +8,7 @@ import { describe, it } from "node:test";
 
 import { createPageQueryClient } from "../cloud/v1.ts";
 import { fakePageLibrary } from "../test-support/fake-page-library.test-utils.ts";
-import { listingQuery, listingStanding, ownScopeOnly, saveTagsOf } from "./listing.ts";
+import { listingQuery, listingStanding, ownScopeOnly } from "./listing.ts";
 
 describe("the grid's listing query", () => {
   it("narrows to the chip's kind only when one is pressed", () => {
@@ -130,11 +130,5 @@ describe("a list's own rows", () => {
       error: OFFLINE,
       kind: "unreachable",
     });
-  });
-});
-
-describe("a scope", () => {
-  it("tags a save from it", () => {
-    assert.deepStrictEqual(saveTagsOf({ kind: "tag", tag: "papers" }), ["papers"]);
   });
 });

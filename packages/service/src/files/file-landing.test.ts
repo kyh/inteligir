@@ -234,7 +234,6 @@ dbSuite("a held answer", () => {
         name: "photo.png",
         savedAt,
         sha,
-        tags: [],
       }),
       { item: { fields: { originalSha: sha } } },
     );

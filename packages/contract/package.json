@@ -24,7 +24,6 @@
     "./knowledge/asset-name": "./src/knowledge/asset-name.ts",
     "./knowledge/doc-file": "./src/knowledge/doc-file.ts",
     "./knowledge/folder-path": "./src/knowledge/folder-path.ts",
-    "./knowledge/tag-grammar": "./src/knowledge/tag-grammar.ts",
     "./library-page": "./src/library-page.ts",
     "./library-scope": "./src/library-scope.ts",
     "./library/agent-events": "./src/library/agent-events.ts",

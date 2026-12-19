@@ -1,7 +1,7 @@
 import { cleanUrl, isWebUrl, urlKey } from "@repo/contract/items/item-url";
-import { isTagName } from "@repo/contract/knowledge/tag-grammar";
 import { importedFields, noteFields, stubFields } from "@repo/contract/library/item-makes";
 import { ITEM_FIELD_CAPS } from "@repo/contract/items/item-field-caps";
+import type { LibraryItemFields } from "@repo/contract/library/library-item";
 import type { LibraryBlock } from "@repo/contract/library/library-nodes";
 import { parseItemTime } from "@repo/editor/headless/items/item-time";
 
@@ -58,22 +58,27 @@ const DESCRIPTION_MAX = 1000;
 const MS_PER_SECOND = 1000;
 const DATE_MAX_MS = 8.64e15;
 
-export const toTagName = (raw: string) => {
-  const levels = raw
-    .normalize("NFC")
-    .replaceAll("#", "")
-    .split("/")
-    .map((level) =>
-      level
-        .replaceAll(/[^\p{L}\p{N}_-]+/gu, "-")
-        .replaceAll(/-{2,}/gu, "-")
-        .replaceAll(/^-+|-+$/gu, ""),
-    )
-    .filter((level) => level !== "");
+const TAGS_PROPERTY = "Tags";
 
-  const name = levels.join("/");
+const sameTag = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
-  return isTagName(name) ? name : null;
+const addTags = (into: string[], raw: readonly string[]) => {
+  for (const each of raw) {
+    const name = each.trim().replace(/^#+/u, "").trim().slice(0, ITEM_FIELD_CAPS.line);
+
+    if (name !== "" && !into.some((held) => sameTag(held, name))) {
+      into.push(name);
+    }
+  }
+
+  return into;
+};
+
+const tagProperties = (tags: readonly string[]) => {
+  const properties: LibraryItemFields["properties"] =
+    tags.length === 0 ? {} : { [TAGS_PROPERTY]: [...tags] };
+
+  return properties;
 };
 
 export const folderOf = (segments: readonly string[]) =>
@@ -97,8 +102,6 @@ const oneLine = (text: string) => {
 
   return line === "" ? null : line;
 };
-
-const sameTag = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 const paragraphs = (text: string) =>
   text
@@ -135,26 +138,14 @@ export const planBookmarks = (rows: readonly BookmarkRow[], now: number) => {
       continue;
     }
 
-    const tags: string[] = [];
-
-    for (const raw of row.tags) {
-      const name = toTagName(raw);
-
-      if (name !== null && !tags.some((tag) => sameTag(tag, name))) {
-        tags.push(name);
-      }
-    }
+    const tags = addTags([], row.tags);
 
     const earlier = byKey.get(key);
 
     if (earlier !== undefined) {
       duplicates += 1;
 
-      for (const tag of tags) {
-        if (!earlier.tags.some((held) => sameTag(held, tag))) {
-          earlier.tags.push(tag);
-        }
-      }
+      addTags(earlier.tags, tags);
 
       for (const highlight of row.highlights) {
         if (!earlier.highlights.some((held) => held.quote === highlight.quote)) {
@@ -185,39 +176,25 @@ export const planBookmarks = (rows: readonly BookmarkRow[], now: number) => {
   return { duplicates, items: [...byKey.values()] } satisfies ImportPlan;
 };
 
-const noteTags = (raw: readonly string[]) => {
-  const tags: string[] = [];
-
-  for (const each of raw) {
-    const name = toTagName(each);
-
-    if (name !== null && !tags.some((tag) => sameTag(tag, name))) {
-      tags.push(name);
-    }
-  }
-
-  return tags;
-};
-
 export const noteRowFields = (note: NoteRow, now: number) =>
-  importedFields(
-    noteFields({
+  importedFields({
+    ...noteFields({
       parentId: null,
       savedAt: savedMsOf(note.created, now),
-      tags: noteTags(note.tags),
       title: note.title.trim().slice(0, ITEM_FIELD_CAPS.line),
     }),
-  );
+    properties: tagProperties(addTags([], note.tags)),
+  });
 
 export const bookmarkFields = (item: PlannedBookmark) =>
   importedFields({
     ...stubFields({
       parentId: null,
       savedAt: item.savedMs,
-      tags: item.tags,
       title: item.title?.slice(0, ITEM_FIELD_CAPS.line),
       url: item.url,
     }),
     description: item.description,
     pinnedAt: item.pinned ? item.savedMs : null,
+    properties: tagProperties(item.tags),
   });

@@ -27,7 +27,6 @@ const pageSave = (url: string, words: string) => ({
   id: mintLibraryId(Date.now()),
   parentId: null,
   savedAt: Date.now(),
-  tags: [],
   title: "Ten-minute miso soup",
   url,
 });
@@ -62,16 +61,12 @@ const kitchen = async () => {
   const { accountId, library } = await personalLibrary();
   const recipes = await createFolder(library, "Recipes");
   await createFolder(library, "Reading");
-  await library.items.save({
-    ...pageSave("https://example.com/tagged", "Bread."),
-    tags: ["food"],
-  });
 
   return { accountId, library, recipes };
 };
 
 dbSuite("filing a saved page", () => {
-  it("files it in a folder the library has, sums it up and adds only tags the library uses", async () => {
+  it("files it in a folder the library has and sums it up", async () => {
     const { accountId, library, recipes } = await kitchen();
 
     const { item } = await library.items.save(
@@ -81,7 +76,6 @@ dbSuite("filing a saved page", () => {
     const { asked, filer: answered } = filer({
       folder: "Recipes",
       summary: "  A quick miso soup.\n\nDashi, miso and tofu. ",
-      tags: ["food", "soup"],
     });
 
     assert.partialDeepStrictEqual(await drainedWith(accountId, autoFileRun(answered)), {
@@ -94,7 +88,6 @@ dbSuite("filing a saved page", () => {
       [
         {
           folders: ["Reading", "Recipes"],
-          tags: ["food"],
           title: "Ten-minute miso soup",
           url: "https://example.com/miso",
         },
@@ -105,7 +98,6 @@ dbSuite("filing a saved page", () => {
       fields: {
         description: "A quick miso soup. Dashi, miso and tofu.",
         parentId: recipes,
-        tags: ["food"],
       },
     });
   });
@@ -117,7 +109,7 @@ dbSuite("filing a saved page", () => {
     const loose = await library.items.save(pageSave("https://example.com/loose", "Soup."));
     await library.items.organize({ ids: [filed.item.id], parent: { id: reading } });
 
-    const { filer: answered } = filer({ folder: "Soups", summary: "Soup.", tags: [] });
+    const { filer: answered } = filer({ folder: "Soups", summary: "Soup." });
     await drainedWith(accountId, autoFileRun(answered));
 
     assert.partialDeepStrictEqual(await readItem(db, accountId, filed.item.id), {
@@ -128,35 +120,13 @@ dbSuite("filing a saved page", () => {
     });
   });
 
-  it("adds no tags to a save the person tagged, and files it where they left it", async () => {
-    const { accountId, library } = await kitchen();
-    const reading = await createFolder(library, "Later");
-    await library.items.save({
-      ...pageSave("https://example.com/quick", "Pasta."),
-      tags: ["weeknight"],
-    });
-
-    const { item } = await library.items.save({
-      ...pageSave("https://example.com/chosen", "Soup."),
-      parentId: reading,
-      tags: ["food"],
-    });
-
-    const { filer: answered } = filer({ folder: "Recipes", summary: "Soup.", tags: ["weeknight"] });
-    await drainedWith(accountId, autoFileRun(answered));
-
-    assert.partialDeepStrictEqual(await readItem(db, accountId, item.id), {
-      fields: { description: "Soup.", parentId: reading, tags: ["food"] },
-    });
-  });
-
   it("leaves a page the agent saved for Undo to take back once it is filed", async () => {
     const { accountId, library, recipes } = await kitchen();
     const threadId = randomUUID();
     const turn = libraryAs({ accountId, actor: { kind: "agent", threadId, turn: 1 } });
     const { item } = await turn.items.save(pageSave("https://example.com/agent", "Soup."));
     await sealTurnSet(db, accountId, { threadId, turn: 1 }, Date.now());
-    const { filer: answered } = filer({ folder: "Recipes", summary: "Soup.", tags: ["food"] });
+    const { filer: answered } = filer({ folder: "Recipes", summary: "Soup." });
     await drainedWith(accountId, autoFileRun(answered));
     assert.partialDeepStrictEqual(await readItem(db, accountId, item.id), {
       fields: { description: "Soup.", parentId: recipes },
@@ -170,13 +140,12 @@ dbSuite("filing a saved page", () => {
     assert.notStrictEqual(undone?.fields.deletedAt ?? null, null);
   });
 
-  it("suggests where a page belongs before it is saved, from the same folders, tags and rules", async () => {
+  it("suggests where a page belongs before it is saved, from the same folders and rules", async () => {
     const { accountId, recipes } = await kitchen();
 
     const { asked, filer: answered } = filer({
       folder: "Recipes",
       summary: "Soup.",
-      tags: ["food", "soup"],
     });
 
     const suggestion = await suggestFiling(
@@ -185,9 +154,9 @@ dbSuite("filing a saved page", () => {
       answered,
     );
 
-    assert.deepStrictEqual(suggestion, { parentId: recipes, tags: ["food"] });
+    assert.deepStrictEqual(suggestion, { parentId: recipes });
     assert.partialDeepStrictEqual(asked, [
-      { folders: ["Reading", "Recipes"], tags: ["food"], text: "Whisk miso.", title: "Miso soup" },
+      { folders: ["Reading", "Recipes"], text: "Whisk miso.", title: "Miso soup" },
     ]);
   });
 
@@ -200,15 +169,13 @@ dbSuite("filing a saved page", () => {
 
     assert.deepStrictEqual(await suggestFiling(accountId, subject, failing), {
       parentId: null,
-      tags: [],
     });
 
     await db.insert(agentPreference).values({ accountId, enabled: false });
-    const { asked, filer: answered } = filer({ folder: "Recipes", summary: "", tags: [] });
+    const { asked, filer: answered } = filer({ folder: "Recipes", summary: "" });
 
     assert.deepStrictEqual(await suggestFiling(accountId, subject, answered), {
       parentId: null,
-      tags: [],
     });
     assert.deepStrictEqual(asked, []);
   });
@@ -217,7 +184,7 @@ dbSuite("filing a saved page", () => {
     const { accountId, library } = await kitchen();
     await db.insert(agentPreference).values({ accountId, enabled: false });
     const { item } = await library.items.save(pageSave("https://example.com/off", "Soup."));
-    const { asked, filer: answered } = filer({ folder: "Recipes", summary: "Soup.", tags: [] });
+    const { asked, filer: answered } = filer({ folder: "Recipes", summary: "Soup." });
 
     await drainedWith(accountId, autoFileRun(answered));
 

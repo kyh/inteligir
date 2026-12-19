@@ -47,14 +47,10 @@ describe("a parent an item is filed under", () => {
 });
 
 describe(organized.name, () => {
-  const fields = noteFixture({ pinnedAt: 5, tags: ["Foo", "bar"] });
+  const fields = noteFixture({ pinnedAt: 5 });
 
-  it("respells a tag taken out and put back where it stood, and keeps when a pin was made", () => {
-    const input = { addTags: ["foo", "BAR", "new"], ids: [], pinned: true, removeTags: ["Foo"] };
-    assert.deepStrictEqual(organized(fields, input, undefined, 9), {
-      ...fields,
-      tags: ["foo", "bar", "new"],
-    });
+  it("keeps when a pin was made", () => {
+    assert.deepStrictEqual(organized(fields, { ids: [], pinned: true }, undefined, 9), fields);
   });
 
   it("leaves what it was not asked to change", () => {

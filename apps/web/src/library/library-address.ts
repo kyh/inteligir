@@ -24,13 +24,9 @@ const itemId = z.uuid();
 
 const EVERY_ITEM: LibraryScope = { kind: "all" };
 
-const namedScope = (named: string | null, parentId: string | null, tag: string | null) => {
+const namedScope = (named: string | null, parentId: string | null) => {
   if (parentId !== null && parentId !== "") {
     return { parentId, kind: "parent" };
-  }
-
-  if (tag !== null && tag !== "") {
-    return { kind: "tag", tag };
   }
 
   return { kind: named };
@@ -39,14 +35,13 @@ const namedScope = (named: string | null, parentId: string | null, tag: string |
 const scopeOf = (search: URLSearchParams) => {
   const named = search.get("scope");
   const parentId = search.get("folder");
-  const tag = search.get("tag");
-  const given = [named, parentId, tag].filter((value) => value !== null && value !== "");
+  const given = [named, parentId].filter((value) => value !== null && value !== "");
 
   if (given.length !== 1) {
     return EVERY_ITEM;
   }
 
-  const scope = libraryScopeSchema.safeParse(namedScope(named, parentId, tag));
+  const scope = libraryScopeSchema.safeParse(namedScope(named, parentId));
 
   return scope.success ? scope.data : EVERY_ITEM;
 };
@@ -98,10 +93,6 @@ const scopeParams = (scope: LibraryScope) => {
 
     case "parent": {
       return [["folder", scope.parentId]];
-    }
-
-    case "tag": {
-      return [["tag", scope.tag]];
     }
 
     case "deleted": {

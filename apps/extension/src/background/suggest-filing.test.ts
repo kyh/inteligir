@@ -31,9 +31,9 @@ const depsOf = (captured: CapturedPage | null) => {
 };
 
 describe("a filing suggestion", () => {
-  it("reads the page in its tab and asks with its words, answering the library's folder and tags", async () => {
+  it("reads the page in its tab and asks with its words, answering the library's folder", async () => {
     const cloud = fakeCloud({
-      suggest: async () => await Promise.resolve({ parentId: "f-essays", tags: ["writing"] }),
+      suggest: async () => await Promise.resolve({ parentId: "f-essays" }),
     });
 
     const { captures, deps } = depsOf({ html: HTML, title: "File over app", url: URL });
@@ -45,7 +45,7 @@ describe("a filing suggestion", () => {
       url: URL,
     });
 
-    assert.deepStrictEqual(suggestion, { parentId: "f-essays", tags: ["writing"] });
+    assert.deepStrictEqual(suggestion, { parentId: "f-essays" });
     assert.deepStrictEqual(captures, [7]);
     assert.partialDeepStrictEqual(cloud.suggested, [
       { kind: "link", title: "File over app", url: URL },

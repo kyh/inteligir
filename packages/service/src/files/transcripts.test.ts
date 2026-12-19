@@ -75,7 +75,7 @@ const savedRecording = async (mime: string, name: string) => {
 
   const savedAt = Date.now();
   const id = mintLibraryId(savedAt);
-  await library.items.createFile({ id, name, parentId: null, savedAt, sha: kept.value, tags: [] });
+  await library.items.createFile({ id, name, parentId: null, savedAt, sha: kept.value });
 
   return { accountId, id, library };
 };

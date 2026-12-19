@@ -40,7 +40,6 @@ interface SavePageInput extends ReadPage {
   readonly parentId: string | null;
   readonly note?: string | undefined;
   readonly savedAt: number;
-  readonly tags: readonly string[];
 }
 
 export const savePage = async (scope: WriteScope, input: SavePageInput) => {
@@ -88,7 +87,6 @@ interface SaveLinkInput {
   readonly note?: string | undefined;
   readonly parent?: ParentTarget | undefined;
   readonly savedAt?: number | undefined;
-  readonly tags?: readonly string[] | undefined;
   readonly title?: string | undefined;
 }
 
@@ -107,7 +105,6 @@ export const saveLink = async (scope: WriteScope, input: SaveLinkInput) => {
     fields: stubFields({
       parentId: parentId ?? null,
       savedAt: input.savedAt ?? scope.now,
-      tags: input.tags ?? [],
       title: input.title,
       url: input.url,
     }),

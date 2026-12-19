@@ -3,7 +3,6 @@ import { describe, it } from "node:test";
 
 import { deriveBody, deriveItem } from "./derive-item.ts";
 import type { BodyBlock } from "./derive-item.ts";
-import { ITEM_FIELD_CAPS } from "../items/item-field-caps.ts";
 import type { LibraryItemFields } from "./library-item.ts";
 import type { LibraryBlock, LibrarySection } from "./library-nodes.ts";
 import { noteFixture, paragraph } from "../test-support/library-items.test-utils.ts";
@@ -81,53 +80,6 @@ describe(deriveBody.name, () => {
     assert.strictEqual(derived.card.preview, "Words here");
     assert.strictEqual(derived.card.title, "Words here");
     assert.strictEqual(derived.body.text, "\nWords here");
-  });
-
-  it("joins the field's tags and the body's chips, each origin once, case folded", () => {
-    const derived = derive(
-      noteFixture({ tags: ["work/plans", "Read"] }),
-      bodyOf([linked, { ...linked, id: "p3" }]),
-    );
-
-    assert.deepStrictEqual(derived.tags, [
-      { origin: "field", tag: "work/plans" },
-      { origin: "field", tag: "Read" },
-      { origin: "inline", tag: "Work/plans" },
-    ]);
-  });
-
-  it("reads a tag from the note's text alone, as the editor draws its chips", () => {
-    const literal: LibraryBlock = {
-      children: [
-        { code: true, text: "#inCode " },
-        { children: [{ text: "#inLink" }], type: "a", url: "https://example.com" },
-        { text: " #kept and C#notATag" },
-      ],
-      id: "p4",
-      type: "p",
-    };
-
-    const fenced: LibraryBlock = {
-      children: [{ children: [{ text: "#inFence" }], type: "code_line" }],
-      id: "c1",
-      type: "code_block",
-    };
-
-    assert.deepStrictEqual(derive(noteFixture(), bodyOf([literal, fenced])).tags, [
-      { origin: "inline", tag: "kept" },
-    ]);
-    assert.deepStrictEqual(derive(noteFixture(), bodyOf([literal, fenced], "article")).tags, []);
-  });
-
-  it("reads a #tag up to a line long, as a field's tag is held, and a longer one as text", () => {
-    const atLine = "t".repeat(ITEM_FIELD_CAPS.line);
-
-    const derived = derive(
-      noteFixture(),
-      bodyOf([paragraph("p", `#${atLine} and #${atLine}s, not a tag`)]),
-    );
-
-    assert.deepStrictEqual(derived.tags, [{ origin: "inline", tag: atLine }]);
   });
 
   it("reads a body's text, its files and whether it holds a page", () => {
@@ -267,18 +219,13 @@ describe(deriveBody.name, () => {
     assert.strictEqual(derive(noteFixture(), blocks).body.text, "a\tb\none()\ntwo()\n");
   });
 
-  it("ranks a url item's address, site and tags as its meta", () => {
+  it("ranks a url item's address and site as its meta", () => {
     const derived = derive(
-      noteFixture({
-        kind: "link",
-        site: "Example",
-        tags: ["read"],
-        url: "https://example.com/post",
-      }),
+      noteFixture({ kind: "link", site: "Example", url: "https://example.com/post" }),
       [],
     );
 
-    assert.strictEqual(derived.search.meta, "example.com post\nExample\nread");
+    assert.strictEqual(derived.search.meta, "example.com post\nExample");
     assert.strictEqual(derived.urlKey, "example.com/post");
   });
 });

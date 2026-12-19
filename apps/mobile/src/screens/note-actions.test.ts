@@ -81,7 +81,6 @@ const noteFiled = async (cell: FakeCell, parentId: string | null) => {
     id: NOTE,
     opId: "0190a000-0000-7000-8000-0000000000b1",
     savedAt: 1_700_000_000_000,
-    tags: [],
     title: "Plans",
   });
 };

@@ -111,7 +111,6 @@ describe("the page's editor host", () => {
       parentId: null,
       id: PLANS,
       savedAt: 1_700_000_000_000,
-      tags: [],
       title: "Plans",
     });
     install(refused);
@@ -213,19 +212,14 @@ describe("the page's editor host", () => {
     assert.strictEqual(heard, 2);
   });
 
-  it("opens the item a link names and shows the grid of a tag a note names", () => {
+  it("opens the item a link names", () => {
     const { goes } = install(refused);
 
     getEditorHostIo().openItem(PLANS);
-    getEditorHostActions().items.showTag("field");
 
     assert.deepStrictEqual(
       goes.openItem.mock.calls.map(({ arguments: args }) => args),
       [[PLANS]],
-    );
-    assert.deepStrictEqual(
-      goes.showScope.mock.calls.map(({ arguments: args }) => args),
-      [[{ kind: "tag", tag: "field" }]],
     );
   });
 

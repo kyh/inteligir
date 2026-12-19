@@ -120,7 +120,7 @@ const pictureOf = (bytes: Uint8Array<ArrayBuffer>) => ({
 
 const FOLDER = "01900000-0000-7000-8000-0000000000f0";
 
-const FILED: Filing = { note: "Read before Tuesday.", parentId: FOLDER, tags: ["reading", "work"] };
+const FILED: Filing = { note: "Read before Tuesday.", parentId: FOLDER };
 
 let seq = 0;
 
@@ -170,11 +170,9 @@ describe("a tab saved", () => {
       coverSha: fileSha(PNG),
       facts: { author: "Steph Ango" },
       parentId: null,
-      tags: [],
       title: "File over app",
       url: URL_SAVED,
     });
-    assert.deepStrictEqual(save?.tags, []);
     assert.ok(JSON.stringify(save?.article).includes(PASSAGE));
     assert.deepStrictEqual(cloud.uploads, [{ bytes: PNG, mime: "image/png", sha: fileSha(PNG) }]);
     assert.deepStrictEqual(run.covers, ["https://cdn.example.test/cover.png"]);
@@ -423,12 +421,10 @@ describe("a tab saved", () => {
 });
 
 describe("a save filed from the card", () => {
-  it("lands where the card said, with its tags and note, read here as ever", async () => {
+  it("lands where the card said, with its note, read here as ever", async () => {
     const cloud = fakeCloud({});
     await saveTab(depsWith(cloud).deps, { filing: FILED, tab: TAB });
-    assert.partialDeepStrictEqual(cloud.saves, [
-      { note: FILED.note, parentId: FOLDER, tags: ["reading", "work"] },
-    ]);
+    assert.partialDeepStrictEqual(cloud.saves, [{ note: FILED.note, parentId: FOLDER }]);
     assert.deepStrictEqual(cloud.organized, []);
   });
 
@@ -437,7 +433,7 @@ describe("a save filed from the card", () => {
     await saveTab(depsWith(cloud, { captured: null }).deps, { filing: FILED, tab: TAB });
     await saveAddress(depsWith(cloud).deps, "https://example.test/a-link", FILED);
 
-    const filed = { note: FILED.note, parent: { id: FOLDER }, tags: ["reading", "work"] };
+    const filed = { note: FILED.note, parent: { id: FOLDER } };
 
     assert.partialDeepStrictEqual(cloud.links, [
       { ...filed, url: URL_SAVED },
@@ -451,14 +447,14 @@ describe("a save filed from the card", () => {
     await assertQueued(kept({ filing: FILED, url: URL_SAVED }));
   });
 
-  it("moves and tags a page the library already holds as the card said, and leaves it be when it said nothing", async () => {
+  it("moves a page the library already holds as the card said, and leaves it be when it said nothing", async () => {
     const held = fakeCloud({ save: async () => savedAs("File over app", false) });
     assert.partialDeepStrictEqual(await saveTab(depsWith(held).deps, { filing: FILED, tab: TAB }), {
       created: false,
       filingMissed: false,
     });
     assert.deepStrictEqual(held.organized, [
-      { addTags: ["reading", "work"], ids: [savedAs("").item.id], parent: { id: FOLDER } },
+      { ids: [savedAs("").item.id], parent: { id: FOLDER } },
     ]);
     const unfiled = fakeCloud({ save: async () => savedAs("File over app", false) });
     await saveTab(depsWith(unfiled).deps, { tab: TAB });
@@ -488,7 +484,7 @@ describe("a save filed from the card", () => {
     );
   });
 
-  it("files a picture with its folder, tags, note and title", async () => {
+  it("files a picture with its folder, note and title", async () => {
     const cloud = fakeCloud({});
     await savePicture(depsWith(cloud).deps, {
       ...pictureOf(PNG),
@@ -499,7 +495,6 @@ describe("a save filed from the card", () => {
       {
         note: FILED.note,
         parentId: FOLDER,
-        tags: ["reading", "work"],
         title: "Screenshot of File over app",
       },
     ]);

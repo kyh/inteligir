@@ -474,7 +474,7 @@ dbSuite("a reading that did not land a page", () => {
 
     const seeded = await seedItem(accountId, {
       blocks,
-      fields: stubFields({ parentId: null, savedAt: Date.now(), tags: [], url }),
+      fields: stubFields({ parentId: null, savedAt: Date.now(), url }),
     });
 
     const warned = mock.method(console, "warn");

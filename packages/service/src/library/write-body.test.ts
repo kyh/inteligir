@@ -30,7 +30,6 @@ const noteOf = (blocks: readonly BodyBlock[]) => ({
   parentId: null,
   id: mintLibraryId(Date.now()),
   savedAt: SAVED_AT,
-  tags: [],
   title: "Plans",
 });
 
@@ -192,7 +191,6 @@ dbSuite("a note's body saved over its version", () => {
       parentId: null,
       id: mintLibraryId(Date.now()),
       savedAt: SAVED_AT,
-      tags: [],
       title: "A page",
       url,
     });

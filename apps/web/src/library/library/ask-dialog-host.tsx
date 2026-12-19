@@ -36,58 +36,6 @@ const FolderForm = ({ ask }: { ask: Extract<Ask, { kind: "parent" }> }) => {
   );
 };
 
-const cleanTag = (raw: string) => raw.trim().replace(/^#/u, "").replaceAll(/\s+/gu, "-");
-
-const TagsForm = ({ ask }: { ask: Extract<Ask, { kind: "tags" }> }) => {
-  const [draft, setDraft] = useState("");
-
-  return (
-    <>
-      <DialogTitle>{ask.count === 1 ? "Tag" : `Tag ${String(ask.count)} items`}</DialogTitle>
-      <form
-        className="flex gap-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          const tag = cleanTag(draft);
-
-          if (tag !== "") {
-            ask.answer({ add: [tag], remove: [] });
-          }
-        }}
-      >
-        <Input
-          aria-label="Tag to add"
-          placeholder="Add a tag"
-          value={draft}
-          autoFocus
-          onChange={(event) => {
-            setDraft(event.target.value);
-          }}
-        />
-        <Button type="submit" disabled={cleanTag(draft) === ""}>
-          Add
-        </Button>
-      </form>
-      {ask.held.length === 0 ? null : (
-        <div className="flex flex-wrap gap-1.5">
-          {ask.held.map((tag) => (
-            <Button
-              key={tag}
-              variant="secondary"
-              aria-label={`Remove the tag ${tag}`}
-              onClick={() => {
-                ask.answer({ add: [], remove: [tag] });
-              }}
-            >
-              #{tag} ×
-            </Button>
-          ))}
-        </div>
-      )}
-    </>
-  );
-};
-
 const NameForm = ({ ask }: { ask: Extract<Ask, { kind: "name" }> }) => {
   const [draft, setDraft] = useState(ask.initial);
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -140,10 +88,6 @@ const AskForm = ({ ask }: { ask: Ask }) => {
   switch (ask.kind) {
     case "parent": {
       return <FolderForm ask={ask} />;
-    }
-
-    case "tags": {
-      return <TagsForm ask={ask} />;
     }
 
     case "name": {

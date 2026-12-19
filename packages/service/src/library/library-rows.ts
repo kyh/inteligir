@@ -2,7 +2,6 @@ import type {
   BodyBlock,
   BodyDigest,
   DerivedBody,
-  DerivedItem,
   ItemCard,
 } from "@repo/contract/library/derive-item";
 import { titleKey } from "@repo/contract/library/derive-item";
@@ -10,8 +9,8 @@ import type { LibraryItemFields } from "@repo/contract/library/library-item";
 import { bodyBytes } from "@repo/contract/library/library-wire";
 import type { DbExecutor } from "@repo/db/drizzle-client";
 import type { itemSearch } from "@repo/db/library-schema";
-import { item, itemBody, itemTag, libraryState } from "@repo/db/library-schema";
-import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { item, itemBody, libraryState } from "@repo/db/library-schema";
+import { and, eq, isNull } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 
 import { searchVectorOf } from "../search/search-vector.ts";
@@ -68,7 +67,6 @@ const FIELD_COLUMNS = {
   reading: item.reading,
   savedAt: item.savedAt,
   site: item.site,
-  tags: item.tags,
   title: item.title,
   url: item.url,
 } satisfies Record<keyof LibraryItemFields, PgColumn>;
@@ -150,30 +148,6 @@ export const readItemWhole = async (db: DbExecutor, accountId: string, id: strin
   } | null;
 };
 
-export const tagsOf = async (db: DbExecutor, accountId: string, itemIds: readonly string[]) => {
-  const tags = new Map<string, string[]>();
-
-  if (itemIds.length === 0) {
-    return tags;
-  }
-
-  const rows = await db
-    .select({ itemId: itemTag.itemId, tag: itemTag.tag })
-    .from(itemTag)
-    .where(and(eq(itemTag.accountId, accountId), inArray(itemTag.itemId, [...itemIds])))
-    .orderBy(asc(itemTag.itemId), asc(sql`${itemTag.tag} collate "C"`));
-
-  for (const { itemId, tag } of rows) {
-    const held = tags.get(itemId) ?? [];
-
-    if (held.at(-1) !== tag) {
-      tags.set(itemId, [...held, tag]);
-    }
-  }
-
-  return tags;
-};
-
 export const libraryHead = async (db: DbExecutor, accountId: string) => {
   const [row] = await db
     .select({ head: libraryState.head })
@@ -198,9 +172,6 @@ export const searchRowOf = (accountId: string, itemId: string, text: SearchText)
     text: text.body,
     vec: searchVectorOf(text),
   }) satisfies typeof itemSearch.$inferInsert;
-
-export const tagRowsOf = (accountId: string, itemId: string, tags: DerivedItem["tags"]) =>
-  tags.map(({ origin, tag }) => ({ accountId, itemId, origin, tag, tagKey: tag.toLowerCase() }));
 
 export const linkRowsOf = (accountId: string, sourceId: string, links: DerivedBody["links"]) => {
   const targets = new Map(links.map((link) => [link.targetId ?? link.targetKey, link]));

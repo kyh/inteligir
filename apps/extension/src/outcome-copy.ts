@@ -21,7 +21,7 @@ const REFUSAL_COPY = {
 export const NO_FOLDER_LABEL = "No folder";
 export const LIBRARY = "your library";
 const ALREADY_SAVED = "Already in your library";
-const ALREADY_SAVED_UNFILED = "Already in your library, but its folder and tags didn't change";
+const ALREADY_SAVED_UNFILED = "Already in your library, but its folder didn't change";
 
 const WAITING_COPY = {
   connection: { signIn: false, text: "Saved when you're back online" },

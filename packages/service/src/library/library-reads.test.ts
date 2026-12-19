@@ -52,7 +52,7 @@ dbSuite("what the library answers a read of one item", () => {
 
     const { id } = await seedItem(accountId, {
       blocks: lines("First line.", "Second line.", "Third line."),
-      fields: noteFixture({ savedAt: SAVED_AT, tags: ["Reading"], title: "Three lines" }),
+      fields: noteFixture({ savedAt: SAVED_AT, title: "Three lines" }),
     });
 
     const whole = await library.items.read({ id });
@@ -66,7 +66,6 @@ dbSuite("what the library answers a read of one item", () => {
       deletedAt: null,
       kind: "note",
       savedAt: new Date(SAVED_AT).toISOString(),
-      tags: ["Reading"],
       title: "Three lines",
     });
     assert.strictEqual(whole.fields.aliases, undefined);
@@ -148,7 +147,6 @@ dbSuite("what the library answers a read of one item", () => {
       const fields = stubFields({
         parentId: null,
         savedAt: SAVED_AT,
-        tags: [],
         url: `https://example.com/${randomUUID()}`,
       });
 
@@ -156,28 +154,6 @@ dbSuite("what the library answers a read of one item", () => {
       const answer = await library.items.read({ id });
       assert.deepStrictEqual(itemReadSchema.parse(answer).fields.reading, read);
     }
-  });
-
-  it("answers the item's own tags, the ones an organize takes out, where its summary names its text's too", async () => {
-    const { accountId, library } = await personalLibrary();
-
-    const { id } = await seedItem(accountId, {
-      blocks: lines("Plant the #beans in spring."),
-      fields: noteFixture({ savedAt: SAVED_AT, tags: ["garden"], title: "Beans" }),
-    });
-
-    assert.partialDeepStrictEqual(await library.items.read({ id }), {
-      fields: { tags: ["garden"] },
-      view: { markdown: "Plant the #beans in spring.\n" },
-    });
-    assert.partialDeepStrictEqual(await library.items.list({}), {
-      items: [{ id, tags: ["beans", "garden"] }],
-    });
-    await library.items.organize({ ids: [id], removeTags: ["garden", "beans"] });
-    assert.partialDeepStrictEqual(await library.items.read({ id }), { fields: { tags: [] } });
-    assert.partialDeepStrictEqual(await library.items.list({}), {
-      items: [{ id, tags: ["beans"] }],
-    });
   });
 
   it("writes an item link under its item's title as it stands, and names the items linking in and out", async () => {

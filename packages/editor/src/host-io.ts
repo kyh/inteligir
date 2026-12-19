@@ -96,7 +96,6 @@ interface NewNote {
 
 export interface ItemActions {
   readonly createNote: (note: NewNote) => Promise<string>;
-  readonly showTag: (tag: string) => void;
 }
 
 export interface EditorHostActions {

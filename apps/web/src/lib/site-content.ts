@@ -15,7 +15,7 @@ from the web. Pages nest in one tree, lists carry properties and group their not
 notes are built from rich blocks with markdown underneath, linked to each other and to what you
 saved, in a library you can take out whole. It's made for
 one person, not a team: no seats, roles or admin panels. Your Mac, your iPhone and a browser all
-show it, and a built-in AI agent files, tags and edits it with you when you ask.
+show it, and a built-in AI agent files and edits it with you when you ask.
 
 ## Write
 
@@ -47,7 +47,7 @@ reads the page you save from it when it can, and our cloud reads every other lin
 
 Folders, lists, notes and what you save sit in one tree in the sidebar, the way pages nest in a
 workspace. The agent files
-and tags each one as it lands, following filing rules you write in your own words.
+each one as it lands, following filing rules you write in your own words.
 
 ## The agent is built in
 
@@ -70,9 +70,8 @@ saves once you're back.
 ## Bring it in, take it out
 
 A zip of markdown notes comes in with its folders, Raindrop bookmarks come
-in from a backup with their collections and tags, and a browser's bookmarks come in from its
-exported file with their folders. Export the library at any time: every item as a
-markdown file in its folders, with its fields, tags and files, in a zip that imports back as the
+in from a backup with their collections as folders and their tags as a property. Export the library at any time: every item as a
+markdown file in its folders, with its fields and files, in a zip that imports back as the
 same items.
 
 ## An account is required
@@ -158,7 +157,7 @@ export const llmsTxt = (appUrl: string) => `# ${name}
 > ${name} is a personal workspace for one person's notes, plans and saved pages: pages that nest, lists with properties grouped by status, notes built from rich
 > blocks that are markdown underneath, and links, articles, images, PDFs and files saved from the
 > web beside them. It is kept in their account and shown on their Mac, their iPhone and in a
-> browser, with a built-in AI agent that files, tags, summarizes and edits it with them.
+> browser, with a built-in AI agent that files, summarizes and edits it with them.
 
 An account is required, and its first 1 GB is free; creating one takes an invite code. The library
 is kept in the account, in ${name}'s cloud. A browser tab at ${libraryUrl}, the Mac app's window on
@@ -180,7 +179,7 @@ Mac app is for Apple silicon.
   underneath and links between notes, but without setting up sync.
 - A person wants to replace a bookmark manager like Raindrop or Pocket and a notes app with one
   library on every device they use.
-- A person wants an AI agent to file, tag, summarize or answer questions from what they saved and
+- A person wants an AI agent to file, summarize or answer questions from what they saved and
   wrote, with every agent edit recorded and reversible.
 - A person wants that agent built in, with no plan to buy and no API key to manage.
 - A person uses Claude or ChatGPT and wants it to search, read and change what they saved.

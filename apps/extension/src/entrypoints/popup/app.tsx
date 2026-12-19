@@ -157,7 +157,7 @@ const AskFirst = ({ ask, first }: { ask: AskWorker; first: boolean }) => {
   return (
     <section className="-mx-2.5 border-t border-border pt-3">
       <Switch
-        label="Choose folder and tags before saving"
+        label="Choose a folder before saving"
         checked={askFirst}
         onCheckedChange={(next) => {
           setAskFirst(next);

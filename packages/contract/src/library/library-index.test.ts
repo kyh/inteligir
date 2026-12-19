@@ -23,7 +23,6 @@ const row = (id: string, overrides: Partial<ListingRow> = {}) =>
     kind: "note",
     pinnedAt: null,
     savedAt: 0,
-    tags: [],
     title: id,
     updatedAt: 0,
     url: null,
@@ -48,13 +47,12 @@ const filled = () => {
   index.upsert(row("plans", { kind: "folder", parentId: "work", title: "Plans" }));
   index.upsert(row("home", { kind: "folder", title: "Home" }));
   index.upsert(row("old", { savedAt: 1, title: "beta", updatedAt: 9 }));
-  index.upsert(row("new", { parentId: "work", savedAt: 5, tags: ["Read/later"], title: "Alpha" }));
+  index.upsert(row("new", { parentId: "work", savedAt: 5, title: "Alpha" }));
   index.upsert(
     row("link", {
       parentId: "plans",
       kind: "link",
       savedAt: 3,
-      tags: ["read"],
       title: "gamma",
       url: "https://www.example.com/a",
     }),
@@ -84,7 +82,7 @@ describe(LibraryIndex.name, () => {
     assert.deepStrictEqual(ids(index, { deleted: true }), ["binned"]);
   });
 
-  it("filters by kind, tag family, folder tree, pin and saved dates, counting kinds apart", () => {
+  it("filters by kind, folder tree, pin and saved dates, counting kinds apart", () => {
     const index = filled();
     const links = index.items(query({ kinds: ["link"] }));
     assert.deepStrictEqual(
@@ -93,9 +91,7 @@ describe(LibraryIndex.name, () => {
     );
     assert.strictEqual(links.total, 1);
     assert.partialDeepStrictEqual(links.kindCounts, { link: 1, note: 3 });
-    assert.deepStrictEqual(ids(index, { tag: "read" }), ["new", "link"]);
     assert.deepStrictEqual(ids(index, { parentId: "work" }), ["new", "link"]);
-    assert.deepStrictEqual(ids(index, { parentId: "work", tag: "read/later" }), ["new"]);
     assert.deepStrictEqual(ids(index, { parentId: null }), ["pinned", "old"]);
     assert.deepStrictEqual(ids(index, { pinned: true }), ["pinned"]);
     assert.deepStrictEqual(ids(index, { pinned: false }), ["new", "link", "old"]);
@@ -154,40 +150,8 @@ describe(LibraryIndex.name, () => {
         { id: "work", items: 2, kind: "folder", parentId: null, title: "Work" },
         { id: "plans", items: 1, kind: "folder", parentId: "work", title: "Plans" },
       ],
-      tags: [
-        { items: 1, tag: "read" },
-        { items: 1, tag: "Read/later" },
-      ],
       total: 5,
     });
-  });
-
-  it("counts a tag under the spelling saved order meets first, the most held first", () => {
-    const index = filled();
-    index.upsert(row("echo", { savedAt: 4, tags: ["READ"] }));
-    assert.deepStrictEqual(index.scopes().tags, [
-      { items: 2, tag: "READ" },
-      { items: 1, tag: "Read/later" },
-    ]);
-  });
-
-  it("counts an item once under a tag it carries in two spellings", () => {
-    const index = filled();
-    index.upsert(row("twice", { savedAt: 6, tags: ["Read", "read"] }));
-    assert.deepStrictEqual(index.scopes().tags, [
-      { items: 2, tag: "Read" },
-      { items: 1, tag: "Read/later" },
-    ]);
-  });
-
-  it("orders tags held as often by code point, case aside, whatever the runtime's locale", () => {
-    const index = filled();
-    index.upsert(row("e", { tags: ["éclair"] }));
-    index.upsert(row("f", { tags: ["fig"] }));
-    assert.deepStrictEqual(
-      index.scopes().tags.map(({ tag }) => tag),
-      ["fig", "read", "Read/later", "éclair"],
-    );
   });
 
   it("lists nothing under a folder no longer live, and what was in it at the top", () => {
@@ -251,26 +215,19 @@ describe(LibraryIndex.name, () => {
   });
 });
 
-const listing = (
-  id: string,
-  fields: Partial<LibraryItemFields>,
-  tags: readonly string[] = fields.tags ?? [],
-) =>
-  itemListing(
-    {
-      card: { outline: [], preview: "", title: fields.title ?? id, words: 0 },
-      fields: { ...blankItemFields(0), ...fields },
-      id,
-      seq: 1,
-      updatedAt: 0,
-    },
-    tags,
-  );
+const listing = (id: string, fields: Partial<LibraryItemFields>) =>
+  itemListing({
+    card: { outline: [], preview: "", title: fields.title ?? id, words: 0 },
+    fields: { ...blankItemFields(0), ...fields },
+    id,
+    seq: 1,
+    updatedAt: 0,
+  });
 
 const answering = () => {
   const index = new LibraryIndex<ItemListing>();
   index.upsert(listing("cherry", { savedAt: 1, title: "Cherry" }));
-  index.upsert(listing("apple", { savedAt: 2, title: "Apple" }, ["Fruit", "red"]));
+  index.upsert(listing("apple", { savedAt: 2, title: "Apple" }));
   index.upsert(listing("banana", { savedAt: 3, title: "Banana" }));
   index.upsert(listing("durian", { kind: "link", savedAt: 4, url: "https://example.com/durian" }));
 
@@ -308,7 +265,6 @@ describe(listingPageOf.name, () => {
       card: { outline: [], preview: "", title: "Apple", words: 0 },
       id: "apple",
       seq: 1,
-      tags: ["Fruit", "red"],
       updatedAt: 0,
     });
     assert.partialDeepStrictEqual(fields, { title: "Apple" });
@@ -321,13 +277,13 @@ describe(listingPageOf.name, () => {
     assert.strictEqual(last.cursor, null);
   });
 
-  it("lists what a scope names: every item, a folder with what is under it, a tag, or Deleted", () => {
+  it("lists what a scope names: every item, a folder with what is under it, or Deleted", () => {
     const index = answering();
     const fruit = "01a0f4c2-c400-78d9-a955-7935ec13d6d5";
     const red = "01a0f4c2-c400-78d9-a955-7935ec13d6d6";
     index.upsert(listing(fruit, { kind: "folder", title: "Fruit" }));
     index.upsert(listing(red, { kind: "folder", parentId: fruit, title: "Red" }));
-    index.upsert(listing("apple", { parentId: red, savedAt: 2, title: "Apple" }, ["Fruit"]));
+    index.upsert(listing("apple", { parentId: red, savedAt: 2, title: "Apple" }));
     index.upsert(listing("elder", { deletedAt: 9, savedAt: 5, title: "Elder" }));
 
     const titles = (scope: LibraryScope) =>
@@ -335,7 +291,6 @@ describe(listingPageOf.name, () => {
 
     assert.deepStrictEqual(titles({ kind: "all" }), ["durian", "Banana", "Apple", "Cherry"]);
     assert.deepStrictEqual(titles({ parentId: fruit, kind: "parent" }), ["Apple"]);
-    assert.deepStrictEqual(titles({ kind: "tag", tag: "fruit" }), ["Apple"]);
     assert.deepStrictEqual(titles({ kind: "deleted" }), ["Elder"]);
   });
 
@@ -408,12 +363,11 @@ describe(sweptIds.name, () => {
 });
 
 describe(itemSummary.name, () => {
-  it("names an item by its row: every tag it carries, and its saved time as a date", () => {
+  it("names an item by its row, with its saved time as a date", () => {
     const saved = row("a", {
       parentId: "work",
       pinnedAt: 3,
       savedAt: Date.UTC(2026, 0, 2),
-      tags: ["Read", "later"],
       url: "https://example.com/a",
     });
 
@@ -423,7 +377,6 @@ describe(itemSummary.name, () => {
       kind: "note",
       pinned: true,
       savedAt: "2026-01-02T00:00:00.000Z",
-      tags: ["Read", "later"],
       title: "a",
       url: "https://example.com/a",
     });

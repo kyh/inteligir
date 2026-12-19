@@ -186,7 +186,10 @@ describe("a zip of notes read on the device", () => {
     });
     const alpha = titled(library.items, "Alpha");
     const beta = titled(library.items, "Beta");
-    assert.partialDeepStrictEqual(alpha, { fields: { tags: ["project"] }, folder: "Notes" });
+    assert.partialDeepStrictEqual(alpha, {
+      fields: { properties: { tags: ["project"] } },
+      folder: "Notes",
+    });
     const alphaText = JSON.stringify(alpha.blocks);
     assert.ok(alphaText.includes(beta.id));
     assert.ok(alphaText.includes(fileSha(PNG)));
@@ -328,7 +331,10 @@ describe("a Raindrop export read on the device", () => {
       kind: "done",
     });
     assert.partialDeepStrictEqual(titled(library.items, "Pasta al limone"), {
-      fields: { reading: { at: null, state: "pending" }, tags: ["recipes", "Quick-Meals"] },
+      fields: {
+        properties: { Tags: ["recipes", "Quick Meals"] },
+        reading: { at: null, state: "pending" },
+      },
       folder: "Cooking/Weeknight",
     });
   });

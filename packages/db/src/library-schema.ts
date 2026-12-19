@@ -1,10 +1,5 @@
 import { ITEM_KINDS } from "@repo/contract/items/item-kind";
-import type {
-  BodyBlock,
-  BodyDigest,
-  DerivedItem,
-  ItemCard,
-} from "@repo/contract/library/derive-item";
+import type { BodyBlock, BodyDigest, ItemCard } from "@repo/contract/library/derive-item";
 import type { LibraryItemFields } from "@repo/contract/library/library-item";
 import type { SavedView } from "@repo/contract/library/saved-views";
 import { sql } from "drizzle-orm";
@@ -28,15 +23,9 @@ import {
 
 import { user } from "./auth-schema.ts";
 
-const TAG_ORIGINS = [
-  "field",
-  "inline",
-] as const satisfies readonly DerivedItem["tags"][number]["origin"][];
-
-const JOB_KINDS = ["fill", "auto-file", "file-release", "file-text", "meaning", "sweep"] as const;
+const JOB_KINDS = ["fill", "auto-file", "file-release", "file-text", "meaning"] as const;
 
 export const itemKind = pgEnum("item_kind", ITEM_KINDS);
-export const tagOrigin = pgEnum("tag_origin", TAG_ORIGINS);
 export const jobKind = pgEnum("job_kind", JOB_KINDS);
 
 const tsvector = customType<{ data: string; driverData: string }>({
@@ -85,7 +74,6 @@ export const item = pgTable.withRLS(
     savedAt: ms("saved_at").notNull(),
     seq: ms("seq").notNull(),
     site: text("site"),
-    tags: jsonb("tags").$type<LibraryItemFields["tags"]>().notNull(),
     title: text("title").notNull(),
     titleKey: text("title_key").notNull(),
     titleSort: text("title_sort").notNull(),
@@ -189,22 +177,6 @@ export const itemMeaning = pgTable.withRLS(
     primaryKey({ columns: [table.accountId, table.itemId] }),
     itemFk("item_meaning_item_fk", [table.accountId, table.itemId]),
     index("item_meaning_embedding").using("hnsw", table.embedding.op("vector_cosine_ops")),
-  ],
-);
-
-export const itemTag = pgTable.withRLS(
-  "item_tag",
-  {
-    accountId: text("account_id").notNull(),
-    itemId: text("item_id").notNull(),
-    origin: tagOrigin("origin").notNull(),
-    tag: text("tag").notNull(),
-    tagKey: text("tag_key").notNull(),
-  },
-  (table) => [
-    primaryKey({ columns: [table.accountId, table.itemId, table.tag, table.origin] }),
-    itemFk("item_tag_item_fk", [table.accountId, table.itemId]),
-    index("item_tag_key").on(table.accountId, table.tagKey.op("text_pattern_ops"), table.itemId),
   ],
 );
 

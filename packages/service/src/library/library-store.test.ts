@@ -319,7 +319,7 @@ dbSuite("a library write", () => {
     const accountId = await makeAccount();
     const kickJobs = mock.fn();
     const writer = { accountId, actor: PERSON, kickJobs };
-    const lot = { kind: "sweep" as const, payload: { ids: [] } };
+    const lot = { kind: "meaning" as const, payload: { ids: [] } };
 
     const jobsOf = async () =>
       await db.select({ id: job.id }).from(job).where(eq(job.accountId, accountId));
@@ -395,7 +395,7 @@ const fillLibrary = async (accountId: string) => {
 
   const note = await seedItem(accountId, {
     blocks: [{ block: linkedNote(elsewhere.id), section: "note" }],
-    fields: noteFixture({ tags: ["field"] }),
+    fields: noteFixture({}),
   });
 
   const sha256 = "a".repeat(64);

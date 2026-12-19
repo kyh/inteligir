@@ -141,7 +141,7 @@ export interface WorkerBuild {
 
 const NONE_HELD: HeldSaves = { refused: [], waiting: 0 };
 
-const NO_OUTLINE: Outline = { containers: [], tags: [] };
+const NO_OUTLINE: Outline = { containers: [] };
 
 const heldFor = async (signIn: SignIn) =>
   signIn.kind === "signed-in" ? await heldSaves(signIn.session.email) : NONE_HELD;
@@ -167,7 +167,6 @@ const outlineFor = async (signIn: SignIn) => {
             ]
           : [],
       ),
-      tags: outlined.tags.toSorted((a, b) => b.items - a.items).map((count) => count.tag),
     } satisfies Outline;
   } catch {
     return NO_OUTLINE;

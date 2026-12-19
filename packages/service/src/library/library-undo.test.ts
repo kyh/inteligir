@@ -28,7 +28,6 @@ const noteOf = (lines: readonly string[], title = "") => ({
   parentId: null,
   id: mintLibraryId(Date.now()),
   savedAt: Date.now(),
-  tags: [],
   title,
 });
 

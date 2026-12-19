@@ -48,11 +48,6 @@ export const cardMeta = (row: ListedItem, nowMs: number) => {
   parts.push(
     relativeTimeLabel(row.fields.savedAt, nowMs, { inSentence: true }).replace(/ ago$/u, ""),
   );
-  const tags = row.tags.slice(0, 3).map((tag) => `#${tag}`);
-
-  if (tags.length > 0) {
-    parts.push(tags.join(" "));
-  }
 
   return parts.join(" · ");
 };

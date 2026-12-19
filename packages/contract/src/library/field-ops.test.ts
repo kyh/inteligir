@@ -8,35 +8,10 @@ import type { LibraryItemFields } from "./library-item.ts";
 import { noteFixture } from "../test-support/library-items.test-utils.ts";
 
 describe(mergeListField.name, () => {
-  it("merges two writers' tags as a set, case folded, so both land", () => {
-    assert.deepStrictEqual(mergeListField("tags", ["work", "Read"], ["work"], ["work", "idea"]), [
-      "work",
-      "Read",
-      "idea",
-    ]);
-    assert.deepStrictEqual(mergeListField("tags", ["work", "read"], ["work", "read"], ["read"]), [
-      "read",
-    ]);
-    assert.deepStrictEqual(mergeListField("tags", ["Idea"], [], ["idea"]), ["Idea"]);
-  });
-
-  it("takes a writer's new spelling of a tag where the tag stands", () => {
-    assert.deepStrictEqual(mergeListField("tags", ["Foo", "bar"], ["Foo", "bar"], ["bar", "foo"]), [
-      "foo",
-      "bar",
-    ]);
-    assert.deepStrictEqual(mergeListField("tags", ["FOO"], ["Foo"], ["foo"]), ["foo"]);
-    assert.deepStrictEqual(mergeListField("tags", ["Foo", "foo"], ["Foo", "foo"], ["foo"]), [
-      "foo",
-    ]);
-  });
-
-  it("leaves a spelling the writer did not change, and a tag someone took out", () => {
-    assert.deepStrictEqual(mergeListField("tags", ["FOO"], ["Foo"], ["Foo", "bar"]), [
-      "FOO",
-      "bar",
-    ]);
-    assert.deepStrictEqual(mergeListField("tags", [], ["Foo"], ["foo"]), []);
+  it("merges two writers' aliases as a set, so both land", () => {
+    assert.deepStrictEqual(mergeListField(["a", "b"], ["a"], ["a", "c"]), ["a", "b", "c"]);
+    assert.deepStrictEqual(mergeListField(["a", "b"], ["a", "b"], ["b"]), ["b"]);
+    assert.deepStrictEqual(mergeListField([], ["a"], ["a"]), []);
   });
 });
 

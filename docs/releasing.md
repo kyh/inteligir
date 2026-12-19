@@ -327,7 +327,7 @@ The unpacked store build, against production, with no dev build loaded.
 - **Signed out**: never signed in on the site, press the toolbar button: the
   popup shows Sign in to Inteligir to save as a link, no card.
 - **The card keeps what you set**: type a note and pick a folder, choose Area
-  and drag: the card returns with the shot, the folder, tags and note, and the
+  and drag: the card returns with the shot, the folder and note, and the
   Area chip lit. Take a Visible shot, go offline, Save: the card stays and says
   it needs a connection; online, Save lands it.
 - **Captures**: right-click Capture full page and close the card: the toolbar
@@ -335,9 +335,9 @@ The unpacked store build, against production, with no dev build loaded.
   area on the Web Store: the toolbar says it couldn't. Full page twice fast on a
   page with a sticky header: one capture, header back after. With the card off,
   popup Full page then close the popup at once: the shot still lands.
-- **Settings and held pages**: turn off Choose folder and tags, save from a
+- **Settings and held pages**: turn off Choose folder, save from a
   card, reopen: the switch and the last folder stay as set. Save a page already
-  held into a folder deleted meanwhile: it says its folder and tags didn't
+  held into a folder deleted meanwhile: it says its folder didn't
   change.
 
 ### The iPhone app, on the internal build
@@ -494,14 +494,14 @@ Nothing drives the phone headless; check these by hand.
   app, and check that each save lands.
 - **A sweep against the cloud's database**: ⌘A then Delete over a scope of a
   few thousand items empties the grid within seconds while another tab still
-  reads, and ⌘A then Tag over more than 1,000 tags them all within a minute.
+  reads, and ⌘A then Move over more than 1,000 moves them all within a minute.
 - **Safari on an iPhone with iOS 26**: a dialog's backdrop covers the screen,
   Page not read opens its popover on a tap, and the header fits a phone.
 - **Offline and unread states**: DevTools offline, press a folder or a kind chip
   not yet opened: Needs a connection under its name, none of the last one's
   cards; a list scope says the same, never This list is empty. Block
-  `library.listing.scopes` and reload: the sidebar says why in place of Folders
-  and Tags, with no counts. Online, pressing a scope keeps the last cards until
+  `library.listing.scopes` and reload: the sidebar says why in place of Folders,
+  with no counts. Online, pressing a scope keeps the last cards until
   its own arrive, with no skeleton flash.
 - **Leave anyway, then Back**: type in a note, press Back, Leave anyway: the
   grid; Back again leaves the library; Forward reopens the note once. Stay keeps

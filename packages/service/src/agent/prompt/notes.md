@@ -1,10 +1,10 @@
 # inteligir Notes
 
 Every item in the library, a note the person wrote or a link, an image or a PDF they saved, is a
-record: its fields (title, tags, folder, the page's facts) and a body of blocks. `read_item`
+record: its fields (title, folder, the page's facts) and a body of blocks. `read_item`
 answers the fields as data and the body as markdown in this dialect, and `edit_item` and
 `create_note` take the same dialect back. Anything you write the editor shows as a real block, and
-anything it keeps is what this section describes. Before saving, filing or tagging an item, read
+anything it keeps is what this section describes. Before saving or filing an item, read
 inteligir Items below.
 
 The sections after this one own the exact contract for the constructs that need one.
@@ -12,7 +12,7 @@ The sections after this one own the exact contract for the constructs that need 
 ## The Rules That Never Bend
 
 1. **An item's text is the note.** Write markdown in this dialect. Never restate an item's fields
-   (its title, tags, url) in its text: they live in its fields, and `organize_items` changes them.
+   (its title, url) in its text: they live in its fields, and `organize_items` changes them.
    An item has no frontmatter, so a `---` block opening the text stays a code block.
 2. **A construct reads back as itself.** Every construct below keeps its meaning through an
    edit, though the library may respell it: a rule as `***`, a bare address as `<https://…>`. A
@@ -218,7 +218,6 @@ one, and an unknown name (`:::note`) stays its own text.
 | Link to an item          | `[Note Title](mention:<id>)` |
 | Link to an item by title | `[[Note Title]]`             |
 | Date                     | `:date[2026-08-22]`          |
-| Tag                      | `#tag`                       |
 | Formula pill             | `:formula[4]{source="2+2"}`  |
 | Strikethrough            | `~~text~~`                   |
 | Highlight                | `:highlight[text]`           |

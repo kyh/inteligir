@@ -13,7 +13,6 @@ import { MarkdownKit } from "@repo/editor/headless/kits/markdown-kit";
 import { MathKit } from "@repo/editor/kits/math-kit";
 import { MentionKit } from "@repo/editor/kits/mention-kit";
 import { TableKit } from "@repo/editor/kits/table-kit";
-import { TagChipKit } from "@repo/editor/kits/tag-chip-kit";
 import { ToggleKit } from "@repo/editor/kits/toggle-kit";
 import { EditorShortcutsKit } from "@repo/editor/editor-shortcuts";
 import { FindBarKit } from "@repo/editor/find-bar-kit";
@@ -45,7 +44,6 @@ export const CONTENT_KIT = [
   ...RichBlocksKit,
   ...TabsKit,
   ...FormulaAutocompleteKit,
-  ...TagChipKit,
   ...MarkdownKit,
   NoteSectionPlugin,
   ReadOnlyGuardPlugin,

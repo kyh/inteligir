@@ -5,44 +5,22 @@ import type { JsonValue } from "./canonical-json.ts";
 import { propertyKeySchema } from "./library-item.ts";
 import type { LibraryItemFields } from "./library-item.ts";
 
-const listKey = (op: "aliases" | "tags") => (entry: string) =>
-  op === "tags" ? entry.toLowerCase() : entry;
-
 export const mergeListField = (
-  op: "aliases" | "tags",
   current: readonly string[],
   base: readonly string[],
   value: readonly string[],
 ) => {
-  const keyOf = listKey(op);
-  const kept = new Map(value.map((entry) => [keyOf(entry), entry]));
-  const had = new Set(base.map(keyOf));
-  const removed = new Set([...had].filter((key) => !kept.has(key)));
-  const written = new Set(value);
-  const respelled = new Set(base.flatMap((entry) => (written.has(entry) ? [] : [keyOf(entry)])));
-
-  const spelled = (entry: string) => {
-    const key = keyOf(entry);
-
-    return respelled.has(key) ? (kept.get(key) ?? entry) : entry;
-  };
-
-  const merged = [
-    ...new Set(current.flatMap((entry) => (removed.has(keyOf(entry)) ? [] : [spelled(entry)]))),
-  ];
-
-  const present = new Set(merged.map(keyOf));
+  const had = new Set(base);
+  const kept = new Set(value);
+  const merged = new Set(current.filter((entry) => !had.has(entry) || kept.has(entry)));
 
   for (const entry of value) {
-    const key = keyOf(entry);
-
-    if (!had.has(key) && !present.has(key)) {
-      merged.push(entry);
-      present.add(key);
+    if (!had.has(entry)) {
+      merged.add(entry);
     }
   }
 
-  return merged;
+  return [...merged];
 };
 
 export const sameList = (a: readonly string[], b: readonly string[]) =>

@@ -42,7 +42,6 @@ const noteOf = (title: string) => ({
   parentId: null,
   id: mintLibraryId(Date.now()),
   savedAt: Date.now(),
-  tags: [],
   title,
 });
 

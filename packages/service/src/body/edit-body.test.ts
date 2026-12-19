@@ -32,7 +32,6 @@ const noteOf = (blocks: readonly BodyBlock[]) => ({
   parentId: null,
   id: mintLibraryId(Date.now()),
   savedAt: Date.now(),
-  tags: [],
   title: "",
 });
 

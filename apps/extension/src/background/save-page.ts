@@ -126,9 +126,7 @@ const keepCover = async (
 const noteOf = (filing: Filing) => (filing.note.trim() === "" ? undefined : filing.note);
 
 const filed = (filing: Filing) =>
-  filing.parentId === null && filing.tags.length === 0 && noteOf(filing) === undefined
-    ? undefined
-    : filing;
+  filing.parentId === null && noteOf(filing) === undefined ? undefined : filing;
 
 const queuedFor = (
   deps: SaveDeps,
@@ -231,7 +229,6 @@ export const saveTab = async (deps: SaveDeps, args: TabSave) => {
           id: queued.id,
           opId: queued.opId,
           savedAt: queued.savedAt,
-          tags: [...filing.tags],
           title: fieldLine(read.facts.title) ?? queued.payload.title,
           url,
           note: noteOf(filing),
@@ -327,7 +324,6 @@ export const savePicture = async (deps: SaveDeps, picture: PictureSave) => {
               opId: uuidV7(now, deps.randomBytes(16)),
               savedAt: now,
               sha: stored.answer,
-              tags: [...filing.tags],
               title: title ?? undefined,
               note: noteOf(filing),
             }),

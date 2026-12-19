@@ -5,7 +5,6 @@ import { z } from "zod";
 import { isContainerKind, isItemKind, isUrlKind } from "@repo/contract/items/item-kind";
 import type { ItemKind } from "@repo/contract/items/item-kind";
 import { isWebUrl } from "@repo/contract/items/item-url";
-import { isTagName } from "@repo/contract/knowledge/tag-grammar";
 import { canonicalJson } from "@repo/contract/library/canonical-json";
 import { utf8ByteLength } from "@repo/contract/bytes";
 import { blankItemFields } from "@repo/contract/library/item-makes";
@@ -25,7 +24,7 @@ export interface FileFacts {
   readonly reading: Reading;
   readonly fields: Pick<
     LibraryItemFields,
-    "aliases" | "author" | "description" | "kind" | "lang" | "published" | "site" | "tags" | "url"
+    "aliases" | "author" | "description" | "kind" | "lang" | "published" | "site" | "url"
   >;
   readonly properties: LibraryItemFields["properties"];
 }
@@ -109,14 +108,6 @@ const authorOf = (value: PropertyValue) => {
 
 const publishedOf = (value: PropertyValue) =>
   line(numberValue.validate(value) ? String(value) : value) satisfies string | null;
-
-const tagOf = (entry: string) => {
-  const tag = (entry.startsWith("#") ? entry.slice(1) : entry).trim();
-
-  return (isTagName(tag) && tag.length <= ITEM_FIELD_CAPS.line ? tag : null) satisfies
-    | string
-    | null;
-};
 
 const pageReading = (kind: ItemKind, at: number | null, error: string | null) => {
   if (error !== null) {
@@ -223,7 +214,6 @@ const readKeys = (file: KeyValues) => {
       lang: whole("lang", line),
       published: whole("published", publishedOf),
       site: whole("site", line),
-      tags: list("tags", tagOf),
       url,
     },
     id: own("id", line),
@@ -320,7 +310,7 @@ type Keys = ReadonlyMap<string, PropertyValue>;
 
 type Properties = LibraryItemFields["properties"];
 
-const LIST_KEYS = ["tags", "aliases"] as const;
+const LIST_KEYS = ["aliases"] as const;
 
 const isListKey = (key: string) => LIST_KEYS.some((list) => list === key) satisfies boolean;
 

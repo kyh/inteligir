@@ -138,7 +138,6 @@ export const createPhoneSaves = (args: PhoneSavesArgs) => {
             opId: ids.opId,
             savedAt: ids.savedAt,
             sha: kept.answer,
-            tags: [],
           }),
       );
     },
@@ -154,7 +153,6 @@ export const createPhoneSaves = (args: PhoneSavesArgs) => {
             id: ids.id,
             opId: ids.opId,
             savedAt: ids.savedAt,
-            tags: [],
             title: "",
           }),
       );
@@ -188,7 +186,6 @@ export const createPhoneSaves = (args: PhoneSavesArgs) => {
             id: ids.id,
             opId: ids.opId,
             savedAt: ids.savedAt,
-            tags: [],
             title: firstLine(trimmed).slice(0, TITLE_MAX),
           }),
       );

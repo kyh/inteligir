@@ -200,7 +200,6 @@ dbSuite("a file's read", () => {
         name,
         savedAt,
         sha: pdf,
-        tags: [],
       });
 
     assert.strictEqual(await nameOf(read(pdf, auth)), null);

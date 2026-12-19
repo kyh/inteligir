@@ -110,16 +110,6 @@ const LibraryVerbs = ({
       <DropdownMenuSeparator />
       <DropdownMenuItem
         onClick={run(() => {
-          commands.tag(
-            target,
-            subjects.map((subject) => subject.fields.tags),
-          );
-        })}
-      >
-        {many ? `Tag ${plural(count, "item")}…` : "Tag…"}
-      </DropdownMenuItem>
-      <DropdownMenuItem
-        onClick={run(() => {
           commands.move(target);
         })}
       >

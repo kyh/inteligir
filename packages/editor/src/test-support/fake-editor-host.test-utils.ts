@@ -20,7 +20,6 @@ export interface FakeEditorHostOptions {
   readonly fileMaxBytes?: number;
   readonly savesFiles?: boolean;
   readonly createNote?: ItemActions["createNote"];
-  readonly showTag?: ItemActions["showTag"];
   readonly offline?: boolean;
   readonly notes?: MemoryNotes;
 }
@@ -62,7 +61,6 @@ export const installFakeEditorHost = (options: FakeEditorHostOptions = {}) => {
 
       return await Promise.resolve(`note-${String(made)}`);
     },
-    showTag: options.showTag ?? ignore,
   };
 
   setLibraryTitles(options.titles ?? []);

@@ -51,18 +51,3 @@ it("tags the guide and the filing rules' read as the tools beyond the table, the
     ],
   );
 });
-
-it("says on every tool answering an item's tags that a #tag in its text changes only by edit_item", () => {
-  const answering = new Set(["list_items", "organize_items", "read_item"]);
-
-  const described = TAGGED_ROWS.flatMap(({ tool: { description, name } }) =>
-    name !== undefined && answering.has(name) ? [{ description, name }] : [],
-  );
-
-  assert.deepStrictEqual(described.map(({ name }) => name).toSorted(), [...answering]);
-
-  for (const { description, name } of described) {
-    assert.match(description ?? "", /#tag written in (?:its|an item's) text/u, name);
-    assert.match(description ?? "", /only by edit_item|only edit_item/u, name);
-  }
-});

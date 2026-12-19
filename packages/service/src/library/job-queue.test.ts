@@ -17,7 +17,7 @@ const sweepAsk = (accountId: string, at: number) =>
   ({
     accountId,
     id: `sweep:test:${String(at)}`,
-    kind: "sweep",
+    kind: "meaning",
     payload: { ids: [String(at)] },
   }) satisfies JobAsk;
 

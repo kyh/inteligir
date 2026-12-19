@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-import { isTagName } from "../knowledge/tag-grammar.ts";
 import { ITEM_KINDS } from "../items/item-kind.ts";
 import { ITEM_FIELD_CAPS } from "../items/item-field-caps.ts";
 import { isWebUrl } from "../items/item-url.ts";
@@ -33,11 +32,6 @@ const fileNameSchema = text.refine(
   (name) => !/[/\\\0]/u.test(name) && name !== "." && name !== "..",
   { error: "is not a file name" },
 );
-
-const tagNameSchema = z
-  .string()
-  .max(ITEM_FIELD_CAPS.line)
-  .refine(isTagName, { error: "is not a tag name" });
 
 const properties = z
   .record(propertyKeySchema, z.json())
@@ -115,7 +109,6 @@ export const libraryItemFieldsSchema = z.strictObject({
   reading,
   savedAt: instant,
   site: text.nullable(),
-  tags: listOf(tagNameSchema),
   title: z.string().max(ITEM_FIELD_CAPS.line),
   url: z
     .string()

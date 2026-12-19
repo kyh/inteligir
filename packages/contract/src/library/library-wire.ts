@@ -163,15 +163,12 @@ export const treeChildrenSchema = z.object({
   more: z.boolean(),
 });
 
-export const tagCountSchema = z.object({ items: count, tag: z.string() });
-
 export const listedItemSchema = z.object({
   card: itemCardSchema,
   fields: itemFieldsRowSchema,
   id: idSchema,
   seq: seqSchema,
   snippet: z.string().optional(),
-  tags: z.array(z.string()),
   updatedAt: instant,
 });
 
@@ -185,7 +182,6 @@ export const itemSummarySchema = z.object({
   preview: z.string().optional(),
   savedAt: isoInstant,
   site: z.string().nullable().optional(),
-  tags: z.array(z.string()),
   title: z.string(),
   url: z.string().nullable(),
 });
@@ -221,7 +217,6 @@ export const itemReadSchema = z.object({
     ]),
     savedAt: isoInstant,
     site: z.string().nullable(),
-    tags: z.array(z.string()),
     title: z.string(),
     url: z.string().nullable(),
   }),

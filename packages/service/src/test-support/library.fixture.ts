@@ -6,19 +6,13 @@ import type { LibraryItemFields } from "@repo/contract/library/library-item";
 import { user } from "@repo/db/auth-schema";
 import { db } from "@repo/db/drizzle-client";
 import { blankItemFields } from "@repo/contract/library/item-makes";
-import { file, item, itemBody, itemLink, itemSearch, itemTag } from "@repo/db/library-schema";
+import { file, item, itemBody, itemLink, itemSearch } from "@repo/db/library-schema";
 import { createRouterClient } from "@orpc/server";
 
 import type { LibraryPrincipal } from "../library/library-principal.ts";
 import { mintLibraryId } from "../library/library-ids.ts";
 import type { JobKick } from "../library/library-store.ts";
-import {
-  bodyRowOf,
-  itemRowOf,
-  linkRowsOf,
-  searchRowOf,
-  tagRowsOf,
-} from "../library/library-rows.ts";
+import { bodyRowOf, itemRowOf, linkRowsOf, searchRowOf } from "../library/library-rows.ts";
 import type { StoredItem } from "../library/library-rows.ts";
 import { libraryRouter } from "../rpc/library-router.ts";
 
@@ -51,7 +45,6 @@ export const seedItem = async (accountId: string, seed: ItemSeed) => {
     urlKey: derived.urlKey,
   };
 
-  const tags = tagRowsOf(accountId, id, derived.tags);
   const links = linkRowsOf(accountId, id, body.links);
   await db.transaction(async (tx) => {
     await tx.insert(item).values(itemRowOf(accountId, stored));
@@ -61,10 +54,6 @@ export const seedItem = async (accountId: string, seed: ItemSeed) => {
     await tx
       .insert(itemSearch)
       .values(searchRowOf(accountId, id, { ...derived.search, body: body.text }));
-
-    if (tags.length > 0) {
-      await tx.insert(itemTag).values(tags);
-    }
 
     if (links.length > 0) {
       await tx.insert(itemLink).values(links);
@@ -150,7 +139,6 @@ export const createFolder = async (
     kind: more.kind ?? "folder",
     parentId: more.parentId ?? null,
     savedAt: 1,
-    tags: [],
     title,
   });
 

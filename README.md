@@ -15,7 +15,7 @@ Your Mac, your iPhone and a browser tab all show the same library.
   text, link and select properties you give it.
 - **Save**: links, articles, videos, images, PDFs and files land beside your
   notes, each a page of its own, read for you without a model.
-- **Ask**: the built-in agent searches, files, tags, summarizes and edits with
+- **Ask**: the built-in agent searches, files, summarizes and edits with
   you, and every change it makes can be undone.
 
 Save from Chrome, Arc, Brave or Edge with the browser extension, by pasting or

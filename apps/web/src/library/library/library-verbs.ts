@@ -15,11 +15,6 @@ import type { CapturedLink } from "./capture/capture-payload.ts";
 import type { Target } from "./library-selection.ts";
 import { newId } from "../cloud/new-id.ts";
 
-export interface TagChange {
-  readonly add: readonly string[];
-  readonly remove: readonly string[];
-}
-
 type SweepVerb = InferClientInputs<V1Client>["library"]["items"]["sweep"]["verb"];
 
 export const useLibraryVerbs = () => {
@@ -40,8 +35,6 @@ export const useLibraryVerbs = () => {
 
   const saveView = useMutation(writes.saveView());
   const removeView = useMutation(writes.removeView());
-  const renameTag = useMutation(writes.renameTag());
-  const removeTag = useMutation(writes.removeTag());
 
   const containers = () =>
     queryClient.getQueryData(orpc.library.listing.scopes.queryKey())?.containers ?? [];
@@ -211,7 +204,6 @@ export const useLibraryVerbs = () => {
           for (const { title, url } of chunk) {
             const link = {
               parent: into.parentId === null ? null : { id: into.parentId },
-              tags: [...into.tags],
               url,
             };
 
@@ -236,32 +228,12 @@ export const useLibraryVerbs = () => {
         verb: "Saving",
       });
     },
-    tag: async (target: Target, change: TagChange) => {
-      const tags = { addTags: [...change.add], removeTags: [...change.remove] };
-      await bulk(target, {
-        done: (count) => `Tagged ${plural(count, "item")}.`,
-        past: "tagged",
-        run: async (chunk) => {
-          const { items } = await organize.mutateAsync({ ...tags, ids: [...chunk] });
-
-          return items.length;
-        },
-        sweep: { ...tags, kind: "organize" },
-        verb: "Tagging",
-      });
-    },
 
     createFolder: (name: string, parentId: string | null, kind: "folder" | "list" = "folder") => {
       writeContainers.mutate({ id: newId(), kind, op: "create", parentId, title: name });
     },
     deleteFolder: (parentId: string) => {
       writeContainers.mutate({ id: parentId, op: "delete" });
-    },
-    removeTag: (tag: string) => {
-      removeTag.mutate({ opId: newId(), tag });
-    },
-    renameTag: (from: string, to: string) => {
-      renameTag.mutate({ from, opId: newId(), to });
     },
     removeView: (id: string) => {
       removeView.mutate({ id, opId: newId() });

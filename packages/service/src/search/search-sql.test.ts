@@ -211,19 +211,16 @@ dbSuite("a search in Postgres", () => {
 
   it("cuts a passage from what an item's fields say when its body holds no match", async () => {
     const { accountId, library } = await personalLibrary();
-    const tagged = await note(accountId, ["Nothing here."], { tags: ["gardening"] });
+    const described = await note(accountId, ["Nothing here."], { description: "gardening" });
     const found = await library.search({ query: "garden" });
     assert.strictEqual(found.hits.length, 1);
-    assert.partialDeepStrictEqual(found.hits, [{ id: tagged, snippet: "gardening" }]);
+    assert.partialDeepStrictEqual(found.hits, [{ id: described, snippet: "gardening" }]);
   });
 
   it("reads the body of a hit only when its body's words hold a term", async () => {
     const { accountId, library } = await personalLibrary();
 
-    const titled = await note(accountId, ["Nothing here."], {
-      tags: ["gardening"],
-      title: "Gardening",
-    });
+    const titled = await note(accountId, ["Nothing here."], { title: "Gardening" });
 
     const typed = await note(accountId, ["Weeding the gardens today."]);
     await db
@@ -234,7 +231,7 @@ dbSuite("a search in Postgres", () => {
     assert.deepStrictEqual(
       new Map(found.hits.map((hit) => [hit.id, hit.snippet])),
       new Map([
-        [titled, "gardening"],
+        [titled, "Gardening"],
         [typed, "Weeding the gardens today."],
       ]),
     );
@@ -296,8 +293,6 @@ dbSuite("a search in Postgres", () => {
     await library.items.organize({ ids: [id], title: "Strategy" });
     assert.deepStrictEqual(await found("strategy"), [[id, "Strategy"]]);
     assert.deepStrictEqual(await found("roadmap"), []);
-    await library.items.organize({ addTags: ["okr"], ids: [id] });
-    assert.deepStrictEqual(await found("okr"), [[id, "okr"]]);
     await writeLibrary(
       { accountId, actor: { kind: "person" } },
       { answer: z.unknown(), opId: undefined },

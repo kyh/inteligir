@@ -59,38 +59,7 @@ dbSuite("bulk item selection", () => {
   });
 });
 
-dbSuite("tag moves and listing filters", () => {
-  it("renames a tag with its nested tags and its #tags in text, merges into one held, and deletes one", async () => {
-    const { library } = await personalLibrary();
-
-    const { item } = await library.items.createNote({
-      markdown: "Read #work later, see #work/clients and `#work` in code.",
-      tags: ["Work", "home"],
-      title: "Plan",
-    });
-
-    await library.items.createNote({ markdown: "Other", tags: ["job"], title: "Other" });
-
-    assert.deepStrictEqual(await library.tags.rename({ from: "work", to: "job" }), { items: 1 });
-
-    const renamed = await library.items.read({ id: item.id });
-    assert.deepStrictEqual(renamed.fields.tags.toSorted(), ["home", "job"]);
-    assert.match(
-      renamed.view.markdown,
-      /Read #job later, see #job\/clients and `#work` in code\./u,
-    );
-
-    const scopes = await library.listing.scopes();
-    const tags = scopes.tags.map(({ items, tag }) => `${tag} ${String(items)}`);
-
-    assert.deepStrictEqual(tags.toSorted(), ["home 1", "job 2", "job/clients 1"]);
-
-    assert.deepStrictEqual(await library.tags.remove({ tag: "job" }), { items: 2 });
-    const removed = await library.items.read({ id: item.id });
-    assert.deepStrictEqual(removed.fields.tags.toSorted(), ["home"]);
-    assert.match(removed.view.markdown, /Read job later, see #job\/clients/u);
-  });
-
+dbSuite("listing filters", () => {
   it("filters a listing by site, highlights and how recently it was saved", async () => {
     const { library } = await personalLibrary();
     await library.items.saveLink({ title: "Repo", url: "https://github.com/a" });
@@ -112,7 +81,6 @@ dbSuite("tag moves and listing filters", () => {
       id,
       parentId: null,
       savedAt: Date.now(),
-      tags: [],
       title: "Marked",
     });
 

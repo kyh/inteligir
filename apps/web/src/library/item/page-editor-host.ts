@@ -96,12 +96,9 @@ export const installPageEditorHost = ({
               : queryClient.getQueryData(queries.item(openItem).queryKey);
 
           return await makeNote.mutate({
-            into: { parentId: beside?.fields.parentId ?? null, tags: [] },
+            into: { parentId: beside?.fields.parentId ?? null },
             note,
           });
-        },
-        showTag: (tag) => {
-          goes.showScope({ kind: "tag", tag });
         },
       },
     },

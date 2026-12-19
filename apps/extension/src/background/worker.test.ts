@@ -184,7 +184,7 @@ const tabAt = async (url: string) => {
   return id;
 };
 
-const NO_OUTLINE = { containers: [], tags: [] };
+const NO_OUTLINE = { containers: [] };
 
 describe("the worker", () => {
   it("sends what waited as it starts where no alarm stands, under the browser's session, and holds the alarm for a call the cloud left unanswered", async () => {
@@ -317,7 +317,7 @@ describe("the worker", () => {
     assert.deepStrictEqual(await queuedSaves(), []);
   });
 
-  it("asks for a folder, tags and a note before saving until the popup turns that off", async () => {
+  it("asks for a folder and a note before saving until the popup turns that off", async () => {
     startWorker({ storeBuild: false });
     assert.deepStrictEqual(await prefsOnOpening(), { askFirst: true, folderId: null });
     assert.deepStrictEqual(await ask("setPrefs", { askFirst: false }), {
@@ -432,13 +432,13 @@ describe("the popup's opening", () => {
     });
   });
 
-  it("opens the card an area hands back with the folder, tags and note the card had before the drag", async () => {
+  it("opens the card an area hands back with the folder and note the card had before the drag", async () => {
     jarHolds(true);
     cloudAnswers();
     mock.method(browser.action, "openPopup", async () => {});
     startWorker({ storeBuild: false });
     const tabId = await tabAt(ARTICLE);
-    const draft = { note: "for the essay", parentId: "f-1", tags: ["essays"] };
+    const draft = { note: "for the essay", parentId: "f-1" };
 
     const shot: Subject = {
       dataUrl: "data:image/png;base64,iVBORw0KGgo=",

@@ -38,12 +38,11 @@ export type Subject = z.infer<typeof subjectSchema>;
 export const filingSchema = z.strictObject({
   note: z.string(),
   parentId: z.string().min(1).nullable(),
-  tags: z.array(z.string().min(1)).readonly(),
 });
 
 export type Filing = z.infer<typeof filingSchema>;
 
-export const UNFILED: Filing = { note: "", parentId: null, tags: [] };
+export const UNFILED: Filing = { note: "", parentId: null };
 
 export const prefsSchema = z.strictObject({
   askFirst: z.boolean(),
@@ -122,7 +121,6 @@ const outlineSchema = z.object({
       title: z.string(),
     }),
   ),
-  tags: z.array(z.string()),
 });
 
 export type Outline = z.infer<typeof outlineSchema>;
@@ -155,12 +153,11 @@ export type Opening = z.infer<typeof openingSchema>;
 
 const suggestionSchema = z.object({
   parentId: z.string().min(1).nullable(),
-  tags: z.array(z.string().min(1)),
 });
 
 export type Suggestion = z.infer<typeof suggestionSchema>;
 
-export const NO_SUGGESTION: Suggestion = { parentId: null, tags: [] };
+export const NO_SUGGESTION: Suggestion = { parentId: null };
 
 const SAVE_FAILED: Outcome = { kind: "refused", reason: "failed" };
 

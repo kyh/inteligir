@@ -260,24 +260,24 @@ describe("a save that waits", () => {
   });
 
   it("is sent filed as the card said when it was kept", async () => {
-    const filing = { note: "For Tuesday.", parentId: "folder-1", tags: ["reading"] };
+    const filing = { note: "For Tuesday.", parentId: "folder-1" };
     const save = waiting();
     await keepSave({ ...save, payload: { ...save.payload, filing } });
     const cloud = fakeCloud({});
     await sendQueued(depsWith(cloud));
     assert.partialDeepStrictEqual(cloud.links, [
-      { note: "For Tuesday.", parent: { id: "folder-1" }, tags: ["reading"], url: PAGE_URL },
+      { note: "For Tuesday.", parent: { id: "folder-1" }, url: PAGE_URL },
     ]);
   });
 
-  it("moves and tags a page the library already held as the card said, once its kept save is sent", async () => {
-    const filing = { note: "", parentId: "folder-1", tags: ["reading"] };
+  it("moves a page the library already held as the card said, once its kept save is sent", async () => {
+    const filing = { note: "", parentId: "folder-1" };
     const save = waiting();
     await keepSave({ ...save, payload: { ...save.payload, filing } });
     const cloud = fakeCloud({ saveLink: async () => savedAs("File over app", false) });
     await sendQueued(depsWith(cloud));
     assert.deepStrictEqual(cloud.organized, [
-      { addTags: ["reading"], ids: [savedAs("").item.id], parent: { id: "folder-1" } },
+      { ids: [savedAs("").item.id], parent: { id: "folder-1" } },
     ]);
     assert.deepStrictEqual(await queuedSaves(), []);
   });

@@ -26,7 +26,6 @@ const noteOf = (lines: readonly string[], title = "") => ({
   parentId: null,
   id: mintLibraryId(Date.now()),
   savedAt: Date.now(),
-  tags: [],
   title,
 });
 
@@ -72,7 +71,6 @@ dbSuite("Undo of the built-in agent's edits of a note", () => {
     const threadId = randomUUID();
     const turn = turnOf(accountId, threadId, 1);
     await turn.library.items.organize({
-      addTags: ["agent"],
       ids: [made.id],
       title: "Agent's plans",
     });
@@ -86,7 +84,7 @@ dbSuite("Undo of the built-in agent's edits of a note", () => {
       reverted: [made.id],
     });
     const { blocks, fields } = await library.items.get({ id: made.id });
-    assert.partialDeepStrictEqual(fields, { tags: [], title: "Plans" });
+    assert.partialDeepStrictEqual(fields, { title: "Plans" });
     assert.deepStrictEqual(blocks, made.blocks);
     assert.strictEqual(await searchTextOf(accountId, made.id), "Before.");
   });

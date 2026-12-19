@@ -751,16 +751,14 @@ describe("one file as its item", () => {
     assert.partialDeepStrictEqual(item.fields, {
       kind: "link",
       pinnedAt: Date.parse("2026-05-01T10:00:00Z"),
-      properties: { done: false, people: ["Ada", "Lin"], rating: 4 },
+      properties: { done: false, people: ["Ada", "Lin"], rating: 4, tags: ["reading", "work/q3"] },
       reading: { at: null, state: "pending" },
       savedAt: Date.parse("2026-05-01T10:00:00Z"),
       site: "Example",
-      tags: ["reading", "work/q3"],
       title: "Fixture",
       url: "https://example.com/post",
     });
     assert.deepStrictEqual(item.fields.properties.people, ["Ada", "Lin"]);
-    assert.deepStrictEqual(item.fields.tags, ["reading", "work/q3"]);
     assert.partialDeepStrictEqual(imported("---\nkind: book\n---\n\nBody.\n").fields, {
       kind: "note",
       properties: { kind: "book" },
@@ -815,14 +813,11 @@ describe("one file as its item", () => {
         fetched: "someday",
         kind: 3,
         pinned: "yes",
-        tags: ["reading list", 2026],
+        tags: ["work", "reading list", 2026],
       },
       reading: { state: "none" },
-      tags: ["work"],
     });
     assert.deepStrictEqual(item.fields.aliases, []);
-    assert.deepStrictEqual(item.fields.properties.tags, ["reading list", 2026]);
-    assert.deepStrictEqual(item.fields.tags, ["work"]);
   });
 
   it("keeps a block that is not YAML as the note's first code block", () => {

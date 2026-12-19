@@ -51,7 +51,7 @@ const TOOL_WORDS = {
   find_related: "Looked for related items",
   list_items: "Looked through the library",
   list_routines: "Read the routines",
-  list_tags_and_folders: "Read the folders and tags",
+  list_folders: "Read the folders",
   organize_items: "Filed items",
   pause_routine: "Paused or resumed a routine",
   purge_items: "Deleted items forever",
@@ -60,8 +60,6 @@ const TOOL_WORDS = {
   save_view: "Saved a view",
   set_filing_rules: "Changed the filing rules",
   set_list: "Changed a list's properties",
-  rename_tag: "Renamed a tag",
-  delete_tag: "Deleted a tag",
   read_item: "Read an item",
   save_link: "Saved a link",
   save_links: "Saved links",
@@ -89,7 +87,7 @@ const ENDINGS = {
 
 export const endingWords = (reason: TurnEndReason) => ENDINGS[reason];
 
-export const EMPTY_WORDS = "Ask the agent to file, tag, find or summarize what you have saved.";
+export const EMPTY_WORDS = "Ask the agent to file, find or summarize what you have saved.";
 
 const workWords = (steps: number) => {
   if (steps === 0) {

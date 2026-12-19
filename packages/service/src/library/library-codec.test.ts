@@ -22,7 +22,6 @@ const untitledNote = (...texts: string[]) => ({
   parentId: null,
   id: mintLibraryId(Date.now()),
   savedAt: Date.now(),
-  tags: [],
   title: "",
 });
 

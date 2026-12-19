@@ -219,7 +219,7 @@ const FilingRulesRow = () => {
   );
 
   return (
-    <Row label="Filing rules" description="How the agent files and tags what you save.">
+    <Row label="Filing rules" description="How the agent files what you save.">
       <Button
         variant="secondary"
         onClick={() => {

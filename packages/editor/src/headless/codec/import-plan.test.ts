@@ -532,10 +532,8 @@ describe("an Obsidian vault read into the library", () => {
     assert.strictEqual(project.itemId, PROJECT_ID);
     assert.partialDeepStrictEqual(project.fields, {
       aliases: ["PX"],
-      properties: { status: "active" },
-      tags: ["work"],
+      properties: { status: "active", tags: ["work"] },
     });
-    assert.deepStrictEqual([project.fields.aliases, project.fields.tags], [["PX"], ["work"]]);
   });
 
   it("reads a saved link: its cover and its page", () => {

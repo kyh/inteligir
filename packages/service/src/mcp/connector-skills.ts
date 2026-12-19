@@ -31,12 +31,12 @@ interface Skill {
 const NAME = "library-notes";
 
 const DESCRIPTION =
-  "Write, edit, save, file and tag items in this Inteligir library: the exact spelling of its blocks beyond plain markdown (links between items, dates, callouts, tabs, toggles, columns, charts, formulas, canvases, HTML) and where items go. Use before create_note, edit_item, save_link or organize_items.";
+  "Write, edit, save and file items in this Inteligir library: the exact spelling of its blocks beyond plain markdown (links between items, dates, callouts, tabs, toggles, columns, charts, formulas, canvases, HTML) and where items go. Use before create_note, edit_item, save_link or organize_items.";
 
 const REFERENCES = [
   { path: "references/writing.md", text: writing, when: "shaping a note a person will skim" },
-  { path: "references/items.md", text: items, when: "saving, finding, filing or tagging items" },
-  { path: "references/fields.md", text: fields, when: "changing a title, tag, folder or pin" },
+  { path: "references/items.md", text: items, when: "saving, finding or filing items" },
+  { path: "references/fields.md", text: fields, when: "changing a title, folder or pin" },
   { path: "references/links.md", text: links, when: "linking items, the web, embeds or files" },
   { path: "references/formulas.md", text: formulas, when: "writing a formula or variable pill" },
   { path: "references/canvas.md", text: canvas, when: "writing or editing a canvas" },

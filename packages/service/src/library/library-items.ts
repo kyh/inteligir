@@ -23,7 +23,7 @@ import { containersUnder, parentOfTarget } from "./library-parents.ts";
 import { askFollowUps, landNewItems } from "./library-landing.ts";
 import type { LiveItemRow, NewItem } from "./library-landing.ts";
 import { refuse, RefusedWriteError } from "./library-refusal.ts";
-import { readItem, readItemWhole, STORED_ITEM_COLUMNS, tagsOf } from "./library-rows.ts";
+import { readItem, readItemWhole, STORED_ITEM_COLUMNS } from "./library-rows.ts";
 import type { StoredItem } from "./library-rows.ts";
 import type { WriteScope } from "./library-store.ts";
 import { landFields } from "./library-writes.ts";
@@ -49,7 +49,6 @@ export interface CreateFileInput {
   readonly name: string;
   readonly note?: string | undefined;
   readonly title?: string | undefined;
-  readonly tags: readonly string[];
   readonly parentId: string | null;
   readonly savedAt: number;
 }
@@ -75,7 +74,6 @@ export const createFile = async (scope: WriteScope, input: CreateFileInput) => {
 export interface CreateNoteInput {
   readonly markdown: string;
   readonly parent?: ParentTarget | undefined;
-  readonly tags?: readonly string[] | undefined;
   readonly title?: string | undefined;
 }
 
@@ -88,7 +86,6 @@ export const createNote = async (scope: WriteScope, input: CreateNoteInput) => {
     fields: noteFields({
       parentId: parentId ?? null,
       savedAt: scope.now,
-      tags: input.tags ?? [],
       title: input.title ?? "",
     }),
     id,
@@ -116,7 +113,6 @@ export const createFolder = async (scope: WriteScope, input: CreateFolderInput) 
       ...noteFields({
         parentId: parentId ?? null,
         savedAt: scope.now,
-        tags: [],
         title: input.title,
       }),
       kind: input.kind,
@@ -179,7 +175,6 @@ export interface CreateItemInput {
   readonly blocks: NewItem["blocks"];
   readonly parentId: string | null;
   readonly savedAt: number;
-  readonly tags: readonly string[];
   readonly title: string;
 }
 
@@ -234,15 +229,8 @@ export const setList = async (scope: WriteScope, input: SetListInput) => {
   return await landFields(scope, held, { ...held.fields, list: input.list });
 };
 
-export const landedSummaries = async (scope: WriteScope, rows: readonly LiveItemRow[]) => {
-  const tags = await tagsOf(
-    scope.tx,
-    scope.accountId,
-    rows.map(({ id }) => id),
-  );
-
-  return rows.map((row) => itemSummary(itemListing(row, tags.get(row.id) ?? [])));
-};
+export const landedSummaries = (rows: readonly LiveItemRow[]) =>
+  rows.map((row) => itemSummary(itemListing(row)));
 
 interface BulkAnswer {
   readonly changed: string[];

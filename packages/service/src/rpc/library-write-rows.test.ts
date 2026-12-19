@@ -15,7 +15,6 @@ import {
   itemBody,
   itemFile,
   itemSearch,
-  itemTag,
   libraryState,
   purgedItem,
 } from "@repo/db/library-schema";
@@ -65,7 +64,6 @@ const codeOf = async (call: Promise<unknown>) => {
 
 interface Filing {
   readonly title?: string;
-  readonly tags?: string[];
   readonly parentId?: string;
 }
 
@@ -83,7 +81,6 @@ const noteOf = (lines: readonly string[], filing: Filing = {}) => {
     id,
     parentId: filing.parentId ?? null,
     savedAt: SAVED_AT,
-    tags: filing.tags ?? [],
     title: filing.title ?? "",
   };
 };
@@ -172,30 +169,25 @@ dbSuite("the library's rows that write", () => {
       assert.strictEqual(await codeOf(library.items.row({ id: stranger })), "NOT_FOUND");
     });
 
-    it("organizes: tags case by case, a folder by its id, a pin and a title, and answers every tag the item carries", async () => {
+    it("organizes: a folder by its id, a pin and a title", async () => {
       const { library } = await personalLibrary();
       const reading = await createFolder(library, "Reading");
 
-      const id = await note(library, ["Plans for #later."], {
-        tags: ["Spring", "trips"],
-        title: "Plans",
-      });
+      const id = await note(library, ["Plans for later."], { title: "Plans" });
 
       const { items } = await library.items.organize({
-        addTags: ["SPRING", "plans"],
         ids: [id],
         parent: { id: reading },
         pinned: true,
-        removeTags: ["TRIPS"],
         title: "Trip",
       });
 
       assert.strictEqual(items.length, 1);
       assert.partialDeepStrictEqual(items, [
-        { parentId: reading, id, pinned: true, tags: ["Spring", "later", "plans"], title: "Trip" },
+        { parentId: reading, id, pinned: true, title: "Trip" },
       ]);
       assert.partialDeepStrictEqual(await library.items.get({ id }), {
-        fields: { parentId: reading, tags: ["Spring", "plans"], title: "Trip" },
+        fields: { parentId: reading, title: "Trip" },
       });
     });
 
@@ -278,7 +270,7 @@ dbSuite("the library's rows that write", () => {
       assert.strictEqual(await codeOf(library.items.row({ id: made.id })), "NOT_FOUND");
       assert.strictEqual(await itemCount(accountId), 1);
 
-      for (const table of [itemBody, itemSearch, itemTag]) {
+      for (const table of [itemBody, itemSearch]) {
         assert.deepStrictEqual(await db.select().from(table).where(eq(table.itemId, made.id)), []);
       }
 
@@ -431,7 +423,6 @@ dbSuite("the library's rows that write", () => {
       const two = await note(library, ["Two."]);
 
       const filed = await library.items.organize({
-        addTags: ["work"],
         ids: [one, two],
         parent: { path: "Projects/Garden" },
         pinned: true,
@@ -442,8 +433,8 @@ dbSuite("the library's rows that write", () => {
       assert.partialDeepStrictEqual(garden, { name: "Garden", parentId: projects?.id });
       assert.strictEqual(filed.items.length, 2);
       assert.partialDeepStrictEqual(filed.items, [
-        { parentId: garden?.id, id: one, pinned: true, tags: ["work"] },
-        { parentId: garden?.id, id: two, pinned: true, tags: ["work"] },
+        { parentId: garden?.id, id: one, pinned: true },
+        { parentId: garden?.id, id: two, pinned: true },
       ]);
 
       await library.items.organize({ ids: [one], parent: { path: "projects/GARDEN" } });
@@ -453,29 +444,27 @@ dbSuite("the library's rows that write", () => {
       const moved = await library.items.organize({
         ids: [one],
         parent: { id: projects?.id ?? "" },
-        removeTags: ["WORK"],
         title: "One, renamed",
       });
 
       assert.strictEqual(moved.items.length, 1);
       assert.partialDeepStrictEqual(moved.items, [
-        { parentId: projects?.id, pinned: true, tags: [], title: "One, renamed" },
+        { parentId: projects?.id, pinned: true, title: "One, renamed" },
       ]);
     });
 
-    it("makes a note from markdown, filed by a path it makes and tagged, landing once under its op id", async () => {
+    it("makes a note from markdown, filed by a path it makes, landing once under its op id", async () => {
       const { accountId, library } = await personalLibrary();
 
       const input = {
         markdown: "# Plan\n\nWater the **garden**.",
         opId: OP_ID,
         parent: { path: "Journal" },
-        tags: ["home"],
         title: "Plan",
       };
 
       const { item: made } = await library.items.createNote(input);
-      assert.partialDeepStrictEqual(made.fields, { kind: "note", tags: ["home"], title: "Plan" });
+      assert.partialDeepStrictEqual(made.fields, { kind: "note", title: "Plan" });
       const [journal] = await liveFolders(accountId);
       assert.strictEqual(made.fields.parentId, journal?.id);
       const { blocks } = await library.items.get({ id: made.id });
@@ -512,24 +501,7 @@ dbSuite("the library's rows that write", () => {
     });
   });
 
-  describe("tags and properties", () => {
-    it("respells a tag taken out and put back in one change", async () => {
-      const { library } = await personalLibrary();
-      const id = await note(library, ["One."]);
-      await library.items.organize({ addTags: ["Foo", "bar"], ids: [id] });
-
-      const respelled = await library.items.organize({
-        addTags: ["foo"],
-        ids: [id],
-        removeTags: ["Foo"],
-      });
-
-      assert.deepStrictEqual(respelled.items[0]?.tags, ["bar", "foo"]);
-      assert.partialDeepStrictEqual(await library.items.get({ id }), {
-        fields: { tags: ["foo", "bar"] },
-      });
-    });
-
+  describe("properties", () => {
     it("lands each property only over the value it was read at, and lands nothing of a stale write", async () => {
       const { accountId, library } = await personalLibrary();
       const id = await note(library, ["A line."]);
@@ -617,7 +589,6 @@ dbSuite("the library's rows that write", () => {
         name: "photo.png",
         savedAt: SAVED_AT,
         sha: SHA,
-        tags: [],
       };
 
       assert.deepStrictEqual(await refusalOf(library.items.createFile(input)), {
@@ -652,7 +623,6 @@ dbSuite("the library's rows that write", () => {
         note: "The pricing table, before the change.",
         savedAt: SAVED_AT,
         sha: SHA,
-        tags: [],
       });
 
       const { blocks } = await library.items.get({ id: made.id });
@@ -697,7 +667,6 @@ dbSuite("the library's rows that write", () => {
         name: "photo.png",
         savedAt: SAVED_AT,
         sha: SHA,
-        tags: [],
       });
       await library.items.delete({ ids: [id] });
       const before = Date.now();

@@ -5,7 +5,6 @@ import type { LibraryItemFields } from "./library-item.ts";
 interface Filing {
   readonly parentId: string | null;
   readonly savedAt: number;
-  readonly tags: readonly string[];
 }
 
 export const blankItemFields = (savedAt: number) =>
@@ -27,7 +26,6 @@ export const blankItemFields = (savedAt: number) =>
     reading: { state: "none" },
     savedAt,
     site: null,
-    tags: [],
     title: "",
     url: null,
   }) satisfies LibraryItemFields;
@@ -36,7 +34,6 @@ const filedFields = (input: Filing) =>
   ({
     ...blankItemFields(input.savedAt),
     parentId: input.parentId,
-    tags: [...new Set(input.tags)],
   }) satisfies LibraryItemFields;
 
 export const noteFields = (input: Filing & { readonly title: string }) =>

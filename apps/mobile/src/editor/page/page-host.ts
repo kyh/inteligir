@@ -51,7 +51,7 @@ const oneReadAtATime = (read: () => Promise<void>) =>
     await Promise.allSettled([read()]);
   });
 
-// oxlint-disable-next-line no-empty-function -- the touch profile draws no Ask agent, and a tag chip does nothing on the phone
+// oxlint-disable-next-line no-empty-function -- the touch profile draws no Ask agent
 const nothingToDo = () => {};
 
 export const installPageHost = (first: PageProps) => {
@@ -135,7 +135,6 @@ export const installPageHost = (first: PageProps) => {
       items: {
         createNote: async (made) =>
           await props.createNote({ blocks: [...made.blocks], title: made.title }),
-        showTag: nothingToDo,
       },
     },
     io: {

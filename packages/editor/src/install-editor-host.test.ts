@@ -19,13 +19,13 @@ describe("installing the editor's host", () => {
   });
 
   it("hands a deep node the actions it was installed with", () => {
-    const showTag = mock.fn();
-    installFakeEditorHost({ showTag });
+    const createNote = mock.fn(async () => await Promise.resolve("made"));
+    installFakeEditorHost({ createNote });
 
-    getEditorHostActions().items.showTag("errands");
+    void getEditorHostActions().items.createNote({ blocks: [], title: "Errands" });
     assert.deepStrictEqual(
-      showTag.mock.calls.map((call) => call.arguments),
-      [["errands"]],
+      createNote.mock.calls.map((call) => call.arguments),
+      [[{ blocks: [], title: "Errands" }]],
     );
   });
 });

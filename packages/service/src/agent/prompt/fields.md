@@ -1,6 +1,6 @@
 # inteligir Fields
 
-An item's fields are what the library knows about it beside its text: its title, tags, folder and
+An item's fields are what the library knows about it beside its text: its title, folder and
 pin, and for a saved item the facts its page gave. `read_item` answers them as data, never inside
 the item's markdown, so a field is never something you type into the text.
 
@@ -9,14 +9,13 @@ the item's markdown, so a field is never something you type into the text.
 | Field      | Change it with                                  | Contract                                                          |
 | ---------- | ----------------------------------------------- | ----------------------------------------------------------------- |
 | `title`    | `organize_items` with `title`, one item at once | What the person sees on the card and in links                     |
-| `tags`     | `organize_items` with `addTags` / `removeTags`  | A letter first, no spaces, no `#`; `a/b` nests                    |
 | `parentId` | `organize_items` with `parent` (id or path)     | An id names a folder, list or note; a path, folders made when new |
 | `pinned`   | `organize_items` with `pinned`                  | Keeps the item first; the person's choice, mostly                 |
 
 A note's title is its own field: an H1 in its text is a heading, not the title, and renaming an
 item rewrites nothing, since every link to it names it by id and shows its title as it is now.
 
-Reuse the values the library already uses instead of inventing a parallel vocabulary; a tag
+Reuse the values the library already uses instead of inventing a parallel vocabulary; a value
 `in-progress` next to twenty `active` items just splits the group in two.
 
 ## What Is The Library's
@@ -35,5 +34,4 @@ are; nothing you call changes them.
 ## Before You Finish
 
 - Every field you changed went through `organize_items`; none was restated in an item's text.
-- Tags reuse the library's own spelling, and every one starts with a letter.
 - No id you passed was invented.

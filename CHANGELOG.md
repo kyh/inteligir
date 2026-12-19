@@ -6,6 +6,7 @@ What changed in Inteligir (the Mac app, the iPhone app, the browser extension an
 
 ### Removed
 
+- **Tags are gone.** Folders and properties organize your library; the agent and auto-file file saves into folders without tagging them. Tags you imported from Raindrop or a markdown file's frontmatter land as a Tags property.
 - **Fewer imports**: Settings › Import now reads a zip of Markdown notes (an Obsidian vault) and Raindrop's CSV. Browser bookmarks, mymind, X likes, Instagram, Reddit and YouTube imports are gone; what they brought in stays.
 - **The inbox and snooze are gone.** New saves land in your library, or the folder you pick, with nothing to mark done; a snoozed save stays where it was filed.
 - **Feeds are gone**: Settings › Feeds and following sites, YouTube channels and Are.na channels. Posts already saved stay where they are.
@@ -19,7 +20,6 @@ What changed in Inteligir (the Mac app, the iPhone app, the browser extension an
 - **Offline saves survive a failed replacement** when your device runs out of storage.
 - **Imports and exports can restart safely** if your browser blocks a worker or a previous transfer finishes after you cancel it.
 - **On iPhone, moving an item to Deleted or restoring it keeps an open conversation connected** while the library refreshes.
-- **Changing a tag’s capitalization keeps it in place** in the list while the change saves.
 - **`inteligir sign-in` no longer keeps a sign-in inteligir.com says doesn't work**, which every command then refused, and it checks less often when the site asks it to.
 - **`inteligir sign-out` says when the site didn't end the sign-in**, so you know to sign that device out in Settings › Account › Devices.
 

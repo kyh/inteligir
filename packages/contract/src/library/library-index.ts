@@ -12,7 +12,6 @@ import type {
   listedItemSchema,
   listingPageInputSchema,
   sweptSchema,
-  tagCountSchema,
   treeChildrenSchema,
 } from "./library-wire.ts";
 import { TREE_CHILDREN_MAX } from "./library-wire.ts";
@@ -25,7 +24,6 @@ export interface ListingRow {
   readonly kind: ItemKind;
   readonly title: string;
   readonly parentId: string | null;
-  readonly tags: readonly string[];
   readonly url: string | null;
   readonly savedAt: number;
   readonly updatedAt: number;
@@ -40,7 +38,6 @@ type SearchRanks = ReadonlyMap<string, number>;
 export interface ListingQuery {
   readonly deleted: boolean;
   readonly kinds?: readonly ItemKind[];
-  readonly tag?: string;
   readonly parentId?: string | null;
   readonly pinned?: boolean;
   readonly site?: string;
@@ -61,13 +58,6 @@ export interface ListingPage<R extends ListingRow> {
   readonly kindCounts: Readonly<Record<ItemKind, number>>;
 }
 
-type TagCount = z.infer<typeof tagCountSchema>;
-
-interface Entry<R extends ListingRow> {
-  readonly row: R;
-  readonly tagKeys: readonly string[];
-}
-
 export const emptyKindCounts = () =>
   ({
     audio: 0,
@@ -80,12 +70,6 @@ export const emptyKindCounts = () =>
     pdf: 0,
     video: 0,
   }) satisfies Record<ItemKind, number>;
-
-const inTagFamily = (tagKeys: readonly string[], tag: string) => {
-  const key = tag.toLowerCase();
-
-  return tagKeys.some((held) => held === key || held.startsWith(`${key}/`));
-};
 
 const pinRank = (row: ListingRow) => (row.pinnedAt === null ? 1 : 0);
 
@@ -130,11 +114,8 @@ export const treeChildrenOf = (
   } satisfies z.infer<typeof treeChildrenSchema>;
 };
 
-export const compareTagCounts = (a: TagCount, b: TagCount) =>
-  b.items - a.items || compareText(a.tag.toLowerCase(), b.tag.toLowerCase());
-
 export class LibraryIndex<R extends ListingRow> {
-  private readonly entries = new Map<string, Entry<R>>();
+  private readonly entries = new Map<string, R>();
   private readonly sorted = new Map<string, readonly string[]>();
   private held: ItemTree | null = null;
 
@@ -145,8 +126,8 @@ export class LibraryIndex<R extends ListingRow> {
   }
 
   upsert(row: R) {
-    const prior = this.entries.get(row.id)?.row;
-    this.entries.set(row.id, { row, tagKeys: row.tags.map((tag) => tag.toLowerCase()) });
+    const prior = this.entries.get(row.id);
+    this.entries.set(row.id, row);
 
     if (
       prior === undefined ||
@@ -184,7 +165,7 @@ export class LibraryIndex<R extends ListingRow> {
 
   tree() {
     this.held ??= new ItemTree(
-      [...this.entries.values()].flatMap(({ row }) =>
+      [...this.entries.values()].flatMap((row) =>
         row.deletedAt === null && canHoldChildren(row.kind) ? [row] : [],
       ),
     );
@@ -209,16 +190,16 @@ export class LibraryIndex<R extends ListingRow> {
     const matched: R[] = [];
 
     for (const id of order) {
-      const entry = this.entries.get(id);
+      const row = this.entries.get(id);
 
-      if (entry === undefined || !this.passes(entry, query, within)) {
+      if (row === undefined || !this.passes(row, query, within)) {
         continue;
       }
 
-      kindCounts[entry.row.kind] += 1;
+      kindCounts[row.kind] += 1;
 
-      if (kinds === null || kinds.has(entry.row.kind)) {
-        matched.push(entry.row);
+      if (kinds === null || kinds.has(row.kind)) {
+        matched.push(row);
       }
     }
 
@@ -234,7 +215,6 @@ export class LibraryIndex<R extends ListingRow> {
 
   scopes() {
     const direct = new Map<string, number>();
-    const tags = new Map<string, TagCount>();
     let total = 0;
 
     for (const row of this.rowsOf(this.membersSorted(false, "saved"))) {
@@ -243,18 +223,6 @@ export class LibraryIndex<R extends ListingRow> {
       }
 
       total += 1;
-
-      const counted = new Set<string>();
-
-      for (const tag of row.tags) {
-        const key = tag.toLowerCase();
-
-        if (!counted.has(key)) {
-          counted.add(key);
-          const held = tags.get(key);
-          tags.set(key, { items: (held?.items ?? 0) + 1, tag: held?.tag ?? tag });
-        }
-      }
 
       const parentId = this.tree().liveParentOf(row.parentId, row.id);
 
@@ -265,7 +233,7 @@ export class LibraryIndex<R extends ListingRow> {
 
     let deleted = 0;
 
-    for (const { row } of this.entries.values()) {
+    for (const row of this.entries.values()) {
       if (row.deletedAt !== null) {
         deleted += 1;
       }
@@ -274,7 +242,6 @@ export class LibraryIndex<R extends ListingRow> {
     return {
       deleted,
       containers: this.tree().containers(direct),
-      tags: [...tags.values()].toSorted(compareTagCounts),
       total,
     };
   }
@@ -288,18 +255,18 @@ export class LibraryIndex<R extends ListingRow> {
   }
 
   private rowsOf(ids: readonly string[]) {
-    return ids.flatMap((id) => this.entries.get(id)?.row ?? []);
+    return ids.flatMap((id) => this.entries.get(id) ?? []);
   }
 
   children(parentId: string | null) {
     const tree = this.tree();
 
-    const rows = [...this.entries.values()].flatMap(({ row }) =>
+    const rows = [...this.entries.values()].flatMap((row) =>
       row.deletedAt === null && tree.liveParentOf(row.parentId, row.id) === parentId ? [row] : [],
     );
 
     const parents = new Set(
-      [...this.entries.values()].flatMap(({ row }) =>
+      [...this.entries.values()].flatMap((row) =>
         row.deletedAt === null && row.kind === "note" && row.parentId !== null
           ? [row.parentId]
           : [],
@@ -309,15 +276,13 @@ export class LibraryIndex<R extends ListingRow> {
     return treeChildrenOf(rows, parents);
   }
 
-  private passes(entry: Entry<R>, query: ListingQuery, within: ReadonlySet<string> | null) {
-    const { row } = entry;
+  private passes(row: R, query: ListingQuery, within: ReadonlySet<string> | null) {
     const parentId = this.tree().liveParentOf(row.parentId, row.id);
 
     return (
       (query.deleted || !isContainerKind(row.kind)) &&
       (query.parentId !== null || parentId === null) &&
       (within === null || (parentId !== null && within.has(parentId))) &&
-      (query.tag === undefined || inTagFamily(entry.tagKeys, query.tag)) &&
       (query.pinned === undefined || (row.pinnedAt !== null) === query.pinned) &&
       this.narrows(row, query)
     );
@@ -346,7 +311,7 @@ export class LibraryIndex<R extends ListingRow> {
     }
 
     const order = [...this.entries.values()]
-      .flatMap(({ row }) => ((row.deletedAt !== null) === deleted ? [row] : []))
+      .flatMap((row) => ((row.deletedAt !== null) === deleted ? [row] : []))
       .toSorted((a, b) => pinRank(a) - pinRank(b) || bySort(a, b, sort) || compareText(a.id, b.id))
       .map((row) => row.id);
 
@@ -358,7 +323,7 @@ export class LibraryIndex<R extends ListingRow> {
   private rankOrder(deleted: boolean, ranks: SearchRanks) {
     return [...ranks.keys()]
       .flatMap((id) => {
-        const row = this.entries.get(id)?.row;
+        const row = this.entries.get(id);
 
         return row === undefined || (row.deletedAt !== null) !== deleted ? [] : [row];
       })
@@ -379,16 +344,13 @@ export interface ItemListing extends ListingRow {
   readonly seq: number;
 }
 
-export const itemListing = (
-  item: {
-    readonly id: string;
-    readonly fields: LibraryItemFields;
-    readonly card: ItemCard;
-    readonly seq: number;
-    readonly updatedAt: number;
-  },
-  tags: readonly string[],
-) =>
+export const itemListing = (item: {
+  readonly id: string;
+  readonly fields: LibraryItemFields;
+  readonly card: ItemCard;
+  readonly seq: number;
+  readonly updatedAt: number;
+}) =>
   ({
     card: item.card,
     deletedAt: item.fields.deletedAt,
@@ -399,7 +361,6 @@ export const itemListing = (
     pinnedAt: item.fields.pinnedAt,
     savedAt: item.fields.savedAt,
     seq: item.seq,
-    tags,
     title: item.card.title,
     updatedAt: item.updatedAt,
     url: item.fields.url,
@@ -415,7 +376,6 @@ export const listedItem = (row: ItemListing, snippet?: string) => {
     fields: row.fields,
     id: row.id,
     seq: row.seq,
-    tags: [...row.tags],
     updatedAt: row.updatedAt,
   };
 
@@ -431,7 +391,7 @@ export interface SearchHits {
   readonly passage: (id: string) => string | null;
 }
 
-type ScopeQuery = Pick<ListingQuery, "deleted" | "parentId" | "tag">;
+type ScopeQuery = Pick<ListingQuery, "deleted" | "parentId">;
 
 export const scopeFilter = (scope: LibraryScope) => {
   switch (scope.kind) {
@@ -441,10 +401,6 @@ export const scopeFilter = (scope: LibraryScope) => {
 
     case "parent": {
       return { deleted: false, parentId: scope.parentId } satisfies ScopeQuery;
-    }
-
-    case "tag": {
-      return { deleted: false, tag: scope.tag } satisfies ScopeQuery;
     }
 
     case "deleted": {
@@ -519,7 +475,6 @@ export const itemSummary = (row: ListingRow) =>
     kind: row.kind,
     pinned: row.pinnedAt !== null,
     savedAt: new Date(row.savedAt).toISOString(),
-    tags: [...row.tags],
     title: row.title,
     url: row.url,
   }) satisfies z.infer<typeof itemSummarySchema>;

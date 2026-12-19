@@ -29,7 +29,7 @@ describe("the rows a suite seeds in the fake cell", () => {
     const cell = createFakeCell();
     const { library } = cell.device("laptop").client;
     const reading = cell.seed.folder("Reading");
-    const id = cell.seed.item({ parentId: reading, tags: ["spring"], title: "Plans" });
+    const id = cell.seed.item({ parentId: reading, title: "Plans" });
     const gone = cell.seed.item({ deletedAt: 1 });
 
     const page = await library.listing.page({ limit: 10, scope: { kind: "all" } });

@@ -2,15 +2,11 @@ import { z } from "zod";
 
 import { itemNameFromUrl } from "../items/item-name.ts";
 import { urlKey, urlSearchText } from "../items/item-url.ts";
-import { inlineTagSpans, movedTag } from "../knowledge/tag-grammar.ts";
-import type { TagMove } from "../knowledge/tag-grammar.ts";
 import { clipSnippet } from "../text/clip-text.ts";
 import { sameJson } from "./canonical-json.ts";
-import type { JsonValue } from "./canonical-json.ts";
 import { utf8ByteLength } from "../bytes.ts";
-import { ITEM_FIELD_CAPS } from "../items/item-field-caps.ts";
 import type { LibraryItemFields } from "./library-item.ts";
-import { collectFileShas, libraryBlockSchema } from "./library-nodes.ts";
+import { collectFileShas } from "./library-nodes.ts";
 import type { LibraryBlock, LibraryElement, LibraryNode, LibrarySection } from "./library-nodes.ts";
 
 const PREVIEW_MAX = 140;
@@ -33,11 +29,6 @@ export const sameBody = (a: readonly BodyBlock[], b: readonly BodyBlock[]) =>
 type DerivedLink =
   | { readonly targetId: string; readonly targetKey: null }
   | { readonly targetId: null; readonly targetKey: string };
-
-interface DerivedTag {
-  readonly tag: string;
-  readonly origin: "field" | "inline";
-}
 
 interface OutlineEntry {
   readonly blockId: string;
@@ -78,7 +69,6 @@ export interface BodyDigest {
   readonly outline: readonly OutlineEntry[];
   readonly words: number;
   readonly headings: string;
-  readonly tags: readonly string[];
   readonly files: readonly string[];
   readonly article: boolean;
 }
@@ -93,7 +83,6 @@ export interface DerivedBody {
 export interface DerivedItem {
   readonly urlKey: string | null;
   readonly card: ItemCard;
-  readonly tags: readonly DerivedTag[];
   readonly search: Omit<ItemSearchText, "body">;
 }
 
@@ -208,109 +197,13 @@ const visitElements = (nodes: readonly LibraryNode[], visit: (node: LibraryEleme
   }
 };
 
-export const tagSpansIn = (text: string) =>
-  inlineTagSpans(text).filter(({ tag }) => tag.length <= ITEM_FIELD_CAPS.line);
-
-const LITERAL_TYPES = new Set<string>(["a", "code_block", "code_line"]);
-
-const textTags = (node: LibraryNode, literal: boolean, into: DerivedTag[]) => {
-  if (isText(node)) {
-    if (!literal && node.code !== true) {
-      for (const span of tagSpansIn(node.text)) {
-        into.push({ origin: "inline", tag: span.tag });
-      }
-    }
-
-    return;
-  }
-
-  const inner = literal || LITERAL_TYPES.has(node.type);
-
-  for (const child of node.children) {
-    textTags(child, inner, into);
-  }
-};
-
-const retagText = (text: string, move: TagMove) => {
-  let out = "";
-  let at = 0;
-
-  for (const span of tagSpansIn(text)) {
-    const moved = movedTag(span.tag, move);
-
-    if (moved !== span.tag) {
-      out += `${text.slice(at, span.start)}${moved === null ? span.tag : `#${moved}`}`;
-      at = span.end;
-    }
-  }
-
-  return at === 0 ? text : `${out}${text.slice(at)}`;
-};
-
-const retagNode: (node: LibraryNode, move: TagMove, literal: boolean) => JsonValue = (
-  node,
-  move,
-  literal,
-) => {
-  if (isText(node)) {
-    return literal || node.code === true ? node : { ...node, text: retagText(node.text, move) };
-  }
-
-  const inner = literal || LITERAL_TYPES.has(node.type);
-  const children: JsonValue[] = [];
-
-  for (const child of node.children) {
-    children.push(retagNode(child, move, inner));
-  }
-
-  return { ...node, children };
-};
-
 const marksHighlight: (node: LibraryNode) => boolean = (node) =>
   isText(node) ? node.highlight === true : node.children.some(marksHighlight);
 
 export const holdsHighlight = (blocks: readonly BodyBlock[]) =>
   blocks.some(({ block }) => marksHighlight(block));
 
-export const retaggedBlocks = (blocks: readonly BodyBlock[], move: TagMove) => {
-  let changed = false;
-
-  const next = blocks.map((body) => {
-    if (body.section !== "note") {
-      return body;
-    }
-
-    const moved = retagNode(body.block, move, false);
-
-    if (sameJson(moved, body.block)) {
-      return body;
-    }
-
-    changed = true;
-
-    return { block: libraryBlockSchema.parse(moved), section: body.section } satisfies BodyBlock;
-  });
-
-  return changed ? next : null;
-};
-
 const WORD = /\S+/gu;
-
-const unique = <T>(items: readonly T[], keyOf: (item: T) => string) => {
-  const seen = new Set<string>();
-
-  return items.filter((item) => {
-    const key = keyOf(item);
-
-    if (seen.has(key)) {
-      return false;
-    }
-
-    seen.add(key);
-
-    return true;
-  });
-};
 
 const firstLine = (text: string) => text.trim().split("\n", 1)[0]?.trim() ?? "";
 
@@ -321,13 +214,12 @@ const leadOf = (headings: readonly string[], texts: readonly string[]) => {
   return clipSnippet(firstLine(line), SHOWN_LINE_MAX);
 };
 
-const metaOf = (fields: LibraryItemFields, tags: readonly DerivedTag[]) =>
+const metaOf = (fields: LibraryItemFields) =>
   [
     fields.url === null ? "" : urlSearchText(fields.url),
     fields.site,
     fields.author,
     fields.description,
-    ...unique(tags, (tag) => tag.tag.toLowerCase()).map((tag) => tag.tag),
   ]
     .filter((part): part is string => part !== null && part !== "")
     .join("\n");
@@ -358,7 +250,6 @@ export const cardPreview = (blocks: readonly LibraryBlock[]) => {
 
 export const deriveBody = (blocks: readonly BodyBlock[]) => {
   const links: DerivedLink[] = [];
-  const inlineTags: DerivedTag[] = [];
   const outline: OutlineEntry[] = [];
   const headings: string[] = [];
   const texts: string[] = [];
@@ -367,9 +258,7 @@ export const deriveBody = (blocks: readonly BodyBlock[]) => {
   let article = false;
 
   for (const { block, section } of blocks) {
-    if (section === "note") {
-      textTags(block, false, inlineTags);
-    } else {
+    if (section !== "note") {
       article = true;
     }
 
@@ -422,7 +311,6 @@ export const deriveBody = (blocks: readonly BodyBlock[]) => {
       lead: leadOf(headings, texts),
       outline,
       preview: cardPreview(blocks.map(({ block }) => block)),
-      tags: unique(inlineTags, (tag) => tag.tag.toLowerCase()).map((tag) => tag.tag),
       words,
     },
     links,
@@ -435,14 +323,6 @@ const unnamedTitle = (fields: LibraryItemFields, digest: BodyDigest) =>
   fields.url === null ? digest.lead : itemNameFromUrl(fields.url);
 
 export const deriveItem = (fields: LibraryItemFields, digest: BodyDigest) => {
-  const tags = [
-    ...unique(
-      fields.tags.map((tag) => ({ origin: "field", tag }) satisfies DerivedTag),
-      (tag) => tag.tag.toLowerCase(),
-    ),
-    ...digest.tags.map((tag) => ({ origin: "inline", tag }) satisfies DerivedTag),
-  ];
-
   const named = fields.title.trim();
   const title = named === "" ? unnamedTitle(fields, digest) : named;
 
@@ -450,10 +330,9 @@ export const deriveItem = (fields: LibraryItemFields, digest: BodyDigest) => {
     card: { outline: [...digest.outline], preview: digest.preview, title, words: digest.words },
     search: {
       headings: [digest.headings, ...fields.aliases].filter((line) => line !== "").join("\n"),
-      meta: metaOf(fields, tags),
+      meta: metaOf(fields),
       title,
     },
-    tags,
     urlKey: fields.url === null ? null : urlKey(fields.url),
   } satisfies DerivedItem;
 };

@@ -5,7 +5,6 @@ import type { BodyBlock } from "@repo/contract/library/derive-item";
 import { LibraryIndex, scopeFilter } from "@repo/contract/library/library-index";
 import type { ListingPage, ListingQuery, ListingRow } from "@repo/contract/library/library-index";
 import { listingSortSchema } from "@repo/contract/library/listing-sort";
-import { compareText } from "@repo/contract/library/order-key";
 import { noteFixture, paragraph } from "@repo/contract/test-support/library-items.test-utils";
 import { mulberry32, pick } from "@repo/contract/test-support/seeded-random.test-utils";
 import { db } from "@repo/db/drizzle-client";
@@ -36,7 +35,7 @@ const TITLES = [
   "10 things",
 ];
 
-const TAGS = [
+const WORDS = [
   "Work",
   "work",
   "work/garden",
@@ -74,7 +73,6 @@ const rowOf = (id: string, fields: LibraryItemFields, blocks: BodyBlock[], updat
     parentId: fields.parentId,
     pinnedAt: fields.pinnedAt,
     savedAt: fields.savedAt,
-    tags: [...new Set(derived.tags.map(({ tag }) => tag))].toSorted(compareText),
     title: derived.card.title,
     updatedAt,
     url: fields.url,
@@ -146,7 +144,7 @@ const randomLibrary = async (seed: number) => {
       {
         block: paragraph(
           "p1",
-          chance(rand, 0.2) ? `Lead ${String(n)} #${pick(rand, TAGS)}` : `Lead ${String(n)}`,
+          chance(rand, 0.2) ? `Lead ${String(n)} #${pick(rand, WORDS)}` : `Lead ${String(n)}`,
         ),
         section: "note",
       },
@@ -170,7 +168,6 @@ const randomLibrary = async (seed: number) => {
       parentId: parentOf(rand, folderIds),
       pinnedAt: chance(rand, 0.1) ? savedAt : null,
       savedAt,
-      tags: [...new Set(Array.from({ length: Math.floor(rand() * 4) }, () => pick(rand, TAGS)))],
       title: `${pick(rand, TITLES)}${chance(rand, 0.5) ? ` ${String(n % 7)}` : ""}`,
       url: kind === "link" && chance(rand, 0.5) ? `${pick(rand, ADDRESSES)}/${String(n)}` : null,
     });
@@ -187,7 +184,7 @@ const randomLibrary = async (seed: number) => {
 const pageFacts = (page: ListingPage<ListingRow>) => ({
   kindCounts: page.kindCounts,
   next: page.next,
-  rows: page.items.map(({ id, tags }) => [id, ...tags].join(" ")),
+  rows: page.items.map(({ id }) => id),
   total: page.total,
 });
 
@@ -226,13 +223,6 @@ dbSuite("the SQL listing beside the library model's", () => {
               kind: "parent",
             }) satisfies LibraryScope,
         ),
-        ...[...TAGS, "WORK", "tag_", "nope", "Inline"].map(
-          (tag) =>
-            ({
-              kind: "tag",
-              tag,
-            }) satisfies LibraryScope,
-        ),
       ];
 
       for (const scope of scopes) {
@@ -263,10 +253,10 @@ dbSuite("the SQL listing beside the library model's", () => {
 
       for (const filters of [
         { pinned: true },
-        { pinned: false, tag: "work" },
+        { pinned: false },
         { sinceMs: SAVED_AT + 20_000 },
         { beforeMs: SAVED_AT + 30_000, sinceMs: SAVED_AT + 10_000 },
-        { parentId, pinned: false, tag: "read" },
+        { parentId, pinned: false },
         { site: "github.com" },
         { site: "twitter.com" },
         { site: "gist.github.com" },
@@ -283,7 +273,6 @@ dbSuite("the SQL listing beside the library model's", () => {
       for (const filters of [
         { deleted: false },
         { deleted: true },
-        { deleted: false, tag: "work" },
         { deleted: false, parentId: null },
       ]) {
         for (const kinds of KIND_FILTERS) {

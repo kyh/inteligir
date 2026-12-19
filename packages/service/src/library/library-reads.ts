@@ -181,7 +181,6 @@ export const readItemView = async (
       reading: readingOf(fields.reading),
       savedAt: isoOf(fields.savedAt),
       site: fields.site,
-      tags: fields.tags,
       title: stored.card.title,
       url: fields.url,
     },
@@ -222,7 +221,6 @@ export const listItems = async (
     pinned: input.pinned,
     sinceMs: dayOf(input.savedAfter),
     site: input.site,
-    tag: input.tag,
   });
 
   return {
@@ -253,7 +251,6 @@ export const searchItems = async (
     order: { by: "rank", rank: hits.rank },
     sinceMs: dayOf(input.savedAfter),
     site: input.site,
-    tag: input.tag,
   });
 
   const passages = await hits.passages(page.items);
@@ -277,8 +274,8 @@ export const searchItems = async (
 };
 
 export const libraryOutline = async (db: DbExecutor, accountId: string) => {
-  const { containers, tags } = await listingScopes(db, accountId);
+  const { containers } = await listingScopes(db, accountId);
   const { views } = await savedViews(db, accountId);
 
-  return { containers, tags, views };
+  return { containers, views };
 };

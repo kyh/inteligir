@@ -189,7 +189,7 @@ dbSuite("the agent reaches what the library's screens do", () => {
     const viewsOf = async () =>
       z
         .object({ views: z.array(z.object({ id: z.string(), name: z.string() })) })
-        .parse(await run("list_tags_and_folders", {}))
+        .parse(await run("list_folders", {}))
         .views.map(({ id, name }) => `${name} ${id}`);
 
     assert.deepStrictEqual(await viewsOf(), [`Inbox ${saved.id}`]);
@@ -221,7 +221,7 @@ dbSuite("the agent brings in many links at once", () => {
       .parse(
         await run("save_links", {
           links: [
-            { savedAt: 1_700_000_000_000, tags: ["import"], url: "https://new.test/1" },
+            { savedAt: 1_700_000_000_000, url: "https://new.test/1" },
             { url: "https://held.test/a" },
             { parent: { id: randomUUID() }, url: "https://new.test/2" },
           ],

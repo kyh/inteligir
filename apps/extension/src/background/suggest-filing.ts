@@ -81,7 +81,7 @@ export const suggestFiling = async (deps: SuggestDeps, cloud: Cloud, subject: Su
   try {
     const suggested = await cloud.suggest(await askOf(deps, subject));
 
-    return { parentId: suggested.parentId, tags: suggested.tags } satisfies Suggestion;
+    return { parentId: suggested.parentId } satisfies Suggestion;
   } catch {
     return NO_SUGGESTION;
   }

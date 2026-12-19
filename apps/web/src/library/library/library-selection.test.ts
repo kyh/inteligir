@@ -160,7 +160,7 @@ describe("what a verb takes of the selection", () => {
       targetOf(all.selected, PARTLY_READ, {
         filter: { site: "github.com" },
         kind: "pdf",
-        scope: { kind: "tag", tag: "field" },
+        scope: { kind: "parent", parentId: "field" },
       }),
       {
         count: 8511,
@@ -169,7 +169,7 @@ describe("what a verb takes of the selection", () => {
           except: ["c"],
           filter: { site: "github.com" },
           kinds: ["pdf"],
-          scope: { kind: "tag", tag: "field" },
+          scope: { kind: "parent", parentId: "field" },
         },
       },
     );

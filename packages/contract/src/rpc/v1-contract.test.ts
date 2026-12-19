@@ -102,7 +102,6 @@ const FILE = {
   name: "report.pdf",
   savedAt: 1_700_000_000_000,
   sha: SHA,
-  tags: [],
 };
 
 const heavyBlock = (at: number) =>
@@ -354,7 +353,6 @@ describe("the library's wire", () => {
         reading: { state: "none" },
         savedAt: 1,
         site: null,
-        tags: [],
         title: "Ada",
         url: null,
       },

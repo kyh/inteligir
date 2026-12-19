@@ -34,7 +34,6 @@ import {
 } from "@repo/editor/headless/kits/rich-blocks-base";
 import { tabGroupBasePlugin, tabPanelBasePlugin } from "@repo/editor/headless/kits/tabs-base";
 import { classNameElement, semanticLeaf } from "@repo/editor/kits/kit-utils";
-import { TagChipPlugin } from "@repo/editor/kits/tag-chip-kit";
 import { MentionInputElement } from "@repo/editor/mention/mention-input";
 import { HEADING_ELEMENTS, ParagraphElement } from "@repo/editor/nodes/basic-block-nodes";
 import { BlockquoteElement } from "@repo/editor/nodes/blockquote-node";
@@ -58,7 +57,6 @@ import { FileElement } from "@repo/editor/nodes/pdf-node";
 import { remoteMediaElement } from "@repo/editor/nodes/remote-media-node";
 import { TabGroupElement, TabPanelElement } from "@repo/editor/nodes/tab-nodes";
 import { TableElement } from "@repo/editor/nodes/table-node";
-import { TagChipLeaf } from "@repo/editor/nodes/tag-chip-node";
 import { ToggleElement } from "@repo/editor/nodes/toggle-node";
 import { SelectionToolbarKit } from "@repo/editor/selection-toolbar";
 import { SlashInputElement } from "@repo/editor/slash-menu";
@@ -106,7 +104,6 @@ const COMPONENTS: NodeComponents = {
   [tabGroupBasePlugin.key]: TabGroupElement,
   [tabPanelBasePlugin.key]: TabPanelElement,
   [formulaInputBasePlugin.key]: FormulaInputElement,
-  [TagChipPlugin.key]: TagChipLeaf,
   [KEYS.slashInput]: SlashInputElement,
   [FindMatchPlugin.key]: FindMatchLeaf,
 };

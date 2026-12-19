@@ -49,10 +49,6 @@ export const scopeTitle = (
       return containers.find((held) => held.id === scope.parentId)?.title ?? "Folder";
     }
 
-    case "tag": {
-      return `#${scope.tag}`;
-    }
-
     case "deleted": {
       return "Deleted";
     }

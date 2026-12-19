@@ -13,7 +13,7 @@ import type {
 import { libraryItemFieldsSchema } from "@repo/contract/library/library-item";
 import type { LibraryItemFields } from "@repo/contract/library/library-item";
 import { BODY_MAX_BYTES } from "@repo/contract/library/library-wire";
-import { item, itemBody, itemLink, itemSearch, itemTag, purgedItem } from "@repo/db/library-schema";
+import { item, itemBody, itemLink, itemSearch, purgedItem } from "@repo/db/library-schema";
 import { settledBody } from "@repo/editor/headless/formulas/pill-nodes";
 import { and, eq, isNull, ne } from "drizzle-orm";
 
@@ -22,14 +22,7 @@ import { foldIntoMade, recordBody, recordLanding } from "./library-change-sets.t
 import { holdRoomFor } from "./library-quota.ts";
 import { refuse } from "./library-refusal.ts";
 import type { LibraryRefusal, LibraryResult } from "./library-refusal.ts";
-import {
-  bodyRowOf,
-  itemRowOf,
-  linkRowsOf,
-  readBodyFacts,
-  searchRowOf,
-  tagRowsOf,
-} from "./library-rows.ts";
+import { bodyRowOf, itemRowOf, linkRowsOf, readBodyFacts, searchRowOf } from "./library-rows.ts";
 import type { StoredItem } from "./library-rows.ts";
 import type { WriteScope } from "./library-store.ts";
 import { askMeaning } from "./meaning-job.ts";
@@ -202,18 +195,6 @@ const heldText = async (scope: WriteScope, itemId: string) => {
   return row?.text ?? "";
 };
 
-const tagColumns = (tags: DerivedItem["tags"]) => tags.map(({ origin, tag }) => [origin, tag]);
-
-const replaceTags = async (scope: WriteScope, itemId: string, derived: DerivedItem) => {
-  const { accountId, tx } = scope;
-  await tx.delete(itemTag).where(and(eq(itemTag.accountId, accountId), eq(itemTag.itemId, itemId)));
-  const tags = tagRowsOf(accountId, itemId, derived.tags);
-
-  if (tags.length > 0) {
-    await tx.insert(itemTag).values(tags).onConflictDoNothing();
-  }
-};
-
 const replaceSearch = async (
   scope: WriteScope,
   itemId: string,
@@ -267,10 +248,6 @@ export const landItem = async (scope: WriteScope, landing: Landing) => {
   }
 
   const prior = deriveItem(before.fields, landed.priorDigest);
-
-  if (!sameJson(tagColumns(prior.tags), tagColumns(derived.tags))) {
-    await replaceTags(scope, itemId, derived);
-  }
 
   if (written !== null || !sameJson(prior.search, derived.search)) {
     const text = written === null ? await heldText(scope, itemId) : written.derived.text;
@@ -438,7 +415,6 @@ const insertMade = async (scope: WriteScope, landed: readonly Candidate[]) => {
     }),
     links: linkRowsOf(accountId, made.id, body.derived.links),
     search: searchRowOf(accountId, made.id, { ...derived.search, body: body.derived.text }),
-    tags: tagRowsOf(accountId, made.id, derived.tags),
   }));
 
   for (const chunk of chunksOf(rows, 100)) {
@@ -449,13 +425,6 @@ const insertMade = async (scope: WriteScope, landed: readonly Candidate[]) => {
 
   if (rows.length > 0) {
     await askMeaning(scope);
-  }
-
-  for (const chunk of chunksOf(
-    rows.flatMap((row) => row.tags),
-    1000,
-  )) {
-    await tx.insert(itemTag).values(chunk).onConflictDoNothing();
   }
 
   for (const chunk of chunksOf(

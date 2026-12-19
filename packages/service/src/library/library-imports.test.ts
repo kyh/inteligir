@@ -366,13 +366,6 @@ dbSuite("an import", () => {
 
       assert.strictEqual(folders.length, 11);
 
-      const tagged = await library.listing.page({
-        limit: 1,
-        scope: { kind: "tag", tag: "imported" },
-      });
-
-      assert.strictEqual(tagged.total, 1000);
-
       const again = await settle();
       assert.strictEqual(
         again.every(({ standing }) => standing === "held"),

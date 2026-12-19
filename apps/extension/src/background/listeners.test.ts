@@ -49,7 +49,7 @@ const handlersWith = (status: WorkerHandlers["status"]) =>
     setPrefs: async () => DEFAULT_PREFS,
     shoot: async () => ({ kind: "refused", reason: "failed" }),
     status,
-    suggest: async () => ({ parentId: null, tags: [] }),
+    suggest: async () => ({ parentId: null }),
   }) satisfies WorkerHandlers;
 
 describe("the extension's own pages", () => {

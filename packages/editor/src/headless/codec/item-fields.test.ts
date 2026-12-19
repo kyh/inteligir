@@ -17,7 +17,6 @@ const fieldsOf = (yaml: string | null, name = "Name") =>
   itemFields(factsOf(readFrontmatter(yaml)), name, NOW);
 
 const aliasesOf = (yaml: string) => said(yaml).fields.aliases;
-const tagsOf = (yaml: string) => said(yaml).fields.tags;
 const keysSchema = z.record(z.string(), z.json());
 
 const unheldOf = (yaml: string) => {
@@ -289,29 +288,9 @@ describe("a file's aliases", () => {
 });
 
 describe("a file's tags", () => {
-  it("reads a list in order, or one bare string, a leading `#` left off", () => {
-    assert.deepStrictEqual(tagsOf("tags:\n  - meta\n  - demo\n"), ["meta", "demo"]);
-    assert.deepStrictEqual(tagsOf('tags: ["#alpha", beta, Alpha]\n'), ["alpha", "beta"]);
-    assert.deepStrictEqual(tagsOf("tags: single\n"), ["single"]);
-    assert.deepStrictEqual(tagsOf("tags: '#hashed'\n"), ["hashed"]);
-  });
-
-  it("reads only what an inline `#` could spell, and leaves the rest a property", () => {
-    assert.deepStrictEqual(tagsOf("tags: [2026, reading list, ok]\n"), ["ok"]);
-    assert.deepStrictEqual(said("tags: [2026, reading list, ok]\n").properties, {
-      tags: [2026, "reading list"],
-    });
-    assert.deepStrictEqual(tagsOf('tags: ["2026", ok]\n'), ["ok"]);
-    assert.deepStrictEqual(said('tags: ["2026", ok]\n').properties, { tags: ["2026"] });
-    assert.deepStrictEqual(tagsOf("tags: 2026\n"), []);
-    assert.deepStrictEqual(said("tags: 2026\n").properties, { tags: 2026 });
-  });
-
-  it("leaves a tag past a line a property", () => {
-    const tag = "a".repeat(LINE);
-    assert.deepStrictEqual(tagsOf(`tags: [${tag}, ${PAST_A_LINE}]\n`), [tag]);
-    assert.deepStrictEqual(said(`tags: [${tag}, ${PAST_A_LINE}]\n`).properties, {
-      tags: [PAST_A_LINE],
+  it("keeps them as a property like any other key", () => {
+    assert.deepStrictEqual(said("tags:\n  - meta\n  - demo\n").properties, {
+      tags: ["meta", "demo"],
     });
   });
 });

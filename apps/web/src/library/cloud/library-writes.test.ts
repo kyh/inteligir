@@ -14,20 +14,6 @@ import type { ContainerOp } from "./library-writes.ts";
 import { createPageQueryClient } from "./v1.ts";
 
 describe(organizedOverlay.name, () => {
-  it("lays a tag change over a row as the cell makes it, case by case", () => {
-    const cell = createFakeCell();
-    const id = cell.seed.item({ tags: ["Spring", "trips"] });
-
-    const laid = organizedOverlay({
-      addTags: ["SPRING", "plans"],
-      ids: [id],
-      removeTags: ["TRIPS"],
-    }).row(cell.listed(id));
-
-    assert.deepStrictEqual(laid?.fields.tags, ["Spring", "plans"]);
-    assert.deepStrictEqual(laid?.tags, ["Spring", "plans"]);
-  });
-
   it("pins, moves and retitles the item and its card", () => {
     const cell = createFakeCell();
     const id = cell.seed.item({ parentId: cell.seed.folder("Trips"), title: "Plans" });
@@ -45,35 +31,16 @@ describe(organizedOverlay.name, () => {
     assert.strictEqual(laid.card.title, "Trip");
   });
 
-  it("lays an item's fields as the fake cell lands them, a tag taken out and put back respelled where it stood", async () => {
+  it("lays an item's fields as the fake cell lands them", async () => {
     const cell = createFakeCell();
     const parentId = cell.seed.folder("Trips");
-    const id = cell.seed.item({ tags: ["Spring", "trips", "work"], title: "Plans" });
-
-    const input = {
-      addTags: ["Trips", "plans"],
-      ids: [id],
-      parent: { id: parentId },
-      pinned: true,
-      removeTags: ["trips"],
-      title: "Trip",
-    };
-
-    const overlay = organizedOverlay(input);
-    const laid = overlay.item(cell.held(id));
-    assert.deepStrictEqual(overlay.row(cell.listed(id))?.tags, [
-      "Spring",
-      "Trips",
-      "work",
-      "plans",
-    ]);
+    const id = cell.seed.item({ title: "Plans" });
+    const input = { ids: [id], parent: { id: parentId }, pinned: true, title: "Trip" };
+    const laid = organizedOverlay(input).item(cell.held(id));
     await cell.device("laptop").client.library.items.organize(input);
-
-    assert.deepStrictEqual(laid.fields.tags, ["Spring", "Trips", "work", "plans"]);
     const { pinnedAt, ...laidRest } = laid.fields;
     const { pinnedAt: _heldPin, ...heldRest } = cell.held(id).fields;
     assert.deepStrictEqual(laidRest, heldRest);
-    assert.ok(Number.isFinite(pinnedAt));
   });
 
   it("keeps what the write leaves alone, and an unpinned item's pin goes", () => {
@@ -447,37 +414,5 @@ describe("a folder's delete", () => {
     );
     screen.land();
     await Promise.all(landing);
-  });
-});
-
-describe("a tag write", () => {
-  it("waits behind a pin in the queue, so its read leaves the pin laid", async () => {
-    const cell = createFakeCell();
-    const pinned = cell.seed.item({ title: "Pinned" });
-    cell.seed.item({ tags: ["trips"], title: "Tagged" });
-    const screen = await queuedWrites(cell, ["held"]);
-
-    const pinning = new MutationObserver(screen.queryClient, screen.writes.organize()).mutate({
-      ids: [pinned],
-      pinned: true,
-    });
-
-    const renaming = new MutationObserver(screen.queryClient, screen.writes.renameTag()).mutate({
-      from: "trips",
-      opId: newId(),
-      to: "travel",
-    });
-
-    await waitFor(() => {
-      assert.deepStrictEqual(pinnedIn(screen.listed()), [pinned]);
-    });
-    assert.ok([...cell.items().values()].some((item) => item.fields.tags.includes("trips")));
-    screen.land();
-    await Promise.all([pinning, renaming]);
-    assert.ok([...cell.items().values()].some((item) => item.fields.tags.includes("travel")));
-    await waitFor(() => {
-      assert.strictEqual(screen.queryClient.isFetching(), 0);
-    });
-    assert.deepStrictEqual(pinnedIn(screen.listed()), [pinned]);
   });
 });

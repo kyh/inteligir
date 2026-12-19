@@ -49,7 +49,6 @@ const pageSave = (url: string, words = "The quick brown fox jumps over the lazy 
   parentId: null,
   id: newId(),
   savedAt: SAVED_AT,
-  tags: [],
   title: "A page",
   url,
 });
@@ -127,13 +126,12 @@ dbSuite("saving a web address", () => {
         note: "For Tuesday, before the call.",
         parent: { path: "Work / Reading" },
         opId,
-        tags: ["later"],
         title: "A long read",
         url: "https://example.com/words",
       };
 
       const saved = await library.items.saveLink(input);
-      assert.partialDeepStrictEqual(saved.item.fields, { tags: ["later"], title: "A long read" });
+      assert.partialDeepStrictEqual(saved.item.fields, { title: "A long read" });
       assert.notStrictEqual(saved.item.fields.parentId, null);
       assert.deepStrictEqual(await bodyOf(library, saved.item.id), [
         { children: [{ text: "For Tuesday, before the call." }], section: "note" },
@@ -171,7 +169,7 @@ dbSuite("saving a web address", () => {
       const { accountId, library } = await personalLibrary();
       const saved = await library.items.saveLink({ url: "https://example.com/waiting" });
       await db.update(job).set({ attempts: 3 }).where(eq(job.accountId, accountId));
-      await library.items.organize({ addTags: ["later"], ids: [saved.item.id], pinned: true });
+      await library.items.organize({ ids: [saved.item.id], pinned: true });
       assert.partialDeepStrictEqual(await fillJobs(accountId), [
         { attempts: 3, id: `fill:${saved.item.id}` },
       ]);
@@ -365,7 +363,6 @@ dbSuite("saving a web address", () => {
             parentId: null,
             id: newId(),
             savedAt: SAVED_AT,
-            tags: [],
             title: "One more",
           }),
       ]) {
@@ -376,7 +373,7 @@ dbSuite("saving a web address", () => {
         });
       }
 
-      await library.items.organize({ addTags: ["kept"], ids: [held.id], pinned: true });
+      await library.items.organize({ ids: [held.id], pinned: true });
       await library.write({
         itemId: held.id,
         ops: [{ key: "notes", op: "property", value: "y".repeat(8 * 1024) }],

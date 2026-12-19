@@ -24,11 +24,7 @@ import type { FilingAnswer, FilingAsk } from "./filing-ask.ts";
 
 const AUTO_FILE_TRIES = 6;
 
-const TAGS_OFFERED = 300;
-
 const SUMMARY_MAX = 400;
-
-const TAGS_KEPT = 3;
 
 const filedSchema = z.enum(["filed", "stale"]);
 
@@ -90,7 +86,6 @@ const searchTextOf = async (accountId: string, itemId: string) => {
 interface Filing {
   readonly folderId: string | null;
   readonly summary: string | null;
-  readonly tags: readonly string[];
 }
 
 const landFiling = async (writer: LibraryWriter, read: StoredItem, filing: Filing) =>
@@ -109,12 +104,7 @@ const landFiling = async (writer: LibraryWriter, read: StoredItem, filing: Filin
         ? filing.summary
         : held.fields.description;
 
-    const filed = organized(
-      held.fields,
-      { addTags: held.fields.tags.length === 0 ? filing.tags : [], ids: [held.id] },
-      parentId,
-      scope.now,
-    );
+    const filed = organized(held.fields, { ids: [held.id] }, parentId, scope.now);
 
     await landFields(scope, held, { ...filed, description });
 
@@ -139,12 +129,10 @@ interface FilingSubject {
 const filingOf = async (accountId: string, subject: FilingSubject, filer: Filer) => {
   const scopes = await listingScopes(db, accountId);
   const folders = pathsOf(scopes.containers, subject.kind);
-  const tags = scopes.tags.slice(0, TAGS_OFFERED).map(({ tag }) => tag);
 
   const answer = await filer({
     folders: [...folders.keys()],
     rules: await filingRulesFor(accountId),
-    tags,
     text: subject.text,
     title: subject.title,
     url: subject.url,
@@ -155,11 +143,10 @@ const filingOf = async (accountId: string, subject: FilingSubject, filer: Filer)
     : ({
         folderId: answer.folder === null ? null : (folders.get(answer.folder) ?? null),
         summary: summaryOf(answer),
-        tags: answer.tags.filter((tag) => tags.includes(tag)).slice(0, TAGS_KEPT),
       } satisfies Filing);
 };
 
-const NO_SUGGESTION = { parentId: null, tags: [] };
+const NO_SUGGESTION = { parentId: null };
 
 export const suggestFiling = async (
   accountId: string,
@@ -173,7 +160,7 @@ export const suggestFiling = async (
   try {
     const filing = await filingOf(accountId, subject, filer);
 
-    return filing === null ? NO_SUGGESTION : { parentId: filing.folderId, tags: [...filing.tags] };
+    return filing === null ? NO_SUGGESTION : { parentId: filing.folderId };
   } catch (error) {
     console.warn({ error: String(error), event: "filing-suggestion-failed" });
 

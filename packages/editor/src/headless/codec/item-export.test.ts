@@ -135,7 +135,6 @@ const NOTE: ExportItem = {
     },
     published: "2026-10-01",
     site: "notes.example",
-    tags: ["work", "launch"],
     title: "Launch plan",
   }),
   folder: ["Projects", "Q4 plans"],
@@ -156,7 +155,6 @@ const LINK: ExportItem = {
     published: "2017",
     reading: { at: CODEC_NOW - 2 * DAY, state: "read" },
     site: "Example",
-    tags: ["reading"],
     title: "How to take smart notes",
     url: "https://example.com/smart-notes",
   }),
@@ -452,18 +450,5 @@ describe("a property no key of the file can spell", () => {
     assert.ok(!file.text.includes("url:"));
     assert.strictEqual(item?.fields.url, null);
     assert.deepStrictEqual(item?.fields.properties, { kept: "yes" });
-  });
-
-  it("joins a list's own entries where the list's field could not read it", () => {
-    const { file, item } = exportedAlone({
-      properties: { tags: ["reading list", "2026"] },
-      tags: ["work"],
-      title: "Lists",
-    });
-
-    assert.strictEqual(file.leftOut, 0);
-    assert.strictEqual(file.text.match(/^tags:/gmu)?.length, 1);
-    assert.deepStrictEqual(item?.fields.tags, ["work"]);
-    assert.deepStrictEqual(item?.fields.properties, { tags: ["reading list", "2026"] });
   });
 });

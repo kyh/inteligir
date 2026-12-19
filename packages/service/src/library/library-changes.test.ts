@@ -24,7 +24,6 @@ const note = async (library: Library, text: string) => {
     parentId: null,
     id,
     savedAt: SAVED_AT,
-    tags: [],
     title: text,
   });
 

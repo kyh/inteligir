@@ -73,6 +73,3 @@ export const ownScopeOnly = <V>(standing: ListingStanding<V>) => {
     ? ({ kind: "loading" } satisfies ListingStanding<V>)
     : standing;
 };
-
-export const saveTagsOf = (scope: LibraryScope) =>
-  (scope.kind === "tag" ? [scope.tag] : []) satisfies string[];

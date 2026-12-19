@@ -74,7 +74,7 @@ const folderAtPath = async (scope: WriteScope, held: Map<string, HeldParent>, pa
       const id = mintLibraryId(scope.now);
 
       const fields: LibraryItemFields = {
-        ...noteFields({ parentId, savedAt: scope.now, tags: [], title: name }),
+        ...noteFields({ parentId, savedAt: scope.now, title: name }),
         kind: "folder",
       };
 

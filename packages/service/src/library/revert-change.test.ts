@@ -53,35 +53,35 @@ const retitle = (fields: LibraryItemFields, title: string) =>
 const EDITED: ItemRevert = { kind: "keep" };
 
 describe(revertItemChange.name, () => {
-  it("reverts fields one by one, tags as a set, and answers an overlap", () => {
-    const x = noteFixture({ tags: ["keep"], title: "Old" });
-    const y = { ...x, properties: { rating: 5 }, tags: ["keep", "added"], title: "New" };
-    const now = { ...y, tags: ["keep", "added", "later"] };
+  it("reverts fields one by one, aliases as a set, and answers an overlap", () => {
+    const x = noteFixture({ aliases: ["keep"], title: "Old" });
+    const y = { ...x, properties: { rating: 5 }, aliases: ["keep", "added"], title: "New" };
+    const now = { ...y, aliases: ["keep", "added", "later"] };
     const reverted = fieldsOf(revert(changeOf(x, y), nowOf(now)));
     assert.strictEqual(reverted.title, "Old");
-    assert.deepStrictEqual(reverted.tags, ["keep", "later"]);
+    assert.deepStrictEqual(reverted.aliases, ["keep", "later"]);
     assert.deepStrictEqual(reverted.properties, {});
     assert.deepStrictEqual(revert(changeOf(x, y), nowOf(retitle(y, "Newer"))), EDITED);
   });
 
   it("keeps the item whole when what the set took out no longer fits", () => {
-    const x = noteFixture({ tags: ["keep", "gone"] });
-    const y = { ...x, tags: ["keep"] };
+    const x = noteFixture({ aliases: ["keep", "gone"] });
+    const y = { ...x, aliases: ["keep"] };
 
     const refilled = Array.from(
       { length: ITEM_FIELD_CAPS.listEntries - 1 },
       (_, index) => `later${String(index)}`,
     );
 
-    const now = { ...y, tags: ["keep", ...refilled] };
-    assert.strictEqual(now.tags.length, ITEM_FIELD_CAPS.listEntries);
+    const now = { ...y, aliases: ["keep", ...refilled] };
+    assert.strictEqual(now.aliases.length, ITEM_FIELD_CAPS.listEntries);
     assert.deepStrictEqual(revert(changeOf(x, y), nowOf(now)), EDITED);
   });
 
-  it("takes a tag's new spelling back", () => {
-    const x = noteFixture({ tags: ["Foo"] });
-    const y = { ...x, tags: ["foo"] };
-    assert.deepStrictEqual(fieldsOf(revert(changeOf(x, y), nowOf(y))).tags, ["Foo"]);
+  it("takes an alias's new spelling back", () => {
+    const x = noteFixture({ aliases: ["Foo"] });
+    const y = { ...x, aliases: ["foo"] };
+    assert.deepStrictEqual(fieldsOf(revert(changeOf(x, y), nowOf(y))).aliases, ["Foo"]);
   });
 
   it("moves an item it made to Deleted unless a person touched it since, in its fields or its note", () => {
@@ -131,10 +131,10 @@ const randomLanding = (rand: () => number, fields: LibraryItemFields) => {
       rand() < 0.3
         ? { ...fields.properties, [`seen${String(count)}`]: Math.floor(rand() * 9) }
         : fields.properties,
-    tags:
+    aliases:
       rand() < 0.4
-        ? [...fields.tags, `${pick(rand, ["x", "y", "z"])}${String(fields.tags.length)}`]
-        : fields.tags,
+        ? [...fields.aliases, `${pick(rand, ["x", "y", "z"])}${String(fields.aliases.length)}`]
+        : fields.aliases,
     title: rand() < 0.5 ? `T${String(rand())}` : fields.title,
   } satisfies LibraryItemFields;
 };

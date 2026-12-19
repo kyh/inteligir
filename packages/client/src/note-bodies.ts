@@ -19,7 +19,6 @@ interface Destination {
   readonly id: string;
   readonly opId?: string;
   readonly parentId: string | null;
-  readonly tags: readonly string[];
 }
 
 export const createNote = async (client: V1Client, note: NoteMade, destination: Destination) => {
@@ -27,7 +26,6 @@ export const createNote = async (client: V1Client, note: NoteMade, destination: 
     ...destination,
     blocks: note.blocks.map((block) => ({ block, section: "note" })),
     savedAt: Date.now(),
-    tags: [...destination.tags],
     title: note.title,
   });
 

@@ -20,15 +20,13 @@ const NOTE = "0199a4c2-0000-7000-8000-0000000000d1";
 const idsOf = (...ids: string[]) => ({ ids, kind: "ids" }) satisfies Target;
 
 const spyVerbs = () => {
-  const heard = { move: deferred(), remove: deferred(), tag: deferred() };
+  const heard = { move: deferred(), remove: deferred() };
 
   const verbs = {
     addFiles: mock.fn<LibraryVerbs["addFiles"]>(),
     createFolder: mock.fn<LibraryVerbs["createFolder"]>(),
     createNote: mock.fn<LibraryVerbs["createNote"]>(async () => await Promise.resolve(NOTE)),
     deleteFolder: mock.fn<LibraryVerbs["deleteFolder"]>(),
-    removeTag: mock.fn<LibraryVerbs["removeTag"]>(),
-    renameTag: mock.fn<LibraryVerbs["renameTag"]>(),
     move: mock.fn<LibraryVerbs["move"]>(async () => {
       heard.move.resolve();
       await Promise.resolve();
@@ -47,10 +45,6 @@ const spyVerbs = () => {
     saveView: mock.fn<LibraryVerbs["saveView"]>(),
     setProperty: mock.fn<LibraryVerbs["setProperty"]>(async () => {
       await Promise.reject(new Error("The cell refused it."));
-    }),
-    tag: mock.fn<LibraryVerbs["tag"]>(async () => {
-      heard.tag.resolve();
-      await Promise.resolve();
     }),
   } satisfies LibraryVerbs;
 
@@ -113,16 +107,6 @@ const folderAsk = () => {
   return ask;
 };
 
-const tagsAsk = () => {
-  const ask = asks.getState().standing;
-
-  if (ask?.kind !== "tags") {
-    throw new Error("no ask for a tag change stands");
-  }
-
-  return ask;
-};
-
 describe("a command", () => {
   it("asks for a folder before a move, and moves nothing once the ask is let go", async () => {
     const { commands, heard, verbs } = await commandsAt();
@@ -142,31 +126,10 @@ describe("a command", () => {
     assert.strictEqual(verbs.move.mock.callCount(), 1);
   });
 
-  it("offers to take off only the tags every subject read carries, counting a scope past them", async () => {
-    const { commands, heard, verbs } = await commandsAt();
-
-    const scope: Target = {
-      count: 8512,
-      kind: "scope",
-      swept: { except: [], scope: { kind: "all" } },
-    };
-
-    commands.tag(scope, [["field", "spring"], ["spring"]]);
-    assert.partialDeepStrictEqual(tagsAsk(), { count: 8512, held: ["spring"] });
-    tagsAsk().answer({ add: [], remove: ["spring"] });
-
-    await heard.tag.promise;
-    assert.deepStrictEqual(
-      verbs.tag.mock.calls.map(({ arguments: args }) => args),
-      [[scope, { add: [], remove: ["spring"] }]],
-    );
-  });
-
-  it("makes a note where the shown scope saves and opens it: a listed folder's, a tag's, or none for a folder the library no longer lists", async () => {
+  it("makes a note where the shown scope saves and opens it: a listed folder's, or none for a folder the library no longer lists", async () => {
     const cell = createFakeCell();
     const parentId = cell.seed.folder("Reading");
     const inFolder = await commandsAt({ scope: { parentId, kind: "parent" } }, cell);
-    const underTag = await commandsAt({ scope: { kind: "tag", tag: "field" } }, cell);
 
     const gone = await commandsAt(
       { scope: { parentId: "deleted-elsewhere", kind: "parent" } },
@@ -174,7 +137,6 @@ describe("a command", () => {
     );
 
     inFolder.commands.newNote();
-    underTag.commands.newNote();
     gone.commands.newNote();
 
     await inFolder.heard.openItem.promise;
@@ -184,17 +146,12 @@ describe("a command", () => {
     );
     assert.ok(
       inFolder.verbs.createNote.mock.calls.some(({ arguments: args }) =>
-        isDeepStrictEqual(args, [{ parentId, tags: [] }]),
-      ),
-    );
-    assert.ok(
-      underTag.verbs.createNote.mock.calls.some(({ arguments: args }) =>
-        isDeepStrictEqual(args, [{ parentId: null, tags: ["field"] }]),
+        isDeepStrictEqual(args, [{ parentId }]),
       ),
     );
     assert.ok(
       gone.verbs.createNote.mock.calls.some(({ arguments: args }) =>
-        isDeepStrictEqual(args, [{ parentId: null, tags: [] }]),
+        isDeepStrictEqual(args, [{ parentId: null }]),
       ),
     );
   });
@@ -209,7 +166,7 @@ describe("a command", () => {
     await heard.openItem.promise;
     assert.deepStrictEqual(
       verbs.createNote.mock.calls.map(({ arguments: args }) => args),
-      [[{ parentId: listId, tags: [] }]],
+      [[{ parentId: listId }]],
     );
     assert.deepStrictEqual(
       verbs.setProperty.mock.calls.map(({ arguments: args }) => args),

@@ -4,7 +4,7 @@ import { describe, it } from "node:test";
 import { importedFieldsSchema } from "@repo/contract/library/library-item";
 import { ITEM_FIELD_CAPS } from "@repo/contract/items/item-field-caps";
 import { RAINDROP_EXPORT as FIXTURE } from "../test-support/raindrop-export.test-utils.ts";
-import { bookmarkFields, highlightBlocks, planBookmarks, toTagName } from "./bookmark-plan.ts";
+import { bookmarkFields, highlightBlocks, planBookmarks } from "./bookmark-plan.ts";
 import { parseRaindropCsv } from "./raindrop-csv.ts";
 
 const NOW = Date.UTC(2026, 9, 17, 9, 0, 0);
@@ -18,27 +18,6 @@ const rowsOf = (text: string) => {
 
   return parsed.rows;
 };
-
-describe(toTagName.name, () => {
-  for (const [raw, name] of [
-    ["philosophy", "philosophy"],
-    ["#Quick Meals", "Quick-Meals"],
-    ["machine   learning", "machine-learning"],
-    ["c++", "c"],
-    ["work/2024 plans", "work/2024-plans"],
-    ["Café", "Café"],
-  ] as const) {
-    it(`${raw} becomes ${name}`, () => {
-      assert.strictEqual(toTagName(raw), name);
-    });
-  }
-
-  for (const raw of ["2024", "+++", "#"]) {
-    it(`drops ${raw}, which no tag name can be made of`, () => {
-      assert.strictEqual(toTagName(raw), null);
-    });
-  }
-});
 
 describe(planBookmarks.name, () => {
   const plan = planBookmarks(rowsOf(FIXTURE), NOW);
@@ -54,7 +33,7 @@ describe(planBookmarks.name, () => {
       folder: "Reading",
       pinned: true,
       savedMs: Date.UTC(2023, 6, 1, 9, 12, 30),
-      tags: ["philosophy", "files", "ideas", "c"],
+      tags: ["philosophy", "files", "ideas", "2024", "c++"],
       title: "File over app",
     });
     assert.strictEqual(item?.note, "For Tuesday.");
@@ -136,7 +115,7 @@ describe(planBookmarks.name, () => {
     assert.strictEqual(byUrl.get("https://example.com/untitled")?.title, null);
     assert.deepStrictEqual(byUrl.get("https://cooking.example.com/pasta-al-limone")?.tags, [
       "recipes",
-      "Quick-Meals",
+      "Quick Meals",
     ]);
   });
 });
@@ -155,8 +134,8 @@ describe(bookmarkFields.name, () => {
       kind: "link",
       pinnedAt: Date.UTC(2023, 6, 1, 9, 12, 30),
       reading: { at: null, state: "pending" },
+      properties: { Tags: ["ideas"] },
       savedAt: Date.UTC(2023, 6, 1, 9, 12, 30),
-      tags: ["ideas"],
       title: "A post",
       url: "https://example.com/a-post",
     });

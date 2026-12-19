@@ -1,7 +1,5 @@
 import { createStore } from "zustand/vanilla";
 
-import type { TagChange } from "./library-verbs.ts";
-
 interface NameAsk {
   readonly title: string;
   readonly label: string;
@@ -15,11 +13,6 @@ interface FolderAsk {
   readonly title?: string;
 }
 
-interface TagsAsk {
-  readonly count: number;
-  readonly held: readonly string[];
-}
-
 interface PickedFolder {
   readonly parentId: string | null;
 }
@@ -28,8 +21,7 @@ type Answer<Value> = (value: Value | null) => void;
 
 export type Ask =
   | (NameAsk & { readonly kind: "name"; readonly answer: Answer<string> })
-  | (FolderAsk & { readonly kind: "parent"; readonly answer: Answer<PickedFolder> })
-  | (TagsAsk & { readonly kind: "tags"; readonly answer: Answer<TagChange> });
+  | (FolderAsk & { readonly kind: "parent"; readonly answer: Answer<PickedFolder> });
 
 interface Asks {
   readonly standing: Ask | null;
@@ -62,6 +54,3 @@ export const askName = async (ask: NameAsk) =>
 
 export const askFolder = async (ask: FolderAsk) =>
   await asking<PickedFolder>((answer) => ({ ...ask, answer, kind: "parent" }));
-
-export const askTags = async (ask: TagsAsk) =>
-  await asking<TagChange>((answer) => ({ ...ask, answer, kind: "tags" }));

@@ -3,7 +3,7 @@ import type { InferClientInputs, InferClientOutputs } from "@orpc/client";
 import { libraryRefresh } from "@repo/client/library-cache";
 import type { V1Queries } from "@repo/client/library-cache";
 import { keptFileType } from "@repo/contract/items/item-kind";
-import { organized, tagsAfter } from "@repo/contract/library/cell-rules";
+import { organized } from "@repo/contract/library/cell-rules";
 import { ItemTree } from "@repo/contract/library/item-tree";
 import { applyPropertyOps } from "@repo/contract/library/field-ops";
 import type { PropertyOp } from "@repo/contract/library/field-ops";
@@ -12,7 +12,6 @@ import { createNote } from "@repo/client/note-bodies";
 import type { NoteMade } from "@repo/client/note-bodies";
 import { refusalText } from "@repo/contract/rpc/refusal-text";
 import type { V1Client } from "@repo/contract/rpc/v1-contract";
-import { plural } from "@repo/ui/lib/plural";
 import { toast } from "@repo/ui/lib/toast";
 import { mutationOptions, notifyManager } from "@tanstack/react-query";
 import type { InfiniteData, MutationFunctionContext, QueryClient } from "@tanstack/react-query";
@@ -216,12 +215,7 @@ export const organizedOverlay = (input: OrganizeInput) => {
 
   return {
     item: (item) => ({ ...item, card: retitled(item.card), fields: fields(item.fields) }),
-    row: (row) => ({
-      ...row,
-      card: retitled(row.card),
-      fields: fields(row.fields),
-      tags: tagsAfter(row.tags, input),
-    }),
+    row: (row) => ({ ...row, card: retitled(row.card), fields: fields(row.fields) }),
   } satisfies Overlay;
 };
 
@@ -268,7 +262,6 @@ const containersAfter = (containers: ScopesAnswer["containers"], op: ContainerOp
 
 export interface SaveInto {
   readonly parentId: string | null;
-  readonly tags: readonly string[];
 }
 
 const selected = (input: { ids: readonly string[] }) => input.ids;
@@ -282,7 +275,7 @@ export const libraryWrites = ({
   readonly cloud: FileCloud;
   readonly wire: CloudWire;
 }) => {
-  const { moved: queued, retagged, viewed, unqueued } = libraryRefresh(orpc);
+  const { moved: queued, viewed, unqueued } = libraryRefresh(orpc);
 
   const overlaid = <I>(
     idsOf: (input: I) => readonly string[],
@@ -335,7 +328,6 @@ export const libraryWrites = ({
                 kind: op.kind,
                 parentId: op.parentId,
                 savedAt: Date.now(),
-                tags: [],
                 title: op.title,
               });
             }
@@ -419,7 +411,6 @@ export const libraryWrites = ({
             name: file.name,
             savedAt: Date.now(),
             sha,
-            tags: [...into.tags],
           });
 
           return item;
@@ -427,22 +418,6 @@ export const libraryWrites = ({
         ...unqueued,
       }),
     sweep: () => orpc.library.items.sweep.mutationOptions(queued),
-    renameTag: () =>
-      orpc.library.tags.rename.mutationOptions({
-        onError: showRefusal("The tag couldn't be renamed."),
-        onSuccess: ({ items }, { to }) => {
-          toast.success(`Moved ${plural(items, "item")} to #${to}.`);
-        },
-        ...retagged,
-      }),
-    removeTag: () =>
-      orpc.library.tags.remove.mutationOptions({
-        onError: showRefusal("The tag couldn't be deleted."),
-        onSuccess: ({ items }, { tag }) => {
-          toast.success(`Took #${tag} off ${plural(items, "item")}.`);
-        },
-        ...retagged,
-      }),
     saveView: () =>
       orpc.library.views.save.mutationOptions({
         onError: showRefusal("The view couldn't be saved."),

@@ -41,7 +41,6 @@ export const noteActions = ({ itemId, library, openItem, queryClient }: NoteActi
         parentId: beside?.fields.parentId ?? null,
         id: newId(),
         opId: newId(),
-        tags: [],
       });
     },
     keepFile: async ({ base64, mediaType }) => {

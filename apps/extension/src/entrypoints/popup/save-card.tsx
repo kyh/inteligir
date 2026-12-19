@@ -1,8 +1,7 @@
 import { folderPaths } from "@repo/client/folder-paths";
-import { isTagName } from "@repo/contract/knowledge/tag-grammar";
 import { urlHost } from "@repo/contract/items/item-url";
 import { Button } from "@repo/ui/components/button";
-import { ComboboxChips, ComboboxSelect } from "@repo/ui/components/combobox";
+import { ComboboxSelect } from "@repo/ui/components/combobox";
 import { Spinner } from "@repo/ui/components/spinner";
 import { Textarea } from "@repo/ui/components/textarea";
 import { ToggleChip, ToggleGroup } from "@repo/ui/components/toggle-group";
@@ -57,12 +56,6 @@ const suggestedFolderOf = (suggestion: Suggestion | null, outline: Outline) => {
   return parentId !== null && outline.containers.some((container) => container.id === parentId)
     ? parentId
     : null;
-};
-
-const tagOf = (typed: string) => {
-  const tag = typed.trim().replace(/^#/u, "").replaceAll(/\s+/gu, "-");
-
-  return isTagName(tag) ? tag : null;
 };
 
 const Preview = ({ subject }: { subject: Subject }) => {
@@ -137,7 +130,6 @@ const useFiling = (ask: AskWorker, { first, outline, lastFolderId, draft }: Fili
     draft === null ? null : (draft.parentId ?? NO_FOLDER),
   );
 
-  const [pickedTags, setPickedTags] = useState(draft?.tags ?? null);
   const [note, setNote] = useState(draft?.note ?? "");
 
   useEffect(() => {
@@ -163,10 +155,9 @@ const useFiling = (ask: AskWorker, { first, outline, lastFolderId, draft }: Fili
   }, [ask, first, draft]);
 
   const folderId = pickedFolderId ?? suggestedFolderOf(suggestion, outline) ?? remembered;
-  const tags = pickedTags ?? suggestion?.tags ?? [];
 
   return {
-    filing: { note, parentId: folderId === NO_FOLDER ? null : folderId, tags } satisfies Filing,
+    filing: { note, parentId: folderId === NO_FOLDER ? null : folderId } satisfies Filing,
     folderId,
     options,
     place:
@@ -175,7 +166,6 @@ const useFiling = (ask: AskWorker, { first, outline, lastFolderId, draft }: Fili
         : (options.find((option) => option.value === folderId)?.label ?? LIBRARY),
     setNote,
     setPickedFolderId,
-    setPickedTags,
     suggesting: draft === null && suggestion === null,
   };
 };
@@ -190,18 +180,12 @@ export const SaveCard = ({
   status,
   close,
 }: SaveCardProps) => {
-  const {
-    filing,
-    folderId,
-    options,
-    place,
-    setNote,
-    setPickedFolderId,
-    setPickedTags,
-    suggesting,
-  } = useFiling(ask, { draft, first, lastFolderId, outline });
+  const { filing, folderId, options, place, setNote, setPickedFolderId, suggesting } = useFiling(
+    ask,
+    { draft, first, lastFolderId, outline },
+  );
 
-  const { note, tags } = filing;
+  const { note } = filing;
   const [subject, setSubject] = useState(first);
   const [capture, setCapture] = useOptimistic<CaptureChoice | null>(captureOf(subject));
   const [refusal, setRefusal] = useState<Refusal | null>(null);
@@ -210,7 +194,6 @@ export const SaveCard = ({
   const [saving, startSaving] = useTransition();
   const busy = shooting || saving;
   const folderField = useId();
-  const tagsField = useId();
   const noteField = useId();
 
   const choose = (choice: CaptureChoice) => {
@@ -319,36 +302,12 @@ export const SaveCard = ({
           }}
         />
       </div>
-      <div className="flex flex-col gap-1.5">
-        <label className="text-body text-muted-foreground" htmlFor={tagsField}>
-          Tags
-        </label>
-        <ComboboxChips
-          id={tagsField}
-          aria-label="Tags"
-          options={[...new Set([...outline.tags, ...tags])].map((tag) => ({
-            label: `#${tag}`,
-            value: tag,
-          }))}
-          values={tags}
-          placeholder="Add a tag"
-          empty="Type a tag to add it"
-          made={(typed) => {
-            const tag = tagOf(typed);
-
-            return tag === null ? null : { label: `Add #${tag}`, value: tag };
-          }}
-          onValuesChange={(picked) => {
-            setPickedTags(picked);
-          }}
-        />
-        {suggesting ? (
-          <p className="flex items-center gap-2 text-caption text-muted-foreground">
-            <Spinner />
-            Suggesting a folder and tags…
-          </p>
-        ) : null}
-      </div>
+      {suggesting ? (
+        <p className="flex items-center gap-2 text-caption text-muted-foreground">
+          <Spinner />
+          Suggesting a folder…
+        </p>
+      ) : null}
       <div className="flex flex-col gap-1.5">
         <label className="text-body text-muted-foreground" htmlFor={noteField}>
           Note

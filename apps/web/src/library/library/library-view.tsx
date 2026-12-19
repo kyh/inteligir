@@ -77,10 +77,6 @@ const EMPTY_WORDS = {
     body: "What you delete waits here until you empty it.",
     title: "Nothing deleted",
   },
-  tag: {
-    body: "No item carries this tag now.",
-    title: "Nothing tagged",
-  },
   parent: {
     body: "Save a link here, add a file, or write a note.",
     title: "This folder is empty",

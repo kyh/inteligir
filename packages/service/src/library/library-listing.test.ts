@@ -94,14 +94,14 @@ dbSuite("what the apps read of the library", () => {
     assert.deepStrictEqual(await ids("title"), [banana, apple, cherry, changed]);
   });
 
-  it("lists a tag with the tags under it, and a folder with what is under it", async () => {
+  it("lists a folder with what is under it", async () => {
     const { accountId, library, note } = await laptop();
     const projects = await seedFolder(accountId, { name: "Projects" });
     const garden = await seedFolder(accountId, { name: "Garden", parentId: projects });
     const archive = await seedFolder(accountId, { deletedAt: SAVED_AT, name: "Archive" });
-    await note("Filed", { parentId: garden, tags: ["work/garden"] });
-    await note("Loose", { tags: ["working"] });
-    await note("Archived", { parentId: archive, tags: ["work_x/y"] });
+    await note("Filed", { parentId: garden });
+    await note("Loose");
+    await note("Archived", { parentId: archive });
 
     const titlesOf = async (scope: LibraryScope) => {
       const page = await library.listing.page({ limit: 10, scope, sort: "title" });
@@ -109,23 +109,19 @@ dbSuite("what the apps read of the library", () => {
       return page.items.map(({ card }) => card.title);
     };
 
-    assert.deepStrictEqual(await titlesOf({ kind: "tag", tag: "WORK" }), ["Filed"]);
-    assert.deepStrictEqual(await titlesOf({ kind: "tag", tag: "work_" }), []);
     assert.deepStrictEqual(await titlesOf({ parentId: projects, kind: "parent" }), ["Filed"]);
     assert.deepStrictEqual(await titlesOf({ parentId: archive, kind: "parent" }), []);
   });
 
-  it("counts the rail: folders in rail order, each tag once under the spelling saved order meets first", async () => {
+  it("counts the rail: folders in rail order", async () => {
     const { accountId, library, note } = await laptop();
     const projects = await seedFolder(accountId, { name: "Projects" });
     const garden = await seedFolder(accountId, { name: "Garden", parentId: projects });
     const archive = await seedFolder(accountId, { name: "Archive" });
-    await note("One", { parentId: garden, tags: ["work"] });
-    await note("Two", { tags: ["Work", "home"] });
-    await note("Three", { deletedAt: SAVED_AT, tags: ["gone"] });
-    await note("Four", { tags: ["HOME"] }, [
-      { block: paragraph("p1", "Back #home soon."), section: "note" },
-    ]);
+    await note("One", { parentId: garden });
+    await note("Two");
+    await note("Three", { deletedAt: SAVED_AT });
+    await note("Four");
     await note("Five");
 
     assert.deepStrictEqual(await library.listing.scopes(), {
@@ -135,15 +131,11 @@ dbSuite("what the apps read of the library", () => {
         { id: projects, items: 1, kind: "folder", parentId: null, title: "Projects" },
         { id: garden, items: 1, kind: "folder", parentId: projects, title: "Garden" },
       ],
-      tags: [
-        { items: 2, tag: "HOME" },
-        { items: 2, tag: "Work" },
-      ],
       total: 4,
       views: [],
     });
-    const { containers, tags, views } = await library.listing.scopes();
-    assert.deepStrictEqual(await library.organize.outline(), { containers, tags, views });
+    const { containers, views } = await library.listing.scopes();
+    assert.deepStrictEqual(await library.organize.outline(), { containers, views });
   });
 
   it("keeps folders and lists out of live listings, counts and titles, and lists them in Deleted", async () => {
@@ -225,13 +217,11 @@ dbSuite("what the apps read of the library", () => {
   it("answers an agent's list a page at a time, filtered and in the order asked", async () => {
     const { accountId, library, note } = await laptop();
     const projects = await seedFolder(accountId, { name: "Projects" });
-    const one = await note("Item 1.", { parentId: projects, tags: ["n"] });
+    const one = await note("Item 1.", { parentId: projects });
 
-    const two = await note("Item 2.", { tags: ["N"] }, [
-      { block: paragraph("p1", "Read #later."), section: "note" },
-    ]);
+    const two = await note("Item 2.");
 
-    const three = await note("Item 3.", { pinnedAt: SAVED_AT, tags: ["n"] });
+    const three = await note("Item 3.", { pinnedAt: SAVED_AT });
 
     const first = await library.items.list({ limit: 2 });
     assert.deepStrictEqual(
@@ -242,13 +232,13 @@ dbSuite("what the apps read of the library", () => {
     const rest = await library.items.list({ cursor: first.cursor ?? 0, limit: 2 });
     assert.partialDeepStrictEqual(rest, { cursor: null, items: [{ id: one }] });
 
-    const byTitle = await library.items.list({ kinds: ["note"], sort: "title", tag: "N" });
+    const byTitle = await library.items.list({ kinds: ["note"], sort: "title" });
     assert.deepStrictEqual(
       byTitle.items.map(({ id }) => id),
       [three, one, two],
     );
-    assert.deepStrictEqual(await library.items.list({ tag: "later" }), {
-      cursor: null,
+    assert.deepStrictEqual(await library.items.list({ limit: 1, pinned: false }), {
+      cursor: 1,
       items: [
         {
           parentId: null,
@@ -256,7 +246,6 @@ dbSuite("what the apps read of the library", () => {
           kind: "note",
           pinned: false,
           savedAt: new Date(SAVED_AT + 2000).toISOString(),
-          tags: ["N", "later"],
           title: "Item 2.",
           url: null,
         },
@@ -266,7 +255,7 @@ dbSuite("what the apps read of the library", () => {
       await library.items.list({ parentId: projects, responseFormat: "detailed" }),
       { items: [{ id: one, preview: "Item 1..", site: null }] },
     );
-    assert.partialDeepStrictEqual(await library.items.list({ pinned: false, tag: "n" }), {
+    assert.partialDeepStrictEqual(await library.items.list({ pinned: false }), {
       items: [{ id: two }, { id: one }],
     });
     assert.deepStrictEqual(await library.items.list({ kinds: ["link"] }), {
@@ -277,10 +266,10 @@ dbSuite("what the apps read of the library", () => {
 
   it("lists, counts and titles no other account's items or folders", async () => {
     const { library, note } = await laptop();
-    const mine = await note("Mine", { tags: ["shared"] });
+    const mine = await note("Mine", {});
     const other = await laptop();
     const theirs = await seedFolder(other.accountId, { name: "Theirs" });
-    await other.note("Theirs", { parentId: theirs, tags: ["shared"] });
+    await other.note("Theirs", { parentId: theirs });
 
     assert.partialDeepStrictEqual(
       await library.listing.page({ limit: 10, scope: { kind: "all" } }),
@@ -292,7 +281,6 @@ dbSuite("what the apps read of the library", () => {
     );
     assert.partialDeepStrictEqual(await library.listing.scopes(), {
       containers: [],
-      tags: [{ items: 1, tag: "shared" }],
       total: 1,
     });
     assert.deepStrictEqual(await library.listing.titles(), {
