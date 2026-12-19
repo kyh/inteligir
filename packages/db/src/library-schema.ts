@@ -1,5 +1,4 @@
 import { ITEM_KINDS } from "@repo/contract/items/item-kind";
-import { FEED_KINDS } from "@repo/contract/library/feeds";
 import type {
   BodyBlock,
   BodyDigest,
@@ -37,7 +36,6 @@ const TAG_ORIGINS = [
 const JOB_KINDS = [
   "fill",
   "auto-file",
-  "feed",
   "file-release",
   "file-text",
   "meaning",
@@ -48,7 +46,6 @@ const JOB_KINDS = [
 export const itemKind = pgEnum("item_kind", ITEM_KINDS);
 export const tagOrigin = pgEnum("tag_origin", TAG_ORIGINS);
 export const jobKind = pgEnum("job_kind", JOB_KINDS);
-export const feedKind = pgEnum("feed_kind", FEED_KINDS);
 
 const tsvector = customType<{ data: string; driverData: string }>({
   dataType: () => "tsvector",
@@ -430,27 +427,5 @@ export const job = pgTable.withRLS(
   (table) => [
     primaryKey({ columns: [table.accountId, table.id] }),
     index("job_run_at").on(table.runAt),
-  ],
-);
-
-export const feed = pgTable.withRLS(
-  "feed",
-  {
-    accountId: accountId(),
-    addedAt: ms("added_at").notNull(),
-    address: text("address").notNull(),
-    checkedAt: ms("checked_at"),
-    failure: text("failure"),
-    id: text("id").notNull(),
-    kind: feedKind("kind").notNull(),
-    landed: integer("landed").default(0).notNull(),
-    parentId: text("parent_id"),
-    seen: text("seen").array().default([]).notNull(),
-    source: text("source").notNull(),
-    title: text("title").notNull(),
-  },
-  (table) => [
-    primaryKey({ columns: [table.accountId, table.id] }),
-    uniqueIndex("feed_one_source").on(table.accountId, table.source),
   ],
 );

@@ -9,7 +9,6 @@ import {
   InfoCircle as AboutIcon,
   Palette as AppearanceIcon,
   Repeat01 as RoutinesIcon,
-  Rss01 as FeedsIcon,
   Stars02 as AgentIcon,
   Upload01 as ExportIcon,
   User01 as UserIcon,
@@ -27,7 +26,6 @@ import { libraryGoes } from "../library-history.ts";
 import { devicePrefs, usePref } from "../prefs.ts";
 import { AccountSection } from "./account-section.tsx";
 import { ExportSection } from "./export-section.tsx";
-import { FeedsSection } from "./feeds-section.tsx";
 import { ImportSection } from "./import-section.tsx";
 import { RoutinesSection } from "./routines-section.tsx";
 import { ChoiceRow, Row, Section } from "./settings-chrome.tsx";
@@ -44,7 +42,6 @@ const NAV = [
   { icon: UserIcon, id: "account", label: "Account" },
   { icon: AgentIcon, id: "agent", label: "Agent" },
   { icon: RoutinesIcon, id: "routines", label: "Routines" },
-  { icon: FeedsIcon, id: "feeds", label: "Feeds" },
   { icon: ImportIcon, id: "import", label: "Import" },
   { icon: ExportIcon, id: "export", label: "Export" },
   { icon: AppearanceIcon, id: "appearance", label: "Appearance" },
@@ -193,7 +190,6 @@ export const SettingsPage = () => {
           </div>
           <AccountSection />
           <RoutinesSection />
-          <FeedsSection />
           <ImportSection />
           <ExportSection />
           <AppearanceSection />

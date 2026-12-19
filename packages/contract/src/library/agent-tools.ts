@@ -1,5 +1,4 @@
 export const LIBRARY_TOOLS = {
-  check_feed: "webWrite",
   create_folder: "add",
   create_note: "add",
   delete_items: "repeatableChange",
@@ -8,8 +7,6 @@ export const LIBRARY_TOOLS = {
   delete_view: "repeatableChange",
   edit_item: "change",
   find_related: "read",
-  follow_feed: "webWrite",
-  list_feeds: "read",
   list_items: "read",
   list_routines: "read",
   list_tags_and_folders: "read",
@@ -27,7 +24,6 @@ export const LIBRARY_TOOLS = {
   search_library: "read",
   set_filing_rules: "repeatableChange",
   set_list: "change",
-  unfollow_feed: "repeatableChange",
 } as const;
 
 export type LibraryToolName = keyof typeof LIBRARY_TOOLS;

@@ -27,8 +27,6 @@ and two that read the public web:
 | Delete items in Deleted forever                               | `purge_items`                                      |
 | Save or delete a view in the sidebar                          | `save_view`, `delete_view`                         |
 | Rewrite the person's filing rules                             | `set_filing_rules`                                 |
-| Follow a site, channel or feed                                | `follow_feed`                                      |
-| See, check or stop the feeds it follows                       | `list_feeds`, `check_feed`, `unfollow_feed`        |
 | Set up or change a routine                                    | `save_routine`                                     |
 | See, pause or delete routines                                 | `list_routines`, `pause_routine`, `delete_routine` |
 | Search the web                                                | `web_search`                                       |

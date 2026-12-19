@@ -61,10 +61,6 @@ const BY_CODE = new Map<string, string>([
     "AGENT_BUDGET",
     "Today's agent allowance is used up. Tell the person it resets at data.resetsAt; do not retry before then.",
   ],
-  [
-    "FEED_REFUSED",
-    "That feed cannot be followed (data.reason says why). Tell the person; do not retry the same address.",
-  ],
 ]);
 
 const fieldOf = ({ path }: Issue) =>

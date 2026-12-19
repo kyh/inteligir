@@ -63,7 +63,6 @@ const LIBRARY_READS = new Set([
   "agent.status",
   "agent.undoable",
   "changes",
-  "feeds.list",
   "files.reserve",
   "guide",
   "heads",
@@ -89,7 +88,6 @@ const RESENT_UNKEYED = new Set([
   "agent.cancel",
   "agent.delete",
   "agent.undo",
-  "feeds.check",
   "files.settle",
   "items.saveBody",
 ]);
@@ -225,21 +223,6 @@ describe("/v1's error statuses", () => {
           devices: {
             list: os.account.devices.list.handler(({ errors }) => {
               throw errors.CLIENT_OUTDATED();
-            }),
-          },
-        },
-      },
-    },
-    {
-      code: "FEED_REFUSED",
-      data: { reason: "not-a-feed" },
-      refusal: async (client) =>
-        await refusalOf(client.library.feeds.follow({ address: "https://a.example/" })),
-      router: {
-        library: {
-          feeds: {
-            follow: os.library.feeds.follow.handler(({ errors }) => {
-              throw errors.FEED_REFUSED({ data: { reason: "not-a-feed" } });
             }),
           },
         },

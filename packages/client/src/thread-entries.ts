@@ -42,7 +42,6 @@ const entriesOf = (rows: readonly ThreadEventRow[]) =>
   });
 
 const TOOL_WORDS = {
-  check_feed: "Checked a feed",
   create_folder: "Made a folder",
   create_note: "Wrote a note",
   delete_items: "Moved items to Deleted",
@@ -50,8 +49,6 @@ const TOOL_WORDS = {
   delete_view: "Deleted a saved view",
   edit_item: "Edited an item",
   find_related: "Looked for related items",
-  follow_feed: "Followed a feed",
-  list_feeds: "Read the followed feeds",
   list_items: "Looked through the library",
   list_routines: "Read the routines",
   list_tags_and_folders: "Read the folders and tags",
@@ -70,7 +67,6 @@ const TOOL_WORDS = {
   save_links: "Saved links",
   save_routine: "Saved a routine",
   search_library: "Searched the library",
-  unfollow_feed: "Unfollowed a feed",
   web_fetch: "Read a page",
   web_search: "Searched the web",
 } satisfies Record<LibraryToolName | WebToolName, string>;

@@ -3,7 +3,6 @@ import { error, oc } from "@orpc/contract";
 import { z } from "zod";
 
 import { SIGN_IN_CODE_REFUSED } from "../account/account-schema.ts";
-import { FEED_REFUSALS } from "../library/feeds.ts";
 import { shaSchema } from "../library/library-item.ts";
 import { editRefusalSchema } from "../library/library-wire.ts";
 
@@ -80,11 +79,6 @@ export const AgentUnavailableError = error("SERVICE_UNAVAILABLE", {
   message: "The agent can't be reached right now.",
 });
 
-export const FeedRefusedError = error("FEED_REFUSED", {
-  data: z.object({ reason: z.enum(FEED_REFUSALS) }),
-  message: "That feed couldn't be followed.",
-});
-
 export const InvalidCredentialsError = error("INVALID_CREDENTIALS", {
   message: SIGN_IN_CODE_REFUSED,
 });
@@ -100,7 +94,6 @@ export const V1_CUSTOM_ERROR_STATUS = {
   [AgentBudgetError.code]: 429,
   [BlobMissingError.code]: 409,
   [ClientOutdatedError.code]: 426,
-  [FeedRefusedError.code]: 422,
   [InvalidCredentialsError.code]: 401,
   [QuotaError.code]: 507,
 } as const;

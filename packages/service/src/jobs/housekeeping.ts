@@ -4,7 +4,6 @@ import { pruneUnnamedRegistrations } from "../auth/connected-assistants.ts";
 import { serveCronSteps } from "../cron.ts";
 import type { CronStep } from "../cron.ts";
 import { env } from "../env.ts";
-import { askMissingChecks } from "../feeds/feed-store.ts";
 import { emptyDeletedAccounts } from "../files/deleted-account-files.ts";
 import { releaseUnnamedFiles } from "../files/file-release.ts";
 import { pruneChangeSets, pruneOpAnswers } from "../library/library-prunes.ts";
@@ -26,7 +25,6 @@ const stepsAt = (now: number) =>
       run: async () => await db.transaction(async (tx) => await pruneOpAnswers(tx, now)),
     },
     { name: "registrations", run: async () => await pruneUnnamedRegistrations(now) },
-    { name: "feeds", run: async () => await askMissingChecks(db, now) },
     { name: "deletedAccounts", run: async () => await emptyDeletedAccounts(now + STORE_SWEEP_MS) },
   ] satisfies CronStep[];
 

@@ -8,7 +8,7 @@ import type { McpToolMeta } from "@orpc/mcp";
 import { walkProcedureContractsSync } from "@orpc/server";
 import type { AnyProcedure } from "@orpc/server";
 
-const { agent, feeds, guide, items, organize, routines, search, tags, views } = libraryContract;
+const { agent, guide, items, organize, routines, search, tags, views } = libraryContract;
 
 const HINTS = {
   read: { openWorldHint: false, readOnlyHint: true },
@@ -53,37 +53,6 @@ export const libraryTools = {
         "set_filing_rules",
         "Set the filing rules",
         "Replaces the person's filing rules, their own words on where new saves go and how they are tagged, which the library follows when it files each new save. Write the whole rules, keeping what still holds of the ones there; empty clears them.",
-      ),
-    ),
-  },
-  feeds: {
-    ...feeds,
-    check: feeds.check.meta(
-      tagTool(
-        "check_feed",
-        "Check a feed now",
-        "Checks a followed feed for new posts now instead of waiting for its next hourly check; new posts are saved within a minute.",
-      ),
-    ),
-    follow: feeds.follow.meta(
-      tagTool(
-        "follow_feed",
-        "Follow a feed",
-        "Follows a feed: a site or its RSS, Atom or JSON feed, a YouTube channel or playlist, or an Are.na channel. Its newest posts are saved as links within the hour and new ones as they appear, filed under the parent given or left in no folder. Following one already followed only changes where its posts are filed.",
-      ),
-    ),
-    list: feeds.list.meta(
-      tagTool(
-        "list_feeds",
-        "List followed feeds",
-        "Lists the feeds the library follows: each one's id, title, kind, address, where its posts are filed, how many it has saved, when it was last checked and why that check failed, if it did.",
-      ),
-    ),
-    unfollow: feeds.unfollow.meta(
-      tagTool(
-        "unfollow_feed",
-        "Unfollow a feed",
-        "Stops following a feed. The posts it already saved stay in the library.",
       ),
     ),
   },
