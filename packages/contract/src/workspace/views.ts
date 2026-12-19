@@ -576,3 +576,18 @@ export const chartPoints = (view: View, groups: readonly ViewGroup[]) =>
   groups.flatMap((group) =>
     group.key === null && group.rows.length === 0 ? [] : [pointOf(view, group)],
   );
+
+/** A new view: every file of its source as a table, named for its layout. */
+export const blankView = (id: string, source: ViewSource) =>
+  ({
+    chart: null,
+    columns: [],
+    dateBy: null,
+    filter: { match: "all", rules: [] },
+    groupBy: null,
+    id,
+    layout: "table",
+    name: "Table",
+    sorts: [],
+    source,
+  }) satisfies View;

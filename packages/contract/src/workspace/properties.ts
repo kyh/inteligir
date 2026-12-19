@@ -540,3 +540,24 @@ export const propertyRemoved = (defs: readonly PropertyDef[], name: string) => {
     },
   };
 };
+
+// A new type keeps the options it can: a select turned status keeps its names and colours.
+export const retypedDef = (def: PropertyDef, type: PropertyType) => {
+  const options = "options" in def ? def.options.map(({ color, name }) => ({ color, name })) : [];
+
+  if (options.length === 0) {
+    return newDef(def.name, type);
+  }
+
+  if (type === "status") {
+    return {
+      name: def.name,
+      options: options.map((option) => ({ ...option, group: "todo" as const })),
+      type,
+    } satisfies PropertyDef;
+  }
+
+  return type === "select" || type === "multi_select"
+    ? ({ name: def.name, options, type } satisfies PropertyDef)
+    : newDef(def.name, type);
+};

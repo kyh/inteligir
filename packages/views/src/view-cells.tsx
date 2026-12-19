@@ -18,10 +18,10 @@ import {
 } from "@untitledui/icons";
 import { formatCount } from "@repo/ui/lib/plural";
 
-import { PropertyEditor } from "../properties/property-editor.tsx";
-import { OptionChip, PropertyValue } from "../properties/property-value.tsx";
-import { propertyOp } from "../properties/property-op.ts";
-import { useWorkspaceCommands } from "../workspace/workspace-commands-context.tsx";
+import { PropertyEditor } from "./properties/property-editor.tsx";
+import { OptionChip, PropertyValue } from "./properties/property-value.tsx";
+import { propertyOp } from "./properties/property-op.ts";
+import { useViewHost } from "./view-host.tsx";
 
 const DAY = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 
@@ -72,7 +72,7 @@ export const fileTitle = (file: ListedFile) => shownTitle(file.card.title) || "U
 
 /** A file's title as a row or a card leads with it: its kind's icon, and a press opens it. */
 export const TitleCell = ({ file }: { file: ListedFile }) => {
-  const commands = useWorkspaceCommands();
+  const host = useViewHost();
   const Icon = KIND_ICONS[file.fields.kind];
 
   return (
@@ -80,7 +80,7 @@ export const TitleCell = ({ file }: { file: ListedFile }) => {
       type="button"
       className="flex min-w-0 items-center gap-2 text-left text-body hover:underline"
       onClick={() => {
-        commands.openFile(file.id);
+        host.openFile(file.id);
       }}
     >
       <Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
@@ -101,7 +101,7 @@ export const FieldCell = ({
   defs: readonly PropertyDef[];
   editable: boolean;
 }) => {
-  const commands = useWorkspaceCommands();
+  const host = useViewHost();
 
   if ("field" in on) {
     return on.field === "title" ? (
@@ -126,7 +126,7 @@ export const FieldCell = ({
       label={on.property}
       value={value}
       onCommit={(next) => {
-        commands.setProperty(
+        host.setProperty(
           file.id,
           propertyOp(file.fields.properties, def?.name ?? on.property, next),
         );

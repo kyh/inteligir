@@ -31,8 +31,8 @@ import {
 } from "@untitledui/icons";
 import type { ReactNode } from "react";
 
-import { AddProperty, TYPE_LABELS } from "../properties/add-property.tsx";
-import { useWorkspaceCommands } from "../workspace/workspace-commands-context.tsx";
+import { AddProperty, TYPE_LABELS } from "./properties/add-property.tsx";
+import { useViewHost } from "./view-host.tsx";
 import {
   OP_LABELS,
   RELATIVE_DAY_LABELS,
@@ -468,7 +468,7 @@ const GroupMenu = ({ view, defs, change }: ViewControlProps) => (
 );
 
 const PropertyMenu = ({ def }: { def: PropertyDef }) => {
-  const commands = useWorkspaceCommands();
+  const host = useViewHost();
 
   return (
     <DropdownMenu>
@@ -480,7 +480,7 @@ const PropertyMenu = ({ def }: { def: PropertyDef }) => {
       <DropdownMenuContent align="end">
         <DropdownMenuItem
           onClick={() => {
-            commands.renameProperty(def);
+            host.renameProperty(def);
           }}
         >
           Rename…
@@ -493,7 +493,7 @@ const PropertyMenu = ({ def }: { def: PropertyDef }) => {
             const type = PROPERTY_TYPES.find((each) => each === value);
 
             if (type !== undefined && type !== def.type) {
-              commands.retypeProperty(def, type);
+              host.retypeProperty(def, type);
             }
           }}
         >
@@ -506,7 +506,7 @@ const PropertyMenu = ({ def }: { def: PropertyDef }) => {
         <DropdownMenuSeparator />
         <DropdownMenuItem
           onClick={() => {
-            commands.removeProperty(def.name);
+            host.removeProperty(def.name);
           }}
         >
           Delete property…
@@ -522,7 +522,7 @@ const PropertiesMenu = ({
   change,
   shown,
 }: ViewControlProps & { shown: readonly ViewField[] }) => {
-  const commands = useWorkspaceCommands();
+  const host = useViewHost();
   const isShown = (on: ViewField) => shown.some((each) => sameField(each, on));
 
   const toggle = (on: ViewField) => {
@@ -579,7 +579,7 @@ const PropertiesMenu = ({
             }
             onPick={(name, made) => {
               if (made !== null) {
-                commands.saveProperty({ name, property: made });
+                host.saveProperty({ name, property: made });
               }
 
               change({ ...view, columns: [...shown, { property: name }] });
@@ -686,7 +686,7 @@ const ChartMenu = ({ view, defs, change }: ViewControlProps) => {
 };
 
 const ViewMenu = ({ view }: { view: View }) => {
-  const commands = useWorkspaceCommands();
+  const host = useViewHost();
 
   return (
     <DropdownMenu>
@@ -698,14 +698,14 @@ const ViewMenu = ({ view }: { view: View }) => {
       <DropdownMenuContent align="end">
         <DropdownMenuItem
           onClick={() => {
-            commands.renameView(view);
+            host.renameView(view);
           }}
         >
           Rename view…
         </DropdownMenuItem>
         <DropdownMenuItem
           onClick={() => {
-            commands.removeView(view);
+            host.removeView(view);
           }}
         >
           Delete view…
@@ -754,8 +754,8 @@ export const ViewToolbar = ({
   shown: readonly ViewField[];
   children?: ReactNode;
 }) => {
-  const commands = useWorkspaceCommands();
-  const change = commands.changeView;
+  const host = useViewHost();
+  const change = host.changeView;
 
   return (
     <div className="ml-auto flex items-center gap-1">

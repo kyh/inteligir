@@ -38,6 +38,12 @@ interface FrameMainProps {
   readonly workspace: ReactElement;
 }
 
+// a folder's view is titled by its folder, a smart folder by its own name
+const titleOfView = (view: View, folders: readonly { id: string; title: string }[]) =>
+  view.source.kind === "folder"
+    ? scopeTitle({ kind: "parent", parentId: view.source.folderId }, folders, view.name)
+    : view.name;
+
 const FrameMain = ({ view, title, openFile, workspace }: FrameMainProps) => {
   if (openFile !== null) {
     return <FileView fileId={openFile} />;
@@ -83,7 +89,7 @@ export const Frame = ({
   const folders = scopes?.containers ?? [];
   const scopeName = scopeTitle(scope, folders, "All files");
   const shownView = scopes?.views.find((each) => each.id === viewId) ?? null;
-  const viewTitle = shownView?.source.kind === "all" ? shownView.name : scopeName;
+  const viewTitle = shownView === null ? scopeName : titleOfView(shownView, folders);
 
   const listing = useInfiniteQuery(
     queries.listing(listingQuery({ filter, kind, scope, sort, words })),

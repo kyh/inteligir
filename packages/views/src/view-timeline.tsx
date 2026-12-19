@@ -8,8 +8,7 @@ import {
 } from "@untitledui/icons";
 import { useState } from "react";
 
-import { useNow } from "../relative-time.ts";
-import { useWorkspaceCommands } from "../workspace/workspace-commands-context.tsx";
+import { useNow, useViewHost } from "./view-host.tsx";
 import { addDays, dateOfDay, daysBetween, spanOf } from "./view-dates.ts";
 import { TitleCell, fileTitle } from "./view-cells.tsx";
 import type { ViewRows } from "./view-rows.ts";
@@ -28,7 +27,7 @@ const windowFor = (day: string) => addDays(day, -dateOfDay(day).getDay() - 7);
 
 /** Files as bars across days, from each date's start to its end. */
 export const ViewTimeline = ({ rows, def }: { rows: ViewRows; def: PropertyDef }) => {
-  const commands = useWorkspaceCommands();
+  const host = useViewHost();
   const today = dayOf(useNow());
   const [first, setFirst] = useState(() => windowFor(today));
   const last = addDays(first, WINDOW_DAYS - 1);
@@ -132,7 +131,7 @@ export const ViewTimeline = ({ rows, def }: { rows: ViewRows; def: PropertyDef }
                       width: `calc(${String(((to - from + 1) / WINDOW_DAYS) * 100)}% - 4px)`,
                     }}
                     onClick={() => {
-                      commands.openFile(file.id);
+                      host.openFile(file.id);
                     }}
                   >
                     {fileTitle(file)}

@@ -8,8 +8,8 @@ import { Plus as PlusIcon } from "@untitledui/icons";
 import { useState } from "react";
 import { z } from "zod";
 
-import { propertyOp } from "../properties/property-op.ts";
-import { useWorkspaceCommands } from "../workspace/workspace-commands-context.tsx";
+import { propertyOp } from "./properties/property-op.ts";
+import { useViewHost } from "./view-host.tsx";
 import { FieldCell, GroupLabel, TitleCell, hasValue } from "./view-cells.tsx";
 import { fieldKey } from "./view-fields.ts";
 import type { ViewRows } from "./view-rows.ts";
@@ -110,7 +110,7 @@ const droppedIn = (event: { dataTransfer: DataTransfer }) => {
 
 /** Files in columns by one property; dragging a card between columns sets it. */
 export const ViewBoard = ({ view, rows, by }: { view: View; rows: ViewRows; by: ViewField }) => {
-  const commands = useWorkspaceCommands();
+  const host = useViewHost();
   const { more, shownOf } = useShown();
   const [over, setOver] = useState<string | null | undefined>();
   const held = "property" in by ? defNamed(rows.defs, by.property) : null;
@@ -126,7 +126,7 @@ export const ViewBoard = ({ view, rows, by }: { view: View; rows: ViewRows; by: 
 
     const next = movedValue(def, heldOf(file, def.name), moved.from, landingValue(def, group));
 
-    commands.setProperty(file.id, propertyOp(file.fields.properties, def.name, next));
+    host.setProperty(file.id, propertyOp(file.fields.properties, def.name, next));
   };
 
   return (
@@ -187,10 +187,7 @@ export const ViewBoard = ({ view, rows, by }: { view: View; rows: ViewRows; by: 
                 onClick={() => {
                   const value = landingValue(def, group);
 
-                  commands.newNoteIn(
-                    folderId,
-                    value === null ? null : propertyOp({}, def.name, value),
-                  );
+                  host.newNoteIn(folderId, value === null ? null : propertyOp({}, def.name, value));
                 }}
               >
                 <PlusIcon className="size-3.5" />

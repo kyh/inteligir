@@ -1,8 +1,7 @@
 import type { ListedFile } from "@repo/client/workspace-queries";
 import { MediaCardCover } from "@repo/ui/components/media-card";
 
-import { fileUrl } from "../cloud/workspace-files.ts";
-import { coverOf } from "../workspace/file-labels.ts";
+import { useViewHost } from "./view-host.tsx";
 import { FieldCell, GroupLabel, TitleCell, hasValue } from "./view-cells.tsx";
 import { fieldKey } from "./view-fields.ts";
 import type { ViewRows } from "./view-rows.ts";
@@ -32,7 +31,7 @@ const ListRow = ({ file, rows }: { file: ListedFile; rows: ViewRows }) => (
 );
 
 const GalleryCard = ({ file, rows }: { file: ListedFile; rows: ViewRows }) => {
-  const cover = coverOf(file);
+  const cover = useViewHost().coverUrl(file);
 
   return (
     <li
@@ -40,7 +39,7 @@ const GalleryCard = ({ file, rows }: { file: ListedFile; rows: ViewRows }) => {
       data-view-card={file.id}
     >
       <MediaCardCover>
-        {cover === null ? null : <img src={fileUrl(cover)} alt="" loading="lazy" />}
+        {cover === null ? null : <img src={cover} alt="" loading="lazy" />}
       </MediaCardCover>
       <div className="flex flex-col gap-1.5 p-2.5">
         <TitleCell file={file} />

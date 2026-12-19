@@ -1,4 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { ViewHostProvider } from "@repo/views/view-host";
+import type { ViewHost } from "@repo/views/view-host";
 import { createContext, useContext } from "react";
 import type { ReactNode } from "react";
 
@@ -7,6 +9,8 @@ import { workspaceGoes } from "../workspace-history.ts";
 import { workspaceCommands } from "./workspace-commands.ts";
 import type { WorkspaceCommands } from "./workspace-commands.ts";
 import { useWorkspaceVerbs } from "./workspace-verbs.ts";
+import { fileUrl } from "../cloud/workspace-files.ts";
+import { coverOf } from "./file-labels.ts";
 
 const WorkspaceCommandsContext = createContext<WorkspaceCommands | null>(null);
 
@@ -23,7 +27,29 @@ export const WorkspaceCommandsProvider = ({ children }: { children: ReactNode })
     frame,
   });
 
-  return <WorkspaceCommandsContext value={commands}>{children}</WorkspaceCommandsContext>;
+  const host = {
+    changeView: commands.changeView,
+    coverUrl: (file) => {
+      const cover = coverOf(file);
+
+      return cover === null ? null : fileUrl(cover);
+    },
+    newNoteIn: commands.newNoteIn,
+    openFile: commands.openFile,
+    removeProperty: commands.removeProperty,
+    removeView: commands.removeView,
+    renameProperty: commands.renameProperty,
+    renameView: commands.renameView,
+    retypeProperty: commands.retypeProperty,
+    saveProperty: commands.saveProperty,
+    setProperty: commands.setProperty,
+  } satisfies ViewHost;
+
+  return (
+    <WorkspaceCommandsContext value={commands}>
+      <ViewHostProvider host={host}>{children}</ViewHostProvider>
+    </WorkspaceCommandsContext>
+  );
 };
 
 export const useWorkspaceCommands = () => {

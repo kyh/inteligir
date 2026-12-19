@@ -139,7 +139,7 @@ const NEW_ID_LEAF = {
 const PHONE_ROOT = "apps/mobile/src/app/_layout.tsx";
 
 const PHONE_NO_DOM = {
-  message: "only the phone's note page (src/editor/page/) draws DOM",
+  message: "only the phone's web pages (src/editor/page/: the note and the view) draw DOM",
   regex: "^(?:@repo/(?:editor|ui)(?:/|$)|react-dom(?:/|$))",
 };
 
@@ -291,6 +291,12 @@ export default defineConfig({
     platformPurity("packages/client", CLIENT_IMPORTS, "@repo/client names no platform and no UI"),
     platformPurity("apps/extension", NODE, "@repo/extension runs in the browser"),
     platformPurity("packages/ui", NODE, "@repo/ui is browser-only", NO_ORPC_IN_PAGE),
+    platformPurity(
+      "packages/views",
+      "^(?:node:|@tanstack/)",
+      "@repo/views draws what its host hands it: no node, no queries",
+      NO_ORPC_IN_PAGE,
+    ),
     {
       excludeFiles: tests,
       files: ["apps/mobile/src/editor/page/**"],

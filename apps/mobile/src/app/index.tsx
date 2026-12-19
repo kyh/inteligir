@@ -40,7 +40,9 @@ import { shownTitle } from "@repo/contract/files/file-name";
 import { ingestPhoto } from "#/files/photo-ingest.ts";
 import type { SaveOutcome } from "#/files/phone-saves.ts";
 import { useWorkspace, useMoveToDeleted } from "#/runtime/workspace-hooks.ts";
-import { openConversations, openFile, openViewer } from "#/lib/routes.ts";
+import { openConversations, openFile, openView, openViewer } from "#/lib/routes.ts";
+import { useViewActions } from "#/views/use-view-actions.ts";
+import { viewsOf } from "@repo/contract/workspace/views";
 import { screenStyle, SPACE, useTheme } from "#/lib/theme.ts";
 import { WorkspaceCardRow } from "#/workspace/workspace-card.tsx";
 import type { ListedFile } from "#/workspace/workspace-card.tsx";
@@ -213,6 +215,14 @@ const WorkspaceScreen = () => {
   const scopes = useQuery(reads.scopes());
   const containers = scopes.data?.containers ?? [];
   const scope = scopes.data === undefined ? chosenScope : listedScope(chosenScope, containers);
+  const { addView } = useViewActions();
+
+  const viewSource =
+    scope.kind === "parent" ? { folderId: scope.parentId, kind: "folder" as const } : scope;
+
+  const shownViews =
+    viewSource.kind === "deleted" ? [] : viewsOf(scopes.data?.views ?? [], viewSource);
+
   const words = usePaused(query.trim());
 
   const listing = useInfiniteQuery({
@@ -389,6 +399,29 @@ const WorkspaceScreen = () => {
           >
             Folder note
           </Stack.Toolbar.MenuAction>
+          <Stack.Toolbar.Menu title="Views" hidden={viewSource.kind === "deleted"}>
+            {shownViews.map((view) => (
+              <Stack.Toolbar.MenuAction
+                key={view.id}
+                icon="tablecells"
+                onPress={() => {
+                  openView(view.id);
+                }}
+              >
+                {view.name}
+              </Stack.Toolbar.MenuAction>
+            ))}
+            <Stack.Toolbar.MenuAction
+              icon="plus"
+              onPress={() => {
+                if (viewSource.kind !== "deleted") {
+                  addView(viewSource);
+                }
+              }}
+            >
+              New view
+            </Stack.Toolbar.MenuAction>
+          </Stack.Toolbar.Menu>
           <Stack.Toolbar.MenuAction
             hidden={scope.kind === "deleted"}
             disabled={adds}

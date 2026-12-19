@@ -16,7 +16,8 @@ table, board and calendar views like any workspace.
 - A view saved over every file instead of a folder is a **smart folder**, shown in the sidebar. Its
   filter does what a search did: title contains, kind is, saved after.
 - Views compute in shared TypeScript over the rows, the same on every surface
-  (`@repo/contract/workspace/views`). The server only sends a view its rows (`views.rows`, up to
+  (`@repo/contract/workspace/views`), and draw from one package on web, Mac and iPhone
+  (`@repo/views`). The server only sends a view its rows (`views.rows`, up to
   10,000 files) and keeps the views beside the property definitions.
 - A date rule names a day or one relative to today, read in the device's own time, so a smart
   folder like "saved this week" stays true without being saved again.

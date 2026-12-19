@@ -1,0 +1,37 @@
+{
+  "name": "@repo/views",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./properties/add-property": "./src/properties/add-property.tsx",
+    "./properties/properties-panel": "./src/properties/properties-panel.tsx",
+    "./view-body": "./src/view-body.tsx",
+    "./view-host": "./src/view-host.tsx",
+    "./view-rows": "./src/view-rows.ts",
+    "./view-toolbar": "./src/view-toolbar.tsx",
+    "./styles.css": "./src/styles.css"
+  },
+  "scripts": {
+    "test": "node --test --test-concurrency=2 \"src/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@repo/client": "workspace:*",
+    "@repo/contract": "workspace:*",
+    "@repo/ui": "workspace:*",
+    "@untitledui/icons": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@kyh/tsconfig": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "typescript": "catalog:"
+  },
+  "peerDependencies": {
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  }
+}

@@ -16,36 +16,16 @@ import { targetCount } from "./workspace-selection.ts";
 import type { Target } from "./workspace-selection.ts";
 import type { WorkspaceVerbs } from "./workspace-verbs.ts";
 import { newId } from "../cloud/new-id.ts";
+import { blankView } from "@repo/contract/workspace/views";
 import type { View, ViewSource } from "@repo/contract/workspace/views";
 import { siteKeyOf } from "@repo/contract/workspace/listing-filter";
 import type { ListingFilter } from "@repo/contract/workspace/listing-filter";
 import type { PropertyOp } from "@repo/contract/workspace/field-ops";
-import { newDef } from "@repo/contract/workspace/properties";
+import { retypedDef } from "@repo/contract/workspace/properties";
 import type { PropertyDef, PropertyType } from "@repo/contract/workspace/properties";
 import { propertyKeySchema } from "@repo/contract/workspace/workspace-file";
 
 const DELETE_ASKS_OVER = 50;
-
-// A new type keeps the options it can: a select turned status keeps its names and colours.
-const retyped = (def: PropertyDef, type: PropertyType) => {
-  const options = "options" in def ? def.options.map(({ color, name }) => ({ color, name })) : [];
-
-  if (options.length === 0) {
-    return newDef(def.name, type);
-  }
-
-  if (type === "status") {
-    return {
-      name: def.name,
-      options: options.map((option) => ({ ...option, group: "todo" as const })),
-      type,
-    } satisfies PropertyDef;
-  }
-
-  return type === "select" || type === "multi_select"
-    ? ({ name: def.name, options, type } satisfies PropertyDef)
-    : newDef(def.name, type);
-};
 
 interface CommandPorts {
   readonly goes: Pick<
@@ -230,18 +210,7 @@ export const workspaceCommands = ({ goes, queryClient, verbs, wire, frame }: Com
       }
     }),
     addView: (source: ViewSource) => {
-      const view = {
-        chart: null,
-        columns: [],
-        dateBy: null,
-        filter: { match: "all", rules: [] },
-        groupBy: null,
-        id: newId(),
-        layout: "table",
-        name: "Table",
-        sorts: [],
-        source,
-      } satisfies View;
+      const view = blankView(newId(), source);
 
       verbs.saveView(view);
       goes.showView(view);
@@ -299,7 +268,7 @@ export const workspaceCommands = ({ goes, queryClient, verbs, wire, frame }: Com
       });
 
       if (sure) {
-        verbs.saveProperty({ name: def.name, property: retyped(def, type) });
+        verbs.saveProperty({ name: def.name, property: retypedDef(def, type) });
       }
     }),
     removeProperty: press(async (name: string) => {

@@ -3,7 +3,7 @@ import type { View } from "@repo/contract/workspace/views";
 import { cn } from "@repo/ui/lib/cn";
 import { useState } from "react";
 
-import { optionMarkClass } from "../properties/property-value.tsx";
+import { optionMarkClass } from "./properties/property-value.tsx";
 import type { ViewRows } from "./view-rows.ts";
 
 type Point = ReturnType<typeof chartPoints>[number];

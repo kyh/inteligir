@@ -18,7 +18,7 @@ import { CellAnswer } from "../cloud/needs-connection.tsx";
 import { isUrlFile, readsFileText } from "../workspace/file-labels.ts";
 import { useWorkspaceCommands } from "../workspace/workspace-commands-context.tsx";
 import { folderPaths } from "@repo/client/folder-paths";
-import { PropertiesPanel } from "./properties-panel.tsx";
+import { PropertiesPanel } from "@repo/views/properties/properties-panel";
 
 const NO_FOLDER = "No folder";
 

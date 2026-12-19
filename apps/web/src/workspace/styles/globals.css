@@ -1,5 +1,6 @@
 @import "@repo/ui/globals.css";
 @import "@repo/editor/styles.css";
+@import "@repo/views/styles.css";
 @import "./print.css";
 
 :root {

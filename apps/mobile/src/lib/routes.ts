@@ -16,6 +16,10 @@ export const openViewer = (fileId: string) => {
   router.push({ params: { id: fileId }, pathname: "/view/[id]" });
 };
 
+export const openView = (viewId: string) => {
+  router.push({ params: { id: viewId }, pathname: "/views/[id]" });
+};
+
 export const NEW_THREAD = "new";
 
 export const openAgent = (threadId?: string, fromFile?: string) => {

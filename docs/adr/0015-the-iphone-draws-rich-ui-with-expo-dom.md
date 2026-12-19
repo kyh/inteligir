@@ -15,3 +15,9 @@ double the work and break parity.
 ## Consequences
 
 - A web feature reaches the iPhone with a thin native wrapper.
+- Shared UI that the iPhone draws lives in its own package and takes its data and actions from a
+  host (`@repo/views` with its `ViewHost`), never from the web app's queries or router. Web wires
+  the host to its commands; the iPhone wires it to native writes and prompts across the DOM
+  bridge, one function prop per action.
+- A DOM page lives in `apps/mobile/src/editor/page/`, the only folder lint lets draw DOM. Each is
+  its own web view and bundle.

@@ -12,9 +12,8 @@ import {
 import { useState } from "react";
 import { z } from "zod";
 
-import { propertyOp } from "../properties/property-op.ts";
-import { useNow } from "../relative-time.ts";
-import { useWorkspaceCommands } from "../workspace/workspace-commands-context.tsx";
+import { propertyOp } from "./properties/property-op.ts";
+import { useNow, useViewHost } from "./view-host.tsx";
 import { addDays, dateOfDay, daysBetween, movedDate, spanOf } from "./view-dates.ts";
 import type { Span } from "./view-dates.ts";
 import { fileTitle } from "./view-cells.tsx";
@@ -79,7 +78,7 @@ export const ViewCalendar = ({
   rows: ViewRows;
   def: PropertyDef;
 }) => {
-  const commands = useWorkspaceCommands();
+  const host = useViewHost();
   const today = dayOf(useNow());
   const [month, setMonth] = useState(() => firstOfMonth(today));
   const [over, setOver] = useState<string | null>(null);
@@ -105,7 +104,7 @@ export const ViewCalendar = ({
       return;
     }
 
-    commands.setProperty(
+    host.setProperty(
       id,
       propertyOp(
         each.file.fields.properties,
@@ -163,7 +162,6 @@ export const ViewCalendar = ({
           const shown = days.get(day) ?? [];
 
           return (
-            // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- a drop target; a file's date also edits from its own editor
             <div
               key={day}
               aria-label={dateOfDay(day).toDateString()}
@@ -207,10 +205,7 @@ export const ViewCalendar = ({
                     aria-label={`New on ${dateOfDay(day).toDateString()}`}
                     className="ml-auto rounded-md p-0.5 text-muted-foreground opacity-0 group-hover/day:opacity-100 hover:bg-hover focus-visible:opacity-100"
                     onClick={() => {
-                      commands.newNoteIn(
-                        folderId,
-                        propertyOp({}, def.name, { end: null, start: day }),
-                      );
+                      host.newNoteIn(folderId, propertyOp({}, def.name, { end: null, start: day }));
                     }}
                   >
                     <PlusIcon className="size-3.5" />
@@ -227,7 +222,7 @@ export const ViewCalendar = ({
                     event.dataTransfer.effectAllowed = "move";
                   }}
                   onClick={() => {
-                    commands.openFile(file.id);
+                    host.openFile(file.id);
                   }}
                   className="truncate rounded-md bg-card px-1.5 py-0.5 text-left text-caption shadow-xs ring-1 ring-border hover:bg-hover"
                 >

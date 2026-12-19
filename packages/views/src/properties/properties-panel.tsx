@@ -5,9 +5,9 @@ import type { PropertyDef } from "@repo/contract/workspace/properties";
 import type { WorkspaceFileFields } from "@repo/contract/workspace/workspace-file";
 import { useState } from "react";
 
-import { AddProperty } from "../properties/add-property.tsx";
-import { PropertyEditor } from "../properties/property-editor.tsx";
-import { propertyOp } from "../properties/property-op.ts";
+import { AddProperty } from "./add-property.tsx";
+import { PropertyEditor } from "./property-editor.tsx";
+import { propertyOp } from "./property-op.ts";
 
 type Properties = WorkspaceFileFields["properties"];
 

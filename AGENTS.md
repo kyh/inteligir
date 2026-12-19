@@ -20,6 +20,7 @@ packages/contract      the client-safe oRPC contract and the workspace model eve
 packages/service       the server: accounts, /v1, the workspace store, files, jobs, fills, connector, agent tools
 packages/db            Postgres schema (drizzle), client, local Supabase, test databases
 packages/editor        the Plate editor and the markdown dialect
+packages/views         views and property editors, drawn the same on web, Mac and iPhone
 packages/page-reader   reads a web page into an article, over linkedom
 packages/client        shared device logic above the contract: caches, save queue, agent threads
 packages/ui            shared components on Base UI, Fluid Functionalism

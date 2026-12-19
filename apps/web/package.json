@@ -25,6 +25,7 @@
     "@repo/editor": "workspace:*",
     "@repo/service": "workspace:*",
     "@repo/ui": "workspace:*",
+    "@repo/views": "workspace:*",
     "@tanstack/query-async-storage-persister": "catalog:",
     "@tanstack/react-query": "catalog:",
     "@tanstack/react-query-persist-client": "catalog:",
