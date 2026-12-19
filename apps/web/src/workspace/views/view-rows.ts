@@ -48,6 +48,35 @@ export const sameField = (a: ViewField | null, b: ViewField | null) =>
   fieldName(a).toLowerCase() === fieldName(b).toLowerCase() &&
   "property" in a === "property" in b;
 
+// A board or a chart with no grouping of its own groups by the first select or status (a chart
+// by kind without one); a calendar or a timeline places each file once, ungrouped.
+const groupingFor = (view: View, defs: readonly PropertyDef[]) => {
+  switch (view.layout) {
+    case "board": {
+      return { ...view, groupBy: boardField(view, defs) };
+    }
+
+    case "chart": {
+      return { ...view, groupBy: boardField(view, defs) ?? { field: "kind" } };
+    }
+
+    case "calendar":
+    case "timeline": {
+      return { ...view, groupBy: null };
+    }
+
+    case "table":
+    case "list":
+    case "gallery": {
+      return view;
+    }
+
+    default: {
+      throw new Error(`unexpected ${String(view.layout satisfies never)}`);
+    }
+  }
+};
+
 /** A view's files as the workspace reads them, run through its filter, sorts and groups. */
 export const useViewRows = (view: View) => {
   const queries = useWorkspaceQueries();
@@ -55,8 +84,7 @@ export const useViewRows = (view: View) => {
   const defs = useQuery(queries.properties()).data?.properties ?? NO_DEFS;
   const files = read.data?.files ?? NO_FILES;
   const byId = new Map(files.map((file) => [file.id, file]));
-  // A board with no grouping of its own sorts into columns by its first select or status.
-  const grouping = view.layout === "board" ? { ...view, groupBy: boardField(view, defs) } : view;
+  const grouping = groupingFor(view, defs);
   const groups = runView(grouping, files.map(viewRowOf), defs, dayOf(useNow()));
 
   return {

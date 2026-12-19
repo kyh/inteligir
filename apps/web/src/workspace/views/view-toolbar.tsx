@@ -26,6 +26,7 @@ import {
   Rows01 as GroupIcon,
   Settings01 as PropertiesIcon,
   Plus as PlusIcon,
+  BarChart07 as ChartIcon,
   XClose as XIcon,
 } from "@untitledui/icons";
 import type { ReactNode } from "react";
@@ -44,6 +45,7 @@ import {
   opsFor,
   ruleOn,
 } from "./view-fields.ts";
+import { dateField } from "./view-dates.ts";
 import { sameField } from "./view-rows.ts";
 
 type Rule = View["filter"]["rules"][number];
@@ -60,7 +62,15 @@ const LAYOUT_LABELS = {
   timeline: "Timeline",
 } satisfies Record<Layout, string>;
 
-const SHOWN_LAYOUTS = ["table", "board", "list", "gallery"] as const satisfies readonly Layout[];
+const SHOWN_LAYOUTS = [
+  "table",
+  "board",
+  "list",
+  "gallery",
+  "calendar",
+  "timeline",
+  "chart",
+] as const satisfies readonly Layout[];
 
 const SELECT = cn(fieldClasses, "h-8 px-2");
 
@@ -581,6 +591,100 @@ const PropertiesMenu = ({
   );
 };
 
+const DateMenu = ({ view, defs, change }: ViewControlProps) => {
+  const dates = defs.filter((def) => def.type === "date");
+  const held = dateField(view, defs);
+
+  return (
+    <select
+      aria-label="Date"
+      className={cn(SELECT, "w-auto")}
+      value={held?.name ?? NONE}
+      onChange={(event) => {
+        change({ ...view, dateBy: event.target.value === NONE ? null : event.target.value });
+      }}
+    >
+      {held === null ? <option value={NONE}>No date property</option> : null}
+      {dates.map((def) => (
+        <option key={def.name} value={def.name}>
+          By {def.name}
+        </option>
+      ))}
+    </select>
+  );
+};
+
+const CHART_KINDS = { bar: "Bars", donut: "Donut", line: "Line" } as const;
+
+const ChartMenu = ({ view, defs, change }: ViewControlProps) => {
+  const chart = view.chart ?? { kind: "bar", value: { kind: "count" } };
+  const numbers = defs.filter((def) => def.type === "number");
+
+  const valueKey =
+    chart.value.kind === "count" ? "count" : `${chart.value.kind}:${chart.value.property}`;
+
+  return (
+    <Popover>
+      <PopoverTrigger render={<Button variant="ghost" aria-label="Chart settings" />}>
+        <ChartIcon />
+        {CHART_KINDS[chart.kind]}
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-72 gap-2 rounded-2xl p-3">
+        <select
+          aria-label="Chart"
+          className={SELECT}
+          value={chart.kind}
+          onChange={(event) => {
+            const kind = Object.keys(CHART_KINDS).find((each) => each === event.target.value);
+
+            if (kind === "bar" || kind === "line" || kind === "donut") {
+              change({ ...view, chart: { ...chart, kind } });
+            }
+          }}
+        >
+          {Object.entries(CHART_KINDS).map(([kind, label]) => (
+            <option key={kind} value={kind}>
+              {label}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label="Measure"
+          className={SELECT}
+          value={valueKey}
+          onChange={(event) => {
+            const picked = event.target.value;
+            const colon = picked.indexOf(":");
+            const kind = colon === -1 ? picked : picked.slice(0, colon);
+            const property = colon === -1 ? "" : picked.slice(colon + 1);
+
+            change({
+              ...view,
+              chart: {
+                ...chart,
+                value:
+                  (kind === "sum" || kind === "average") && property !== ""
+                    ? { kind, property }
+                    : { kind: "count" },
+              },
+            });
+          }}
+        >
+          <option value="count">Count files</option>
+          {numbers.flatMap((def) => [
+            <option key={`sum:${def.name}`} value={`sum:${def.name}`}>
+              Total {def.name}
+            </option>,
+            <option key={`average:${def.name}`} value={`average:${def.name}`}>
+              Average {def.name}
+            </option>,
+          ])}
+        </select>
+      </PopoverContent>
+    </Popover>
+  );
+};
+
 const ViewMenu = ({ view }: { view: View }) => {
   const commands = useWorkspaceCommands();
 
@@ -656,6 +760,10 @@ export const ViewToolbar = ({
   return (
     <div className="ml-auto flex items-center gap-1">
       <LayoutMenu view={view} change={change} />
+      {view.layout === "calendar" || view.layout === "timeline" ? (
+        <DateMenu view={view} defs={defs} change={change} />
+      ) : null}
+      {view.layout === "chart" ? <ChartMenu view={view} defs={defs} change={change} /> : null}
       <FilterMenu view={view} defs={defs} change={change} />
       <SortMenu view={view} defs={defs} change={change} />
       <GroupMenu view={view} defs={defs} change={change} />

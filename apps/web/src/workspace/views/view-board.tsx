@@ -142,7 +142,7 @@ export const ViewBoard = ({ view, rows, by }: { view: View; rows: ViewRows; by: 
             aria-label={group.label}
             className={cn(
               "flex w-72 shrink-0 flex-col gap-2 rounded-2xl bg-muted/40 p-2",
-              over === group.key && "ring-2 ring-primary/40",
+              over === group.key && "ring-2 ring-fluid-accent/50",
             )}
             onDragOver={(event) => {
               if (def !== null && event.dataTransfer.types.includes(DRAGGED)) {

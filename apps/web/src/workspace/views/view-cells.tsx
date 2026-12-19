@@ -68,7 +68,7 @@ const builtInText = (
   }
 };
 
-const fileTitle = (file: ListedFile) => shownTitle(file.card.title) || "Untitled";
+export const fileTitle = (file: ListedFile) => shownTitle(file.card.title) || "Untitled";
 
 /** A file's title as a row or a card leads with it: its kind's icon, and a press opens it. */
 export const TitleCell = ({ file }: { file: ListedFile }) => {

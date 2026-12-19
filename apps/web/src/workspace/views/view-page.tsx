@@ -8,7 +8,11 @@ import { cellStanding } from "../cloud/cell-standing.ts";
 import { TopBar } from "../top-bar.tsx";
 import { useWorkspaceCommands } from "../workspace/workspace-commands-context.tsx";
 import { ViewBoard } from "./view-board.tsx";
+import { ViewCalendar } from "./view-calendar.tsx";
 import { ViewCards } from "./view-cards.tsx";
+import { ViewChart } from "./view-chart.tsx";
+import { dateField } from "./view-dates.ts";
+import { ViewTimeline } from "./view-timeline.tsx";
 import { boardField } from "./view-fields.ts";
 import { useViewRows } from "./view-rows.ts";
 import type { ViewRows } from "./view-rows.ts";
@@ -53,11 +57,31 @@ const ViewBody = ({ view, rows }: { view: View; rows: ViewRows }) => {
       return <ViewCards rows={rows} grouped={grouped} gallery={view.layout === "gallery"} />;
     }
 
-    // Calendar, timeline and chart draw as a table until their own layouts land.
-    case "table":
     case "calendar":
-    case "timeline":
+    case "timeline": {
+      const def = dateField(view, rows.defs);
+
+      if (def === null) {
+        return (
+          <Empty
+            title="Nothing to place on days"
+            body="Add a date property, then pick it under Date in the view's controls."
+          />
+        );
+      }
+
+      return view.layout === "calendar" ? (
+        <ViewCalendar view={view} rows={rows} def={def} />
+      ) : (
+        <ViewTimeline rows={rows} def={def} />
+      );
+    }
+
     case "chart": {
+      return <ViewChart view={view} rows={rows} />;
+    }
+
+    case "table": {
       return <ViewTable rows={rows} grouped={grouped} />;
     }
 

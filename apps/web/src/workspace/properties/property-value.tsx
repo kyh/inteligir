@@ -24,6 +24,24 @@ const CLASS_BY_COLOR: ReadonlyMap<string, string> = new Map(Object.entries(OPTIO
 const optionClass = (color: string | null) =>
   CLASS_BY_COLOR.get(color ?? "gray") ?? OPTION_CLASSES.gray;
 
+// The same colours as solid marks, for a chart's segments and their legend swatches.
+const MARK_CLASSES = {
+  blue: "text-blue-500",
+  brown: "text-amber-800",
+  gray: "text-zinc-400",
+  green: "text-green-500",
+  orange: "text-orange-500",
+  pink: "text-pink-500",
+  purple: "text-purple-500",
+  red: "text-red-500",
+  yellow: "text-yellow-500",
+} satisfies Record<OptionColor, string>;
+
+const MARK_BY_COLOR: ReadonlyMap<string, string> = new Map(Object.entries(MARK_CLASSES));
+
+export const optionMarkClass = (color: string | null) =>
+  MARK_BY_COLOR.get(color ?? "gray") ?? MARK_CLASSES.gray;
+
 export const OptionChip = ({ name, color }: { name: string; color: string | null }) => (
   <span
     className={cn(
