@@ -57,6 +57,7 @@ export const workspaceQueries = ({
 
   related: (id: string) => orpc.workspace.files.related.queryOptions({ input: { id } }),
 
+  versions: (id: string) => orpc.workspace.files.versions.queryOptions({ input: { id } }),
   attachments: (id: string) => orpc.workspace.files.attachments.queryOptions({ input: { id } }),
 
   listing: (query: ListingQuery & { readonly limit?: number }) =>

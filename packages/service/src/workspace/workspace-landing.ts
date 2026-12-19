@@ -31,6 +31,7 @@ import { fileTextAsksOf } from "./file-text-job.ts";
 import { fillAsksOf } from "./workspace-fills.ts";
 import { anyOf, chunksOf } from "./set-sql.ts";
 import { typeFields } from "./workspace-properties.ts";
+import { keepVersion } from "./file-versions.ts";
 
 export interface LiveFileRow {
   readonly card: FileCard;
@@ -195,6 +196,7 @@ const replaceBody = async (scope: WriteScope, landing: Landing, { derived, row }
   const { accountId, tx } = scope;
   const { fileId } = landing;
   const doc = await docAfter(scope, landing, row.blocks);
+  await keepVersion(scope, landing.before);
   await tx
     .update(fileBody)
     .set({ ...row, doc })

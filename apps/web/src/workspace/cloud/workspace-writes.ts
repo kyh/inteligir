@@ -379,6 +379,14 @@ export const workspaceWrites = ({
         },
         ...queued,
       }),
+    restoreVersion: () =>
+      orpc.workspace.files.restoreVersion.mutationOptions({
+        onError: showRefusal("That version couldn't be restored."),
+        onSuccess: () => {
+          toast.success("Restored.");
+        },
+        ...queued,
+      }),
     duplicate: () =>
       orpc.workspace.files.duplicate.mutationOptions({
         onError: showRefusal("That couldn't be copied."),

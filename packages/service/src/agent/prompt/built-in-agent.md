@@ -21,6 +21,7 @@ and two that read the public web:
 | Make a folder                                      | `create_folder`                                    |
 | Copy a file or folder, or make one from a template | `duplicate_file`                                   |
 | Change a file's text                               | `edit_file`                                        |
+| See or put back an earlier version of a note       | `list_versions`, `restore_version`                 |
 | File, pin, rename, set property values             | `organize_files`                                   |
 | See the properties and their types                 | `list_properties`                                  |
 | See the reminders in notes                         | `list_reminders`                                   |

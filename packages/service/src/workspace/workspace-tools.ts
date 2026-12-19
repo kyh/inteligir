@@ -150,6 +150,20 @@ export const workspaceTools = {
         "Files under a parent (a folder, list or note by its id, or a folder path made when new), pins or unpins, sets list properties such as a status, and renames, for one or more files in one write.",
       ),
     ),
+    versions: files.versions.meta(
+      tagTool(
+        "list_versions",
+        "List a note's versions",
+        "Lists the earlier versions of a note's text, newest first, each by when it read that way and its word count. The workspace keeps one at most every ten minutes of editing, up to 100 a note.",
+      ),
+    ),
+    restoreVersion: files.restoreVersion.meta(
+      tagTool(
+        "restore_version",
+        "Restore a note's version",
+        "Puts an earlier version of a note's text back, by its savedAt from list_versions. The text it replaces is kept as a version too, and Undo takes it back.",
+      ),
+    ),
     read: files.read.meta(
       tagTool(
         "read_file",

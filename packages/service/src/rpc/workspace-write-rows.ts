@@ -21,6 +21,7 @@ import {
   setDeleted,
 } from "../workspace/workspace-files.ts";
 import { duplicateFile } from "../workspace/workspace-duplicate.ts";
+import { restoreVersion } from "../workspace/workspace-versions.ts";
 import {
   savedLinksSchema,
   savedSchema,
@@ -150,6 +151,15 @@ export const workspaceWriteRows = {
           context.workspace,
           { answer: landedSchema, opId: input.opId },
           async (scope) => ({ file: await duplicateFile(scope, input) }),
+        ),
+      ),
+    ),
+    restoreVersion: writing.files.restoreVersion.handler(async ({ context, input }) =>
+      answer(
+        await writeWorkspace(
+          context.workspace,
+          { answer: landedSchema, opId: input.opId },
+          async (scope) => ({ file: await restoreVersion(scope, input.id, input.savedAt) }),
         ),
       ),
     ),

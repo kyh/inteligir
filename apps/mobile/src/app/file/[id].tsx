@@ -4,7 +4,8 @@ import {
   useNavigationState,
   usePreventRemove,
 } from "expo-router/react-navigation";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { refusalText } from "@repo/contract/rpc/refusal-text";
 import { useState } from "react";
 import { Alert, KeyboardAvoidingView, Linking, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -24,6 +25,8 @@ import { useEmbeddedViews } from "#/views/use-embedded-views.ts";
 import { useViewActions } from "#/views/use-view-actions.ts";
 
 const RELEASE_DEPTH = 2;
+
+const WHEN = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
 const LEAVE_TITLE = "Leave without saving?";
 const LEAVE_BODY = "Some of what you typed hasn't saved yet. Leave now and it's lost.";
@@ -56,11 +59,37 @@ const FileScreen = () => {
   const fileId = firstParam(params.id) ?? "";
   const route = useRoute();
   const depth = useNavigationState((state) => depthOf(state.routes, route.key));
-  const { reads } = useWorkspace();
+  const { newId, queries, reads, refreshFiles } = useWorkspace();
   const read = useFile(fileId);
   const file = read.kind === "held" ? read.file : null;
   const containers = useQuery(reads.scopes()).data?.containers ?? [];
   const attachments = useQuery(reads.attachments(fileId)).data?.files ?? [];
+  const versions = useQuery(reads.versions(fileId)).data?.versions ?? [];
+
+  const restoreVersion = useMutation(
+    queries.workspace.files.restoreVersion.mutationOptions({
+      onSettled: refreshFiles,
+      onError: (error) => {
+        Alert.alert("Couldn't restore", refusalText(error, UNREACHABLE));
+      },
+    }),
+  );
+
+  const askRestore = (savedAt: number) => {
+    Alert.alert(
+      `Restore the version from ${WHEN.format(savedAt)}?`,
+      "The note's text now is kept as a version too, so you can go back.",
+      [
+        { style: "cancel", text: "Cancel" },
+        {
+          onPress: () => {
+            restoreVersion.mutate({ id: fileId, opId: newId(), savedAt });
+          },
+          text: "Restore",
+        },
+      ],
+    );
+  };
 
   const moveToDeleted = useMoveToDeleted();
   const { addView: _addView, openFile: _openView, ...viewActions } = useViewActions();
@@ -187,6 +216,19 @@ const FileScreen = () => {
                 }}
               >
                 {shownTitle(attached.title)}
+              </Stack.Toolbar.MenuAction>
+            ))}
+          </Stack.Toolbar.Menu>
+          <Stack.Toolbar.Menu title="Versions" hidden={versions.length === 0}>
+            {versions.map((version) => (
+              <Stack.Toolbar.MenuAction
+                key={version.savedAt}
+                icon="clock.arrow.circlepath"
+                onPress={() => {
+                  askRestore(version.savedAt);
+                }}
+              >
+                {WHEN.format(version.savedAt)}
               </Stack.Toolbar.MenuAction>
             ))}
           </Stack.Toolbar.Menu>

@@ -28,6 +28,7 @@ import {
 } from "../workspace/workspace-reads.ts";
 import { readFileRow, readFileWhole } from "../workspace/workspace-rows.ts";
 import { liveAttachmentsOf } from "../workspace/workspace-attachments.ts";
+import { listVersions, readVersion } from "../workspace/workspace-versions.ts";
 import type { StoredFile } from "../workspace/workspace-rows.ts";
 import { undoableTurns } from "../workspace/workspace-undo.ts";
 
@@ -65,6 +66,18 @@ export const workspaceReadRows = {
     attachments: reading.files.attachments.handler(async ({ context, input }) => ({
       files: await liveAttachmentsOf(db, context.workspace.accountId, input.id),
     })),
+    versions: reading.files.versions.handler(async ({ context, input }) => ({
+      versions: await listVersions(db, context.workspace.accountId, input.id),
+    })),
+    version: reading.files.version.handler(async ({ context, input }) => {
+      const blocks = await readVersion(db, context.workspace.accountId, input.id, input.savedAt);
+
+      if (blocks === null) {
+        throw new NotFoundError();
+      }
+
+      return { blocks: [...blocks] };
+    }),
     get: reading.files.get.handler(async ({ context, input }) => {
       const whole = await readFileWhole(db, context.workspace.accountId, input.id);
 

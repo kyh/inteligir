@@ -4,9 +4,10 @@ import type { Reading } from "@repo/contract/workspace/file-reading";
 import type { PropertyValue } from "@repo/contract/workspace/workspace-file";
 import { Button } from "@repo/ui/components/button";
 import { Switch } from "@repo/ui/components/switch";
+import { confirm } from "@repo/ui/lib/confirm";
 import { cn } from "@repo/ui/lib/cn";
-import { formatCount } from "@repo/ui/lib/plural";
-import { useIsMutating, useMutation, useQuery } from "@tanstack/react-query";
+import { formatCount, plural } from "@repo/ui/lib/plural";
+import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 
 import {
@@ -74,6 +75,67 @@ const Related = ({ id }: { readonly id: string }) => {
     </section>
   );
 };
+
+const Versions = ({ id }: { readonly id: string }) => {
+  const queries = useWorkspaceQueries();
+  const writes = useWorkspaceWrites();
+  const queryClient = useQueryClient();
+  const listed = queries.versions(id);
+  const versions = useQuery(listed).data?.versions ?? [];
+  const restore = useMutation(writes.restoreVersion());
+
+  if (versions.length === 0) {
+    return null;
+  }
+
+  return (
+    <section aria-label="Versions" className="flex flex-col gap-1">
+      <h3 className="m-0 text-caption text-muted-foreground">Versions</h3>
+      <ul className="m-0 flex list-none flex-col p-0">
+        {versions.map((version) => (
+          <li key={version.savedAt} className="flex items-center justify-between gap-2 py-0.5">
+            <span className="text-body">
+              {DATE_TIME.format(version.savedAt)}
+              <span className="text-caption text-muted-foreground">
+                {" "}
+                · {plural(version.words, "word")}
+              </span>
+            </span>
+            <Button
+              variant="ghost"
+              size="compact"
+              disabled={restore.isPending}
+              aria-label={`Restore the version from ${DATE_TIME.format(version.savedAt)}`}
+              onClick={() => {
+                void (async () => {
+                  if (await restoreAsked(version.savedAt)) {
+                    restore.mutate(
+                      { id, savedAt: version.savedAt },
+                      {
+                        onSuccess: () => {
+                          void queryClient.invalidateQueries({ queryKey: listed.queryKey });
+                        },
+                      },
+                    );
+                  }
+                })();
+              }}
+            >
+              Restore
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+};
+
+const restoreAsked = async (savedAt: number) =>
+  await confirm({
+    body: "The note's text now is kept as a version too, so you can go back.",
+    confirmLabel: "Restore",
+    title: `Restore the version from ${DATE_TIME.format(savedAt)}?`,
+  });
 
 const ReadFailure = ({ reading }: { reading: Reading }) =>
   reading.state === "failed" ? (
@@ -235,6 +297,9 @@ export const InfoTab = ({ fileId }: { fileId: string }) => {
             >
               Read the text again
             </Button>
+          ) : null}
+          {fields.deletedAt === null && (fields.kind === "md" || fields.kind === "folder") ? (
+            <Versions id={id} />
           ) : null}
           {fields.deletedAt === null ? <Related id={id} /> : null}
         </div>

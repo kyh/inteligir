@@ -353,6 +353,35 @@ const filesContract = {
     .input(z.strictObject({ id: idSchema }))
     .output(z.object({ files: z.array(attachmentSchema) })),
 
+  versions: existing
+    .input(z.strictObject({ id: idSchema.describe(`The note: ${FILE_ID}.`) }))
+    .output(
+      z.object({
+        versions: z.array(
+          z.object({
+            savedAt: FIELDS.savedAt.describe("When the note read this way, as ms since 1970."),
+            words: count,
+          }),
+        ),
+      }),
+    ),
+
+  version: existing
+    .input(z.strictObject({ id: idSchema, savedAt: FIELDS.savedAt }))
+    .output(z.object({ blocks: z.array(bodyBlockSchema) })),
+
+  restoreVersion: fileChange
+    .input(
+      z.strictObject({
+        id: idSchema.describe(`The note: ${FILE_ID}.`),
+        opId,
+        savedAt: FIELDS.savedAt.describe(
+          "The version to put back, by its savedAt from list_versions.",
+        ),
+      }),
+    )
+    .output(landed),
+
   related: signedBase
     .input(
       z.strictObject({

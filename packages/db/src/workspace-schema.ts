@@ -159,6 +159,22 @@ export const fileBody = pgTable.withRLS(
   ],
 );
 
+// A body as it stood before a later write, kept at most once every ten minutes of editing.
+export const fileVersion = pgTable.withRLS(
+  "file_version",
+  {
+    accountId: text("account_id").notNull(),
+    blocks: jsonb("blocks").$type<readonly BodyBlock[]>().notNull(),
+    fileId: text("file_id").notNull(),
+    savedAt: ms("saved_at").notNull(),
+    words: integer("words").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.accountId, table.fileId, table.savedAt] }),
+    fileFk("file_version_file_fk", [table.accountId, table.fileId]),
+  ],
+);
+
 export const fileSearch = pgTable.withRLS(
   "file_search",
   {
