@@ -46,6 +46,7 @@
     "./workspace/workspace-nodes": "./src/workspace/workspace-nodes.ts",
     "./workspace/workspace-wire": "./src/workspace/workspace-wire.ts",
     "./workspace/order-key": "./src/workspace/order-key.ts",
+    "./workspace/automations": "./src/workspace/automations.ts",
     "./workspace/properties": "./src/workspace/properties.ts",
     "./workspace/routines": "./src/workspace/routines.ts",
     "./workspace/views": "./src/workspace/views.ts",

@@ -30,6 +30,16 @@ export const openAgent = (threadId?: string, fromFile?: string) => {
   });
 };
 
+export const openAutomations = () => {
+  router.push({ pathname: "/automations" });
+};
+
+export const openAutomation = (automationId?: string) => {
+  router.push({ params: { id: automationId ?? NEW_AUTOMATION }, pathname: "/automations/[id]" });
+};
+
+export const NEW_AUTOMATION = "new";
+
 export const openConversations = () => {
   router.push({ pathname: "/agent" });
 };

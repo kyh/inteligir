@@ -23,7 +23,14 @@ import { foldIntoMade, recordBody, recordLanding } from "./workspace-change-sets
 import { holdRoomFor } from "./workspace-quota.ts";
 import { refuse } from "./workspace-refusal.ts";
 import type { WorkspaceRefusal, WorkspaceResult } from "./workspace-refusal.ts";
-import { bodyRowOf, fileRowOf, linkRowsOf, readBodyFacts, searchRowOf } from "./workspace-rows.ts";
+import {
+  bodyRowOf,
+  fileRowOf,
+  linkRowsOf,
+  readBodyFacts,
+  readFile,
+  searchRowOf,
+} from "./workspace-rows.ts";
 import type { StoredFile } from "./workspace-rows.ts";
 import type { WriteScope } from "./workspace-store.ts";
 import { askMeaning } from "./meaning-job.ts";
@@ -32,6 +39,7 @@ import { fillAsksOf } from "./workspace-fills.ts";
 import { anyOf, chunksOf } from "./set-sql.ts";
 import { typeFields } from "./workspace-properties.ts";
 import { keepVersion } from "./file-versions.ts";
+import { automatedFields } from "./workspace-automations.ts";
 
 export interface LiveFileRow {
   readonly card: FileCard;
@@ -49,6 +57,8 @@ export interface Landing {
   // The body's merged document when the body came from a device's sync; any other body write is
   // laid onto the stored document.
   readonly doc?: Uint8Array;
+  // Set when automations wrote this change, or undo puts one back, so no automation fires on it.
+  readonly automated?: true;
 }
 
 export interface NewFile {
@@ -320,8 +330,34 @@ export const landFile = async (scope: WriteScope, asked: Landing) => {
   }
 
   await askFollowUps(scope, [{ before: before.fields, fields, id: fileId }]);
+  const landedRow = { card: derived.card, fields, id: fileId, seq, updatedAt: now };
 
-  return { card: derived.card, fields, id: fileId, seq, updatedAt: now } satisfies LiveFileRow;
+  return asked.automated === true
+    ? (landedRow satisfies LiveFileRow)
+    : await runAutomations(scope, before.fields, landedRow);
+};
+
+const runAutomations = async (
+  scope: WriteScope,
+  before: WorkspaceFileFields,
+  landedRow: LiveFileRow,
+) => {
+  const next = await automatedFields(scope, before, landedRow.fields);
+  const held = next === null ? null : await readFile(scope.tx, scope.accountId, landedRow.id);
+
+  if (next === null || held === null) {
+    return landedRow;
+  }
+
+  const row: LiveFileRow = await landFile(scope, {
+    automated: true,
+    before: held,
+    body: null,
+    fields: next,
+    fileId: landedRow.id,
+  });
+
+  return row;
 };
 
 const liveKeyOf = ({ deletedAt, url }: WorkspaceFileFields) =>

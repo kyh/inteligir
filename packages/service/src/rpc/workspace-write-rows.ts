@@ -33,6 +33,7 @@ import { writeWorkspace } from "../workspace/workspace-store.ts";
 import { sweepFiles, sweptAnswerSchema } from "../workspace/workspace-sweeps.ts";
 import { undoTurns } from "../workspace/workspace-undo.ts";
 import { landedSchema, landFields, landPropertyOps } from "../workspace/workspace-writes.ts";
+import { removeAutomation, saveAutomation } from "../workspace/workspace-automations.ts";
 import { removeProperty, saveProperty } from "../workspace/workspace-properties.ts";
 import { removeView, saveView } from "../workspace/workspace-views.ts";
 
@@ -275,6 +276,26 @@ export const workspaceWriteRows = {
           context.workspace,
           { answer: savedViewAnswerSchema, opId: input.opId },
           async (scope) => await saveView(scope, input.view),
+        ),
+      ),
+    ),
+  },
+  automations: {
+    remove: writing.automations.remove.handler(async ({ context, input }) =>
+      answer(
+        await writeWorkspace(
+          context.workspace,
+          { answer: seqSchema, opId: input.opId },
+          async (scope) => await removeAutomation(scope, input.id),
+        ),
+      ),
+    ),
+    save: writing.automations.save.handler(async ({ context, input }) =>
+      answer(
+        await writeWorkspace(
+          context.workspace,
+          { answer: savedViewAnswerSchema, opId: input.opId },
+          async (scope) => await saveAutomation(scope, input.automation),
         ),
       ),
     ),

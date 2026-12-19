@@ -41,7 +41,13 @@ import { shownTitle } from "@repo/contract/files/file-name";
 import { ingestPhoto } from "#/files/photo-ingest.ts";
 import type { SaveOutcome } from "#/files/phone-saves.ts";
 import { useWorkspace, useMoveToDeleted } from "#/runtime/workspace-hooks.ts";
-import { openConversations, openFile, openView, openViewer } from "#/lib/routes.ts";
+import {
+  openAutomations,
+  openConversations,
+  openFile,
+  openView,
+  openViewer,
+} from "#/lib/routes.ts";
 import { useViewActions } from "#/views/use-view-actions.ts";
 import { viewsOf } from "@repo/contract/workspace/views";
 import { screenStyle, SPACE, useTheme } from "#/lib/theme.ts";
@@ -501,6 +507,7 @@ const WorkspaceScreen = () => {
           <Stack.Toolbar.MenuAction onPress={openConversations}>
             Ask the agent
           </Stack.Toolbar.MenuAction>
+          <Stack.Toolbar.MenuAction onPress={openAutomations}>Automations</Stack.Toolbar.MenuAction>
           <Stack.Toolbar.MenuAction
             destructive
             onPress={() => {

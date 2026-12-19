@@ -25,6 +25,7 @@ const spyVerbs = () => {
   const verbs = {
     addFiles: mock.fn<WorkspaceVerbs["addFiles"]>(),
     createFolder: mock.fn<WorkspaceVerbs["createFolder"]>(),
+    duplicate: mock.fn<WorkspaceVerbs["duplicate"]>(async () => await Promise.resolve("copy")),
     createNote: mock.fn<WorkspaceVerbs["createNote"]>(() => NOTE),
     deleteFolder: mock.fn<WorkspaceVerbs["deleteFolder"]>(),
     move: mock.fn<WorkspaceVerbs["move"]>(async () => {

@@ -19,6 +19,7 @@ import {
   viewRows,
 } from "../workspace/workspace-listing.ts";
 import { savedViews } from "../workspace/workspace-views.ts";
+import { automationsOf } from "../workspace/workspace-automations.ts";
 import { propertyDefs } from "../workspace/workspace-properties.ts";
 import {
   workspaceOutline,
@@ -155,6 +156,13 @@ export const workspaceReadRows = {
     suggest: reading.organize.suggest.handler(
       async ({ context, input }) => await suggestFiling(context.workspace.accountId, input),
     ),
+  },
+  automations: {
+    list: reading.automations.list.handler(async ({ context }) => ({
+      automations: await readWorkspace(
+        async (tx) => await automationsOf(tx, context.workspace.accountId),
+      ),
+    })),
   },
   properties: {
     list: reading.properties.list.handler(async ({ context }) => ({

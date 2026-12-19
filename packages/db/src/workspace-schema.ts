@@ -1,6 +1,7 @@
 import { FILE_KINDS } from "@repo/contract/files/file-kind";
 import type { BodyBlock, BodyDigest, FileCard } from "@repo/contract/workspace/derive-file";
 import type { WorkspaceFileFields } from "@repo/contract/workspace/workspace-file";
+import type { Automation } from "@repo/contract/workspace/automations";
 import type { View } from "@repo/contract/workspace/views";
 import type { PropertyDef } from "@repo/contract/workspace/properties";
 import { sql } from "drizzle-orm";
@@ -49,6 +50,7 @@ export const workspaceState = pgTable.withRLS("workspace_state", {
   accountId: text("account_id")
     .primaryKey()
     .references(() => user.id, { onDelete: "cascade" }),
+  automations: jsonb("automations").$type<Automation[]>().default([]).notNull(),
   head: ms("head").default(0).notNull(),
   properties: jsonb("properties").$type<PropertyDef[]>().default([]).notNull(),
   // The seq of the last change to the workspace's views or property definitions.

@@ -61,6 +61,7 @@ const WORKSPACE_READS = new Set([
   "agent.rules",
   "agent.status",
   "agent.undoable",
+  "automations.list",
   "blobs.reserve",
   "changes",
   "guide",

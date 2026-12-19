@@ -14,6 +14,7 @@ import { storableBlockSchema } from "../workspace/workspace-nodes.ts";
 import { siteSchema } from "../workspace/listing-filter.ts";
 import { listingSortSchema } from "../workspace/listing-sort.ts";
 import { viewSchema, viewSourceSchema, viewsSchema } from "../workspace/views.ts";
+import { automationSaveSchema, automationsSchema } from "../workspace/automations.ts";
 import { propertyDefSchema, propertyDefsSchema } from "../workspace/properties.ts";
 import {
   routineInputSchema,
@@ -936,6 +937,30 @@ const propertiesContract = {
     .output(z.object({ seq: seqSchema })),
 };
 
+const AUTOMATION_FORM = `An automation: its name; folderId, the folder whose files it watches (null for files anywhere); when {"property", "is"}: it fires when that property gets a new value, or only when the new value is "is" (a list property fires when it holds "is"); set, the properties it then sets, [{"property", "value"}] (omit value to clear one); moveTo, a folder to move the file into, or null; and paused. It needs set or moveTo. What an automation writes never fires another automation.`;
+
+const automationsContract = {
+  list: signedBase.output(z.object({ automations: automationsSchema })),
+
+  remove: signedBase
+    .input(
+      z.strictObject({
+        id: idSchema.describe("The automation's id, as list_automations gave it."),
+        opId,
+      }),
+    )
+    .output(z.object({ seq: seqSchema })),
+
+  save: fileChange
+    .input(
+      z.strictObject({
+        automation: automationSaveSchema.describe(AUTOMATION_FORM),
+        opId,
+      }),
+    )
+    .output(z.object({ id: idSchema, seq: seqSchema })),
+};
+
 const VIEW_FORM = `A view: its name; source {"kind": "folder", "folderId": ...} for a folder's tab, or {"kind": "all"} for a smart folder over every file; layout (table, board, list, gallery, calendar, timeline or chart); and optionally filter {"match": "all" or "any", "rules": [{"on", "op", "value"}]}, sorts [{"on", "direction": "asc" or "desc"}], groupBy, columns (what shows, in order), dateBy (the date property a calendar or timeline places files by) and chart {"kind": bar, line or donut, "value": {"kind": "count"} or {"kind": "sum" or "average", "property"}} (a chart's bars are its groups), and computed: columns worked out per row, each {"kind": "formula", "name", "expression"} or {"kind": "rollup", "name", "relation": a relation property, "property": a property of the related files or title, "calc": show, count, count_values, unique, sum, average, median, min, max, earliest, latest or percent_checked}. A formula reads prop("Name") (properties, title, kind, saved, edited or another computed column) and calls functions such as if, ifs, and, or, not, empty, length, contains, concat, join, lower, upper, replace, format, toNumber, round, sum, min, max, now, today, dateAdd, dateSubtract, dateBetween, formatDate, at, first, last, unique and sort; x.f(a) is f(x, a). A field ("on", groupBy, a column) is {"property": name}, {"computed": name} or {"field": "title", "kind", "saved" or "edited"}. Ops: is, is_not, contains, not_contains, starts_with, ends_with, greater_than, less_than, before, after, on_or_before, on_or_after, is_empty, is_not_empty; a date's value is a day (YYYY-MM-DD) or today, tomorrow, yesterday, one_week_ago, one_week_from_now, one_month_ago, one_month_from_now, one_year_ago.`;
 
 const viewsContract = {
@@ -977,6 +1002,7 @@ const viewsContract = {
 
 export const workspaceContract = {
   agent: agentContract,
+  automations: automationsContract,
 
   changes: signedBase
     .input(z.strictObject({ after: seqSchema.optional() }))

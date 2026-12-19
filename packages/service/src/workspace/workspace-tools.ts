@@ -8,7 +8,7 @@ import type { McpToolMeta } from "@orpc/mcp";
 import { walkProcedureContractsSync } from "@orpc/server";
 import type { AnyProcedure } from "@orpc/server";
 
-const { agent, guide, files, listing, organize, properties, routines, search, views } =
+const { agent, automations, guide, files, listing, organize, properties, routines, search, views } =
   workspaceContract;
 
 const HINTS = {
@@ -253,6 +253,25 @@ export const workspaceTools = {
         "save_property",
         "Add or change a property",
         "Adds a property or changes one: renames it on every file, changes its type (values that can't be read as the new type are cleared), or sets its options. Setting a value on a file with organize_files adds a property the workspace doesn't have yet, typed by that value.",
+      ),
+    ),
+  },
+  automations: {
+    list: automations.list.meta(
+      tagTool(
+        "list_automations",
+        "List automations",
+        "Lists the workspace's automations: what each watches, what it sets or where it moves files, and whether it's paused.",
+      ),
+    ),
+    remove: automations.remove.meta(
+      tagTool("delete_automation", "Delete an automation", "Deletes an automation."),
+    ),
+    save: automations.save.meta(
+      tagTool(
+        "save_automation",
+        "Save an automation",
+        "Adds an automation, or replaces one given its id: when a file's property gets a new value (or a given value), it sets other properties on that file or moves it to a folder, right away and every time. Pause one with paused.",
       ),
     ),
   },

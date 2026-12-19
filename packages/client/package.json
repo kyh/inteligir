@@ -6,6 +6,7 @@
   "type": "module",
   "exports": {
     "./agent-send": "./src/agent-send.ts",
+    "./automations": "./src/automations.ts",
     "./folder-paths": "./src/folder-paths.ts",
     "./reminders": "./src/reminders.ts",
     "./templates": "./src/templates.ts",

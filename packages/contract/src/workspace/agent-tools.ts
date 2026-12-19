@@ -1,6 +1,7 @@
 export const WORKSPACE_TOOLS = {
   create_folder: "add",
   create_note: "add",
+  delete_automation: "repeatableChange",
   delete_files: "repeatableChange",
   delete_property: "change",
   delete_routine: "repeatableChange",
@@ -8,6 +9,7 @@ export const WORKSPACE_TOOLS = {
   duplicate_file: "add",
   edit_file: "change",
   find_related: "read",
+  list_automations: "read",
   list_files: "read",
   list_versions: "read",
   list_properties: "read",
@@ -21,6 +23,7 @@ export const WORKSPACE_TOOLS = {
   refresh_file: "webWrite",
   restore_files: "restore",
   restore_version: "change",
+  save_automation: "repeatableChange",
   save_link: "webWrite",
   save_links: "webWrite",
   save_property: "change",

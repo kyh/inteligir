@@ -31,6 +31,7 @@ import type { WorkspaceWriter, WriteScope } from "./workspace-store.ts";
 import { revertChangeSets } from "./revert-change.ts";
 import { savedViews, VIEWS_STATE, writeViews } from "./workspace-views.ts";
 import { PROPERTIES_STATE, propertiesState } from "./workspace-properties.ts";
+import { AUTOMATIONS_STATE, automationsState } from "./workspace-automations.ts";
 import type { BodyEntry, HeldEntry } from "./revert-change.ts";
 import { anyOf } from "./set-sql.ts";
 
@@ -280,6 +281,7 @@ const SET_STATES = {
     },
   },
   [PROPERTIES_STATE]: propertiesState,
+  [AUTOMATIONS_STATE]: automationsState,
   [ROUTINE_STATE]: routineState,
   [VIEWS_STATE]: {
     read: async (scope) => {
@@ -380,6 +382,7 @@ const undoLot = async (
     if (back !== undefined) {
       const landed = await scope.attempt(async (part) => {
         const row = await landFile(part, {
+          automated: true,
           before,
           body: back.blocks,
           fields: back.fields,

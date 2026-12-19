@@ -74,6 +74,7 @@ export const workspaceQueries = ({
 
   scopes: () => orpc.workspace.listing.scopes.queryOptions(),
 
+  automations: () => orpc.workspace.automations.list.queryOptions(),
   properties: () => orpc.workspace.properties.list.queryOptions(),
 
   viewRows: (source: ViewSource) => orpc.workspace.views.rows.queryOptions({ input: { source } }),
