@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { itemScopeSchema, workspaceScopeSchema, listedScope } from "./workspace-scope.ts";
+import { fileScopeSchema, workspaceScopeSchema, listedScope } from "./workspace-scope.ts";
 import type { WorkspaceScope } from "./workspace-scope.ts";
 
 describe("a workspace scope", () => {
@@ -28,19 +28,19 @@ describe("a workspace scope", () => {
 
     for (const scope of refused) {
       assert.strictEqual(workspaceScopeSchema.validate(scope), false);
-      assert.strictEqual(itemScopeSchema.validate(scope), false);
+      assert.strictEqual(fileScopeSchema.validate(scope), false);
     }
   });
 
-  it("never names Deleted where it lists items, since nothing there is a workspace item", () => {
-    assert.strictEqual(itemScopeSchema.validate({ kind: "deleted" }), false);
-    assert.strictEqual(itemScopeSchema.validate({ kind: "tag", tag: "design" }), false);
+  it("never names Deleted where it lists files, since nothing there is a workspace file", () => {
+    assert.strictEqual(fileScopeSchema.validate({ kind: "deleted" }), false);
+    assert.strictEqual(fileScopeSchema.validate({ kind: "tag", tag: "design" }), false);
     assert.strictEqual(workspaceScopeSchema.validate({ kind: "unsorted" }), false);
   });
 });
 
 describe("a scope as the workspace reads it now", () => {
-  it("reads a folder the workspace no longer lists as every item, and keeps one it holds", () => {
+  it("reads a folder the workspace no longer lists as every file, and keeps one it holds", () => {
     const reading = { id: "01a0f4c2-c400-78d9-a955-7935ec13d6d5" };
     assert.deepStrictEqual(listedScope({ parentId: "gone", kind: "parent" }, [reading]), {
       kind: "all",

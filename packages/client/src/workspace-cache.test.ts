@@ -14,15 +14,15 @@ const THREAD = "0199a4c2-0000-7000-8000-0000000000e1";
 
 const heldReads = () => {
   const cell = createFakeCell();
-  const note = cell.held(cell.seed.item({ title: "Note" }));
-  const other = cell.held(cell.seed.item({ title: "Other" }));
+  const note = cell.held(cell.seed.file({ title: "Note" }));
+  const other = cell.held(cell.seed.file({ title: "Other" }));
   const queries = createTanstackQueryUtils(cell.device("tab").client);
-  const { agent, items, listing } = queries.workspace;
+  const { agent, files, listing } = queries.workspace;
   const queryClient = new QueryClient();
 
   const keys = {
-    note: items.row.queryKey({ input: { id: note.id } }),
-    other: items.get.queryKey({ input: { id: other.id } }),
+    note: files.row.queryKey({ input: { id: note.id } }),
+    other: files.get.queryKey({ input: { id: other.id } }),
     page: listing.page.queryKey({ input: { limit: 20, scope: { kind: "all" } } }),
     scopes: listing.scopes.queryKey(),
     threads: agent.list.queryKey({ input: {} }),
@@ -61,12 +61,12 @@ const heldReads = () => {
 };
 
 describe("what an answer of what moved reads again", () => {
-  it("reads again an item it holds an older copy of, and what the workspace lists, and no more", () => {
+  it("reads again an file it holds an older copy of, and what the workspace lists, and no more", () => {
     const { moved, note, other, staleOf } = heldReads();
 
-    const items = moved({
+    const files = moved({
       tree: false,
-      items: [
+      files: [
         { id: note.id, seq: note.seq + 1 },
         { id: other.id, seq: other.seq },
       ],
@@ -74,18 +74,18 @@ describe("what an answer of what moved reads again", () => {
     });
 
     assert.deepStrictEqual(staleOf(), ["note", "page", "scopes", "titles"]);
-    assert.deepStrictEqual(items, new Set([note.id, other.id]));
+    assert.deepStrictEqual(files, new Set([note.id, other.id]));
   });
 
   it("reads again the rail's scopes for a folder that moved, and a thread for its turn or its undo", () => {
     const { moved, staleOf } = heldReads();
-    assert.deepStrictEqual(moved({ tree: true, items: [], threads: [THREAD] }), new Set());
+    assert.deepStrictEqual(moved({ tree: true, files: [], threads: [THREAD] }), new Set());
     assert.deepStrictEqual(staleOf(), ["scopes", "threads", "undoable"]);
   });
 
-  it("reads every item and every thread again when more moved than an answer names", () => {
+  it("reads every file and every thread again when more moved than an answer names", () => {
     const { moved, staleOf } = heldReads();
-    assert.strictEqual(moved({ tree: false, items: "all", threads: "all" }), null);
+    assert.strictEqual(moved({ tree: false, files: "all", threads: "all" }), null);
     assert.deepStrictEqual(staleOf(), [
       "note",
       "other",
@@ -120,7 +120,7 @@ describe("what moved, while a write waits in the workspace's queue", () => {
     const finish = queueWrite(queryClient);
     const seq = note.seq + 1;
 
-    moved({ items: [{ id: note.id, seq }], threads: [THREAD], tree: true });
+    moved({ files: [{ id: note.id, seq }], threads: [THREAD], tree: true });
     assert.deepStrictEqual(staleOf(), ["threads", "undoable"]);
     queryClient.setQueryData(keys.note, { ...note, seq });
     await finish();
@@ -133,7 +133,7 @@ describe("what moved, while a write waits in the workspace's queue", () => {
 
     moved({
       tree: true,
-      items: [
+      files: [
         { id: note.id, seq: note.seq + 1 },
         { id: other.id, seq: other.seq + 1 },
       ],

@@ -11,8 +11,8 @@ import type { WorkspaceSelection, SelectionGesture } from "./workspace-selection
 
 const ORDER = ["a", "b", "c", "d", "e", "f", "g", "h"];
 const ROWS = ORDER.map((id) => ({ id }));
-const WHOLE = { items: ROWS, total: ROWS.length };
-const PARTLY_READ = { items: ROWS, total: 8512 };
+const WHOLE = { files: ROWS, total: ROWS.length };
+const PARTLY_READ = { files: ROWS, total: 8512 };
 
 const NONE: WorkspaceSelection = {
   anchor: null,
@@ -36,14 +36,14 @@ const move = (delta: "left" | "right" | "up" | "down" | "first" | "last", extend
 const names = (s: WorkspaceSelection) => selectedIn(s.selected, WHOLE).rows.map((row) => row.id);
 
 describe("a click and its modifiers, as Finder reads them", () => {
-  it("selects one item with a click, replacing what was selected", () => {
+  it("selects one file with a click, replacing what was selected", () => {
     const s = run({ kind: "click", id: "a" }, { kind: "click", id: "c" });
     assert.deepStrictEqual(names(s), ["c"]);
     assert.strictEqual(s.anchor, "c");
     assert.strictEqual(s.focus, "c");
   });
 
-  it("adds and takes away one item with ⌘-click, keeping the rest", () => {
+  it("adds and takes away one file with ⌘-click, keeping the rest", () => {
     const s = run(
       { kind: "click", id: "a" },
       { kind: "toggle", id: "c" },
@@ -55,7 +55,7 @@ describe("a click and its modifiers, as Finder reads them", () => {
     assert.strictEqual(s.anchor, "a");
   });
 
-  it("extends from the anchor to the item with ⇧-click, in either direction", () => {
+  it("extends from the anchor to the file with ⇧-click, in either direction", () => {
     assert.deepStrictEqual(
       names(run({ kind: "click", id: "b" }, { kind: "range", order: ORDER, id: "e" })),
       ["b", "c", "d", "e"],
@@ -72,7 +72,7 @@ describe("a click and its modifiers, as Finder reads them", () => {
     assert.strictEqual(back.focus, "c");
   });
 
-  it("anchors a ⇧-click with nothing selected at the item itself", () => {
+  it("anchors a ⇧-click with nothing selected at the file itself", () => {
     assert.deepStrictEqual(names(run({ kind: "range", order: ORDER, id: "d" })), ["d"]);
   });
 });
@@ -104,7 +104,7 @@ describe("the arrows over the grid's order", () => {
     assert.strictEqual(s.focus, "f");
   });
 
-  it("starts from the first item when nothing has the focus", () => {
+  it("starts from the first file when nothing has the focus", () => {
     assert.strictEqual(run(move("right")).focus, "a");
     assert.strictEqual(run(move("last")).focus, "h");
   });
@@ -141,7 +141,7 @@ describe("select all and clear", () => {
 describe("what a verb takes of the selection", () => {
   const everything = { filter: {}, kind: null, scope: { kind: "all" } } as const;
 
-  it("is its items by id while the grid read every one of them", () => {
+  it("is its files by id while the grid read every one of them", () => {
     const all = run({ kind: "all" }, { id: "c", kind: "toggle" });
     assert.deepStrictEqual(targetOf(all.selected, WHOLE, everything), {
       ids: ["a", "b", "d", "e", "f", "g", "h"],

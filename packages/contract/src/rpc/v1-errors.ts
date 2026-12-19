@@ -3,7 +3,7 @@ import { error, oc } from "@orpc/contract";
 import { z } from "zod";
 
 import { SIGN_IN_CODE_REFUSED } from "../account/account-schema.ts";
-import { shaSchema } from "../workspace/workspace-item.ts";
+import { shaSchema } from "../workspace/workspace-file.ts";
 import { editRefusalSchema } from "../workspace/workspace-wire.ts";
 
 export const isOrpcError = (cause: unknown): cause is ORPCError<string, unknown> =>
@@ -40,7 +40,7 @@ export const BlobMismatchError = error("BAD_REQUEST", {
 });
 
 export const PayloadTooLargeError = error("PAYLOAD_TOO_LARGE", {
-  message: "This is too large to keep in one item.",
+  message: "This is too large to keep in one file.",
 });
 
 export const QuotaError = error("QUOTA", {
@@ -50,7 +50,7 @@ export const QuotaError = error("QUOTA", {
 
 export const EditRefusedError = error("UNPROCESSABLE_CONTENT", {
   data: editRefusalSchema,
-  message: "That edit doesn't match the item's text.",
+  message: "That edit doesn't match the file's text.",
 });
 
 export const AgentBudgetError = error("AGENT_BUDGET", {

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { importedFieldsSchema } from "@repo/contract/workspace/workspace-item";
-import { ITEM_FIELD_CAPS } from "@repo/contract/items/item-field-caps";
+import { importedFieldsSchema } from "@repo/contract/workspace/workspace-file";
+import { FILE_FIELD_CAPS } from "@repo/contract/files/file-field-caps";
 import { RAINDROP_EXPORT as FIXTURE } from "../test-support/raindrop-export.test-utils.ts";
 import { bookmarkFields, highlightBlocks, planBookmarks } from "./bookmark-plan.ts";
 import { parseRaindropCsv } from "./raindrop-csv.ts";
@@ -21,12 +21,12 @@ const rowsOf = (text: string) => {
 
 describe(planBookmarks.name, () => {
   const plan = planBookmarks(rowsOf(FIXTURE), NOW);
-  const byUrl = new Map(plan.items.map((item) => [item.url, item]));
+  const byUrl = new Map(plan.files.map((file) => [file.url, file]));
 
   it("folds rows of one url key into the first, uniting tags and highlights", () => {
     assert.strictEqual(plan.duplicates, 1);
-    const item = byUrl.get("https://stephango.com/file-over-app");
-    assert.partialDeepStrictEqual(item, {
+    const file = byUrl.get("https://stephango.com/file-over-app");
+    assert.partialDeepStrictEqual(file, {
       cover: "https://stephango.com/og.jpg",
       description:
         "If you want to create digital artifacts that last, they must be files you can control.",
@@ -36,8 +36,8 @@ describe(planBookmarks.name, () => {
       tags: ["philosophy", "files", "ideas", "2024", "c++"],
       title: "File over app",
     });
-    assert.strictEqual(item?.note, "For Tuesday.");
-    assert.deepStrictEqual(item?.highlights, [
+    assert.strictEqual(file?.note, "For Tuesday.");
+    assert.deepStrictEqual(file?.highlights, [
       { note: "The point.", quote: "Files last." },
       { note: "", quote: "Apps are ephemeral,\nbut files are not." },
       { note: "", quote: "A third one." },
@@ -67,8 +67,8 @@ describe(planBookmarks.name, () => {
 
   it("keeps a folder's name as Raindrop spelled it", () => {
     const rows = rowsOf('url,folder\nhttps://a.example/,"R&D: Notes/What next? [Aux]"\n');
-    const [item] = planBookmarks(rows, NOW).items;
-    assert.strictEqual(item?.folder, "R&D: Notes/What next? [Aux]");
+    const [file] = planBookmarks(rows, NOW).files;
+    assert.strictEqual(file?.folder, "R&D: Notes/What next? [Aux]");
   });
 
   it("reads created as ISO 8601 or unix seconds, and anything else as the import's moment", () => {
@@ -88,9 +88,9 @@ describe(planBookmarks.name, () => {
         throw new Error("the fixture holds no row");
       }
 
-      const { items } = planBookmarks([{ ...row, created }], NOW);
+      const { files } = planBookmarks([{ ...row, created }], NOW);
       assert.deepStrictEqual(
-        items.map((item) => item.savedMs),
+        files.map((file) => file.savedMs),
         [NOW],
       );
     });
@@ -103,9 +103,9 @@ describe(planBookmarks.name, () => {
       throw new Error("the fixture holds no row");
     }
 
-    const held = `https://example.com/${"c".repeat(ITEM_FIELD_CAPS.url - "https://example.com/".length)}`;
-    const [fits] = planBookmarks([{ ...row, cover: held }], NOW).items;
-    const [past] = planBookmarks([{ ...row, cover: `${held}c` }], NOW).items;
+    const held = `https://example.com/${"c".repeat(FILE_FIELD_CAPS.url - "https://example.com/".length)}`;
+    const [fits] = planBookmarks([{ ...row, cover: held }], NOW).files;
+    const [past] = planBookmarks([{ ...row, cover: `${held}c` }], NOW).files;
     assert.strictEqual(fits?.cover, held);
     assert.strictEqual(past?.cover, null);
   });
@@ -120,7 +120,7 @@ describe(planBookmarks.name, () => {
   });
 });
 
-const fieldsOf = (csv: string) => planBookmarks(rowsOf(csv), NOW).items.map(bookmarkFields);
+const fieldsOf = (csv: string) => planBookmarks(rowsOf(csv), NOW).files.map(bookmarkFields);
 
 describe(bookmarkFields.name, () => {
   it("makes a bookmark an unread link, pinned as of when it was saved", () => {
@@ -143,11 +143,11 @@ describe(bookmarkFields.name, () => {
 
   it("leaves an untitled bookmark for its page to name, and cuts a title to a line", () => {
     const [untitled, long] = fieldsOf(
-      `title,url\n,https://example.com/untitled\n${"t".repeat(ITEM_FIELD_CAPS.line + 1)},https://example.com/long\n`,
+      `title,url\n,https://example.com/untitled\n${"t".repeat(FILE_FIELD_CAPS.line + 1)},https://example.com/long\n`,
     );
 
     assert.partialDeepStrictEqual(untitled, { pinnedAt: null, title: "" });
-    assert.strictEqual(long?.title.length, ITEM_FIELD_CAPS.line);
+    assert.strictEqual(long?.title.length, FILE_FIELD_CAPS.line);
   });
 });
 
@@ -196,14 +196,14 @@ describe(highlightBlocks.name, () => {
   });
 
   it("keeps a highlight's words the text they are, never markdown", () => {
-    const [item] = planBookmarks(
+    const [file] = planBookmarks(
       rowsOf(
         'url,highlights\nhttps://a.example/,"Highlight: *not* [a](link) :date[2026-01-02] [[Beta]] @2026-08-22\nNote: # a note"\n',
       ),
       NOW,
-    ).items;
+    ).files;
 
-    assert.deepStrictEqual(highlightBlocks(item?.highlights ?? [], counter()), [
+    assert.deepStrictEqual(highlightBlocks(file?.highlights ?? [], counter()), [
       {
         children: [
           {

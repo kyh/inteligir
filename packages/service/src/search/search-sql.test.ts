@@ -1,24 +1,24 @@
 import { randomUUID } from "node:crypto";
 
-import type { BodyBlock } from "@repo/contract/workspace/derive-item";
-import type { WorkspaceItemFields } from "@repo/contract/workspace/workspace-item";
-import { noteFixture, paragraph } from "@repo/contract/test-support/workspace-items.test-utils";
+import type { BodyBlock } from "@repo/contract/workspace/derive-file";
+import type { WorkspaceFileFields } from "@repo/contract/workspace/workspace-file";
+import { noteFixture, paragraph } from "@repo/contract/test-support/workspace-files.test-utils";
 import { db } from "@repo/db/drizzle-client";
-import { itemSearch } from "@repo/db/workspace-schema";
+import { fileSearch } from "@repo/db/workspace-schema";
 import { dbSuite } from "@repo/db/test-database";
 import { and, eq, sql } from "drizzle-orm";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { z } from "zod";
 
-import { landItem } from "../workspace/workspace-landing.ts";
-import { readItem } from "../workspace/workspace-rows.ts";
+import { landFile } from "../workspace/workspace-landing.ts";
+import { readFile } from "../workspace/workspace-rows.ts";
 import { writeWorkspace } from "../workspace/workspace-store.ts";
 import {
   createFolder,
   makeAccount,
   personalWorkspace,
-  seedItem,
+  seedFile,
 } from "../test-support/workspace.fixture.ts";
 import { planSearchQuery } from "./search-query.ts";
 import { bodyTsqueryOf, isPrintableAscii, likeLiteral, tsqueryOf } from "./search-sql.ts";
@@ -31,9 +31,9 @@ const linesOf: (lines: readonly string[]) => BodyBlock[] = (lines: readonly stri
 const note = async (
   accountId: string,
   lines: readonly string[],
-  fields: Partial<WorkspaceItemFields> = {},
+  fields: Partial<WorkspaceFileFields> = {},
 ) => {
-  const { id } = await seedItem(accountId, {
+  const { id } = await seedFile(accountId, {
     blocks: linesOf(lines),
     fields: noteFixture({ savedAt: SAVED_AT, title: "", ...fields }),
   });
@@ -175,7 +175,7 @@ dbSuite("a search in Postgres", () => {
     assert.strictEqual(found.hits[0]?.snippet, "Roadmap");
   });
 
-  it("finds an item in Deleted only from Deleted, by its words alone", async () => {
+  it("finds an file in Deleted only from Deleted, by its words alone", async () => {
     const { accountId, workspace } = await personalWorkspace();
     const gone = await note(accountId, ["A fox long gone."], { deletedAt: SAVED_AT + 5 });
     const kept = await note(accountId, ["The fox naps in the sun."]);
@@ -183,10 +183,10 @@ dbSuite("a search in Postgres", () => {
 
     const live = await workspace.listing.page({ limit: 10, scope: { kind: "all" }, words: "fox" });
     assert.deepStrictEqual(
-      live.items.map(({ id }) => id),
+      live.files.map(({ id }) => id),
       [kept],
     );
-    assert.strictEqual(live.items[0]?.snippet, "The fox naps in the sun.");
+    assert.strictEqual(live.files[0]?.snippet, "The fox naps in the sun.");
 
     const deleted = await workspace.listing.page({
       limit: 10,
@@ -195,21 +195,21 @@ dbSuite("a search in Postgres", () => {
     });
 
     assert.deepStrictEqual(
-      deleted.items.map(({ id }) => id),
+      deleted.files.map(({ id }) => id),
       [gone],
     );
-    assert.strictEqual(deleted.items[0]?.snippet, "A fox long gone.");
+    assert.strictEqual(deleted.files[0]?.snippet, "A fox long gone.");
     assert.partialDeepStrictEqual(
       await workspace.listing.page({ limit: 10, scope: { kind: "all" }, words: "aps" }),
-      { items: [{ id: kept, snippet: "The fox naps in the sun." }] },
+      { files: [{ id: kept, snippet: "The fox naps in the sun." }] },
     );
     assert.partialDeepStrictEqual(
       await workspace.listing.page({ limit: 10, scope: { kind: "deleted" }, words: "ong" }),
-      { items: [], total: 0 },
+      { files: [], total: 0 },
     );
   });
 
-  it("cuts a passage from what an item's fields say when its body holds no match", async () => {
+  it("cuts a passage from what an file's fields say when its body holds no match", async () => {
     const { accountId, workspace } = await personalWorkspace();
     const described = await note(accountId, ["Nothing here."], { description: "gardening" });
     const found = await workspace.search({ query: "garden" });
@@ -224,9 +224,9 @@ dbSuite("a search in Postgres", () => {
 
     const typed = await note(accountId, ["Weeding the gardens today."]);
     await db
-      .update(itemSearch)
+      .update(fileSearch)
       .set({ text: "A gardening line the body's words never held." })
-      .where(and(eq(itemSearch.accountId, accountId), eq(itemSearch.itemId, titled)));
+      .where(and(eq(fileSearch.accountId, accountId), eq(fileSearch.fileId, titled)));
     const found = await workspace.search({ query: "gard" });
     assert.deepStrictEqual(
       new Map(found.hits.map((hit) => [hit.id, hit.snippet])),
@@ -237,7 +237,7 @@ dbSuite("a search in Postgres", () => {
     );
   });
 
-  it("names at most its candidates for a literal passage more items hold", async () => {
+  it("names at most its candidates for a literal passage more files hold", async () => {
     const { accountId, workspace } = await personalWorkspace();
 
     for (let n = 0; n < 230; n += 1) {
@@ -261,7 +261,7 @@ dbSuite("a search in Postgres", () => {
     assert.strictEqual(named.size, 200);
   });
 
-  it("keeps an item's search row through a pin, a move and Deleted and back, and writes it again for a new name, tag, alias or note", async () => {
+  it("keeps an file's search row through a pin, a move and Deleted and back, and writes it again for a new name, tag, alias or note", async () => {
     const { accountId, workspace } = await personalWorkspace();
     const id = await note(accountId, ["Quarterly planning."], { title: "Roadmap" });
 
@@ -274,42 +274,42 @@ dbSuite("a search in Postgres", () => {
     const rowVersion = async () => {
       const [row] = await db
         .select({ version: sql<string>`xmin::text` })
-        .from(itemSearch)
-        .where(and(eq(itemSearch.accountId, accountId), eq(itemSearch.itemId, id)));
+        .from(fileSearch)
+        .where(and(eq(fileSearch.accountId, accountId), eq(fileSearch.fileId, id)));
 
       return row?.version;
     };
 
     const written = await rowVersion();
     const parentId = await createFolder(workspace, "Shelf");
-    await workspace.items.organize({ ids: [id], pinned: true });
-    await workspace.items.organize({ ids: [id], parent: { id: parentId } });
-    await workspace.items.delete({ ids: [id] });
+    await workspace.files.organize({ ids: [id], pinned: true });
+    await workspace.files.organize({ ids: [id], parent: { id: parentId } });
+    await workspace.files.delete({ ids: [id] });
     assert.deepStrictEqual(await found("planning"), []);
-    await workspace.items.restore({ ids: [id] });
+    await workspace.files.restore({ ids: [id] });
     assert.deepStrictEqual(await found("planning"), [[id, "Quarterly planning."]]);
     assert.strictEqual(await rowVersion(), written);
 
-    await workspace.items.organize({ ids: [id], title: "Strategy" });
+    await workspace.files.organize({ ids: [id], title: "Strategy" });
     assert.deepStrictEqual(await found("strategy"), [[id, "Strategy"]]);
     assert.deepStrictEqual(await found("roadmap"), []);
     await writeWorkspace(
       { accountId, actor: { kind: "person" } },
       { answer: z.unknown(), opId: undefined },
       async (scope) => {
-        const before = await readItem(scope.tx, accountId, id);
+        const before = await readFile(scope.tx, accountId, id);
 
         if (before === null) {
-          throw new Error("the item is gone");
+          throw new Error("the file is gone");
         }
 
         const fields = { ...before.fields, aliases: ["Northstar"] };
 
-        return await landItem(scope, { before, body: null, fields, itemId: id });
+        return await landFile(scope, { before, body: null, fields, fileId: id });
       },
     );
     assert.deepStrictEqual(await found("northstar"), [[id, "Strategy"]]);
-    await workspace.items.edit({
+    await workspace.files.edit({
       edits: [{ newText: "Annual budget.", oldText: "Quarterly planning." }],
       id,
     });
@@ -318,12 +318,12 @@ dbSuite("a search in Postgres", () => {
     assert.notStrictEqual(await rowVersion(), written);
   });
 
-  it("answers no other account's items", async () => {
+  it("answers no other account's files", async () => {
     const { accountId, workspace } = await personalWorkspace();
     const mine = await note(accountId, ["A shared word: quokka."]);
     const other = await makeAccount();
     await note(other, ["A shared word: quokka."]);
-    await seedItem(other, { fields: noteFixture({ title: "quokka" }), id: randomUUID() });
+    await seedFile(other, { fields: noteFixture({ title: "quokka" }), id: randomUUID() });
     const found = await workspace.search({ query: "quokka" });
     assert.deepStrictEqual(
       found.hits.map(({ id }) => id),

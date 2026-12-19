@@ -70,9 +70,9 @@ saves once you're back.
 ## Bring it in, take it out
 
 A zip of markdown notes comes in with its folders, Raindrop bookmarks come
-in from a backup with their collections as folders and their tags as a property. Export the workspace at any time: every item as a
+in from a backup with their collections as folders and their tags as a property. Export the workspace at any time: every file as a
 markdown file in its folders, with its fields and files, in a zip that imports back as the
-same items.
+same files.
 
 ## An account is required
 
@@ -103,8 +103,8 @@ think for a living (writers, researchers, analysts, operators, founders), not fo
   its notes by status, and a note is built from rich blocks, with no seats, roles, permissions or
   admin panels to manage.
 - **Yours to take out.** Every note is markdown underneath, and Export the workspace writes every
-  item as a markdown file in its folders, which Import reads back as the same items.
-- **Saving is part of writing.** A saved page is an item beside your notes, readable as its
+  file as a markdown file in its folders, which Import reads back as the same files.
+- **Saving is part of writing.** A saved page is an file beside your notes, readable as its
   article and linkable from any note. Saving is instant and free: the extension reads the page you
   save from it when it can, our cloud reads it otherwise, and neither calls a model.
 - **The agent is built in.** It runs in our cloud on our account with Anthropic, so you need no plan

@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
 import { base64FromBytes } from "@repo/contract/bytes";
-import type { BodyBlock } from "@repo/contract/workspace/derive-item";
+import type { BodyBlock } from "@repo/contract/workspace/derive-file";
 import { createFakeCell } from "@repo/contract/test-support/fake-cell.test-utils";
 import type { FakeCell } from "@repo/contract/test-support/fake-cell.test-utils";
-import { paragraph } from "@repo/contract/test-support/workspace-items.test-utils";
+import { paragraph } from "@repo/contract/test-support/workspace-files.test-utils";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { z } from "zod";
@@ -63,10 +63,10 @@ const pageOver = async (cell: FakeCell, { changedBytes = false } = {}) => {
   const opened: string[] = [];
 
   const actions = noteActions({
-    itemId: NOTE,
+    fileId: NOTE,
     workspace: session.workspace,
-    openItem: (itemId) => {
-      opened.push(itemId);
+    openFile: (fileId) => {
+      opened.push(fileId);
     },
     queryClient: runtime.queryClient,
   });
@@ -75,7 +75,7 @@ const pageOver = async (cell: FakeCell, { changedBytes = false } = {}) => {
 };
 
 const noteFiled = async (cell: FakeCell, parentId: string | null) => {
-  await cell.device("mac").client.workspace.items.create({
+  await cell.device("mac").client.workspace.files.create({
     blocks: [{ block: paragraph("p1", "first"), section: "note" }],
     parentId,
     id: NOTE,
@@ -86,28 +86,28 @@ const noteFiled = async (cell: FakeCell, parentId: string | null) => {
 };
 
 describe("the note page's actions, as the page receives them", () => {
-  it("answers an item's blocks, and none for an item the workspace holds none of", async () => {
+  it("answers an file's blocks, and none for an file the workspace holds none of", async () => {
     const cell = createFakeCell();
     await noteFiled(cell, null);
     const { actions } = await pageOver(cell);
 
-    assert.deepStrictEqual(await overTheWire(actions.readItem(NOTE)), [paragraph("p1", "first")]);
-    assert.strictEqual(await overTheWire(actions.readItem(OTHER)), null);
+    assert.deepStrictEqual(await overTheWire(actions.readFile(NOTE)), [paragraph("p1", "first")]);
+    assert.strictEqual(await overTheWire(actions.readFile(OTHER)), null);
   });
 
   it("answers the blocks it last read while there is no connection, and refuses one it never read", async () => {
     const cell = createFakeCell();
     await noteFiled(cell, null);
     const { actions, network } = await pageOver(cell);
-    await actions.readItem(NOTE);
+    await actions.readFile(NOTE);
     await actions.linkTargets();
     network.setOffline(true);
 
-    assert.deepStrictEqual(await overTheWire(actions.readItem(NOTE)), [paragraph("p1", "first")]);
+    assert.deepStrictEqual(await overTheWire(actions.readFile(NOTE)), [paragraph("p1", "first")]);
     assert.deepStrictEqual(await overTheWire(actions.linkTargets()), [
       { id: NOTE, title: "Plans" },
     ]);
-    await assert.rejects(actions.readItem(OTHER), Error);
+    await assert.rejects(actions.readFile(OTHER), Error);
   });
 
   it("reads the open note whole and saves it over the version read, a stale save refused", async () => {
@@ -154,7 +154,7 @@ describe("the note page's actions, as the page receives them", () => {
     );
   });
 
-  it("names every item a link can, by its id and the title it goes by", async () => {
+  it("names every file a link can, by its id and the title it goes by", async () => {
     const cell = createFakeCell();
     await noteFiled(cell, null);
     const { actions } = await pageOver(cell);
@@ -174,7 +174,7 @@ describe("the note page's actions, as the page receives them", () => {
     assert.deepStrictEqual(kept, { sha: sha256(PICTURE) });
     assert.deepStrictEqual(cell.uploads, [sha256(PICTURE)]);
     network.setOffline(true);
-    assert.deepStrictEqual(await overTheWire(actions.readFile(sha256(PICTURE))), file);
+    assert.deepStrictEqual(await overTheWire(actions.readBlob(sha256(PICTURE))), file);
   });
 
   it("reads a file another device sent once, and answers none for one nobody holds", async () => {
@@ -184,8 +184,8 @@ describe("the note page's actions, as the page receives them", () => {
     await mac.actions.keepBlob(file);
     const { actions } = await pageOver(cell);
 
-    assert.deepStrictEqual(await overTheWire(actions.readFile(sha256(PICTURE))), file);
-    assert.strictEqual(await overTheWire(actions.readFile(sha256(Uint8Array.of(9)))), null);
+    assert.deepStrictEqual(await overTheWire(actions.readBlob(sha256(PICTURE))), file);
+    assert.strictEqual(await overTheWire(actions.readBlob(sha256(Uint8Array.of(9)))), null);
   });
 
   it("refuses a file the cloud did not take with the words why", async () => {
@@ -202,7 +202,7 @@ describe("the note page's actions, as the page receives them", () => {
     await assert.rejects(offline.actions.keepBlob(file), new Error("the file was not sent: wait"));
   });
 
-  it("makes a note the editor moves out in the open item's folder, and answers its id", async () => {
+  it("makes a note the editor moves out in the open file's folder, and answers its id", async () => {
     const cell = createFakeCell();
     const parentId = cell.seed.folder("Work");
     await noteFiled(cell, parentId);
@@ -212,16 +212,16 @@ describe("the note page's actions, as the page receives them", () => {
       actions.createNote({ blocks: [paragraph("m1", "moved")], title: "Moved" }),
     );
 
-    const note = cell.item(z.string().parse(made));
+    const note = cell.file(z.string().parse(made));
     assert.strictEqual(note?.fields.parentId, parentId);
     assert.strictEqual(note?.fields.title, "Moved");
     assert.deepStrictEqual(note?.blocks, [{ block: paragraph("m1", "moved"), section: "note" }]);
   });
 
-  it("opens a followed link's item on the stack", async () => {
+  it("opens a followed link's file on the stack", async () => {
     const { actions, opened } = await pageOver(createFakeCell());
 
-    actions.openItem(OTHER);
+    actions.openFile(OTHER);
     assert.deepStrictEqual(opened, [OTHER]);
   });
 });

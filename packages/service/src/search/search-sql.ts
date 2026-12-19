@@ -1,7 +1,7 @@
-import { deriveItem } from "@repo/contract/workspace/derive-item";
-import type { WorkspaceItemFields } from "@repo/contract/workspace/workspace-item";
+import { deriveFile } from "@repo/contract/workspace/derive-file";
+import type { WorkspaceFileFields } from "@repo/contract/workspace/workspace-file";
 import type { DbExecutor } from "@repo/db/drizzle-client";
-import { item, itemBody, itemSearch } from "@repo/db/workspace-schema";
+import { file, fileBody, fileSearch } from "@repo/db/workspace-schema";
 import { findTextOffsets } from "@repo/editor/headless/knowledge/text-matches";
 import { and, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 
@@ -41,14 +41,14 @@ export const isPrintableAscii = (needle: string) => PRINTABLE_ASCII.test(needle)
 export const likeLiteral = (text: string) => text.replaceAll(/[\\%_]/gu, "\\$&");
 
 const holding = (needle: string) =>
-  sql`lower(${itemSearch.text}) like ${`%${likeLiteral(needle.toLowerCase())}%`} escape '\\'`;
+  sql`lower(${fileSearch.text}) like ${`%${likeLiteral(needle.toLowerCase())}%`} escape '\\'`;
 
-const itemOfSearchRow = and(
-  eq(item.accountId, itemSearch.accountId),
-  eq(item.id, itemSearch.itemId),
+const fileOfSearchRow = and(
+  eq(file.accountId, fileSearch.accountId),
+  eq(file.id, fileSearch.fileId),
 );
 
-const idOrder = sql`${itemSearch.itemId} collate "C"`;
+const idOrder = sql`${fileSearch.fileId} collate "C"`;
 
 interface Ranked {
   readonly ids: readonly string[];
@@ -60,17 +60,17 @@ const rankedHits = async (db: DbExecutor, accountId: string, query: string, side
     const tsquery = sql`${tsqueryOf(plan)}::tsquery`;
 
     const rows = await db
-      .select({ id: itemSearch.itemId })
-      .from(itemSearch)
-      .innerJoin(item, itemOfSearchRow)
+      .select({ id: fileSearch.fileId })
+      .from(fileSearch)
+      .innerJoin(file, fileOfSearchRow)
       .where(
         and(
-          eq(itemSearch.accountId, accountId),
-          sql`${itemSearch.vec} @@ ${tsquery}`,
-          side === "deleted" ? isNotNull(item.deletedAt) : isNull(item.deletedAt),
+          eq(fileSearch.accountId, accountId),
+          sql`${fileSearch.vec} @@ ${tsquery}`,
+          side === "deleted" ? isNotNull(file.deletedAt) : isNull(file.deletedAt),
         ),
       )
-      .orderBy(desc(sql`ts_rank(${itemSearch.vec}, ${tsquery}, 1)`), idOrder)
+      .orderBy(desc(sql`ts_rank(${fileSearch.vec}, ${tsquery}, 1)`), idOrder)
       .limit(SEARCH_CANDIDATES);
 
     if (rows.length > 0) {
@@ -88,13 +88,13 @@ const literalMatches = async (
   after: string | null,
 ) => {
   const rows = await db
-    .select({ id: itemSearch.itemId })
-    .from(itemSearch)
-    .innerJoin(item, itemOfSearchRow)
+    .select({ id: fileSearch.fileId })
+    .from(fileSearch)
+    .innerJoin(file, fileOfSearchRow)
     .where(
       and(
-        eq(itemSearch.accountId, accountId),
-        isNull(item.deletedAt),
+        eq(fileSearch.accountId, accountId),
+        isNull(file.deletedAt),
         holding(needle),
         after === null ? undefined : sql`${idOrder} > ${after}`,
       ),
@@ -107,7 +107,7 @@ const literalMatches = async (
 
 interface ShownHit {
   readonly id: string;
-  readonly fields: WorkspaceItemFields;
+  readonly fields: WorkspaceFileFields;
 }
 
 export interface SearchHits {
@@ -122,15 +122,15 @@ const literalPassages = async (
   needle: string,
 ) => {
   const folded = needle.toLowerCase();
-  const start = sql`greatest(strpos(lower(${itemSearch.text}), ${folded}) - ${LITERAL_PASSAGE_REACH}, 1)`;
+  const start = sql`greatest(strpos(lower(${fileSearch.text}), ${folded}) - ${LITERAL_PASSAGE_REACH}, 1)`;
 
   const rows = await db
     .select({
-      id: itemSearch.itemId,
-      text: sql<string>`substr(${itemSearch.text}, ${start}, ${2 * LITERAL_PASSAGE_REACH + folded.length})`,
+      id: fileSearch.fileId,
+      text: sql<string>`substr(${fileSearch.text}, ${start}, ${2 * LITERAL_PASSAGE_REACH + folded.length})`,
     })
-    .from(itemSearch)
-    .where(and(eq(itemSearch.accountId, accountId), inArray(itemSearch.itemId, [...ids])));
+    .from(fileSearch)
+    .where(and(eq(fileSearch.accountId, accountId), inArray(fileSearch.fileId, [...ids])));
 
   const passages = new Map<string, string>();
 
@@ -155,26 +155,26 @@ const rankedPassages = async (
   shown: readonly ShownHit[],
   terms: readonly SearchQueryTerm[],
 ) => {
-  const inBody = sql`${itemSearch.vec} @@ ${bodyTsqueryOf(terms)}::tsquery`;
+  const inBody = sql`${fileSearch.vec} @@ ${bodyTsqueryOf(terms)}::tsquery`;
 
   const rows = await db
     .select({
-      digest: itemBody.digest,
-      id: itemSearch.itemId,
+      digest: fileBody.digest,
+      id: fileSearch.fileId,
       text: sql<
         string | null
-      >`case when ${inBody} then left(${itemSearch.text}, ${PASSAGE_SCAN_CHARS}) end`,
+      >`case when ${inBody} then left(${fileSearch.text}, ${PASSAGE_SCAN_CHARS}) end`,
     })
-    .from(itemSearch)
+    .from(fileSearch)
     .leftJoin(
-      itemBody,
-      and(eq(itemBody.accountId, itemSearch.accountId), eq(itemBody.itemId, itemSearch.itemId)),
+      fileBody,
+      and(eq(fileBody.accountId, fileSearch.accountId), eq(fileBody.fileId, fileSearch.fileId)),
     )
     .where(
       and(
-        eq(itemSearch.accountId, accountId),
+        eq(fileSearch.accountId, accountId),
         inArray(
-          itemSearch.itemId,
+          fileSearch.fileId,
           shown.map(({ id }) => id),
         ),
       ),
@@ -188,7 +188,7 @@ const rankedPassages = async (
     const fields = fieldsOf.get(row.id);
 
     const meta =
-      fields === undefined || row.digest === null ? "" : deriveItem(fields, row.digest).search.meta;
+      fields === undefined || row.digest === null ? "" : deriveFile(fields, row.digest).search.meta;
 
     const passage = (row.text === null ? null : passageIn(row.text, find)) ?? passageIn(meta, find);
 

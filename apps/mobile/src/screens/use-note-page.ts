@@ -2,11 +2,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useOnline } from "#/ui/needs-connection.ts";
 import { useWorkspace } from "#/runtime/workspace-hooks.ts";
-import { openItem } from "#/lib/routes.ts";
+import { openFile } from "#/lib/routes.ts";
 import { noteActions } from "./note-actions.ts";
 import { notePageLife } from "../editor/note-page-life.ts";
 import type { NotePageLifeStore } from "../editor/note-page-life.ts";
-import type { MovedItems, PageProps } from "../editor/page/page-host.ts";
+import type { MovedFiles, PageProps } from "../editor/page/page-host.ts";
 import type { UnsentNote } from "@repo/contract/workspace/unsent-note";
 
 interface NotePage {
@@ -22,13 +22,15 @@ export interface NotePageOptions {
   readonly deep: boolean;
 }
 
-export const useNotePage = (itemId: string, { deep, focus }: NotePageOptions) => {
+export const useNotePage = (fileId: string, { deep, focus }: NotePageOptions) => {
   const workspace = useWorkspace();
   const queryClient = useQueryClient();
+
   // oxlint-disable-next-line react/hook-use-state -- a per-mount constant: React's lazy initializer, no setter exists
-  const [actions] = useState(() => noteActions({ itemId, workspace, openItem, queryClient }));
+  const [actions] = useState(() => noteActions({ fileId, workspace, openFile, queryClient }));
+
   const offline = !useOnline();
-  const [moved, setMoved] = useState<MovedItems>({ ids: [], seq: 0 });
+  const [moved, setMoved] = useState<MovedFiles>({ ids: [], seq: 0 });
   const keeping = useRef<Promise<unknown>>(Promise.resolve());
   const [kept, setKept] = useState<{ readonly note: UnsentNote | null } | null>(null);
 
@@ -36,7 +38,7 @@ export const useNotePage = (itemId: string, { deep, focus }: NotePageOptions) =>
     let current = true;
 
     void (async () => {
-      const [read] = await Promise.allSettled([workspace.unsent.read(itemId)]);
+      const [read] = await Promise.allSettled([workspace.unsent.read(fileId)]);
 
       if (current) {
         setKept({ note: read.status === "fulfilled" ? read.value : null });
@@ -46,11 +48,11 @@ export const useNotePage = (itemId: string, { deep, focus }: NotePageOptions) =>
     return () => {
       current = false;
     };
-  }, [workspace, itemId]);
+  }, [workspace, fileId]);
 
   useEffect(
     () =>
-      workspace.onItems((ids) => {
+      workspace.onFiles((ids) => {
         setMoved((before) => ({ ids: ids === null ? null : [...ids], seq: before.seq + 1 }));
       }),
     [workspace],
@@ -68,7 +70,7 @@ export const useNotePage = (itemId: string, { deep, focus }: NotePageOptions) =>
   }, [life, offline]);
 
   const keepUnsent: PageProps["keepUnsent"] = async (id, note) => {
-    if (id === itemId) {
+    if (id === fileId) {
       setKept({ note });
     }
 
@@ -89,7 +91,7 @@ export const useNotePage = (itemId: string, { deep, focus }: NotePageOptions) =>
     props: {
       ...actions,
       focus: focusOwed,
-      itemId,
+      fileId,
       keepUnsent,
       moved,
       noteState: life.report,

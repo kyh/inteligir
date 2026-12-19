@@ -1,9 +1,9 @@
-import { cleanUrl, isWebUrl, urlKey } from "@repo/contract/items/item-url";
-import { importedFields, noteFields, stubFields } from "@repo/contract/workspace/item-makes";
-import { ITEM_FIELD_CAPS } from "@repo/contract/items/item-field-caps";
-import type { WorkspaceItemFields } from "@repo/contract/workspace/workspace-item";
+import { cleanUrl, isWebUrl, urlKey } from "@repo/contract/files/file-url";
+import { importedFields, noteFields, stubFields } from "@repo/contract/workspace/file-makes";
+import { FILE_FIELD_CAPS } from "@repo/contract/files/file-field-caps";
+import type { WorkspaceFileFields } from "@repo/contract/workspace/workspace-file";
 import type { WorkspaceBlock } from "@repo/contract/workspace/workspace-nodes";
-import { parseItemTime } from "@repo/editor/headless/items/item-time";
+import { parseFileTime } from "@repo/editor/headless/files/file-time";
 
 export interface BookmarkHighlight {
   readonly note: string;
@@ -50,7 +50,7 @@ export interface PlannedBookmark {
 }
 
 interface ImportPlan {
-  items: PlannedBookmark[];
+  files: PlannedBookmark[];
   duplicates: number;
 }
 
@@ -64,7 +64,7 @@ const sameTag = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 const addTags = (into: string[], raw: readonly string[]) => {
   for (const each of raw) {
-    const name = each.trim().replace(/^#+/u, "").trim().slice(0, ITEM_FIELD_CAPS.line);
+    const name = each.trim().replace(/^#+/u, "").trim().slice(0, FILE_FIELD_CAPS.line);
 
     if (name !== "" && !into.some((held) => sameTag(held, name))) {
       into.push(name);
@@ -75,7 +75,7 @@ const addTags = (into: string[], raw: readonly string[]) => {
 };
 
 const tagProperties = (tags: readonly string[]) => {
-  const properties: WorkspaceItemFields["properties"] =
+  const properties: WorkspaceFileFields["properties"] =
     tags.length === 0 ? {} : { [TAGS_PROPERTY]: [...tags] };
 
   return properties;
@@ -89,7 +89,7 @@ export const folderOf = (segments: readonly string[]) =>
 const readCreated = (created: string) =>
   /^\d+(?:\.\d+)?$/u.test(created)
     ? Math.trunc(Number(created) * MS_PER_SECOND)
-    : parseItemTime(created);
+    : parseFileTime(created);
 
 const savedMsOf = (created: string | null, now: number) => {
   const read = created === null ? null : readCreated(created);
@@ -158,7 +158,7 @@ export const planBookmarks = (rows: readonly BookmarkRow[], now: number) => {
 
     byKey.set(key, {
       cover:
-        row.cover !== null && row.cover.length <= ITEM_FIELD_CAPS.url && isWebUrl(row.cover)
+        row.cover !== null && row.cover.length <= FILE_FIELD_CAPS.url && isWebUrl(row.cover)
           ? row.cover
           : null,
       description: oneLine(row.excerpt),
@@ -173,7 +173,7 @@ export const planBookmarks = (rows: readonly BookmarkRow[], now: number) => {
     });
   }
 
-  return { duplicates, items: [...byKey.values()] } satisfies ImportPlan;
+  return { duplicates, files: [...byKey.values()] } satisfies ImportPlan;
 };
 
 export const noteRowFields = (note: NoteRow, now: number) =>
@@ -181,20 +181,20 @@ export const noteRowFields = (note: NoteRow, now: number) =>
     ...noteFields({
       parentId: null,
       savedAt: savedMsOf(note.created, now),
-      title: note.title.trim().slice(0, ITEM_FIELD_CAPS.line),
+      title: note.title.trim().slice(0, FILE_FIELD_CAPS.line),
     }),
     properties: tagProperties(addTags([], note.tags)),
   });
 
-export const bookmarkFields = (item: PlannedBookmark) =>
+export const bookmarkFields = (file: PlannedBookmark) =>
   importedFields({
     ...stubFields({
       parentId: null,
-      savedAt: item.savedMs,
-      title: item.title?.slice(0, ITEM_FIELD_CAPS.line),
-      url: item.url,
+      savedAt: file.savedMs,
+      title: file.title?.slice(0, FILE_FIELD_CAPS.line),
+      url: file.url,
     }),
-    description: item.description,
-    pinnedAt: item.pinned ? item.savedMs : null,
-    properties: tagProperties(item.tags),
+    description: file.description,
+    pinnedAt: file.pinned ? file.savedMs : null,
+    properties: tagProperties(file.tags),
   });

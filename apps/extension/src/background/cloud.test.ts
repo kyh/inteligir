@@ -126,7 +126,7 @@ describe("the extension's calls to its cloud", () => {
       .saveLink({ id: "x", opId: "y", url: "https://example.test" })
       .catch(() => null);
     const [call] = asked;
-    assert.strictEqual(new URL(call?.url ?? "").pathname, "/v1/rpc/workspace/items/saveLink");
+    assert.strictEqual(new URL(call?.url ?? "").pathname, "/v1/rpc/workspace/files/saveLink");
     assert.strictEqual(call?.headers.get("authorization"), `Bearer ${SESSION.bearer}`);
     assert.strictEqual(call?.headers.get("x-inteligir-build"), "0.6.0+extension");
   });

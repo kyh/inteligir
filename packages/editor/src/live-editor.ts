@@ -3,26 +3,26 @@ import type { SlateEditor } from "platejs";
 const editors = new Map<string, SlateEditor>();
 const waiting = new Map<string, Set<(editor: SlateEditor) => void>>();
 
-export const registerLiveEditor = (itemId: string, editor: SlateEditor) => {
-  editors.set(itemId, editor);
+export const registerLiveEditor = (fileId: string, editor: SlateEditor) => {
+  editors.set(fileId, editor);
 
-  for (const run of waiting.get(itemId) ?? []) {
+  for (const run of waiting.get(fileId) ?? []) {
     run(editor);
   }
 
-  waiting.delete(itemId);
+  waiting.delete(fileId);
 
   return (() => {
-    if (editors.get(itemId) === editor) {
-      editors.delete(itemId);
+    if (editors.get(fileId) === editor) {
+      editors.delete(fileId);
     }
   }) satisfies () => void;
 };
 
-export const getLiveEditor = (itemId: string) => editors.get(itemId) ?? null;
+export const getLiveEditor = (fileId: string) => editors.get(fileId) ?? null;
 
-export const onLiveEditor = (itemId: string, run: (editor: SlateEditor) => void) => {
-  const editor = editors.get(itemId);
+export const onLiveEditor = (fileId: string, run: (editor: SlateEditor) => void) => {
+  const editor = editors.get(fileId);
 
   if (editor !== undefined) {
     run(editor);
@@ -30,15 +30,15 @@ export const onLiveEditor = (itemId: string, run: (editor: SlateEditor) => void)
     return () => null;
   }
 
-  const runs = waiting.get(itemId) ?? new Set();
+  const runs = waiting.get(fileId) ?? new Set();
   runs.add(run);
-  waiting.set(itemId, runs);
+  waiting.set(fileId, runs);
 
   return (() => {
     runs.delete(run);
 
-    if (runs.size === 0 && waiting.get(itemId) === runs) {
-      waiting.delete(itemId);
+    if (runs.size === 0 && waiting.get(fileId) === runs) {
+      waiting.delete(fileId);
     }
   }) satisfies () => void;
 };

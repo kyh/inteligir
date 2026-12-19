@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import type { ItemKind } from "../items/item-kind.ts";
+import type { FileKind } from "../files/file-kind.ts";
 import { organized, parentRefusal } from "./cell-rules.ts";
 import type { ParentReader } from "./cell-rules.ts";
-import { noteFixture } from "../test-support/workspace-items.test-utils.ts";
+import { noteFixture } from "../test-support/workspace-files.test-utils.ts";
 
 const TOP = "01890a5d-ac96-774b-bcce-b302099a8001";
 const UNDER = "01890a5d-ac96-774b-bcce-b302099a8002";
@@ -13,7 +13,7 @@ const NEW = "01890a5d-ac96-774b-bcce-b302099a8004";
 const LIST = "01890a5d-ac96-774b-bcce-b302099a8005";
 const NOTE = "01890a5d-ac96-774b-bcce-b302099a8006";
 
-const node = (kind: ItemKind, parentId: string | null, deletedAt: number | null = null) => ({
+const node = (kind: FileKind, parentId: string | null, deletedAt: number | null = null) => ({
   deletedAt,
   kind,
   parentId,
@@ -27,10 +27,10 @@ const held = new Map([
   [NOTE, node("note", LIST)],
 ]);
 
-const reader: ParentReader = { item: (id) => held.get(id) ?? null };
+const reader: ParentReader = { file: (id) => held.get(id) ?? null };
 
-describe("a parent an item is filed under", () => {
-  it("takes the root and any live parent that holds the item's kind", () => {
+describe("a parent an file is filed under", () => {
+  it("takes the root and any live parent that holds the file's kind", () => {
     assert.strictEqual(parentRefusal(reader, { id: NEW, kind: "link" }, null), null);
     assert.strictEqual(parentRefusal(reader, { id: NEW, kind: "note" }, LIST), null);
     assert.strictEqual(parentRefusal(reader, { id: NEW, kind: "link" }, NOTE), null);

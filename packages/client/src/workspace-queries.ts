@@ -1,7 +1,7 @@
 import { skipToken } from "@tanstack/query-core";
 
 import type {
-  listedItemSchema,
+  listedFileSchema,
   listingPageInputSchema,
 } from "@repo/contract/workspace/workspace-wire";
 import type { z } from "zod";
@@ -12,7 +12,7 @@ import type { V1Client } from "@repo/contract/rpc/v1-contract";
 import type { V1Queries } from "./workspace-cache.ts";
 import { threadStream } from "./thread-stream.ts";
 
-export type ListedItem = z.infer<typeof listedItemSchema>;
+export type ListedFile = z.infer<typeof listedFileSchema>;
 
 export type ListingQuery = Omit<z.input<typeof listingPageInputSchema>, "cursor" | "limit">;
 
@@ -45,14 +45,14 @@ export const workspaceQueries = ({
       },
     }),
 
-  body: (id: string) => orpc.workspace.items.get.queryOptions({ input: { id } }),
+  body: (id: string) => orpc.workspace.files.get.queryOptions({ input: { id } }),
 
   children: (parentId: string | null) =>
     orpc.workspace.listing.children.queryOptions({ input: { parentId } }),
 
-  item: (id: string) => orpc.workspace.items.row.queryOptions({ input: { id } }),
+  file: (id: string) => orpc.workspace.files.row.queryOptions({ input: { id } }),
 
-  related: (id: string) => orpc.workspace.items.related.queryOptions({ input: { id } }),
+  related: (id: string) => orpc.workspace.files.related.queryOptions({ input: { id } }),
 
   listing: (query: ListingQuery & { readonly limit?: number }) =>
     orpc.workspace.listing.page.infiniteOptions({
@@ -71,7 +71,7 @@ export const workspaceQueries = ({
   search: (words: string) =>
     orpc.workspace.listing.page.queryOptions({
       input: words === "" ? skipToken : { limit: SEARCH_LIMIT, scope: { kind: "all" }, words },
-      placeholderData: (previous) => (previous?.items.length === 0 ? undefined : previous),
+      placeholderData: (previous) => (previous?.files.length === 0 ? undefined : previous),
     }),
 
   titles: () => orpc.workspace.listing.titles.queryOptions(),

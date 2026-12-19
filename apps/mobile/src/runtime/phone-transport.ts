@@ -3,8 +3,8 @@ import type { ClientBuild } from "@repo/contract/client-build";
 import { PHONE_ORIGIN } from "@repo/contract/origin";
 import type { V1Transport } from "@repo/contract/rpc/call-outcome";
 import { V1_BLOBS_PATH } from "@repo/contract/workspace/workspace-blobs";
-import { keptFileType } from "@repo/contract/items/item-kind";
-import type { HeldFile } from "../files/file-cache.ts";
+import { keptFileType } from "@repo/contract/files/file-kind";
+import type { HeldBlob } from "../blobs/blob-cache.ts";
 
 export const phoneTransport = (args: {
   readonly origin: string;
@@ -55,5 +55,5 @@ export const downloadBlob = async (
   return {
     bytes,
     mime: keptFileType(response.headers.get("content-type") ?? ""),
-  } satisfies HeldFile | null;
+  } satisfies HeldBlob | null;
 };

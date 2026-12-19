@@ -108,12 +108,12 @@ describe("result formatting", () => {
   });
 });
 
-describe("what an item's pills show", () => {
+describe("what an file's pills show", () => {
   it("is each formula's value", () => {
     assert.deepStrictEqual(displaysOf([{ source: "2+2" }, { source: "1000*12" }]), ["4", "12,000"]);
   });
 
-  it("reads another pill by its name, wherever in the item it stands", () => {
+  it("reads another pill by its name, wherever in the file it stands", () => {
     assert.deepStrictEqual(
       displaysOf([
         { name: "total", source: "price*qty" },

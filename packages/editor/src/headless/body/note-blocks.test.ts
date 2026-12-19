@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import { createSlateEditor } from "platejs";
 import type { TElement } from "platejs";
 
-import type { BodyBlock } from "@repo/contract/workspace/derive-item";
+import type { BodyBlock } from "@repo/contract/workspace/derive-file";
 
 import { blockOfElement } from "@repo/editor/headless/body/element-block";
 import { bodyOfValue, editorValueOf } from "@repo/editor/headless/body/note-blocks";

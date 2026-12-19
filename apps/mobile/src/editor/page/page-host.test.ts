@@ -2,10 +2,10 @@ import { resolveObjectURL } from "node:buffer";
 
 import { bytesFromBase64 } from "@repo/contract/bytes";
 import type { HeldNote } from "@repo/contract/workspace/held-note";
-import { paragraph } from "@repo/contract/test-support/workspace-items.test-utils";
+import { paragraph } from "@repo/contract/test-support/workspace-files.test-utils";
 import { getEditorHostActions, getEditorHostIo, workspaceTitles } from "@repo/editor/host-io";
 import type { UnsentNote } from "@repo/contract/workspace/unsent-note";
-import type { OpenNote } from "@repo/editor/item/item-editor";
+import type { OpenNote } from "@repo/editor/file/file-editor";
 import assert from "node:assert/strict";
 import { describe, it, mock } from "node:test";
 import { isDeepStrictEqual } from "node:util";
@@ -35,10 +35,10 @@ const pageOver = () => {
   const first: PageProps = {
     createNote: async () => await Promise.resolve(OTHER),
     focus: false,
-    itemId: NOTE,
+    fileId: NOTE,
     keepBlob: async () => await Promise.resolve({ sha: "kept" }),
-    keepUnsent: async (itemId, note) => {
-      keptByNative.push([itemId, note]);
+    keepUnsent: async (fileId, note) => {
+      keptByNative.push([fileId, note]);
       await Promise.resolve();
     },
     linkTargets: async () => {
@@ -52,11 +52,11 @@ const pageOver = () => {
       states.push(state);
     },
     offline: false,
-    openItem: (itemId) => {
-      opened.push(itemId);
+    openFile: (fileId) => {
+      opened.push(fileId);
     },
-    readFile: async () => await Promise.resolve(null),
-    readItem: async () => await Promise.resolve([paragraph("p1", "first")]),
+    readBlob: async () => await Promise.resolve(null),
+    readFile: async () => await Promise.resolve([paragraph("p1", "first")]),
     readNote: async () => await Promise.resolve(HELD),
     saveNote: async () => await Promise.resolve({ kind: "saved", version: 4 }),
     settle: 0,
@@ -91,7 +91,7 @@ const noteThat = (start: { readonly unsaved: boolean }) => {
     agentEdited: mock.fn(),
     agentEditing: mock.fn(),
     holds: async () => await holds.promise,
-    itemId: NOTE,
+    fileId: NOTE,
     subscribe: (listener) => {
       listeners.add(listener);
 
@@ -142,21 +142,21 @@ describe("the note page's host", () => {
   it("reaches the workspace through the actions native handed it last", async () => {
     const { first, host, opened } = pageOver();
     const io = getEditorHostIo();
-    assert.deepStrictEqual(await io.readItemBlocks(NOTE), [paragraph("p1", "first")]);
+    assert.deepStrictEqual(await io.readFileBlocks(NOTE), [paragraph("p1", "first")]);
 
     host.follow({
       ...first,
-      readItem: async () => await Promise.resolve(null),
+      readFile: async () => await Promise.resolve(null),
       readNote: async () => await Promise.resolve(null),
     });
 
-    assert.strictEqual(await io.readItemBlocks(NOTE), null);
+    assert.strictEqual(await io.readFileBlocks(NOTE), null);
     assert.strictEqual(await io.notes.read(NOTE), null);
     assert.strictEqual(
-      await getEditorHostActions().items.createNote({ blocks: [], title: "Moved" }),
+      await getEditorHostActions().files.createNote({ blocks: [], title: "Moved" }),
       OTHER,
     );
-    io.openItem(OTHER);
+    io.openFile(OTHER);
     assert.deepStrictEqual(opened, [OTHER]);
   });
 
@@ -165,11 +165,11 @@ describe("the note page's host", () => {
 
     const native = {
       keepBlob: async () => await Promise.resolve({ sha: "s" }),
-      readFile: async () => await Promise.resolve({ base64: "AQID", mediaType: "audio/mp4" }),
-    } satisfies Pick<PageProps, "keepBlob" | "readFile">;
+      readBlob: async () => await Promise.resolve({ base64: "AQID", mediaType: "audio/mp4" }),
+    } satisfies Pick<PageProps, "keepBlob" | "readBlob">;
 
     const keepBlob = mock.method(native, "keepBlob");
-    const readFile = mock.method(native, "readFile");
+    const readBlob = mock.method(native, "readBlob");
     host.follow({ ...first, ...native });
     const io = getEditorHostIo();
 
@@ -184,14 +184,14 @@ describe("the note page's host", () => {
     const [src, again] = await Promise.all([io.fileSrc("s"), io.fileSrc("s")]);
     assert.strictEqual(again, src);
     assert.strictEqual(await io.fileSrc("s"), src);
-    assert.strictEqual(readFile.mock.callCount(), 1);
+    assert.strictEqual(readBlob.mock.callCount(), 1);
     const blob = resolveObjectURL(src);
     assert.strictEqual(blob?.type, "audio/mp4");
     assert.deepStrictEqual(
       new Uint8Array((await blob?.arrayBuffer()) ?? []),
       bytesFromBase64("AQID"),
     );
-    assert.strictEqual(io.readFile, null);
+    assert.strictEqual(io.readBlob, null);
   });
 
   it("refuses a file the phone holds no copy of, and reads it again when next asked", async () => {
@@ -199,7 +199,7 @@ describe("the note page's host", () => {
 
     let reads = 0;
 
-    const readFile = async () => {
+    const readBlob = async () => {
       reads += 1;
 
       if (reads === 1) {
@@ -209,7 +209,7 @@ describe("the note page's host", () => {
       return await Promise.resolve(null);
     };
 
-    host.follow({ ...first, readFile });
+    host.follow({ ...first, readBlob });
 
     await assert.rejects(getEditorHostIo().fileSrc("s"), Error);
     await assert.rejects(getEditorHostIo().fileSrc("s"), Error);
@@ -222,7 +222,7 @@ describe("the note page's host", () => {
     const typed = { baseBlocks: HELD.blocks, baseVersion: 3, blocks: HELD.blocks, title: "Plans" };
 
     assert.strictEqual(notes.unsent.read(NOTE), null);
-    host.follow({ ...first, itemId: OTHER, unsent: typed });
+    host.follow({ ...first, fileId: OTHER, unsent: typed });
     assert.deepStrictEqual(notes.unsent.read(OTHER), typed);
     assert.strictEqual(notes.unsent.write(NOTE, typed), true);
     assert.deepStrictEqual(notes.unsent.read(NOTE), typed);
@@ -250,7 +250,7 @@ describe("the note page's host", () => {
     assert.strictEqual(heard.mock.callCount(), 1);
   });
 
-  it("reads the workspace's titles once it draws, and again when another item moves", async () => {
+  it("reads the workspace's titles once it draws, and again when another file moves", async () => {
     const { first, host, reads, retitle } = pageOver();
     host.follow(first);
     await nextTask();
@@ -273,7 +273,7 @@ describe("the note page's host", () => {
     ]);
   });
 
-  it("reads the titles again once it missed a signal or native could not say which items moved", async () => {
+  it("reads the titles again once it missed a signal or native could not say which files moved", async () => {
     const { first, host, reads } = pageOver();
     host.follow(first);
     await nextTask();

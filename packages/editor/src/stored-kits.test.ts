@@ -5,7 +5,7 @@ import { createSlateEditor } from "platejs";
 import { createPlateEditor } from "platejs/react";
 import type { PlateEditor } from "platejs/react";
 
-import type { BodyBlock } from "@repo/contract/workspace/derive-item";
+import type { BodyBlock } from "@repo/contract/workspace/derive-file";
 
 import { bodyOfValue, editorValueOf } from "@repo/editor/headless/body/note-blocks";
 import { pillEntries } from "@repo/editor/headless/formulas/pill-nodes";

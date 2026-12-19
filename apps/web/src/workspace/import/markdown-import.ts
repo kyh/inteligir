@@ -6,7 +6,7 @@ import {
   importPathKind,
   importPlannedDoc,
   openPlan,
-  planFileItems,
+  planAssetFiles,
   planImport,
   unwrapExport,
 } from "@repo/editor/headless/codec/import-plan";
@@ -19,7 +19,7 @@ import type { FileEntry } from "@zip.js/zip.js/lib/zip-core-native.js";
 import {
   createBatcher,
   importFolder,
-  importItemId,
+  importFileId,
   ImportStoppedError,
   inChunks,
   inPool,
@@ -147,7 +147,7 @@ const readListed: (
 
 const settleDocs = async (cell: ImportCell, docs: readonly PlannedDoc[]) =>
   await inChunks(docs, async (chunk) => {
-    const notes = await cell.settle(chunk.map((doc) => ({ id: doc.itemId, url: doc.url })));
+    const notes = await cell.settle(chunk.map((doc) => ({ id: doc.fileId, url: doc.url })));
 
     return chunk.map((doc, index) => {
       const note = notes[index];
@@ -156,7 +156,7 @@ const settleDocs = async (cell: ImportCell, docs: readonly PlannedDoc[]) =>
         throw new Error("the workspace answered fewer notes than it was asked about");
       }
 
-      return { doc: { ...doc, itemId: note.id }, standing: note.standing };
+      return { doc: { ...doc, fileId: note.id }, standing: note.standing };
     });
   });
 
@@ -173,7 +173,7 @@ export const readMarkdownZip: ImportReader = async (file, cell, progress) => {
     ),
   );
 
-  const ids: PlanIds = { newItemId: (path) => importItemId(fingerprint, path) };
+  const ids: PlanIds = { newFileId: (path) => importFileId(fingerprint, path) };
   const entries: ImportEntry[] = [];
   const notes = new Map<string, FileEntry>();
   const unwrapped = unwrapExport(listing);
@@ -213,14 +213,14 @@ export const readMarkdownZip: ImportReader = async (file, cell, progress) => {
   const plan = planImport(entries, ids);
   const settled = await settleDocs(cell, plan.docs);
   progress.planned(settled.length);
-  const reader = openPlan({ docs: settled.map(({ doc }) => doc), files: plan.files });
+  const reader = openPlan({ docs: settled.map(({ doc }) => doc), assets: plan.assets });
   const batcher = createBatcher(cell, progress);
 
   for (const { doc, standing } of settled) {
     if (standing === "held") {
       progress.counted({ alreadySaved: 1 });
     } else if (standing === "deleted") {
-      await batcher.add({ id: doc.itemId, kind: "restore" });
+      await batcher.add({ id: doc.fileId, kind: "restore" });
     } else {
       const entry = notes.get(doc.path);
       const text = entry === undefined ? null : await textOf(entry);
@@ -234,13 +234,13 @@ export const readMarkdownZip: ImportReader = async (file, cell, progress) => {
             });
 
       if (read?.ok === true) {
-        progress.counted({ unreadable: read.read.item.leftOut });
+        progress.counted({ unreadable: read.read.file.leftOut });
         await batcher.add({
-          blocks: [...read.read.item.blocks],
+          blocks: [...read.read.file.blocks],
           cover: null,
-          fields: read.read.item.fields,
+          fields: read.read.file.fields,
           folder: importFolder(dirnamePath(doc.path)),
-          id: doc.itemId,
+          id: doc.fileId,
           kind: "new",
         });
       } else {
@@ -252,11 +252,11 @@ export const readMarkdownZip: ImportReader = async (file, cell, progress) => {
   await batcher.flush();
 
   const named = await inChunks(
-    [...new Set(plan.files.map((planned) => planned.sha))],
+    [...new Set(plan.assets.map((planned) => planned.sha))],
     async (shas) => [await cell.named(shas)],
   );
 
-  const fileItems = planFileItems(
+  const assetFiles = planAssetFiles(
     plan,
     {
       attached: new Set(named.flatMap((answer) => answer.named)),
@@ -266,15 +266,15 @@ export const readMarkdownZip: ImportReader = async (file, cell, progress) => {
     Date.now(),
   );
 
-  progress.planned(settled.length + fileItems.length);
+  progress.planned(settled.length + assetFiles.length);
 
-  for (const item of fileItems) {
+  for (const asset of assetFiles) {
     await batcher.add({
       blocks: [],
       cover: null,
-      fields: item.fields,
-      folder: importFolder(item.folderPath),
-      id: item.itemId,
+      fields: asset.fields,
+      folder: importFolder(asset.folderPath),
+      id: asset.fileId,
       kind: "new",
     });
   }

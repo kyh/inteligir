@@ -1,4 +1,4 @@
-import { webNoteBlocks } from "@repo/editor/headless/codec/item-markdown";
+import { webNoteBlocks } from "@repo/editor/headless/codec/file-markdown";
 
 import { newId } from "../cloud/new-id.ts";
 import {
@@ -9,7 +9,7 @@ import {
   planBookmarks,
 } from "./bookmark-plan.ts";
 import type { BookmarkParse } from "./bookmark-plan.ts";
-import { createBatcher, importFolder, importItemId, ImportStoppedError } from "./import-landing.ts";
+import { createBatcher, importFolder, importFileId, ImportStoppedError } from "./import-landing.ts";
 import type { ImportReader } from "./import-landing.ts";
 
 interface BookmarkFormat<Reason extends string> {
@@ -44,20 +44,20 @@ export const bookmarkReader = <Reason extends string>({
     progress.planned(parsed.rows.length + notes.length);
     const batcher = createBatcher(cell, progress);
 
-    for (const item of plan.items) {
-      const noted = item.note === "" ? [] : webNoteBlocks(item.note, newBlockId);
+    for (const row of plan.files) {
+      const noted = row.note === "" ? [] : webNoteBlocks(row.note, newBlockId);
 
       if (noted === null) {
         progress.counted({ unreadable: 1 });
       } else {
         await batcher.add({
-          blocks: [...noted, ...highlightBlocks(item.highlights, newBlockId)].map((block) => ({
+          blocks: [...noted, ...highlightBlocks(row.highlights, newBlockId)].map((block) => ({
             block,
             section: "note",
           })),
-          cover: item.cover,
-          fields: bookmarkFields(item),
-          folder: item.folder === null ? null : importFolder(item.folder),
+          cover: row.cover,
+          fields: bookmarkFields(row),
+          folder: row.folder === null ? null : importFolder(row.folder),
           id: newId(),
           kind: "new",
         });
@@ -76,7 +76,7 @@ export const bookmarkReader = <Reason extends string>({
           cover: null,
           fields: noteRowFields(note, now),
           folder: folder === null ? null : importFolder(folder),
-          id: importItemId(NOTE_KEYS, note.key),
+          id: importFileId(NOTE_KEYS, note.key),
           kind: "new",
         });
       }

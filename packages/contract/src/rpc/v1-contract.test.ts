@@ -11,8 +11,8 @@ import { describe, it } from "node:test";
 import { z } from "zod";
 
 import { utf8ByteLength } from "../bytes.ts";
-import type { BodyBlock } from "../workspace/derive-item.ts";
-import { BODY_MAX_BYTES, itemReadSchema, liveItemRowSchema } from "../workspace/workspace-wire.ts";
+import type { BodyBlock } from "../workspace/derive-file.ts";
+import { BODY_MAX_BYTES, fileReadSchema, liveFileRowSchema } from "../workspace/workspace-wire.ts";
 import { V1_RPC_PATH, v1Contract } from "./v1-contract.ts";
 import type { V1Client } from "./v1-contract.ts";
 import { V1_CUSTOM_ERROR_STATUS, V1_ERROR_STATUS_MAP } from "./v1-errors.ts";
@@ -68,11 +68,11 @@ const WORKSPACE_READS = new Set([
   "heads",
   "imports.named",
   "imports.settle",
-  "items.get",
-  "items.list",
-  "items.read",
-  "items.related",
-  "items.row",
+  "files.get",
+  "files.list",
+  "files.read",
+  "files.related",
+  "files.row",
   "listing.children",
   "listing.page",
   "listing.scopes",
@@ -89,7 +89,7 @@ const RESENT_UNKEYED = new Set([
   "agent.delete",
   "agent.undo",
   "blobs.settle",
-  "items.saveBody",
+  "files.saveBody",
 ]);
 
 const UUID_V7 = "01890a5d-ac96-774b-bcce-b302099a8057";
@@ -202,11 +202,11 @@ describe("/v1's error statuses", () => {
     {
       code: "BLOB_MISSING",
       data: { shas: [SHA] },
-      refusal: async (client) => await refusalOf(client.workspace.items.createFile(FILE)),
+      refusal: async (client) => await refusalOf(client.workspace.files.upload(FILE)),
       router: {
         workspace: {
-          items: {
-            createFile: os.workspace.items.createFile.handler(({ errors }) => {
+          files: {
+            upload: os.workspace.files.upload.handler(({ errors }) => {
               throw errors.BLOB_MISSING({ data: { shas: [SHA] } });
             }),
           },
@@ -242,11 +242,11 @@ describe("/v1's error statuses", () => {
     {
       code: "QUOTA",
       data: { bytesCap: 1024 ** 3, bytesUsed: 1024 ** 3 },
-      refusal: async (client) => await refusalOf(client.workspace.items.createFile(FILE)),
+      refusal: async (client) => await refusalOf(client.workspace.files.upload(FILE)),
       router: {
         workspace: {
-          items: {
-            createFile: os.workspace.items.createFile.handler(({ errors }) => {
+          files: {
+            upload: os.workspace.files.upload.handler(({ errors }) => {
               throw errors.QUOTA({ data: { bytesCap: 1024 ** 3, bytesUsed: 1024 ** 3 } });
             }),
           },
@@ -361,7 +361,7 @@ describe("the workspace's wire", () => {
       updatedAt: 1,
     };
 
-    const parsed = liveItemRowSchema.parse({
+    const parsed = liveFileRowSchema.parse({
       ...row,
       fields: { ...row.fields, rating: 5, reading: { state: "none", tries: 2 } },
       later: true,
@@ -370,8 +370,8 @@ describe("the workspace's wire", () => {
     assert.deepStrictEqual(parsed, row);
   });
 
-  it("says when an item's page was read, as the item's own reading always does", () => {
-    const { reading } = itemReadSchema.shape.fields.shape;
+  it("says when an file's page was read, as the file's own reading always does", () => {
+    const { reading } = fileReadSchema.shape.fields.shape;
     const at = "2026-10-01T00:00:00.000Z";
     assert.strictEqual(reading.validate({ at: null, state: "read" }), false);
     assert.strictEqual(reading.validate({ at, state: "read" }), true);
@@ -394,8 +394,8 @@ describe("the workspace's wire", () => {
 
     const { client, sent } = served({
       workspace: {
-        items: {
-          saveBody: os.workspace.items.saveBody.handler(({ input }) => {
+        files: {
+          saveBody: os.workspace.files.saveBody.handler(({ input }) => {
             received.push(input.blocks.length);
 
             return { kind: "full", maxBytes: BODY_MAX_BYTES };
@@ -405,7 +405,7 @@ describe("the workspace's wire", () => {
     });
 
     assert.deepStrictEqual(
-      await client.workspace.items.saveBody({ baseVersion: 1, blocks, id: UUID_V7 }),
+      await client.workspace.files.saveBody({ baseVersion: 1, blocks, id: UUID_V7 }),
       { kind: "full", maxBytes: BODY_MAX_BYTES },
     );
     assert.deepStrictEqual(received, [blocks.length]);
@@ -415,13 +415,13 @@ describe("the workspace's wire", () => {
     assert.ok(bytes < 4_500_000);
   });
 
-  it("refuses a title for many items and a write that changes nothing", () => {
-    const organize = v1Contract.workspace.items.organize["~orpc"].inputSchemas;
+  it("refuses a title for many files and a write that changes nothing", () => {
+    const organize = v1Contract.workspace.files.organize["~orpc"].inputSchemas;
     const [schema] = schemasOf(organize);
     assert.strictEqual(schema?.validate({ ids: [UUID_V7], title: "One" }), true);
     assert.strictEqual(schema?.validate({ ids: [UUID_V7, UUID_V4], title: "Both" }), false);
     const [write] = schemasOf(v1Contract.workspace.write["~orpc"].inputSchemas);
-    assert.strictEqual(write?.validate({ itemId: UUID_V7, ops: [] }), false);
+    assert.strictEqual(write?.validate({ fileId: UUID_V7, ops: [] }), false);
   });
 
   it("takes a property's op alone on a write, so no device sets a field the cell's verbs move", () => {
@@ -440,7 +440,7 @@ describe("the workspace's wire", () => {
     ];
 
     assert.deepStrictEqual(
-      ops.map((op) => write?.validate({ itemId: UUID_V7, ops: [op] })),
+      ops.map((op) => write?.validate({ fileId: UUID_V7, ops: [op] })),
       [true, false, false, false],
     );
   });

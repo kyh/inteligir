@@ -1,7 +1,7 @@
-import { ITEM_KINDS } from "@repo/contract/items/item-kind";
+import { FILE_KINDS } from "@repo/contract/files/file-kind";
 import type { WorkspaceScope } from "@repo/contract/workspace-scope";
-import { deriveBody, deriveItem } from "@repo/contract/workspace/derive-item";
-import type { BodyBlock } from "@repo/contract/workspace/derive-item";
+import { deriveBody, deriveFile } from "@repo/contract/workspace/derive-file";
+import type { BodyBlock } from "@repo/contract/workspace/derive-file";
 import { WorkspaceIndex, scopeFilter } from "@repo/contract/workspace/workspace-index";
 import type {
   ListingPage,
@@ -9,24 +9,24 @@ import type {
   ListingRow,
 } from "@repo/contract/workspace/workspace-index";
 import { listingSortSchema } from "@repo/contract/workspace/listing-sort";
-import { noteFixture, paragraph } from "@repo/contract/test-support/workspace-items.test-utils";
+import { noteFixture, paragraph } from "@repo/contract/test-support/workspace-files.test-utils";
 import { mulberry32, pick } from "@repo/contract/test-support/seeded-random.test-utils";
 import { db } from "@repo/db/drizzle-client";
 import { dbSuite } from "@repo/db/test-database";
 import assert from "node:assert/strict";
 import { it } from "node:test";
 
-import type { WorkspaceItemFields } from "@repo/contract/workspace/workspace-item";
-import { makeAccount, seedItem } from "../test-support/workspace.fixture.ts";
+import type { WorkspaceFileFields } from "@repo/contract/workspace/workspace-file";
+import { makeAccount, seedFile } from "../test-support/workspace.fixture.ts";
 import {
   listingChildren,
-  listingItems,
+  listingFiles,
   listingScopes,
   listingTitles,
 } from "./workspace-listing.ts";
 
 const SAVED_AT = Date.UTC(2026, 9, 1);
-const ITEMS = 500;
+const FILES = 500;
 
 const TITLES = [
   "Apple",
@@ -72,8 +72,8 @@ const idOf = (rand: () => number) => {
 
 const chance = (rand: () => number, odds: number) => rand() < odds;
 
-const rowOf = (id: string, fields: WorkspaceItemFields, blocks: BodyBlock[], updatedAt: number) => {
-  const derived = deriveItem(fields, deriveBody(blocks).digest);
+const rowOf = (id: string, fields: WorkspaceFileFields, blocks: BodyBlock[], updatedAt: number) => {
+  const derived = deriveFile(fields, deriveBody(blocks).digest);
 
   return {
     deletedAt: fields.deletedAt,
@@ -108,7 +108,7 @@ const randomParents = async (
       title: pick(rand, FOLDER_NAMES),
     });
 
-    await seedItem(accountId, { fields, id, updatedAt: SAVED_AT });
+    await seedFile(accountId, { fields, id, updatedAt: SAVED_AT });
     index.upsert(rowOf(id, fields, [], SAVED_AT));
     all.push(id);
   }
@@ -141,9 +141,9 @@ const randomWorkspace = async (seed: number) => {
   const folderIds = await randomParents(accountId, rand, index);
   const ids: string[] = [];
 
-  for (let n = 0; n < ITEMS; n += 1) {
+  for (let n = 0; n < FILES; n += 1) {
     const id = idOf(rand);
-    const kind = pick(rand, ITEM_KINDS);
+    const kind = pick(rand, FILE_KINDS);
     const savedAt = SAVED_AT + Math.floor(rand() * 60) * 1000;
 
     const marked = chance(rand, 0.2);
@@ -177,7 +177,7 @@ const randomWorkspace = async (seed: number) => {
     });
 
     const updatedAt = savedAt + Math.floor(rand() * 30) * 1000;
-    await seedItem(accountId, { blocks, fields, id, updatedAt });
+    await seedFile(accountId, { blocks, fields, id, updatedAt });
     index.upsert(rowOf(id, fields, blocks, updatedAt));
     ids.push(id);
   }
@@ -188,7 +188,7 @@ const randomWorkspace = async (seed: number) => {
 const pageFacts = (page: ListingPage<ListingRow>) => ({
   kindCounts: page.kindCounts,
   next: page.next,
-  rows: page.items.map(({ id }) => id),
+  rows: page.files.map(({ id }) => id),
   total: page.total,
 });
 
@@ -211,8 +211,8 @@ dbSuite("the SQL listing beside the workspace model's", () => {
       const { accountId, folderIds, ids, index, rand } = await randomWorkspace(0x11_57);
 
       const expectAlike = async (asked: ListingQuery, label: string) => {
-        const facts = pageFacts(await listingItems(db, accountId, asked));
-        assert.deepStrictEqual(facts, pageFacts(index.items(asked)), label);
+        const facts = pageFacts(await listingFiles(db, accountId, asked));
+        assert.deepStrictEqual(facts, pageFacts(index.files(asked)), label);
 
         return facts;
       };

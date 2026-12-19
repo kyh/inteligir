@@ -24,8 +24,8 @@ src/
   auth/      Better Auth's Expo client and its Keychain storage
   login/     signing in, or making an account with an invite code
   files/     the workspace's files by their hash, cached, and whether a row draws each as a cover
-  editor/    an item's note: page/ is the DOM component, beside it its native half
-  items/     saves, photos, what a share hands over, the outbox, an item's Info
+  editor/    a file's note: page/ is the DOM component, beside it its native half
+  files/     saves, photos, what a share hands over, the outbox, a file's Info
   workspace/   the Workspace screen: its listing, cards and the saves waiting
   ui/        controls the screens share
   app/       expo-router screens

@@ -1,16 +1,16 @@
-import { kindForUrl, urlKey } from "@repo/contract/items/item-url";
-import type { BodyBlock } from "@repo/contract/workspace/derive-item";
-import { withPage, withReading } from "@repo/contract/workspace/item-reading";
-import type { ReadPage } from "@repo/contract/workspace/item-reading";
-import type { WorkspaceItemFields } from "@repo/contract/workspace/workspace-item";
+import { kindForUrl, urlKey } from "@repo/contract/files/file-url";
+import type { BodyBlock } from "@repo/contract/workspace/derive-file";
+import { withPage, withReading } from "@repo/contract/workspace/file-reading";
+import type { ReadPage } from "@repo/contract/workspace/file-reading";
+import type { WorkspaceFileFields } from "@repo/contract/workspace/workspace-file";
 import type { WorkspaceBlock } from "@repo/contract/workspace/workspace-nodes";
 import { db } from "@repo/db/drizzle-client";
 import { z } from "zod";
 
 import { withArticle } from "../workspace/article-body.ts";
-import { landItem } from "../workspace/workspace-landing.ts";
-import { readItemRow, readItemWhole } from "../workspace/workspace-rows.ts";
-import type { StoredItem } from "../workspace/workspace-rows.ts";
+import { landFile } from "../workspace/workspace-landing.ts";
+import { readFileRow, readFileWhole } from "../workspace/workspace-rows.ts";
+import type { StoredFile } from "../workspace/workspace-rows.ts";
 import type { WorkspaceWriter, WriteScope } from "../workspace/workspace-store.ts";
 import { writeWorkspace } from "../workspace/workspace-store.ts";
 import type { FillJob } from "../workspace/fill-job.ts";
@@ -36,25 +36,25 @@ export type FillLanding =
 
 const filledSchema = z.enum(["filled", "failed", "stale"]);
 
-const waiting = (item: StoredItem | null, url: string): item is StoredItem => {
-  const held = item?.fields.url ?? null;
+const waiting = (file: StoredFile | null, url: string): file is StoredFile => {
+  const held = file?.fields.url ?? null;
 
   return (
-    item?.fields.deletedAt === null &&
-    item.fields.reading.state === "pending" &&
+    file?.fields.deletedAt === null &&
+    file.fields.reading.state === "pending" &&
     held !== null &&
     urlKey(held) === urlKey(url)
   );
 };
 
 export const fillWaits = async (accountId: string, job: FillJob) => {
-  const held = await readItemRow(db, accountId, job.itemId);
+  const held = await readFileRow(db, accountId, job.fileId);
 
-  return waiting(held?.item ?? null, job.url);
+  return waiting(held?.file ?? null, job.url);
 };
 
 const readFields = (
-  fields: WorkspaceItemFields,
+  fields: WorkspaceFileFields,
   landing: Extract<FillLanding, { kind: "read" }>,
   now: number,
 ) => {
@@ -67,15 +67,15 @@ const readFields = (
 
   const page = { coverSha: landing.coverSha, facts: landing.facts, title: landing.title ?? "" };
 
-  return { ...withPage(fields, page, now), kind } satisfies WorkspaceItemFields;
+  return { ...withPage(fields, page, now), kind } satisfies WorkspaceFileFields;
 };
 
 const landedOn = (
-  { blocks, item }: { readonly blocks: readonly BodyBlock[]; readonly item: StoredItem },
+  { blocks, file }: { readonly blocks: readonly BodyBlock[]; readonly file: StoredFile },
   landing: FillLanding,
   now: number,
 ) => {
-  const { fields } = item;
+  const { fields } = file;
 
   switch (landing.kind) {
     case "failed": {
@@ -86,7 +86,7 @@ const landedOn = (
     }
 
     case "file": {
-      const file: WorkspaceItemFields = {
+      const filled: WorkspaceFileFields = {
         ...fields,
         coverSha: landing.fileKind === "image" ? landing.originalSha : fields.coverSha,
         kind: landing.fileKind,
@@ -94,7 +94,7 @@ const landedOn = (
         originalSha: landing.originalSha,
       };
 
-      return { body: null, fields: withReading(file, { at: now, kind: "read" }) };
+      return { body: null, fields: withReading(filled, { at: now, kind: "read" }) };
     }
 
     case "read": {
@@ -115,14 +115,14 @@ const landOnce = async (writer: WorkspaceWriter, job: FillJob, landing: FillLand
     writer,
     { answer: filledSchema, opId: undefined },
     async (scope: WriteScope) => {
-      const whole = await readItemWhole(scope.tx, scope.accountId, job.itemId);
+      const whole = await readFileWhole(scope.tx, scope.accountId, job.fileId);
 
-      if (whole === null || !waiting(whole.item, job.url)) {
+      if (whole === null || !waiting(whole.file, job.url)) {
         return "stale";
       }
 
       const { body, fields } = landedOn(whole, landing, scope.now);
-      await landItem(scope, { before: whole.item, body, fields, itemId: job.itemId });
+      await landFile(scope, { before: whole.file, body, fields, fileId: job.fileId });
 
       return landing.kind === "failed" ? "failed" : "filled";
     },

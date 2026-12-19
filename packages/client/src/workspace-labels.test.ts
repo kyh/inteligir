@@ -6,7 +6,7 @@ import { saveFolderOf, scopeTitle } from "./workspace-labels.ts";
 const FOLDER = "0199a4c2-0000-7000-8000-0000000000f1";
 
 describe("what a device calls a scope", () => {
-  it("titles a header, every item by the name the device gives it", () => {
+  it("titles a header, every file by the name the device gives it", () => {
     const folders = [{ id: FOLDER, title: "Reading" }];
     assert.strictEqual(scopeTitle({ kind: "all" }, folders, "Workspace"), "Workspace");
     assert.strictEqual(

@@ -3,16 +3,16 @@ import { describe, it } from "node:test";
 import type { z } from "zod";
 
 import type { WorkspaceScope } from "../workspace-scope.ts";
-import { blankItemFields } from "./item-makes.ts";
+import { blankFileFields } from "./file-makes.ts";
 import {
-  itemListing,
-  itemSummary,
+  fileListing,
+  fileSummary,
   WorkspaceIndex,
   listingPageOf,
   sweptIds,
 } from "./workspace-index.ts";
-import type { ItemListing, ListingQuery, ListingRow } from "./workspace-index.ts";
-import type { WorkspaceItemFields } from "./workspace-item.ts";
+import type { FileListing, ListingQuery, ListingRow } from "./workspace-index.ts";
+import type { WorkspaceFileFields } from "./workspace-file.ts";
 import { listingPageInputSchema } from "./workspace-wire.ts";
 
 const row = (id: string, overrides: Partial<ListingRow> = {}) =>
@@ -39,7 +39,7 @@ const query = (overrides: Partial<ListingQuery> = {}) =>
   }) satisfies ListingQuery;
 
 const ids = (index: WorkspaceIndex<ListingRow>, overrides: Partial<ListingQuery> = {}) =>
-  index.items(query(overrides)).items.map((item) => item.id);
+  index.files(query(overrides)).files.map((file) => file.id);
 
 const filled = () => {
   const index = new WorkspaceIndex<ListingRow>();
@@ -64,7 +64,7 @@ const filled = () => {
 };
 
 describe(WorkspaceIndex.name, () => {
-  it("leads every order with pinned items and keeps Deleted apart", () => {
+  it("leads every order with pinned files and keeps Deleted apart", () => {
     const index = filled();
     assert.deepStrictEqual(ids(index), ["pinned", "new", "link", "old"]);
     assert.deepStrictEqual(ids(index, { order: { by: "modified" } }), [
@@ -84,9 +84,9 @@ describe(WorkspaceIndex.name, () => {
 
   it("filters by kind, folder tree, pin and saved dates, counting kinds apart", () => {
     const index = filled();
-    const links = index.items(query({ kinds: ["link"] }));
+    const links = index.files(query({ kinds: ["link"] }));
     assert.deepStrictEqual(
-      links.items.map((item) => item.id),
+      links.files.map((file) => file.id),
       ["link"],
     );
     assert.strictEqual(links.total, 1);
@@ -114,19 +114,19 @@ describe(WorkspaceIndex.name, () => {
   });
 
   it("pages a listing, naming where the next page starts until the list ends", () => {
-    const page = filled().items(query({ limit: 2, offset: 1 }));
+    const page = filled().files(query({ limit: 2, offset: 1 }));
     assert.deepStrictEqual(
-      page.items.map((item) => item.id),
+      page.files.map((file) => file.id),
       ["new", "link"],
     );
     assert.partialDeepStrictEqual(page, { next: 3, total: 4 });
-    const last = filled().items(query({ limit: 2, offset: 3 }));
+    const last = filled().files(query({ limit: 2, offset: 3 }));
     assert.deepStrictEqual(
-      last.items.map((item) => item.id),
+      last.files.map((file) => file.id),
       ["old"],
     );
     assert.partialDeepStrictEqual(last, { next: null, total: 4 });
-    assert.strictEqual(filled().items(query({ limit: 4 })).next, null);
+    assert.strictEqual(filled().files(query({ limit: 4 })).next, null);
   });
 
   it("re-sorts only what a change moved", () => {
@@ -146,9 +146,9 @@ describe(WorkspaceIndex.name, () => {
     assert.deepStrictEqual(index.scopes(), {
       deleted: 1,
       containers: [
-        { id: "home", items: 0, kind: "folder", parentId: null, title: "Home" },
-        { id: "work", items: 2, kind: "folder", parentId: null, title: "Work" },
-        { id: "plans", items: 1, kind: "folder", parentId: "work", title: "Plans" },
+        { id: "home", files: 0, kind: "folder", parentId: null, title: "Home" },
+        { id: "work", files: 2, kind: "folder", parentId: null, title: "Work" },
+        { id: "plans", files: 1, kind: "folder", parentId: "work", title: "Plans" },
       ],
       total: 5,
     });
@@ -196,14 +196,14 @@ describe(WorkspaceIndex.name, () => {
     );
   });
 
-  it("files an item under a note and lists it in the note's folder too", () => {
+  it("files an file under a note and lists it in the note's folder too", () => {
     const index = filled();
     index.upsert(row("sub", { parentId: "new", savedAt: 7, title: "Sub" }));
     assert.deepStrictEqual(ids(index, { parentId: "work" }), ["sub", "new", "link"]);
     assert.deepStrictEqual(ids(index, { parentId: "new" }), ["sub"]);
   });
 
-  it("titles every item outside Deleted, pinned first", () => {
+  it("titles every file outside Deleted, pinned first", () => {
     assert.deepStrictEqual(filled().titles(), {
       targets: [
         { id: "pinned", title: "zeta" },
@@ -215,17 +215,17 @@ describe(WorkspaceIndex.name, () => {
   });
 });
 
-const listing = (id: string, fields: Partial<WorkspaceItemFields>) =>
-  itemListing({
+const listing = (id: string, fields: Partial<WorkspaceFileFields>) =>
+  fileListing({
     card: { outline: [], preview: "", title: fields.title ?? id, words: 0 },
-    fields: { ...blankItemFields(0), ...fields },
+    fields: { ...blankFileFields(0), ...fields },
     id,
     seq: 1,
     updatedAt: 0,
   });
 
 const answering = () => {
-  const index = new WorkspaceIndex<ItemListing>();
+  const index = new WorkspaceIndex<FileListing>();
   index.upsert(listing("cherry", { savedAt: 1, title: "Cherry" }));
   index.upsert(listing("apple", { savedAt: 2, title: "Apple" }));
   index.upsert(listing("banana", { savedAt: 3, title: "Banana" }));
@@ -234,14 +234,14 @@ const answering = () => {
   return index;
 };
 
-const whole = (listed: ItemListing) => listed;
+const whole = (listed: FileListing) => listed;
 
 const noSearch = (): never => {
   throw new Error("a page with no words searched");
 };
 
 const pageOf = (
-  index: WorkspaceIndex<ItemListing>,
+  index: WorkspaceIndex<FileListing>,
   input: z.input<typeof listingPageInputSchema>,
   search: Parameters<typeof listingPageOf>[2] = noSearch,
 ) => listingPageOf(index, listingPageInputSchema.parse(input), search, whole, 0);
@@ -256,11 +256,11 @@ describe(listingPageOf.name, () => {
 
     const first = pageOf(answering(), { ...notes, limit: 2 });
     assert.deepStrictEqual(
-      first.items.map(({ card }) => card.title),
+      first.files.map(({ card }) => card.title),
       ["Apple", "Banana"],
     );
     assert.partialDeepStrictEqual(first, { cursor: 2, kindCounts: { link: 1, note: 3 }, total: 3 });
-    const { fields, ...firstRow } = first.items[0] ?? {};
+    const { fields, ...firstRow } = first.files[0] ?? {};
     assert.deepStrictEqual(firstRow, {
       card: { outline: [], preview: "", title: "Apple", words: 0 },
       id: "apple",
@@ -271,13 +271,13 @@ describe(listingPageOf.name, () => {
 
     const last = pageOf(answering(), { ...notes, cursor: 2, limit: 2 });
     assert.deepStrictEqual(
-      last.items.map(({ card }) => card.title),
+      last.files.map(({ card }) => card.title),
       ["Cherry"],
     );
     assert.strictEqual(last.cursor, null);
   });
 
-  it("lists what a scope names: every item, a folder with what is under it, or Deleted", () => {
+  it("lists what a scope names: every file, a folder with what is under it, or Deleted", () => {
     const index = answering();
     const fruit = "01a0f4c2-c400-78d9-a955-7935ec13d6d5";
     const red = "01a0f4c2-c400-78d9-a955-7935ec13d6d6";
@@ -287,7 +287,7 @@ describe(listingPageOf.name, () => {
     index.upsert(listing("elder", { deletedAt: 9, savedAt: 5, title: "Elder" }));
 
     const titles = (scope: WorkspaceScope) =>
-      pageOf(index, { limit: 10, scope }).items.map(({ card }) => card.title);
+      pageOf(index, { limit: 10, scope }).files.map(({ card }) => card.title);
 
     assert.deepStrictEqual(titles({ kind: "all" }), ["durian", "Banana", "Apple", "Cherry"]);
     assert.deepStrictEqual(titles({ parentId: fruit, kind: "parent" }), ["Apple"]);
@@ -317,7 +317,7 @@ describe(listingPageOf.name, () => {
 
     const page = pageOf(answering(), { limit: 2, scope: { kind: "all" }, words: "tree" }, search);
     assert.deepStrictEqual(
-      page.items.map(({ id, snippet }) => [id, snippet]),
+      page.files.map(({ id, snippet }) => [id, snippet]),
       [
         ["cherry", "a cherry tree"],
         ["banana", "Banana"],
@@ -332,7 +332,7 @@ describe(listingPageOf.name, () => {
       search,
     );
 
-    assert.deepStrictEqual(deleted.items, []);
+    assert.deepStrictEqual(deleted.files, []);
     assert.deepStrictEqual(asked, [
       ["tree", false],
       ["tree", true],
@@ -341,7 +341,7 @@ describe(listingPageOf.name, () => {
 });
 
 describe(sweptIds.name, () => {
-  it("names every item its scope lists, narrowed to its kinds, but those left out", () => {
+  it("names every file its scope lists, narrowed to its kinds, but those left out", () => {
     const index = filled();
     assert.deepStrictEqual(sweptIds(index, { except: ["old"], scope: { kind: "all" } }, 0), [
       "pinned",
@@ -362,8 +362,8 @@ describe(sweptIds.name, () => {
   });
 });
 
-describe(itemSummary.name, () => {
-  it("names an item by its row, with its saved time as a date", () => {
+describe(fileSummary.name, () => {
+  it("names an file by its row, with its saved time as a date", () => {
     const saved = row("a", {
       parentId: "work",
       pinnedAt: 3,
@@ -371,7 +371,7 @@ describe(itemSummary.name, () => {
       url: "https://example.com/a",
     });
 
-    assert.deepStrictEqual(itemSummary(saved), {
+    assert.deepStrictEqual(fileSummary(saved), {
       parentId: "work",
       id: "a",
       kind: "note",

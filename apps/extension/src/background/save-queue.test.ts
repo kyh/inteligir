@@ -277,7 +277,7 @@ describe("a save that waits", () => {
     const cloud = fakeCloud({ saveLink: async () => savedAs("File over app", false) });
     await sendQueued(depsWith(cloud));
     assert.deepStrictEqual(cloud.organized, [
-      { ids: [savedAs("").item.id], parent: { id: "folder-1" } },
+      { ids: [savedAs("").file.id], parent: { id: "folder-1" } },
     ]);
     assert.deepStrictEqual(await queuedSaves(), []);
   });

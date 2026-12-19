@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import type { JsonValue } from "./canonical-json.ts";
-import type { ListSettings } from "./workspace-item.ts";
+import type { ListSettings } from "./workspace-file.ts";
 
 export const NEW_LIST: ListSettings = {
   groupBy: "Status",
@@ -19,32 +19,32 @@ const propertyOf = (list: ListSettings, name: string) =>
 
 interface ListGroup<T> {
   readonly option: string | null;
-  readonly items: readonly T[];
+  readonly files: readonly T[];
 }
 
 const optionValue = z.string();
 
 export const groupsOf = <T extends { readonly properties: Readonly<Record<string, JsonValue>> }>(
   list: ListSettings,
-  items: readonly T[],
+  files: readonly T[],
 ) => {
   const property = list.groupBy === null ? null : propertyOf(list, list.groupBy);
 
   if (property?.type !== "select") {
-    return [{ items, option: null }] satisfies ListGroup<T>[];
+    return [{ files, option: null }] satisfies ListGroup<T>[];
   }
 
   const names = property.options.map(({ name }) => name);
   const byOption = new Map<string | null, T[]>([...names, null].map((name) => [name, []]));
 
-  for (const item of items) {
-    const value = optionValue.safeParse(item.properties[property.name]);
+  for (const file of files) {
+    const value = optionValue.safeParse(file.properties[property.name]);
     const option = value.success && names.includes(value.data) ? value.data : null;
-    byOption.get(option)?.push(item);
+    byOption.get(option)?.push(file);
   }
 
   return [...byOption].flatMap(([option, held]) =>
-    option === null && held.length === 0 ? [] : [{ items: held, option }],
+    option === null && held.length === 0 ? [] : [{ files: held, option }],
   ) satisfies ListGroup<T>[];
 };
 

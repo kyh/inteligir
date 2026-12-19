@@ -1,4 +1,4 @@
-import type { ArticleBlocks } from "@repo/editor/headless/codec/item-markdown";
+import type { ArticleBlocks } from "@repo/editor/headless/codec/file-markdown";
 
 export interface PageArgs {
   readonly html: string;

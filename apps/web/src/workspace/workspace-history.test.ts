@@ -11,7 +11,7 @@ interface Entry {
   readonly state: EntryState;
 }
 
-const ITEM = "01a0f4c2-c400-78d9-a955-7935ec13d6d5";
+const FILE = "01a0f4c2-c400-78d9-a955-7935ec13d6d5";
 
 const fakeBrowser = (start: string) => {
   const entries: Entry[] = [{ href: start, state: null }];
@@ -123,14 +123,14 @@ afterEach(() => {
   stop();
 });
 
-describe("the tab's history over an open item with unsaved typing", () => {
-  it("leaves by Back to the entry Back named, so Back again goes further back and Forward reopens the item", async () => {
-    workspaceGoes.openItem(ITEM);
+describe("the tab's history over an open file with unsaved typing", () => {
+  it("leaves by Back to the entry Back named, so Back again goes further back and Forward reopens the file", async () => {
+    workspaceGoes.openFile(FILE);
     await settled();
     typing = true;
     assert.deepStrictEqual(browser.hrefs(), {
       at: 1,
-      hrefs: ["/workspace", `/workspace?item=${ITEM}`],
+      hrefs: ["/workspace", `/workspace?file=${FILE}`],
     });
 
     answers.push(true);
@@ -140,18 +140,18 @@ describe("the tab's history over an open item with unsaved typing", () => {
     assert.strictEqual(asked, 1);
     assert.deepStrictEqual(browser.hrefs(), {
       at: 0,
-      hrefs: ["/workspace", `/workspace?item=${ITEM}`],
+      hrefs: ["/workspace", `/workspace?file=${FILE}`],
     });
-    assert.strictEqual(workspaceGoes.now().openItem, null);
+    assert.strictEqual(workspaceGoes.now().openFile, null);
 
     typing = false;
     browser.forward();
     await settled();
-    assert.strictEqual(workspaceGoes.now().openItem, ITEM);
+    assert.strictEqual(workspaceGoes.now().openFile, FILE);
   });
 
-  it("stays on the item when the person stays, with no entry added past it", async () => {
-    workspaceGoes.openItem(ITEM);
+  it("stays on the file when the person stays, with no entry added past it", async () => {
+    workspaceGoes.openFile(FILE);
     await settled();
     typing = true;
 
@@ -162,29 +162,29 @@ describe("the tab's history over an open item with unsaved typing", () => {
     assert.strictEqual(asked, 1);
     assert.deepStrictEqual(browser.hrefs(), {
       at: 1,
-      hrefs: ["/workspace", `/workspace?item=${ITEM}`],
+      hrefs: ["/workspace", `/workspace?file=${FILE}`],
     });
-    assert.strictEqual(workspaceGoes.now().openItem, ITEM);
+    assert.strictEqual(workspaceGoes.now().openFile, FILE);
   });
 
-  it("keeps the address on the item while the ask stands", async () => {
-    workspaceGoes.openItem(ITEM);
+  it("keeps the address on the file while the ask stands", async () => {
+    workspaceGoes.openFile(FILE);
     await settled();
     typing = true;
 
     browser.back();
-    assert.strictEqual(workspaceGoes.now().openItem, ITEM);
+    assert.strictEqual(workspaceGoes.now().openFile, FILE);
     await settled();
-    assert.strictEqual(workspaceGoes.now().openItem, ITEM);
+    assert.strictEqual(workspaceGoes.now().openFile, FILE);
   });
 
-  it("stays on the item after Forward past it is refused, with the entry past it kept", async () => {
-    workspaceGoes.openItem(ITEM);
+  it("stays on the file after Forward past it is refused, with the entry past it kept", async () => {
+    workspaceGoes.openFile(FILE);
     await settled();
-    workspaceGoes.closeItem({ unasked: true });
+    workspaceGoes.closeFile({ unasked: true });
     browser.back();
     await settled();
-    assert.strictEqual(workspaceGoes.now().openItem, ITEM);
+    assert.strictEqual(workspaceGoes.now().openFile, FILE);
 
     typing = true;
     answers.push(false);
@@ -193,14 +193,14 @@ describe("the tab's history over an open item with unsaved typing", () => {
 
     assert.deepStrictEqual(browser.hrefs(), {
       at: 1,
-      hrefs: ["/workspace", `/workspace?item=${ITEM}`, "/workspace"],
+      hrefs: ["/workspace", `/workspace?file=${FILE}`, "/workspace"],
     });
-    assert.strictEqual(workspaceGoes.now().openItem, ITEM);
+    assert.strictEqual(workspaceGoes.now().openFile, FILE);
   });
 
   it("puts an entry with no index back by a push, then leaves by another", async () => {
-    browser.window.history.pushState(null, "", `/workspace?item=${ITEM}`);
-    assert.strictEqual(workspaceGoes.now().openItem, ITEM);
+    browser.window.history.pushState(null, "", `/workspace?file=${FILE}`);
+    assert.strictEqual(workspaceGoes.now().openFile, FILE);
     typing = true;
 
     answers.push(true);
@@ -210,13 +210,13 @@ describe("the tab's history over an open item with unsaved typing", () => {
     assert.strictEqual(asked, 1);
     assert.deepStrictEqual(browser.hrefs(), {
       at: 2,
-      hrefs: ["/workspace", `/workspace?item=${ITEM}`, "/workspace"],
+      hrefs: ["/workspace", `/workspace?file=${FILE}`, "/workspace"],
     });
-    assert.strictEqual(workspaceGoes.now().openItem, null);
+    assert.strictEqual(workspaceGoes.now().openFile, null);
   });
 
-  it("asks nothing for a pop that keeps the item", async () => {
-    workspaceGoes.openItem(ITEM);
+  it("asks nothing for a pop that keeps the file", async () => {
+    workspaceGoes.openFile(FILE);
     await settled();
     workspaceGoes.openSettings();
     await settled();
@@ -225,6 +225,6 @@ describe("the tab's history over an open item with unsaved typing", () => {
     await settled();
 
     assert.strictEqual(asked, 0);
-    assert.strictEqual(workspaceGoes.now().openItem, ITEM);
+    assert.strictEqual(workspaceGoes.now().openFile, FILE);
   });
 });

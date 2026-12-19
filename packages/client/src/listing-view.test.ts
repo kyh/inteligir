@@ -24,12 +24,12 @@ describe("the pages a device read of a listing", () => {
 
   it("lays the pages end to end, a row a later page answers again drawn once", () => {
     const view = listingView([
-      { items: rowsOf(["a", "b"]), kindCounts: COUNTS, total: 4 },
-      { items: rowsOf(["b", "c"]), kindCounts: { ...COUNTS, note: 3 }, total: 3 },
+      { files: rowsOf(["a", "b"]), kindCounts: COUNTS, total: 4 },
+      { files: rowsOf(["b", "c"]), kindCounts: { ...COUNTS, note: 3 }, total: 3 },
     ]);
 
     assert.deepStrictEqual(
-      view?.items.map((row) => row.id),
+      view?.files.map((row) => row.id),
       ["a", "b", "c"],
     );
     assert.strictEqual(view?.total, 3);

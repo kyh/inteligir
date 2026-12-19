@@ -1,13 +1,13 @@
 import { canonicalJson } from "@repo/contract/workspace/canonical-json";
-import type { BodyBlock } from "@repo/contract/workspace/derive-item";
-import { workspaceItemFieldsSchema } from "@repo/contract/workspace/workspace-item";
-import type { WorkspaceItemFields } from "@repo/contract/workspace/workspace-item";
+import type { BodyBlock } from "@repo/contract/workspace/derive-file";
+import { workspaceFileFieldsSchema } from "@repo/contract/workspace/workspace-file";
+import type { WorkspaceFileFields } from "@repo/contract/workspace/workspace-file";
 
 import { applyInverse, composeInverse } from "./inverse-ops.ts";
 import type { InverseOp } from "./inverse-ops.ts";
 
 export type SetEntry =
-  | { readonly kind: "made"; readonly fields: WorkspaceItemFields }
+  | { readonly kind: "made"; readonly fields: WorkspaceFileFields }
   | { readonly kind: "changed"; readonly inverse: readonly InverseOp[] };
 
 export interface BodyEntry {
@@ -16,15 +16,15 @@ export interface BodyEntry {
   readonly versionAfter: number;
 }
 
-export interface ItemEntry {
+export interface FileEntry {
   readonly fields: SetEntry;
   readonly body: BodyEntry | null;
 }
 
 export const nextEntry = (
   entry: SetEntry | null,
-  before: WorkspaceItemFields | null,
-  after: WorkspaceItemFields,
+  before: WorkspaceFileFields | null,
+  after: WorkspaceFileFields,
 ) =>
   (before === null || entry?.kind === "made"
     ? { fields: after, kind: "made" }
@@ -33,49 +33,49 @@ export const nextEntry = (
         kind: "changed",
       }) satisfies SetEntry;
 
-export interface ItemNow {
-  readonly fields: WorkspaceItemFields;
+export interface FileNow {
+  readonly fields: WorkspaceFileFields;
   readonly bodyVersion: number;
 }
 
-export interface ItemBack extends ItemNow {
+export interface FileBack extends FileNow {
   readonly blocks: readonly BodyBlock[] | null;
 }
 
-export type ItemRevert =
+export type FileRevert =
   | { readonly kind: "unchanged" }
-  | { readonly kind: "revert"; readonly back: ItemBack }
+  | { readonly kind: "revert"; readonly back: FileBack }
   | { readonly kind: "keep" };
 
-export interface ItemRevertInput {
-  readonly entry: ItemEntry;
-  readonly now: ItemBack;
+export interface FileRevertInput {
+  readonly entry: FileEntry;
+  readonly now: FileBack;
   readonly at: number;
 }
 
-const UNCHANGED: ItemRevert = { kind: "unchanged" };
-const EDITED_SINCE: ItemRevert = { kind: "keep" };
+const UNCHANGED: FileRevert = { kind: "unchanged" };
+const EDITED_SINCE: FileRevert = { kind: "keep" };
 
-const changedBack = (now: ItemBack, ops: readonly InverseOp[], body: BodyEntry | null) => {
+const changedBack = (now: FileBack, ops: readonly InverseOp[], body: BodyEntry | null) => {
   const outcome = applyInverse(now.fields, ops);
 
-  if (outcome.kind === "conflict" || !workspaceItemFieldsSchema.validate(outcome.fields)) {
+  if (outcome.kind === "conflict" || !workspaceFileFieldsSchema.validate(outcome.fields)) {
     return EDITED_SINCE;
   }
 
   if (body === null) {
     return (
       outcome.changed ? { back: { ...now, fields: outcome.fields }, kind: "revert" } : UNCHANGED
-    ) satisfies ItemRevert;
+    ) satisfies FileRevert;
   }
 
   return {
     back: { blocks: body.blocksBefore, bodyVersion: body.versionBefore, fields: outcome.fields },
     kind: "revert",
-  } satisfies ItemRevert;
+  } satisfies FileRevert;
 };
 
-const madeBack = (made: WorkspaceItemFields, now: ItemBack, at: number) => {
+const madeBack = (made: WorkspaceFileFields, now: FileBack, at: number) => {
   if (now.fields.deletedAt !== null) {
     return UNCHANGED;
   }
@@ -87,10 +87,10 @@ const madeBack = (made: WorkspaceItemFields, now: ItemBack, at: number) => {
   return {
     back: { ...now, fields: { ...now.fields, deletedAt: at } },
     kind: "revert",
-  } satisfies ItemRevert;
+  } satisfies FileRevert;
 };
 
-export const revertItemChange = (input: ItemRevertInput) => {
+export const revertFileChange = (input: FileRevertInput) => {
   const { entry, now } = input;
 
   if (entry.body !== null && now.bodyVersion !== entry.body.versionAfter) {
@@ -103,13 +103,13 @@ export const revertItemChange = (input: ItemRevertInput) => {
 };
 
 export interface HeldEntry {
-  readonly entry: ItemEntry;
-  readonly now: ItemNow;
+  readonly entry: FileEntry;
+  readonly now: FileNow;
 }
 
 interface ChangeSetEntries {
   readonly id: string;
-  readonly items: ReadonlyMap<string, HeldEntry>;
+  readonly files: ReadonlyMap<string, HeldEntry>;
 }
 
 export interface ChangeSetsRevertInput {
@@ -119,30 +119,30 @@ export interface ChangeSetsRevertInput {
 
 interface KeptChange {
   readonly setId: string;
-  readonly itemId: string;
+  readonly fileId: string;
 }
 
 interface ChangeSetsRevert {
-  readonly items: ReadonlyMap<string, ItemBack>;
+  readonly files: ReadonlyMap<string, FileBack>;
   readonly kept: readonly KeptChange[];
 }
 
 export const revertChangeSets = (input: ChangeSetsRevertInput) => {
-  const items = new Map<string, ItemBack>();
+  const files = new Map<string, FileBack>();
   const kept: KeptChange[] = [];
 
   for (const set of input.sets) {
-    for (const [itemId, held] of set.items) {
-      const now = items.get(itemId) ?? { ...held.now, blocks: null };
-      const verdict = revertItemChange({ at: input.at, entry: held.entry, now });
+    for (const [fileId, held] of set.files) {
+      const now = files.get(fileId) ?? { ...held.now, blocks: null };
+      const verdict = revertFileChange({ at: input.at, entry: held.entry, now });
 
       if (verdict.kind === "keep") {
-        kept.push({ itemId, setId: set.id });
+        kept.push({ fileId, setId: set.id });
       } else if (verdict.kind === "revert") {
-        items.set(itemId, verdict.back);
+        files.set(fileId, verdict.back);
       }
     }
   }
 
-  return { items, kept } satisfies ChangeSetsRevert;
+  return { files, kept } satisfies ChangeSetsRevert;
 };

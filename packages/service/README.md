@@ -30,14 +30,14 @@ src/rpc/workspace-router.ts the workspace's rows: workspace/workspace-read-rows.
 src/workspace/workspace-access.ts  reading and writing: the caller, the read-only grant, each refusal's error
 src/workspace/workspace-principal.ts who a call is by: a session, a connector grant, an agent turn
 src/workspace/workspace-store.ts every workspace write: the account's lock, the sequence, the op ledger, attempts
-src/workspace/workspace-landing.ts one item's change: every rule, then its rows
+src/workspace/workspace-landing.ts one file's change: every rule, then its rows
 src/workspace/workspace-items.ts   notes and files made, organize, Deleted and back, Deleted emptied
-src/workspace/workspace-writes.ts  an item's fields landed, a device's property ops
+src/workspace/workspace-writes.ts  a file's fields landed, a device's property ops
 src/workspace/workspace-folders.ts the folder tree's writes, a path filed into
-src/workspace/workspace-rows.ts  an item's rows to and from the workspace model
+src/workspace/workspace-rows.ts  a file's rows to and from the workspace model
 src/workspace/file-names.ts      the files the workspace's rows name, and touched_at
 src/workspace/workspace-listing.ts listings, the rail's counts and titles, under one read snapshot
-src/workspace/workspace-reads.ts an item whole or as markdown, an agent's list and search
+src/workspace/workspace-reads.ts a file whole or as markdown, an agent's list and search
 src/body/write-body.ts       a body written over the version its writer read: a save, an edit once made
 src/body/edit-body.ts        an agent's edit by passages, made outside the write and made again if stale
 src/workspace/article-body.ts     a page's article set on a body, the note kept
@@ -54,9 +54,9 @@ src/fill/fill-run.ts         the fill job: a saved link's page read, its files k
 src/fill/read-page.ts        a page fetched and read by @repo/page-reader into a landing
 src/fill/page-fetch.ts       the guarded read: each hop's address judged, redirects, caps, a deadline
 src/fill/public-dispatcher.ts the Agent whose lookup refuses a name that resolves into private space
-src/fill/fill-landing.ts     a reading landed on an item still waiting for it
+src/fill/fill-landing.ts     a reading landed on a file still waiting for it
 src/fill/file-text-run.ts   the file-text job: a PDF's, picture's or recording's words, or a YouTube video's transcript, read after it lands, kept as its article
-src/search/search-vector.ts  an item's tsvector literal, from search-query.ts's tokenizer
+src/search/search-vector.ts  a file's tsvector literal, from search-query.ts's tokenizer
 src/search/search-sql.ts     a search's two tiers, words and the literal, and each hit's passage
 src/eve/eve-agent.ts       what eve asks of the app: the workspace tools as the turn, the record and limits hooks
 src/agent/eve-admission.ts   who may reach an eve session: the app's token for that thread

@@ -13,7 +13,7 @@ export interface WrittenFile {
 }
 
 export interface WritePorts {
-  readonly target: (itemId: string) => string | null;
+  readonly target: (fileId: string) => string | null;
   readonly path: (file: WrittenFile) => string;
 }
 

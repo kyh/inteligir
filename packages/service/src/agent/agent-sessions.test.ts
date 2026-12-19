@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { deferred } from "@repo/contract/deferred";
 import { agentEventSchema } from "@repo/contract/workspace/agent-events";
-import { paragraph } from "@repo/contract/test-support/workspace-items.test-utils";
+import { paragraph } from "@repo/contract/test-support/workspace-files.test-utils";
 import { agentThread, agentThreadEvent, agentTurn } from "@repo/db/agent-schema";
 import { db } from "@repo/db/drizzle-client";
 import { changeSet } from "@repo/db/workspace-schema";
@@ -35,7 +35,7 @@ const CREATE_NOTE = 'call create_note {"markdown":"Water the **garden**.","title
 const HOUR_MS = 60 * 60 * 1000;
 const WEEK_MS = 7 * 24 * HOUR_MS;
 
-const deleting = (id: string) => `call delete_items {"ids":["${id}"]}`;
+const deleting = (id: string) => `call delete_files {"ids":["${id}"]}`;
 
 const noteOf = (title: string) => ({
   blocks: [{ block: paragraph(randomUUID(), title), section: "note" as const }],
@@ -117,9 +117,9 @@ dbSuite("the built-in agent's conversations", () => {
       ],
     );
 
-    const { items } = await workspace.items.list({});
-    assert.strictEqual(items.length, 1);
-    assert.partialDeepStrictEqual(items, [{ kind: "note", title: "Garden" }]);
+    const { files } = await workspace.files.list({});
+    assert.strictEqual(files.length, 1);
+    assert.partialDeepStrictEqual(files, [{ kind: "note", title: "Garden" }]);
     const [set] = await db.select().from(changeSet).where(eq(changeSet.threadId, threadId));
     assert.partialDeepStrictEqual(set, { accountId, turn: 1 });
     assert.notStrictEqual(set?.sealedAt, null);
@@ -323,7 +323,7 @@ dbSuite("the built-in agent's conversations", () => {
 
   it("hands the model the screen and time zone each message was sent from, for its own turn alone", async () => {
     const { accountId, workspace } = await personalWorkspace();
-    const screen = { itemId: mintWorkspaceId(Date.now()), surface: "item" as const };
+    const screen = { fileId: mintWorkspaceId(Date.now()), surface: "file" as const };
 
     const sent = await sendToAgent(runtime, accountId, {
       text: "context",
@@ -346,17 +346,17 @@ dbSuite("the built-in agent's conversations", () => {
     ]);
   });
 
-  it("brings back by Undo this turn and Undo this conversation the items its turns deleted", async () => {
+  it("brings back by Undo this turn and Undo this conversation the files its turns deleted", async () => {
     const { accountId, workspace } = await personalWorkspace();
     const first = noteOf("First");
     const second = noteOf("Second");
-    await workspace.items.create(first);
-    await workspace.items.create(second);
+    await workspace.files.create(first);
+    await workspace.files.create(second);
     const { threadId } = await sendToAgent(runtime, accountId, { text: deleting(first.id) });
     await platform.turnsSettled();
     await sendToAgent(runtime, accountId, { text: deleting(second.id), threadId });
     await platform.turnsSettled();
-    assert.partialDeepStrictEqual(await workspace.items.list({}), { items: [] });
+    assert.partialDeepStrictEqual(await workspace.files.list({}), { files: [] });
     assert.deepStrictEqual(await workspace.agent.undoable({ threadId }), { turns: [1, 2] });
 
     assert.partialDeepStrictEqual(await workspace.agent.undo({ threadId, turn: 2 }), {
@@ -367,8 +367,8 @@ dbSuite("the built-in agent's conversations", () => {
       next: null,
       reverted: [first.id],
     });
-    const { items } = await workspace.items.list({});
-    assert.deepStrictEqual(items.map(({ id }) => id).toSorted(), [first.id, second.id].toSorted());
+    const { files } = await workspace.files.list({});
+    assert.deepStrictEqual(files.map(({ id }) => id).toSorted(), [first.id, second.id].toSorted());
     assert.deepStrictEqual(await workspace.agent.undoable({ threadId }), { turns: [] });
   });
 

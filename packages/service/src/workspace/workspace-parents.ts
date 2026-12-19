@@ -1,16 +1,16 @@
-import { CONTAINER_KINDS } from "@repo/contract/items/item-kind";
-import type { ItemKind } from "@repo/contract/items/item-kind";
+import { CONTAINER_KINDS } from "@repo/contract/files/file-kind";
+import type { FileKind } from "@repo/contract/files/file-kind";
 import { lineOf, parentRefusal } from "@repo/contract/workspace/cell-rules";
 import type { ParentNode, ParentTarget } from "@repo/contract/workspace/cell-rules";
-import { titleKey } from "@repo/contract/workspace/derive-item";
-import { noteFields } from "@repo/contract/workspace/item-makes";
-import type { WorkspaceItemFields } from "@repo/contract/workspace/workspace-item";
+import { titleKey } from "@repo/contract/workspace/derive-file";
+import { noteFields } from "@repo/contract/workspace/file-makes";
+import type { WorkspaceFileFields } from "@repo/contract/workspace/workspace-file";
 import { FOLDER_NAME_MAX, folderPathNames } from "@repo/contract/workspace/workspace-wire";
-import { item } from "@repo/db/workspace-schema";
+import { file } from "@repo/db/workspace-schema";
 import { and, eq, inArray, isNull, or } from "drizzle-orm";
 
 import { mintWorkspaceId } from "./workspace-ids.ts";
-import { landNewItems } from "./workspace-landing.ts";
+import { landNewFiles } from "./workspace-landing.ts";
 import { refuse } from "./workspace-refusal.ts";
 import type { WriteScope } from "./workspace-store.ts";
 
@@ -21,25 +21,25 @@ interface HeldParent extends ParentNode {
 
 export interface ParentChild {
   readonly id: string;
-  readonly kind: ItemKind;
+  readonly kind: FileKind;
 }
 
-const PARENT_KINDS = ["folder", "list", "note"] as const satisfies readonly ItemKind[];
+const PARENT_KINDS = ["folder", "list", "note"] as const satisfies readonly FileKind[];
 
 const heldParents = async (scope: WriteScope, also: string | null = null) => {
   const rows = await scope.tx
     .select({
-      deletedAt: item.deletedAt,
-      id: item.id,
-      kind: item.kind,
-      parentId: item.parentId,
-      title: item.title,
+      deletedAt: file.deletedAt,
+      id: file.id,
+      kind: file.kind,
+      parentId: file.parentId,
+      title: file.title,
     })
-    .from(item)
+    .from(file)
     .where(
       and(
-        eq(item.accountId, scope.accountId),
-        or(inArray(item.kind, [...PARENT_KINDS]), also === null ? undefined : eq(item.id, also)),
+        eq(file.accountId, scope.accountId),
+        or(inArray(file.kind, [...PARENT_KINDS]), also === null ? undefined : eq(file.id, also)),
       ),
     );
 
@@ -73,12 +73,12 @@ const folderAtPath = async (scope: WriteScope, held: Map<string, HeldParent>, pa
     if (found === undefined) {
       const id = mintWorkspaceId(scope.now);
 
-      const fields: WorkspaceItemFields = {
+      const fields: WorkspaceFileFields = {
         ...noteFields({ parentId, savedAt: scope.now, title: name }),
         kind: "folder",
       };
 
-      const [landed] = await landNewItems(scope, [{ blocks: [], fields, id }]);
+      const [landed] = await landNewFiles(scope, [{ blocks: [], fields, id }]);
 
       if (landed === undefined || !landed.ok) {
         return refuse(landed?.refusal ?? { kind: "conflict" });
@@ -105,7 +105,7 @@ export const parentOfTarget = async (
 
   const held = await heldParents(scope, "id" in target ? target.id : null);
   const parentId = "id" in target ? target.id : await folderAtPath(scope, held, target.path);
-  const reader = { item: (id: string) => held.get(id) ?? null };
+  const reader = { file: (id: string) => held.get(id) ?? null };
 
   for (const child of children) {
     const refusal = parentRefusal(reader, child, parentId);
@@ -130,20 +130,20 @@ export const sweepParent = async (
   }
 
   const held = await heldParents(scope);
-  const above = lineOf({ item: (id) => held.get(id) ?? null }, parentId);
+  const above = lineOf({ file: (id) => held.get(id) ?? null }, parentId);
 
   return { ids: ids.filter((id) => !above.has(id)), parentId };
 };
 
 export const containersUnder = async (scope: WriteScope, ids: readonly string[]) => {
   const containers = await scope.tx
-    .select({ id: item.id, parentId: item.parentId })
-    .from(item)
+    .select({ id: file.id, parentId: file.parentId })
+    .from(file)
     .where(
       and(
-        eq(item.accountId, scope.accountId),
-        isNull(item.deletedAt),
-        inArray(item.kind, [...CONTAINER_KINDS]),
+        eq(file.accountId, scope.accountId),
+        isNull(file.deletedAt),
+        inArray(file.kind, [...CONTAINER_KINDS]),
       ),
     );
 

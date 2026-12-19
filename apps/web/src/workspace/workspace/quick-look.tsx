@@ -1,5 +1,5 @@
 import { KIND_LABELS } from "@repo/client/workspace-labels";
-import { shownTitle } from "@repo/contract/items/item-name";
+import { shownTitle } from "@repo/contract/files/file-name";
 import { Badge } from "@repo/ui/components/badge";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@repo/ui/components/dialog";
 import { platformShortcutModifier } from "@repo/ui/lib/hotkey-spelling";
@@ -7,18 +7,18 @@ import type { KeyboardEvent } from "react";
 
 import { useNow } from "../relative-time.ts";
 import { fileUrl } from "../cloud/workspace-files.ts";
-import { cardMeta, coverOf, readingNotice } from "./item-labels.ts";
+import { cardMeta, coverOf, readingNotice } from "./file-labels.ts";
 import { shortcutFor } from "../shortcuts.ts";
-import type { ListedItem } from "@repo/client/workspace-queries";
+import type { ListedFile } from "@repo/client/workspace-queries";
 
 export interface QuickLookProps {
-  readonly row: ListedItem | null;
+  readonly row: ListedFile | null;
   readonly onClose: () => void;
-  readonly onOpen: (row: ListedItem) => void;
+  readonly onOpen: (row: ListedFile) => void;
   readonly onStep: (by: -1 | 1) => void;
 }
 
-const Look = ({ row }: { row: ListedItem }) => {
+const Look = ({ row }: { row: ListedFile }) => {
   const nowMs = useNow();
   const cover = coverOf(row);
   const notice = readingNotice(row.fields.reading);
@@ -69,7 +69,7 @@ export const QuickLook = ({ row, onClose, onOpen, onStep }: QuickLookProps) => {
         return;
       }
 
-      case "open-item": {
+      case "open-file": {
         event.preventDefault();
         onOpen(row);
 

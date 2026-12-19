@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import type { WorkspaceItemFields } from "@repo/contract/workspace/workspace-item";
-import { noteFixture } from "@repo/contract/test-support/workspace-items.test-utils";
+import type { WorkspaceFileFields } from "@repo/contract/workspace/workspace-file";
+import { noteFixture } from "@repo/contract/test-support/workspace-files.test-utils";
 import { mulberry32, pick } from "@repo/contract/test-support/seeded-random.test-utils";
 import { applyInverse, composeInverse, inverseOpSchema, SCALAR_FIELDS } from "./inverse-ops.ts";
 import type { InverseOp } from "./inverse-ops.ts";
 
-const applied = (fields: WorkspaceItemFields, ops: readonly InverseOp[]) => {
+const applied = (fields: WorkspaceFileFields, ops: readonly InverseOp[]) => {
   const outcome = applyInverse(fields, ops);
 
   if (outcome.kind !== "applied") {
@@ -100,16 +100,16 @@ describe("an op of the way back", () => {
 
 const land = (
   inverse: readonly InverseOp[],
-  fields: WorkspaceItemFields,
-  change: Partial<WorkspaceItemFields>,
+  fields: WorkspaceFileFields,
+  change: Partial<WorkspaceFileFields>,
 ) => {
   const after = { ...fields, ...change };
 
   return { after, inverse: composeInverse(inverse, fields, after) };
 };
 
-const randomLanding = (rand: () => number, fields: WorkspaceItemFields) => {
-  const change: Partial<WorkspaceItemFields> = {};
+const randomLanding = (rand: () => number, fields: WorkspaceFileFields) => {
+  const change: Partial<WorkspaceFileFields> = {};
 
   if (rand() < 0.5) {
     change.title = `T${String(rand())}`;
@@ -163,7 +163,7 @@ describe(composeInverse.name, () => {
       title: "The writer's",
     });
 
-    const between: WorkspaceItemFields = {
+    const between: WorkspaceFileFields = {
       ...one.after,
       pinnedAt: 1,
       aliases: ["keep", "first", "theirs"],

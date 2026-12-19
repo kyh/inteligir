@@ -70,7 +70,7 @@ dbSuite("a workspace tool the agent calls", () => {
       }),
       {
         kind: "failed",
-        text: "That new text nests deeper than an item holds. Nest its lists and quotes fewer levels deep.",
+        text: "That new text nests deeper than an file holds. Nest its lists and quotes fewer levels deep.",
       },
     );
   });
@@ -106,7 +106,7 @@ const agentTurn = async () => {
 };
 
 const idOf = (answer: JsonValue) =>
-  z.object({ item: z.object({ id: z.string() }) }).parse(answer).item.id;
+  z.object({ file: z.object({ id: z.string() }) }).parse(answer).file.id;
 
 dbSuite("the agent reaches what the workspace's screens do", () => {
   it("makes a list, sets its properties and the values its notes hold, in one batch", async () => {
@@ -126,21 +126,21 @@ dbSuite("the agent reaches what the workspace's screens do", () => {
     const first = idOf(await run("create_note", { markdown: "One", parent: { id: listId } }));
     const second = idOf(await run("create_note", { markdown: "Two", parent: { id: listId } }));
 
-    await run("organize_items", {
+    await run("organize_files", {
       ids: [first, second],
       properties: { Owner: "Ana", Stage: "Next" },
     });
-    await run("organize_items", { ids: [first], properties: { Owner: null, Stage: "Read" } });
+    await run("organize_files", { ids: [first], properties: { Owner: null, Stage: "Read" } });
 
     const read = z
       .object({ fields: z.object({ properties: z.record(z.string(), z.json()) }) })
-      .parse(await run("read_item", { id: first, responseFormat: "detailed" }));
+      .parse(await run("read_file", { id: first, responseFormat: "detailed" }));
 
     assert.deepStrictEqual(read.fields.properties, { Stage: "Read" });
 
     const list = z
       .object({ fields: z.object({ list: z.object({ groupBy: z.string().nullable() }) }) })
-      .parse(await run("read_item", { id: listId }));
+      .parse(await run("read_file", { id: listId }));
 
     assert.strictEqual(list.fields.list.groupBy, "Stage");
   });
@@ -149,28 +149,28 @@ dbSuite("the agent reaches what the workspace's screens do", () => {
     const { run } = await agentTurn();
     const kept = idOf(await run("create_note", { markdown: "Kept", title: "Kept" }));
     const gone = idOf(await run("create_note", { markdown: "Gone", title: "Gone" }));
-    await run("delete_items", { ids: [kept, gone] });
+    await run("delete_files", { ids: [kept, gone] });
 
     const listed = z
-      .object({ items: z.array(z.object({ id: z.string() })) })
-      .parse(await run("list_items", { deleted: true }));
+      .object({ files: z.array(z.object({ id: z.string() })) })
+      .parse(await run("list_files", { deleted: true }));
 
-    assert.deepStrictEqual(listed.items.map(({ id }) => id).toSorted(), [gone, kept].toSorted());
+    assert.deepStrictEqual(listed.files.map(({ id }) => id).toSorted(), [gone, kept].toSorted());
 
-    assert.partialDeepStrictEqual(await run("restore_items", { ids: [kept] }), {
+    assert.partialDeepStrictEqual(await run("restore_files", { ids: [kept] }), {
       restored: [kept],
     });
-    assert.deepStrictEqual(await run("purge_items", { ids: [kept, gone] }), {
+    assert.deepStrictEqual(await run("purge_files", { ids: [kept, gone] }), {
       missing: [kept],
       purged: [gone],
     });
 
     const live = z
-      .object({ items: z.array(z.object({ id: z.string() })) })
-      .parse(await run("list_items", {}));
+      .object({ files: z.array(z.object({ id: z.string() })) })
+      .parse(await run("list_files", {}));
 
     assert.deepStrictEqual(
-      live.items.map(({ id }) => id),
+      live.files.map(({ id }) => id),
       [kept],
     );
   });
@@ -209,8 +209,8 @@ dbSuite("the agent brings in many links at once", () => {
   it("saves new links, answers one held, and names one it could not file", async () => {
     const { run } = await agentTurn();
 
-    const { item } = z
-      .object({ item: z.object({ id: z.string() }) })
+    const { file } = z
+      .object({ file: z.object({ id: z.string() }) })
       .parse(await run("save_link", { url: "https://held.test/a" }));
 
     const answer = z
@@ -232,7 +232,7 @@ dbSuite("the agent brings in many links at once", () => {
       answer.saved.map(({ created, url }) => `${url} ${String(created)}`),
       ["https://new.test/1 true", "https://held.test/a false"],
     );
-    assert.strictEqual(answer.saved[1]?.id, item.id);
+    assert.strictEqual(answer.saved[1]?.id, file.id);
     assert.deepStrictEqual(answer.refused, [
       { reason: "that parent is not in the workspace", url: "https://new.test/2" },
     ]);

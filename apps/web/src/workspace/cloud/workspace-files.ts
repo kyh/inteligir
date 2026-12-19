@@ -11,7 +11,7 @@ export const fileUrl = (sha: string, name: string | null = null) =>
     ? `${V1_BLOBS_PATH}/${sha}`
     : `${V1_BLOBS_PATH}/${sha}?${new URLSearchParams({ [V1_BLOBS_NAME_PARAM]: name }).toString()}`;
 
-export const readFile = async (cloud: V1Transport, sha: string) => {
+export const readBlob = async (cloud: V1Transport, sha: string) => {
   const response = await cloud.fetch(new Request(`${cloud.origin}${fileUrl(sha)}`));
 
   if (!response.ok) {

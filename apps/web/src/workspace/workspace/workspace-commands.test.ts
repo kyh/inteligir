@@ -63,18 +63,18 @@ const commandsAt = async (
   const opened = deferred();
 
   const goes = {
-    closeItem: mock.fn<WorkspaceGoes["closeItem"]>(),
+    closeFile: mock.fn<WorkspaceGoes["closeFile"]>(),
     now: () => ({
       filter: {},
       find: null,
       kind: null,
-      openItem: null,
+      openFile: null,
       scope: { kind: "all" },
       settings: false,
       words: null,
       ...place,
     }),
-    openItem: mock.fn<WorkspaceGoes["openItem"]>(() => {
+    openFile: mock.fn<WorkspaceGoes["openFile"]>(() => {
       opened.resolve();
     }),
     openSettings: mock.fn<WorkspaceGoes["openSettings"]>(),
@@ -91,7 +91,7 @@ const commandsAt = async (
   return {
     commands: workspaceCommands({ goes, queryClient, verbs, wire, frame }),
     goes,
-    heard: { ...heard, openItem: opened },
+    heard: { ...heard, openFile: opened },
     verbs,
     frame,
   };
@@ -139,9 +139,9 @@ describe("a command", () => {
     inFolder.commands.newNote();
     gone.commands.newNote();
 
-    await inFolder.heard.openItem.promise;
+    await inFolder.heard.openFile.promise;
     assert.deepStrictEqual(
-      inFolder.goes.openItem.mock.calls.map(({ arguments: args }) => args),
+      inFolder.goes.openFile.mock.calls.map(({ arguments: args }) => args),
       [[NOTE]],
     );
     assert.ok(
@@ -163,7 +163,7 @@ describe("a command", () => {
 
     commands.newNoteIn(listId, op);
 
-    await heard.openItem.promise;
+    await heard.openFile.promise;
     assert.deepStrictEqual(
       verbs.createNote.mock.calls.map(({ arguments: args }) => args),
       [[{ parentId: listId }]],
@@ -173,13 +173,13 @@ describe("a command", () => {
       [[NOTE, op]],
     );
     assert.deepStrictEqual(
-      goes.openItem.mock.calls.map(({ arguments: args }) => args),
+      goes.openFile.mock.calls.map(({ arguments: args }) => args),
       [[NOTE]],
     );
   });
 
-  it("leaves the open item unasked when it is among what a delete takes", async () => {
-    const { commands, goes, heard, verbs } = await commandsAt({ openItem: NOTE });
+  it("leaves the open file unasked when it is among what a delete takes", async () => {
+    const { commands, goes, heard, verbs } = await commandsAt({ openFile: NOTE });
 
     commands.remove(idsOf(NOTE));
 
@@ -189,7 +189,7 @@ describe("a command", () => {
       [[idsOf(NOTE)]],
     );
     assert.deepStrictEqual(
-      goes.closeItem.mock.calls.map(({ arguments: args }) => args),
+      goes.closeFile.mock.calls.map(({ arguments: args }) => args),
       [[{ unasked: true }]],
     );
   });

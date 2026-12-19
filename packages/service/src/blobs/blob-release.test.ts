@@ -1,14 +1,14 @@
 import { randomUUID } from "node:crypto";
 
 import { deferred } from "@repo/contract/deferred";
-import { noteFixture } from "@repo/contract/test-support/workspace-items.test-utils";
+import { noteFixture } from "@repo/contract/test-support/workspace-files.test-utils";
 import { db } from "@repo/db/drizzle-client";
 import {
   changeSet,
   changeSetBlob,
-  changeSetItem,
+  changeSetFile,
   blob,
-  itemBlob,
+  fileBlob,
   job,
   workspaceState,
 } from "@repo/db/workspace-schema";
@@ -20,7 +20,7 @@ import { it, mock } from "node:test";
 import { drainJobs } from "../jobs/drain-jobs.ts";
 import { withAccountLock } from "../workspace/workspace-store.ts";
 import { fileOf } from "../test-support/file-uploads.test-utils.ts";
-import { makeAccount, seedBlob, seedItem } from "../test-support/workspace.fixture.ts";
+import { makeAccount, seedBlob, seedFile } from "../test-support/workspace.fixture.ts";
 import { RELEASE_RUN, releaseUnnamedBlobs } from "./blob-release.ts";
 import { FILE_STORE } from "./blob-store-of.ts";
 import { keepBlob } from "./keep-blob.ts";
@@ -73,45 +73,45 @@ const pathnameOf = async (accountId: string, sha: string) => {
 };
 
 const named = async (accountId: string, sha: string) => {
-  const { id } = await seedItem(accountId, { fields: noteFixture() });
-  await db.insert(itemBlob).values({ accountId, itemId: id, sha256: sha });
+  const { id } = await seedFile(accountId, { fields: noteFixture() });
+  await db.insert(fileBlob).values({ accountId, fileId: id, sha256: sha });
 };
 
 const heldBySet = async (accountId: string, sha: string) => {
-  const { id: itemId } = await seedItem(accountId, { fields: noteFixture() });
+  const { id: fileId } = await seedFile(accountId, { fields: noteFixture() });
   const changeSetId = randomUUID();
   await db
     .insert(changeSet)
     .values({ accountId, id: changeSetId, threadId: randomUUID(), turn: 1 });
-  await db.insert(changeSetItem).values({ accountId, changeSetId, inverse: [], itemId });
-  await db.insert(changeSetBlob).values({ accountId, changeSetId, itemId, sha256: sha });
+  await db.insert(changeSetFile).values({ accountId, changeSetId, inverse: [], fileId });
+  await db.insert(changeSetBlob).values({ accountId, changeSetId, fileId, sha256: sha });
 };
 
 dbSuite("housekeeping's blob release", () => {
   it("lets go a blob unnamed past a day and asks its object's removal, keeping a named, held or recent one", async () => {
     const accountId = await workspaceOf();
-    const [unnamed, itemNamed, setHeld, recent] = ["a", "b", "c", "d"].map((hex) => hex.repeat(64));
+    const [unnamed, fileNamed, setHeld, recent] = ["a", "b", "c", "d"].map((hex) => hex.repeat(64));
 
     if (
       unnamed === undefined ||
-      itemNamed === undefined ||
+      fileNamed === undefined ||
       setHeld === undefined ||
       recent === undefined
     ) {
       throw new Error("four shas were made");
     }
 
-    for (const sha of [unnamed, itemNamed, setHeld]) {
+    for (const sha of [unnamed, fileNamed, setHeld]) {
       await seedBlob(accountId, sha, { touchedAt: OLD });
     }
 
     await seedBlob(accountId, recent, { touchedAt: NOW - 23 * HOUR_MS });
-    await named(accountId, itemNamed);
+    await named(accountId, fileNamed);
     await heldBySet(accountId, setHeld);
     const gone = await pathnameOf(accountId, unnamed);
 
     assert.ok((await release()) >= 1);
-    assert.deepStrictEqual(await heldShas(accountId), [itemNamed, setHeld, recent]);
+    assert.deepStrictEqual(await heldShas(accountId), [fileNamed, setHeld, recent]);
 
     const asked = await db
       .select({ id: job.id, kind: job.kind, payload: job.payload })
@@ -150,7 +150,7 @@ dbSuite("housekeeping's blob release", () => {
 
   it("removes the object from the store by the job the release asked", async () => {
     const accountId = await makeAccount();
-    const { bytes, sha } = fileOf("a cover no item names any more");
+    const { bytes, sha } = fileOf("a cover no file names any more");
     const kept = await keepBlob({ accountId, actor: { kind: "fill" } }, bytes, "image/png");
     assert.deepStrictEqual(kept, { ok: true, value: sha });
     const pathname = await pathnameOf(accountId, sha);

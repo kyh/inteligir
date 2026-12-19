@@ -19,7 +19,7 @@ and the agents that reach it.
 Postgres, every table keyed by the account (`packages/db/src/workspace-schema.ts`),
 written only in a transaction holding the account's `workspace_state` row
 (`packages/service/src/workspace/workspace-store.ts`) and reached only from a
-verified **principal**. It holds the items' fields and bodies, their parents, tags,
+verified **principal**. It holds the files' fields and bodies, their parents, tags,
 links, **jobs** and change sets; every `/v1` workspace call, **connector** call
 and **built-in agent** tool reaches it, and the agent's **threads** sit beside
 it (`packages/db/src/agent-schema.ts`). The **file store** holds the bytes it
@@ -42,7 +42,7 @@ and `/v1/blobs/<sha>` admit through every door.
 on it. Not a credential: the cell never sees one.
 
 **change set** — the unit of undo: what one **turn** of the **built-in agent**
-changed, each item it touched kept as the ops that take its fields' changes
+changed, each file it touched kept as the ops that take its fields' changes
 back, or as the turn last left one it made, with its body as it stood before the
 turn, keyed by the turn and sealed as the turn ends. No other writer keeps one:
 a person's, a connected assistant's, an import's, a **sweep**'s and a page's
@@ -58,18 +58,18 @@ A list item is a block, since lists are flat indent lists. Not a Plate node at
 any depth: a block's children are inside it
 (`packages/editor/src/headless/body/element-block.ts`).
 
-**section** — which part of an item a **block** belongs to: `note`, what the
+**section** — which part of a file a **block** belongs to: `note`, what the
 person wrote, or `article`, the page's readable text a **fill** wrote. A fill
 and Refresh replace only `article` blocks, so reading a page again never
 touches the person's writing (`packages/service/src/workspace/article-body.ts`),
 and an agent's edit writes only `note` blocks. Not a heading's stretch of a
 note, and not a folder.
 
-**body version** — the count of writes an item's body has taken, which a
+**body version** — the count of writes a file's body has taken, which a
 device reads with it and saves over: a save over the version the body stands
 at lands and takes the next, and one over an older version answers stale
 for its device to merge (`packages/service/src/body/write-body.ts`). Not the
-item's sequence, which every write to the item moves, and not a history: the
+file's sequence, which every write to the file moves, and not a history: the
 workspace keeps the body it holds alone.
 
 **head** — the sequence an account's workspace last took: every write takes the
@@ -77,7 +77,7 @@ next and stamps each row it touches with it, so the rows past a head are what
 moved since (`packages/db/src/workspace-schema.ts`).
 
 **what moved** — `workspace.changes`' answer to a device holding a **head**: the
-workspace's head now, and which items moved past the one sent and at which
+workspace's head now, and which files moved past the one sent and at which
 sequence, whether the **tree** moved (a folder, list or note), and which threads, a long list saying "all"
 (`packages/service/src/workspace/workspace-changes.ts`). A device asks the moment
 the **heads** it follows say the workspace moved, every minute besides while in
@@ -95,7 +95,7 @@ the device asks **what moved**; it carries no row.
 **waiting save** — a save a device keeps before its first call and sends until
 the cloud answers it, through a relaunch too. One queue
 (`packages/client/src/waiting-saves.ts`) under the iPhone's **share outbox**
-(`apps/mobile/src/items/share-outbox.ts`) and the browser extension's **save
+(`apps/mobile/src/files/share-outbox.ts`) and the browser extension's **save
 queue** (`apps/extension/src/background/save-queue.ts`). One the workspace
 refuses is parked with the workspace's words, for Try again or Let it go. The
 only writes a device keeps offline. Not a queue of edits: a save typed into an
@@ -158,37 +158,37 @@ a conversation.
 
 ## The workspace
 
-**item** — one card the workspace lists, whatever its kind: a row of fields in
+**file** — one card the workspace lists, whatever its kind: a row of fields in
 the cell and a body of Plate **blocks** (`@repo/contract/workspace/workspace-item`). A link, a video, an image,
-a PDF and a note the person wrote are each one, and "item" is the only word for
+a PDF and a note the person wrote are each one, and "file" is the only word for
 them: a page is a web page, and a bookmark Raindrop's. The workspace's listing
 follows `@repo/contract/workspace/workspace-index`'s rules, in SQL in the cloud,
 and answers a screen's pages, the rail's counts, the titles a link shows and an
 agent's lists. Not a doc or a file on disk.
 
-**kind** — what an item is: `note`, `link`, `video`, `audio`, `image`, `pdf`
-or `file` (`ITEM_KINDS` in `@repo/contract/items/item-kind`). A saved file's is
+**kind** — what a file is: `note`, `link`, `video`, `audio`, `image`, `pdf`
+or `file` (`FILE_KINDS` in `@repo/contract/files/file-kind`). A saved file's is
 its type's, a saved url's `kindForUrl`'s, and an imported markdown file's its
 `kind:` key where its address or the file it holds proves it (`kindHolds`), a
 missing, unknown or unproven one a note. `link`, `video` and `audio` are the
 url kinds, the only ones a **fill** reads.
 
-**note** — an item of kind `note`, what a person writes (New note, the Notes
-chip). A saved page, a picture or a PDF is an item, never a note.
+**note** — a file of kind `note`, what a person writes (New note, the Notes
+chip). A saved page, a picture or a PDF is a file, never a note.
 
-**property** — one of an item's own fields as Info's panel draws it, each
-edit one property op (`apps/web/src/workspace/panel/item-properties.ts`): the
+**property** — one of a file's own fields as Info's panel draws it, each
+edit one property op (`apps/web/src/workspace/panel/file-properties.ts`): the
 fields stand where a file's frontmatter would. Not an imported file's
-frontmatter, which an import reads into the item's fields once
-(`@repo/editor/headless/codec/item-fields`): an item has no frontmatter of
+frontmatter, which an import reads into the file's fields once
+(`@repo/editor/headless/codec/file-fields`): a file has no frontmatter of
 its own.
 
 **dialect** — the markdown the workspace reads and writes: stock CommonMark and
-GFM with directives, item links, pills, alerts and **fence blocks**
+GFM with directives, file links, pills, alerts and **fence blocks**
 (`packages/editor/src/headless/markdown/md-rules.ts`). One spec teaches it
 (`packages/service/src/agent/prompt/`): the built-in agent's prompt holds it,
 and a **connected assistant** reads it as the **connector**'s guide. The
-**codec** is the headless converter between an item and its dialect
+**codec** is the headless converter between a file and its dialect
 (`@repo/editor/headless/codec`), which an import, an export, the page reader
 and the agent's reads and edits run. Not the editor: the editor edits
 **blocks**, never markdown.
@@ -202,35 +202,35 @@ code block named `inteligir-chart`, `inteligir-canvas` or `inteligir-html`
 (`@repo/editor/headless/fence-langs`). Not a code block, whose
 fence names a programming language.
 
-**item link** — a link from one item to another: Plate's mention, its key the
-item's id, in markdown `[Title](mention:<id>)`
-(`@repo/editor/headless/markdown/md-rules`). It shows the title its item goes
+**file link** — a link from one file to another: Plate's mention, its key the
+file's id, in markdown `[Title](mention:<id>)`
+(`@repo/editor/headless/markdown/md-rules`). It shows the title its file goes
 by now, so no rename breaks it. Not a web
 link, and not `[[Title]]`, which only an import and the agent's text read, as
-an item link to the one item so titled or as the text it is
+a file link to the one file so titled or as the text it is
 (`@repo/editor/headless/markdown/remark-wiki-import`).
 
-**parent** — the item an item is filed under, by its `parentId`: a folder, a
-list or a note, as `canHoldKind` allows (`@repo/contract/items/item-kind`),
-never the item itself or one under it (`parentRefusal`,
+**parent** — the file a file is filed under, by its `parentId`: a folder, a
+list or a note, as `canHoldKind` allows (`@repo/contract/files/file-kind`),
+never the file itself or one under it (`parentRefusal`,
 `@repo/contract/workspace/cell-rules`). A parent that is deleted or gone leaves
 its children at the root. A folder or list is a **container**: it shows in the
 rail's tree, never as a card in a live listing, and deleting one deletes the
 containers under it. Not a tag, and not a section.
 
 **tree** — the workspace's folders, lists and notes by their live parents
-(`@repo/contract/workspace/item-tree`): `listing.scopes` answers its containers
+(`@repo/contract/workspace/file-tree`): `listing.scopes` answers its containers
 with what each holds, and `listing.children` the notes right under a parent,
 read as the rail opens one. A `parent` scope lists everything filed anywhere
-under that item.
+under that file.
 
-**sweep** — a verb over every item a scope lists but those left out: what ⌘A
+**sweep** — a verb over every file a scope lists but those left out: what ⌘A
 then Move, Tag, Pin, Delete or Restore asks once the grid read only part of the
-scope, and what "Empty Deleted…" asks (`workspace.items.sweep`). The workspace
-takes the items the scope lists as it is asked and lands them in the call, a
-change of tags over 1,000 items a lot at a time from its jobs
+scope, and what "Empty Deleted…" asks (`workspace.files.sweep`). The workspace
+takes the files the scope lists as it is asked and lands them in the call, a
+change of tags over 1,000 files a lot at a time from its jobs
 (`packages/service/src/workspace/workspace-sweeps.ts`). Not a bulk change, which
-names its items by id, a hundred a call.
+names its files by id, a hundred a call.
 
 **job** — work a workspace write asked for, run once it commits: a row of the
 job table, one per subject, which a drain leases and runs
@@ -252,21 +252,21 @@ as filing rules. Not the repo's `AGENTS.md`.
 page with `@repo/page-reader` and lands only its `article` blocks and the
 fields a fill owns; it calls no model and never writes the url
 (`packages/service/src/fill/`). A page the extension read is saved read and
-never filled (`@repo/contract/items/link-fill`).
+never filled (`@repo/contract/files/link-fill`).
 
-**Refresh** — Read the page again: a fill asked for an item already read, which
+**Refresh** — Read the page again: a fill asked for a file already read, which
 replaces only its `article` **section**.
 
-**reading** — whether a saved page has been read into its item: none (a note,
-a file), pending, read, or failed with why, the item's one `reading` field,
+**reading** — whether a saved page has been read into its file: none (a note,
+a file), pending, read, or failed with why, the file's one `reading` field,
 which every writer moves by one function
-(`@repo/contract/workspace/item-reading`). Not the **fill**: the fill is one
+(`@repo/contract/workspace/file-reading`). Not the **fill**: the fill is one
 reader that moves it, the extension's read and an import others.
 
-**cover** — an item's picture: the hash of a file the workspace keeps in the
+**cover** — a file's picture: the hash of a file the workspace keeps in the
 **file store**,
 which a fill sets from the page it read and an import reads from
-`assets/covers/`. Not an image item: a cover is part of its item, never a card
+`assets/covers/`. Not an image file: a cover is part of its file, never a card
 of its own.
 
 **file store** — where a file's bytes live, at `files/<account>/<sha>/<nonce>`:
@@ -277,8 +277,8 @@ object no settle kept expires a day on. Not the workspace's record of a file:
 the `file` row names the one object kept for its sha.
 
 **url key** — the one key two spellings of one link share
-(`urlKey` in `@repo/contract/items/item-url`): a save of a url whose key a live
-item holds answers that item. Not what an item's url holds: that is
+(`urlKey` in `@repo/contract/files/file-url`): a save of a url whose key a live
+file holds answers that file. Not what a file's url holds: that is
 `cleanUrl`'s, and the key is a derived row, never a field.
 
 ## The words the user sees
@@ -288,14 +288,14 @@ each word below stands for a concept with another name in code; reading a
 report or a screenshot means translating back.
 
 **workspace tab** — the workspace as the person sees it at `/workspace`, in a
-browser tab or the Mac app's window: every item one card in one grid, read
+browser tab or the Mac app's window: every file one card in one grid, read
 from the **workspace cell** through `/v1`, a query per screen that **what
 moved** reads again (`apps/web/src/workspace/`). "Workspace" in the product is
 the whole of it, the tab's home.
 
 **Needs a connection** — what a screen says of something only the cloud
-answers while the device is offline: the open item reads but takes no edit
-(`packages/editor/src/item/item-editor.tsx`), and in the workspace tab a call
+answers while the device is offline: the open file reads but takes no edit
+(`packages/editor/src/file/file-editor.tsx`), and in the workspace tab a call
 waits rather than fails (`apps/web/src/workspace/cloud/needs-connection.tsx`);
 the iPhone says it of a save, a photo, a delete and a message or a Stop to the
 agent, and keeps only a **waiting save**. Never said of a note that holds its edits back (full, or in
@@ -305,12 +305,12 @@ Deleted): each says its own words, and a hold outranks the connection.
 under a conversation, which name a thread and its **turns** and take back what
 their **change sets** still hold, while the undo window lasts; a turn with
 nothing left offers none, and one pressed twice finds nothing left to undo.
-An item goes back whole, its fields and its note together, or not at all: one
+A file goes back whole, its fields and its note together, or not at all: one
 edited since, in a field the turn wrote or anywhere in its note, is kept as it
 is and named, and so is one a rule held back. Not the editor's ⌘Z, which takes
 back only this device's typing.
 
-**Deleted** — the rail's row: the items deleted, each restorable, and "Empty
+**Deleted** — the rail's row: the files deleted, each restorable, and "Empty
 Deleted…", which removes them for good.
 
 **Sign in to Inteligir** — the browser extension's sign-in, which is the

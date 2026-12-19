@@ -1,5 +1,5 @@
-import { isItemKind } from "@repo/contract/items/item-kind";
-import type { ItemKind } from "@repo/contract/items/item-kind";
+import { isFileKind } from "@repo/contract/files/file-kind";
+import type { FileKind } from "@repo/contract/files/file-kind";
 import { WORKSPACE_PAGE_PATH } from "@repo/contract/workspace-page";
 import { workspaceScopeSchema, listedScope } from "@repo/contract/workspace-scope";
 import type { WorkspaceScope } from "@repo/contract/workspace-scope";
@@ -12,17 +12,17 @@ const SETTINGS_PATH = `${WORKSPACE_PAGE_PATH}/settings`;
 
 export interface WorkspaceAddress {
   readonly scope: WorkspaceScope;
-  readonly kind: ItemKind | null;
-  readonly openItem: string | null;
+  readonly kind: FileKind | null;
+  readonly openFile: string | null;
   readonly find: string | null;
   readonly words: string | null;
   readonly filter: ListingFilter;
   readonly settings: boolean;
 }
 
-const itemId = z.uuid();
+const fileId = z.uuid();
 
-const EVERY_ITEM: WorkspaceScope = { kind: "all" };
+const EVERY_FILE: WorkspaceScope = { kind: "all" };
 
 const namedScope = (named: string | null, parentId: string | null) => {
   if (parentId !== null && parentId !== "") {
@@ -38,12 +38,12 @@ const scopeOf = (search: URLSearchParams) => {
   const given = [named, parentId].filter((value) => value !== null && value !== "");
 
   if (given.length !== 1) {
-    return EVERY_ITEM;
+    return EVERY_FILE;
   }
 
   const scope = workspaceScopeSchema.safeParse(namedScope(named, parentId));
 
-  return scope.success ? scope.data : EVERY_ITEM;
+  return scope.success ? scope.data : EVERY_FILE;
 };
 
 const savedWithinOf = (value: string | null) => SAVED_WITHIN.find((within) => within === value);
@@ -66,15 +66,15 @@ const filterOf = (search: URLSearchParams) => {
 
 export const parseWorkspaceAddress = (pathname: string, search: URLSearchParams) => {
   const kind = search.get("kind");
-  const item = search.get("item");
+  const file = search.get("file");
   const find = search.get("find");
   const words = search.get("q")?.trim() ?? "";
 
   return {
     filter: filterOf(search),
     find: find === "" ? null : find,
-    kind: kind !== null && isItemKind(kind) ? kind : null,
-    openItem: itemId.safeParse(item).success ? item : null,
+    kind: kind !== null && isFileKind(kind) ? kind : null,
+    openFile: fileId.safeParse(file).success ? file : null,
     scope: scopeOf(search),
     settings: pathname === SETTINGS_PATH,
     words: words === "" ? null : words,
@@ -106,7 +106,7 @@ export const scopeAddress = (scope: WorkspaceScope) =>
     filter: {},
     find: null,
     kind: null,
-    openItem: null,
+    openFile: null,
     scope,
     settings: false,
     words: null,
@@ -139,8 +139,8 @@ export const workspaceHref = (address: WorkspaceAddress) => {
     search.set("site", address.filter.site);
   }
 
-  if (address.openItem !== null) {
-    search.set("item", address.openItem);
+  if (address.openFile !== null) {
+    search.set("file", address.openFile);
   }
 
   if (address.find !== null) {
@@ -159,5 +159,5 @@ export const shownScope = (
 ) => (listed === undefined ? addressed : listedScope(addressed, listed.containers));
 
 export const isViewAt = (view: SavedView, address: WorkspaceAddress) =>
-  address.openItem === null &&
+  address.openFile === null &&
   workspaceHref(viewAddress(view)) === workspaceHref({ ...address, find: null });

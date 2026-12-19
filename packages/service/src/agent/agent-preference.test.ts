@@ -122,7 +122,7 @@ dbSuite("the person's standing with the built-in agent", () => {
     await setAgentEnabled(runtime, personOf(accountId), { enabled: true });
     await sendToAgent(runtime, accountId, { text: CREATE_NOTE, threadId });
     await platform.turnsSettled();
-    assert.partialDeepStrictEqual(await workspace.items.list({}), { items: [{ title: "Garden" }] });
+    assert.partialDeepStrictEqual(await workspace.files.list({}), { files: [{ title: "Garden" }] });
   });
 
   it("stops a turn begun while off before its first model call, booking none of the day's turns", async () => {
@@ -142,7 +142,7 @@ dbSuite("the person's standing with the built-in agent", () => {
       { text: CREATE_NOTE, type: "user.message" },
       { reason: "cancelled", turn: 2, type: "turn.ended" },
     ]);
-    assert.partialDeepStrictEqual(await workspace.items.list({}), { items: [] });
+    assert.partialDeepStrictEqual(await workspace.files.list({}), { files: [] });
     const booked = await turnsBooked(accountId);
     assert.strictEqual(booked.length, 1);
   });

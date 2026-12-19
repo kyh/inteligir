@@ -4,7 +4,7 @@ import { dehydrate, focusManager, QueryObserver } from "@tanstack/react-query";
 import type { QueryKey } from "@tanstack/react-query";
 import { createFakeCell } from "@repo/contract/test-support/fake-cell.test-utils";
 import type { FakeCell, FakeDevice } from "@repo/contract/test-support/fake-cell.test-utils";
-import { paragraph } from "@repo/contract/test-support/workspace-items.test-utils";
+import { paragraph } from "@repo/contract/test-support/workspace-files.test-utils";
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 import { waitFor } from "@repo/contract/test-support/timers.test-utils";
@@ -99,7 +99,7 @@ const sharesKept = (storage: MemoryKv) =>
   [...storage.held.keys()].filter((key) => key.startsWith("share:"));
 
 const noteOnTheMac = async (cell: FakeCell) => {
-  await cell.device("mac").client.workspace.items.create({
+  await cell.device("mac").client.workspace.files.create({
     blocks: [{ block: paragraph("p1", "first"), section: "note" }],
     parentId: null,
     id: NOTE,
@@ -221,7 +221,7 @@ describe("the phone's runtime", () => {
       assert.deepStrictEqual(workspace.shares.waiting.get(), []);
     });
     assert.deepStrictEqual(
-      [...cell.items().values()].map((item) => item.fields.url),
+      [...cell.files().values()].map((file) => file.fields.url),
       [PAGE],
     );
   });
@@ -525,10 +525,10 @@ const askingPhone = async () => {
   });
   const workspace = signedIn(runtime);
   const moved: (ReadonlySet<string> | null)[] = [];
-  workspace.onItems((items) => {
-    moved.push(items);
+  workspace.onFiles((files) => {
+    moved.push(files);
   });
-  const read: QueryKey = workspace.queries.workspace.items.get.queryKey({ input: { id: NOTE } });
+  const read: QueryKey = workspace.queries.workspace.files.get.queryKey({ input: { id: NOTE } });
   runtime.queryClient.setQueryData(read, "held");
   const asked = () => runtime.queryClient.getQueryState(read)?.isInvalidated === true;
 
@@ -539,7 +539,7 @@ describe("what moved, as the phone asks it", () => {
   it("asks once its workspace opens, and again as the app comes back in front, reading again what another device changed", async () => {
     const { asked, asks, cell, moved } = await askingPhone();
     focusManager.setFocused(false);
-    await cell.device("mac").client.workspace.items.organize({ ids: [NOTE], title: "Later" });
+    await cell.device("mac").client.workspace.files.organize({ ids: [NOTE], title: "Later" });
     assert.strictEqual(asked(), false);
 
     focusManager.setFocused(true);
@@ -557,7 +557,7 @@ describe("what moved, as the phone asks it", () => {
     const workspace = signedIn(runtime);
     const scopes: QueryKey = workspace.queries.workspace.listing.scopes.queryKey();
     runtime.queryClient.setQueryData(scopes, "held");
-    await workspace.refreshItems();
+    await workspace.refreshFiles();
     assert.strictEqual(asked(), true);
     assert.strictEqual(runtime.queryClient.getQueryState(scopes)?.isInvalidated, true);
   });
@@ -605,12 +605,12 @@ describe("a conversation, as the phone follows it", () => {
       assert.deepStrictEqual(types(), ["user.message"]);
     });
     assert.strictEqual(followed[0]?.headers.get("cookie"), KEPT_SESSION);
-    const refresh = signedIn(runtime).refreshItems();
+    const refresh = signedIn(runtime).refreshFiles();
     await nextTask();
     assert.strictEqual(followed.length, 1);
     await refresh;
 
-    cell.threadEvent(THREAD, { text: "Filed 3 items.", type: "agent.message" });
+    cell.threadEvent(THREAD, { text: "Filed 3 files.", type: "agent.message" });
     await waitFor(() => {
       assert.deepStrictEqual(types(), ["user.message", "agent.message"]);
     });

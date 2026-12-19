@@ -1,59 +1,59 @@
-import { kindHolds } from "@repo/contract/items/item-kind";
-import { urlKey } from "@repo/contract/items/item-url";
+import { kindHolds } from "@repo/contract/files/file-kind";
+import { urlKey } from "@repo/contract/files/file-url";
 import { sameJson } from "@repo/contract/workspace/canonical-json";
-import { itemFilesOf } from "@repo/contract/workspace/cell-rules";
-import { deriveBody, deriveItem } from "@repo/contract/workspace/derive-item";
+import { fileBlobsOf } from "@repo/contract/workspace/cell-rules";
+import { deriveBody, deriveFile } from "@repo/contract/workspace/derive-file";
 import type {
   BodyBlock,
   BodyDigest,
   DerivedBody,
-  DerivedItem,
-  ItemCard,
-} from "@repo/contract/workspace/derive-item";
-import { workspaceItemFieldsSchema } from "@repo/contract/workspace/workspace-item";
-import type { WorkspaceItemFields } from "@repo/contract/workspace/workspace-item";
+  DerivedFile,
+  FileCard,
+} from "@repo/contract/workspace/derive-file";
+import { workspaceFileFieldsSchema } from "@repo/contract/workspace/workspace-file";
+import type { WorkspaceFileFields } from "@repo/contract/workspace/workspace-file";
 import { BODY_MAX_BYTES } from "@repo/contract/workspace/workspace-wire";
-import { item, itemBody, itemLink, itemSearch, purgedItem } from "@repo/db/workspace-schema";
+import { file, fileBody, fileLink, fileSearch, purgedFile } from "@repo/db/workspace-schema";
 import { settledBody } from "@repo/editor/headless/formulas/pill-nodes";
 import { and, eq, isNull, ne } from "drizzle-orm";
 
-import { missingFiles, nameItemFiles, nameNewItemFiles } from "./file-names.ts";
+import { missingFiles, nameFileBlobs, nameNewFileBlobs } from "./file-names.ts";
 import { foldIntoMade, recordBody, recordLanding } from "./workspace-change-sets.ts";
 import { holdRoomFor } from "./workspace-quota.ts";
 import { refuse } from "./workspace-refusal.ts";
 import type { WorkspaceRefusal, WorkspaceResult } from "./workspace-refusal.ts";
-import { bodyRowOf, itemRowOf, linkRowsOf, readBodyFacts, searchRowOf } from "./workspace-rows.ts";
-import type { StoredItem } from "./workspace-rows.ts";
+import { bodyRowOf, fileRowOf, linkRowsOf, readBodyFacts, searchRowOf } from "./workspace-rows.ts";
+import type { StoredFile } from "./workspace-rows.ts";
 import type { WriteScope } from "./workspace-store.ts";
 import { askMeaning } from "./meaning-job.ts";
 import { fileTextAsksOf } from "./file-text-job.ts";
 import { fillAsksOf } from "./workspace-fills.ts";
 import { anyOf, chunksOf } from "./set-sql.ts";
 
-export interface LiveItemRow {
-  readonly card: ItemCard;
-  readonly fields: WorkspaceItemFields;
+export interface LiveFileRow {
+  readonly card: FileCard;
+  readonly fields: WorkspaceFileFields;
   readonly id: string;
   readonly seq: number;
   readonly updatedAt: number;
 }
 
 export interface Landing {
-  readonly itemId: string;
-  readonly before: StoredItem;
-  readonly fields: WorkspaceItemFields;
+  readonly fileId: string;
+  readonly before: StoredFile;
+  readonly fields: WorkspaceFileFields;
   readonly body: readonly BodyBlock[] | null;
 }
 
-export interface NewItem {
+export interface NewFile {
   readonly id: string;
-  readonly fields: WorkspaceItemFields;
+  readonly fields: WorkspaceFileFields;
   readonly blocks: readonly BodyBlock[];
   readonly cover?: string | null | undefined;
 }
 
 interface WrittenBody {
-  readonly row: typeof itemBody.$inferInsert;
+  readonly row: typeof fileBody.$inferInsert;
   readonly derived: DerivedBody;
 }
 
@@ -65,8 +65,8 @@ interface LandedBody {
   readonly priorVersion: number;
 }
 
-const itemIs = (accountId: string, itemId: string) =>
-  and(eq(item.accountId, accountId), eq(item.id, itemId));
+const fileIs = (accountId: string, fileId: string) =>
+  and(eq(file.accountId, accountId), eq(file.id, fileId));
 
 const sameShas = (a: readonly string[], b: readonly string[]) => {
   const left = new Set(a);
@@ -77,22 +77,22 @@ const sameShas = (a: readonly string[], b: readonly string[]) => {
 
 const bodyAt = (
   accountId: string,
-  itemId: string,
+  fileId: string,
   blocks: readonly BodyBlock[],
   version: number,
 ) => {
   const derived = deriveBody(blocks);
-  const row = bodyRowOf(accountId, itemId, { blocks, digest: derived.digest, version });
+  const row = bodyRowOf(accountId, fileId, { blocks, digest: derived.digest, version });
 
   return (row.bytes > BODY_MAX_BYTES ? null : { derived, row }) satisfies WrittenBody | null;
 };
 
 const landedBody = async (scope: WriteScope, landing: Landing) => {
-  const { body, itemId } = landing;
-  const held = await readBodyFacts(scope.tx, scope.accountId, itemId);
+  const { body, fileId } = landing;
+  const held = await readBodyFacts(scope.tx, scope.accountId, fileId);
 
   if (held === null) {
-    throw new Error(`the item ${itemId} has no body row`);
+    throw new Error(`the file ${fileId} has no body row`);
   }
 
   const { digest: priorDigest, version: priorVersion } = held;
@@ -108,7 +108,7 @@ const landedBody = async (scope: WriteScope, landing: Landing) => {
   }
 
   const version = priorVersion + 1;
-  const written = bodyAt(scope.accountId, itemId, body, version) ?? refuse({ kind: "too-large" });
+  const written = bodyAt(scope.accountId, fileId, body, version) ?? refuse({ kind: "too-large" });
 
   return {
     digest: written.derived.digest,
@@ -119,16 +119,16 @@ const landedBody = async (scope: WriteScope, landing: Landing) => {
   } satisfies LandedBody;
 };
 
-const urlHeldByAnother = async (scope: WriteScope, key: string, itemId: string) => {
+const urlHeldByAnother = async (scope: WriteScope, key: string, fileId: string) => {
   const held = await scope.tx
-    .select({ id: item.id })
-    .from(item)
+    .select({ id: file.id })
+    .from(file)
     .where(
       and(
-        eq(item.accountId, scope.accountId),
-        eq(item.urlKey, key),
-        isNull(item.deletedAt),
-        ne(item.id, itemId),
+        eq(file.accountId, scope.accountId),
+        eq(file.urlKey, key),
+        isNull(file.deletedAt),
+        ne(file.id, fileId),
       ),
     )
     .limit(1);
@@ -137,25 +137,25 @@ const urlHeldByAnother = async (scope: WriteScope, key: string, itemId: string) 
 };
 
 const checkLanding = async (scope: WriteScope, landing: Landing) => {
-  const { before, fields, itemId } = landing;
+  const { before, fields, fileId } = landing;
 
-  if (!workspaceItemFieldsSchema.validate(fields)) {
+  if (!workspaceFileFieldsSchema.validate(fields)) {
     refuse({ kind: "too-large" });
   }
 
   const landed = await landedBody(scope, landing);
-  const derived = deriveItem(fields, landed.digest);
+  const derived = deriveFile(fields, landed.digest);
 
   if (
     derived.urlKey !== null &&
     fields.deletedAt === null &&
-    (await urlHeldByAnother(scope, derived.urlKey, itemId))
+    (await urlHeldByAnother(scope, derived.urlKey, fileId))
   ) {
     refuse({ kind: "url-held" });
   }
 
-  const priorFiles = itemFilesOf(before.fields, landed.priorDigest.files);
-  const files = itemFilesOf(fields, landed.digest.files);
+  const priorFiles = fileBlobsOf(before.fields, landed.priorDigest.files);
+  const files = fileBlobsOf(fields, landed.digest.files);
 
   const missing = await missingFiles(
     scope.tx,
@@ -170,46 +170,46 @@ const checkLanding = async (scope: WriteScope, landing: Landing) => {
   return { derived, files, landed, priorFiles };
 };
 
-const replaceBody = async (scope: WriteScope, itemId: string, { derived, row }: WrittenBody) => {
+const replaceBody = async (scope: WriteScope, fileId: string, { derived, row }: WrittenBody) => {
   const { accountId, tx } = scope;
   await tx
-    .update(itemBody)
+    .update(fileBody)
     .set(row)
-    .where(and(eq(itemBody.accountId, accountId), eq(itemBody.itemId, itemId)));
+    .where(and(eq(fileBody.accountId, accountId), eq(fileBody.fileId, fileId)));
   await tx
-    .delete(itemLink)
-    .where(and(eq(itemLink.accountId, accountId), eq(itemLink.sourceId, itemId)));
-  const links = linkRowsOf(accountId, itemId, derived.links);
+    .delete(fileLink)
+    .where(and(eq(fileLink.accountId, accountId), eq(fileLink.sourceId, fileId)));
+  const links = linkRowsOf(accountId, fileId, derived.links);
 
   if (links.length > 0) {
-    await tx.insert(itemLink).values(links);
+    await tx.insert(fileLink).values(links);
   }
 };
 
-const heldText = async (scope: WriteScope, itemId: string) => {
+const heldText = async (scope: WriteScope, fileId: string) => {
   const [row] = await scope.tx
-    .select({ text: itemSearch.text })
-    .from(itemSearch)
-    .where(and(eq(itemSearch.accountId, scope.accountId), eq(itemSearch.itemId, itemId)));
+    .select({ text: fileSearch.text })
+    .from(fileSearch)
+    .where(and(eq(fileSearch.accountId, scope.accountId), eq(fileSearch.fileId, fileId)));
 
   return row?.text ?? "";
 };
 
 const replaceSearch = async (
   scope: WriteScope,
-  itemId: string,
-  derived: DerivedItem,
+  fileId: string,
+  derived: DerivedFile,
   text: string,
 ) => {
   const { accountId, tx } = scope;
-  const search = searchRowOf(accountId, itemId, { ...derived.search, body: text });
+  const search = searchRowOf(accountId, fileId, { ...derived.search, body: text });
   await askMeaning(scope);
   await tx
-    .insert(itemSearch)
+    .insert(fileSearch)
     .values(search)
     .onConflictDoUpdate({
       set: { text: search.text, vec: search.vec },
-      target: [itemSearch.accountId, itemSearch.itemId],
+      target: [fileSearch.accountId, fileSearch.fileId],
     });
 };
 
@@ -220,42 +220,42 @@ export const askFollowUps = async (scope: WriteScope, landed: readonly FollowedU
   await scope.askJobs(landed.flatMap((each) => [...fillAsksOf(each), ...fileTextAsksOf(each)]));
 };
 
-export const landItem = async (scope: WriteScope, landing: Landing) => {
+export const landFile = async (scope: WriteScope, landing: Landing) => {
   const { accountId, now, tx } = scope;
-  const { before, fields, itemId } = landing;
+  const { before, fields, fileId } = landing;
   const { derived, files, landed, priorFiles } = await checkLanding(scope, landing);
   const setId = await scope.set();
   const seq = await scope.seq();
   const { written } = landed;
 
   if (setId !== null && written !== null) {
-    await recordBody(scope, setId, { itemId, made: false, versionAfter: landed.version });
+    await recordBody(scope, setId, { fileId, made: false, versionAfter: landed.version });
   }
 
-  const row = itemRowOf(accountId, {
+  const row = fileRowOf(accountId, {
     card: derived.card,
     fields,
-    id: itemId,
+    id: fileId,
     seq,
     updatedAt: now,
     urlKey: derived.urlKey,
   });
 
-  await tx.update(item).set(row).where(itemIs(accountId, itemId));
+  await tx.update(file).set(row).where(fileIs(accountId, fileId));
 
   if (written !== null) {
-    await replaceBody(scope, itemId, written);
+    await replaceBody(scope, fileId, written);
   }
 
-  const prior = deriveItem(before.fields, landed.priorDigest);
+  const prior = deriveFile(before.fields, landed.priorDigest);
 
   if (written !== null || !sameJson(prior.search, derived.search)) {
-    const text = written === null ? await heldText(scope, itemId) : written.derived.text;
-    await replaceSearch(scope, itemId, derived, text);
+    const text = written === null ? await heldText(scope, fileId) : written.derived.text;
+    await replaceSearch(scope, fileId, derived, text);
   }
 
   if (!sameShas(priorFiles, files)) {
-    await nameItemFiles(tx, accountId, itemId, files, now);
+    await nameFileBlobs(tx, accountId, fileId, files, now);
   }
 
   if (setId !== null) {
@@ -263,7 +263,7 @@ export const landItem = async (scope: WriteScope, landing: Landing) => {
       after: fields,
       before: before.fields,
       bodyFiles: written === null ? [] : landed.priorDigest.files,
-      itemId,
+      fileId,
     });
   }
 
@@ -271,18 +271,18 @@ export const landItem = async (scope: WriteScope, landing: Landing) => {
     await foldIntoMade(scope, {
       after: fields,
       before: before.fields,
-      itemId,
+      fileId,
       versionAfter: landed.version,
       versionBefore: landed.priorVersion,
     });
   }
 
-  await askFollowUps(scope, [{ before: before.fields, fields, id: itemId }]);
+  await askFollowUps(scope, [{ before: before.fields, fields, id: fileId }]);
 
-  return { card: derived.card, fields, id: itemId, seq, updatedAt: now } satisfies LiveItemRow;
+  return { card: derived.card, fields, id: fileId, seq, updatedAt: now } satisfies LiveFileRow;
 };
 
-const liveKeyOf = ({ deletedAt, url }: WorkspaceItemFields) =>
+const liveKeyOf = ({ deletedAt, url }: WorkspaceFileFields) =>
   deletedAt !== null || url === null ? null : urlKey(url);
 
 interface HeldKeys {
@@ -290,52 +290,52 @@ interface HeldKeys {
   readonly urlKeys: ReadonlySet<string>;
 }
 
-const heldKeys = async (scope: WriteScope, made: readonly NewItem[]) => {
+const heldKeys = async (scope: WriteScope, made: readonly NewFile[]) => {
   const { accountId, tx } = scope;
   const ids = made.map(({ id }) => id);
   const keys = made.flatMap(({ fields }) => liveKeyOf(fields) ?? []);
 
-  const [items, purged, urls] = await Promise.all([
+  const [files, purged, urls] = await Promise.all([
     tx
-      .select({ id: item.id })
-      .from(item)
-      .where(and(eq(item.accountId, accountId), anyOf(item.id, ids))),
+      .select({ id: file.id })
+      .from(file)
+      .where(and(eq(file.accountId, accountId), anyOf(file.id, ids))),
     tx
-      .select({ id: purgedItem.id })
-      .from(purgedItem)
-      .where(and(eq(purgedItem.accountId, accountId), anyOf(purgedItem.id, ids))),
+      .select({ id: purgedFile.id })
+      .from(purgedFile)
+      .where(and(eq(purgedFile.accountId, accountId), anyOf(purgedFile.id, ids))),
     keys.length === 0
       ? []
       : tx
-          .select({ urlKey: item.urlKey })
-          .from(item)
+          .select({ urlKey: file.urlKey })
+          .from(file)
           .where(
-            and(eq(item.accountId, accountId), isNull(item.deletedAt), anyOf(item.urlKey, keys)),
+            and(eq(file.accountId, accountId), isNull(file.deletedAt), anyOf(file.urlKey, keys)),
           ),
   ]);
 
   return {
-    ids: new Set([...items, ...purged].map((row) => row.id)),
+    ids: new Set([...files, ...purged].map((row) => row.id)),
     urlKeys: new Set(urls.flatMap((row) => row.urlKey ?? [])),
   } satisfies HeldKeys;
 };
 
 interface Candidate {
-  readonly made: NewItem;
+  readonly made: NewFile;
   readonly body: WrittenBody;
-  readonly derived: DerivedItem;
+  readonly derived: DerivedFile;
   readonly files: readonly string[];
 }
 
 const refused = (refusal: WorkspaceRefusal) =>
   ({ ok: false, refusal }) satisfies WorkspaceResult<never>;
 
-const candidateOf = (accountId: string, made: NewItem, held: HeldKeys) => {
+const candidateOf = (accountId: string, made: NewFile, held: HeldKeys) => {
   if (held.ids.has(made.id)) {
     return refused({ kind: "conflict" });
   }
 
-  if (!workspaceItemFieldsSchema.validate(made.fields) || !kindHolds(made.fields)) {
+  if (!workspaceFileFieldsSchema.validate(made.fields) || !kindHolds(made.fields)) {
     return refused({ kind: "too-large" });
   }
 
@@ -352,8 +352,8 @@ const candidateOf = (accountId: string, made: NewItem, held: HeldKeys) => {
     return refused({ kind: "url-held" });
   }
 
-  const derived = deriveItem(made.fields, body.derived.digest);
-  const files = itemFilesOf(made.fields, body.derived.digest.files);
+  const derived = deriveFile(made.fields, body.derived.digest);
+  const files = fileBlobsOf(made.fields, body.derived.digest.files);
 
   return { ok: true, value: { body, derived, files, made } } satisfies WorkspaceResult<Candidate>;
 };
@@ -405,7 +405,7 @@ const insertMade = async (scope: WriteScope, landed: readonly Candidate[]) => {
 
   const rows = landed.map(({ body, derived, made }) => ({
     body: body.row,
-    item: itemRowOf(accountId, {
+    file: fileRowOf(accountId, {
       card: derived.card,
       fields: made.fields,
       id: made.id,
@@ -418,9 +418,9 @@ const insertMade = async (scope: WriteScope, landed: readonly Candidate[]) => {
   }));
 
   for (const chunk of chunksOf(rows, 100)) {
-    await tx.insert(item).values(chunk.map((row) => row.item));
-    await tx.insert(itemBody).values(chunk.map((row) => row.body));
-    await tx.insert(itemSearch).values(chunk.map((row) => row.search));
+    await tx.insert(file).values(chunk.map((row) => row.file));
+    await tx.insert(fileBody).values(chunk.map((row) => row.body));
+    await tx.insert(fileSearch).values(chunk.map((row) => row.search));
   }
 
   if (rows.length > 0) {
@@ -431,13 +431,13 @@ const insertMade = async (scope: WriteScope, landed: readonly Candidate[]) => {
     rows.flatMap((row) => row.links),
     1000,
   )) {
-    await tx.insert(itemLink).values(chunk);
+    await tx.insert(fileLink).values(chunk);
   }
 
-  await nameNewItemFiles(
+  await nameNewFileBlobs(
     tx,
     accountId,
-    landed.map(({ files, made }) => ({ itemId: made.id, shas: files })),
+    landed.map(({ files, made }) => ({ fileId: made.id, shas: files })),
     now,
   );
 
@@ -454,7 +454,7 @@ const insertMade = async (scope: WriteScope, landed: readonly Candidate[]) => {
   if (setId !== null) {
     for (const { body, made } of landed) {
       await recordBody(scope, setId, {
-        itemId: made.id,
+        fileId: made.id,
         made: true,
         versionAfter: body.row.version,
       });
@@ -462,7 +462,7 @@ const insertMade = async (scope: WriteScope, landed: readonly Candidate[]) => {
         after: made.fields,
         before: null,
         bodyFiles: [],
-        itemId: made.id,
+        fileId: made.id,
       });
     }
   }
@@ -470,17 +470,17 @@ const insertMade = async (scope: WriteScope, landed: readonly Candidate[]) => {
   return seq;
 };
 
-export const landNewItems: (
+export const landNewFiles: (
   scope: WriteScope,
-  made: readonly NewItem[],
-) => Promise<WorkspaceResult<LiveItemRow>[]> = async (
+  made: readonly NewFile[],
+) => Promise<WorkspaceResult<LiveFileRow>[]> = async (
   scope: WriteScope,
-  made: readonly NewItem[],
+  made: readonly NewFile[],
 ) => {
   const { accountId, now, tx } = scope;
 
   if (made.length === 0) {
-    return [] satisfies WorkspaceResult<LiveItemRow>[];
+    return [] satisfies WorkspaceResult<LiveFileRow>[];
   }
 
   const held = await heldKeys(scope, made);

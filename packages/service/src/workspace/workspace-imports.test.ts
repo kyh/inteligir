@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
 
-import { blankItemFields, importedFields } from "@repo/contract/workspace/item-makes";
-import { BULK_ITEMS_MAX } from "@repo/contract/workspace/workspace-wire";
-import { paragraph, pillParagraph } from "@repo/contract/test-support/workspace-items.test-utils";
+import { blankFileFields, importedFields } from "@repo/contract/workspace/file-makes";
+import { BULK_FILES_MAX } from "@repo/contract/workspace/workspace-wire";
+import { paragraph, pillParagraph } from "@repo/contract/test-support/workspace-files.test-utils";
 import { db } from "@repo/db/drizzle-client";
-import { changeSet, item, itemLink, job } from "@repo/db/workspace-schema";
+import { changeSet, file, fileLink, job } from "@repo/db/workspace-schema";
 import { dbSuite } from "@repo/db/test-database";
 import { importPlannedDoc, openPlan, planImport } from "@repo/editor/headless/codec/import-plan";
 import type { ImportEntry } from "@repo/editor/headless/codec/import-plan";
@@ -25,7 +25,7 @@ import { notSettling } from "../test-support/settling-jobs.test-utils.ts";
 
 type Workspace = Awaited<ReturnType<typeof personalWorkspace>>["workspace"];
 
-type ImportedItem = Parameters<Workspace["imports"]["land"]>[0]["items"][number];
+type ImportedFile = Parameters<Workspace["imports"]["land"]>[0]["files"][number];
 
 const SHA = "d".repeat(64);
 const ORIGINAL = "e".repeat(64);
@@ -34,7 +34,7 @@ const LOOSE = "f".repeat(64);
 const newId = () => mintWorkspaceId(Date.now());
 
 const fieldsOf = (title: string, url: string | null = null) =>
-  importedFields({ ...blankItemFields(Date.UTC(2026, 9, 1)), title, url });
+  importedFields({ ...blankFileFields(Date.UTC(2026, 9, 1)), title, url });
 
 const note = (
   title: string,
@@ -50,16 +50,16 @@ const note = (
 
 const titles = async (accountId: string) => {
   const rows = await db
-    .select({ title: item.title })
-    .from(item)
-    .where(and(eq(item.accountId, accountId), isNull(item.deletedAt), ne(item.kind, "folder")))
-    .orderBy(asc(item.title));
+    .select({ title: file.title })
+    .from(file)
+    .where(and(eq(file.accountId, accountId), isNull(file.deletedAt), ne(file.kind, "folder")))
+    .orderBy(asc(file.title));
 
   return rows.map((row) => row.title);
 };
 
-const land = async (workspace: Workspace, items: readonly ImportedItem[]) =>
-  await workspace.imports.land({ items: [...items] });
+const land = async (workspace: Workspace, files: readonly ImportedFile[]) =>
+  await workspace.imports.land({ files: [...files] });
 
 dbSuite("an import", () => {
   describe("how its notes stand", () => {
@@ -68,7 +68,7 @@ dbSuite("an import", () => {
       const held = note("Held");
       const deleted = note("Deleted");
       await land(workspace, [held, deleted, note("Linked", { url: "https://a.example/page" })]);
-      await workspace.items.delete({ ids: [deleted.id] });
+      await workspace.files.delete({ ids: [deleted.id] });
       const fresh = newId();
 
       const { notes } = await workspace.imports.settle({
@@ -89,12 +89,12 @@ dbSuite("an import", () => {
       assert.partialDeepStrictEqual(notes[3], { standing: "new" });
     });
 
-    it("gives a note whose id a purged item kept a fresh one", async () => {
+    it("gives a note whose id a purged file kept a fresh one", async () => {
       const { workspace } = await personalWorkspace();
       const gone = note("Gone");
       await land(workspace, [gone]);
-      await workspace.items.delete({ ids: [gone.id] });
-      await workspace.items.purge({ ids: [gone.id] });
+      await workspace.files.delete({ ids: [gone.id] });
+      await workspace.files.purge({ ids: [gone.id] });
       const { notes } = await workspace.imports.settle({ notes: [{ id: gone.id, url: null }] });
       assert.strictEqual(notes[0]?.standing, "new");
       assert.notStrictEqual(notes[0]?.id, gone.id);
@@ -102,7 +102,7 @@ dbSuite("an import", () => {
   });
 
   describe("a batch", () => {
-    it("lands every item it adds, keeping no change set, in the folders its paths name", async () => {
+    it("lands every file it adds, keeping no change set, in the folders its paths name", async () => {
       const { accountId, workspace } = await personalWorkspace();
 
       for (const title of ["Alpha", "Beta"]) {
@@ -116,10 +116,10 @@ dbSuite("an import", () => {
       );
 
       const folders = await db
-        .select({ name: item.title })
-        .from(item)
-        .where(and(eq(item.accountId, accountId), eq(item.kind, "folder")))
-        .orderBy(asc(item.title));
+        .select({ name: file.title })
+        .from(file)
+        .where(and(eq(file.accountId, accountId), eq(file.kind, "folder")))
+        .orderBy(asc(file.title));
 
       assert.deepStrictEqual(
         folders.map((row) => row.name),
@@ -154,18 +154,18 @@ dbSuite("an import", () => {
         [
           {
             id: `fill:${link.id}`,
-            payload: { coverHint: link.cover, itemId: link.id, url: "https://a.example/page" },
+            payload: { coverHint: link.cover, fileId: link.id, url: "https://a.example/page" },
           },
         ],
       );
     });
 
-    it("counts an item it holds by id or address, and brings one back from Deleted", async () => {
+    it("counts an file it holds by id or address, and brings one back from Deleted", async () => {
       const { accountId, workspace } = await personalWorkspace();
       const held = note("Held", { url: "https://a.example/held" });
       const deleted = note("Deleted");
       await land(workspace, [held, deleted]);
-      await workspace.items.delete({ ids: [deleted.id] });
+      await workspace.files.delete({ ids: [deleted.id] });
       assert.deepStrictEqual(
         await land(workspace, [
           held,
@@ -182,13 +182,13 @@ dbSuite("an import", () => {
       const sum = pillParagraph(randomUUID(), "2+2", "5");
       const made = { ...note("Sums"), blocks: [{ block: sum, section: "note" as const }] };
       await land(workspace, [made]);
-      assert.partialDeepStrictEqual(await workspace.items.get({ id: made.id }), {
+      assert.partialDeepStrictEqual(await workspace.files.get({ id: made.id }), {
         blocks: [{ block: pillParagraph(sum.id, "2+2", "4"), section: "note" }],
         card: { preview: "4" },
       });
     });
 
-    it("counts an item a rule refuses as unreadable, and lands the rest", async () => {
+    it("counts an file a rule refuses as unreadable, and lands the rest", async () => {
       const { accountId, workspace } = await personalWorkspace();
       const refused = note("Refused");
       assert.deepStrictEqual(
@@ -201,7 +201,7 @@ dbSuite("an import", () => {
       assert.deepStrictEqual(await titles(accountId), ["Kept"]);
     });
 
-    it("counts an item of a kind it holds nothing to be as unreadable, and lands the rest", async () => {
+    it("counts an file of a kind it holds nothing to be as unreadable, and lands the rest", async () => {
       const { accountId, workspace } = await personalWorkspace();
 
       const of = (kind: "list" | "link" | "pdf" | "video") => {
@@ -236,7 +236,7 @@ dbSuite("an import", () => {
     });
   });
 
-  it("answers which of its files a live item names, and which one holds as its own original", async () => {
+  it("answers which of its files a live file names, and which one holds as its own original", async () => {
     const { accountId, workspace } = await personalWorkspace();
 
     for (const sha of [SHA, ORIGINAL, LOOSE]) {
@@ -289,16 +289,16 @@ dbSuite("an import", () => {
         entries.map((entry) => [entry.path, entry.kind === "doc" ? entry.text : ""]),
       );
 
-      const plan = planImport(entries, { newItemId: () => newId() });
+      const plan = planImport(entries, { newFileId: () => newId() });
 
       const settle = async () => {
         const settled = [];
 
-        for (let at = 0; at < plan.docs.length; at += BULK_ITEMS_MAX) {
-          const docs = plan.docs.slice(at, at + BULK_ITEMS_MAX);
+        for (let at = 0; at < plan.docs.length; at += BULK_FILES_MAX) {
+          const docs = plan.docs.slice(at, at + BULK_FILES_MAX);
 
           const { notes } = await workspace.imports.settle({
-            notes: docs.map((doc) => ({ id: doc.itemId, url: doc.url })),
+            notes: docs.map((doc) => ({ id: doc.fileId, url: doc.url })),
           });
 
           settled.push(...notes);
@@ -314,7 +314,7 @@ dbSuite("an import", () => {
       );
       const reader = openPlan(plan);
 
-      const items = plan.docs.map((doc) => {
+      const files = plan.docs.map((doc) => {
         const read = importPlannedDoc(reader, doc, texts.get(doc.path) ?? "", {
           newBlockId: () => randomUUID(),
           now: Date.now(),
@@ -325,19 +325,19 @@ dbSuite("an import", () => {
         }
 
         return {
-          blocks: [...read.read.item.blocks],
+          blocks: [...read.read.file.blocks],
           cover: null,
-          fields: read.read.item.fields,
+          fields: read.read.file.fields,
           folder: doc.path.split("/").slice(0, -1).join("/"),
-          id: doc.itemId,
+          id: doc.fileId,
           kind: "new",
-        } satisfies ImportedItem;
+        } satisfies ImportedFile;
       });
 
       const counts = { added: 0, alreadySaved: 0, unreadable: 0 };
 
-      for (let at = 0; at < items.length; at += BULK_ITEMS_MAX) {
-        const landed = await land(workspace, items.slice(at, at + BULK_ITEMS_MAX));
+      for (let at = 0; at < files.length; at += BULK_FILES_MAX) {
+        const landed = await land(workspace, files.slice(at, at + BULK_FILES_MAX));
         counts.added += landed.added;
         counts.alreadySaved += landed.alreadySaved;
         counts.unreadable += landed.unreadable;
@@ -347,22 +347,22 @@ dbSuite("an import", () => {
 
       const [held] = await db
         .select({ n: count() })
-        .from(item)
-        .where(and(eq(item.accountId, accountId), ne(item.kind, "folder")));
+        .from(file)
+        .where(and(eq(file.accountId, accountId), ne(file.kind, "folder")));
 
       assert.strictEqual(held?.n, 1000);
 
       const [links] = await db
         .select({ n: count() })
-        .from(itemLink)
-        .where(eq(itemLink.accountId, accountId));
+        .from(fileLink)
+        .where(eq(fileLink.accountId, accountId));
 
       assert.strictEqual(links?.n, 999);
 
       const folders = await db
         .select()
-        .from(item)
-        .where(and(eq(item.accountId, accountId), eq(item.kind, "folder")));
+        .from(file)
+        .where(and(eq(file.accountId, accountId), eq(file.kind, "folder")));
 
       assert.strictEqual(folders.length, 11);
 
@@ -371,10 +371,10 @@ dbSuite("an import", () => {
         again.every(({ standing }) => standing === "held"),
         true,
       );
-      const [first] = items;
+      const [first] = files;
 
       if (first === undefined) {
-        throw new Error("no item read");
+        throw new Error("no file read");
       }
 
       assert.deepStrictEqual(await land(workspace, [first]), {

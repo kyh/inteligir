@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import { deferred } from "@repo/contract/deferred";
-import { noteFixture } from "@repo/contract/test-support/workspace-items.test-utils";
+import { noteFixture } from "@repo/contract/test-support/workspace-files.test-utils";
 import { db } from "@repo/db/drizzle-client";
 import { changeSet, changeSetBlob, blob, opAnswer } from "@repo/db/workspace-schema";
 import { dbSuite } from "@repo/db/test-database";
@@ -16,13 +16,13 @@ import {
   makeAccount,
   personalWorkspace,
   seedBlob,
-  seedItem,
+  seedFile,
 } from "../test-support/workspace.fixture.ts";
 import { sealTurnSet } from "./turn-sets.ts";
 import { pruneChangeSets, pruneOpAnswers } from "./workspace-prunes.ts";
 import { mintWorkspaceId } from "./workspace-ids.ts";
-import { landItem } from "./workspace-landing.ts";
-import { readItem } from "./workspace-rows.ts";
+import { landFile } from "./workspace-landing.ts";
+import { readFile } from "./workspace-rows.ts";
 import { withAccountLock, writeWorkspace } from "./workspace-store.ts";
 
 const DAY_MS = 24 * 60 * 60_000;
@@ -54,23 +54,23 @@ const noteOf = (text: string) => ({
 
 const coverTakenBy = async (accountId: string, threadId: string, turn: number) => {
   const actor = { kind: "agent", threadId, turn } as const;
-  const held = await seedItem(accountId, { fields: noteFixture({ coverSha: SHA }) });
+  const held = await seedFile(accountId, { fields: noteFixture({ coverSha: SHA }) });
 
   const landed = await writeWorkspace(
     { accountId, actor },
     { answer: z.object({}), opId: undefined },
     async (scope) => {
-      const before = await readItem(scope.tx, accountId, held.id);
+      const before = await readFile(scope.tx, accountId, held.id);
 
       if (before === null) {
-        throw new Error("the seeded item is gone");
+        throw new Error("the seeded file is gone");
       }
 
-      await landItem(scope, {
+      await landFile(scope, {
         before,
         body: null,
         fields: { ...before.fields, coverSha: null },
-        itemId: held.id,
+        fileId: held.id,
       });
 
       return {};
@@ -98,7 +98,7 @@ dbSuite("housekeeping's prunes", () => {
 
     assert.strictEqual(taken.length, 1);
     const undone = workspaceAs({ accountId, actor: { kind: "agent", threadId, turn: 2 } });
-    await undone.items.create(noteOf("Undone."));
+    await undone.files.create(noteOf("Undone."));
     await sealTurnSet(db, accountId, { threadId, turn: 2 }, Date.now());
 
     const person = workspaceAs({
@@ -107,7 +107,7 @@ dbSuite("housekeeping's prunes", () => {
     });
 
     await person.agent.undo({ threadId, turn: 2 });
-    await workspaceAs({ accountId, actor: { kind: "agent", threadId, turn: 3 } }).items.create(
+    await workspaceAs({ accountId, actor: { kind: "agent", threadId, turn: 3 } }).files.create(
       noteOf("Open."),
     );
 

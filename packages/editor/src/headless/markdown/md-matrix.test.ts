@@ -114,7 +114,7 @@ const VALUE_ROWS: ValueRow[] = [
   { node: "alert, empty", value: [el("blockquote", [p()], { alert: "NOTE" })] },
   {
     node: "alert opening with a list",
-    value: [el("blockquote", [li("item", bullet(1)), p(t("after"))], { alert: "TIP" })],
+    value: [el("blockquote", [li("file", bullet(1)), p(t("after"))], { alert: "TIP" })],
   },
   {
     node: "alert whose words open like a marker",
@@ -132,7 +132,7 @@ const VALUE_ROWS: ValueRow[] = [
   { node: "toggle, empty", value: [el("toggle", [p()])] },
   {
     node: "toggle holding a list",
-    value: [el("toggle", [p(t("Summary")), li("item", bullet(1))])],
+    value: [el("toggle", [p(t("Summary")), li("file", bullet(1))])],
   },
   {
     node: "column_group, its columns' widths",
@@ -310,7 +310,7 @@ const VALUE_ROWS: ValueRow[] = [
     node: "mention whose key and title need escapes",
     value: [p(voidEl("mention", { key: "a b/c(d)", value: "A [b] *c*" }))],
   },
-  { node: "mention of an untitled item", value: [p(voidEl("mention", { key: "abc", value: "" }))] },
+  { node: "mention of an untitled file", value: [p(voidEl("mention", { key: "abc", value: "" }))] },
   { node: "date", value: [p(t("due "), voidEl("date", { date: "2026-01-02" }), t("."))] },
   {
     node: "formulaPill whose source is text, with its name",
@@ -395,17 +395,17 @@ const VALUE_ROWS: ValueRow[] = [
       li("task 2", { checked: true, indent: 1, listStyleType: "todo" }),
     ],
   },
-  { node: "list as deep as an item holds", value: deepList(128) },
+  { node: "list as deep as an file holds", value: deepList(128) },
   ...HEADINGS.map(
     (type) =>
       ({
         expected: [el(type, [t("head")])],
-        node: `${type} made a list item`,
+        node: `${type} made a list file`,
         value: [el(type, [t("head")], bullet(1))],
       }) satisfies ValueRow,
   ),
   {
-    node: "blocks nested under a list item",
+    node: "blocks nested under a list file",
     value: [
       li("a", bullet(1)),
       el("blockquote", [p(t("q"))], { indent: 2 }),
@@ -415,7 +415,7 @@ const VALUE_ROWS: ValueRow[] = [
   },
   {
     expected: [el("blockquote", [p(t("q"))]), el("toggle", [p(t("t"))]), code("js", ["x"])],
-    node: "blocks made list items",
+    node: "blocks made list files",
     value: [
       el("blockquote", [p(t("q"))], bullet(1)),
       el("toggle", [p(t("t"))], bullet(1)),
@@ -423,7 +423,7 @@ const VALUE_ROWS: ValueRow[] = [
     ],
   },
   {
-    node: "every block nested under a list item",
+    node: "every block nested under a list file",
     value: [
       li("a", { indent: 1, listStart: 1, listStyleType: "decimal" }),
       { ...voidEl("hr", {}), indent: 2 },
@@ -543,12 +543,12 @@ const MARKDOWN_ROWS: MarkdownRow[] = [
   {
     expected: [li("", bullet(1)), { ...code("js", ["code()"]), indent: 2 }, li("next", bullet(1))],
     md: "- ```js\n  code()\n  ```\n- next",
-    node: "list item opened by a fence",
+    node: "list file opened by a fence",
   },
   {
     expected: [el("p", [t("<div>x</div>")], bullet(1)), li("next", bullet(1))],
     md: "- <div>x</div>\n- next",
-    node: "list item opened by html",
+    node: "list file opened by html",
   },
   {
     expected: [
@@ -564,12 +564,12 @@ const MARKDOWN_ROWS: MarkdownRow[] = [
       li("next", bullet(1)),
     ],
     md: "- | a | b |\n  | - | - |\n  | 1 | 2 |\n- next",
-    node: "list item opened by a table",
+    node: "list file opened by a table",
   },
   {
     expected: [li("Title", bullet(1)), li("next", bullet(1))],
     md: "- # Title\n- next",
-    node: "list item opened by a heading",
+    node: "list file opened by a heading",
   },
   {
     expected: [
@@ -582,7 +582,7 @@ const MARKDOWN_ROWS: MarkdownRow[] = [
       li("Weigh.", { indent: 1, listStart: 3, listStyleType: "decimal" }),
     ],
     md: "1. Lay out.\n\n   Seeing it all.\n\n   - Sleeping bag\n   - Clothes\n     - shirt\n2. Check off.\n3. Weigh.\n",
-    node: "list after a list item's continuation paragraph",
+    node: "list after a list file's continuation paragraph",
   },
   {
     expected: [
@@ -612,7 +612,7 @@ const MARKDOWN_ROWS: MarkdownRow[] = [
   {
     expected: Array.from({ length: 128 }, (_, index) => li("x", bullet(index + 1))),
     md: Array.from({ length: 128 }, (_, index) => `${"  ".repeat(index)}- x`).join("\n"),
-    node: "list as deep as an item holds",
+    node: "list as deep as an file holds",
   },
   {
     expected: [
@@ -674,13 +674,13 @@ describe("markdown read, then written and read again", () => {
     });
   }
 
-  it("refuses a list one level deeper than an item holds", () => {
+  it("refuses a list one level deeper than an file holds", () => {
     const md = Array.from({ length: 129 }, (_, index) => `${"  ".repeat(index)}- x`).join("\n");
     assert.deepStrictEqual(parseMarkdown(md), { ok: false, reason: { kind: "too-deep" } });
   });
 });
 
-describe("an item's page", () => {
+describe("an file's page", () => {
   it("writes its section around containers of its own and reads back as the page", () => {
     const page = [
       p(t("read page")),
@@ -702,7 +702,7 @@ describe("an item's page", () => {
 });
 
 const LIST_LINE_ONLY =
-  "only a paragraph is a list item's line: another block keeps its indent, never a box or a number";
+  "only a paragraph is a list file's line: another block keeps its indent, never a box or a number";
 
 const NOT_IN_MATRIX = new Map([
   ...["h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "toggle", "code_block"].flatMap((type) =>

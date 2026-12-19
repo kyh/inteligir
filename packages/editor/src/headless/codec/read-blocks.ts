@@ -1,7 +1,7 @@
 import { ElementApi } from "platejs";
 import type { Descendant, TElement, TText } from "platejs";
 
-import type { FileKind } from "@repo/contract/items/item-kind";
+import type { BlobKind } from "@repo/contract/files/file-kind";
 import type { JsonValue } from "@repo/contract/workspace/canonical-json";
 import { workspaceNodeSchema } from "@repo/contract/workspace/workspace-nodes";
 
@@ -11,21 +11,21 @@ import { stringProp } from "@repo/editor/headless/node-props";
 
 import { MARK_KEYS, isText, leaf, marksOf, tidyInlines } from "./slate-leaves.ts";
 
-export interface WorkspaceFile {
+export interface WorkspaceBlob {
   readonly sha: string;
-  readonly kind: FileKind;
+  readonly kind: BlobKind;
   readonly name: string;
   readonly path: string;
 }
 
-export interface LinkedItem {
-  readonly itemId: string;
+export interface LinkedFile {
+  readonly fileId: string;
   readonly title: string;
 }
 
 export interface ReadPorts {
-  readonly item: (key: string, shown: string) => LinkedItem | null;
-  readonly image: (url: string) => WorkspaceFile | null;
+  readonly file: (key: string, shown: string) => LinkedFile | null;
+  readonly image: (url: string) => WorkspaceBlob | null;
 }
 
 export interface DraftBlock {
@@ -85,7 +85,7 @@ const imageOf = (source: { sha: string } | { url: string }, look: ImageLook) => 
   return image;
 };
 
-const mediaOf = (file: WorkspaceFile, look: ImageLook) => {
+const mediaOf = (file: WorkspaceBlob, look: ImageLook) => {
   switch (file.kind) {
     case "image": {
       return imageOf({ sha: file.sha }, look);
@@ -114,12 +114,12 @@ const mediaOf = (file: WorkspaceFile, look: ImageLook) => {
 
 const readMention = (node: TElement, ports: ReadPorts) => {
   const shown = stringProp(node, "value") ?? "";
-  const linked = ports.item(stringProp(node, "key") ?? "", shown);
+  const linked = ports.file(stringProp(node, "key") ?? "", shown);
 
   return (
     linked === null
       ? leaf(shown, {})
-      : { children: voidLeaf(), key: linked.itemId, type: "mention", value: linked.title }
+      : { children: voidLeaf(), key: linked.fileId, type: "mention", value: linked.title }
   ) satisfies Descendant;
 };
 

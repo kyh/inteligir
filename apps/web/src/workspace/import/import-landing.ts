@@ -1,11 +1,11 @@
-import { importedItemSchema } from "@repo/contract/rpc/workspace-contract";
+import { importedFileSchema } from "@repo/contract/rpc/workspace-contract";
 import type { IMPORT_STANDINGS } from "@repo/contract/workspace/workspace-wire";
 import { utf8ByteLength } from "@repo/contract/bytes";
 import { fileSha } from "@repo/contract/workspace/file-sha";
 import {
   BODY_MAX_BYTES,
   bodyBytes,
-  BULK_ITEMS_MAX,
+  BULK_FILES_MAX,
   FOLDER_NAME_MAX,
   folderPathNames,
 } from "@repo/contract/workspace/workspace-wire";
@@ -13,7 +13,7 @@ import type { z } from "zod";
 
 import type { ImportCounts, ImportNews } from "./import-news.ts";
 
-export type ImportedItem = z.infer<typeof importedItemSchema>;
+export type ImportedFile = z.infer<typeof importedFileSchema>;
 
 interface NoteStanding {
   readonly id: string;
@@ -30,7 +30,7 @@ export interface ImportCell {
     notes: readonly { readonly id: string; readonly url: string | null }[],
   ) => Promise<readonly NoteStanding[]>;
   readonly named: (shas: readonly string[]) => Promise<NamedFiles>;
-  readonly land: (items: readonly ImportedItem[]) => Promise<ImportCounts>;
+  readonly land: (files: readonly ImportedFile[]) => Promise<ImportCounts>;
   readonly keep: (bytes: Uint8Array<ArrayBuffer>, mime: string) => Promise<string | null>;
 }
 
@@ -100,7 +100,7 @@ export const importProgress = (tell: (news: ImportNews) => void) => {
 
 const encoder = new TextEncoder();
 
-export const importItemId = (fingerprint: string, path: string) => {
+export const importFileId = (fingerprint: string, path: string) => {
   const hex = fileSha(encoder.encode(`${fingerprint}\n${path}`));
   const variant = "89ab".charAt(Number.parseInt(hex.charAt(16), 16) % 4);
 
@@ -127,8 +127,8 @@ export const inChunks = async <T, A>(
 ) => {
   const answers: A[] = [];
 
-  for (let start = 0; start < all.length; start += BULK_ITEMS_MAX) {
-    answers.push(...(await ask(all.slice(start, start + BULK_ITEMS_MAX))));
+  for (let start = 0; start < all.length; start += BULK_FILES_MAX) {
+    answers.push(...(await ask(all.slice(start, start + BULK_FILES_MAX))));
   }
 
   return answers;
@@ -176,12 +176,12 @@ export const inPool = async <T, A>(
 };
 
 interface Batcher {
-  readonly add: (item: ImportedItem) => Promise<void>;
+  readonly add: (file: ImportedFile) => Promise<void>;
   readonly flush: () => Promise<void>;
 }
 
 export const createBatcher = (cell: ImportCell, progress: ImportProgress) => {
-  let batch: ImportedItem[] = [];
+  let batch: ImportedFile[] = [];
   let bytes = 0;
 
   const flush = async () => {
@@ -195,8 +195,8 @@ export const createBatcher = (cell: ImportCell, progress: ImportProgress) => {
     progress.landed(await cell.land(sent));
   };
 
-  const add = async (item: ImportedItem) => {
-    const parsed = importedItemSchema.safeParse(item);
+  const add = async (file: ImportedFile) => {
+    const parsed = importedFileSchema.safeParse(file);
 
     if (!parsed.success) {
       progress.counted({ unreadable: 1 });
@@ -212,7 +212,7 @@ export const createBatcher = (cell: ImportCell, progress: ImportProgress) => {
 
     const size = utf8ByteLength(JSON.stringify(parsed.data));
 
-    if (batch.length >= BULK_ITEMS_MAX || (batch.length > 0 && bytes + size > BATCH_MAX_BYTES)) {
+    if (batch.length >= BULK_FILES_MAX || (batch.length > 0 && bytes + size > BATCH_MAX_BYTES)) {
       await flush();
     }
 

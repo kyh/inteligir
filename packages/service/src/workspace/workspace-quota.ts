@@ -1,5 +1,5 @@
 import type { DbExecutor } from "@repo/db/drizzle-client";
-import { blob, itemBody } from "@repo/db/workspace-schema";
+import { blob, fileBody } from "@repo/db/workspace-schema";
 import { eq, sql } from "drizzle-orm";
 
 import { env } from "../env.ts";
@@ -14,9 +14,9 @@ const bytesUsed = async (tx: DbExecutor, accountId: string) => {
       .from(blob)
       .where(eq(blob.accountId, accountId)),
     tx
-      .select({ bytes: sql`coalesce(sum(${itemBody.bytes}), 0)`.mapWith(Number) })
-      .from(itemBody)
-      .where(eq(itemBody.accountId, accountId)),
+      .select({ bytes: sql`coalesce(sum(${fileBody.bytes}), 0)`.mapWith(Number) })
+      .from(fileBody)
+      .where(eq(fileBody.accountId, accountId)),
   ]);
 
   return (files[0]?.bytes ?? 0) + (bodies[0]?.bytes ?? 0);

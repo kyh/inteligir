@@ -44,7 +44,7 @@ const SIGN_IN_FLAGS: ArgsDef = {
 
 const FIELD_FLAG: ArgsDef = {
   field: {
-    description: "Print one value of the JSON answer, by a dotted path like items[0].id",
+    description: "Print one value of the JSON answer, by a dotted path like files[0].id",
     type: "string",
     valueHint: "path",
   },

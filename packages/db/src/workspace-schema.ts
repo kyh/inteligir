@@ -1,6 +1,6 @@
-import { ITEM_KINDS } from "@repo/contract/items/item-kind";
-import type { BodyBlock, BodyDigest, ItemCard } from "@repo/contract/workspace/derive-item";
-import type { WorkspaceItemFields } from "@repo/contract/workspace/workspace-item";
+import { FILE_KINDS } from "@repo/contract/files/file-kind";
+import type { BodyBlock, BodyDigest, FileCard } from "@repo/contract/workspace/derive-file";
+import type { WorkspaceFileFields } from "@repo/contract/workspace/workspace-file";
 import type { SavedView } from "@repo/contract/workspace/saved-views";
 import { sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
@@ -25,7 +25,7 @@ import { user } from "./auth-schema.ts";
 
 const JOB_KINDS = ["fill", "auto-file", "blob-release", "file-text", "meaning"] as const;
 
-export const itemKind = pgEnum("item_kind", ITEM_KINDS);
+export const fileKind = pgEnum("file_kind", FILE_KINDS);
 export const jobKind = pgEnum("job_kind", JOB_KINDS);
 
 const tsvector = customType<{ data: string; driverData: string }>({
@@ -48,29 +48,29 @@ export const workspaceState = pgTable.withRLS("workspace_state", {
   viewsSeq: ms("views_seq").default(0).notNull(),
 });
 
-export const item = pgTable.withRLS(
-  "item",
+export const file = pgTable.withRLS(
+  "file",
   {
     accountId: accountId(),
     aliasKeys: text("alias_keys").array().notNull(),
-    aliases: jsonb("aliases").$type<WorkspaceItemFields["aliases"]>().notNull(),
+    aliases: jsonb("aliases").$type<WorkspaceFileFields["aliases"]>().notNull(),
     author: text("author"),
-    card: jsonb("card").$type<ItemCard>().notNull(),
+    card: jsonb("card").$type<FileCard>().notNull(),
     coverSha: text("cover_sha"),
     deletedAt: ms("deleted_at"),
     description: text("description"),
     parentId: text("parent_id"),
     id: text("id").notNull(),
-    kind: itemKind("kind").notNull(),
+    kind: fileKind("kind").notNull(),
     lang: text("lang"),
-    list: jsonb("list").$type<WorkspaceItemFields["list"]>(),
+    list: jsonb("list").$type<WorkspaceFileFields["list"]>(),
     originalName: text("original_name"),
     originalSha: text("original_sha"),
     pinned: boolean("pinned").generatedAlwaysAs(sql`pinned_at is not null`),
     pinnedAt: ms("pinned_at"),
-    properties: jsonb("properties").$type<WorkspaceItemFields["properties"]>().notNull(),
+    properties: jsonb("properties").$type<WorkspaceFileFields["properties"]>().notNull(),
     published: text("published"),
-    reading: jsonb("reading").$type<WorkspaceItemFields["reading"]>().notNull(),
+    reading: jsonb("reading").$type<WorkspaceFileFields["reading"]>().notNull(),
     savedAt: ms("saved_at").notNull(),
     seq: ms("seq").notNull(),
     site: text("site"),
@@ -83,10 +83,10 @@ export const item = pgTable.withRLS(
   },
   (table) => [
     primaryKey({ columns: [table.accountId, table.id] }),
-    uniqueIndex("item_one_url")
+    uniqueIndex("file_one_url")
       .on(table.accountId, table.urlKey)
       .where(sql`${table.deletedAt} is null and ${table.urlKey} is not null`),
-    index("item_live_saved")
+    index("file_live_saved")
       .on(
         table.accountId,
         table.pinned.desc().nullsFirst(),
@@ -94,7 +94,7 @@ export const item = pgTable.withRLS(
         table.id,
       )
       .where(sql`${table.deletedAt} is null`),
-    index("item_live_modified")
+    index("file_live_modified")
       .on(
         table.accountId,
         table.pinned.desc().nullsFirst(),
@@ -102,7 +102,7 @@ export const item = pgTable.withRLS(
         table.id,
       )
       .where(sql`${table.deletedAt} is null`),
-    index("item_live_title")
+    index("file_live_title")
       .on(
         table.accountId,
         table.pinned.desc().nullsFirst(),
@@ -110,54 +110,54 @@ export const item = pgTable.withRLS(
         table.id,
       )
       .where(sql`${table.deletedAt} is null`),
-    index("item_deleted")
+    index("file_deleted")
       .on(table.accountId, table.deletedAt.desc().nullsFirst(), table.id)
       .where(sql`${table.deletedAt} is not null`),
-    index("item_seq").on(table.accountId, table.seq),
-    index("item_live_parent")
+    index("file_seq").on(table.accountId, table.seq),
+    index("file_live_parent")
       .on(table.accountId, table.parentId)
       .where(sql`${table.deletedAt} is null`),
-    index("item_live_title_key")
+    index("file_live_title_key")
       .on(table.accountId, table.titleKey)
       .where(sql`${table.deletedAt} is null`),
-    index("item_live_alias_keys")
+    index("file_live_alias_keys")
       .using("gin", table.aliasKeys)
       .where(sql`${table.deletedAt} is null`),
   ],
 );
 
-const itemFk = (name: string, columns: [AnyPgColumn, AnyPgColumn]) =>
-  foreignKey({ columns, foreignColumns: [item.accountId, item.id], name }).onDelete("cascade");
+const fileFk = (name: string, columns: [AnyPgColumn, AnyPgColumn]) =>
+  foreignKey({ columns, foreignColumns: [file.accountId, file.id], name }).onDelete("cascade");
 
-export const itemBody = pgTable.withRLS(
-  "item_body",
+export const fileBody = pgTable.withRLS(
+  "file_body",
   {
     accountId: text("account_id").notNull(),
     blocks: jsonb("blocks").$type<readonly BodyBlock[]>().notNull(),
     bytes: integer("bytes").notNull(),
     digest: jsonb("digest").$type<BodyDigest>().notNull(),
-    itemId: text("item_id").notNull(),
+    fileId: text("file_id").notNull(),
     version: integer("version").notNull(),
   },
   (table) => [
-    primaryKey({ columns: [table.accountId, table.itemId] }),
-    itemFk("item_body_item_fk", [table.accountId, table.itemId]),
+    primaryKey({ columns: [table.accountId, table.fileId] }),
+    fileFk("file_body_file_fk", [table.accountId, table.fileId]),
   ],
 );
 
-export const itemSearch = pgTable.withRLS(
-  "item_search",
+export const fileSearch = pgTable.withRLS(
+  "file_search",
   {
     accountId: text("account_id").notNull(),
-    itemId: text("item_id").notNull(),
+    fileId: text("file_id").notNull(),
     text: text("text").notNull(),
     vec: tsvector("vec").notNull(),
   },
   (table) => [
-    primaryKey({ columns: [table.accountId, table.itemId] }),
-    itemFk("item_search_item_fk", [table.accountId, table.itemId]),
-    index("item_search_vec").using("gin", table.vec).with({ fastupdate: false }),
-    index("item_search_text")
+    primaryKey({ columns: [table.accountId, table.fileId] }),
+    fileFk("file_search_file_fk", [table.accountId, table.fileId]),
+    index("file_search_vec").using("gin", table.vec).with({ fastupdate: false }),
+    index("file_search_text")
       .using("gin", sql`lower(${table.text}) gin_trgm_ops`)
       .with({ fastupdate: false }),
   ],
@@ -165,23 +165,23 @@ export const itemSearch = pgTable.withRLS(
 
 export const MEANING_DIMENSIONS = 512;
 
-export const itemMeaning = pgTable.withRLS(
-  "item_meaning",
+export const fileMeaning = pgTable.withRLS(
+  "file_meaning",
   {
     accountId: text("account_id").notNull(),
     embedding: vector("embedding", { dimensions: MEANING_DIMENSIONS }).notNull(),
-    itemId: text("item_id").notNull(),
+    fileId: text("file_id").notNull(),
     textSha: text("text_sha").notNull(),
   },
   (table) => [
-    primaryKey({ columns: [table.accountId, table.itemId] }),
-    itemFk("item_meaning_item_fk", [table.accountId, table.itemId]),
-    index("item_meaning_embedding").using("hnsw", table.embedding.op("vector_cosine_ops")),
+    primaryKey({ columns: [table.accountId, table.fileId] }),
+    fileFk("file_meaning_file_fk", [table.accountId, table.fileId]),
+    index("file_meaning_embedding").using("hnsw", table.embedding.op("vector_cosine_ops")),
   ],
 );
 
-export const itemLink = pgTable.withRLS(
-  "item_link",
+export const fileLink = pgTable.withRLS(
+  "file_link",
   {
     accountId: text("account_id").notNull(),
     sourceId: text("source_id").notNull(),
@@ -189,20 +189,20 @@ export const itemLink = pgTable.withRLS(
     targetKey: text("target_key"),
   },
   (table) => [
-    uniqueIndex("item_link_once").on(
+    uniqueIndex("file_link_once").on(
       table.accountId,
       table.sourceId,
       sql`coalesce(${table.targetId}, ${table.targetKey})`,
     ),
-    itemFk("item_link_source_fk", [table.accountId, table.sourceId]),
-    index("item_link_target").on(table.accountId, table.targetId),
-    index("item_link_target_key").on(table.accountId, table.targetKey),
-    check("item_link_target_one", sql`(${table.targetId} is null) <> (${table.targetKey} is null)`),
+    fileFk("file_link_source_fk", [table.accountId, table.sourceId]),
+    index("file_link_target").on(table.accountId, table.targetId),
+    index("file_link_target_key").on(table.accountId, table.targetKey),
+    check("file_link_target_one", sql`(${table.targetId} is null) <> (${table.targetKey} is null)`),
   ],
 );
 
-export const purgedItem = pgTable.withRLS(
-  "purged_item",
+export const purgedFile = pgTable.withRLS(
+  "purged_file",
   {
     accountId: accountId(),
     id: text("id").notNull(),
@@ -210,7 +210,7 @@ export const purgedItem = pgTable.withRLS(
   },
   (table) => [
     primaryKey({ columns: [table.accountId, table.id] }),
-    index("purged_item_seq").on(table.accountId, table.seq),
+    index("purged_file_seq").on(table.accountId, table.seq),
   ],
 );
 
@@ -235,21 +235,21 @@ const changeSetFk = (name: string, columns: [AnyPgColumn, AnyPgColumn]) =>
     "cascade",
   );
 
-export const changeSetItem = pgTable.withRLS(
-  "change_set_item",
+export const changeSetFile = pgTable.withRLS(
+  "change_set_file",
   {
     accountId: text("account_id").notNull(),
     changeSetId: text("change_set_id").notNull(),
     inverse: jsonb("inverse"),
-    itemId: text("item_id").notNull(),
+    fileId: text("file_id").notNull(),
     made: jsonb("made"),
   },
   (table) => [
-    primaryKey({ columns: [table.accountId, table.changeSetId, table.itemId] }),
-    changeSetFk("change_set_item_change_set_fk", [table.accountId, table.changeSetId]),
-    itemFk("change_set_item_item_fk", [table.accountId, table.itemId]),
-    index("change_set_item_item").on(table.accountId, table.itemId),
-    check("change_set_item_one_side", sql`(${table.made} is null) <> (${table.inverse} is null)`),
+    primaryKey({ columns: [table.accountId, table.changeSetId, table.fileId] }),
+    changeSetFk("change_set_file_change_set_fk", [table.accountId, table.changeSetId]),
+    fileFk("change_set_file_file_fk", [table.accountId, table.fileId]),
+    index("change_set_file_file").on(table.accountId, table.fileId),
+    check("change_set_file_one_side", sql`(${table.made} is null) <> (${table.inverse} is null)`),
   ],
 );
 
@@ -259,15 +259,15 @@ export const changeSetBody = pgTable.withRLS(
     accountId: text("account_id").notNull(),
     blocksBefore: jsonb("blocks_before").$type<readonly BodyBlock[]>().notNull(),
     changeSetId: text("change_set_id").notNull(),
-    itemId: text("item_id").notNull(),
+    fileId: text("file_id").notNull(),
     versionAfter: integer("version_after").notNull(),
     versionBefore: integer("version_before").notNull(),
   },
   (table) => [
-    primaryKey({ columns: [table.accountId, table.changeSetId, table.itemId] }),
+    primaryKey({ columns: [table.accountId, table.changeSetId, table.fileId] }),
     changeSetFk("change_set_body_change_set_fk", [table.accountId, table.changeSetId]),
-    itemFk("change_set_body_item_fk", [table.accountId, table.itemId]),
-    index("change_set_body_item").on(table.accountId, table.itemId),
+    fileFk("change_set_body_file_fk", [table.accountId, table.fileId]),
+    index("change_set_body_file").on(table.accountId, table.fileId),
   ],
 );
 
@@ -292,12 +292,12 @@ export const changeSetPurge = pgTable.withRLS(
     accountId: text("account_id").notNull(),
     blocks: jsonb("blocks").$type<readonly BodyBlock[]>().notNull(),
     changeSetId: text("change_set_id").notNull(),
-    fields: jsonb("fields").$type<WorkspaceItemFields>().notNull(),
+    fields: jsonb("fields").$type<WorkspaceFileFields>().notNull(),
     files: text("files").array().notNull(),
-    itemId: text("item_id").notNull(),
+    fileId: text("file_id").notNull(),
   },
   (table) => [
-    primaryKey({ columns: [table.accountId, table.changeSetId, table.itemId] }),
+    primaryKey({ columns: [table.accountId, table.changeSetId, table.fileId] }),
     changeSetFk("change_set_purge_change_set_fk", [table.accountId, table.changeSetId]),
   ],
 );
@@ -336,18 +336,18 @@ export const blob = pgTable.withRLS(
 const blobFk = (name: string, columns: [AnyPgColumn, AnyPgColumn]) =>
   foreignKey({ columns, foreignColumns: [blob.accountId, blob.sha256], name }).onDelete("cascade");
 
-export const itemBlob = pgTable.withRLS(
-  "item_blob",
+export const fileBlob = pgTable.withRLS(
+  "file_blob",
   {
     accountId: text("account_id").notNull(),
-    itemId: text("item_id").notNull(),
+    fileId: text("file_id").notNull(),
     sha256: text("sha256").notNull(),
   },
   (table) => [
-    primaryKey({ columns: [table.accountId, table.itemId, table.sha256] }),
-    itemFk("item_blob_item_fk", [table.accountId, table.itemId]),
-    blobFk("item_blob_blob_fk", [table.accountId, table.sha256]),
-    index("item_blob_sha").on(table.accountId, table.sha256),
+    primaryKey({ columns: [table.accountId, table.fileId, table.sha256] }),
+    fileFk("file_blob_file_fk", [table.accountId, table.fileId]),
+    blobFk("file_blob_blob_fk", [table.accountId, table.sha256]),
+    index("file_blob_sha").on(table.accountId, table.sha256),
   ],
 );
 
@@ -356,16 +356,16 @@ export const changeSetBlob = pgTable.withRLS(
   {
     accountId: text("account_id").notNull(),
     changeSetId: text("change_set_id").notNull(),
-    itemId: text("item_id").notNull(),
+    fileId: text("file_id").notNull(),
     sha256: text("sha256").notNull(),
   },
   (table) => [
     primaryKey({
-      columns: [table.accountId, table.changeSetId, table.itemId, table.sha256],
+      columns: [table.accountId, table.changeSetId, table.fileId, table.sha256],
     }),
     foreignKey({
-      columns: [table.accountId, table.changeSetId, table.itemId],
-      foreignColumns: [changeSetItem.accountId, changeSetItem.changeSetId, changeSetItem.itemId],
+      columns: [table.accountId, table.changeSetId, table.fileId],
+      foreignColumns: [changeSetFile.accountId, changeSetFile.changeSetId, changeSetFile.fileId],
       name: "change_set_blob_entry_fk",
     }).onDelete("cascade"),
     blobFk("change_set_blob_blob_fk", [table.accountId, table.sha256]),

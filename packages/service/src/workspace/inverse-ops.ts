@@ -10,18 +10,18 @@ import {
   sameOptionalJson,
 } from "@repo/contract/workspace/field-ops";
 import type { OpVerdict } from "@repo/contract/workspace/field-ops";
-import { workspaceItemFieldsSchema } from "@repo/contract/workspace/workspace-item";
-import type { WorkspaceItemFields } from "@repo/contract/workspace/workspace-item";
+import { workspaceFileFieldsSchema } from "@repo/contract/workspace/workspace-file";
+import type { WorkspaceFileFields } from "@repo/contract/workspace/workspace-file";
 import { z } from "zod";
 
-type ScalarField = Exclude<keyof WorkspaceItemFields, "aliases" | "properties">;
+type ScalarField = Exclude<keyof WorkspaceFileFields, "aliases" | "properties">;
 
-const isScalarField = (field: keyof WorkspaceItemFields): field is ScalarField =>
+const isScalarField = (field: keyof WorkspaceFileFields): field is ScalarField =>
   field !== "aliases" && field !== "properties";
 
-export const SCALAR_FIELDS = workspaceItemFieldsSchema.keyof().options.filter(isScalarField);
+export const SCALAR_FIELDS = workspaceFileFieldsSchema.keyof().options.filter(isScalarField);
 
-const FIELDS = workspaceItemFieldsSchema.shape;
+const FIELDS = workspaceFileFieldsSchema.shape;
 
 const setOf = <F extends ScalarField>(field: F) =>
   z.strictObject({
@@ -66,20 +66,20 @@ export const inverseOpSchema = z.discriminatedUnion("op", [
 export type InverseOp = z.infer<typeof inverseOpSchema>;
 
 type SetOp<F extends ScalarField> = {
-  [P in F]: { base: WorkspaceItemFields[P]; field: P; op: "set"; value: WorkspaceItemFields[P] };
+  [P in F]: { base: WorkspaceFileFields[P]; field: P; op: "set"; value: WorkspaceFileFields[P] };
 }[F];
 
 const setOp: <F extends ScalarField>(
   field: F,
-  from: WorkspaceItemFields,
-  to: WorkspaceItemFields,
+  from: WorkspaceFileFields,
+  to: WorkspaceFileFields,
 ) => SetOp<F> = <F extends ScalarField>(
   field: F,
-  from: WorkspaceItemFields,
-  to: WorkspaceItemFields,
+  from: WorkspaceFileFields,
+  to: WorkspaceFileFields,
 ) => ({ base: from[field], field, op: "set", value: to[field] }) satisfies SetOp<F>;
 
-const verdictOf = (fields: WorkspaceItemFields, op: InverseOp) => {
+const verdictOf = (fields: WorkspaceFileFields, op: InverseOp) => {
   switch (op.op) {
     case "set": {
       const current = fields[op.field];
@@ -110,12 +110,12 @@ const verdictOf = (fields: WorkspaceItemFields, op: InverseOp) => {
 };
 
 const withField = <F extends ScalarField>(
-  fields: WorkspaceItemFields,
+  fields: WorkspaceFileFields,
   field: F,
-  value: WorkspaceItemFields[F],
-) => ({ ...fields, [field]: value }) satisfies WorkspaceItemFields;
+  value: WorkspaceFileFields[F],
+) => ({ ...fields, [field]: value }) satisfies WorkspaceFileFields;
 
-const landOp = (fields: WorkspaceItemFields, op: InverseOp) => {
+const landOp = (fields: WorkspaceFileFields, op: InverseOp) => {
   switch (op.op) {
     case "set": {
       return withField(fields, op.field, op.value);
@@ -125,7 +125,7 @@ const landOp = (fields: WorkspaceItemFields, op: InverseOp) => {
       return {
         ...fields,
         aliases: mergeListField(fields.aliases, op.base, op.value),
-      } satisfies WorkspaceItemFields;
+      } satisfies WorkspaceFileFields;
     }
 
     case "property": {
@@ -138,7 +138,7 @@ const landOp = (fields: WorkspaceItemFields, op: InverseOp) => {
   }
 };
 
-export const applyInverse = (fields: WorkspaceItemFields, ops: readonly InverseOp[]) =>
+export const applyInverse = (fields: WorkspaceFileFields, ops: readonly InverseOp[]) =>
   applyGuarded(fields, ops, verdictOf, landOp);
 
 const slotOf = (op: InverseOp) => {
@@ -161,7 +161,7 @@ const slotOf = (op: InverseOp) => {
   }
 };
 
-const opsBetween = (from: WorkspaceItemFields, to: WorkspaceItemFields) => {
+const opsBetween = (from: WorkspaceFileFields, to: WorkspaceFileFields) => {
   const ops: InverseOp[] = [];
 
   for (const field of SCALAR_FIELDS) {
@@ -187,8 +187,8 @@ const opsBetween = (from: WorkspaceItemFields, to: WorkspaceItemFields) => {
 
 export const composeInverse = (
   inverse: readonly InverseOp[],
-  before: WorkspaceItemFields,
-  after: WorkspaceItemFields,
+  before: WorkspaceFileFields,
+  after: WorkspaceFileFields,
 ) => {
   const landed = new Set(opsBetween(before, after).map(slotOf));
   let target = before;

@@ -1,12 +1,12 @@
 import {
   COVERS_DIR,
-  fileKindOfMime,
+  blobKindOfMime,
   isBytesFolderPath,
   mediaTypeOfName,
   UNKNOWN_FILE_TYPE,
-} from "@repo/contract/items/item-kind";
-import type { FileKind } from "@repo/contract/items/item-kind";
-import { fileFields, importedFields } from "@repo/contract/workspace/item-makes";
+} from "@repo/contract/files/file-kind";
+import type { BlobKind } from "@repo/contract/files/file-kind";
+import { fileFields, importedFields } from "@repo/contract/workspace/file-makes";
 import { idSchema } from "@repo/contract/workspace/workspace-wire";
 import { DEFAULT_ATTACHMENTS_FOLDER } from "@repo/contract/knowledge/asset-name";
 import {
@@ -27,17 +27,17 @@ import { lfOnly } from "@repo/editor/headless/markdown/md-read";
 import type { MarkdownRefusal } from "@repo/editor/headless/markdown/md-read";
 import type { WikiReach, WikiTarget } from "@repo/editor/headless/markdown/remark-wiki-import";
 
-import { factsOf, readFrontmatter, titleOf } from "./item-fields.ts";
-import { importItem } from "./item-markdown.ts";
-import type { FoundFile, ImportedItem } from "./item-markdown.ts";
+import { factsOf, readFrontmatter, titleOf } from "./file-fields.ts";
+import { importFile } from "./file-markdown.ts";
+import type { FoundAsset, ImportedFile } from "./file-markdown.ts";
 import { mdLinkTarget, mdLinkUrl } from "./link-extract.ts";
 import { buildResolver } from "./link-resolve.ts";
 import type { TargetResolver } from "./link-resolve.ts";
-import type { LinkedItem } from "./read-blocks.ts";
+import type { LinkedFile } from "./read-blocks.ts";
 
 type ImportPathKind = "doc" | "file" | "skipped";
 
-const ITEM_ONLY_EXTENSIONS = new Set([".canvas", ".base"]);
+const FILE_ONLY_EXTENSIONS = new Set([".canvas", ".base"]);
 
 export const importPathKind = (raw: string) => {
   const path = normalizePath(raw);
@@ -91,30 +91,30 @@ export type ImportEntry =
 
 export interface PlannedDoc {
   readonly path: string;
-  readonly itemId: string;
+  readonly fileId: string;
   readonly title: string;
-  readonly fileId: string | null;
+  readonly frontId: string | null;
   readonly aliases: readonly string[];
   readonly url: string | null;
 }
 
-interface PlannedFile {
+interface PlannedAsset {
   readonly path: string;
   readonly sha: string;
-  readonly kind: FileKind;
+  readonly kind: BlobKind;
 }
 
 export interface ImportPlan {
   readonly docs: readonly PlannedDoc[];
-  readonly files: readonly PlannedFile[];
+  readonly assets: readonly PlannedAsset[];
 }
 
 export interface PlanIds {
-  readonly newItemId: (path: string) => string;
+  readonly newFileId: (path: string) => string;
 }
 
 interface DocFront {
-  readonly fileId: string | null;
+  readonly frontId: string | null;
   readonly title: string;
   readonly aliases: readonly string[];
   readonly url: string | null;
@@ -125,7 +125,7 @@ const docFront = (path: string, text: string) => {
 
   return {
     aliases: facts.fields.aliases,
-    fileId: facts.id,
+    frontId: facts.id,
     title: titleOf(facts, docStem(path)),
     url: facts.fields.url,
   } satisfies DocFront;
@@ -135,7 +135,7 @@ export const fileTypeOf = (path: string) => mediaTypeOfName(path) ?? UNKNOWN_FIL
 
 export const planImport = (entries: readonly ImportEntry[], ids: PlanIds) => {
   const docs: PlannedDoc[] = [];
-  const files: PlannedFile[] = [];
+  const assets: PlannedAsset[] = [];
   const usedIds = new Set<string>();
 
   for (const entry of entries) {
@@ -143,7 +143,7 @@ export const planImport = (entries: readonly ImportEntry[], ids: PlanIds) => {
 
     switch (entry.kind) {
       case "file": {
-        files.push({ kind: fileKindOfMime(fileTypeOf(path)), path, sha: entry.sha });
+        assets.push({ kind: blobKindOfMime(fileTypeOf(path)), path, sha: entry.sha });
         break;
       }
 
@@ -151,16 +151,16 @@ export const planImport = (entries: readonly ImportEntry[], ids: PlanIds) => {
         const front = docFront(path, entry.text);
 
         const own =
-          front.fileId !== null && idSchema.safeParse(front.fileId).success
-            ? front.fileId.toLowerCase()
+          front.frontId !== null && idSchema.safeParse(front.frontId).success
+            ? front.frontId.toLowerCase()
             : null;
 
-        const itemId = own !== null && !usedIds.has(own) ? own : ids.newItemId(path);
-        usedIds.add(itemId);
+        const fileId = own !== null && !usedIds.has(own) ? own : ids.newFileId(path);
+        usedIds.add(fileId);
         docs.push({
           aliases: front.aliases,
-          fileId: front.fileId,
-          itemId,
+          frontId: front.frontId,
+          fileId,
           path,
           title: front.title,
           url: front.url,
@@ -174,24 +174,24 @@ export const planImport = (entries: readonly ImportEntry[], ids: PlanIds) => {
     }
   }
 
-  return { docs, files } satisfies ImportPlan;
+  return { docs, assets } satisfies ImportPlan;
 };
 
 export interface PlanReader {
   readonly resolver: TargetResolver;
   readonly docs: ReadonlyMap<string, PlannedDoc>;
   readonly byId: ReadonlyMap<string, PlannedDoc>;
-  readonly files: ReadonlyMap<string, PlannedFile>;
+  readonly assets: ReadonlyMap<string, PlannedAsset>;
 }
 
 const docsById = (docs: readonly PlannedDoc[]) => {
-  const byId = new Map(docs.map((doc) => [doc.itemId, doc]));
+  const byId = new Map(docs.map((doc) => [doc.fileId, doc]));
 
   for (const doc of docs) {
-    const fileId = doc.fileId?.toLowerCase();
+    const frontId = doc.frontId?.toLowerCase();
 
-    if (fileId !== undefined && !byId.has(fileId)) {
-      byId.set(fileId, doc);
+    if (frontId !== undefined && !byId.has(frontId)) {
+      byId.set(frontId, doc);
     }
   }
 
@@ -202,9 +202,9 @@ export const openPlan = (plan: ImportPlan) =>
   ({
     byId: docsById(plan.docs),
     docs: new Map(plan.docs.map((doc) => [doc.path, doc])),
-    files: new Map(plan.files.map((file) => [file.path, file])),
+    assets: new Map(plan.assets.map((asset) => [asset.path, asset])),
     resolver: buildResolver(
-      [...plan.docs.map((doc) => doc.path), ...plan.files.map((file) => file.path)],
+      [...plan.docs.map((doc) => doc.path), ...plan.assets.map((asset) => asset.path)],
       plan.docs.flatMap((doc) =>
         doc.aliases.map((alias) => [alias, doc.path] satisfies [string, string]),
       ),
@@ -218,7 +218,7 @@ export interface ReadPassPorts {
 
 interface ImportedDoc {
   readonly doc: PlannedDoc;
-  readonly item: ImportedItem;
+  readonly file: ImportedFile;
 }
 
 type DocImport =
@@ -231,63 +231,65 @@ export const importPlannedDoc = (
   text: string,
   ports: ReadPassPorts,
 ) => {
-  const { docs, files } = reader;
+  const { docs, assets } = reader;
   const fromDir = dirnamePath(doc.path);
 
-  const fileAt = (path: string) => {
-    const file = files.get(path);
+  const assetAt = (path: string) => {
+    const asset = assets.get(path);
 
-    if (file === undefined) {
+    if (asset === undefined) {
       return null;
     }
 
     return {
-      kind: file.kind,
+      kind: asset.kind,
       name: basenamePath(path),
       path: relativePath(fromDir, path),
       place: path,
-      sha: file.sha,
-    } satisfies FoundFile | null;
+      sha: asset.sha,
+    } satisfies FoundAsset | null;
   };
 
   const reachedAt = (path: string | null, embed: boolean) => {
     const target = path === null ? undefined : docs.get(path);
 
     if (target !== undefined) {
-      return { itemId: target.itemId, kind: "item", title: target.title } satisfies WikiReach;
+      return { fileId: target.fileId, kind: "file", title: target.title } satisfies WikiReach;
     }
 
-    const file = path === null || !embed ? null : fileAt(path);
+    const asset = path === null || !embed ? null : assetAt(path);
 
-    return (file === null ? null : { kind: "file", url: mdLinkUrl(file.path) }) satisfies WikiReach;
+    return (
+      asset === null ? null : { kind: "asset", url: mdLinkUrl(asset.path) }
+    ) satisfies WikiReach;
   };
 
   const wiki = (link: WikiTarget, embed: boolean) =>
     link.target === "" ? null : reachedAt(reader.resolver.resolveWiki(link.target), embed);
 
-  const item = (key: string) => {
+  const file = (key: string) => {
     const target = reader.byId.get(key) ?? reader.byId.get(key.toLowerCase());
 
     return (
-      target === undefined ? null : { itemId: target.itemId, title: target.title }
-    ) satisfies LinkedItem | null;
+      target === undefined ? null : { fileId: target.fileId, title: target.title }
+    ) satisfies LinkedFile | null;
   };
 
-  const file = (url: string) => {
+  const asset = (url: string) => {
     const target = mdLinkTarget(url);
     const path = target === null ? null : reader.resolver.resolveMd(target, doc.path);
 
-    return path === null ? null : fileAt(path);
+    return path === null ? null : assetAt(path);
   };
 
-  const read = importItem(
+  const read = importFile(
     { name: docStem(doc.path), text },
-    { file, item, newBlockId: ports.newBlockId, now: ports.now, wiki },
+    { asset, file, newBlockId: ports.newBlockId, now: ports.now, wiki },
   );
 
   return (
     read.ok
-      ? { ok: true, read: { doc, item: read.item } }
+      ? { ok: true, read: { doc, file: read.file } }
       : { ok: false, path: doc.path, reason: read.reason }
   ) satisfies DocImport;
 };
@@ -299,30 +301,30 @@ export interface ReadFiles {
 
 const isCoverPath = (path: string) => path.startsWith(`${COVERS_DIR}/`);
 
-const fileItemFields = (file: PlannedFile, now: number) =>
+const assetFileFields = (asset: PlannedAsset, now: number) =>
   importedFields(
     fileFields({
       parentId: null,
-      mime: fileTypeOf(file.path),
-      name: basenamePath(file.path),
+      mime: fileTypeOf(asset.path),
+      name: basenamePath(asset.path),
       savedAt: now,
-      sha: file.sha,
+      sha: asset.sha,
     }),
   );
 
-const fileItemFolder = (path: string) =>
+const assetFileFolder = (path: string) =>
   dirnamePath(isBytesFolderPath(path) ? dirnamePath(path) : path);
 
-export const planFileItems = (plan: ImportPlan, read: ReadFiles, ids: PlanIds, now: number) => {
-  const ownItem = (file: PlannedFile) =>
-    !isCoverPath(file.path) &&
-    !read.originals.has(file.sha) &&
-    (!read.attached.has(file.sha) ||
-      ITEM_ONLY_EXTENSIONS.has(extnamePath(file.path).toLowerCase()));
+export const planAssetFiles = (plan: ImportPlan, read: ReadFiles, ids: PlanIds, now: number) => {
+  const ownFile = (asset: PlannedAsset) =>
+    !isCoverPath(asset.path) &&
+    !read.originals.has(asset.sha) &&
+    (!read.attached.has(asset.sha) ||
+      FILE_ONLY_EXTENSIONS.has(extnamePath(asset.path).toLowerCase()));
 
-  return plan.files.filter(ownItem).map((file) => ({
-    fields: fileItemFields(file, now),
-    folderPath: fileItemFolder(file.path),
-    itemId: ids.newItemId(file.path),
+  return plan.assets.filter(ownFile).map((asset) => ({
+    fields: assetFileFields(asset, now),
+    folderPath: assetFileFolder(asset.path),
+    fileId: ids.newFileId(asset.path),
   }));
 };

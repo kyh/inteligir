@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import { createSlateEditor } from "platejs";
 import type { SlateEditor, TElement } from "platejs";
 
-import type { BodyBlock } from "@repo/contract/workspace/derive-item";
+import type { BodyBlock } from "@repo/contract/workspace/derive-file";
 import { BLOCK_MAX_BYTES, storableBlockSchema } from "@repo/contract/workspace/workspace-nodes";
 
 import type { Pill } from "@repo/editor/headless/formulas/displays";
@@ -141,8 +141,8 @@ const displays = (body: readonly BodyBlock[] | null) =>
     pillEntries([block]).map(({ node }) => stringProp(node, "display") ?? ""),
   ) ?? null;
 
-describe("a pill's display in a new item's blocks as a caller sent them", () => {
-  it("is what its source gives among the item's pills, its note's and its page's alike", () => {
+describe("a pill's display in a new file's blocks as a caller sent them", () => {
+  it("is what its source gives among the file's pills, its note's and its page's alike", () => {
     const [price, qty, total] = ORDER;
 
     if (price === undefined || qty === undefined || total === undefined) {

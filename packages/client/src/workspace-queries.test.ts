@@ -48,7 +48,7 @@ it("follows the server cursor without changing either device’s page size", asy
     const { queries, queryClient } = device((input) => {
       pages.push(input);
 
-      return { cursor: input.cursor === undefined ? 362 : null, items: [], total: 2 };
+      return { cursor: input.cursor === undefined ? 362 : null, files: [], total: 2 };
     });
 
     const options = queries.listing(filter);

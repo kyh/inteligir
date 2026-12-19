@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 
-import { UNKNOWN_FILE_TYPE } from "@repo/contract/items/item-kind";
+import { UNKNOWN_FILE_TYPE } from "@repo/contract/files/file-kind";
 import { BLOB_MAX_BYTES } from "@repo/contract/workspace/workspace-blobs";
 import { db } from "@repo/db/drizzle-client";
 import { blob } from "@repo/db/workspace-schema";

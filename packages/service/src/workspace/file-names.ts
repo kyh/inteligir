@@ -1,5 +1,5 @@
 import type { DbExecutor } from "@repo/db/drizzle-client";
-import { changeSetBlob, blob, item, itemBlob } from "@repo/db/workspace-schema";
+import { changeSetBlob, blob, file, fileBlob } from "@repo/db/workspace-schema";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { union } from "drizzle-orm/pg-core";
 
@@ -71,30 +71,30 @@ export const servedNameOf = async (
   asked: string | null,
 ) => {
   const rows = await tx
-    .select({ name: item.originalName })
-    .from(itemBlob)
-    .innerJoin(item, and(eq(item.accountId, itemBlob.accountId), eq(item.id, itemBlob.itemId)))
+    .select({ name: file.originalName })
+    .from(fileBlob)
+    .innerJoin(file, and(eq(file.accountId, fileBlob.accountId), eq(file.id, fileBlob.fileId)))
     .where(
-      and(eq(itemBlob.accountId, accountId), eq(itemBlob.sha256, sha), eq(item.originalSha, sha)),
+      and(eq(fileBlob.accountId, accountId), eq(fileBlob.sha256, sha), eq(file.originalSha, sha)),
     )
-    .orderBy(asc(item.savedAt), asc(item.id));
+    .orderBy(asc(file.savedAt), asc(file.id));
 
   const names = rows.map((row) => row.name).filter((name) => name !== null);
 
   return asked !== null && names.includes(asked) ? asked : (names[0] ?? null);
 };
 
-export const nameItemFiles = async (
+export const nameFileBlobs = async (
   tx: DbExecutor,
   accountId: string,
-  itemId: string,
+  fileId: string,
   shas: readonly string[],
   now: number,
 ) => {
   const named = await tx
-    .select({ sha256: itemBlob.sha256 })
-    .from(itemBlob)
-    .where(and(eq(itemBlob.accountId, accountId), eq(itemBlob.itemId, itemId)));
+    .select({ sha256: fileBlob.sha256 })
+    .from(fileBlob)
+    .where(and(eq(fileBlob.accountId, accountId), eq(fileBlob.fileId, fileId)));
 
   const before = new Set(named.map((row) => row.sha256));
   const after = new Set(shas);
@@ -103,44 +103,44 @@ export const nameItemFiles = async (
 
   if (dropped.length > 0) {
     await tx
-      .delete(itemBlob)
+      .delete(fileBlob)
       .where(
         and(
-          eq(itemBlob.accountId, accountId),
-          eq(itemBlob.itemId, itemId),
-          inArray(itemBlob.sha256, dropped),
+          eq(fileBlob.accountId, accountId),
+          eq(fileBlob.fileId, fileId),
+          inArray(fileBlob.sha256, dropped),
         ),
       );
   }
 
   if (added.length > 0) {
-    await tx.insert(itemBlob).values(added.map((sha256) => ({ accountId, itemId, sha256 })));
+    await tx.insert(fileBlob).values(added.map((sha256) => ({ accountId, fileId, sha256 })));
   }
 
   await touch(tx, accountId, [...dropped, ...added], now);
 };
 
-export const nameNewItemFiles = async (
+export const nameNewFileBlobs = async (
   tx: DbExecutor,
   accountId: string,
-  names: readonly { readonly itemId: string; readonly shas: readonly string[] }[],
+  names: readonly { readonly fileId: string; readonly shas: readonly string[] }[],
   now: number,
 ) => {
-  const rows = names.flatMap(({ itemId, shas }) =>
-    [...new Set(shas)].map((sha256) => ({ accountId, itemId, sha256 })),
+  const rows = names.flatMap(({ fileId, shas }) =>
+    [...new Set(shas)].map((sha256) => ({ accountId, fileId, sha256 })),
   );
 
   for (const chunk of chunksOf(rows, 1000)) {
-    await tx.insert(itemBlob).values(chunk);
+    await tx.insert(fileBlob).values(chunk);
   }
 
   await touch(tx, accountId, [...new Set(rows.map((row) => row.sha256))], now);
 };
 
-export const dropItemFiles = async (
+export const dropFileBlobs = async (
   tx: DbExecutor,
   accountId: string,
-  itemIds: readonly string[],
+  fileIds: readonly string[],
   now: number,
 ) => {
   await tx
@@ -153,14 +153,14 @@ export const dropItemFiles = async (
           blob.sha256,
           union(
             tx
-              .select({ sha256: itemBlob.sha256 })
-              .from(itemBlob)
-              .where(and(eq(itemBlob.accountId, accountId), anyOf(itemBlob.itemId, itemIds))),
+              .select({ sha256: fileBlob.sha256 })
+              .from(fileBlob)
+              .where(and(eq(fileBlob.accountId, accountId), anyOf(fileBlob.fileId, fileIds))),
             tx
               .select({ sha256: changeSetBlob.sha256 })
               .from(changeSetBlob)
               .where(
-                and(eq(changeSetBlob.accountId, accountId), anyOf(changeSetBlob.itemId, itemIds)),
+                and(eq(changeSetBlob.accountId, accountId), anyOf(changeSetBlob.fileId, fileIds)),
               ),
           ),
         ),
@@ -170,7 +170,7 @@ export const dropItemFiles = async (
 
 export const holdSetFiles = async (
   tx: DbExecutor,
-  entry: { readonly accountId: string; readonly changeSetId: string; readonly itemId: string },
+  entry: { readonly accountId: string; readonly changeSetId: string; readonly fileId: string },
   shas: readonly string[],
   now: number,
 ) => {
@@ -178,11 +178,11 @@ export const holdSetFiles = async (
     return;
   }
 
-  const { accountId, changeSetId, itemId } = entry;
+  const { accountId, changeSetId, fileId } = entry;
 
   const added = await tx
     .insert(changeSetBlob)
-    .values([...new Set(shas)].map((sha256) => ({ accountId, changeSetId, itemId, sha256 })))
+    .values([...new Set(shas)].map((sha256) => ({ accountId, changeSetId, fileId, sha256 })))
     .onConflictDoNothing()
     .returning({ sha256: changeSetBlob.sha256 });
 
@@ -197,7 +197,7 @@ export const holdSetFiles = async (
 export const releaseSetFiles = async (
   tx: DbExecutor,
   set: { readonly accountId: string; readonly changeSetId: string },
-  itemIds: readonly string[],
+  fileIds: readonly string[],
   now: number,
 ) => {
   const { accountId, changeSetId } = set;
@@ -208,7 +208,7 @@ export const releaseSetFiles = async (
       and(
         eq(changeSetBlob.accountId, accountId),
         eq(changeSetBlob.changeSetId, changeSetId),
-        anyOf(changeSetBlob.itemId, itemIds),
+        anyOf(changeSetBlob.fileId, fileIds),
       ),
     )
     .returning({ sha256: changeSetBlob.sha256 });

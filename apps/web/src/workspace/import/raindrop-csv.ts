@@ -1,4 +1,4 @@
-import { isWebUrl } from "@repo/contract/items/item-url";
+import { isWebUrl } from "@repo/contract/files/file-url";
 import Papa from "papaparse";
 
 import { bookmarkReader, fromText } from "./bookmark-reader.ts";

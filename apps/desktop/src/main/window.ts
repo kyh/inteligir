@@ -64,8 +64,8 @@ export const pinNavigation = (appUrl: string) => {
   });
 
   app.on("session-created", (session) => {
-    session.on("will-download", (_event, item) => {
-      item.setSavePath(savePathOf(app.getPath("downloads"), item.getFilename(), existsSync));
+    session.on("will-download", (_event, file) => {
+      file.setSavePath(savePathOf(app.getPath("downloads"), file.getFilename(), existsSync));
     });
   });
 };

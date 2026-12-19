@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { deferred } from "@repo/contract/deferred";
 import type { WorkspaceBlock } from "@repo/contract/workspace/workspace-nodes";
-import { noteFixture } from "@repo/contract/test-support/workspace-items.test-utils";
+import { noteFixture } from "@repo/contract/test-support/workspace-files.test-utils";
 import { user } from "@repo/db/auth-schema";
 import { db } from "@repo/db/drizzle-client";
 import type { Tx } from "@repo/db/drizzle-client";
@@ -13,16 +13,16 @@ import {
   changeSetPurge,
   changeSetState,
   changeSetBlob,
-  changeSetItem,
+  changeSetFile,
   blob,
-  item,
-  itemBlob,
-  itemMeaning,
+  file,
+  fileBlob,
+  fileMeaning,
   job,
   workspaceState,
   MEANING_DIMENSIONS,
   opAnswer,
-  purgedItem,
+  purgedFile,
 } from "@repo/db/workspace-schema";
 import { dbSuite } from "@repo/db/test-database";
 import { and, asc, count, eq, getColumns, getTableName, is, sql } from "drizzle-orm";
@@ -32,9 +32,9 @@ import { it, mock } from "node:test";
 import { waitFor } from "@repo/contract/test-support/timers.test-utils";
 import { z } from "zod";
 
-import { makeAccount, seedItem } from "../test-support/workspace.fixture.ts";
+import { makeAccount, seedFile } from "../test-support/workspace.fixture.ts";
 import { refuse } from "./workspace-refusal.ts";
-import { itemRowOf } from "./workspace-rows.ts";
+import { fileRowOf } from "./workspace-rows.ts";
 import { withAccountLock, writeWorkspace } from "./workspace-store.ts";
 import type { WriteScope } from "./workspace-store.ts";
 
@@ -53,8 +53,8 @@ const headOf = async (accountId: string) => {
 const addFolder = async (scope: WriteScope, name: string) => {
   const id = randomUUID();
   const fields = { ...noteFixture({ title: name }), kind: "folder" as const };
-  await scope.tx.insert(item).values(
-    itemRowOf(scope.accountId, {
+  await scope.tx.insert(file).values(
+    fileRowOf(scope.accountId, {
       card: { outline: [], preview: "", title: name, words: 0 },
       fields,
       id,
@@ -69,10 +69,10 @@ const addFolder = async (scope: WriteScope, name: string) => {
 
 const foldersOf = async (accountId: string) =>
   await db
-    .select({ name: item.title, seq: item.seq })
-    .from(item)
-    .where(and(eq(item.accountId, accountId), eq(item.kind, "folder")))
-    .orderBy(asc(item.title));
+    .select({ name: file.title, seq: file.seq })
+    .from(file)
+    .where(and(eq(file.accountId, accountId), eq(file.kind, "folder")))
+    .orderBy(asc(file.title));
 
 const backendsSchema = z.array(z.object({ pid: z.number() }));
 
@@ -399,9 +399,9 @@ const linkedNote = (target: string) =>
   }) satisfies WorkspaceBlock;
 
 const fillWorkspace = async (accountId: string) => {
-  const elsewhere = await seedItem(accountId, { fields: noteFixture({ title: "Elsewhere" }) });
+  const elsewhere = await seedFile(accountId, { fields: noteFixture({ title: "Elsewhere" }) });
 
-  const note = await seedItem(accountId, {
+  const note = await seedFile(accountId, {
     blocks: [{ block: linkedNote(elsewhere.id), section: "note" }],
     fields: noteFixture({}),
   });
@@ -410,16 +410,16 @@ const fillWorkspace = async (accountId: string) => {
   const changeSetId = randomUUID();
   await db.transaction(async (tx) => {
     await tx.insert(workspaceState).values({ accountId, head: 3 });
-    await tx.insert(purgedItem).values({ accountId, id: randomUUID(), seq: 2 });
+    await tx.insert(purgedFile).values({ accountId, id: randomUUID(), seq: 2 });
     await tx.insert(changeSet).values({ accountId, id: changeSetId, threadId: "thread", turn: 1 });
     await tx
-      .insert(changeSetItem)
-      .values({ accountId, changeSetId, inverse: [], itemId: note.id, made: null });
+      .insert(changeSetFile)
+      .values({ accountId, changeSetId, inverse: [], fileId: note.id, made: null });
     await tx.insert(changeSetBody).values({
       accountId,
       blocksBefore: [],
       changeSetId,
-      itemId: note.id,
+      fileId: note.id,
       versionAfter: 2,
       versionBefore: 1,
     });
@@ -432,7 +432,7 @@ const fillWorkspace = async (accountId: string) => {
       changeSetId,
       fields: noteFixture({ title: "Purged" }),
       files: [sha256],
-      itemId: randomUUID(),
+      fileId: randomUUID(),
     });
     await tx
       .insert(opAnswer)
@@ -446,20 +446,20 @@ const fillWorkspace = async (accountId: string) => {
       sha256,
       touchedAt: 1,
     });
-    await tx.insert(itemBlob).values({ accountId, itemId: note.id, sha256 });
-    await tx.insert(changeSetBlob).values({ accountId, changeSetId, itemId: note.id, sha256 });
+    await tx.insert(fileBlob).values({ accountId, fileId: note.id, sha256 });
+    await tx.insert(changeSetBlob).values({ accountId, changeSetId, fileId: note.id, sha256 });
     await tx.insert(job).values({
       accountId,
       createdAt: 1,
       id: `fill:${note.id}`,
       kind: "fill",
-      payload: { itemId: note.id },
+      payload: { fileId: note.id },
       runAt: 1,
     });
-    await tx.insert(itemMeaning).values({
+    await tx.insert(fileMeaning).values({
       accountId,
       embedding: Array.from({ length: MEANING_DIMENSIONS }, () => 0),
-      itemId: note.id,
+      fileId: note.id,
       textSha: sha256,
     });
   });

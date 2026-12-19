@@ -75,7 +75,7 @@ describe("where the scope's listing stands", () => {
 
   it("needs a connection for a scope pressed offline, the scope left never drawn as its answer", async () => {
     const cell = createFakeCell();
-    cell.seed.item({ title: "First" });
+    cell.seed.file({ title: "First" });
     const folder = cell.seed.folder("Trips");
     const { queries } = fakePageWorkspace({ cell }).workspace;
 

@@ -1,10 +1,10 @@
-import { keptFileType } from "@repo/contract/items/item-kind";
+import { keptFileType } from "@repo/contract/files/file-kind";
 
 import { refusalText } from "@repo/contract/rpc/refusal-text";
-import { exportWriter, heldShas } from "@repo/editor/headless/codec/item-export";
+import { exportWriter, heldShas } from "@repo/editor/headless/codec/file-export";
 import { BlobReader, TextReader, ZipWriter } from "@zip.js/zip.js/lib/zip-core-native.js";
 
-import type { ContainerNode, ExportCell, WholeItem } from "./export-cell.ts";
+import type { ContainerNode, ExportCell, WholeFile } from "./export-cell.ts";
 import type { ExportAsk, ExportCounts, ExportNews } from "./export-news.ts";
 
 export const EXPORT_INTERRUPTED = "The export stopped before it finished. Try again.";
@@ -69,7 +69,7 @@ const listWorkspace = async (cell: ExportCell) => {
   for (let cursor: number | null = 0; cursor !== null;) {
     const page = await cell.listed(cursor);
 
-    for (const { fields, id } of page.items) {
+    for (const { fields, id } of page.files) {
       titles.set(id, fields.title);
 
       if (fields.kind === "note") {
@@ -119,12 +119,12 @@ const writeZip = async (
   const written = new Set<string>();
 
   const write = exportWriter({
-    title: (itemId) => titles.get(itemId) ?? null,
+    title: (fileId) => titles.get(fileId) ?? null,
     typeOf: (sha) => types.get(sha) ?? keptFileType(""),
   });
 
-  const readFile = async (sha: string) => {
-    const bytes = await cell.file(sha);
+  const readBlob = async (sha: string) => {
+    const bytes = await cell.blob(sha);
 
     if (bytes === null) {
       missing.add(sha);
@@ -137,25 +137,25 @@ const writeZip = async (
 
   const zip = new ZipWriter(writable);
 
-  const writeItem = async (item: WholeItem | null) => {
-    if (item === null || item.fields.deletedAt !== null) {
+  const writeFile = async (file: WholeFile | null) => {
+    if (file === null || file.fields.deletedAt !== null) {
       return;
     }
 
     const read = new Map<string, Blob | null>();
 
-    for (const sha of heldShas(item)) {
+    for (const sha of heldShas(file)) {
       if (!types.has(sha) && !missing.has(sha)) {
-        read.set(sha, await readFile(sha));
+        read.set(sha, await readBlob(sha));
       }
     }
 
-    const file = write({ ...item, folder: folderNames(item.fields.parentId) });
-    await zip.add(file.path, new TextReader(file.text));
+    const out = write({ ...file, folder: folderNames(file.fields.parentId) });
+    await zip.add(out.path, new TextReader(out.text));
 
-    for (const { path, sha } of file.files) {
+    for (const { path, sha } of out.files) {
       if (!written.has(path) && !missing.has(sha)) {
-        const bytes = read.get(sha) ?? (await readFile(sha));
+        const bytes = read.get(sha) ?? (await readBlob(sha));
 
         if (bytes !== null) {
           await zip.add(path, new BlobReader(bytes), STORED);
@@ -164,12 +164,12 @@ const writeZip = async (
       }
     }
 
-    counts.items += 1;
-    counts.propertiesLeftOut += file.leftOut;
-    tell({ kind: "writing", total, written: counts.items });
+    counts.files += 1;
+    counts.propertiesLeftOut += out.leftOut;
+    tell({ kind: "writing", total, written: counts.files });
   };
 
-  await inOrderAhead([...titles.keys()], ITEMS_AHEAD, cell.item, writeItem);
+  await inOrderAhead([...titles.keys()], ITEMS_AHEAD, cell.file, writeFile);
   counts.filesMissing = missing.size;
   await zip.close();
 };
@@ -195,7 +195,7 @@ export const exportWorkspace = async (
   cell: ExportCell,
   tell: (news: ExportNews) => void,
 ) => {
-  const counts: ExportCounts = { filesMissing: 0, items: 0, propertiesLeftOut: 0 };
+  const counts: ExportCounts = { filesMissing: 0, files: 0, propertiesLeftOut: 0 };
   tell({ kind: "listing" });
 
   try {

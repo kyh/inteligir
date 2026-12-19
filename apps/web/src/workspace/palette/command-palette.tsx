@@ -1,5 +1,5 @@
-import { shownTitle } from "@repo/contract/items/item-name";
-import { isWebUrl } from "@repo/contract/items/item-url";
+import { shownTitle } from "@repo/contract/files/file-name";
+import { isWebUrl } from "@repo/contract/files/file-url";
 import { NEEDS_CONNECTION } from "@repo/contract/needs-connection";
 import { refusalText } from "@repo/contract/rpc/refusal-text";
 import {
@@ -21,14 +21,14 @@ import { useStore } from "zustand";
 import { useWorkspaceQueries, usePageWorkspace } from "../cloud/workspace-context.tsx";
 import { cellStanding } from "../cloud/cell-standing.ts";
 import { useWorkspaceCommands } from "../workspace/workspace-commands-context.tsx";
-import type { ListedItem } from "@repo/client/workspace-queries";
+import type { ListedFile } from "@repo/client/workspace-queries";
 import { hotkeyFor } from "../shortcuts.ts";
 import type { ShortcutIn } from "../shortcuts.ts";
 
 type WindowAction = ShortcutIn<"window">["action"];
 
 interface PaletteRow extends CommandRow {
-  readonly hit?: { readonly itemId: string; readonly snippet: string } | undefined;
+  readonly hit?: { readonly fileId: string; readonly snippet: string } | undefined;
   readonly chord?: WindowAction | undefined;
 }
 
@@ -66,7 +66,7 @@ const RowContent = ({ row }: { row: PaletteRow }) => {
 
 const searchShown = (
   typed: string,
-  search: UseQueryResult<{ readonly items: readonly ListedItem[] }>,
+  search: UseQueryResult<{ readonly files: readonly ListedFile[] }>,
 ) => {
   if (typed === "") {
     return { hits: [], said: null };
@@ -76,7 +76,7 @@ const searchShown = (
 
   switch (standing.kind) {
     case "answered": {
-      const hits = standing.data.items;
+      const hits = standing.data.files;
       const none = hits.length === 0;
 
       return { hits, said: none ? "Nothing in your workspace matches." : null };
@@ -141,16 +141,16 @@ export const CommandPalette = () => {
       ? []
       : [
           {
-            heading: "Items",
+            heading: "Files",
             items: [
               ...hits.map(
                 (hit) =>
                   ({
                     action: "Open",
-                    hit: { itemId: hit.id, snippet: hit.snippet ?? "" },
+                    hit: { fileId: hit.id, snippet: hit.snippet ?? "" },
                     label: shownTitle(hit.card.title),
                     onSelect: run(() => {
-                      commands.openItem(hit.id, typed);
+                      commands.openFile(hit.id, typed);
                     }),
                     value: `hit:${hit.id}`,
                   }) satisfies PaletteRow,
@@ -205,7 +205,7 @@ export const CommandPalette = () => {
                 key={row.value}
                 row={row}
                 className={twoLines(row) ? TWO_LINE_ROW : ""}
-                data-search-hit={row.hit?.itemId}
+                data-search-hit={row.hit?.fileId}
               >
                 <RowContent row={row} />
               </CommandItem>

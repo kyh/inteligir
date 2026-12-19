@@ -17,13 +17,13 @@ interface SendInput {
 export const deviceTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 export const viewContextOf = (screen: {
-  readonly openItem: string | null;
+  readonly openFile: string | null;
   readonly scope: WorkspaceScope;
   readonly kind: NonNullable<WorkspaceViewContext["kinds"]>[number] | null;
   readonly selected: { readonly count: number; readonly ids: readonly string[] };
 }) => {
-  if (screen.openItem !== null) {
-    return { itemId: screen.openItem, surface: "item" } satisfies AgentViewContext | undefined;
+  if (screen.openFile !== null) {
+    return { fileId: screen.openFile, surface: "file" } satisfies AgentViewContext | undefined;
   }
 
   if (screen.scope.kind === "deleted") {
@@ -31,7 +31,7 @@ export const viewContextOf = (screen: {
   }
 
   const workspace: WorkspaceViewContext = {
-    itemIds: screen.selected.ids.slice(0, WORKSPACE_SELECTION_MAX),
+    fileIds: screen.selected.ids.slice(0, WORKSPACE_SELECTION_MAX),
     scope: screen.scope,
     selected: screen.selected.count,
     surface: "workspace",

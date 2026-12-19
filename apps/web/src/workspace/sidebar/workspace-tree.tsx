@@ -44,12 +44,12 @@ export const opensElsewhere = (event: MouseEvent) =>
   event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
 
 interface Counted extends ContainerNode {
-  readonly items: number;
+  readonly files: number;
 }
 
 interface TreeState {
   readonly scope: WorkspaceScope;
-  readonly openItem: string | null;
+  readonly openFile: string | null;
   readonly isOpen: (id: string, kind: "folder" | "note") => boolean;
   readonly toggle: (id: string, kind: "folder" | "note") => void;
 }
@@ -127,7 +127,7 @@ const ContainerRow = ({
   const [menu, setMenu] = useState<MenuAt | null>(null);
 
   const lit =
-    tree.openItem === null && tree.scope.kind === "parent" && tree.scope.parentId === node.id;
+    tree.openFile === null && tree.scope.kind === "parent" && tree.scope.parentId === node.id;
 
   const open = node.kind === "folder" && tree.isOpen(node.id, "folder");
 
@@ -154,7 +154,7 @@ const ContainerRow = ({
         }}
       >
         {node.title}
-        <SidebarMenuBadge>{formatCount(node.items)}</SidebarMenuBadge>
+        <SidebarMenuBadge>{formatCount(node.files)}</SidebarMenuBadge>
       </ScopeRow>
       <DropdownMenu
         open={menu !== null}
@@ -271,7 +271,7 @@ const NoteRows = ({
       {parentId === null && answer.more ? (
         <SidebarMenuItem>
           <ScopeRow target={{ kind: "all" }} icon={EllipsisIcon} style={indentOf(depth)}>
-            More in All items
+            More in All files
           </ScopeRow>
         </SidebarMenuItem>
       ) : null}
@@ -283,7 +283,7 @@ const NoteRows = ({
               if (under === "container") {
                 commands.showScope({ kind: "parent", parentId });
               } else {
-                commands.openItem(parentId);
+                commands.openFile(parentId);
               }
             }}
           >
@@ -317,11 +317,11 @@ const NoteRow = ({
       <SidebarMenuItem>
         {chevron}
         <SidebarMenuButton
-          isActive={tree.openItem === id}
+          isActive={tree.openFile === id}
           icon={FileTextIcon}
           style={indentOf(depth)}
           onClick={() => {
-            commands.openItem(id);
+            commands.openFile(id);
           }}
         >
           {title}
@@ -364,11 +364,11 @@ const toggled = (ids: readonly string[], id: string) =>
 export const WorkspaceTree = ({
   containers,
   scope,
-  openItem,
+  openFile,
 }: {
   readonly containers: readonly Counted[];
   readonly scope: WorkspaceScope;
-  readonly openItem: string | null;
+  readonly openFile: string | null;
 }) => {
   const [closed, setClosed] = usePref(windowLayout, "railClosed");
   const [openNotes, setOpenNotes] = usePref(windowLayout, "railOpenNotes");
@@ -376,7 +376,7 @@ export const WorkspaceTree = ({
 
   const tree: TreeState = {
     isOpen: (id, kind) => (kind === "folder" ? !closed.includes(id) : openNotes.includes(id)),
-    openItem,
+    openFile,
     scope,
     toggle: (id, kind) => {
       if (kind === "folder") {

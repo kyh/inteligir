@@ -3,7 +3,7 @@ import type { Tx } from "@repo/db/drizzle-client";
 import {
   changeSet,
   changeSetBlob,
-  changeSetItem,
+  changeSetFile,
   changeSetPurge,
   changeSetState,
   blob,
@@ -100,7 +100,7 @@ export const pruneChangeSets = async (tx: Tx, now: number) => {
         .where(expired)}`,
     );
 
-  const noneIn = (table: typeof changeSetItem | typeof changeSetState | typeof changeSetPurge) =>
+  const noneIn = (table: typeof changeSetFile | typeof changeSetState | typeof changeSetPurge) =>
     notExists(
       tx
         .select({ held: sql`1` })
@@ -108,7 +108,7 @@ export const pruneChangeSets = async (tx: Tx, now: number) => {
         .where(and(eq(table.accountId, changeSet.accountId), eq(table.changeSetId, changeSet.id))),
     );
 
-  const emptied = and(noneIn(changeSetItem), noneIn(changeSetState), noneIn(changeSetPurge));
+  const emptied = and(noneIn(changeSetFile), noneIn(changeSetState), noneIn(changeSetPurge));
 
   const gone = await tx
     .delete(changeSet)

@@ -1,4 +1,4 @@
-import type { ItemKind } from "@repo/contract/items/item-kind";
+import type { FileKind } from "@repo/contract/files/file-kind";
 import type { WorkspaceScope } from "@repo/contract/workspace-scope";
 
 export const KIND_LABELS = {
@@ -11,7 +11,7 @@ export const KIND_LABELS = {
   note: "Note",
   pdf: "PDF",
   video: "Video",
-} satisfies Record<ItemKind, string>;
+} satisfies Record<FileKind, string>;
 
 export const KIND_CHIP_LABELS = {
   audio: "Audio",
@@ -23,9 +23,9 @@ export const KIND_CHIP_LABELS = {
   note: "Notes",
   pdf: "PDFs",
   video: "Videos",
-} satisfies Record<ItemKind, string>;
+} satisfies Record<FileKind, string>;
 
-export const CHIP_ORDER: readonly ItemKind[] = [
+export const CHIP_ORDER: readonly FileKind[] = [
   "link",
   "video",
   "audio",

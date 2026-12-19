@@ -20,48 +20,48 @@ export const useWorkspace = () => {
   return workspace;
 };
 
-type ItemAnswer = Awaited<ReturnType<V1Client["workspace"]["items"]["get"]>>;
+type FileAnswer = Awaited<ReturnType<V1Client["workspace"]["files"]["get"]>>;
 
-type ItemRead =
+type FileRead =
   | { readonly kind: "loading" }
-  | { readonly kind: "held"; readonly item: ItemAnswer }
+  | { readonly kind: "held"; readonly file: FileAnswer }
   | { readonly kind: "missing" }
   | { readonly kind: "unreachable" };
 
-export const useItem = (itemId: string) => {
+export const useFile = (fileId: string) => {
   const { reads } = useWorkspace();
 
-  const { data, error, fetchStatus } = useQuery(reads.body(itemId));
+  const { data, error, fetchStatus } = useQuery(reads.body(fileId));
 
   if (data !== undefined) {
-    return { item: data, kind: "held" } satisfies ItemRead;
+    return { file: data, kind: "held" } satisfies FileRead;
   }
 
   if (isOrpcError(error) && error.defined && error.code === "NOT_FOUND") {
-    return { kind: "missing" } satisfies ItemRead;
+    return { kind: "missing" } satisfies FileRead;
   }
 
   return (
     error === null && fetchStatus !== "paused" ? { kind: "loading" } : { kind: "unreachable" }
-  ) satisfies ItemRead;
+  ) satisfies FileRead;
 };
 
 export const useMoveToDeleted = () => {
-  const { newId, queries, refreshItems } = useWorkspace();
+  const { newId, queries, refreshFiles } = useWorkspace();
 
   const { mutateAsync } = useMutation(
-    queries.workspace.items.delete.mutationOptions({
-      onSettled: refreshItems,
+    queries.workspace.files.delete.mutationOptions({
+      onSettled: refreshFiles,
     }),
   );
 
-  return (async (itemId) => {
+  return (async (fileId) => {
     if (!online()) {
       return false;
     }
 
     try {
-      await mutateAsync({ ids: [itemId], opId: newId() });
+      await mutateAsync({ ids: [fileId], opId: newId() });
 
       return true;
     } catch (error) {
@@ -69,7 +69,7 @@ export const useMoveToDeleted = () => {
 
       return false;
     }
-  }) satisfies (itemId: string) => Promise<boolean>;
+  }) satisfies (fileId: string) => Promise<boolean>;
 };
 
 export const useThreads = () => {
@@ -84,13 +84,13 @@ export const useThreadEvents = (threadId: string) => {
   return useQuery(reads.threadEvents(threadId)).data;
 };
 
-type FileRead =
+type BlobRead =
   | { readonly kind: "loading" }
   | { readonly kind: "held"; readonly uri: string }
   | { readonly kind: "none" }
   | { readonly kind: "unreachable" };
 
-export const useFileUri = (sha: string | null, asCover = false) => {
+export const useBlobUri = (sha: string | null, asCover = false) => {
   const { files } = useWorkspace();
 
   const { data, failureCount } = useQuery({
@@ -110,12 +110,12 @@ export const useFileUri = (sha: string | null, asCover = false) => {
   });
 
   if (data === null) {
-    return { kind: "none" } satisfies FileRead;
+    return { kind: "none" } satisfies BlobRead;
   }
 
   if (data !== undefined) {
-    return { kind: "held", uri: data } satisfies FileRead;
+    return { kind: "held", uri: data } satisfies BlobRead;
   }
 
-  return (failureCount === 0 ? { kind: "loading" } : { kind: "unreachable" }) satisfies FileRead;
+  return (failureCount === 0 ? { kind: "loading" } : { kind: "unreachable" }) satisfies BlobRead;
 };

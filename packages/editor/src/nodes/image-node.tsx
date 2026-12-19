@@ -6,7 +6,7 @@ import { ImageX as ImageOff } from "@untitledui/icons";
 
 import { cn } from "@repo/ui/lib/cn";
 
-import { isWebUrl } from "@repo/contract/items/item-url";
+import { isWebUrl } from "@repo/contract/files/file-url";
 import { stringProp } from "@repo/editor/headless/node-props";
 import { useWorkspaceFile } from "@repo/editor/nodes/workspace-file";
 import { RemoteContentCard } from "@repo/editor/nodes/remote-content-card";

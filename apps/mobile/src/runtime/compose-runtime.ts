@@ -6,7 +6,7 @@ import { createUnsentStore } from "../editor/unsent-store.ts";
 import type { UnsentStore } from "../editor/unsent-store.ts";
 import type { PersistQueryClientProviderProps } from "@tanstack/react-query-persist-client";
 import { retryUnlessRefused } from "@repo/client/workspace-cache";
-import type { ItemsMoved } from "@repo/client/workspace-cache";
+import type { FilesMoved } from "@repo/client/workspace-cache";
 import { createWorkspaceChanges } from "@repo/client/workspace-changes";
 import type { KvStorage } from "@repo/client/waiting-saves";
 import { clientBuildValue } from "@repo/contract/client-build";
@@ -15,12 +15,12 @@ import { uploadBlob, v1Client } from "@repo/contract/rpc/call-outcome";
 import type { SessionEnd } from "@repo/contract/rpc/call-outcome";
 import type { V1Client } from "@repo/contract/rpc/v1-contract";
 import type { PhoneAuth } from "../auth/phone-auth.ts";
-import { createFileCache } from "../files/file-cache.ts";
-import type { FileCache, FileCachePorts, FileFolder } from "../files/file-cache.ts";
-import { createPhoneSaves } from "../items/phone-saves.ts";
-import type { PhoneSaves } from "../items/phone-saves.ts";
-import { clearStoredShares, createShareOutbox } from "../items/share-outbox.ts";
-import type { ShareOutbox } from "../items/share-outbox.ts";
+import { createBlobCache } from "../blobs/blob-cache.ts";
+import type { BlobCache, BlobCachePorts, BlobFolder } from "../blobs/blob-cache.ts";
+import { createPhoneSaves } from "../files/phone-saves.ts";
+import type { PhoneSaves } from "../files/phone-saves.ts";
+import { clearStoredShares, createShareOutbox } from "../files/share-outbox.ts";
+import type { ShareOutbox } from "../files/share-outbox.ts";
 import { createLoginStore } from "../login/login-store.ts";
 import type { LoginStore } from "../login/login-store.ts";
 import { messageOf } from "../lib/error-message.ts";
@@ -39,24 +39,24 @@ export interface ComposeRuntimeArgs {
   readonly build: ClientBuild;
   readonly auth: PhoneAuth;
   readonly storage: KvStorage;
-  readonly folder: FileFolder;
+  readonly folder: BlobFolder;
   readonly fetch: (request: Request) => Promise<Response>;
   readonly newId: () => string;
   readonly newBlockId: () => string;
   readonly sha256Hex: (bytes: Uint8Array<ArrayBuffer>) => Promise<string>;
-  readonly measurePicture: FileCachePorts["measure"];
+  readonly measurePicture: BlobCachePorts["measure"];
 }
 
 export interface PhoneWorkspace {
-  readonly refreshItems: () => Promise<void>;
+  readonly refreshFiles: () => Promise<void>;
   readonly client: V1Client;
   readonly reads: ReturnType<typeof workspaceQueries>;
   readonly queries: ReturnType<typeof createTanstackQueryUtils<V1Client>>;
-  readonly files: FileCache;
+  readonly files: BlobCache;
   readonly saves: PhoneSaves;
   readonly shares: ShareOutbox;
   readonly unsent: UnsentStore;
-  readonly onItems: (listener: (moved: ItemsMoved) => void) => () => void;
+  readonly onFiles: (listener: (moved: FilesMoved) => void) => () => void;
   readonly newId: () => string;
 }
 
@@ -153,7 +153,7 @@ export const composeRuntime = (args: ComposeRuntimeArgs) => {
     origin: args.cloudUrl,
   });
 
-  const files = createFileCache({
+  const files = createBlobCache({
     download: async (sha) =>
       state.kind === "open" ? await downloadBlob(transport, args.sha256Hex, sha) : null,
     folder: args.folder,
@@ -269,10 +269,10 @@ export const composeRuntime = (args: ComposeRuntimeArgs) => {
       client,
       files,
       newId: args.newId,
-      onItems: changes.onItems,
-      refreshItems: async () => {
+      onFiles: changes.onFiles,
+      refreshFiles: async () => {
         await Promise.all([
-          queryClient.invalidateQueries({ queryKey: queries.workspace.items.key() }),
+          queryClient.invalidateQueries({ queryKey: queries.workspace.files.key() }),
           queryClient.invalidateQueries({ queryKey: queries.workspace.listing.key() }),
         ]);
       },

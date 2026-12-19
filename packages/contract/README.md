@@ -25,13 +25,13 @@ src/
                  rows, every refusal it answers and its sentence, and what a failed call means
   account/       what the account's rows read and answer: the sign-in code's shape, its devices, its
                  deletion, sign-up
-  workspace/       the model and its wire: the node set, an item's fields and ops, a body's save, a
+  workspace/       the model and its wire: the node set, a file's fields and ops, a body's save, a
                  folder's order, the listing, what moved, the agent's events, the cell's rules
-  items/         what an item is on every device: its kinds, a url's one key, a read page's facts
+  files/         what a file is on every device: its kinds, a url's one key, a read page's facts
   knowledge/     what a markdown file is, the folder tree's paths
   extension/     the extension's key, id and origin
   test-support/  the fake cell every client's suites drive, the cases it and the real cell both
-                 answer, the seeded generator, workspace items
+                 answer, the seeded generator, workspace files
   *.ts           the workspace's scopes, the client build, the origins, a few shared primitives
 ```
 

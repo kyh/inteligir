@@ -93,7 +93,7 @@ through the Service or otherwise includes:
   has been formatted or edited. Metadata also includes information that users
   can add or can have added to their content, such as keywords, geographical or
   location information, and other similar data. Specifically:
-  - Every change a device of yours makes to items, files and folders goes
+  - Every change a device of yours makes to files, files and folders goes
     to your workspace in our cloud. A note saves a second after you stop typing
     in it, and every 5 seconds while you keep typing, as the whole note; while
     the built-in agent edits a note you have open, the note keeps what you type
@@ -102,14 +102,14 @@ through the Service or otherwise includes:
     seconds while in front.
     Nobody learns who else has a note open or where their cursor is.
   - For seven days after a turn of the built-in agent ends, so Undo can take it
-    back, your workspace keeps what that turn changed in each item's fields, the
+    back, your workspace keeps what that turn changed in each file's fields, the
     text of each note it edited as it stood before the turn's first edit there,
     and the reading of a link it saved, named for its conversation and turn,
     until you undo it. What you, an assistant or an import change is not kept
     for Undo.
   - Your workspace is reachable only with a sign-in to your own account and holds
     about 1 GB of files and notes' text. A full workspace still opens, downloads
-    and lets you edit what it holds, but takes no new items or files, and says
+    and lets you edit what it holds, but takes no new files or files, and says
     so. A note holds about 1 MB; past that it stops saving until you shorten
     it, and says so. A file over 100 MB is never kept. We can read your workspace
     (see [Security](#security)).
@@ -207,7 +207,7 @@ facilitated by cookies and other technologies. The Service uses only these:
 The apps also hold to these:
 
 - **No telemetry.** The apps and the extension send none.
-- **Nothing an item points at on the web loads when you open it**, on the Mac,
+- **Nothing a file points at on the web loads when you open it**, on the Mac,
   the phone or in a browser tab: an image or embed at a web address is not
   fetched, so nobody learns you opened it. A link opens in your browser only
   when you follow it.
@@ -265,9 +265,9 @@ The apps also hold to these:
   other text is saved as you shared it.
 - **Importing.** The file you import (a Raindrop CSV, a browser's exported
   bookmarks, or a zip of notes such as an Obsidian folder) is read on your device, in the window you import from;
-  only the items it holds and the files they name go to your workspace. Each
+  only the files it holds and the files they name go to your workspace. Each
   imported link is then read as above.
-- **Exporting.** Settings › Export writes every item in your workspace, with the
+- **Exporting.** Settings › Export writes every file in your workspace, with the
   files it holds, as a zip of Markdown files on your device, in the window you
   export from. It reads only your own workspace, signed in as you, and sends
   nothing anywhere: in Chrome and other Chromium browsers the zip is written
@@ -297,7 +297,7 @@ assistant you connect yourself, such as Claude or ChatGPT. Specifically:
 
 - **The built-in agent runs in our cloud, on our account with Anthropic, not
   yours**: no device of yours talks to Anthropic, and you sign nothing in. What
-  you ask it, the items you were looking at or selected, and what it reads of
+  you ask it, the files you were looking at or selected, and what it reads of
   your workspace and the web to answer go to Anthropic through Vercel's AI
   Gateway (see [How we share your personal
   information](#how-we-share-your-personal-information)).
@@ -387,11 +387,11 @@ we may either delete it, anonymize it, or isolate it from further processing.
 
 Specifically, in our cloud:
 
-- **Items** stay until deleted for good or the account is deleted. Deleting an
-  item moves it to Deleted; Delete forever removes its text and what Undo kept
-  of it at once, and each of its files a day after no other item, and nothing
+- **Files** stay until deleted for good or the account is deleted. Deleting an
+  file moves it to Deleted; Delete forever removes its text and what Undo kept
+  of it at once, and each of its files a day after no other file, and nothing
   Undo can still bring back, names it. Emptying Deleted, or Delete forever over
-  more items than the window has shown, does the same in one request.
+  more files than the window has shown, does the same in one request.
 - **What Undo keeps** of a turn of the built-in agent, a note's earlier text
   included, stays seven days after the turn ends, or until you undo it, which
   deletes it at once, and is deleted within about a day after that.
@@ -440,7 +440,7 @@ Specifically, in our cloud:
   under its usage policy it can keep for up to two years.
 
 **Your phone.** Signed in, the phone keeps what it last read of your workspace, so
-that still shows with no connection: the items, lists, folders and
+that still shows with no connection: the files, lists, folders and
 conversations it showed, a small picture for each card, and a picture, PDF or
 other file once you open it. A page or text you share to Inteligir waits on the
 phone until your workspace takes it; one the workspace refuses stays on the phone
@@ -493,7 +493,7 @@ and email delivery). Specifically:
 - **Resend** delivers your sign-in codes.
 - **Anthropic** answers the built-in agent for us, on our account, not yours.
   What you ask it, what you were looking at, everything it reads of your
-  workspace to answer you (items, their text and folders), and the pages
+  workspace to answer you (files, their text and folders), and the pages
   and search results it reads go to Anthropic in each request it makes, through
   Vercel's AI Gateway, under Anthropic's terms with us, each with a fingerprint
   of your account's id, not the id itself. Anthropic also runs the agent's web
@@ -513,7 +513,7 @@ from our cloud:
 - **Your workspace, to an assistant you connect.** When you allow Claude, ChatGPT
   or another assistant on our consent page, which names the assistant as it
   named itself and where its access is sent, our cloud answers its requests from
-  your workspace: what it searches for and reads (items, their text and folders)
+  your workspace: what it searches for and reads (files, their text and folders)
   goes to that assistant's provider under the provider's own terms, as
   part of your conversation there. What it writes lands in your workspace as a
   change named for it, which you can ask it to change back, and one you allowed
@@ -552,7 +552,7 @@ in your workspace at inteligir.com/workspace, shows the account it is signed in 
 and every device signed in to it, named from the browser or app it signed in
 with, with when each was last used. To change anything else, such as your name or email address,
 contact us. Settings › Export saves a copy of your whole workspace on your
-device, as Markdown files and the files your items hold, which Settings ›
+device, as Markdown files and the files your files hold, which Settings ›
 Import, or any app that reads Markdown, can read back.
 
 **Privacy settings.** Signing a device out of your account (Settings › Account)
@@ -580,7 +580,7 @@ required or mandatory, we may not be able to provide those services. The
 Service needs an account: your workspace is your account's.
 
 **Delete your content or close your account.** You can choose to delete certain
-content through your account: deleting an item moves it to Deleted, and emptying
+content through your account: deleting a file moves it to Deleted, and emptying
 Deleted or Delete forever removes it, with what Undo kept of it (see
 [Retention](#retention)). Deleting a conversation with the built-in agent
 deletes it from our database and every device and ends the agent's session of
@@ -596,7 +596,7 @@ and every other device is refused at its next request. You can also ask us to
 close your account by writing to kai@kyh.io from the account's email address.
 
 Deleting the account first removes your email from the invite you redeemed,
-which stays used. It then deletes, at once, your account, your sessions, everything in your workspace (every item, its text and what Undo
+which stays used. It then deletes, at once, your account, your sessions, everything in your workspace (every file, its text and what Undo
 keeps), your conversations with the built-in agent and what it spent, and every
 assistant's access with its tokens. If any step fails, the account stays and you
 can delete it again. Then it ends the agent's session of each conversation, at
@@ -646,7 +646,7 @@ These are the edges of that protection, stated plainly:
 - **A lost phone holds what it last read of your workspace**, behind its
   passcode. Signing it out from Settings › Account erases that the next time it
   goes online; a phone that never does keeps it.
-- **Deleting an item does not delete it at once**: it waits in Deleted, and what
+- **Deleting a file does not delete it at once**: it waits in Deleted, and what
   Undo keeps of its changes stays seven days, unless you delete it for good or
   delete the account first.
 - **An image or file you paste, drop or save is kept as the file it was**, on

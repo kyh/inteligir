@@ -1,4 +1,4 @@
-import { originalFileName } from "@repo/contract/items/item-name";
+import { originalFileName } from "@repo/contract/files/file-name";
 import { fileSha } from "@repo/contract/workspace/file-sha";
 import { refusalResponse } from "@repo/contract/test-support/refusal-response.test-utils";
 import {
@@ -454,7 +454,7 @@ describe("a save filed from the card", () => {
       filingMissed: false,
     });
     assert.deepStrictEqual(held.organized, [
-      { ids: [savedAs("").item.id], parent: { id: FOLDER } },
+      { ids: [savedAs("").file.id], parent: { id: FOLDER } },
     ]);
     const unfiled = fakeCloud({ save: async () => savedAs("File over app", false) });
     await saveTab(depsWith(unfiled).deps, { tab: TAB });
@@ -562,7 +562,7 @@ describe("a right-click's address or picture", () => {
       ],
       [
         "the file's create refused",
-        fakeCloud({ createFile: refusal("QUOTA", true, "Your workspace is full.") }),
+        fakeCloud({ addFile: refusal("QUOTA", true, "Your workspace is full.") }),
         refusedByWorkspace("Your workspace is full."),
         true,
       ],

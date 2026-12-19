@@ -1,15 +1,15 @@
 import { CHIP_ORDER, KIND_CHIP_LABELS } from "@repo/client/workspace-labels";
-import type { ItemKind } from "@repo/contract/items/item-kind";
-import { isItemKind } from "@repo/contract/items/item-kind";
+import type { FileKind } from "@repo/contract/files/file-kind";
+import { isFileKind } from "@repo/contract/files/file-kind";
 import { ToggleChip, ToggleGroup } from "@repo/ui/components/toggle-group";
 
-const presentKinds = (counts: Readonly<Partial<Record<ItemKind, number>>> | undefined) =>
+const presentKinds = (counts: Readonly<Partial<Record<FileKind, number>>> | undefined) =>
   CHIP_ORDER.filter((kind) => (counts?.[kind] ?? 0) > 0);
 
 export interface KindChipsProps {
-  counts: Readonly<Partial<Record<ItemKind, number>>> | undefined;
-  kind: ItemKind | null;
-  onKindChange: (kind: ItemKind | null) => void;
+  counts: Readonly<Partial<Record<FileKind, number>>> | undefined;
+  kind: FileKind | null;
+  onKindChange: (kind: FileKind | null) => void;
 }
 
 export const KindChips = ({ counts, kind, onKindChange }: KindChipsProps) => {
@@ -26,7 +26,7 @@ export const KindChips = ({ counts, kind, onKindChange }: KindChipsProps) => {
         aria-label="Kind"
         value={kind === null ? [] : [kind]}
         onValueChange={([picked]) => {
-          onKindChange(picked !== undefined && isItemKind(picked) ? picked : null);
+          onKindChange(picked !== undefined && isFileKind(picked) ? picked : null);
         }}
       >
         {offered.map((option) => (

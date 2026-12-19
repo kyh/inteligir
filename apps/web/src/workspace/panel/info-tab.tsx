@@ -1,7 +1,7 @@
 import { KIND_LABELS } from "@repo/client/workspace-labels";
-import { shownTitle } from "@repo/contract/items/item-name";
-import type { Reading } from "@repo/contract/workspace/item-reading";
-import type { PropertyValue } from "@repo/contract/workspace/workspace-item";
+import { shownTitle } from "@repo/contract/files/file-name";
+import type { Reading } from "@repo/contract/workspace/file-reading";
+import type { PropertyValue } from "@repo/contract/workspace/workspace-file";
 import { Button } from "@repo/ui/components/button";
 import { Switch } from "@repo/ui/components/switch";
 import { cn } from "@repo/ui/lib/cn";
@@ -15,7 +15,7 @@ import {
   usePageWorkspace,
 } from "../cloud/workspace-context.tsx";
 import { CellAnswer } from "../cloud/needs-connection.tsx";
-import { isUrlItem, readsFileText } from "../workspace/item-labels.ts";
+import { isUrlFile, readsFileText } from "../workspace/file-labels.ts";
 import { useWorkspaceCommands } from "../workspace/workspace-commands-context.tsx";
 import { folderPaths } from "@repo/client/folder-paths";
 import { PropertiesPanel } from "./properties-panel.tsx";
@@ -46,7 +46,7 @@ const Row = ({
 
 const Related = ({ id }: { readonly id: string }) => {
   const commands = useWorkspaceCommands();
-  const near = useQuery(useWorkspaceQueries().related(id)).data?.items ?? [];
+  const near = useQuery(useWorkspaceQueries().related(id)).data?.files ?? [];
 
   if (near.length === 0) {
     return null;
@@ -62,7 +62,7 @@ const Related = ({ id }: { readonly id: string }) => {
               variant="ghost"
               className="h-auto w-full justify-start py-1 text-left whitespace-normal"
               onClick={() => {
-                commands.openItem(row.id);
+                commands.openFile(row.id);
               }}
             >
               {shownTitle(row.card.title)}
@@ -87,7 +87,7 @@ const ParentName = ({ parentId }: { readonly parentId: string | null }) => {
   const asked = parentId !== null && held === undefined;
 
   const read = useQuery({
-    ...queries.item(parentId ?? ""),
+    ...queries.file(parentId ?? ""),
     enabled: asked,
   });
 
@@ -117,7 +117,7 @@ const propertyText = (value: PropertyValue) => {
   return words.success ? words.data : JSON.stringify(value);
 };
 
-export const InfoTab = ({ itemId }: { itemId: string }) => {
+export const InfoTab = ({ fileId }: { fileId: string }) => {
   const commands = useWorkspaceCommands();
   const queries = useWorkspaceQueries();
   const writes = useWorkspaceWrites();
@@ -125,13 +125,13 @@ export const InfoTab = ({ itemId }: { itemId: string }) => {
   const writeFields = useMutation(writes.writeFields());
   const refresh = useMutation(writes.refresh());
   const { orpc } = usePageWorkspace().wire;
-  const item = useQuery(queries.item(itemId));
-  const refreshing = useIsMutating({ mutationKey: orpc.workspace.items.refresh.mutationKey() }) > 0;
+  const file = useQuery(queries.file(fileId));
+  const refreshing = useIsMutating({ mutationKey: orpc.workspace.files.refresh.mutationKey() }) > 0;
 
   return (
-    <CellAnswer query={item} failed="This item couldn't be read." missing="This item isn’t here.">
+    <CellAnswer query={file} failed="This file couldn't be read." missing="This file isn’t here.">
       {({ id, fields, card }) => (
-        <div className="flex flex-col gap-3 p-3" data-info-item={itemId}>
+        <div className="flex flex-col gap-3 p-3" data-info-file={fileId}>
           <dl className="m-0">
             <Row label="Kind">{KIND_LABELS[fields.kind]}</Row>
             {fields.url === null ? null : (
@@ -191,11 +191,11 @@ export const InfoTab = ({ itemId }: { itemId: string }) => {
               key={id}
               properties={fields.properties}
               onWrite={(op) => {
-                writeFields.mutate({ itemId: id, opId: crypto.randomUUID(), ops: [op] });
+                writeFields.mutate({ fileId: id, opId: crypto.randomUUID(), ops: [op] });
               }}
             />
           ) : null}
-          {isUrlItem(fields) ? (
+          {isUrlFile(fields) ? (
             <div className="flex flex-col gap-1.5">
               <ReadFailure reading={fields.reading} />
               <Button

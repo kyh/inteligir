@@ -1,8 +1,8 @@
-import { canHoldKind } from "@repo/contract/items/item-kind";
-import type { ItemKind } from "@repo/contract/items/item-kind";
+import { canHoldKind } from "@repo/contract/files/file-kind";
+import type { FileKind } from "@repo/contract/files/file-kind";
 import { organized } from "@repo/contract/workspace/cell-rules";
 import { db } from "@repo/db/drizzle-client";
-import { itemSearch, job } from "@repo/db/workspace-schema";
+import { fileSearch, job } from "@repo/db/workspace-schema";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 
@@ -12,12 +12,12 @@ import type { AutoFileJob } from "../workspace/auto-file-job.ts";
 import { fileTextJobId } from "../workspace/file-text-job.ts";
 import type { JobRun } from "../workspace/job-queue.ts";
 import { listingScopes } from "../workspace/workspace-listing.ts";
-import { readItem } from "../workspace/workspace-rows.ts";
-import type { StoredItem } from "../workspace/workspace-rows.ts";
+import { readFile } from "../workspace/workspace-rows.ts";
+import type { StoredFile } from "../workspace/workspace-rows.ts";
 import type { WorkspaceWriter } from "../workspace/workspace-store.ts";
 import { writeWorkspace } from "../workspace/workspace-store.ts";
 import { landFields } from "../workspace/workspace-writes.ts";
-import { ITEM_FIELD_CAPS } from "@repo/contract/items/item-field-caps";
+import { FILE_FIELD_CAPS } from "@repo/contract/files/file-field-caps";
 
 import { askFiling } from "./filing-ask.ts";
 import type { FilingAnswer, FilingAsk } from "./filing-ask.ts";
@@ -35,7 +35,7 @@ interface Container {
   readonly title: string;
 }
 
-const pathsOf = (containers: readonly Container[], kind: ItemKind) => {
+const pathsOf = (containers: readonly Container[], kind: FileKind) => {
   const byId = new Map(containers.map((container) => [container.id, container]));
 
   const pathOf = (container: Container) => {
@@ -61,7 +61,7 @@ const pathsOf = (containers: readonly Container[], kind: ItemKind) => {
   ) satisfies ReadonlyMap<string, string>;
 };
 
-const stillWaits = async (accountId: string, held: StoredItem) => {
+const stillWaits = async (accountId: string, held: StoredFile) => {
   if (held.fields.url !== null && held.fields.reading.state === "pending") {
     return true;
   }
@@ -74,11 +74,11 @@ const stillWaits = async (accountId: string, held: StoredItem) => {
   return text !== undefined;
 };
 
-const searchTextOf = async (accountId: string, itemId: string) => {
+const searchTextOf = async (accountId: string, fileId: string) => {
   const [row] = await db
-    .select({ text: itemSearch.text })
-    .from(itemSearch)
-    .where(and(eq(itemSearch.accountId, accountId), eq(itemSearch.itemId, itemId)));
+    .select({ text: fileSearch.text })
+    .from(fileSearch)
+    .where(and(eq(fileSearch.accountId, accountId), eq(fileSearch.fileId, fileId)));
 
   return row?.text ?? "";
 };
@@ -88,9 +88,9 @@ interface Filing {
   readonly summary: string | null;
 }
 
-const landFiling = async (writer: WorkspaceWriter, read: StoredItem, filing: Filing) =>
+const landFiling = async (writer: WorkspaceWriter, read: StoredFile, filing: Filing) =>
   await writeWorkspace(writer, { answer: filedSchema, opId: undefined }, async (scope) => {
-    const held = await readItem(scope.tx, scope.accountId, read.id);
+    const held = await readFile(scope.tx, scope.accountId, read.id);
 
     if (held === null || held.fields.deletedAt !== null) {
       return "stale";
@@ -114,13 +114,13 @@ const landFiling = async (writer: WorkspaceWriter, read: StoredItem, filing: Fil
 const summaryOf = (answer: FilingAnswer) => {
   const summary = answer.summary.replaceAll(/\s+/gu, " ").trim().slice(0, SUMMARY_MAX);
 
-  return summary === "" ? null : summary.slice(0, ITEM_FIELD_CAPS.description);
+  return summary === "" ? null : summary.slice(0, FILE_FIELD_CAPS.description);
 };
 
 type Filer = (ask: FilingAsk) => Promise<FilingAnswer | null>;
 
 interface FilingSubject {
-  readonly kind: ItemKind;
+  readonly kind: FileKind;
   readonly text: string;
   readonly title: string;
   readonly url: string | null;
@@ -171,12 +171,12 @@ export const suggestFiling = async (
 export const autoFileRun = (filer: Filer) =>
   ({
     payload: autoFileJobSchema,
-    run: async ({ itemId }, { accountId }) => {
+    run: async ({ fileId }, { accountId }) => {
       if (!(await agentEnabled(accountId))) {
         return "done";
       }
 
-      const held = await readItem(db, accountId, itemId);
+      const held = await readFile(db, accountId, fileId);
 
       if (held === null || held.fields.deletedAt !== null) {
         return "done";
@@ -190,7 +190,7 @@ export const autoFileRun = (filer: Filer) =>
         accountId,
         {
           kind: held.fields.kind,
-          text: await searchTextOf(accountId, itemId),
+          text: await searchTextOf(accountId, fileId),
           title: held.fields.title,
           url: held.fields.url,
         },
@@ -207,9 +207,9 @@ export const autoFileRun = (filer: Filer) =>
       return !landed.ok && landed.refusal.kind === "busy" ? "retry" : "done";
     },
     tries: {
-      exhausted: async ({ itemId }) => {
+      exhausted: async ({ fileId }) => {
         await Promise.resolve();
-        console.warn({ event: "auto-file-gave-up", itemId });
+        console.warn({ event: "auto-file-gave-up", fileId });
       },
       kind: "at-most",
       max: AUTO_FILE_TRIES,

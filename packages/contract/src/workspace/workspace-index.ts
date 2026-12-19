@@ -1,27 +1,27 @@
 import type { z } from "zod";
 
-import { canHoldChildren, isContainerKind } from "../items/item-kind.ts";
-import type { ItemKind } from "../items/item-kind.ts";
+import { canHoldChildren, isContainerKind } from "../files/file-kind.ts";
+import type { FileKind } from "../files/file-kind.ts";
 import type { WorkspaceScope } from "../workspace-scope.ts";
-import type { ItemCard } from "./derive-item.ts";
-import type { WorkspaceItemFields } from "./workspace-item.ts";
+import type { FileCard } from "./derive-file.ts";
+import type { WorkspaceFileFields } from "./workspace-file.ts";
 import { onSite, savedSince } from "./listing-filter.ts";
 import type { ListingFilter } from "./listing-filter.ts";
 import type {
-  itemSummarySchema,
-  listedItemSchema,
+  fileSummarySchema,
+  listedFileSchema,
   listingPageInputSchema,
   sweptSchema,
   treeChildrenSchema,
 } from "./workspace-wire.ts";
 import { TREE_CHILDREN_MAX } from "./workspace-wire.ts";
 import { listingSortSchema } from "./listing-sort.ts";
-import { compareTreeNodes, ItemTree } from "./item-tree.ts";
+import { compareTreeNodes, FileTree } from "./file-tree.ts";
 import { compareText } from "./order-key.ts";
 
 export interface ListingRow {
   readonly id: string;
-  readonly kind: ItemKind;
+  readonly kind: FileKind;
   readonly title: string;
   readonly parentId: string | null;
   readonly url: string | null;
@@ -37,7 +37,7 @@ type SearchRanks = ReadonlyMap<string, number>;
 
 export interface ListingQuery {
   readonly deleted: boolean;
-  readonly kinds?: readonly ItemKind[];
+  readonly kinds?: readonly FileKind[];
   readonly parentId?: string | null;
   readonly pinned?: boolean;
   readonly site?: string;
@@ -51,10 +51,10 @@ export interface ListingQuery {
 }
 
 export interface ListingPage<R extends ListingRow> {
-  readonly items: readonly R[];
+  readonly files: readonly R[];
   readonly total: number;
   readonly next: number | null;
-  readonly kindCounts: Readonly<Record<ItemKind, number>>;
+  readonly kindCounts: Readonly<Record<FileKind, number>>;
 }
 
 export const emptyKindCounts = () =>
@@ -68,7 +68,7 @@ export const emptyKindCounts = () =>
     note: 0,
     pdf: 0,
     video: 0,
-  }) satisfies Record<ItemKind, number>;
+  }) satisfies Record<FileKind, number>;
 
 const pinRank = (row: ListingRow) => (row.pinnedAt === null ? 1 : 0);
 
@@ -121,7 +121,7 @@ const narrows = (row: ListingRow, query: ListingQuery) =>
 export class WorkspaceIndex<R extends ListingRow> {
   private readonly entries = new Map<string, R>();
   private readonly sorted = new Map<string, readonly string[]>();
-  private held: ItemTree | null = null;
+  private held: FileTree | null = null;
 
   upsert(row: R) {
     const prior = this.entries.get(row.id);
@@ -162,7 +162,7 @@ export class WorkspaceIndex<R extends ListingRow> {
   }
 
   tree() {
-    this.held ??= new ItemTree(
+    this.held ??= new FileTree(
       [...this.entries.values()].flatMap((row) =>
         row.deletedAt === null && canHoldChildren(row.kind) ? [row] : [],
       ),
@@ -171,7 +171,7 @@ export class WorkspaceIndex<R extends ListingRow> {
     return this.held;
   }
 
-  items(query: ListingQuery) {
+  files(query: ListingQuery) {
     const kinds = query.kinds === undefined ? null : new Set(query.kinds);
 
     const order =
@@ -204,7 +204,7 @@ export class WorkspaceIndex<R extends ListingRow> {
     const end = query.offset + query.limit;
 
     return {
-      items: matched.slice(query.offset, end),
+      files: matched.slice(query.offset, end),
       kindCounts,
       next: end < matched.length ? end : null,
       total: matched.length,
@@ -327,40 +327,40 @@ export class WorkspaceIndex<R extends ListingRow> {
   }
 }
 
-export interface ItemListing extends ListingRow {
-  readonly card: ItemCard;
-  readonly fields: WorkspaceItemFields;
+export interface FileListing extends ListingRow {
+  readonly card: FileCard;
+  readonly fields: WorkspaceFileFields;
   readonly seq: number;
 }
 
-export const itemListing = (item: {
+export const fileListing = (file: {
   readonly id: string;
-  readonly fields: WorkspaceItemFields;
-  readonly card: ItemCard;
+  readonly fields: WorkspaceFileFields;
+  readonly card: FileCard;
   readonly seq: number;
   readonly updatedAt: number;
 }) =>
   ({
-    card: item.card,
-    deletedAt: item.fields.deletedAt,
-    fields: item.fields,
-    parentId: item.fields.parentId,
-    id: item.id,
-    kind: item.fields.kind,
-    pinnedAt: item.fields.pinnedAt,
-    savedAt: item.fields.savedAt,
-    seq: item.seq,
-    title: item.card.title,
-    updatedAt: item.updatedAt,
-    url: item.fields.url,
-  }) satisfies ItemListing;
+    card: file.card,
+    deletedAt: file.fields.deletedAt,
+    fields: file.fields,
+    parentId: file.fields.parentId,
+    id: file.id,
+    kind: file.fields.kind,
+    pinnedAt: file.fields.pinnedAt,
+    savedAt: file.fields.savedAt,
+    seq: file.seq,
+    title: file.card.title,
+    updatedAt: file.updatedAt,
+    url: file.fields.url,
+  }) satisfies FileListing;
 
-export const answerCard = (card: ItemCard) => ({ ...card, outline: [...card.outline] });
+export const answerCard = (card: FileCard) => ({ ...card, outline: [...card.outline] });
 
-type ListedItem = z.infer<typeof listedItemSchema>;
+type ListedFile = z.infer<typeof listedFileSchema>;
 
-export const listedItem = (row: ItemListing, snippet?: string) => {
-  const listed: ListedItem = {
+export const listedFile = (row: FileListing, snippet?: string) => {
+  const listed: ListedFile = {
     card: answerCard(row.card),
     fields: row.fields,
     id: row.id,
@@ -412,13 +412,13 @@ export const listingPageOf = <R extends ListingRow>(
   index: WorkspaceIndex<R>,
   input: z.output<typeof listingPageInputSchema>,
   search: (words: string, deleted: boolean) => SearchHits,
-  whole: (row: R) => ItemListing,
+  whole: (row: R) => FileListing,
   now: number,
 ) => {
   const filter = scopeFilter(input.scope);
   const hits = input.words === undefined ? null : search(input.words, filter.deleted);
 
-  const page = index.items({
+  const page = index.files({
     ...filter,
     ...filterQuery(input.filter, now),
     kinds: input.kinds,
@@ -429,8 +429,8 @@ export const listingPageOf = <R extends ListingRow>(
 
   return {
     cursor: page.next,
-    items: page.items.map((row) =>
-      listedItem(whole(row), hits === null ? undefined : (hits.passage(row.id) ?? row.title)),
+    files: page.files.map((row) =>
+      listedFile(whole(row), hits === null ? undefined : (hits.passage(row.id) ?? row.title)),
     ),
     kindCounts: page.kindCounts,
     total: page.total,
@@ -445,7 +445,7 @@ export const sweptIds = <R extends ListingRow>(
   const except = new Set(swept.except);
 
   return index
-    .items({
+    .files({
       ...scopeFilter(swept.scope),
       ...filterQuery(swept.filter, now),
       kinds: swept.kinds,
@@ -453,10 +453,10 @@ export const sweptIds = <R extends ListingRow>(
       offset: 0,
       order: { by: "saved" },
     })
-    .items.flatMap((row) => (except.has(row.id) ? [] : [row.id]));
+    .files.flatMap((row) => (except.has(row.id) ? [] : [row.id]));
 };
 
-export const itemSummary = (row: ListingRow) =>
+export const fileSummary = (row: ListingRow) =>
   ({
     parentId: row.parentId,
     id: row.id,
@@ -465,4 +465,4 @@ export const itemSummary = (row: ListingRow) =>
     savedAt: new Date(row.savedAt).toISOString(),
     title: row.title,
     url: row.url,
-  }) satisfies z.infer<typeof itemSummarySchema>;
+  }) satisfies z.infer<typeof fileSummarySchema>;

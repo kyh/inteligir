@@ -9,14 +9,14 @@ interface FileBytes {
 }
 
 export interface WorkspaceActions {
-  readonly readNote: (itemId: string) => Promise<HeldNote | null>;
+  readonly readNote: (fileId: string) => Promise<HeldNote | null>;
   readonly saveNote: (save: NoteSave) => Promise<NoteSaved>;
-  readonly noteStanding: (itemId: string) => Promise<NoteStanding | null>;
-  readonly readItem: (itemId: string) => Promise<WorkspaceBlock[] | null>;
+  readonly noteStanding: (fileId: string) => Promise<NoteStanding | null>;
+  readonly readFile: (fileId: string) => Promise<WorkspaceBlock[] | null>;
   readonly linkTargets: () => Promise<LinkTarget[]>;
-  readonly readFile: (sha: string) => Promise<FileBytes | null>;
+  readonly readBlob: (sha: string) => Promise<FileBytes | null>;
   readonly keepBlob: (file: FileBytes) => Promise<{ sha: string }>;
   readonly createNote: (note: { title: string; blocks: WorkspaceBlock[] }) => Promise<string>;
-  readonly openItem: (itemId: string) => void;
-  readonly keepUnsent: (itemId: string, note: UnsentNote | null) => Promise<void>;
+  readonly openFile: (fileId: string) => void;
+  readonly keepUnsent: (fileId: string, note: UnsentNote | null) => Promise<void>;
 }

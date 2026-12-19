@@ -23,7 +23,7 @@ const handler = new RPCHandler(
       blobs: { reserve: os.workspace.blobs.reserve.handler(() => ({ kind: "held" as const })) },
       imports: {
         land: os.workspace.imports.land.handler(({ input }) => ({
-          added: input.items.length,
+          added: input.files.length,
           alreadySaved: 0,
           unreadable: 0,
         })),

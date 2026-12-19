@@ -1,19 +1,19 @@
 import type { sweptSchema } from "@repo/contract/workspace/workspace-wire";
 import type { sweepVerbSchema } from "@repo/contract/rpc/workspace-contract";
-import { item } from "@repo/db/workspace-schema";
+import { file } from "@repo/db/workspace-schema";
 import { and, eq, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { sweepParent } from "./workspace-parents.ts";
-import { purgeItems, restoreDeleted } from "./workspace-items.ts";
-import { sweptItems } from "./workspace-listing.ts";
+import { purgeFiles, restoreDeleted } from "./workspace-files.ts";
+import { sweptFiles } from "./workspace-listing.ts";
 import type { WriteScope } from "./workspace-store.ts";
 import { anyOf } from "./set-sql.ts";
 
 type SweepVerb = z.infer<typeof sweepVerbSchema>;
 
 export const sweptAnswerSchema = z.object({
-  items: z.number(),
+  files: z.number(),
   refused: z.array(z.string()),
 });
 
@@ -25,9 +25,9 @@ const toDeleted = async (scope: WriteScope, ids: readonly string[]) => {
   const { accountId, now, tx } = scope;
   const seq = await scope.seq();
   await tx
-    .update(item)
+    .update(file)
     .set({ deletedAt: now, seq, updatedAt: now })
-    .where(and(eq(item.accountId, accountId), anyOf(item.id, ids)));
+    .where(and(eq(file.accountId, accountId), anyOf(file.id, ids)));
 };
 
 const pinnedAtOf = (pinned: boolean | undefined, now: number) => {
@@ -35,7 +35,7 @@ const pinnedAtOf = (pinned: boolean | undefined, now: number) => {
     return;
   }
 
-  return pinned ? sql`coalesce(${item.pinnedAt}, ${now})` : null;
+  return pinned ? sql`coalesce(${file.pinnedAt}, ${now})` : null;
 };
 
 const pinMoves = (pinned: boolean | undefined) => {
@@ -43,7 +43,7 @@ const pinMoves = (pinned: boolean | undefined) => {
     return;
   }
 
-  return pinned ? isNull(item.pinnedAt) : isNotNull(item.pinnedAt);
+  return pinned ? isNull(file.pinnedAt) : isNotNull(file.pinnedAt);
 };
 
 interface Placing {
@@ -56,7 +56,7 @@ const place = async (scope: WriteScope, ids: readonly string[], placing: Placing
   const { parentId, pinned } = placing;
 
   const moves = or(
-    parentId === undefined ? undefined : sql`${item.parentId} is distinct from ${parentId}`,
+    parentId === undefined ? undefined : sql`${file.parentId} is distinct from ${parentId}`,
     pinMoves(pinned),
   );
 
@@ -64,8 +64,8 @@ const place = async (scope: WriteScope, ids: readonly string[], placing: Placing
     return;
   }
 
-  const moving = and(eq(item.accountId, accountId), anyOf(item.id, ids), moves);
-  const any = await tx.select({ id: item.id }).from(item).where(moving).limit(1);
+  const moving = and(eq(file.accountId, accountId), anyOf(file.id, ids), moves);
+  const any = await tx.select({ id: file.id }).from(file).where(moving).limit(1);
 
   if (any.length === 0) {
     return;
@@ -73,7 +73,7 @@ const place = async (scope: WriteScope, ids: readonly string[], placing: Placing
 
   const seq = await scope.seq();
   await tx
-    .update(item)
+    .update(file)
     .set({ parentId, pinnedAt: pinnedAtOf(pinned, now), seq, updatedAt: now })
     .where(moving);
 };
@@ -87,15 +87,15 @@ const organizeSwept = async (
   await place(scope, filed.ids, { parentId: filed.parentId, pinned: verb.pinned });
 };
 
-export const sweepItems = async (
+export const sweepFiles = async (
   scope: WriteScope,
   swept: z.output<typeof sweptSchema>,
   verb: SweepVerb,
 ) => {
-  const items = await sweptItems(scope.tx, scope.accountId, swept);
-  const ids = items.map(({ id }) => id);
-  const inDeleted = items.flatMap(({ deleted, id }) => (deleted ? [id] : []));
-  const answer = (refused: readonly string[]) => ({ items: ids.length, refused: [...refused] });
+  const files = await sweptFiles(scope.tx, scope.accountId, swept);
+  const ids = files.map(({ id }) => id);
+  const inDeleted = files.flatMap(({ deleted, id }) => (deleted ? [id] : []));
+  const answer = (refused: readonly string[]) => ({ files: ids.length, refused: [...refused] });
 
   if (ids.length === 0) {
     return answer([]);
@@ -105,7 +105,7 @@ export const sweepItems = async (
     case "delete": {
       await toDeleted(
         scope,
-        items.flatMap(({ deleted, id }) => (deleted ? [] : [id])),
+        files.flatMap(({ deleted, id }) => (deleted ? [] : [id])),
       );
 
       return answer([]);
@@ -118,7 +118,7 @@ export const sweepItems = async (
     }
 
     case "purge": {
-      await purgeItems(scope, inDeleted);
+      await purgeFiles(scope, inDeleted);
 
       return answer([]);
     }

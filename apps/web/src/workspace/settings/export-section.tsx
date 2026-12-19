@@ -17,7 +17,7 @@ const ExportRow = () => {
     <>
       <Row
         label="Export the workspace"
-        description="Every item as a Markdown file, with the files it holds, which Import reads back."
+        description="Every file as a Markdown file, with the files it holds, which Import reads back."
       >
         <Button
           variant="secondary"

@@ -1,4 +1,4 @@
-import type { ItemKind } from "@repo/contract/items/item-kind";
+import type { FileKind } from "@repo/contract/files/file-kind";
 import type { sweptSchema } from "@repo/contract/workspace/workspace-wire";
 import { isFiltered } from "@repo/contract/workspace/listing-filter";
 import type { ListingFilter } from "@repo/contract/workspace/listing-filter";
@@ -21,7 +21,7 @@ export const isSelected = (selected: Selected, id: string) =>
   selected.kind === "ids" ? selected.ids.has(id) : !selected.except.has(id);
 
 interface Listing<R> {
-  readonly items: readonly R[];
+  readonly files: readonly R[];
   readonly total: number;
 }
 
@@ -29,7 +29,7 @@ export const selectedIn = <R extends { readonly id: string }>(
   selected: Selected,
   listing: Listing<R>,
 ) => {
-  const rows = listing.items.filter((row) => isSelected(selected, row.id));
+  const rows = listing.files.filter((row) => isSelected(selected, row.id));
 
   return {
     count:
@@ -51,7 +51,7 @@ export const targetCount = (target: Target) =>
 
 export interface Shown {
   readonly scope: WorkspaceScope;
-  readonly kind: ItemKind | null;
+  readonly kind: FileKind | null;
   readonly filter: ListingFilter;
 }
 

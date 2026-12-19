@@ -1,8 +1,8 @@
 import type { Root } from "mdast";
 
-import { deriveBody } from "@repo/contract/workspace/derive-item";
-import { articleBlocks } from "@repo/editor/headless/codec/item-markdown";
-import type { ArticleBlocks } from "@repo/editor/headless/codec/item-markdown";
+import { deriveBody } from "@repo/contract/workspace/derive-file";
+import { articleBlocks } from "@repo/editor/headless/codec/file-markdown";
+import type { ArticleBlocks } from "@repo/editor/headless/codec/file-markdown";
 import { lettersKept } from "@repo/editor/headless/codec/markdown-doc";
 
 import { articleMdast, articleTree } from "./article-tree.ts";

@@ -22,7 +22,7 @@ describe("the tab's address", () => {
     }
   });
 
-  it("links a scope with nothing open over it by its one parameter, All items by none", () => {
+  it("links a scope with nothing open over it by its one parameter, All files by none", () => {
     assert.strictEqual(
       workspaceHref(scopeAddress({ parentId: FOLDER, kind: "parent" })),
       `/workspace?folder=${FOLDER}`,
@@ -67,6 +67,6 @@ describe("the tab's address", () => {
     assert.strictEqual(workspaceHref(at), `/workspace?folder=${FOLDER}&kind=pdf&q=grid`);
     assert.strictEqual(isViewAt(view, at), true);
     assert.strictEqual(isViewAt(view, { ...at, words: null }), false);
-    assert.strictEqual(isViewAt(view, { ...at, openItem: FOLDER }), false);
+    assert.strictEqual(isViewAt(view, { ...at, openFile: FOLDER }), false);
   });
 });

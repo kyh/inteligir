@@ -25,7 +25,7 @@ import type {
   SerializeMdOptions,
 } from "@platejs/markdown";
 
-import { UNTITLED } from "@repo/contract/items/item-name";
+import { UNTITLED } from "@repo/contract/files/file-name";
 import {
   FORMULA_PILL_KEY,
   TAB_GROUP_KEY,

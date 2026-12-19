@@ -1,5 +1,5 @@
 import type { Tx } from "@repo/db/drizzle-client";
-import { changeSetBlob, changeSetPurge, blob, itemBlob } from "@repo/db/workspace-schema";
+import { changeSetBlob, changeSetPurge, blob, fileBlob } from "@repo/db/workspace-schema";
 import { and, eq, lt, notExists, sql } from "drizzle-orm";
 import { z } from "zod";
 
@@ -32,7 +32,7 @@ export const RELEASE_RUN: JobRun<z.output<typeof releaseSchema>> = {
   },
 };
 
-const namedBy = (tx: Tx, names: typeof itemBlob | typeof changeSetBlob) =>
+const namedBy = (tx: Tx, names: typeof fileBlob | typeof changeSetBlob) =>
   tx
     .select({ named: sql`1` })
     .from(names)
@@ -52,7 +52,7 @@ const keptByPurge = (tx: Tx) =>
 export const releaseUnnamedBlobs = async (tx: Tx, now: number) => {
   const unnamed = and(
     lt(blob.touchedAt, now - UNNAMED_HOLD_MS),
-    notExists(namedBy(tx, itemBlob)),
+    notExists(namedBy(tx, fileBlob)),
     notExists(namedBy(tx, changeSetBlob)),
     notExists(keptByPurge(tx)),
   );

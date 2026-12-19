@@ -8,16 +8,16 @@ import type { KeyboardEvent, MouseEvent } from "react";
 import { useStore } from "zustand";
 
 import { useNow } from "../relative-time.ts";
-import { ItemCard } from "./item-card.tsx";
-import { ItemMenu } from "./item-menu.tsx";
-import type { ItemMenuState, MenuOpener } from "./item-menu.tsx";
+import { FileCard } from "./file-card.tsx";
+import { FileMenu } from "./file-menu.tsx";
+import type { FileMenuState, MenuOpener } from "./file-menu.tsx";
 import { useWorkspaceCommands } from "./workspace-commands-context.tsx";
 import { shortcutFor } from "../shortcuts.ts";
 import type { ShortcutIn } from "../shortcuts.ts";
 import { isSelected, selectedIn, targetOf } from "./workspace-selection.ts";
 import type { WorkspaceSelectionStore, MoveDelta, Shown } from "./workspace-selection.ts";
 import { QuickLook } from "./quick-look.tsx";
-import type { ListedItem } from "@repo/client/workspace-queries";
+import type { ListedFile } from "@repo/client/workspace-queries";
 
 const MIN_CELL_WIDTH = 200;
 
@@ -45,10 +45,10 @@ export interface WorkspaceGridProps {
 }
 
 export const WorkspaceGrid = ({ listing, shown, selection, onNearEnd }: WorkspaceGridProps) => {
-  const rows = listing.items;
+  const rows = listing.files;
   const commands = useWorkspaceCommands();
   const [columns, setColumns] = useState(1);
-  const [menu, setMenu] = useState<ItemMenuState | null>(null);
+  const [menu, setMenu] = useState<FileMenuState | null>(null);
   const [look, setLook] = useState<string | null>(null);
   const gridRef = useRef<CardGridHandle | null>(null);
   const state = useStore(selection.store);
@@ -59,7 +59,7 @@ export const WorkspaceGrid = ({ listing, shown, selection, onNearEnd }: Workspac
 
   const selectedRows = () => selectedIn(state.selected, listing).rows;
 
-  const press = (row: ListedItem, event: MouseEvent<HTMLDivElement>) => {
+  const press = (row: ListedFile, event: MouseEvent<HTMLDivElement>) => {
     const toggling = modifier === "meta" ? event.metaKey : event.ctrlKey;
 
     if (event.shiftKey) {
@@ -71,7 +71,7 @@ export const WorkspaceGrid = ({ listing, shown, selection, onNearEnd }: Workspac
     }
   };
 
-  const openMenu = (row: ListedItem, anchor: HTMLElement, openedBy: MenuOpener) => {
+  const openMenu = (row: ListedFile, anchor: HTMLElement, openedBy: MenuOpener) => {
     if (isSelected(state.selected, row.id)) {
       const target = targetOf(state.selected, listing, shown);
 
@@ -91,7 +91,7 @@ export const WorkspaceGrid = ({ listing, shown, selection, onNearEnd }: Workspac
       gridRef.current?.scrollToCell(index);
       requestAnimationFrame(() => {
         document
-          .querySelector<HTMLElement>(`[data-item-id="${id}"]`)
+          .querySelector<HTMLElement>(`[data-file-id="${id}"]`)
           ?.focus({ preventScroll: true });
       });
     }
@@ -147,10 +147,10 @@ export const WorkspaceGrid = ({ listing, shown, selection, onNearEnd }: Workspac
     const focused = rows[focusIndex] ?? null;
 
     switch (shortcut.action) {
-      case "open-item": {
+      case "open-file": {
         if (focused !== null) {
           event.preventDefault();
-          commands.openItem(focused.id);
+          commands.openFile(focused.id);
         }
 
         return;
@@ -225,21 +225,21 @@ export const WorkspaceGrid = ({ listing, shown, selection, onNearEnd }: Workspac
           }
 
           return (
-            <ItemCard
+            <FileCard
               row={row}
               selected={isSelected(state.selected, row.id)}
               tabStop={focusIndex === -1 ? index === 0 : index === focusIndex}
               nowMs={nowMs}
               onPress={press}
               onOpen={(opened) => {
-                commands.openItem(opened.id);
+                commands.openFile(opened.id);
               }}
               onMenu={openMenu}
             />
           );
         }}
       />
-      <ItemMenu
+      <FileMenu
         menu={menu}
         onQuickLook={(row) => {
           setLook(row.id);
@@ -260,7 +260,7 @@ export const WorkspaceGrid = ({ listing, shown, selection, onNearEnd }: Workspac
         }}
         onOpen={(row) => {
           setLook(null);
-          commands.openItem(row.id);
+          commands.openFile(row.id);
         }}
         onStep={(by) => {
           const at = look === null ? -1 : order.indexOf(look);

@@ -1,7 +1,7 @@
 import { ElementApi, TextApi } from "platejs";
 import type { Descendant } from "platejs";
 
-import { shownTitle } from "@repo/contract/items/item-name";
+import { shownTitle } from "@repo/contract/files/file-name";
 import { FORMULA_PILL_KEY } from "@repo/editor/headless/dialect-node-keys";
 import { workspaceTitles } from "@repo/editor/host-io";
 import { stringProp } from "@repo/editor/headless/node-props";

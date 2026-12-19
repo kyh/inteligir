@@ -1,4 +1,4 @@
-import type { BodyBlock } from "@repo/contract/workspace/derive-item";
+import type { BodyBlock } from "@repo/contract/workspace/derive-file";
 import { db } from "@repo/db/drizzle-client";
 import { dbSuite } from "@repo/db/test-database";
 import videoPage from "@repo/page-reader/test-support/corpus/video-page.html?raw";
@@ -10,7 +10,7 @@ import { pageFetch } from "../fill/page-fetch.ts";
 import { drainJobs } from "../jobs/drain-jobs.ts";
 import { JOB_RUNS, leasedRun } from "../jobs/job-kinds.ts";
 import { mintWorkspaceId } from "../workspace/workspace-ids.ts";
-import { readItemWhole } from "../workspace/workspace-rows.ts";
+import { readFileWhole } from "../workspace/workspace-rows.ts";
 import { htmlPage, serveWeb } from "../test-support/fill-web.test-utils.ts";
 import { personalWorkspace } from "../test-support/workspace.fixture.ts";
 import { fileTextRun, TRANSCRIPT_BLOCK_ID, TRANSCRIPT_HEADING } from "./file-text-run.ts";
@@ -75,7 +75,7 @@ const savedRecording = async (mime: string, name: string) => {
 
   const savedAt = Date.now();
   const id = mintWorkspaceId(savedAt);
-  await workspace.items.createFile({ id, name, parentId: null, savedAt, sha: kept.value });
+  await workspace.files.upload({ id, name, parentId: null, savedAt, sha: kept.value });
 
   return { accountId, id, workspace };
 };
@@ -127,8 +127,8 @@ dbSuite("a recording's transcript", () => {
     assert.partialDeepStrictEqual(await drainedWith(accountId, readers), { failed: 0 });
     assert.deepStrictEqual(asked, ["audio"]);
 
-    const whole = await readItemWhole(db, accountId, id);
-    assert.strictEqual(whole?.item.fields.kind, "audio");
+    const whole = await readFileWhole(db, accountId, id);
+    assert.strictEqual(whole?.file.fields.kind, "audio");
     assert.deepStrictEqual(articleTexts(whole?.blocks), ["0:00 Ship the heron tracker by Friday."]);
     assert.partialDeepStrictEqual(await workspace.search({ query: "heron tracker" }), {
       hits: [{ id, kind: "audio" }],
@@ -141,27 +141,27 @@ dbSuite("a recording's transcript", () => {
     await drainedWith(accountId, readers);
 
     assert.deepStrictEqual(asked, ["video"]);
-    const whole = await readItemWhole(db, accountId, id);
+    const whole = await readFileWhole(db, accountId, id);
     assert.deepStrictEqual(articleTexts(whole?.blocks), ["0:00 This is the export button."]);
   });
 
   it("leaves a recording as it was when nothing could be heard", async () => {
     const { accountId, id } = await savedRecording("audio/mpeg", "silence.mp3");
-    const before = await readItemWhole(db, accountId, id);
+    const before = await readFileWhole(db, accountId, id);
     await drainedWith(accountId, readersOf({}).readers);
-    assert.deepStrictEqual(await readItemWhole(db, accountId, id), before);
+    assert.deepStrictEqual(await readFileWhole(db, accountId, id), before);
   });
 
   it("transcribes again on asking, over the words as they were edited", async () => {
     const { accountId, id, workspace } = await savedRecording("audio/mpeg", "standup.mp3");
     await drainedWith(accountId, readersOf({ file: ["0:00 Ship the heron tracker."] }).readers);
-    await workspace.items.refresh({ id });
+    await workspace.files.refresh({ id });
     await drainedWith(
       accountId,
       readersOf({ file: ["0:00 Ship the heron tracker today."] }).readers,
     );
 
-    const whole = await readItemWhole(db, accountId, id);
+    const whole = await readFileWhole(db, accountId, id);
     assert.deepStrictEqual(articleTexts(whole?.blocks), ["0:00 Ship the heron tracker today."]);
   });
 });
@@ -169,14 +169,14 @@ dbSuite("a recording's transcript", () => {
 dbSuite("a YouTube video's transcript", () => {
   it("closes the video's article once its page is read, so search finds what was said", async () => {
     const { accountId, workspace } = await personalWorkspace();
-    const saved = await workspace.items.saveLink({ url: VIDEO_URL });
+    const saved = await workspace.files.saveLink({ url: VIDEO_URL });
     const { asked, readers } = readersOf({ video: ["0:00 Fold the dough every half hour."] });
 
     assert.partialDeepStrictEqual(await drainedWith(accountId, readers), { failed: 0 });
     assert.deepStrictEqual(asked, ["abc123"]);
 
-    const whole = await readItemWhole(db, accountId, saved.item.id);
-    assert.strictEqual(whole?.item.fields.kind, "video");
+    const whole = await readFileWhole(db, accountId, saved.file.id);
+    assert.strictEqual(whole?.file.fields.kind, "video");
     const article = (whole?.blocks ?? []).filter(({ section }) => section === "article");
     const at = article.findIndex(({ block }) => block.id === TRANSCRIPT_BLOCK_ID);
     assert.ok(at > 0, "the page's description stays ahead of the transcript");
@@ -185,18 +185,18 @@ dbSuite("a YouTube video's transcript", () => {
       { block: { children: [{ text: "0:00 Fold the dough every half hour." }], type: "p" } },
     ]);
     assert.partialDeepStrictEqual(await workspace.search({ query: "fold dough half hour" }), {
-      hits: [{ id: saved.item.id, kind: "video" }],
+      hits: [{ id: saved.file.id, kind: "video" }],
     });
   });
 
   it("replaces the transcript when the page is read again, never doubling it", async () => {
     const { accountId, workspace } = await personalWorkspace();
-    const saved = await workspace.items.saveLink({ url: VIDEO_URL });
+    const saved = await workspace.files.saveLink({ url: VIDEO_URL });
     await drainedWith(accountId, readersOf({ video: ["0:00 First take."] }).readers);
-    await workspace.items.refresh({ id: saved.item.id });
+    await workspace.files.refresh({ id: saved.file.id });
     await drainedWith(accountId, readersOf({ video: ["0:00 Second take."] }).readers);
 
-    const whole = await readItemWhole(db, accountId, saved.item.id);
+    const whole = await readFileWhole(db, accountId, saved.file.id);
     const texts = articleTexts(whole?.blocks);
     assert.strictEqual(texts.filter((text) => text === TRANSCRIPT_HEADING).length, 1);
     assert.ok(texts.includes("0:00 Second take."));
@@ -205,7 +205,7 @@ dbSuite("a YouTube video's transcript", () => {
 
   it("asks nothing of a link to any other page", async () => {
     const { accountId, workspace } = await personalWorkspace();
-    await workspace.items.saveLink({ url: "https://vimeo.com/1" });
+    await workspace.files.saveLink({ url: "https://vimeo.com/1" });
     const { asked, readers } = readersOf({ video: ["never"] });
     await drainedWith(accountId, readers);
     assert.deepStrictEqual(asked, []);

@@ -19,15 +19,15 @@ afterEach(() => {
 
 const runChunked = async <T>({
   chunk,
-  items,
+  files,
   run,
   ...job
 }: Omit<BulkJob, "calls"> & {
   readonly chunk: number;
-  readonly items: readonly T[];
+  readonly files: readonly T[];
   readonly run: (chunk: readonly T[]) => Promise<number>;
 }) => {
-  await runBulk({ ...job, calls: chunkedCalls(items, chunk, run) });
+  await runBulk({ ...job, calls: chunkedCalls(files, chunk, run) });
 };
 
 const closing = (sentence: string) =>
@@ -39,7 +39,7 @@ describe("a bulk verb", () => {
     await runChunked({
       chunk: 1,
       done: (count) => `Moved ${String(count)} to Reading`,
-      items: ["a.md", "taken.md", "b.md"],
+      files: ["a.md", "taken.md", "b.md"],
       past: "moved",
       run: async ([path]) => await Promise.resolve(path === "taken.md" ? 0 : 1),
       verb: "Moving",
@@ -60,13 +60,13 @@ describe("a bulk verb", () => {
       verb: "Moving",
     };
 
-    await runChunked({ ...job, items: Array.from({ length: 12 }, (_, at) => String(at)) });
+    await runChunked({ ...job, files: Array.from({ length: 12 }, (_, at) => String(at)) });
     assert.strictEqual(
       failed.mock.calls.at(-1)?.arguments[0],
-      "None of these 12 items could be moved.",
+      "None of these 12 files could be moved.",
     );
-    await runChunked({ ...job, items: ["taken.md"] });
-    assert.strictEqual(failed.mock.calls.at(-1)?.arguments[0], "That item couldn't be moved.");
+    await runChunked({ ...job, files: ["taken.md"] });
+    assert.strictEqual(failed.mock.calls.at(-1)?.arguments[0], "That file couldn't be moved.");
     assert.strictEqual(success.mock.callCount(), 0);
   });
 
@@ -75,7 +75,7 @@ describe("a bulk verb", () => {
     await runChunked({
       chunk: 1,
       done: (count) => `Moved ${String(count)} to Reading`,
-      items: [],
+      files: [],
       past: "moved",
       run: async () => await Promise.resolve(0),
       verb: "Moving",
@@ -97,10 +97,10 @@ describe("a bulk verb", () => {
       verb: "Deleting",
     };
 
-    await runChunked({ ...job, items: Array.from({ length: 12 }, (_, at) => String(at)) });
+    await runChunked({ ...job, files: Array.from({ length: 12 }, (_, at) => String(at)) });
     assert.strictEqual(
       failed.mock.calls.at(-1)?.arguments[0],
-      "None of these 12 items could be deleted. The workspace didn't answer.",
+      "None of these 12 files could be deleted. The workspace didn't answer.",
     );
   });
 
@@ -110,7 +110,7 @@ describe("a bulk verb", () => {
     await runChunked({
       chunk: 2,
       done: (count) => `Moved ${String(count)} to Reading`,
-      items: ["a", "b", "c", "d", "e"],
+      files: ["a", "b", "c", "d", "e"],
       past: "moved",
       run: async () => {
         asked += 1;
@@ -136,7 +136,7 @@ describe("a bulk verb", () => {
     const job = {
       chunk: 2,
       done: (count: number) => `Deleted ${String(count)}`,
-      items: ["a", "b", "c", "d", "e"],
+      files: ["a", "b", "c", "d", "e"],
       past: "deleted",
       verb: "Deleting",
     };
@@ -177,7 +177,7 @@ describe("a bulk verb", () => {
     );
   });
 
-  it("names what it runs over when that is no item", async () => {
+  it("names what it runs over when that is no file", async () => {
     const failed = mock.method(toast, "error");
 
     const job = {
@@ -189,9 +189,9 @@ describe("a bulk verb", () => {
       verb: "Saving",
     };
 
-    await runChunked({ ...job, items: ["https://example.com"] });
+    await runChunked({ ...job, files: ["https://example.com"] });
     assert.strictEqual(failed.mock.calls.at(-1)?.arguments[0], "That link couldn't be saved.");
-    await runChunked({ ...job, items: ["https://example.com", "https://example.org"] });
+    await runChunked({ ...job, files: ["https://example.com", "https://example.org"] });
     assert.strictEqual(
       failed.mock.calls.at(-1)?.arguments[0],
       "None of these 2 links could be saved.",
@@ -203,7 +203,7 @@ describe("a bulk verb", () => {
     await runChunked({
       chunk: 1,
       done: (count) => `Added ${String(count)}`,
-      items: ["photo.png"],
+      files: ["photo.png"],
       past: "added",
       run: async () => await Promise.resolve(1),
       show: "always",
@@ -220,7 +220,7 @@ describe("a bulk verb", () => {
     await runChunked({
       chunk: 2,
       done: (count) => `Moved ${String(count)} to Reading`,
-      items: ["a", "b", "c"],
+      files: ["a", "b", "c"],
       past: "moved",
       run: async (chunk) => await Promise.resolve(chunk.length),
       verb: "Moving",
@@ -242,7 +242,7 @@ describe("a bulk verb", () => {
       action: () => undo,
       chunk: 1,
       done: (count: number) => `Put ${String(count)} in Deleted`,
-      items: ["a", "b"],
+      files: ["a", "b"],
       past: "put in Deleted",
       verb: "Deleting",
     };
@@ -268,7 +268,7 @@ describe("a bulk verb", () => {
     });
     assert.ok(
       "action" in
-        (closing("None of these 2 items could be put in Deleted. The workspace didn't answer.") ??
+        (closing("None of these 2 files could be put in Deleted. The workspace didn't answer.") ??
           {}),
     );
   });
@@ -278,19 +278,19 @@ describe("a bulk verb", () => {
     [
       "landed nothing",
       async () => await Promise.resolve(0),
-      "None of these 2 items could be moved.",
+      "None of these 2 files could be moved.",
     ],
     [
       "failed",
       async () => await Promise.reject(new Error("the socket closed")),
-      "None of these 2 items could be moved. The workspace didn't answer.",
+      "None of these 2 files could be moved. The workspace didn't answer.",
     ],
   ] as const) {
     it(`offers no Stop on the toast of a run that ${_case}`, async () => {
       await runChunked({
         chunk: 1,
         done: (count) => `Moved ${String(count)} to Reading`,
-        items: ["a", "b"],
+        files: ["a", "b"],
         past: "moved",
         run,
         verb: "Moving",
@@ -372,7 +372,7 @@ describe(bulkAfter.name, () => {
 
     assert.deepStrictEqual(bulkShown(failed, MOVING), {
       kind: "error",
-      sentence: "None of these 5 items could be moved. The workspace didn't answer.",
+      sentence: "None of these 5 files could be moved. The workspace didn't answer.",
     });
     assert.strictEqual(bulkAfter(failed, { count: 2, kind: "answer" }), failed);
     assert.strictEqual(bulkAfter(failed, { kind: "finish" }), failed);

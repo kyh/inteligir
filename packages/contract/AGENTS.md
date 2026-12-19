@@ -12,4 +12,4 @@ The client-safe oRPC contract and the workspace model every surface parses. Deci
   the real one by shared conformance cases. Change both together.
 - **The tool table (`workspace-contract.ts`) names each tool and describes its effect**; agents read
   those descriptions, so write them for a model.
-- **A url is read by the platform's `URL`**, and its key is computed here (`items/item-url.ts`).
+- **A url is read by the platform's `URL`**, and its key is computed here (`files/file-url.ts`).

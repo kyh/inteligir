@@ -1,11 +1,11 @@
-import { CONTAINER_KINDS, ITEM_KINDS } from "@repo/contract/items/item-kind";
-import type { ItemKind } from "@repo/contract/items/item-kind";
-import { ItemTree } from "@repo/contract/workspace/item-tree";
+import { CONTAINER_KINDS, FILE_KINDS } from "@repo/contract/files/file-kind";
+import type { FileKind } from "@repo/contract/files/file-kind";
+import { FileTree } from "@repo/contract/workspace/file-tree";
 import {
   emptyKindCounts,
   filterQuery,
-  itemListing,
-  listedItem,
+  fileListing,
+  listedFile,
   scopeFilter,
   treeChildrenOf,
 } from "@repo/contract/workspace/workspace-index";
@@ -19,7 +19,7 @@ import { compareText } from "@repo/contract/workspace/order-key";
 import { db as pool } from "@repo/db/drizzle-client";
 import type { DbExecutor, Tx } from "@repo/db/drizzle-client";
 import { SITE_OF_KEY } from "@repo/contract/workspace/listing-filter";
-import { item } from "@repo/db/workspace-schema";
+import { file } from "@repo/db/workspace-schema";
 import {
   and,
   count,
@@ -41,57 +41,57 @@ import type { z } from "zod";
 
 import { likeLiteral, searchHits } from "../search/search-sql.ts";
 import type { SearchHits } from "../search/search-sql.ts";
-import { STORED_ITEM_COLUMNS } from "./workspace-rows.ts";
-import type { StoredItem } from "./workspace-rows.ts";
+import { STORED_FILE_COLUMNS } from "./workspace-rows.ts";
+import type { StoredFile } from "./workspace-rows.ts";
 import { anyOf } from "./set-sql.ts";
-import { nearItem, nearWords } from "../meaning/meaning-sql.ts";
+import { nearFile, nearWords } from "../meaning/meaning-sql.ts";
 
 export const readWorkspace = async <T>(work: (tx: Tx) => Promise<T>) =>
   await pool.transaction(work, { accessMode: "read only", isolationLevel: "repeatable read" });
 
-const ID_ORDER = sql`${item.id} collate "C"`;
+const ID_ORDER = sql`${file.id} collate "C"`;
 
 const BROWSE_ORDER = {
-  modified: [desc(item.pinned), desc(item.updatedAt), ID_ORDER],
-  saved: [desc(item.pinned), desc(item.savedAt), ID_ORDER],
-  title: [desc(item.pinned), sql`${item.titleSort} collate "C"`, ID_ORDER],
+  modified: [desc(file.pinned), desc(file.updatedAt), ID_ORDER],
+  saved: [desc(file.pinned), desc(file.savedAt), ID_ORDER],
+  title: [desc(file.pinned), sql`${file.titleSort} collate "C"`, ID_ORDER],
 } as const;
 
-const PARENT_KINDS = ["folder", "list", "note"] as const satisfies readonly ItemKind[];
+const PARENT_KINDS = ["folder", "list", "note"] as const satisfies readonly FileKind[];
 
-const CARD_TITLE = sql<string>`${item.card}->>'title'`;
+const CARD_TITLE = sql<string>`${file.card}->>'title'`;
 
 const liveTree = async (db: DbExecutor, accountId: string) =>
-  new ItemTree(
+  new FileTree(
     await db
-      .select({ id: item.id, kind: item.kind, parentId: item.parentId, title: CARD_TITLE })
-      .from(item)
+      .select({ id: file.id, kind: file.kind, parentId: file.parentId, title: CARD_TITLE })
+      .from(file)
       .where(
         and(
-          eq(item.accountId, accountId),
-          isNull(item.deletedAt),
-          inArray(item.kind, [...PARENT_KINDS]),
+          eq(file.accountId, accountId),
+          isNull(file.deletedAt),
+          inArray(file.kind, [...PARENT_KINDS]),
         ),
       ),
   );
 
-const notContainer = not(inArray(item.kind, [...CONTAINER_KINDS]));
+const notContainer = not(inArray(file.kind, [...CONTAINER_KINDS]));
 
-const parentItem = alias(item, "parent_item");
+const parentFile = alias(file, "parent_file");
 
 const atRoot = or(
-  isNull(item.parentId),
-  eq(item.parentId, item.id),
+  isNull(file.parentId),
+  eq(file.parentId, file.id),
   notExists(
     pool
       .select({ held: sql`1` })
-      .from(parentItem)
+      .from(parentFile)
       .where(
         and(
-          eq(parentItem.accountId, item.accountId),
-          eq(parentItem.id, item.parentId),
-          isNull(parentItem.deletedAt),
-          inArray(parentItem.kind, [...PARENT_KINDS]),
+          eq(parentFile.accountId, file.accountId),
+          eq(parentFile.id, file.parentId),
+          isNull(parentFile.deletedAt),
+          inArray(parentFile.kind, [...PARENT_KINDS]),
         ),
       ),
   ),
@@ -115,7 +115,7 @@ const parentFilter = async (
 
   return within.size === 0
     ? sql`false`
-    : and(inArray(item.parentId, [...within]), sql`${item.parentId} <> ${item.id}`);
+    : and(inArray(file.parentId, [...within]), sql`${file.parentId} <> ${file.id}`);
 };
 
 const pinnedFilter = (pinned: boolean | undefined) => {
@@ -123,11 +123,11 @@ const pinnedFilter = (pinned: boolean | undefined) => {
     return;
   }
 
-  return pinned ? isNotNull(item.pinnedAt) : isNull(item.pinnedAt);
+  return pinned ? isNotNull(file.pinnedAt) : isNull(file.pinnedAt);
 };
 
 const siteFilter = (site: string) => {
-  const host = sql`substring(${item.urlKey} from ${SITE_OF_KEY})`;
+  const host = sql`substring(${file.urlKey} from ${SITE_OF_KEY})`;
 
   return sql`(${host} = ${site} or ${host} like ${`%.${likeLiteral(site)}`} escape '\\')`;
 };
@@ -139,31 +139,31 @@ type ListingFilter = Pick<
 
 const filterOf = async (db: DbExecutor, accountId: string, query: ListingFilter) =>
   and(
-    eq(item.accountId, accountId),
-    query.deleted ? isNotNull(item.deletedAt) : and(isNull(item.deletedAt), notContainer),
+    eq(file.accountId, accountId),
+    query.deleted ? isNotNull(file.deletedAt) : and(isNull(file.deletedAt), notContainer),
     await parentFilter(db, accountId, query.parentId),
     pinnedFilter(query.pinned),
     query.site === undefined ? undefined : siteFilter(query.site),
-    query.sinceMs === undefined ? undefined : gte(item.savedAt, query.sinceMs),
-    query.beforeMs === undefined ? undefined : lt(item.savedAt, query.beforeMs),
+    query.sinceMs === undefined ? undefined : gte(file.savedAt, query.sinceMs),
+    query.beforeMs === undefined ? undefined : lt(file.savedAt, query.beforeMs),
   );
 
-const asListings = (rows: readonly StoredItem[]) => rows.map((row) => itemListing(row));
+const asListings = (rows: readonly StoredFile[]) => rows.map((row) => fileListing(row));
 
-const selectStored = (db: DbExecutor) => db.select(STORED_ITEM_COLUMNS).from(item);
+const selectStored = (db: DbExecutor) => db.select(STORED_FILE_COLUMNS).from(file);
 
-const kindsOf = (query: ListingQuery) => query.kinds ?? ITEM_KINDS;
+const kindsOf = (query: ListingQuery) => query.kinds ?? FILE_KINDS;
 
 const pageOf = <R extends ListingRow>(
   rows: readonly R[],
   query: ListingQuery,
   total: number,
-  kindCounts: Record<ItemKind, number>,
+  kindCounts: Record<FileKind, number>,
 ) => {
   const end = query.offset + query.limit;
 
   return {
-    items: rows,
+    files: rows,
     kindCounts,
     next: end < total ? end : null,
     total,
@@ -178,15 +178,15 @@ const browsePage = async (
   const filter = await filterOf(db, accountId, query);
 
   const counted = await db
-    .select({ items: count(), kind: item.kind })
-    .from(item)
+    .select({ files: count(), kind: file.kind })
+    .from(file)
     .where(filter)
-    .groupBy(item.kind);
+    .groupBy(file.kind);
 
   const kindCounts = emptyKindCounts();
 
-  for (const { items, kind } of counted) {
-    kindCounts[kind] = items;
+  for (const { files, kind } of counted) {
+    kindCounts[kind] = files;
   }
 
   const kinds = kindsOf(query);
@@ -197,7 +197,7 @@ const browsePage = async (
       ? []
       : await selectStored(db)
           .where(
-            and(filter, query.kinds === undefined ? undefined : inArray(item.kind, [...kinds])),
+            and(filter, query.kinds === undefined ? undefined : inArray(file.kind, [...kinds])),
           )
           .orderBy(...BROWSE_ORDER[query.order.by])
           .limit(query.limit)
@@ -217,7 +217,7 @@ const rankedPage = async (
   }
 
   const filter = await filterOf(db, accountId, query);
-  const hits = await selectStored(db).where(and(filter, inArray(item.id, [...rank.keys()])));
+  const hits = await selectStored(db).where(and(filter, inArray(file.id, [...rank.keys()])));
   const kindCounts = emptyKindCounts();
 
   for (const hit of hits) {
@@ -242,7 +242,7 @@ const rankedPage = async (
   return pageOf(asListings(rows), query, ordered.length, kindCounts);
 };
 
-export const listingItems = async (db: DbExecutor, accountId: string, query: ListingQuery) =>
+export const listingFiles = async (db: DbExecutor, accountId: string, query: ListingQuery) =>
   query.order.by === "rank"
     ? await rankedPage(db, accountId, query, query.order.rank)
     : await browsePage(db, accountId, { ...query, order: query.order });
@@ -261,19 +261,19 @@ const withMeaning = (hits: SearchHits, near: readonly string[]) => {
   return { ...hits, rank } satisfies SearchHits;
 };
 
-export const relatedItems = async (
+export const relatedFiles = async (
   db: DbExecutor,
   accountId: string,
   id: string,
   limit: number,
 ) => {
-  const near = await nearItem(db, accountId, id, limit);
+  const near = await nearFile(db, accountId, id, limit);
   const place = new Map(near.map((at, index) => [at, index]));
 
   const rows =
     near.length === 0
       ? []
-      : await selectStored(db).where(and(eq(item.accountId, accountId), anyOf(item.id, near)));
+      : await selectStored(db).where(and(eq(file.accountId, accountId), anyOf(file.id, near)));
 
   const ordered = rows.toSorted(
     (a, b) => (place.get(a.id) ?? place.size) - (place.get(b.id) ?? place.size),
@@ -281,7 +281,7 @@ export const relatedItems = async (
 
   const listed = asListings(ordered);
 
-  return { items: listed.map((row) => listedItem(row)) };
+  return { files: listed.map((row) => listedFile(row)) };
 };
 
 export const listingPage = async (
@@ -301,7 +301,7 @@ export const listingPage = async (
       ? withMeaning(lexical, await nearWords(db, accountId, input.words, MEANING_HITS))
       : lexical;
 
-  const page = await listingItems(db, accountId, {
+  const page = await listingFiles(db, accountId, {
     ...filter,
     ...filterQuery(input.filter, Date.now()),
     kinds: input.kinds,
@@ -310,34 +310,34 @@ export const listingPage = async (
     order: hits === null ? { by: input.sort } : { by: "rank", rank: hits.rank },
   });
 
-  const passages = hits === null ? null : await hits.passages(page.items);
+  const passages = hits === null ? null : await hits.passages(page.files);
 
   return {
     cursor: page.next,
-    items: page.items.map((row) =>
-      listedItem(row, passages === null ? undefined : (passages.get(row.id) ?? row.title)),
+    files: page.files.map((row) =>
+      listedFile(row, passages === null ? undefined : (passages.get(row.id) ?? row.title)),
     ),
     kindCounts: page.kindCounts,
     total: page.total,
   };
 };
 
-export const sweptItems = async (
+export const sweptFiles = async (
   db: DbExecutor,
   accountId: string,
   swept: z.output<typeof sweptSchema>,
 ) => {
   const rows = await db
-    .select({ deletedAt: item.deletedAt, id: item.id })
-    .from(item)
+    .select({ deletedAt: file.deletedAt, id: file.id })
+    .from(file)
     .where(
       and(
         await filterOf(db, accountId, {
           ...scopeFilter(swept.scope),
           ...filterQuery(swept.filter, Date.now()),
         }),
-        swept.kinds === undefined ? undefined : inArray(item.kind, [...swept.kinds]),
-        swept.except.length === 0 ? undefined : not(anyOf(item.id, swept.except)),
+        swept.kinds === undefined ? undefined : inArray(file.kind, [...swept.kinds]),
+        swept.except.length === 0 ? undefined : not(anyOf(file.id, swept.except)),
       ),
     );
 
@@ -349,15 +349,15 @@ export const listingScopes = async (db: DbExecutor, accountId: string) => {
 
   const byParent = await db
     .select({
-      deleted: sql<number>`count(*) filter (where ${item.deletedAt} is not null)`.mapWith(Number),
-      live: sql<number>`count(*) filter (where ${item.deletedAt} is null and ${notContainer})`.mapWith(
+      deleted: sql<number>`count(*) filter (where ${file.deletedAt} is not null)`.mapWith(Number),
+      live: sql<number>`count(*) filter (where ${file.deletedAt} is null and ${notContainer})`.mapWith(
         Number,
       ),
-      parentId: item.parentId,
+      parentId: file.parentId,
     })
-    .from(item)
-    .where(eq(item.accountId, accountId))
-    .groupBy(item.parentId);
+    .from(file)
+    .where(eq(file.accountId, accountId))
+    .groupBy(file.parentId);
 
   const direct = new Map<string, number>();
   let deleted = 0;
@@ -385,7 +385,7 @@ export const listingChildren = async (
   parentId: string | null,
 ) => {
   const tree = await liveTree(db, accountId);
-  const under = alias(item, "under");
+  const under = alias(file, "under");
 
   const notes = await db
     .select({
@@ -395,20 +395,20 @@ export const listingChildren = async (
           .from(under)
           .where(
             and(
-              eq(under.accountId, item.accountId),
-              eq(under.parentId, item.id),
+              eq(under.accountId, file.accountId),
+              eq(under.parentId, file.id),
               eq(under.kind, "note"),
               isNull(under.deletedAt),
             ),
           ),
       ).mapWith(Boolean),
-      id: item.id,
-      kind: item.kind,
-      parentId: item.parentId,
+      id: file.id,
+      kind: file.kind,
+      parentId: file.parentId,
       title: CARD_TITLE,
     })
-    .from(item)
-    .where(and(eq(item.accountId, accountId), isNull(item.deletedAt), eq(item.kind, "note")));
+    .from(file)
+    .where(and(eq(file.accountId, accountId), isNull(file.deletedAt), eq(file.kind, "note")));
 
   const placed = notes.filter((row) => tree.liveParentOf(row.parentId, row.id) === parentId);
   const parents = new Set(placed.flatMap((row) => (row.hasChildren ? [row.id] : [])));
@@ -418,8 +418,8 @@ export const listingChildren = async (
 
 export const listingTitles = async (db: DbExecutor, accountId: string) => ({
   targets: await db
-    .select({ id: item.id, title: sql<string>`${item.card}->>'title'` })
-    .from(item)
-    .where(and(eq(item.accountId, accountId), isNull(item.deletedAt), notContainer))
+    .select({ id: file.id, title: sql<string>`${file.card}->>'title'` })
+    .from(file)
+    .where(and(eq(file.accountId, accountId), isNull(file.deletedAt), notContainer))
     .orderBy(...BROWSE_ORDER.title),
 });

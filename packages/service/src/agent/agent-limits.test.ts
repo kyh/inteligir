@@ -109,7 +109,7 @@ dbSuite("the built-in agent's limits", () => {
       { text: CREATE_NOTE, type: "user.message" },
       { reason: "allowance", turn: 2, type: "turn.ended" },
     ]);
-    assert.partialDeepStrictEqual(await workspace.items.list({}), { items: [] });
+    assert.partialDeepStrictEqual(await workspace.files.list({}), { files: [] });
     assert.partialDeepStrictEqual(await threadOf(accountId, threadId), { status: "idle" });
   });
 
@@ -135,7 +135,7 @@ dbSuite("the built-in agent's limits", () => {
       ["user.message", "agent.tool_use", "agent.tool_result", "turn.ended"],
     );
     assert.deepStrictEqual(shown.at(-1), { reason: "budget", turn: 1, type: "turn.ended" });
-    assert.partialDeepStrictEqual(await workspace.items.list({}), { items: [{ title: "Garden" }] });
+    assert.partialDeepStrictEqual(await workspace.files.list({}), { files: [{ title: "Garden" }] });
     const [turn] = await db.select().from(agentTurn).where(eq(agentTurn.threadId, threadId));
     assert.partialDeepStrictEqual(turn, { outcome: "budget", stopReason: "budget" });
     await assert.rejects(sendToAgent(runtime, accountId, { text: "Hello" }), {
@@ -146,7 +146,7 @@ dbSuite("the built-in agent's limits", () => {
 
   it("stops a turn at its 21st model call, after its 20th step", async () => {
     const { accountId, workspace } = await personalWorkspace();
-    const calls = Array.from({ length: 21 }, () => "call list_items {}").join("\n");
+    const calls = Array.from({ length: 21 }, () => "call list_files {}").join("\n");
     const threadId = await turnIn(accountId, calls);
 
     const shown = await shownIn(workspace, threadId);

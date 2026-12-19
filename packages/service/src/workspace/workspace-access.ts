@@ -28,7 +28,7 @@ type MarkdownFault = Extract<WorkspaceRefusal, { kind: "markdown-refused" }>["fa
 
 const MARKDOWN_REFUSED: Record<MarkdownFault, string> = {
   "too-deep":
-    "That new text nests deeper than an item holds. Nest its lists and quotes fewer levels deep.",
+    "That new text nests deeper than an file holds. Nest its lists and quotes fewer levels deep.",
   unstorable:
     "That new text holds a block the workspace can't keep. Split that part up or write it more plainly.",
 };
@@ -37,7 +37,7 @@ const EDIT_REFUSED: Record<EditRefusal["kind"], string> = {
   ambiguous:
     "That old text stands more than once in the note. Quote more of the passage, so it stands once.",
   missing:
-    "That old text isn't in the item's note. Read the item again and quote the passage exactly.",
+    "That old text isn't in the file's note. Read the file again and quote the passage exactly.",
   section:
     "That passage is in the article, the page as it was read, which no edit changes. Write in the note: an empty old text adds its new text after the note.",
   ...MARKDOWN_REFUSED,
@@ -55,7 +55,7 @@ const refusalError = (refusal: WorkspaceRefusal) => {
 
     case "url-held": {
       return new ConflictError({
-        message: "Another item in your workspace already holds this link.",
+        message: "Another file in your workspace already holds this link.",
       }) satisfies Error;
     }
 

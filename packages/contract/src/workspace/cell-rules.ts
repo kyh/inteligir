@@ -1,15 +1,15 @@
-import { canHoldKind } from "../items/item-kind.ts";
-import type { ItemKind } from "../items/item-kind.ts";
-import type { WorkspaceItemFields } from "./workspace-item.ts";
+import { canHoldKind } from "../files/file-kind.ts";
+import type { FileKind } from "../files/file-kind.ts";
+import type { WorkspaceFileFields } from "./workspace-file.ts";
 
 export interface ParentNode {
-  readonly kind: ItemKind;
+  readonly kind: FileKind;
   readonly parentId: string | null;
   readonly deletedAt: number | null;
 }
 
 export interface ParentReader {
-  readonly item: (id: string) => ParentNode | null;
+  readonly file: (id: string) => ParentNode | null;
 }
 
 export type ParentTarget = { readonly id: string } | { readonly path: string } | null;
@@ -25,7 +25,7 @@ export interface OrganizeInput {
 export const lineOf = (reader: ParentReader, from: string | null) => {
   const line = new Set<string>();
 
-  for (let at = from; at !== null && !line.has(at); at = reader.item(at)?.parentId ?? null) {
+  for (let at = from; at !== null && !line.has(at); at = reader.file(at)?.parentId ?? null) {
     line.add(at);
   }
 
@@ -34,14 +34,14 @@ export const lineOf = (reader: ParentReader, from: string | null) => {
 
 export const parentRefusal = (
   reader: ParentReader,
-  child: { readonly id: string; readonly kind: ItemKind },
+  child: { readonly id: string; readonly kind: FileKind },
   parentId: string | null,
 ) => {
   if (parentId === null) {
     return null;
   }
 
-  const parent = reader.item(parentId);
+  const parent = reader.file(parentId);
 
   if (parent === null || parent.deletedAt !== null) {
     return "not-found" as const;
@@ -63,7 +63,7 @@ const pinnedAtAfter = (held: number | null, pinned: boolean | undefined, now: nu
 };
 
 const propertiesAfter = (
-  held: WorkspaceItemFields["properties"],
+  held: WorkspaceFileFields["properties"],
   set: OrganizeInput["properties"],
 ) =>
   set === undefined
@@ -72,10 +72,10 @@ const propertiesAfter = (
         Object.entries({ ...held, ...set }).filter(
           ([key, value]) => value !== null || !Object.hasOwn(set, key),
         ),
-      ) satisfies WorkspaceItemFields["properties"]);
+      ) satisfies WorkspaceFileFields["properties"]);
 
 export const organized = (
-  fields: WorkspaceItemFields,
+  fields: WorkspaceFileFields,
   input: OrganizeInput,
   parentId: string | null | undefined,
   now: number,
@@ -86,9 +86,9 @@ export const organized = (
     pinnedAt: pinnedAtAfter(fields.pinnedAt, input.pinned, now),
     properties: propertiesAfter(fields.properties, input.properties),
     title: input.title ?? fields.title,
-  }) satisfies WorkspaceItemFields;
+  }) satisfies WorkspaceFileFields;
 
-export const itemFilesOf = (fields: WorkspaceItemFields, bodyFiles: readonly string[]) =>
+export const fileBlobsOf = (fields: WorkspaceFileFields, bodyFiles: readonly string[]) =>
   [
     ...new Set([fields.originalSha, fields.coverSha, ...bodyFiles].filter((sha) => sha !== null)),
   ] satisfies string[];

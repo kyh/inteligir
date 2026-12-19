@@ -1,8 +1,8 @@
-import type { DerivedItem } from "@repo/contract/workspace/derive-item";
+import type { DerivedFile } from "@repo/contract/workspace/derive-file";
 
 import { stemToken, tokenize } from "./search-query.ts";
 
-export type SearchText = DerivedItem["search"] & { readonly body: string };
+export type SearchText = DerivedFile["search"] & { readonly body: string };
 
 type Weight = "A" | "B" | "C" | "D";
 

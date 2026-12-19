@@ -44,7 +44,7 @@ import { WorkspaceTree, opensElsewhere } from "./workspace-tree.tsx";
 
 export interface RailProps {
   readonly scope: WorkspaceScope;
-  readonly openItem: string | null;
+  readonly openFile: string | null;
 }
 
 const SEARCH_HOTKEY = hotkeyFor("open-palette");
@@ -62,8 +62,8 @@ const Count = ({ count }: { count: number }) => (
   <SidebarMenuBadge>{formatCount(count)}</SidebarMenuBadge>
 );
 
-const isLit = (scope: WorkspaceScope, openItem: string | null, row: WorkspaceScope) => {
-  if (openItem !== null || scope.kind !== row.kind) {
+const isLit = (scope: WorkspaceScope, openFile: string | null, row: WorkspaceScope) => {
+  if (openFile !== null || scope.kind !== row.kind) {
     return false;
   }
 
@@ -79,14 +79,14 @@ type ScopeLinkProps = RailProps &
     readonly target: WorkspaceScope;
   };
 
-const ScopeLink = ({ target, scope, openItem, ...props }: ScopeLinkProps) => {
+const ScopeLink = ({ target, scope, openFile, ...props }: ScopeLinkProps) => {
   const commands = useWorkspaceCommands();
   const { words } = useWorkspaceAddress();
 
   return (
     <SidebarMenuButton
       {...props}
-      isActive={words === null && isLit(scope, openItem, target)}
+      isActive={words === null && isLit(scope, openFile, target)}
       render={(link) => (
         <a {...link} href={workspaceHref(scopeAddress(target))}>
           {link.children}
@@ -152,7 +152,7 @@ const ViewRows = ({ views }: { readonly views: readonly SavedView[] }) => {
   );
 };
 
-export const Rail = ({ scope, openItem }: RailProps) => {
+export const Rail = ({ scope, openFile }: RailProps) => {
   const commands = useWorkspaceCommands();
   const scopes = useQuery(useWorkspaceQueries().scopes());
   const counts = cellStanding(scopes);
@@ -182,10 +182,10 @@ export const Rail = ({ scope, openItem }: RailProps) => {
               <ScopeLink
                 target={{ kind: "all" }}
                 scope={scope}
-                openItem={openItem}
+                openFile={openFile}
                 icon={WorkspaceIcon}
               >
-                All items
+                All files
                 {counts.kind === "answered" ? <Count count={counts.data.total} /> : null}
               </ScopeLink>
             </SidebarMenuItem>
@@ -219,7 +219,7 @@ export const Rail = ({ scope, openItem }: RailProps) => {
                     </SidebarGroupAction>
                   </Tooltip>
                 </SidebarGroupActions>
-                <WorkspaceTree containers={containers} scope={scope} openItem={openItem} />
+                <WorkspaceTree containers={containers} scope={scope} openFile={openFile} />
               </SidebarGroup>
             </>
           )}
@@ -231,7 +231,7 @@ export const Rail = ({ scope, openItem }: RailProps) => {
             <ScopeLink
               target={{ kind: "deleted" }}
               scope={scope}
-              openItem={openItem}
+              openFile={openFile}
               icon={Trash2Icon}
             >
               Deleted

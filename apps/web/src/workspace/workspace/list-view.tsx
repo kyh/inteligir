@@ -1,7 +1,7 @@
-import { shownTitle } from "@repo/contract/items/item-name";
-import type { ItemKind } from "@repo/contract/items/item-kind";
+import { shownTitle } from "@repo/contract/files/file-name";
+import type { FileKind } from "@repo/contract/files/file-kind";
 import type { PropertyOp } from "@repo/contract/workspace/field-ops";
-import type { ListSettings, PropertyValue } from "@repo/contract/workspace/workspace-item";
+import type { ListSettings, PropertyValue } from "@repo/contract/workspace/workspace-file";
 import { groupsOf } from "@repo/contract/workspace/list-settings";
 import { Badge } from "@repo/ui/components/badge";
 import { Button } from "@repo/ui/components/button";
@@ -42,7 +42,7 @@ import { ListProperties } from "./list-properties.tsx";
 import { useWorkspaceCommands } from "./workspace-commands-context.tsx";
 import { ownScopeOnly } from "./listing.ts";
 import type { ListingStanding } from "./listing.ts";
-import type { ListedItem } from "@repo/client/workspace-queries";
+import type { ListedFile } from "@repo/client/workspace-queries";
 import { Unanswered } from "../cloud/needs-connection.tsx";
 
 const KIND_ICONS = {
@@ -55,15 +55,15 @@ const KIND_ICONS = {
   note: FileTextIcon,
   pdf: FileTextIcon,
   video: PlayIcon,
-} satisfies Record<ItemKind, IconComponent>;
+} satisfies Record<FileKind, IconComponent>;
 
 const NO_PROPERTIES: ListSettings = { groupBy: null, properties: [] };
 
-const NO_ROWS: readonly ListedItem[] = [];
+const NO_ROWS: readonly ListedFile[] = [];
 
 const SKELETON_ROWS = ["a", "b", "c"] as const;
 
-const DRAG_TYPE = "application/x-inteligir-item";
+const DRAG_TYPE = "application/x-inteligir-file";
 
 const words = z.string();
 
@@ -85,22 +85,22 @@ const hostOf = (url: string) => {
   }
 };
 
-const listRowsInOrder = (list: ListSettings, rows: readonly ListedItem[]) =>
+const listRowsInOrder = (list: ListSettings, rows: readonly ListedFile[]) =>
   groupsOf(
     list,
     rows.map((row) => ({ properties: row.fields.properties, row })),
-  ).map(({ items, option }) => ({ option, rows: items.map(({ row }) => row) }));
+  ).map(({ files, option }) => ({ option, rows: files.map(({ row }) => row) }));
 
 const groupLabel = (list: ListSettings, option: string | null) =>
   option ?? (list.groupBy === null ? "Everything" : `No ${list.groupBy}`);
 
 interface Placing {
   readonly list: ListSettings;
-  readonly find: (id: string) => ListedItem | undefined;
-  readonly place: (row: ListedItem, option: string | null) => void;
+  readonly find: (id: string) => ListedFile | undefined;
+  readonly place: (row: ListedFile, option: string | null) => void;
 }
 
-const RowChips = ({ list, row }: { readonly list: ListSettings; readonly row: ListedItem }) => (
+const RowChips = ({ list, row }: { readonly list: ListSettings; readonly row: ListedFile }) => (
   <span className="flex min-w-0 shrink items-center gap-1 overflow-hidden">
     {list.properties.flatMap((property) => {
       if (property.name === list.groupBy) {
@@ -123,7 +123,7 @@ const ListRow = ({
   open,
   placing,
 }: {
-  readonly row: ListedItem;
+  readonly row: ListedFile;
   readonly open: boolean;
   readonly placing: Placing;
 }) => {
@@ -155,7 +155,7 @@ const ListRow = ({
         aria-current={open ? "page" : undefined}
         className="flex h-full min-w-0 flex-1 items-center gap-2 px-2 text-left outline-none"
         onClick={() => {
-          commands.openItem(row.id);
+          commands.openFile(row.id);
         }}
       >
         <Icon size={14} strokeWidth={1.5} className="shrink-0 text-muted-foreground" />
@@ -200,7 +200,7 @@ const ListRow = ({
           ) : null}
           <DropdownMenuItem
             onClick={() => {
-              commands.openItem(row.id);
+              commands.openFile(row.id);
             }}
           >
             Open
@@ -222,14 +222,14 @@ const ListRow = ({
 const ListGroup = ({
   option,
   rows,
-  openItem,
+  openFile,
   placing,
   grouped,
   onNew,
 }: {
   readonly option: string | null;
-  readonly rows: readonly ListedItem[];
-  readonly openItem: string | null;
+  readonly rows: readonly ListedFile[];
+  readonly openFile: string | null;
   readonly placing: Placing;
   readonly grouped: boolean;
   readonly onNew: (option: string | null) => void;
@@ -339,7 +339,7 @@ const ListGroup = ({
       {closed ? null : (
         <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
           {rows.map((row) => (
-            <ListRow key={row.id} row={row} open={openItem === row.id} placing={placing} />
+            <ListRow key={row.id} row={row} open={openFile === row.id} placing={placing} />
           ))}
         </ul>
       )}
@@ -351,7 +351,7 @@ const Empty = () => (
   <div className="flex flex-col items-center justify-center gap-1 p-8 text-center">
     <p className="m-0 text-subtitle font-semibold">This list is empty</p>
     <p className="m-0 text-body text-muted-foreground">
-      Add a note, or move items here, and they show in its groups.
+      Add a note, or move files here, and they show in its groups.
     </p>
   </div>
 );
@@ -369,20 +369,20 @@ const Skeleton = () => (
 export interface ListViewProps {
   readonly listId: string;
   readonly listing: ListingStanding;
-  readonly openItem: string | null;
+  readonly openFile: string | null;
 }
 
-export const ListView = ({ listId, listing, openItem }: ListViewProps) => {
+export const ListView = ({ listId, listing, openFile }: ListViewProps) => {
   const standing = ownScopeOnly(listing);
-  const rows = standing.kind === "answered" ? standing.data.items : NO_ROWS;
+  const rows = standing.kind === "answered" ? standing.data.files : NO_ROWS;
   const total = standing.kind === "answered" ? standing.data.total : null;
   const commands = useWorkspaceCommands();
   const queries = useWorkspaceQueries();
   const writes = useWorkspaceWrites();
   const writeFields = useMutation(writes.writeFields());
-  const listItem = useQuery(queries.item(listId)).data;
-  const list = listItem?.fields.list ?? NO_PROPERTIES;
-  const title = listItem === undefined ? "" : shownTitle(listItem.card.title);
+  const listFile = useQuery(queries.file(listId)).data;
+  const list = listFile?.fields.list ?? NO_PROPERTIES;
+  const title = listFile === undefined ? "" : shownTitle(listFile.card.title);
   const groups = listRowsInOrder(list, rows);
   const ordered = groups.flatMap((group) => group.rows);
   const grouped = list.groupBy !== null;
@@ -410,7 +410,7 @@ export const ListView = ({ listId, listing, openItem }: ListViewProps) => {
   const placing: Placing = {
     find: (id: string) => byId.get(id),
     list,
-    place: (row: ListedItem, option: string | null) => {
+    place: (row: ListedFile, option: string | null) => {
       const held = list.groupBy === null ? undefined : row.fields.properties[list.groupBy];
 
       if ((valueText(held) ?? null) === option) {
@@ -421,7 +421,7 @@ export const ListView = ({ listId, listing, openItem }: ListViewProps) => {
 
       if (op !== null) {
         void writeFields
-          .mutateAsync({ itemId: row.id, opId: crypto.randomUUID(), ops: [op] })
+          .mutateAsync({ fileId: row.id, opId: crypto.randomUUID(), ops: [op] })
           .catch(() => null);
       }
     },
@@ -436,16 +436,16 @@ export const ListView = ({ listId, listing, openItem }: ListViewProps) => {
     : null;
 
   const step = useEffectEvent((by: number) => {
-    const at = ordered.findIndex((row) => row.id === openItem);
+    const at = ordered.findIndex((row) => row.id === openFile);
     const next = ordered[at + by];
 
     if (at !== -1 && next !== undefined) {
-      commands.openItem(next.id);
+      commands.openFile(next.id);
     }
   });
 
   useEffect(() => {
-    if (openItem === null) {
+    if (openFile === null) {
       return;
     }
 
@@ -465,7 +465,7 @@ export const ListView = ({ listId, listing, openItem }: ListViewProps) => {
     return () => {
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [openItem, modifier]);
+  }, [openFile, modifier]);
 
   const listed =
     rows.length === 0 && !grouped ? (
@@ -476,7 +476,7 @@ export const ListView = ({ listId, listing, openItem }: ListViewProps) => {
           key={option ?? ""}
           option={option}
           rows={held}
-          openItem={openItem}
+          openFile={openFile}
           placing={placing}
           grouped={grouped}
           onNew={newNote}
@@ -492,7 +492,7 @@ export const ListView = ({ listId, listing, openItem }: ListViewProps) => {
           <span className="text-body text-muted-foreground tabular-nums">{formatCount(total)}</span>
         )}
         <div className="ml-auto flex items-center gap-1.5">
-          {listItem === undefined ? null : <ListProperties listId={listId} list={list} />}
+          {listFile === undefined ? null : <ListProperties listId={listId} list={list} />}
           <Button
             variant="secondary"
             onClick={() => {

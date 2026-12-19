@@ -1,5 +1,5 @@
 import { BLOB_MAX_BYTES } from "@repo/contract/workspace/workspace-blobs";
-import { isWebUrl } from "@repo/contract/items/item-url";
+import { isWebUrl } from "@repo/contract/files/file-url";
 
 export interface CapturedLink {
   readonly url: string;

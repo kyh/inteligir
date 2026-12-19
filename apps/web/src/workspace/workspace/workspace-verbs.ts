@@ -1,6 +1,6 @@
 import type { InferClientInputs } from "@orpc/client";
 import type { PropertyOp } from "@repo/contract/workspace/field-ops";
-import { BULK_ITEMS_MAX } from "@repo/contract/workspace/workspace-wire";
+import { BULK_FILES_MAX } from "@repo/contract/workspace/workspace-wire";
 import type { SavedView } from "@repo/contract/workspace/saved-views";
 import type { V1Client } from "@repo/contract/rpc/v1-contract";
 import { toast } from "@repo/ui/lib/toast";
@@ -15,7 +15,7 @@ import type { CapturedLink } from "./capture/capture-payload.ts";
 import type { Target } from "./workspace-selection.ts";
 import { newId } from "../cloud/new-id.ts";
 
-type SweepVerb = InferClientInputs<V1Client>["workspace"]["items"]["sweep"]["verb"];
+type SweepVerb = InferClientInputs<V1Client>["workspace"]["files"]["sweep"]["verb"];
 
 export const useWorkspaceVerbs = () => {
   const { orpc } = usePageWorkspace().wire;
@@ -53,17 +53,17 @@ export const useWorkspaceVerbs = () => {
     },
   ) => {
     if (target.kind === "ids") {
-      await runBulk({ ...job, calls: chunkedCalls(target.ids, BULK_ITEMS_MAX, run) });
+      await runBulk({ ...job, calls: chunkedCalls(target.ids, BULK_FILES_MAX, run) });
 
       return;
     }
 
     const swept: BulkCall = {
       run: async () => {
-        const { items, refused } = await sweep.mutateAsync({ ...target.swept, verb });
+        const { files, refused } = await sweep.mutateAsync({ ...target.swept, verb });
         sweptRefused?.(refused.length);
 
-        return items - refused.length;
+        return files - refused.length;
       },
       size: target.count,
     };
@@ -71,11 +71,11 @@ export const useWorkspaceVerbs = () => {
     await runBulk({ ...job, calls: [swept], show: "always" });
   };
 
-  const restoreItems = async (target: Target) => {
+  const restoreFiles = async (target: Target) => {
     let held = 0;
 
     await bulk(target, {
-      done: (count) => `Restored ${plural(count, "item")}.`,
+      done: (count) => `Restored ${plural(count, "file")}.`,
       past: "restored",
       run: async (chunk) => {
         const { addressHeld, restored } = await restore.mutateAsync({ ids: [...chunk] });
@@ -91,7 +91,7 @@ export const useWorkspaceVerbs = () => {
     });
 
     if (held > 0) {
-      toast.info(`${plural(held, "item")} stayed in Deleted: another item holds the same address.`);
+      toast.info(`${plural(held, "file")} stayed in Deleted: another file holds the same address.`);
     }
   };
 
@@ -116,12 +116,12 @@ export const useWorkspaceVerbs = () => {
     move: async (target: Target, parentId: string | null) => {
       const parent = parentId === null ? null : { id: parentId };
       await bulk(target, {
-        done: (count) => `Moved ${plural(count, "item")}.`,
+        done: (count) => `Moved ${plural(count, "file")}.`,
         past: "moved",
         run: async (chunk) => {
-          const { items } = await organize.mutateAsync({ ids: [...chunk], parent });
+          const { files } = await organize.mutateAsync({ ids: [...chunk], parent });
 
-          return items.length;
+          return files.length;
         },
         sweep: { kind: "organize", parent },
         verb: "Moving",
@@ -129,12 +129,12 @@ export const useWorkspaceVerbs = () => {
     },
     pin: async (target: Target, pinned: boolean) => {
       await bulk(target, {
-        done: (count) => `${pinned ? "Pinned" : "Unpinned"} ${plural(count, "item")}.`,
+        done: (count) => `${pinned ? "Pinned" : "Unpinned"} ${plural(count, "file")}.`,
         past: pinned ? "pinned" : "unpinned",
         run: async (chunk) => {
-          const { items } = await organize.mutateAsync({ ids: [...chunk], pinned });
+          const { files } = await organize.mutateAsync({ ids: [...chunk], pinned });
 
-          return items.length;
+          return files.length;
         },
         sweep: { kind: "organize", pinned },
         verb: pinned ? "Pinning" : "Unpinning",
@@ -142,7 +142,7 @@ export const useWorkspaceVerbs = () => {
     },
     purge: async (target: Target) => {
       await bulk(target, {
-        done: (count) => `Deleted ${plural(count, "item")} forever.`,
+        done: (count) => `Deleted ${plural(count, "file")} forever.`,
         past: "deleted",
         run: async (chunk) => {
           const { purged } = await purge.mutateAsync({ ids: [...chunk] });
@@ -162,10 +162,10 @@ export const useWorkspaceVerbs = () => {
             : {
                 label: "Undo",
                 onClick: () => {
-                  void restoreItems({ ids: went, kind: "ids" });
+                  void restoreFiles({ ids: went, kind: "ids" });
                 },
               },
-        done: (count) => `Moved ${plural(count, "item")} to Deleted.`,
+        done: (count) => `Moved ${plural(count, "file")} to Deleted.`,
         past: "deleted",
         run: async (chunk) => {
           const { deleted } = await remove.mutateAsync({ ids: [...chunk] });
@@ -177,7 +177,7 @@ export const useWorkspaceVerbs = () => {
         verb: "Deleting",
       });
     },
-    restore: restoreItems,
+    restore: restoreFiles,
     refresh: (id: string) => {
       refresh.mutate({ id });
     },
@@ -207,11 +207,11 @@ export const useWorkspaceVerbs = () => {
               url,
             };
 
-            const { created, item } = await saveLink.mutateAsync(
+            const { created, file } = await saveLink.mutateAsync(
               title === null ? link : { ...link, title },
             );
 
-            made.push({ created, id: item.id });
+            made.push({ created, id: file.id });
           }
 
           return chunk.length;
@@ -238,8 +238,8 @@ export const useWorkspaceVerbs = () => {
     removeView: (id: string) => {
       removeView.mutate({ id, opId: newId() });
     },
-    setProperty: async (itemId: string, op: PropertyOp) => {
-      await writeFields.mutateAsync({ itemId, opId: newId(), ops: [op] });
+    setProperty: async (fileId: string, op: PropertyOp) => {
+      await writeFields.mutateAsync({ fileId, opId: newId(), ops: [op] });
     },
     saveView: (view: SavedView) => {
       saveView.mutate({ opId: newId(), view });

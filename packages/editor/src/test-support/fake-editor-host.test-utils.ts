@@ -2,24 +2,24 @@ import { fileSha } from "@repo/contract/workspace/file-sha";
 import type { WorkspaceBlock } from "@repo/contract/workspace/workspace-nodes";
 
 import { installEditorHost, setWorkspaceTitles } from "@repo/editor/host-io";
-import type { EditorHostIo, ItemActions, LinkTarget, Reach } from "@repo/editor/host-io";
+import type { EditorHostIo, FileActions, LinkTarget, Reach } from "@repo/editor/host-io";
 
 import { memoryNotes } from "./memory-notes.test-utils.ts";
 import type { MemoryNotes } from "./memory-notes.test-utils.ts";
 
 type HostCall =
-  | { readonly action: "openItem"; readonly args: readonly [string] }
+  | { readonly action: "openFile"; readonly args: readonly [string] }
   | { readonly action: "createNote"; readonly args: readonly unknown[] }
   | { readonly action: "keepBlob"; readonly args: readonly [Uint8Array, string] };
 
 export interface FakeEditorHostOptions {
   readonly titles?: readonly LinkTarget[];
-  readonly itemBlocks?: (itemId: string) => readonly WorkspaceBlock[] | null;
-  readonly files?: ReadonlyMap<string, Blob>;
+  readonly fileBlocks?: (fileId: string) => readonly WorkspaceBlock[] | null;
+  readonly blobs?: ReadonlyMap<string, Blob>;
   readonly keepBlob?: EditorHostIo["keepBlob"];
   readonly fileMaxBytes?: number;
   readonly savesFiles?: boolean;
-  readonly createNote?: ItemActions["createNote"];
+  readonly createNote?: FileActions["createNote"];
   readonly offline?: boolean;
   readonly notes?: MemoryNotes;
 }
@@ -32,7 +32,7 @@ const FILES_ORIGIN = "https://files.test";
 
 export const installFakeEditorHost = (options: FakeEditorHostOptions = {}) => {
   const calls: HostCall[] = [];
-  const files = new Map(options.files);
+  const blobs = new Map(options.blobs);
   const reachListeners = new Set<() => void>();
   let offline = options.offline ?? false;
   let made = 0;
@@ -49,7 +49,7 @@ export const installFakeEditorHost = (options: FakeEditorHostOptions = {}) => {
     },
   };
 
-  const items: ItemActions = {
+  const files: FileActions = {
     createNote: async (note) => {
       calls.push({ action: "createNote", args: [note] });
 
@@ -79,42 +79,42 @@ export const installFakeEditorHost = (options: FakeEditorHostOptions = {}) => {
       }
 
       const sha = fileSha(bytes);
-      files.set(sha, new Blob([bytes], { type: mime }));
+      blobs.set(sha, new Blob([bytes], { type: mime }));
 
       return await Promise.resolve({ sha });
     },
-    openItem: (itemId) => {
-      calls.push({ action: "openItem", args: [itemId] });
+    openFile: (fileId) => {
+      calls.push({ action: "openFile", args: [fileId] });
     },
     fileSrc: async (sha) =>
-      await (files.has(sha)
+      await (blobs.has(sha)
         ? Promise.resolve(`${FILES_ORIGIN}/${sha}`)
         : Promise.reject(new Error(`no file ${sha}`))),
-    readFile:
+    readBlob:
       options.savesFiles === false
         ? null
         : async (sha) => {
-            const file = files.get(sha);
+            const file = blobs.get(sha);
 
             return await (file === undefined
               ? Promise.reject(new Error(`no file ${sha}`))
               : Promise.resolve(file));
           },
     notes: notes.host(reach),
-    readItemBlocks: async (itemId) => await Promise.resolve(options.itemBlocks?.(itemId) ?? null),
+    readFileBlocks: async (fileId) => await Promise.resolve(options.fileBlocks?.(fileId) ?? null),
   };
 
   installEditorHost({
     actions: {
       agent: { askAboutSelection: ignore },
-      items,
+      files,
     },
     io,
   });
 
   return {
     calls,
-    files,
+    blobs,
     notes,
     goOffline: (next: boolean) => {
       offline = next;

@@ -3,7 +3,7 @@ import { FilePlus01 as FilePlusIcon, File04 as FileTextIcon } from "@untitledui/
 import { PlateElement } from "platejs/react";
 import type { PlateElementProps } from "platejs/react";
 
-import { shownTitle } from "@repo/contract/items/item-name";
+import { shownTitle } from "@repo/contract/files/file-name";
 
 import { useWorkspaceTitles } from "@repo/editor/host";
 import { InlineCombobox } from "@repo/editor/inline-combobox";

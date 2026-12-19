@@ -74,7 +74,7 @@ describe("the [[ picker's rows", () => {
     assert.strictEqual(markdown(), `see [Plan](mention:${PLAN})\n`);
   });
 
-  it("offers Create for a title no item has, and makes the note before linking it", async () => {
+  it("offers Create for a title no file has, and makes the note before linking it", async () => {
     const { calls, editor, markdown, titles } = workspace([{ id: PLAN, title: "Plan" }]);
     const rows = mentionRows(titles, "Wading birds");
     assert.deepStrictEqual(shown(rows), ["Create Wading birds"]);
@@ -88,14 +88,14 @@ describe("the [[ picker's rows", () => {
     ]);
   });
 
-  it("offers no Create for a title an item has, whatever its case", () => {
+  it("offers no Create for a title an file has, whatever its case", () => {
     const { titles } = workspace([{ id: PLAN, title: "Plan" }]);
     assert.deepStrictEqual(shown(mentionRows(titles, "plan")), ["Plan"]);
   });
 });
 
 describe("]] after typed words", () => {
-  it("links the item the words name, whatever their case", () => {
+  it("links the file the words name, whatever their case", () => {
     const { editor, markdown, titles } = workspace([
       { id: PLAN, title: "Q3/Q4 plan" },
       { id: PLANTS, title: "Plants" },
@@ -105,7 +105,7 @@ describe("]] after typed words", () => {
     assert.strictEqual(markdown(), `see [Q3/Q4 plan](mention:${PLAN})\n`);
   });
 
-  it("links neither of two items one title names, as the workspace's own link does", () => {
+  it("links neither of two files one title names, as the workspace's own link does", () => {
     const { editor, markdown, titles } = workspace([
       { id: PLAN, title: "Q3/Q4 plan" },
       { id: PLANTS, title: "Q3/Q4 Plan" },
@@ -115,7 +115,7 @@ describe("]] after typed words", () => {
     assert.strictEqual(markdown(), "see \\[\\[q3/q4 plan]]\n");
   });
 
-  it("leaves words no item is titled the text they are", () => {
+  it("leaves words no file is titled the text they are", () => {
     const { editor, markdown, titles } = workspace([{ id: PLAN, title: "Plan" }]);
     linkWords(editor, titles, "Someday");
     assert.strictEqual(markdown(), "see \\[\\[Someday]]\n");

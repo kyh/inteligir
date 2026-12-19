@@ -124,7 +124,7 @@ Service (Section 5.1).
 2.10 **Your Workspace's Room.** Your workspace is free and holds about 1 GB per
 account, counting its files and the text of its notes. It never takes a file
 over 100 MB, and a note holds about 1 MB. When the workspace is full it takes no
-new items or files: the device that added one says so, and it is not saved
+new files or files: the device that added one says so, and it is not saved
 until you add it again once there is room. We may change these limits as
 described in Section 2.3.
 

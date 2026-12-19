@@ -1,19 +1,19 @@
 import { randomUUID } from "node:crypto";
 
-import { deriveBody, deriveItem } from "@repo/contract/workspace/derive-item";
-import type { BodyBlock } from "@repo/contract/workspace/derive-item";
-import type { WorkspaceItemFields } from "@repo/contract/workspace/workspace-item";
+import { deriveBody, deriveFile } from "@repo/contract/workspace/derive-file";
+import type { BodyBlock } from "@repo/contract/workspace/derive-file";
+import type { WorkspaceFileFields } from "@repo/contract/workspace/workspace-file";
 import { user } from "@repo/db/auth-schema";
 import { db } from "@repo/db/drizzle-client";
-import { blankItemFields } from "@repo/contract/workspace/item-makes";
-import { blob, item, itemBody, itemLink, itemSearch } from "@repo/db/workspace-schema";
+import { blankFileFields } from "@repo/contract/workspace/file-makes";
+import { blob, file, fileBody, fileLink, fileSearch } from "@repo/db/workspace-schema";
 import { createRouterClient } from "@orpc/server";
 
 import type { WorkspacePrincipal } from "../workspace/workspace-principal.ts";
 import { mintWorkspaceId } from "../workspace/workspace-ids.ts";
 import type { JobKick } from "../workspace/workspace-store.ts";
-import { bodyRowOf, itemRowOf, linkRowsOf, searchRowOf } from "../workspace/workspace-rows.ts";
-import type { StoredItem } from "../workspace/workspace-rows.ts";
+import { bodyRowOf, fileRowOf, linkRowsOf, searchRowOf } from "../workspace/workspace-rows.ts";
+import type { StoredFile } from "../workspace/workspace-rows.ts";
 import { workspaceRouter } from "../rpc/workspace-router.ts";
 
 export const makeAccount = async () => {
@@ -23,20 +23,20 @@ export const makeAccount = async () => {
   return id;
 };
 
-export interface ItemSeed {
-  readonly fields: WorkspaceItemFields;
+export interface FileSeed {
+  readonly fields: WorkspaceFileFields;
   readonly blocks?: readonly BodyBlock[];
   readonly id?: string;
   readonly seq?: number;
   readonly updatedAt?: number;
 }
 
-export const seedItem = async (accountId: string, seed: ItemSeed) => {
+export const seedFile = async (accountId: string, seed: FileSeed) => {
   const { blocks = [], fields, id = randomUUID(), seq = 0, updatedAt = fields.savedAt } = seed;
   const body = deriveBody(blocks);
-  const derived = deriveItem(fields, body.digest);
+  const derived = deriveFile(fields, body.digest);
 
-  const stored: StoredItem = {
+  const stored: StoredFile = {
     card: derived.card,
     fields,
     id,
@@ -47,16 +47,16 @@ export const seedItem = async (accountId: string, seed: ItemSeed) => {
 
   const links = linkRowsOf(accountId, id, body.links);
   await db.transaction(async (tx) => {
-    await tx.insert(item).values(itemRowOf(accountId, stored));
+    await tx.insert(file).values(fileRowOf(accountId, stored));
     await tx
-      .insert(itemBody)
+      .insert(fileBody)
       .values(bodyRowOf(accountId, id, { blocks, digest: body.digest, version: 1 }));
     await tx
-      .insert(itemSearch)
+      .insert(fileSearch)
       .values(searchRowOf(accountId, id, { ...derived.search, body: body.text }));
 
     if (links.length > 0) {
-      await tx.insert(itemLink).values(links);
+      await tx.insert(fileLink).values(links);
     }
   });
 
@@ -117,8 +117,8 @@ export const seedFolder = async (accountId: string, seed: FolderSeed) => {
     savedAt = 1,
   } = seed;
 
-  await seedItem(accountId, {
-    fields: { ...blankItemFields(savedAt), deletedAt, kind, parentId, title: name },
+  await seedFile(accountId, {
+    fields: { ...blankFileFields(savedAt), deletedAt, kind, parentId, title: name },
     id,
   });
 
@@ -133,7 +133,7 @@ export const createFolder = async (
   more: { readonly kind?: "folder" | "list"; readonly parentId?: string | null } = {},
 ) => {
   const id = mintWorkspaceId(Date.now());
-  await workspace.items.create({
+  await workspace.files.create({
     blocks: [],
     id,
     kind: more.kind ?? "folder",

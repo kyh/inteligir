@@ -3,9 +3,9 @@ import path from "node:path";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { itemView } from "@repo/editor/headless/codec/item-view";
-import { FILL_LIMITS } from "@repo/contract/items/link-fill";
-import { deriveBody } from "@repo/contract/workspace/derive-item";
+import { fileView } from "@repo/editor/headless/codec/file-view";
+import { FILL_LIMITS } from "@repo/contract/files/link-fill";
+import { deriveBody } from "@repo/contract/workspace/derive-file";
 import type { WorkspaceBlock, WorkspaceNode } from "@repo/contract/workspace/workspace-nodes";
 
 import { extractPage } from "./extract-page.ts";
@@ -15,7 +15,7 @@ import { longPage } from "./test-support/long-page.test-utils.ts";
 const SCRIPT_SCHEME = ["java", "script:"].join("");
 
 const CORPUS = path.join(import.meta.dirname, "test-support/corpus");
-const PAGE_URL = "https://pages.example/posts/item";
+const PAGE_URL = "https://pages.example/posts/file";
 
 const page = (name: string) => readFileSync(path.join(CORPUS, `${name}.html`), "utf-8");
 
@@ -38,7 +38,7 @@ const readOf = (html: string, prefer: "article" | "description" = "article") =>
 const read = (name: string) => readOf(page(name));
 
 const written = (blocks: readonly WorkspaceBlock[]) =>
-  itemView(
+  fileView(
     blocks.map((block) => ({ block, section: "article" })),
     { title: () => null },
   ).markdown;
@@ -244,7 +244,7 @@ describe("the article", () => {
     );
   });
 
-  it("hands the reader a list item's paragraphs and its nested lists, less a short list it reads as a blog's metadata", () => {
+  it("hands the reader a list file's paragraphs and its nested lists, less a short list it reads as a blog's metadata", () => {
     const { readable } = extracted("nested-lists");
 
     if (readable.kind !== "content") {
@@ -266,7 +266,7 @@ describe("the article", () => {
     }
   });
 
-  it("reads a list item's paragraphs and the lists under it at their depth, an in-page link as its words and an inline picture as its alt", () => {
+  it("reads a list file's paragraphs and the lists under it at their depth, an in-page link as its words and an inline picture as its alt", () => {
     const { blocks } = read("nested-lists").article;
 
     const textOf: (node: WorkspaceNode) => string = (node: WorkspaceNode) =>

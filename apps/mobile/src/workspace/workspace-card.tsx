@@ -1,18 +1,18 @@
 import { Image, Pressable, Text, View } from "react-native";
 import type { z } from "zod";
-import type { listedItemSchema } from "@repo/contract/workspace/workspace-wire";
-import { shownTitle } from "@repo/contract/items/item-name";
-import { useFileUri } from "#/runtime/workspace-hooks.ts";
+import type { listedFileSchema } from "@repo/contract/workspace/workspace-wire";
+import { shownTitle } from "@repo/contract/files/file-name";
+import { useBlobUri } from "#/runtime/workspace-hooks.ts";
 import { cardCaption } from "./card-caption.ts";
 
-export type ListedItem = z.infer<typeof listedItemSchema>;
+export type ListedFile = z.infer<typeof listedFileSchema>;
 
 const THUMB_SIZE = 64;
 
 const THUMB = { height: THUMB_SIZE, width: THUMB_SIZE } as const;
 
 const Thumb = ({ cover }: { cover: string }) => {
-  const read = useFileUri(cover, true);
+  const read = useBlobUri(cover, true);
 
   return read.kind === "held" ? (
     <Image
@@ -31,7 +31,7 @@ export const WorkspaceCardRow = ({
   onPress,
   row,
 }: {
-  row: ListedItem;
+  row: ListedFile;
   onPress: () => void;
   onLongPress: () => void;
 }) => {

@@ -29,9 +29,9 @@ export const importCellOver = (transport: V1Transport, onSessionEnd: (end: Sessi
 
       return sha;
     },
-    land: async (items) => {
+    land: async (files) => {
       try {
-        return await client.workspace.imports.land({ items: [...items] });
+        return await client.workspace.imports.land({ files: [...files] });
       } catch (error) {
         if (isOrpcError(error) && error.code === QuotaError.code) {
           throw new ImportStoppedError(WORKSPACE_FULL);

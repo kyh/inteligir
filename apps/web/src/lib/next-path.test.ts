@@ -9,13 +9,13 @@ const SIGNED_CONNECT = { client_id: "c1", exp: "1700000600", scope: "workspace:r
 
 describe("the sign-in return path", () => {
   it("carries a same-document path's query through unchanged", () => {
-    const href = `/workspace?item=${encodeURIComponent("it_1")}&name=Work+laptop`;
+    const href = `/workspace?file=${encodeURIComponent("it_1")}&name=Work+laptop`;
 
     const returned = internalNextPath(href);
     assert.strictEqual(returned, href);
 
     const search = new URLSearchParams(new URL(returned ?? "", "http://x.test").search);
-    assert.strictEqual(search.get("item"), "it_1");
+    assert.strictEqual(search.get("file"), "it_1");
     assert.strictEqual(search.get("name"), "Work laptop");
   });
 

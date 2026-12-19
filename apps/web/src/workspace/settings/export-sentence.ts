@@ -13,7 +13,7 @@ export const exportSentence = (run: Exclude<ExportRun, { kind: "idle" }>) => {
     }
 
     case "done": {
-      const parts = [`Wrote ${plural(run.counts.items, "item")}`];
+      const parts = [`Wrote ${plural(run.counts.files, "file")}`];
 
       if (run.counts.propertiesLeftOut > 0) {
         parts.push(`${plural(run.counts.propertiesLeftOut, "property", "properties")} left out`);
@@ -31,7 +31,7 @@ export const exportSentence = (run: Exclude<ExportRun, { kind: "idle" }>) => {
     }
 
     case "stopped": {
-      return `Stopped after writing ${plural(run.written, "item")}, before the zip was finished.` satisfies string;
+      return `Stopped after writing ${plural(run.written, "file")}, before the zip was finished.` satisfies string;
     }
 
     default: {

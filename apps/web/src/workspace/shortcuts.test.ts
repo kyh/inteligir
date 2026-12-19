@@ -42,10 +42,10 @@ describe("the tab's table", () => {
       "clear-selection",
     );
     assert.strictEqual(
-      shortcutFor(key({ key: "Escape" }), "item", "meta")?.action,
+      shortcutFor(key({ key: "Escape" }), "file", "meta")?.action,
       "back-to-workspace",
     );
-    assert.strictEqual(shortcutFor(key({ key: "Enter" }), "item", "meta"), null);
+    assert.strictEqual(shortcutFor(key({ key: "Enter" }), "file", "meta"), null);
     assert.strictEqual(
       shortcutFor(key({ key: "k", metaKey: true }), "window", "meta")?.action,
       "open-agent",
@@ -74,7 +74,7 @@ describe("the tab's table", () => {
     assert.strictEqual(shortcutFor(key({ isComposing: true, key: "Enter" }), "grid", "meta"), null);
     // oxlint-disable-next-line typescript/no-deprecated -- Safari's composing Enter, as ime.ts reads it
     assert.strictEqual(shortcutFor(key({ key: "Enter", keyCode: 229 }), "grid", "meta"), null);
-    assert.strictEqual(shortcutFor(key({ key: "Enter" }), "grid", "meta")?.action, "open-item");
+    assert.strictEqual(shortcutFor(key({ key: "Enter" }), "grid", "meta")?.action, "open-file");
   });
 
   it("takes no chord with alt, and no bare key that claims a modifier", () => {

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import type { BodyBlock } from "./derive-item.ts";
+import type { BodyBlock } from "./derive-file.ts";
 import { bodyBlockSchema, bodyVersionSchema } from "./workspace-wire.ts";
 
 const unsentNoteSchema = z.object({

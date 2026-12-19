@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 
-import { noteFields, stubFields } from "@repo/contract/workspace/item-makes";
-import { paragraph } from "@repo/contract/test-support/workspace-items.test-utils";
+import { noteFields, stubFields } from "@repo/contract/workspace/file-makes";
+import { paragraph } from "@repo/contract/test-support/workspace-files.test-utils";
 import { db } from "@repo/db/drizzle-client";
-import { item, workspaceState, purgedItem } from "@repo/db/workspace-schema";
+import { file, workspaceState, purgedFile } from "@repo/db/workspace-schema";
 import { dbSuite } from "@repo/db/test-database";
 import { and, count, eq, isNotNull, isNull } from "drizzle-orm";
 import assert from "node:assert/strict";
@@ -12,8 +12,8 @@ import { z } from "zod";
 
 import { personalWorkspace } from "../test-support/workspace.fixture.ts";
 import { mintWorkspaceId } from "./workspace-ids.ts";
-import { landNewItems } from "./workspace-landing.ts";
-import type { NewItem } from "./workspace-landing.ts";
+import { landNewFiles } from "./workspace-landing.ts";
+import type { NewFile } from "./workspace-landing.ts";
 import { writeWorkspace } from "./workspace-store.ts";
 
 const PERSON = { kind: "person" } as const;
@@ -26,15 +26,15 @@ const noteOf = (text: string) => {
     blocks: [{ block: paragraph(`${id}-p`, text), section: "note" }],
     fields: noteFields({ parentId: null, savedAt: SAVED_AT, title: "" }),
     id,
-  } satisfies NewItem;
+  } satisfies NewFile;
 };
 
-const seed = async (accountId: string, made: readonly NewItem[]) => {
+const seed = async (accountId: string, made: readonly NewFile[]) => {
   const landed = await writeWorkspace(
     { accountId, actor: PERSON },
     { answer: z.number(), opId: undefined },
     async (scope) => {
-      const outcomes = await landNewItems(scope, made);
+      const outcomes = await landNewFiles(scope, made);
 
       return outcomes.filter((outcome) => outcome.ok).length;
     },
@@ -48,11 +48,11 @@ const notesOf = (n: number) => Array.from({ length: n }, (_, at) => noteOf(`Loos
 const counted = async (accountId: string, side: "live" | "deleted") => {
   const [row] = await db
     .select({ n: count() })
-    .from(item)
+    .from(file)
     .where(
       and(
-        eq(item.accountId, accountId),
-        side === "live" ? isNull(item.deletedAt) : isNotNull(item.deletedAt),
+        eq(file.accountId, accountId),
+        side === "live" ? isNull(file.deletedAt) : isNotNull(file.deletedAt),
       ),
     );
 
@@ -70,13 +70,13 @@ const headOf = async (accountId: string) => {
 
 dbSuite("a sweep over a scope", () => {
   it(
-    "lands 5,000 items of each verb in one call, naming the ones a rule left as they were",
+    "lands 5,000 files of each verb in one call, naming the ones a rule left as they were",
     { timeout: 60_000 },
     async () => {
       const { accountId, workspace } = await personalWorkspace();
       const url = "https://pages.example/held";
 
-      const link: NewItem = {
+      const link: NewFile = {
         blocks: [],
         fields: stubFields({ parentId: null, savedAt: SAVED_AT, url }),
         id: mintWorkspaceId(Date.now()),
@@ -87,76 +87,76 @@ dbSuite("a sweep over a scope", () => {
       const deleted = { except: [], scope: { kind: "deleted" as const } };
 
       const before = await headOf(accountId);
-      assert.deepStrictEqual(await workspace.items.sweep({ ...all, verb: { kind: "delete" } }), {
-        items: 5000,
+      assert.deepStrictEqual(await workspace.files.sweep({ ...all, verb: { kind: "delete" } }), {
+        files: 5000,
         refused: [],
       });
       assert.strictEqual(await counted(accountId, "deleted"), 5000);
       assert.strictEqual(await headOf(accountId), before + 1);
 
-      const { item: holder } = await workspace.items.saveLink({ url });
+      const { file: holder } = await workspace.files.saveLink({ url });
       assert.deepStrictEqual(
-        await workspace.items.sweep({ ...deleted, verb: { kind: "restore" } }),
+        await workspace.files.sweep({ ...deleted, verb: { kind: "restore" } }),
         {
-          items: 5000,
+          files: 5000,
           refused: [link.id],
         },
       );
       assert.strictEqual(await counted(accountId, "live"), 5000);
 
       assert.deepStrictEqual(
-        await workspace.items.sweep({
+        await workspace.files.sweep({
           ...all,
           verb: { kind: "organize", parent: { path: "Archive" }, pinned: true },
         }),
-        { items: 5000, refused: [] },
+        { files: 5000, refused: [] },
       );
-      const { fields: held } = await workspace.items.row({ id: holder.id });
+      const { fields: held } = await workspace.files.row({ id: holder.id });
       assert.notStrictEqual(held.parentId, null);
       assert.ok(Number.isFinite(held.pinnedAt));
 
-      await workspace.items.sweep({ ...all, verb: { kind: "delete" } });
-      assert.deepStrictEqual(await workspace.items.sweep({ ...deleted, verb: { kind: "purge" } }), {
-        items: 5001,
+      await workspace.files.sweep({ ...all, verb: { kind: "delete" } });
+      assert.deepStrictEqual(await workspace.files.sweep({ ...deleted, verb: { kind: "purge" } }), {
+        files: 5001,
         refused: [],
       });
       assert.strictEqual(await counted(accountId, "deleted"), 0);
 
       const [purged] = await db
         .select({ n: count() })
-        .from(purgedItem)
-        .where(eq(purgedItem.accountId, accountId));
+        .from(purgedFile)
+        .where(eq(purgedFile.accountId, accountId));
 
       assert.strictEqual(purged?.n, 5001);
     },
   );
 
-  it("pins over 1,000 items in the call", { timeout: 60_000 }, async () => {
+  it("pins over 1,000 files in the call", { timeout: 60_000 }, async () => {
     const { accountId, workspace } = await personalWorkspace();
     await seed(accountId, notesOf(1001));
     assert.deepStrictEqual(
-      await workspace.items.sweep({
+      await workspace.files.sweep({
         except: [],
         scope: { kind: "all" },
         verb: { kind: "organize", pinned: true },
       }),
-      { items: 1001, refused: [] },
+      { files: 1001, refused: [] },
     );
 
     const [pinned] = await db
       .select({ n: count() })
-      .from(item)
-      .where(and(eq(item.accountId, accountId), isNotNull(item.pinnedAt)));
+      .from(file)
+      .where(and(eq(file.accountId, accountId), isNotNull(file.pinnedAt)));
 
     assert.strictEqual(pinned?.n, 1001);
   });
 
-  it("organizes only the kinds it is narrowed to, and none of the items left out", async () => {
+  it("organizes only the kinds it is narrowed to, and none of the files left out", async () => {
     const { accountId, workspace } = await personalWorkspace();
     const kept = noteOf("Left out.");
     const swept = noteOf("Swept.");
 
-    const link: NewItem = {
+    const link: NewFile = {
       blocks: [],
       fields: stubFields({
         parentId: null,
@@ -168,17 +168,17 @@ dbSuite("a sweep over a scope", () => {
 
     await seed(accountId, [kept, swept, link]);
     assert.deepStrictEqual(
-      await workspace.items.sweep({
+      await workspace.files.sweep({
         except: [kept.id],
         kinds: ["note"],
         scope: { kind: "all" },
         verb: { kind: "organize", pinned: true },
       }),
-      { items: 1, refused: [] },
+      { files: 1, refused: [] },
     );
-    const sweptRow = await workspace.items.row({ id: swept.id });
-    const keptRow = await workspace.items.row({ id: kept.id });
-    const linkRow = await workspace.items.row({ id: link.id });
+    const sweptRow = await workspace.files.row({ id: swept.id });
+    const keptRow = await workspace.files.row({ id: kept.id });
+    const linkRow = await workspace.files.row({ id: link.id });
 
     assert.notStrictEqual(sweptRow.fields.pinnedAt, null);
     assert.strictEqual(keptRow.fields.pinnedAt, null);
@@ -194,20 +194,20 @@ dbSuite("a sweep over a scope", () => {
     await seed(accountId, [under]);
 
     assert.deepStrictEqual(
-      await workspace.items.sweep({
+      await workspace.files.sweep({
         except: [],
         scope: { kind: "all" },
         verb: { kind: "organize", parent: { id: under.id } },
       }),
-      { items: 3, refused: [] },
+      { files: 3, refused: [] },
     );
-    assert.partialDeepStrictEqual(await workspace.items.row({ id: loose.id }), {
+    assert.partialDeepStrictEqual(await workspace.files.row({ id: loose.id }), {
       fields: { parentId: under.id },
     });
-    assert.partialDeepStrictEqual(await workspace.items.row({ id: top.id }), {
+    assert.partialDeepStrictEqual(await workspace.files.row({ id: top.id }), {
       fields: { parentId: null },
     });
-    assert.partialDeepStrictEqual(await workspace.items.row({ id: under.id }), {
+    assert.partialDeepStrictEqual(await workspace.files.row({ id: under.id }), {
       fields: { parentId: top.id },
     });
   });

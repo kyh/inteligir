@@ -6,7 +6,7 @@ import type { QueryClient } from "@tanstack/query-core";
 
 import type { V1Queries } from "./workspace-cache.ts";
 
-type ItemAnswer = Awaited<ReturnType<V1Client["workspace"]["items"]["get"]>>;
+type FileAnswer = Awaited<ReturnType<V1Client["workspace"]["files"]["get"]>>;
 
 export const HOLDS_ANSWER_MS = 5000;
 
@@ -22,30 +22,30 @@ interface Destination {
 }
 
 export const createNote = async (client: V1Client, note: NoteMade, destination: Destination) => {
-  const { item } = await client.workspace.items.create({
+  const { file } = await client.workspace.files.create({
     ...destination,
     blocks: note.blocks.map((block) => ({ block, section: "note" })),
     savedAt: Date.now(),
     title: note.title,
   });
 
-  return item.id;
+  return file.id;
 };
 
-export const noteStanding = (item: Pick<ItemAnswer, "fields" | "bodyVersion">) => ({
-  deleted: item.fields.deletedAt !== null,
-  version: item.bodyVersion,
+export const noteStanding = (file: Pick<FileAnswer, "fields" | "bodyVersion">) => ({
+  deleted: file.fields.deletedAt !== null,
+  version: file.bodyVersion,
 });
 
-const heldOf = (item: ItemAnswer) =>
+const heldOf = (file: FileAnswer) =>
   ({
-    blocks: item.blocks,
-    ...noteStanding(item),
-    title: item.fields.title,
+    blocks: file.blocks,
+    ...noteStanding(file),
+    title: file.fields.title,
   }) satisfies HeldNote;
 
 export const readNote = async ({ workspace }: V1Queries, queryClient: QueryClient, id: string) => {
-  const options = workspace.items.get.queryOptions({ input: { id } });
+  const options = workspace.files.get.queryOptions({ input: { id } });
 
   try {
     return heldOf(
@@ -73,7 +73,7 @@ export const readNote = async ({ workspace }: V1Queries, queryClient: QueryClien
 
 export const saveNote = async (client: V1Client, save: NoteSave) => {
   try {
-    const saved = await client.workspace.items.saveBody({ ...save, blocks: [...save.blocks] });
+    const saved = await client.workspace.files.saveBody({ ...save, blocks: [...save.blocks] });
 
     return (
       saved.kind === "saved" ? { kind: "saved", version: saved.version } : { kind: saved.kind }

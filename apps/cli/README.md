@@ -10,7 +10,7 @@ pnpm cli tools                                      # what you can run (--json f
 pnpm cli search_workspace --help                      # what a tool takes
 pnpm cli search_workspace --query "garden plans"      # one flag per argument
 pnpm cli create_note --input '{"title":"Plans","markdown":"- soil"}'   # or one JSON object
-pnpm cli read_item --id <id> --field view.markdown  # one value of the answer
+pnpm cli read_file --id <id> --field view.markdown  # one value of the answer
 pnpm cli whoami
 pnpm cli sign-out
 ```

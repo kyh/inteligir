@@ -26,7 +26,7 @@ type Shortcut =
       | "extend-down"
       | "move-first"
       | "move-last"
-      | "open-item"
+      | "open-file"
       | "quick-look"
       | "clear-selection"
       | "select-all"
@@ -34,7 +34,7 @@ type Shortcut =
       | "move-selection"
       | "pin-selection"
     >
-  | Row<"item", "back-to-workspace">
+  | Row<"file", "back-to-workspace">
   | Row<"list", "previous-in-list" | "next-in-list">;
 
 type ShortcutScope = Shortcut["scope"];
@@ -58,14 +58,14 @@ const SHORTCUTS: readonly Shortcut[] = [
   { action: "extend-down", key: "down", scope: "grid", shift: true },
   { action: "move-first", key: "home", scope: "grid" },
   { action: "move-last", key: "end", scope: "grid" },
-  { action: "open-item", key: "enter", scope: "grid" },
+  { action: "open-file", key: "enter", scope: "grid" },
   { action: "quick-look", key: "space", scope: "grid" },
   { action: "clear-selection", key: "escape", scope: "grid" },
   { action: "select-all", key: "a", mod: true, scope: "grid" },
   { action: "delete-selection", key: "backspace", mod: true, scope: "grid" },
   { action: "move-selection", key: "m", scope: "grid" },
   { action: "pin-selection", key: "p", scope: "grid" },
-  { action: "back-to-workspace", key: "escape", scope: "item" },
+  { action: "back-to-workspace", key: "escape", scope: "file" },
   { action: "previous-in-list", key: "[", mod: true, scope: "list" },
   { action: "next-in-list", key: "]", mod: true, scope: "list" },
 ];

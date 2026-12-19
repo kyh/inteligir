@@ -50,15 +50,15 @@ export type BulkMove =
   | { readonly kind: "finish" };
 
 export const chunkedCalls = <T>(
-  items: readonly T[],
+  files: readonly T[],
   size: number,
   run: (chunk: readonly T[]) => Promise<number>,
 ) => {
   const calls: BulkCall[] = [];
   const step = Math.max(1, size);
 
-  for (let start = 0; start < items.length; start += step) {
-    const chunk = items.slice(start, start + step);
+  for (let start = 0; start < files.length; start += step) {
+    const chunk = files.slice(start, start + step);
     calls.push({ run: async () => await run(chunk), size: chunk.length });
   }
 
@@ -110,7 +110,7 @@ type BulkShown =
   | { readonly kind: "loading"; readonly sentence: string; readonly stop: boolean }
   | { readonly kind: "success" | "info" | "error"; readonly sentence: string };
 
-const noneLanded = (total: number, { noun = "item", past }: BulkWords) =>
+const noneLanded = (total: number, { noun = "file", past }: BulkWords) =>
   total === 1
     ? `That ${noun} couldn't be ${past}.`
     : `None of these ${formatCount(total)} ${noun}s could be ${past}.`;

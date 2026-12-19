@@ -182,7 +182,7 @@ dbSuite("a file's read", () => {
     );
   });
 
-  it("is named by the name an item holds it under, the one asked for if an item holds it so, and never by another", async () => {
+  it("is named by the name an file holds it under, the one asked for if an file holds it so, and never by another", async () => {
     const { auth, cookie } = await signedIn("blob-named@example.test");
     const { workspace } = v1Link(auth);
     const pdf = await uploaded(auth, "%PDF-1.7 named", "application/pdf");
@@ -194,7 +194,7 @@ dbSuite("a file's read", () => {
     };
 
     const saved = async (name: string, savedAt: number) =>
-      await workspace.items.createFile({
+      await workspace.files.upload({
         parentId: null,
         id: mintWorkspaceId(savedAt),
         name,

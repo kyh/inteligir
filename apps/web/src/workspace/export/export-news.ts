@@ -16,7 +16,7 @@ const count = z.number().int().nonnegative();
 
 const countsSchema = z.strictObject({
   filesMissing: count,
-  items: count,
+  files: count,
   propertiesLeftOut: count,
 });
 

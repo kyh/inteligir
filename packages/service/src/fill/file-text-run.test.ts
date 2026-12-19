@@ -8,7 +8,7 @@ import { describe, it } from "node:test";
 import { drainJobs } from "../jobs/drain-jobs.ts";
 import { JOB_RUNS } from "../jobs/job-kinds.ts";
 import { mintWorkspaceId } from "../workspace/workspace-ids.ts";
-import { readItemWhole } from "../workspace/workspace-rows.ts";
+import { readFileWhole } from "../workspace/workspace-rows.ts";
 import { personalWorkspace } from "../test-support/workspace.fixture.ts";
 import { keepBlob } from "../blobs/keep-blob.ts";
 import { transcriptParagraphs } from "./image-text.ts";
@@ -69,7 +69,7 @@ const savedFile = async (bytes: Uint8Array, mime: string, name: string) => {
 
   const savedAt = Date.now();
   const id = mintWorkspaceId(savedAt);
-  await workspace.items.createFile({
+  await workspace.files.upload({
     id,
     name,
     parentId: null,
@@ -87,7 +87,7 @@ const drained = async (accountId: string) =>
   await drainJobs({ accountId, budgetMs: 10_000, runs: JOB_RUNS });
 
 const articleOf = async (accountId: string, id: string) => {
-  const whole = await readItemWhole(db, accountId, id);
+  const whole = await readFileWhole(db, accountId, id);
 
   return whole?.blocks.filter(({ section }) => section === "article").length;
 };
@@ -124,7 +124,7 @@ dbSuite("a PDF's text", () => {
     const { accountId, id, workspace } = await savedPdf(PAPER);
     assert.partialDeepStrictEqual(await drained(accountId), { failed: 0, ran: 1 });
 
-    const whole = await readItemWhole(db, accountId, id);
+    const whole = await readFileWhole(db, accountId, id);
     assert.strictEqual(whole?.blocks.filter(({ section }) => section === "article").length, 2);
     assert.partialDeepStrictEqual(
       whole?.blocks.filter(({ section }) => section === "article"),
@@ -147,43 +147,43 @@ dbSuite("a PDF's text", () => {
 
   it("leaves a PDF with no words as it was", async () => {
     const { accountId, id } = await savedPdf(pdfOf([[]]));
-    const before = await readItemWhole(db, accountId, id);
+    const before = await readFileWhole(db, accountId, id);
     assert.partialDeepStrictEqual(await drained(accountId), { failed: 0, ran: 1 });
-    assert.deepStrictEqual(await readItemWhole(db, accountId, id), before);
+    assert.deepStrictEqual(await readFileWhole(db, accountId, id), before);
   });
 
   it("reads a PDF once, never over an article it already has", async () => {
     const { accountId, id, workspace } = await savedPdf(PAPER);
     await drained(accountId);
-    const read = await readItemWhole(db, accountId, id);
-    await workspace.items.organize({ ids: [id], pinned: true });
+    const read = await readFileWhole(db, accountId, id);
+    await workspace.files.organize({ ids: [id], pinned: true });
     assert.partialDeepStrictEqual(await drained(accountId), { ran: 0 });
-    assert.partialDeepStrictEqual(await readItemWhole(db, accountId, id), {
+    assert.partialDeepStrictEqual(await readFileWhole(db, accountId, id), {
       bodyVersion: read?.bodyVersion,
     });
   });
 
   it("reads a PDF deleted before its words landed once it is back, restored alone or in a sweep", async () => {
     const alone = await savedPdf(PAPER);
-    await alone.workspace.items.delete({ ids: [alone.id] });
+    await alone.workspace.files.delete({ ids: [alone.id] });
     assert.partialDeepStrictEqual(await drained(alone.accountId), { failed: 0, ran: 1 });
     assert.strictEqual(await articleOf(alone.accountId, alone.id), 0);
-    await alone.workspace.items.restore({ ids: [alone.id] });
+    await alone.workspace.files.restore({ ids: [alone.id] });
     assert.partialDeepStrictEqual(await drained(alone.accountId), { failed: 0, ran: 1 });
     assert.strictEqual(await articleOf(alone.accountId, alone.id), 2);
 
-    const read = await readItemWhole(db, alone.accountId, alone.id);
-    await alone.workspace.items.delete({ ids: [alone.id] });
-    await alone.workspace.items.restore({ ids: [alone.id] });
+    const read = await readFileWhole(db, alone.accountId, alone.id);
+    await alone.workspace.files.delete({ ids: [alone.id] });
+    await alone.workspace.files.restore({ ids: [alone.id] });
     await drained(alone.accountId);
-    assert.partialDeepStrictEqual(await readItemWhole(db, alone.accountId, alone.id), {
+    assert.partialDeepStrictEqual(await readFileWhole(db, alone.accountId, alone.id), {
       bodyVersion: read?.bodyVersion,
     });
 
     const swept = await savedPdf(PAPER);
-    await swept.workspace.items.delete({ ids: [swept.id] });
+    await swept.workspace.files.delete({ ids: [swept.id] });
     await drained(swept.accountId);
-    await swept.workspace.items.sweep({
+    await swept.workspace.files.sweep({
       except: [],
       scope: { kind: "deleted" },
       verb: { kind: "restore" },
@@ -195,9 +195,9 @@ dbSuite("a PDF's text", () => {
   it("reads a PDF's text again on asking, over the article as it was edited", async () => {
     const { accountId, id, workspace } = await savedPdf(PAPER);
     await drained(accountId);
-    const read = await readItemWhole(db, accountId, id);
+    const read = await readFileWhole(db, accountId, id);
 
-    await workspace.items.saveBody({
+    await workspace.files.saveBody({
       baseVersion: read?.bodyVersion ?? 0,
       blocks: [
         {
@@ -208,10 +208,10 @@ dbSuite("a PDF's text", () => {
       id,
     });
 
-    await workspace.items.refresh({ id });
+    await workspace.files.refresh({ id });
     assert.partialDeepStrictEqual(await drained(accountId), { failed: 0, ran: 1 });
 
-    const again = await readItemWhole(db, accountId, id);
+    const again = await readFileWhole(db, accountId, id);
     assert.strictEqual(again?.blocks.filter(({ section }) => section === "article").length, 2);
     assert.partialDeepStrictEqual(
       again?.blocks.filter(({ section }) => section === "article"),
@@ -224,10 +224,10 @@ dbSuite("a PDF's text", () => {
 
   it("reads no picture's words without a model to read them, and leaves it as it was", async () => {
     const { accountId, id } = await savedFile(PNG, "image/png", "screenshot.png");
-    const before = await readItemWhole(db, accountId, id);
+    const before = await readFileWhole(db, accountId, id);
 
-    assert.strictEqual(before?.item.fields.kind, "image");
+    assert.strictEqual(before?.file.fields.kind, "image");
     assert.partialDeepStrictEqual(await drained(accountId), { failed: 0, ran: 1 });
-    assert.deepStrictEqual(await readItemWhole(db, accountId, id), before);
+    assert.deepStrictEqual(await readFileWhole(db, accountId, id), before);
   });
 });

@@ -1,7 +1,7 @@
 import { ElementApi, RangeApi, createSlateEditor, normalizeNodeId } from "platejs";
 import type { Descendant } from "platejs";
 
-import type { BodyBlock } from "@repo/contract/workspace/derive-item";
+import type { BodyBlock } from "@repo/contract/workspace/derive-file";
 import type { WorkspaceSection } from "@repo/contract/workspace/workspace-nodes";
 
 import { BASE_KIT } from "@repo/editor/headless/kits/base-kit";

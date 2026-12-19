@@ -8,7 +8,7 @@ import type { McpToolMeta } from "@orpc/mcp";
 import { walkProcedureContractsSync } from "@orpc/server";
 import type { AnyProcedure } from "@orpc/server";
 
-const { agent, guide, items, organize, routines, search, views } = workspaceContract;
+const { agent, guide, files, organize, routines, search, views } = workspaceContract;
 
 const HINTS = {
   read: { openWorldHint: false, readOnlyHint: true },
@@ -60,108 +60,108 @@ export const workspaceTools = {
     tagTool(
       "read_guide",
       "Read the writing guide",
-      "Answers how this workspace's notes are written, as markdown: the exact spelling of each block beyond plain markdown (links between items, dates, formulas, callouts, tabs, toggles, columns, charts, canvases and HTML), how an item's text reads, and how items are saved and filed. A block spelled wrong is kept as literal text with no error, so read this before create_note or edit_item writes one.",
+      "Answers how this workspace's notes are written, as markdown: the exact spelling of each block beyond plain markdown (links between files, dates, formulas, callouts, tabs, toggles, columns, charts, canvases and HTML), how an file's text reads, and how files are saved and filed. A block spelled wrong is kept as literal text with no error, so read this before create_note or edit_file writes one.",
     ),
   ),
-  items: {
-    ...items,
-    createFolder: items.createFolder.meta(
+  files: {
+    ...files,
+    createFolder: files.createFolder.meta(
       tagTool(
         "create_folder",
         "Create a folder or list",
-        "Creates an empty folder, or a list whose notes are grouped by a select property, titled and filed under a parent folder or at the top. A note or save goes into it with organize_items.",
+        "Creates an empty folder, or a list whose notes are grouped by a select property, titled and filed under a parent folder or at the top. A note or save goes into it with organize_files.",
       ),
     ),
-    createNote: items.createNote.meta(
+    createNote: files.createNote.meta(
       tagTool(
         "create_note",
         "Create a note",
-        "Creates a note from markdown, optionally titled and filed under a parent: a folder, list or note by its id, or a folder path made when new. A link to another item is written [Title](mention:id), or [[Title]] for the one item so titled.",
+        "Creates a note from markdown, optionally titled and filed under a parent: a folder, list or note by its id, or a folder path made when new. A link to another file is written [Title](mention:id), or [[Title]] for the one file so titled.",
       ),
     ),
-    delete: items.delete.meta(
+    delete: files.delete.meta(
       tagTool(
-        "delete_items",
-        "Move items to Deleted",
-        "Moves items to Deleted, where the person can restore them. The answer names the ids that matched nothing.",
+        "delete_files",
+        "Move files to Deleted",
+        "Moves files to Deleted, where the person can restore them. The answer names the ids that matched nothing.",
       ),
     ),
-    purge: items.purge.meta(
+    purge: files.purge.meta(
       tagTool(
-        "purge_items",
-        "Delete items forever",
-        "Deletes items in Deleted forever, with their files: they leave Deleted and stop counting toward storage. Undo this turn brings them back to Deleted for seven days; after that they are gone. Purge only what the person asked to delete forever, such as emptying Deleted.",
+        "purge_files",
+        "Delete files forever",
+        "Deletes files in Deleted forever, with their files: they leave Deleted and stop counting toward storage. Undo this turn brings them back to Deleted for seven days; after that they are gone. Purge only what the person asked to delete forever, such as emptying Deleted.",
       ),
     ),
-    refresh: items.refresh.meta(
+    refresh: files.refresh.meta(
       tagTool(
-        "refresh_item",
-        "Read an item again",
+        "refresh_file",
+        "Read an file again",
         "Reads a saved page again from the web, or a picture's, PDF's or recording's text again, in the background, replacing what was read before. The person's own note on it stays.",
       ),
     ),
-    related: items.related.meta(
+    related: files.related.meta(
       tagTool(
         "find_related",
-        "Find related items",
-        "Finds the items closest in meaning to one item, closest first, by what they say rather than by shared words.",
+        "Find related files",
+        "Finds the files closest in meaning to one file, closest first, by what they say rather than by shared words.",
       ),
     ),
-    restore: items.restore.meta(
+    restore: files.restore.meta(
       tagTool(
-        "restore_items",
-        "Restore items",
-        "Brings items back from Deleted to where they were. A saved link whose address a live item now holds stays in Deleted, answered under addressHeld.",
+        "restore_files",
+        "Restore files",
+        "Brings files back from Deleted to where they were. A saved link whose address a live file now holds stays in Deleted, answered under addressHeld.",
       ),
     ),
-    saveLinks: items.saveLinks.meta(
+    saveLinks: files.saveLinks.meta(
       tagTool(
         "save_links",
         "Save many links",
         "Saves up to 100 web addresses in one write, each optionally titled, filed, with a note and the date it was first saved: the way to bring in bookmarks or a list of links exported from elsewhere. Pages are read in the background; an address already held is answered unchanged.",
       ),
     ),
-    setList: items.setList.meta(
+    setList: files.setList.meta(
       tagTool(
         "set_list",
         "Set a list's properties",
-        "Sets a list's properties (text, url or select with its options) and the select it groups its notes by, replacing its settings; renames move the values its items hold. Set an item's values with organize_items.",
+        "Sets a list's properties (text, url or select with its options) and the select it groups its notes by, replacing its settings; renames move the values its files hold. Set an file's values with organize_files.",
       ),
     ),
-    edit: items.edit.meta(
+    edit: files.edit.meta(
       tagTool(
-        "edit_item",
-        "Edit an item",
-        "Changes an item's note by exact passages of its markdown, as read_item returned it. Each old text must stand exactly once in the note as it is now, and an empty old text adds its new text after the note; other passages, and anything written there meanwhile, are left as they are. A saved page's article is the page as it was read, and no edit changes it. New text links another item as [Title](mention:id), or [[Title]] for the one item so titled.",
+        "edit_file",
+        "Edit an file",
+        "Changes an file's note by exact passages of its markdown, as read_file returned it. Each old text must stand exactly once in the note as it is now, and an empty old text adds its new text after the note; other passages, and anything written there meanwhile, are left as they are. A saved page's article is the page as it was read, and no edit changes it. New text links another file as [Title](mention:id), or [[Title]] for the one file so titled.",
       ),
     ),
-    list: items.list.meta(
+    list: files.list.meta(
       tagTool(
-        "list_items",
-        "List items",
-        "Lists items by folder, kind, pin, site or saved date, or those in Deleted, newest saved first unless sorted otherwise, 50 at most per page, with a cursor for the next.",
+        "list_files",
+        "List files",
+        "Lists files by folder, kind, pin, site or saved date, or those in Deleted, newest saved first unless sorted otherwise, 50 at most per page, with a cursor for the next.",
       ),
     ),
-    organize: items.organize.meta(
+    organize: files.organize.meta(
       tagTool(
-        "organize_items",
-        "Organize items",
-        "Files under a parent (a folder, list or note by its id, or a folder path made when new), pins or unpins, sets list properties such as a status, and renames, for one or more items in one write.",
+        "organize_files",
+        "Organize files",
+        "Files under a parent (a folder, list or note by its id, or a folder path made when new), pins or unpins, sets list properties such as a status, and renames, for one or more files in one write.",
       ),
     ),
-    read: items.read.meta(
+    read: files.read.meta(
       tagTool(
-        "read_item",
-        "Read an item",
-        "Reads an item: its fields, a page of its text as markdown from a block position, and the items it links to and from. Links to other items are written [Title](mention:id).",
+        "read_file",
+        "Read an file",
+        "Reads an file: its fields, a page of its text as markdown from a block position, and the files it links to and from. Links to other files are written [Title](mention:id).",
         { "anthropic/maxResultSizeChars": 100_000 },
       ),
     ),
-    saveLink: items.saveLink.meta(
+    saveLink: files.saveLink.meta(
       tagTool(
         "save_link",
         "Save a link",
-        "Saves a web address as an item, optionally titled, filed and with a note; the page is read in the background. A link the workspace already holds answers that item unchanged; file it with organize_items.",
+        "Saves a web address as an file, optionally titled, filed and with a note; the page is read in the background. A link the workspace already holds answers that file unchanged; file it with organize_files.",
       ),
     ),
   },
@@ -171,7 +171,7 @@ export const workspaceTools = {
       tagTool(
         "list_folders",
         "List folders",
-        "Lists the folders and lists as a tree, each with how many items it holds, and the saved views.",
+        "Lists the folders and lists as a tree, each with how many files it holds, and the saved views.",
       ),
     ),
   },
@@ -213,7 +213,7 @@ export const workspaceTools = {
       tagTool(
         "delete_view",
         "Delete a saved view",
-        "Deletes a saved view. The items it showed stay as they are.",
+        "Deletes a saved view. The files it showed stay as they are.",
       ),
     ),
     save: views.save.meta(
@@ -228,7 +228,7 @@ export const workspaceTools = {
     tagTool(
       "search_workspace",
       "Search the workspace",
-      "Searches item titles, notes and saved articles, with optional kind, folder, site and saved-date filters, best matches first, with a cursor for the next page.",
+      "Searches file titles, notes and saved articles, with optional kind, folder, site and saved-date filters, best matches first, with a cursor for the next page.",
     ),
   ),
 };

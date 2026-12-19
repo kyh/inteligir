@@ -1,11 +1,11 @@
 import type { WorkspaceScope } from "@repo/contract/workspace-scope";
-import type { ItemKind } from "@repo/contract/items/item-kind";
+import type { FileKind } from "@repo/contract/files/file-kind";
 
 const LISTING_PAGE = 100;
 
 export interface WorkspaceFilter {
   readonly scope: WorkspaceScope;
-  readonly kinds: ReadonlySet<ItemKind>;
+  readonly kinds: ReadonlySet<FileKind>;
   readonly words: string;
 }
 

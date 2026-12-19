@@ -5,7 +5,7 @@ import type { ExportAsk, ExportNews } from "./export-news.ts";
 import { createExportStore, EXPORT_BROKE, exportFileName, exportUnloadAsks } from "./export-run.ts";
 import type { ExportRun, ExportTarget, ExportThread, ThreadEars } from "./export-run.ts";
 
-const COUNTS = { filesMissing: 0, items: 2, propertiesLeftOut: 0 };
+const COUNTS = { filesMissing: 0, files: 2, propertiesLeftOut: 0 };
 
 const TARGET: ExportTarget = {
   ask: { kind: "download" },

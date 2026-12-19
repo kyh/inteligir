@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { paragraph } from "@repo/contract/test-support/workspace-items.test-utils";
+import { paragraph } from "@repo/contract/test-support/workspace-files.test-utils";
 import { agentPreference } from "@repo/db/agent-schema";
 import { db } from "@repo/db/drizzle-client";
 import { dbSuite } from "@repo/db/test-database";
@@ -10,7 +10,7 @@ import { it } from "node:test";
 import { drainJobs } from "../jobs/drain-jobs.ts";
 import { JOB_RUNS, leasedRun } from "../jobs/job-kinds.ts";
 import { mintWorkspaceId } from "../workspace/workspace-ids.ts";
-import { readItem } from "../workspace/workspace-rows.ts";
+import { readFile } from "../workspace/workspace-rows.ts";
 import { sealTurnSet } from "../workspace/turn-sets.ts";
 import { createFolder, workspaceAs, personalWorkspace } from "../test-support/workspace.fixture.ts";
 import { autoFileRun, suggestFiling } from "./auto-file-run.ts";
@@ -69,7 +69,7 @@ dbSuite("filing a saved page", () => {
   it("files it in a folder the workspace has and sums it up", async () => {
     const { accountId, workspace, recipes } = await kitchen();
 
-    const { item } = await workspace.items.save(
+    const { file } = await workspace.files.save(
       pageSave("https://example.com/miso", "Whisk miso into hot dashi and add tofu."),
     );
 
@@ -94,7 +94,7 @@ dbSuite("filing a saved page", () => {
       ],
     );
     assert.ok((asked.at(-1)?.text ?? "").includes("Whisk miso into hot dashi"));
-    assert.partialDeepStrictEqual(await readItem(db, accountId, item.id), {
+    assert.partialDeepStrictEqual(await readFile(db, accountId, file.id), {
       fields: {
         description: "A quick miso soup. Dashi, miso and tofu.",
         parentId: recipes,
@@ -105,17 +105,17 @@ dbSuite("filing a saved page", () => {
   it("keeps where the person filed it meanwhile, and a folder nobody made leaves it in no folder", async () => {
     const { accountId, workspace } = await kitchen();
     const reading = await createFolder(workspace, "Later");
-    const filed = await workspace.items.save(pageSave("https://example.com/filed", "Soup."));
-    const loose = await workspace.items.save(pageSave("https://example.com/loose", "Soup."));
-    await workspace.items.organize({ ids: [filed.item.id], parent: { id: reading } });
+    const filed = await workspace.files.save(pageSave("https://example.com/filed", "Soup."));
+    const loose = await workspace.files.save(pageSave("https://example.com/loose", "Soup."));
+    await workspace.files.organize({ ids: [filed.file.id], parent: { id: reading } });
 
     const { filer: answered } = filer({ folder: "Soups", summary: "Soup." });
     await drainedWith(accountId, autoFileRun(answered));
 
-    assert.partialDeepStrictEqual(await readItem(db, accountId, filed.item.id), {
+    assert.partialDeepStrictEqual(await readFile(db, accountId, filed.file.id), {
       fields: { parentId: reading },
     });
-    assert.partialDeepStrictEqual(await readItem(db, accountId, loose.item.id), {
+    assert.partialDeepStrictEqual(await readFile(db, accountId, loose.file.id), {
       fields: { description: "Soup.", parentId: null },
     });
   });
@@ -124,19 +124,19 @@ dbSuite("filing a saved page", () => {
     const { accountId, workspace, recipes } = await kitchen();
     const threadId = randomUUID();
     const turn = workspaceAs({ accountId, actor: { kind: "agent", threadId, turn: 1 } });
-    const { item } = await turn.items.save(pageSave("https://example.com/agent", "Soup."));
+    const { file } = await turn.files.save(pageSave("https://example.com/agent", "Soup."));
     await sealTurnSet(db, accountId, { threadId, turn: 1 }, Date.now());
     const { filer: answered } = filer({ folder: "Recipes", summary: "Soup." });
     await drainedWith(accountId, autoFileRun(answered));
-    assert.partialDeepStrictEqual(await readItem(db, accountId, item.id), {
+    assert.partialDeepStrictEqual(await readFile(db, accountId, file.id), {
       fields: { description: "Soup.", parentId: recipes },
     });
 
     assert.partialDeepStrictEqual(await workspace.agent.undo({ threadId, turn: 1 }), {
       kept: [],
-      reverted: [item.id],
+      reverted: [file.id],
     });
-    const undone = await readItem(db, accountId, item.id);
+    const undone = await readFile(db, accountId, file.id);
     assert.notStrictEqual(undone?.fields.deletedAt ?? null, null);
   });
 
@@ -183,13 +183,13 @@ dbSuite("filing a saved page", () => {
   it("asks nothing of an account whose agent is off", async () => {
     const { accountId, workspace } = await kitchen();
     await db.insert(agentPreference).values({ accountId, enabled: false });
-    const { item } = await workspace.items.save(pageSave("https://example.com/off", "Soup."));
+    const { file } = await workspace.files.save(pageSave("https://example.com/off", "Soup."));
     const { asked, filer: answered } = filer({ folder: "Recipes", summary: "Soup." });
 
     await drainedWith(accountId, autoFileRun(answered));
 
     assert.deepStrictEqual(asked, []);
-    assert.partialDeepStrictEqual(await readItem(db, accountId, item.id), {
+    assert.partialDeepStrictEqual(await readFile(db, accountId, file.id), {
       fields: { description: null, parentId: null },
     });
   });

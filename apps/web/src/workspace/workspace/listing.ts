@@ -1,6 +1,6 @@
 import type { ListingView } from "@repo/client/listing-view";
 import type { WorkspaceScope } from "@repo/contract/workspace-scope";
-import type { ItemKind } from "@repo/contract/items/item-kind";
+import type { FileKind } from "@repo/contract/files/file-kind";
 import { isFiltered } from "@repo/contract/workspace/listing-filter";
 import type { ListingFilter } from "@repo/contract/workspace/listing-filter";
 
@@ -11,7 +11,7 @@ import type { WorkspaceSort } from "../prefs.ts";
 
 export interface WorkspaceFilter {
   readonly scope: WorkspaceScope;
-  readonly kind: ItemKind | null;
+  readonly kind: FileKind | null;
   readonly sort: WorkspaceSort;
   readonly words: string | null;
   readonly filter: ListingFilter;

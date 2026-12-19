@@ -1,10 +1,10 @@
-import { urlKey } from "@repo/contract/items/item-url";
+import { urlKey } from "@repo/contract/files/file-url";
 import type { ParentTarget } from "@repo/contract/workspace/cell-rules";
-import { pageFields, stubFields } from "@repo/contract/workspace/item-makes";
-import { takesRead, withPage } from "@repo/contract/workspace/item-reading";
-import type { ReadPage } from "@repo/contract/workspace/item-reading";
+import { pageFields, stubFields } from "@repo/contract/workspace/file-makes";
+import { takesRead, withPage } from "@repo/contract/workspace/file-reading";
+import type { ReadPage } from "@repo/contract/workspace/file-reading";
 import type { WorkspaceBlock } from "@repo/contract/workspace/workspace-nodes";
-import { liveItemRowSchema } from "@repo/contract/workspace/workspace-wire";
+import { liveFileRowSchema } from "@repo/contract/workspace/workspace-wire";
 import { z } from "zod";
 
 import { withArticle } from "./article-body.ts";
@@ -13,24 +13,24 @@ import { parentOfTarget } from "./workspace-parents.ts";
 import { refuse } from "./workspace-refusal.ts";
 import type { WorkspaceRefusal } from "./workspace-refusal.ts";
 import { mintWorkspaceId } from "./workspace-ids.ts";
-import { landNew, noteOf } from "./workspace-items.ts";
-import { landItem } from "./workspace-landing.ts";
-import type { LiveItemRow } from "./workspace-landing.ts";
-import { liveItemAt, readBodyFacts, readItemWhole } from "./workspace-rows.ts";
+import { landNew, noteOf } from "./workspace-files.ts";
+import { landFile } from "./workspace-landing.ts";
+import type { LiveFileRow } from "./workspace-landing.ts";
+import { liveFileAt, readBodyFacts, readFileWhole } from "./workspace-rows.ts";
 import type { WriteScope } from "./workspace-store.ts";
 import { liveRowOf } from "./workspace-writes.ts";
 
-export const savedSchema = z.object({ created: z.boolean(), item: liveItemRowSchema });
+export const savedSchema = z.object({ created: z.boolean(), file: liveFileRowSchema });
 
-interface SavedItem {
+interface SavedFile {
   readonly created: boolean;
-  readonly item: LiveItemRow;
+  readonly file: LiveFileRow;
 }
 
-const heldItem = async (scope: WriteScope, url: string) => {
+const heldFile = async (scope: WriteScope, url: string) => {
   const key = urlKey(url);
 
-  return key === null ? null : await liveItemAt(scope.tx, scope.accountId, key);
+  return key === null ? null : await liveFileAt(scope.tx, scope.accountId, key);
 };
 
 interface SavePageInput extends ReadPage {
@@ -43,7 +43,7 @@ interface SavePageInput extends ReadPage {
 }
 
 export const savePage = async (scope: WriteScope, input: SavePageInput) => {
-  const held = await heldItem(scope, input.url);
+  const held = await heldFile(scope, input.url);
 
   if (held === null) {
     const note = await noteOf(scope, input.note);
@@ -56,29 +56,29 @@ export const savePage = async (scope: WriteScope, input: SavePageInput) => {
 
     await askAutoFile(scope, made.id);
 
-    return { created: true, item: made } satisfies SavedItem;
+    return { created: true, file: made } satisfies SavedFile;
   }
 
   const facts = await readBodyFacts(scope.tx, scope.accountId, held.id);
 
   const whole =
     facts !== null && takesRead(held.fields.reading, facts.digest.article, input)
-      ? await readItemWhole(scope.tx, scope.accountId, held.id)
+      ? await readFileWhole(scope.tx, scope.accountId, held.id)
       : null;
 
   if (whole === null) {
-    return { created: false, item: liveRowOf(held) } satisfies SavedItem;
+    return { created: false, file: liveRowOf(held) } satisfies SavedFile;
   }
 
   return {
     created: false,
-    item: await landItem(scope, {
-      before: whole.item,
+    file: await landFile(scope, {
+      before: whole.file,
       body: withArticle(whole.blocks, input.article),
-      fields: withPage(whole.item.fields, input, scope.now),
-      itemId: held.id,
+      fields: withPage(whole.file.fields, input, scope.now),
+      fileId: held.id,
     }),
-  } satisfies SavedItem;
+  } satisfies SavedFile;
 };
 
 interface SaveLinkInput {
@@ -91,10 +91,10 @@ interface SaveLinkInput {
 }
 
 export const saveLink = async (scope: WriteScope, input: SaveLinkInput) => {
-  const held = await heldItem(scope, input.url);
+  const held = await heldFile(scope, input.url);
 
   if (held !== null) {
-    return { created: false, item: liveRowOf(held) } satisfies SavedItem;
+    return { created: false, file: liveRowOf(held) } satisfies SavedFile;
   }
 
   const id = input.id ?? mintWorkspaceId(scope.now);
@@ -113,7 +113,7 @@ export const saveLink = async (scope: WriteScope, input: SaveLinkInput) => {
 
   await askAutoFile(scope, stub.id);
 
-  return { created: true, item: stub } satisfies SavedItem;
+  return { created: true, file: stub } satisfies SavedFile;
 };
 
 export const savedLinksSchema = z.object({
@@ -135,7 +135,7 @@ export const saveLinks = async (scope: WriteScope, links: readonly SaveLinkInput
     const landed = await scope.attempt(async (part) => await saveLink(part, link));
 
     if (landed.ok) {
-      saved.push({ created: landed.value.created, id: landed.value.item.id, url: link.url });
+      saved.push({ created: landed.value.created, id: landed.value.file.id, url: link.url });
     } else if (landed.refusal.kind === "quota") {
       refuse(landed.refusal);
     } else {

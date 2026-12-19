@@ -25,7 +25,7 @@ export const openNoteEdits = (
 
     const event = parsed.data;
 
-    if (event.type === "agent.tool_use" && event.name === "edit_item") {
+    if (event.type === "agent.tool_use" && event.name === "edit_file") {
       const input = editInputSchema.safeParse(event.input);
 
       if (input.success) {
@@ -43,7 +43,7 @@ export const openNoteEdits = (
 
 export interface NoteEditMove {
   readonly callId: string;
-  readonly itemId: string;
+  readonly fileId: string;
   readonly phase: "started" | "finished";
 }
 
@@ -63,20 +63,20 @@ export const followNoteEdits = (
   const expiries = new Map<string, ReturnType<typeof setTimeout>>();
   const expired = new Set<string>();
 
-  const finish = (callId: string, itemId: string) => {
+  const finish = (callId: string, fileId: string) => {
     clearTimeout(expiries.get(callId));
     expiries.delete(callId);
-    listener({ callId, itemId, phase: "finished" });
+    listener({ callId, fileId, phase: "finished" });
   };
 
   const moved = (before: ReadonlyMap<string, string>, open: ReadonlyMap<string, string>) => {
-    for (const [callId, itemId] of before) {
+    for (const [callId, fileId] of before) {
       if (!open.has(callId) && !expired.delete(callId)) {
-        finish(callId, itemId);
+        finish(callId, fileId);
       }
     }
 
-    for (const [callId, itemId] of open) {
+    for (const [callId, fileId] of open) {
       if (before.has(callId) || expired.has(callId)) {
         continue;
       }
@@ -85,10 +85,10 @@ export const followNoteEdits = (
         callId,
         setTimeout(() => {
           expired.add(callId);
-          finish(callId, itemId);
+          finish(callId, fileId);
         }, holdMs),
       );
-      listener({ callId, itemId, phase: "started" });
+      listener({ callId, fileId, phase: "started" });
     }
   };
 

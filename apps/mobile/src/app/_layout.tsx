@@ -70,7 +70,7 @@ const Root = () => {
             >
               <Stack.Protected guard={workspace !== null}>
                 <Stack.Screen name="index" />
-                <Stack.Screen name="item/[id]" />
+                <Stack.Screen name="file/[id]" />
                 <Stack.Screen name="view/[id]" />
                 <Stack.Screen name="agent/index" options={{ title: "Conversations" }} />
                 <Stack.Screen name="agent/[thread]" />

@@ -13,6 +13,6 @@ export const workspaceRouter = {
     ...agentWriteRows,
   },
   imports: { ...workspaceReadRows.imports, ...workspaceWriteRows.imports },
-  items: { ...workspaceReadRows.items, ...workspaceWriteRows.items },
+  files: { ...workspaceReadRows.files, ...workspaceWriteRows.files },
   routines: routineRows,
 };

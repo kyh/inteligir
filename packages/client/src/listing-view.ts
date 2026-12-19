@@ -1,11 +1,11 @@
-import type { ItemKind } from "@repo/contract/items/item-kind";
-import type { listedItemSchema } from "@repo/contract/workspace/workspace-wire";
+import type { FileKind } from "@repo/contract/files/file-kind";
+import type { listedFileSchema } from "@repo/contract/workspace/workspace-wire";
 import type { z } from "zod";
 
-export interface ListingView<R extends { readonly id: string } = z.infer<typeof listedItemSchema>> {
-  readonly items: readonly R[];
+export interface ListingView<R extends { readonly id: string } = z.infer<typeof listedFileSchema>> {
+  readonly files: readonly R[];
   readonly total: number;
-  readonly kindCounts: Readonly<Record<ItemKind, number>>;
+  readonly kindCounts: Readonly<Record<FileKind, number>>;
 }
 
 export const listingView = <R extends { readonly id: string }>(
@@ -19,8 +19,8 @@ export const listingView = <R extends { readonly id: string }>(
 
   const seen = new Set<string>();
 
-  const items = pages.flatMap((page) =>
-    page.items.filter((row) => {
+  const files = pages.flatMap((page) =>
+    page.files.filter((row) => {
       if (seen.has(row.id)) {
         return false;
       }
@@ -31,7 +31,7 @@ export const listingView = <R extends { readonly id: string }>(
     }),
   );
 
-  return { items, kindCounts: last.kindCounts, total: last.total } satisfies
+  return { files, kindCounts: last.kindCounts, total: last.total } satisfies
     | ListingView<R>
     | undefined;
 };

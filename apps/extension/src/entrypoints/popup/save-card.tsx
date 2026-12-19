@@ -1,5 +1,5 @@
 import { folderPaths } from "@repo/client/folder-paths";
-import { urlHost } from "@repo/contract/items/item-url";
+import { urlHost } from "@repo/contract/files/file-url";
 import { Button } from "@repo/ui/components/button";
 import { ComboboxSelect } from "@repo/ui/components/combobox";
 import { Spinner } from "@repo/ui/components/spinner";

@@ -1,11 +1,11 @@
-import type { WorkspaceItemFields } from "@repo/contract/workspace/workspace-item";
+import type { WorkspaceFileFields } from "@repo/contract/workspace/workspace-file";
 
 const PENDING_LINE = "Waiting to be read";
 
 const FAILED_LINE = "Page not read";
 
 export const cardCaption = (row: {
-  readonly fields: Pick<WorkspaceItemFields, "reading" | "savedAt" | "site">;
+  readonly fields: Pick<WorkspaceFileFields, "reading" | "savedAt" | "site">;
 }) => {
   const { state } = row.fields.reading;
 

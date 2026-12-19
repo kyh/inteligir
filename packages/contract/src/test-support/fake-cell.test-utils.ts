@@ -9,11 +9,11 @@ import { viewsWith, viewsWithout } from "../workspace/saved-views.ts";
 import type { SavedView } from "../workspace/saved-views.ts";
 import { deferred } from "../deferred.ts";
 import type { AgentEvent } from "../workspace/agent-events.ts";
-import type { bodyWriteSchema, listedItemSchema } from "../workspace/workspace-wire.ts";
+import type { bodyWriteSchema, listedFileSchema } from "../workspace/workspace-wire.ts";
 import {
   BODY_MAX_BYTES,
   bodyBytes,
-  liveItemRowSchema,
+  liveFileRowSchema,
   threadEventRowSchema,
 } from "../workspace/workspace-wire.ts";
 import { organizedSchema } from "../rpc/workspace-contract.ts";
@@ -33,55 +33,55 @@ import {
   isContainerKind,
   kindHolds,
   UNKNOWN_FILE_TYPE,
-} from "../items/item-kind.ts";
-import type { ItemKind } from "../items/item-kind.ts";
-import { urlKey } from "../items/item-url.ts";
+} from "../files/file-kind.ts";
+import type { FileKind } from "../files/file-kind.ts";
+import { urlKey } from "../files/file-url.ts";
 import { canonicalJson, sameJson } from "../workspace/canonical-json.ts";
 import { NEW_LIST, renamedProperties } from "../workspace/list-settings.ts";
-import { itemFilesOf, lineOf, organized, parentRefusal } from "../workspace/cell-rules.ts";
+import { fileBlobsOf, lineOf, organized, parentRefusal } from "../workspace/cell-rules.ts";
 import type { OrganizeInput, ParentReader, ParentTarget } from "../workspace/cell-rules.ts";
 import { applyPropertyOps } from "../workspace/field-ops.ts";
-import { takesRead, withPage, withReading } from "../workspace/item-reading.ts";
-import type { ReadPage } from "../workspace/item-reading.ts";
+import { takesRead, withPage, withReading } from "../workspace/file-reading.ts";
+import type { ReadPage } from "../workspace/file-reading.ts";
 import type { PropertyOp } from "../workspace/field-ops.ts";
 import { compareText } from "../workspace/order-key.ts";
-import { deriveBody, deriveItem, sameBody } from "../workspace/derive-item.ts";
-import type { BodyBlock } from "../workspace/derive-item.ts";
+import { deriveBody, deriveFile, sameBody } from "../workspace/derive-file.ts";
+import type { BodyBlock } from "../workspace/derive-file.ts";
 import { fileSha } from "../workspace/file-sha.ts";
 import {
-  blankItemFields,
+  blankFileFields,
   fileFields,
   noteFields,
   pageFields,
   stubFields,
-} from "../workspace/item-makes.ts";
+} from "../workspace/file-makes.ts";
 import {
   answerCard,
-  itemListing,
-  itemSummary,
+  fileListing,
+  fileSummary,
   WorkspaceIndex,
-  listedItem,
+  listedFile,
   listingPageOf,
   sweptIds,
 } from "../workspace/workspace-index.ts";
-import type { ItemListing, SearchHits } from "../workspace/workspace-index.ts";
-import { workspaceItemFieldsSchema } from "../workspace/workspace-item.ts";
-import type { WorkspaceItemFields } from "../workspace/workspace-item.ts";
+import type { FileListing, SearchHits } from "../workspace/workspace-index.ts";
+import { workspaceFileFieldsSchema } from "../workspace/workspace-file.ts";
+import type { WorkspaceFileFields } from "../workspace/workspace-file.ts";
 import { uuidV7 } from "../workspace/uuid-v7.ts";
 import { mulberry32 } from "./seeded-random.test-utils.ts";
 import { z } from "zod";
 
 import type { V1Transport } from "../rpc/call-outcome.ts";
 
-type LiveRow = z.infer<typeof liveItemRowSchema>;
+type LiveRow = z.infer<typeof liveFileRowSchema>;
 
-type ListedItem = z.infer<typeof listedItemSchema>;
+type ListedFile = z.infer<typeof listedFileSchema>;
 
 type ThreadEventRow = z.infer<typeof threadEventRowSchema>;
 
 type OpenRow = LiveRow & { readonly bodyVersion: number };
 
-type HeldItem = OpenRow & { readonly blocks: BodyBlock[] };
+type HeldFile = OpenRow & { readonly blocks: BodyBlock[] };
 
 const HEAD_POLL_MS = 1000;
 
@@ -89,8 +89,8 @@ type Changes = Awaited<ReturnType<V1Client["workspace"]["changes"]>>;
 
 type BodyWrite = z.infer<typeof bodyWriteSchema>;
 
-interface CellItem {
-  readonly fields: WorkspaceItemFields;
+interface CellFile {
+  readonly fields: WorkspaceFileFields;
   readonly blocks: readonly BodyBlock[];
   readonly bodyVersion: number;
   readonly seq: number;
@@ -108,13 +108,13 @@ export interface FakeDevice {
 export interface FakeCell {
   readonly device: (name: string) => FakeDevice;
   readonly seed: {
-    readonly item: (fields?: Partial<WorkspaceItemFields>, blocks?: readonly BodyBlock[]) => string;
+    readonly file: (fields?: Partial<WorkspaceFileFields>, blocks?: readonly BodyBlock[]) => string;
     readonly folder: (name: string) => string;
   };
-  readonly listed: (id: string) => ListedItem;
-  readonly held: (id: string) => HeldItem;
-  readonly item: (id: string) => CellItem | null;
-  readonly items: () => ReadonlyMap<string, CellItem>;
+  readonly listed: (id: string) => ListedFile;
+  readonly held: (id: string) => HeldFile;
+  readonly file: (id: string) => CellFile | null;
+  readonly files: () => ReadonlyMap<string, CellFile>;
   readonly calls: string[];
   readonly uploads: string[];
   readonly signOut: () => void;
@@ -136,14 +136,14 @@ const noteBlocks = (id: string, note: string | undefined) => {
   ) satisfies BodyBlock[];
 };
 
-const derivedOf = (item: CellItem) => {
-  const body = deriveBody(item.blocks);
+const derivedOf = (file: CellFile) => {
+  const body = deriveBody(file.blocks);
 
-  return { ...deriveItem(item.fields, body.digest), text: body.text };
+  return { ...deriveFile(file.fields, body.digest), text: body.text };
 };
 
-const filesOf = (fields: WorkspaceItemFields, blocks: readonly BodyBlock[]) =>
-  itemFilesOf(fields, deriveBody(blocks).digest.files);
+const filesOf = (fields: WorkspaceFileFields, blocks: readonly BodyBlock[]) =>
+  fileBlobsOf(fields, deriveBody(blocks).digest.files);
 
 const MEANING_HITS = 50;
 
@@ -152,7 +152,7 @@ export const createFakeCell = () => {
   let signedOut = false;
   let views: SavedView[] = [];
   let viewsSeq = 0;
-  const items = new Map<string, CellItem>();
+  const files = new Map<string, CellFile>();
   const tombstones = new Map<string, number>();
 
   const blobs = new Map<
@@ -184,29 +184,29 @@ export const createFakeCell = () => {
     );
   };
 
-  const liveRow = (id: string, item: CellItem) => {
-    const { card } = derivedOf(item);
+  const liveRow = (id: string, file: CellFile) => {
+    const { card } = derivedOf(file);
 
     return {
       card: answerCard(card),
-      fields: item.fields,
+      fields: file.fields,
       id,
-      seq: item.seq,
-      updatedAt: item.updatedAt,
+      seq: file.seq,
+      updatedAt: file.updatedAt,
     } satisfies LiveRow;
   };
 
-  const listingRow = (id: string, item: CellItem) => {
-    const { card } = derivedOf(item);
+  const listingRow = (id: string, file: CellFile) => {
+    const { card } = derivedOf(file);
 
-    return itemListing({ card, fields: item.fields, id, seq: item.seq, updatedAt: item.updatedAt });
+    return fileListing({ card, fields: file.fields, id, seq: file.seq, updatedAt: file.updatedAt });
   };
 
   const listing = () => {
-    const index = new WorkspaceIndex<ItemListing>();
+    const index = new WorkspaceIndex<FileListing>();
 
-    for (const [id, item] of items) {
-      index.upsert(listingRow(id, item));
+    for (const [id, file] of files) {
+      index.upsert(listingRow(id, file));
     }
 
     return index;
@@ -216,14 +216,14 @@ export const createFakeCell = () => {
     const needle = words.toLowerCase();
     const lines = new Map<string, string>();
 
-    for (const [id, item] of items) {
-      const { search, text } = derivedOf(item);
+    for (const [id, file] of files) {
+      const { search, text } = derivedOf(file);
 
       const line = [search.title, search.headings, search.meta, text]
         .flatMap((part) => part.split("\n"))
         .find((candidate) => candidate.toLowerCase().includes(needle));
 
-      if ((item.fields.deletedAt !== null) === deleted && line !== undefined) {
+      if ((file.fields.deletedAt !== null) === deleted && line !== undefined) {
         lines.set(id, line);
       }
     }
@@ -234,21 +234,21 @@ export const createFakeCell = () => {
     } satisfies SearchHits;
   };
 
-  const wordsOf = (item: CellItem) => {
-    const { search, text } = derivedOf(item);
+  const wordsOf = (file: CellFile) => {
+    const { search, text } = derivedOf(file);
     const all = `${search.title} ${text}`.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? [];
 
     return new Set(all);
   };
 
   const nearest = (words: ReadonlySet<string>, except: string | null, limit: number) =>
-    [...items]
-      .flatMap(([id, item]) => {
-        if (id === except || item.fields.deletedAt !== null || isContainerKind(item.fields.kind)) {
+    [...files]
+      .flatMap(([id, file]) => {
+        if (id === except || file.fields.deletedAt !== null || isContainerKind(file.fields.kind)) {
           return [];
         }
 
-        const held = wordsOf(item);
+        const held = wordsOf(file);
         const shared = [...words].filter((word) => held.has(word)).length;
 
         return shared === 0 ? [] : [{ id, score: shared / (words.size + held.size - shared) }];
@@ -271,16 +271,16 @@ export const createFakeCell = () => {
   };
 
   const related = (id: string, limit: number) => {
-    const own = items.get(id);
+    const own = files.get(id);
 
     return {
-      items:
+      files:
         own === undefined
           ? []
           : nearest(wordsOf(own), id, limit).flatMap((near) => {
-              const held = items.get(near);
+              const held = files.get(near);
 
-              return held === undefined ? [] : [listedItem(listingRow(near, held))];
+              return held === undefined ? [] : [listedFile(listingRow(near, held))];
             }),
     };
   };
@@ -293,11 +293,11 @@ export const createFakeCell = () => {
     }
   };
 
-  const land = (id: string, fields: WorkspaceItemFields, blocks: readonly BodyBlock[]) => {
-    const prior = items.get(id);
+  const land = (id: string, fields: WorkspaceFileFields, blocks: readonly BodyBlock[]) => {
+    const prior = files.get(id);
 
     if (
-      !workspaceItemFieldsSchema.validate(fields) ||
+      !workspaceFileFieldsSchema.validate(fields) ||
       (prior === undefined && !kindHolds(fields))
     ) {
       throw new PayloadTooLargeError();
@@ -310,10 +310,10 @@ export const createFakeCell = () => {
     const bodyVersion =
       prior === undefined ? 1 : prior.bodyVersion + (prior.blocks === blocks ? 0 : 1);
 
-    const item: CellItem = { blocks, bodyVersion, fields, seq: head, updatedAt: NOW + head };
-    items.set(id, item);
+    const file: CellFile = { blocks, bodyVersion, fields, seq: head, updatedAt: NOW + head };
+    files.set(id, file);
 
-    return { item: liveRow(id, item) };
+    return { file: liveRow(id, file) };
   };
 
   const once = <T>(opId: string | undefined, schema: z.ZodType<T>, act: () => T) => {
@@ -335,8 +335,8 @@ export const createFakeCell = () => {
   const holderOf = (url: string) => {
     const key = urlKey(url);
 
-    for (const [id, item] of items) {
-      const { deletedAt, url: address } = item.fields;
+    for (const [id, file] of files) {
+      const { deletedAt, url: address } = file.fields;
 
       if (key !== null && deletedAt === null && address !== null && urlKey(address) === key) {
         return id;
@@ -347,31 +347,31 @@ export const createFakeCell = () => {
   };
 
   const holding = (id: string) => {
-    const item = items.get(id);
+    const file = files.get(id);
 
-    if (item === undefined) {
+    if (file === undefined) {
       throw new NotFoundError();
     }
 
-    return item;
+    return file;
   };
 
-  const landFields = (id: string, fields: WorkspaceItemFields) => {
-    const item = holding(id);
+  const landFields = (id: string, fields: WorkspaceFileFields) => {
+    const file = holding(id);
 
-    return canonicalJson(item.fields) === canonicalJson(fields)
-      ? { item: liveRow(id, item) }
-      : land(id, fields, item.blocks);
+    return canonicalJson(file.fields) === canonicalJson(fields)
+      ? { file: liveRow(id, file) }
+      : land(id, fields, file.blocks);
   };
 
-  const write = (input: { readonly itemId: string; readonly ops: readonly PropertyOp[] }) => {
-    const outcome = applyPropertyOps(holding(input.itemId).fields, input.ops);
+  const write = (input: { readonly fileId: string; readonly ops: readonly PropertyOp[] }) => {
+    const outcome = applyPropertyOps(holding(input.fileId).fields, input.ops);
 
     if (outcome.kind === "conflict") {
       throw new ConflictError();
     }
 
-    return landFields(input.itemId, outcome.fields);
+    return landFields(input.fileId, outcome.fields);
   };
 
   const saveBody = (input: {
@@ -379,9 +379,9 @@ export const createFakeCell = () => {
     readonly baseVersion: number;
     readonly blocks: readonly BodyBlock[];
   }) => {
-    const item = holding(input.id);
+    const file = holding(input.id);
 
-    if (item.fields.deletedAt !== null) {
+    if (file.fields.deletedAt !== null) {
       return { kind: "deleted" } satisfies BodyWrite;
     }
 
@@ -389,46 +389,46 @@ export const createFakeCell = () => {
       return { kind: "full", maxBytes: BODY_MAX_BYTES } satisfies BodyWrite;
     }
 
-    if (item.bodyVersion !== input.baseVersion) {
+    if (file.bodyVersion !== input.baseVersion) {
       return (
-        sameBody(item.blocks, input.blocks)
-          ? { kind: "saved", seq: item.seq, version: item.bodyVersion }
-          : { kind: "stale", version: item.bodyVersion }
+        sameBody(file.blocks, input.blocks)
+          ? { kind: "saved", seq: file.seq, version: file.bodyVersion }
+          : { kind: "stale", version: file.bodyVersion }
       ) satisfies BodyWrite;
     }
 
-    land(input.id, item.fields, input.blocks);
+    land(input.id, file.fields, input.blocks);
 
     return { kind: "saved", seq: head, version: input.baseVersion + 1 } satisfies BodyWrite;
   };
 
   const openRow = (id: string) => {
-    const item = holding(id);
+    const file = holding(id);
 
-    return { ...liveRow(id, item), bodyVersion: item.bodyVersion } satisfies OpenRow;
+    return { ...liveRow(id, file), bodyVersion: file.bodyVersion } satisfies OpenRow;
   };
 
   const held = (id: string) =>
-    ({ ...openRow(id), blocks: [...holding(id).blocks] }) satisfies HeldItem;
+    ({ ...openRow(id), blocks: [...holding(id).blocks] }) satisfies HeldFile;
 
   const made = (id: string) => {
-    if (items.has(id) || tombstones.has(id)) {
+    if (files.has(id) || tombstones.has(id)) {
       throw new ConflictError();
     }
   };
 
-  const answerHeld = (id: string) => ({ created: false, item: liveRow(id, holding(id)) });
+  const answerHeld = (id: string) => ({ created: false, file: liveRow(id, holding(id)) });
 
-  const landRead = (id: string, item: CellItem, page: ReadPage, article: readonly BodyBlock[]) =>
-    land(id, withPage(item.fields, page, NOW), [...item.blocks, ...article]);
+  const landRead = (id: string, file: CellFile, page: ReadPage, article: readonly BodyBlock[]) =>
+    land(id, withPage(file.fields, page, NOW), [...file.blocks, ...article]);
 
   const parents: ParentReader = {
-    item: (id) => items.get(id)?.fields ?? null,
+    file: (id) => files.get(id)?.fields ?? null,
   };
 
   const parentIdOf = (
     target: ParentTarget | undefined,
-    children: readonly { readonly id: string; readonly kind: ItemKind }[],
+    children: readonly { readonly id: string; readonly kind: FileKind }[],
   ) => {
     if (target === undefined || target === null) {
       return target;
@@ -455,7 +455,7 @@ export const createFakeCell = () => {
 
   const childrenOf = (ids: readonly string[]) =>
     ids.flatMap((id) => {
-      const kind = items.get(id)?.fields.kind;
+      const kind = files.get(id)?.fields.kind;
 
       return kind === undefined ? [] : [{ id, kind }];
     });
@@ -464,7 +464,7 @@ export const createFakeCell = () => {
     const found = [...ids];
 
     for (const id of found) {
-      for (const [childId, child] of items) {
+      for (const [childId, child] of files) {
         const { deletedAt, kind, parentId } = child.fields;
 
         if (
@@ -481,29 +481,29 @@ export const createFakeCell = () => {
     return found;
   };
 
-  const deletedAtOf = (id: string) => items.get(id)?.fields.deletedAt ?? 0;
+  const deletedAtOf = (id: string) => files.get(id)?.fields.deletedAt ?? 0;
 
   const setDeleted = (ids: readonly string[], deleted: boolean) => {
     const at = NOW + head + 1;
     const changed: string[] = [];
     const addressHeld: string[] = [];
     const unique = [...new Set(deleted ? withContainersUnder(ids) : ids)];
-    const missing = unique.filter((id) => !items.has(id));
-    const present = unique.filter((id) => items.has(id));
+    const missing = unique.filter((id) => !files.has(id));
+    const present = unique.filter((id) => files.has(id));
 
     const ordered = deleted
       ? present
       : present.toSorted((a, b) => deletedAtOf(b) - deletedAtOf(a) || compareText(a, b));
 
     for (const id of ordered) {
-      const item = holding(id);
+      const file = holding(id);
 
-      if ((item.fields.deletedAt !== null) === deleted) {
+      if ((file.fields.deletedAt !== null) === deleted) {
         changed.push(id);
-      } else if (!deleted && item.fields.url !== null && holderOf(item.fields.url) !== null) {
+      } else if (!deleted && file.fields.url !== null && holderOf(file.fields.url) !== null) {
         addressHeld.push(id);
       } else {
-        land(id, { ...item.fields, deletedAt: deleted ? at : null }, item.blocks);
+        land(id, { ...file.fields, deletedAt: deleted ? at : null }, file.blocks);
         changed.push(id);
       }
     }
@@ -514,17 +514,17 @@ export const createFakeCell = () => {
   const organize = (input: OrganizeInput) => {
     const parentId = parentIdOf(input.parent, childrenOf(input.ids));
 
-    const next = [...new Set(input.ids)].map((itemId) => {
-      const fields = organized(holding(itemId).fields, input, parentId, NOW);
+    const next = [...new Set(input.ids)].map((fileId) => {
+      const fields = organized(holding(fileId).fields, input, parentId, NOW);
 
-      if (!workspaceItemFieldsSchema.validate(fields)) {
+      if (!workspaceFileFieldsSchema.validate(fields)) {
         throw new PayloadTooLargeError();
       }
 
-      return { fields, itemId };
+      return { fields, fileId };
     });
 
-    return next.map(({ fields, itemId }) => landFields(itemId, fields).item);
+    return next.map(({ fields, fileId }) => landFields(fileId, fields).file);
   };
 
   const sweepOrganize = (asked: readonly string[], verb: Omit<OrganizeInput, "ids">) => {
@@ -532,12 +532,12 @@ export const createFakeCell = () => {
     const above = lineOf(parents, parentId ?? null);
     const ids = asked.filter((id) => !above.has(id));
 
-    const refused = ids.filter((itemId) => {
-      const { fields } = holding(itemId);
+    const refused = ids.filter((fileId) => {
+      const { fields } = holding(fileId);
       const swept = organized(fields, { ...verb, ids: [] }, parentId, NOW);
-      const fits = workspaceItemFieldsSchema.validate(swept);
+      const fits = workspaceFileFieldsSchema.validate(swept);
       landFields(
-        itemId,
+        fileId,
         fits ? swept : organized(fields, { ids: [], pinned: verb.pinned }, parentId, NOW),
       );
 
@@ -557,7 +557,7 @@ export const createFakeCell = () => {
     const unique = [...new Set(ids)];
 
     const purged = unique.filter((id) => {
-      const deletedAt = items.get(id)?.fields.deletedAt;
+      const deletedAt = files.get(id)?.fields.deletedAt;
 
       return deletedAt !== undefined && deletedAt !== null;
     });
@@ -569,7 +569,7 @@ export const createFakeCell = () => {
     }
 
     for (const id of purged) {
-      items.delete(id);
+      files.delete(id);
       tombstones.set(id, head);
     }
 
@@ -582,22 +582,22 @@ export const createFakeCell = () => {
     }
 
     if (after > head) {
-      return { head, moved: { items: "all", threads: "all", tree: true } } satisfies Changes;
+      return { head, moved: { files: "all", threads: "all", tree: true } } satisfies Changes;
     }
 
     const stamped = [
-      ...[...items].map(([id, { seq }]) => ({ id, seq })),
+      ...[...files].map(([id, { seq }]) => ({ id, seq })),
       ...[...tombstones].map(([id, seq]) => ({ id, seq })),
     ].filter(({ seq }) => seq > after);
 
     return {
       head,
       moved: {
-        items: stamped,
+        files: stamped,
         threads: [],
         tree:
           viewsSeq > after ||
-          [...items.values()].some(
+          [...files.values()].some(
             ({ fields, seq }) => seq > after && canHoldChildren(fields.kind),
           ) ||
           [...tombstones.values()].some((seq) => seq > after),
@@ -605,7 +605,7 @@ export const createFakeCell = () => {
     } satisfies Changes;
   };
 
-  const landedSchema = z.object({ item: liveItemRowSchema });
+  const landedSchema = z.object({ file: liveFileRowSchema });
   const seqAnswerSchema = z.object({ seq: z.number() });
   const savedViewAnswerSchema = seqAnswerSchema.extend({ id: z.string() });
   const savedSchema = z.object({ created: z.boolean() }).and(landedSchema);
@@ -709,8 +709,8 @@ export const createFakeCell = () => {
           return { kind: "kept" as const };
         }),
       },
-      items: {
-        create: os.workspace.items.create.handler(({ input }) =>
+      files: {
+        create: os.workspace.files.create.handler(({ input }) =>
           once(input.opId, landedSchema, () => {
             made(input.id);
             parentIdOf(input.parentId === null ? null : { id: input.parentId }, [
@@ -728,7 +728,7 @@ export const createFakeCell = () => {
             );
           }),
         ),
-        createFile: os.workspace.items.createFile.handler(({ input }) =>
+        upload: os.workspace.files.upload.handler(({ input }) =>
           once(input.opId, landedSchema, () => {
             made(input.id);
             needsBlobs([input.sha]);
@@ -737,23 +737,23 @@ export const createFakeCell = () => {
             return land(input.id, fileFields({ ...input, mime }), []);
           }),
         ),
-        delete: os.workspace.items.delete.handler(({ input }) =>
+        delete: os.workspace.files.delete.handler(({ input }) =>
           once(input.opId, deletedSchema, () => {
             const { changed, missing } = setDeleted(input.ids, true);
 
             return { deleted: changed, missing };
           }),
         ),
-        get: os.workspace.items.get.handler(({ input }) => held(input.id)),
-        organize: os.workspace.items.organize.handler(({ input }) =>
+        get: os.workspace.files.get.handler(({ input }) => held(input.id)),
+        organize: os.workspace.files.organize.handler(({ input }) =>
           once(input.opId, organizedSchema, () => ({
-            items: organize(input).map(({ id }) => itemSummary(listingRow(id, holding(id)))),
+            files: organize(input).map(({ id }) => fileSummary(listingRow(id, holding(id)))),
           })),
         ),
-        purge: os.workspace.items.purge.handler(({ input }) =>
+        purge: os.workspace.files.purge.handler(({ input }) =>
           once(input.opId, purgedSchema, () => purge(input.ids)),
         ),
-        refresh: os.workspace.items.refresh.handler(({ input }) =>
+        refresh: os.workspace.files.refresh.handler(({ input }) =>
           once(input.opId, landedSchema, () => {
             const { fields } = holding(input.id);
 
@@ -768,17 +768,17 @@ export const createFakeCell = () => {
             return landFields(input.id, withReading(fields, { kind: "asked" }));
           }),
         ),
-        restore: os.workspace.items.restore.handler(({ input }) =>
+        restore: os.workspace.files.restore.handler(({ input }) =>
           once(input.opId, restoredSchema, () => {
             const { addressHeld, changed, missing } = setDeleted(input.ids, false);
 
             return { addressHeld, missing, restored: changed };
           }),
         ),
-        related: os.workspace.items.related.handler(({ input }) => related(input.id, input.limit)),
-        row: os.workspace.items.row.handler(({ input }) => openRow(input.id)),
-        saveBody: os.workspace.items.saveBody.handler(({ input }) => saveBody(input)),
-        setList: os.workspace.items.setList.handler(({ input }) =>
+        related: os.workspace.files.related.handler(({ input }) => related(input.id, input.limit)),
+        row: os.workspace.files.row.handler(({ input }) => openRow(input.id)),
+        saveBody: os.workspace.files.saveBody.handler(({ input }) => saveBody(input)),
+        setList: os.workspace.files.setList.handler(({ input }) =>
           once(input.opId, landedSchema, () => {
             const { fields } = holding(input.id);
 
@@ -786,7 +786,7 @@ export const createFakeCell = () => {
               throw new ConflictError();
             }
 
-            for (const [childId, child] of items) {
+            for (const [childId, child] of files) {
               const renamed = renamedProperties(child.fields.properties, input.renames);
 
               if (
@@ -800,7 +800,7 @@ export const createFakeCell = () => {
             return landFields(input.id, { ...fields, list: input.list });
           }),
         ),
-        save: os.workspace.items.save.handler(({ input }) =>
+        save: os.workspace.files.save.handler(({ input }) =>
           once(input.opId, savedSchema, () => {
             const article = input.article.map(
               (block) =>
@@ -813,13 +813,13 @@ export const createFakeCell = () => {
             const holder = holderOf(input.url);
 
             if (holder !== null) {
-              const item = holding(holder);
+              const file = holding(holder);
 
-              if (!takesRead(item.fields.reading, deriveBody(item.blocks).digest.article, input)) {
+              if (!takesRead(file.fields.reading, deriveBody(file.blocks).digest.article, input)) {
                 return answerHeld(holder);
               }
 
-              return { created: false, ...landRead(holder, item, input, article) };
+              return { created: false, ...landRead(holder, file, input, article) };
             }
 
             made(input.id);
@@ -833,7 +833,7 @@ export const createFakeCell = () => {
             };
           }),
         ),
-        saveLink: os.workspace.items.saveLink.handler(({ input }) =>
+        saveLink: os.workspace.files.saveLink.handler(({ input }) =>
           once(input.opId, savedSchema, () => {
             const holder = holderOf(input.url);
 
@@ -860,28 +860,28 @@ export const createFakeCell = () => {
             };
           }),
         ),
-        sweep: os.workspace.items.sweep.handler(({ input: { verb, ...swept } }) => {
+        sweep: os.workspace.files.sweep.handler(({ input: { verb, ...swept } }) => {
           const ids = sweptIds(listing(), swept, NOW);
 
           switch (verb.kind) {
             case "organize": {
-              return { items: ids.length, refused: sweepOrganize(ids, verb) };
+              return { files: ids.length, refused: sweepOrganize(ids, verb) };
             }
 
             case "delete": {
               setDeleted(ids, true);
 
-              return { items: ids.length, refused: [] };
+              return { files: ids.length, refused: [] };
             }
 
             case "restore": {
-              return { items: ids.length, refused: restoreSwept(ids) };
+              return { files: ids.length, refused: restoreSwept(ids) };
             }
 
             case "purge": {
               purge(ids);
 
-              return { items: ids.length, refused: [] };
+              return { files: ids.length, refused: [] };
             }
 
             default: {
@@ -1036,21 +1036,21 @@ export const createFakeCell = () => {
       };
     },
     held,
-    item: (id) => items.get(id) ?? null,
-    items: () => items,
-    listed: (id) => listedItem(listingRow(id, holding(id))),
+    file: (id) => files.get(id) ?? null,
+    files: () => files,
+    listed: (id) => listedFile(listingRow(id, holding(id))),
     seed: {
       folder: (name) => {
         const id = mintId();
-        land(id, { ...blankItemFields(NOW), kind: "folder", title: name }, []);
+        land(id, { ...blankFileFields(NOW), kind: "folder", title: name }, []);
 
         return id;
       },
-      item: (fields = {}, blocks = []) => {
-        const seeded = { ...blankItemFields(NOW), ...fields };
+      file: (fields = {}, blocks = []) => {
+        const seeded = { ...blankFileFields(NOW), ...fields };
 
         if (seeded.deletedAt === null && seeded.url !== null && holderOf(seeded.url) !== null) {
-          throw new Error(`a live item holds ${seeded.url} already`);
+          throw new Error(`a live file holds ${seeded.url} already`);
         }
 
         if (seeded.originalSha !== null && !blobs.has(seeded.originalSha)) {

@@ -377,8 +377,8 @@ describe("a tool", () => {
 
     served({
       workspace: {
-        items: {
-          createNote: os.workspace.items.createNote.handler(({ errors, input }) => {
+        files: {
+          createNote: os.workspace.files.createNote.handler(({ errors, input }) => {
             asked.push(input);
 
             throw errors.QUOTA({ data: { bytesCap: 10, bytesUsed: 10 } });

@@ -1,4 +1,4 @@
-import type { OpenNote } from "@repo/editor/item/item-editor";
+import type { OpenNote } from "@repo/editor/file/file-editor";
 import type { SidebarActions } from "@repo/ui/components/sidebar-core";
 import type { RefObject } from "react";
 import { createStore } from "zustand/vanilla";

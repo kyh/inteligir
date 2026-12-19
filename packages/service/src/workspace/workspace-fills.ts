@@ -1,8 +1,8 @@
-import type { WorkspaceItemFields } from "@repo/contract/workspace/workspace-item";
+import type { WorkspaceFileFields } from "@repo/contract/workspace/workspace-file";
 
 import type { FillJob } from "./fill-job.ts";
 
-type Read = Pick<WorkspaceItemFields, "deletedAt" | "reading" | "url">;
+type Read = Pick<WorkspaceFileFields, "deletedAt" | "reading" | "url">;
 
 interface Landed {
   readonly id: string;
@@ -22,7 +22,7 @@ export const fillAsksOf = ({ before, cover = null, fields, id }: Landed) => {
     return [];
   }
 
-  const payload: FillJob = { coverHint: cover, itemId: id, url };
+  const payload: FillJob = { coverHint: cover, fileId: id, url };
 
   return [{ id: `fill:${id}`, kind: "fill" as const, payload }];
 };

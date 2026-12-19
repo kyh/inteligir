@@ -107,11 +107,11 @@ describe("turnIntoAt round-trips", () => {
   });
 
   for (const [id, md] of [
-    ["quote", "## Heading\n\n> item typed\n"],
-    ["callout", "## Heading\n\n> [!NOTE]\n> item typed\n"],
+    ["quote", "## Heading\n\n> file typed\n"],
+    ["callout", "## Heading\n\n> [!NOTE]\n> file typed\n"],
   ] as const) {
     it(`a block turned into a ${id} is the quote the reader makes, the caret still in it`, () => {
-      const editor = makeEditor("## Heading\n\n- item\n");
+      const editor = makeEditor("## Heading\n\n- file\n");
       editor.tf.select(editor.api.end([1]));
       turnIntoSelection(editor, opt(id));
       editor.tf.insertText(" typed");
@@ -141,9 +141,9 @@ describe("turnIntoAt round-trips", () => {
   });
 
   it("list → heading clears list props", () => {
-    const editor = makeEditor("- item\n");
+    const editor = makeEditor("- file\n");
     turnIntoAt(editor, [0], opt("heading-2"));
-    assert.strictEqual(out(editor), "## item\n");
+    assert.strictEqual(out(editor), "## file\n");
   });
 
   it("every conversion output stays canonical (round-trip stable)", () => {

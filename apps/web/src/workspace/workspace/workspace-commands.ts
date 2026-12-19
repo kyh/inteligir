@@ -1,6 +1,6 @@
-import type { ContainerKind } from "@repo/contract/items/item-kind";
+import type { ContainerKind } from "@repo/contract/files/file-kind";
 import { saveFolderOf } from "@repo/client/workspace-labels";
-import { isWebUrl } from "@repo/contract/items/item-url";
+import { isWebUrl } from "@repo/contract/files/file-url";
 import { refusalText } from "@repo/contract/rpc/refusal-text";
 import { confirm } from "@repo/ui/lib/confirm";
 import { toast } from "@repo/ui/lib/toast";
@@ -28,9 +28,9 @@ const DELETE_ASKS_OVER = 50;
 interface CommandPorts {
   readonly goes: Pick<
     WorkspaceGoes,
-    | "closeItem"
+    | "closeFile"
     | "now"
-    | "openItem"
+    | "openFile"
     | "openSettings"
     | "showFilter"
     | "showKind"
@@ -66,7 +66,7 @@ export const workspaceCommands = ({ goes, queryClient, verbs, wire, frame }: Com
   };
 
   const saveLink = (url: string) => {
-    void verbs.saveLinks([{ title: null, url }], into(), goes.openItem);
+    void verbs.saveLinks([{ title: null, url }], into(), goes.openFile);
   };
 
   const purge = async (target: Target) => {
@@ -74,7 +74,7 @@ export const workspaceCommands = ({ goes, queryClient, verbs, wire, frame }: Com
       body: "Their text and files are gone for good. This can't be undone.",
       confirmLabel: "Delete forever",
       destructive: true,
-      title: `Delete ${plural(targetCount(target), "item")} forever?`,
+      title: `Delete ${plural(targetCount(target), "file")} forever?`,
     });
 
     if (sure) {
@@ -116,12 +116,12 @@ export const workspaceCommands = ({ goes, queryClient, verbs, wire, frame }: Com
         saveLink(address);
       }
     }),
-    closeItem: () => {
-      goes.closeItem();
+    closeFile: () => {
+      goes.closeFile();
     },
     deleteFolder: press(async (parentId: string, name: string, kind: ContainerKind = "folder") => {
       const sure = await confirm({
-        body: "Its items stay in your workspace, in no folder.",
+        body: "Its files stay in your workspace, in no folder.",
         confirmLabel: kind === "list" ? "Delete list" : "Delete folder",
         destructive: true,
         title: `Delete the ${kind} “${name}”?`,
@@ -162,7 +162,7 @@ export const workspaceCommands = ({ goes, queryClient, verbs, wire, frame }: Com
     }),
     newNote: press(async () => {
       try {
-        goes.openItem(await verbs.createNote(into()));
+        goes.openFile(await verbs.createNote(into()));
       } catch (error) {
         toast.error(refusalText(error, "The note couldn't be made."));
       }
@@ -182,9 +182,9 @@ export const workspaceCommands = ({ goes, queryClient, verbs, wire, frame }: Com
         await verbs.setProperty(id, placed).catch(() => null);
       }
 
-      goes.openItem(id);
+      goes.openFile(id);
     }),
-    openItem: goes.openItem,
+    openFile: goes.openFile,
     openPalette: frame.openPalette,
     openSettings: () => {
       frame.closePalette();
@@ -201,7 +201,7 @@ export const workspaceCommands = ({ goes, queryClient, verbs, wire, frame }: Com
           body: "They wait in Deleted, where you can restore them.",
           confirmLabel: "Delete",
           destructive: true,
-          title: `Delete ${plural(count, "item")}?`,
+          title: `Delete ${plural(count, "file")}?`,
         });
 
         if (!sure) {
@@ -209,10 +209,10 @@ export const workspaceCommands = ({ goes, queryClient, verbs, wire, frame }: Com
         }
       }
 
-      const { openItem } = goes.now();
+      const { openFile } = goes.now();
 
-      if (openItem !== null && target.kind === "ids" && target.ids.includes(openItem)) {
-        goes.closeItem({ unasked: true });
+      if (openFile !== null && target.kind === "ids" && target.ids.includes(openFile)) {
+        goes.closeFile({ unasked: true });
       }
 
       await verbs.remove(target);
@@ -236,7 +236,7 @@ export const workspaceCommands = ({ goes, queryClient, verbs, wire, frame }: Com
         toast.error(sentence);
       }
 
-      void verbs.saveLinks(payload.urls, into(), goes.openItem);
+      void verbs.saveLinks(payload.urls, into(), goes.openFile);
       void verbs.addFiles(payload.files, into());
     },
     saveLink,

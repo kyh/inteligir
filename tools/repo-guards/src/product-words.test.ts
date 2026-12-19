@@ -288,8 +288,8 @@ describe("product surfaces speak the person's words", () => {
       .map(
         (hit) =>
           `${hit.file}:${String(hit.line)}  says ${hit.word}: "${hit.text.trim()}"\n` +
-          `  rule: a product surface says the workspace and its items, and names no engine; the engine words stay code's (AGENTS.md § Hard rules)\n` +
-          `  fix: say workspace or item, or the person's own words for the engine; a file that must say it is a row of ALLOWED with its reason`,
+          `  rule: a product surface says the workspace and its files, and names no engine; the engine words stay code's (AGENTS.md § Hard rules)\n` +
+          `  fix: say workspace or file, or the person's own words for the engine; a file that must say it is a row of ALLOWED with its reason`,
       );
 
     assert.deepStrictEqual(violations, [], `\n${violations.join("\n\n")}\n`);

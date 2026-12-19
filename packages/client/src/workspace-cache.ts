@@ -9,7 +9,7 @@ import type { V1Client } from "@repo/contract/rpc/v1-contract";
 
 export type V1Queries = RouterUtils<V1Client>;
 
-export type ItemsMoved = ReadonlySet<string> | null;
+export type FilesMoved = ReadonlySet<string> | null;
 
 type WorkspaceMoved = z.infer<typeof workspaceMovedSchema>;
 
@@ -25,7 +25,7 @@ type Settled = NonNullable<MutationOptions<unknown, unknown, unknown>["onSettled
 export const workspaceRefresh = ({ workspace }: V1Queries) => {
   const pending = new Set<QueryKey>();
   const listing = workspace.listing.key();
-  const rows = [listing, workspace.items.row.key()];
+  const rows = [listing, workspace.files.row.key()];
 
   const after = (queued: boolean, keys: readonly QueryKey[]) =>
     (async (_data, _error, _input, _held, { client }) => {
@@ -84,18 +84,18 @@ export const invalidateMoved = (
   queryClient: QueryClient,
   moved: WorkspaceMoved,
 ) => {
-  const { items } = moved;
+  const { files } = moved;
 
   const refresh = (part: "get" | "row") => {
-    const procedure = workspace.items[part];
+    const procedure = workspace.files[part];
 
-    if (items === "all") {
+    if (files === "all") {
       void queryClient.invalidateQueries({ queryKey: procedure.key() });
 
       return;
     }
 
-    for (const { id, seq } of items) {
+    for (const { id, seq } of files) {
       const key = procedure.queryKey({ input: { id } });
 
       if ((queryClient.getQueryData(key)?.seq ?? -1) < seq) {
@@ -104,12 +104,12 @@ export const invalidateMoved = (
     }
   };
 
-  if (items === "all" || items.length > 0) {
+  if (files === "all" || files.length > 0) {
     refresh("get");
     onceQueueEmpty(queryClient, () => {
       refresh("row");
       void queryClient.invalidateQueries({ queryKey: workspace.listing.key() });
-      void queryClient.invalidateQueries({ queryKey: workspace.items.related.key() });
+      void queryClient.invalidateQueries({ queryKey: workspace.files.related.key() });
     });
   } else if (moved.tree) {
     onceQueueEmpty(queryClient, () => {
@@ -123,5 +123,5 @@ export const invalidateMoved = (
     void queryClient.invalidateQueries({ queryKey: workspace.agent.undoable.key() });
   }
 
-  return items === "all" ? null : new Set(items.map(({ id }) => id));
+  return files === "all" ? null : new Set(files.map(({ id }) => id));
 };

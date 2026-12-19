@@ -2,15 +2,15 @@ import type { Nodes, Root } from "mdast";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { FILL_LIMITS } from "@repo/contract/items/link-fill";
-import { articleBlocks } from "@repo/editor/headless/codec/item-markdown";
+import { FILL_LIMITS } from "@repo/contract/files/link-fill";
+import { articleBlocks } from "@repo/editor/headless/codec/file-markdown";
 
 import { articleMdast, articleTree } from "./article-tree.ts";
 import { HAST, wordsOf } from "./page-words.ts";
 
 const SCRIPT_SCHEME = ["java", "script:"].join("");
 
-const PAGE_URL = "https://pages.example/posts/item";
+const PAGE_URL = "https://pages.example/posts/file";
 
 const treeOf = (html: string) => articleMdast(articleTree(html), PAGE_URL);
 

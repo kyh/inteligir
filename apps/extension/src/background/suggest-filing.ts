@@ -1,8 +1,8 @@
-import { ITEM_FIELD_CAPS } from "@repo/contract/items/item-field-caps";
-import { preferredText } from "@repo/contract/items/link-fill";
-import { isWebUrl } from "@repo/contract/items/item-url";
-import { fieldLine } from "@repo/contract/items/saved-facts";
-import { deriveBody } from "@repo/contract/workspace/derive-item";
+import { FILE_FIELD_CAPS } from "@repo/contract/files/file-field-caps";
+import { preferredText } from "@repo/contract/files/link-fill";
+import { isWebUrl } from "@repo/contract/files/file-url";
+import { fieldLine } from "@repo/contract/files/saved-facts";
+import { deriveBody } from "@repo/contract/workspace/derive-file";
 import { FILING_TEXT_MAX } from "@repo/contract/rpc/workspace-contract";
 import { readHtml } from "@repo/page-reader/read-html";
 
@@ -40,7 +40,7 @@ const textOfPage = (deps: SuggestDeps, page: CapturedPage | null) => {
   }
 };
 
-const webUrl = (url: string) => (isWebUrl(url) && url.length <= ITEM_FIELD_CAPS.url ? url : null);
+const webUrl = (url: string) => (isWebUrl(url) && url.length <= FILE_FIELD_CAPS.url ? url : null);
 
 const askOf = async (deps: SuggestDeps, subject: Subject) => {
   switch (subject.kind) {

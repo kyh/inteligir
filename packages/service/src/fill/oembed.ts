@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { urlHost, youTubeVideoId } from "@repo/contract/items/item-url";
+import { urlHost, youTubeVideoId } from "@repo/contract/files/file-url";
 
 export interface OEmbed {
   title: string | null;

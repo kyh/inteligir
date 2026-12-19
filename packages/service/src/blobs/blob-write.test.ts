@@ -231,14 +231,14 @@ dbSuite("a held answer", () => {
     await housekeep(accountId);
     const savedAt = Date.now();
     assert.partialDeepStrictEqual(
-      await workspace.items.createFile({
+      await workspace.files.upload({
         parentId: null,
         id: mintWorkspaceId(savedAt),
         name: "photo.png",
         savedAt,
         sha,
       }),
-      { item: { fields: { originalSha: sha } } },
+      { file: { fields: { originalSha: sha } } },
     );
   });
 

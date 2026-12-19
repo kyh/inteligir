@@ -1,16 +1,16 @@
-import { workspaceItemFieldsSchema } from "@repo/contract/workspace/workspace-item";
-import { bodyBlockSchema, BULK_ITEMS_MAX } from "@repo/contract/workspace/workspace-wire";
+import { workspaceFileFieldsSchema } from "@repo/contract/workspace/workspace-file";
+import { bodyBlockSchema, BULK_FILES_MAX } from "@repo/contract/workspace/workspace-wire";
 import type { DbExecutor } from "@repo/db/drizzle-client";
 import { savedViewsSchema } from "@repo/contract/workspace/saved-views";
 import {
   changeSet,
   changeSetBody,
-  changeSetItem,
+  changeSetFile,
   changeSetPurge,
   changeSetState,
-  item,
-  itemBody,
-  purgedItem,
+  file,
+  fileBody,
+  purgedFile,
 } from "@repo/db/workspace-schema";
 import { and, asc, desc, eq, exists, gt, isNotNull, lt, or } from "drizzle-orm";
 import { z } from "zod";
@@ -20,12 +20,12 @@ import { FILING_RULES_STATE, filingRulesIn, putFilingRules } from "../agent/agen
 import { ROUTINE_STATE, routineState } from "../agent/routines.ts";
 import { undoStates } from "./change-set-state.ts";
 import type { SetState } from "./change-set-state.ts";
-import { landItem, landNewItems } from "./workspace-landing.ts";
-import type { LiveItemRow } from "./workspace-landing.ts";
+import { landFile, landNewFiles } from "./workspace-landing.ts";
+import type { LiveFileRow } from "./workspace-landing.ts";
 import { refuse } from "./workspace-refusal.ts";
 import type { WorkspaceRefusal, WorkspaceResult } from "./workspace-refusal.ts";
-import { STORED_ITEM_COLUMNS } from "./workspace-rows.ts";
-import type { StoredItem } from "./workspace-rows.ts";
+import { STORED_FILE_COLUMNS } from "./workspace-rows.ts";
+import type { StoredFile } from "./workspace-rows.ts";
 import { writeWorkspace } from "./workspace-store.ts";
 import type { WorkspaceWriter, WriteScope } from "./workspace-store.ts";
 import { revertChangeSets } from "./revert-change.ts";
@@ -34,7 +34,7 @@ import type { BodyEntry, HeldEntry } from "./revert-change.ts";
 import { anyOf } from "./set-sql.ts";
 
 const UNDO_TURNS_MAX = 50;
-const UNDO_ENTRIES_MAX = BULK_ITEMS_MAX;
+const UNDO_ENTRIES_MAX = BULK_FILES_MAX;
 
 type UndoTarget =
   | { readonly threadId: string; readonly turn: number }
@@ -68,12 +68,12 @@ const undoable = (db: DbExecutor, accountId: string, threadId: string) =>
     or(
       exists(
         db
-          .select({ id: changeSetItem.changeSetId })
-          .from(changeSetItem)
+          .select({ id: changeSetFile.changeSetId })
+          .from(changeSetFile)
           .where(
             and(
-              eq(changeSetItem.accountId, changeSet.accountId),
-              eq(changeSetItem.changeSetId, changeSet.id),
+              eq(changeSetFile.accountId, changeSet.accountId),
+              eq(changeSetFile.changeSetId, changeSet.id),
             ),
           ),
       ),
@@ -122,13 +122,13 @@ export const undoableTurns = async (db: DbExecutor, accountId: string, threadId:
 
 interface SetEntries {
   readonly id: string;
-  readonly items: ReadonlyMap<string, HeldEntry>;
+  readonly files: ReadonlyMap<string, HeldEntry>;
 }
 
 const entriesOf = async (
   scope: WriteScope,
   setIds: readonly string[],
-  itemIds: readonly string[] | null,
+  fileIds: readonly string[] | null,
 ) => {
   const { accountId, tx } = scope;
 
@@ -136,31 +136,31 @@ const entriesOf = async (
     tx
       .select({
         ...ENTRY_COLUMNS,
-        ...STORED_ITEM_COLUMNS,
-        bodyVersion: itemBody.version,
-        changeSetId: changeSetItem.changeSetId,
+        ...STORED_FILE_COLUMNS,
+        bodyVersion: fileBody.version,
+        changeSetId: changeSetFile.changeSetId,
       })
-      .from(changeSetItem)
+      .from(changeSetFile)
       .innerJoin(
-        item,
-        and(eq(item.accountId, changeSetItem.accountId), eq(item.id, changeSetItem.itemId)),
+        file,
+        and(eq(file.accountId, changeSetFile.accountId), eq(file.id, changeSetFile.fileId)),
       )
       .innerJoin(
-        itemBody,
-        and(eq(itemBody.accountId, changeSetItem.accountId), eq(itemBody.itemId, item.id)),
+        fileBody,
+        and(eq(fileBody.accountId, changeSetFile.accountId), eq(fileBody.fileId, file.id)),
       )
       .where(
         and(
-          eq(changeSetItem.accountId, accountId),
-          anyOf(changeSetItem.changeSetId, setIds),
-          itemIds === null ? undefined : anyOf(changeSetItem.itemId, itemIds),
+          eq(changeSetFile.accountId, accountId),
+          anyOf(changeSetFile.changeSetId, setIds),
+          fileIds === null ? undefined : anyOf(changeSetFile.fileId, fileIds),
         ),
       ),
     tx
       .select({
         blocksBefore: changeSetBody.blocksBefore,
         changeSetId: changeSetBody.changeSetId,
-        itemId: changeSetBody.itemId,
+        fileId: changeSetBody.fileId,
         versionAfter: changeSetBody.versionAfter,
         versionBefore: changeSetBody.versionBefore,
       })
@@ -169,20 +169,20 @@ const entriesOf = async (
         and(
           eq(changeSetBody.accountId, accountId),
           anyOf(changeSetBody.changeSetId, setIds),
-          itemIds === null ? undefined : anyOf(changeSetBody.itemId, itemIds),
+          fileIds === null ? undefined : anyOf(changeSetBody.fileId, fileIds),
         ),
       ),
   ]);
 
   const bodyOf = new Map<string, BodyEntry>(
-    bodies.map(({ changeSetId, itemId, ...body }) => [`${changeSetId}/${itemId}`, body]),
+    bodies.map(({ changeSetId, fileId, ...body }) => [`${changeSetId}/${fileId}`, body]),
   );
 
-  const rows = fields.map(({ bodyVersion, changeSetId, inverse, itemId, made, ...stored }) => ({
+  const rows = fields.map(({ bodyVersion, changeSetId, inverse, fileId, made, ...stored }) => ({
     changeSetId,
     held: {
       entry: {
-        body: bodyOf.get(`${changeSetId}/${itemId}`) ?? null,
+        body: bodyOf.get(`${changeSetId}/${fileId}`) ?? null,
         fields: entryOf({ inverse, made }),
       },
       now: { bodyVersion, fields: stored.fields },
@@ -194,7 +194,7 @@ const entriesOf = async (
     (id) =>
       ({
         id,
-        items: new Map(
+        files: new Map(
           rows
             .filter((row) => row.changeSetId === id)
             .map(({ held, stored }) => [stored.id, held] satisfies [string, HeldEntry]),
@@ -203,7 +203,7 @@ const entriesOf = async (
   );
 
   return {
-    items: new Map<string, StoredItem>(rows.map(({ stored }) => [stored.id, stored])),
+    files: new Map<string, StoredFile>(rows.map(({ stored }) => [stored.id, stored])),
     sets,
   };
 };
@@ -214,10 +214,10 @@ const pickSets = async (scope: WriteScope, target: UndoTarget) => {
   const waiting = await tx
     .select({
       entries: tx.$count(
-        changeSetItem,
+        changeSetFile,
         and(
-          eq(changeSetItem.accountId, changeSet.accountId),
-          eq(changeSetItem.changeSetId, changeSet.id),
+          eq(changeSetFile.accountId, changeSet.accountId),
+          eq(changeSetFile.changeSetId, changeSet.id),
         ),
       ),
       id: changeSet.id,
@@ -250,23 +250,23 @@ const windowOf = async (scope: WriteScope, { after, setId }: SetWindow) => {
   const { accountId, tx } = scope;
 
   const rows = await tx
-    .select({ itemId: changeSetItem.itemId })
-    .from(changeSetItem)
+    .select({ fileId: changeSetFile.fileId })
+    .from(changeSetFile)
     .where(
       and(
-        eq(changeSetItem.accountId, accountId),
-        eq(changeSetItem.changeSetId, setId),
-        after === null ? undefined : gt(changeSetItem.itemId, after),
+        eq(changeSetFile.accountId, accountId),
+        eq(changeSetFile.changeSetId, setId),
+        after === null ? undefined : gt(changeSetFile.fileId, after),
       ),
     )
-    .orderBy(asc(changeSetItem.itemId))
+    .orderBy(asc(changeSetFile.fileId))
     .limit(UNDO_ENTRIES_MAX + 1);
 
-  const itemIds = rows.slice(0, UNDO_ENTRIES_MAX).map(({ itemId }) => itemId);
-  const last = itemIds.at(-1);
+  const fileIds = rows.slice(0, UNDO_ENTRIES_MAX).map(({ fileId }) => fileId);
+  const last = fileIds.at(-1);
 
   return {
-    itemIds,
+    fileIds,
     more: rows.length > UNDO_ENTRIES_MAX && last !== undefined ? { after: last, setId } : null,
   };
 };
@@ -293,8 +293,8 @@ const SET_STATES = {
 
 const purgedSchema = z.object({
   blocks: z.array(bodyBlockSchema),
-  fields: workspaceItemFieldsSchema,
-  itemId: z.string(),
+  fields: workspaceFileFieldsSchema,
+  fileId: z.string(),
 });
 
 const undoPurges = async (scope: WriteScope, setIds: readonly string[]) => {
@@ -309,7 +309,7 @@ const undoPurges = async (scope: WriteScope, setIds: readonly string[]) => {
     .select({
       blocks: changeSetPurge.blocks,
       fields: changeSetPurge.fields,
-      itemId: changeSetPurge.itemId,
+      fileId: changeSetPurge.fileId,
     })
     .from(changeSetPurge)
     .where(inSets);
@@ -321,28 +321,28 @@ const undoPurges = async (scope: WriteScope, setIds: readonly string[]) => {
   const kept = rows.map((row) => purgedSchema.parse(row));
 
   await tx.delete(changeSetPurge).where(inSets);
-  await tx.delete(purgedItem).where(
+  await tx.delete(purgedFile).where(
     and(
-      eq(purgedItem.accountId, accountId),
+      eq(purgedFile.accountId, accountId),
       anyOf(
-        purgedItem.id,
-        kept.map(({ itemId }) => itemId),
+        purgedFile.id,
+        kept.map(({ fileId }) => fileId),
       ),
     ),
   );
 
-  const landed = await landNewItems(
+  const landed = await landNewFiles(
     scope,
-    kept.map(({ blocks, fields, itemId }) => ({ blocks, fields, id: itemId })),
+    kept.map(({ blocks, fields, fileId }) => ({ blocks, fields, id: fileId })),
   );
 
   return {
     refused: landed.flatMap((outcome, index) => {
-      const itemId = kept[index]?.itemId;
+      const fileId = kept[index]?.fileId;
 
-      return outcome.ok || itemId === undefined
+      return outcome.ok || fileId === undefined
         ? []
-        : [[itemId, outcome.refusal] satisfies [string, WorkspaceRefusal]];
+        : [[fileId, outcome.refusal] satisfies [string, WorkspaceRefusal]];
     }),
     restored: landed.flatMap((outcome) => (outcome.ok ? [outcome.value] : [])),
   };
@@ -369,27 +369,27 @@ const undoLot = async (
   const cut =
     setIds.length === 1 && only !== undefined
       ? await windowOf(scope, window ?? { after: null, setId: only })
-      : { itemIds: null, more: null };
+      : { fileIds: null, more: null };
 
-  const { items, sets } = await entriesOf(scope, setIds, cut.itemIds);
+  const { files, sets } = await entriesOf(scope, setIds, cut.fileIds);
   const verdict = revertChangeSets({ at: scope.now, sets });
-  const reverted: LiveItemRow[] = [];
+  const reverted: LiveFileRow[] = [];
   const refused = new Map<string, WorkspaceRefusal>();
 
-  for (const [itemId, before] of items) {
-    const back = verdict.items.get(itemId);
+  for (const [fileId, before] of files) {
+    const back = verdict.files.get(fileId);
 
     if (back !== undefined) {
       const landed = await scope.attempt(async (part) => {
-        const row = await landItem(part, {
+        const row = await landFile(part, {
           before,
           body: back.blocks,
           fields: back.fields,
-          itemId,
+          fileId,
         });
 
         if (back.blocks !== null) {
-          await carryBodyVersion(part, itemId, back.bodyVersion);
+          await carryBodyVersion(part, fileId, back.bodyVersion);
         }
 
         return row;
@@ -398,7 +398,7 @@ const undoLot = async (
       if (landed.ok) {
         reverted.push(landed.value);
       } else {
-        refused.set(itemId, landed.refusal);
+        refused.set(fileId, landed.refusal);
       }
     }
   }
@@ -406,8 +406,8 @@ const undoLot = async (
   const extras =
     window === null ? await undoExtras(scope, setIds) : { refused: [], restored: [], states: 0 };
 
-  for (const [itemId, refusal] of extras.refused) {
-    refused.set(itemId, refusal);
+  for (const [fileId, refusal] of extras.refused) {
+    refused.set(fileId, refusal);
   }
 
   reverted.push(...extras.restored);
@@ -418,19 +418,19 @@ const undoLot = async (
     refuse(first);
   }
 
-  const keptIds = new Set(verdict.kept.map((kept) => `${kept.setId}/${kept.itemId}`));
+  const keptIds = new Set(verdict.kept.map((kept) => `${kept.setId}/${kept.fileId}`));
   await dropEntries(
     scope,
     sets.map((set) => ({
       changeSetId: set.id,
-      itemIds: [...set.items.keys()].filter(
-        (itemId) => !keptIds.has(`${set.id}/${itemId}`) && !refused.has(itemId),
+      fileIds: [...set.files.keys()].filter(
+        (fileId) => !keptIds.has(`${set.id}/${fileId}`) && !refused.has(fileId),
       ),
     })),
   );
 
   return {
-    kept: [...new Set(verdict.kept.map((kept) => kept.itemId))]
+    kept: [...new Set(verdict.kept.map((kept) => kept.fileId))]
       .filter((id) => !refused.has(id))
       .toSorted(),
     more: cut.more,

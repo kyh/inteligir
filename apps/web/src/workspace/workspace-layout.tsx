@@ -26,7 +26,7 @@ const TOO_OLD =
   "This browser is too old to open your workspace. Update it, or open the workspace in another browser.";
 
 const FrameLayout = () => {
-  const { filter, kind, openItem, scope, settings, words } = useWorkspaceAddress();
+  const { filter, kind, openFile, scope, settings, words } = useWorkspaceAddress();
   const listed = useQuery(useWorkspaceQueries().scopes()).data;
 
   return (
@@ -36,7 +36,7 @@ const FrameLayout = () => {
         kind={kind}
         words={words}
         filter={filter}
-        openItem={openItem}
+        openFile={openFile}
         covered={settings}
       />
       {settings ? (

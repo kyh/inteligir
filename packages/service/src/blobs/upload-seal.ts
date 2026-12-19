@@ -1,4 +1,4 @@
-import { shaSchema } from "@repo/contract/workspace/workspace-item";
+import { shaSchema } from "@repo/contract/workspace/workspace-file";
 import { z } from "zod";
 
 import { signerFor } from "./blob-keys.ts";

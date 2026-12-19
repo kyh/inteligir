@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
 
-import type { BodyBlock } from "@repo/contract/workspace/derive-item";
+import type { BodyBlock } from "@repo/contract/workspace/derive-file";
 import type { RoutineInput } from "@repo/contract/workspace/routines";
-import { BULK_ITEMS_MAX } from "@repo/contract/workspace/workspace-wire";
+import { BULK_FILES_MAX } from "@repo/contract/workspace/workspace-wire";
 import { isOrpcError } from "@repo/contract/rpc/v1-errors";
-import { noteFixture, paragraph } from "@repo/contract/test-support/workspace-items.test-utils";
+import { noteFixture, paragraph } from "@repo/contract/test-support/workspace-files.test-utils";
 import { db } from "@repo/db/drizzle-client";
 import { dbSuite } from "@repo/db/test-database";
 import assert from "node:assert/strict";
@@ -14,7 +14,7 @@ import { agentTurn } from "@repo/db/agent-schema";
 import { eq } from "drizzle-orm";
 
 import { keepTurn, openThread } from "../agent/agent-threads.ts";
-import { workspaceAs, personalWorkspace, seedItem } from "../test-support/workspace.fixture.ts";
+import { workspaceAs, personalWorkspace, seedFile } from "../test-support/workspace.fixture.ts";
 import { sealTurnSet } from "./turn-sets.ts";
 import { mintWorkspaceId } from "./workspace-ids.ts";
 
@@ -70,21 +70,21 @@ const codeOf = async (call: Promise<unknown>) => {
 dbSuite("Undo of the built-in agent's turns", () => {
   it("names the turns Undo can take back, the person's writes in none, and undoes an ended turn once", async () => {
     const { accountId, workspace } = await personalWorkspace();
-    await workspace.items.create(noteOf(["The person's."]));
+    await workspace.files.create(noteOf(["The person's."]));
     const threadId = randomUUID();
     const turn = turnOf(accountId, threadId, 1);
     const made = noteOf(["Before."]);
-    await turn.workspace.items.create(made);
+    await turn.workspace.files.create(made);
     assert.deepStrictEqual(await workspace.agent.undoable({ threadId }), { turns: [] });
     assert.deepStrictEqual(await workspace.agent.undo({ threadId, turn: 1 }), NOTHING_LEFT);
     await turn.end();
-    assert.strictEqual(await codeOf(turn.workspace.items.create(noteOf(["Late."]))), "FORBIDDEN");
+    assert.strictEqual(await codeOf(turn.workspace.files.create(noteOf(["Late."]))), "FORBIDDEN");
     assert.deepStrictEqual(await workspace.agent.undoable({ threadId }), { turns: [1] });
     assert.deepStrictEqual(await workspace.agent.undo({ threadId, turn: 1 }), {
       ...NOTHING_LEFT,
       reverted: [made.id],
     });
-    const { fields } = await workspace.items.row({ id: made.id });
+    const { fields } = await workspace.files.row({ id: made.id });
     assert.notStrictEqual(fields.deletedAt, null);
     assert.deepStrictEqual(await workspace.agent.undoable({ threadId }), { turns: [] });
     assert.deepStrictEqual(await workspace.agent.undo({ threadId, turn: 1 }), NOTHING_LEFT);
@@ -106,22 +106,22 @@ dbSuite("Undo of the built-in agent's turns", () => {
       .set({ outcome: "done", settledAt: Date.now() })
       .where(eq(agentTurn.threadId, threadId));
     const turn = turnOf(accountId, threadId, 1);
-    assert.strictEqual(await codeOf(turn.workspace.items.create(noteOf(["Late."]))), "FORBIDDEN");
+    assert.strictEqual(await codeOf(turn.workspace.files.create(noteOf(["Late."]))), "FORBIDDEN");
     assert.deepStrictEqual(await workspace.agent.undoable({ threadId }), { turns: [] });
   });
 
   it("names the thread to every device once emptying Deleted takes its turn's last change", async () => {
     const { accountId, workspace } = await personalWorkspace();
     const made = noteOf(["The person's."]);
-    await workspace.items.create(made);
+    await workspace.files.create(made);
     const threadId = randomUUID();
     await openThread(accountId, { id: threadId, now: Date.now(), title: "Tidy up" });
     const turn = turnOf(accountId, threadId, 1);
-    await turn.workspace.items.delete({ ids: [made.id] });
+    await turn.workspace.files.delete({ ids: [made.id] });
     await turn.end();
     assert.deepStrictEqual(await workspace.agent.undoable({ threadId }), { turns: [1] });
     const { head } = await workspace.changes({});
-    await workspace.items.purge({ ids: [made.id] });
+    await workspace.files.purge({ ids: [made.id] });
     const { moved } = await workspace.changes({ after: head });
     assert.deepStrictEqual(moved?.threads, [threadId]);
     assert.deepStrictEqual(await workspace.agent.undoable({ threadId }), { turns: [] });
@@ -129,11 +129,11 @@ dbSuite("Undo of the built-in agent's turns", () => {
 
   it("takes back a conversation of more changes than one undo lands a lot at a time, whole turns each", async () => {
     const { accountId, workspace } = await personalWorkspace();
-    const perTurn = BULK_ITEMS_MAX / 2 + 1;
+    const perTurn = BULK_FILES_MAX / 2 + 1;
     const ids: string[] = [];
 
     for (let at = 0; at < 2 * perTurn; at += 1) {
-      const seeded = await seedItem(accountId, {
+      const seeded = await seedFile(accountId, {
         fields: noteFixture({ title: `Note ${String(at)}` }),
       });
 
@@ -145,7 +145,7 @@ dbSuite("Undo of the built-in agent's turns", () => {
 
     for (const [at, lot] of [older, newer].entries()) {
       const turn = turnOf(accountId, threadId, at + 1);
-      await turn.workspace.items.delete({ ids: lot });
+      await turn.workspace.files.delete({ ids: lot });
       await turn.end();
     }
 
@@ -165,8 +165,8 @@ dbSuite("Undo of the built-in agent's turns", () => {
     const { accountId, workspace } = await personalWorkspace();
     const ids: string[] = [];
 
-    for (let at = 0; at < 2 * BULK_ITEMS_MAX + 1; at += 1) {
-      const seeded = await seedItem(accountId, {
+    for (let at = 0; at < 2 * BULK_FILES_MAX + 1; at += 1) {
+      const seeded = await seedFile(accountId, {
         fields: noteFixture({ title: `Note ${String(at)}` }),
       });
 
@@ -176,8 +176,8 @@ dbSuite("Undo of the built-in agent's turns", () => {
     const threadId = randomUUID();
     const turn = turnOf(accountId, threadId, 1);
 
-    for (let at = 0; at < ids.length; at += BULK_ITEMS_MAX) {
-      await turn.workspace.items.delete({ ids: ids.slice(at, at + BULK_ITEMS_MAX) });
+    for (let at = 0; at < ids.length; at += BULK_FILES_MAX) {
+      await turn.workspace.files.delete({ ids: ids.slice(at, at + BULK_FILES_MAX) });
     }
 
     await turn.end();
@@ -189,8 +189,8 @@ dbSuite("Undo of the built-in agent's turns", () => {
     });
 
     const seqs = await Promise.all(
-      [0, BULK_ITEMS_MAX - 1, BULK_ITEMS_MAX, 2 * BULK_ITEMS_MAX].map(async (at) => {
-        const { seq } = await workspace.items.row({ id: sorted[at] ?? "" });
+      [0, BULK_FILES_MAX - 1, BULK_FILES_MAX, 2 * BULK_FILES_MAX].map(async (at) => {
+        const { seq } = await workspace.files.row({ id: sorted[at] ?? "" });
 
         return seq;
       }),
@@ -204,23 +204,23 @@ dbSuite("Undo of the built-in agent's turns", () => {
     assert.deepStrictEqual(await workspace.agent.undoable({ threadId }), { turns: [] });
   });
 
-  it("answers an undo another item's link holds back in words that say so", async () => {
+  it("answers an undo another file's link holds back in words that say so", async () => {
     const { accountId, workspace } = await personalWorkspace();
     const url = "https://pages.example/held";
-    const { item } = await workspace.items.saveLink({ url });
+    const { file } = await workspace.files.saveLink({ url });
     const turn = turnOf(accountId, randomUUID(), 1);
-    await turn.workspace.items.delete({ ids: [item.id] });
+    await turn.workspace.files.delete({ ids: [file.id] });
     await turn.end();
-    await workspace.items.saveLink({ url });
+    await workspace.files.saveLink({ url });
     await assert.rejects(workspace.agent.undo({ threadId: turn.writer.actor.threadId, turn: 1 }), {
       code: "CONFLICT",
       defined: true,
-      message: "Another item in your workspace already holds this link.",
+      message: "Another file in your workspace already holds this link.",
     });
   });
 });
 
-dbSuite("Undo of what the agent changes beyond items", () => {
+dbSuite("Undo of what the agent changes beyond files", () => {
   it("puts back a turn's saved views and filing rules, unless the person changed them since", async () => {
     const { accountId, workspace } = await personalWorkspace();
     await workspace.agent.setRules({ rules: "Mine." });
@@ -302,23 +302,23 @@ dbSuite("Undo of what the agent changes beyond items", () => {
   it("brings what a turn deleted forever back to Deleted, body and all", async () => {
     const { accountId, workspace } = await personalWorkspace();
     const made = noteOf(["Keep me."], "Gone");
-    await workspace.items.create(made);
-    await workspace.items.delete({ ids: [made.id] });
+    await workspace.files.create(made);
+    await workspace.files.delete({ ids: [made.id] });
     const threadId = randomUUID();
     const turn = turnOf(accountId, threadId, 1);
-    assert.deepStrictEqual(await turn.workspace.items.purge({ ids: [made.id] }), {
+    assert.deepStrictEqual(await turn.workspace.files.purge({ ids: [made.id] }), {
       missing: [],
       purged: [made.id],
     });
     await turn.end();
-    assert.strictEqual(await codeOf(workspace.items.row({ id: made.id })), "NOT_FOUND");
+    assert.strictEqual(await codeOf(workspace.files.row({ id: made.id })), "NOT_FOUND");
 
     assert.deepStrictEqual(await workspace.agent.undo({ threadId, turn: 1 }), {
       ...NOTHING_LEFT,
       reverted: [made.id],
     });
 
-    const back = await workspace.items.read({ id: made.id });
+    const back = await workspace.files.read({ id: made.id });
     assert.notStrictEqual(back.fields.deletedAt, null);
     assert.match(back.view.markdown, /Keep me\./u);
     assert.deepStrictEqual(await workspace.agent.undoable({ threadId }), { turns: [] });

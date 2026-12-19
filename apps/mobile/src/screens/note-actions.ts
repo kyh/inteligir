@@ -6,13 +6,13 @@ import type { PhoneWorkspace } from "../runtime/compose-runtime.ts";
 import type { WorkspaceActions } from "../editor/page/workspace-actions.ts";
 
 export interface NoteActionsArgs {
-  readonly itemId: string;
+  readonly fileId: string;
   readonly workspace: Pick<
     PhoneWorkspace,
     "client" | "files" | "newId" | "queries" | "saves" | "unsent"
   >;
   readonly queryClient: QueryClient;
-  readonly openItem: (itemId: string) => void;
+  readonly openFile: (fileId: string) => void;
 }
 
 const orNone = async <T>(read: Promise<T>) => {
@@ -27,7 +27,7 @@ const orNone = async <T>(read: Promise<T>) => {
   }
 };
 
-export const noteActions = ({ itemId, workspace, openItem, queryClient }: NoteActionsArgs) => {
+export const noteActions = ({ fileId, workspace, openFile, queryClient }: NoteActionsArgs) => {
   const { client, files, newId, queries, saves, unsent } = workspace;
 
   return {
@@ -35,7 +35,7 @@ export const noteActions = ({ itemId, workspace, openItem, queryClient }: NoteAc
       await unsent.write(id, note);
     },
     createNote: async (note) => {
-      const beside = await orNone(client.workspace.items.row({ id: itemId }));
+      const beside = await orNone(client.workspace.files.row({ id: fileId }));
 
       return await createNote(client, note, {
         parentId: beside?.fields.parentId ?? null,
@@ -69,17 +69,17 @@ export const noteActions = ({ itemId, workspace, openItem, queryClient }: NoteAc
       return answer.targets.map(({ id, title }) => ({ id, title }));
     },
     noteStanding: async (id) => {
-      const row = await orNone(client.workspace.items.row({ id }));
+      const row = await orNone(client.workspace.files.row({ id }));
 
       return row === null ? null : noteStanding(row);
     },
-    openItem,
-    readFile: async (sha) => {
+    openFile,
+    readBlob: async (sha) => {
       const file = await files.heldFile(sha);
 
       return file === null ? null : { base64: base64FromBytes(file.bytes), mediaType: file.mime };
     },
-    readItem: async (id) => {
+    readFile: async (id) => {
       const note = await readNote(queries, queryClient, id);
 
       return note?.blocks.map(({ block }) => block) ?? null;

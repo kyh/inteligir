@@ -160,9 +160,9 @@ describe("a conversation's blocks", () => {
       { text: "Looking first.", type: "agent.progress" },
       used("a"),
       result("a"),
-      used("b", "organize_items"),
+      used("b", "organize_files"),
       result("b", true, "Not found."),
-      used("c", "read_item"),
+      used("c", "read_file"),
       { text: "Done.", type: "agent.message" },
     );
 
@@ -181,13 +181,13 @@ describe("a conversation's blocks", () => {
       },
       {
         kind: "failed",
-        label: "Filed items",
+        label: "Filed files",
         message: "Not found.",
-        name: "organize_items",
+        name: "organize_files",
         reads: false,
         toolUseId: "b",
       },
-      { kind: "running", label: "Read an item", name: "read_item", reads: true, toolUseId: "c" },
+      { kind: "running", label: "Read an file", name: "read_file", reads: true, toolUseId: "c" },
     ]);
   });
 
@@ -216,7 +216,7 @@ describe("a conversation's blocks", () => {
       { text: "Go.", type: "user.message" },
       used("a"),
       result("a"),
-      used("b", "edit_item"),
+      used("b", "edit_file"),
       ended("failed"),
       result("b"),
     );
@@ -231,9 +231,9 @@ describe("a conversation's blocks", () => {
   });
 
   it("tells a call that changes nothing in the workspace from one that writes", () => {
-    assert.deepStrictEqual(readsOf("read_item"), [true]);
+    assert.deepStrictEqual(readsOf("read_file"), [true]);
     assert.deepStrictEqual(readsOf("web_fetch"), [true]);
-    assert.deepStrictEqual(readsOf("edit_item"), [false]);
+    assert.deepStrictEqual(readsOf("edit_file"), [false]);
   });
 });
 

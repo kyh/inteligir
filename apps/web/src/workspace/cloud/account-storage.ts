@@ -1,5 +1,5 @@
 import { forgetHeadingFolds } from "@repo/editor/heading-folds";
-import { forgetUnsentNotes } from "@repo/editor/item/unsent-notes";
+import { forgetUnsentNotes } from "@repo/editor/file/unsent-notes";
 
 import { accountPrefs } from "../prefs.ts";
 

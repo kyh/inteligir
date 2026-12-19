@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import type { JsonValue } from "./canonical-json.ts";
-import { listSettingsSchema } from "./workspace-item.ts";
+import { listSettingsSchema } from "./workspace-file.ts";
 import { groupsOf, NEW_LIST, renamedProperties } from "./list-settings.ts";
 
 const row = (id: string, status?: string) => {
@@ -21,7 +21,7 @@ describe(groupsOf.name, () => {
     ]);
 
     assert.deepStrictEqual(
-      groups.map(({ items, option }) => [option, items.map(({ id }) => id)]),
+      groups.map(({ files, option }) => [option, files.map(({ id }) => id)]),
       [
         ["To do", ["c"]],
         ["In progress", []],
@@ -37,7 +37,7 @@ describe(groupsOf.name, () => {
 
   it("is one group when nothing groups it", () => {
     assert.deepStrictEqual(groupsOf({ ...NEW_LIST, groupBy: null }, [row("a")]), [
-      { items: [row("a")], option: null },
+      { files: [row("a")], option: null },
     ]);
   });
 });
@@ -62,7 +62,7 @@ describe("a list's settings", () => {
     );
   });
 
-  it("lets a renamed value win over a key the item already held, whatever the keys' order", () => {
+  it("lets a renamed value win over a key the file already held, whatever the keys' order", () => {
     assert.deepStrictEqual(
       renamedProperties({ Stage: "Old", Status: "Done" }, [{ from: "Status", to: "Stage" }]),
       { Stage: "Done" },

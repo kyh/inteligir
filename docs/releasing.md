@@ -10,7 +10,7 @@ publish, production's schema push and the store uploads stay the owner's.
 | -------------- | --------------------------------------------------------------- | -------------------------------------------------------------------- |
 | The Mac app    | the site's Download button, and every installed app's updater   | a GitHub release carrying the dmg, the zip and `latest-mac.yml`      |
 | The iPhone app | TestFlight: the internal `Owner` group, then the `Cohort` group | `pnpm testflight:mobile` (EAS Build, submitted to App Store Connect) |
-| The extension  | the Chrome Web Store, for Chrome, Arc, Brave, Edge and Vivaldi  | `pnpm package:extension`, uploaded to the store item                 |
+| The extension  | the Chrome Web Store, for Chrome, Arc, Brave, Edge and Vivaldi  | `pnpm package:extension`, uploaded to the store file                 |
 
 The three read one version, the root `package.json`'s (set in § 1), since one
 client build floor holds the phone and the extension alike, and a release's
@@ -66,19 +66,19 @@ the app checks the zip's signature against its own Developer ID before it
 installs. There is no key of ours to make or keep: the Developer ID is the
 update key, so its certificate's export is what to back up.
 
-## Once per product: the extension's store item
+## Once per product: the extension's store file
 
 The committed extension key (`EXTENSION_PUBLIC_KEY` in
 `packages/contract/src/extension/extension-identity.ts`) is one this repo
 generated and threw the private half of away, so the dev build and the unpacked
 store build have a stable id before any listing. The Web Store signs the real
-item with a key of its own, and the id the site's Save link and § 5 name must be
-that item's. Once:
+file with a key of its own, and the id the site's Save link and § 5 name must be
+that file's. Once:
 
 1. A Chrome Web Store developer account (the one-time registration fee) on the
    owner's Google account.
 2. `pnpm package:extension`, then upload
-   `apps/extension/.output/inteligir-extension-<version>.zip` as a new item and
+   `apps/extension/.output/inteligir-extension-<version>.zip` as a new file and
    save it as a draft, unpublished.
 3. In the draft's Package tab, View public key: paste the key's base64 body
    into `EXTENSION_PUBLIC_KEY`. `pnpm --filter @repo/contract test` then fails
@@ -117,7 +117,7 @@ every `.env*` out of the upload. Once:
    which a reviewer cannot read: send them the code when they ask (owner
    decision pending on a standing code for the review account). Keep the
    address in `.release/`, and give the reviewer these notes:
-   > Sign in with the account above; its items are already there. What the
+   > Sign in with the account above; its files are already there. What the
    > phone last read opens offline; saving and the agent need a
    > connection. A link shared from another app while offline waits on the
    > phone until it is back online, and the page is then read in the cloud.
@@ -257,7 +257,7 @@ production.
   Blob; a link whose name resolves to a private address says it is on a
   private network and isn't read.
 - **Saves at size**: a 1 MB note saved 10 times, the deployment's logs show
-  `/v1/rpc/workspace/items/saveBody` under 1 s at the 95th percentile.
+  `/v1/rpc/workspace/files/saveBody` under 1 s at the 95th percentile.
 
 ### The Mac app
 
@@ -283,10 +283,10 @@ spctl --assess --type execute --verbose=4 "$app" && xcrun stapler validate "$app
 - **Outline and find**: in a long note, a heading picked from the outline and a
   ⌘F match a screen away glide there, and one far off lands at once and stays.
 - **Paste and drop** from Safari, Chrome, Arc and Finder: a link, a screenshot,
-  a PDF and a file; over 100 MB refused; picture, PDF, mp4, mov and m4a items
+  a PDF and a file; over 100 MB refused; picture, PDF, mp4, mov and m4a files
   play in the window, and a recording in a note seeks before it has all loaded;
-  Download lands in Downloads, from an item and from a file in a note.
-- **Scale**: a 300-block article and a workspace of 20,000 to 50,000 items stay
+  Download lands in Downloads, from a file and from a file in a note.
+- **Scale**: a 300-block article and a workspace of 20,000 to 50,000 files stay
   smooth; VoiceOver reads the grid and ⌘P.
 - **Import** from Settings › Import: a real Obsidian vault's zip and a Raindrop
   CSV land, a 2 MB note in the zip is counted unreadable while the rest lands,
@@ -294,7 +294,7 @@ spctl --assess --type execute --verbose=4 "$app" && xcrun stapler validate "$app
 - **Export** from Settings › Export: the zip lands in Downloads as
   `Inteligir workspace <date>.zip`, a workspace of several hundred MB exports with
   the window still answering, and Import a zip of notes… in a spare account
-  brings back the same items, files opening in the window.
+  brings back the same files, files opening in the window.
 - **Leave or Stay**: type in a note offline, press ⌘Q: a Leave/Stay sheet shows.
   Stay keeps the app and the red close button then hides the window; ⌘Q and
   Leave quits. With an update downloaded and an import running, Restart shows
@@ -317,9 +317,9 @@ The unpacked store build, against production, with no dev build loaded.
   the cloud can't reach saves as the extension read it.
 - **A waiting save**: one made offline or across a browser restart lands later
   with no click, a page saved three times offline counts as 1 save waiting and
-  lands as one item, and one made signed out lands as you sign in on the site.
+  lands as one file, and one made signed out lands as you sign in on the site.
 - **A large picture**: right-click Save on a picture over 4.5 MB, on a slow
-  link with DevTools closed, lands as its item.
+  link with DevTools closed, lands as its file.
 - **A refused save**: one a full workspace refuses says so in the workspace's
   words and stays in the popup under Didn't reach your workspace, listed once
   however often its page is saved, where Try again lands it once there is room,
@@ -362,7 +362,7 @@ The unpacked store build, against production, with no dev build loaded.
   not typed in at once, and Leave without saving asks over typing made in
   airplane mode.
 - **A conversation stays open during a change to Deleted**. Start a long reply, go back to the
-  workspace, move an item to Deleted and restore it. Both changes finish while the agent works.
+  workspace, move a file to Deleted and restore it. Both changes finish while the agent works.
   Return to the conversation and check the reply appears once.
 - **The agent edits an open note**: with a note open on the phone, ask the
   agent on the Mac to add a line to it; the line shows on the phone within 15
@@ -375,12 +375,12 @@ The unpacked store build, against production, with no dev build loaded.
   or with Network Link Conditioner on 3G, type into a 1 MiB note and switch apps
   within 1 s, 20 times; 18 or more saves must land, or take the fallback in
   issue 1041.
-- **An offline launch**: items read-only, Needs a connection, and "1 save
+- **An offline launch**: files read-only, Needs a connection, and "1 save
   waiting", which lands once back online; one link shared twice offline is
   still 1 save waiting, and shared twice to a full workspace one refused row.
 - **Shares** from Safari, YouTube, Mail, X and Notes (text, Japanese, a bit.ly
   link, `https://en.wikipedia.org/wiki/Oklahoma!`); a duplicate share opens the
-  item; Page not read says why.
+  file; Page not read says why.
 - **Photos** from the camera and the workspace at 1 MB or less with no GPS, a
   picture pasted in a note, and pictures, video and PDFs read across devices.
 - **Covers**, which a row decodes from the kept file, on the oldest supported
@@ -459,10 +459,10 @@ Nothing drives the phone headless; check these by hand.
 
 ### The workspace in a browser tab
 
-- **The production deploy**: `/workspace` with no policy error, a `?item=` deep
+- **The production deploy**: `/workspace` with no policy error, a `?file=` deep
   link, its assets and a 404, and a write on another device showing within
   20 s.
-- **A video item** plays and seeks before it has all loaded, in Safari on a Mac
+- **A video file** plays and seeks before it has all loaded, in Safari on a Mac
   and on an iPhone.
 - **A saved page files itself** on a deployment with the gateway: within a
   minute a link saved to no folder shows a summary on its card and moves into a
@@ -472,7 +472,7 @@ Nothing drives the phone headless; check these by hand.
   allowed `inteligir tools` lists the tools and `inteligir search_workspace
   query=…` answers JSON; Disconnect in Settings makes the next call ask for a
   sign-in.
-- **A PDF item**, in Chrome, Safari and the Mac app: its pages draw sharp at
+- **A PDF file**, in Chrome, Safari and the Mac app: its pages draw sharp at
   the window's width, their words select and copy, and Download saves it under
   the name it was added with.
 - **A file of nearly 100 MB**, dropped on the grid and pasted into a note, in
@@ -493,7 +493,7 @@ Nothing drives the phone headless; check these by hand.
   switch apps, minimize the window, and close it, in Chrome, Safari and the Mac
   app, and check that each save lands.
 - **A sweep against the cloud's database**: ⌘A then Delete over a scope of a
-  few thousand items empties the grid within seconds while another tab still
+  few thousand files empties the grid within seconds while another tab still
   reads, and ⌘A then Move over more than 1,000 moves them all within a minute.
 - **Safari on an iPhone with iOS 26**: a dialog's backdrop covers the screen,
   Page not read opens its popover on a tap, and the header fits a phone.
@@ -533,7 +533,7 @@ On production's `/mcp`, signed in to an account there.
   `/connect/authorize`, read, edit, Disconnect in Settings and the next call
   asks to connect again; a sign-in from the authorize step returns to it.
 - **Claude Code**: `claude mcp add`, the consent page's warning that access goes
-  to an app on this computer, 10 tools, and `read_item` and `read_guide`
+  to an app on this computer, 10 tools, and `read_file` and `read_guide`
   answering inline; still connected after an hour, on its refresh token.
 - **ChatGPT**: a developer-mode connector, Only let it read the workspace, and
   the five reading tools alone.
@@ -619,7 +619,7 @@ Only once every check in § 5 has passed, and the three close together.
 
 3. **The extension.** Upload
    `apps/extension/.output/inteligir-extension-<version>.zip` to the store
-   item, and keep the listing true to what it does: the description, the
+   file, and keep the listing true to what it does: the description, the
    screenshots, the single-purpose statement ("saves the page you are on to
    your Inteligir workspace"), a justification for each permission (`activeTab`
    and `scripting` to read the page only when you click, `contextMenus` for the

@@ -12,17 +12,17 @@ describe("installing the editor's host", () => {
     const withoutAgent: Omit<EditorHostActions, "agent"> extends EditorHostActions ? true : false =
       false;
 
-    const withoutItems: Omit<EditorHostActions, "items"> extends EditorHostActions ? true : false =
+    const withoutFiles: Omit<EditorHostActions, "files"> extends EditorHostActions ? true : false =
       false;
 
-    assert.deepStrictEqual([withoutActions, withoutAgent, withoutItems], [false, false, false]);
+    assert.deepStrictEqual([withoutActions, withoutAgent, withoutFiles], [false, false, false]);
   });
 
   it("hands a deep node the actions it was installed with", () => {
     const createNote = mock.fn(async () => await Promise.resolve("made"));
     installFakeEditorHost({ createNote });
 
-    void getEditorHostActions().items.createNote({ blocks: [], title: "Errands" });
+    void getEditorHostActions().files.createNote({ blocks: [], title: "Errands" });
     assert.deepStrictEqual(
       createNote.mock.calls.map((call) => call.arguments),
       [[{ blocks: [], title: "Errands" }]],

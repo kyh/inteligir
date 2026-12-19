@@ -3,9 +3,9 @@ import type { containerCountSchema } from "@repo/contract/workspace/workspace-wi
 import type { z } from "zod";
 
 import { V1_BLOBS_PATH } from "@repo/contract/workspace/workspace-blobs";
-import type { WorkspaceItemFields } from "@repo/contract/workspace/workspace-item";
+import type { WorkspaceFileFields } from "@repo/contract/workspace/workspace-file";
 import { LISTING_PAGE_MAX } from "@repo/contract/workspace/workspace-wire";
-import type { BodyBlock } from "@repo/contract/workspace/derive-item";
+import type { BodyBlock } from "@repo/contract/workspace/derive-file";
 import { v1Client } from "@repo/contract/rpc/call-outcome";
 import type { SessionEnd, V1Transport } from "@repo/contract/rpc/call-outcome";
 import { isOrpcError, NotFoundError } from "@repo/contract/rpc/v1-errors";
@@ -13,21 +13,21 @@ import { isOrpcError, NotFoundError } from "@repo/contract/rpc/v1-errors";
 export type ContainerNode = Pick<z.infer<typeof containerCountSchema>, "id" | "parentId" | "title">;
 
 interface ListedPage {
-  readonly items: readonly { readonly id: string; readonly fields: WorkspaceItemFields }[];
+  readonly files: readonly { readonly id: string; readonly fields: WorkspaceFileFields }[];
   readonly cursor: number | null;
 }
 
-export interface WholeItem {
+export interface WholeFile {
   readonly id: string;
-  readonly fields: WorkspaceItemFields;
+  readonly fields: WorkspaceFileFields;
   readonly blocks: readonly BodyBlock[];
 }
 
 export interface ExportCell {
   readonly folders: () => Promise<readonly ContainerNode[]>;
   readonly listed: (cursor: number) => Promise<ListedPage>;
-  readonly item: (id: string) => Promise<WholeItem | null>;
-  readonly file: (sha: string) => Promise<Blob | null>;
+  readonly file: (id: string) => Promise<WholeFile | null>;
+  readonly blob: (sha: string) => Promise<Blob | null>;
 }
 
 const FILE_TRIES = 5;
@@ -45,7 +45,7 @@ export const exportCellOver = (transport: V1Transport, onSessionEnd: (end: Sessi
   const { workspace } = v1Client(transport, onSessionEnd);
 
   return {
-    file: async (sha) => {
+    blob: async (sha) => {
       for (let tries = 1; tries <= FILE_TRIES; tries += 1) {
         const response = await transport.fetch(
           new Request(`${transport.origin}${V1_BLOBS_PATH}/${sha}`),
@@ -75,9 +75,9 @@ export const exportCellOver = (transport: V1Transport, onSessionEnd: (end: Sessi
 
       return containers;
     },
-    item: async (id) => {
+    file: async (id) => {
       try {
-        return await workspace.items.get({ id });
+        return await workspace.files.get({ id });
       } catch (error) {
         if (isOrpcError(error) && error.code === NotFoundError.code) {
           return null;

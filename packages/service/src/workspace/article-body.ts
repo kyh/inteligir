@@ -1,4 +1,4 @@
-import type { BodyBlock } from "@repo/contract/workspace/derive-item";
+import type { BodyBlock } from "@repo/contract/workspace/derive-file";
 import type { WorkspaceBlock } from "@repo/contract/workspace/workspace-nodes";
 
 export const withArticle = (blocks: readonly BodyBlock[], article: readonly WorkspaceBlock[]) => {

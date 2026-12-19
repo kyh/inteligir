@@ -9,7 +9,7 @@ export interface RoutinePreset {
 export const ROUTINE_PRESETS: readonly RoutinePreset[] = [
   {
     instruction:
-      "Write a note titled “Week of” and today's date that sums up what I saved and wrote in the past seven days. Group it by topic, link each item by its title, and end with the three things most worth coming back to. Put it in a folder named Recaps, making it if it isn't there.",
+      "Write a note titled “Week of” and today's date that sums up what I saved and wrote in the past seven days. Group it by topic, link each file by its title, and end with the three things most worth coming back to. Put it in a folder named Recaps, making it if it isn't there.",
     name: "Weekly recap",
     when: { days: [1], kind: "daily", time: "09:00" },
   },

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { isIsoDate } from "../iso-date.ts";
 import { canonicalJson } from "./canonical-json.ts";
 import { utf8ByteLength } from "../bytes.ts";
-import { shaSchema } from "./workspace-item.ts";
+import { shaSchema } from "./workspace-file.ts";
 
 const WORKSPACE_SECTIONS = ["note", "article"] as const;
 export const workspaceSectionSchema = z.enum(WORKSPACE_SECTIONS);

@@ -10,7 +10,7 @@ export const applyLink = (editor: SlateEditor, held: RangeRef, url: string) => {
   const range = held.unref();
 
   if (range === null) {
-    toast.warning("The item changed — select the text again.");
+    toast.warning("The file changed — select the text again.");
 
     return "moved" as const;
   }

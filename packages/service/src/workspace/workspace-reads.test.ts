@@ -1,17 +1,17 @@
 import { randomUUID } from "node:crypto";
 
-import type { BodyBlock } from "@repo/contract/workspace/derive-item";
-import { stubFields } from "@repo/contract/workspace/item-makes";
-import type { WorkspaceItemFields } from "@repo/contract/workspace/workspace-item";
+import type { BodyBlock } from "@repo/contract/workspace/derive-file";
+import { stubFields } from "@repo/contract/workspace/file-makes";
+import type { WorkspaceFileFields } from "@repo/contract/workspace/workspace-file";
 import type { WorkspaceBlock } from "@repo/contract/workspace/workspace-nodes";
-import { itemReadSchema } from "@repo/contract/workspace/workspace-wire";
+import { fileReadSchema } from "@repo/contract/workspace/workspace-wire";
 import { isOrpcError } from "@repo/contract/rpc/v1-errors";
-import { noteFixture, paragraph } from "@repo/contract/test-support/workspace-items.test-utils";
+import { noteFixture, paragraph } from "@repo/contract/test-support/workspace-files.test-utils";
 import { dbSuite } from "@repo/db/test-database";
 import assert from "node:assert/strict";
 import { it } from "node:test";
 
-import { personalWorkspace, seedItem } from "../test-support/workspace.fixture.ts";
+import { personalWorkspace, seedFile } from "../test-support/workspace.fixture.ts";
 
 const SAVED_AT = Date.UTC(2026, 9, 1);
 
@@ -46,16 +46,16 @@ const codeOf = async (call: Promise<unknown>) => {
   throw new Error("the call answered what the test expected it to refuse");
 };
 
-dbSuite("what the workspace answers a read of one item", () => {
-  it("reads an item back as markdown a page of blocks at a time, and none another account holds", async () => {
+dbSuite("what the workspace answers a read of one file", () => {
+  it("reads an file back as markdown a page of blocks at a time, and none another account holds", async () => {
     const { accountId, workspace } = await personalWorkspace();
 
-    const { id } = await seedItem(accountId, {
+    const { id } = await seedFile(accountId, {
       blocks: lines("First line.", "Second line.", "Third line."),
       fields: noteFixture({ savedAt: SAVED_AT, title: "Three lines" }),
     });
 
-    const whole = await workspace.items.read({ id });
+    const whole = await workspace.files.read({ id });
     assert.deepStrictEqual(whole.view, {
       from: 0,
       markdown: "First line.\n\nSecond line.\n\nThird line.\n",
@@ -70,51 +70,51 @@ dbSuite("what the workspace answers a read of one item", () => {
     });
     assert.strictEqual(whole.fields.aliases, undefined);
 
-    const page = await workspace.items.read({ count: 1, from: 1, id });
+    const page = await workspace.files.read({ count: 1, from: 1, id });
     assert.deepStrictEqual(page.view, { from: 1, markdown: "Second line.\n", to: 2, total: 3 });
-    const detailed = await workspace.items.read({ id, responseFormat: "detailed" });
+    const detailed = await workspace.files.read({ id, responseFormat: "detailed" });
     assert.partialDeepStrictEqual(detailed.fields, { aliases: [], properties: {} });
-    assert.strictEqual(await codeOf(workspace.items.read({ id: randomUUID() })), "NOT_FOUND");
+    assert.strictEqual(await codeOf(workspace.files.read({ id: randomUUID() })), "NOT_FOUND");
     const { workspace: stranger } = await personalWorkspace();
-    assert.strictEqual(await codeOf(stranger.items.read({ id })), "NOT_FOUND");
+    assert.strictEqual(await codeOf(stranger.files.read({ id })), "NOT_FOUND");
   });
 
   it("ends a page before the block that would carry it past what one read carries, one block alone its own page", async () => {
     const { accountId, workspace } = await personalWorkspace();
     const long = "word ".repeat(1200).trim();
 
-    const { id } = await seedItem(accountId, {
+    const { id } = await seedFile(accountId, {
       blocks: lines(long, long, long, long),
       fields: noteFixture({ title: "Long" }),
     });
 
-    const first = await workspace.items.read({ id });
+    const first = await workspace.files.read({ id });
     assert.partialDeepStrictEqual(first.view, { from: 0, to: 2, total: 4 });
     assert.strictEqual(first.view.markdown, `${long}\n\n${long}\n`);
-    assert.partialDeepStrictEqual(await workspace.items.read({ from: 2, id }), {
+    assert.partialDeepStrictEqual(await workspace.files.read({ from: 2, id }), {
       view: { from: 2, to: 4 },
     });
     const longest = "word ".repeat(4000).trim();
 
-    const alone = await seedItem(accountId, {
+    const alone = await seedFile(accountId, {
       blocks: lines(longest, "After it."),
       fields: noteFixture({ title: "Longest" }),
     });
 
-    assert.partialDeepStrictEqual(await workspace.items.read({ id: alone.id }), {
+    assert.partialDeepStrictEqual(await workspace.files.read({ id: alone.id }), {
       view: { from: 0, markdown: `${longest}\n`, to: 1, total: 2 },
     });
   });
 
-  it("reads an item in Deleted with when it went there", async () => {
+  it("reads an file in Deleted with when it went there", async () => {
     const { accountId, workspace } = await personalWorkspace();
 
-    const { id } = await seedItem(accountId, {
+    const { id } = await seedFile(accountId, {
       blocks: lines("Soon gone."),
       fields: noteFixture({ deletedAt: SAVED_AT + 1 }),
     });
 
-    assert.partialDeepStrictEqual(await workspace.items.read({ id }), {
+    assert.partialDeepStrictEqual(await workspace.files.read({ id }), {
       fields: { deletedAt: new Date(SAVED_AT + 1).toISOString() },
     });
   });
@@ -123,7 +123,7 @@ dbSuite("what the workspace answers a read of one item", () => {
     const { accountId, workspace } = await personalWorkspace();
     const iso = new Date(SAVED_AT + 1).toISOString();
 
-    const readings: [WorkspaceItemFields["reading"], unknown][] = [
+    const readings: [WorkspaceFileFields["reading"], unknown][] = [
       [{ state: "none" }, { state: "none" }],
       [
         { at: null, state: "pending" },
@@ -150,27 +150,27 @@ dbSuite("what the workspace answers a read of one item", () => {
         url: `https://example.com/${randomUUID()}`,
       });
 
-      const { id } = await seedItem(accountId, { fields: { ...fields, reading } });
-      const answer = await workspace.items.read({ id });
-      assert.deepStrictEqual(itemReadSchema.parse(answer).fields.reading, read);
+      const { id } = await seedFile(accountId, { fields: { ...fields, reading } });
+      const answer = await workspace.files.read({ id });
+      assert.deepStrictEqual(fileReadSchema.parse(answer).fields.reading, read);
     }
   });
 
-  it("writes an item link under its item's title as it stands, and names the items linking in and out", async () => {
+  it("writes an file link under its file's title as it stands, and names the files linking in and out", async () => {
     const { accountId, workspace } = await personalWorkspace();
-    const renamed = await seedItem(accountId, { fields: noteFixture({ title: "New name" }) });
+    const renamed = await seedFile(accountId, { fields: noteFixture({ title: "New name" }) });
 
-    const gone = await seedItem(accountId, {
+    const gone = await seedFile(accountId, {
       fields: noteFixture({ deletedAt: SAVED_AT, title: "Binned" }),
     });
 
-    const page = await seedItem(accountId, {
+    const page = await seedFile(accountId, {
       fields: noteFixture({ kind: "link", title: "", url: "https://example.com/a" }),
     });
 
     const id = randomUUID();
     const purged = randomUUID();
-    await seedItem(accountId, {
+    await seedFile(accountId, {
       blocks: [
         linkTo(renamed.id, "Old name", "p1"),
         linkTo(gone.id, "Binned once", "p2"),
@@ -181,12 +181,12 @@ dbSuite("what the workspace answers a read of one item", () => {
       id,
     });
 
-    const into = await seedItem(accountId, {
+    const into = await seedFile(accountId, {
       blocks: [linkTo(id, "Hub", "p1")],
       fields: noteFixture({ title: "Alpha" }),
     });
 
-    const byAddress = await seedItem(accountId, {
+    const byAddress = await seedFile(accountId, {
       blocks: [
         {
           block: {
@@ -202,7 +202,7 @@ dbSuite("what the workspace answers a read of one item", () => {
       fields: noteFixture({ title: "Beta" }),
     });
 
-    const hub = await workspace.items.read({ id });
+    const hub = await workspace.files.read({ id });
     assert.strictEqual(
       hub.view.markdown,
       `See [New name](mention:${renamed.id}).\n\nSee [Binned](mention:${gone.id}).\n\n` +
@@ -212,7 +212,7 @@ dbSuite("what the workspace answers a read of one item", () => {
       in: [{ id: into.id, title: "Alpha" }],
       out: [{ id: renamed.id, title: "New name" }],
     });
-    assert.partialDeepStrictEqual(await workspace.items.read({ id: page.id }), {
+    assert.partialDeepStrictEqual(await workspace.files.read({ id: page.id }), {
       links: { in: [{ id: byAddress.id, title: "Beta" }], out: [] },
     });
   });
@@ -221,14 +221,14 @@ dbSuite("what the workspace answers a read of one item", () => {
     const { accountId, workspace } = await personalWorkspace();
     const line = `A heron stood${" and then".repeat(40)}`;
 
-    const { id } = await seedItem(accountId, {
+    const { id } = await seedFile(accountId, {
       blocks: lines(line),
       fields: noteFixture({ savedAt: SAVED_AT, title: "Birds" }),
     });
 
     const title = `Herons ${"of the marsh ".repeat(20).trim()}`;
 
-    const titled = await seedItem(accountId, {
+    const titled = await seedFile(accountId, {
       blocks: lines("Nothing here."),
       fields: noteFixture({ savedAt: SAVED_AT - 3 * 24 * 60 * 60 * 1000, title }),
     });

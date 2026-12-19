@@ -11,12 +11,12 @@ import {
   extractionTitle,
   selectedTopLevelPaths,
 } from "@repo/editor/extract-note";
-import type { ItemActions } from "@repo/editor/host-io";
+import type { FileActions } from "@repo/editor/host-io";
 import { registerLiveEditor } from "@repo/editor/live-editor";
-import { OpenItemPlugin } from "@repo/editor/open-item";
+import { OpenFilePlugin } from "@repo/editor/open-file";
 import { installFakeEditorHost } from "@repo/editor/test-support/fake-editor-host.test-utils";
 
-type NewNote = Parameters<ItemActions["createNote"]>[0];
+type NewNote = Parameters<FileActions["createNote"]>[0];
 
 const h2 = (id: string, text: string) =>
   ({ children: [{ text }], id, type: "h2" }) satisfies TElement;
@@ -24,9 +24,9 @@ const h2 = (id: string, text: string) =>
 const p = (id: string, text: string) =>
   ({ children: [{ text }], id, type: "p" }) satisfies TElement;
 
-const showing = (itemId: string | null) => [
+const showing = (fileId: string | null) => [
   ...EDITOR_KIT,
-  OpenItemPlugin.configure({ options: { itemId } }),
+  OpenFilePlugin.configure({ options: { fileId } }),
 ];
 
 const pill = (name: string, source: string, display: string) =>
@@ -45,11 +45,11 @@ const line = (id: string, ...pills: TElement[]) =>
     type: "p",
   }) satisfies TElement;
 
-const editorOver = (value: Value, itemId: string | null = "item-1", nodeId = true) => {
-  const editor = createPlateEditor({ nodeId, plugins: showing(itemId), value });
+const editorOver = (value: Value, fileId: string | null = "item-1", nodeId = true) => {
+  const editor = createPlateEditor({ nodeId, plugins: showing(fileId), value });
 
-  if (itemId !== null) {
-    registerLiveEditor(itemId, editor);
+  if (fileId !== null) {
+    registerLiveEditor(fileId, editor);
   }
 
   return editor;
@@ -83,7 +83,7 @@ describe("what leaves", () => {
 });
 
 describe("the extract", () => {
-  it("makes the note of the blocks as the item stores them, and leaves a link by id in their place", async () => {
+  it("makes the note of the blocks as the file stores them, and leaves a link by id in their place", async () => {
     const made: NewNote[] = [];
     installFakeEditorHost({
       createNote: async (note) => {
@@ -181,7 +181,7 @@ describe("the extract", () => {
     assert.deepStrictEqual(texts(editor), ["Plan!", "one", "two"]);
   });
 
-  it("refuses a block no item can store yet", async () => {
+  it("refuses a block no file can store yet", async () => {
     const { calls } = installFakeEditorHost();
 
     const editor = editorOver(
@@ -197,7 +197,7 @@ describe("the extract", () => {
     assert.deepStrictEqual(texts(editor), ["Plan", "no id"]);
   });
 
-  it("follows the blocks when the item moves them while the note is made", async () => {
+  it("follows the blocks when the file moves them while the note is made", async () => {
     const create = deferred<string>();
     installFakeEditorHost({ createNote: async () => await create.promise });
     const editor = editorOver([h2("b1", "Plan"), p("b2", "one"), p("b3", "two")]);
@@ -212,7 +212,7 @@ describe("the extract", () => {
     assert.partialDeepStrictEqual(linkAt(editor, [2]), { key: "made", value: "one" });
   });
 
-  it("keeps the note but leaves the item alone when the blocks changed meanwhile", async () => {
+  it("keeps the note but leaves the file alone when the blocks changed meanwhile", async () => {
     const edits: ((editor: Editor) => void)[] = [
       (editor) => {
         editor.tf.insertText("!", { at: { offset: 3, path: [1, 0] } });
@@ -238,7 +238,7 @@ describe("the extract", () => {
     }
   });
 
-  it("changes nothing when the note is not made, nothing is selected or the editor answers for no item", async () => {
+  it("changes nothing when the note is not made, nothing is selected or the editor answers for no file", async () => {
     installFakeEditorHost({
       createNote: async () => await Promise.reject(new Error("the workspace is unreachable")),
     });

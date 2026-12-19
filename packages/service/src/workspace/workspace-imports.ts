@@ -1,22 +1,22 @@
-import { urlKey } from "@repo/contract/items/item-url";
+import { urlKey } from "@repo/contract/files/file-url";
 import type { IMPORT_STANDINGS } from "@repo/contract/workspace/workspace-wire";
-import type { importedItemSchema } from "@repo/contract/rpc/workspace-contract";
+import type { importedFileSchema } from "@repo/contract/rpc/workspace-contract";
 import type { DbExecutor } from "@repo/db/drizzle-client";
-import { item, itemBlob, purgedItem } from "@repo/db/workspace-schema";
+import { file, fileBlob, purgedFile } from "@repo/db/workspace-schema";
 import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 
 import { parentOfTarget } from "./workspace-parents.ts";
 import { mintWorkspaceId } from "./workspace-ids.ts";
-import { restoreDeleted } from "./workspace-items.ts";
-import { landNewItems } from "./workspace-landing.ts";
-import type { NewItem } from "./workspace-landing.ts";
+import { restoreDeleted } from "./workspace-files.ts";
+import { landNewFiles } from "./workspace-landing.ts";
+import type { NewFile } from "./workspace-landing.ts";
 import type { WriteScope } from "./workspace-store.ts";
 import { anyOf } from "./set-sql.ts";
 
-type ImportedItem = z.infer<typeof importedItemSchema>;
+type ImportedFile = z.infer<typeof importedFileSchema>;
 
-type NewImported = Extract<ImportedItem, { kind: "new" }>;
+type NewImported = Extract<ImportedFile, { kind: "new" }>;
 
 export const IMPORT_ACTOR = { kind: "import" } as const;
 
@@ -41,26 +41,26 @@ export const settleNotes = async (
   const ids = notes.map(({ id }) => id);
   const keys = notes.flatMap(({ url }) => keyOf(url) ?? []);
 
-  const [items, purged, holders] = await Promise.all([
+  const [files, purged, holders] = await Promise.all([
     db
-      .select({ deletedAt: item.deletedAt, id: item.id })
-      .from(item)
-      .where(and(eq(item.accountId, accountId), anyOf(item.id, ids))),
+      .select({ deletedAt: file.deletedAt, id: file.id })
+      .from(file)
+      .where(and(eq(file.accountId, accountId), anyOf(file.id, ids))),
     db
-      .select({ id: purgedItem.id })
-      .from(purgedItem)
-      .where(and(eq(purgedItem.accountId, accountId), anyOf(purgedItem.id, ids))),
+      .select({ id: purgedFile.id })
+      .from(purgedFile)
+      .where(and(eq(purgedFile.accountId, accountId), anyOf(purgedFile.id, ids))),
     keys.length === 0
       ? []
       : db
-          .select({ id: item.id, urlKey: item.urlKey })
-          .from(item)
+          .select({ id: file.id, urlKey: file.urlKey })
+          .from(file)
           .where(
-            and(eq(item.accountId, accountId), isNull(item.deletedAt), anyOf(item.urlKey, keys)),
+            and(eq(file.accountId, accountId), isNull(file.deletedAt), anyOf(file.urlKey, keys)),
           ),
   ]);
 
-  const deletedAt = new Map(items.map((row) => [row.id, row.deletedAt]));
+  const deletedAt = new Map(files.map((row) => [row.id, row.deletedAt]));
   const gone = new Set(purged.map((row) => row.id));
   const holderAt = new Map(holders.map((row) => [row.urlKey, row.id]));
   const now = Date.now();
@@ -92,11 +92,11 @@ export const settleNotes = async (
 
 export const namedFiles = async (db: DbExecutor, accountId: string, shas: readonly string[]) => {
   const rows = await db
-    .selectDistinct({ originalSha: item.originalSha, sha256: itemBlob.sha256 })
-    .from(itemBlob)
-    .innerJoin(item, and(eq(item.accountId, itemBlob.accountId), eq(item.id, itemBlob.itemId)))
+    .selectDistinct({ originalSha: file.originalSha, sha256: fileBlob.sha256 })
+    .from(fileBlob)
+    .innerJoin(file, and(eq(file.accountId, fileBlob.accountId), eq(file.id, fileBlob.fileId)))
     .where(
-      and(eq(itemBlob.accountId, accountId), isNull(item.deletedAt), anyOf(itemBlob.sha256, shas)),
+      and(eq(fileBlob.accountId, accountId), isNull(file.deletedAt), anyOf(fileBlob.sha256, shas)),
     );
 
   return {
@@ -119,13 +119,13 @@ const foldersOf = async (scope: WriteScope, made: readonly NewImported[]) => {
 
 const heldIds = async (scope: WriteScope, made: readonly NewImported[]) => {
   const rows = await scope.tx
-    .select({ id: item.id })
-    .from(item)
+    .select({ id: file.id })
+    .from(file)
     .where(
       and(
-        eq(item.accountId, scope.accountId),
+        eq(file.accountId, scope.accountId),
         anyOf(
-          item.id,
+          file.id,
           made.map(({ id }) => id),
         ),
       ),
@@ -147,7 +147,7 @@ const landNew = async (scope: WriteScope, made: readonly NewImported[]) => {
 
   const folders = await foldersOf(scope, fresh);
 
-  const outcomes = await landNewItems(
+  const outcomes = await landNewFiles(
     scope,
     fresh.map(
       (each) =>
@@ -160,7 +160,7 @@ const landNew = async (scope: WriteScope, made: readonly NewImported[]) => {
             parentId: each.folder === null ? null : (folders.get(each.folder) ?? null),
           },
           id: each.id,
-        }) satisfies NewItem,
+        }) satisfies NewFile,
     ),
   );
 
@@ -174,7 +174,7 @@ const landNew = async (scope: WriteScope, made: readonly NewImported[]) => {
   };
 };
 
-export const landImported = async (scope: WriteScope, batch: readonly ImportedItem[]) => {
+export const landImported = async (scope: WriteScope, batch: readonly ImportedFile[]) => {
   const made = batch.filter((each): each is NewImported => each.kind === "new");
   const back = batch.flatMap((each) => (each.kind === "restore" ? [each.id] : []));
   const added = made.length === 0 ? null : await landNew(scope, made);

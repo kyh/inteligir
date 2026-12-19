@@ -1,5 +1,5 @@
-import { isContainerKind } from "@repo/contract/items/item-kind";
-import { isWebUrl } from "@repo/contract/items/item-url";
+import { isContainerKind } from "@repo/contract/files/file-kind";
+import { isWebUrl } from "@repo/contract/files/file-url";
 import { WORKSPACE_PAGE_PATH, SIGN_IN_PATH } from "@repo/contract/workspace-page";
 import { browser } from "wxt/browser";
 import type { Browser, PublicPath } from "wxt/browser";
@@ -122,11 +122,11 @@ const contextType = (context: MenuContext) => {
 const installed = async (reason: string) => {
   await browser.contextMenus.removeAll();
 
-  for (const item of MENU_ITEMS) {
+  for (const file of MENU_ITEMS) {
     browser.contextMenus.create({
-      contexts: [contextType(item.context)],
-      id: item.id,
-      title: item.title,
+      contexts: [contextType(file.context)],
+      id: file.id,
+      title: file.title,
     });
   }
 

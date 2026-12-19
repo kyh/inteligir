@@ -1,5 +1,5 @@
-import type { BodyBlock } from "@repo/contract/workspace/derive-item";
-import { noteFixture, paragraph } from "@repo/contract/test-support/workspace-items.test-utils";
+import type { BodyBlock } from "@repo/contract/workspace/derive-file";
+import { noteFixture, paragraph } from "@repo/contract/test-support/workspace-files.test-utils";
 import { dbSuite } from "@repo/db/test-database";
 import assert from "node:assert/strict";
 import { it } from "node:test";
@@ -9,7 +9,7 @@ import {
   createFakeAgentPlatform,
   fakeAgentRuntime,
 } from "../test-support/fake-agent-platform.test-utils.ts";
-import { createFolder, personalWorkspace, seedItem } from "../test-support/workspace.fixture.ts";
+import { createFolder, personalWorkspace, seedFile } from "../test-support/workspace.fixture.ts";
 import { mintWorkspaceId } from "./workspace-ids.ts";
 
 const SAVED_AT = 1_700_000_000_000;
@@ -19,7 +19,7 @@ type Workspace = Awaited<ReturnType<typeof personalWorkspace>>["workspace"];
 const note = async (workspace: Workspace, text: string) => {
   const id = mintWorkspaceId(Date.now());
   const blocks: BodyBlock[] = [{ block: paragraph(`${id}-0`, text), section: "note" }];
-  await workspace.items.create({
+  await workspace.files.create({
     blocks,
     parentId: null,
     id,
@@ -31,7 +31,7 @@ const note = async (workspace: Workspace, text: string) => {
 };
 
 const seqOf = async (workspace: Workspace, id: string) => {
-  const { seq } = await workspace.items.row({ id });
+  const { seq } = await workspace.files.row({ id });
 
   return seq;
 };
@@ -47,18 +47,18 @@ dbSuite("what moved in the workspace after a head", () => {
     assert.deepStrictEqual(await workspace.changes({ after: head }), { head, moved: null });
   });
 
-  it("names each item stamped past the head at its sequence, a purged one too, and a folder that moved", async () => {
+  it("names each file stamped past the head at its sequence, a purged one too, and a folder that moved", async () => {
     const { workspace } = await personalWorkspace();
     const kept = await note(workspace, "Kept.");
     const gone = await note(workspace, "Gone.");
     const { head } = await workspace.changes({});
 
-    await workspace.items.organize({ ids: [kept], title: "Kept still" });
-    await workspace.items.delete({ ids: [gone] });
-    await workspace.items.purge({ ids: [gone] });
+    await workspace.files.organize({ ids: [kept], title: "Kept still" });
+    await workspace.files.delete({ ids: [gone] });
+    await workspace.files.purge({ ids: [gone] });
     const after = await workspace.changes({ after: head });
     assert.deepStrictEqual(after.moved, {
-      items: [
+      files: [
         { id: kept, seq: await seqOf(workspace, kept) },
         { id: gone, seq: after.head },
       ],
@@ -69,7 +69,7 @@ dbSuite("what moved in the workspace after a head", () => {
     const reading = await createFolder(workspace, "Reading");
     const folders = await workspace.changes({ after: after.head });
     assert.deepStrictEqual(folders.moved, {
-      items: [{ id: reading, seq: folders.head }],
+      files: [{ id: reading, seq: folders.head }],
       threads: [],
       tree: true,
     });
@@ -115,13 +115,13 @@ dbSuite("what moved in the workspace after a head", () => {
     assert.deepStrictEqual(await workspace.changes({ after: head }), { head, moved: null });
   });
 
-  it("says every item moved past the most one answer names, and everything past a head it never reached", async () => {
+  it("says every file moved past the most one answer names, and everything past a head it never reached", async () => {
     const { accountId, workspace } = await personalWorkspace();
     await note(workspace, "Written.");
     const { head } = await workspace.changes({});
 
     for (let at = 0; at < 200; at += 1) {
-      await seedItem(accountId, {
+      await seedFile(accountId, {
         fields: noteFixture({ savedAt: SAVED_AT, title: `Seeded ${String(at)}` }),
         seq: head,
       });
@@ -129,11 +129,11 @@ dbSuite("what moved in the workspace after a head", () => {
 
     assert.deepStrictEqual(await workspace.changes({ after: head - 1 }), {
       head,
-      moved: { items: "all", threads: [], tree: true },
+      moved: { files: "all", threads: [], tree: true },
     });
     assert.deepStrictEqual(await workspace.changes({ after: head + 5 }), {
       head,
-      moved: { items: "all", threads: "all", tree: true },
+      moved: { files: "all", threads: "all", tree: true },
     });
   });
 });

@@ -18,7 +18,7 @@ import type {
 } from "./cloud/workspace-context.tsx";
 import type { FileCloud } from "./cloud/workspace-files.ts";
 import { pageData } from "./cloud/page-data.ts";
-import { installPageEditorHost } from "./item/page-editor-host.ts";
+import { installPageEditorHost } from "./file/page-editor-host.ts";
 import { workspaceGoes } from "./workspace-history.ts";
 import { createCloudWire, createPageQueryClient } from "./cloud/v1.ts";
 import { followDevicePrefs } from "./document-prefs.ts";

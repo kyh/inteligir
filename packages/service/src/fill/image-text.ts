@@ -1,5 +1,5 @@
-import { FILL_LIMITS } from "@repo/contract/items/link-fill";
-import { sniffMedia } from "@repo/contract/items/sniff-media";
+import { FILL_LIMITS } from "@repo/contract/files/link-fill";
+import { sniffMedia } from "@repo/contract/files/sniff-media";
 import { APICallError, generateText } from "ai";
 
 import { gatewayReachable } from "../agent/availability.ts";

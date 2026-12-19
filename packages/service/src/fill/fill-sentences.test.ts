@@ -4,7 +4,7 @@ import { describe, it } from "node:test";
 import { failureOf, fileOnlyLinked } from "./fill-sentences.ts";
 
 describe("the fill's sentences", () => {
-  it("says each failure the way the item does", () => {
+  it("says each failure the way the file does", () => {
     assert.strictEqual(
       failureOf({ kind: "refused", refusal: "private-network" }).sentence,
       "This address is on a private network, which the cloud can't reach, so its page isn't read.",

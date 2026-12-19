@@ -2,12 +2,12 @@ import { showRefusal } from "./show-refusal.ts";
 import type { InferClientInputs, InferClientOutputs } from "@orpc/client";
 import { workspaceRefresh } from "@repo/client/workspace-cache";
 import type { V1Queries } from "@repo/client/workspace-cache";
-import { keptFileType } from "@repo/contract/items/item-kind";
+import { keptFileType } from "@repo/contract/files/file-kind";
 import { organized } from "@repo/contract/workspace/cell-rules";
-import { ItemTree } from "@repo/contract/workspace/item-tree";
+import { FileTree } from "@repo/contract/workspace/file-tree";
 import { applyPropertyOps } from "@repo/contract/workspace/field-ops";
 import type { PropertyOp } from "@repo/contract/workspace/field-ops";
-import type { WorkspaceItemFields } from "@repo/contract/workspace/workspace-item";
+import type { WorkspaceFileFields } from "@repo/contract/workspace/workspace-file";
 import { createNote } from "@repo/client/note-bodies";
 import type { NoteMade } from "@repo/client/note-bodies";
 import { refusalText } from "@repo/contract/rpc/refusal-text";
@@ -16,7 +16,7 @@ import { toast } from "@repo/ui/lib/toast";
 import { mutationOptions, notifyManager } from "@tanstack/react-query";
 import type { InfiniteData, MutationFunctionContext, QueryClient } from "@tanstack/react-query";
 
-import type { ListedItem } from "@repo/client/workspace-queries";
+import type { ListedFile } from "@repo/client/workspace-queries";
 import { newId } from "./new-id.ts";
 import { uploadFile } from "./workspace-files.ts";
 import type { FileCloud } from "./workspace-files.ts";
@@ -28,11 +28,11 @@ type Inputs = InferClientInputs<V1Client>["workspace"];
 
 type ListingAnswer = Outputs["listing"]["page"];
 
-type ItemAnswer = Outputs["items"]["row"];
+type FileAnswer = Outputs["files"]["row"];
 
 type ScopesAnswer = Outputs["listing"]["scopes"];
 
-type OrganizeInput = Inputs["items"]["organize"];
+type OrganizeInput = Inputs["files"]["organize"];
 
 type Container = ScopesAnswer["containers"][number];
 
@@ -49,8 +49,8 @@ export type ContainerOp =
   | { readonly op: "delete"; readonly id: string };
 
 interface Overlay {
-  readonly row: (row: ListedItem) => ListedItem | null;
-  readonly item: (item: ItemAnswer) => ItemAnswer;
+  readonly row: (row: ListedFile) => ListedFile | null;
+  readonly file: (file: FileAnswer) => FileAnswer;
 }
 
 type Change<T> =
@@ -120,22 +120,22 @@ const layOver = async (
   overlay: Overlay,
 ) => {
   const listings = { queryKey: orpc.workspace.listing.page.key({ type: "infinite" }) };
-  const items = { queryKey: orpc.workspace.items.row.key() };
-  await Promise.all([queryClient.cancelQueries(listings), queryClient.cancelQueries(items)]);
+  const files = { queryKey: orpc.workspace.files.row.key() };
+  await Promise.all([queryClient.cancelQueries(listings), queryClient.cancelQueries(files)]);
 
   const undo: Rollback[] = [];
 
   notifyManager.batch(() => {
-    for (const [key, before] of queryClient.getQueriesData<ItemAnswer>(items)) {
+    for (const [key, before] of queryClient.getQueriesData<FileAnswer>(files)) {
       if (before === undefined || !ids.has(before.id)) {
         continue;
       }
 
-      const shown = queryClient.setQueryData<ItemAnswer>(key, overlay.item(before));
+      const shown = queryClient.setQueryData<FileAnswer>(key, overlay.file(before));
 
       undo.push(() => {
         if (shown !== undefined && queryClient.getQueryData(key) === shown) {
-          queryClient.setQueryData<ItemAnswer>(key, before);
+          queryClient.setQueryData<FileAnswer>(key, before);
         }
       });
     }
@@ -149,12 +149,12 @@ const layOver = async (
         ...before,
         pages: before.pages.map((page) => ({
           ...page,
-          items: page.items.flatMap((row) => (ids.has(row.id) ? (overlay.row(row) ?? []) : row)),
+          files: page.files.flatMap((row) => (ids.has(row.id) ? (overlay.row(row) ?? []) : row)),
         })),
       });
 
       const changes = before.pages.map((page, index) =>
-        changesIn(page.items, after?.pages[index]?.items ?? page.items),
+        changesIn(page.files, after?.pages[index]?.files ?? page.files),
       );
 
       if (changes.some((page) => page.length > 0)) {
@@ -178,16 +178,16 @@ const layOver = async (
 
 const restorePages = (
   data: InfiniteData<ListingAnswer>,
-  changes: readonly Change<ListedItem>[][],
+  changes: readonly Change<ListedFile>[][],
 ) => {
-  const listed = new Set(data.pages.flatMap((page) => page.items.map((row) => row.id)));
+  const listed = new Set(data.pages.flatMap((page) => page.files.map((row) => row.id)));
 
   return {
     ...data,
     pages: data.pages.map((page, index) => ({
       ...page,
-      items: undoneIn(
-        page.items,
+      files: undoneIn(
+        page.files,
         (changes[index] ?? []).filter(
           (change) => change.laid !== undefined || !listed.has(change.id),
         ),
@@ -208,20 +208,20 @@ export const organizedOverlay = (input: OrganizeInput) => {
   const parentId = knownParentId(input.parent);
   const now = Date.now();
 
-  const fields = (held: WorkspaceItemFields) => organized(held, input, parentId, now);
+  const fields = (held: WorkspaceFileFields) => organized(held, input, parentId, now);
 
   const retitled = <C extends { readonly title: string }>(card: C) =>
     (input.title === undefined ? card : { ...card, title: input.title }) satisfies C;
 
   return {
-    item: (item) => ({ ...item, card: retitled(item.card), fields: fields(item.fields) }),
+    file: (file) => ({ ...file, card: retitled(file.card), fields: fields(file.fields) }),
     row: (row) => ({ ...row, card: retitled(row.card), fields: fields(row.fields) }),
   } satisfies Overlay;
 };
 
-const changeFields = (change: (held: WorkspaceItemFields) => WorkspaceItemFields) =>
+const changeFields = (change: (held: WorkspaceFileFields) => WorkspaceFileFields) =>
   ({
-    item: (item) => ({ ...item, fields: change(item.fields) }),
+    file: (file) => ({ ...file, fields: change(file.fields) }),
     row: (row) => ({ ...row, fields: change(row.fields) }),
   }) satisfies Overlay;
 
@@ -234,23 +234,23 @@ const fieldsOverlay = (ops: readonly PropertyOp[]) =>
 
 const deletedAt = (at: number | null) =>
   ({
-    item: (item) => ({ ...item, fields: { ...item.fields, deletedAt: at } }),
+    file: (file) => ({ ...file, fields: { ...file.fields, deletedAt: at } }),
     row: () => null,
   }) satisfies Overlay;
 
 const deletedNow = () => deletedAt(Date.now());
 
-const PURGED: Overlay = { item: (item) => item, row: () => null };
+const PURGED: Overlay = { file: (file) => file, row: () => null };
 
 const containersAfter = (containers: ScopesAnswer["containers"], op: ContainerOp) => {
   if (op.op === "create") {
     const { id, kind, parentId, title } = op;
 
-    return [...containers, { id, items: 0, kind, parentId, title }];
+    return [...containers, { id, files: 0, kind, parentId, title }];
   }
 
   if (op.op === "delete") {
-    const gone = new ItemTree(containers).subtree(op.id);
+    const gone = new FileTree(containers).subtree(op.id);
 
     return containers.filter((held) => !gone.has(held.id));
   }
@@ -296,23 +296,23 @@ export const workspaceWrites = ({
 
   return {
     organize: (failed: string | null = null) =>
-      orpc.workspace.items.organize.mutationOptions(overlaid(selected, organizedOverlay, failed)),
-    remove: () => orpc.workspace.items.delete.mutationOptions(overlaid(selected, deletedNow, null)),
+      orpc.workspace.files.organize.mutationOptions(overlaid(selected, organizedOverlay, failed)),
+    remove: () => orpc.workspace.files.delete.mutationOptions(overlaid(selected, deletedNow, null)),
     restore: () =>
-      orpc.workspace.items.restore.mutationOptions(overlaid(selected, () => deletedAt(null), null)),
-    purge: () => orpc.workspace.items.purge.mutationOptions(overlaid(selected, () => PURGED, null)),
+      orpc.workspace.files.restore.mutationOptions(overlaid(selected, () => deletedAt(null), null)),
+    purge: () => orpc.workspace.files.purge.mutationOptions(overlaid(selected, () => PURGED, null)),
     writeFields: () =>
       orpc.workspace.write.mutationOptions(
         overlaid(
-          (input: Inputs["write"]) => [input.itemId],
+          (input: Inputs["write"]) => [input.fileId],
           (input) => fieldsOverlay(input.ops),
           "That couldn't be changed.",
         ),
       ),
     setList: () =>
-      orpc.workspace.items.setList.mutationOptions(
+      orpc.workspace.files.setList.mutationOptions(
         overlaid(
-          (input: Inputs["items"]["setList"]) => [input.id],
+          (input: Inputs["files"]["setList"]) => [input.id],
           (input) => changeFields((fields) => ({ ...fields, list: input.list })),
           "That list couldn't be changed.",
         ),
@@ -322,7 +322,7 @@ export const workspaceWrites = ({
         mutationFn: async (op: ContainerOp) => {
           switch (op.op) {
             case "create": {
-              return await client.workspace.items.create({
+              return await client.workspace.files.create({
                 blocks: [],
                 id: op.id,
                 kind: op.kind,
@@ -333,18 +333,18 @@ export const workspaceWrites = ({
             }
 
             case "rename": {
-              return await client.workspace.items.organize({ ids: [op.id], title: op.title });
+              return await client.workspace.files.organize({ ids: [op.id], title: op.title });
             }
 
             case "move": {
-              return await client.workspace.items.organize({
+              return await client.workspace.files.organize({
                 ids: [op.id],
                 parent: op.parentId === null ? null : { id: op.parentId },
               });
             }
 
             case "delete": {
-              return await client.workspace.items.delete({ ids: [op.id] });
+              return await client.workspace.files.delete({ ids: [op.id] });
             }
 
             default: {
@@ -379,11 +379,11 @@ export const workspaceWrites = ({
         ...queued,
       }),
     refresh: () =>
-      orpc.workspace.items.refresh.mutationOptions({
+      orpc.workspace.files.refresh.mutationOptions({
         onError: showRefusal("The page couldn't be read again."),
-        onSuccess: ({ item }) => {
+        onSuccess: ({ file }) => {
           toast.success(
-            item.fields.url === null
+            file.fields.url === null
               ? "Reading the file again. Its text replaces the text shown soon."
               : "Reading the page again. Its text lands soon.",
           );
@@ -395,7 +395,7 @@ export const workspaceWrites = ({
           await createNote(client, note, { ...into, id: newId() }),
         ...unqueued,
       }),
-    saveLink: () => orpc.workspace.items.saveLink.mutationOptions(unqueued),
+    saveLink: () => orpc.workspace.files.saveLink.mutationOptions(unqueued),
     addFile: () =>
       mutationOptions({
         mutationFn: async ({ file, into }: { file: File; into: SaveInto }) => {
@@ -405,7 +405,7 @@ export const workspaceWrites = ({
             keptFileType(file.type),
           );
 
-          const { item } = await client.workspace.items.createFile({
+          const { file: added } = await client.workspace.files.upload({
             parentId: into.parentId,
             id: newId(),
             name: file.name,
@@ -413,11 +413,11 @@ export const workspaceWrites = ({
             sha,
           });
 
-          return item;
+          return added;
         },
         ...unqueued,
       }),
-    sweep: () => orpc.workspace.items.sweep.mutationOptions(queued),
+    sweep: () => orpc.workspace.files.sweep.mutationOptions(queued),
     saveView: () =>
       orpc.workspace.views.save.mutationOptions({
         onError: showRefusal("The view couldn't be saved."),

@@ -1,8 +1,8 @@
-import { itemSummary } from "@repo/contract/workspace/workspace-index";
-import type { ItemListing } from "@repo/contract/workspace/workspace-index";
+import { fileSummary } from "@repo/contract/workspace/workspace-index";
+import type { FileListing } from "@repo/contract/workspace/workspace-index";
 import type {
-  itemReadSchema,
-  itemSummarySchema,
+  fileReadSchema,
+  fileSummarySchema,
   searchHitSchema,
 } from "@repo/contract/workspace/workspace-wire";
 import { compareText } from "@repo/contract/workspace/order-key";
@@ -12,22 +12,22 @@ import type {
   searchInputSchema,
 } from "@repo/contract/rpc/workspace-contract";
 import type { DbExecutor } from "@repo/db/drizzle-client";
-import { item, itemLink } from "@repo/db/workspace-schema";
-import { viewPage } from "@repo/editor/headless/codec/item-view";
+import { file, fileLink } from "@repo/db/workspace-schema";
+import { viewPage } from "@repo/editor/headless/codec/file-view";
 import { and, eq, exists, isNull, ne, or, sql } from "drizzle-orm";
 import type { z } from "zod";
 
 import { searchHits } from "../search/search-sql.ts";
-import { listingItems, listingScopes } from "./workspace-listing.ts";
-import { readItemWhole } from "./workspace-rows.ts";
+import { listingFiles, listingScopes } from "./workspace-listing.ts";
+import { readFileWhole } from "./workspace-rows.ts";
 import { savedViews } from "./saved-views.ts";
-import type { StoredItem } from "./workspace-rows.ts";
+import type { StoredFile } from "./workspace-rows.ts";
 
-type ItemSummary = z.infer<typeof itemSummarySchema>;
+type FileSummary = z.infer<typeof fileSummarySchema>;
 
 type SearchHit = z.infer<typeof searchHitSchema>;
 
-type ItemRead = z.infer<typeof itemReadSchema>;
+type FileRead = z.infer<typeof fileReadSchema>;
 
 const isoOf = (ms: number) => new Date(ms).toISOString();
 
@@ -42,10 +42,10 @@ interface Linked {
 }
 
 const LINKED_COLUMNS = {
-  deletedAt: item.deletedAt,
-  id: item.id,
-  title: sql<string>`${item.card}->>'title'`,
-  titleSort: item.titleSort,
+  deletedAt: file.deletedAt,
+  id: file.id,
+  title: sql<string>`${file.card}->>'title'`,
+  titleSort: file.titleSort,
 };
 
 const byTitle = (a: Linked, b: Linked) =>
@@ -61,45 +61,45 @@ const shownLinks = (linked: readonly Linked[], self: string) =>
 const linkedFrom = async (db: DbExecutor, accountId: string, sourceId: string) =>
   await db
     .select(LINKED_COLUMNS)
-    .from(item)
+    .from(file)
     .where(
       and(
-        eq(item.accountId, accountId),
+        eq(file.accountId, accountId),
         exists(
           db
             .select({ held: sql`1` })
-            .from(itemLink)
+            .from(fileLink)
             .where(
               and(
-                eq(itemLink.accountId, item.accountId),
-                eq(itemLink.sourceId, sourceId),
-                eq(itemLink.targetId, item.id),
+                eq(fileLink.accountId, file.accountId),
+                eq(fileLink.sourceId, sourceId),
+                eq(fileLink.targetId, file.id),
               ),
             ),
         ),
       ),
     );
 
-const linkingTo = async (db: DbExecutor, accountId: string, target: StoredItem) =>
+const linkingTo = async (db: DbExecutor, accountId: string, target: StoredFile) =>
   await db
     .select(LINKED_COLUMNS)
-    .from(item)
+    .from(file)
     .where(
       and(
-        eq(item.accountId, accountId),
-        isNull(item.deletedAt),
-        ne(item.id, target.id),
+        eq(file.accountId, accountId),
+        isNull(file.deletedAt),
+        ne(file.id, target.id),
         exists(
           db
             .select({ held: sql`1` })
-            .from(itemLink)
+            .from(fileLink)
             .where(
               and(
-                eq(itemLink.accountId, item.accountId),
-                eq(itemLink.sourceId, item.id),
+                eq(fileLink.accountId, file.accountId),
+                eq(fileLink.sourceId, file.id),
                 or(
-                  eq(itemLink.targetId, target.id),
-                  target.urlKey === null ? undefined : eq(itemLink.targetKey, target.urlKey),
+                  eq(fileLink.targetId, target.id),
+                  target.urlKey === null ? undefined : eq(fileLink.targetKey, target.urlKey),
                 ),
               ),
             ),
@@ -107,7 +107,7 @@ const linkingTo = async (db: DbExecutor, accountId: string, target: StoredItem) 
       ),
     );
 
-const readingOf = (reading: StoredItem["fields"]["reading"]) => {
+const readingOf = (reading: StoredFile["fields"]["reading"]) => {
   switch (reading.state) {
     case "none": {
       return reading;
@@ -117,14 +117,14 @@ const readingOf = (reading: StoredItem["fields"]["reading"]) => {
       return {
         at: reading.at === null ? null : isoOf(reading.at),
         state: reading.state,
-      } satisfies ItemRead["fields"]["reading"];
+      } satisfies FileRead["fields"]["reading"];
     }
 
     case "read": {
       return {
         at: isoOf(reading.at),
         state: reading.state,
-      } satisfies ItemRead["fields"]["reading"];
+      } satisfies FileRead["fields"]["reading"];
     }
 
     case "failed": {
@@ -132,7 +132,7 @@ const readingOf = (reading: StoredItem["fields"]["reading"]) => {
         at: reading.at === null ? null : isoOf(reading.at),
         error: reading.error,
         state: reading.state,
-      } satisfies ItemRead["fields"]["reading"];
+      } satisfies FileRead["fields"]["reading"];
     }
 
     default: {
@@ -141,18 +141,18 @@ const readingOf = (reading: StoredItem["fields"]["reading"]) => {
   }
 };
 
-export const readItemView = async (
+export const readFileView = async (
   db: DbExecutor,
   accountId: string,
   input: z.output<typeof readInputSchema>,
 ) => {
-  const whole = await readItemWhole(db, accountId, input.id);
+  const whole = await readFileWhole(db, accountId, input.id);
 
   if (whole === null) {
     return null;
   }
 
-  const { blocks, item: stored } = whole;
+  const { blocks, file: stored } = whole;
   const out = await linkedFrom(db, accountId, input.id);
   const titles = new Map(out.map(({ id, title }) => [id, title]));
 
@@ -187,15 +187,15 @@ export const readItemView = async (
     id: input.id,
     links: { in: shownLinks(into, input.id), out: shownLinks(out, input.id) },
     view: { from: page.from, markdown: page.markdown, to: page.to, total: page.total },
-  } satisfies ItemRead | null;
+  } satisfies FileRead | null;
 };
 
-const detailedSummary = (row: ItemListing) =>
+const detailedSummary = (row: FileListing) =>
   ({
-    ...itemSummary(row),
+    ...fileSummary(row),
     preview: row.card.preview,
     site: row.fields.site,
-  }) satisfies ItemSummary;
+  }) satisfies FileSummary;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -204,12 +204,12 @@ const dayOf = (iso: string | undefined) => (iso === undefined ? undefined : Date
 const dayAfter = (iso: string | undefined) =>
   iso === undefined ? undefined : Date.parse(iso) + DAY_MS;
 
-export const listItems = async (
+export const listFiles = async (
   db: DbExecutor,
   accountId: string,
   input: z.output<typeof listInputSchema>,
 ) => {
-  const page = await listingItems(db, accountId, {
+  const page = await listingFiles(db, accountId, {
     beforeMs: dayAfter(input.savedBefore),
     deleted: input.deleted ?? false,
     parentId: input.parentId,
@@ -224,22 +224,22 @@ export const listItems = async (
 
   return {
     cursor: page.next,
-    items: page.items.map((row) =>
-      input.responseFormat === "detailed" ? detailedSummary(row) : itemSummary(row),
+    files: page.files.map((row) =>
+      input.responseFormat === "detailed" ? detailedSummary(row) : fileSummary(row),
     ),
   };
 };
 
 const CONCISE_SNIPPET_CHARS = 160;
 
-export const searchItems = async (
+export const searchFiles = async (
   db: DbExecutor,
   accountId: string,
   input: z.output<typeof searchInputSchema>,
 ) => {
   const hits = await searchHits(db, accountId, input.query, "live");
 
-  const page = await listingItems(db, accountId, {
+  const page = await listingFiles(db, accountId, {
     beforeMs: dayAfter(input.savedBefore),
     deleted: false,
     parentId: input.parentId,
@@ -251,11 +251,11 @@ export const searchItems = async (
     site: input.site,
   });
 
-  const passages = await hits.passages(page.items);
+  const passages = await hits.passages(page.files);
 
   return {
     cursor: page.next,
-    hits: page.items.map((row) => {
+    hits: page.files.map((row) => {
       const snippet = passages.get(row.id) ?? row.title;
 
       return {

@@ -1,5 +1,5 @@
-import { listSettingsSchema } from "@repo/contract/workspace/workspace-item";
-import type { ListSettings } from "@repo/contract/workspace/workspace-item";
+import { listSettingsSchema } from "@repo/contract/workspace/workspace-file";
+import type { ListSettings } from "@repo/contract/workspace/workspace-file";
 import { Button } from "@repo/ui/components/button";
 import {
   DropdownMenu,

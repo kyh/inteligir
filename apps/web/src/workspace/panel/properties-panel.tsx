@@ -1,6 +1,6 @@
 import type { PropertyOp } from "@repo/contract/workspace/field-ops";
-import { ITEM_FIELD_CAPS } from "@repo/contract/items/item-field-caps";
-import type { PropertyValue } from "@repo/contract/workspace/workspace-item";
+import { FILE_FIELD_CAPS } from "@repo/contract/files/file-field-caps";
+import type { PropertyValue } from "@repo/contract/workspace/workspace-file";
 import { Button } from "@repo/ui/components/button";
 import { Checkbox } from "@repo/ui/components/checkbox";
 import { Input } from "@repo/ui/components/input";
@@ -10,8 +10,8 @@ import { Plus as PlusIcon } from "@untitledui/icons";
 import { useRef, useState } from "react";
 import type { ComponentProps, KeyboardEvent } from "react";
 
-import { nameRefusal, propertyOp, rowsOf } from "./item-properties.ts";
-import type { Properties, TypedProperty } from "./item-properties.ts";
+import { nameRefusal, propertyOp, rowsOf } from "./file-properties.ts";
+import type { Properties, TypedProperty } from "./file-properties.ts";
 import {
   CheckboxField,
   HELD,
@@ -169,7 +169,7 @@ const AddForm = ({
           ref={nameInput}
           autoFocus
           required
-          maxLength={ITEM_FIELD_CAPS.line}
+          maxLength={FILE_FIELD_CAPS.line}
           onChange={() => {
             setRefusal(null);
           }}

@@ -1,13 +1,13 @@
-import type { BodyBlock } from "@repo/contract/workspace/derive-item";
-import type { WorkspaceItemFields } from "@repo/contract/workspace/workspace-item";
+import type { BodyBlock } from "@repo/contract/workspace/derive-file";
+import type { WorkspaceFileFields } from "@repo/contract/workspace/workspace-file";
 import type { WorkspaceScope } from "@repo/contract/workspace-scope";
-import { noteFixture, paragraph } from "@repo/contract/test-support/workspace-items.test-utils";
+import { noteFixture, paragraph } from "@repo/contract/test-support/workspace-files.test-utils";
 import { dbSuite } from "@repo/db/test-database";
 import assert from "node:assert/strict";
 import { it } from "node:test";
 
 import { signInPhone, signUpUser, userIdOf } from "../test-support/auth-requests.test-utils.ts";
-import { personalWorkspace, seedFolder, seedItem } from "../test-support/workspace.fixture.ts";
+import { personalWorkspace, seedFolder, seedFile } from "../test-support/workspace.fixture.ts";
 import { extensionHeaders, phoneHeaders, v1Link } from "../test-support/v1-link.test-utils.ts";
 
 const SAVED_AT = Date.UTC(2026, 9, 1);
@@ -19,12 +19,12 @@ const laptop = async () => {
 
   const note = async (
     title: string,
-    fields: Partial<WorkspaceItemFields> = {},
+    fields: Partial<WorkspaceFileFields> = {},
     blocks: readonly BodyBlock[] = [{ block: paragraph("p1", `${title}.`), section: "note" }],
   ) => {
     saved += 1;
 
-    const { id } = await seedItem(accountId, {
+    const { id } = await seedFile(accountId, {
       blocks,
       fields: noteFixture({ savedAt: SAVED_AT + saved * 1000, title, ...fields }),
     });
@@ -49,7 +49,7 @@ dbSuite("what the apps read of the workspace", () => {
 
     const first = await workspace.listing.page({ ...BY_TITLE, kinds: ["note"], limit: 2 });
     assert.deepStrictEqual(
-      first.items.map(({ card }) => card.title),
+      first.files.map(({ card }) => card.title),
       ["Apple", "Banana"],
     );
     assert.partialDeepStrictEqual(first, { cursor: 2, kindCounts: { link: 1, note: 3 }, total: 3 });
@@ -62,13 +62,13 @@ dbSuite("what the apps read of the workspace", () => {
     });
 
     assert.deepStrictEqual(
-      last.items.map(({ card }) => card.title),
+      last.files.map(({ card }) => card.title),
       ["Cherry"],
     );
     assert.strictEqual(last.cursor, null);
     assert.partialDeepStrictEqual(
       await workspace.listing.page({ ...BY_TITLE, cursor: 9, kinds: ["note"], limit: 2 }),
-      { cursor: null, items: [], total: 3 },
+      { cursor: null, files: [], total: 3 },
     );
   });
 
@@ -78,7 +78,7 @@ dbSuite("what the apps read of the workspace", () => {
     const apple = await note("Apple");
     const cherry = await note("cherry");
 
-    const { id: changed } = await seedItem(accountId, {
+    const { id: changed } = await seedFile(accountId, {
       fields: noteFixture({ savedAt: SAVED_AT, title: "Date" }),
       updatedAt: SAVED_AT + 60_000,
     });
@@ -86,7 +86,7 @@ dbSuite("what the apps read of the workspace", () => {
     const ids = async (sort: "saved" | "modified" | "title") => {
       const page = await workspace.listing.page({ limit: 10, scope: { kind: "all" }, sort });
 
-      return page.items.map(({ id }) => id);
+      return page.files.map(({ id }) => id);
     };
 
     assert.deepStrictEqual(await ids("saved"), [banana, cherry, apple, changed]);
@@ -106,7 +106,7 @@ dbSuite("what the apps read of the workspace", () => {
     const titlesOf = async (scope: WorkspaceScope) => {
       const page = await workspace.listing.page({ limit: 10, scope, sort: "title" });
 
-      return page.items.map(({ card }) => card.title);
+      return page.files.map(({ card }) => card.title);
     };
 
     assert.deepStrictEqual(await titlesOf({ parentId: projects, kind: "parent" }), ["Filed"]);
@@ -127,9 +127,9 @@ dbSuite("what the apps read of the workspace", () => {
     assert.deepStrictEqual(await workspace.listing.scopes(), {
       deleted: 1,
       containers: [
-        { id: archive, items: 0, kind: "folder", parentId: null, title: "Archive" },
-        { id: projects, items: 1, kind: "folder", parentId: null, title: "Projects" },
-        { id: garden, items: 1, kind: "folder", parentId: projects, title: "Garden" },
+        { id: archive, files: 0, kind: "folder", parentId: null, title: "Archive" },
+        { id: projects, files: 1, kind: "folder", parentId: null, title: "Projects" },
+        { id: garden, files: 1, kind: "folder", parentId: projects, title: "Garden" },
       ],
       total: 4,
       views: [],
@@ -146,17 +146,17 @@ dbSuite("what the apps read of the workspace", () => {
 
     const all = await workspace.listing.page({ limit: 10, scope: { kind: "all" } });
     assert.deepStrictEqual(
-      all.items.map(({ id }) => id),
+      all.files.map(({ id }) => id),
       [kept],
     );
     assert.partialDeepStrictEqual(all.kindCounts, { folder: 0, list: 0, note: 1 });
     const binned = await workspace.listing.page({ limit: 10, scope: { kind: "deleted" } });
     assert.deepStrictEqual(
-      binned.items.map(({ id }) => id),
+      binned.files.map(({ id }) => id),
       [bin],
     );
     assert.partialDeepStrictEqual(await workspace.listing.scopes(), {
-      containers: [{ id: shelf, items: 1, kind: "list", parentId: null, title: "Shelf" }],
+      containers: [{ id: shelf, files: 1, kind: "list", parentId: null, title: "Shelf" }],
       deleted: 1,
       total: 1,
     });
@@ -194,12 +194,12 @@ dbSuite("what the apps read of the workspace", () => {
     });
 
     assert.deepStrictEqual(
-      inProjects.items.map(({ card }) => card.title),
+      inProjects.files.map(({ card }) => card.title),
       ["Clip", "Plan", "Sub"],
     );
   });
 
-  it("titles every item in the workspace, pinned first, and none in Deleted", async () => {
+  it("titles every file in the workspace, pinned first, and none in Deleted", async () => {
     const { workspace, note } = await laptop();
     const beta = await note("Beta");
     const alpha = await note("alpha");
@@ -223,23 +223,23 @@ dbSuite("what the apps read of the workspace", () => {
 
     const three = await note("Item 3.", { pinnedAt: SAVED_AT });
 
-    const first = await workspace.items.list({ limit: 2 });
+    const first = await workspace.files.list({ limit: 2 });
     assert.deepStrictEqual(
-      first.items.map(({ id }) => id),
+      first.files.map(({ id }) => id),
       [three, two],
     );
     assert.strictEqual(first.cursor, 2);
-    const rest = await workspace.items.list({ cursor: first.cursor ?? 0, limit: 2 });
-    assert.partialDeepStrictEqual(rest, { cursor: null, items: [{ id: one }] });
+    const rest = await workspace.files.list({ cursor: first.cursor ?? 0, limit: 2 });
+    assert.partialDeepStrictEqual(rest, { cursor: null, files: [{ id: one }] });
 
-    const byTitle = await workspace.items.list({ kinds: ["note"], sort: "title" });
+    const byTitle = await workspace.files.list({ kinds: ["note"], sort: "title" });
     assert.deepStrictEqual(
-      byTitle.items.map(({ id }) => id),
+      byTitle.files.map(({ id }) => id),
       [three, one, two],
     );
-    assert.deepStrictEqual(await workspace.items.list({ limit: 1, pinned: false }), {
+    assert.deepStrictEqual(await workspace.files.list({ limit: 1, pinned: false }), {
       cursor: 1,
-      items: [
+      files: [
         {
           parentId: null,
           id: two,
@@ -252,19 +252,19 @@ dbSuite("what the apps read of the workspace", () => {
       ],
     });
     assert.partialDeepStrictEqual(
-      await workspace.items.list({ parentId: projects, responseFormat: "detailed" }),
-      { items: [{ id: one, preview: "Item 1..", site: null }] },
+      await workspace.files.list({ parentId: projects, responseFormat: "detailed" }),
+      { files: [{ id: one, preview: "Item 1..", site: null }] },
     );
-    assert.partialDeepStrictEqual(await workspace.items.list({ pinned: false }), {
-      items: [{ id: two }, { id: one }],
+    assert.partialDeepStrictEqual(await workspace.files.list({ pinned: false }), {
+      files: [{ id: two }, { id: one }],
     });
-    assert.deepStrictEqual(await workspace.items.list({ kinds: ["link"] }), {
+    assert.deepStrictEqual(await workspace.files.list({ kinds: ["link"] }), {
       cursor: null,
-      items: [],
+      files: [],
     });
   });
 
-  it("lists, counts and titles no other account's items or folders", async () => {
+  it("lists, counts and titles no other account's files or folders", async () => {
     const { workspace, note } = await laptop();
     const mine = await note("Mine", {});
     const other = await laptop();
@@ -273,11 +273,11 @@ dbSuite("what the apps read of the workspace", () => {
 
     assert.partialDeepStrictEqual(
       await workspace.listing.page({ limit: 10, scope: { kind: "all" } }),
-      { items: [{ id: mine }], total: 1 },
+      { files: [{ id: mine }], total: 1 },
     );
     assert.partialDeepStrictEqual(
       await workspace.listing.page({ limit: 10, scope: { parentId: theirs, kind: "parent" } }),
-      { items: [], total: 0 },
+      { files: [], total: 0 },
     );
     assert.partialDeepStrictEqual(await workspace.listing.scopes(), {
       containers: [],
@@ -291,18 +291,18 @@ dbSuite("what the apps read of the workspace", () => {
   it("answers a signed-in device on /v1/rpc from its own account's workspace", async () => {
     const { cookie } = await signUpUser("workspace-reads@example.test");
     const accountId = await userIdOf(cookie);
-    const { id } = await seedItem(accountId, { fields: noteFixture({ title: "On the wire" }) });
+    const { id } = await seedFile(accountId, { fields: noteFixture({ title: "On the wire" }) });
 
     for (const link of [
       v1Link(phoneHeaders(await signInPhone("workspace-reads@example.test"))),
       v1Link(extensionHeaders(cookie)),
     ]) {
-      assert.partialDeepStrictEqual(await link.workspace.items.list({}), {
-        items: [{ id, title: "On the wire" }],
+      assert.partialDeepStrictEqual(await link.workspace.files.list({}), {
+        files: [{ id, title: "On the wire" }],
       });
       assert.partialDeepStrictEqual(
         await link.workspace.listing.page({ limit: 10, scope: { kind: "all" } }),
-        { items: [{ id }], total: 1 },
+        { files: [{ id }], total: 1 },
       );
     }
   });

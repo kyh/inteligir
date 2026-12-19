@@ -19,10 +19,10 @@ const row = (event: AgentEvent) => {
 };
 
 const editing = (toolUseId: string, id = NOTE) =>
-  row({ input: { id, ops: [] }, name: "edit_item", toolUseId, type: "agent.tool_use" });
+  row({ input: { id, ops: [] }, name: "edit_file", toolUseId, type: "agent.tool_use" });
 
 const reading = (toolUseId: string) =>
-  row({ input: { id: NOTE }, name: "read_item", toolUseId, type: "agent.tool_use" });
+  row({ input: { id: NOTE }, name: "read_file", toolUseId, type: "agent.tool_use" });
 
 const result = (toolUseId: string) =>
   row({ isError: false, summary: "", toolUseId, type: "agent.tool_result" });
@@ -35,7 +35,7 @@ const eventsKey = (threadId?: string) =>
     : ["workspace", "agent", "events", { input: { threadId } }];
 
 describe("the agent's edits of a note in a conversation's events", () => {
-  it("holds an edit_item call from its use until its result, by the item it edits", () => {
+  it("holds an edit_file call from its use until its result, by the file it edits", () => {
     const open = openNoteEdits([editing("call-1"), reading("call-2")]);
     assert.deepStrictEqual([...open], [["call-1", NOTE]]);
     assert.deepStrictEqual([...openNoteEdits([result("call-1")], open)], []);
@@ -46,7 +46,7 @@ describe("the agent's edits of a note in a conversation's events", () => {
     assert.deepStrictEqual(
       [
         ...openNoteEdits([
-          row({ input: {}, name: "edit_item", toolUseId: "x", type: "agent.tool_use" }),
+          row({ input: {}, name: "edit_file", toolUseId: "x", type: "agent.tool_use" }),
         ]),
       ],
       [],
@@ -86,16 +86,16 @@ describe("following the agent's edits across the conversations a device holds", 
     follow();
     const use = editing("call-1");
     holding(THREAD, [use]);
-    assert.deepStrictEqual(moves, [{ callId: "call-1", itemId: NOTE, phase: "started" }]);
+    assert.deepStrictEqual(moves, [{ callId: "call-1", fileId: NOTE, phase: "started" }]);
     holding(THREAD, [use, result("call-1")]);
-    assert.deepStrictEqual(moves.at(-1), { callId: "call-1", itemId: NOTE, phase: "finished" });
+    assert.deepStrictEqual(moves.at(-1), { callId: "call-1", fileId: NOTE, phase: "finished" });
   });
 
   it("tells a call open as following begins, and never one closed before it", () => {
     holding(THREAD, [editing("call-1"), result("call-1")]);
     holding(OTHER_THREAD, [editing("call-2")]);
     follow();
-    assert.deepStrictEqual(moves, [{ callId: "call-2", itemId: NOTE, phase: "started" }]);
+    assert.deepStrictEqual(moves, [{ callId: "call-2", fileId: NOTE, phase: "started" }]);
   });
 
   it("reads no row twice as a reply's draft grows", () => {
@@ -112,7 +112,7 @@ describe("following the agent's edits across the conversations a device holds", 
     const use = editing("call-1");
     holding(THREAD, [use]);
     mock.timers.tick(AGENT_HOLD_MS);
-    assert.deepStrictEqual(moves.at(-1), { callId: "call-1", itemId: NOTE, phase: "finished" });
+    assert.deepStrictEqual(moves.at(-1), { callId: "call-1", fileId: NOTE, phase: "finished" });
     holding(THREAD, [use, result("call-1")]);
     assert.strictEqual(moves.length, 2);
   });
@@ -121,12 +121,12 @@ describe("following the agent's edits across the conversations a device holds", 
     follow();
     holding(THREAD, [editing("call-1")]);
     queryClient.removeQueries({ queryKey: eventsKey(THREAD) });
-    assert.deepStrictEqual(moves.at(-1), { callId: "call-1", itemId: NOTE, phase: "finished" });
+    assert.deepStrictEqual(moves.at(-1), { callId: "call-1", fileId: NOTE, phase: "finished" });
   });
 
   it("follows nothing outside the conversations' events, and stops when asked", () => {
     follow();
-    queryClient.setQueryData(["workspace", "items"], { rows: [editing("call-9")] });
+    queryClient.setQueryData(["workspace", "files"], { rows: [editing("call-9")] });
     assert.deepStrictEqual(moves, []);
     stop();
     holding(THREAD, [editing("call-1")]);

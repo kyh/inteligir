@@ -14,16 +14,16 @@ import type { ContainerOp } from "./workspace-writes.ts";
 import { createPageQueryClient } from "./v1.ts";
 
 describe(organizedOverlay.name, () => {
-  it("pins, moves and retitles the item and its card", () => {
+  it("pins, moves and retitles the file and its card", () => {
     const cell = createFakeCell();
-    const id = cell.seed.item({ parentId: cell.seed.folder("Trips"), title: "Plans" });
+    const id = cell.seed.file({ parentId: cell.seed.folder("Trips"), title: "Plans" });
 
     const laid = organizedOverlay({
       parent: null,
       ids: [id],
       pinned: true,
       title: "Trip",
-    }).item(cell.held(id));
+    }).file(cell.held(id));
 
     assert.strictEqual(laid.fields.parentId, null);
     assert.notStrictEqual(laid.fields.pinnedAt, null);
@@ -31,21 +31,21 @@ describe(organizedOverlay.name, () => {
     assert.strictEqual(laid.card.title, "Trip");
   });
 
-  it("lays an item's fields as the fake cell lands them", async () => {
+  it("lays an file's fields as the fake cell lands them", async () => {
     const cell = createFakeCell();
     const parentId = cell.seed.folder("Trips");
-    const id = cell.seed.item({ title: "Plans" });
+    const id = cell.seed.file({ title: "Plans" });
     const input = { ids: [id], parent: { id: parentId }, pinned: true, title: "Trip" };
-    const laid = organizedOverlay(input).item(cell.held(id));
-    await cell.device("laptop").client.workspace.items.organize(input);
+    const laid = organizedOverlay(input).file(cell.held(id));
+    await cell.device("laptop").client.workspace.files.organize(input);
     const { pinnedAt, ...laidRest } = laid.fields;
     const { pinnedAt: _heldPin, ...heldRest } = cell.held(id).fields;
     assert.deepStrictEqual(laidRest, heldRest);
   });
 
-  it("keeps what the write leaves alone, and an unpinned item's pin goes", () => {
+  it("keeps what the write leaves alone, and an unpinned file's pin goes", () => {
     const cell = createFakeCell();
-    const id = cell.seed.item({ parentId: cell.seed.folder("Trips"), pinnedAt: 5, title: "Plans" });
+    const id = cell.seed.file({ parentId: cell.seed.folder("Trips"), pinnedAt: 5, title: "Plans" });
     const row = cell.listed(id);
     const laid = organizedOverlay({ ids: [id], pinned: false }).row(row);
     assert.deepStrictEqual(laid?.fields, { ...row.fields, pinnedAt: null });
@@ -54,9 +54,9 @@ describe(organizedOverlay.name, () => {
 });
 
 const WRITES = new Set([
-  "workspace.items.organize",
-  "workspace.items.delete",
-  "workspace.items.create",
+  "workspace.files.organize",
+  "workspace.files.delete",
+  "workspace.files.create",
 ]);
 
 const queuedWrites = async (cell: FakeCell, plan: readonly ("refused" | "held")[]) => {
@@ -87,17 +87,17 @@ const queuedWrites = async (cell: FakeCell, plan: readonly ("refused" | "held")[
   await Promise.all([
     queryClient.infiniteQuery(listing),
     queryClient.query(queries.scopes()),
-    ...[...cell.items().keys()].map(async (id) => {
-      await queryClient.query(queries.item(id));
+    ...[...cell.files().keys()].map(async (id) => {
+      await queryClient.query(queries.file(id));
     }),
   ]);
 
   return {
     folders: () => queryClient.getQueryData(queries.scopes().queryKey)?.containers ?? [],
-    item: (id: string) => queryClient.getQueryData(queries.item(id).queryKey),
+    file: (id: string) => queryClient.getQueryData(queries.file(id).queryKey),
     land: held.resolve,
     listed: () =>
-      queryClient.getQueryData(listing.queryKey)?.pages.flatMap((page) => page.items) ?? [],
+      queryClient.getQueryData(listing.queryKey)?.pages.flatMap((page) => page.files) ?? [],
     queryClient,
     writes: workspace.writes,
   };
@@ -107,10 +107,10 @@ const pinnedIn = (rows: readonly { id: string; fields: { pinnedAt: number | null
   rows.flatMap((row) => (row.fields.pinnedAt === null ? [] : [row.id]));
 
 describe("a refused write", () => {
-  it("puts back its own items alone, leaving a write asked after it", async () => {
+  it("puts back its own files alone, leaving a write asked after it", async () => {
     const cell = createFakeCell();
-    const first = cell.seed.item({ title: "First" });
-    const second = cell.seed.item({ title: "Second" });
+    const first = cell.seed.file({ title: "First" });
+    const second = cell.seed.file({ title: "Second" });
     const screen = await queuedWrites(cell, ["refused", "held"]);
 
     const pin = async (id: string) =>
@@ -124,16 +124,16 @@ describe("a refused write", () => {
     await assert.rejects(refused, /The cell refused it\./u);
 
     assert.deepStrictEqual(pinnedIn(screen.listed()), [second]);
-    assert.strictEqual(screen.item(first)?.fields.pinnedAt, null);
-    assert.notStrictEqual(screen.item(second)?.fields.pinnedAt, null);
+    assert.strictEqual(screen.file(first)?.fields.pinnedAt, null);
+    assert.notStrictEqual(screen.file(second)?.fields.pinnedAt, null);
     screen.land();
     await landing;
-    assert.notStrictEqual(cell.item(second)?.fields.pinnedAt, null);
+    assert.notStrictEqual(cell.file(second)?.fields.pinnedAt, null);
   });
 
-  it("keeps a later rename of the same item in the listing and open row", async () => {
+  it("keeps a later rename of the same file in the listing and open row", async () => {
     const cell = createFakeCell();
-    const id = cell.seed.item({ title: "Before" });
+    const id = cell.seed.file({ title: "Before" });
     const screen = await queuedWrites(cell, ["refused", "held"]);
 
     const rename = async (title: string) =>
@@ -145,17 +145,17 @@ describe("a refused write", () => {
     const refused = rename("Refused");
     const landing = rename("Latest");
     await assert.rejects(refused, /The cell refused it\./u);
-    assert.strictEqual(screen.item(id)?.card.title, "Latest");
+    assert.strictEqual(screen.file(id)?.card.title, "Latest");
     assert.strictEqual(screen.listed()[0]?.card.title, "Latest");
     screen.land();
     await landing;
-    assert.strictEqual(cell.item(id)?.fields.title, "Latest");
+    assert.strictEqual(cell.file(id)?.fields.title, "Latest");
   });
 
-  it("asked after one already refused, leaves that one's items as its refusal put them", async () => {
+  it("asked after one already refused, leaves that one's files as its refusal put them", async () => {
     const cell = createFakeCell();
-    const first = cell.seed.item({ title: "First" });
-    const second = cell.seed.item({ title: "Second" });
+    const first = cell.seed.file({ title: "First" });
+    const second = cell.seed.file({ title: "Second" });
     const screen = await queuedWrites(cell, ["refused", "refused"]);
 
     const pin = async (id: string) =>
@@ -170,15 +170,15 @@ describe("a refused write", () => {
     await assert.rejects(refusedSecond, /The cell refused it\./u);
 
     assert.deepStrictEqual(pinnedIn(screen.listed()), []);
-    assert.strictEqual(screen.item(first)?.fields.pinnedAt, null);
-    assert.strictEqual(screen.item(second)?.fields.pinnedAt, null);
+    assert.strictEqual(screen.file(first)?.fields.pinnedAt, null);
+    assert.strictEqual(screen.file(second)?.fields.pinnedAt, null);
   });
 
-  it("lists a deleted item again where it stood, and a delete asked after it stays", async () => {
+  it("lists a deleted file again where it stood, and a delete asked after it stays", async () => {
     const cell = createFakeCell();
 
     for (const title of ["One", "Two", "Three", "Four"]) {
-      cell.seed.item({ title });
+      cell.seed.file({ title });
     }
 
     const screen = await queuedWrites(cell, ["refused", "held"]);
@@ -186,7 +186,7 @@ describe("a refused write", () => {
     const [, refusedId, , deletedId] = listed;
 
     if (refusedId === undefined || deletedId === undefined) {
-      throw new Error("the cell lists fewer than four items");
+      throw new Error("the cell lists fewer than four files");
     }
 
     const remove = async (id: string) =>
@@ -235,9 +235,9 @@ describe("a refused write", () => {
 });
 
 describe("a write waiting behind another", () => {
-  it("refreshes the item after a queued rename followed by a saved view change", async () => {
+  it("refreshes the file after a queued rename followed by a saved view change", async () => {
     const cell = createFakeCell();
-    const id = cell.seed.item({ title: "Before" });
+    const id = cell.seed.file({ title: "Before" });
     const view = deferred();
 
     const { workspace } = fakePageWorkspace({
@@ -252,7 +252,7 @@ describe("a write waiting behind another", () => {
     });
 
     const client = createPageQueryClient();
-    const row = workspace.queries.item(id);
+    const row = workspace.queries.file(id);
     await client.query(row);
     const { writes } = workspace;
 
@@ -271,14 +271,14 @@ describe("a write waiting behind another", () => {
 
   it("stays laid over a watched listing while the one ahead of it lands, until it lands too", async () => {
     const cell = createFakeCell();
-    const first = cell.seed.item({ title: "First" });
-    const second = cell.seed.item({ title: "Second" });
+    const first = cell.seed.file({ title: "First" });
+    const second = cell.seed.file({ title: "Second" });
     const turns = [deferred(), deferred()];
     let asked = 0;
 
     const { workspace } = fakePageWorkspace({
       answer: async (call) => {
-        if (call.path !== "workspace.items.organize") {
+        if (call.path !== "workspace.files.organize") {
           return;
         }
 
@@ -297,7 +297,7 @@ describe("a write waiting behind another", () => {
     const pinned = () =>
       new Set(
         pinnedIn(
-          queryClient.getQueryData(listing.queryKey)?.pages.flatMap((page) => page.items) ?? [],
+          queryClient.getQueryData(listing.queryKey)?.pages.flatMap((page) => page.files) ?? [],
         ),
       );
 
@@ -328,7 +328,7 @@ describe("a write waiting behind another", () => {
       assert.strictEqual(queryClient.isFetching(), 0);
     });
     assert.deepStrictEqual(pinned(), new Set([first, second]));
-    assert.notStrictEqual(cell.item(second)?.fields.pinnedAt, null);
+    assert.notStrictEqual(cell.file(second)?.fields.pinnedAt, null);
     unwatch();
   });
 });
@@ -336,13 +336,13 @@ describe("a write waiting behind another", () => {
 describe("what moved, asked while a write waits", () => {
   it("leaves the write laid over a watched listing until it lands, then reads what moved", async () => {
     const cell = createFakeCell();
-    const mine = cell.seed.item({ title: "Mine" });
-    const theirs = cell.seed.item({ title: "Theirs" });
+    const mine = cell.seed.file({ title: "Mine" });
+    const theirs = cell.seed.file({ title: "Theirs" });
     const turn = deferred();
 
     const { workspace } = fakePageWorkspace({
       answer: async (call) => {
-        if (call.path === "workspace.items.organize") {
+        if (call.path === "workspace.files.organize") {
           await turn.promise;
         }
       },
@@ -363,7 +363,7 @@ describe("what moved, asked while a write waits", () => {
     const unwatch = new InfiniteQueryObserver(queryClient, listing).subscribe(() => {});
 
     const rows = () =>
-      queryClient.getQueryData(listing.queryKey)?.pages.flatMap((page) => page.items) ?? [];
+      queryClient.getQueryData(listing.queryKey)?.pages.flatMap((page) => page.files) ?? [];
 
     await waitFor(() => {
       assert.strictEqual(rows().length, 2);
@@ -377,7 +377,7 @@ describe("what moved, asked while a write waits", () => {
     await waitFor(() => {
       assert.deepStrictEqual(pinnedIn(rows()), [mine]);
     });
-    await cell.device("phone").client.workspace.items.organize({ ids: [theirs], title: "Renamed" });
+    await cell.device("phone").client.workspace.files.organize({ ids: [theirs], title: "Renamed" });
     await changes.poll();
 
     assert.strictEqual(queryClient.isFetching(), 0);

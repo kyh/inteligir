@@ -1,6 +1,6 @@
 import { deferred } from "@repo/contract/deferred";
-import { sameBody } from "@repo/contract/workspace/derive-item";
-import type { BodyBlock } from "@repo/contract/workspace/derive-item";
+import { sameBody } from "@repo/contract/workspace/derive-file";
+import type { BodyBlock } from "@repo/contract/workspace/derive-file";
 import type { HeldNote, NoteSave, NoteSaved } from "@repo/contract/workspace/held-note";
 import { BODY_MAX_BYTES, bodyBytes } from "@repo/contract/workspace/workspace-wire";
 
@@ -34,28 +34,28 @@ export const memoryNotes = () => {
   let deviceFull = false;
 
   const unsent: UnsentNotes = {
-    read: (itemId) => kept.get(itemId) ?? null,
-    write: (itemId, note) => {
+    read: (fileId) => kept.get(fileId) ?? null,
+    write: (fileId, note) => {
       if (note === null) {
-        kept.delete(itemId);
+        kept.delete(fileId);
       } else if (deviceFull) {
         return false;
       } else {
-        kept.set(itemId, note);
+        kept.set(fileId, note);
       }
 
       return true;
     },
   };
 
-  const tell = (itemId: string) => {
-    const note = stored.get(itemId);
+  const tell = (fileId: string) => {
+    const note = stored.get(fileId);
 
     if (note === undefined) {
       return;
     }
 
-    for (const listener of followers.get(itemId) ?? []) {
+    for (const listener of followers.get(fileId) ?? []) {
       listener({ deleted: note.deleted, version: note.version });
     }
   };
@@ -93,24 +93,24 @@ export const memoryNotes = () => {
 
   const host = (reach: Reach) =>
     ({
-      follow: (itemId, listener) => {
-        const listeners = followers.get(itemId) ?? new Set();
+      follow: (fileId, listener) => {
+        const listeners = followers.get(fileId) ?? new Set();
         listeners.add(listener);
-        followers.set(itemId, listeners);
+        followers.set(fileId, listeners);
 
         return () => {
           listeners.delete(listener);
         };
       },
       reach,
-      read: async (itemId) => {
+      read: async (fileId) => {
         reads += 1;
 
         if (!reach.get()) {
           throw new Error("no connection");
         }
 
-        const note = stored.get(itemId);
+        const note = stored.get(fileId);
         const read: HeldNote | null = note === undefined ? null : { ...note };
 
         return await Promise.resolve(read);
@@ -137,15 +137,15 @@ export const memoryNotes = () => {
 
   return {
     host,
-    kept: (itemId: string) => kept.get(itemId) ?? null,
-    note: (itemId: string) => stored.get(itemId),
+    kept: (fileId: string) => kept.get(fileId) ?? null,
+    note: (fileId: string) => stored.get(fileId),
     reads: () => reads,
     seed: (
-      itemId: string,
+      fileId: string,
       blocks: readonly BodyBlock[],
       options: { readonly title?: string; readonly deleted?: boolean } = {},
     ) => {
-      stored.set(itemId, {
+      stored.set(fileId, {
         blocks,
         deleted: options.deleted ?? false,
         title: options.title ?? "Item",
@@ -164,28 +164,28 @@ export const memoryNotes = () => {
         through();
       }
     },
-    saveElsewhere: (itemId: string, blocks: readonly BodyBlock[]) => {
-      const note = stored.get(itemId);
+    saveElsewhere: (fileId: string, blocks: readonly BodyBlock[]) => {
+      const note = stored.get(fileId);
 
       if (note === undefined) {
-        throw new Error(`no note ${itemId}`);
+        throw new Error(`no note ${fileId}`);
       }
 
-      stored.set(itemId, { ...note, blocks, version: note.version + 1 });
-      tell(itemId);
+      stored.set(fileId, { ...note, blocks, version: note.version + 1 });
+      tell(fileId);
     },
-    setDeleted: (itemId: string, deleted: boolean) => {
-      const note = stored.get(itemId);
+    setDeleted: (fileId: string, deleted: boolean) => {
+      const note = stored.get(fileId);
 
       if (note === undefined) {
-        throw new Error(`no note ${itemId}`);
+        throw new Error(`no note ${fileId}`);
       }
 
-      stored.set(itemId, { ...note, deleted });
-      tell(itemId);
+      stored.set(fileId, { ...note, deleted });
+      tell(fileId);
     },
-    remove: (itemId: string) => {
-      stored.delete(itemId);
+    remove: (fileId: string) => {
+      stored.delete(fileId);
     },
     loseFileOf: (blockId: string) => {
       unheldFiles.add(blockId);

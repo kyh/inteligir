@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { urlKey } from "../items/item-url.ts";
+import { urlKey } from "../files/file-url.ts";
 
 const DAY_MS = 86_400_000;
 

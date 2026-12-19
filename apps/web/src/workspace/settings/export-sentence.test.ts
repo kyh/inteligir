@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 
 import { exportSentence } from "./export-sentence.ts";
 
-const NONE = { filesMissing: 0, items: 0, propertiesLeftOut: 0 };
+const NONE = { filesMissing: 0, files: 0, propertiesLeftOut: 0 };
 
 describe("what an export says", () => {
   it("counts what it wrote as it runs, and what it left out once it is done", () => {
@@ -13,15 +13,15 @@ describe("what an export says", () => {
       "Wrote 40 of 1,200…",
     );
     assert.strictEqual(
-      exportSentence({ counts: { ...NONE, items: 1 }, kind: "done" }),
-      "Wrote 1 item.",
+      exportSentence({ counts: { ...NONE, files: 1 }, kind: "done" }),
+      "Wrote 1 file.",
     );
     assert.strictEqual(
       exportSentence({
-        counts: { filesMissing: 1, items: 1200, propertiesLeftOut: 2 },
+        counts: { filesMissing: 1, files: 1200, propertiesLeftOut: 2 },
         kind: "done",
       }),
-      "Wrote 1,200 items, 2 properties left out, 1 file couldn't be read.",
+      "Wrote 1,200 files, 2 properties left out, 1 file couldn't be read.",
     );
   });
 
@@ -32,7 +32,7 @@ describe("what an export says", () => {
     );
     assert.strictEqual(
       exportSentence({ kind: "stopped", written: 3 }),
-      "Stopped after writing 3 items, before the zip was finished.",
+      "Stopped after writing 3 files, before the zip was finished.",
     );
   });
 });

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { NodeApi } from "platejs";
 
-import type { BodyBlock } from "@repo/contract/workspace/derive-item";
+import type { BodyBlock } from "@repo/contract/workspace/derive-file";
 import type { WorkspaceSection } from "@repo/contract/workspace/workspace-nodes";
 
 import { mergeBlocks } from "@repo/editor/headless/body/merge-blocks";

@@ -1,14 +1,14 @@
 import { z } from "zod";
 
 import {
-  itemScopeSchema,
+  fileScopeSchema,
   WORKSPACE_SELECTION_MAX,
   workspaceScopeSchema,
 } from "../workspace-scope.ts";
-import { CONTAINER_KINDS, ITEM_KINDS } from "../items/item-kind.ts";
+import { CONTAINER_KINDS, FILE_KINDS } from "../files/file-kind.ts";
 import { utf8ByteLength } from "../bytes.ts";
-import { itemCardSchema } from "./derive-item.ts";
-import { instant, workspaceItemFieldsSchema } from "./workspace-item.ts";
+import { fileCardSchema } from "./derive-file.ts";
+import { instant, workspaceFileFieldsSchema } from "./workspace-file.ts";
 import {
   workspaceBlockSchema,
   workspaceSectionSchema,
@@ -30,7 +30,7 @@ export const count = z.number().int().nonnegative();
 export const cursorSchema = z.number().int().nonnegative();
 
 export const WRITE_OPS_MAX = 10_000;
-export const BULK_ITEMS_MAX = 100;
+export const BULK_FILES_MAX = 100;
 export const MARKDOWN_MAX = 1_000_000;
 export const BODY_MAX_BYTES = 1024 * 1024;
 export const bodyBytes = (blocks: readonly unknown[]) => utf8ByteLength(JSON.stringify(blocks));
@@ -41,11 +41,11 @@ export const FILING_RULES_MAX = 65_536;
 export const PAGE_MAX = 50;
 export const LISTING_PAGE_MAX = 1000;
 
-const itemFieldsRowSchema = z.object(workspaceItemFieldsSchema.shape);
+const fileFieldsRowSchema = z.object(workspaceFileFieldsSchema.shape);
 
-export const liveItemRowSchema = z.object({
-  card: itemCardSchema,
-  fields: itemFieldsRowSchema,
+export const liveFileRowSchema = z.object({
+  card: fileCardSchema,
+  fields: fileFieldsRowSchema,
   id: idSchema,
   seq: seqSchema,
   updatedAt: instant,
@@ -97,7 +97,7 @@ export const threadStreamEventSchema = z.discriminatedUnion("kind", [
 
 export const workspaceMovedSchema = z.object({
   tree: z.boolean(),
-  items: z.union([z.literal("all"), z.array(z.object({ id: idSchema, seq: seqSchema }))]),
+  files: z.union([z.literal("all"), z.array(z.object({ id: idSchema, seq: seqSchema }))]),
   threads: z.union([z.literal("all"), z.array(idSchema)]),
 });
 
@@ -127,9 +127,9 @@ export const editRefusalSchema = z.discriminatedUnion("kind", [
   z.object({ count: z.number().int().positive(), edit: editIndex, kind: z.literal("ambiguous") }),
 ]);
 
-const itemKindSchema = z.enum(ITEM_KINDS);
+const fileKindSchema = z.enum(FILE_KINDS);
 
-export const kindsSchema = z.array(itemKindSchema).min(1);
+export const kindsSchema = z.array(fileKindSchema).min(1);
 
 export const listingPageInputSchema = z.strictObject({
   cursor: cursorSchema.default(0),
@@ -151,7 +151,7 @@ export const sweptSchema = z.strictObject({
 
 export const containerCountSchema = z.object({
   id: idSchema,
-  items: count,
+  files: count,
   kind: z.enum(CONTAINER_KINDS),
   parentId: idSchema.nullable(),
   title: z.string(),
@@ -160,7 +160,7 @@ export const containerCountSchema = z.object({
 const treeChildSchema = z.object({
   hasChildren: z.boolean(),
   id: idSchema,
-  kind: itemKindSchema,
+  kind: fileKindSchema,
   title: z.string(),
 });
 
@@ -171,9 +171,9 @@ export const treeChildrenSchema = z.object({
   more: z.boolean(),
 });
 
-export const listedItemSchema = z.object({
-  card: itemCardSchema,
-  fields: itemFieldsRowSchema,
+export const listedFileSchema = z.object({
+  card: fileCardSchema,
+  fields: fileFieldsRowSchema,
   id: idSchema,
   seq: seqSchema,
   snippet: z.string().optional(),
@@ -182,10 +182,10 @@ export const listedItemSchema = z.object({
 
 export const responseFormatSchema = z.enum(["concise", "detailed"]);
 
-export const itemSummarySchema = z.object({
+export const fileSummarySchema = z.object({
   parentId: idSchema.nullable(),
   id: idSchema,
-  kind: itemKindSchema,
+  kind: fileKindSchema,
   pinned: z.boolean(),
   preview: z.string().optional(),
   savedAt: isoInstant,
@@ -196,24 +196,24 @@ export const itemSummarySchema = z.object({
 
 export const searchHitSchema = z.object({
   id: idSchema,
-  kind: itemKindSchema,
+  kind: fileKindSchema,
   savedAt: isoInstant,
   snippet: z.string(),
   title: z.string(),
   url: z.string().nullable(),
 });
 
-const linkedItemSchema = z.object({ id: idSchema, title: z.string() });
+const linkedFileSchema = z.object({ id: idSchema, title: z.string() });
 
-export const itemReadSchema = z.object({
+export const fileReadSchema = z.object({
   fields: z.object({
     aliases: z.array(z.string()).optional(),
     author: z.string().nullable(),
     deletedAt: isoInstant.nullable(),
     description: z.string().nullable(),
     parentId: idSchema.nullable(),
-    kind: itemKindSchema,
-    list: workspaceItemFieldsSchema.shape.list.optional(),
+    kind: fileKindSchema,
+    list: workspaceFileFieldsSchema.shape.list.optional(),
     pinned: z.boolean(),
     properties: z.record(z.string(), z.json()).optional(),
     published: z.string().nullable(),
@@ -229,7 +229,7 @@ export const itemReadSchema = z.object({
     url: z.string().nullable(),
   }),
   id: idSchema,
-  links: z.object({ in: z.array(linkedItemSchema), out: z.array(linkedItemSchema) }),
+  links: z.object({ in: z.array(linkedFileSchema), out: z.array(linkedFileSchema) }),
   view: z.object({
     from: z.number().int().nonnegative(),
     markdown: z.string(),
@@ -240,15 +240,15 @@ export const itemReadSchema = z.object({
 
 export const agentViewContextSchema = z.discriminatedUnion("surface", [
   z.strictObject({
-    itemId: idSchema,
+    fileId: idSchema,
     selection: z.string().min(1).max(AGENT_SELECTION_MAX).optional(),
-    surface: z.literal("item"),
+    surface: z.literal("file"),
   }),
   z.strictObject({
-    itemIds: z.array(idSchema).max(WORKSPACE_SELECTION_MAX),
+    fileIds: z.array(idSchema).max(WORKSPACE_SELECTION_MAX),
     kinds: kindsSchema.optional(),
     q: z.string().min(1).max(500).optional(),
-    scope: itemScopeSchema,
+    scope: fileScopeSchema,
     selected: z.number().int().nonnegative(),
     surface: z.literal("workspace"),
   }),

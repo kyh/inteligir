@@ -13,7 +13,7 @@ const NOTHING_UNDONE =
 
 export const undoSentence = (answer: UndoAnswer) => {
   if (answer.refused.length > 0) {
-    return "Partly undone. Some items couldn't come back yet, so you can undo this again.";
+    return "Partly undone. Some files couldn't come back yet, so you can undo this again.";
   }
 
   if (answer.kept.length === 0) {

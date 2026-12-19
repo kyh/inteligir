@@ -158,7 +158,7 @@ const BROWSER_STAND_INS = [
   "apps/web/src/workspace/desktop-updates.test.ts",
   "apps/web/src/workspace/shell/desktop-bridge.test.ts",
   "apps/web/src/workspace/test-support/desktop-shell.test-utils.ts",
-  "packages/editor/src/item/note-save.test.ts",
+  "packages/editor/src/file/note-save.test.ts",
   "packages/service/src/blobs/blob-release.test.ts",
   "packages/service/src/rpc/v1-rpc.test.ts",
 ];
@@ -166,8 +166,8 @@ const BROWSER_STAND_INS = [
 const HARNESS_DRIVEN_SUITES = ["apps/mobile/src/styles.test.ts"];
 
 const SLOW_SUITES = {
-  "packages/editor/src/headless/body/item-edit.test.ts": 1,
-  "packages/editor/src/headless/codec/item-markdown.test.ts": 3,
+  "packages/editor/src/headless/body/file-edit.test.ts": 1,
+  "packages/editor/src/headless/codec/file-markdown.test.ts": 3,
   "packages/editor/src/headless/codec/link-resolve-oracle.test.ts": 1,
   "packages/service/src/blobs/blob-store.contract.test.ts": 1,
   "packages/service/src/workspace/workspace-imports.test.ts": 1,
@@ -380,7 +380,7 @@ export default defineConfig({
         "packages/editor/src/headless/formulas/displays.ts",
         "packages/editor/src/headless/formulas/expression.ts",
         "packages/editor/src/headless/formulas/format-result.ts",
-        "packages/editor/src/headless/items/**",
+        "packages/editor/src/headless/files/**",
         "packages/editor/src/headless/knowledge/**",
         "packages/editor/src/headless/markdown/**",
         "packages/editor/src/headless/text/**",

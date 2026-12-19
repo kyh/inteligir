@@ -5,9 +5,9 @@ import type { ShareIntent } from "expo-share-intent";
 import type { PhoneWorkspace } from "#/runtime/compose-runtime.ts";
 import { messageOf } from "#/lib/error-message.ts";
 import { useWorkspace } from "#/runtime/workspace-hooks.ts";
-import { openItem } from "#/lib/routes.ts";
-import { sharedSaveOf } from "../items/share-payload.ts";
-import { createShareQueue } from "../items/share-queue.ts";
+import { openFile } from "#/lib/routes.ts";
+import { sharedSaveOf } from "../files/share-payload.ts";
+import { createShareQueue } from "../files/share-queue.ts";
 
 const metaOf = (meta: ShareIntent["meta"]) => {
   if (meta === null || meta === undefined) {
@@ -26,10 +26,10 @@ const metaOf = (meta: ShareIntent["meta"]) => {
 };
 
 const deliver = async (workspace: PhoneWorkspace, opId: string) => {
-  const itemId = await workspace.shares.deliver(opId);
+  const fileId = await workspace.shares.deliver(opId);
 
-  if (itemId !== null) {
-    openItem(itemId);
+  if (fileId !== null) {
+    openFile(fileId);
   }
 };
 

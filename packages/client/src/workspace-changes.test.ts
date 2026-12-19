@@ -7,7 +7,7 @@ import { advanceTimers } from "@repo/contract/test-support/timers.test-utils";
 import { createFakeCell } from "@repo/contract/test-support/fake-cell.test-utils";
 
 import { createWorkspaceChanges } from "./workspace-changes.ts";
-import type { ItemsMoved } from "./workspace-cache.ts";
+import type { FilesMoved } from "./workspace-cache.ts";
 
 const BEAT_MS = 60_000;
 
@@ -27,17 +27,17 @@ afterEach(() => {
 
 const askingTab = () => {
   const cell = createFakeCell();
-  const noteId = cell.seed.item({ title: "Note" });
+  const noteId = cell.seed.file({ title: "Note" });
   const { client } = cell.device("tab");
   const queries = createTanstackQueryUtils(client);
   const queryClient = new QueryClient();
   queryClient.mount();
   const changes = createWorkspaceChanges({ client, queries, queryClient });
-  const moved: ItemsMoved[] = [];
-  changes.onItems((items) => {
-    moved.push(items);
+  const moved: FilesMoved[] = [];
+  changes.onFiles((files) => {
+    moved.push(files);
   });
-  const row = queries.workspace.items.row.queryKey({ input: { id: noteId } });
+  const row = queries.workspace.files.row.queryKey({ input: { id: noteId } });
   const listing = queries.workspace.listing.titles.queryKey();
   queryClient.setQueryData(row, cell.held(noteId));
   queryClient.setQueryData(listing, { targets: [] });
@@ -62,7 +62,7 @@ const askingTab = () => {
 describe("what moved in the workspace, as a device asks it", () => {
   it("learns the head alone on its first ask", async () => {
     const tab = askingTab();
-    await tab.mac.workspace.items.organize({ ids: [tab.noteId], title: "Renamed" });
+    await tab.mac.workspace.files.organize({ ids: [tab.noteId], title: "Renamed" });
     const stop = tab.changes.start();
     await advanceTimers(0);
 
@@ -74,12 +74,12 @@ describe("what moved in the workspace, as a device asks it", () => {
     tab.stop();
   });
 
-  it("marks stale the reads over what another device's write moved, and says which items", async () => {
+  it("marks stale the reads over what another device's write moved, and says which files", async () => {
     const tab = askingTab();
     const stop = tab.changes.start();
     await advanceTimers(0);
 
-    await tab.mac.workspace.items.organize({ ids: [tab.noteId], title: "Renamed" });
+    await tab.mac.workspace.files.organize({ ids: [tab.noteId], title: "Renamed" });
     await advanceTimers(HEAD_POLL_MS);
 
     assert.strictEqual(tab.asks(), 2);
@@ -128,7 +128,7 @@ describe("what moved in the workspace, as a device asks it", () => {
     const tab = askingTab();
     await tab.changes.poll();
 
-    await tab.mac.workspace.items.organize({ ids: [tab.noteId], title: "Renamed" });
+    await tab.mac.workspace.files.organize({ ids: [tab.noteId], title: "Renamed" });
     await tab.changes.poll();
 
     assert.strictEqual(tab.asks(), 2);

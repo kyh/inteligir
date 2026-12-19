@@ -8,7 +8,7 @@ import { signInHref } from "#/lib/next-path.ts";
 
 import { createTabSession } from "./workspace-tab.ts";
 
-const HERE = { pathname: "/workspace", search: "?item=0199a4c2-0000-7000-8000-0000000000e1" };
+const HERE = { pathname: "/workspace", search: "?file=0199a4c2-0000-7000-8000-0000000000e1" };
 
 const SIGNED_IN: SessionState = {
   kind: "signed-in",

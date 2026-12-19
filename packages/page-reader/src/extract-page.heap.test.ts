@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { FILL_LIMITS } from "@repo/contract/items/link-fill";
+import { FILL_LIMITS } from "@repo/contract/files/link-fill";
 
 import { readHtml } from "./read-html.ts";
 import { longPage } from "./test-support/long-page.test-utils.ts";

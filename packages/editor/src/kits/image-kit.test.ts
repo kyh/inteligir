@@ -11,11 +11,11 @@ import { fileSha } from "@repo/contract/workspace/file-sha";
 import { EDITOR_KIT } from "@repo/editor/kits/editor-kit";
 import { fileNotKept, fileTooLarge, filesToKeep, placeFiles } from "@repo/editor/kits/image-kit";
 import { registerLiveEditor } from "@repo/editor/live-editor";
-import { OpenItemPlugin } from "@repo/editor/open-item";
+import { OpenFilePlugin } from "@repo/editor/open-file";
 import { installFakeEditorHost } from "@repo/editor/test-support/fake-editor-host.test-utils";
 import type { FakeEditorHostOptions } from "@repo/editor/test-support/fake-editor-host.test-utils";
 
-const ITEM = "0190a000-0000-7000-8000-00000000000a";
+const FILE = "0190a000-0000-7000-8000-00000000000a";
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
 const picture = () => new File([PNG], "shot.png", { type: "image/png" });
 const pdf = () => new File(["%PDF-1.7"], "Lecture notes.pdf", { type: "application/pdf" });
@@ -42,11 +42,11 @@ const open = (options: FakeEditorHostOptions = {}) => {
   const value: Value = [{ children: [{ text: "Before the picture." }], type: "p" }];
 
   const editor = createPlateEditor({
-    plugins: [...EDITOR_KIT, OpenItemPlugin.configure({ options: { itemId: ITEM } })],
+    plugins: [...EDITOR_KIT, OpenFilePlugin.configure({ options: { fileId: FILE } })],
     value,
   });
 
-  const off = registerLiveEditor(ITEM, editor);
+  const off = registerLiveEditor(FILE, editor);
   editor.tf.select(editor.api.end([0]));
 
   const place = async (files: readonly File[]) => {
@@ -191,7 +191,7 @@ describe("files placed in a note's text", () => {
     const { editor, off, place } = open({ keepBlob: async () => await kept.promise });
 
     const placing = place([picture()]);
-    const offOther = registerLiveEditor(ITEM, createSlateEditor());
+    const offOther = registerLiveEditor(FILE, createSlateEditor());
     kept.resolve({ sha: "a".repeat(64) });
     await placing;
 

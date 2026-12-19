@@ -1,22 +1,22 @@
-import { youTubeVideoId } from "@repo/contract/items/item-url";
-import type { WorkspaceItemFields } from "@repo/contract/workspace/workspace-item";
+import { youTubeVideoId } from "@repo/contract/files/file-url";
+import type { WorkspaceFileFields } from "@repo/contract/workspace/workspace-file";
 import { z } from "zod";
 
 import type { WriteScope } from "./workspace-store.ts";
 
 const fileTextSchema = z.strictObject({
   again: z.boolean().default(false),
-  itemId: z.string().min(1).max(128),
+  fileId: z.string().min(1).max(128),
   sha: z.string().regex(/^[0-9a-f]{64}$/u),
 });
 
 const videoTextSchema = z.strictObject({
   again: z.boolean().default(false),
-  itemId: z.string().min(1).max(128),
+  fileId: z.string().min(1).max(128),
   video: z.string().regex(/^[\w-]{6,20}$/u),
 });
 
-/** One item's own words read off the machine: a file's by its sha, a YouTube video's by its id. */
+/** One file's own words read off the machine: a file's by its sha, a YouTube video's by its id. */
 export const fileTextJobSchema = z.union([fileTextSchema, videoTextSchema]);
 
 export type FileTextJob = z.infer<typeof fileTextJobSchema>;
@@ -25,7 +25,7 @@ export type FileText = z.infer<typeof fileTextSchema>;
 
 export type VideoText = z.infer<typeof videoTextSchema>;
 
-type Read = Pick<WorkspaceItemFields, "deletedAt" | "kind" | "originalSha" | "reading" | "url">;
+type Read = Pick<WorkspaceFileFields, "deletedAt" | "kind" | "originalSha" | "reading" | "url">;
 
 interface Landed {
   readonly id: string;
@@ -37,7 +37,7 @@ const TEXT_FILE_KINDS = ["pdf", "image", "audio", "video"] as const;
 
 export type TextFileKind = (typeof TEXT_FILE_KINDS)[number];
 
-export const isTextFileKind = (kind: WorkspaceItemFields["kind"]): kind is TextFileKind =>
+export const isTextFileKind = (kind: WorkspaceFileFields["kind"]): kind is TextFileKind =>
   TEXT_FILE_KINDS.some((known) => known === kind);
 
 export const readsText = (fields: Read) =>
@@ -66,26 +66,26 @@ const asksVideo = ({ before, fields }: Landed) => {
   return video !== null && (before === null || transcribedVideo(before) !== video) ? video : null;
 };
 
-export const fileTextJobId = (itemId: string) => `file-text:${itemId}`;
+export const fileTextJobId = (fileId: string) => `file-text:${fileId}`;
 
 const askOf = (payload: FileTextJob) => ({
-  id: fileTextJobId(payload.itemId),
+  id: fileTextJobId(payload.fileId),
   kind: "file-text" as const,
   payload,
 });
 
-/** The read a landing owes: a file's words once its item holds a new file, a video's once it is read. */
+/** The read a landing owes: a file's words once its file holds a new file, a video's once it is read. */
 export const fileTextAsksOf = (landed: Landed) => {
   const sha = landed.fields.originalSha;
   const video = asksVideo(landed);
 
   if (asksText(landed) && sha !== null) {
-    return [askOf({ again: false, itemId: landed.id, sha })];
+    return [askOf({ again: false, fileId: landed.id, sha })];
   }
 
-  return video === null ? [] : [askOf({ again: false, itemId: landed.id, video })];
+  return video === null ? [] : [askOf({ again: false, fileId: landed.id, video })];
 };
 
-export const askFileTextAgain = async (scope: WriteScope, itemId: string, sha: string) => {
-  await scope.askJobs([askOf({ again: true, itemId, sha })]);
+export const askFileTextAgain = async (scope: WriteScope, fileId: string, sha: string) => {
+  await scope.askJobs([askOf({ again: true, fileId, sha })]);
 };

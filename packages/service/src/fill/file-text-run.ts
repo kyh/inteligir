@@ -1,4 +1,4 @@
-import type { BodyBlock } from "@repo/contract/workspace/derive-item";
+import type { BodyBlock } from "@repo/contract/workspace/derive-file";
 import type { WorkspaceBlock } from "@repo/contract/workspace/workspace-nodes";
 import { db } from "@repo/db/drizzle-client";
 import { z } from "zod";
@@ -6,9 +6,9 @@ import { z } from "zod";
 import { withArticle } from "../workspace/article-body.ts";
 import { fileOf } from "../workspace/file-names.ts";
 import type { JobRun } from "../workspace/job-queue.ts";
-import { landItem } from "../workspace/workspace-landing.ts";
-import { readItemWhole } from "../workspace/workspace-rows.ts";
-import type { StoredItem } from "../workspace/workspace-rows.ts";
+import { landFile } from "../workspace/workspace-landing.ts";
+import { readFileWhole } from "../workspace/workspace-rows.ts";
+import type { StoredFile } from "../workspace/workspace-rows.ts";
 import type { WorkspaceWriter, WriteScope } from "../workspace/workspace-store.ts";
 import { writeWorkspace } from "../workspace/workspace-store.ts";
 import { fileTextJobSchema, isTextFileKind, transcribedVideo } from "../workspace/file-text-job.ts";
@@ -27,7 +27,7 @@ export const TRANSCRIPT_BLOCK_ID = "transcript";
 export const TRANSCRIPT_HEADING = "Transcript";
 
 interface Whole {
-  readonly item: StoredItem;
+  readonly file: StoredFile;
   readonly blocks: readonly BodyBlock[];
   readonly bodyVersion: number;
 }
@@ -47,14 +47,14 @@ const isFileJob = (job: FileTextJob): job is FileText => "sha" in job;
 
 const fileWaits = (whole: Whole | null, job: FileText): whole is Whole =>
   whole !== null &&
-  whole.item.fields.deletedAt === null &&
-  isTextFileKind(whole.item.fields.kind) &&
-  whole.item.fields.originalSha === job.sha &&
+  whole.file.fields.deletedAt === null &&
+  isTextFileKind(whole.file.fields.kind) &&
+  whole.file.fields.originalSha === job.sha &&
   (job.again || !whole.blocks.some(({ section }) => section === "article"));
 
 const videoWaits = (whole: Whole | null, job: VideoText): whole is Whole =>
   whole !== null &&
-  transcribedVideo(whole.item.fields) === job.video &&
+  transcribedVideo(whole.file.fields) === job.video &&
   (job.again || transcriptAt(articleBlocksOf(whole.blocks)) === -1);
 
 const waits = (whole: Whole | null, job: FileTextJob): whole is Whole =>
@@ -98,15 +98,15 @@ const landText = async (writer: WorkspaceWriter, job: FileTextJob, paragraphs: r
     writer,
     { answer: landedSchema, opId: undefined },
     async (scope: WriteScope) => {
-      const whole = await readItemWhole(scope.tx, scope.accountId, job.itemId);
+      const whole = await readFileWhole(scope.tx, scope.accountId, job.fileId);
 
       if (!waits(whole, job)) {
         return "stale";
       }
 
-      const { fields } = whole.item;
+      const { fields } = whole.file;
       const body = bodyOf(whole, job, paragraphs);
-      await landItem(scope, { before: whole.item, body, fields, itemId: job.itemId });
+      await landFile(scope, { before: whole.file, body, fields, fileId: job.fileId });
 
       return "landed";
     },
@@ -143,7 +143,7 @@ const paragraphsOf = async (
     return await readers.video(job.video);
   }
 
-  const { kind } = whole.item.fields;
+  const { kind } = whole.file.fields;
   const bytes = await bytesOf(accountId, job.sha);
 
   return bytes === null || !isTextFileKind(kind) ? [] : await readers.file(kind, bytes);
@@ -153,7 +153,7 @@ export const fileTextRun = (readers: TextReaders) =>
   ({
     payload: fileTextJobSchema,
     run: async (job, { accountId }) => {
-      const whole = await readItemWhole(db, accountId, job.itemId);
+      const whole = await readFileWhole(db, accountId, job.fileId);
 
       if (!waits(whole, job)) {
         return "done";

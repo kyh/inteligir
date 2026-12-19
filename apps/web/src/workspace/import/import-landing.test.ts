@@ -1,20 +1,20 @@
-import { blankItemFields, importedFields } from "@repo/contract/workspace/item-makes";
-import { paragraph } from "@repo/contract/test-support/workspace-items.test-utils";
+import { blankFileFields, importedFields } from "@repo/contract/workspace/file-makes";
+import { paragraph } from "@repo/contract/test-support/workspace-files.test-utils";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { createBatcher, importProgress } from "./import-landing.ts";
-import type { ImportCell, ImportedItem } from "./import-landing.ts";
+import type { ImportCell, ImportedFile } from "./import-landing.ts";
 
 const keepingCell = () => {
-  const batches: ImportedItem[][] = [];
+  const batches: ImportedFile[][] = [];
 
   const cell: ImportCell = {
     keep: async () => await Promise.resolve(null),
-    land: async (items) => {
-      batches.push([...items]);
+    land: async (files) => {
+      batches.push([...files]);
 
-      return await Promise.resolve({ added: items.length, alreadySaved: 0, unreadable: 0 });
+      return await Promise.resolve({ added: files.length, alreadySaved: 0, unreadable: 0 });
     },
     named: async () => await Promise.resolve({ named: [], originals: [] }),
     settle: async () => await Promise.resolve([]),
@@ -30,14 +30,14 @@ const noteOf = (id: string, blocks: number, text: string) =>
       section: "note" as const,
     })),
     cover: null,
-    fields: importedFields({ ...blankItemFields(1_700_000_000_000), title: id }),
+    fields: importedFields({ ...blankFileFields(1_700_000_000_000), title: id }),
     folder: null,
     id: `0190a000-0000-7000-8000-${id.padStart(12, "0")}`,
     kind: "new",
-  }) satisfies ImportedItem;
+  }) satisfies ImportedFile;
 
 describe(createBatcher.name, () => {
-  it("counts an item past what a body holds unreadable, and sends none of it", async () => {
+  it("counts an file past what a body holds unreadable, and sends none of it", async () => {
     const { batches, cell } = keepingCell();
     const { counts, progress } = importProgress(() => {});
     const batcher = createBatcher(cell, progress);
@@ -46,7 +46,7 @@ describe(createBatcher.name, () => {
     await batcher.flush();
     assert.partialDeepStrictEqual(counts(), { added: 1, unreadable: 1 });
     assert.deepStrictEqual(
-      batches.map((batch) => batch.map((item) => item.id)),
+      batches.map((batch) => batch.map((file) => file.id)),
       [["0190a000-0000-7000-8000-000000000002"]],
     );
   });

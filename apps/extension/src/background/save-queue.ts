@@ -84,7 +84,7 @@ export const filingMissedOn = async (cloud: Cloud, outcome: CallOutcome<Saved>, 
   const organized = await outcomeOf(
     async () =>
       await cloud.organize({
-        ids: [outcome.answer.item.id],
+        ids: [outcome.answer.file.id],
         parent: filing.parentId === null ? undefined : { id: filing.parentId },
       }),
   );

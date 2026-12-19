@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { TElement } from "platejs";
 
-import type { BodyBlock } from "@repo/contract/workspace/derive-item";
+import type { BodyBlock } from "@repo/contract/workspace/derive-file";
 import { storableBlockSchema } from "@repo/contract/workspace/workspace-nodes";
 import type { WorkspaceBlock } from "@repo/contract/workspace/workspace-nodes";
 

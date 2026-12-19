@@ -105,7 +105,7 @@ dbSuite("the build floor", () => {
 
 dbSuite("the door a session comes through", () => {
   it("refuses a call with no session before it reads its path or body", async () => {
-    for (const row of ["account/devices/revoke", "account/no-such-row", "workspace/items/read"]) {
+    for (const row of ["account/devices/revoke", "account/no-such-row", "workspace/files/read"]) {
       const answer = await v1Post(row, buildHeaders(), JSON.stringify({ json: { id: 7 } }));
       assert.strictEqual(answer.status, 401, row);
       assert.partialDeepStrictEqual(

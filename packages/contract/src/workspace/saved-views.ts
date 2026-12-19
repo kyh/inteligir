@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-import { ITEM_FIELD_CAPS } from "../items/item-field-caps.ts";
-import { itemScopeSchema } from "../workspace-scope.ts";
+import { FILE_FIELD_CAPS } from "../files/file-field-caps.ts";
+import { fileScopeSchema } from "../workspace-scope.ts";
 import { kindsSchema } from "./workspace-wire.ts";
 import { listingFilterSchema } from "./listing-filter.ts";
 import { compareText } from "./order-key.ts";
@@ -12,8 +12,8 @@ export const savedViewSchema = z.strictObject({
   filter: listingFilterSchema.optional(),
   id: z.uuid(),
   kinds: kindsSchema.optional(),
-  name: z.string().trim().min(1).max(ITEM_FIELD_CAPS.line),
-  scope: itemScopeSchema,
+  name: z.string().trim().min(1).max(FILE_FIELD_CAPS.line),
+  scope: fileScopeSchema,
   words: z.string().trim().min(1).max(500).optional(),
 });
 

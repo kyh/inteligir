@@ -1,8 +1,8 @@
-import type { BodyBlock } from "@repo/contract/workspace/derive-item";
+import type { BodyBlock } from "@repo/contract/workspace/derive-file";
 import { db } from "@repo/db/drizzle-client";
 import { applyBodyChanges } from "@repo/editor/headless/body/body-change";
 import { bodyOfValue, editorValueOf } from "@repo/editor/headless/body/note-blocks";
-import type { ViewEdit } from "@repo/editor/headless/body/item-edit";
+import type { ViewEdit } from "@repo/editor/headless/body/file-edit";
 import { BASE_KIT } from "@repo/editor/headless/kits/base-kit";
 import { createSlateEditor } from "platejs";
 import { z } from "zod";
@@ -10,7 +10,7 @@ import { z } from "zod";
 import { editOutcomeOf } from "../workspace/workspace-codec.ts";
 import { refuse } from "../workspace/workspace-refusal.ts";
 import type { WorkspaceResult } from "../workspace/workspace-refusal.ts";
-import { readItemWhole } from "../workspace/workspace-rows.ts";
+import { readFileWhole } from "../workspace/workspace-rows.ts";
 import { priorAnswer, writeWorkspace } from "../workspace/workspace-store.ts";
 import type { WorkspaceWriter } from "../workspace/workspace-store.ts";
 import { writeBody } from "./write-body.ts";
@@ -31,9 +31,9 @@ interface MadeEdit {
 }
 
 const makeEdit = async (accountId: string, input: EditInput) => {
-  const whole = await readItemWhole(db, accountId, input.id);
+  const whole = await readFileWhole(db, accountId, input.id);
 
-  if (whole === null || whole.item.fields.deletedAt !== null) {
+  if (whole === null || whole.file.fields.deletedAt !== null) {
     return { ok: false, refusal: { kind: "not-found" } } satisfies WorkspaceResult<MadeEdit>;
   }
 
@@ -42,7 +42,7 @@ const makeEdit = async (accountId: string, input: EditInput) => {
   const outcome = await editOutcomeOf(db, accountId, {
     blocks: bodyOfValue(value).blocks,
     edits: input.edits,
-    itemId: input.id,
+    fileId: input.id,
   });
 
   switch (outcome.kind) {
@@ -107,7 +107,7 @@ export const editBody = async (writer: WorkspaceWriter, input: EditInput) => {
     const { baseVersion, blocks } = made.value;
 
     const written = await writeWorkspace(writer, { answer: editedSchema, opId }, async (scope) => {
-      const write = await writeBody(scope, { baseVersion, blocks, itemId: input.id });
+      const write = await writeBody(scope, { baseVersion, blocks, fileId: input.id });
 
       switch (write.kind) {
         case "saved": {

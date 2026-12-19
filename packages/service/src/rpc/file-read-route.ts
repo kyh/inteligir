@@ -1,5 +1,5 @@
 import { V1_BLOBS_NAME_PARAM } from "@repo/contract/workspace/workspace-blobs";
-import { SHA256_HEX_RE } from "@repo/contract/workspace/workspace-item";
+import { SHA256_HEX_RE } from "@repo/contract/workspace/workspace-file";
 import { db } from "@repo/db/drizzle-client";
 
 import { logUnhandled } from "../log.ts";

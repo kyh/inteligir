@@ -35,7 +35,7 @@ const el = (node: Descendant | undefined) => {
 };
 
 describe("a list's depth", () => {
-  it("stops at what an item stores, so a Tab past it leaves nothing no write can save", () => {
+  it("stops at what an file stores, so a Tab past it leaves nothing no write can save", () => {
     const editor = createSlateEditor({
       plugins: EDITOR_KIT,
       value: [
@@ -124,7 +124,7 @@ const type = (editor: ReturnType<typeof makeEditor>, text: string) => {
 
 const PAGE = "0190a000-0000-7000-8000-000000000001";
 
-describe("an item link typed outside the picker", () => {
+describe("an file link typed outside the picker", () => {
   it("stays the text it is, which a save keeps as text", () => {
     const editor = makeEditor("x\n");
     editor.tf.select(editor.api.end([0]));
@@ -158,7 +158,7 @@ describe("an item link typed outside the picker", () => {
     assert.strictEqual(editor.api.string([0]), "x [TODO]");
   });
 
-  it("never leaks zero-width spaces around item links", () => {
+  it("never leaks zero-width spaces around file links", () => {
     const editor = makeEditor("x\n");
     editor.tf.select(editor.api.end([0]));
     editor.tf.insertText(" ");
@@ -289,7 +289,7 @@ describe("insert transforms serialize canonically", () => {
 
   for (const [_where, md] of [
     ["a heading", "# **ab**\n"],
-    ["a list item", "- **ab**\n"],
+    ["a list file", "- **ab**\n"],
     ["a todo", "- [ ] **ab**\n"],
   ] as const) {
     it(`an empty inline equation in ${_where} leaves one run either side`, () => {

@@ -27,15 +27,15 @@ import { NEEDS_CONNECTION } from "@repo/contract/needs-connection";
 import { refusalText } from "@repo/contract/rpc/refusal-text";
 import { listedScope } from "@repo/contract/workspace-scope";
 import type { WorkspaceScope } from "@repo/contract/workspace-scope";
-import type { ItemKind } from "@repo/contract/items/item-kind";
-import { shownTitle } from "@repo/contract/items/item-name";
-import { ingestPhoto } from "#/items/photo-ingest.ts";
-import type { SaveOutcome } from "#/items/phone-saves.ts";
+import type { FileKind } from "@repo/contract/files/file-kind";
+import { shownTitle } from "@repo/contract/files/file-name";
+import { ingestPhoto } from "#/files/photo-ingest.ts";
+import type { SaveOutcome } from "#/files/phone-saves.ts";
 import { useWorkspace, useMoveToDeleted } from "#/runtime/workspace-hooks.ts";
-import { openConversations, openItem, openViewer } from "#/lib/routes.ts";
+import { openConversations, openFile, openViewer } from "#/lib/routes.ts";
 import { screenStyle, SPACE, useTheme } from "#/lib/theme.ts";
 import { WorkspaceCardRow } from "#/workspace/workspace-card.tsx";
-import type { ListedItem } from "#/workspace/workspace-card.tsx";
+import type { ListedFile } from "#/workspace/workspace-card.tsx";
 import { listingPage } from "#/workspace/workspace-query.ts";
 import { UnsentBanner } from "#/workspace/unsent-banner.tsx";
 import { confirmSignOut } from "#/runtime/confirm-sign-out.ts";
@@ -46,14 +46,14 @@ const SEARCH_PAUSE_MS = 300;
 
 const NOT_SAVED = `${UNREACHABLE} Try again once it can.`;
 
-const openRow = (row: ListedItem) => {
+const openRow = (row: ListedFile) => {
   if (row.fields.kind === "image" || row.fields.kind === "pdf") {
     openViewer(row.id);
 
     return;
   }
 
-  openItem(row.id);
+  openFile(row.id);
 };
 
 const saidIfNotSaved = (saved: SaveOutcome): saved is Extract<SaveOutcome, { kind: "landed" }> => {
@@ -85,7 +85,7 @@ const SaveField = ({ scope }: { scope: WorkspaceScope }) => {
           { style: "cancel", text: "OK" },
           {
             onPress: () => {
-              openItem(saved.answer.id);
+              openFile(saved.answer.id);
             },
             text: "Open",
           },
@@ -132,8 +132,8 @@ const KindChips = ({
   kinds,
   toggle,
 }: {
-  kinds: ReadonlySet<ItemKind>;
-  toggle: (kind: ItemKind) => void;
+  kinds: ReadonlySet<FileKind>;
+  toggle: (kind: FileKind) => void;
 }) => (
   <ScrollView
     horizontal
@@ -197,9 +197,9 @@ const emptyLabel = (
 const WorkspaceScreen = () => {
   const runtime = useRuntime();
   const theme = useTheme();
-  const { newId, queries, reads, refreshItems, saves } = useWorkspace();
+  const { newId, queries, reads, refreshFiles, saves } = useWorkspace();
   const [chosenScope, setChosenScope] = useState<WorkspaceScope>({ kind: "all" });
-  const [kinds, setKinds] = useState<ReadonlySet<ItemKind>>(() => new Set());
+  const [kinds, setKinds] = useState<ReadonlySet<FileKind>>(() => new Set());
   const [query, setQuery] = useState("");
   const [refreshing, setRefreshing] = useState(false);
   const scopes = useQuery(reads.scopes());
@@ -212,13 +212,13 @@ const WorkspaceScreen = () => {
     placeholderData: keepPreviousData,
   });
 
-  const rows = listingView(listing.data?.pages ?? [])?.items ?? [];
+  const rows = listingView(listing.data?.pages ?? [])?.files ?? [];
 
   const moveToDeleted = useMoveToDeleted();
 
   const restore = useMutation(
-    queries.workspace.items.restore.mutationOptions({
-      onSettled: refreshItems,
+    queries.workspace.files.restore.mutationOptions({
+      onSettled: refreshFiles,
       onError: (error) => {
         Alert.alert("Couldn't restore", refusalText(error, UNREACHABLE));
       },
@@ -226,7 +226,7 @@ const WorkspaceScreen = () => {
         if (addressHeld.length > 0) {
           Alert.alert(
             "Couldn't restore",
-            "Another item already holds this address. Delete it and try again.",
+            "Another file already holds this address. Delete it and try again.",
           );
         }
       },
@@ -239,7 +239,7 @@ const WorkspaceScreen = () => {
     setRefreshing(false);
   };
 
-  const toggleKind = (kind: ItemKind) => {
+  const toggleKind = (kind: FileKind) => {
     setKinds((held) => {
       const next = new Set(held);
 
@@ -257,7 +257,7 @@ const WorkspaceScreen = () => {
     mutationFn: async () => await saves.newNote({ parentId: saveFolderOf(scope) }),
     onSuccess: (made) => {
       if (saidIfNotSaved(made)) {
-        openItem(made.answer.id, { focus: true });
+        openFile(made.answer.id, { focus: true });
       }
     },
   });
@@ -268,7 +268,7 @@ const WorkspaceScreen = () => {
       if (added.kind === "refused") {
         Alert.alert("Couldn't add the photo", added.message);
       } else if (added.kind === "picked") {
-        openViewer(added.itemId);
+        openViewer(added.fileId);
       }
     },
   });
@@ -281,7 +281,7 @@ const WorkspaceScreen = () => {
     }
   };
 
-  const rowActions = (row: ListedItem) => {
+  const rowActions = (row: ListedFile) => {
     const deleted = row.fields.deletedAt !== null;
     const options = ["Cancel", "Open", deleted ? "Restore" : "Move to Deleted"];
     ActionSheetIOS.showActionSheetWithOptions(
@@ -329,7 +329,7 @@ const WorkspaceScreen = () => {
                 setChosenScope({ kind: "all" });
               }}
             >
-              All items
+              All files
             </Stack.Toolbar.MenuAction>
             <Stack.Toolbar.Menu title="Folders" hidden={containers.length === 0}>
               {containers.map((container) => (

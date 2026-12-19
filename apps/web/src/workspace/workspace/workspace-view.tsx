@@ -1,6 +1,6 @@
 import { cn } from "@repo/ui/lib/cn";
 import { saveFolderOf } from "@repo/client/workspace-labels";
-import type { ItemKind } from "@repo/contract/items/item-kind";
+import type { FileKind } from "@repo/contract/files/file-kind";
 import { Button } from "@repo/ui/components/button";
 import { MediaCardSkeleton } from "@repo/ui/components/media-card";
 import { formatCount } from "@repo/ui/lib/plural";
@@ -58,7 +58,7 @@ export interface WorkspaceViewProps {
   readonly scope: WorkspaceScope;
   readonly title: string;
   readonly listing: WorkspaceListing;
-  readonly kind: ItemKind | null;
+  readonly kind: FileKind | null;
   readonly words: string | null;
   readonly filter: ListingFilter;
   readonly sort: WorkspaceSort;

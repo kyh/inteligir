@@ -1,6 +1,6 @@
 import type { PlateEditor } from "platejs/react";
 
-import { titleKey } from "@repo/contract/workspace/derive-item";
+import { titleKey } from "@repo/contract/workspace/derive-file";
 
 import type { WorkspaceTitles, LinkTarget } from "@repo/editor/host-io";
 import type { PickerRow } from "@repo/editor/inline-combobox";
@@ -57,7 +57,7 @@ export const mentionRows = (titles: WorkspaceTitles | null, typed: string) => {
 };
 
 /**
- * What `]]` after typed words does: links the one item titled so, else leaves the words as the text
+ * What `]]` after typed words does: links the one file titled so, else leaves the words as the text
  * they are, as the workspace's own link reads them.
  */
 export const linkWords = (

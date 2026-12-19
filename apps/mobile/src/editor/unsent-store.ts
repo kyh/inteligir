@@ -5,8 +5,8 @@ import type { UnsentNote } from "@repo/contract/workspace/unsent-note";
 const PREFIX = "unsent:";
 
 export interface UnsentStore {
-  readonly read: (itemId: string) => Promise<UnsentNote | null>;
-  readonly write: (itemId: string, note: UnsentNote | null) => Promise<void>;
+  readonly read: (fileId: string) => Promise<UnsentNote | null>;
+  readonly write: (fileId: string, note: UnsentNote | null) => Promise<void>;
   readonly clear: () => Promise<void>;
 }
 
@@ -21,14 +21,14 @@ export const createUnsentStore = (storage: KvStorage) =>
         }),
       );
     },
-    read: async (itemId) => {
-      const text = await storage.getItem(`${PREFIX}${itemId}`);
+    read: async (fileId) => {
+      const text = await storage.getItem(`${PREFIX}${fileId}`);
 
       return text === null ? null : parseUnsentNote(text);
     },
-    write: async (itemId, note) => {
+    write: async (fileId, note) => {
       await (note === null
-        ? storage.removeItem(`${PREFIX}${itemId}`)
-        : storage.setItem(`${PREFIX}${itemId}`, JSON.stringify(note)));
+        ? storage.removeItem(`${PREFIX}${fileId}`)
+        : storage.setItem(`${PREFIX}${fileId}`, JSON.stringify(note)));
     },
   }) satisfies UnsentStore;

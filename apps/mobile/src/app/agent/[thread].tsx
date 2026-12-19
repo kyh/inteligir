@@ -26,10 +26,10 @@ import { useFollowEnd } from "#/ui/follow-end.ts";
 import { online } from "#/ui/needs-connection.ts";
 import { TextButton } from "#/ui/text-button.tsx";
 
-const contextOf = (fromItem: string | null) =>
+const contextOf = (fromFile: string | null) =>
   viewContextOf({
     kind: null,
-    openItem: fromItem,
+    openFile: fromFile,
     scope: { kind: "all" },
     selected: { count: 0, ids: [] },
   });
@@ -143,11 +143,11 @@ const Conversation = ({ threadId }: { threadId: string }) => {
 };
 
 const Composer = ({
-  fromItem,
+  fromFile,
   onSent,
   threadId,
 }: {
-  fromItem: string | null;
+  fromFile: string | null;
   onSent: (threadId: string) => void;
   threadId: string | null;
 }) => {
@@ -168,7 +168,7 @@ const Composer = ({
       text,
       threadId,
       timeZone: deviceTimeZone(),
-      viewContext: contextOf(fromItem),
+      viewContext: contextOf(fromFile),
     });
 
     if (input !== null && !send.isPending && online()) {
@@ -207,10 +207,10 @@ const Composer = ({
 const ConversationScreen = () => {
   const theme = useTheme();
   const headerHeight = useHeaderHeight();
-  const params = useLocalSearchParams<{ thread: string; item?: string }>();
+  const params = useLocalSearchParams<{ thread: string; file?: string }>();
   const asked = firstParam(params.thread);
   const threadId = asked === null || asked === NEW_THREAD ? null : asked;
-  const fromItem = firstParam(params.item);
+  const fromFile = firstParam(params.file);
   const title = useThreads()?.find((row) => row.id === threadId)?.title ?? "New conversation";
   const end = useFollowEnd();
 
@@ -231,14 +231,14 @@ const ConversationScreen = () => {
         >
           {threadId === null ? (
             <Text className="pt-6 text-center text-16 text-muted-foreground">
-              {fromItem === null ? EMPTY_WORDS : "Ask the agent about this item."}
+              {fromFile === null ? EMPTY_WORDS : "Ask the agent about this file."}
             </Text>
           ) : (
             <Conversation threadId={threadId} />
           )}
         </ScrollView>
         <Composer
-          fromItem={fromItem}
+          fromFile={fromFile}
           threadId={threadId}
           onSent={(next) => {
             router.setParams({ thread: next });

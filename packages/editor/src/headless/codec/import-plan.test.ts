@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { importedFieldsSchema } from "@repo/contract/workspace/workspace-item";
-import { ITEM_FIELD_CAPS } from "@repo/contract/items/item-field-caps";
-import { kindHolds } from "@repo/contract/items/item-kind";
-import { importedItemSchema } from "@repo/contract/rpc/workspace-contract";
-import type { ImportedFields } from "@repo/contract/workspace/workspace-item";
+import { importedFieldsSchema } from "@repo/contract/workspace/workspace-file";
+import { FILE_FIELD_CAPS } from "@repo/contract/files/file-field-caps";
+import { kindHolds } from "@repo/contract/files/file-kind";
+import { importedFileSchema } from "@repo/contract/rpc/workspace-contract";
+import type { ImportedFields } from "@repo/contract/workspace/workspace-file";
 import { collectFileShas } from "@repo/contract/workspace/workspace-nodes";
 import type { WorkspaceBlock, WorkspaceNode } from "@repo/contract/workspace/workspace-nodes";
 
@@ -16,7 +16,7 @@ import {
   importPathKind,
   importPlannedDoc,
   openPlan,
-  planFileItems,
+  planAssetFiles,
   planImport,
   unwrapExport,
 } from "./import-plan.ts";
@@ -78,14 +78,14 @@ const OBSIDIAN_VAULT = {
   ].join("\n"),
 } satisfies Record<string, string>;
 
-const PAST_A_LINE = "a".repeat(ITEM_FIELD_CAPS.line + 1);
+const PAST_A_LINE = "a".repeat(FILE_FIELD_CAPS.line + 1);
 
 const LONG_ALIASES = Array.from(
-  { length: ITEM_FIELD_CAPS.listEntries },
-  (_, index) => `- ${String(index).padStart(3, "0")}${"a".repeat(ITEM_FIELD_CAPS.line - 3)}`,
+  { length: FILE_FIELD_CAPS.listEntries },
+  (_, index) => `- ${String(index).padStart(3, "0")}${"a".repeat(FILE_FIELD_CAPS.line - 3)}`,
 );
 
-const BIG = "x".repeat(ITEM_FIELD_CAPS.propertiesBytes / 2);
+const BIG = "x".repeat(FILE_FIELD_CAPS.propertiesBytes / 2);
 
 const HOSTILE_NOTES = {
   "Aliases.md": `---\naliases:\n${LONG_ALIASES.join("\n")}\n---\nBody.\n`,
@@ -131,7 +131,7 @@ const counters = () => {
 
   return {
     newBlockId: mint("b"),
-    newItemId: () => {
+    newFileId: () => {
       uuid += 1;
 
       return `0195f3a0-5c1e-7000-9000-${String(uuid).padStart(12, "0")}`;
@@ -139,8 +139,8 @@ const counters = () => {
   } satisfies PlanIds & { newBlockId: () => string };
 };
 
-interface WorkspaceItem {
-  readonly itemId: string;
+interface WorkspaceFile {
+  readonly fileId: string;
   readonly folderPath: string;
   readonly fields: ImportedFields;
   readonly blocks: readonly { block: WorkspaceBlock; section: "note" | "article" }[];
@@ -153,16 +153,16 @@ interface Folder {
 }
 
 interface ReadWorkspace {
-  readonly items: WorkspaceItem[];
+  readonly files: WorkspaceFile[];
   readonly folders: Folder[];
   readonly skipped: string[];
 }
 
-const foldersOf = (items: readonly WorkspaceItem[]) => {
+const foldersOf = (files: readonly WorkspaceFile[]) => {
   const paths = new Set<string>();
 
-  for (const item of items) {
-    for (let path = item.folderPath; path !== ""; path = dirnamePath(path)) {
+  for (const file of files) {
+    for (let path = file.folderPath; path !== ""; path = dirnamePath(path)) {
       paths.add(path);
     }
   }
@@ -175,7 +175,7 @@ const foldersOf = (items: readonly WorkspaceItem[]) => {
 };
 
 const readFolder = (
-  files: Readonly<Record<string, string>>,
+  vault: Readonly<Record<string, string>>,
   binaries: ReadonlyMap<string, string>,
 ) => {
   const ids = counters();
@@ -184,7 +184,7 @@ const readFolder = (
   const texts = new Map<string, string>();
 
   const listed = unwrapExport([
-    ...Object.entries(files).map(([path, text]) => ({ path, text })),
+    ...Object.entries(vault).map(([path, text]) => ({ path, text })),
     ...[...binaries].map(([path, sha]) => ({ path, sha })),
   ]);
 
@@ -210,7 +210,7 @@ const readFolder = (
   const reader = openPlan(plan);
   const attached = new Set<string>();
   const originals = new Set<string>();
-  const items: WorkspaceItem[] = [];
+  const files: WorkspaceFile[] = [];
 
   for (const doc of plan.docs) {
     const read = importPlannedDoc(reader, doc, texts.get(doc.path) ?? "", {
@@ -222,7 +222,7 @@ const readFolder = (
       throw new Error(`${read.path}: ${read.reason.kind}`);
     }
 
-    const { coverSha, originalSha } = read.read.item.fields;
+    const { coverSha, originalSha } = read.read.file.fields;
 
     for (const sha of [coverSha, originalSha]) {
       if (sha !== null) {
@@ -230,7 +230,7 @@ const readFolder = (
       }
     }
 
-    for (const { block } of read.read.item.blocks) {
+    for (const { block } of read.read.file.blocks) {
       collectFileShas(block, attached);
     }
 
@@ -238,32 +238,32 @@ const readFolder = (
       originals.add(originalSha);
     }
 
-    items.push({
-      blocks: read.read.item.blocks,
-      fields: read.read.item.fields,
+    files.push({
+      blocks: read.read.file.blocks,
+      fields: read.read.file.fields,
       folderPath: dirnamePath(doc.path),
-      itemId: doc.itemId,
+      fileId: doc.fileId,
     });
   }
 
-  for (const item of planFileItems(plan, { attached, originals }, ids, CODEC_NOW)) {
-    items.push({ ...item, blocks: [] });
+  for (const file of planAssetFiles(plan, { attached, originals }, ids, CODEC_NOW)) {
+    files.push({ ...file, blocks: [] });
   }
 
-  return { folders: foldersOf(items), items, skipped } satisfies ReadWorkspace;
+  return { folders: foldersOf(files), files, skipped } satisfies ReadWorkspace;
 };
 
 const byTitle = (workspace: ReadWorkspace, title: string) => {
-  const item = workspace.items.find((candidate) => candidate.fields.title === title);
+  const file = workspace.files.find((candidate) => candidate.fields.title === title);
 
-  if (item === undefined) {
-    throw new Error(`no item titled ${title}`);
+  if (file === undefined) {
+    throw new Error(`no file titled ${title}`);
   }
 
-  return item;
+  return file;
 };
 
-const nodesOf = (item: WorkspaceItem) => {
+const nodesOf = (file: WorkspaceFile) => {
   const all: WorkspaceNode[] = [];
 
   const walk = (node: WorkspaceNode) => {
@@ -276,15 +276,15 @@ const nodesOf = (item: WorkspaceItem) => {
     }
   };
 
-  for (const { block } of item.blocks) {
+  for (const { block } of file.blocks) {
     walk(block);
   }
 
   return all;
 };
 
-const textOf = (item: WorkspaceItem) =>
-  nodesOf(item)
+const textOf = (file: WorkspaceFile) =>
+  nodesOf(file)
     .flatMap((node) => ("text" in node ? [node.text] : []))
     .join("");
 
@@ -295,7 +295,7 @@ describe("an Obsidian vault read into the workspace", () => {
 
   it("skips Obsidian's settings", () => {
     assert.deepStrictEqual(workspace.skipped, [".obsidian/app.json"]);
-    assert.deepStrictEqual(workspace.items.map((item) => item.fields.title).toSorted(), [
+    assert.deepStrictEqual(workspace.files.map((file) => file.fields.title).toSorted(), [
       "Daily",
       "Project X",
       "Q3 report",
@@ -308,24 +308,24 @@ describe("an Obsidian vault read into the workspace", () => {
   });
 
   it("reads an AGENTS.md at the root as a note like any other", () => {
-    const { items, skipped } = readFolder({ "AGENTS.md": "File under Inbox.\n" }, new Map());
+    const { files, skipped } = readFolder({ "AGENTS.md": "File under Inbox.\n" }, new Map());
     assert.deepStrictEqual(
-      items.map((item) => [item.fields.title, item.folderPath]),
+      files.map((file) => [file.fields.title, file.folderPath]),
       [["AGENTS", ""]],
     );
     assert.deepStrictEqual(skipped, []);
   });
 
-  it("makes no item of a cover no item holds", () => {
+  it("makes no file of a cover no file holds", () => {
     assert.strictEqual(
-      workspace.items.some(
-        (item) => item.fields.originalSha === shaOf("assets/covers/fedcba9876543210.jpg"),
+      workspace.files.some(
+        (file) => file.fields.originalSha === shaOf("assets/covers/fedcba9876543210.jpg"),
       ),
       false,
     );
   });
 
-  it("files every item in its folder", () => {
+  it("files every file in its folder", () => {
     assert.strictEqual(daily.folderPath, "Notes");
     assert.strictEqual(project.folderPath, "Projects");
     assert.strictEqual(byTitle(workspace, "orphan").folderPath, "");
@@ -364,8 +364,8 @@ describe("an Obsidian vault read into the workspace", () => {
     );
   });
 
-  it("reads a link an earlier version wrote by its item's id, and one to no item as its words", () => {
-    const { items } = readFolder(
+  it("reads a link an earlier version wrote by its file's id, and one to no file as its words", () => {
+    const { files } = readFolder(
       {
         "Beta.md": `---\nid: ${PROJECT_ID}\n---\nBeta's words.\n`,
         "Alpha.md": `See [Old title](mention:${PROJECT_ID}) and [Gone](mention:0195f3a0-5c1e-7000-8000-0000000000ff).\n`,
@@ -373,7 +373,7 @@ describe("an Obsidian vault read into the workspace", () => {
       new Map(),
     );
 
-    const alpha = items.find((item) => item.fields.title === "Alpha");
+    const alpha = files.find((file) => file.fields.title === "Alpha");
     assert.strictEqual(alpha?.blocks.map(({ block }) => block).length, 1);
     assert.partialDeepStrictEqual(
       alpha?.blocks.map(({ block }) => block),
@@ -391,8 +391,8 @@ describe("an Obsidian vault read into the workspace", () => {
     assert.strictEqual(alpha?.blocks[0]?.block.children.length, 3);
   });
 
-  it("links an id two files share to the first, which keeps it", () => {
-    const { items } = readFolder(
+  it("links an id two vault share to the first, which keeps it", () => {
+    const { files } = readFolder(
       {
         "Beta.md": `---\nid: ${PROJECT_ID}\n---\nBeta's words.\n`,
         "Beta copy.md": `---\nid: ${PROJECT_ID.toUpperCase()}\n---\nBeta's words.\n`,
@@ -401,10 +401,10 @@ describe("an Obsidian vault read into the workspace", () => {
       new Map(),
     );
 
-    const alpha = items.find((item) => item.fields.title === "Alpha");
-    const copy = items.find((item) => item.fields.title === "Beta copy");
+    const alpha = files.find((file) => file.fields.title === "Alpha");
+    const copy = files.find((file) => file.fields.title === "Beta copy");
 
-    assert.notStrictEqual(copy?.itemId, PROJECT_ID);
+    assert.notStrictEqual(copy?.fileId, PROJECT_ID);
     assert.partialDeepStrictEqual(
       alpha?.blocks.map(({ block }) => block),
       [
@@ -420,9 +420,9 @@ describe("an Obsidian vault read into the workspace", () => {
     );
   });
 
-  it("plans no more aliases than an item holds", () => {
+  it("plans no more aliases than an file holds", () => {
     const aliases = Array.from(
-      { length: ITEM_FIELD_CAPS.listEntries + 1 },
+      { length: FILE_FIELD_CAPS.listEntries + 1 },
       (_, index) => `- a${String(index)}`,
     );
 
@@ -431,10 +431,10 @@ describe("an Obsidian vault read into the workspace", () => {
       counters(),
     );
 
-    assert.strictEqual(plan.docs[0]?.aliases.length, ITEM_FIELD_CAPS.listEntries);
+    assert.strictEqual(plan.docs[0]?.aliases.length, FILE_FIELD_CAPS.listEntries);
   });
 
-  it("embeds an image with its width and a canvas as a file, and keeps the canvas an item", () => {
+  it("embeds an image with its width and a canvas as a file, and keeps the canvas an file", () => {
     const media = daily.blocks.flatMap(({ block }) =>
       block.type === "img" || block.type === "file" ? [block] : [],
     );
@@ -455,11 +455,11 @@ describe("an Obsidian vault read into the workspace", () => {
     });
   });
 
-  it("makes a picture no note shows an item that is its own cover", () => {
+  it("makes a picture no note shows an file that is its own cover", () => {
     const sha = shaOf("Photos/shot.png");
-    const { items } = readFolder({}, new Map([["Photos/shot.png", sha]]));
-    assert.strictEqual(items.length, 1);
-    assert.partialDeepStrictEqual(items, [
+    const { files } = readFolder({}, new Map([["Photos/shot.png", sha]]));
+    assert.strictEqual(files.length, 1);
+    assert.partialDeepStrictEqual(files, [
       {
         fields: {
           coverSha: sha,
@@ -475,8 +475,8 @@ describe("an Obsidian vault read into the workspace", () => {
     ]);
   });
 
-  it("makes every item's fields ones the cell's row takes", () => {
-    for (const { fields } of workspace.items) {
+  it("makes every file's fields ones the cell's row takes", () => {
+    for (const { fields } of workspace.files) {
       assert.strictEqual(
         importedFieldsSchema.safeParse(fields).error?.issues,
         undefined,
@@ -486,9 +486,9 @@ describe("an Obsidian vault read into the workspace", () => {
     }
   });
 
-  it("plans every note of frontmatter no field takes as written as an item the workspace takes", () => {
+  it("plans every note of frontmatter no field takes as written as an file the workspace takes", () => {
     const hostile = readFolder(HOSTILE_NOTES, new Map());
-    assert.deepStrictEqual(hostile.items.map((item) => item.fields.title).toSorted(), [
+    assert.deepStrictEqual(hostile.files.map((file) => file.fields.title).toSorted(), [
       "Aliases",
       "Big",
       "Folder",
@@ -499,9 +499,9 @@ describe("an Obsidian vault read into the workspace", () => {
       "Tag",
     ]);
 
-    for (const { blocks, fields, itemId } of hostile.items) {
-      const sent = { blocks, cover: null, fields, folder: null, id: itemId, kind: "new" };
-      assert.strictEqual(importedItemSchema.safeParse(sent).error?.issues, undefined, fields.title);
+    for (const { blocks, fields, fileId } of hostile.files) {
+      const sent = { blocks, cover: null, fields, folder: null, id: fileId, kind: "new" };
+      assert.strictEqual(importedFileSchema.safeParse(sent).error?.issues, undefined, fields.title);
       assert.strictEqual(kindHolds(fields), true, fields.title);
       assert.strictEqual(fields.kind, "note", fields.title);
     }
@@ -515,21 +515,21 @@ describe("an Obsidian vault read into the workspace", () => {
   for (const name of ["a%20b.png", "100%.png", "a b.png"]) {
     it(`embeds ${name} as the bytes it names`, () => {
       const sha = shaOf(name);
-      const { items } = readFolder({ "Note.md": `![[${name}]]\n` }, new Map([[name, sha]]));
+      const { files } = readFolder({ "Note.md": `![[${name}]]\n` }, new Map([[name, sha]]));
       assert.deepStrictEqual(
-        items.map((item) => item.fields.title),
+        files.map((file) => file.fields.title),
         ["Note"],
       );
-      assert.strictEqual(items[0]?.blocks.map(({ block }) => block).length, 1);
+      assert.strictEqual(files[0]?.blocks.map(({ block }) => block).length, 1);
       assert.partialDeepStrictEqual(
-        items[0]?.blocks.map(({ block }) => block),
+        files[0]?.blocks.map(({ block }) => block),
         [{ sha, type: "img" }],
       );
     });
   }
 
-  it("keeps a property no field reads, and the item's own id", () => {
-    assert.strictEqual(project.itemId, PROJECT_ID);
+  it("keeps a property no field reads, and the file's own id", () => {
+    assert.strictEqual(project.fileId, PROJECT_ID);
     assert.partialDeepStrictEqual(project.fields, {
       aliases: ["PX"],
       properties: { status: "active", tags: ["work"] },
@@ -551,11 +551,11 @@ describe("an Obsidian vault read into the workspace", () => {
 });
 
 const contentOf = (workspace: ReadWorkspace) =>
-  workspace.items
-    .map((item) => ({
-      blocks: item.blocks.map((placed) => ({ ...placed, block: withoutId(placed.block) })),
-      fields: item.fields,
-      folderPath: item.folderPath,
+  workspace.files
+    .map((file) => ({
+      blocks: file.blocks.map((placed) => ({ ...placed, block: withoutId(placed.block) })),
+      fields: file.fields,
+      folderPath: file.folderPath,
     }))
     .toSorted((a, b) => a.fields.title.localeCompare(b.fields.title));
 
@@ -579,7 +579,7 @@ describe("a path in a folder of bytes", () => {
       );
 
       assert.deepStrictEqual(
-        plan.files.map((file) => file.kind),
+        plan.assets.map((file) => file.kind),
         [kind],
       );
     });
@@ -637,9 +637,9 @@ describe("a folder an export was unpacked to", () => {
   }
 
   it("keeps an Obsidian vault's folder as a folder", () => {
-    const { folders, items } = readFolder({ "MyVault/Notes/Daily.md": "A note.\n" }, new Map());
+    const { folders, files } = readFolder({ "MyVault/Notes/Daily.md": "A note.\n" }, new Map());
     assert.deepStrictEqual(
-      items.map((item) => item.folderPath),
+      files.map((file) => file.folderPath),
       ["MyVault/Notes"],
     );
     assert.deepStrictEqual(folders.map((folder) => folder.name).toSorted(), ["MyVault", "Notes"]);

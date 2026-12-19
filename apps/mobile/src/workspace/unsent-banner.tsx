@@ -1,7 +1,7 @@
 import { Alert, Text, View } from "react-native";
 import { useSyncExternalStore } from "react";
 import { savesWaiting } from "@repo/client/waiting-saves";
-import type { WaitingShare } from "#/items/share-outbox.ts";
+import type { WaitingShare } from "#/files/share-outbox.ts";
 import { useWorkspace } from "#/runtime/workspace-hooks.ts";
 import { TextButton } from "#/ui/text-button.tsx";
 

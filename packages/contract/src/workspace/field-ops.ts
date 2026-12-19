@@ -2,8 +2,8 @@ import { z } from "zod";
 
 import { sameJson } from "./canonical-json.ts";
 import type { JsonValue } from "./canonical-json.ts";
-import { propertyKeySchema } from "./workspace-item.ts";
-import type { WorkspaceItemFields } from "./workspace-item.ts";
+import { propertyKeySchema } from "./workspace-file.ts";
+import type { WorkspaceFileFields } from "./workspace-file.ts";
 
 export const mergeListField = (
   current: readonly string[],
@@ -40,10 +40,10 @@ export type PropertyOp = z.infer<typeof propertyOpSchema>;
 
 export type OpVerdict = "apply" | "satisfied" | "conflict";
 
-export const propertyAt = (fields: WorkspaceItemFields, key: string) =>
+export const propertyAt = (fields: WorkspaceFileFields, key: string) =>
   Object.hasOwn(fields.properties, key) ? fields.properties[key] : undefined;
 
-export const propertyVerdict = (fields: WorkspaceItemFields, op: PropertyOp) => {
+export const propertyVerdict = (fields: WorkspaceFileFields, op: PropertyOp) => {
   const current = propertyAt(fields, op.key);
 
   if (sameOptionalJson(current, op.base)) {
@@ -53,24 +53,24 @@ export const propertyVerdict = (fields: WorkspaceItemFields, op: PropertyOp) => 
   return (sameOptionalJson(current, op.value) ? "satisfied" : "conflict") satisfies OpVerdict;
 };
 
-export const landPropertyOp = (fields: WorkspaceItemFields, op: PropertyOp) =>
+export const landPropertyOp = (fields: WorkspaceFileFields, op: PropertyOp) =>
   ({
     ...fields,
     properties:
       op.value === undefined
         ? Object.fromEntries(Object.entries(fields.properties).filter(([name]) => name !== op.key))
         : { ...fields.properties, [op.key]: op.value },
-  }) satisfies WorkspaceItemFields;
+  }) satisfies WorkspaceFileFields;
 
 type GuardedOutcome =
-  | { readonly kind: "applied"; readonly fields: WorkspaceItemFields; readonly changed: boolean }
+  | { readonly kind: "applied"; readonly fields: WorkspaceFileFields; readonly changed: boolean }
   | { readonly kind: "conflict" };
 
 export const applyGuarded = <Op>(
-  fields: WorkspaceItemFields,
+  fields: WorkspaceFileFields,
   ops: readonly Op[],
-  verdictOf: (fields: WorkspaceItemFields, op: Op) => OpVerdict,
-  land: (fields: WorkspaceItemFields, op: Op) => WorkspaceItemFields,
+  verdictOf: (fields: WorkspaceFileFields, op: Op) => OpVerdict,
+  land: (fields: WorkspaceFileFields, op: Op) => WorkspaceFileFields,
 ) => {
   let next = fields;
   let changed = false;
@@ -91,5 +91,5 @@ export const applyGuarded = <Op>(
   return { changed, fields: next, kind: "applied" } satisfies GuardedOutcome;
 };
 
-export const applyPropertyOps = (fields: WorkspaceItemFields, ops: readonly PropertyOp[]) =>
+export const applyPropertyOps = (fields: WorkspaceFileFields, ops: readonly PropertyOp[]) =>
   applyGuarded(fields, ops, propertyVerdict, landPropertyOp);

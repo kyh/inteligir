@@ -11,7 +11,7 @@ const find = os.input(z.object({ id: z.string().min(3) })).handler(({ input }) =
   }
 
   if (input.id === "held") {
-    throw toolError("CONFLICT", "Item held is locked.", "Call unlock_item first.");
+    throw toolError("CONFLICT", "Item held is locked.", "Call unlock_file first.");
   }
 
   if (input.id === "boom") {
@@ -44,7 +44,7 @@ describe("guideErrors", () => {
     const refused = await refusalOf("held");
 
     assert.equal(refused.code, "CONFLICT");
-    assert.equal(refused.data.guidance, "Call unlock_item first.");
+    assert.equal(refused.data.guidance, "Call unlock_file first.");
   });
 
   it("gives a workspace refusal its code's guidance and keeps its data", async () => {
@@ -54,11 +54,11 @@ describe("guideErrors", () => {
     assert.equal(refused.data.bytesCap, 10);
   });
 
-  it("points a missing item at search_workspace", async () => {
+  it("points a missing file at search_workspace", async () => {
     const refused = await refusalOf("gone");
 
     assert.equal(refused.message, "That isn't in the workspace.");
-    assert.match(refused.data.guidance, /search_workspace or list_items/u);
+    assert.match(refused.data.guidance, /search_workspace or list_files/u);
   });
 
   it("names each field a validation failure rejected", async () => {

@@ -240,7 +240,7 @@ const callsThroughDoors = async (extensionDoor: HeaderMap, phone: string) => {
   const asPhone = v1Client({ ...PHONE_DOOR, cookie: phone });
 
   for (const client of [asExtension, asPhone]) {
-    await client.workspace.items.list({ limit: 1 });
+    await client.workspace.files.list({ limit: 1 });
   }
 
   await fileRoundTrip(extensionDoor);

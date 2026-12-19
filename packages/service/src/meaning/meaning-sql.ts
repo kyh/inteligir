@@ -1,6 +1,6 @@
 import type { DbExecutor } from "@repo/db/drizzle-client";
-import { item, itemMeaning } from "@repo/db/workspace-schema";
-import { CONTAINER_KINDS } from "@repo/contract/items/item-kind";
+import { file, fileMeaning } from "@repo/db/workspace-schema";
+import { CONTAINER_KINDS } from "@repo/contract/files/file-kind";
 import { and, asc, cosineDistance, eq, inArray, isNull, lt, ne, not } from "drizzle-orm";
 
 import { embedTexts } from "./embedder.ts";
@@ -18,35 +18,35 @@ const nearestIds = async (
   embedding: readonly number[],
   { except, limit }: Near,
 ) => {
-  const distance = cosineDistance(itemMeaning.embedding, [...embedding]);
+  const distance = cosineDistance(fileMeaning.embedding, [...embedding]);
 
   const rows = await db
-    .select({ id: item.id })
-    .from(itemMeaning)
+    .select({ id: file.id })
+    .from(fileMeaning)
     .innerJoin(
-      item,
-      and(eq(item.accountId, itemMeaning.accountId), eq(item.id, itemMeaning.itemId)),
+      file,
+      and(eq(file.accountId, fileMeaning.accountId), eq(file.id, fileMeaning.fileId)),
     )
     .where(
       and(
-        eq(itemMeaning.accountId, accountId),
-        isNull(item.deletedAt),
-        not(inArray(item.kind, [...CONTAINER_KINDS])),
-        except === null ? undefined : ne(item.id, except),
+        eq(fileMeaning.accountId, accountId),
+        isNull(file.deletedAt),
+        not(inArray(file.kind, [...CONTAINER_KINDS])),
+        except === null ? undefined : ne(file.id, except),
         lt(distance, NEAR_DISTANCE_MAX),
       ),
     )
-    .orderBy(asc(distance), asc(item.id))
+    .orderBy(asc(distance), asc(file.id))
     .limit(limit);
 
   return rows.map(({ id }) => id);
 };
 
-export const nearItem = async (db: DbExecutor, accountId: string, id: string, limit: number) => {
+export const nearFile = async (db: DbExecutor, accountId: string, id: string, limit: number) => {
   const [own] = await db
-    .select({ embedding: itemMeaning.embedding })
-    .from(itemMeaning)
-    .where(and(eq(itemMeaning.accountId, accountId), eq(itemMeaning.itemId, id)));
+    .select({ embedding: fileMeaning.embedding })
+    .from(fileMeaning)
+    .where(and(eq(fileMeaning.accountId, accountId), eq(fileMeaning.fileId, id)));
 
   return own === undefined
     ? []

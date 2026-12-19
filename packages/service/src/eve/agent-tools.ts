@@ -107,7 +107,7 @@ const TOO_LONG_TO_READ =
   "That answer is too long to read at once. Ask for fewer rows with limit, the concise format, or a smaller range of blocks.";
 
 const TOO_LONG_TO_SHOW =
-  "That change was made, but its answer is too long to show. Read the items again to see them.";
+  "That change was made, but its answer is too long to show. Read the files again to see them.";
 
 const fitAgentResult: ProcedureClientInterceptor<Context, AnySchema, ErrorMap> = async (
   options,

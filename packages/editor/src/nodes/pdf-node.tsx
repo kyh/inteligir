@@ -2,7 +2,7 @@ import { File04 as FileTextIcon } from "@untitledui/icons";
 import { PlateElement, useFocused, useSelected } from "platejs/react";
 import type { PlateElementProps } from "platejs/react";
 
-import { isWebUrl } from "@repo/contract/items/item-url";
+import { isWebUrl } from "@repo/contract/files/file-url";
 import { isPdfUrl } from "@repo/editor/headless/lib/url";
 import { cn } from "@repo/ui/lib/cn";
 

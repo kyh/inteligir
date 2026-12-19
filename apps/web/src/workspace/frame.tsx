@@ -3,7 +3,7 @@ import { scopeTitle } from "@repo/client/workspace-labels";
 import { listingView } from "@repo/client/listing-view";
 import type { WorkspaceScope } from "@repo/contract/workspace-scope";
 import type { ListingFilter } from "@repo/contract/workspace/listing-filter";
-import type { ItemKind } from "@repo/contract/items/item-kind";
+import type { FileKind } from "@repo/contract/files/file-kind";
 import { Sidebar } from "@repo/ui/components/sidebar";
 import { SidebarInset, SidebarProvider } from "@repo/ui/components/sidebar-core";
 import type { SidebarActions } from "@repo/ui/components/sidebar-core";
@@ -15,13 +15,13 @@ import { useStore } from "zustand";
 
 import { useWorkspaceQueries, usePageWorkspace } from "./cloud/workspace-context.tsx";
 import { bindingFor, useWindowShortcuts } from "./shortcuts.ts";
-import { ItemView } from "./item/item-view.tsx";
-import { useLeaveItem } from "./item/use-leave-item.ts";
+import { FileView } from "./file/file-view.tsx";
+import { useLeaveFile } from "./file/use-leave-file.ts";
 import { useWindowCapture } from "./workspace/capture/window-capture.ts";
 import { useWorkspaceCommands } from "./workspace/workspace-commands-context.tsx";
 import { createWorkspaceSelection, selectedIn } from "./workspace/workspace-selection.ts";
 import { WorkspaceView } from "./workspace/workspace-view.tsx";
-import { ListSplit } from "./item/list-split.tsx";
+import { ListSplit } from "./file/list-split.tsx";
 import { listingQuery, listingStanding } from "./workspace/listing.ts";
 import type { ListingStanding } from "./workspace/listing.ts";
 import { CommandPalette } from "./palette/command-palette.tsx";
@@ -29,7 +29,7 @@ import { Panel } from "./panel/panel.tsx";
 import { usePref, windowLayout } from "./prefs.ts";
 import { Rail } from "./sidebar/rail.tsx";
 
-const NOTHING_LISTED = { items: [], total: 0 };
+const NOTHING_LISTED = { files: [], total: 0 };
 
 const listIdOf = (
   scope: WorkspaceScope,
@@ -42,29 +42,29 @@ const listIdOf = (
 
 interface FrameMainProps {
   readonly listId: string | null;
-  readonly openItem: string | null;
+  readonly openFile: string | null;
   readonly listing: ListingStanding;
   readonly workspace: ReactElement;
 }
 
-const FrameMain = ({ listId, openItem, listing, workspace }: FrameMainProps) => {
+const FrameMain = ({ listId, openFile, listing, workspace }: FrameMainProps) => {
   if (listId !== null) {
-    return <ListSplit listId={listId} listing={listing} openItem={openItem} />;
+    return <ListSplit listId={listId} listing={listing} openFile={openFile} />;
   }
 
-  return openItem === null ? workspace : <ItemView itemId={openItem} />;
+  return openFile === null ? workspace : <FileView fileId={openFile} />;
 };
 
 export interface FrameProps {
   readonly scope: WorkspaceScope;
-  readonly kind: ItemKind | null;
+  readonly kind: FileKind | null;
   readonly words: string | null;
   readonly filter: ListingFilter;
-  readonly openItem: string | null;
+  readonly openFile: string | null;
   readonly covered: boolean;
 }
 
-export const Frame = ({ scope, kind, words, filter, openItem, covered }: FrameProps) => {
+export const Frame = ({ scope, kind, words, filter, openFile, covered }: FrameProps) => {
   const { frame } = usePageWorkspace();
   const queries = useWorkspaceQueries();
   const commands = useWorkspaceCommands();
@@ -76,11 +76,11 @@ export const Frame = ({ scope, kind, words, filter, openItem, covered }: FramePr
   const [railWidth, setRailWidth] = usePref(windowLayout, "railWidth");
   // oxlint-disable-next-line react/hook-use-state -- a per-mount constant: React's lazy initializer, no setter exists
   const [selection] = useState(createWorkspaceSelection);
-  useLeaveItem();
+  useLeaveFile();
   const railRef = useRef<SidebarActions | null>(null);
 
   const folders = useQuery(queries.scopes()).data?.containers ?? [];
-  const scopeName = scopeTitle(scope, folders, "All items");
+  const scopeName = scopeTitle(scope, folders, "All files");
   const listId = listIdOf(scope, folders);
 
   const listing = useInfiniteQuery(
@@ -118,7 +118,7 @@ export const Frame = ({ scope, kind, words, filter, openItem, covered }: FramePr
     }
   }, [selectionKey, selection]);
 
-  const shownKey = JSON.stringify({ covered, filter, kind, openItem, scope, words });
+  const shownKey = JSON.stringify({ covered, filter, kind, openFile, scope, words });
   const railShownAt = useRef(shownKey);
   useEffect(() => {
     if (railShownAt.current !== shownKey) {
@@ -182,13 +182,13 @@ export const Frame = ({ scope, kind, words, filter, openItem, covered }: FramePr
 
     return viewContextOf({
       kind,
-      openItem,
+      openFile,
       scope,
       selected: { count: told.count, ids: told.rows.map((row) => row.id) },
     });
   };
 
-  const panelItem = openItem ?? (picked.count === 1 ? (picked.rows[0]?.id ?? null) : null);
+  const panelItem = openFile ?? (picked.count === 1 ? (picked.rows[0]?.id ?? null) : null);
 
   return (
     <>
@@ -203,7 +203,7 @@ export const Frame = ({ scope, kind, words, filter, openItem, covered }: FramePr
           onWidthCommitted={setRailWidth}
         >
           <Sidebar variant="floating" label="Sidebar" className="h-full print:hidden">
-            <Rail scope={scope} openItem={openItem} />
+            <Rail scope={scope} openFile={openFile} />
           </Sidebar>
           <SidebarInset className="relative bg-background">
             <SidebarProvider
@@ -218,7 +218,7 @@ export const Frame = ({ scope, kind, words, filter, openItem, covered }: FramePr
               <SidebarInset className="relative bg-background">
                 <FrameMain
                   listId={listId}
-                  openItem={openItem}
+                  openFile={openFile}
                   listing={standing}
                   workspace={
                     <WorkspaceView
@@ -251,7 +251,7 @@ export const Frame = ({ scope, kind, words, filter, openItem, covered }: FramePr
                 )}
               </SidebarInset>
               <Sidebar side="right" label="Panel" className="h-full print:hidden">
-                <Panel itemId={panelItem} viewContext={viewContext} />
+                <Panel fileId={panelItem} viewContext={viewContext} />
               </Sidebar>
             </SidebarProvider>
           </SidebarInset>

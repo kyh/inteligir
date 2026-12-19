@@ -39,7 +39,7 @@ const RETIRED_CLAIMS: readonly (readonly [string, RegExp])[] = [
   ["the app and agent on the Mac alone", /\bruns? on (?:your|that) Mac\b/iu],
   ["the Mac as where data starts", /\bleaves? (?:your|the user's) Mac\b/iu],
   ["a workspace on the Mac alone", /\bworkspace on your Mac\b/iu],
-  ["a copy of the workspace on the phone", /\bkeeps? a copy\b|\bcopy of every item\b/iu],
+  ["a copy of the workspace on the phone", /\bkeeps? a copy\b|\bcopy of every file\b/iu],
 ];
 
 const claimsIn = (text: string) =>

@@ -1,34 +1,34 @@
-import { sameBody } from "@repo/contract/workspace/derive-item";
-import type { BodyBlock } from "@repo/contract/workspace/derive-item";
+import { sameBody } from "@repo/contract/workspace/derive-file";
+import type { BodyBlock } from "@repo/contract/workspace/derive-file";
 import { BODY_MAX_BYTES, bodyBytes } from "@repo/contract/workspace/workspace-wire";
 import type { bodyWriteSchema } from "@repo/contract/workspace/workspace-wire";
 import type { z } from "zod";
 
-import { landItem } from "../workspace/workspace-landing.ts";
+import { landFile } from "../workspace/workspace-landing.ts";
 import { refuse } from "../workspace/workspace-refusal.ts";
-import { readItemRow, readItemWhole } from "../workspace/workspace-rows.ts";
+import { readFileRow, readFileWhole } from "../workspace/workspace-rows.ts";
 import type { WriteScope } from "../workspace/workspace-store.ts";
 
 type BodyWrite = z.output<typeof bodyWriteSchema>;
 
 export interface BodySave {
-  readonly itemId: string;
+  readonly fileId: string;
   readonly baseVersion: number;
   readonly blocks: readonly BodyBlock[];
 }
 
 export const writeBody = async (scope: WriteScope, save: BodySave) => {
   const { accountId, tx } = scope;
-  const { baseVersion, blocks, itemId } = save;
-  const held = await readItemRow(tx, accountId, itemId);
+  const { baseVersion, blocks, fileId } = save;
+  const held = await readFileRow(tx, accountId, fileId);
 
   if (held === null) {
     return refuse({ kind: "not-found" });
   }
 
-  const { bodyVersion, item } = held;
+  const { bodyVersion, file } = held;
 
-  if (item.fields.deletedAt !== null) {
+  if (file.fields.deletedAt !== null) {
     return { kind: "deleted" } satisfies BodyWrite;
   }
 
@@ -37,16 +37,21 @@ export const writeBody = async (scope: WriteScope, save: BodySave) => {
   }
 
   if (bodyVersion !== baseVersion) {
-    const whole = await readItemWhole(tx, accountId, itemId);
+    const whole = await readFileWhole(tx, accountId, fileId);
 
     return (
       whole !== null && sameBody(whole.blocks, blocks)
-        ? { kind: "saved", seq: item.seq, version: bodyVersion }
+        ? { kind: "saved", seq: file.seq, version: bodyVersion }
         : { kind: "stale", version: bodyVersion }
     ) satisfies BodyWrite;
   }
 
-  const landed = await landItem(scope, { before: item, body: blocks, fields: item.fields, itemId });
+  const landed = await landFile(scope, {
+    before: file,
+    body: blocks,
+    fields: file.fields,
+    fileId,
+  });
 
   return { kind: "saved", seq: landed.seq, version: baseVersion + 1 } satisfies BodyWrite;
 };

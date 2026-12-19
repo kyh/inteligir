@@ -3,9 +3,9 @@ import { describe, it } from "node:test";
 
 import { applyPropertyOps, mergeListField, propertyOpSchema } from "./field-ops.ts";
 import type { PropertyOp } from "./field-ops.ts";
-import { ITEM_FIELD_CAPS } from "../items/item-field-caps.ts";
-import type { WorkspaceItemFields } from "./workspace-item.ts";
-import { noteFixture } from "../test-support/workspace-items.test-utils.ts";
+import { FILE_FIELD_CAPS } from "../files/file-field-caps.ts";
+import type { WorkspaceFileFields } from "./workspace-file.ts";
+import { noteFixture } from "../test-support/workspace-files.test-utils.ts";
 
 describe(mergeListField.name, () => {
   it("merges two writers' aliases as a set, so both land", () => {
@@ -15,7 +15,7 @@ describe(mergeListField.name, () => {
   });
 });
 
-const applied = (fields: WorkspaceItemFields, ops: readonly PropertyOp[]) => {
+const applied = (fields: WorkspaceFileFields, ops: readonly PropertyOp[]) => {
   const outcome = applyPropertyOps(fields, ops);
 
   if (outcome.kind !== "applied") {
@@ -69,7 +69,7 @@ describe(applyPropertyOps.name, () => {
     assert.strictEqual(propertyOpSchema.validate({ key: "", op: "property", value: 1 }), false);
     assert.strictEqual(
       propertyOpSchema.validate({
-        key: "k".repeat(ITEM_FIELD_CAPS.line + 1),
+        key: "k".repeat(FILE_FIELD_CAPS.line + 1),
         op: "property",
         value: 1,
       }),

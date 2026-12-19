@@ -6,6 +6,7 @@ What changed in Inteligir (the Mac app, the iPhone app, the browser extension an
 
 ### Changed
 
+- **Items are now files.** Everything you save or write is a file, and the app, the agent and the connector say file: `list_items`, `read_item`, `organize_items` and the other item tools are now `list_files`, `read_file`, `organize_files` and so on.
 - **Your library is now your workspace.** The app, the agent and Settings say workspace, and the address is `/workspace` (old `/library` links still open it). The connector's tools are renamed to match, such as `search_workspace`.
 
 ### Removed

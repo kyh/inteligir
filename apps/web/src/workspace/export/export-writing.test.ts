@@ -1,12 +1,12 @@
-import { bytesFolderPath } from "@repo/contract/items/item-kind";
-import type { BodyBlock } from "@repo/contract/workspace/derive-item";
-import type { WorkspaceItemFields } from "@repo/contract/workspace/workspace-item";
-import { noteFixture, paragraph } from "@repo/contract/test-support/workspace-items.test-utils";
+import { bytesFolderPath } from "@repo/contract/files/file-kind";
+import type { BodyBlock } from "@repo/contract/workspace/derive-file";
+import type { WorkspaceFileFields } from "@repo/contract/workspace/workspace-file";
+import { noteFixture, paragraph } from "@repo/contract/test-support/workspace-files.test-utils";
 import { BlobReader, TextWriter, ZipReader } from "@zip.js/zip.js/lib/zip-core-native.js";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import type { ExportCell, WholeItem } from "./export-cell.ts";
+import type { ExportCell, WholeFile } from "./export-cell.ts";
 import type { ExportNews } from "./export-news.ts";
 import { EXPORT_INTERRUPTED, exportWorkspace } from "./export-writing.ts";
 
@@ -41,15 +41,15 @@ const notesFile: BodyBlock["block"] = {
   type: "file",
 };
 
-const item = (id: string, fields: Partial<WorkspaceItemFields>, blocks: BodyBlock[] = []) =>
+const file = (id: string, fields: Partial<WorkspaceFileFields>, blocks: BodyBlock[] = []) =>
   ({
     blocks,
     fields: noteFixture(fields),
     id,
-  }) satisfies WholeItem;
+  }) satisfies WholeFile;
 
-const WORKSPACE: readonly WholeItem[] = [
-  item(PLAN, { parentId: Q4, title: "Launch plan" }, [
+const WORKSPACE: readonly WholeFile[] = [
+  file(PLAN, { parentId: Q4, title: "Launch plan" }, [
     ...note([
       {
         children: [
@@ -64,14 +64,14 @@ const WORKSPACE: readonly WholeItem[] = [
       notesFile,
     ]),
   ]),
-  item(
+  file(
     IDEAS,
     { title: "Ideas" },
     note([paragraph("p2", "Some ideas."), { ...picture, id: "pic2" }]),
   ),
-  item(DELETED, { deletedAt: 1_700_000_000_000, title: "Gone since" }),
-  item(PURGED, { title: "Purged since" }),
-  item(DECK, { kind: "pdf", originalName: "deck.pdf", originalSha: REPORT, title: "Deck" }),
+  file(DELETED, { deletedAt: 1_700_000_000_000, title: "Gone since" }),
+  file(PURGED, { title: "Purged since" }),
+  file(DECK, { kind: "pdf", originalName: "deck.pdf", originalSha: REPORT, title: "Deck" }),
 ];
 
 const FILES = new Map([
@@ -84,7 +84,7 @@ const fakeCell = (options: { readonly failOn?: string } = {}) => {
   const pages = [WORKSPACE.slice(0, 2), WORKSPACE.slice(1)];
 
   const cell: ExportCell = {
-    file: async (sha) => {
+    blob: async (sha) => {
       reads.set(sha, (reads.get(sha) ?? 0) + 1);
 
       return await Promise.resolve(FILES.get(sha) ?? null);
@@ -94,7 +94,7 @@ const fakeCell = (options: { readonly failOn?: string } = {}) => {
         { id: PROJECTS, parentId: null, title: "Projects" },
         { id: Q4, parentId: PROJECTS, title: "Q4" },
       ]),
-    item: async (id) => {
+    file: async (id) => {
       if (id === options.failOn) {
         throw new Error("no answer");
       }
@@ -106,7 +106,7 @@ const fakeCell = (options: { readonly failOn?: string } = {}) => {
     listed: async (cursor) =>
       await Promise.resolve({
         cursor: cursor === 0 ? 1 : null,
-        items: (pages[cursor] ?? []).map(({ fields, id }) => ({
+        files: (pages[cursor] ?? []).map(({ fields, id }) => ({
           fields: { ...fields, deletedAt: null },
           id,
         })),
@@ -139,7 +139,7 @@ const entriesOf = async (zip: Blob) => {
 };
 
 describe(exportWorkspace.name, () => {
-  it("writes every live item and the files it holds once, filed under its folders, as it tells", async () => {
+  it("writes every live file and the files it holds once, filed under its folders, as it tells", async () => {
     const { cell, reads } = fakeCell();
     const told = await run(cell);
     const done = told.at(-1);
@@ -148,7 +148,7 @@ describe(exportWorkspace.name, () => {
       throw new Error(`the export ended ${JSON.stringify(done)}`);
     }
 
-    assert.deepStrictEqual(done.counts, { filesMissing: 1, items: 3, propertiesLeftOut: 0 });
+    assert.deepStrictEqual(done.counts, { filesMissing: 1, files: 3, propertiesLeftOut: 0 });
     assert.deepStrictEqual(told.slice(0, -1), [
       { kind: "listing" },
       { kind: "writing", total: 5, written: 0 },
@@ -177,24 +177,24 @@ describe(exportWorkspace.name, () => {
     });
   });
 
-  it("files an item under a note in the note's own folder, so a note's children keep their nesting", async () => {
+  it("files an file under a note in the note's own folder, so a note's children keep their nesting", async () => {
     const trip = "0195f3a0-5c1e-7000-8000-000000000011";
     const day = "0195f3a0-5c1e-7000-8000-000000000012";
 
     const held = [
-      item(trip, { parentId: PROJECTS, title: "Trip" }),
-      item(day, { parentId: trip, title: "Day one" }),
+      file(trip, { parentId: PROJECTS, title: "Trip" }),
+      file(day, { parentId: trip, title: "Day one" }),
     ];
 
     const cell: ExportCell = {
-      file: async () => await Promise.resolve(null),
+      blob: async () => await Promise.resolve(null),
       folders: async () =>
         await Promise.resolve([{ id: PROJECTS, parentId: null, title: "Projects" }]),
-      item: async (id) => await Promise.resolve(held.find((one) => one.id === id) ?? null),
+      file: async (id) => await Promise.resolve(held.find((one) => one.id === id) ?? null),
       listed: async () =>
         await Promise.resolve({
           cursor: null,
-          items: held.map(({ fields, id }) => ({ fields, id })),
+          files: held.map(({ fields, id }) => ({ fields, id })),
         }),
     };
 
@@ -216,7 +216,7 @@ describe(exportWorkspace.name, () => {
   it("says it stopped short when the workspace can't be read to the end", async () => {
     const told = await run(fakeCell({ failOn: DECK }).cell);
     assert.deepStrictEqual(told.at(-1), {
-      counts: { filesMissing: 0, items: 2, propertiesLeftOut: 0 },
+      counts: { filesMissing: 0, files: 2, propertiesLeftOut: 0 },
       kind: "failed",
       message: EXPORT_INTERRUPTED,
     });

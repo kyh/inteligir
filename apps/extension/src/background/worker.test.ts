@@ -60,7 +60,7 @@ const jarTells = (cause: "explicit" | "overwrite") => {
 };
 
 const GET_SESSION = "/api/auth/get-session";
-const SAVE_LINK = "/v1/rpc/workspace/items/saveLink";
+const SAVE_LINK = "/v1/rpc/workspace/files/saveLink";
 
 const FULL = "Your workspace is full.";
 const NONE_HELD = { refused: [], waiting: 0 };
@@ -74,7 +74,7 @@ const refusesFull = () =>
   );
 
 const lands = () =>
-  Response.json({ json: { created: true, item: { fields: { title: "File over app" } } } });
+  Response.json({ json: { created: true, file: { fields: { title: "File over app" } } } });
 
 const cloudAnswers = (saveLink?: () => Response) => {
   const asked: string[] = [];

@@ -56,7 +56,7 @@ describe(parseRaindropCsv.name, () => {
   it("files no row of a per-collection export, which has no folder column", () => {
     const plan = planBookmarks(rowsOf("title,url\nA,https://a.example/\n"), NOW);
     assert.deepStrictEqual(
-      plan.items.map((item) => item.folder),
+      plan.files.map((file) => file.folder),
       [null],
     );
   });

@@ -155,14 +155,14 @@ dbSuite("the connector", () => {
 
     assert.notStrictEqual(created.isError, true);
 
-    const { item } = z
-      .object({ item: z.object({ id: z.string() }) })
+    const { file } = z
+      .object({ file: z.object({ id: z.string() }) })
       .parse(created.structuredContent);
 
     const found = await callTool(tokens.access_token, "search_workspace", { query: "quick fox" });
-    assert.partialDeepStrictEqual(found.structuredContent, { hits: [{ id: item.id }] });
+    assert.partialDeepStrictEqual(found.structuredContent, { hits: [{ id: file.id }] });
 
-    const refused = await callTool(tokens.access_token, "read_item", { id: "not-an-id" });
+    const refused = await callTool(tokens.access_token, "read_file", { id: "not-an-id" });
     assert.strictEqual(refused.isError, true);
     assert.match(
       refused.content[0]?.text ?? "",

@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
 
-import type { BodyBlock } from "@repo/contract/workspace/derive-item";
+import type { BodyBlock } from "@repo/contract/workspace/derive-file";
 import { BODY_MAX_BYTES } from "@repo/contract/workspace/workspace-wire";
 import { isOrpcError } from "@repo/contract/rpc/v1-errors";
-import { paragraph } from "@repo/contract/test-support/workspace-items.test-utils";
+import { paragraph } from "@repo/contract/test-support/workspace-files.test-utils";
 import { db } from "@repo/db/drizzle-client";
-import { itemSearch } from "@repo/db/workspace-schema";
+import { fileSearch } from "@repo/db/workspace-schema";
 import { dbSuite } from "@repo/db/test-database";
 import { and, eq } from "drizzle-orm";
 import assert from "node:assert/strict";
@@ -49,38 +49,38 @@ const codeOf = async (call: Promise<unknown>) => {
 
 const searchTextOf = async (accountId: string, id: string) => {
   const [row] = await db
-    .select({ text: itemSearch.text })
-    .from(itemSearch)
-    .where(and(eq(itemSearch.accountId, accountId), eq(itemSearch.itemId, id)));
+    .select({ text: fileSearch.text })
+    .from(fileSearch)
+    .where(and(eq(fileSearch.accountId, accountId), eq(fileSearch.fileId, id)));
 
   return row?.text;
 };
 
 dbSuite("a note's body saved over its version", () => {
-  it("saves over the version it was opened at, stamping the item for every device to see", async () => {
+  it("saves over the version it was opened at, stamping the file for every device to see", async () => {
     const { accountId, workspace } = await personalWorkspace();
     const first = line("First.");
     const made = noteOf([first]);
-    await workspace.items.create(made);
-    const opened = await workspace.items.get({ id: made.id });
+    await workspace.files.create(made);
+    const opened = await workspace.files.get({ id: made.id });
     assert.strictEqual(opened.bodyVersion, 1);
     const { head } = await workspace.changes({});
 
     const blocks = [first, line("Second.")];
-    const saved = await workspace.items.saveBody({ baseVersion: 1, blocks, id: made.id });
+    const saved = await workspace.files.saveBody({ baseVersion: 1, blocks, id: made.id });
     assert.deepStrictEqual(saved, { kind: "saved", seq: head + 1, version: 2 });
-    assert.partialDeepStrictEqual(await workspace.items.get({ id: made.id }), {
+    assert.partialDeepStrictEqual(await workspace.files.get({ id: made.id }), {
       blocks,
       bodyVersion: 2,
       seq: head + 1,
     });
-    assert.partialDeepStrictEqual(await workspace.items.row({ id: made.id }), {
+    assert.partialDeepStrictEqual(await workspace.files.row({ id: made.id }), {
       bodyVersion: 2,
       seq: head + 1,
     });
     assert.partialDeepStrictEqual(await workspace.changes({ after: head }), {
       head: head + 1,
-      moved: { items: [{ id: made.id, seq: head + 1 }] },
+      moved: { files: [{ id: made.id, seq: head + 1 }] },
     });
     assert.strictEqual(await searchTextOf(accountId, made.id), "First.\nSecond.");
   });
@@ -88,19 +88,19 @@ dbSuite("a note's body saved over its version", () => {
   it("answers a second save over the same version stale, keeping the first", async () => {
     const { workspace } = await personalWorkspace();
     const made = noteOf([line("Shared.")]);
-    await workspace.items.create(made);
+    await workspace.files.create(made);
     const mine = [...made.blocks, line("From the phone.")];
     const theirs = [...made.blocks, line("From the Mac.")];
 
     assert.partialDeepStrictEqual(
-      await workspace.items.saveBody({ baseVersion: 1, blocks: mine, id: made.id }),
+      await workspace.files.saveBody({ baseVersion: 1, blocks: mine, id: made.id }),
       { kind: "saved", version: 2 },
     );
     assert.deepStrictEqual(
-      await workspace.items.saveBody({ baseVersion: 1, blocks: theirs, id: made.id }),
+      await workspace.files.saveBody({ baseVersion: 1, blocks: theirs, id: made.id }),
       { kind: "stale", version: 2 },
     );
-    assert.partialDeepStrictEqual(await workspace.items.get({ id: made.id }), {
+    assert.partialDeepStrictEqual(await workspace.files.get({ id: made.id }), {
       blocks: mine,
       bodyVersion: 2,
     });
@@ -109,29 +109,29 @@ dbSuite("a note's body saved over its version", () => {
   it("answers a save sent again after its answer was lost as saved, writing nothing twice", async () => {
     const { workspace } = await personalWorkspace();
     const made = noteOf([line("Once.")]);
-    await workspace.items.create(made);
+    await workspace.files.create(made);
     const blocks = [...made.blocks, line("Sent twice.")];
-    const saved = await workspace.items.saveBody({ baseVersion: 1, blocks, id: made.id });
+    const saved = await workspace.files.saveBody({ baseVersion: 1, blocks, id: made.id });
     assert.deepStrictEqual(
-      await workspace.items.saveBody({ baseVersion: 1, blocks, id: made.id }),
+      await workspace.files.saveBody({ baseVersion: 1, blocks, id: made.id }),
       saved,
     );
-    assert.partialDeepStrictEqual(await workspace.items.row({ id: made.id }), { bodyVersion: 2 });
+    assert.partialDeepStrictEqual(await workspace.files.row({ id: made.id }), { bodyVersion: 2 });
   });
 
   it("answers a body past the cap full, and keeps the one it holds", async () => {
     const { workspace } = await personalWorkspace();
     const made = noteOf([line("Small.")]);
-    await workspace.items.create(made);
+    await workspace.files.create(made);
     const blocks = Array.from({ length: 3 }, () => line("a".repeat(400_000)));
     assert.deepStrictEqual(
-      await workspace.items.saveBody({ baseVersion: 1, blocks, id: made.id }),
+      await workspace.files.saveBody({ baseVersion: 1, blocks, id: made.id }),
       {
         kind: "full",
         maxBytes: BODY_MAX_BYTES,
       },
     );
-    assert.partialDeepStrictEqual(await workspace.items.get({ id: made.id }), {
+    assert.partialDeepStrictEqual(await workspace.files.get({ id: made.id }), {
       blocks: made.blocks,
       bodyVersion: 1,
     });
@@ -140,18 +140,18 @@ dbSuite("a note's body saved over its version", () => {
   it("answers a note in Deleted deleted, and one the workspace never held not found", async () => {
     const { workspace } = await personalWorkspace();
     const made = noteOf([line("Gone soon.")]);
-    await workspace.items.create(made);
-    await workspace.items.delete({ ids: [made.id] });
+    await workspace.files.create(made);
+    await workspace.files.delete({ ids: [made.id] });
     assert.deepStrictEqual(
-      await workspace.items.saveBody({ baseVersion: 1, blocks: [line("Too late.")], id: made.id }),
+      await workspace.files.saveBody({ baseVersion: 1, blocks: [line("Too late.")], id: made.id }),
       { kind: "deleted" },
     );
-    assert.partialDeepStrictEqual(await workspace.items.get({ id: made.id }), {
+    assert.partialDeepStrictEqual(await workspace.files.get({ id: made.id }), {
       blocks: made.blocks,
     });
     assert.strictEqual(
       await codeOf(
-        workspace.items.saveBody({ baseVersion: 1, blocks: [], id: mintWorkspaceId(Date.now()) }),
+        workspace.files.saveBody({ baseVersion: 1, blocks: [], id: mintWorkspaceId(Date.now()) }),
       ),
       "NOT_FOUND",
     );
@@ -160,7 +160,7 @@ dbSuite("a note's body saved over its version", () => {
   it("refuses a body naming a file the workspace does not hold, and saves it once it does", async () => {
     const { accountId, workspace } = await personalWorkspace();
     const made = noteOf([line("A picture follows.")]);
-    await workspace.items.create(made);
+    await workspace.files.create(made);
 
     const picture: BodyBlock = {
       block: { children: [{ text: "" }], id: "img1", sha: SHA, type: "img" },
@@ -169,12 +169,12 @@ dbSuite("a note's body saved over its version", () => {
 
     const blocks = [...made.blocks, picture];
     assert.strictEqual(
-      await codeOf(workspace.items.saveBody({ baseVersion: 1, blocks, id: made.id })),
+      await codeOf(workspace.files.saveBody({ baseVersion: 1, blocks, id: made.id })),
       "BLOB_MISSING",
     );
     await seedBlob(accountId, SHA);
     assert.partialDeepStrictEqual(
-      await workspace.items.saveBody({ baseVersion: 1, blocks, id: made.id }),
+      await workspace.files.saveBody({ baseVersion: 1, blocks, id: made.id }),
       { kind: "saved", version: 2 },
     );
   });
@@ -182,12 +182,12 @@ dbSuite("a note's body saved over its version", () => {
   it("lands a page's article on the body as the person last saved it, so an older save is stale", async () => {
     const { workspace } = await personalWorkspace();
     const url = "https://pages.example/article";
-    const { item } = await workspace.items.saveLink({ url });
+    const { file } = await workspace.files.saveLink({ url });
     const thoughts = line("My thoughts first.");
-    await workspace.items.saveBody({ baseVersion: 1, blocks: [thoughts], id: item.id });
+    await workspace.files.saveBody({ baseVersion: 1, blocks: [thoughts], id: file.id });
 
     const article = paragraph(randomUUID(), "The article as read.");
-    await workspace.items.save({
+    await workspace.files.save({
       article: [article],
       coverSha: null,
       facts: { author: null, description: null, lang: null, published: null, site: null },
@@ -198,19 +198,19 @@ dbSuite("a note's body saved over its version", () => {
       url,
     });
     const read = [thoughts, { block: article, section: "article" }];
-    assert.partialDeepStrictEqual(await workspace.items.get({ id: item.id }), {
+    assert.partialDeepStrictEqual(await workspace.files.get({ id: file.id }), {
       blocks: read,
       bodyVersion: 3,
     });
 
     const typed = [thoughts, line("Typed meanwhile.")];
     assert.deepStrictEqual(
-      await workspace.items.saveBody({ baseVersion: 2, blocks: typed, id: item.id }),
+      await workspace.files.saveBody({ baseVersion: 2, blocks: typed, id: file.id }),
       { kind: "stale", version: 3 },
     );
     const merged = [...typed, { block: article, section: "article" as const }];
     assert.partialDeepStrictEqual(
-      await workspace.items.saveBody({ baseVersion: 3, blocks: merged, id: item.id }),
+      await workspace.files.saveBody({ baseVersion: 3, blocks: merged, id: file.id }),
       { kind: "saved", version: 4 },
     );
   });
@@ -219,14 +219,14 @@ dbSuite("a note's body saved over its version", () => {
     const { cookie } = await signUpUser("body-save@example.test");
     const tab = v1Link(pageHeaders(cookie));
     const made = noteOf([line("Over the wire.")]);
-    await tab.workspace.items.create(made);
+    await tab.workspace.files.create(made);
     const blocks = [...made.blocks, line("Saved over it.")];
     assert.partialDeepStrictEqual(
-      await tab.workspace.items.saveBody({ baseVersion: 1, blocks, id: made.id }),
+      await tab.workspace.files.saveBody({ baseVersion: 1, blocks, id: made.id }),
       { kind: "saved", version: 2 },
     );
     assert.deepStrictEqual(
-      await tab.workspace.items.saveBody({ baseVersion: 1, blocks: made.blocks, id: made.id }),
+      await tab.workspace.files.saveBody({ baseVersion: 1, blocks: made.blocks, id: made.id }),
       { kind: "stale", version: 2 },
     );
   });

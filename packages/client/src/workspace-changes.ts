@@ -5,7 +5,7 @@ import { deferred } from "@repo/contract/deferred";
 import type { V1Client } from "@repo/contract/rpc/v1-contract";
 
 import { invalidateMoved } from "./workspace-cache.ts";
-import type { ItemsMoved, V1Queries } from "./workspace-cache.ts";
+import type { FilesMoved, V1Queries } from "./workspace-cache.ts";
 
 const BEAT_MS = 60_000;
 
@@ -14,7 +14,7 @@ const REFOLLOW_MS = 2000;
 interface WorkspaceChanges {
   readonly start: () => () => void;
   readonly poll: () => Promise<void>;
-  readonly onItems: (listener: (moved: ItemsMoved) => void) => () => void;
+  readonly onFiles: (listener: (moved: FilesMoved) => void) => () => void;
 }
 
 const pause = async (ms: number, stop: AbortSignal) => {
@@ -45,7 +45,7 @@ interface WorkspaceChangesArgs {
 }
 
 export const createWorkspaceChanges = ({ client, queries, queryClient }: WorkspaceChangesArgs) => {
-  const listeners = new Set<(moved: ItemsMoved) => void>();
+  const listeners = new Set<(moved: FilesMoved) => void>();
   const { changes } = queries.workspace;
   const held = changes.queryKey({ input: {} });
 
@@ -58,11 +58,11 @@ export const createWorkspaceChanges = ({ client, queries, queryClient }: Workspa
         const answer = await client.workspace.changes({ after }, { signal });
 
         if (answer.moved !== null) {
-          const items = invalidateMoved(queries, queryClient, answer.moved);
+          const files = invalidateMoved(queries, queryClient, answer.moved);
 
-          if (items === null || items.size > 0) {
+          if (files === null || files.size > 0) {
             for (const listener of listeners) {
-              listener(items);
+              listener(files);
             }
           }
         }
@@ -95,7 +95,7 @@ export const createWorkspaceChanges = ({ client, queries, queryClient }: Workspa
   };
 
   return {
-    onItems: (listener) => {
+    onFiles: (listener) => {
       listeners.add(listener);
 
       return () => {

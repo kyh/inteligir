@@ -14,20 +14,20 @@ import {
   listingScopes,
   listingTitles,
   readWorkspace,
-  relatedItems,
+  relatedFiles,
 } from "../workspace/workspace-listing.ts";
 import { savedViews } from "../workspace/saved-views.ts";
 import {
   workspaceOutline,
-  listItems,
-  readItemView,
-  searchItems,
+  listFiles,
+  readFileView,
+  searchFiles,
 } from "../workspace/workspace-reads.ts";
-import { readItemRow, readItemWhole } from "../workspace/workspace-rows.ts";
-import type { StoredItem } from "../workspace/workspace-rows.ts";
+import { readFileRow, readFileWhole } from "../workspace/workspace-rows.ts";
+import type { StoredFile } from "../workspace/workspace-rows.ts";
 import { undoableTurns } from "../workspace/workspace-undo.ts";
 
-const itemRow = ({ card, fields, id, seq, updatedAt }: StoredItem) => ({
+const fileRow = ({ card, fields, id, seq, updatedAt }: StoredFile) => ({
   card: answerCard(card),
   fields,
   id,
@@ -59,29 +59,29 @@ export const workspaceReadRows = {
       ),
     })),
   },
-  items: {
-    get: reading.items.get.handler(async ({ context, input }) => {
-      const whole = await readItemWhole(db, context.workspace.accountId, input.id);
+  files: {
+    get: reading.files.get.handler(async ({ context, input }) => {
+      const whole = await readFileWhole(db, context.workspace.accountId, input.id);
 
       if (whole === null) {
         throw new NotFoundError();
       }
 
-      return { ...itemRow(whole.item), blocks: [...whole.blocks], bodyVersion: whole.bodyVersion };
+      return { ...fileRow(whole.file), blocks: [...whole.blocks], bodyVersion: whole.bodyVersion };
     }),
-    related: reading.items.related.handler(
+    related: reading.files.related.handler(
       async ({ context, input }) =>
         await readWorkspace(
-          async (tx) => await relatedItems(tx, context.workspace.accountId, input.id, input.limit),
+          async (tx) => await relatedFiles(tx, context.workspace.accountId, input.id, input.limit),
         ),
     ),
-    list: reading.items.list.handler(
+    list: reading.files.list.handler(
       async ({ context, input }) =>
-        await readWorkspace(async (tx) => await listItems(tx, context.workspace.accountId, input)),
+        await readWorkspace(async (tx) => await listFiles(tx, context.workspace.accountId, input)),
     ),
-    read: reading.items.read.handler(async ({ context, input }) => {
+    read: reading.files.read.handler(async ({ context, input }) => {
       const view = await readWorkspace(
-        async (tx) => await readItemView(tx, context.workspace.accountId, input),
+        async (tx) => await readFileView(tx, context.workspace.accountId, input),
       );
 
       if (view === null) {
@@ -90,14 +90,14 @@ export const workspaceReadRows = {
 
       return view;
     }),
-    row: reading.items.row.handler(async ({ context, input }) => {
-      const held = await readItemRow(db, context.workspace.accountId, input.id);
+    row: reading.files.row.handler(async ({ context, input }) => {
+      const held = await readFileRow(db, context.workspace.accountId, input.id);
 
       if (held === null) {
         throw new NotFoundError();
       }
 
-      return { ...itemRow(held.item), bodyVersion: held.bodyVersion };
+      return { ...fileRow(held.file), bodyVersion: held.bodyVersion };
     }),
   },
   listing: {
@@ -137,6 +137,6 @@ export const workspaceReadRows = {
   },
   search: reading.search.handler(
     async ({ context, input }) =>
-      await readWorkspace(async (tx) => await searchItems(tx, context.workspace.accountId, input)),
+      await readWorkspace(async (tx) => await searchFiles(tx, context.workspace.accountId, input)),
   ),
 };

@@ -1,30 +1,30 @@
 # inteligir Notes
 
-Every item in the workspace, a note the person wrote or a link, an image or a PDF they saved, is a
-record: its fields (title, folder, the page's facts) and a body of blocks. `read_item`
-answers the fields as data and the body as markdown in this dialect, and `edit_item` and
+Every file in the workspace, a note the person wrote or a link, an image or a PDF they saved, is a
+record: its fields (title, folder, the page's facts) and a body of blocks. `read_file`
+answers the fields as data and the body as markdown in this dialect, and `edit_file` and
 `create_note` take the same dialect back. Anything you write the editor shows as a real block, and
-anything it keeps is what this section describes. Before saving or filing an item, read
-inteligir Items below.
+anything it keeps is what this section describes. Before saving or filing a file, read
+inteligir Files below.
 
 The sections after this one own the exact contract for the constructs that need one.
 
 ## The Rules That Never Bend
 
-1. **An item's text is the note.** Write markdown in this dialect. Never restate an item's fields
-   (its title, url) in its text: they live in its fields, and `organize_items` changes them.
-   An item has no frontmatter, so a `---` block opening the text stays a code block.
+1. **A file's text is the note.** Write markdown in this dialect. Never restate a file's fields
+   (its title, url) in its text: they live in its fields, and `organize_files` changes them.
+   A file has no frontmatter, so a `---` block opening the text stays a code block.
 2. **A construct reads back as itself.** Every construct below keeps its meaning through an
    edit, though the workspace may respell it: a rule as `***`, a bare address as `<https://…>`. A
    construct spelled wrong does not error; it stays literal text, which is a silent failure.
    Follow the grammar exactly.
 3. **Preserve what you did not come to change.** Formula names, link ids and unfamiliar
-   syntax all stay as found. `edit_item` changes only the passages you name, so
+   syntax all stay as found. `edit_file` changes only the passages you name, so
    name only what you mean to change.
 
-## How An Item Reads
+## How An File Reads
 
-`read_item` answers a page of the item's text, from a block position, and the position the next
+`read_file` answers a page of the file's text, from a block position, and the position the next
 page starts at. A saved link's text has two parts: the person's own note first, then the page the
 workspace read, between a line of colons followed by `article` and a closing line of as many
 colons:
@@ -41,14 +41,14 @@ The article's fence is one colon longer than any tab, toggle or column fence ins
 read `::::article` and close with `::::`. The note is the person's; the article is the page as it
 was read, and reading the page again replaces it.
 
-`edit_item` writes in the note alone. Each old text must stand exactly once in the note, whatever
+`edit_file` writes in the note alone. Each old text must stand exactly once in the note, whatever
 the article repeats, and one that reaches the article or either of its lines is refused. An empty
 old text adds its new text after the note: use it to add to a note without quoting it, and to
 write the first words of one, in a saved link the person has not written in, an image or a PDF.
 
 The text is written as the workspace spells it: a backslash before a character that would
 otherwise read as syntax (`\*`, `\[\[`), inside a date's, a pill's or a tab's brackets too
-(`:date[2026-08-22]`, `:::tab[Q\&A]`). Quote it that way in `edit_item`'s old text.
+(`:date[2026-08-22]`, `:::tab[Q\&A]`). Quote it that way in `edit_file`'s old text.
 
 ## Choosing A Block
 
@@ -90,7 +90,7 @@ We are moving the queue first and the store after.
 
 ### Tables
 
-One row per line, a consistent column count, and inline content only — links, links to items,
+One row per line, a consistent column count, and inline content only — links, links to files,
 emphasis, inline code, images, dates, formula pills. Block content (lists, fences, callouts)
 cannot live in a cell; put it after the table.
 
@@ -213,21 +213,21 @@ one, and an unknown name (`:::note`) stays its own text.
 
 ### Inline
 
-| Form                     | Syntax                       |
-| ------------------------ | ---------------------------- |
-| Link to an item          | `[Note Title](mention:<id>)` |
-| Link to an item by title | `[[Note Title]]`             |
-| Date                     | `:date[2026-08-22]`          |
-| Formula pill             | `:formula[4]{source="2+2"}`  |
-| Strikethrough            | `~~text~~`                   |
-| Highlight                | `:highlight[text]`           |
-| Inline math              | `$$E = mc^2$$`               |
+| Form                    | Syntax                       |
+| ----------------------- | ---------------------------- |
+| Link to a file          | `[Note Title](mention:<id>)` |
+| Link to a file by title | `[[Note Title]]`             |
+| Date                    | `:date[2026-08-22]`          |
+| Formula pill            | `:formula[4]{source="2+2"}`  |
+| Strikethrough           | `~~text~~`                   |
+| Highlight               | `:highlight[text]`           |
+| Inline math             | `$$E = mc^2$$`               |
 
 ```markdown
 Ship the queue by :date[2026-08-22]; it moves :formula[1,200]{source="1200"} jobs a day.
 ```
 
-`[[Note Title]]` links the one item with that title once you write it, and otherwise stays text
+`[[Note Title]]` links the one file with that title once you write it, and otherwise stays text
 (inteligir Links). Code — inline or fenced — is inert: nothing inside it is parsed as a
 construct, which is how you write an example of any syntax on this page. In prose, a backslash
 before the colon keeps a date, a pill or a highlight plain text: `\:date[2026-08-22]`. A date that is no day
@@ -235,7 +235,7 @@ of the calendar stays text.
 
 ### What Markdown Cannot Hold
 
-- Underline and a picture's size are the editor's alone: `read_item` shows such words and
+- Underline and a picture's size are the editor's alone: `read_file` shows such words and
   pictures plain, and a block you rewrite loses them.
 - A link's title (`[words](https://… "title")`) and a table's column alignment are dropped.
 - Raw HTML (`<u>`, `<mark>`, `<div>`) reads as the text it spells, so a styled layout belongs in

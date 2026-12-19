@@ -61,7 +61,7 @@ describe("what the note page's web view may load", () => {
     for (const url of [
       "about:blank",
       "file:///etc/passwd",
-      "inteligir://item/a",
+      "inteligir://file/a",
       "tel:5551234",
       ["javascript", "alert(1)"].join(":"),
     ]) {

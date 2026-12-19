@@ -7,7 +7,7 @@ import { createUnsentStore } from "./unsent-store.ts";
 const typed = { baseBlocks: [], baseVersion: 2, blocks: [], title: "Plans" };
 
 describe(createUnsentStore.name, () => {
-  it("keeps a note's unsent typing by its item, and forgets every one at once", async () => {
+  it("keeps a note's unsent typing by its file, and forgets every one at once", async () => {
     const storage = memoryKv();
     await storage.setItem("share:one", "{}");
     const store = createUnsentStore(storage);

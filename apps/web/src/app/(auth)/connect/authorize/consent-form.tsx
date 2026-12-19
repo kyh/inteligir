@@ -70,7 +70,7 @@ export const ConsentForm = ({ ask, email }: { ask: Ask; email: string }) => {
       <form onSubmit={onSubmit} className="grid gap-4 text-body">
         <p>
           {changes
-            ? `${name} will be able to search and read everything in your workspace, save links, write notes and change your items.`
+            ? `${name} will be able to search and read everything in your workspace, save links, write notes and change your files.`
             : `${name} will be able to search and read everything in your workspace.`}
         </p>
         <p className="text-muted-foreground">

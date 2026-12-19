@@ -1,4 +1,4 @@
-import { titleKey } from "@repo/contract/workspace/derive-item";
+import { titleKey } from "@repo/contract/workspace/derive-file";
 import type { HeldNote, NoteSave, NoteSaved } from "@repo/contract/workspace/held-note";
 import type { UnsentNote } from "@repo/contract/workspace/unsent-note";
 import type { WorkspaceBlock } from "@repo/contract/workspace/workspace-nodes";
@@ -48,10 +48,10 @@ export const setWorkspaceTitles = (targets: readonly LinkTarget[]) => {
 };
 
 export interface EditorHostIo {
-  readonly openItem: (itemId: string) => void;
-  readonly readItemBlocks: (itemId: string) => Promise<readonly WorkspaceBlock[] | null>;
+  readonly openFile: (fileId: string) => void;
+  readonly readFileBlocks: (fileId: string) => Promise<readonly WorkspaceBlock[] | null>;
   readonly fileSrc: (sha: string) => Promise<string>;
-  readonly readFile: ((sha: string) => Promise<Blob>) | null;
+  readonly readBlob: ((sha: string) => Promise<Blob>) | null;
   readonly keepBlob: (
     bytes: Uint8Array<ArrayBuffer>,
     mime: string,
@@ -73,14 +73,14 @@ export interface NoteStanding {
 export type { UnsentNote } from "@repo/contract/workspace/unsent-note";
 
 export interface UnsentNotes {
-  readonly read: (itemId: string) => UnsentNote | null;
-  readonly write: (itemId: string, note: UnsentNote | null) => boolean;
+  readonly read: (fileId: string) => UnsentNote | null;
+  readonly write: (fileId: string, note: UnsentNote | null) => boolean;
 }
 
 export interface NoteHost {
-  readonly read: (itemId: string) => Promise<HeldNote | null>;
+  readonly read: (fileId: string) => Promise<HeldNote | null>;
   readonly save: (save: NoteSave, outlives: boolean) => Promise<NoteSaved>;
-  readonly follow: (itemId: string, listener: (standing: NoteStanding) => void) => () => void;
+  readonly follow: (fileId: string, listener: (standing: NoteStanding) => void) => () => void;
   readonly reach: Reach;
   readonly unsent: UnsentNotes;
 }
@@ -94,13 +94,13 @@ interface NewNote {
   readonly blocks: readonly WorkspaceBlock[];
 }
 
-export interface ItemActions {
+export interface FileActions {
   readonly createNote: (note: NewNote) => Promise<string>;
 }
 
 export interface EditorHostActions {
   readonly agent: AgentRequestActions;
-  readonly items: ItemActions;
+  readonly files: FileActions;
 }
 
 export interface EditorHost {

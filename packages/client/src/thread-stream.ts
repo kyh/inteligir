@@ -53,7 +53,7 @@ const MOVES_WORKSPACE: ReadonlySet<string> = new Set<AgentEvent["type"]>([
 
 const landed = (queryClient: QueryClient, orpc: V1Queries, row: ThreadEventRow) => {
   if (MOVES_THREAD.has(row.type)) {
-    invalidateMoved(orpc, queryClient, { items: [], threads: [row.threadId], tree: false });
+    invalidateMoved(orpc, queryClient, { files: [], threads: [row.threadId], tree: false });
   }
 
   if (MOVES_WORKSPACE.has(row.type)) {

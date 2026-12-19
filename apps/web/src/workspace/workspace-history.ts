@@ -1,4 +1,4 @@
-import type { ItemKind } from "@repo/contract/items/item-kind";
+import type { FileKind } from "@repo/contract/files/file-kind";
 import type { WorkspaceScope } from "@repo/contract/workspace-scope";
 import type { ListingFilter } from "@repo/contract/workspace/listing-filter";
 import type { SavedView } from "@repo/contract/workspace/saved-views";
@@ -222,7 +222,7 @@ const popped = () => {
   const by = fromIndex === null || index === null || index === fromIndex ? null : index - fromIndex;
 
   const guarded =
-    from !== null && gate !== null && to.openItem !== from.address.openItem && gate.holdsWork();
+    from !== null && gate !== null && to.openFile !== from.address.openFile && gate.holdsWork();
 
   moved({ by, guarded, kind: "popped", to });
 };
@@ -268,21 +268,21 @@ interface Move {
 const go = async (to: WorkspaceAddress, { replace = false, unasked = false }: Move = {}) => {
   const guard = gate;
 
-  if (!unasked && guard !== null && to.openItem !== read().openItem && !(await guard.mayLeave())) {
+  if (!unasked && guard !== null && to.openFile !== read().openFile && !(await guard.mayLeave())) {
     return;
   }
 
   write(to, replace);
 };
 
-const toItem = (openItem: string | null, find: string | null, unasked: boolean) => {
+const toFile = (openFile: string | null, find: string | null, unasked: boolean) => {
   const now = read();
-  void go({ ...now, find, openItem }, { replace: openItem === now.openItem, unasked });
+  void go({ ...now, find, openFile }, { replace: openFile === now.openFile, unasked });
 };
 
 export const workspaceGoes = {
-  closeItem: (leave?: { readonly unasked: true }) => {
-    toItem(null, null, leave?.unasked === true);
+  closeFile: (leave?: { readonly unasked: true }) => {
+    toFile(null, null, leave?.unasked === true);
   },
   closeSettings: () => {
     void go({ ...read(), settings: false });
@@ -291,8 +291,8 @@ export const workspaceGoes = {
     write({ ...read(), find: null }, true);
   },
   now: read,
-  openItem: (itemId: string, find?: string) => {
-    toItem(itemId, find ?? null, false);
+  openFile: (fileId: string, find?: string) => {
+    toFile(fileId, find ?? null, false);
   },
   openSettings: () => {
     void go({ ...read(), settings: true });
@@ -300,7 +300,7 @@ export const workspaceGoes = {
   showFilter: (filter: ListingFilter) => {
     void go({ ...read(), filter }, { replace: true });
   },
-  showKind: (kind: ItemKind | null) => {
+  showKind: (kind: FileKind | null) => {
     void go({ ...read(), kind }, { replace: true });
   },
   showScope: (scope: WorkspaceScope) => {
@@ -311,7 +311,7 @@ export const workspaceGoes = {
   },
   showWords: (words: string | null, scope?: WorkspaceScope) => {
     const from = scope === undefined ? read() : scopeAddress(scope);
-    void go({ ...from, find: null, openItem: null, words });
+    void go({ ...from, find: null, openFile: null, words });
   },
 };
 

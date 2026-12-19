@@ -4,7 +4,7 @@ import { BLOB_MAX_BYTES } from "@repo/contract/workspace/workspace-blobs";
 import { installEditorHost, setWorkspaceTitles } from "@repo/editor/host-io";
 import type { UnsentNote } from "@repo/contract/workspace/unsent-note";
 import type { NoteStanding } from "@repo/editor/host-io";
-import type { OpenNote } from "@repo/editor/item/item-editor";
+import type { OpenNote } from "@repo/editor/file/file-editor";
 import type { WorkspaceActions } from "./workspace-actions.ts";
 
 export type NoteState = "none" | "reading" | "editing";
@@ -19,16 +19,16 @@ interface NoteReports {
   readonly settled: (answer: Settled) => void;
 }
 
-export interface MovedItems {
+export interface MovedFiles {
   readonly seq: number;
   readonly ids: readonly string[] | null;
 }
 
 export interface PageProps extends WorkspaceActions, NoteReports {
-  readonly itemId: string;
+  readonly fileId: string;
   readonly unsent: UnsentNote | null;
   readonly offline: boolean;
-  readonly moved: MovedItems;
+  readonly moved: MovedFiles;
   readonly settle: number;
   readonly focus: boolean;
 }
@@ -69,14 +69,14 @@ export const installPageHost = (first: PageProps) => {
   const seeded = new Set<string>();
 
   const seed = (next: PageProps) => {
-    if (seeded.has(next.itemId)) {
+    if (seeded.has(next.fileId)) {
       return;
     }
 
-    seeded.add(next.itemId);
+    seeded.add(next.fileId);
 
     if (next.unsent !== null) {
-      kept.set(next.itemId, next.unsent);
+      kept.set(next.fileId, next.unsent);
     }
   };
 
@@ -85,7 +85,7 @@ export const installPageHost = (first: PageProps) => {
   const srcOf = async (sha: string) => {
     const [made] = await Promise.allSettled([
       (async () => {
-        const file = await props.readFile(sha);
+        const file = await props.readBlob(sha);
 
         return file === null
           ? null
@@ -106,7 +106,7 @@ export const installPageHost = (first: PageProps) => {
   });
 
   const readStanding = oneReadAtATime(async () => {
-    const standing = await props.noteStanding(props.itemId);
+    const standing = await props.noteStanding(props.fileId);
 
     if (standing !== null) {
       for (const follower of followers) {
@@ -132,7 +132,7 @@ export const installPageHost = (first: PageProps) => {
   installEditorHost({
     actions: {
       agent: { askAboutSelection: nothingToDo },
-      items: {
+      files: {
         createNote: async (made) =>
           await props.createNote({ blocks: [...made.blocks], title: made.title }),
       },
@@ -148,7 +148,7 @@ export const installPageHost = (first: PageProps) => {
       keepBlob: async (bytes, mime) =>
         await props.keepBlob({ base64: base64FromBytes(bytes), mediaType: mime }),
       notes: {
-        follow: (_itemId, listener) => {
+        follow: (_fileId, listener) => {
           followers.add(listener);
 
           return () => {
@@ -165,28 +165,28 @@ export const installPageHost = (first: PageProps) => {
             };
           },
         },
-        read: async (itemId) => await props.readNote(itemId),
+        read: async (fileId) => await props.readNote(fileId),
         save: async (save) => await props.saveNote(save),
         unsent: {
-          read: (itemId) => kept.get(itemId) ?? null,
-          write: (itemId, typed) => {
+          read: (fileId) => kept.get(fileId) ?? null,
+          write: (fileId, typed) => {
             if (typed === null) {
-              kept.delete(itemId);
+              kept.delete(fileId);
             } else {
-              kept.set(itemId, typed);
+              kept.set(fileId, typed);
             }
 
-            void props.keepUnsent(itemId, typed).catch(nothingToDo);
+            void props.keepUnsent(fileId, typed).catch(nothingToDo);
 
             return true;
           },
         },
       },
-      openItem: (itemId) => {
-        props.openItem(itemId);
+      openFile: (fileId) => {
+        props.openFile(fileId);
       },
-      readFile: null,
-      readItemBlocks: async (itemId) => await props.readItem(itemId),
+      readBlob: null,
+      readFileBlocks: async (fileId) => await props.readFile(fileId),
     },
   });
 
@@ -214,11 +214,11 @@ export const installPageHost = (first: PageProps) => {
             ? new Set(next.moved.ids)
             : null;
 
-        if (ids === null || [...ids].some((id) => id !== next.itemId)) {
+        if (ids === null || [...ids].some((id) => id !== next.fileId)) {
           void readTargets();
         }
 
-        if (ids === null || ids.has(next.itemId)) {
+        if (ids === null || ids.has(next.fileId)) {
           void readStanding();
         }
       }

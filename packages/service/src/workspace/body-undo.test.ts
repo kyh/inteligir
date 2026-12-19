@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 
-import type { BodyBlock } from "@repo/contract/workspace/derive-item";
-import { paragraph } from "@repo/contract/test-support/workspace-items.test-utils";
+import type { BodyBlock } from "@repo/contract/workspace/derive-file";
+import { paragraph } from "@repo/contract/test-support/workspace-files.test-utils";
 import { db } from "@repo/db/drizzle-client";
-import { itemSearch } from "@repo/db/workspace-schema";
+import { fileSearch } from "@repo/db/workspace-schema";
 import { dbSuite } from "@repo/db/test-database";
 import { and, eq } from "drizzle-orm";
 import assert from "node:assert/strict";
@@ -34,7 +34,7 @@ const turnOf = (accountId: string, threadId: string, turn: number) => {
 
   return {
     edit: async (id: string, oldText: string, newText: string) =>
-      await workspace.items.edit({ edits: [{ newText, oldText }], id }),
+      await workspace.files.edit({ edits: [{ newText, oldText }], id }),
     end: async () => {
       await sealTurnSet(db, accountId, { threadId, turn }, Date.now());
     },
@@ -45,7 +45,7 @@ const turnOf = (accountId: string, threadId: string, turn: number) => {
 type Workspace = Awaited<ReturnType<typeof personalWorkspace>>["workspace"];
 
 const textsOf = async (workspace: Workspace, id: string) => {
-  const { blocks } = await workspace.items.get({ id });
+  const { blocks } = await workspace.files.get({ id });
 
   return blocks.map(({ block }) =>
     "children" in block
@@ -56,9 +56,9 @@ const textsOf = async (workspace: Workspace, id: string) => {
 
 const searchTextOf = async (accountId: string, id: string) => {
   const [row] = await db
-    .select({ text: itemSearch.text })
-    .from(itemSearch)
-    .where(and(eq(itemSearch.accountId, accountId), eq(itemSearch.itemId, id)));
+    .select({ text: fileSearch.text })
+    .from(fileSearch)
+    .where(and(eq(fileSearch.accountId, accountId), eq(fileSearch.fileId, id)));
 
   return row?.text;
 };
@@ -67,10 +67,10 @@ dbSuite("Undo of the built-in agent's edits of a note", () => {
   it("takes a turn's edits back, fields and body together, its search text with them", async () => {
     const { accountId, workspace } = await personalWorkspace();
     const made = noteOf(["Before."], "Plans");
-    await workspace.items.create(made);
+    await workspace.files.create(made);
     const threadId = randomUUID();
     const turn = turnOf(accountId, threadId, 1);
-    await turn.workspace.items.organize({
+    await turn.workspace.files.organize({
       ids: [made.id],
       title: "Agent's plans",
     });
@@ -83,7 +83,7 @@ dbSuite("Undo of the built-in agent's edits of a note", () => {
       ...NOTHING_LEFT,
       reverted: [made.id],
     });
-    const { blocks, fields } = await workspace.items.get({ id: made.id });
+    const { blocks, fields } = await workspace.files.get({ id: made.id });
     assert.partialDeepStrictEqual(fields, { title: "Plans" });
     assert.deepStrictEqual(blocks, made.blocks);
     assert.strictEqual(await searchTextOf(accountId, made.id), "Before.");
@@ -92,16 +92,16 @@ dbSuite("Undo of the built-in agent's edits of a note", () => {
   it("restores the body as the person last saved it before the turn", async () => {
     const { accountId, workspace } = await personalWorkspace();
     const made = noteOf(["Draft."]);
-    await workspace.items.create(made);
+    await workspace.files.create(made);
     const saved = [...made.blocks, line("The person's second line.")];
-    await workspace.items.saveBody({ baseVersion: 1, blocks: saved, id: made.id });
+    await workspace.files.saveBody({ baseVersion: 1, blocks: saved, id: made.id });
     const threadId = randomUUID();
     const turn = turnOf(accountId, threadId, 1);
     await turn.edit(made.id, "Draft.", "The agent's draft.");
     await turn.end();
 
     await workspace.agent.undo({ threadId, turn: 1 });
-    assert.partialDeepStrictEqual(await workspace.items.get({ id: made.id }), {
+    assert.partialDeepStrictEqual(await workspace.files.get({ id: made.id }), {
       blocks: saved,
       bodyVersion: 4,
     });
@@ -110,14 +110,14 @@ dbSuite("Undo of the built-in agent's edits of a note", () => {
   it("keeps a note the person saved since whole, and names it", async () => {
     const { accountId, workspace } = await personalWorkspace();
     const made = noteOf(["Before."], "Plans");
-    await workspace.items.create(made);
+    await workspace.files.create(made);
     const threadId = randomUUID();
     const turn = turnOf(accountId, threadId, 1);
-    await turn.workspace.items.organize({ ids: [made.id], title: "Agent's plans" });
+    await turn.workspace.files.organize({ ids: [made.id], title: "Agent's plans" });
     await turn.edit(made.id, "Before.", "The agent's words.");
     await turn.end();
-    const { blocks, bodyVersion } = await workspace.items.get({ id: made.id });
-    await workspace.items.saveBody({
+    const { blocks, bodyVersion } = await workspace.files.get({ id: made.id });
+    await workspace.files.saveBody({
       baseVersion: bodyVersion,
       blocks: [...blocks, line("The person's words since.")],
       id: made.id,
@@ -131,7 +131,7 @@ dbSuite("Undo of the built-in agent's edits of a note", () => {
       "The agent's words.",
       "The person's words since.",
     ]);
-    assert.partialDeepStrictEqual(await workspace.items.row({ id: made.id }), {
+    assert.partialDeepStrictEqual(await workspace.files.row({ id: made.id }), {
       fields: { title: "Agent's plans" },
     });
     assert.deepStrictEqual(await workspace.agent.undoable({ threadId }), { turns: [1] });
@@ -140,11 +140,11 @@ dbSuite("Undo of the built-in agent's edits of a note", () => {
   it("takes a conversation back newest first, each body through the turns that edited it", async () => {
     const { accountId, workspace } = await personalWorkspace();
     const held = noteOf(["First."]);
-    await workspace.items.create(held);
+    await workspace.files.create(held);
     const threadId = randomUUID();
     const first = turnOf(accountId, threadId, 1);
     const made = noteOf(["The agent's note."]);
-    await first.workspace.items.create(made);
+    await first.workspace.files.create(made);
     await first.edit(held.id, "First.", "Second.");
     await first.end();
     const second = turnOf(accountId, threadId, 2);
@@ -158,7 +158,7 @@ dbSuite("Undo of the built-in agent's edits of a note", () => {
       reverted: [held.id, made.id].toSorted(),
     });
     assert.deepStrictEqual(await textsOf(workspace, held.id), ["First."]);
-    const { fields } = await workspace.items.row({ id: made.id });
+    const { fields } = await workspace.files.row({ id: made.id });
     assert.notStrictEqual(fields.deletedAt, null);
     assert.deepStrictEqual(await workspace.agent.undoable({ threadId }), { turns: [] });
   });
@@ -166,7 +166,7 @@ dbSuite("Undo of the built-in agent's edits of a note", () => {
   it("takes a body back through two turns undone one at a time, newest first", async () => {
     const { accountId, workspace } = await personalWorkspace();
     const held = noteOf(["First."]);
-    await workspace.items.create(held);
+    await workspace.files.create(held);
     const threadId = randomUUID();
     const first = turnOf(accountId, threadId, 1);
     await first.edit(held.id, "First.", "Second.");
@@ -190,7 +190,7 @@ dbSuite("Undo of the built-in agent's edits of a note", () => {
   it("keeps an older turn's body the person saved over between two undos", async () => {
     const { accountId, workspace } = await personalWorkspace();
     const held = noteOf(["First."]);
-    await workspace.items.create(held);
+    await workspace.files.create(held);
     const threadId = randomUUID();
     const first = turnOf(accountId, threadId, 1);
     await first.edit(held.id, "First.", "Second.");
@@ -199,8 +199,8 @@ dbSuite("Undo of the built-in agent's edits of a note", () => {
     await second.edit(held.id, "Second.", "Third.");
     await second.end();
     await workspace.agent.undo({ threadId, turn: 2 });
-    const { blocks, bodyVersion } = await workspace.items.get({ id: held.id });
-    await workspace.items.saveBody({
+    const { blocks, bodyVersion } = await workspace.files.get({ id: held.id });
+    await workspace.files.saveBody({
       baseVersion: bodyVersion,
       blocks: [...blocks, line("The person's words since.")],
       id: held.id,

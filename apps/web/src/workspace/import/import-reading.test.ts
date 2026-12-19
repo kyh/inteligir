@@ -1,39 +1,39 @@
 import { setTimeout as delay } from "node:timers/promises";
 
-import { urlKey } from "@repo/contract/items/item-url";
+import { urlKey } from "@repo/contract/files/file-url";
 import { fileSha } from "@repo/contract/workspace/file-sha";
-import { ITEM_FIELD_CAPS } from "@repo/contract/items/item-field-caps";
+import { FILE_FIELD_CAPS } from "@repo/contract/files/file-field-caps";
 import { BlobWriter, Uint8ArrayReader, ZipWriter } from "@zip.js/zip.js/lib/zip-core-native.js";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { RAINDROP_EXPORT } from "../test-support/raindrop-export.test-utils.ts";
 import { ImportStoppedError, WORKSPACE_FULL } from "./import-landing.ts";
-import type { ImportCell, ImportedItem } from "./import-landing.ts";
+import type { ImportCell, ImportedFile } from "./import-landing.ts";
 import type { ImportNews } from "./import-news.ts";
 import { readImport } from "./import-reading.ts";
 import { NOT_A_ZIP, PATHS_AT_ONCE } from "./markdown-import.ts";
 
 const encoder = new TextEncoder();
 
-type NewItem = Extract<ImportedItem, { kind: "new" }>;
+type NewFile = Extract<ImportedFile, { kind: "new" }>;
 
 const fakeCell = (options: { readonly roomFor?: number } = {}) => {
-  const items = new Map<string, NewItem>();
-  const files = new Set<string>();
+  const files = new Map<string, NewFile>();
+  const kept = new Set<string>();
   const batches: number[] = [];
 
   const holder = (url: string | null) => {
     const key = url === null ? null : urlKey(url);
 
-    return [...items.values()].find(
-      (item) => key !== null && item.fields.url !== null && urlKey(item.fields.url) === key,
+    return [...files.values()].find(
+      (file) => key !== null && file.fields.url !== null && urlKey(file.fields.url) === key,
     );
   };
 
   const cell: ImportCell = {
     keep: async (bytes) => {
-      files.add(fileSha(bytes));
+      kept.add(fileSha(bytes));
 
       return await Promise.resolve(fileSha(bytes));
     },
@@ -41,15 +41,15 @@ const fakeCell = (options: { readonly roomFor?: number } = {}) => {
       batches.push(batch.length);
       const counts = { added: 0, alreadySaved: 0, unreadable: 0 };
 
-      for (const item of batch) {
-        if (item.kind === "restore") {
+      for (const file of batch) {
+        if (file.kind === "restore") {
           counts.alreadySaved += 1;
-        } else if (items.has(item.id) || holder(item.fields.url) !== undefined) {
+        } else if (files.has(file.id) || holder(file.fields.url) !== undefined) {
           counts.alreadySaved += 1;
-        } else if (items.size >= (options.roomFor ?? Number.POSITIVE_INFINITY)) {
+        } else if (files.size >= (options.roomFor ?? Number.POSITIVE_INFINITY)) {
           throw new ImportStoppedError(WORKSPACE_FULL);
         } else {
-          items.set(item.id, item);
+          files.set(file.id, file);
           counts.added += 1;
         }
       }
@@ -57,19 +57,19 @@ const fakeCell = (options: { readonly roomFor?: number } = {}) => {
       return await Promise.resolve(counts);
     },
     named: async (shas) => {
-      const texts = [...items.values()].map((item) => JSON.stringify(item));
+      const texts = [...files.values()].map((file) => JSON.stringify(file));
 
       return await Promise.resolve({
         named: shas.filter((sha) => texts.some((text) => text.includes(sha))),
         originals: shas.filter((sha) =>
-          [...items.values()].some((item) => item.fields.originalSha === sha),
+          [...files.values()].some((file) => file.fields.originalSha === sha),
         ),
       });
     },
     settle: async (notes) =>
       await Promise.resolve(
         notes.map((note) => {
-          const held = items.get(note.id) ?? holder(note.url);
+          const held = files.get(note.id) ?? holder(note.url);
 
           return held === undefined
             ? { id: note.id, standing: "new" as const }
@@ -78,7 +78,7 @@ const fakeCell = (options: { readonly roomFor?: number } = {}) => {
       ),
   };
 
-  return { batches, cell, files, items };
+  return { batches, cell, kept, files };
 };
 
 const zipOf = async (entries: Readonly<Record<string, Uint8Array>>) => {
@@ -112,11 +112,11 @@ const VAULT = {
   "pic.png": PNG,
 };
 
-const PAST_A_LINE = "a".repeat(ITEM_FIELD_CAPS.line + 1);
+const PAST_A_LINE = "a".repeat(FILE_FIELD_CAPS.line + 1);
 
 const LONG_ALIASES = Array.from(
-  { length: ITEM_FIELD_CAPS.listEntries },
-  (_, index) => `- ${String(index).padStart(3, "0")}${"a".repeat(ITEM_FIELD_CAPS.line - 3)}`,
+  { length: FILE_FIELD_CAPS.listEntries },
+  (_, index) => `- ${String(index).padStart(3, "0")}${"a".repeat(FILE_FIELD_CAPS.line - 3)}`,
 );
 
 const ODD_NOTES = {
@@ -126,14 +126,14 @@ const ODD_NOTES = {
   "Tag.md": encoder.encode(`---\ntags: [${PAST_A_LINE}]\n---\nBody.\n`),
 };
 
-const titled = (items: ReadonlyMap<string, NewItem>, title: string) => {
-  const item = [...items.values()].find((candidate) => candidate.fields.title === title);
+const titled = (files: ReadonlyMap<string, NewFile>, title: string) => {
+  const file = [...files.values()].find((candidate) => candidate.fields.title === title);
 
-  if (item === undefined) {
-    throw new Error(`no item titled ${title}`);
+  if (file === undefined) {
+    throw new Error(`no file titled ${title}`);
   }
 
-  return item;
+  return file;
 };
 
 const slowKeeps = (cell: ImportCell, roomFor = Number.POSITIVE_INFINITY) => {
@@ -177,15 +177,15 @@ const lonePdfs = (count: number) =>
   );
 
 describe("a zip of notes read on the device", () => {
-  it("lands a vault's notes, their links and files, and its folders", async () => {
+  it("lands a vault's notes, their links and attachments, and its folders", async () => {
     const workspace = fakeCell();
     const ended = await read(workspace.cell, await zipOf(VAULT), "markdown");
     assert.deepStrictEqual(ended, {
       counts: { added: 3, alreadySaved: 0, unreadable: 0 },
       kind: "done",
     });
-    const alpha = titled(workspace.items, "Alpha");
-    const beta = titled(workspace.items, "Beta");
+    const alpha = titled(workspace.files, "Alpha");
+    const beta = titled(workspace.files, "Beta");
     assert.partialDeepStrictEqual(alpha, {
       fields: { properties: { tags: ["project"] } },
       folder: "Notes",
@@ -193,26 +193,26 @@ describe("a zip of notes read on the device", () => {
     const alphaText = JSON.stringify(alpha.blocks);
     assert.ok(alphaText.includes(beta.id));
     assert.ok(alphaText.includes(fileSha(PNG)));
-    assert.partialDeepStrictEqual(titled(workspace.items, "lone"), {
+    assert.partialDeepStrictEqual(titled(workspace.files, "lone"), {
       fields: { kind: "pdf" },
       folder: "Attachments",
     });
-    assert.strictEqual(workspace.files.size, 2);
+    assert.strictEqual(workspace.kept.size, 2);
   });
 
   it("lands nothing twice when the same zip is read again", async () => {
     const workspace = fakeCell();
     const zip = await zipOf(VAULT);
     await read(workspace.cell, zip, "markdown");
-    const ids = [...workspace.items.keys()];
+    const ids = [...workspace.files.keys()];
     assert.deepStrictEqual(await read(workspace.cell, zip, "markdown"), {
       counts: { added: 0, alreadySaved: 2, unreadable: 0 },
       kind: "done",
     });
-    assert.deepStrictEqual([...workspace.items.keys()], ids);
+    assert.deepStrictEqual([...workspace.files.keys()], ids);
   });
 
-  it("sends up no file again that an item holds when the same zip is read again", async () => {
+  it("sends up no file again that an file holds when the same zip is read again", async () => {
     const workspace = fakeCell();
     const kept: string[] = [];
 
@@ -258,7 +258,7 @@ describe("a zip of notes read on the device", () => {
     });
   });
 
-  it("keeps a few files at once, and lands them in the zip's order", async () => {
+  it("keeps a few kept at once, and lands them in the zip's order", async () => {
     const workspace = fakeCell();
     const slow = slowKeeps(workspace.cell);
     assert.deepStrictEqual(await read(slow.cell, await zipOf(lonePdfs(10)), "markdown"), {
@@ -267,12 +267,12 @@ describe("a zip of notes read on the device", () => {
     });
     assert.strictEqual(slow.seen.mostAtOnce, PATHS_AT_ONCE);
     assert.deepStrictEqual(
-      [...workspace.items.values()].map((item) => item.fields.title),
+      [...workspace.files.values()].map((file) => file.fields.title),
       Array.from({ length: 10 }, (_, index) => `f${String(index).padStart(2, "0")}`),
     );
   });
 
-  it("tells how many files it has sent up, then how many it has added", async () => {
+  it("tells how many kept it has sent up, then how many it has added", async () => {
     const workspace = fakeCell();
     const news: ImportNews[] = [];
     await readImport(
@@ -289,7 +289,7 @@ describe("a zip of notes read on the device", () => {
     assert.deepStrictEqual(news.at(4), { kind: "keeping", kept: 3, total: 3 });
   });
 
-  it("sends up nothing again, and tells no files sent, when the same zip is read again", async () => {
+  it("sends up nothing again, and tells no kept sent, when the same zip is read again", async () => {
     const workspace = fakeCell();
     const zip = await zipOf(lonePdfs(3));
     await read(workspace.cell, zip, "markdown");
@@ -309,7 +309,7 @@ describe("a zip of notes read on the device", () => {
     });
     assert.strictEqual(slow.seen.afterRefusal, 0);
     assert.ok(slow.seen.calls <= 2 + PATHS_AT_ONCE);
-    assert.strictEqual(workspace.items.size, 0);
+    assert.strictEqual(workspace.files.size, 0);
   });
 
   it("stops on a file that is no zip, saying how", async () => {
@@ -330,7 +330,7 @@ describe("a Raindrop export read on the device", () => {
       counts: { added: 6, alreadySaved: 1, unreadable: 0 },
       kind: "done",
     });
-    assert.partialDeepStrictEqual(titled(workspace.items, "Pasta al limone"), {
+    assert.partialDeepStrictEqual(titled(workspace.files, "Pasta al limone"), {
       fields: {
         properties: { Tags: ["recipes", "Quick Meals"] },
         reading: { at: null, state: "pending" },
@@ -350,6 +350,6 @@ describe("a Raindrop export read on the device", () => {
     const workspace = fakeCell({ roomFor: 2 });
     const ended = await read(workspace.cell, new Blob([RAINDROP_EXPORT]), "raindrop");
     assert.partialDeepStrictEqual(ended, { kind: "failed", message: WORKSPACE_FULL });
-    assert.strictEqual(workspace.items.size, 2);
+    assert.strictEqual(workspace.files.size, 2);
   });
 });

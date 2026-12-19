@@ -5,14 +5,14 @@ import { isDeepStrictEqual } from "node:util";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import type { FileKind } from "@repo/contract/items/item-kind";
-import { deriveBody, titleKey } from "@repo/contract/workspace/derive-item";
-import type { BodyBlock } from "@repo/contract/workspace/derive-item";
+import type { BlobKind } from "@repo/contract/files/file-kind";
+import { deriveBody, titleKey } from "@repo/contract/workspace/derive-file";
+import type { BodyBlock } from "@repo/contract/workspace/derive-file";
 
 import { generateDoc } from "../../test-support/markdown-doc-generator.test-utils.ts";
-import { editItemView } from "../body/item-edit.ts";
-import type { EditOutcome, ViewEdit } from "../body/item-edit.ts";
-import { itemView } from "./item-view.ts";
+import { editFileView } from "../body/file-edit.ts";
+import type { EditOutcome, ViewEdit } from "../body/file-edit.ts";
+import { fileView } from "./file-view.ts";
 import { workspaceLinks } from "./workspace-links.ts";
 import type { WorkspaceLookup } from "./workspace-links.ts";
 import { readInOneRound } from "./one-round-lookup.ts";
@@ -44,15 +44,15 @@ const INPUTS: readonly Input[] = [
 ];
 
 interface Holder {
-  readonly itemId: string;
+  readonly fileId: string;
   readonly title: string;
 }
 
 interface Workspace {
   readonly name: string;
   readonly holders: (key: string) => readonly Holder[];
-  readonly title: (itemId: string) => string | null;
-  readonly kind: (sha: string) => FileKind | null;
+  readonly title: (fileId: string) => string | null;
+  readonly kind: (sha: string) => BlobKind | null;
 }
 
 const hex = (text: string) => createHash("sha256").update(text).digest("hex");
@@ -60,18 +60,18 @@ const hex = (text: string) => createHash("sha256").update(text).digest("hex");
 const roll = (seed: string, text: string) =>
   Number.parseInt(hex(`${seed}\0${text}`).slice(0, 8), 16) / 0x1_00_00_00_00;
 
-const KINDS: readonly FileKind[] = ["image", "pdf", "video", "audio", "file"];
+const KINDS: readonly BlobKind[] = ["image", "pdf", "video", "audio", "file"];
 
 const kindOf = (seed: string, sha: string) =>
   (KINDS[Number.parseInt(hex(`${seed}k${sha}`).slice(0, 2), 16) % KINDS.length] ??
-    "image") satisfies FileKind;
+    "image") satisfies BlobKind;
 
 const workspaceOf = (seed: string | null) => {
   const filed = new Map<string, string>();
 
   const file = (holders: Holder[]) => {
-    for (const { itemId, title } of holders) {
-      filed.set(itemId, title);
+    for (const { fileId, title } of holders) {
+      filed.set(fileId, title);
     }
 
     return holders;
@@ -93,23 +93,23 @@ const workspaceOf = (seed: string | null) => {
       }
 
       if (chance < 0.65) {
-        return file([{ itemId: `item-${base}`, title: `Card of ${key}` }]);
+        return file([{ fileId: `item-${base}`, title: `Card of ${key}` }]);
       }
 
       if (chance < 0.8) {
         return file([
-          { itemId: `item-${base}-a`, title: `A ${key}` },
-          { itemId: `item-${base}-b`, title: `B ${key}` },
+          { fileId: `item-${base}-a`, title: `A ${key}` },
+          { fileId: `item-${base}-b`, title: `B ${key}` },
         ]);
       }
 
-      return file([{ itemId: `alias-${base}`, title: `Aliased as ${key}` }]);
+      return file([{ fileId: `alias-${base}`, title: `Aliased as ${key}` }]);
     },
     kind: (sha) => (seed === null || roll(seed, `s${sha}`) < 0.75 ? kindOf(at, sha) : null),
     name: seed === null ? "everything" : `mixed ${seed}`,
-    title: (itemId) =>
-      filed.get(itemId) ??
-      (seed === null || roll(seed, `i${itemId}`) < 0.7 ? `Live ${itemId}` : null),
+    title: (fileId) =>
+      filed.get(fileId) ??
+      (seed === null || roll(seed, `i${fileId}`) < 0.7 ? `Live ${fileId}` : null),
   } satisfies Workspace;
 };
 
@@ -118,12 +118,12 @@ const WORKSPACES: readonly Workspace[] = [null, "1", "2", "3", "4"].map(workspac
 const atOnce = (workspace: Workspace) =>
   ({
     fileKind: (sha) => workspace.kind(sha),
-    itemByTitle: (title) => {
+    fileByTitle: (title) => {
       const holders = workspace.holders(titleKey(title));
 
-      return holders.length === 1 ? (holders[0]?.itemId ?? null) : null;
+      return holders.length === 1 ? (holders[0]?.fileId ?? null) : null;
     },
-    title: (itemId) => workspace.title(itemId),
+    title: (fileId) => workspace.title(fileId),
   }) satisfies WorkspaceLookup;
 
 const answerOf = (workspace: Workspace) => async (asks: LookupAsks) => {
@@ -139,7 +139,7 @@ const answerOf = (workspace: Workspace) => async (asks: LookupAsks) => {
   return {
     fileKinds: new Map([...asks.shas].map((sha) => [sha, workspace.kind(sha)])),
     titled: new Map(titled),
-    titles: new Map([...asks.itemIds].map((itemId) => [itemId, workspace.title(itemId)])),
+    titles: new Map([...asks.fileIds].map((fileId) => [fileId, workspace.title(fileId)])),
   } satisfies LookupAnswers;
 };
 
@@ -168,14 +168,14 @@ const NAMING: readonly Input[] = INPUTS.filter(({ md }) => {
     return null;
   };
 
-  bodyOf(md)({ fileKind: ask, itemByTitle: ask, title: ask });
+  bodyOf(md)({ fileKind: ask, fileByTitle: ask, title: ask });
 
   return asked;
 });
 
 const EVEN_NAMING = NAMING.filter((_input, index) => index % 2 === 0);
 
-const asksIn = (asks: LookupAsks) => asks.titleKeys.size + asks.itemIds.size + asks.shas.size;
+const asksIn = (asks: LookupAsks) => asks.titleKeys.size + asks.fileIds.size + asks.shas.size;
 
 const offBy = async (
   read: (lookup: WorkspaceLookup) => BodyRead | EditOutcome,
@@ -188,7 +188,7 @@ const offBy = async (
   if (asksIn(unanswered) > 0) {
     return `asked past the round: ${JSON.stringify([
       ...unanswered.titleKeys,
-      ...unanswered.itemIds,
+      ...unanswered.fileIds,
       ...unanswered.shas,
     ])}`;
   }
@@ -199,8 +199,8 @@ const offBy = async (
 const beforeRenames = (workspace: Workspace) =>
   ({
     ...atOnce(workspace),
-    title: (itemId) => {
-      const title = workspace.title(itemId);
+    title: (fileId) => {
+      const title = workspace.title(fileId);
 
       return title === null ? null : `Before rename ${title}`;
     },
@@ -208,7 +208,7 @@ const beforeRenames = (workspace: Workspace) =>
 
 const FRESH_SHA = "30d5f580709c782e8527b488acfe4959b70c4f512f3b165206e251e47889c496";
 
-const editsOver = (view: ReturnType<typeof itemView>, md: string, other: string) => {
+const editsOver = (view: ReturnType<typeof fileView>, md: string, other: string) => {
   const note = view.markdown.slice(0, view.noteEnd).replace(/\n+$/u, "");
 
   const passages = view.groups
@@ -268,7 +268,7 @@ describe("a lookup read in one round", () => {
           section: withArticle && index >= split ? "article" : "note",
         }));
 
-        const view = itemView(blocks, atOnce(workspace));
+        const view = fileView(blocks, atOnce(workspace));
 
         const linked = deriveBody(blocks).links.flatMap(({ targetId }) =>
           targetId === null ? [] : [targetId],
@@ -277,12 +277,12 @@ describe("a lookup read in one round", () => {
         const known: LookupAnswers = {
           fileKinds: new Map(),
           titled: new Map(),
-          titles: new Map(linked.map((itemId) => [itemId, workspace.title(itemId)])),
+          titles: new Map(linked.map((fileId) => [fileId, workspace.title(fileId)])),
         };
 
         for (const edits of editsOver(view, md, other)) {
           const edit = (lookup: WorkspaceLookup) =>
-            editItemView(blocks, edits, { ...lookup, newBlockId: counter("n") });
+            editFileView(blocks, edits, { ...lookup, newBlockId: counter("n") });
 
           const wrong = await offBy(edit, workspace, known);
 

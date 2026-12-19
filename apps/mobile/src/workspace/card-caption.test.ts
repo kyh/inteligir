@@ -1,4 +1,4 @@
-import type { WorkspaceItemFields } from "@repo/contract/workspace/workspace-item";
+import type { WorkspaceFileFields } from "@repo/contract/workspace/workspace-file";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
@@ -6,7 +6,7 @@ import { cardCaption } from "./card-caption.ts";
 
 const SAVED = Date.UTC(2026, 9, 2, 12);
 
-const caption = (fields: Pick<WorkspaceItemFields, "reading" | "site">) =>
+const caption = (fields: Pick<WorkspaceFileFields, "reading" | "site">) =>
   cardCaption({ fields: { ...fields, savedAt: SAVED } });
 
 describe("a Workspace row's caption", () => {
