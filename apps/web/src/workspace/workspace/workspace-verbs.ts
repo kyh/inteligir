@@ -113,7 +113,18 @@ export const useWorkspaceVerbs = () => {
         verb: "Adding",
       });
     },
-    createNote: async (into: SaveInto) => await createNote.mutateAsync({ into }),
+    createNote: (into: SaveInto) => {
+      const id = newId();
+      createNote.mutate({
+        blocks: [],
+        id,
+        parentId: into.parentId,
+        savedAt: Date.now(),
+        title: "",
+      });
+
+      return id;
+    },
     move: async (target: Target, parentId: string | null) => {
       const parent = parentId === null ? null : { id: parentId };
       await bulk(target, {
@@ -231,7 +242,14 @@ export const useWorkspaceVerbs = () => {
     },
 
     createFolder: (name: string, parentId: string | null, list: ListSettings | null = null) => {
-      writeContainers.mutate({ id: newId(), list, op: "create", parentId, title: name });
+      writeContainers.mutate({
+        id: newId(),
+        list,
+        op: "create",
+        opId: newId(),
+        parentId,
+        title: name,
+      });
     },
     deleteFolder: (parentId: string) => {
       writeContainers.mutate({ id: parentId, op: "delete" });

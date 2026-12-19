@@ -20,6 +20,7 @@ import type { FileCloud } from "./cloud/workspace-files.ts";
 import { pageData } from "./cloud/page-data.ts";
 import { installPageEditorHost } from "./file/page-editor-host.ts";
 import { workspaceGoes } from "./workspace-history.ts";
+import { keepWrites } from "./cloud/kept-writes.ts";
 import { createCloudWire, createPageQueryClient } from "./cloud/v1.ts";
 import { followDevicePrefs } from "./document-prefs.ts";
 import { createFrameStore } from "./frame-store.ts";
@@ -116,6 +117,7 @@ const open = async () => {
 
   const wire = createCloudWire(cloud, sessionEnded);
   const queryClient = createPageQueryClient();
+  keepWrites(queryClient, wire);
   const changes = createWorkspaceChanges({ client: wire.client, queries: wire.orpc, queryClient });
 
   const data = pageData(wire, cloud);

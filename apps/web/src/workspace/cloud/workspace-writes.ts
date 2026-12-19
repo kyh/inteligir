@@ -7,9 +7,15 @@ import { organized } from "@repo/contract/workspace/cell-rules";
 import { FileTree } from "@repo/contract/workspace/file-tree";
 import { applyPropertyOps } from "@repo/contract/workspace/field-ops";
 import type { PropertyOp } from "@repo/contract/workspace/field-ops";
-import type { ListSettings, WorkspaceFileFields } from "@repo/contract/workspace/workspace-file";
-import { createNote } from "@repo/client/note-bodies";
-import type { NoteMade } from "@repo/client/note-bodies";
+import type { WorkspaceFileFields } from "@repo/contract/workspace/workspace-file";
+import {
+  FOLDER_WRITE,
+  MAKE_NOTE,
+  makeNote,
+  showMadeNote,
+  writeFolder,
+} from "@repo/client/offline-writes";
+import type { FolderOp, NoteToMake } from "@repo/client/offline-writes";
 import { refusalText } from "@repo/contract/rpc/refusal-text";
 import type { V1Client } from "@repo/contract/rpc/v1-contract";
 import { toast } from "@repo/ui/lib/toast";
@@ -35,18 +41,6 @@ type ScopesAnswer = Outputs["listing"]["scopes"];
 type OrganizeInput = Inputs["files"]["organize"];
 
 type Container = ScopesAnswer["containers"][number];
-
-export type ContainerOp =
-  | {
-      readonly op: "create";
-      readonly id: string;
-      readonly list: ListSettings | null;
-      readonly parentId: string | null;
-      readonly title: string;
-    }
-  | { readonly op: "rename"; readonly id: string; readonly title: string }
-  | { readonly op: "move"; readonly id: string; readonly parentId: string | null }
-  | { readonly op: "delete"; readonly id: string };
 
 interface Overlay {
   readonly row: (row: ListedFile) => ListedFile | null;
@@ -242,7 +236,7 @@ const deletedNow = () => deletedAt(Date.now());
 
 const PURGED: Overlay = { file: (file) => file, row: () => null };
 
-const containersAfter = (containers: ScopesAnswer["containers"], op: ContainerOp) => {
+const containersAfter = (containers: ScopesAnswer["containers"], op: FolderOp) => {
   if (op.op === "create") {
     const { id, parentId, title } = op;
 
@@ -265,8 +259,6 @@ export interface SaveInto {
 }
 
 const selected = (input: { ids: readonly string[] }) => input.ids;
-
-const EMPTY_NOTE: NoteMade = { blocks: [], title: "" };
 
 export const workspaceWrites = ({
   cloud,
@@ -318,50 +310,9 @@ export const workspaceWrites = ({
         ),
       ),
     containers: () =>
-      mutationOptions<unknown, Error, ContainerOp, readonly Change<Container>[]>({
-        mutationFn: async (op: ContainerOp) => {
-          switch (op.op) {
-            case "create": {
-              const made = await client.workspace.files.create({
-                blocks: [],
-                id: op.id,
-                kind: "folder",
-                parentId: op.parentId,
-                savedAt: Date.now(),
-                title: op.title,
-              });
-
-              if (op.list !== null) {
-                return await client.workspace.files.setList({
-                  id: op.id,
-                  list: op.list,
-                  opId: newId(),
-                });
-              }
-
-              return made;
-            }
-
-            case "rename": {
-              return await client.workspace.files.organize({ ids: [op.id], title: op.title });
-            }
-
-            case "move": {
-              return await client.workspace.files.organize({
-                ids: [op.id],
-                parent: op.parentId === null ? null : { id: op.parentId },
-              });
-            }
-
-            case "delete": {
-              return await client.workspace.files.delete({ ids: [op.id] });
-            }
-
-            default: {
-              throw new Error(`unexpected ${String(op satisfies never)}`);
-            }
-          }
-        },
+      mutationOptions<unknown, Error, FolderOp, readonly Change<Container>[]>({
+        mutationFn: async (op: FolderOp) => await writeFolder(client, op),
+        mutationKey: [...FOLDER_WRITE],
         onError: (cause, _op, changes, { client: queryClient }) => {
           queryClient.setQueryData(orpc.workspace.listing.scopes.queryKey(), (scopes) =>
             scopes === undefined || changes === undefined
@@ -400,10 +351,20 @@ export const workspaceWrites = ({
         },
       }),
     createNote: () =>
-      mutationOptions({
-        mutationFn: async ({ into, note = EMPTY_NOTE }: { into: SaveInto; note?: NoteMade }) =>
-          await createNote(client, note, { ...into, id: newId() }),
-        ...unqueued,
+      mutationOptions<unknown, Error, NoteToMake>({
+        mutationFn: async (note: NoteToMake) => await makeNote(client, note),
+        mutationKey: [...MAKE_NOTE],
+        onError: (cause, note, _held, { client: queryClient }) => {
+          queryClient.removeQueries({
+            exact: true,
+            queryKey: orpc.workspace.files.row.queryKey({ input: { id: note.id } }),
+          });
+          toast.error(refusalText(cause, "The note couldn't be made."));
+        },
+        onMutate: (note, { client: queryClient }) => {
+          showMadeNote(queryClient, orpc, note);
+        },
+        ...queued,
       }),
     saveLink: () => orpc.workspace.files.saveLink.mutationOptions(unqueued),
     addFile: () =>

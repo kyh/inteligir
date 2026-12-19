@@ -1,6 +1,8 @@
 import { fileKindOf, blobKindOfMime } from "../files/file-kind.ts";
 import { cleanUrl, kindForUrl } from "../files/file-url.ts";
+import { deriveBody, deriveFile } from "./derive-file.ts";
 import type { WorkspaceFileFields } from "./workspace-file.ts";
+import type { WorkspaceBlock } from "./workspace-nodes.ts";
 
 interface Filing {
   readonly parentId: string | null;
@@ -42,6 +44,30 @@ export const noteFields = (input: Filing & { readonly title: string }) =>
     ...filedFields(input),
     title: input.title,
   }) satisfies WorkspaceFileFields;
+
+/**
+ * A note's row as a device shows it before the workspace has the note: the workspace's own row,
+ * with its sequence, replaces it once the note lands.
+ */
+export const madeNoteRow = (note: {
+  readonly id: string;
+  readonly parentId: string | null;
+  readonly savedAt: number;
+  readonly title: string;
+  readonly blocks: readonly WorkspaceBlock[];
+}) => {
+  const fields = noteFields(note);
+  const { digest } = deriveBody(note.blocks.map((block) => ({ block, section: "note" as const })));
+
+  return {
+    bodyVersion: 0,
+    card: deriveFile(fields, digest).card,
+    fields,
+    id: note.id,
+    seq: 0,
+    updatedAt: note.savedAt,
+  };
+};
 
 export const stubFields = (
   input: Filing & { readonly url: string; readonly title?: string | undefined },

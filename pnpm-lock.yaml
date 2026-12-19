@@ -886,9 +886,15 @@ importers:
       '@repo/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@tanstack/query-async-storage-persister':
+        specifier: 'catalog:'
+        version: 5.108.6
       '@tanstack/react-query':
         specifier: 'catalog:'
         version: 5.108.6(@types/react@19.2.17)(react@19.2.8)
+      '@tanstack/react-query-persist-client':
+        specifier: 'catalog:'
+        version: 5.108.6(@tanstack/react-query@5.108.6(@types/react@19.2.17)(react@19.2.8))(@types/react@19.2.17)(react@19.2.8)
       '@untitledui/icons':
         specifier: 'catalog:'
         version: 0.0.23(react@19.2.8)

@@ -1,4 +1,5 @@
 import { syncNote } from "@repo/client/note-bodies";
+import { isMakingNote } from "@repo/client/offline-writes";
 import { BLOB_MAX_BYTES } from "@repo/contract/workspace/workspace-blobs";
 import { isOrpcError, NotFoundError } from "@repo/contract/rpc/v1-errors";
 import { installEditorHost, setWorkspaceTitles } from "@repo/editor/host-io";
@@ -7,6 +8,7 @@ import { keptOnDevice } from "@repo/editor/file/kept-docs";
 import { MutationObserver, onlineManager, QueryObserver } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 
+import { newId } from "../cloud/new-id.ts";
 import { fileUrl, readBlob, uploadFile } from "../cloud/workspace-files.ts";
 import type { pageData } from "../cloud/page-data.ts";
 import type { WorkspaceGoes } from "../workspace-history.ts";
@@ -59,6 +61,7 @@ export const installPageEditorHost = ({
         });
       },
       keep: keptOnDevice,
+      making: (fileId) => isMakingNote(queryClient, fileId),
       reach: {
         get: () => onlineManager.isOnline(),
         subscribe: (listener) =>
@@ -96,10 +99,19 @@ export const installPageEditorHost = ({
               ? undefined
               : queryClient.getQueryData(queries.file(openFile).queryKey);
 
-          return await makeNote.mutate({
-            into: { parentId: beside?.fields.parentId ?? null },
-            note,
+          const id = newId();
+
+          const made = makeNote.mutate({
+            blocks: note.blocks,
+            id,
+            parentId: beside?.fields.parentId ?? null,
+            savedAt: Date.now(),
+            title: note.title,
           });
+
+          made.catch(() => null);
+
+          return await Promise.resolve(id);
         },
       },
     },

@@ -54,7 +54,7 @@ export const memoryNotes = () => {
     return { kind, ...BODY_DOCS.reply(doc, vector) } satisfies NoteSynced;
   };
 
-  const host = (reach: Reach) =>
+  const host = (reach: Reach, making: (fileId: string) => boolean = () => false) =>
     ({
       follow: (fileId, listener) => {
         const listeners = followers.get(fileId) ?? new Set();
@@ -66,6 +66,7 @@ export const memoryNotes = () => {
         };
       },
       keep: () => ({ loaded: Promise.resolve(), stop: Function.prototype.bind(null) }),
+      making,
       reach,
       sync: async (fileId, update, vector) => {
         syncs += 1;

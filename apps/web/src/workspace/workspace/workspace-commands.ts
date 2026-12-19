@@ -1,7 +1,6 @@
 import { NEW_LIST } from "@repo/contract/workspace/list-settings";
 import { saveFolderOf } from "@repo/client/workspace-labels";
 import { isWebUrl } from "@repo/contract/files/file-url";
-import { refusalText } from "@repo/contract/rpc/refusal-text";
 import { confirm } from "@repo/ui/lib/confirm";
 import { toast } from "@repo/ui/lib/toast";
 import { plural } from "@repo/ui/lib/plural";
@@ -160,30 +159,17 @@ export const workspaceCommands = ({ goes, queryClient, verbs, wire, frame }: Com
         verbs.createFolder(name, parentId, NEW_LIST);
       }
     }),
-    newNote: press(async () => {
-      try {
-        goes.openFile(await verbs.createNote(into()));
-      } catch (error) {
-        toast.error(refusalText(error, "The note couldn't be made."));
-      }
-    }),
-    newNoteIn: press(async (parentId: string, placed: PropertyOp | null = null) => {
-      let id: string;
-
-      try {
-        id = await verbs.createNote({ parentId });
-      } catch (error) {
-        toast.error(refusalText(error, "The note couldn't be made."));
-
-        return;
-      }
+    newNote: () => {
+      goes.openFile(verbs.createNote(into()));
+    },
+    newNoteIn: (parentId: string, placed: PropertyOp | null = null) => {
+      const id = verbs.createNote({ parentId });
+      goes.openFile(id);
 
       if (placed !== null) {
-        await verbs.setProperty(id, placed).catch(() => null);
+        void verbs.setProperty(id, placed).catch(() => null);
       }
-
-      goes.openFile(id);
-    }),
+    },
     openFile: goes.openFile,
     openPalette: frame.openPalette,
     openSettings: () => {

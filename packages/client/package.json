@@ -18,7 +18,8 @@
     "./test-support/memory-kv.test-utils": "./src/test-support/memory-kv.test-utils.ts",
     "./thread-entries": "./src/thread-entries.ts",
     "./workspace-queries": "./src/workspace-queries.ts",
-    "./waiting-saves": "./src/waiting-saves.ts"
+    "./waiting-saves": "./src/waiting-saves.ts",
+    "./offline-writes": "./src/offline-writes.ts"
   },
   "scripts": {
     "test": "node --test --test-concurrency=2 --no-experimental-webstorage \"src/**/*.test.ts\"",

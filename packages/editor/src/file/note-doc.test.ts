@@ -134,6 +134,28 @@ describe("a note's body as a device keeps and syncs it", () => {
     note.close();
   });
 
+  it("opens a note made on this device before the workspace has it, and saves it once it lands", async () => {
+    const notes = memoryNotes();
+    let making = true;
+
+    const note = new NoteDoc(
+      FILE,
+      notes.host(switchableReach().reach, () => making),
+    );
+
+    await note.start();
+
+    assert.deepStrictEqual(note.view(), { kind: "open", notice: null });
+    layBlocksOnDoc(note.doc, [para("a", "typed before it landed")]);
+
+    notes.seed(FILE, []);
+    making = false;
+    await advanceTimers(SYNC_PAUSE_MS);
+
+    assert.deepStrictEqual(notes.blocks(FILE), [para("a", "typed before it landed")]);
+    note.close();
+  });
+
   it("says a file the server never had is missing", async () => {
     const notes = memoryNotes();
     const note = new NoteDoc(FILE, notes.host(switchableReach().reach));

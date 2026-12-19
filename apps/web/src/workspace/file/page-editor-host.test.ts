@@ -183,7 +183,9 @@ describe("the page's editor host", () => {
 
     const id = await getEditorHostActions().files.createNote({ blocks: [], title: "Cut" });
 
-    assert.partialDeepStrictEqual(cell.file(id)?.fields, { parentId, title: "Cut" });
+    await waitFor(() => {
+      assert.partialDeepStrictEqual(cell.file(id)?.fields, { parentId, title: "Cut" });
+    });
   });
 
   it("hands the editor the workspace's titles as the page's query of them answers", async () => {

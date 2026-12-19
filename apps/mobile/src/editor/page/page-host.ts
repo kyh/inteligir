@@ -141,6 +141,8 @@ export const installPageHost = (first: PageProps) => {
         await props.keepBlob({ base64: base64FromBytes(bytes), mediaType: mime }),
       notes: {
         keep: keptOnDevice,
+        // The phone makes a note only once the workspace answers, so none is on its way.
+        making: () => false,
         follow: (_fileId, listener) => {
           followers.add(listener);
 

@@ -76,6 +76,8 @@ export interface NoteHost {
   /** Calls back whenever the file may have moved on the server. */
   readonly follow: (fileId: string, listener: () => void) => () => void;
   readonly keep: (fileId: string, doc: Doc) => KeptDoc;
+  /** Whether this device made the note and the workspace doesn't have it yet. */
+  readonly making: (fileId: string) => boolean;
   readonly reach: Reach;
 }
 

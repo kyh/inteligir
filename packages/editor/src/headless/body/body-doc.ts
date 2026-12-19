@@ -28,7 +28,12 @@ export const docOfState = (state: Uint8Array | null) => {
   return doc;
 };
 
-const valueOfDoc = (doc: Y.Doc) => yTextToSlateElement(bodyRootOf(doc)).children;
+// slate-yjs reads an empty root as one empty text, which is no block.
+const valueOfDoc = (doc: Y.Doc) => {
+  const root = bodyRootOf(doc);
+
+  return root.length === 0 ? [] : yTextToSlateElement(root).children;
+};
 
 export const bodyOfDoc = (doc: Y.Doc) => bodyOfValue(valueOfDoc(doc));
 
@@ -127,7 +132,17 @@ export const BODY_DOCS: BodyDocs = {
     return layBlocksOnDoc(doc, blocks) ? stateOfDoc(doc) : held;
   },
   merge: (held, blocks, update) => {
-    const doc = held === null ? seedDoc(blocks) : docOfState(held);
+    // A note a device made offline arrives with the first block it typed into; seeding an empty
+    // note's own first block as well would leave two.
+    const adopts = held === null && blocks.length === 0 && !isEmptyUpdate(update);
+    let doc = new Y.Doc();
+
+    if (held !== null) {
+      doc = docOfState(held);
+    } else if (!adopts) {
+      doc = seedDoc(blocks);
+    }
+
     const state = held ?? stateOfDoc(doc);
 
     if (isEmptyUpdate(update)) {

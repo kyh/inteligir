@@ -94,6 +94,11 @@ the auth secret, and asks again whenever it rejoins in case notices went by
 (`packages/service/src/live/live-notices.ts`, `@repo/client/live-notices`). Unset
 Realtime keys leave devices on the minute's ask.
 
+**kept write** — a change asked for in the workspace tab while offline (a move, a
+rename, a delete, a property, a new note or folder): TanStack Query pauses it and
+the tab keeps it in the browser through a reload, then sends it once back online
+(`packages/client/src/offline-writes.ts`, `apps/web/src/workspace/cloud/kept-writes.ts`).
+
 **waiting save** — a save a device keeps before its first call and sends until
 the cloud answers it, through a relaunch too. One queue
 (`packages/client/src/waiting-saves.ts`) under the iPhone's **share outbox**

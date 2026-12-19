@@ -10,7 +10,7 @@ import { waitFor } from "@repo/contract/test-support/timers.test-utils";
 import { newId } from "./new-id.ts";
 import { fakePageWorkspace } from "../test-support/fake-page-workspace.test-utils.ts";
 import { organizedOverlay } from "./workspace-writes.ts";
-import type { ContainerOp } from "./workspace-writes.ts";
+import type { FolderOp } from "@repo/client/offline-writes";
 import { createPageQueryClient } from "./v1.ts";
 
 describe(organizedOverlay.name, () => {
@@ -213,6 +213,7 @@ describe("a refused write", () => {
       id: newId(),
       list: null,
       op: "create",
+      opId: newId(),
       parentId: null,
       title: "Plans",
     });
@@ -400,7 +401,7 @@ describe("a folder's delete", () => {
     const bottom = cell.seed.folder("Bottom");
     const screen = await queuedWrites(cell, ["held", "held", "held"]);
 
-    const write = async (op: ContainerOp) =>
+    const write = async (op: FolderOp) =>
       await new MutationObserver(screen.queryClient, screen.writes.containers()).mutate(op);
 
     const landing = [

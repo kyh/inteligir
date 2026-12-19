@@ -6,6 +6,7 @@ What changed in Inteligir (the Mac app, the iPhone app, the browser extension an
 
 ### Changed
 
+- **Work offline on the web and Mac.** Make notes, move, rename, delete and set properties with no connection: each change waits on this device, through a reload too, and goes once you're back online.
 - **Notes merge across devices.** Type in the same note on your Mac and iPhone, offline on either, or while the agent edits it, and every change lands with no conflict prompt. Typing offline stays on the device and saves once you're back, and undo only takes back your own typing.
 - **Changes from your other devices arrive by push.** The web, Mac and iPhone hear the moment the workspace moves instead of asking every second. A deployment sets `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY` for this; without them, devices catch up each minute and when they come back into focus.
 - **Folders can have a note.** Open a folder's note from its menu in the sidebar, or Folder note above its files, on the web and iPhone. Export writes it inside the folder as `Trips/Trips.md`.

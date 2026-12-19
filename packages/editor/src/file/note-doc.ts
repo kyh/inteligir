@@ -2,7 +2,7 @@ import * as Y from "yjs";
 
 import type { NoteSynced } from "@repo/contract/workspace/held-note";
 
-import { applyToDoc, bodyRootOf } from "@repo/editor/headless/body/body-doc";
+import { applyToDoc, bodyRootOf, layBlocksOnDoc } from "@repo/editor/headless/body/body-doc";
 import type { NoteHost } from "@repo/editor/host-io";
 
 export const SYNC_PAUSE_MS = 1000;
@@ -103,7 +103,8 @@ export class NoteDoc {
       this.doc.off("update", edited);
     });
 
-    if (this.holdsBody()) {
+    if (this.holdsBody() || this.host.making(this.fileId)) {
+      this.openMade();
       this.show({ kind: "open", notice: this.notice() });
     }
 
@@ -143,6 +144,14 @@ export class NoteDoc {
       this.edited();
     })();
   };
+
+  // A note made on this device and not yet in the workspace opens on a first empty block to type
+  // into; the workspace adopts it when the note lands.
+  private openMade() {
+    if (!this.holdsBody() && this.host.making(this.fileId)) {
+      layBlocksOnDoc(this.doc, []);
+    }
+  }
 
   private holdsBody() {
     return bodyRootOf(this.doc).length > 0;
@@ -235,7 +244,15 @@ export class NoteDoc {
   private took(answer: NoteSynced) {
     switch (answer.kind) {
       case "missing": {
-        this.show({ kind: "missing" });
+        if (!this.host.making(this.fileId)) {
+          this.show({ kind: "missing" });
+
+          return;
+        }
+
+        this.openMade();
+        this.show({ kind: "open", notice: this.notice() });
+        this.failed();
 
         return;
       }
