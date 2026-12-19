@@ -37,6 +37,7 @@ import type { AlertVariant } from "@repo/contract/workspace/workspace-nodes";
 import {
   containerDirectiveSchema,
   formulaAttributesSchema,
+  leafDirectiveSchema,
   textDirectiveSchema,
 } from "./directive-names.ts";
 import { nestInLists } from "./mdast-lists.ts";
@@ -120,6 +121,14 @@ const containerAsText = (node: ContainerDirective, source: string) => {
   ] satisfies RootContent[];
 };
 
+type LeafDirective = Extract<RootContent, { type: "leafDirective" }>;
+
+// a leaf block this dialect knows carries no label and no attributes; anything else stays its text
+const readableLeaf = (node: LeafDirective) =>
+  leafDirectiveSchema.safeParse(node.name).success &&
+  node.children.length === 0 &&
+  Object.keys(node.attributes ?? {}).length === 0;
+
 const restoreUnknownDirectives = (tree: Root, source: string) => {
   visit(tree, (node, index, parent) => {
     if (parent === undefined || index === undefined) {
@@ -132,7 +141,7 @@ const restoreUnknownDirectives = (tree: Root, source: string) => {
       return [SKIP, index + 1];
     }
 
-    if (node.type === "leafDirective") {
+    if (node.type === "leafDirective" && !readableLeaf(node)) {
       parent.children.splice(index, 1, paragraphOf(sourceOf(node, source) ?? `::${node.name}`));
 
       return [SKIP, index + 1];

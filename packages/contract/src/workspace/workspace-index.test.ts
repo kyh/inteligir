@@ -185,13 +185,18 @@ describe(WorkspaceIndex.name, () => {
     );
   });
 
-  it("titles every file outside Deleted, pinned first", () => {
+  it("titles every file outside Deleted, pinned first, with the folder each sits in", () => {
     assert.deepStrictEqual(filled().titles(), {
+      folders: [
+        { id: "home", parentId: null, title: "Home" },
+        { id: "plans", parentId: "work", title: "Plans" },
+        { id: "work", parentId: null, title: "Work" },
+      ],
       targets: [
-        { id: "pinned", title: "zeta" },
-        { id: "new", title: "Alpha" },
-        { id: "old", title: "beta" },
-        { id: "link", title: "gamma" },
+        { id: "pinned", parentId: null, title: "zeta" },
+        { id: "new", parentId: "work", title: "Alpha" },
+        { id: "old", parentId: null, title: "beta" },
+        { id: "link", parentId: "plans", title: "gamma" },
       ],
     });
   });

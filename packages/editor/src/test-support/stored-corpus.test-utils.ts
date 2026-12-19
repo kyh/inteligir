@@ -45,6 +45,8 @@ const UNSPELLED: TElement[] = [
     ],
     type: "column_group",
   },
+  { children: [{ text: "" }], indent: 1, type: "toc_block" },
+  { children: [{ text: "" }], indent: 1, type: "breadcrumb_block" },
   { children: [{ text: "four" }], type: "h4" },
   { children: [{ text: "five" }], type: "h5" },
   { children: [{ text: "six" }], type: "h6" },

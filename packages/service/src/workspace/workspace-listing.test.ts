@@ -161,7 +161,8 @@ dbSuite("what the apps read of the workspace", () => {
       total: 1,
     });
     assert.deepStrictEqual(await workspace.listing.titles(), {
-      targets: [{ id: kept, title: "Kept" }],
+      folders: [{ id: shelf, parentId: null, title: "Shelf" }],
+      targets: [{ id: kept, parentId: shelf, title: "Kept" }],
     });
   });
 
@@ -201,10 +202,11 @@ dbSuite("what the apps read of the workspace", () => {
     const pinned = await note("Zulu", { pinnedAt: SAVED_AT });
     await note("Gone", { deletedAt: SAVED_AT });
     assert.deepStrictEqual(await workspace.listing.titles(), {
+      folders: [],
       targets: [
-        { id: pinned, title: "Zulu" },
-        { id: alpha, title: "alpha" },
-        { id: beta, title: "Beta" },
+        { id: pinned, parentId: null, title: "Zulu" },
+        { id: alpha, parentId: null, title: "alpha" },
+        { id: beta, parentId: null, title: "Beta" },
       ],
     });
   });
@@ -279,7 +281,8 @@ dbSuite("what the apps read of the workspace", () => {
       total: 1,
     });
     assert.deepStrictEqual(await workspace.listing.titles(), {
-      targets: [{ id: mine, title: "Mine" }],
+      folders: [],
+      targets: [{ id: mine, parentId: null, title: "Mine" }],
     });
   });
 

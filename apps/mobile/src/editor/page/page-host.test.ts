@@ -19,7 +19,7 @@ const pageOver = () => {
   const states: NoteState[] = [];
   const answers: Settled[] = [];
   const opened: string[] = [];
-  let targets = [{ id: NOTE, title: "Plans" }];
+  let targets = [{ id: NOTE, parentId: null, title: "Plans" }];
   let reads = 0;
 
   const first: PageProps = {
@@ -30,7 +30,7 @@ const pageOver = () => {
     linkTargets: async () => {
       reads += 1;
 
-      return await Promise.resolve(targets);
+      return await Promise.resolve({ folders: [], targets });
     },
     moved: { ids: [], seq: 0 },
     noteState: (state) => {
@@ -224,7 +224,7 @@ describe("the note page's host", () => {
     await nextTask();
     assert.strictEqual(reads(), 1);
 
-    retitle([{ id: OTHER, title: "Later" }]);
+    retitle([{ id: OTHER, parentId: null, title: "Later" }]);
     host.follow({ ...first, moved: { ids: [OTHER], seq: 2 } });
     await nextTask();
     assert.strictEqual(reads(), 2);

@@ -1,5 +1,8 @@
 import { insertTable } from "@platejs/table";
 import {
+  AlignLeft as AlignLeftIcon,
+  Folder as FolderIcon,
+  Link01 as LinkIcon,
   PenTool02 as PencilRulerIcon,
   BarChart10 as BarChart3Icon,
   Browser as AppWindowIcon,
@@ -46,6 +49,7 @@ import { insertColumnGroup } from "@repo/editor/inserts/column-group";
 import { insertDate, insertMonthDate } from "@repo/editor/inserts/date";
 import { insertEquation, insertInlineEquation } from "@repo/editor/inserts/equation";
 import { insertToggle } from "@repo/editor/inserts/toggle";
+import { insertBreadcrumb, insertFileLink, insertToc } from "@repo/editor/inserts/leaf-blocks";
 
 const insertMermaid = (editor: PlateEditor) => {
   turnIntoSelection(editor, turnIntoOption("code-block"));
@@ -180,6 +184,26 @@ export const GROUPS: { group: string; items: SlashItem[] }[] = [
     group: "Advanced",
     items: [
       {
+        description: "The note's headings, each a link to its own.",
+        icon: AlignLeftIcon,
+        keywords: ["toc", "contents", "outline", "headings"],
+        label: "Table of contents",
+        onSelect: (editor) => {
+          insertToc(editor);
+        },
+        value: "toc",
+      },
+      {
+        description: "The folders this note sits in.",
+        icon: FolderIcon,
+        keywords: ["breadcrumb", "path", "folder", "location"],
+        label: "Breadcrumb",
+        onSelect: (editor) => {
+          insertBreadcrumb(editor);
+        },
+        value: "breadcrumb",
+      },
+      {
         description: "Peer views inspected one at a time.",
         icon: PanelsTopLeftIcon,
         keywords: ["tabs", "tab", "panels", "switch"],
@@ -260,6 +284,16 @@ export const GROUPS: { group: string; items: SlashItem[] }[] = [
   {
     group: "Inline",
     items: [
+      {
+        description: "Link to another file in the workspace.",
+        icon: LinkIcon,
+        keywords: ["link", "page", "file", "mention", "[["],
+        label: "Link to file",
+        onSelect: (editor) => {
+          insertFileLink(editor);
+        },
+        value: "file-link",
+      },
       {
         description: "Inline date chip (today).",
         icon: CalendarIcon,

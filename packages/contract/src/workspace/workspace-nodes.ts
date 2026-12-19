@@ -293,6 +293,18 @@ const htmlBlock = z.strictObject({
   value: z.string(),
 });
 
+const tocBlock = z.strictObject({
+  children: voidChildren,
+  indent: listIndent,
+  type: z.literal("toc_block"),
+});
+
+const breadcrumbBlock = z.strictObject({
+  children: voidChildren,
+  indent: listIndent,
+  type: z.literal("breadcrumb_block"),
+});
+
 const mention = z.strictObject({
   children: voidChildren,
   key: z.string().min(1),
@@ -339,6 +351,8 @@ const workspaceElementSchema = z.discriminatedUnion("type", [
   chartBlock,
   canvasBlock,
   htmlBlock,
+  tocBlock,
+  breadcrumbBlock,
   codeLine,
   tableRow,
   tableCell,
@@ -399,6 +413,8 @@ export const workspaceBlockSchema = z.discriminatedUnion("type", [
   chartBlock.extend(topLevelId),
   canvasBlock.extend(topLevelId),
   htmlBlock.extend(topLevelId),
+  tocBlock.extend(topLevelId),
+  breadcrumbBlock.extend(topLevelId),
 ]);
 
 export type WorkspaceBlock = z.infer<typeof workspaceBlockSchema>;

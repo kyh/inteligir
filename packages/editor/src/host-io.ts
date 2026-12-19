@@ -13,10 +13,16 @@ export interface LinkTarget {
   readonly title: string;
 }
 
+/** A file or folder and the folder it sits in, for a breadcrumb. */
+export interface Place extends LinkTarget {
+  readonly parentId: string | null;
+}
+
 export interface WorkspaceTitles {
   readonly targets: readonly (LinkTarget & FoldedTitle)[];
   readonly byId: ReadonlyMap<string, string>;
   readonly byKey: ReadonlyMap<string, LinkTarget | null>;
+  readonly places: ReadonlyMap<string, Place>;
 }
 
 const titles = createStore<WorkspaceTitles | null>()(() => null);
@@ -26,7 +32,10 @@ export const workspaceTitles: Pick<
   "getState" | "getInitialState" | "subscribe"
 > = titles;
 
-export const setWorkspaceTitles = (targets: readonly LinkTarget[]) => {
+export const setWorkspaceTitles = (
+  targets: readonly (LinkTarget & { readonly parentId?: string | null })[],
+  folders: readonly Place[] = [],
+) => {
   const byKey = new Map<string, LinkTarget | null>();
 
   for (const target of targets) {
@@ -41,6 +50,12 @@ export const setWorkspaceTitles = (targets: readonly LinkTarget[]) => {
     {
       byId: new Map(targets.map((target) => [target.id, target.title])),
       byKey,
+      places: new Map(
+        [...targets, ...folders].map(({ id, parentId, title }) => [
+          id,
+          { id, parentId: parentId ?? null, title },
+        ]),
+      ),
       targets: targets.map((target) => ({ ...target, folded: foldTitle(target.title) })),
     },
     true,

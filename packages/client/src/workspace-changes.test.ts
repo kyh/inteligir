@@ -40,7 +40,7 @@ const askingTab = () => {
   const row = queries.workspace.files.row.queryKey({ input: { id: noteId } });
   const listing = queries.workspace.listing.titles.queryKey();
   queryClient.setQueryData(row, cell.held(noteId));
-  queryClient.setQueryData(listing, { targets: [] });
+  queryClient.setQueryData(listing, { folders: [], targets: [] });
 
   const stale = (key: typeof row | typeof listing) =>
     queryClient.getQueryState(key)?.isInvalidated === true;

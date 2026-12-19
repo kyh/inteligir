@@ -38,15 +38,19 @@ import { alertProp, numberProp, stringProp } from "@repo/editor/headless/node-pr
 import {
   containerDirectiveSchema,
   formulaAttributesSchema,
+  leafDirectiveSchema,
   textDirectiveSchema,
 } from "./directive-names.ts";
 import type { ContainerDirectiveName, TextDirectiveName } from "./directive-names.ts";
+import { LEAF_BLOCK_KEYS } from "@repo/editor/headless/leaf-blocks";
 import { isFlow, nestInLists } from "./mdast-lists.ts";
 import type { FlowContent } from "./mdast-lists.ts";
 
 type WideMdRule = NonNullable<MdRules[string]>;
 
 type ContainerDirective = Extract<RootContent, { type: "containerDirective" }>;
+
+type LeafDirective = Extract<RootContent, { type: "leafDirective" }>;
 
 type TextDirective = Extract<PhrasingContent, { type: "textDirective" }>;
 
@@ -335,6 +339,22 @@ const readContainer = (
     }
   }
 };
+
+const readLeafDirective = (node: LeafDirective) =>
+  ({
+    children: [{ text: "" }],
+    type: LEAF_BLOCK_KEYS[leafDirectiveSchema.parse(node.name)],
+  }) satisfies TElement;
+
+const leafRules = Object.fromEntries(
+  Object.entries(LEAF_BLOCK_KEYS).map(([name, key]) => [
+    key,
+    {
+      serialize: () =>
+        ({ attributes: {}, children: [], name, type: "leafDirective" }) satisfies LeafDirective,
+    },
+  ]),
+);
 
 const readTextDirective = (
   node: TextDirective,
@@ -878,6 +898,10 @@ export const MD_RULES: MdRules = {
   [KEYS.columnGroup]: groupRule("columns", KEYS.column, columnDirective),
 
   containerDirective: { deserialize: readContainer },
+
+  leafDirective: { deserialize: readLeafDirective },
+
+  ...leafRules,
 
   [KEYS.highlight]: { mark: true, serialize: () => textDirective("highlight", "", {}) },
 

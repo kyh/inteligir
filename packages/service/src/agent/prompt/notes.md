@@ -203,6 +203,11 @@ The right column, resized.
 Only `:::column` blocks sit inside `::::columns`. A width appears only after someone resizes a
 column; never invent one.
 
+### Contents and Breadcrumb
+
+A line of its own `::toc` draws the note's headings as links; `::breadcrumb` draws the folders the
+note sits in. Neither takes a label or attributes.
+
 ### How Colon Blocks Close
 
 A colon block opens with a line of three or more colons and its name, and closes at the next line

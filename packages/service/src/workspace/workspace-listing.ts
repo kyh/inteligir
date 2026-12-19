@@ -410,9 +410,21 @@ export const listingChildren = async (
   return treeChildrenOf(placed);
 };
 
+const PLACE = { id: file.id, parentId: file.parentId, title: sql<string>`${file.card}->>'title'` };
+
 export const listingTitles = async (db: DbExecutor, accountId: string) => ({
+  folders: await db
+    .select(PLACE)
+    .from(file)
+    .where(
+      and(
+        eq(file.accountId, accountId),
+        isNull(file.deletedAt),
+        inArray(file.kind, [...CONTAINER_KINDS]),
+      ),
+    ),
   targets: await db
-    .select({ id: file.id, title: sql<string>`${file.card}->>'title'` })
+    .select(PLACE)
     .from(file)
     .where(and(eq(file.accountId, accountId), isNull(file.deletedAt), notContainer))
     .orderBy(...BROWSE_ORDER.title),

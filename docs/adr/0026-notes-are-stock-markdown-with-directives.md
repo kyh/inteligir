@@ -12,6 +12,8 @@ Notes must export as plain markdown and round-trip through agents.
   `remark-directive` rule per custom block.
 - A read keeps every letter. A write keeps what the blocks mean, not byte-exact source.
 - A file's properties are its frontmatter.
+- A block that holds nothing but its own kind is a leaf directive on a line of its own (`::toc`,
+  `::breadcrumb`). One whose name, label or attributes the dialect doesn't know stays its text.
 
 ## Consequences
 

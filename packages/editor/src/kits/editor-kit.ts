@@ -17,6 +17,7 @@ import { ToggleKit } from "@repo/editor/kits/toggle-kit";
 import { EditorShortcutsKit } from "@repo/editor/editor-shortcuts";
 import { FindBarKit } from "@repo/editor/find-bar-kit";
 import { RichBlocksKit } from "@repo/editor/kits/rich-blocks-kit";
+import { LeafBlocksBaseKit } from "@repo/editor/headless/kits/leaf-blocks-base";
 import { InlineConstructsKit } from "@repo/editor/kits/inline-constructs-kit";
 import { TabsKit } from "@repo/editor/kits/tabs-kit";
 import { SlashKit } from "@repo/editor/slash-kit";
@@ -42,6 +43,7 @@ export const CONTENT_KIT = [
   ...MentionKit,
   ...InlineConstructsKit,
   ...RichBlocksKit,
+  ...LeafBlocksBaseKit,
   ...TabsKit,
   ...FormulaAutocompleteKit,
   ...MarkdownKit,

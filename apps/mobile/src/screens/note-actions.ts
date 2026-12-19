@@ -60,7 +60,7 @@ export const noteActions = ({ fileId, workspace, openFile, queryClient }: NoteAc
         }
       }
 
-      return answer.targets.map(({ id, title }) => ({ id, title }));
+      return { folders: answer.folders, targets: answer.targets };
     },
     openFile,
     readBlob: async (sha) => {

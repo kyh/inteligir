@@ -586,6 +586,8 @@ const filesContract = {
     .output(landed),
 };
 
+const placeSchema = z.object({ id: idSchema, parentId: idSchema.nullable(), title: z.string() });
+
 const listingContract = {
   page: signedBase.input(listingPageInputSchema).output(
     z.object({
@@ -610,7 +612,11 @@ const listingContract = {
     .output(treeChildrenSchema),
 
   titles: signedBase.output(
-    z.object({ targets: z.array(z.object({ id: idSchema, title: z.string() })) }),
+    z.object({
+      // folders aren't link targets, but a breadcrumb walks up through them
+      folders: z.array(placeSchema),
+      targets: z.array(placeSchema),
+    }),
   ),
 };
 

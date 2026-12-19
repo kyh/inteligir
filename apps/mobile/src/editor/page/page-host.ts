@@ -86,7 +86,8 @@ export const installPageHost = (first: PageProps) => {
   };
 
   const readTargets = oneReadAtATime(async () => {
-    setWorkspaceTitles(await props.linkTargets());
+    const { folders, targets } = await props.linkTargets();
+    setWorkspaceTitles(targets, folders);
   });
 
   const tellFollowers = () => {

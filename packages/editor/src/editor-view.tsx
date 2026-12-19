@@ -33,10 +33,12 @@ import {
   htmlBasePlugin,
 } from "@repo/editor/headless/kits/rich-blocks-base";
 import { tabGroupBasePlugin, tabPanelBasePlugin } from "@repo/editor/headless/kits/tabs-base";
+import { breadcrumbBasePlugin, tocBasePlugin } from "@repo/editor/headless/kits/leaf-blocks-base";
 import { classNameElement, semanticLeaf } from "@repo/editor/kits/kit-utils";
 import { MentionInputElement } from "@repo/editor/mention/mention-input";
 import { HEADING_ELEMENTS, ParagraphElement } from "@repo/editor/nodes/basic-block-nodes";
 import { BlockquoteElement } from "@repo/editor/nodes/blockquote-node";
+import { BreadcrumbElement } from "@repo/editor/nodes/breadcrumb-node";
 import { CanvasElement } from "@repo/editor/nodes/canvas-node";
 import { ChartElement } from "@repo/editor/nodes/chart-node";
 import {
@@ -57,6 +59,7 @@ import { FileElement } from "@repo/editor/nodes/pdf-node";
 import { remoteMediaElement } from "@repo/editor/nodes/remote-media-node";
 import { TabGroupElement, TabPanelElement } from "@repo/editor/nodes/tab-nodes";
 import { TableElement } from "@repo/editor/nodes/table-node";
+import { TocBlockElement } from "@repo/editor/nodes/toc-block-node";
 import { ToggleElement } from "@repo/editor/nodes/toggle-node";
 import { SelectionToolbarKit } from "@repo/editor/selection-toolbar";
 import { SlashInputElement } from "@repo/editor/slash-menu";
@@ -101,6 +104,8 @@ const COMPONENTS: NodeComponents = {
   [chartBasePlugin.key]: ChartElement,
   [canvasBasePlugin.key]: CanvasElement,
   [htmlBasePlugin.key]: HtmlElement,
+  [tocBasePlugin.key]: TocBlockElement,
+  [breadcrumbBasePlugin.key]: BreadcrumbElement,
   [tabGroupBasePlugin.key]: TabGroupElement,
   [tabPanelBasePlugin.key]: TabPanelElement,
   [formulaInputBasePlugin.key]: FormulaInputElement,

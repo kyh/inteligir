@@ -1,5 +1,5 @@
 import type { WorkspaceBlock } from "@repo/contract/workspace/workspace-nodes";
-import type { LinkTarget } from "@repo/editor/host-io";
+import type { Place } from "@repo/editor/host-io";
 
 interface FileBytes {
   readonly base64: string;
@@ -18,7 +18,8 @@ type WireSynced =
 export interface WorkspaceActions {
   readonly syncNote: (fileId: string, update: string, vector: string) => Promise<WireSynced>;
   readonly readFile: (fileId: string) => Promise<WorkspaceBlock[] | null>;
-  readonly linkTargets: () => Promise<LinkTarget[]>;
+  /** The files a note can link to, and the folders a breadcrumb walks through. */
+  readonly linkTargets: () => Promise<{ folders: Place[]; targets: Place[] }>;
   readonly readBlob: (sha: string) => Promise<FileBytes | null>;
   readonly keepBlob: (file: FileBytes) => Promise<{ sha: string }>;
   readonly createNote: (note: { title: string; blocks: WorkspaceBlock[] }) => Promise<string>;

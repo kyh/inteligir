@@ -171,6 +171,9 @@ const VALUE_ROWS: ValueRow[] = [
   { node: "code_block holding a fence", value: [code("md", ["```js", "x", "```"])] },
   { node: "chart_block", value: [voidEl("chart_block", { value: '{"type":"bar"}' })] },
   { node: "canvas_block", value: [voidEl("canvas_block", { value: "a b\nc d" })] },
+  { node: "toc_block", value: [voidEl("toc_block", {}), p(t("after"))] },
+  { node: "breadcrumb_block", value: [voidEl("breadcrumb_block", {})] },
+  { node: "text that reads like a leaf block", value: [p(t("::toc"))] },
   {
     node: "html_block",
     value: [voidEl("html_block", { value: '<div class="x">```</div>\n<!-- c -->' })],
@@ -435,6 +438,8 @@ const VALUE_ROWS: ValueRow[] = [
       { ...voidEl("chart_block", { value: "{}" }), indent: 2 },
       { ...voidEl("canvas_block", { value: "." }), indent: 2 },
       { ...voidEl("html_block", { value: "<b>x</b>" }), indent: 2 },
+      { ...voidEl("toc_block", {}), indent: 2 },
+      { ...voidEl("breadcrumb_block", {}), indent: 2 },
       el("column_group", [el("column", [p(t("c1"))]), el("column", [p(t("c2"))])], { indent: 2 }),
       el("tab_group", [el("tab_panel", [p(t("tp"))], { label: "L" })], { indent: 2 }),
       el("h2", [t("nested heading")], { indent: 2 }),
@@ -641,6 +646,8 @@ const MARKDOWN_ROWS: MarkdownRow[] = [
     md: ":::unknown\nbody\n:::",
     node: "container no block is",
   },
+  { expected: [p(t("::nothing"))], md: "::nothing", node: "leaf no block is" },
+  { expected: [p(t('::toc{x="1"}'))], md: '::toc{x="1"}', node: "leaf block with attributes" },
 ];
 
 const unstorable = (value: readonly TElement[]) =>

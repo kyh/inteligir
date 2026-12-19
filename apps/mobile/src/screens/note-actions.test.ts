@@ -114,9 +114,10 @@ describe("the note page's actions, as the page receives them", () => {
     network.setOffline(true);
 
     assert.deepStrictEqual(await overTheWire(actions.readFile(NOTE)), [paragraph("p1", "first")]);
-    assert.deepStrictEqual(await overTheWire(actions.linkTargets()), [
-      { id: NOTE, title: "Plans" },
-    ]);
+    assert.deepStrictEqual(await overTheWire(actions.linkTargets()), {
+      folders: [],
+      targets: [{ id: NOTE, parentId: null, title: "Plans" }],
+    });
     await assert.rejects(actions.readFile(OTHER), Error);
   });
 
@@ -162,9 +163,10 @@ describe("the note page's actions, as the page receives them", () => {
     await noteFiled(cell, null);
     const { actions } = await pageOver(cell);
 
-    assert.deepStrictEqual(await overTheWire(actions.linkTargets()), [
-      { id: NOTE, title: "Plans" },
-    ]);
+    assert.deepStrictEqual(await overTheWire(actions.linkTargets()), {
+      folders: [],
+      targets: [{ id: NOTE, parentId: null, title: "Plans" }],
+    });
   });
 
   it("sends a pasted file's base64 up as its bytes, and hands them back as they went", async () => {

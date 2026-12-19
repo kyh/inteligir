@@ -198,7 +198,10 @@ describe("the page's editor host", () => {
     });
 
     stop();
-    queryClient.setQueryData(workspaceQueries(wire).titles().queryKey, { targets: [] });
+    queryClient.setQueryData(workspaceQueries(wire).titles().queryKey, {
+      folders: [],
+      targets: [],
+    });
     assert.strictEqual(workspaceTitles.getState()?.byId.get(id), "Quarterly plan");
     const stopAgain = watchTitles();
     assert.strictEqual(workspaceTitles.getState()?.byId.has(id), false);

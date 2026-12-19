@@ -162,7 +162,7 @@ describe("the phone's runtime", () => {
     const { queries } = signedIn(runtime);
     assert.deepStrictEqual(
       await runtime.queryClient.query(queries.workspace.listing.titles.queryOptions()),
-      { targets: [{ id: NOTE, title: "Plans" }] },
+      { folders: [], targets: [{ id: NOTE, parentId: null, title: "Plans" }] },
     );
   });
 
@@ -337,7 +337,7 @@ describe("the phone's runtime", () => {
     assert.notStrictEqual(after, before);
     assert.deepStrictEqual(
       await runtime.queryClient.query(after.queries.workspace.listing.titles.queryOptions()),
-      { targets: [{ id: NOTE, title: "Plans" }] },
+      { folders: [], targets: [{ id: NOTE, parentId: null, title: "Plans" }] },
     );
 
     cell.signOut();

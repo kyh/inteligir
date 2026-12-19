@@ -106,6 +106,8 @@ export const treeChildrenOf = (rows: readonly Pick<ListingRow, "id" | "kind" | "
   } satisfies z.infer<typeof treeChildrenSchema>;
 };
 
+const place = (row: ListingRow) => ({ id: row.id, parentId: row.parentId, title: row.title });
+
 const listsAlone = (row: Pick<ListingRow, "kind" | "ownerId">) =>
   !isContainerKind(row.kind) && row.ownerId === null;
 
@@ -242,8 +244,11 @@ export class WorkspaceIndex<R extends ListingRow> {
 
   titles() {
     return {
+      folders: [...this.entries.values()]
+        .flatMap((row) => (row.deletedAt === null && isContainerKind(row.kind) ? [place(row)] : []))
+        .toSorted((a, b) => (a.id < b.id ? -1 : Number(a.id > b.id))),
       targets: this.rowsOf(this.membersSorted(false, "title")).flatMap((row) =>
-        listsAlone(row) ? [{ id: row.id, title: row.title }] : [],
+        listsAlone(row) ? [place(row)] : [],
       ),
     };
   }

@@ -125,7 +125,7 @@ export const installPageEditorHost = ({
       const { data } = titles.getCurrentResult();
 
       if (data !== undefined) {
-        setWorkspaceTitles(data.targets);
+        setWorkspaceTitles(data.targets, data.folders);
       }
     };
 
