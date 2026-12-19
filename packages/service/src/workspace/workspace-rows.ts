@@ -9,7 +9,7 @@ import type { WorkspaceFileFields } from "@repo/contract/workspace/workspace-fil
 import { bodyBytes } from "@repo/contract/workspace/workspace-wire";
 import type { DbExecutor } from "@repo/db/drizzle-client";
 import type { fileSearch } from "@repo/db/workspace-schema";
-import { file, fileBody, workspaceState } from "@repo/db/workspace-schema";
+import { file, fileBody } from "@repo/db/workspace-schema";
 import { and, eq, isNull } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 
@@ -147,15 +147,6 @@ export const readFileWhole = async (db: DbExecutor, accountId: string, id: strin
     readonly blocks: readonly BodyBlock[];
     readonly bodyVersion: number;
   } | null;
-};
-
-export const workspaceHead = async (db: DbExecutor, accountId: string) => {
-  const [row] = await db
-    .select({ head: workspaceState.head })
-    .from(workspaceState)
-    .where(eq(workspaceState.accountId, accountId));
-
-  return row?.head ?? 0;
 };
 
 export const bodyRowOf = (accountId: string, fileId: string, body: StoredBody) =>

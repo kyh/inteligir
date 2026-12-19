@@ -6,7 +6,7 @@ import { DIALECT_SPEC } from "../agent/agent-prompt.ts";
 import { suggestFiling } from "../filing/auto-file-run.ts";
 import { reading } from "../workspace/workspace-access.ts";
 import { workspaceChanges } from "../workspace/workspace-changes.ts";
-import { workspaceHeads } from "../workspace/workspace-heads.ts";
+import { liveNoticesOf } from "../live/live-notices.ts";
 import { namedFiles, settleNotes } from "../workspace/workspace-imports.ts";
 import {
   listingChildren,
@@ -47,9 +47,7 @@ export const workspaceReadRows = {
       await workspaceChanges(db, context.workspace.accountId, input.after),
   ),
   guide: reading.guide.handler(() => ({ markdown: DIALECT_SPEC })),
-  heads: reading.heads.handler(({ context, signal }) =>
-    workspaceHeads(db, context.workspace.accountId, signal ?? new AbortController().signal),
-  ),
+  live: reading.live.handler(({ context }) => liveNoticesOf(context.workspace.accountId)),
   imports: {
     named: reading.imports.named.handler(
       async ({ context, input }) => await namedFiles(db, context.workspace.accountId, input.shas),

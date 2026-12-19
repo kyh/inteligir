@@ -4,6 +4,7 @@ import { workspaceState, opAnswer } from "@repo/db/workspace-schema";
 import { and, eq, sql } from "drizzle-orm";
 import type { z } from "zod";
 
+import { tellMoved } from "../live/live-notices.ts";
 import { askJobs } from "./job-queue.ts";
 import type { DelayedAsk } from "./job-queue.ts";
 import { joinTurnSet } from "./turn-sets.ts";
@@ -106,6 +107,24 @@ export const takeWorkspaceHead = async (tx: Tx, accountId: string) => {
   await lockWorkspaceRow(tx, accountId);
 
   return await takeHead(tx, accountId);
+};
+
+// One transaction that takes the next head, telling devices once it commits.
+export const movingWorkspace = async <T>(
+  accountId: string,
+  work: (tx: Tx, seq: number) => Promise<T>,
+) => {
+  let seq = 0;
+
+  const value = await db.transaction(async (tx) => {
+    seq = await takeWorkspaceHead(tx, accountId);
+
+    return await work(tx, seq);
+  });
+
+  tellMoved(accountId, seq);
+
+  return value;
 };
 
 interface Taken {
@@ -218,6 +237,10 @@ export const writeWorkspace = async <S extends z.ZodType>(
 
       return landed;
     });
+
+    if (taken.head !== null) {
+      tellMoved(accountId, taken.head);
+    }
 
     if (taken.jobs) {
       writer.kickJobs?.(accountId);

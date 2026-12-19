@@ -80,17 +80,18 @@ moved since (`packages/db/src/workspace-schema.ts`).
 workspace's head now, and which files moved past the one sent and at which
 sequence, whether the **tree** moved (a folder or note), and which threads, a long list saying "all"
 (`packages/service/src/workspace/workspace-changes.ts`). A device asks the moment
-the **heads** it follows say the workspace moved, every minute besides while in
+a **change notice** says the workspace moved, every minute besides while in
 front, and at once on focus and reconnect, its first ask learning the head alone
 (`@repo/client/workspace-changes`), and asks again for what it shows
 of those (`@repo/client/workspace-cache`). A hint, never the state: an answer
 carries no row, so one missed loses nothing.
 
-**heads** — `workspace.heads`, one response a device holds open that tells the
-workspace's **head** at once and again each time a write moves it, about a second
-after (`packages/service/src/workspace/workspace-heads.ts`), ending within five
-minutes, when the device opens another. It says only that something moved, so
-the device asks **what moved**; it carries no row.
+**change notice** — a message over Supabase Realtime, sent after a write commits,
+naming only the workspace's new **head**, so a device asks **what moved**; it
+carries no row. A device learns its channel from `workspace.live`, a name keyed by
+the auth secret, and asks again whenever it rejoins in case notices went by
+(`packages/service/src/live/live-notices.ts`, `@repo/client/live-notices`). Unset
+Realtime keys leave devices on the minute's ask.
 
 **waiting save** — a save a device keeps before its first call and sends until
 the cloud answers it, through a relaunch too. One queue

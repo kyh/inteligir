@@ -54,6 +54,7 @@ import {
   kindsSchema,
   attachmentSchema,
   workspaceMovedSchema,
+  liveNoticesSchema,
   liveFileRowSchema,
   FILING_RULES_MAX,
   listedFileSchema,
@@ -912,7 +913,7 @@ export const workspaceContract = {
 
   guide: signedBase.output(z.object({ markdown: z.string() })),
 
-  heads: signedBase.output(eventIterator(z.object({ head: seqSchema }))),
+  live: signedBase.output(liveNoticesSchema.nullable()),
 
   imports: importsContract,
   files: filesContract,

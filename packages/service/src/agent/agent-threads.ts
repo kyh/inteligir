@@ -9,7 +9,7 @@ import { and, asc, desc, eq, gt, isNotNull, isNull, lt, or, sql } from "drizzle-
 import type { AnyColumn } from "drizzle-orm";
 import { z } from "zod";
 
-import { takeWorkspaceHead } from "../workspace/workspace-store.ts";
+import { movingWorkspace } from "../workspace/workspace-store.ts";
 import type { TurnStop } from "./agent-limits.ts";
 import type { ThreadPosition } from "./thread-events.ts";
 import { cursorOf } from "./thread-events.ts";
@@ -33,8 +33,7 @@ export const openThread = async (
   accountId: string,
   thread: { readonly id: string; readonly title: string; readonly now: number },
 ) => {
-  await db.transaction(async (tx) => {
-    const seq = await takeWorkspaceHead(tx, accountId);
+  await movingWorkspace(accountId, async (tx, seq) => {
     await tx
       .insert(agentThread)
       .values({
@@ -102,8 +101,7 @@ const followTurns = async (tx: Tx, thread: ThreadAt, seq: number, now: number) =
 };
 
 export const turnMoved = async <T>(thread: ThreadAt, now: number, write: (tx: Tx) => Promise<T>) =>
-  await db.transaction(async (tx) => {
-    const seq = await takeWorkspaceHead(tx, thread.accountId);
+  await movingWorkspace(thread.accountId, async (tx, seq) => {
     const written = await write(tx);
     await followTurns(tx, thread, seq, now);
 
@@ -111,8 +109,8 @@ export const turnMoved = async <T>(thread: ThreadAt, now: number, write: (tx: Tx
   });
 
 export const threadFollowsTurns = async (thread: ThreadAt, now: number) => {
-  await db.transaction(async (tx) => {
-    await followTurns(tx, thread, await takeWorkspaceHead(tx, thread.accountId), now);
+  await movingWorkspace(thread.accountId, async (tx, seq) => {
+    await followTurns(tx, thread, seq, now);
   });
 };
 
@@ -140,9 +138,7 @@ type Retired =
   | { readonly kind: "already" | "absent" };
 
 export const retireThread = async (accountId: string, threadId: string, now: number) =>
-  await db.transaction(async (tx) => {
-    const seq = await takeWorkspaceHead(tx, accountId);
-
+  await movingWorkspace(accountId, async (tx, seq) => {
     const [row] = await tx
       .update(agentThread)
       .set({ deletedAt: now, seq, title: "" })

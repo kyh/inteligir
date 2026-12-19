@@ -101,6 +101,14 @@ export const workspaceMovedSchema = z.object({
   threads: z.union([z.literal("all"), z.array(idSchema)]),
 });
 
+// Where a device listens for change notices: a Realtime channel whose name only a signed-in device
+// learns. A notice carries the head alone, so the device then asks what moved.
+export const MOVED_EVENT = "moved";
+
+export const liveNoticesSchema = z.object({ key: z.string(), topic: z.string(), url: z.url() });
+
+export type LiveNotices = z.output<typeof liveNoticesSchema>;
+
 export const bodyBlockSchema = z.object({
   block: workspaceBlockSchema,
   section: workspaceSectionSchema,

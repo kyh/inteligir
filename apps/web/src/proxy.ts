@@ -5,6 +5,7 @@ import type { NextRequest } from "next/server.js";
 import { COMMAND_DEVICE_PATH } from "@repo/contract/command-sign-in";
 import { CONNECTOR_CONSENT_PATH } from "@repo/contract/connector";
 import { WORKSPACE_PAGE_PATH } from "@repo/contract/workspace-page";
+import { liveSocketOrigin } from "@repo/service/live/live-notices";
 
 import { prefersMarkdown } from "#/lib/content-negotiation.ts";
 import { workspacePolicy, mintNonce } from "#/lib/document-policy.ts";
@@ -41,7 +42,7 @@ export const proxy = (request: NextRequest) => {
     }
 
     const nonce = mintNonce();
-    const policy = workspacePolicy(nextUrl, nonce);
+    const policy = workspacePolicy(nextUrl, nonce, liveSocketOrigin());
     const headers = new Headers(request.headers);
     headers.set("content-security-policy", policy);
     headers.set("x-nonce", nonce);

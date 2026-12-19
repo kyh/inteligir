@@ -12,6 +12,7 @@
     "./workspace-changes": "./src/workspace-changes.ts",
     "./workspace-labels": "./src/workspace-labels.ts",
     "./listing-view": "./src/listing-view.ts",
+    "./live-notices": "./src/live-notices.ts",
     "./note-bodies": "./src/note-bodies.ts",
     "./one-at-a-time": "./src/one-at-a-time.ts",
     "./serial-lock": "./src/serial-lock.ts",
@@ -27,6 +28,7 @@
   "dependencies": {
     "@orpc/tanstack-query": "catalog:",
     "@repo/contract": "workspace:*",
+    "@supabase/realtime-js": "^2.120.1",
     "@tanstack/query-core": "^5.108.6",
     "zod": "catalog:"
   },

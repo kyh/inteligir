@@ -138,24 +138,10 @@ dbSuite("what moved in the workspace after a head", () => {
   });
 });
 
-dbSuite("the workspace's heads, as a device follows them", () => {
-  it("tells the head at once, then each head a write moves it to, and ends when the device stops", async () => {
+dbSuite("where a device listens for change notices", () => {
+  it("names no channel while the deployment has no Realtime project", async () => {
     const { workspace } = await personalWorkspace();
-    const stop = new AbortController();
-    const heads = await workspace.heads(undefined, { signal: stop.signal });
-    const told: number[] = [];
 
-    for await (const { head } of heads) {
-      told.push(head);
-
-      if (told.length === 1) {
-        await note(workspace, "Moves the head.");
-      } else {
-        stop.abort();
-      }
-    }
-
-    assert.strictEqual(told.length, 2);
-    assert.ok((told[1] ?? 0) > (told[0] ?? 0));
+    assert.strictEqual(await workspace.live(), null);
   });
 });

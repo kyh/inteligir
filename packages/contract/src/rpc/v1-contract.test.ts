@@ -65,7 +65,7 @@ const WORKSPACE_READS = new Set([
   "blobs.reserve",
   "changes",
   "guide",
-  "heads",
+  "live",
   "imports.named",
   "imports.settle",
   "files.get",

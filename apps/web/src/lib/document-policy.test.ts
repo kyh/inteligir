@@ -48,6 +48,13 @@ describe("the policy of a document rendered per request", () => {
     );
   });
 
+  it("also calls the change-notice socket when the deployment has one", () => {
+    assert.strictEqual(
+      directiveOf(workspacePolicy(SITE, "n", "wss://abc.supabase.co"), "connect-src"),
+      "connect-src 'self' https://vercel.com/api/blob/ ipc: wss://abc.supabase.co",
+    );
+  });
+
   it("mints a fresh nonce each request", () => {
     assert.notStrictEqual(mintNonce(), mintNonce());
     assert.strictEqual(atob(mintNonce()).length, 16);

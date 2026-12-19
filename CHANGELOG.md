@@ -6,6 +6,7 @@ What changed in Inteligir (the Mac app, the iPhone app, the browser extension an
 
 ### Changed
 
+- **Changes from your other devices arrive by push.** The web, Mac and iPhone hear the moment the workspace moves instead of asking every second. A deployment sets `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY` for this; without them, devices catch up each minute and when they come back into focus.
 - **Folders can have a note.** Open a folder's note from its menu in the sidebar, or Folder note above its files, on the web and iPhone. Export writes it inside the folder as `Trips/Trips.md`.
 - **A file can carry attachments.** They show as chips on the file, open like any file, never clutter a folder or search, and delete, restore and export with it: an export writes `Trip plan.md` beside a `Trip plan/` folder of its attachments.
 - **Web pages are their own kind.** An `.html` file you add or import is a Web page: it opens in a locked-down frame on the web and on iPhone, with no scripts, instead of downloading.

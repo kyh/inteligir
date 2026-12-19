@@ -23,11 +23,13 @@ const BLOB_UPLOADS = "https://vercel.com/api/blob/";
 
 const FIXED_TAIL = ["base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'"];
 
-export const workspacePolicy = (url: URL, nonce: string) =>
+export const workspacePolicy = (url: URL, nonce: string, liveSocket: string | null = null) =>
   [
     ...DRAWING_DIRECTIVES,
     ["script-src 'self'", `'nonce-${nonce}'`, THEME_SCRIPT_HASH, ...DEV_EVAL].join(" "),
-    `connect-src 'self' ${BLOB_UPLOADS} ${IPC}`,
+    ["connect-src 'self'", BLOB_UPLOADS, IPC, ...(liveSocket === null ? [] : [liveSocket])].join(
+      " ",
+    ),
     "object-src 'self'",
     ...FIXED_TAIL,
     `frame-src ${url.origin}${V1_BLOBS_PATH}/`,

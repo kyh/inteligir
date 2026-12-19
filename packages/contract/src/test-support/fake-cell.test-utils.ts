@@ -7,9 +7,12 @@ import { RPCHandler } from "@orpc/server/fetch";
 import { V1_BLOBS_PATH } from "../workspace/workspace-blobs.ts";
 import { viewsWith, viewsWithout } from "../workspace/saved-views.ts";
 import type { SavedView } from "../workspace/saved-views.ts";
-import { deferred } from "../deferred.ts";
 import type { AgentEvent } from "../workspace/agent-events.ts";
-import type { bodyWriteSchema, listedFileSchema } from "../workspace/workspace-wire.ts";
+import type {
+  bodyWriteSchema,
+  listedFileSchema,
+  LiveNotices,
+} from "../workspace/workspace-wire.ts";
 import {
   BODY_MAX_BYTES,
   bodyBytes,
@@ -89,7 +92,10 @@ type OpenRow = LiveRow & { readonly bodyVersion: number };
 
 type HeldFile = OpenRow & { readonly blocks: BodyBlock[] };
 
-const HEAD_POLL_MS = 1000;
+// How soon after a write the fake's change notice reaches a device.
+const NOTICE_MS = 1000;
+
+const FAKE_LIVE = { key: "fake", topic: "workspace:fake", url: "https://live.invalid" };
 
 type Changes = Awaited<ReturnType<V1Client["workspace"]["changes"]>>;
 
@@ -122,6 +128,8 @@ export interface FakeCell {
   readonly file: (id: string) => CellFile | null;
   readonly files: () => ReadonlyMap<string, CellFile>;
   readonly calls: string[];
+  // Change notices as the fake's `workspace.live` answers them: a device's follow, in its tests.
+  readonly follow: (live: LiveNotices, moved: (head: number | null) => void) => () => void;
   readonly uploads: string[];
   readonly signOut: () => void;
   readonly threadEvent: (threadId: string, event: AgentEvent) => void;
@@ -153,7 +161,7 @@ const filesOf = (fields: WorkspaceFileFields, blocks: readonly BodyBlock[]) =>
 
 const MEANING_HITS = 50;
 
-export const createFakeCell = () => {
+export const createFakeCell = ({ notices = false }: { readonly notices?: boolean } = {}) => {
   let head = 0;
   let signedOut = false;
   let views: SavedView[] = [];
@@ -696,29 +704,7 @@ export const createFakeCell = () => {
         }),
       },
       changes: os.workspace.changes.handler(({ input }) => changes(input.after)),
-      heads: os.workspace.heads.handler(async function* heads({ signal }) {
-        const stop = signal ?? new AbortController().signal;
-        let told: number | null = null;
-
-        while (!stop.aborted) {
-          if (head !== told) {
-            told = head;
-            yield { head };
-          }
-
-          const waited = deferred();
-          const timer = setTimeout(waited.resolve, HEAD_POLL_MS);
-          stop.addEventListener(
-            "abort",
-            () => {
-              clearTimeout(timer);
-              waited.resolve();
-            },
-            { once: true },
-          );
-          await waited.promise;
-        }
-      }),
+      live: os.workspace.live.handler(() => (notices ? FAKE_LIVE : null)),
       blobs: {
         reserve: os.workspace.blobs.reserve.handler(({ input }) =>
           blobs.has(input.sha)
@@ -1057,6 +1043,20 @@ export const createFakeCell = () => {
 
   return {
     calls,
+    follow: (_live, moved) => {
+      let told = head;
+
+      const timer = setInterval(() => {
+        if (head !== told) {
+          told = head;
+          moved(head);
+        }
+      }, NOTICE_MS);
+
+      return () => {
+        clearInterval(timer);
+      };
+    },
     device: (name) => {
       let offline = false;
       let lose = 0;

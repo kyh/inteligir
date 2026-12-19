@@ -11,7 +11,7 @@ import type { FilesMoved } from "./workspace-cache.ts";
 
 const BEAT_MS = 60_000;
 
-const HEAD_POLL_MS = 1000;
+const NOTICE_MS = 1000;
 
 beforeEach(() => {
   mock.timers.enable();
@@ -26,13 +26,13 @@ afterEach(() => {
 });
 
 const askingTab = () => {
-  const cell = createFakeCell();
+  const cell = createFakeCell({ notices: true });
   const noteId = cell.seed.file({ title: "Note" });
   const { client } = cell.device("tab");
   const queries = createTanstackQueryUtils(client);
   const queryClient = new QueryClient();
   queryClient.mount();
-  const changes = createWorkspaceChanges({ client, queries, queryClient });
+  const changes = createWorkspaceChanges({ client, follow: cell.follow, queries, queryClient });
   const moved: FilesMoved[] = [];
   changes.onFiles((files) => {
     moved.push(files);
@@ -80,7 +80,7 @@ describe("what moved in the workspace, as a device asks it", () => {
     await advanceTimers(0);
 
     await tab.mac.workspace.files.organize({ ids: [tab.noteId], title: "Renamed" });
-    await advanceTimers(HEAD_POLL_MS);
+    await advanceTimers(NOTICE_MS);
 
     assert.strictEqual(tab.asks(), 2);
     assert.strictEqual(tab.stale.row(), true);
