@@ -163,16 +163,11 @@ export const ItemView = ({ itemId }: ItemViewProps) => {
                   The words read from this picture. Fix anything it misread right here.
                 </p>
               ) : (
-                <FileStage
-                  fields={held.fields}
-                  itemId={itemId}
-                  title={shownTitle(held.card.title)}
-                />
+                <FileStage fields={held.fields} title={shownTitle(held.card.title)} />
               )}
               {held.fields.kind === "pdf" && held.fields.originalSha !== null ? (
                 <p className="m-0 px-8 pt-4 text-caption text-muted-foreground">
-                  The text read from this PDF, which search and the agent read. Saving an edit reads
-                  it again.
+                  The text read from this PDF, which search and the agent read.
                 </p>
               ) : null}
               {(held.fields.kind === "audio" || held.fields.kind === "video") &&

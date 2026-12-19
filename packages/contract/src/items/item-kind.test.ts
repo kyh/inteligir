@@ -92,7 +92,6 @@ describe("what a kind holds", () => {
     ["a video by its address", { ...link, kind: "video" }],
     ["a recording by its address", { ...link, kind: "audio" }],
     ["a pdf", pdf],
-    ["a pdf with an edited copy", { ...pdf, editedSha: SHA }],
     ["an image", fileOf("a.png", "image/png")],
     ["a video file", fileOf("a.mp4", "video/mp4")],
     ["a recording's file", fileOf("a.mp3", "audio/mpeg")],
@@ -119,8 +118,6 @@ describe("what a kind holds", () => {
     ["a list with an address", { ...note, kind: "list", list: NEW_LIST, url: URL }],
     ["a folder with an address", { ...note, kind: "folder", url: URL }],
     ["a folder with a file", { ...pdf, kind: "folder" }],
-    ["an edited copy of an image", { ...fileOf("a.png", "image/png"), editedSha: SHA }],
-    ["an edited copy of no file", { ...link, editedSha: SHA, kind: "pdf" }],
   ] satisfies [string, LibraryItemFields][]) {
     it(`refuses ${name}`, () => {
       assert.strictEqual(kindHolds(fields), false);

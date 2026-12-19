@@ -1,4 +1,3 @@
-import { shownFileSha } from "@repo/contract/library/library-item";
 import type { BodyBlock } from "@repo/contract/library/derive-item";
 import type { LibraryBlock } from "@repo/contract/library/library-nodes";
 import { db } from "@repo/db/drizzle-client";
@@ -50,7 +49,7 @@ const fileWaits = (whole: Whole | null, job: FileText): whole is Whole =>
   whole !== null &&
   whole.item.fields.deletedAt === null &&
   isTextFileKind(whole.item.fields.kind) &&
-  shownFileSha(whole.item.fields) === job.sha &&
+  whole.item.fields.originalSha === job.sha &&
   (job.again || !whole.blocks.some(({ section }) => section === "article"));
 
 const videoWaits = (whole: Whole | null, job: VideoText): whole is Whole =>

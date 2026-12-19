@@ -1,5 +1,4 @@
 import type { LibraryItemFields } from "@repo/contract/library/library-item";
-import { shownFileSha } from "@repo/contract/library/library-item";
 import { LinkExternal01 as ExternalLinkIcon } from "@untitledui/icons";
 
 import { fileUrl } from "../cloud/library-files.ts";
@@ -18,16 +17,8 @@ export const FilePane = ({ fields, title }: { fields: LibraryItemFields; title: 
     </div>
   );
 
-export const FileStage = ({
-  fields,
-  itemId,
-  title,
-}: {
-  fields: LibraryItemFields;
-  itemId: string;
-  title: string;
-}) => {
-  const sha = shownFileSha(fields);
+export const FileStage = ({ fields, title }: { fields: LibraryItemFields; title: string }) => {
+  const sha = fields.originalSha;
 
   if (sha === null) {
     return null;
@@ -49,7 +40,7 @@ export const FileStage = ({
     }
 
     case "pdf": {
-      return <PdfStage key={sha} fields={fields} itemId={itemId} sha={sha} title={title} />;
+      return <PdfStage key={sha} name={fields.originalName} sha={sha} title={title} />;
     }
 
     case "video": {

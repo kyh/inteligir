@@ -15,7 +15,6 @@ import {
   relativePath,
 } from "@repo/contract/knowledge/folder-path";
 import type { BodyBlock } from "@repo/contract/library/derive-item";
-import { shownFileSha } from "@repo/contract/library/library-item";
 import type { LibraryItemFields } from "@repo/contract/library/library-item";
 import { collectFileShas } from "@repo/contract/library/library-nodes";
 import type { LibrarySection } from "@repo/contract/library/library-nodes";
@@ -57,11 +56,11 @@ export const heldShas = ({
   fields,
 }: {
   readonly blocks: readonly BodyBlock[];
-  readonly fields: Pick<LibraryItemFields, "coverSha" | "editedSha" | "originalSha">;
+  readonly fields: Pick<LibraryItemFields, "coverSha" | "originalSha">;
 }) => {
   const shas = new Set<string>();
 
-  for (const sha of [fields.coverSha, shownFileSha(fields)]) {
+  for (const sha of [fields.coverSha, fields.originalSha]) {
     if (sha !== null) {
       shas.add(sha);
     }
@@ -146,8 +145,7 @@ const writeBody = (item: ExportItem, path: string, ports: ExportPorts) => {
   };
 
   const held: TElement[] = [];
-  const { coverSha } = fields;
-  const originalSha = shownFileSha(fields);
+  const { coverSha, originalSha } = fields;
 
   if (coverSha !== null && (coverSha !== originalSha || fields.kind !== "image")) {
     const cover = `${COVERS_DIR}/${fileName(coverSha, ports.typeOf(coverSha))}`;

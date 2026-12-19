@@ -1,5 +1,4 @@
 import { youTubeVideoId } from "@repo/contract/items/item-url";
-import { shownFileSha } from "@repo/contract/library/library-item";
 import type { LibraryItemFields } from "@repo/contract/library/library-item";
 import { z } from "zod";
 
@@ -26,10 +25,7 @@ export type FileText = z.infer<typeof fileTextSchema>;
 
 export type VideoText = z.infer<typeof videoTextSchema>;
 
-type Read = Pick<
-  LibraryItemFields,
-  "deletedAt" | "editedSha" | "kind" | "originalSha" | "reading" | "url"
->;
+type Read = Pick<LibraryItemFields, "deletedAt" | "kind" | "originalSha" | "reading" | "url">;
 
 interface Landed {
   readonly id: string;
@@ -80,7 +76,7 @@ const askOf = (payload: FileTextJob) => ({
 
 /** The read a landing owes: a file's words once its item holds a new file, a video's once it is read. */
 export const fileTextAsksOf = (landed: Landed) => {
-  const sha = shownFileSha(landed.fields);
+  const sha = landed.fields.originalSha;
   const video = asksVideo(landed);
 
   if (asksText(landed) && sha !== null) {

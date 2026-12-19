@@ -169,16 +169,11 @@ links; `shell/desktop-bridge.ts` the Mac app's update.
   of the rail's scope; an item opens full size in its place, a file in its viewer and a note in the
   editor over its saved body, since a list beside an open item reads saved pages as text files.
   `apps/web/src/library/item/item-view.tsx`.
-- **A PDF is drawn by react-pdf, and its text is edited on the page and saved as a new file the
-  tab builds.** Pages draw only as they near the view, under pdf.js's own text layer, and Edit text
-  lays a button over each line; Save strips the old glyphs from the content stream and draws the
-  new words with pdf-lib, in the installed font Local Font Access matches or the closest standard
-  14, uploads the file and lands `items.saveEdited`, since the browser's own viewer edits nothing
-  and the cloud holds no fonts. The content-stream walk and a font collection's split are ours,
-  since no library exposes either. react-pdf runs with `suspense={false}`, since a suspended first
-  mount drops the worker and file it was handed and loads again forever; a worker per document,
-  since pdf.js breaks a shared port once a document is put away; core-js fills in what pdf.js's
-  build calls before every browser has it. `apps/web/src/library/item/pdf/pdf-viewer.tsx`.
+- **A PDF is drawn by react-pdf and only read.** Pages draw only as they near the view, under
+  pdf.js's own text layer, so words select and copy. react-pdf runs with `suspense={false}`, since
+  a suspended first mount drops the worker and file it was handed and loads again forever; a worker
+  per document, since pdf.js breaks a shared port once a document is put away; core-js fills in
+  what pdf.js's build calls before every browser has it. `apps/web/src/library/item/pdf/pdf-viewer.tsx`.
 - **A scope's listing stands as one value, `listingStanding`.** A read's standing whose answer
   names whose rows it holds: the scope's own, or those of the listing the tab left, of the same
   scope under another kind or order or of another scope, lent so a scope on its way draws no

@@ -88,7 +88,7 @@ random bytes and fresh ids are injected.
   the library".
   `packages/contract/src/library/agent-tools.ts`.
 - **Every action a screen takes on the library is a tool too, save what needs bytes or a device
-  (a file's upload, imports, a PDF's edit, a device's preferences), the account's security (devices,
+  (a file's upload, imports, a device's preferences), the account's security (devices,
   assistants, deletion), a sweep, and the agent's own threads** (owner decision, Dec 2
   2026). The agent does what the app does; a tool that signs out a device or spends a key would hand
   that to any page the agent reads. `packages/service/src/library/library-tools.ts`.

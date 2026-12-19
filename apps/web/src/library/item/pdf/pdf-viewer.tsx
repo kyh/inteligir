@@ -8,7 +8,6 @@ import { useEffect, useMemo, useState } from "react";
 import { Document, pdfjs } from "react-pdf";
 
 import { PdfPage } from "./pdf-page.tsx";
-import type { LineEdit } from "./pdf-page.tsx";
 
 export type PdfShown = "failed" | "open";
 
@@ -20,16 +19,10 @@ const readerOf = () => {
 
 export const PdfViewer = ({
   bytes,
-  editing,
-  edits,
-  onEdit,
   onShown,
   width,
 }: {
   bytes: Uint8Array;
-  editing: boolean;
-  edits: ReadonlyMap<string, LineEdit>;
-  onEdit: (key: string, edit: LineEdit | null) => void;
   onShown: (shown: PdfShown) => void;
   width: number;
 }) => {
@@ -67,14 +60,7 @@ export const PdfViewer = ({
     >
       {width > 0
         ? Array.from({ length: pages }, (_, index) => (
-            <PdfPage
-              key={index}
-              editing={editing}
-              edits={edits}
-              index={index}
-              width={width}
-              onEdit={onEdit}
-            />
+            <PdfPage key={index} index={index} width={width} />
           ))
         : null}
     </Document>

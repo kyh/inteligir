@@ -75,7 +75,6 @@ interface KindHeld {
   readonly kind: ItemKind;
   readonly url: string | null;
   readonly originalSha: string | null;
-  readonly editedSha: string | null;
   readonly list: object | null;
 }
 
@@ -86,8 +85,7 @@ export const kindHolds = (fields: KindHeld) => {
 
   return (KIND_PARTS.every((part) => !held[part] || holds[part] !== "never") &&
     (proofs.length === 0 || proofs.some((part) => held[part])) &&
-    (fields.list !== null) === (fields.kind === "list") &&
-    (fields.editedSha === null || (fields.kind === "pdf" && held.file))) satisfies boolean;
+    (fields.list !== null) === (fields.kind === "list")) satisfies boolean;
 };
 
 export const fileKindOfMime = (mime: string) => {

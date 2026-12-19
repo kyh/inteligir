@@ -671,10 +671,6 @@ const itemsContract = {
       }),
     )
     .output(landed),
-
-  saveEdited: fileChange
-    .input(z.strictObject({ id: idSchema, opId, sha: FIELDS.editedSha }))
-    .output(landed),
 };
 
 const listingContract = {

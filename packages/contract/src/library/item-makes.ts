@@ -15,7 +15,6 @@ export const blankItemFields = (savedAt: number) =>
     coverSha: null,
     deletedAt: null,
     description: null,
-    editedSha: null,
     inbox: { state: "done" },
     parentId: null,
     kind: "note",

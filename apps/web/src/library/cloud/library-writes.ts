@@ -17,8 +17,6 @@ import { toast } from "@repo/ui/lib/toast";
 import { mutationOptions, notifyManager } from "@tanstack/react-query";
 import type { InfiniteData, MutationFunctionContext, QueryClient } from "@tanstack/react-query";
 
-import { UnwritableTextError } from "../item/pdf/text-edits.ts";
-import type { TextEdit } from "../item/pdf/text-edits.ts";
 import type { ListedItem } from "@repo/client/library-queries";
 import { newId } from "./new-id.ts";
 import { uploadFile } from "./library-files.ts";
@@ -273,12 +271,6 @@ export interface SaveInto {
   readonly tags: readonly string[];
 }
 
-interface EditedPdf {
-  readonly bytes: Uint8Array;
-  readonly edits: readonly TextEdit[];
-  readonly id: string;
-}
-
 const selected = (input: { ids: readonly string[] }) => input.ids;
 
 const EMPTY_NOTE: NoteMade = { blocks: [], title: "" };
@@ -460,32 +452,6 @@ export const libraryWrites = ({
       orpc.library.views.remove.mutationOptions({
         onError: showRefusal("The view couldn't be deleted."),
         ...viewed,
-      }),
-    saveEditedPdf: () =>
-      mutationOptions({
-        mutationFn: async ({ bytes, edits, id }: EditedPdf) => {
-          const [{ savedVersion }, { tabFonts }] = await Promise.all([
-            import("../item/pdf/pdf-save.ts"),
-            import("../item/pdf/system-fonts.ts"),
-          ]);
-
-          const saved = await savedVersion(bytes, edits, { fontFor: tabFonts.choose, strip: true });
-          const sha = await uploadFile(cloud, Uint8Array.from(saved), "application/pdf");
-          await client.library.items.saveEdited({ id, opId: newId(), sha });
-        },
-        onError: (cause) => {
-          toast.error(
-            cause instanceof UnwritableTextError
-              ? `${cause.message} Try other letters, or leave that line as it was.`
-              : refusalText(cause, "The edited PDF couldn't be saved."),
-          );
-        },
-        ...unqueued,
-      }),
-    revertPdf: () =>
-      orpc.library.items.saveEdited.mutationOptions({
-        onError: showRefusal("The PDF couldn't go back to its original."),
-        ...unqueued,
       }),
   };
 };
