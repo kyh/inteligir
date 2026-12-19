@@ -38,6 +38,9 @@ folder by its id or by its path (`Reading/Essays`), making the folders a new pat
 a folder filed under itself, and anything filed under a file that is not a folder. Deleting a
 folder deletes the folders under it, and what they held shows in no folder until they come back.
 
+A folder can have a note of its own, shown with it as its folder note: `read_file` and `edit_file`
+work on a folder by its id, as on any note.
+
 A file can own attachments, such as a saved page's copy: `read_file` answers them under
 `attachments`, and you read one with `read_file` by its id. They sit in no folder, never list on
 their own, and delete and restore with their owner.

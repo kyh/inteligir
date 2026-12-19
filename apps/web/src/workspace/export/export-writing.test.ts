@@ -178,13 +178,18 @@ describe(exportWorkspace.name, () => {
     });
   });
 
-  it("writes a file's attachments in a folder named after it, beside it", async () => {
+  it("writes a file's attachments in a folder named after it, and a folder's note inside it", async () => {
     const trip = "0195f3a0-5c1e-7000-8000-000000000011";
     const day = "0195f3a0-5c1e-7000-8000-000000000012";
 
     const held = [
       file(trip, { parentId: PROJECTS, title: "Trip" }),
       file(day, { ownerId: trip, title: "Day one" }),
+      file(
+        PROJECTS,
+        { kind: "folder", title: "Projects" },
+        note([paragraph("f1", "What's here.")]),
+      ),
     ];
 
     const cell: ExportCell = {
@@ -197,7 +202,7 @@ describe(exportWorkspace.name, () => {
         await Promise.resolve({
           cursor: null,
           files: held.flatMap(({ fields, id }) =>
-            fields.ownerId === null ? [{ fields, id }] : [],
+            fields.ownerId === null && fields.kind !== "folder" ? [{ fields, id }] : [],
           ),
         }),
     };
@@ -212,6 +217,7 @@ describe(exportWorkspace.name, () => {
     const entries = await entriesOf(done.zip);
 
     assert.deepStrictEqual([...entries.keys()].toSorted(), [
+      "Projects/Projects.md",
       "Projects/Trip.md",
       "Projects/Trip/Day one.md",
     ]);

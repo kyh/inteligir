@@ -173,6 +173,14 @@ const ContainerRow = ({
             <>
               <DropdownMenuItem
                 onClick={() => {
+                  commands.openFile(node.id);
+                }}
+              >
+                Open folder note
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                onClick={() => {
                   commands.newNoteIn(node.id);
                 }}
               >

@@ -355,6 +355,16 @@ const WorkspaceScreen = () => {
             </Stack.Toolbar.MenuAction>
           </Stack.Toolbar.Menu>
           <Stack.Toolbar.MenuAction
+            hidden={scope.kind !== "parent"}
+            onPress={() => {
+              if (scope.kind === "parent") {
+                openFile(scope.parentId);
+              }
+            }}
+          >
+            Folder note
+          </Stack.Toolbar.MenuAction>
+          <Stack.Toolbar.MenuAction
             hidden={scope.kind === "deleted"}
             disabled={adds}
             onPress={() => {

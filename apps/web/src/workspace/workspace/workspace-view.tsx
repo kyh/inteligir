@@ -414,6 +414,16 @@ export const WorkspaceView = ({
               Save view…
             </Button>
           ) : null}
+          {scope.kind === "parent" ? (
+            <Button
+              variant="ghost"
+              onClick={() => {
+                commands.openFile(scope.parentId);
+              }}
+            >
+              Folder note
+            </Button>
+          ) : null}
           {scope.kind === "deleted" ? null : <FilterMenu filter={filter} />}
           <SortMenu sort={sort} onSortChange={onSortChange} />
           {scope.kind === "deleted" ? (

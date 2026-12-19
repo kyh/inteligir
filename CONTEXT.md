@@ -165,6 +165,10 @@ exports with its owner, into a folder named after it (`Trip plan/`). One
 level deep: no folder owns one and no attachment owns another
 (`attachmentRefusal`, `@repo/contract/workspace/cell-rules`).
 
+**folder note** — a folder's own body: a folder is a file, so it holds blocks
+like a note, opened from the folder's menu or its header. Export writes it
+inside the folder under the folder's name (`Trips/Trips.md`).
+
 **file** — one card the workspace lists, whatever its kind: a row of fields in
 the cell and a body of Plate **blocks** (`@repo/contract/workspace/workspace-item`). A link, a video, an image,
 a PDF and a note the person wrote are each one, and "file" is the only word for

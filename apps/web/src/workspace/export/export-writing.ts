@@ -183,6 +183,16 @@ const writeZip = async (
   };
 
   await inOrderAhead([...titles.keys()], ITEMS_AHEAD, cell.file, writeFile);
+
+  // A folder's own note lands inside it under its name, Trips/Trips.md, as vault folder notes do.
+  for (const folder of folders) {
+    const held = await cell.file(folder.id);
+
+    if (held !== null && held.fields.deletedAt === null && held.blocks.length > 0) {
+      await writeOne(held, [...folderNames(folder.parentId), folder.title]);
+    }
+  }
+
   counts.filesMissing = missing.size;
   await zip.close();
 };
