@@ -151,6 +151,7 @@
     "./nodes/breadcrumb-node": "./src/nodes/breadcrumb-node.tsx",
     "./nodes/hr-node": "./src/nodes/hr-node.tsx",
     "./nodes/toc-block-node": "./src/nodes/toc-block-node.tsx",
+    "./nodes/view-block-node": "./src/nodes/view-block-node.tsx",
     "./nodes/html-node": "./src/nodes/html-node.tsx",
     "./nodes/image-node": "./src/nodes/image-node.tsx",
     "./nodes/workspace-file": "./src/nodes/workspace-file.ts",
@@ -180,6 +181,9 @@
     "./test-support/markdown-meaning.test-utils": "./src/test-support/markdown-meaning.test-utils.ts",
     "./test-support/memory-notes.test-utils": "./src/test-support/memory-notes.test-utils.ts",
     "./toc": "./src/toc.tsx",
+    "./view-embed": "./src/view-embed.tsx",
+    "./view-picker-dialog": "./src/view-picker-dialog.tsx",
+    "./view-prompt": "./src/view-prompt.ts",
     "./toc-outline": "./src/toc-outline.ts",
     "./touch-toolbar": "./src/touch-toolbar.tsx"
   },

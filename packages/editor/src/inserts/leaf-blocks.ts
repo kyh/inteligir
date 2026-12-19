@@ -1,10 +1,14 @@
 import { KEYS } from "platejs";
 import type { PlateEditor } from "platejs/react";
 
-import { BREADCRUMB_BLOCK_KEY, TOC_BLOCK_KEY } from "@repo/editor/headless/dialect-node-keys";
+import {
+  BREADCRUMB_BLOCK_KEY,
+  TOC_BLOCK_KEY,
+  VIEW_BLOCK_KEY,
+} from "@repo/editor/headless/dialect-node-keys";
 
-const insertLeafBlock = (editor: PlateEditor, type: string) => {
-  editor.tf.insertNodes({ children: [{ text: "" }], type }, { select: true });
+const insertLeafBlock = (editor: PlateEditor, type: string, props: Record<string, string> = {}) => {
+  editor.tf.insertNodes({ ...props, children: [{ text: "" }], type }, { select: true });
   editor.tf.insertNodes({ children: [{ text: "" }], type: editor.getType(KEYS.p) });
 };
 
@@ -22,4 +26,8 @@ export const insertFileLink = (editor: PlateEditor) => {
     { children: [{ text: "" }], trigger: "[", type: editor.getType(KEYS.mentionInput) },
     { select: true },
   );
+};
+
+export const insertViewBlock = (editor: PlateEditor, viewId: string) => {
+  insertLeafBlock(editor, VIEW_BLOCK_KEY, { viewId });
 };

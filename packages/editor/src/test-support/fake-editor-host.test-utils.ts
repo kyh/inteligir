@@ -67,6 +67,7 @@ export const installFakeEditorHost = (options: FakeEditorHostOptions = {}) => {
 
   const io: EditorHostIo = {
     fileMaxBytes: options.fileMaxBytes ?? FILE_MAX_BYTES,
+    views: null,
     keepBlob: async (bytes, mime) => {
       calls.push({ action: "keepBlob", args: [bytes, mime] });
 

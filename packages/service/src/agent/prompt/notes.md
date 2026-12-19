@@ -206,7 +206,9 @@ column; never invent one.
 ### Contents and Breadcrumb
 
 A line of its own `::toc` draws the note's headings as links; `::breadcrumb` draws the folders the
-note sits in. Neither takes a label or attributes.
+note sits in. Neither takes a label or attributes. `::view{id="…"}` shows one of the workspace's
+views (a folder's view or a smart folder) by the id `list_folders` gives it; never
+invent an id.
 
 ### How Colon Blocks Close
 

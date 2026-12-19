@@ -1,6 +1,10 @@
 import { createSlatePlugin } from "platejs";
 
-import { BREADCRUMB_BLOCK_KEY, TOC_BLOCK_KEY } from "@repo/editor/headless/dialect-node-keys";
+import {
+  BREADCRUMB_BLOCK_KEY,
+  TOC_BLOCK_KEY,
+  VIEW_BLOCK_KEY,
+} from "@repo/editor/headless/dialect-node-keys";
 
 export const tocBasePlugin = createSlatePlugin({
   key: TOC_BLOCK_KEY,
@@ -12,4 +16,9 @@ export const breadcrumbBasePlugin = createSlatePlugin({
   node: { isElement: true, isVoid: true },
 });
 
-export const LeafBlocksBaseKit = [tocBasePlugin, breadcrumbBasePlugin];
+export const viewBlockBasePlugin = createSlatePlugin({
+  key: VIEW_BLOCK_KEY,
+  node: { isElement: true, isVoid: true },
+});
+
+export const LeafBlocksBaseKit = [tocBasePlugin, breadcrumbBasePlugin, viewBlockBasePlugin];

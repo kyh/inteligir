@@ -62,7 +62,22 @@ export const setWorkspaceTitles = (
   );
 };
 
+/** A saved view a note can show, as its picker lists it. */
+export interface ViewChoice {
+  readonly id: string;
+  readonly name: string;
+  /** Where it looks: its folder's name, or that it's a smart folder. */
+  readonly place: string;
+}
+
+export interface ViewEmbeds {
+  /** The views a note can link, for its picker. The view itself draws by `ViewEmbedProvider`. */
+  readonly choices: () => Promise<readonly ViewChoice[]>;
+}
+
 export interface EditorHostIo {
+  /** Null where this app draws no views inside a note. */
+  readonly views: ViewEmbeds | null;
   readonly openFile: (fileId: string) => void;
   readonly readFileBlocks: (fileId: string) => Promise<readonly WorkspaceBlock[] | null>;
   readonly fileSrc: (sha: string) => Promise<string>;

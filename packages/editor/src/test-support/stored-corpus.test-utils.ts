@@ -47,6 +47,12 @@ const UNSPELLED: TElement[] = [
   },
   { children: [{ text: "" }], indent: 1, type: "toc_block" },
   { children: [{ text: "" }], indent: 1, type: "breadcrumb_block" },
+  {
+    children: [{ text: "" }],
+    indent: 1,
+    type: "view_block",
+    viewId: "01a28e92-7255-765c-9cc4-47ed08b709bd",
+  },
   { children: [{ text: "four" }], type: "h4" },
   { children: [{ text: "five" }], type: "h5" },
   { children: [{ text: "six" }], type: "h6" },

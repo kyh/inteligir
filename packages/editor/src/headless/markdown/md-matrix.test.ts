@@ -173,6 +173,10 @@ const VALUE_ROWS: ValueRow[] = [
   { node: "canvas_block", value: [voidEl("canvas_block", { value: "a b\nc d" })] },
   { node: "toc_block", value: [voidEl("toc_block", {}), p(t("after"))] },
   { node: "breadcrumb_block", value: [voidEl("breadcrumb_block", {})] },
+  {
+    node: "view_block",
+    value: [voidEl("view_block", { viewId: "01a28e92-7255-765c-9cc4-47ed08b709bd" })],
+  },
   { node: "text that reads like a leaf block", value: [p(t("::toc"))] },
   {
     node: "html_block",
@@ -440,6 +444,7 @@ const VALUE_ROWS: ValueRow[] = [
       { ...voidEl("html_block", { value: "<b>x</b>" }), indent: 2 },
       { ...voidEl("toc_block", {}), indent: 2 },
       { ...voidEl("breadcrumb_block", {}), indent: 2 },
+      { ...voidEl("view_block", { viewId: "01a28e92-7255-765c-9cc4-47ed08b709bd" }), indent: 2 },
       el("column_group", [el("column", [p(t("c1"))]), el("column", [p(t("c2"))])], { indent: 2 }),
       el("tab_group", [el("tab_panel", [p(t("tp"))], { label: "L" })], { indent: 2 }),
       el("h2", [t("nested heading")], { indent: 2 }),
@@ -648,6 +653,8 @@ const MARKDOWN_ROWS: MarkdownRow[] = [
   },
   { expected: [p(t("::nothing"))], md: "::nothing", node: "leaf no block is" },
   { expected: [p(t('::toc{x="1"}'))], md: '::toc{x="1"}', node: "leaf block with attributes" },
+  { expected: [p(t('::view{id="x"}'))], md: '::view{id="x"}', node: "view naming no view" },
+  { expected: [p(t("::view"))], md: "::view", node: "view naming nothing" },
 ];
 
 const unstorable = (value: readonly TElement[]) =>

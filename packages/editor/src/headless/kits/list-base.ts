@@ -11,6 +11,7 @@ import {
   HTML_BLOCK_KEY,
   TAB_GROUP_KEY,
   TOC_BLOCK_KEY,
+  VIEW_BLOCK_KEY,
 } from "@repo/editor/headless/dialect-node-keys";
 
 export const LISTABLE = [...KEYS.heading, KEYS.p, KEYS.blockquote, KEYS.codeBlock, KEYS.toggle];
@@ -31,6 +32,7 @@ export const INDENTABLE = [
   HTML_BLOCK_KEY,
   TOC_BLOCK_KEY,
   BREADCRUMB_BLOCK_KEY,
+  VIEW_BLOCK_KEY,
 ];
 
 export const INDENT_OPTIONS = { indentMax: LIST_MAX_INDENT, offset: 24 };

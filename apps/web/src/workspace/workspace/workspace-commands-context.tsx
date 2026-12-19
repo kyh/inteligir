@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { findFiles } from "@repo/client/find-files";
+import { ViewEmbedProvider } from "@repo/editor/view-embed";
 import { ViewHostProvider } from "@repo/views/view-host";
 import type { ViewHost } from "@repo/views/view-host";
 import { createContext, useContext } from "react";
@@ -12,6 +13,9 @@ import type { WorkspaceCommands } from "./workspace-commands.ts";
 import { useWorkspaceVerbs } from "./workspace-verbs.ts";
 import { fileUrl } from "../cloud/workspace-files.ts";
 import { coverOf } from "./file-labels.ts";
+import { ViewEmbed } from "../views/view-embed.tsx";
+
+const drawView = (viewId: string) => <ViewEmbed viewId={viewId} />;
 
 const WorkspaceCommandsContext = createContext<WorkspaceCommands | null>(null);
 
@@ -49,7 +53,9 @@ export const WorkspaceCommandsProvider = ({ children }: { children: ReactNode })
 
   return (
     <WorkspaceCommandsContext value={commands}>
-      <ViewHostProvider host={host}>{children}</ViewHostProvider>
+      <ViewHostProvider host={host}>
+        <ViewEmbedProvider draw={drawView}>{children}</ViewEmbedProvider>
+      </ViewHostProvider>
     </WorkspaceCommandsContext>
   );
 };

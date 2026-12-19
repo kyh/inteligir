@@ -16,6 +16,9 @@ import { CursorOverlay } from "@repo/editor/cursor-overlay";
 import type { EditorProfile } from "@repo/editor/editor-profile";
 import { EmbedPromptPlugin } from "@repo/editor/embed-prompt";
 import { EmbedPrompt } from "@repo/editor/embed-url-dialog";
+import { ViewPromptPlugin } from "@repo/editor/view-prompt";
+import { ViewPrompt } from "@repo/editor/view-picker-dialog";
+import { ViewBlockElement } from "@repo/editor/nodes/view-block-node";
 import { FindBar, FindMatchLeaf } from "@repo/editor/find-bar";
 import { FindBarPlugin, FindMatchPlugin } from "@repo/editor/find-bar-kit";
 import { FormulaInputElement } from "@repo/editor/formulas/formula-autocomplete";
@@ -33,7 +36,11 @@ import {
   htmlBasePlugin,
 } from "@repo/editor/headless/kits/rich-blocks-base";
 import { tabGroupBasePlugin, tabPanelBasePlugin } from "@repo/editor/headless/kits/tabs-base";
-import { breadcrumbBasePlugin, tocBasePlugin } from "@repo/editor/headless/kits/leaf-blocks-base";
+import {
+  breadcrumbBasePlugin,
+  tocBasePlugin,
+  viewBlockBasePlugin,
+} from "@repo/editor/headless/kits/leaf-blocks-base";
 import { classNameElement, semanticLeaf } from "@repo/editor/kits/kit-utils";
 import { MentionInputElement } from "@repo/editor/mention/mention-input";
 import { HEADING_ELEMENTS, ParagraphElement } from "@repo/editor/nodes/basic-block-nodes";
@@ -106,6 +113,7 @@ const COMPONENTS: NodeComponents = {
   [htmlBasePlugin.key]: HtmlElement,
   [tocBasePlugin.key]: TocBlockElement,
   [breadcrumbBasePlugin.key]: BreadcrumbElement,
+  [viewBlockBasePlugin.key]: ViewBlockElement,
   [tabGroupBasePlugin.key]: TabGroupElement,
   [tabPanelBasePlugin.key]: TabPanelElement,
   [formulaInputBasePlugin.key]: FormulaInputElement,
@@ -130,6 +138,7 @@ const RENDERS = {
   [CursorOverlayPlugin.key]: { render: { afterEditable: () => <CursorOverlay /> } },
   [FindBarPlugin.key]: { render: { afterEditable: () => <FindBar /> } },
   [EmbedPromptPlugin.key]: { render: { afterEditable: EmbedPrompt } },
+  [ViewPromptPlugin.key]: { render: { afterEditable: ViewPrompt } },
 } satisfies Record<string, Partial<EditorPlatePlugin>>;
 
 const VIEW_PLUGINS = {

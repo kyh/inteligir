@@ -4,6 +4,7 @@ import { BLOB_MAX_BYTES } from "@repo/contract/workspace/workspace-blobs";
 import type { NoteSynced } from "@repo/contract/workspace/held-note";
 import { keptOnDevice } from "@repo/editor/file/kept-docs";
 import { installEditorHost, setWorkspaceTitles } from "@repo/editor/host-io";
+import type { ViewEmbeds } from "@repo/editor/host-io";
 import type { OpenNote } from "@repo/editor/file/file-editor";
 import type { WorkspaceActions } from "./workspace-actions.ts";
 
@@ -55,7 +56,7 @@ const oneReadAtATime = (read: () => Promise<void>) =>
 // oxlint-disable-next-line no-empty-function -- the touch profile draws no Ask agent
 const nothingToDo = () => {};
 
-export const installPageHost = (first: PageProps) => {
+export const installPageHost = (first: PageProps, views: ViewEmbeds | null = null) => {
   let props = first;
   let followed = false;
   let note: OpenNote | null = null;
@@ -169,6 +170,7 @@ export const installPageHost = (first: PageProps) => {
       },
       readBlob: null,
       readFileBlocks: async (fileId) => await props.readFile(fileId),
+      views,
     },
   });
 

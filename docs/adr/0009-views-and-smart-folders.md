@@ -26,6 +26,11 @@ table, board and calendar views like any workspace.
   Dragging a card sets that property; the card carries the property's own editor too, so the
   keyboard can do the same.
 - A filter rule with no value yet keeps every file, so a half-written rule never empties a view.
+- **A note can show a view** as a linked-view block, `::view{id="…"}`. It draws with the same view
+  code and the same actions as the view's own page, so edits in it change the files. The editor
+  knows only the view's id: the app hands it a way to draw a view (`ViewEmbedProvider`) and the
+  list a picker offers. On the iPhone the note page says which views it shows and the app reads
+  them and hands their files back as props.
 
 ## Consequences
 

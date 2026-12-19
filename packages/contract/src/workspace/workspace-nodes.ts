@@ -305,6 +305,13 @@ const breadcrumbBlock = z.strictObject({
   type: z.literal("breadcrumb_block"),
 });
 
+const viewBlock = z.strictObject({
+  children: voidChildren,
+  indent: listIndent,
+  type: z.literal("view_block"),
+  viewId: z.uuid(),
+});
+
 const mention = z.strictObject({
   children: voidChildren,
   key: z.string().min(1),
@@ -353,6 +360,7 @@ const workspaceElementSchema = z.discriminatedUnion("type", [
   htmlBlock,
   tocBlock,
   breadcrumbBlock,
+  viewBlock,
   codeLine,
   tableRow,
   tableCell,
@@ -415,6 +423,7 @@ export const workspaceBlockSchema = z.discriminatedUnion("type", [
   htmlBlock.extend(topLevelId),
   tocBlock.extend(topLevelId),
   breadcrumbBlock.extend(topLevelId),
+  viewBlock.extend(topLevelId),
 ]);
 
 export type WorkspaceBlock = z.infer<typeof workspaceBlockSchema>;

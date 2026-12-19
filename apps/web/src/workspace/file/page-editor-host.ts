@@ -8,6 +8,7 @@ import { keptOnDevice } from "@repo/editor/file/kept-docs";
 import { MutationObserver, onlineManager, QueryObserver } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 
+import { scopeTitle } from "@repo/client/workspace-labels";
 import { newId } from "../cloud/new-id.ts";
 import { fileUrl, readBlob, uploadFile } from "../cloud/workspace-files.ts";
 import type { pageData } from "../cloud/page-data.ts";
@@ -75,6 +76,20 @@ export const installPageEditorHost = ({
       goes.openFile(fileId);
     },
     readBlob: async (sha) => await readBlob(cloud, sha),
+    views: {
+      choices: async () => {
+        const { containers, views } = await queryClient.query(queries.scopes());
+
+        return views.map((view) => ({
+          id: view.id,
+          name: view.name,
+          place:
+            view.source.kind === "folder"
+              ? scopeTitle({ kind: "parent", parentId: view.source.folderId }, containers, "")
+              : "Smart folder",
+        }));
+      },
+    },
     readFileBlocks: async (fileId) => {
       const file = await orNone(client.workspace.files.get({ id: fileId }));
 

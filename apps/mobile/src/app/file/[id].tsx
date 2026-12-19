@@ -20,6 +20,8 @@ import { useFile, useWorkspace, useMoveToDeleted } from "#/runtime/workspace-hoo
 import { FOCUS, firstParam, openAgent, openFile, openViewer } from "#/lib/routes.ts";
 import { screenStyle, useTheme } from "#/lib/theme.ts";
 import { online } from "#/ui/needs-connection.ts";
+import { useEmbeddedViews } from "#/views/use-embedded-views.ts";
+import { useViewActions } from "#/views/use-view-actions.ts";
 
 const RELEASE_DEPTH = 2;
 
@@ -61,6 +63,8 @@ const FileScreen = () => {
   const attachments = useQuery(reads.attachments(fileId)).data?.files ?? [];
 
   const moveToDeleted = useMoveToDeleted();
+  const { addView: _addView, openFile: _openView, ...viewActions } = useViewActions();
+  const embedded = useEmbeddedViews();
   const [showInfo, setShowInfo] = useState(false);
 
   const page = useNotePage(fileId, {
@@ -122,6 +126,8 @@ const FileScreen = () => {
   } else if (page.shown) {
     body = (
       <NotePage
+        {...viewActions}
+        {...embedded}
         {...page.props}
         dom={{
           allowFileAccessFromFileURLs: false,

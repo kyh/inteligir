@@ -42,7 +42,7 @@ import {
   textDirectiveSchema,
 } from "./directive-names.ts";
 import type { ContainerDirectiveName, TextDirectiveName } from "./directive-names.ts";
-import { LEAF_BLOCK_KEYS } from "@repo/editor/headless/leaf-blocks";
+import { LEAF_BLOCKS } from "@repo/editor/headless/leaf-blocks";
 import { isFlow, nestInLists } from "./mdast-lists.ts";
 import type { FlowContent } from "./mdast-lists.ts";
 
@@ -340,18 +340,27 @@ const readContainer = (
   }
 };
 
-const readLeafDirective = (node: LeafDirective) =>
-  ({
+const readLeafDirective = (node: LeafDirective) => {
+  const leaf = LEAF_BLOCKS[leafDirectiveSchema.parse(node.name)];
+
+  return {
+    ...leaf.read(node.attributes),
     children: [{ text: "" }],
-    type: LEAF_BLOCK_KEYS[leafDirectiveSchema.parse(node.name)],
-  }) satisfies TElement;
+    type: leaf.key,
+  } satisfies TElement;
+};
 
 const leafRules = Object.fromEntries(
-  Object.entries(LEAF_BLOCK_KEYS).map(([name, key]) => [
-    key,
+  Object.entries(LEAF_BLOCKS).map(([name, leaf]) => [
+    leaf.key,
     {
-      serialize: () =>
-        ({ attributes: {}, children: [], name, type: "leafDirective" }) satisfies LeafDirective,
+      serialize: (node: TElement) =>
+        ({
+          attributes: leaf.write(node),
+          children: [],
+          name,
+          type: "leafDirective",
+        }) satisfies LeafDirective,
     },
   ]),
 );

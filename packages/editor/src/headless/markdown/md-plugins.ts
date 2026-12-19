@@ -40,6 +40,7 @@ import {
   leafDirectiveSchema,
   textDirectiveSchema,
 } from "./directive-names.ts";
+import { LEAF_BLOCKS } from "@repo/editor/headless/leaf-blocks";
 import { nestInLists } from "./mdast-lists.ts";
 import { isMdastRoot } from "./mdast-nodes.ts";
 
@@ -123,11 +124,16 @@ const containerAsText = (node: ContainerDirective, source: string) => {
 
 type LeafDirective = Extract<RootContent, { type: "leafDirective" }>;
 
-// a leaf block this dialect knows carries no label and no attributes; anything else stays its text
-const readableLeaf = (node: LeafDirective) =>
-  leafDirectiveSchema.safeParse(node.name).success &&
-  node.children.length === 0 &&
-  Object.keys(node.attributes ?? {}).length === 0;
+// a leaf block this dialect knows carries no label and only its own attributes; else it's text
+const readableLeaf = (node: LeafDirective) => {
+  const name = leafDirectiveSchema.safeParse(node.name);
+
+  return (
+    name.success &&
+    node.children.length === 0 &&
+    LEAF_BLOCKS[name.data].read(node.attributes) !== null
+  );
+};
 
 const restoreUnknownDirectives = (tree: Root, source: string) => {
   visit(tree, (node, index, parent) => {

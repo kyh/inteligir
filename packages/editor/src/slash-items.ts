@@ -1,6 +1,7 @@
 import { insertTable } from "@platejs/table";
 import {
   AlignLeft as AlignLeftIcon,
+  LayoutGrid01 as LayoutGridIcon,
   Folder as FolderIcon,
   Link01 as LinkIcon,
   PenTool02 as PencilRulerIcon,
@@ -44,6 +45,7 @@ import {
 } from "@repo/editor/inserts/rich-blocks";
 import { insertTabGroup } from "@repo/editor/inserts/tab-group";
 import { EmbedPromptPlugin } from "@repo/editor/embed-prompt";
+import { ViewPromptPlugin } from "@repo/editor/view-prompt";
 import { insertHorizontalRule } from "@repo/editor/inserts/horizontal-rule";
 import { insertColumnGroup } from "@repo/editor/inserts/column-group";
 import { insertDate, insertMonthDate } from "@repo/editor/inserts/date";
@@ -202,6 +204,16 @@ export const GROUPS: { group: string; items: SlashItem[] }[] = [
           insertBreadcrumb(editor);
         },
         value: "breadcrumb",
+      },
+      {
+        description: "Show a folder's view or a smart folder, and edit it here.",
+        icon: LayoutGridIcon,
+        keywords: ["view", "linked", "database", "table", "board", "embed"],
+        label: "Linked view",
+        onSelect: (editor) => {
+          editor.setOption(ViewPromptPlugin, "open", true);
+        },
+        value: "view",
       },
       {
         description: "Peer views inspected one at a time.",
