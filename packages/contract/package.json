@@ -49,6 +49,8 @@
     "./workspace/properties": "./src/workspace/properties.ts",
     "./workspace/routines": "./src/workspace/routines.ts",
     "./workspace/views": "./src/workspace/views.ts",
+    "./workspace/computed": "./src/workspace/computed.ts",
+    "./workspace/formulas": "./src/workspace/formulas.ts",
     "./workspace/uuid-v7": "./src/workspace/uuid-v7.ts",
     "./needs-connection": "./src/needs-connection.ts",
     "./origin": "./src/cloud-origin.ts",
@@ -77,6 +79,7 @@
     "@orpc/contract": "catalog:",
     "fractional-indexing": "catalog:",
     "image-size": "catalog:",
+    "jsep": "^1.6.0",
     "zod": "catalog:"
   },
   "devDependencies": {

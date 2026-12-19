@@ -29,9 +29,11 @@ import {
   BarChart07 as ChartIcon,
   XClose as XIcon,
 } from "@untitledui/icons";
+import { useState } from "react";
 import type { ReactNode } from "react";
 
 import { AddProperty, TYPE_LABELS } from "./properties/add-property.tsx";
+import { ComputedEditor, withComputed, withoutComputed } from "./computed-editor.tsx";
 import { useViewHost } from "./view-host.tsx";
 import {
   OP_LABELS,
@@ -243,7 +245,7 @@ const ValueInput = ({
 
 const FilterMenu = ({ view, defs, change }: ViewControlProps) => {
   const { rules, match } = view.filter;
-  const fields = allFields(defs);
+  const fields = allFields(defs, view.computed);
 
   const setRules = (next: readonly Rule[]) => {
     change({ ...view, filter: { match, rules: [...next] } });
@@ -290,7 +292,7 @@ const FilterMenu = ({ view, defs, change }: ViewControlProps) => {
               value={rule.on}
               label="Field"
               onChange={(key) => {
-                const on = fieldFromKey(key, defs);
+                const on = fieldFromKey(key, defs, view.computed);
 
                 if (on !== null) {
                   setRule(at, ruleOn(on, defs));
@@ -356,7 +358,7 @@ const FilterMenu = ({ view, defs, change }: ViewControlProps) => {
 };
 
 const SortMenu = ({ view, defs, change }: ViewControlProps) => {
-  const fields = allFields(defs);
+  const fields = allFields(defs, view.computed);
 
   const setSorts = (sorts: View["sorts"]) => {
     change({ ...view, sorts });
@@ -386,7 +388,7 @@ const SortMenu = ({ view, defs, change }: ViewControlProps) => {
               value={sort.on}
               label="Sort by"
               onChange={(key) => {
-                const on = fieldFromKey(key, defs);
+                const on = fieldFromKey(key, defs, view.computed);
 
                 if (on !== null) {
                   setSorts(
@@ -455,12 +457,12 @@ const GroupMenu = ({ view, defs, change }: ViewControlProps) => (
     </PopoverTrigger>
     <PopoverContent align="end" className="w-72 gap-2 rounded-2xl p-3">
       <FieldSelect
-        fields={groupableFields(defs)}
+        fields={groupableFields(defs, view.computed)}
         value={view.groupBy}
         label="Group by"
         none="No grouping"
         onChange={(key) => {
-          change({ ...view, groupBy: fieldFromKey(key, defs) });
+          change({ ...view, groupBy: fieldFromKey(key, defs, view.computed) });
         }}
       />
     </PopoverContent>
@@ -516,6 +518,41 @@ const PropertyMenu = ({ def }: { def: PropertyDef }) => {
   );
 };
 
+const ComputedMenu = ({
+  view,
+  column,
+  change,
+  onEdit,
+}: {
+  view: View;
+  column: View["computed"][number];
+  change: (view: View) => void;
+  onEdit: () => void;
+}) => (
+  <DropdownMenu>
+    <DropdownMenuTrigger
+      render={<Button variant="ghost" size="icon" aria-label={`${column.name} settings`} />}
+    >
+      <DotsIcon />
+    </DropdownMenuTrigger>
+    <DropdownMenuContent align="end">
+      <DropdownMenuItem onClick={onEdit}>Edit…</DropdownMenuItem>
+      <DropdownMenuItem
+        onClick={() => {
+          change(withoutComputed(view, column));
+        }}
+      >
+        Delete column
+      </DropdownMenuItem>
+    </DropdownMenuContent>
+  </DropdownMenu>
+);
+
+interface Editing {
+  readonly kind: View["computed"][number]["kind"];
+  readonly was: View["computed"][number] | null;
+}
+
 const PropertiesMenu = ({
   view,
   defs,
@@ -523,6 +560,7 @@ const PropertiesMenu = ({
   shown,
 }: ViewControlProps & { shown: readonly ViewField[] }) => {
   const host = useViewHost();
+  const [editing, setEditing] = useState<Editing | null>(null);
   const isShown = (on: ViewField) => shown.some((each) => sameField(each, on));
 
   const toggle = (on: ViewField) => {
@@ -534,58 +572,124 @@ const PropertiesMenu = ({
 
   const builtIns = allFields([]).filter((on) => !("field" in on && on.field === "title"));
 
+  const row = (on: ViewField, trailing: ReactNode) => (
+    <div key={fieldKey(on)} className="flex h-8 items-center gap-2 px-1.5">
+      <Checkbox
+        checked={isShown(on)}
+        onCheckedChange={() => {
+          toggle(on);
+        }}
+        aria-label={`Show ${fieldLabel(on)}`}
+      />
+      <span className="min-w-0 flex-1 truncate text-body">{fieldLabel(on)}</span>
+      {trailing}
+    </div>
+  );
+
   return (
-    <Popover>
+    <Popover
+      onOpenChange={(open) => {
+        if (!open) {
+          setEditing(null);
+        }
+      }}
+    >
       <PopoverTrigger render={<Button variant="ghost" aria-label="Properties the view shows" />}>
         <PropertiesIcon />
         Properties
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 gap-1 rounded-2xl p-2">
-        {[...builtIns, ...defs.map((def) => ({ property: def.name }) satisfies ViewField)].map(
-          (on) => {
-            const def = "property" in on ? defNamed(defs, on.property) : null;
-
-            return (
-              <div key={fieldKey(on)} className="flex h-8 items-center gap-2 px-1.5">
-                <Checkbox
-                  checked={isShown(on)}
-                  onCheckedChange={() => {
-                    toggle(on);
-                  }}
-                  aria-label={`Show ${fieldLabel(on)}`}
-                />
-                <span className="min-w-0 flex-1 truncate text-body">{fieldLabel(on)}</span>
-                {def === null ? null : (
+        {editing === null ? (
+          <>
+            {builtIns.map((on) => row(on, null))}
+            {defs.map((def) =>
+              row(
+                { property: def.name },
+                <>
+                  <span className="text-caption text-muted-foreground">
+                    {TYPE_LABELS[def.type]}
+                  </span>
+                  <PropertyMenu def={def} />
+                </>,
+              ),
+            )}
+            {view.computed.map((column) =>
+              row(
+                { computed: column.name },
+                <>
+                  <span className="text-caption text-muted-foreground">
+                    {column.kind === "formula" ? "Formula" : "Rollup"}
+                  </span>
+                  <ComputedMenu
+                    view={view}
+                    column={column}
+                    change={change}
+                    onEdit={() => {
+                      setEditing({ kind: column.kind, was: column });
+                    }}
+                  />
+                </>,
+              ),
+            )}
+            <div className="flex flex-wrap gap-1 px-1.5 pt-1">
+              <AddProperty
+                defs={defs}
+                held={shown.flatMap((on) => ("property" in on ? [on.property] : []))}
+                trigger={
                   <>
-                    <span className="text-caption text-muted-foreground">
-                      {TYPE_LABELS[def.type]}
-                    </span>
-                    <PropertyMenu def={def} />
+                    <PlusIcon className="size-3.5" />
+                    New property
                   </>
-                )}
-              </div>
-            );
-          },
-        )}
-        <div className="px-1.5 pt-1">
-          <AddProperty
-            defs={defs}
-            held={shown.flatMap((on) => ("property" in on ? [on.property] : []))}
-            trigger={
-              <>
-                <PlusIcon className="size-3.5" />
-                New property
-              </>
-            }
-            onPick={(name, made) => {
-              if (made !== null) {
-                host.saveProperty({ name, property: made });
-              }
+                }
+                onPick={(name, made) => {
+                  if (made !== null) {
+                    host.saveProperty({ name, property: made });
+                  }
 
-              change({ ...view, columns: [...shown, { property: name }] });
+                  change({ ...view, columns: [...shown, { property: name }] });
+                }}
+              />
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setEditing({ kind: "formula", was: null });
+                }}
+              >
+                <PlusIcon className="size-3.5" />
+                Formula
+              </Button>
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setEditing({ kind: "rollup", was: null });
+                }}
+              >
+                <PlusIcon className="size-3.5" />
+                Rollup
+              </Button>
+            </div>
+          </>
+        ) : (
+          <ComputedEditor
+            view={view}
+            defs={defs}
+            kind={editing.kind}
+            was={editing.was}
+            onCancel={() => {
+              setEditing(null);
+            }}
+            onSave={(saved) => {
+              change(
+                withComputed(
+                  editing.was === null ? { ...view, columns: [...shown] } : view,
+                  saved,
+                  editing.was,
+                ),
+              );
+              setEditing(null);
             }}
           />
-        </div>
+        )}
       </PopoverContent>
     </Popover>
   );

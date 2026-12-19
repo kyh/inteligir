@@ -2,6 +2,8 @@ import { z } from "zod";
 
 import { FILE_FIELD_CAPS } from "../files/file-field-caps.ts";
 import type { JsonValue } from "./canonical-json.ts";
+import { ROLLUP_CALCS, computeRows } from "./computed.ts";
+import { FORMULA_MAX } from "./formulas.ts";
 import { defNamed } from "./properties.ts";
 import type { PropertyDef } from "./properties.ts";
 import { propertyKeySchema } from "./workspace-file.ts";
@@ -27,7 +29,27 @@ const BUILT_INS = ["title", "kind", "saved", "edited"] as const;
 const viewFieldSchema = z.union([
   z.strictObject({ property: propertyKeySchema }),
   z.strictObject({ field: z.enum(BUILT_INS) }),
+  // One of the view's own computed columns, by name.
+  z.strictObject({ computed: propertyKeySchema }),
 ]);
+
+const computedSchema = z.discriminatedUnion("kind", [
+  z.strictObject({
+    formula: z.string().max(FORMULA_MAX),
+    kind: z.literal("formula"),
+    name: propertyKeySchema,
+  }),
+  z.strictObject({
+    calc: z.enum(ROLLUP_CALCS),
+    kind: z.literal("rollup"),
+    name: propertyKeySchema,
+    // Null rolls up the related files' titles.
+    property: propertyKeySchema.nullable(),
+    relation: propertyKeySchema,
+  }),
+]);
+
+const COMPUTED_MAX = 50;
 
 export type ViewField = z.infer<typeof viewFieldSchema>;
 
@@ -96,6 +118,14 @@ export type ViewSource = z.infer<typeof viewSourceSchema>;
 
 export const viewSchema = z.strictObject({
   chart: chartSchema.nullable().default(null),
+  computed: z
+    .array(computedSchema)
+    .max(COMPUTED_MAX)
+    .refine(
+      (columns) => new Set(columns.map(({ name }) => name.toLowerCase())).size === columns.length,
+      { error: "names a computed column twice" },
+    )
+    .default([]),
   // Which properties show, in order; none means the layout's own choice.
   columns: z.array(viewFieldSchema).max(100).default([]),
   // The date property a calendar or timeline places files by.
@@ -148,6 +178,8 @@ export interface ViewRow {
   readonly savedAt: number;
   readonly updatedAt: number;
   readonly properties: Readonly<Record<string, JsonValue>>;
+  // The view's computed columns, filled in by runView before it filters.
+  readonly computed?: Readonly<Record<string, JsonValue>>;
 }
 
 const asNumber = (value: JsonValue | undefined) => z.number().safeParse(value).data ?? null;
@@ -212,9 +244,20 @@ const dayIn = (value: JsonValue) => {
   return date.success ? date.data.start.slice(0, 10) : null;
 };
 
+const computedOf = (row: ViewRow, name: string) => {
+  const held = row.computed ?? {};
+  const key = Object.keys(held).find((each) => each.toLowerCase() === name.toLowerCase());
+
+  return key === undefined ? null : (held[key] ?? null);
+};
+
 const valueAt = (row: ViewRow, on: ViewField) => {
   if ("property" in on) {
     return propertyOf(row, on.property);
+  }
+
+  if ("computed" in on) {
+    return computedOf(row, on.computed);
   }
 
   switch (on.field) {
@@ -342,10 +385,15 @@ const compareTexts = (op: RuleOp, held: readonly string[], wanted: string) => {
   }
 };
 
-const isDateField = (on: ViewField, defs: readonly PropertyDef[]) =>
-  "property" in on
-    ? defNamed(defs, on.property)?.type === "date"
+const isDateField = (on: ViewField, defs: readonly PropertyDef[], value: JsonValue) => {
+  if ("property" in on) {
+    return defNamed(defs, on.property)?.type === "date";
+  }
+
+  return "computed" in on
+    ? dateStart.safeParse(value).success
     : on.field === "saved" || on.field === "edited";
+};
 
 const matchesRule = (rule: Rule, row: ViewRow, defs: readonly PropertyDef[], today: string) => {
   const value = valueAt(row, rule.on);
@@ -363,7 +411,7 @@ const matchesRule = (rule: Rule, row: ViewRow, defs: readonly PropertyDef[], tod
     return true;
   }
 
-  if (isDateField(rule.on, defs)) {
+  if (isDateField(rule.on, defs, value)) {
     const held = dayIn(value);
     const wanted = ruleDay(rule.value, today);
 
@@ -470,7 +518,13 @@ export interface ViewGroup {
   readonly rows: readonly ViewRow[];
 }
 
-const nameOf = (on: ViewField) => ("property" in on ? on.property : on.field);
+const nameOf = (on: ViewField) => {
+  if ("property" in on) {
+    return on.property;
+  }
+
+  return "computed" in on ? on.computed : on.field;
+};
 
 const groupKeysOf = (row: ViewRow, on: ViewField) => {
   const value = valueAt(row, on);
@@ -532,13 +586,40 @@ const groupRows = (rows: readonly ViewRow[], on: ViewField, defs: readonly Prope
   ];
 };
 
-/** A view over rows: those its filter keeps, sorted, in its groups (one when nothing groups). */
-export const runView = (
+const withComputed = (
   view: View,
   rows: readonly ViewRow[],
   defs: readonly PropertyDef[],
-  today: string,
+  related: readonly ViewRow[],
+  now: number,
 ) => {
+  if (view.computed.length === 0) {
+    return rows;
+  }
+
+  const values = computeRows({
+    computed: view.computed,
+    defs,
+    now,
+    related: new Map([...related, ...rows].map((row) => [row.id, row])),
+    rows,
+  });
+
+  return rows.map((row) => ({ ...row, computed: values.get(row.id) ?? {} }) satisfies ViewRow);
+};
+
+/** A view over rows: those its filter keeps, sorted, in its groups (one when nothing groups). */
+export const runView = (
+  view: View,
+  shown: readonly ViewRow[],
+  defs: readonly PropertyDef[],
+  today: string,
+  // The files the rows' relations point at, for rollups and formulas, and the time formulas
+  // read as now.
+  { related = [], now = Date.now() }: { related?: readonly ViewRow[]; now?: number } = {},
+) => {
+  const rows = withComputed(view, shown, defs, related, now);
+
   const kept = sortRows(
     rows.filter((row) => matchesFilter(view, row, defs, today)),
     view.sorts,
@@ -582,6 +663,7 @@ export const blankView = (id: string, source: ViewSource) =>
   ({
     chart: null,
     columns: [],
+    computed: [],
     dateBy: null,
     filter: { match: "all", rules: [] },
     groupBy: null,

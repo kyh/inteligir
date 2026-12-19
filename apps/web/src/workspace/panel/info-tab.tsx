@@ -19,6 +19,7 @@ import { isUrlFile, readsFileText } from "../workspace/file-labels.ts";
 import { useWorkspaceCommands } from "../workspace/workspace-commands-context.tsx";
 import { folderPaths } from "@repo/client/folder-paths";
 import { PropertiesPanel } from "@repo/views/properties/properties-panel";
+import { RelatedTitlesProvider } from "@repo/views/properties/relation";
 
 const NO_FOLDER = "No folder";
 
@@ -125,6 +126,13 @@ export const InfoTab = ({ fileId }: { fileId: string }) => {
   const writeFields = useMutation(writes.writeFields());
   const saveProperty = useMutation(writes.saveProperty());
   const defs = useQuery(queries.properties()).data?.properties ?? [];
+
+  const targets = useQuery({
+    ...queries.titles(),
+    enabled: defs.some((def) => def.type === "relation"),
+  }).data?.targets;
+
+  const titles = new Map((targets ?? []).map((target) => [target.id, target.title] as const));
   const refresh = useMutation(writes.refresh());
   const { orpc } = usePageWorkspace().wire;
   const file = useQuery(queries.file(fileId));
@@ -189,17 +197,19 @@ export const InfoTab = ({ fileId }: { fileId: string }) => {
                 ))}
           </dl>
           {fields.deletedAt === null ? (
-            <PropertiesPanel
-              key={id}
-              properties={fields.properties}
-              defs={defs}
-              onWrite={(op) => {
-                writeFields.mutate({ fileId: id, opId: crypto.randomUUID(), ops: [op] });
-              }}
-              onMake={(property) => {
-                saveProperty.mutate({ name: property.name, opId: crypto.randomUUID(), property });
-              }}
-            />
+            <RelatedTitlesProvider titles={titles}>
+              <PropertiesPanel
+                key={id}
+                properties={fields.properties}
+                defs={defs}
+                onWrite={(op) => {
+                  writeFields.mutate({ fileId: id, opId: crypto.randomUUID(), ops: [op] });
+                }}
+                onMake={(property) => {
+                  saveProperty.mutate({ name: property.name, opId: crypto.randomUUID(), property });
+                }}
+              />
+            </RelatedTitlesProvider>
           ) : null}
           {isUrlFile(fields) ? (
             <div className="flex flex-col gap-1.5">

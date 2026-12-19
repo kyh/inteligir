@@ -18,6 +18,7 @@
     "./test-support/memory-kv.test-utils": "./src/test-support/memory-kv.test-utils.ts",
     "./thread-entries": "./src/thread-entries.ts",
     "./workspace-queries": "./src/workspace-queries.ts",
+    "./find-files": "./src/find-files.ts",
     "./waiting-saves": "./src/waiting-saves.ts",
     "./offline-writes": "./src/offline-writes.ts"
   },

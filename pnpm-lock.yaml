@@ -1053,6 +1053,9 @@ importers:
       image-size:
         specifier: 'catalog:'
         version: 2.3.0
+      jsep:
+        specifier: ^1.6.0
+        version: 1.6.0
       zod:
         specifier: 'catalog:'
         version: 4.6.7

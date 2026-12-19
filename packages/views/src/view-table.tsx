@@ -44,7 +44,7 @@ const TableRows = ({ files, rows }: { files: readonly ListedFile[]; rows: ViewRo
       </td>
       {rows.fields.map((on) => (
         <td key={fieldKey(on)} className="max-w-72 min-w-40 px-1.5 py-0.5 align-middle">
-          <FieldCell file={file} on={on} defs={rows.defs} editable />
+          <FieldCell file={file} on={on} rows={rows} editable />
         </td>
       ))}
     </tr>

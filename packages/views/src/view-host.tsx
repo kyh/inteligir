@@ -10,9 +10,16 @@ import type { ReactNode } from "react";
  * from native code, across the Expo DOM bridge, so every call returns nothing and the view
  * redraws from the files it is handed next.
  */
+export interface FoundFile {
+  readonly id: string;
+  readonly title: string;
+}
+
 export interface ViewHost {
   readonly changeView: (view: View) => void;
   readonly coverUrl: (file: ListedFile) => string | null;
+  /** Files whose title holds the words, in one folder or in all, for a relation's picker. */
+  readonly findFiles: (words: string, folderId: string | null) => Promise<readonly FoundFile[]>;
   readonly newNoteIn: (folderId: string, placed: PropertyOp | null) => void;
   readonly openFile: (fileId: string) => void;
   readonly removeProperty: (name: string) => void;

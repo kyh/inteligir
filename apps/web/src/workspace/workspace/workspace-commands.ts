@@ -333,16 +333,12 @@ export const workspaceCommands = ({ goes, queryClient, verbs, wire, frame }: Com
       }
 
       const view: View = {
-        chart: null,
-        columns: [],
-        dateBy: null,
+        ...blankView(
+          newId(),
+          scope.kind === "all" ? scope : { folderId: scope.parentId, kind: "folder" },
+        ),
         filter: { match: "all", rules },
-        groupBy: null,
-        id: newId(),
-        layout: "table",
         name,
-        sorts: [],
-        source: scope.kind === "all" ? scope : { folderId: scope.parentId, kind: "folder" },
       };
 
       verbs.saveView(view);

@@ -42,6 +42,7 @@ const ViewScreen = () => {
         {...actions}
         view={view}
         files={rows.data.files}
+        related={rows.data.related}
         defs={[...defs]}
         truncated={rows.data.truncated}
         dom={{

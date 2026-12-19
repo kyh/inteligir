@@ -18,6 +18,7 @@ export const useViewRows = (view: View) => {
   const rows = viewRowsOf({
     defs,
     files: read.data?.files ?? [],
+    related: read.data?.related ?? [],
     today: dayOf(useNow()),
     truncated: read.data?.truncated ?? false,
     view,

@@ -14,7 +14,7 @@ import { MotionPolicy } from "@repo/ui/lib/motion-policy";
 import { ThemeProvider } from "@repo/ui/lib/theme";
 import { ViewBody, ViewTruncated } from "@repo/views/view-body";
 import { ViewHostProvider, useNow } from "@repo/views/view-host";
-import type { ViewHost } from "@repo/views/view-host";
+import type { FoundFile, ViewHost } from "@repo/views/view-host";
 import { viewRowsOf } from "@repo/views/view-rows";
 import { ViewToolbar } from "@repo/views/view-toolbar";
 import type { DOMProps } from "expo/dom";
@@ -25,9 +25,11 @@ import { insertPagePolicy } from "./page-policy.ts";
 interface ViewPageProps {
   readonly view: View;
   readonly files: ListedFile[];
+  readonly related: ListedFile[];
   readonly defs: PropertyDef[];
   readonly truncated: boolean;
   readonly changeView: (view: View) => void;
+  readonly findFiles: (words: string, folderId: string | null) => Promise<FoundFile[]>;
   readonly newNoteIn: (folderId: string, placed: PropertyOp | null) => void;
   readonly openFile: (fileId: string) => void;
   readonly removeProperty: (name: string) => void;
@@ -50,12 +52,13 @@ const keepSystemTheme = () => {};
 
 /** A folder's view or a smart folder, drawn by the web's own view code inside the iPhone app. */
 const ViewPage = (props: ViewPageProps) => {
-  const { view, files, defs, truncated } = props;
+  const { view, files, related, defs, truncated } = props;
 
   const host = {
     changeView: props.changeView,
     // a cover is bytes on this iPhone, which the page has no way to load
     coverUrl: () => null,
+    findFiles: props.findFiles,
     newNoteIn: props.newNoteIn,
     openFile: props.openFile,
     removeProperty: props.removeProperty,
@@ -67,7 +70,7 @@ const ViewPage = (props: ViewPageProps) => {
     setProperty: props.setProperty,
   } satisfies ViewHost;
 
-  const rows = viewRowsOf({ defs, files, today: dayOf(useNow()), truncated, view });
+  const rows = viewRowsOf({ defs, files, related, today: dayOf(useNow()), truncated, view });
 
   return (
     <ThemeProvider theme="system" setTheme={keepSystemTheme}>

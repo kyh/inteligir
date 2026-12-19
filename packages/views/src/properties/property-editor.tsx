@@ -12,6 +12,7 @@ import type { KeyboardEvent } from "react";
 import { z } from "zod";
 
 import { OptionChip, PropertyValue } from "./property-value.tsx";
+import { RelationEditor } from "./relation.tsx";
 
 /** What an editor hands back: the new value, or null to take the property off the file. */
 type Commit = (next: JsonValue | null) => void;
@@ -337,6 +338,10 @@ export const PropertyEditor = ({
 
     case "date": {
       return <DateEditor label={label} value={value} onCommit={onCommit} />;
+    }
+
+    case "relation": {
+      return <RelationEditor def={def} label={label} value={value} onCommit={onCommit} />;
     }
 
     case "files": {

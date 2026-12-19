@@ -1,5 +1,6 @@
 import type { View } from "@repo/contract/workspace/views";
 
+import { RelatedTitlesProvider } from "./properties/relation.tsx";
 import { ViewBoard } from "./view-board.tsx";
 import { ViewCalendar } from "./view-calendar.tsx";
 import { ViewCards } from "./view-cards.tsx";
@@ -18,7 +19,13 @@ const Empty = ({ title, body }: { title: string; body: string }) => (
 );
 
 /** A view's files drawn in its layout, or a line saying what it still needs. */
-export const ViewBody = ({ view, rows }: { view: View; rows: ViewRows }) => {
+export const ViewBody = ({ view, rows }: { view: View; rows: ViewRows }) => (
+  <RelatedTitlesProvider titles={rows.titles}>
+    <ViewLayout view={view} rows={rows} />
+  </RelatedTitlesProvider>
+);
+
+const ViewLayout = ({ view, rows }: { view: View; rows: ViewRows }) => {
   const grouped = view.groupBy !== null;
 
   if (rows.files.length === 0) {

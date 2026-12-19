@@ -37,13 +37,14 @@ import {
   sql,
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import type { z } from "zod";
+import { z } from "zod";
 
 import { likeLiteral, searchHits } from "../search/search-sql.ts";
 import type { SearchHits } from "../search/search-sql.ts";
 import { STORED_FILE_COLUMNS } from "./workspace-rows.ts";
 import type { StoredFile } from "./workspace-rows.ts";
 import { anyOf } from "./set-sql.ts";
+import { propertyDefs } from "./workspace-properties.ts";
 import { nearFile, nearWords } from "../meaning/meaning-sql.ts";
 
 export const readWorkspace = async <T>(work: (tx: Tx) => Promise<T>) =>
@@ -417,7 +418,35 @@ export const listingTitles = async (db: DbExecutor, accountId: string) => ({
     .orderBy(...BROWSE_ORDER.title),
 });
 
-/** The files a view looks over: a folder's own, or every live file for a smart folder. */
+// The most files a view's relations bring in beside its rows, for their titles and rollups.
+const RELATED_MAX = 2000;
+
+const relatedIdsOf = (
+  files: readonly ReturnType<typeof listedFile>[],
+  relations: ReadonlySet<string>,
+) => {
+  const own = new Set(files.map(({ id }) => id));
+  const wanted = new Set<string>();
+
+  for (const listed of files) {
+    for (const [key, value] of Object.entries(listed.fields.properties)) {
+      if (relations.has(key.toLowerCase())) {
+        for (const id of z.array(z.uuid()).safeParse(value).data ?? []) {
+          if (!own.has(id) && wanted.size < RELATED_MAX) {
+            wanted.add(id);
+          }
+        }
+      }
+    }
+  }
+
+  return [...wanted];
+};
+
+/**
+ * The files a view looks over: a folder's own, or every live file for a smart folder; and the live
+ * files their relations point at.
+ */
 export const viewRows = async (
   db: DbExecutor,
   accountId: string,
@@ -430,5 +459,25 @@ export const viewRows = async (
     order: { by: "saved" },
   });
 
-  return { files: page.files.map((row) => listedFile(row)), truncated: page.next !== null };
+  const files = page.files.map((row) => listedFile(row));
+  const defs = await propertyDefs(db, accountId);
+
+  const relations = new Set(
+    defs.flatMap((def) => (def.type === "relation" ? [def.name.toLowerCase()] : [])),
+  );
+
+  const ids = relations.size === 0 ? [] : relatedIdsOf(files, relations);
+
+  const related =
+    ids.length === 0
+      ? []
+      : await selectStored(db).where(
+          and(eq(file.accountId, accountId), anyOf(file.id, ids), isNull(file.deletedAt)),
+        );
+
+  return {
+    files,
+    related: asListings(related).map((row) => listedFile(row)),
+    truncated: page.next !== null,
+  };
 };

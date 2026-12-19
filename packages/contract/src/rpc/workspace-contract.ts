@@ -834,7 +834,7 @@ const routinesContract = {
   run: existing.input(z.strictObject({ id: idSchema, opId })).output(routineRunSchema),
 };
 
-const PROPERTY_FORM = `A property: {"name", "type"} with type one of text, number (with "format": number, percent, dollar, euro, pound or yen), select or multi_select (with "options": [{"name", "color"}]), status (options also carry "group": todo, doing or done), date, checkbox, url, email, phone or files. Colors: gray, brown, orange, yellow, green, blue, purple, pink, red.`;
+const PROPERTY_FORM = `A property: {"name", "type"} with type one of text, number (with "format": number, percent, dollar, euro, pound or yen), select or multi_select (with "options": [{"name", "color"}]), status (options also carry "group": todo, doing or done), date, checkbox, url, email, phone, files or relation (with "folderId": the folder its picker searches, or null for every file; its value is a list of file ids). Colors: gray, brown, orange, yellow, green, blue, purple, pink, red.`;
 
 const propertiesContract = {
   list: signedBase.output(z.object({ properties: propertyDefsSchema })),
@@ -867,7 +867,7 @@ const propertiesContract = {
     .output(z.object({ seq: seqSchema })),
 };
 
-const VIEW_FORM = `A view: its name; source {"kind": "folder", "folderId": ...} for a folder's tab, or {"kind": "all"} for a smart folder over every file; layout (table, board, list, gallery, calendar, timeline or chart); and optionally filter {"match": "all" or "any", "rules": [{"on", "op", "value"}]}, sorts [{"on", "direction": "asc" or "desc"}], groupBy, columns (what shows, in order), dateBy (the date property a calendar or timeline places files by) and chart {"kind": bar, line or donut, "value": {"kind": "count"} or {"kind": "sum" or "average", "property"}} (a chart's bars are its groups). A field ("on", groupBy, a column) is {"property": name} or {"field": "title", "kind", "saved" or "edited"}. Ops: is, is_not, contains, not_contains, starts_with, ends_with, greater_than, less_than, before, after, on_or_before, on_or_after, is_empty, is_not_empty; a date's value is a day (YYYY-MM-DD) or today, tomorrow, yesterday, one_week_ago, one_week_from_now, one_month_ago, one_month_from_now, one_year_ago.`;
+const VIEW_FORM = `A view: its name; source {"kind": "folder", "folderId": ...} for a folder's tab, or {"kind": "all"} for a smart folder over every file; layout (table, board, list, gallery, calendar, timeline or chart); and optionally filter {"match": "all" or "any", "rules": [{"on", "op", "value"}]}, sorts [{"on", "direction": "asc" or "desc"}], groupBy, columns (what shows, in order), dateBy (the date property a calendar or timeline places files by) and chart {"kind": bar, line or donut, "value": {"kind": "count"} or {"kind": "sum" or "average", "property"}} (a chart's bars are its groups), and computed: columns worked out per row, each {"kind": "formula", "name", "expression"} or {"kind": "rollup", "name", "relation": a relation property, "property": a property of the related files or title, "calc": show, count, count_values, unique, sum, average, median, min, max, earliest, latest or percent_checked}. A formula reads prop("Name") (properties, title, kind, saved, edited or another computed column) and calls functions such as if, ifs, and, or, not, empty, length, contains, concat, join, lower, upper, replace, format, toNumber, round, sum, min, max, now, today, dateAdd, dateSubtract, dateBetween, formatDate, at, first, last, unique and sort; x.f(a) is f(x, a). A field ("on", groupBy, a column) is {"property": name}, {"computed": name} or {"field": "title", "kind", "saved" or "edited"}. Ops: is, is_not, contains, not_contains, starts_with, ends_with, greater_than, less_than, before, after, on_or_before, on_or_after, is_empty, is_not_empty; a date's value is a day (YYYY-MM-DD) or today, tomorrow, yesterday, one_week_ago, one_week_from_now, one_month_ago, one_month_from_now, one_year_ago.`;
 
 const viewsContract = {
   remove: signedBase
@@ -879,9 +879,14 @@ const viewsContract = {
     )
     .output(z.object({ seq: seqSchema })),
 
-  rows: signedBase
-    .input(z.strictObject({ source: viewSourceSchema }))
-    .output(z.object({ files: z.array(listedFileSchema), truncated: z.boolean() })),
+  rows: signedBase.input(z.strictObject({ source: viewSourceSchema })).output(
+    z.object({
+      files: z.array(listedFileSchema),
+      // The files the rows' relations point at, for their titles and rollups.
+      related: z.array(listedFileSchema),
+      truncated: z.boolean(),
+    }),
+  ),
 
   save: fileChange
     .input(

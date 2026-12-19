@@ -17,6 +17,7 @@ export const TYPE_LABELS = {
   multi_select: "Multi-select",
   number: "Number",
   phone: "Phone",
+  relation: "Relation",
   select: "Select",
   status: "Status",
   text: "Text",

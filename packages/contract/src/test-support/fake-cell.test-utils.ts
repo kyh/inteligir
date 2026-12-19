@@ -1075,8 +1075,32 @@ export const createFakeCell = ({ docs, notices = false }: FakeCellOptions = {}) 
             order: { by: "saved" },
           });
 
+          const listed = page.files.map((row) => listedFile(row));
+          const own = new Set(listed.map(({ id }) => id));
+
+          const relations = new Set(
+            properties.flatMap((def) => (def.type === "relation" ? [def.name.toLowerCase()] : [])),
+          );
+
+          const pointed = new Set(
+            listed.flatMap((row) =>
+              Object.entries(row.fields.properties).flatMap(([key, value]) =>
+                relations.has(key.toLowerCase())
+                  ? (z.array(z.string()).safeParse(value).data ?? [])
+                  : [],
+              ),
+            ),
+          );
+
           return {
-            files: page.files.map((row) => listedFile(row)),
+            files: listed,
+            related: [...pointed].flatMap((id) => {
+              const target = files.get(id);
+
+              return own.has(id) || target === undefined || target.fields.deletedAt !== null
+                ? []
+                : [listedFile(listingRow(id, target))];
+            }),
             truncated: page.next !== null,
           };
         }),

@@ -24,6 +24,7 @@ export const PROPERTY_TYPES = [
   "email",
   "phone",
   "files",
+  "relation",
 ] as const;
 
 export type PropertyType = (typeof PROPERTY_TYPES)[number];
@@ -93,6 +94,12 @@ export const propertyDefSchema = z.discriminatedUnion("type", [
   z.strictObject({ name: propertyKeySchema, type: z.literal("email") }),
   z.strictObject({ name: propertyKeySchema, type: z.literal("phone") }),
   z.strictObject({ name: propertyKeySchema, type: z.literal("files") }),
+  // Which folder its picker offers files from; null offers every file.
+  z.strictObject({
+    folderId: z.uuid().nullable(),
+    name: propertyKeySchema,
+    type: z.literal("relation"),
+  }),
 ]);
 
 export type PropertyDef = z.infer<typeof propertyDefSchema>;
@@ -127,6 +134,7 @@ const valueSchemas = {
   date: dateValueSchema,
   email: z.string().max(FILE_FIELD_CAPS.line).regex(EMAIL_RE),
   files: z.array(z.uuid()).max(FILE_FIELD_CAPS.listEntries),
+  relation: z.array(z.uuid()).max(FILE_FIELD_CAPS.listEntries),
   multi_select: z.array(optionValue).max(OPTIONS_MAX),
   number: z.number(),
   phone: z.string().trim().min(1).max(100),
@@ -198,6 +206,7 @@ const READERS = {
   date: asDate,
   email: trimmedText,
   files: () => null,
+  relation: asOptions,
   multi_select: asOptions,
   number: (value) => NUMERIC.safeParse(asText(value) ?? Number.NaN).data ?? null,
   phone: trimmedText,
@@ -284,6 +293,10 @@ export const newDef = (name: string, type: PropertyType) => {
     case "phone":
     case "files": {
       return { name, type } satisfies PropertyDef;
+    }
+
+    case "relation": {
+      return { folderId: null, name, type } satisfies PropertyDef;
     }
 
     default: {
@@ -389,6 +402,7 @@ const PROPERTY_TYPE_WORDS = {
   date: "a date",
   email: "an email",
   files: "a file list",
+  relation: "a relation",
   multi_select: "a multi-select",
   number: "a number",
   phone: "a phone",

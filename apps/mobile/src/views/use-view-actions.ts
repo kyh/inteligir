@@ -1,3 +1,4 @@
+import { findFiles } from "@repo/client/find-files";
 import { MAKE_NOTE, showMadeNote } from "@repo/client/offline-writes";
 import type { NoteToMake } from "@repo/client/offline-writes";
 import { UNREACHABLE } from "@repo/contract/rpc/call-outcome";
@@ -53,7 +54,7 @@ const askSure = (title: string, body: string, label: string, done: () => void) =
  * the rest of the workspace, so it waits on this iPhone while offline.
  */
 export const useViewActions = () => {
-  const { newId, queries, refreshFiles } = useWorkspace();
+  const { client, newId, queries, refreshFiles } = useWorkspace();
   const queryClient = useQueryClient();
 
   const refresh = async () => {
@@ -137,6 +138,9 @@ export const useViewActions = () => {
       saveView.mutate({ opId: newId(), view });
       openView(view.id);
     },
+    findFiles: async (words: string, folderId: string | null) => [
+      ...(await findFiles(client, words, folderId)),
+    ],
     changeView: (view: View) => {
       saveView.mutate({ opId: newId(), view });
     },

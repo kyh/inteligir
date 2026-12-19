@@ -4,6 +4,8 @@ import { cn } from "@repo/ui/lib/cn";
 import { Check as CheckIcon } from "@untitledui/icons";
 import { z } from "zod";
 
+import { RelationValue } from "./relation.tsx";
+
 type OptionColor = Extract<PropertyDef, { options: unknown }>["options"][number]["color"];
 
 // Option chips take the same nine colours everywhere a property shows.
@@ -169,6 +171,10 @@ export const PropertyValue = ({
           {href.replace(/^https?:\/\//u, "")}
         </a>
       );
+    }
+
+    case "relation": {
+      return <RelationValue value={value} />;
     }
 
     case "files": {

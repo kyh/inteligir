@@ -1,4 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { findFiles } from "@repo/client/find-files";
 import { ViewHostProvider } from "@repo/views/view-host";
 import type { ViewHost } from "@repo/views/view-host";
 import { createContext, useContext } from "react";
@@ -29,6 +30,7 @@ export const WorkspaceCommandsProvider = ({ children }: { children: ReactNode })
 
   const host = {
     changeView: commands.changeView,
+    findFiles: async (words, folderId) => await findFiles(wire.client, words, folderId),
     coverUrl: (file) => {
       const cover = coverOf(file);
 

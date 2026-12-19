@@ -1,9 +1,10 @@
 import type { ListedFile } from "@repo/client/workspace-queries";
+import type { JsonValue } from "@repo/contract/workspace/canonical-json";
 import type { PropertyDef } from "@repo/contract/workspace/properties";
 import { runView } from "@repo/contract/workspace/views";
 import type { View, ViewField, ViewRow } from "@repo/contract/workspace/views";
 
-import { boardField } from "./view-fields.ts";
+import { boardField, fieldKey } from "./view-fields.ts";
 
 const viewRowOf = (file: ListedFile) =>
   ({
@@ -28,18 +29,16 @@ const shownFields = (view: View, files: readonly ListedFile[], defs: readonly Pr
     files.flatMap((file) => Object.keys(file.fields.properties).map((key) => key.toLowerCase())),
   );
 
-  return defs.flatMap((def) =>
-    held.has(def.name.toLowerCase()) ? [{ property: def.name } satisfies ViewField] : [],
-  );
+  return [
+    ...defs.flatMap((def) =>
+      held.has(def.name.toLowerCase()) ? [{ property: def.name } satisfies ViewField] : [],
+    ),
+    ...view.computed.map(({ name }) => ({ computed: name }) satisfies ViewField),
+  ];
 };
 
-const fieldName = (on: ViewField) => ("property" in on ? on.property : on.field);
-
 export const sameField = (a: ViewField | null, b: ViewField | null) =>
-  a !== null &&
-  b !== null &&
-  fieldName(a).toLowerCase() === fieldName(b).toLowerCase() &&
-  "property" in a === "property" in b;
+  a !== null && b !== null && fieldKey(a).toLowerCase() === fieldKey(b).toLowerCase();
 
 // A board or a chart with no grouping of its own groups by the first select or status (a chart
 // by kind without one); a calendar or a timeline places each file once, ungrouped.
@@ -70,26 +69,45 @@ const groupingFor = (view: View, defs: readonly PropertyDef[]) => {
   }
 };
 
+const NO_VALUES: Readonly<Record<string, JsonValue>> = {};
+
 /** A view's files run through its filter, sorts and groups, on the day it is drawn. */
 export const viewRowsOf = ({
   view,
   files,
+  related,
   defs,
   today,
   truncated,
 }: {
   view: View;
   files: readonly ListedFile[];
+  // The files the rows' relations point at, for their titles and rollups.
+  related: readonly ListedFile[];
   defs: readonly PropertyDef[];
   today: string;
   truncated: boolean;
-}) => ({
-  byId: new Map(files.map((file) => [file.id, file])),
-  defs,
-  fields: shownFields(view, files, defs),
-  files,
-  groups: runView(groupingFor(view, defs), files.map(viewRowOf), defs, today),
-  truncated,
-});
+}) => {
+  const groups = runView(groupingFor(view, defs), files.map(viewRowOf), defs, today, {
+    related: related.map(viewRowOf),
+  });
+
+  const computed = new Map(
+    groups.flatMap((group) =>
+      group.rows.map((row) => [row.id, row.computed ?? NO_VALUES] as const),
+    ),
+  );
+
+  return {
+    byId: new Map(files.map((file) => [file.id, file])),
+    computed,
+    defs,
+    fields: shownFields(view, files, defs),
+    files,
+    groups,
+    titles: new Map([...related, ...files].map((file) => [file.id, file.card.title] as const)),
+    truncated,
+  };
+};
 
 export type ViewRows = ReturnType<typeof viewRowsOf>;

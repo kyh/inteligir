@@ -6,6 +6,8 @@ type Rule = View["filter"]["rules"][number];
 
 type RuleOp = Rule["op"];
 
+type Columns = View["computed"];
+
 const BUILT_IN_LABELS = {
   edited: "Last changed",
   kind: "Kind",
@@ -13,18 +15,36 @@ const BUILT_IN_LABELS = {
   title: "Title",
 } satisfies Record<Extract<ViewField, { field: string }>["field"], string>;
 
-export const fieldLabel = (on: ViewField) =>
-  "property" in on ? on.property : BUILT_IN_LABELS[on.field];
+export const fieldLabel = (on: ViewField) => {
+  if ("property" in on) {
+    return on.property;
+  }
 
-// A field in a <select> is one string: "field:title" or "property:Status".
-export const fieldKey = (on: ViewField) =>
-  "property" in on ? `property:${on.property}` : `field:${on.field}`;
+  return "computed" in on ? on.computed : BUILT_IN_LABELS[on.field];
+};
 
-export const fieldFromKey = (key: string, defs: readonly PropertyDef[]) => {
+// A field in a <select> is one string: "field:title", "property:Status" or "computed:Score".
+export const fieldKey = (on: ViewField) => {
+  if ("property" in on) {
+    return `property:${on.property}`;
+  }
+
+  return "computed" in on ? `computed:${on.computed}` : `field:${on.field}`;
+};
+
+export const fieldFromKey = (key: string, defs: readonly PropertyDef[], computed: Columns = []) => {
   const property = key.startsWith("property:") ? defNamed(defs, key.slice(9)) : null;
 
   if (property !== null) {
     return { property: property.name } satisfies ViewField;
+  }
+
+  const column = key.startsWith("computed:")
+    ? computed.find(({ name }) => name.toLowerCase() === key.slice(9).toLowerCase())
+    : undefined;
+
+  if (column !== undefined) {
+    return { computed: column.name } satisfies ViewField;
   }
 
   const builtIn = Object.keys(BUILT_IN_LABELS).find((field) => `field:${field}` === key);
@@ -43,19 +63,27 @@ export const fieldFromKey = (key: string, defs: readonly PropertyDef[]) => {
   }
 };
 
-/** Every field a view can filter, sort or group by: the built-ins, then each property. */
-export const allFields = (defs: readonly PropertyDef[]) => [
+/**
+ * Every field a view can filter, sort or group by: the built-ins, each property, then the view's
+ * own computed columns.
+ */
+export const allFields = (defs: readonly PropertyDef[], computed: Columns = []) => [
   ...(["title", "kind", "saved", "edited"] as const).map(
     (field) => ({ field }) satisfies ViewField,
   ),
   ...defs.map((def) => ({ property: def.name }) satisfies ViewField),
+  ...computed.map(({ name }) => ({ computed: name }) satisfies ViewField),
 ];
 
-type FieldType = PropertyType | "kind" | "instant";
+type FieldType = PropertyType | "kind" | "instant" | "computed";
 
 export const fieldType = (on: ViewField, defs: readonly PropertyDef[]) => {
   if ("property" in on) {
     return (defNamed(defs, on.property)?.type ?? "text") satisfies FieldType;
+  }
+
+  if ("computed" in on) {
+    return "computed" satisfies FieldType;
   }
 
   switch (on.field) {
@@ -101,6 +129,18 @@ const DATE_OPS = [
 
 const OPS_BY_TYPE = {
   checkbox: ["is"],
+  // A computed column's type shows only once it runs, so it takes every test the engine reads.
+  computed: [
+    "is",
+    "is_not",
+    "contains",
+    "not_contains",
+    "greater_than",
+    "less_than",
+    "before",
+    "after",
+    ...EMPTINESS,
+  ],
   date: DATE_OPS,
   email: TEXT_OPS,
   files: EMPTINESS,
@@ -109,6 +149,7 @@ const OPS_BY_TYPE = {
   multi_select: ["contains", "not_contains", ...EMPTINESS],
   number: ["is", "is_not", "greater_than", "less_than", ...EMPTINESS],
   phone: TEXT_OPS,
+  relation: EMPTINESS,
   select: ["is", "is_not", ...EMPTINESS],
   status: ["is", "is_not", ...EMPTINESS],
   text: TEXT_OPS,
@@ -162,11 +203,11 @@ export const ruleOn = (on: ViewField, defs: readonly PropertyDef[]) => {
 };
 
 /** Fields a board or a list can group by: one value, or a few, per file. */
-export const groupableFields = (defs: readonly PropertyDef[]) =>
-  allFields(defs).filter((on) => {
+export const groupableFields = (defs: readonly PropertyDef[], computed: Columns = []) =>
+  allFields(defs, computed).filter((on) => {
     const type = fieldType(on, defs);
 
-    return type !== "files" && !("field" in on && on.field === "title");
+    return type !== "files" && type !== "relation" && !("field" in on && on.field === "title");
   });
 
 /** The field a board groups by when its view names none: its first select or status. */

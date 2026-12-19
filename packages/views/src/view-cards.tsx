@@ -9,10 +9,10 @@ import { MoreButton, filesOf, useShown } from "./view-table.tsx";
 
 const Values = ({ file, rows }: { file: ListedFile; rows: ViewRows }) =>
   rows.fields
-    .filter((on) => hasValue(file, on))
+    .filter((on) => hasValue(file, on, rows))
     .map((on) => (
       <span key={fieldKey(on)} className="flex max-w-56 min-w-0 text-body">
-        <FieldCell file={file} on={on} defs={rows.defs} editable={false} />
+        <FieldCell file={file} on={on} rows={rows} editable={false} />
       </span>
     ));
 

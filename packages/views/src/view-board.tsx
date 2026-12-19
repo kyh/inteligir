@@ -84,16 +84,16 @@ const BoardCard = ({
   >
     <TitleCell file={file} />
     {rows.fields.flatMap((on) =>
-      fieldKey(on) === fieldKey(by) || !hasValue(file, on)
+      fieldKey(on) === fieldKey(by) || !hasValue(file, on, rows)
         ? []
         : [
             <div key={fieldKey(on)} className="flex min-w-0 text-body">
-              <FieldCell file={file} on={on} defs={rows.defs} editable={false} />
+              <FieldCell file={file} on={on} rows={rows} editable={false} />
             </div>,
           ],
     )}
     <div className="-mx-1.5 text-body">
-      <FieldCell file={file} on={by} defs={rows.defs} editable />
+      <FieldCell file={file} on={by} rows={rows} editable />
     </div>
   </li>
 );

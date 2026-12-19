@@ -6,6 +6,7 @@
   "exports": {
     "./properties/add-property": "./src/properties/add-property.tsx",
     "./properties/properties-panel": "./src/properties/properties-panel.tsx",
+    "./properties/relation": "./src/properties/relation.tsx",
     "./view-body": "./src/view-body.tsx",
     "./view-host": "./src/view-host.tsx",
     "./view-rows": "./src/view-rows.ts",

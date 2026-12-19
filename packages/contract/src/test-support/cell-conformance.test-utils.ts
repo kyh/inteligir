@@ -63,6 +63,7 @@ const viewOf = (at: number, name: string, extra: Partial<View> = {}) =>
   ({
     chart: null,
     columns: [],
+    computed: [],
     dateBy: null,
     filter: { match: "all", rules: [] },
     groupBy: null,
