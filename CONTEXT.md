@@ -275,9 +275,15 @@ jobs and keep house.
 written only from Settings › Account
 (`packages/service/src/agent/agent-preference.ts`). Every turn is sent under
 them, after the agent's prompt (`apps/web/agent/instructions/filing-rules.ts`),
-a change taken up at the next turn, and the `auto-file` job files and tags
-new saves by them. An import reads an `AGENTS.md` as a note, never
+a change taken up at the next turn, and the extension's folder suggestion
+reads them. An import reads an `AGENTS.md` as a note, never
 as filing rules. Not the repo's `AGENTS.md`.
+
+**autofill** — a text, select or multi-select property that fills itself: its
+definition carries a prompt (and maybe a folder), and an `autofill` **job**
+asked 20 s after a file is made or its text changes writes a value where the
+file has none, from a model reading the file. Summaries and topics are these
+(`packages/service/src/autofill/`).
 
 **fill** — the cloud's reading of a link the workspace holds unread (a save, a
 **Refresh**, an import's): the write asks a `fill` **job**, whose run reads the

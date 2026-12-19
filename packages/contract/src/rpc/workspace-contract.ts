@@ -904,7 +904,7 @@ const routinesContract = {
   run: existing.input(z.strictObject({ id: idSchema, opId })).output(routineRunSchema),
 };
 
-const PROPERTY_FORM = `A property: {"name", "type"} with type one of text, number (with "format": number, percent, dollar, euro, pound or yen), select or multi_select (with "options": [{"name", "color"}]), status (options also carry "group": todo, doing or done), date, checkbox, url, email, phone, files or relation (with "folderId": the folder its picker searches, or null for every file; its value is a list of file ids). Colors: gray, brown, orange, yellow, green, blue, purple, pink, red.`;
+const PROPERTY_FORM = `A property: {"name", "type"} with type one of text, number (with "format": number, percent, dollar, euro, pound or yen), select or multi_select (with "options": [{"name", "color"}]), status (options also carry "group": todo, doing or done), date, checkbox, url, email, phone, files or relation (with "folderId": the folder its picker searches, or null for every file; its value is a list of file ids). Colors: gray, brown, orange, yellow, green, blue, purple, pink, red. A text, select or multi_select property can fill itself: "autofill": {"prompt": what to write, e.g. "A two-sentence summary" or "The topic", "folderId": only files in that folder, or null for every file}; each new or changed file without a value gets one written from its text (a select picks among its options).`;
 
 const propertiesContract = {
   list: signedBase.output(z.object({ properties: propertyDefsSchema })),

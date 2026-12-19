@@ -8,6 +8,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuGroup,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
@@ -33,6 +34,7 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 
 import { AddProperty, TYPE_LABELS } from "./properties/add-property.tsx";
+import { AutofillEditor, fillable } from "./properties/autofill-editor.tsx";
 import { ComputedEditor, withComputed, withoutComputed } from "./computed-editor.tsx";
 import { useViewHost } from "./view-host.tsx";
 import {
@@ -469,7 +471,7 @@ const GroupMenu = ({ view, defs, change }: ViewControlProps) => (
   </Popover>
 );
 
-const PropertyMenu = ({ def }: { def: PropertyDef }) => {
+const PropertyMenu = ({ def, onFill }: { def: PropertyDef; onFill: () => void }) => {
   const host = useViewHost();
 
   return (
@@ -487,24 +489,31 @@ const PropertyMenu = ({ def }: { def: PropertyDef }) => {
         >
           Rename…
         </DropdownMenuItem>
+        {fillable(def) ? (
+          <DropdownMenuItem onClick={onFill}>
+            {def.autofill === undefined ? "Fill automatically…" : "Automatic filling…"}
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuSeparator />
-        <DropdownMenuLabel>Type</DropdownMenuLabel>
-        <DropdownMenuRadioGroup
-          value={def.type}
-          onValueChange={(value) => {
-            const type = PROPERTY_TYPES.find((each) => each === value);
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>Type</DropdownMenuLabel>
+          <DropdownMenuRadioGroup
+            value={def.type}
+            onValueChange={(value) => {
+              const type = PROPERTY_TYPES.find((each) => each === value);
 
-            if (type !== undefined && type !== def.type) {
-              host.retypeProperty(def, type);
-            }
-          }}
-        >
-          {PROPERTY_TYPES.map((type) => (
-            <DropdownMenuRadioItem key={type} value={type}>
-              {TYPE_LABELS[type]}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
+              if (type !== undefined && type !== def.type) {
+                host.retypeProperty(def, type);
+              }
+            }}
+          >
+            {PROPERTY_TYPES.map((type) => (
+              <DropdownMenuRadioItem key={type} value={type}>
+                {TYPE_LABELS[type]}
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+        </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem
           onClick={() => {
@@ -561,6 +570,8 @@ const PropertiesMenu = ({
 }: ViewControlProps & { shown: readonly ViewField[] }) => {
   const host = useViewHost();
   const [editing, setEditing] = useState<Editing | null>(null);
+  const [filling, setFilling] = useState<string | null>(null);
+  const filled = filling === null ? null : defNamed(defs, filling);
   const isShown = (on: ViewField) => shown.some((each) => sameField(each, on));
 
   const toggle = (on: ViewField) => {
@@ -586,11 +597,27 @@ const PropertiesMenu = ({
     </div>
   );
 
+  const fillingEditor =
+    filled !== null && fillable(filled) ? (
+      <AutofillEditor
+        def={filled}
+        view={view}
+        onCancel={() => {
+          setFilling(null);
+        }}
+        onSave={(saved) => {
+          host.saveProperty({ name: filled.name, property: saved });
+          setFilling(null);
+        }}
+      />
+    ) : null;
+
   return (
     <Popover
       onOpenChange={(open) => {
         if (!open) {
           setEditing(null);
+          setFilling(null);
         }
       }}
     >
@@ -599,97 +626,103 @@ const PropertiesMenu = ({
         Properties
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 gap-1 rounded-2xl p-2">
-        {editing === null ? (
-          <>
-            {builtIns.map((on) => row(on, null))}
-            {defs.map((def) =>
-              row(
-                { property: def.name },
-                <>
-                  <span className="text-caption text-muted-foreground">
-                    {TYPE_LABELS[def.type]}
-                  </span>
-                  <PropertyMenu def={def} />
-                </>,
-              ),
-            )}
-            {view.computed.map((column) =>
-              row(
-                { computed: column.name },
-                <>
-                  <span className="text-caption text-muted-foreground">
-                    {column.kind === "formula" ? "Formula" : "Rollup"}
-                  </span>
-                  <ComputedMenu
-                    view={view}
-                    column={column}
-                    change={change}
-                    onEdit={() => {
-                      setEditing({ kind: column.kind, was: column });
-                    }}
-                  />
-                </>,
-              ),
-            )}
-            <div className="flex flex-wrap gap-1 px-1.5 pt-1">
-              <AddProperty
-                defs={defs}
-                held={shown.flatMap((on) => ("property" in on ? [on.property] : []))}
-                trigger={
+        {fillingEditor ??
+          (editing === null ? (
+            <>
+              {builtIns.map((on) => row(on, null))}
+              {defs.map((def) =>
+                row(
+                  { property: def.name },
                   <>
-                    <PlusIcon className="size-3.5" />
-                    New property
-                  </>
-                }
-                onPick={(name, made) => {
-                  if (made !== null) {
-                    host.saveProperty({ name, property: made });
-                  }
-
-                  change({ ...view, columns: [...shown, { property: name }] });
-                }}
-              />
-              <Button
-                variant="ghost"
-                onClick={() => {
-                  setEditing({ kind: "formula", was: null });
-                }}
-              >
-                <PlusIcon className="size-3.5" />
-                Formula
-              </Button>
-              <Button
-                variant="ghost"
-                onClick={() => {
-                  setEditing({ kind: "rollup", was: null });
-                }}
-              >
-                <PlusIcon className="size-3.5" />
-                Rollup
-              </Button>
-            </div>
-          </>
-        ) : (
-          <ComputedEditor
-            view={view}
-            defs={defs}
-            kind={editing.kind}
-            was={editing.was}
-            onCancel={() => {
-              setEditing(null);
-            }}
-            onSave={(saved) => {
-              change(
-                withComputed(
-                  editing.was === null ? { ...view, columns: [...shown] } : view,
-                  saved,
-                  editing.was,
+                    <span className="text-caption text-muted-foreground">
+                      {TYPE_LABELS[def.type]}
+                    </span>
+                    <PropertyMenu
+                      def={def}
+                      onFill={() => {
+                        setFilling(def.name);
+                      }}
+                    />
+                  </>,
                 ),
-              );
-              setEditing(null);
-            }}
-          />
-        )}
+              )}
+              {view.computed.map((column) =>
+                row(
+                  { computed: column.name },
+                  <>
+                    <span className="text-caption text-muted-foreground">
+                      {column.kind === "formula" ? "Formula" : "Rollup"}
+                    </span>
+                    <ComputedMenu
+                      view={view}
+                      column={column}
+                      change={change}
+                      onEdit={() => {
+                        setEditing({ kind: column.kind, was: column });
+                      }}
+                    />
+                  </>,
+                ),
+              )}
+              <div className="flex flex-wrap gap-1 px-1.5 pt-1">
+                <AddProperty
+                  defs={defs}
+                  held={shown.flatMap((on) => ("property" in on ? [on.property] : []))}
+                  trigger={
+                    <>
+                      <PlusIcon className="size-3.5" />
+                      New property
+                    </>
+                  }
+                  onPick={(name, made) => {
+                    if (made !== null) {
+                      host.saveProperty({ name, property: made });
+                    }
+
+                    change({ ...view, columns: [...shown, { property: name }] });
+                  }}
+                />
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    setEditing({ kind: "formula", was: null });
+                  }}
+                >
+                  <PlusIcon className="size-3.5" />
+                  Formula
+                </Button>
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    setEditing({ kind: "rollup", was: null });
+                  }}
+                >
+                  <PlusIcon className="size-3.5" />
+                  Rollup
+                </Button>
+              </div>
+            </>
+          ) : (
+            <ComputedEditor
+              view={view}
+              defs={defs}
+              kind={editing.kind}
+              was={editing.was}
+              onCancel={() => {
+                setEditing(null);
+              }}
+              onSave={(saved) => {
+                change(
+                  withComputed(
+                    editing.was === null ? { ...view, columns: [...shown] } : view,
+                    saved,
+                    editing.was,
+                  ),
+                );
+                setEditing(null);
+              }}
+            />
+          ))}
       </PopoverContent>
     </Popover>
   );

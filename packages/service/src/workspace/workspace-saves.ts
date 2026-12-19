@@ -8,7 +8,6 @@ import { liveFileRowSchema } from "@repo/contract/workspace/workspace-wire";
 import { z } from "zod";
 
 import { withArticle } from "./article-body.ts";
-import { askAutoFile } from "./auto-file-job.ts";
 import { parentOfTarget } from "./workspace-parents.ts";
 import { refuse } from "./workspace-refusal.ts";
 import type { WorkspaceRefusal } from "./workspace-refusal.ts";
@@ -53,8 +52,6 @@ export const savePage = async (scope: WriteScope, input: SavePageInput) => {
       fields: pageFields(input, scope.now),
       id: input.id,
     });
-
-    await askAutoFile(scope, made.id);
 
     return { created: true, file: made } satisfies SavedFile;
   }
@@ -110,8 +107,6 @@ export const saveLink = async (scope: WriteScope, input: SaveLinkInput) => {
     }),
     id,
   });
-
-  await askAutoFile(scope, stub.id);
 
   return { created: true, file: stub } satisfies SavedFile;
 };

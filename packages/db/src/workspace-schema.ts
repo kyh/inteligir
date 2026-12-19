@@ -25,7 +25,7 @@ import {
 
 import { user } from "./auth-schema.ts";
 
-const JOB_KINDS = ["fill", "auto-file", "blob-release", "file-text", "meaning"] as const;
+const JOB_KINDS = ["fill", "autofill", "blob-release", "file-text", "meaning"] as const;
 
 export const fileKind = pgEnum("file_kind", FILE_KINDS);
 export const jobKind = pgEnum("job_kind", JOB_KINDS);

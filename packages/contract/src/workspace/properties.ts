@@ -66,19 +66,37 @@ const optionsOf = <T extends z.ZodType<{ readonly name: string }>>(option: T) =>
 
 const NUMBER_FORMATS = ["number", "percent", "dollar", "euro", "pound", "yen"] as const;
 
+export const AUTOFILL_PROMPT_MAX = 2000;
+
+/**
+ * A property the workspace fills itself (docs/adr/0038): a model reads each new or changed file
+ * and writes a value while the file has none. Only text and option properties fill.
+ */
+const autofillSchema = z.strictObject({
+  // Only files directly in this folder; null for every file.
+  folderId: z.uuid().nullable(),
+  prompt: z.string().trim().min(1).max(AUTOFILL_PROMPT_MAX),
+});
+
 export const propertyDefSchema = z.discriminatedUnion("type", [
-  z.strictObject({ name: propertyKeySchema, type: z.literal("text") }),
+  z.strictObject({
+    autofill: autofillSchema.optional(),
+    name: propertyKeySchema,
+    type: z.literal("text"),
+  }),
   z.strictObject({
     format: z.enum(NUMBER_FORMATS),
     name: propertyKeySchema,
     type: z.literal("number"),
   }),
   z.strictObject({
+    autofill: autofillSchema.optional(),
     name: propertyKeySchema,
     options: optionsOf(optionSchema),
     type: z.literal("select"),
   }),
   z.strictObject({
+    autofill: autofillSchema.optional(),
     name: propertyKeySchema,
     options: optionsOf(optionSchema),
     type: z.literal("multi_select"),

@@ -464,9 +464,9 @@ Nothing drives the phone headless; check these by hand.
   20 s.
 - **A video file** plays and seeks before it has all loaded, in Safari on a Mac
   and on an iPhone.
-- **A saved page files itself** on a deployment with the gateway: within a
-  minute a link saved to no folder shows a summary on its card and moves into a
-  folder it clearly fits, and a screenshot's words show beside it.
+- **A property fills itself** on a deployment with the gateway: with a text
+  property set to fill a summary, within a minute a saved link shows one, and a
+  screenshot's words show beside it.
 - **The inteligir command** against production: `inteligir sign-in` opens the
   browser, the consent page warns it is an app on this computer, and once
   allowed `inteligir tools` lists the tools and `inteligir search_workspace

@@ -10,7 +10,6 @@ import { alias } from "drizzle-orm/pg-core";
 import { dropFileBlobs, fileOf } from "./file-names.ts";
 import { stampEntryThreads } from "./workspace-change-sets.ts";
 import { noteBlocksOf } from "./workspace-codec.ts";
-import { askAutoFile } from "./auto-file-job.ts";
 import { fillAsksOf } from "./workspace-fills.ts";
 import { compareText } from "@repo/contract/workspace/order-key";
 
@@ -61,17 +60,11 @@ export const upload = async (scope: WriteScope, input: UploadInput) => {
   const fields = fileFields({ ...input, mime: held.mime });
   const ownerId = await ownerFor(scope, { ...input, kind: fields.kind });
 
-  const made = await landNew(scope, {
+  return await landNew(scope, {
     blocks: await noteOf(scope, input.note),
     fields: { ...fields, ownerId },
     id: input.id,
   });
-
-  if (ownerId === null) {
-    await askAutoFile(scope, made.id);
-  }
-
-  return made;
 };
 
 export interface CreateNoteInput {

@@ -1,5 +1,5 @@
 import { RELEASE_RUN } from "../blobs/blob-release.ts";
-import { AUTO_FILE_RUN } from "../filing/auto-file-run.ts";
+import { AUTOFILL_RUN } from "../autofill/autofill-run.ts";
 import { FILE_TEXT_RUN } from "../fill/file-text-run.ts";
 import { FILL_RUN } from "../fill/fill-run.ts";
 import { MEANING_RUN } from "../meaning/meaning-run.ts";
@@ -33,7 +33,7 @@ export const leasedRun = <P>({ payload, run, tries }: JobRun<P>) =>
 export type JobRuns = { readonly [K in JobKind]: LeasedRun };
 
 export const JOB_RUNS: JobRuns = {
-  "auto-file": leasedRun(AUTO_FILE_RUN),
+  autofill: leasedRun(AUTOFILL_RUN),
   "blob-release": leasedRun(RELEASE_RUN),
   fill: leasedRun(FILL_RUN),
   meaning: leasedRun(MEANING_RUN),

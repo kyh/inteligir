@@ -40,6 +40,7 @@ import { anyOf, chunksOf } from "./set-sql.ts";
 import { typeFields } from "./workspace-properties.ts";
 import { keepVersion } from "./file-versions.ts";
 import { automatedFields } from "./workspace-automations.ts";
+import { askAutofills } from "./autofill-job.ts";
 
 export interface LiveFileRow {
   readonly card: FileCard;
@@ -248,11 +249,24 @@ const replaceSearch = async (
     });
 };
 
-type FollowedUp = Parameters<typeof fillAsksOf>[0] & Parameters<typeof fileTextAsksOf>[0];
+type FollowedUp = Parameters<typeof fillAsksOf>[0] &
+  Parameters<typeof fileTextAsksOf>[0] & {
+    // Set when the change wrote the file's text, which properties that fill themselves read.
+    readonly wroteText?: boolean;
+  };
+
+const fillsItself = ({ before, fields, wroteText }: FollowedUp) =>
+  fields.deletedAt === null &&
+  !("ownerId" in fields && fields.ownerId !== null) &&
+  (before === null || wroteText === true);
 
 /** Asks every job a change of fields calls for; a set statement that moves fields past a landing asks it too. */
 export const askFollowUps = async (scope: WriteScope, landed: readonly FollowedUp[]) => {
   await scope.askJobs(landed.flatMap((each) => [...fillAsksOf(each), ...fileTextAsksOf(each)]));
+  await askAutofills(
+    scope,
+    landed.flatMap((each) => (fillsItself(each) ? [each.id] : [])),
+  );
 };
 
 const typedLanding = async (scope: WriteScope, landing: Landing) => {
@@ -329,7 +343,9 @@ export const landFile = async (scope: WriteScope, asked: Landing) => {
     });
   }
 
-  await askFollowUps(scope, [{ before: before.fields, fields, id: fileId }]);
+  await askFollowUps(scope, [
+    { before: before.fields, fields, id: fileId, wroteText: written !== null },
+  ]);
   const landedRow = { card: derived.card, fields, id: fileId, seq, updatedAt: now };
 
   return asked.automated === true

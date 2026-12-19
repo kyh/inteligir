@@ -3,7 +3,7 @@ import { NotFoundError } from "@repo/contract/rpc/v1-errors";
 import { db } from "@repo/db/drizzle-client";
 
 import { DIALECT_SPEC } from "../agent/agent-prompt.ts";
-import { suggestFiling } from "../filing/auto-file-run.ts";
+import { suggestFiling } from "../filing/filing-suggest.ts";
 import { reading } from "../workspace/workspace-access.ts";
 import { workspaceChanges } from "../workspace/workspace-changes.ts";
 import { liveNoticesOf } from "../live/live-notices.ts";

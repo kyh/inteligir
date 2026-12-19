@@ -15,10 +15,7 @@ export interface FilingAsk {
   readonly rules: string | null;
 }
 
-const answerSchema = z.object({
-  folder: z.string().nullable(),
-  summary: z.string(),
-});
+const answerSchema = z.object({ folder: z.string().nullable() });
 
 const listed = (heading: string, lines: readonly string[]) =>
   lines.length === 0
@@ -27,8 +24,7 @@ const listed = (heading: string, lines: readonly string[]) =>
 
 const promptOf = (ask: FilingAsk) =>
   [
-    "Someone just saved this to their personal workspace. Write a summary of it and suggest where it belongs.",
-    "summary: two or three plain sentences saying what it is and why someone would keep it, in the file's own language, with no preamble.",
+    "Someone is saving this to their personal workspace. Suggest where it belongs.",
     "folder: exactly one of the folders listed below where it clearly belongs, or null when none clearly fits. Never invent one.",
     ask.rules === null
       ? ""
@@ -50,7 +46,7 @@ export const askFiling = async (ask: FilingAsk) => {
 
   try {
     const { output } = await generateText({
-      maxOutputTokens: 600,
+      maxOutputTokens: 200,
       maxRetries: 1,
       model: FILER_MODEL,
       output: Output.object({ schema: answerSchema }),
