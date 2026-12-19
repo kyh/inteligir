@@ -17,6 +17,9 @@ Notes must export as plain markdown and round-trip through agents.
 - A synced block is a pointer, `::synced{block="…" file="…"}`, not a second copy of the content:
   the original block is the only one that edits, and the copy reads it live. So markdown export,
   the agent and other apps see one source of truth, and a copy of a copy points at the original.
+- A button keeps its action as attributes on `::button{label="…"}` pointing at other notes: the
+  blocks it adds or the template it starts a note from live in an ordinary note, so they edit,
+  export and read like any other, and no hidden body travels inside the button.
 
 ## Consequences
 

@@ -320,6 +320,16 @@ const syncedBlock = z.strictObject({
   type: z.literal("synced_block"),
 });
 
+const buttonBlock = z.strictObject({
+  children: voidChildren,
+  folderId: z.uuid().optional(),
+  fromId: z.uuid().optional(),
+  indent: listIndent,
+  insertId: z.uuid().optional(),
+  label: z.string().min(1).max(80),
+  type: z.literal("button_block"),
+});
+
 const mention = z.strictObject({
   children: voidChildren,
   key: z.string().min(1),
@@ -370,6 +380,7 @@ const workspaceElementSchema = z.discriminatedUnion("type", [
   breadcrumbBlock,
   viewBlock,
   syncedBlock,
+  buttonBlock,
   codeLine,
   tableRow,
   tableCell,
@@ -434,6 +445,7 @@ export const workspaceBlockSchema = z.discriminatedUnion("type", [
   breadcrumbBlock.extend(topLevelId),
   viewBlock.extend(topLevelId),
   syncedBlock.extend(topLevelId),
+  buttonBlock.extend(topLevelId),
 ]);
 
 export type WorkspaceBlock = z.infer<typeof workspaceBlockSchema>;

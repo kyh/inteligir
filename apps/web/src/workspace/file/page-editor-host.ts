@@ -119,7 +119,8 @@ export const installPageEditorHost = ({
           const made = makeNote.mutate({
             blocks: note.blocks,
             id,
-            parentId: beside?.fields.parentId ?? null,
+            parentId:
+              note.parentId === undefined ? (beside?.fields.parentId ?? null) : note.parentId,
             savedAt: Date.now(),
             title: note.title,
           });

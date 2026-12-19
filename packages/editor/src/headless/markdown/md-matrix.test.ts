@@ -183,6 +183,26 @@ const VALUE_ROWS: ValueRow[] = [
       voidEl("synced_block", { blockId: "Ab_9-x", fileId: "01a28e92-3efb-7a9b-b4f8-f3d3ba21ba78" }),
     ],
   },
+  { node: "button_block doing nothing", value: [voidEl("button_block", { label: "Press" })] },
+  {
+    node: "button_block adding blocks",
+    value: [
+      voidEl("button_block", {
+        insertId: "01a28e92-3efb-7a9b-b4f8-f3d3ba21ba78",
+        label: "Log a day",
+      }),
+    ],
+  },
+  {
+    node: "button_block making a note",
+    value: [
+      voidEl("button_block", {
+        folderId: "01a28e92-7255-765c-9cc4-47ed08b709bd",
+        fromId: "01a28e92-3efb-7a9b-b4f8-f3d3ba21ba78",
+        label: "New task",
+      }),
+    ],
+  },
   { node: "text that reads like a leaf block", value: [p(t("::toc"))] },
   {
     node: "html_block",
@@ -458,6 +478,7 @@ const VALUE_ROWS: ValueRow[] = [
         }),
         indent: 2,
       },
+      { ...voidEl("button_block", { label: "Go" }), indent: 2 },
       el("column_group", [el("column", [p(t("c1"))]), el("column", [p(t("c2"))])], { indent: 2 }),
       el("tab_group", [el("tab_panel", [p(t("tp"))], { label: "L" })], { indent: 2 }),
       el("h2", [t("nested heading")], { indent: 2 }),
@@ -677,6 +698,23 @@ const MARKDOWN_ROWS: MarkdownRow[] = [
     expected: [p(t('::synced{block="b1"}'))],
     md: '::synced{block="b1"}',
     node: "synced naming no file",
+  },
+  { expected: [p(t("::button"))], md: "::button", node: "button with no label" },
+  {
+    expected: [
+      p(
+        t(
+          '::button{label="Go" insert="01a28e92-3efb-7a9b-b4f8-f3d3ba21ba78" folder="01a28e92-7255-765c-9cc4-47ed08b709bd"}',
+        ),
+      ),
+    ],
+    md: '::button{label="Go" insert="01a28e92-3efb-7a9b-b4f8-f3d3ba21ba78" folder="01a28e92-7255-765c-9cc4-47ed08b709bd"}',
+    node: "button both adding blocks and making a note",
+  },
+  {
+    expected: [p(t('::button{label="Go" from="01a28e92-3efb-7a9b-b4f8-f3d3ba21ba78"}'))],
+    md: '::button{label="Go" from="01a28e92-3efb-7a9b-b4f8-f3d3ba21ba78"}',
+    node: "button with a template and no folder",
   },
 ];
 

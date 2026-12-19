@@ -23,6 +23,7 @@ export interface WorkspaceTitles {
   readonly byId: ReadonlyMap<string, string>;
   readonly byKey: ReadonlyMap<string, LinkTarget | null>;
   readonly places: ReadonlyMap<string, Place>;
+  readonly folders: readonly Place[];
 }
 
 const titles = createStore<WorkspaceTitles | null>()(() => null);
@@ -50,6 +51,7 @@ export const setWorkspaceTitles = (
     {
       byId: new Map(targets.map((target) => [target.id, target.title])),
       byKey,
+      folders,
       places: new Map(
         [...targets, ...folders].map(({ id, parentId, title }) => [
           id,
@@ -118,6 +120,8 @@ interface AgentRequestActions {
 interface NewNote {
   readonly title: string;
   readonly blocks: readonly WorkspaceBlock[];
+  /** The folder to make it in; left out, it goes beside the open file. */
+  readonly parentId?: string | null;
 }
 
 export interface FileActions {

@@ -14,7 +14,7 @@ export const containerDirectiveSchema = z.enum([
 export type ContainerDirectiveName = z.infer<typeof containerDirectiveSchema>;
 
 // A leaf directive is a whole block on its own line, such as `::toc`.
-export const leafDirectiveSchema = z.enum(["breadcrumb", "synced", "toc", "view"]);
+export const leafDirectiveSchema = z.enum(["breadcrumb", "button", "synced", "toc", "view"]);
 
 export type LeafDirectiveName = z.infer<typeof leafDirectiveSchema>;
 

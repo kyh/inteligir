@@ -6,6 +6,7 @@ What changed in Inteligir (the Mac app, the iPhone app, the browser extension an
 
 ### Changed
 
+- **Buttons.** Type `/button`, name it, and pick what pressing it does: add a copy of another note's blocks below it (a daily log entry, a checklist), or make a note in a folder, empty or from a template note, and open it. It's kept as `::button{…}`, which the agent can write too.
 - **Synced blocks.** Pick Copy as synced block from a block's menu and paste it into any note: the copy shows that block live, with a link back to edit the original. It's kept as `::synced{block="…" file="…"}`, which the agent can write too. On iPhone copies draw and update, but you make one by pasting that line, since the phone has no block menu.
 - **Show a view inside a note.** Type `/linked view` and pick a folder's view or a smart folder: it draws in the note as a table, board, calendar or any layout, with its own filter, sorts and properties, and edits in it change the files, on the web, Mac and iPhone. The note keeps it as `::view{id="…"}`.
 - **Table of contents, breadcrumb and link-to-file blocks.** Type `/table of contents` for a list of the note's headings that jumps to each, `/breadcrumb` for the folders the note sits in, and `/link to file` to pick a file to link, the same picker `[[` opens. They write `::toc` and `::breadcrumb` in markdown, which the agent reads and writes too.

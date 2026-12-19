@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import {
   BREADCRUMB_BLOCK_KEY,
+  BUTTON_BLOCK_KEY,
   SYNCED_BLOCK_KEY,
   TOC_BLOCK_KEY,
   VIEW_BLOCK_KEY,
@@ -36,9 +37,61 @@ const syncedAttributes = z.strictObject({
   file: z.uuid(),
 });
 
+const buttonAttributes = z
+  .strictObject({
+    folder: z.uuid().optional(),
+    from: z.uuid().optional(),
+    insert: z.uuid().optional(),
+    label: z.string().trim().min(1).max(80),
+  })
+  .refine(
+    (each) =>
+      (each.insert === undefined || (each.folder === undefined && each.from === undefined)) &&
+      (each.from === undefined || each.folder !== undefined),
+  );
+
+const BUTTON_PROPS = [
+  ["folder", "folderId"],
+  ["from", "fromId"],
+  ["insert", "insertId"],
+] as const;
+
 /** The block each leaf directive reads as, and how its attributes become the block's props. */
 export const LEAF_BLOCKS = {
   breadcrumb: bare(BREADCRUMB_BLOCK_KEY),
+  button: {
+    key: BUTTON_BLOCK_KEY,
+    read: (attributes) => {
+      const parsed = buttonAttributes.safeParse(attributes);
+
+      if (!parsed.success) {
+        return null;
+      }
+
+      const { data } = parsed;
+
+      return {
+        label: data.label,
+        ...Object.fromEntries(
+          BUTTON_PROPS.flatMap(([attribute, prop]) => {
+            const value = data[attribute];
+
+            return value === undefined ? [] : [[prop, value]];
+          }),
+        ),
+      };
+    },
+    write: (node) => ({
+      label: stringProp(node, "label") ?? "",
+      ...Object.fromEntries(
+        BUTTON_PROPS.flatMap(([attribute, prop]) => {
+          const value = stringProp(node, prop);
+
+          return value === undefined ? [] : [[attribute, value]];
+        }),
+      ),
+    }),
+  },
   synced: {
     key: SYNCED_BLOCK_KEY,
     read: (attributes) => {

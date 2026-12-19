@@ -2,6 +2,7 @@ import { createSlatePlugin } from "platejs";
 
 import {
   BREADCRUMB_BLOCK_KEY,
+  BUTTON_BLOCK_KEY,
   SYNCED_BLOCK_KEY,
   TOC_BLOCK_KEY,
   VIEW_BLOCK_KEY,
@@ -27,9 +28,15 @@ export const syncedBlockBasePlugin = createSlatePlugin({
   node: { isElement: true, isVoid: true },
 });
 
+export const buttonBlockBasePlugin = createSlatePlugin({
+  key: BUTTON_BLOCK_KEY,
+  node: { isElement: true, isVoid: true },
+});
+
 export const LeafBlocksBaseKit = [
   tocBasePlugin,
   breadcrumbBasePlugin,
   viewBlockBasePlugin,
   syncedBlockBasePlugin,
+  buttonBlockBasePlugin,
 ];

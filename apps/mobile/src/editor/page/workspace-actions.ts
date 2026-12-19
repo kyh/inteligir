@@ -22,6 +22,10 @@ export interface WorkspaceActions {
   readonly linkTargets: () => Promise<{ folders: Place[]; targets: Place[] }>;
   readonly readBlob: (sha: string) => Promise<FileBytes | null>;
   readonly keepBlob: (file: FileBytes) => Promise<{ sha: string }>;
-  readonly createNote: (note: { title: string; blocks: WorkspaceBlock[] }) => Promise<string>;
+  readonly createNote: (note: {
+    title: string;
+    blocks: WorkspaceBlock[];
+    parentId?: string | null;
+  }) => Promise<string>;
   readonly openFile: (fileId: string) => void;
 }

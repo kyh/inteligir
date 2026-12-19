@@ -130,7 +130,11 @@ export const installPageHost = (first: PageProps, views: ViewEmbeds | null = nul
       agent: { askAboutSelection: nothingToDo },
       files: {
         createNote: async (made) =>
-          await props.createNote({ blocks: [...made.blocks], title: made.title }),
+          await props.createNote({
+            blocks: [...made.blocks],
+            parentId: made.parentId,
+            title: made.title,
+          }),
       },
     },
     io: {

@@ -1,6 +1,7 @@
 import { insertTable } from "@platejs/table";
 import {
   AlignLeft as AlignLeftIcon,
+  CursorClick01 as CursorClickIcon,
   LayoutGrid01 as LayoutGridIcon,
   Folder as FolderIcon,
   Link01 as LinkIcon,
@@ -51,7 +52,12 @@ import { insertColumnGroup } from "@repo/editor/inserts/column-group";
 import { insertDate, insertMonthDate } from "@repo/editor/inserts/date";
 import { insertEquation, insertInlineEquation } from "@repo/editor/inserts/equation";
 import { insertToggle } from "@repo/editor/inserts/toggle";
-import { insertBreadcrumb, insertFileLink, insertToc } from "@repo/editor/inserts/leaf-blocks";
+import {
+  insertBreadcrumb,
+  insertButton,
+  insertFileLink,
+  insertToc,
+} from "@repo/editor/inserts/leaf-blocks";
 
 const insertMermaid = (editor: PlateEditor) => {
   turnIntoSelection(editor, turnIntoOption("code-block"));
@@ -214,6 +220,16 @@ export const GROUPS: { group: string; items: SlashItem[] }[] = [
           editor.setOption(ViewPromptPlugin, "open", true);
         },
         value: "view",
+      },
+      {
+        description: "Press to add a note's blocks here, or make a note from a template.",
+        icon: CursorClickIcon,
+        keywords: ["button", "template", "action", "repeat"],
+        label: "Button",
+        onSelect: (editor) => {
+          insertButton(editor);
+        },
+        value: "button",
       },
       {
         description: "Peer views inspected one at a time.",

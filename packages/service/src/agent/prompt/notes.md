@@ -211,7 +211,9 @@ views (a folder's view or a smart folder) by the id `list_folders` gives it; nev
 invent an id. `::synced{block="…" file="…"}` shows one block of another note, live: `block` is the
 block's id from `read_file` with `responseFormat: "detailed"` (`view.blockIds`, one per block
 in order) and `file` that note's id. The copy reads only; to change it,
-edit the original block.
+edit the original block. `::button{label="…"}` is a button: with `insert="<note id>"` pressing it
+adds a copy of that note's blocks below it; with `folder="<folder id>"` it makes a note in that
+folder, starting from the note `from="<note id>"` names when given. A button takes one of the two.
 
 ### How Colon Blocks Close
 

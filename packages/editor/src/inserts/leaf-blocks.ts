@@ -3,6 +3,7 @@ import type { PlateEditor } from "platejs/react";
 
 import {
   BREADCRUMB_BLOCK_KEY,
+  BUTTON_BLOCK_KEY,
   TOC_BLOCK_KEY,
   VIEW_BLOCK_KEY,
 } from "@repo/editor/headless/dialect-node-keys";
@@ -30,4 +31,8 @@ export const insertFileLink = (editor: PlateEditor) => {
 
 export const insertViewBlock = (editor: PlateEditor, viewId: string) => {
   insertLeafBlock(editor, VIEW_BLOCK_KEY, { viewId });
+};
+
+export const insertButton = (editor: PlateEditor) => {
+  insertLeafBlock(editor, BUTTON_BLOCK_KEY, { label: "New button" });
 };

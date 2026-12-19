@@ -28,11 +28,12 @@ export const noteActions = ({ fileId, workspace, openFile, queryClient }: NoteAc
   const { client, files, newId, queries, saves } = workspace;
 
   return {
-    createNote: async (note) => {
-      const beside = await orNone(client.workspace.files.row({ id: fileId }));
+    createNote: async ({ parentId, ...note }) => {
+      const beside =
+        parentId === undefined ? await orNone(client.workspace.files.row({ id: fileId })) : null;
 
       return await createNote(client, note, {
-        parentId: beside?.fields.parentId ?? null,
+        parentId: parentId === undefined ? (beside?.fields.parentId ?? null) : parentId,
         id: newId(),
         opId: newId(),
       });
