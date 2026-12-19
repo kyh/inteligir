@@ -37,3 +37,4 @@ Add one in the same commit as the code it explains. Supersede, don't edit histor
 - [0032. The rebuild ships as one pull request](0032-the-rebuild-ships-as-one-pull-request.md): Accepted (temporary)
 - [0033. The Mac app is a shell over the site](0033-the-mac-app-is-a-shell-over-the-site.md): Accepted
 - [0034. The extension captures with the browser's own sign-in](0034-the-extension-captures-with-the-browser-s-own-sign-in.md): Accepted
+- [0035. Templates are copies](0035-templates-are-copies.md): Accepted

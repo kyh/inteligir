@@ -584,6 +584,22 @@ const filesContract = {
       }),
     )
     .output(landed),
+
+  duplicate: quotaChange
+    .input(
+      z.strictObject({
+        id: idSchema.describe(`The note, file or folder to copy: ${FILE_ID}.`),
+        newId: newIdSchema.optional().describe("The copy's id, when the device names it first."),
+        opId,
+        parent: parentTargetSchema
+          .optional()
+          .describe(`${PARENT_TARGET} Omit it to put the copy beside the original.`),
+        title: FIELDS.title
+          .optional()
+          .describe("The copy's title. Omit it to keep the original's."),
+      }),
+    )
+    .output(landed),
 };
 
 const placeSchema = z.object({ id: idSchema, parentId: idSchema.nullable(), title: z.string() });

@@ -164,6 +164,13 @@ export const workspaceCommands = ({ goes, queryClient, verbs, wire, frame }: Com
         void verbs.setProperty(id, placed).catch(() => null);
       }
     },
+    duplicate: press(async (id: string) => {
+      await verbs.duplicate(id);
+      toast.success("Copied.");
+    }),
+    newFromTemplate: press(async (templateId: string, parentId: string | null) => {
+      goes.openFile(await verbs.duplicate(templateId, parentId));
+    }),
     openFile: goes.openFile,
     openPalette: frame.openPalette,
     openSettings: () => {

@@ -8,6 +8,7 @@
     "./agent-send": "./src/agent-send.ts",
     "./folder-paths": "./src/folder-paths.ts",
     "./reminders": "./src/reminders.ts",
+    "./templates": "./src/templates.ts",
     "./workspace-cache": "./src/workspace-cache.ts",
     "./workspace-changes": "./src/workspace-changes.ts",
     "./workspace-labels": "./src/workspace-labels.ts",

@@ -5,6 +5,7 @@ export const WORKSPACE_TOOLS = {
   delete_property: "change",
   delete_routine: "repeatableChange",
   delete_view: "repeatableChange",
+  duplicate_file: "add",
   edit_file: "change",
   find_related: "read",
   list_files: "read",

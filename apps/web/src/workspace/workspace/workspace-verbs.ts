@@ -29,6 +29,7 @@ export const useWorkspaceVerbs = () => {
   const sweep = useMutation(writes.sweep());
   const writeContainers = useMutation(writes.containers());
   const refresh = useMutation(writes.refresh());
+  const duplicate = useMutation(writes.duplicate());
   const createNote = useMutation(writes.createNote());
   const saveLink = useMutation(writes.saveLink());
   const addFile = useMutation(writes.addFile());
@@ -194,6 +195,13 @@ export const useWorkspaceVerbs = () => {
     restore: restoreFiles,
     refresh: (id: string) => {
       refresh.mutate({ id });
+    },
+    duplicate: async (id: string, parentId?: string | null) => {
+      const copyId = newId();
+      const parent = parentId === undefined || parentId === null ? parentId : { id: parentId };
+      await duplicate.mutateAsync({ id, newId: copyId, parent });
+
+      return copyId;
     },
     saveLinks: async (
       links: readonly CapturedLink[],

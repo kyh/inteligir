@@ -379,6 +379,10 @@ export const workspaceWrites = ({
         },
         ...queued,
       }),
+    duplicate: () =>
+      orpc.workspace.files.duplicate.mutationOptions({
+        onError: showRefusal("That couldn't be copied."),
+      }),
     refresh: () =>
       orpc.workspace.files.refresh.mutationOptions({
         onError: showRefusal("The page couldn't be read again."),

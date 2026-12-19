@@ -1,5 +1,6 @@
 import { cn } from "@repo/ui/lib/cn";
 import { saveFolderOf } from "@repo/client/workspace-labels";
+import { templatesOf } from "@repo/client/templates";
 import type { FileKind } from "@repo/contract/files/file-kind";
 import { Button } from "@repo/ui/components/button";
 import { MediaCardSkeleton } from "@repo/ui/components/media-card";
@@ -90,6 +91,8 @@ const EMPTY_WORDS = {
 const AddMenu = ({ scope }: { scope: WorkspaceScope }) => {
   const commands = useWorkspaceCommands();
   const picker = useRef<HTMLInputElement | null>(null);
+  const titles = useQuery(useWorkspaceQueries().titles()).data;
+  const templates = titles === undefined ? [] : templatesOf(titles);
 
   return (
     <>
@@ -122,6 +125,22 @@ const AddMenu = ({ scope }: { scope: WorkspaceScope }) => {
           >
             Add files…
           </DropdownMenuItem>
+          {templates.length === 0 ? null : (
+            <DropdownMenuGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel>From a template</DropdownMenuLabel>
+              {templates.map((template) => (
+                <DropdownMenuItem
+                  key={template.id}
+                  onClick={() => {
+                    commands.newFromTemplate(template.id, saveFolderOf(scope));
+                  }}
+                >
+                  {template.title === "" ? "Untitled" : template.title}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuGroup>
+          )}
           <DropdownMenuSeparator />
           <DropdownMenuItem
             onClick={() => {

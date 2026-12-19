@@ -30,6 +30,7 @@ import {
   scopeTitle,
 } from "@repo/client/workspace-labels";
 import { listingView } from "@repo/client/listing-view";
+import { templatesOf } from "@repo/client/templates";
 import { UNREACHABLE } from "@repo/contract/rpc/call-outcome";
 import { NEEDS_CONNECTION } from "@repo/contract/needs-connection";
 import { refusalText } from "@repo/contract/rpc/refusal-text";
@@ -251,6 +252,37 @@ const WorkspaceScreen = () => {
     }),
   );
 
+  const duplicate = useMutation(
+    queries.workspace.files.duplicate.mutationOptions({
+      onSettled: refreshFiles,
+      onError: (error) => {
+        Alert.alert("Couldn't copy", refusalText(error, UNREACHABLE));
+      },
+    }),
+  );
+
+  const titles = useQuery(reads.titles());
+  const templates = titles.data === undefined ? [] : templatesOf(titles.data);
+
+  const fromTemplate = (templateId: string) => {
+    const id = newId();
+    const parentId = saveFolderOf(scope);
+
+    duplicate.mutate(
+      {
+        id: templateId,
+        newId: id,
+        opId: newId(),
+        parent: parentId === null ? null : { id: parentId },
+      },
+      {
+        onSuccess: () => {
+          openFile(id);
+        },
+      },
+    );
+  };
+
   const refresh = async () => {
     setRefreshing(true);
     await Promise.allSettled([listing.refetch(), scopes.refetch()]);
@@ -318,7 +350,15 @@ const WorkspaceScreen = () => {
 
   const rowActions = (row: ListedFile) => {
     const deleted = row.fields.deletedAt !== null;
-    const options = ["Cancel", "Open", deleted ? "Restore" : "Move to Deleted"];
+    const copies = !deleted && row.fields.kind !== "url";
+
+    const options = [
+      "Cancel",
+      "Open",
+      deleted ? "Restore" : "Move to Deleted",
+      ...(copies ? ["Duplicate"] : []),
+    ];
+
     ActionSheetIOS.showActionSheetWithOptions(
       {
         cancelButtonIndex: 0,
@@ -333,6 +373,8 @@ const WorkspaceScreen = () => {
           moveToDeleted(row.id);
         } else if (index === 2) {
           restore.mutate({ ids: [row.id], opId: newId() });
+        } else if (index === 3 && copies) {
+          duplicate.mutate({ id: row.id, opId: newId() });
         }
       },
     );
@@ -429,6 +471,24 @@ const WorkspaceScreen = () => {
           >
             New note
           </Stack.Toolbar.MenuAction>
+          <Stack.Toolbar.Menu
+            title="From a template"
+            hidden={scope.kind === "deleted" || templates.length === 0}
+          >
+            {templates.map((template) => (
+              <Stack.Toolbar.MenuAction
+                key={template.id}
+                icon="doc.on.doc"
+                onPress={() => {
+                  add(() => {
+                    fromTemplate(template.id);
+                  });
+                }}
+              >
+                {template.title === "" ? "Untitled" : template.title}
+              </Stack.Toolbar.MenuAction>
+            ))}
+          </Stack.Toolbar.Menu>
           <Stack.Toolbar.MenuAction
             hidden={scope.kind === "deleted"}
             disabled={adds}

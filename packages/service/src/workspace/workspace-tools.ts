@@ -94,6 +94,13 @@ export const workspaceTools = {
         "Deletes files in Deleted forever, with their files: they leave Deleted and stop counting toward storage. Undo this turn brings them back to Deleted for seven days; after that they are gone. Purge only what the person asked to delete forever, such as emptying Deleted.",
       ),
     ),
+    duplicate: files.duplicate.meta(
+      tagTool(
+        "duplicate_file",
+        "Copy a file or folder",
+        "Copies a note or file with its text, properties and attachments, or a folder with everything in it, beside the original or under another parent, optionally retitled. To make a note from a template note, copy the template into the folder it belongs in and give it its title. Saved links are not copied: the workspace keeps one file per address.",
+      ),
+    ),
     refresh: files.refresh.meta(
       tagTool(
         "refresh_file",

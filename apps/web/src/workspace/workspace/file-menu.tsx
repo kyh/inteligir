@@ -104,6 +104,15 @@ const WorkspaceVerbs = ({
           Copy address
         </DropdownMenuItem>
       )}
+      {many || row.fields.kind === "url" ? null : (
+        <DropdownMenuItem
+          onClick={run(() => {
+            commands.duplicate(row.id);
+          })}
+        >
+          Duplicate
+        </DropdownMenuItem>
+      )}
       <DropdownMenuItem onClick={run(commands.askAgent)}>
         {many ? `Ask the agent about ${plural(count, "file")}` : "Ask the agent"}
       </DropdownMenuItem>

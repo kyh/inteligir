@@ -169,6 +169,43 @@ dbSuite("the workspace's rows that write", () => {
       assert.strictEqual(await codeOf(workspace.files.row({ id: stranger })), "NOT_FOUND");
     });
 
+    it("copies a note with its text and properties, and a folder with what it holds", async () => {
+      const { accountId, workspace } = await personalWorkspace();
+      const trips = await createFolder(workspace, "Trips");
+      const shelf = await createFolder(workspace, "Shelf");
+      const rome = await note(workspace, ["Pasta."], { parentId: trips, title: "Rome" });
+      await workspace.files.organize({ ids: [rome], properties: { Status: "Planned" } });
+
+      const { file: copied } = await workspace.files.duplicate({
+        id: rome,
+        parent: { id: shelf },
+        title: "Rome again",
+      });
+
+      assert.partialDeepStrictEqual(copied.fields, {
+        parentId: shelf,
+        properties: { Status: "Planned" },
+        title: "Rome again",
+      });
+      const { blocks } = await workspace.files.get({ id: copied.id });
+      assert.ok(JSON.stringify(blocks).includes("Pasta."));
+
+      const { file: tripsCopy } = await workspace.files.duplicate({ id: trips });
+      assert.partialDeepStrictEqual(tripsCopy.fields, {
+        kind: "folder",
+        parentId: null,
+        title: "Trips",
+      });
+
+      const inside = await db
+        .select({ title: file.title })
+        .from(file)
+        .where(and(eq(file.accountId, accountId), eq(file.parentId, tripsCopy.id)));
+
+      assert.deepStrictEqual(inside, [{ title: "Rome" }]);
+      assert.strictEqual(await codeOf(workspace.files.duplicate({ id: newId() })), "NOT_FOUND");
+    });
+
     it("organizes: a folder by its id, a pin and a title", async () => {
       const { workspace } = await personalWorkspace();
       const reading = await createFolder(workspace, "Reading");

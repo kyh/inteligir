@@ -53,6 +53,7 @@ const TOOL_WORDS = {
   delete_view: "Deleted a saved view",
   edit_file: "Edited a file",
   find_related: "Looked for related files",
+  duplicate_file: "Copied a file",
   list_files: "Looked through the workspace",
   list_properties: "Read the properties",
   list_reminders: "Read the reminders",

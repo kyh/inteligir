@@ -20,6 +20,7 @@ import {
   refreshFile,
   setDeleted,
 } from "../workspace/workspace-files.ts";
+import { duplicateFile } from "../workspace/workspace-duplicate.ts";
 import {
   savedLinksSchema,
   savedSchema,
@@ -140,6 +141,15 @@ export const workspaceWriteRows = {
           context.workspace,
           { answer: purgedSchema, opId: input.opId },
           async (scope) => await purgeFiles(scope, input.ids),
+        ),
+      ),
+    ),
+    duplicate: writing.files.duplicate.handler(async ({ context, input }) =>
+      answer(
+        await writeWorkspace(
+          context.workspace,
+          { answer: landedSchema, opId: input.opId },
+          async (scope) => ({ file: await duplicateFile(scope, input) }),
         ),
       ),
     ),
