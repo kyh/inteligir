@@ -6,6 +6,7 @@ What changed in Inteligir (the Mac app, the iPhone app, the browser extension an
 
 ### Removed
 
+- **Fewer imports**: Settings › Import now reads a zip of Markdown notes (an Obsidian vault) and Raindrop's CSV. Browser bookmarks, mymind, X likes, Instagram, Reddit and YouTube imports are gone; what they brought in stays.
 - **The inbox and snooze are gone.** New saves land in your library, or the folder you pick, with nothing to mark done; a snoozed save stays where it was filed.
 - **Feeds are gone**: Settings › Feeds and following sites, YouTube channels and Are.na channels. Posts already saved stay where they are.
 - **PDFs can no longer be edited in place.** Edit text and Revert to the original are gone; PDFs open read-only, and their words still select, copy and show up in search. A PDF you edited before shows its original again.
