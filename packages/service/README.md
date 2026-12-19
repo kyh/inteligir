@@ -38,7 +38,8 @@ src/workspace/workspace-rows.ts  a file's rows to and from the workspace model
 src/workspace/file-names.ts      the files the workspace's rows name, and touched_at
 src/workspace/workspace-listing.ts listings, the rail's counts and titles, under one read snapshot
 src/workspace/workspace-reads.ts a file whole or as markdown, an agent's list and search
-src/body/write-body.ts       a body written over the version its writer read: a save, an edit once made
+src/body/sync-body.ts        a device's Yjs update merged into the note's shared body, and what it lacks sent back
+src/body/write-body.ts       an agent's edit written over the version it read, laid onto the shared body
 src/body/edit-body.ts        an agent's edit by passages, made outside the write and made again if stale
 src/workspace/article-body.ts     a page's article set on a body, the note kept
 src/blobs/blob-write.ts    a file's reserve and settle: the store's upload URL, then its bytes hashed and kept

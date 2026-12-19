@@ -2,8 +2,6 @@ import { workspaceQueries } from "@repo/client/workspace-queries";
 import { createTanstackQueryUtils } from "@orpc/tanstack-query";
 import { defaultShouldDehydrateQuery, QueryClient } from "@tanstack/react-query";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
-import { createUnsentStore } from "../editor/unsent-store.ts";
-import type { UnsentStore } from "../editor/unsent-store.ts";
 import type { PersistQueryClientProviderProps } from "@tanstack/react-query-persist-client";
 import { retryUnlessRefused } from "@repo/client/workspace-cache";
 import type { FilesMoved } from "@repo/client/workspace-cache";
@@ -55,7 +53,6 @@ export interface PhoneWorkspace {
   readonly files: BlobCache;
   readonly saves: PhoneSaves;
   readonly shares: ShareOutbox;
-  readonly unsent: UnsentStore;
   readonly onFiles: (listener: (moved: FilesMoved) => void) => () => void;
   readonly newId: () => string;
 }
@@ -162,7 +159,6 @@ export const composeRuntime = (args: ComposeRuntimeArgs) => {
 
   const forgetAccount = async (shares: ShareOutbox | null) => {
     await (shares === null ? clearStoredShares(args.storage) : shares.clear());
-    await createUnsentStore(args.storage).clear();
     await files.clear();
     queryClient.clear();
     await persister.removeClient();
@@ -280,7 +276,6 @@ export const composeRuntime = (args: ComposeRuntimeArgs) => {
       reads: workspaceQueries({ client, orpc: queries }),
       saves,
       shares,
-      unsent: createUnsentStore(args.storage),
     };
 
     workspace = made;

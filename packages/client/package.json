@@ -5,7 +5,6 @@
   "description": "What the workspace tab and the phone share above the contract: a conversation as every device reads and follows it, what a send asks, the agent's holds on an open note, how each device keeps what it shows of the workspace, reads and saves a note and learns what moved in it, and the saves the phone and the extension keep until the cloud takes them.",
   "type": "module",
   "exports": {
-    "./agent-note-holds": "./src/agent-note-holds.ts",
     "./agent-send": "./src/agent-send.ts",
     "./folder-paths": "./src/folder-paths.ts",
     "./workspace-cache": "./src/workspace-cache.ts",

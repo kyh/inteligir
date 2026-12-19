@@ -1,8 +1,6 @@
 import { createTanstackQueryUtils } from "@orpc/tanstack-query";
 import { getEditorHostActions, getEditorHostIo, workspaceTitles } from "@repo/editor/host-io";
 import type { BodyBlock } from "@repo/contract/workspace/derive-file";
-import { deferred } from "@repo/contract/deferred";
-import type { Deferred } from "@repo/contract/deferred";
 import { fileSha } from "@repo/contract/workspace/file-sha";
 import { createFakeCell } from "@repo/contract/test-support/fake-cell.test-utils";
 import { onlineManager } from "@tanstack/react-query";
@@ -16,6 +14,15 @@ import { createPageQueryClient } from "../cloud/v1.ts";
 import type { WorkspaceGoes } from "../workspace-history.ts";
 import { createFrameStore } from "../frame-store.ts";
 import { installPageEditorHost } from "./page-editor-host.ts";
+import {
+  BODY_DOCS,
+  bodyOfDoc,
+  docOfState,
+  layBlocksOnDoc,
+  stateOfDoc,
+  updateSince,
+  vectorOfDoc,
+} from "@repo/editor/headless/body/body-doc";
 
 const PLANS = "0199a4c2-0000-7000-8000-0000000000c1";
 const GONE = "0199a4c2-0000-7000-8000-0000000000c2";
@@ -23,15 +30,11 @@ const ORIGIN = "https://workspace.test";
 
 const paragraph = { children: [{ text: "Held by the cell." }], id: "p1", type: "p" };
 
-const cell = createFakeCell();
+const cell = createFakeCell({ docs: BODY_DOCS });
 const page = cell.device("page");
 const { client } = page;
 
-const wire = {
-  client,
-  orpc: createTanstackQueryUtils(client),
-  outliving: cell.device("outliving").client,
-};
+const wire = { client, orpc: createTanstackQueryUtils(client) };
 
 const nothing = () => {};
 
@@ -71,39 +74,6 @@ const install = (
 
 const refused = async () => await Promise.resolve(new Response(null, { status: 500 }));
 
-interface Standing {
-  readonly version: number;
-  readonly deleted: boolean;
-}
-
-const followed = () => {
-  let last: Standing | null = null;
-  const waits: { readonly want: Standing; readonly heard: Deferred<void> }[] = [];
-  const same = (a: Standing, b: Standing) => a.version === b.version && a.deleted === b.deleted;
-
-  return {
-    heard: (standing: Standing) => {
-      last = standing;
-
-      for (const wait of waits) {
-        if (same(standing, wait.want)) {
-          wait.heard.resolve();
-        }
-      }
-    },
-    reaches: async (want: Standing) => {
-      const heard = deferred();
-      waits.push({ heard, want });
-
-      if (last !== null && same(last, want)) {
-        heard.resolve();
-      }
-
-      await heard.promise;
-    },
-  };
-};
-
 describe("the page's editor host", () => {
   it("answers an embedded file's blocks as the cell holds them, and none for an file it lacks", async () => {
     await client.workspace.files.create({
@@ -129,69 +99,41 @@ describe("the page's editor host", () => {
     assert.deepStrictEqual(cell.uploads, [fileSha(bytes)]);
   });
 
-  it("reads a note whole, and saves it over the version it read, a small save sent to outlive the page", async () => {
+  it("syncs a note's body with the workspace, landing typing, and says a file never held is missing", async () => {
     const id = cell.seed.file({ title: "Minutes" }, held("Read here."));
     install(refused);
     const { notes } = getEditorHostIo();
+    const empty = docOfState(null);
+    const opened = await notes.sync(id, stateOfDoc(empty), vectorOfDoc(empty));
+    assert.ok("update" in opened);
+    const doc = docOfState(opened.update);
+    assert.deepStrictEqual(bodyOfDoc(doc).blocks, held("Read here."));
+    layBlocksOnDoc(doc, held("Typed here."));
 
-    assert.deepStrictEqual(await notes.read(id), {
-      blocks: held("Read here."),
-      deleted: false,
-      title: "Minutes",
-      version: 1,
+    assert.partialDeepStrictEqual(
+      await notes.sync(id, updateSince(doc, opened.vector), vectorOfDoc(doc)),
+      { kind: "synced" },
+    );
+    assert.deepStrictEqual(cell.file(id)?.blocks, held("Typed here."));
+    assert.deepStrictEqual(await notes.sync(GONE, stateOfDoc(empty), vectorOfDoc(empty)), {
+      kind: "missing",
     });
-    assert.strictEqual(await notes.read(GONE), null);
-    assert.deepStrictEqual(
-      await notes.save({ baseVersion: 1, blocks: held("Typed here."), id }, false),
-      { kind: "saved", version: 2 },
-    );
-    assert.deepStrictEqual(
-      await notes.save({ baseVersion: 1, blocks: held("Typed elsewhere."), id }, true),
-      { kind: "stale" },
-    );
-    assert.deepStrictEqual(
-      await notes.save({ baseVersion: 1, blocks: held("Typed here."), id: GONE }, false),
-      { kind: "missing" },
-    );
-    assert.deepStrictEqual(
-      cell.calls.filter((call) => call.endsWith("workspace/files/saveBody")),
-      [
-        "page workspace/files/saveBody",
-        "outliving workspace/files/saveBody",
-        "page workspace/files/saveBody",
-      ],
-    );
   });
 
-  it("reads a note as this tab last read it while the cloud can't be reached, and nothing it never read", async () => {
-    const id = cell.seed.file({ title: "Minutes" }, held("Read before."));
-    const unread = cell.seed.file({ title: "Never opened" });
-    install(refused);
-    const { notes } = getEditorHostIo();
-    await notes.read(id);
-
-    page.setOffline(true);
-
-    try {
-      assert.partialDeepStrictEqual(await notes.read(id), { blocks: held("Read before.") });
-      await assert.rejects(notes.read(unread));
-    } finally {
-      page.setOffline(false);
-    }
-  });
-
-  it("follows a note's version and Deleted by its row, as the workspace's changes read it again", async () => {
+  it("tells a note when its row moves, as the workspace's changes read it again", async () => {
     const id = cell.seed.file({ title: "Minutes" }, held("One."));
     const { queryClient } = install(refused);
     const { notes } = getEditorHostIo();
-    const standing = followed();
-    const stop = notes.follow(id, standing.heard);
-
-    await standing.reaches({ deleted: false, version: 1 });
-    await client.workspace.files.saveBody({ baseVersion: 1, blocks: held("Two."), id });
+    const heard = mock.fn();
+    const stop = notes.follow(id, heard);
+    const file = workspaceQueries(wire).file(id);
+    await queryClient.query(file);
     await client.workspace.files.delete({ ids: [id] });
-    await queryClient.invalidateQueries({ queryKey: workspaceQueries(wire).file(id).queryKey });
-    await standing.reaches({ deleted: true, version: 2 });
+    await queryClient.invalidateQueries({ queryKey: file.queryKey });
+
+    await waitFor(() => {
+      assert.ok(heard.mock.callCount() >= 1);
+    });
     stop();
   });
 

@@ -10,8 +10,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { z } from "zod";
 
-import { utf8ByteLength } from "../bytes.ts";
-import type { BodyBlock } from "../workspace/derive-file.ts";
+import { base64FromBytes } from "../bytes.ts";
 import { BODY_MAX_BYTES, fileReadSchema, liveFileRowSchema } from "../workspace/workspace-wire.ts";
 import { V1_RPC_PATH, v1Contract } from "./v1-contract.ts";
 import type { V1Client } from "./v1-contract.ts";
@@ -90,7 +89,7 @@ const RESENT_UNKEYED = new Set([
   "agent.delete",
   "agent.undo",
   "blobs.settle",
-  "files.saveBody",
+  "files.syncBody",
 ]);
 
 const UUID_V7 = "01890a5d-ac96-774b-bcce-b302099a8057";
@@ -104,12 +103,6 @@ const FILE = {
   savedAt: 1_700_000_000_000,
   sha: SHA,
 };
-
-const heavyBlock = (at: number) =>
-  ({
-    block: { children: [{ text: "é".repeat(1000) }], id: `b${String(at)}`, type: "p" },
-    section: "note",
-  }) satisfies BodyBlock;
 
 interface ErrorCase {
   readonly code: keyof typeof V1_CUSTOM_ERROR_STATUS;
@@ -381,39 +374,30 @@ describe("the workspace's wire", () => {
     assert.strictEqual(reading.validate({ at: null, error: "Timed out.", state: "failed" }), true);
   });
 
-  it("carries a body as heavy as a body may be in a save a function takes", async () => {
-    const blocks = [];
-
-    for (let bytes = 1; bytes < BODY_MAX_BYTES; bytes += 1) {
-      const next = heavyBlock(blocks.length);
-      blocks.push(next);
-      bytes += utf8ByteLength(JSON.stringify(next));
-    }
-
-    assert.ok(utf8ByteLength(JSON.stringify(blocks)) >= BODY_MAX_BYTES);
+  it("carries a body's whole document, twice a body's bytes, in a sync a function takes", async () => {
+    const state = base64FromBytes(new Uint8Array(2 * BODY_MAX_BYTES).fill(7));
     const os = implement(v1Contract);
     const received: number[] = [];
 
     const { client, sent } = served({
       workspace: {
         files: {
-          saveBody: os.workspace.files.saveBody.handler(({ input }) => {
-            received.push(input.blocks.length);
+          syncBody: os.workspace.files.syncBody.handler(({ input }) => {
+            received.push(input.update.length);
 
-            return { kind: "full", maxBytes: BODY_MAX_BYTES };
+            return { kind: "full", update: "AAA=", vector: "AA==" };
           }),
         },
       },
     });
 
     assert.deepStrictEqual(
-      await client.workspace.files.saveBody({ baseVersion: 1, blocks, id: UUID_V7 }),
-      { kind: "full", maxBytes: BODY_MAX_BYTES },
+      await client.workspace.files.syncBody({ id: UUID_V7, update: state, vector: "AA==" }),
+      { kind: "full", update: "AAA=", vector: "AA==" },
     );
-    assert.deepStrictEqual(received, [blocks.length]);
+    assert.deepStrictEqual(received, [state.length]);
     const [bytes] = sent;
     assert.ok(bytes !== undefined);
-    assert.ok(bytes > BODY_MAX_BYTES);
     assert.ok(bytes < 4_500_000);
   });
 

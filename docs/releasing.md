@@ -257,7 +257,7 @@ production.
   Blob; a link whose name resolves to a private address says it is on a
   private network and isn't read.
 - **Saves at size**: a 1 MB note saved 10 times, the deployment's logs show
-  `/v1/rpc/workspace/files/saveBody` under 1 s at the 95th percentile.
+  `/v1/rpc/workspace/files/syncBody` under 1 s at the 95th percentile.
 
 ### The Mac app
 

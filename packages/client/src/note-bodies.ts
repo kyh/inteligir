@@ -1,13 +1,13 @@
+import { base64FromBytes, bytesFromBase64 } from "@repo/contract/bytes";
+import type { NoteSynced } from "@repo/contract/workspace/held-note";
 import type { WorkspaceBlock } from "@repo/contract/workspace/workspace-nodes";
-import type { HeldNote, NoteSave, NoteSaved } from "@repo/contract/workspace/held-note";
 import type { V1Client } from "@repo/contract/rpc/v1-contract";
-import { BlobMissingError, isOrpcError, NotFoundError } from "@repo/contract/rpc/v1-errors";
+import { isOrpcError, NotFoundError } from "@repo/contract/rpc/v1-errors";
 import type { QueryClient } from "@tanstack/query-core";
 
 import type { V1Queries } from "./workspace-cache.ts";
 
-type FileAnswer = Awaited<ReturnType<V1Client["workspace"]["files"]["get"]>>;
-
+// How long leaving a note waits for its typing to reach the server before asking.
 export const HOLDS_ANSWER_MS = 5000;
 
 export interface NoteMade {
@@ -32,30 +32,23 @@ export const createNote = async (client: V1Client, note: NoteMade, destination: 
   return file.id;
 };
 
-export const noteStanding = (file: Pick<FileAnswer, "fields" | "bodyVersion">) => ({
-  deleted: file.fields.deletedAt !== null,
-  version: file.bodyVersion,
-});
-
-const heldOf = (file: FileAnswer) =>
-  ({
-    blocks: file.blocks,
-    ...noteStanding(file),
-    title: file.fields.title,
-  }) satisfies HeldNote;
-
-export const readNote = async ({ workspace }: V1Queries, queryClient: QueryClient, id: string) => {
+/** A file's blocks, from the cache when the device is offline; null when it is gone. */
+export const readBlocks = async (
+  { workspace }: V1Queries,
+  queryClient: QueryClient,
+  id: string,
+) => {
   const options = workspace.files.get.queryOptions({ input: { id } });
 
   try {
-    return heldOf(
-      await queryClient.query({
-        ...options,
-        networkMode: "offlineFirst",
-        retry: false,
-        staleTime: 0,
-      }),
-    );
+    const file = await queryClient.query({
+      ...options,
+      networkMode: "offlineFirst",
+      retry: false,
+      staleTime: 0,
+    });
+
+    return file.blocks.map(({ block }) => block);
   } catch (error) {
     if (isOrpcError(error) && error.code === NotFoundError.code) {
       return null;
@@ -67,24 +60,35 @@ export const readNote = async ({ workspace }: V1Queries, queryClient: QueryClien
       throw error;
     }
 
-    return heldOf(held);
+    return held.blocks.map(({ block }) => block);
   }
 };
 
-export const saveNote = async (client: V1Client, save: NoteSave) => {
+export const syncNote = async (
+  client: V1Client,
+  fileId: string,
+  update: Uint8Array,
+  vector: Uint8Array,
+) => {
   try {
-    const saved = await client.workspace.files.saveBody({ ...save, blocks: [...save.blocks] });
+    const synced = await client.workspace.files.syncBody({
+      id: fileId,
+      update: base64FromBytes(update),
+      vector: base64FromBytes(vector),
+    });
 
     return (
-      saved.kind === "saved" ? { kind: "saved", version: saved.version } : { kind: saved.kind }
-    ) satisfies NoteSaved;
+      synced.kind === "deleted"
+        ? synced
+        : {
+            kind: synced.kind,
+            update: bytesFromBase64(synced.update),
+            vector: bytesFromBase64(synced.vector),
+          }
+    ) satisfies NoteSynced;
   } catch (error) {
     if (isOrpcError(error) && error.code === NotFoundError.code) {
-      return { kind: "missing" } satisfies NoteSaved;
-    }
-
-    if (isOrpcError(error) && error.code === BlobMissingError.code) {
-      return { kind: "file-missing" } satisfies NoteSaved;
+      return { kind: "missing" } satisfies NoteSynced;
     }
 
     throw error;

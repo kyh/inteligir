@@ -37,7 +37,6 @@ import { screenStyle, SPACE, useTheme } from "#/lib/theme.ts";
 import { WorkspaceCardRow } from "#/workspace/workspace-card.tsx";
 import type { ListedFile } from "#/workspace/workspace-card.tsx";
 import { listingPage } from "#/workspace/workspace-query.ts";
-import { UnsentBanner } from "#/workspace/unsent-banner.tsx";
 import { confirmSignOut } from "#/runtime/confirm-sign-out.ts";
 import { useRuntime } from "#/runtime/runtime-context.ts";
 import { online } from "#/ui/needs-connection.ts";
@@ -417,7 +416,6 @@ const WorkspaceScreen = () => {
         }}
         ListHeaderComponent={
           <>
-            <UnsentBanner />
             {scope.kind === "deleted" ? null : <SaveField scope={scope} />}
             {adding.isPending ? (
               <View className="flex-row items-center gap-2 pt-3">

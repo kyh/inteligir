@@ -9,7 +9,6 @@ import { QueryClient } from "@tanstack/react-query";
 export interface CloudWire {
   readonly client: V1Client;
   readonly orpc: V1Queries;
-  readonly outliving: V1Client;
 }
 
 export const createCloudWire = (
@@ -18,15 +17,7 @@ export const createCloudWire = (
 ) => {
   const client = v1Client(transport, onSessionEnd);
 
-  const outliving = v1Client(
-    {
-      fetch: async (request) => await transport.fetch(new Request(request, { keepalive: true })),
-      origin: transport.origin,
-    },
-    onSessionEnd,
-  );
-
-  return { client, orpc: createTanstackQueryUtils(client), outliving } satisfies CloudWire;
+  return { client, orpc: createTanstackQueryUtils(client) } satisfies CloudWire;
 };
 
 export const createPageQueryClient = () =>

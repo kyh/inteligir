@@ -1,5 +1,4 @@
 import { ElementApi, RangeApi, createSlateEditor, normalizeNodeId } from "platejs";
-import type { Descendant } from "platejs";
 
 import type { BodyBlock } from "@repo/contract/workspace/derive-file";
 import type { WorkspaceSection } from "@repo/contract/workspace/workspace-nodes";
@@ -46,11 +45,11 @@ export const editorValueOf = (blocks: readonly BodyBlock[]) => {
  * block holds, which the store would drop though it is on screen. An element no store takes at all
  * is left out either way.
  */
-export type BodyReading =
+type BodyReading =
   | { readonly kind: "whole"; readonly blocks: BodyBlock[] }
   | { readonly kind: "partial"; readonly blocks: BodyBlock[] };
 
-export const bodyOfValue = (value: readonly Descendant[]) => {
+export const bodyOfValue = (value: readonly unknown[]) => {
   const blocks: BodyBlock[] = [];
   let partial = false;
 

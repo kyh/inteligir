@@ -7,6 +7,7 @@
   "exports": {
     "./account/account-schema": "./src/account/account-schema.ts",
     "./bytes": "./src/bytes.ts",
+    "./workspace/body-docs": "./src/workspace/body-docs.ts",
     "./client-build": "./src/client-build.ts",
     "./command-sign-in": "./src/command-sign-in.ts",
     "./connector": "./src/connector.ts",
@@ -42,7 +43,6 @@
     "./workspace/listing-sort": "./src/workspace/listing-sort.ts",
     "./workspace/listing-filter": "./src/workspace/listing-filter.ts",
     "./workspace/workspace-file": "./src/workspace/workspace-file.ts",
-    "./workspace/unsent-note": "./src/workspace/unsent-note.ts",
     "./workspace/list-settings": "./src/workspace/list-settings.ts",
     "./workspace/workspace-nodes": "./src/workspace/workspace-nodes.ts",
     "./workspace/workspace-wire": "./src/workspace/workspace-wire.ts",

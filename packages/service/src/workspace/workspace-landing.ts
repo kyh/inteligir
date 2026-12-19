@@ -14,6 +14,7 @@ import { workspaceFileFieldsSchema } from "@repo/contract/workspace/workspace-fi
 import type { WorkspaceFileFields } from "@repo/contract/workspace/workspace-file";
 import { BODY_MAX_BYTES } from "@repo/contract/workspace/workspace-wire";
 import { file, fileBody, fileLink, fileSearch, purgedFile } from "@repo/db/workspace-schema";
+import { BODY_DOCS } from "@repo/editor/headless/body/body-doc";
 import { settledBody } from "@repo/editor/headless/formulas/pill-nodes";
 import { and, eq, isNull, ne } from "drizzle-orm";
 
@@ -43,6 +44,9 @@ export interface Landing {
   readonly before: StoredFile;
   readonly fields: WorkspaceFileFields;
   readonly body: readonly BodyBlock[] | null;
+  // The body's merged document when the body came from a device's sync; any other body write is
+  // laid onto the stored document.
+  readonly doc?: Uint8Array;
 }
 
 export interface NewFile {
@@ -170,12 +174,30 @@ const checkLanding = async (scope: WriteScope, landing: Landing) => {
   return { derived, files, landed, priorFiles };
 };
 
-const replaceBody = async (scope: WriteScope, fileId: string, { derived, row }: WrittenBody) => {
+const bodyIs = (accountId: string, fileId: string) =>
+  and(eq(fileBody.accountId, accountId), eq(fileBody.fileId, fileId));
+
+const docAfter = async (scope: WriteScope, landing: Landing, blocks: readonly BodyBlock[]) => {
+  if (landing.doc !== undefined) {
+    return landing.doc;
+  }
+
+  const [held] = await scope.tx
+    .select({ doc: fileBody.doc })
+    .from(fileBody)
+    .where(bodyIs(scope.accountId, landing.fileId));
+
+  return held?.doc === null || held?.doc === undefined ? null : BODY_DOCS.lay(held.doc, blocks);
+};
+
+const replaceBody = async (scope: WriteScope, landing: Landing, { derived, row }: WrittenBody) => {
   const { accountId, tx } = scope;
+  const { fileId } = landing;
+  const doc = await docAfter(scope, landing, row.blocks);
   await tx
     .update(fileBody)
-    .set(row)
-    .where(and(eq(fileBody.accountId, accountId), eq(fileBody.fileId, fileId)));
+    .set({ ...row, doc })
+    .where(bodyIs(accountId, fileId));
   await tx
     .delete(fileLink)
     .where(and(eq(fileLink.accountId, accountId), eq(fileLink.sourceId, fileId)));
@@ -244,7 +266,7 @@ export const landFile = async (scope: WriteScope, landing: Landing) => {
   await tx.update(file).set(row).where(fileIs(accountId, fileId));
 
   if (written !== null) {
-    await replaceBody(scope, fileId, written);
+    await replaceBody(scope, landing, written);
   }
 
   const prior = deriveFile(before.fields, landed.priorDigest);

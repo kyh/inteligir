@@ -52,8 +52,9 @@ licenses/        Plate's licence, for the nodes and chrome vendored from it
   `apps/mobile/src/editor/page/page-host.ts`); every action is required, so a
   host that leaves one out fails to typecheck. `host.ts` is React's door to the
   workspace's titles.
-- `file/note-save.ts`: a note read and saved whole over the host's `notes`
-  port, and `file/file-editor.tsx` its surface.
+- `file/note-doc.ts`: a note's shared body, kept on the device and synced
+  over the host's `notes` port; `file/shared-body.ts` binds it to Plate, and
+  `file/file-editor.tsx` is its surface.
 - `editor-profile.tsx`: the touch profile a phone host sets around the column.
 - `live-editor.ts`: a mounted editor reached by the id of the file it holds.
 

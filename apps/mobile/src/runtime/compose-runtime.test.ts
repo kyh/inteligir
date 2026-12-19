@@ -305,23 +305,6 @@ describe("the phone's runtime", () => {
     assert.ok(keys.calls.includes("signOut"));
   });
 
-  it("forgets a note's typing kept offline when it signs out", async () => {
-    const { runtime, storage } = runtimeOver(createFakeCell(), {
-      keys: fakePhoneAuth(KEPT_SESSION),
-    });
-
-    await runtime.start();
-    const typed = { baseBlocks: [], baseVersion: 1, blocks: [], title: "Plans" };
-    await signedIn(runtime).unsent.write("note", typed);
-    assert.deepStrictEqual(await signedIn(runtime).unsent.read("note"), typed);
-
-    assert.deepStrictEqual(await runtime.logout(), { kind: "signed-out" });
-    assert.deepStrictEqual(
-      [...storage.held.keys()].filter((key) => key.startsWith("unsent:")),
-      [],
-    );
-  });
-
   it("signs out at once though the cloud never answers", async () => {
     const { runtime } = runtimeOver(createFakeCell(), {
       fetch: async () => await deferred<Response>().promise,

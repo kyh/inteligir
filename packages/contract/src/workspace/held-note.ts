@@ -1,22 +1,10 @@
-import type { BodyBlock } from "./derive-file.ts";
-
-export interface HeldNote {
-  readonly blocks: readonly BodyBlock[];
-  readonly version: number;
-  readonly title: string;
-  readonly deleted: boolean;
-}
-
-export interface NoteSave {
-  readonly id: string;
-  readonly baseVersion: number;
-  readonly blocks: readonly BodyBlock[];
-}
-
-export type NoteSaved =
-  | { readonly kind: "saved"; readonly version: number }
-  | { readonly kind: "stale" }
-  | { readonly kind: "full" }
+// What a device hears back from syncing a note's body: the server's update and state vector,
+// unless the note is gone or in Deleted.
+export type NoteSynced =
+  | {
+      readonly kind: "synced" | "full" | "too-large" | "file-missing";
+      readonly update: Uint8Array;
+      readonly vector: Uint8Array;
+    }
   | { readonly kind: "deleted" }
-  | { readonly kind: "missing" }
-  | { readonly kind: "file-missing" };
+  | { readonly kind: "missing" };

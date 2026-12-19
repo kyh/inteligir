@@ -1,10 +1,8 @@
 import { resolveObjectURL } from "node:buffer";
 
 import { bytesFromBase64 } from "@repo/contract/bytes";
-import type { HeldNote } from "@repo/contract/workspace/held-note";
 import { paragraph } from "@repo/contract/test-support/workspace-files.test-utils";
 import { getEditorHostActions, getEditorHostIo, workspaceTitles } from "@repo/editor/host-io";
-import type { UnsentNote } from "@repo/contract/workspace/unsent-note";
 import type { OpenNote } from "@repo/editor/file/file-editor";
 import assert from "node:assert/strict";
 import { describe, it, mock } from "node:test";
@@ -17,37 +15,24 @@ import type { NoteState, PageProps, Settled } from "./page-host.ts";
 const NOTE = "0190a000-0000-7000-8000-0000000000a1";
 const OTHER = "0190a000-0000-7000-8000-0000000000a2";
 
-const HELD: HeldNote = {
-  blocks: [{ block: paragraph("p1", "first"), section: "note" }],
-  deleted: false,
-  title: "Plans",
-  version: 3,
-};
-
 const pageOver = () => {
   const states: NoteState[] = [];
   const answers: Settled[] = [];
   const opened: string[] = [];
   let targets = [{ id: NOTE, title: "Plans" }];
   let reads = 0;
-  const keptByNative: (readonly [string, UnsentNote | null])[] = [];
 
   const first: PageProps = {
     createNote: async () => await Promise.resolve(OTHER),
     focus: false,
     fileId: NOTE,
     keepBlob: async () => await Promise.resolve({ sha: "kept" }),
-    keepUnsent: async (fileId, note) => {
-      keptByNative.push([fileId, note]);
-      await Promise.resolve();
-    },
     linkTargets: async () => {
       reads += 1;
 
       return await Promise.resolve(targets);
     },
     moved: { ids: [], seq: 0 },
-    noteStanding: async () => await Promise.resolve({ deleted: false, version: 4 }),
     noteState: (state) => {
       states.push(state);
     },
@@ -57,13 +42,11 @@ const pageOver = () => {
     },
     readBlob: async () => await Promise.resolve(null),
     readFile: async () => await Promise.resolve([paragraph("p1", "first")]),
-    readNote: async () => await Promise.resolve(HELD),
-    saveNote: async () => await Promise.resolve({ kind: "saved", version: 4 }),
+    syncNote: async () => await Promise.resolve({ kind: "synced", update: "AAA=", vector: "AA==" }),
     settle: 0,
     settled: (answer) => {
       answers.push(answer);
     },
-    unsent: null,
   };
 
   const host = installPageHost(first);
@@ -72,7 +55,6 @@ const pageOver = () => {
     answers,
     first,
     host,
-    keptByNative,
     opened,
     reads: () => reads,
     retitle: (next: typeof targets) => {
@@ -88,8 +70,6 @@ const noteThat = (start: { readonly unsaved: boolean }) => {
   const listeners = new Set<() => void>();
 
   const note: OpenNote = {
-    agentEdited: mock.fn(),
-    agentEditing: mock.fn(),
     holds: async () => await holds.promise,
     fileId: NOTE,
     subscribe: (listener) => {
@@ -99,7 +79,6 @@ const noteThat = (start: { readonly unsaved: boolean }) => {
         listeners.delete(listener);
       };
     },
-    unloadLoses: () => false,
     unsaved: () => unsaved,
   };
 
@@ -118,24 +97,23 @@ const noteThat = (start: { readonly unsaved: boolean }) => {
 };
 
 describe("the note page's host", () => {
-  it("reads and saves the note whole through native, and reads where it stands as native says it moved", async () => {
+  it("syncs the note's body through native in base64, and tells the note when native says it moved", async () => {
     const { first, host } = pageOver();
     const { notes } = getEditorHostIo();
-    const save = { baseVersion: 3, blocks: HELD.blocks, id: NOTE };
     const heard = mock.fn();
     const stop = notes.follow(NOTE, heard);
 
-    assert.deepStrictEqual(await notes.read(NOTE), HELD);
-    assert.deepStrictEqual(await notes.save(save, false), { kind: "saved", version: 4 });
+    assert.deepStrictEqual(await notes.sync(NOTE, Uint8Array.of(0, 0), Uint8Array.of(0)), {
+      kind: "synced",
+      update: Uint8Array.of(0, 0),
+      vector: Uint8Array.of(0),
+    });
     host.follow({ ...first, moved: { ids: [OTHER], seq: 1 } });
     await nextTask();
     assert.strictEqual(heard.mock.callCount(), 0);
     host.follow({ ...first, moved: { ids: [NOTE], seq: 2 } });
     await nextTask();
-    assert.deepStrictEqual(
-      heard.mock.calls.map((call) => call.arguments),
-      [[{ deleted: false, version: 4 }]],
-    );
+    assert.strictEqual(heard.mock.callCount(), 1);
     stop();
   });
 
@@ -147,11 +125,13 @@ describe("the note page's host", () => {
     host.follow({
       ...first,
       readFile: async () => await Promise.resolve(null),
-      readNote: async () => await Promise.resolve(null),
+      syncNote: async () => await Promise.resolve({ kind: "missing" }),
     });
 
     assert.strictEqual(await io.readFileBlocks(NOTE), null);
-    assert.strictEqual(await io.notes.read(NOTE), null);
+    assert.deepStrictEqual(await io.notes.sync(NOTE, Uint8Array.of(0, 0), Uint8Array.of(0)), {
+      kind: "missing",
+    });
     assert.strictEqual(
       await getEditorHostActions().files.createNote({ blocks: [], title: "Moved" }),
       OTHER,
@@ -214,26 +194,6 @@ describe("the note page's host", () => {
     await assert.rejects(getEditorHostIo().fileSrc("s"), Error);
     await assert.rejects(getEditorHostIo().fileSrc("s"), Error);
     assert.strictEqual(reads, 2);
-  });
-
-  it("keeps a note's unsent typing through native, and reads first what native handed it", () => {
-    const { first, host, keptByNative } = pageOver();
-    const { notes } = getEditorHostIo();
-    const typed = { baseBlocks: HELD.blocks, baseVersion: 3, blocks: HELD.blocks, title: "Plans" };
-
-    assert.strictEqual(notes.unsent.read(NOTE), null);
-    host.follow({ ...first, fileId: OTHER, unsent: typed });
-    assert.deepStrictEqual(notes.unsent.read(OTHER), typed);
-    assert.strictEqual(notes.unsent.write(NOTE, typed), true);
-    assert.deepStrictEqual(notes.unsent.read(NOTE), typed);
-    notes.unsent.write(NOTE, null);
-    assert.strictEqual(notes.unsent.read(NOTE), null);
-    host.follow({ ...first, unsent: typed });
-    assert.strictEqual(notes.unsent.read(NOTE), null);
-    assert.deepStrictEqual(keptByNative, [
-      [NOTE, typed],
-      [NOTE, null],
-    ]);
   });
 
   it("tells the note the moment native says there is no connection", () => {

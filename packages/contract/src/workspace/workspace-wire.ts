@@ -128,6 +128,26 @@ export const bodyWriteSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("deleted") }),
 ]);
 
+// A note body's Yjs sync: the device sends what the server lacks and its own state vector, and
+// hears back what it lacks and the server's vector. A refused update is kept on the device and
+// sent again with its next change.
+export const bodySyncInputSchema = z.strictObject({
+  id: z.uuid(),
+  update: z.base64(),
+  vector: z.base64(),
+});
+
+export const bodySyncedSchema = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.enum(["synced", "full", "too-large", "file-missing"]),
+    update: z.base64(),
+    vector: z.base64(),
+  }),
+  z.object({ kind: z.literal("deleted") }),
+]);
+
+export type BodySynced = z.output<typeof bodySyncedSchema>;
+
 const editIndex = z.number().int().nonnegative();
 
 export const editRefusalSchema = z.discriminatedUnion("kind", [

@@ -640,38 +640,6 @@ export const cellConformance = (withHost: WithHost) => {
       });
     });
 
-    it("saves a note's body that keeps the picture it shows, and refuses one adding a picture whose bytes never came up, naming that one alone", async () => {
-      await withLaptop(async ({ workspace, noteOf, upload }) => {
-        const sha = await upload(bytesOf("a picture kept"), PNG);
-        const made = noteOf([]);
-        const kept = pictureOf(`${made.id}-0`, sha);
-        await workspace.files.create({ ...made, blocks: [kept] });
-
-        const typed: BodyBlock = {
-          block: paragraph(`${made.id}-1`, "Typed under it."),
-          section: "note",
-        };
-
-        assert.partialDeepStrictEqual(
-          await workspace.files.saveBody({ baseVersion: 1, blocks: [kept, typed], id: made.id }),
-          { kind: "saved", version: 2 },
-        );
-        assert.deepStrictEqual(
-          await refusalOf(
-            workspace.files.saveBody({
-              baseVersion: 2,
-              blocks: [kept, typed, pictureOf(`${made.id}-2`, SHA)],
-              id: made.id,
-            }),
-          ),
-          { code: "BLOB_MISSING", data: { shas: [SHA] } },
-        );
-        assert.partialDeepStrictEqual(await workspace.files.get({ id: made.id }), {
-          bodyVersion: 2,
-        });
-      });
-    });
-
     it("refuses a landing past an file's caps, landing none of it", async () => {
       await withLaptop(async ({ workspace, note }) => {
         const id = await note(["Full."]);

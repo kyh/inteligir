@@ -1,9 +1,9 @@
 import { oneAtATime } from "@repo/client/one-at-a-time";
 import { base64FromBytes, bytesFromBase64 } from "@repo/contract/bytes";
 import { BLOB_MAX_BYTES } from "@repo/contract/workspace/workspace-blobs";
+import type { NoteSynced } from "@repo/contract/workspace/held-note";
+import { keptOnDevice } from "@repo/editor/file/kept-docs";
 import { installEditorHost, setWorkspaceTitles } from "@repo/editor/host-io";
-import type { UnsentNote } from "@repo/contract/workspace/unsent-note";
-import type { NoteStanding } from "@repo/editor/host-io";
 import type { OpenNote } from "@repo/editor/file/file-editor";
 import type { WorkspaceActions } from "./workspace-actions.ts";
 
@@ -26,7 +26,6 @@ export interface MovedFiles {
 
 export interface PageProps extends WorkspaceActions, NoteReports {
   readonly fileId: string;
-  readonly unsent: UnsentNote | null;
   readonly offline: boolean;
   readonly moved: MovedFiles;
   readonly settle: number;
@@ -61,26 +60,9 @@ export const installPageHost = (first: PageProps) => {
   let stopNote = nothingToDo;
   let reported: NoteState | null = null;
   const reachListeners = new Set<() => void>();
-  const followers = new Set<(standing: NoteStanding) => void>();
+  const followers = new Set<() => void>();
 
   const fileSrcs = new Map<string, Promise<string>>();
-
-  const kept = new Map<string, UnsentNote>();
-  const seeded = new Set<string>();
-
-  const seed = (next: PageProps) => {
-    if (seeded.has(next.fileId)) {
-      return;
-    }
-
-    seeded.add(next.fileId);
-
-    if (next.unsent !== null) {
-      kept.set(next.fileId, next.unsent);
-    }
-  };
-
-  seed(first);
 
   const srcOf = async (sha: string) => {
     const [made] = await Promise.allSettled([
@@ -105,15 +87,25 @@ export const installPageHost = (first: PageProps) => {
     setWorkspaceTitles(await props.linkTargets());
   });
 
-  const readStanding = oneReadAtATime(async () => {
-    const standing = await props.noteStanding(props.fileId);
-
-    if (standing !== null) {
-      for (const follower of followers) {
-        follower(standing);
-      }
+  const tellFollowers = () => {
+    for (const follower of followers) {
+      follower();
     }
-  });
+  };
+
+  const sync = async (fileId: string, update: Uint8Array, vector: Uint8Array) => {
+    const synced = await props.syncNote(fileId, base64FromBytes(update), base64FromBytes(vector));
+
+    return (
+      "update" in synced
+        ? {
+            kind: synced.kind,
+            update: bytesFromBase64(synced.update),
+            vector: bytesFromBase64(synced.vector),
+          }
+        : { kind: synced.kind }
+    ) satisfies NoteSynced;
+  };
 
   const report = () => {
     const state = stateOf(note);
@@ -148,6 +140,7 @@ export const installPageHost = (first: PageProps) => {
       keepBlob: async (bytes, mime) =>
         await props.keepBlob({ base64: base64FromBytes(bytes), mediaType: mime }),
       notes: {
+        keep: keptOnDevice,
         follow: (_fileId, listener) => {
           followers.add(listener);
 
@@ -165,22 +158,7 @@ export const installPageHost = (first: PageProps) => {
             };
           },
         },
-        read: async (fileId) => await props.readNote(fileId),
-        save: async (save) => await props.saveNote(save),
-        unsent: {
-          read: (fileId) => kept.get(fileId) ?? null,
-          write: (fileId, typed) => {
-            if (typed === null) {
-              kept.delete(fileId);
-            } else {
-              kept.set(fileId, typed);
-            }
-
-            void props.keepUnsent(fileId, typed).catch(nothingToDo);
-
-            return true;
-          },
-        },
+        sync,
       },
       openFile: (fileId) => {
         props.openFile(fileId);
@@ -194,8 +172,6 @@ export const installPageHost = (first: PageProps) => {
     follow: (next) => {
       const before = props;
       props = next;
-
-      seed(next);
 
       if (!followed) {
         followed = true;
@@ -219,7 +195,7 @@ export const installPageHost = (first: PageProps) => {
         }
 
         if (ids === null || ids.has(next.fileId)) {
-          void readStanding();
+          tellFollowers();
         }
       }
 

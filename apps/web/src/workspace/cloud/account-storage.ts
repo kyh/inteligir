@@ -1,12 +1,15 @@
 import { forgetHeadingFolds } from "@repo/editor/heading-folds";
-import { forgetUnsentNotes } from "@repo/editor/file/unsent-notes";
+import { forgetKeptDocs } from "@repo/editor/file/kept-docs";
 
 import { accountPrefs } from "../prefs.ts";
 
 const startOver = (accountId: string | null) => {
   accountPrefs.setState({ ...accountPrefs.getInitialState(), accountId }, true);
   forgetHeadingFolds();
-  forgetUnsentNotes(typeof localStorage === "undefined" ? null : localStorage);
+
+  if (typeof indexedDB !== "undefined") {
+    void forgetKeptDocs();
+  }
 };
 
 export const forgetAccountStorage = () => {

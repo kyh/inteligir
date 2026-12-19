@@ -1,30 +1,26 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useState, useSyncExternalStore } from "react";
+import type { SlateEditor } from "platejs";
 import { Plate, useEditorRef, usePlateEditor } from "platejs/react";
 
-import { shownTitle } from "@repo/contract/files/file-name";
-import type { BodyBlock } from "@repo/contract/workspace/derive-file";
 import { NEEDS_CONNECTION } from "@repo/contract/needs-connection";
 
-import { Button } from "@repo/ui/components/button";
-import { toast } from "@repo/ui/lib/toast";
 import { cn } from "@repo/ui/lib/cn";
 
-import { layBody } from "@repo/editor/headless/body/lay-body";
-import { bodyOfValue, editorValueOf } from "@repo/editor/headless/body/note-blocks";
+import { bodyRootOf } from "@repo/editor/headless/body/body-doc";
 import { Editor, EditorContainer, editorColumnPx } from "@repo/editor/editor-chrome";
 import { useEditorProfile } from "@repo/editor/editor-profile";
-import { getEditorHostActions, getEditorHostIo } from "@repo/editor/host-io";
+import { getEditorHostIo } from "@repo/editor/host-io";
 import { WRITE_PLACEHOLDER } from "@repo/editor/kits/block-placeholder-kit";
 import { editorViewOf } from "@repo/editor/editor-view";
 import { PROFILE_KITS } from "@repo/editor/kits/profile-kits";
 import { registerLiveEditor } from "@repo/editor/live-editor";
 import { OpenFilePlugin } from "@repo/editor/open-file";
 
-import { NoteSaver, takesNoEdit } from "./note-save.ts";
-import type { NoteNotice } from "./note-save.ts";
+import { NoteDoc, takesNoEdit } from "./note-doc.ts";
+import type { NoteNotice } from "./note-doc.ts";
 import { Notice } from "./notice.tsx";
 import { PasteCapPlugin } from "./paste-cap.ts";
-import { readCaret } from "./read-caret.ts";
+import { joinSharedBody, sharedBodyKit } from "./shared-body.ts";
 
 const CHUNK_BLOCKS = 100;
 
@@ -34,9 +30,6 @@ const OFFLINE_KEEPS =
   "You're offline. What you type is kept on this device and saves once you're back.";
 
 const NOTICES: Record<NoteNotice, string> = {
-  agent: "The agent is editing this note. What you type saves once it's done.",
-  conflict:
-    "This note changed somewhere else while you were typing, and your last changes weren't saved.",
   deleted: "This file is in Deleted. Restore it to edit it.",
   "file-missing":
     "A file in this note isn't in your workspace anymore, so what you type isn't saved. Remove it to save again.",
@@ -46,17 +39,11 @@ const NOTICES: Record<NoteNotice, string> = {
     "A block in this note is longer than one block can be, so what you type isn't saved. Split it into shorter blocks.",
 };
 
-const SHOW_LATEST = "Show the latest";
-const KEEP_MINE = "Save mine as a new note";
-
 export interface OpenNote {
   readonly fileId: string;
   readonly subscribe: (listener: () => void) => () => void;
   readonly holds: () => Promise<boolean>;
   readonly unsaved: () => boolean;
-  readonly unloadLoses: () => boolean;
-  readonly agentEditing: (callId: string) => void;
-  readonly agentEdited: (callId: string) => void;
 }
 
 export interface FileEditorProps {
@@ -71,71 +58,13 @@ const AnswersForFile = ({ fileId }: { fileId: string }) => {
   return null;
 };
 
-const keptAsNote = async (mine: { title: string; blocks: readonly BodyBlock[] }) => {
-  try {
-    await getEditorHostActions().files.createNote({
-      blocks: mine.blocks.map(({ block }) => block),
-      title: `${shownTitle(mine.title)} (my version)`,
-    });
-
-    return true;
-  } catch {
-    return false;
-  }
-};
-
-const ConflictChoices = ({ saver }: { saver: NoteSaver }) => {
-  const [keeping, setKeeping] = useState(false);
-
-  const keepMine = async () => {
-    const mine = saver.mine();
-
-    if (mine === null) {
-      return;
-    }
-
-    setKeeping(true);
-    const kept = await keptAsNote(mine);
-    setKeeping(false);
-
-    if (kept) {
-      saver.showLatest();
-    } else {
-      toast.error("Your version couldn't be saved as a new note. Try again.");
-    }
-  };
-
-  return (
-    <div className="mt-2 flex flex-wrap gap-2">
-      <Button
-        variant="secondary"
-        onClick={() => {
-          saver.showLatest();
-        }}
-      >
-        {SHOW_LATEST}
-      </Button>
-      <Button
-        variant="secondary"
-        disabled={keeping}
-        onClick={() => {
-          void keepMine();
-        }}
-      >
-        {KEEP_MINE}
-      </Button>
-    </div>
-  );
-};
-
-interface SavedSurfaceProps {
+interface SharedSurfaceProps {
   readonly fileId: string;
-  readonly saver: NoteSaver;
-  readonly blocks: readonly BodyBlock[];
+  readonly note: NoteDoc;
   readonly notice: NoteNotice | null;
 }
 
-const SavedSurface = ({ fileId, saver, blocks, notice }: SavedSurfaceProps) => {
+const SharedSurface = ({ fileId, note, notice }: SharedSurfaceProps) => {
   const profile = useEditorProfile();
 
   const { components, override, viewPlugins } = editorViewOf(profile);
@@ -149,39 +78,34 @@ const SavedSurface = ({ fileId, saver, blocks, notice }: SavedSurfaceProps) => {
     plugins: [
       ...PROFILE_KITS[profile],
       ...viewPlugins,
-      OpenFilePlugin.configure({ options: { fileId, onFileKeep: saver.keepsFile } }),
+      ...sharedBodyKit(bodyRootOf(note.doc)),
+      OpenFilePlugin.configure({ options: { fileId, onFileKeep: note.keepsFile } }),
       PasteCapPlugin,
     ],
-    value: () => editorValueOf(blocks),
+    skipInitialization: true,
   });
 
-  useLayoutEffect(
-    () =>
-      saver.bind({
-        lay: (next) => {
-          readCaret(editor);
+  // Plate draws nothing for an editor with no children and would not look again, so the editor
+  // is drawn once it has joined the document. Joining in an effect, not as the editor is made,
+  // leaves no editor joined that React made and dropped, as its development mode does.
+  const [joined, setJoined] = useState<SlateEditor | null>(null);
 
-          return layBody(editor, next);
-        },
-        mine: () => bodyOfValue(editor.children),
-      }),
-    [editor, saver],
-  );
+  useLayoutEffect(() => {
+    const leave = joinSharedBody(editor);
+    // oxlint-disable-next-line react/set-state-in-effect -- drawn once joined to the document, an outside system
+    setJoined(editor);
+
+    return leave;
+  }, [editor]);
+
+  if (joined !== editor) {
+    return null;
+  }
 
   return (
     <>
-      {notice === null ? null : (
-        <Notice profile={profile} text={NOTICES[notice]}>
-          {notice === "conflict" ? <ConflictChoices saver={saver} /> : null}
-        </Notice>
-      )}
-      <Plate
-        editor={editor}
-        readOnly={takesNoEdit(notice)}
-        onValueChange={() => {
-          saver.edited();
-        }}
-      >
+      {notice === null ? null : <Notice profile={profile} text={NOTICES[notice]} />}
+      <Plate editor={editor} readOnly={takesNoEdit(notice)}>
         <EditorContainer>
           <Editor placeholder={WRITE_PLACEHOLDER} spellCheck={false} />
         </EditorContainer>
@@ -195,22 +119,22 @@ const FileSurface = ({ fileId, onNote }: FileEditorProps) => {
   const profile = useEditorProfile();
   const host = getEditorHostIo().notes;
   // oxlint-disable-next-line react/hook-use-state -- a per-mount constant: React's lazy initializer, no setter exists
-  const [saver] = useState(() => new NoteSaver(fileId, host, { document, window }));
-  const view = useSyncExternalStore(saver.subscribe, saver.view);
+  const [note] = useState(() => new NoteDoc(fileId, host));
+  const view = useSyncExternalStore(note.subscribe, note.view);
 
   const announce = useEffectEvent((next: OpenNote | null) => {
     onNote(next);
   });
 
   useEffect(() => {
-    saver.start();
-    announce(saver);
+    void note.start();
+    announce(note);
 
     return () => {
       announce(null);
-      saver.close();
+      note.close();
     };
-  }, [saver]);
+  }, [note]);
 
   switch (view.kind) {
     case "missing": {
@@ -226,15 +150,7 @@ const FileSurface = ({ fileId, onNote }: FileEditorProps) => {
     }
 
     case "open": {
-      return (
-        <SavedSurface
-          key={view.drawn}
-          fileId={fileId}
-          saver={saver}
-          blocks={view.blocks}
-          notice={view.notice}
-        />
-      );
+      return <SharedSurface fileId={fileId} note={note} notice={view.notice} />;
     }
 
     default: {

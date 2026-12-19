@@ -8,11 +8,9 @@ import { V1_BLOBS_PATH } from "../workspace/workspace-blobs.ts";
 import { viewsWith, viewsWithout } from "../workspace/saved-views.ts";
 import type { SavedView } from "../workspace/saved-views.ts";
 import type { AgentEvent } from "../workspace/agent-events.ts";
-import type {
-  bodyWriteSchema,
-  listedFileSchema,
-  LiveNotices,
-} from "../workspace/workspace-wire.ts";
+import type { BodySynced, listedFileSchema, LiveNotices } from "../workspace/workspace-wire.ts";
+import type { BodyDocs } from "../workspace/body-docs.ts";
+import { base64FromBytes, bytesFromBase64 } from "../bytes.ts";
 import {
   BODY_MAX_BYTES,
   bodyBytes,
@@ -99,8 +97,6 @@ const FAKE_LIVE = { key: "fake", topic: "workspace:fake", url: "https://live.inv
 
 type Changes = Awaited<ReturnType<V1Client["workspace"]["changes"]>>;
 
-type BodyWrite = z.infer<typeof bodyWriteSchema>;
-
 interface CellFile {
   readonly fields: WorkspaceFileFields;
   readonly blocks: readonly BodyBlock[];
@@ -161,7 +157,13 @@ const filesOf = (fields: WorkspaceFileFields, blocks: readonly BodyBlock[]) =>
 
 const MEANING_HITS = 50;
 
-export const createFakeCell = ({ notices = false }: { readonly notices?: boolean } = {}) => {
+interface FakeCellOptions {
+  readonly notices?: boolean;
+  // How bodies merge: the editor's BODY_DOCS, which the contract cannot import.
+  readonly docs?: BodyDocs;
+}
+
+export const createFakeCell = ({ docs, notices = false }: FakeCellOptions = {}) => {
   let head = 0;
   let signedOut = false;
   let views: SavedView[] = [];
@@ -388,32 +390,60 @@ export const createFakeCell = ({ notices = false }: { readonly notices?: boolean
     return landFields(input.fileId, outcome.fields);
   };
 
-  const saveBody = (input: {
+  // Each body's document and the blocks it last read as, so a body written since is laid on first.
+  const bodyDocs = new Map<
+    string,
+    { readonly state: Uint8Array; readonly blocks: readonly BodyBlock[] }
+  >();
+
+  const syncBody = (input: {
     readonly id: string;
-    readonly baseVersion: number;
-    readonly blocks: readonly BodyBlock[];
+    readonly update: string;
+    readonly vector: string;
   }) => {
+    if (docs === undefined) {
+      throw new Error("this fake cell syncs no bodies: create it with { docs: BODY_DOCS }");
+    }
+
     const file = holding(input.id);
 
     if (file.fields.deletedAt !== null) {
-      return { kind: "deleted" } satisfies BodyWrite;
+      return { kind: "deleted" } satisfies BodySynced;
     }
 
-    if (bodyBytes(input.blocks) > BODY_MAX_BYTES) {
-      return { kind: "full", maxBytes: BODY_MAX_BYTES } satisfies BodyWrite;
+    const kept = bodyDocs.get(input.id);
+
+    const prior =
+      kept === undefined || sameBody(kept.blocks, file.blocks)
+        ? (kept?.state ?? null)
+        : docs.lay(kept.state, file.blocks);
+
+    const { held: before, merged } = docs.merge(prior, file.blocks, bytesFromBase64(input.update));
+    let state = before;
+    let kind: Exclude<BodySynced["kind"], "deleted"> = "synced";
+
+    if (merged !== null) {
+      if (merged.blocks === null) {
+        kind = "too-large";
+      } else if (bodyBytes(merged.blocks) > BODY_MAX_BYTES) {
+        kind = "full";
+      } else {
+        ({ state } = merged);
+
+        if (!sameBody(merged.blocks, file.blocks)) {
+          land(input.id, file.fields, merged.blocks);
+        }
+      }
     }
 
-    if (file.bodyVersion !== input.baseVersion) {
-      return (
-        sameBody(file.blocks, input.blocks)
-          ? { kind: "saved", seq: file.seq, version: file.bodyVersion }
-          : { kind: "stale", version: file.bodyVersion }
-      ) satisfies BodyWrite;
-    }
+    bodyDocs.set(input.id, { blocks: holding(input.id).blocks, state });
+    const reply = docs.reply(state, bytesFromBase64(input.vector));
 
-    land(input.id, file.fields, input.blocks);
-
-    return { kind: "saved", seq: head, version: input.baseVersion + 1 } satisfies BodyWrite;
+    return {
+      kind,
+      update: base64FromBytes(reply.update),
+      vector: base64FromBytes(reply.vector),
+    } satisfies BodySynced;
   };
 
   const openRow = (id: string) => {
@@ -826,7 +856,7 @@ export const createFakeCell = ({ notices = false }: { readonly notices?: boolean
         ),
         related: os.workspace.files.related.handler(({ input }) => related(input.id, input.limit)),
         row: os.workspace.files.row.handler(({ input }) => openRow(input.id)),
-        saveBody: os.workspace.files.saveBody.handler(({ input }) => saveBody(input)),
+        syncBody: os.workspace.files.syncBody.handler(({ input }) => syncBody(input)),
         setList: os.workspace.files.setList.handler(({ input }) =>
           once(input.opId, landedSchema, () => {
             const { fields } = holding(input.id);

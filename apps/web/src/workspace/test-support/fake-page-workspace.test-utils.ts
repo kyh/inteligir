@@ -112,7 +112,7 @@ export const fakePageWorkspace = ({
       left: unread,
       session: { get: () => LIVE, subscribe: () => () => {} },
       ...pageData(
-        { client, orpc: createTanstackQueryUtils(client), outliving: client },
+        { client, orpc: createTanstackQueryUtils(client) },
         { fetch: unread, onSessionEnd: unread, origin: "https://workspace.test" },
       ),
       frame: createFrameStore(),

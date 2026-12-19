@@ -14,6 +14,7 @@ import { keepBlob } from "../blobs/keep-blob.ts";
 import { transcriptParagraphs } from "./image-text.ts";
 import { pdfParagraphs } from "./pdf-text.ts";
 import { notSettling } from "../test-support/settling-jobs.test-utils.ts";
+import { typeBody } from "../test-support/body-sync.test-utils.ts";
 
 const pageOf = (lines: readonly string[]) =>
   lines.map((line, at) => `BT /F1 12 Tf 20 ${String(700 - at * 40)} Td (${line}) Tj ET`).join("\n");
@@ -195,18 +196,12 @@ dbSuite("a PDF's text", () => {
   it("reads a PDF's text again on asking, over the article as it was edited", async () => {
     const { accountId, id, workspace } = await savedPdf(PAPER);
     await drained(accountId);
-    const read = await readFileWhole(db, accountId, id);
-
-    await workspace.files.saveBody({
-      baseVersion: read?.bodyVersion ?? 0,
-      blocks: [
-        {
-          block: { children: [{ text: "Herons wade the marsh" }], id: "edited", type: "p" },
-          section: "article",
-        },
-      ],
-      id,
-    });
+    await typeBody(workspace.files, id, [
+      {
+        block: { children: [{ text: "Herons wade the marsh" }], id: "edited", type: "p" },
+        section: "article",
+      },
+    ]);
 
     await workspace.files.refresh({ id });
     assert.partialDeepStrictEqual(await drained(accountId), { failed: 0, ran: 1 });

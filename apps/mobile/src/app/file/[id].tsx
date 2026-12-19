@@ -19,7 +19,6 @@ import { FileInfoSheet } from "#/files/file-info-sheet.tsx";
 import { useFile, useWorkspace, useMoveToDeleted } from "#/runtime/workspace-hooks.ts";
 import { FOCUS, firstParam, openAgent, openFile, openViewer } from "#/lib/routes.ts";
 import { screenStyle, useTheme } from "#/lib/theme.ts";
-import { UnsentBanner } from "#/workspace/unsent-banner.tsx";
 import { online } from "#/ui/needs-connection.ts";
 
 const RELEASE_DEPTH = 2;
@@ -123,7 +122,7 @@ const FileScreen = () => {
     body = (
       <Text className="px-6 py-24 text-center text-16 text-muted-foreground">{UNREACHABLE}</Text>
     );
-  } else if (page.shown && page.ready) {
+  } else if (page.shown) {
     body = (
       <NotePage
         {...page.props}
@@ -208,7 +207,6 @@ const FileScreen = () => {
           </Stack.Toolbar.MenuAction>
         </Stack.Toolbar.Menu>
       </Stack.Toolbar>
-      <UnsentBanner className="px-4 pt-2" />
       <KeyboardAvoidingView
         className="grow basis-0"
         behavior="padding"

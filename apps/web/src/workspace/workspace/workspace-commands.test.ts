@@ -56,7 +56,7 @@ const commandsAt = async (
   cell = createFakeCell(),
 ) => {
   const { client } = cell.device("page");
-  const wire = { client, orpc: createTanstackQueryUtils(client), outliving: client };
+  const wire = { client, orpc: createTanstackQueryUtils(client) };
   const queryClient = createPageQueryClient();
   await queryClient.query(workspaceQueries(wire).scopes());
 

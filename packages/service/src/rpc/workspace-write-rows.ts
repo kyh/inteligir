@@ -1,10 +1,10 @@
-import { bodyWriteSchema } from "@repo/contract/workspace/workspace-wire";
+import { bodySyncedSchema } from "@repo/contract/workspace/workspace-wire";
 import { organizedSchema } from "@repo/contract/rpc/workspace-contract";
 import { TooManyRequestsError } from "@repo/contract/rpc/v1-errors";
 import { z } from "zod";
 
 import { editBody } from "../body/edit-body.ts";
-import { writeBody } from "../body/write-body.ts";
+import { syncBody } from "../body/sync-body.ts";
 import { reserveBlob, settleBlob } from "../blobs/blob-write.ts";
 import { spendHolderBudget } from "../rate-limit.ts";
 import { answer, writing } from "../workspace/workspace-access.ts";
@@ -199,17 +199,13 @@ export const workspaceWriteRows = {
         ),
       ),
     ),
-    saveBody: writing.files.saveBody.handler(async ({ context, input }) =>
+    syncBody: writing.files.syncBody.handler(async ({ context, input }) =>
       answer(
         await writeWorkspace(
           context.workspace,
-          { answer: bodyWriteSchema, opId: undefined },
+          { answer: bodySyncedSchema, opId: undefined },
           async (scope) =>
-            await writeBody(scope, {
-              baseVersion: input.baseVersion,
-              blocks: input.blocks,
-              fileId: input.id,
-            }),
+            await syncBody(scope, { fileId: input.id, update: input.update, vector: input.vector }),
         ),
       ),
     ),

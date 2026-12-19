@@ -3,8 +3,6 @@ import { deferred } from "@repo/contract/deferred";
 import type { OpenNote } from "@repo/editor/file/file-editor";
 import type { ConfirmOptions } from "@repo/ui/lib/confirm";
 
-import type { TabSession } from "../cloud/workspace-context.tsx";
-
 const holdsInTime = async (note: Pick<OpenNote, "holds">) => {
   const late = deferred<false>();
 
@@ -28,13 +26,9 @@ export const leaveFile = async (
   }
 
   return await ask({
-    body: "Some of what you typed hasn't saved yet. Leave now and it's lost.",
+    body: "Some of what you typed hasn't saved to your workspace yet. It stays on this device and saves the next time you open this note here.",
     cancelLabel: "Stay",
-    confirmLabel: "Leave anyway",
-    destructive: true,
-    title: "Leave without saving?",
+    confirmLabel: "Leave",
+    title: "Leave before it saves?",
   });
 };
-
-export const unloadAsks = (note: Pick<OpenNote, "unloadLoses"> | null, session: TabSession) =>
-  session.kind === "live" && note !== null && note.unloadLoses();

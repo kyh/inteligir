@@ -32,6 +32,11 @@ const tsvector = customType<{ data: string; driverData: string }>({
   dataType: () => "tsvector",
 });
 
+const bytea = customType<{ data: Uint8Array; driverData: Uint8Array }>({
+  dataType: () => "bytea",
+  fromDriver: (value) => new Uint8Array(value),
+});
+
 const ms = (name: string) => bigint(name, { mode: "number" });
 
 const accountId = () =>
@@ -140,6 +145,9 @@ export const fileBody = pgTable.withRLS(
     blocks: jsonb("blocks").$type<readonly BodyBlock[]>().notNull(),
     bytes: integer("bytes").notNull(),
     digest: jsonb("digest").$type<BodyDigest>().notNull(),
+    // The body as one Yjs document (docs/adr/0013), from a device's first sync on; `blocks` is
+    // what it reads as, for every reader on the server.
+    doc: bytea("doc"),
     fileId: text("file_id").notNull(),
     version: integer("version").notNull(),
   },

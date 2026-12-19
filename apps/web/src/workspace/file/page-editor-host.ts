@@ -1,9 +1,9 @@
-import { noteStanding, readNote, saveNote } from "@repo/client/note-bodies";
+import { syncNote } from "@repo/client/note-bodies";
 import { BLOB_MAX_BYTES } from "@repo/contract/workspace/workspace-blobs";
 import { isOrpcError, NotFoundError } from "@repo/contract/rpc/v1-errors";
 import { installEditorHost, setWorkspaceTitles } from "@repo/editor/host-io";
 import type { EditorHostIo } from "@repo/editor/host-io";
-import { pageUnsentNotes } from "@repo/editor/file/unsent-notes";
+import { keptOnDevice } from "@repo/editor/file/kept-docs";
 import { MutationObserver, onlineManager, QueryObserver } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 
@@ -39,7 +39,7 @@ export const installPageEditorHost = ({
   wire,
   frame,
 }: PageEditorPorts) => {
-  const { client, outliving } = wire;
+  const { client } = wire;
   const makeNote = new MutationObserver(queryClient, writes.createNote());
 
   const io: EditorHostIo = {
@@ -49,13 +49,16 @@ export const installPageEditorHost = ({
     notes: {
       follow: (fileId, listener) => {
         const row = new QueryObserver(queryClient, queries.file(fileId));
+        let seq = row.getCurrentResult().data?.seq;
 
         return row.subscribe(({ data }) => {
-          if (data !== undefined) {
-            listener(noteStanding(data));
+          if (data !== undefined && data.seq !== seq) {
+            ({ seq } = data);
+            listener();
           }
         });
       },
+      keep: keptOnDevice,
       reach: {
         get: () => onlineManager.isOnline(),
         subscribe: (listener) =>
@@ -63,9 +66,7 @@ export const installPageEditorHost = ({
             listener();
           }),
       },
-      read: async (fileId) => await readNote(wire.orpc, queryClient, fileId),
-      save: async (save, outlives) => await saveNote(outlives ? outliving : client, save),
-      unsent: pageUnsentNotes(),
+      sync: async (fileId, update, vector) => await syncNote(client, fileId, update, vector),
     },
     openFile: (fileId) => {
       goes.openFile(fileId);

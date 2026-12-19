@@ -11,7 +11,6 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { ArrowLeft as ArrowLeftIcon, LayoutRight as PanelRightIcon } from "@untitledui/icons";
 import { useEffect, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
-import { useStore } from "zustand";
 
 import {
   useWorkspaceQueries,
@@ -23,7 +22,6 @@ import { workspaceGoes, useWorkspaceAddress } from "../workspace-history.ts";
 import { shortcutFor } from "../shortcuts.ts";
 import { TopBar } from "../top-bar.tsx";
 import { Attachments, FilePane, FileStage, ReadingNotice, SourceHeader } from "./file-stages.tsx";
-import { useAgentHolds } from "./use-agent-holds.ts";
 
 export interface FileViewProps {
   readonly fileId: string;
@@ -89,7 +87,6 @@ export const FileView = ({ fileId }: FileViewProps) => {
   const file = useQuery(useWorkspaceQueries().file(fileId));
   const modifier = platformShortcutModifier();
   const { find } = useWorkspaceAddress();
-  useAgentHolds(useStore(frame.store, (state) => state.openNote));
 
   useEffect(() => {
     if (find === null) {

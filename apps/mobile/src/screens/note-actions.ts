@@ -1,5 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { createNote, noteStanding, readNote, saveNote } from "@repo/client/note-bodies";
+import { createNote, readBlocks, syncNote } from "@repo/client/note-bodies";
 import { base64FromBytes, bytesFromBase64 } from "@repo/contract/bytes";
 import { isOrpcError } from "@repo/contract/rpc/v1-errors";
 import type { PhoneWorkspace } from "../runtime/compose-runtime.ts";
@@ -7,10 +7,7 @@ import type { WorkspaceActions } from "../editor/page/workspace-actions.ts";
 
 export interface NoteActionsArgs {
   readonly fileId: string;
-  readonly workspace: Pick<
-    PhoneWorkspace,
-    "client" | "files" | "newId" | "queries" | "saves" | "unsent"
-  >;
+  readonly workspace: Pick<PhoneWorkspace, "client" | "files" | "newId" | "queries" | "saves">;
   readonly queryClient: QueryClient;
   readonly openFile: (fileId: string) => void;
 }
@@ -28,12 +25,9 @@ const orNone = async <T>(read: Promise<T>) => {
 };
 
 export const noteActions = ({ fileId, workspace, openFile, queryClient }: NoteActionsArgs) => {
-  const { client, files, newId, queries, saves, unsent } = workspace;
+  const { client, files, newId, queries, saves } = workspace;
 
   return {
-    keepUnsent: async (id, note) => {
-      await unsent.write(id, note);
-    },
     createNote: async (note) => {
       const beside = await orNone(client.workspace.files.row({ id: fileId }));
 
@@ -68,11 +62,6 @@ export const noteActions = ({ fileId, workspace, openFile, queryClient }: NoteAc
 
       return answer.targets.map(({ id, title }) => ({ id, title }));
     },
-    noteStanding: async (id) => {
-      const row = await orNone(client.workspace.files.row({ id }));
-
-      return row === null ? null : noteStanding(row);
-    },
     openFile,
     readBlob: async (sha) => {
       const file = await files.heldFile(sha);
@@ -80,11 +69,20 @@ export const noteActions = ({ fileId, workspace, openFile, queryClient }: NoteAc
       return file === null ? null : { base64: base64FromBytes(file.bytes), mediaType: file.mime };
     },
     readFile: async (id) => {
-      const note = await readNote(queries, queryClient, id);
+      const blocks = await readBlocks(queries, queryClient, id);
 
-      return note?.blocks.map(({ block }) => block) ?? null;
+      return blocks === null ? null : [...blocks];
     },
-    readNote: async (id) => await readNote(queries, queryClient, id),
-    saveNote: async (save) => await saveNote(client, save),
+    syncNote: async (id, update, vector) => {
+      const synced = await syncNote(client, id, bytesFromBase64(update), bytesFromBase64(vector));
+
+      return synced.kind === "deleted" || synced.kind === "missing"
+        ? synced
+        : {
+            kind: synced.kind,
+            update: base64FromBytes(synced.update),
+            vector: base64FromBytes(synced.vector),
+          };
+    },
   } satisfies WorkspaceActions;
 };

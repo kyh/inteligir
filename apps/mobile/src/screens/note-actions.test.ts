@@ -1,5 +1,13 @@
 import { createHash } from "node:crypto";
-import { base64FromBytes } from "@repo/contract/bytes";
+import { base64FromBytes, bytesFromBase64 } from "@repo/contract/bytes";
+import {
+  BODY_DOCS,
+  docOfState,
+  layBlocksOnDoc,
+  stateOfDoc,
+  updateSince,
+  vectorOfDoc,
+} from "@repo/editor/headless/body/body-doc";
 import type { BodyBlock } from "@repo/contract/workspace/derive-file";
 import { createFakeCell } from "@repo/contract/test-support/fake-cell.test-utils";
 import type { FakeCell } from "@repo/contract/test-support/fake-cell.test-utils";
@@ -12,6 +20,8 @@ import { fakePhoneAuth } from "../test-support/fake-phone-auth.test-utils.ts";
 import { memoryFolder } from "../test-support/memory-folder.test-utils.ts";
 import { memoryKv } from "@repo/client/test-support/memory-kv.test-utils";
 import { noteActions } from "./note-actions.ts";
+
+const syncedSchema = z.object({ update: z.string(), vector: z.string() });
 
 const NOTE = "0190a000-0000-7000-8000-0000000000a1";
 const OTHER = "0190a000-0000-7000-8000-0000000000a2";
@@ -110,47 +120,40 @@ describe("the note page's actions, as the page receives them", () => {
     await assert.rejects(actions.readFile(OTHER), Error);
   });
 
-  it("reads the open note whole and saves it over the version read, a stale save refused", async () => {
-    const cell = createFakeCell();
+  it("syncs the open note's body in base64, landing typing, and says a file never held is missing", async () => {
+    const cell = createFakeCell({ docs: BODY_DOCS });
     await noteFiled(cell, null);
     const { actions } = await pageOver(cell);
+    const empty = docOfState(null);
+
+    const opened = syncedSchema.parse(
+      await overTheWire(
+        actions.syncNote(
+          NOTE,
+          base64FromBytes(stateOfDoc(empty)),
+          base64FromBytes(vectorOfDoc(empty)),
+        ),
+      ),
+    );
+
+    const doc = docOfState(bytesFromBase64(opened.update));
     const typed: BodyBlock[] = [{ block: paragraph("p1", "typed"), section: "note" }];
+    layBlocksOnDoc(doc, typed);
 
-    assert.deepStrictEqual(await overTheWire(actions.readNote(NOTE)), {
-      blocks: [{ block: paragraph("p1", "first"), section: "note" }],
-      deleted: false,
-      title: "Plans",
-      version: 1,
-    });
-    assert.deepStrictEqual(
-      await overTheWire(actions.saveNote({ baseVersion: 1, blocks: typed, id: NOTE })),
-      { kind: "saved", version: 2 },
+    assert.partialDeepStrictEqual(
+      await overTheWire(
+        actions.syncNote(
+          NOTE,
+          base64FromBytes(updateSince(doc, bytesFromBase64(opened.vector))),
+          base64FromBytes(vectorOfDoc(doc)),
+        ),
+      ),
+      { kind: "synced" },
     );
+    assert.deepStrictEqual(cell.file(NOTE)?.blocks, typed);
     assert.deepStrictEqual(
-      await overTheWire(actions.saveNote({ baseVersion: 1, blocks: [], id: NOTE })),
-      { kind: "stale" },
-    );
-    assert.deepStrictEqual(await overTheWire(actions.noteStanding(NOTE)), {
-      deleted: false,
-      version: 2,
-    });
-    assert.strictEqual(await overTheWire(actions.noteStanding(OTHER)), null);
-    assert.strictEqual(await overTheWire(actions.readNote(OTHER)), null);
-  });
-
-  it("answers a save naming a file the workspace doesn't hold as file-missing, which no resend changes", async () => {
-    const cell = createFakeCell();
-    await noteFiled(cell, null);
-    const { actions } = await pageOver(cell);
-
-    const picture: BodyBlock = {
-      block: { children: [{ text: "" }], id: "i1", sha: "a".repeat(64), type: "img" },
-      section: "note",
-    };
-
-    assert.deepStrictEqual(
-      await overTheWire(actions.saveNote({ baseVersion: 1, blocks: [picture], id: NOTE })),
-      { kind: "file-missing" },
+      await overTheWire(actions.syncNote(OTHER, opened.update, opened.vector)),
+      { kind: "missing" },
     );
   });
 

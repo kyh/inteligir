@@ -9,6 +9,7 @@ import { and, eq } from "drizzle-orm";
 import assert from "node:assert/strict";
 import { it } from "node:test";
 
+import { typeBody } from "../test-support/body-sync.test-utils.ts";
 import { workspaceAs, personalWorkspace } from "../test-support/workspace.fixture.ts";
 import { sealTurnSet } from "./turn-sets.ts";
 import { mintWorkspaceId } from "./workspace-ids.ts";
@@ -94,7 +95,7 @@ dbSuite("Undo of the built-in agent's edits of a note", () => {
     const made = noteOf(["Draft."]);
     await workspace.files.create(made);
     const saved = [...made.blocks, line("The person's second line.")];
-    await workspace.files.saveBody({ baseVersion: 1, blocks: saved, id: made.id });
+    await typeBody(workspace.files, made.id, saved);
     const threadId = randomUUID();
     const turn = turnOf(accountId, threadId, 1);
     await turn.edit(made.id, "Draft.", "The agent's draft.");
@@ -116,12 +117,8 @@ dbSuite("Undo of the built-in agent's edits of a note", () => {
     await turn.workspace.files.organize({ ids: [made.id], title: "Agent's plans" });
     await turn.edit(made.id, "Before.", "The agent's words.");
     await turn.end();
-    const { blocks, bodyVersion } = await workspace.files.get({ id: made.id });
-    await workspace.files.saveBody({
-      baseVersion: bodyVersion,
-      blocks: [...blocks, line("The person's words since.")],
-      id: made.id,
-    });
+    const { blocks } = await workspace.files.get({ id: made.id });
+    await typeBody(workspace.files, made.id, [...blocks, line("The person's words since.")]);
 
     assert.deepStrictEqual(await workspace.agent.undo({ threadId, turn: 1 }), {
       ...NOTHING_LEFT,
@@ -199,12 +196,8 @@ dbSuite("Undo of the built-in agent's edits of a note", () => {
     await second.edit(held.id, "Second.", "Third.");
     await second.end();
     await workspace.agent.undo({ threadId, turn: 2 });
-    const { blocks, bodyVersion } = await workspace.files.get({ id: held.id });
-    await workspace.files.saveBody({
-      baseVersion: bodyVersion,
-      blocks: [...blocks, line("The person's words since.")],
-      id: held.id,
-    });
+    const { blocks } = await workspace.files.get({ id: held.id });
+    await typeBody(workspace.files, held.id, [...blocks, line("The person's words since.")]);
 
     assert.deepStrictEqual(await workspace.agent.undo({ threadId, turn: 1 }), {
       ...NOTHING_LEFT,

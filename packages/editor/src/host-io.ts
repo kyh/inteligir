@@ -1,6 +1,6 @@
 import { titleKey } from "@repo/contract/workspace/derive-file";
-import type { HeldNote, NoteSave, NoteSaved } from "@repo/contract/workspace/held-note";
-import type { UnsentNote } from "@repo/contract/workspace/unsent-note";
+import type { NoteSynced } from "@repo/contract/workspace/held-note";
+import type { Doc } from "yjs";
 import type { WorkspaceBlock } from "@repo/contract/workspace/workspace-nodes";
 import { createStore } from "zustand/vanilla";
 import type { StoreApi } from "zustand/vanilla";
@@ -65,24 +65,18 @@ export interface Reach {
   readonly subscribe: (listener: () => void) => () => void;
 }
 
-export interface NoteStanding {
-  readonly version: number;
-  readonly deleted: boolean;
-}
-
-export type { UnsentNote } from "@repo/contract/workspace/unsent-note";
-
-export interface UnsentNotes {
-  readonly read: (fileId: string) => UnsentNote | null;
-  readonly write: (fileId: string, note: UnsentNote | null) => boolean;
+/** A note's document kept on the device: loaded once it has read what it held. */
+export interface KeptDoc {
+  readonly loaded: Promise<void>;
+  readonly stop: () => void;
 }
 
 export interface NoteHost {
-  readonly read: (fileId: string) => Promise<HeldNote | null>;
-  readonly save: (save: NoteSave, outlives: boolean) => Promise<NoteSaved>;
-  readonly follow: (fileId: string, listener: (standing: NoteStanding) => void) => () => void;
+  readonly sync: (fileId: string, update: Uint8Array, vector: Uint8Array) => Promise<NoteSynced>;
+  /** Calls back whenever the file may have moved on the server. */
+  readonly follow: (fileId: string, listener: () => void) => () => void;
+  readonly keep: (fileId: string, doc: Doc) => KeptDoc;
   readonly reach: Reach;
-  readonly unsent: UnsentNotes;
 }
 
 interface AgentRequestActions {

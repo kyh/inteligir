@@ -38,7 +38,8 @@ import {
 import {
   agentViewContextSchema,
   bodyVersionSchema,
-  bodyWriteSchema,
+  bodySyncInputSchema,
+  bodySyncedSchema,
   BULK_FILES_MAX,
   count,
   cursorSchema,
@@ -335,11 +336,6 @@ const fileChange = signedBase.errors({
   [PayloadTooLargeError.code]: PayloadTooLargeError,
 });
 
-const blobChange = signedBase.errors({
-  [BlobMissingError.code]: BlobMissingError,
-  [NotFoundError.code]: NotFoundError,
-});
-
 const sizeLimited = signedBase.errors({ [PayloadTooLargeError.code]: PayloadTooLargeError });
 
 const filesContract = {
@@ -565,15 +561,7 @@ const filesContract = {
     )
     .output(landed),
 
-  saveBody: blobChange
-    .input(
-      z.strictObject({
-        baseVersion: bodyVersionSchema,
-        blocks: z.array(newBodyBlockSchema),
-        id: idSchema,
-      }),
-    )
-    .output(bodyWriteSchema),
+  syncBody: existing.input(bodySyncInputSchema).output(bodySyncedSchema),
 
   organize: fileChange
     .input(

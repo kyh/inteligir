@@ -6,6 +6,7 @@ What changed in Inteligir (the Mac app, the iPhone app, the browser extension an
 
 ### Changed
 
+- **Notes merge across devices.** Type in the same note on your Mac and iPhone, offline on either, or while the agent edits it, and every change lands with no conflict prompt. Typing offline stays on the device and saves once you're back, and undo only takes back your own typing.
 - **Changes from your other devices arrive by push.** The web, Mac and iPhone hear the moment the workspace moves instead of asking every second. A deployment sets `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY` for this; without them, devices catch up each minute and when they come back into focus.
 - **Folders can have a note.** Open a folder's note from its menu in the sidebar, or Folder note above its files, on the web and iPhone. Export writes it inside the folder as `Trips/Trips.md`.
 - **A file can carry attachments.** They show as chips on the file, open like any file, never clutter a folder or search, and delete, restore and export with it: an export writes `Trip plan.md` beside a `Trip plan/` folder of its attachments.
@@ -17,6 +18,7 @@ What changed in Inteligir (the Mac app, the iPhone app, the browser extension an
 
 ### Removed
 
+- **The unsent notes banner and the "agent is editing" pause are gone.** Notes merge instead.
 - **The With highlights filter is gone.** Highlighted text still shows in notes and saved pages; it no longer narrows the library.
 - **Tags are gone.** Folders and properties organize your library; the agent and auto-file file saves into folders without tagging them. Tags you imported from Raindrop or a markdown file's frontmatter land as a Tags property.
 - **Fewer imports**: Settings › Import now reads a zip of Markdown notes (an Obsidian vault) and Raindrop's CSV. Browser bookmarks, mymind, X likes, Instagram, Reddit and YouTube imports are gone; what they brought in stays.

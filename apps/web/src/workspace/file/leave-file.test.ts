@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { afterEach, describe, it, mock } from "node:test";
 import { advanceTimers } from "@repo/contract/test-support/timers.test-utils";
 
-import { leaveFile, unloadAsks } from "./leave-file.ts";
+import { leaveFile } from "./leave-file.ts";
 
 const noteThat = (holds: boolean) => ({ holds: async () => await Promise.resolve(holds) });
 
@@ -38,8 +38,8 @@ describe("leaving the open file", () => {
     assert.strictEqual(await leaveFile(note, ask), false);
     assert.partialDeepStrictEqual(asked[0], {
       cancelLabel: "Stay",
-      confirmLabel: "Leave anyway",
-      title: "Leave without saving?",
+      confirmLabel: "Leave",
+      title: "Leave before it saves?",
     });
     held.answer = true;
     assert.strictEqual(await leaveFile(note, ask), true);
@@ -62,19 +62,7 @@ describe("leaving the open file", () => {
       await advanceTimers(1);
 
       assert.strictEqual(await leaving, true);
-      assert.partialDeepStrictEqual(asked[0], { title: "Leave without saving?" });
+      assert.partialDeepStrictEqual(asked[0], { title: "Leave before it saves?" });
     });
-  });
-});
-
-const typing = (loses: boolean) => ({ unloadLoses: () => loses });
-
-describe("the browser's ask as the tab closes or reloads", () => {
-  it("is made only over typing a save sent as the page goes can't carry, and never once the session ended", () => {
-    assert.strictEqual(unloadAsks(typing(true), { kind: "live" }), true);
-    assert.strictEqual(unloadAsks(typing(false), { kind: "live" }), false);
-    assert.strictEqual(unloadAsks(null, { kind: "live" }), false);
-    assert.strictEqual(unloadAsks(typing(true), { kind: "ended", why: "signed-out" }), false);
-    assert.strictEqual(unloadAsks(typing(true), { kind: "left" }), false);
   });
 });

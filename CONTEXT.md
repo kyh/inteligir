@@ -53,7 +53,7 @@ Not a version: an undo writes forward and keeps no set of its own.
 
 **block** — one top-level element of a note's body, named by its id and its
 **section**. The agent edits a body by passage, made on the body as
-it stands and made again over a save that lands meanwhile (`packages/service/src/body/edit-body.ts`).
+it stands and laid onto the **shared body** so a device merges it (`packages/service/src/body/edit-body.ts`).
 A list item is a block, since lists are flat indent lists. Not a Plate node at
 any depth: a block's children are inside it
 (`packages/editor/src/headless/body/element-block.ts`).
@@ -65,12 +65,13 @@ touches the person's writing (`packages/service/src/workspace/article-body.ts`),
 and an agent's edit writes only `note` blocks. Not a heading's stretch of a
 note, and not a folder.
 
-**body version** — the count of writes a file's body has taken, which a
-device reads with it and saves over: a save over the version the body stands
-at lands and takes the next, and one over an older version answers stale
-for its device to merge (`packages/service/src/body/write-body.ts`). Not the
-file's sequence, which every write to the file moves, and not a history: the
-workspace keeps the body it holds alone.
+**shared body** — a note's body as a Yjs document, the one copy every device
+and the server merge into without asking: a device keeps it in IndexedDB and
+sends what the server lacks through `files.syncBody`
+(`packages/editor/src/file/note-doc.ts`, `packages/service/src/body/sync-body.ts`).
+The server keeps it in `file_body.doc` beside the **blocks**, which stay what
+every server reader sees; a write from elsewhere lays its blocks onto the
+document. Not a history: the workspace keeps no older version to go back to.
 
 **head** — the sequence an account's workspace last took: every write takes the
 next and stamps each row it touches with it, so the rows past a head are what
@@ -98,9 +99,9 @@ the cloud answers it, through a relaunch too. One queue
 (`packages/client/src/waiting-saves.ts`) under the iPhone's **share outbox**
 (`apps/mobile/src/files/share-outbox.ts`) and the browser extension's **save
 queue** (`apps/extension/src/background/save-queue.ts`). One the workspace
-refuses is parked with the workspace's words, for Try again or Let it go. The
-only writes a device keeps offline. Not a queue of edits: a save typed into an
-app, a photo and a delete each need a connection.
+refuses is parked with the workspace's words, for Try again or Let it go. Not a
+queue of edits: typing in a note is its **shared body**, and a photo and a
+delete each need a connection.
 
 **connector** — the workspace as a remote MCP server: `/mcp`
 (`packages/service/src/mcp/connector-server.ts`), the workspace's procedures
@@ -310,8 +311,8 @@ answers while the device is offline: the open file reads but takes no edit
 (`packages/editor/src/file/file-editor.tsx`), and in the workspace tab a call
 waits rather than fails (`apps/web/src/workspace/cloud/needs-connection.tsx`);
 the iPhone says it of a save, a photo, a delete and a message or a Stop to the
-agent, and keeps only a **waiting save**. Never said of a note that holds its edits back (full, or in
-Deleted): each says its own words, and a hold outranks the connection.
+agent, and keeps only a **waiting save**. Never said of a note already open:
+typing offline is kept on the device and saves once back.
 
 **Undo** — "Undo this turn" under an **answer** and "Undo this conversation"
 under a conversation, which name a thread and its **turns** and take back what
