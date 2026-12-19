@@ -84,6 +84,7 @@ const fakeCell = (options: { readonly failOn?: string } = {}) => {
   const pages = [WORKSPACE.slice(0, 2), WORKSPACE.slice(1)];
 
   const cell: ExportCell = {
+    attachments: async () => await Promise.resolve([]),
     blob: async (sha) => {
       reads.set(sha, (reads.get(sha) ?? 0) + 1);
 
@@ -177,16 +178,17 @@ describe(exportWorkspace.name, () => {
     });
   });
 
-  it("files an file under a note in the note's own folder, so a note's children keep their nesting", async () => {
+  it("writes a file's attachments in a folder named after it, beside it", async () => {
     const trip = "0195f3a0-5c1e-7000-8000-000000000011";
     const day = "0195f3a0-5c1e-7000-8000-000000000012";
 
     const held = [
       file(trip, { parentId: PROJECTS, title: "Trip" }),
-      file(day, { parentId: trip, title: "Day one" }),
+      file(day, { ownerId: trip, title: "Day one" }),
     ];
 
     const cell: ExportCell = {
+      attachments: async (id) => await Promise.resolve(id === trip ? [day] : []),
       blob: async () => await Promise.resolve(null),
       folders: async () =>
         await Promise.resolve([{ id: PROJECTS, parentId: null, title: "Projects" }]),
@@ -194,7 +196,9 @@ describe(exportWorkspace.name, () => {
       listed: async () =>
         await Promise.resolve({
           cursor: null,
-          files: held.map(({ fields, id }) => ({ fields, id })),
+          files: held.flatMap(({ fields, id }) =>
+            fields.ownerId === null ? [{ fields, id }] : [],
+          ),
         }),
     };
 

@@ -52,6 +52,7 @@ import {
   fileReadSchema,
   fileSummarySchema,
   kindsSchema,
+  attachmentSchema,
   workspaceMovedSchema,
   liveFileRowSchema,
   FILING_RULES_MAX,
@@ -353,6 +354,10 @@ const filesContract = {
 
   row: existing.input(z.strictObject({ id: idSchema })).output(openFileRow),
 
+  attachments: existing
+    .input(z.strictObject({ id: idSchema }))
+    .output(z.object({ files: z.array(attachmentSchema) })),
+
   related: signedBase
     .input(
       z.strictObject({
@@ -382,6 +387,7 @@ const filesContract = {
         id: newIdSchema,
         kind: z.enum(CREATED_KINDS).default("md"),
         opId,
+        ownerId: idSchema.optional(),
         parentId: idSchema.nullable(),
         savedAt: FIELDS.savedAt,
         title: FIELDS.title,
@@ -445,6 +451,7 @@ const filesContract = {
         name: FIELDS.originalName.unwrap(),
         note: z.string().max(MARKDOWN_MAX).optional(),
         opId,
+        ownerId: idSchema.optional(),
         savedAt: FIELDS.savedAt,
         sha: shaSchema,
         title: FIELDS.title.optional(),

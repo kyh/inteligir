@@ -1,7 +1,12 @@
 import type { WorkspaceFileFields } from "@repo/contract/workspace/workspace-file";
-import { LinkExternal01 as ExternalLinkIcon } from "@untitledui/icons";
+import { shownTitle } from "@repo/contract/files/file-name";
+import { Button } from "@repo/ui/components/button";
+import { useQuery } from "@tanstack/react-query";
+import { LinkExternal01 as ExternalLinkIcon, Paperclip as PaperclipIcon } from "@untitledui/icons";
 
 import { fileUrl } from "../cloud/workspace-files.ts";
+import { useWorkspaceQueries } from "../cloud/workspace-context.tsx";
+import { useWorkspaceCommands } from "../workspace/workspace-commands-context.tsx";
 import { readingNotice } from "../workspace/file-labels.ts";
 import { PdfStage } from "./pdf/pdf-stage.tsx";
 import { SaveFile } from "./save-file.tsx";
@@ -126,5 +131,33 @@ export const ReadingNotice = ({ fields }: { fields: WorkspaceFileFields }) => {
     <p className="m-0 px-8 pt-3 text-body text-muted-foreground" data-reading={reading.state}>
       {notice}
     </p>
+  );
+};
+
+export const Attachments = ({ fileId }: { fileId: string }) => {
+  const commands = useWorkspaceCommands();
+  const files = useQuery(useWorkspaceQueries().attachments(fileId)).data?.files ?? [];
+
+  if (files.length === 0) {
+    return null;
+  }
+
+  return (
+    <ul aria-label="Attachments" className="m-0 flex list-none flex-wrap gap-2 px-8 pt-4">
+      {files.map((attached) => (
+        <li key={attached.id}>
+          <Button
+            variant="secondary"
+            size="compact"
+            onClick={() => {
+              commands.openFile(attached.id);
+            }}
+          >
+            <PaperclipIcon />
+            {shownTitle(attached.title)}
+          </Button>
+        </li>
+      ))}
+    </ul>
   );
 };

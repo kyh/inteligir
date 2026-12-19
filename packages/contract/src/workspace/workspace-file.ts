@@ -103,6 +103,7 @@ export const workspaceFileFieldsSchema = z.strictObject({
   list: listSettingsSchema.nullable(),
   originalName: fileNameSchema.nullable(),
   originalSha: shaSchema.nullable(),
+  ownerId: z.uuid().nullable(),
   pinnedAt: instant.nullable(),
   properties,
   published: text.nullable(),
@@ -121,6 +122,7 @@ export type WorkspaceFileFields = z.infer<typeof workspaceFileFieldsSchema>;
 
 export const importedFieldsSchema = workspaceFileFieldsSchema.omit({
   deletedAt: true,
+  ownerId: true,
   parentId: true,
 });
 

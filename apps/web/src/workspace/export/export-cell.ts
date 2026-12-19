@@ -27,6 +27,7 @@ export interface ExportCell {
   readonly folders: () => Promise<readonly ContainerNode[]>;
   readonly listed: (cursor: number) => Promise<ListedPage>;
   readonly file: (id: string) => Promise<WholeFile | null>;
+  readonly attachments: (id: string) => Promise<readonly string[]>;
   readonly blob: (sha: string) => Promise<Blob | null>;
 }
 
@@ -45,6 +46,11 @@ export const exportCellOver = (transport: V1Transport, onSessionEnd: (end: Sessi
   const { workspace } = v1Client(transport, onSessionEnd);
 
   return {
+    attachments: async (id) => {
+      const { files } = await workspace.files.attachments({ id });
+
+      return files.map((attached) => attached.id);
+    },
     blob: async (sha) => {
       for (let tries = 1; tries <= FILE_TRIES; tries += 1) {
         const response = await transport.fetch(

@@ -19,6 +19,7 @@ const row = (id: string, overrides: Partial<ListingRow> = {}) =>
   ({
     deletedAt: null,
     parentId: null,
+    ownerId: null,
     id,
     kind: "md",
     pinnedAt: null,

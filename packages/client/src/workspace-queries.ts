@@ -54,6 +54,8 @@ export const workspaceQueries = ({
 
   related: (id: string) => orpc.workspace.files.related.queryOptions({ input: { id } }),
 
+  attachments: (id: string) => orpc.workspace.files.attachments.queryOptions({ input: { id } }),
+
   listing: (query: ListingQuery & { readonly limit?: number }) =>
     orpc.workspace.listing.page.infiniteOptions({
       getNextPageParam: (last) => last.cursor,

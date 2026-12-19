@@ -158,6 +158,13 @@ a conversation.
 
 ## The workspace
 
+**attachment** — a file another file owns, by its `ownerId`: a saved page's
+copy, a clip's article. It sits in no folder, never lists on its own (not in a
+listing, the tree, Deleted or search), and deletes, restores, purges and
+exports with its owner, into a folder named after it (`Trip plan/`). One
+level deep: no folder owns one and no attachment owns another
+(`attachmentRefusal`, `@repo/contract/workspace/cell-rules`).
+
 **file** — one card the workspace lists, whatever its kind: a row of fields in
 the cell and a body of Plate **blocks** (`@repo/contract/workspace/workspace-item`). A link, a video, an image,
 a PDF and a note the person wrote are each one, and "file" is the only word for

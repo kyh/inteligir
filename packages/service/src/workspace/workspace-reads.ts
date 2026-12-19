@@ -20,6 +20,7 @@ import type { z } from "zod";
 import { searchHits } from "../search/search-sql.ts";
 import { listingFiles, listingScopes } from "./workspace-listing.ts";
 import { readFileWhole } from "./workspace-rows.ts";
+import { liveAttachmentsOf } from "./workspace-attachments.ts";
 import { savedViews } from "./saved-views.ts";
 import type { StoredFile } from "./workspace-rows.ts";
 
@@ -163,10 +164,12 @@ export const readFileView = async (
   );
 
   const into = await linkingTo(db, accountId, stored);
+  const attachments = await liveAttachmentsOf(db, accountId, input.id);
   const { fields } = stored;
   const detailed = input.responseFormat === "detailed";
 
   return {
+    attachments,
     fields: {
       aliases: detailed ? fields.aliases : undefined,
       author: fields.author,
@@ -175,6 +178,7 @@ export const readFileView = async (
       parentId: fields.parentId,
       kind: fields.kind,
       list: fields.list ?? undefined,
+      ownerId: fields.ownerId,
       pinned: fields.pinnedAt !== null,
       properties: detailed ? fields.properties : undefined,
       published: fields.published,

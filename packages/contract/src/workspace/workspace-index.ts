@@ -24,6 +24,7 @@ export interface ListingRow {
   readonly kind: FileKind;
   readonly title: string;
   readonly parentId: string | null;
+  readonly ownerId: string | null;
   readonly url: string | null;
   readonly savedAt: number;
   readonly updatedAt: number;
@@ -104,6 +105,9 @@ export const treeChildrenOf = (rows: readonly Pick<ListingRow, "id" | "kind" | "
     more: notes.length > TREE_CHILDREN_MAX,
   } satisfies z.infer<typeof treeChildrenSchema>;
 };
+
+const listsAlone = (row: Pick<ListingRow, "kind" | "ownerId">) =>
+  !isContainerKind(row.kind) && row.ownerId === null;
 
 const narrows = (row: ListingRow, query: ListingQuery) =>
   (query.site === undefined || onSite(row.url, query.site)) &&
@@ -208,7 +212,7 @@ export class WorkspaceIndex<R extends ListingRow> {
     let total = 0;
 
     for (const row of this.rowsOf(this.membersSorted(false, "saved"))) {
-      if (isContainerKind(row.kind)) {
+      if (!listsAlone(row)) {
         continue;
       }
 
@@ -224,7 +228,7 @@ export class WorkspaceIndex<R extends ListingRow> {
     let deleted = 0;
 
     for (const row of this.entries.values()) {
-      if (row.deletedAt !== null) {
+      if (row.deletedAt !== null && row.ownerId === null) {
         deleted += 1;
       }
     }
@@ -238,8 +242,8 @@ export class WorkspaceIndex<R extends ListingRow> {
 
   titles() {
     return {
-      targets: this.rowsOf(this.membersSorted(false, "title")).flatMap(({ id, kind, title }) =>
-        isContainerKind(kind) ? [] : [{ id, title }],
+      targets: this.rowsOf(this.membersSorted(false, "title")).flatMap((row) =>
+        listsAlone(row) ? [{ id: row.id, title: row.title }] : [],
       ),
     };
   }
@@ -252,7 +256,11 @@ export class WorkspaceIndex<R extends ListingRow> {
     const tree = this.tree();
 
     const rows = [...this.entries.values()].flatMap((row) =>
-      row.deletedAt === null && tree.liveParentOf(row.parentId, row.id) === parentId ? [row] : [],
+      row.deletedAt === null &&
+      row.ownerId === null &&
+      tree.liveParentOf(row.parentId, row.id) === parentId
+        ? [row]
+        : [],
     );
 
     return treeChildrenOf(rows);
@@ -262,7 +270,7 @@ export class WorkspaceIndex<R extends ListingRow> {
     const parentId = this.tree().liveParentOf(row.parentId, row.id);
 
     return (
-      (query.deleted || !isContainerKind(row.kind)) &&
+      (query.deleted ? row.ownerId === null : listsAlone(row)) &&
       (query.parentId !== null || parentId === null) &&
       (within === null || (parentId !== null && within.has(parentId))) &&
       (query.pinned === undefined || (row.pinnedAt !== null) === query.pinned) &&
@@ -329,6 +337,7 @@ export const fileListing = (file: {
     deletedAt: file.fields.deletedAt,
     fields: file.fields,
     parentId: file.fields.parentId,
+    ownerId: file.fields.ownerId,
     id: file.id,
     kind: file.fields.kind,
     pinnedAt: file.fields.pinnedAt,

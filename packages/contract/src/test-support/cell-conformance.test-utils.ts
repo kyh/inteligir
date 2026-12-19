@@ -260,6 +260,69 @@ export const cellConformance = (withHost: WithHost) => {
       });
     });
 
+    it("keeps an attachment with its owner: listed only there, deleted, restored and purged with it", async () => {
+      await withLaptop(async ({ workspace, note, noteOf }) => {
+        const owner = await note(["Owner."], { title: "Owner" });
+        const attached = noteOf(["Attached."], { title: "Attached" });
+        await workspace.files.create({ ...attached, ownerId: owner });
+
+        const listed = await workspace.files.attachments({ id: owner });
+        assert.deepStrictEqual(
+          listed.files.map(({ id }) => id),
+          [attached.id],
+        );
+        const all = await workspace.listing.page({ limit: 10, scope: { kind: "all" } });
+        assert.deepStrictEqual(
+          all.files.map(({ id }) => id),
+          [owner],
+        );
+
+        const deleted = await workspace.files.delete({ ids: [owner] });
+        assert.deepStrictEqual(deleted.deleted.toSorted(), [owner, attached.id].toSorted());
+        const binned = await workspace.listing.page({ limit: 10, scope: { kind: "deleted" } });
+        assert.deepStrictEqual(
+          binned.files.map(({ id }) => id),
+          [owner],
+        );
+
+        await workspace.files.restore({ ids: [owner] });
+        const restored = await workspace.files.row({ id: attached.id });
+        assert.strictEqual(restored.fields.deletedAt, null);
+
+        await workspace.files.delete({ ids: [owner] });
+        assert.deepStrictEqual(await workspace.files.purge({ ids: [owner] }), {
+          missing: [],
+          purged: [owner, attached.id],
+        });
+        assert.strictEqual(await codeOf(workspace.files.row({ id: attached.id })), "NOT_FOUND");
+      });
+    });
+
+    it("refuses an attachment filed in a folder, owned by a folder, an attachment or nothing", async () => {
+      await withLaptop(async ({ workspace, newId, note, noteOf }) => {
+        const owner = await note(["Owner."]);
+        const attached = noteOf(["Attached."]);
+        await workspace.files.create({ ...attached, ownerId: owner });
+        const folder = newId();
+        await workspace.files.create({
+          blocks: [],
+          id: folder,
+          kind: "folder",
+          parentId: null,
+          savedAt: 1,
+          title: "Folder",
+        });
+
+        const attempt = async (ownerId: string, parentId: string | null = null) =>
+          await codeOf(workspace.files.create({ ...noteOf(["Again."]), ownerId, parentId }));
+
+        assert.strictEqual(await attempt(owner, folder), "CONFLICT");
+        assert.strictEqual(await attempt(folder), "CONFLICT");
+        assert.strictEqual(await attempt(attached.id), "CONFLICT");
+        assert.strictEqual(await attempt(newId()), "NOT_FOUND");
+      });
+    });
+
     it("gives a folder list settings, renames a property across what it holds, and refuses list settings on anything but a folder", async () => {
       await withLaptop(async ({ workspace, newId }) => {
         const list = newId();

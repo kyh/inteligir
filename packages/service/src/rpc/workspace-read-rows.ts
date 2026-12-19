@@ -24,6 +24,7 @@ import {
   searchFiles,
 } from "../workspace/workspace-reads.ts";
 import { readFileRow, readFileWhole } from "../workspace/workspace-rows.ts";
+import { liveAttachmentsOf } from "../workspace/workspace-attachments.ts";
 import type { StoredFile } from "../workspace/workspace-rows.ts";
 import { undoableTurns } from "../workspace/workspace-undo.ts";
 
@@ -60,6 +61,9 @@ export const workspaceReadRows = {
     })),
   },
   files: {
+    attachments: reading.files.attachments.handler(async ({ context, input }) => ({
+      files: await liveAttachmentsOf(db, context.workspace.accountId, input.id),
+    })),
     get: reading.files.get.handler(async ({ context, input }) => {
       const whole = await readFileWhole(db, context.workspace.accountId, input.id);
 

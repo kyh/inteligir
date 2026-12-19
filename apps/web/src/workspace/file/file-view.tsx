@@ -22,7 +22,7 @@ import { useWorkspaceCommands } from "../workspace/workspace-commands-context.ts
 import { workspaceGoes, useWorkspaceAddress } from "../workspace-history.ts";
 import { shortcutFor } from "../shortcuts.ts";
 import { TopBar } from "../top-bar.tsx";
-import { FilePane, FileStage, ReadingNotice, SourceHeader } from "./file-stages.tsx";
+import { Attachments, FilePane, FileStage, ReadingNotice, SourceHeader } from "./file-stages.tsx";
 import { useAgentHolds } from "./use-agent-holds.ts";
 
 export interface FileViewProps {
@@ -162,6 +162,7 @@ export const FileView = ({ fileId }: FileViewProps) => {
             <>
               <SourceHeader fields={held.fields} />
               <ReadingNotice fields={held.fields} />
+              <Attachments fileId={fileId} />
               {split ? (
                 <p className="m-0 px-8 pt-4 text-caption text-muted-foreground">
                   The words read from this picture. Fix anything it misread right here.

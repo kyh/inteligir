@@ -60,28 +60,20 @@ const inOrderAhead = async <T, A>(
   }
 };
 
-const UNTITLED_PARENT = "Untitled";
-
 const listWorkspace = async (cell: ExportCell) => {
   const titles = new Map<string, string>();
-  const notes: ContainerNode[] = [];
 
   for (let cursor: number | null = 0; cursor !== null;) {
     const page = await cell.listed(cursor);
 
     for (const { fields, id } of page.files) {
       titles.set(id, fields.title);
-
-      if (fields.kind === "md") {
-        const title = fields.title.trim() === "" ? UNTITLED_PARENT : fields.title;
-        notes.push({ id, parentId: fields.parentId, title });
-      }
     }
 
     ({ cursor } = page);
   }
 
-  return { notes, titles };
+  return titles;
 };
 
 const folderNamesOf = (folders: readonly ContainerNode[]) => {
@@ -110,8 +102,8 @@ const writeZip = async (
   counts: ExportCounts,
   tell: (news: ExportNews) => void,
 ) => {
-  const [{ notes, titles }, folders] = await Promise.all([listWorkspace(cell), cell.folders()]);
-  const folderNames = folderNamesOf([...folders, ...notes]);
+  const [titles, folders] = await Promise.all([listWorkspace(cell), cell.folders()]);
+  const folderNames = folderNamesOf(folders);
   const total = titles.size;
   tell({ kind: "writing", total, written: 0 });
   const types = new Map<string, string>();
@@ -137,11 +129,7 @@ const writeZip = async (
 
   const zip = new ZipWriter(writable);
 
-  const writeFile = async (file: WholeFile | null) => {
-    if (file === null || file.fields.deletedAt !== null) {
-      return;
-    }
-
+  const writeOne = async (file: WholeFile, folder: readonly string[]) => {
     const read = new Map<string, Blob | null>();
 
     for (const sha of heldShas(file)) {
@@ -150,7 +138,7 @@ const writeZip = async (
       }
     }
 
-    const out = write({ ...file, folder: folderNames(file.fields.parentId) });
+    const out = write({ ...file, folder: [...folder] });
     await zip.add(out.path, new TextReader(out.text));
 
     for (const { path, sha } of out.files) {
@@ -164,8 +152,33 @@ const writeZip = async (
       }
     }
 
-    counts.files += 1;
     counts.propertiesLeftOut += out.leftOut;
+
+    return out.path;
+  };
+
+  // An owner's attachments go in a folder named after it, beside it: Trip plan.md and Trip plan/.
+  const writeFile = async (file: WholeFile | null) => {
+    if (file === null || file.fields.deletedAt !== null) {
+      return;
+    }
+
+    const path = await writeOne(file, folderNames(file.fields.parentId));
+    const attachedIds = await cell.attachments(file.id);
+
+    if (attachedIds.length > 0) {
+      const beside = path.replace(/\.[^./]+$/u, "").split("/");
+
+      for (const id of attachedIds) {
+        const attached = await cell.file(id);
+
+        if (attached !== null && attached.fields.deletedAt === null) {
+          await writeOne(attached, beside);
+        }
+      }
+    }
+
+    counts.files += 1;
     tell({ kind: "writing", total, written: counts.files });
   };
 

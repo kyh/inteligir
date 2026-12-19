@@ -74,7 +74,8 @@ const liveTree = async (db: DbExecutor, accountId: string) =>
       ),
   );
 
-const notContainer = not(inArray(file.kind, [...CONTAINER_KINDS]));
+// Folders show in the tree and attachments with their owner, so neither lists on its own.
+const notContainer = and(not(inArray(file.kind, [...CONTAINER_KINDS])), isNull(file.ownerId));
 
 const parentFile = alias(file, "parent_file");
 
@@ -139,7 +140,9 @@ type ListingFilter = Pick<
 const filterOf = async (db: DbExecutor, accountId: string, query: ListingFilter) =>
   and(
     eq(file.accountId, accountId),
-    query.deleted ? isNotNull(file.deletedAt) : and(isNull(file.deletedAt), notContainer),
+    query.deleted
+      ? and(isNotNull(file.deletedAt), isNull(file.ownerId))
+      : and(isNull(file.deletedAt), notContainer),
     await parentFilter(db, accountId, query.parentId),
     pinnedFilter(query.pinned),
     query.site === undefined ? undefined : siteFilter(query.site),
@@ -348,7 +351,10 @@ export const listingScopes = async (db: DbExecutor, accountId: string) => {
 
   const byParent = await db
     .select({
-      deleted: sql<number>`count(*) filter (where ${file.deletedAt} is not null)`.mapWith(Number),
+      deleted:
+        sql<number>`count(*) filter (where ${file.deletedAt} is not null and ${file.ownerId} is null)`.mapWith(
+          Number,
+        ),
       live: sql<number>`count(*) filter (where ${file.deletedAt} is null and ${notContainer})`.mapWith(
         Number,
       ),
@@ -388,7 +394,14 @@ export const listingChildren = async (
   const notes = await db
     .select({ id: file.id, kind: file.kind, parentId: file.parentId, title: CARD_TITLE })
     .from(file)
-    .where(and(eq(file.accountId, accountId), isNull(file.deletedAt), eq(file.kind, "md")));
+    .where(
+      and(
+        eq(file.accountId, accountId),
+        isNull(file.deletedAt),
+        eq(file.kind, "md"),
+        isNull(file.ownerId),
+      ),
+    );
 
   const placed = notes.filter((row) => tree.liveParentOf(row.parentId, row.id) === parentId);
 

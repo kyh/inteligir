@@ -27,7 +27,12 @@ const toDeleted = async (scope: WriteScope, ids: readonly string[]) => {
   await tx
     .update(file)
     .set({ deletedAt: now, seq, updatedAt: now })
-    .where(and(eq(file.accountId, accountId), anyOf(file.id, ids)));
+    .where(
+      and(
+        eq(file.accountId, accountId),
+        or(anyOf(file.id, ids), and(anyOf(file.ownerId, ids), isNull(file.deletedAt))),
+      ),
+    );
 };
 
 const pinnedAtOf = (pinned: boolean | undefined, now: number) => {

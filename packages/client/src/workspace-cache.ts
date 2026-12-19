@@ -110,6 +110,7 @@ export const invalidateMoved = (
       refresh("row");
       void queryClient.invalidateQueries({ queryKey: workspace.listing.key() });
       void queryClient.invalidateQueries({ queryKey: workspace.files.related.key() });
+      void queryClient.invalidateQueries({ queryKey: workspace.files.attachments.key() });
     });
   } else if (moved.tree) {
     onceQueueEmpty(queryClient, () => {

@@ -42,6 +42,7 @@ const setOpSchema = z.discriminatedUnion("field", [
   setOf("list"),
   setOf("originalName"),
   setOf("originalSha"),
+  setOf("ownerId"),
   setOf("pinnedAt"),
   setOf("published"),
   setOf("reading"),

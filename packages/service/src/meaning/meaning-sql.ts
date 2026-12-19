@@ -32,6 +32,7 @@ const nearestIds = async (
         eq(fileMeaning.accountId, accountId),
         isNull(file.deletedAt),
         not(inArray(file.kind, [...CONTAINER_KINDS])),
+        isNull(file.ownerId),
         except === null ? undefined : ne(file.id, except),
         lt(distance, NEAR_DISTANCE_MAX),
       ),

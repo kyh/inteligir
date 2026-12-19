@@ -20,6 +20,7 @@ export const blankFileFields = (savedAt: number) =>
     list: null,
     originalName: null,
     originalSha: null,
+    ownerId: null,
     pinnedAt: null,
     properties: {},
     published: null,
@@ -101,6 +102,7 @@ export const fileFields = (
 
 export const importedFields = ({
   deletedAt: _deletedAt,
+  ownerId: _ownerId,
   parentId: _parentId,
   ...fields
 }: WorkspaceFileFields) => fields;

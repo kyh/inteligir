@@ -38,7 +38,13 @@ import type { FileKind } from "../files/file-kind.ts";
 import { urlKey } from "../files/file-url.ts";
 import { canonicalJson, sameJson } from "../workspace/canonical-json.ts";
 import { renamedProperties } from "../workspace/list-settings.ts";
-import { fileBlobsOf, lineOf, organized, parentRefusal } from "../workspace/cell-rules.ts";
+import {
+  attachmentRefusal,
+  fileBlobsOf,
+  lineOf,
+  organized,
+  parentRefusal,
+} from "../workspace/cell-rules.ts";
 import type { OrganizeInput, ParentReader, ParentTarget } from "../workspace/cell-rules.ts";
 import { applyPropertyOps } from "../workspace/field-ops.ts";
 import { takesRead, withPage, withReading } from "../workspace/file-reading.ts";
@@ -483,11 +489,48 @@ export const createFakeCell = () => {
 
   const deletedAtOf = (id: string) => files.get(id)?.fields.deletedAt ?? 0;
 
+  const withAttachments = (ids: readonly string[]) => [
+    ...new Set([
+      ...ids,
+      ...[...files].flatMap(([id, { fields }]) =>
+        fields.ownerId !== null && ids.includes(fields.ownerId) ? [id] : [],
+      ),
+    ]),
+  ];
+
+  const ownerOf = (child: {
+    readonly id: string;
+    readonly kind: FileKind;
+    readonly ownerId?: string | undefined;
+    readonly parentId: string | null;
+  }) => {
+    if (child.ownerId === undefined) {
+      return null;
+    }
+
+    const owner = files.get(child.ownerId);
+
+    const refusal = attachmentRefusal(
+      owner === undefined ? null : { id: child.ownerId, ...owner.fields },
+      child,
+    );
+
+    if (refusal === "not-found") {
+      throw new NotFoundError();
+    }
+
+    if (refusal === "conflict") {
+      throw new ConflictError();
+    }
+
+    return child.ownerId;
+  };
+
   const setDeleted = (ids: readonly string[], deleted: boolean) => {
     const at = NOW + head + 1;
     const changed: string[] = [];
     const addressHeld: string[] = [];
-    const unique = [...new Set(deleted ? withContainersUnder(ids) : ids)];
+    const unique = withAttachments(deleted ? withContainersUnder(ids) : ids);
     const missing = unique.filter((id) => !files.has(id));
     const present = unique.filter((id) => files.has(id));
 
@@ -554,7 +597,8 @@ export const createFakeCell = () => {
     ).addressHeld.toSorted();
 
   const purge = (ids: readonly string[]) => {
-    const unique = [...new Set(ids)];
+    const asked = [...new Set(ids)];
+    const unique = withAttachments(asked);
 
     const purged = unique.filter((id) => {
       const deletedAt = files.get(id)?.fields.deletedAt;
@@ -562,7 +606,7 @@ export const createFakeCell = () => {
       return deletedAt !== undefined && deletedAt !== null;
     });
 
-    const missing = unique.filter((id) => !purged.includes(id));
+    const missing = asked.filter((id) => !purged.includes(id));
 
     if (purged.length > 0) {
       head += 1;
@@ -716,6 +760,7 @@ export const createFakeCell = () => {
             parentIdOf(input.parentId === null ? null : { id: input.parentId }, [
               { id: input.id, kind: input.kind },
             ]);
+            const ownerId = ownerOf(input);
 
             return land(
               input.id,
@@ -723,6 +768,7 @@ export const createFakeCell = () => {
                 ...noteFields(input),
                 kind: input.kind,
                 list: null,
+                ownerId,
               },
               input.blocks,
             );
@@ -733,8 +779,10 @@ export const createFakeCell = () => {
             made(input.id);
             needsBlobs([input.sha]);
             const mime = blobs.get(input.sha)?.mime ?? UNKNOWN_FILE_TYPE;
+            const fields = fileFields({ ...input, mime });
+            const ownerId = ownerOf({ ...input, kind: fields.kind });
 
-            return land(input.id, fileFields({ ...input, mime }), []);
+            return land(input.id, { ...fields, ownerId }, []);
           }),
         ),
         delete: os.workspace.files.delete.handler(({ input }) =>
@@ -745,6 +793,21 @@ export const createFakeCell = () => {
           }),
         ),
         get: os.workspace.files.get.handler(({ input }) => held(input.id)),
+        attachments: os.workspace.files.attachments.handler(({ input }) => ({
+          files: [...files].flatMap(([id, { fields }]) =>
+            fields.ownerId === input.id && fields.deletedAt === null
+              ? [
+                  {
+                    id,
+                    kind: fields.kind,
+                    originalName: fields.originalName,
+                    originalSha: fields.originalSha,
+                    title: fields.title,
+                  },
+                ]
+              : [],
+          ),
+        })),
         organize: os.workspace.files.organize.handler(({ input }) =>
           once(input.opId, organizedSchema, () => ({
             files: organize(input).map(({ id }) => fileSummary(listingRow(id, holding(id)))),

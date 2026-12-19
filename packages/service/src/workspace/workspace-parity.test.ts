@@ -79,6 +79,7 @@ const rowOf = (id: string, fields: WorkspaceFileFields, blocks: BodyBlock[], upd
     deletedAt: fields.deletedAt,
     id,
     kind: fields.kind,
+    ownerId: fields.ownerId,
     parentId: fields.parentId,
     pinnedAt: fields.pinnedAt,
     savedAt: fields.savedAt,

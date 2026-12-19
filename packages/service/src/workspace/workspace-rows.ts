@@ -61,6 +61,7 @@ const FIELD_COLUMNS = {
   list: file.list,
   originalName: file.originalName,
   originalSha: file.originalSha,
+  ownerId: file.ownerId,
   pinnedAt: file.pinnedAt,
   properties: file.properties,
   published: file.published,

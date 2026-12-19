@@ -20,6 +20,7 @@ import { compareText } from "@repo/contract/workspace/order-key";
 
 import { mintWorkspaceId } from "./workspace-ids.ts";
 import { containersUnder, parentOfTarget } from "./workspace-parents.ts";
+import { ownerFor, withAttachments } from "./workspace-attachments.ts";
 import { askFollowUps, landNewFiles } from "./workspace-landing.ts";
 import type { LiveFileRow, NewFile } from "./workspace-landing.ts";
 import { refuse, RefusedWriteError } from "./workspace-refusal.ts";
@@ -49,6 +50,7 @@ export interface UploadInput {
   readonly name: string;
   readonly note?: string | undefined;
   readonly title?: string | undefined;
+  readonly ownerId?: string | undefined;
   readonly parentId: string | null;
   readonly savedAt: number;
 }
@@ -60,13 +62,18 @@ export const upload = async (scope: WriteScope, input: UploadInput) => {
     return refuse({ kind: "blob-missing", shas: [input.sha] });
   }
 
+  const fields = fileFields({ ...input, mime: held.mime });
+  const ownerId = await ownerFor(scope, { ...input, kind: fields.kind });
+
   const made = await landNew(scope, {
     blocks: await noteOf(scope, input.note),
-    fields: fileFields({ ...input, mime: held.mime }),
+    fields: { ...fields, ownerId },
     id: input.id,
   });
 
-  await askAutoFile(scope, made.id);
+  if (ownerId === null) {
+    await askAutoFile(scope, made.id);
+  }
 
   return made;
 };
@@ -168,6 +175,7 @@ export interface CreateFileInput {
   readonly id: string;
   readonly kind: "md" | "folder";
   readonly blocks: NewFile["blocks"];
+  readonly ownerId?: string | undefined;
   readonly parentId: string | null;
   readonly savedAt: number;
   readonly title: string;
@@ -178,12 +186,15 @@ export const createFile = async (scope: WriteScope, input: CreateFileInput) => {
     { id: input.id, kind: input.kind },
   ]);
 
+  const ownerId = await ownerFor(scope, input);
+
   return await landNew(scope, {
     blocks: input.blocks,
     fields: {
       ...noteFields(input),
       kind: input.kind,
       list: null,
+      ownerId,
     },
     id: input.id,
   });
@@ -242,7 +253,13 @@ export const setDeleted = async (
 ) => {
   const changed: string[] = [];
   const addressHeld: string[] = [];
-  const asked = input.deleted ? await containersUnder(scope, input.ids) : input.ids;
+
+  const asked = await withAttachments(
+    scope.tx,
+    scope.accountId,
+    input.deleted ? await containersUnder(scope, input.ids) : input.ids,
+  );
+
   const { missing, read } = await readSelection(scope, asked);
   const ordered = input.deleted ? read : read.toSorted(deletedLastFirst);
 
@@ -292,12 +309,13 @@ export const refreshFile = async (scope: WriteScope, fileId: string) => {
   return await landFields(scope, held, withReading(held.fields, { kind: "asked" }));
 };
 
-export const restoreDeleted = async (scope: WriteScope, ids: readonly string[]) => {
-  if (ids.length === 0) {
+export const restoreDeleted = async (scope: WriteScope, asked: readonly string[]) => {
+  if (asked.length === 0) {
     return new Set() satisfies Set<string>;
   }
 
   const { accountId, now, tx } = scope;
+  const ids = await withAttachments(tx, accountId, asked);
 
   const ranked = tx
     .select({
@@ -396,7 +414,8 @@ const keepPurged = async (scope: WriteScope, fileIds: readonly string[]) => {
 
 export const purgeFiles = async (scope: WriteScope, ids: readonly string[]) => {
   const { accountId, now, tx } = scope;
-  const unique = [...new Set(ids)];
+  const asked = [...new Set(ids)];
+  const unique = await withAttachments(tx, accountId, asked);
 
   const inDeleted = and(
     eq(file.accountId, accountId),
@@ -426,7 +445,7 @@ export const purgeFiles = async (scope: WriteScope, ids: readonly string[]) => {
   }
 
   return {
-    missing: unique.filter((id) => !held.has(id)),
+    missing: asked.filter((id) => !held.has(id)),
     purged: unique.filter((id) => held.has(id)),
   };
 };

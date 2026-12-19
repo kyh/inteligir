@@ -54,6 +54,34 @@ export const parentRefusal = (
   ) satisfies "conflict" | "not-found" | null;
 };
 
+interface AttachmentOwner {
+  readonly id: string;
+  readonly kind: FileKind;
+  readonly ownerId: string | null;
+  readonly deletedAt: number | null;
+}
+
+// A file can own attachments one level deep: the owner is a live file that is no folder and no
+// attachment itself, and the attachment sits in no folder, since it lists only with its owner.
+export const attachmentRefusal = (
+  owner: AttachmentOwner | null,
+  child: { readonly id: string; readonly kind: FileKind; readonly parentId: string | null },
+) => {
+  if (owner === null || owner.deletedAt !== null) {
+    return "not-found" as const;
+  }
+
+  return (
+    child.parentId !== null ||
+    child.kind === "folder" ||
+    owner.kind === "folder" ||
+    owner.ownerId !== null ||
+    owner.id === child.id
+      ? "conflict"
+      : null
+  ) satisfies "conflict" | null;
+};
+
 const pinnedAtAfter = (held: number | null, pinned: boolean | undefined, now: number) => {
   if (pinned === undefined || pinned === (held !== null)) {
     return held;

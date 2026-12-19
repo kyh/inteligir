@@ -204,7 +204,16 @@ export const searchHitSchema = z.object({
 
 const linkedFileSchema = z.object({ id: idSchema, title: z.string() });
 
+export const attachmentSchema = z.object({
+  id: idSchema,
+  kind: fileKindSchema,
+  originalName: z.string().nullable(),
+  originalSha: z.string().nullable(),
+  title: z.string(),
+});
+
 export const fileReadSchema = z.object({
+  attachments: z.array(attachmentSchema),
   fields: z.object({
     aliases: z.array(z.string()).optional(),
     author: z.string().nullable(),
@@ -213,6 +222,7 @@ export const fileReadSchema = z.object({
     parentId: idSchema.nullable(),
     kind: fileKindSchema,
     list: workspaceFileFieldsSchema.shape.list.optional(),
+    ownerId: idSchema.nullable(),
     pinned: z.boolean(),
     properties: z.record(z.string(), z.json()).optional(),
     published: z.string().nullable(),

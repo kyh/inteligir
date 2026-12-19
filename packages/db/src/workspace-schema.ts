@@ -66,6 +66,7 @@ export const file = pgTable.withRLS(
     list: jsonb("list").$type<WorkspaceFileFields["list"]>(),
     originalName: text("original_name"),
     originalSha: text("original_sha"),
+    ownerId: text("owner_id"),
     pinned: boolean("pinned").generatedAlwaysAs(sql`pinned_at is not null`),
     pinnedAt: ms("pinned_at"),
     properties: jsonb("properties").$type<WorkspaceFileFields["properties"]>().notNull(),
@@ -117,6 +118,9 @@ export const file = pgTable.withRLS(
     index("file_live_parent")
       .on(table.accountId, table.parentId)
       .where(sql`${table.deletedAt} is null`),
+    index("file_owner")
+      .on(table.accountId, table.ownerId)
+      .where(sql`${table.ownerId} is not null`),
     index("file_live_title_key")
       .on(table.accountId, table.titleKey)
       .where(sql`${table.deletedAt} is null`),
