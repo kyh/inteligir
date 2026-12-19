@@ -1,14 +1,20 @@
 import { FileEditor } from "@repo/editor/file/file-editor";
 import { setFindBarAnchor } from "@repo/editor/find-bar";
 import { jumpToFindMatch } from "@repo/editor/find-bar-kit";
+import { startPresenting } from "@repo/editor/file/presenting";
 import { onLiveEditor } from "@repo/editor/live-editor";
 import { shownTitle, UNTITLED } from "@repo/contract/files/file-name";
+import type { FileKind } from "@repo/contract/files/file-kind";
 import { Button } from "@repo/ui/components/button";
 import { cn } from "@repo/ui/lib/cn";
 import { platformShortcutModifier } from "@repo/ui/lib/hotkey-spelling";
 import { isImeComposing } from "@repo/ui/lib/ime";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { ArrowLeft as ArrowLeftIcon, LayoutRight as PanelRightIcon } from "@untitledui/icons";
+import {
+  ArrowLeft as ArrowLeftIcon,
+  LayoutRight as PanelRightIcon,
+  Play as PlayIcon,
+} from "@untitledui/icons";
 import { useEffect, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 
@@ -22,6 +28,20 @@ import { workspaceGoes, useWorkspaceAddress } from "../workspace-history.ts";
 import { shortcutFor } from "../shortcuts.ts";
 import { TopBar } from "../top-bar.tsx";
 import { Attachments, FilePane, FileStage, ReadingNotice, SourceHeader } from "./file-stages.tsx";
+
+const PresentButton = ({ fileId, kind }: { fileId: string; kind: FileKind | null }) =>
+  kind === "md" || kind === "folder" ? (
+    <Button
+      variant="ghost"
+      size="icon"
+      aria-label="Present"
+      onClick={() => {
+        startPresenting(fileId);
+      }}
+    >
+      <PlayIcon />
+    </Button>
+  ) : null;
 
 export interface FileViewProps {
   readonly fileId: string;
@@ -138,6 +158,7 @@ export const FileView = ({ fileId }: FileViewProps) => {
             placeholder={held.fields.url === null ? UNTITLED : held.card.title}
           />
         )}
+        <PresentButton fileId={fileId} kind={held?.fields.kind ?? null} />
         <Button
           variant="ghost"
           size="icon"

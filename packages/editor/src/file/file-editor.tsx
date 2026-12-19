@@ -21,6 +21,8 @@ import { NoteDoc, takesNoEdit } from "./note-doc.ts";
 import type { NoteNotice } from "./note-doc.ts";
 import { Notice } from "./notice.tsx";
 import { PasteCapPlugin } from "./paste-cap.ts";
+import { Presentation } from "./presentation.tsx";
+import { stopPresenting, usePresenting } from "./presenting.ts";
 import { joinSharedBody, sharedBodyKit } from "./shared-body.ts";
 
 const CHUNK_BLOCKS = 100;
@@ -90,6 +92,7 @@ const SharedSurface = ({ fileId, note, notice }: SharedSurfaceProps) => {
   // is drawn once it has joined the document. Joining in an effect, not as the editor is made,
   // leaves no editor joined that React made and dropped, as its development mode does.
   const [joined, setJoined] = useState<SlateEditor | null>(null);
+  const presenting = usePresenting(fileId);
 
   useLayoutEffect(() => {
     const leave = joinSharedBody(editor);
@@ -103,15 +106,18 @@ const SharedSurface = ({ fileId, note, notice }: SharedSurfaceProps) => {
     return null;
   }
 
+  const parts = {
+    components,
+    depth: 0,
+    override,
+    plugins: [...PROFILE_KITS[profile], ...viewPlugins],
+  };
+
   return (
-    <NestedEditorProvider
-      parts={{
-        components,
-        depth: 0,
-        override,
-        plugins: [...PROFILE_KITS[profile], ...viewPlugins],
-      }}
-    >
+    <NestedEditorProvider parts={parts}>
+      {presenting ? (
+        <Presentation blocks={editor.children} parts={parts} onClose={stopPresenting} />
+      ) : null}
       {notice === null ? null : <Notice profile={profile} text={NOTICES[notice]} />}
       <Plate editor={editor} readOnly={takesNoEdit(notice)}>
         <EditorContainer>

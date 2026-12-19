@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { EditorProfileProvider } from "@repo/editor/editor-profile";
 import { ViewEmbedProvider } from "@repo/editor/view-embed";
 import { FileEditor } from "@repo/editor/file/file-editor";
+import { startPresenting } from "@repo/editor/file/presenting";
 import { onLiveEditor } from "@repo/editor/live-editor";
 import { ConfirmDialogHost } from "@repo/ui/components/confirm-dialog";
 import { Toaster } from "@repo/ui/components/sonner";
@@ -24,13 +25,15 @@ import { insertPagePolicy } from "./page-policy.ts";
 
 interface NotePageProps extends PageProps, PageViewProps {
   readonly dom?: DOMProps;
+  /** Counts the times the screen's Present was pressed: each new count starts presenting. */
+  readonly presents?: number;
 }
 
 // oxlint-disable-next-line no-empty-function -- the note page follows the system theme, which nothing here sets
 const keepSystemTheme = () => {};
 
 const NotePage = (props: NotePageProps) => {
-  const { focus, fileId } = props;
+  const { focus, fileId, presents = 0 } = props;
 
   // oxlint-disable-next-line react/hook-use-state -- a per-mount constant: React's lazy initializer, no setter exists
   const [{ host, views }] = useState(() => {
@@ -47,6 +50,11 @@ const NotePage = (props: NotePageProps) => {
     host.follow(props);
     views.follow(props);
   });
+  useEffect(() => {
+    if (presents > 0) {
+      startPresenting(fileId);
+    }
+  }, [presents, fileId]);
   useEffect(() => {
     if (!focus) {
       return;

@@ -50,6 +50,8 @@ const followVerdict = (verdict: LoadVerdict) => {
   return verdict.kind === "allow";
 };
 
+const PRESENTED_KINDS: ReadonlySet<FileKind> = new Set(["md", "folder"]);
+
 const VIEWED_KINDS: ReadonlySet<FileKind> = new Set(["image", "pdf", "html"]);
 
 const FileScreen = () => {
@@ -98,6 +100,7 @@ const FileScreen = () => {
   const { addView: _addView, openFile: _openView, ...viewActions } = useViewActions();
   const embedded = useEmbeddedViews();
   const [showInfo, setShowInfo] = useState(false);
+  const [presents, setPresents] = useState(0);
 
   const page = useNotePage(fileId, {
     deep: depth >= RELEASE_DEPTH,
@@ -161,6 +164,7 @@ const FileScreen = () => {
         {...viewActions}
         {...embedded}
         {...page.props}
+        presents={presents}
         dom={{
           allowFileAccessFromFileURLs: false,
           allowsLinkPreview: false,
@@ -235,6 +239,15 @@ const FileScreen = () => {
               </Stack.Toolbar.MenuAction>
             ))}
           </Stack.Toolbar.Menu>
+          <Stack.Toolbar.MenuAction
+            hidden={!page.shown || !PRESENTED_KINDS.has(file?.fields.kind ?? "file")}
+            icon="play.rectangle"
+            onPress={() => {
+              setPresents((count) => count + 1);
+            }}
+          >
+            Present
+          </Stack.Toolbar.MenuAction>
           <Stack.Toolbar.MenuAction
             hidden={!publishing.canPublish}
             icon="globe"
