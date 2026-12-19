@@ -7,6 +7,7 @@ import { useEffect } from "react";
 import { Text, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ShareInbox } from "#/screens/share-inbox.tsx";
+import { ReminderNotifications } from "#/reminders/use-reminder-notifications.ts";
 import { appRuntime } from "#/runtime/app-runtime.ts";
 import type { PhoneSession } from "#/runtime/compose-runtime.ts";
 import { WorkspaceContext } from "#/runtime/workspace-hooks.ts";
@@ -84,6 +85,7 @@ const Root = () => {
               </Stack.Protected>
             </Stack>
             {workspace === null ? null : <ShareInbox />}
+            {workspace === null ? null : <ReminderNotifications />}
             <StatusBar />
           </ShareIntentProvider>
         </WorkspaceContext>

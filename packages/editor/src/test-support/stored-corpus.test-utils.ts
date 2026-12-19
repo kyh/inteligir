@@ -74,6 +74,14 @@ const UNSPELLED: TElement[] = [
     label: "Log a day",
     type: "button_block",
   },
+  {
+    children: [
+      { text: "call " },
+      { children: [{ text: "" }], date: "2026-01-02", remind: "09:30", type: "date" },
+      { text: "" },
+    ],
+    type: "p",
+  },
   { children: [{ text: "four" }], type: "h4" },
   { children: [{ text: "five" }], type: "h5" },
   { children: [{ text: "six" }], type: "h6" },

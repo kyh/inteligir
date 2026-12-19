@@ -19,6 +19,7 @@ import { shownScope } from "./workspace-address.ts";
 import { useWorkspaceAddress } from "./workspace-history.ts";
 import { pageTab } from "./workspace-tab.ts";
 import type { TabOpening } from "./workspace-tab.ts";
+import { useReminderAlerts } from "./reminders/reminder-alerts.ts";
 import { SettingsPage } from "./settings/settings-page.tsx";
 import { Frame } from "./frame.tsx";
 
@@ -28,6 +29,7 @@ const TOO_OLD =
 const FrameLayout = () => {
   const { filter, kind, openFile, scope, settings, view, words } = useWorkspaceAddress();
   const listed = useQuery(useWorkspaceQueries().scopes()).data;
+  useReminderAlerts();
 
   return (
     <>

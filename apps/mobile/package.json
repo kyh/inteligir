@@ -38,6 +38,7 @@
     "expo-image-picker": "catalog:",
     "expo-linking": "catalog:",
     "expo-network": "catalog:",
+    "expo-notifications": "catalog:",
     "expo-router": "catalog:",
     "expo-secure-store": "catalog:",
     "expo-share-intent": "catalog:",

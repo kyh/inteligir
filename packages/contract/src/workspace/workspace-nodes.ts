@@ -52,6 +52,9 @@ export type AlertVariant = z.infer<typeof alertVariantSchema>;
 
 const isoDate = z.string().refine(isIsoDate, { error: "is not a calendar day" });
 
+/** When on its day a date reminds, as a 24-hour wall-clock time where the reminder shows. */
+export const remindTimeSchema = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/u);
+
 const oneSource = (value: { sha?: string | undefined; url?: string | undefined }) =>
   (value.sha === undefined) !== (value.url === undefined);
 
@@ -337,7 +340,12 @@ const mention = z.strictObject({
   value: z.string(),
 });
 
-const date = z.strictObject({ children: voidChildren, date: isoDate, type: z.literal("date") });
+const date = z.strictObject({
+  children: voidChildren,
+  date: isoDate,
+  remind: remindTimeSchema.optional(),
+  type: z.literal("date"),
+});
 
 const formulaPill = z.strictObject({
   children: voidChildren,

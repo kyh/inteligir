@@ -13,6 +13,8 @@ import type { ViewSource } from "@repo/contract/workspace/views";
 import type { V1Queries } from "./workspace-cache.ts";
 import { threadStream } from "./thread-stream.ts";
 
+const REMINDERS_REFRESH_MS = 3_600_000;
+
 export type ListedFile = z.infer<typeof listedFileSchema>;
 
 export type ListingQuery = Omit<z.input<typeof listingPageInputSchema>, "cursor" | "limit">;
@@ -80,6 +82,10 @@ export const workspaceQueries = ({
       input: words === "" ? skipToken : { limit: SEARCH_LIMIT, scope: { kind: "all" }, words },
       placeholderData: (previous) => (previous?.files.length === 0 ? undefined : previous),
     }),
+
+  // asked again each hour too, so a device left open schedules the next day's reminders
+  reminders: () =>
+    orpc.workspace.listing.reminders.queryOptions({ refetchInterval: REMINDERS_REFRESH_MS }),
 
   titles: () => orpc.workspace.listing.titles.queryOptions(),
 

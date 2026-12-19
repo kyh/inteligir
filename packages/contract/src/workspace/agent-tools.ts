@@ -9,6 +9,7 @@ export const WORKSPACE_TOOLS = {
   find_related: "read",
   list_files: "read",
   list_properties: "read",
+  list_reminders: "read",
   list_routines: "read",
   list_folders: "read",
   organize_files: "repeatableChange",

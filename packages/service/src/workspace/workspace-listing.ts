@@ -430,6 +430,32 @@ export const listingTitles = async (db: DbExecutor, accountId: string) => ({
     .orderBy(...BROWSE_ORDER.title),
 });
 
+/** Every reminder a live note holds, soonest first. */
+export const listingReminders = async (db: DbExecutor, accountId: string) => {
+  const rows = await db
+    .select({ card: file.card, id: file.id })
+    .from(file)
+    .where(
+      and(
+        eq(file.accountId, accountId),
+        isNull(file.deletedAt),
+        sql`jsonb_array_length(coalesce(${file.card} -> 'reminders', '[]'::jsonb)) > 0`,
+      ),
+    );
+
+  return {
+    reminders: rows
+      .flatMap(({ card, id }) =>
+        (card.reminders ?? []).map((reminder) => ({
+          ...reminder,
+          fileId: id,
+          title: card.title,
+        })),
+      )
+      .toSorted((a, b) => compareText(a.at, b.at)),
+  };
+};
+
 // The most files a view's relations bring in beside its rows, for their titles and rollups.
 const RELATED_MAX = 2000;
 

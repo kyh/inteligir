@@ -36,6 +36,7 @@ import type { AlertVariant } from "@repo/contract/workspace/workspace-nodes";
 
 import {
   containerDirectiveSchema,
+  dateAttributesSchema,
   formulaAttributesSchema,
   leafDirectiveSchema,
   textDirectiveSchema,
@@ -64,7 +65,7 @@ const readableText = (node: TextDirective) => {
 
   switch (directiveName) {
     case "date": {
-      return Object.keys(attributes).length === 0 && isIsoDate(labelText(node));
+      return dateAttributesSchema.safeParse(attributes).success && isIsoDate(labelText(node));
     }
 
     case "formula": {

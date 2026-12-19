@@ -611,6 +611,24 @@ const listingContract = {
     .input(z.strictObject({ parentId: idSchema.nullable() }))
     .output(treeChildrenSchema),
 
+  reminders: signedBase.output(
+    z.object({
+      reminders: z.array(
+        z.object({
+          at: z
+            .string()
+            .describe(
+              "The day and time it reminds, YYYY-MM-DDTHH:MM on the wall clock where it shows.",
+            ),
+          blockId: z.string(),
+          fileId: idSchema,
+          text: z.string().describe("The line the reminder sits in."),
+          title: z.string(),
+        }),
+      ),
+    }),
+  ),
+
   titles: signedBase.output(
     z.object({
       // folders aren't link targets, but a breadcrumb walks up through them

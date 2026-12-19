@@ -346,6 +346,10 @@ const VALUE_ROWS: ValueRow[] = [
   { node: "mention of an untitled file", value: [p(voidEl("mention", { key: "abc", value: "" }))] },
   { node: "date", value: [p(t("due "), voidEl("date", { date: "2026-01-02" }), t("."))] },
   {
+    node: "date that reminds",
+    value: [p(t("call "), voidEl("date", { date: "2026-01-02", remind: "09:30" }), t("."))],
+  },
+  {
     node: "formulaPill whose source is text, with its name",
     value: [
       p(
@@ -686,6 +690,16 @@ const MARKDOWN_ROWS: MarkdownRow[] = [
     node: "container no block is",
   },
   { expected: [p(t("::nothing"))], md: "::nothing", node: "leaf no block is" },
+  {
+    expected: [p(t('call :date[2026-01-02]{remind="9am"}'))],
+    md: 'call :date[2026-01-02]{remind="9am"}',
+    node: "date reminding at no time",
+  },
+  {
+    expected: [p(t('call :date[2026-01-02]{at="09:00"}'))],
+    md: 'call :date[2026-01-02]{at="09:00"}',
+    node: "date with an attribute it lacks",
+  },
   { expected: [p(t('::toc{x="1"}'))], md: '::toc{x="1"}', node: "leaf block with attributes" },
   { expected: [p(t('::view{id="x"}'))], md: '::view{id="x"}', node: "view naming no view" },
   { expected: [p(t("::view"))], md: "::view", node: "view naming nothing" },

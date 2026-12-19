@@ -353,7 +353,11 @@ export const fileListing = (file: {
     url: file.fields.url,
   }) satisfies FileListing;
 
-export const answerCard = (card: FileCard) => ({ ...card, outline: [...card.outline] });
+// reminders stay on the stored card for the reminders list, and out of every other answer
+export const answerCard = ({ reminders: _reminders, ...card }: FileCard) => ({
+  ...card,
+  outline: [...card.outline],
+});
 
 type ListedFile = z.infer<typeof listedFileSchema>;
 

@@ -19,7 +19,7 @@ const accessedApiTypes = [
   },
   {
     NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryFileTimestamp",
-    NSPrivacyAccessedAPITypeReasons: ["0A2A.1", "3B52.1"],
+    NSPrivacyAccessedAPITypeReasons: ["0A2A.1", "3B52.1", "C617.1"],
   },
   {
     NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryUserDefaults",

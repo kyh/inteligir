@@ -37,6 +37,7 @@ import { alertProp, numberProp, stringProp } from "@repo/editor/headless/node-pr
 
 import {
   containerDirectiveSchema,
+  dateAttributesSchema,
   formulaAttributesSchema,
   leafDirectiveSchema,
   textDirectiveSchema,
@@ -376,7 +377,14 @@ const readTextDirective = (
 
   switch (directiveName) {
     case "date": {
-      return { children: [{ text: "" }], date: label, type: KEYS.date } satisfies TElement;
+      const { remind } = dateAttributesSchema.parse(node.attributes ?? {});
+      const date: TElement = { children: [{ text: "" }], date: label, type: KEYS.date };
+
+      if (remind !== undefined) {
+        date.remind = remind;
+      }
+
+      return date;
     }
 
     case "formula": {
@@ -915,7 +923,15 @@ export const MD_RULES: MdRules = {
   [KEYS.highlight]: { mark: true, serialize: () => textDirective("highlight", "", {}) },
 
   [KEYS.date]: {
-    serialize: (node: TElement) => textDirective("date", stringProp(node, "date") ?? "", {}),
+    serialize: (node: TElement) => {
+      const remind = stringProp(node, "remind");
+
+      return textDirective(
+        "date",
+        stringProp(node, "date") ?? "",
+        remind === undefined ? {} : { remind },
+      );
+    },
   },
 
   equation: {

@@ -99,6 +99,29 @@ describe(deriveBody.name, () => {
     assert.strictEqual(derive(noteFixture(), bodyOf([linked])).body.digest.article, false);
   });
 
+  it("keeps each date that reminds on the card, with its block and line, and none on a card without", () => {
+    const remind: WorkspaceBlock = {
+      children: [
+        { text: "Call Ana " },
+        { children: leaf, date: "2026-12-20", remind: "09:30", type: "date" },
+        { text: " " },
+        { children: leaf, date: "2026-12-21", type: "date" },
+      ],
+      id: "r",
+      type: "p",
+    };
+
+    const { card } = derive(noteFixture(), bodyOf([remind]));
+    assert.ok("reminders" in card);
+    assert.deepStrictEqual(card.reminders, [
+      { at: "2026-12-20T09:30", blockId: "r", text: "Call Ana 2026-12-20 2026-12-21" },
+    ]);
+    assert.strictEqual(
+      "reminders" in derive(noteFixture(), bodyOf([paragraph("p", "x")])).card,
+      false,
+    );
+  });
+
   it("names an untitled file by its first heading, else its first line", () => {
     const heading: WorkspaceBlock = { children: [{ text: "Plans\nfor May" }], id: "h", type: "h2" };
     assert.strictEqual(

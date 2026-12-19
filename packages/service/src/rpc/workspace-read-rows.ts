@@ -12,6 +12,7 @@ import {
   listingChildren,
   listingPage,
   listingScopes,
+  listingReminders,
   listingTitles,
   readWorkspace,
   relatedFiles,
@@ -125,6 +126,9 @@ export const workspaceReadRows = {
 
           return { ...(await listingScopes(tx, accountId)), views };
         }),
+    ),
+    reminders: reading.listing.reminders.handler(
+      async ({ context }) => await listingReminders(db, context.workspace.accountId),
     ),
     titles: reading.listing.titles.handler(
       async ({ context }) => await listingTitles(db, context.workspace.accountId),

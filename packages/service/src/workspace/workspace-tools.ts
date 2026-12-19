@@ -8,7 +8,8 @@ import type { McpToolMeta } from "@orpc/mcp";
 import { walkProcedureContractsSync } from "@orpc/server";
 import type { AnyProcedure } from "@orpc/server";
 
-const { agent, guide, files, organize, properties, routines, search, views } = workspaceContract;
+const { agent, guide, files, listing, organize, properties, routines, search, views } =
+  workspaceContract;
 
 const HINTS = {
   read: { openWorldHint: false, readOnlyHint: true },
@@ -155,6 +156,16 @@ export const workspaceTools = {
         "save_link",
         "Save a link",
         "Saves a web address as a file, optionally titled, filed and with a note; the page is read in the background. A link the workspace already holds answers that file unchanged; file it with organize_files.",
+      ),
+    ),
+  },
+  listing: {
+    ...listing,
+    reminders: listing.reminders.meta(
+      tagTool(
+        "list_reminders",
+        "List reminders",
+        'Lists every reminder the notes hold, soonest first: its day and time, the note and the line it sits in. A reminder is a date in a note written :date[YYYY-MM-DD]{remind="HH:MM"}; add, move or drop one by editing that note.',
       ),
     ),
   },

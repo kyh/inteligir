@@ -339,6 +339,9 @@ catalogs:
     expo-network:
       specifier: ~57.0.2
       version: 57.0.2
+    expo-notifications:
+      specifier: ~57.0.22
+      version: 57.0.26
     expo-router:
       specifier: ~57.0.25
       version: 57.0.25
@@ -774,6 +777,9 @@ importers:
       expo-network:
         specifier: 'catalog:'
         version: 57.0.2(9a9836c8683e0a74491f163a6f96a104)
+      expo-notifications:
+        specifier: 'catalog:'
+        version: 57.0.26(735e416b3c619f49e49d7ee6d8d00e28)
       expo-router:
         specifier: 'catalog:'
         version: 57.0.25(baeede31e99667ddb38faa517320b599)
@@ -5646,6 +5652,9 @@ packages:
       expo-widgets:
         optional: true
 
+  badgin@1.2.3:
+    resolution: {integrity: sha512-NQGA7LcfCpSzIbGRbkgjgdWkjy7HI+Th5VLxTJfW5EeaAf3fnS+xWQaQOCYiny+q6QSvxqoSO04vCx+4u++EJw==}
+
   bail@2.0.2:
     resolution: {integrity: sha512-0xO6mYd7JB2YesxDKplafRpsiOzPt9V02ddPCLbY1xYGPOX24NTyN50qnUxgCPcSoYMhKpAuBTjQoRZCAkUDRw==}
 
@@ -6863,6 +6872,11 @@ packages:
     resolution: {integrity: sha512-9Be3ZoN4LmYR90tUoVu2te2BsbzHfhJyfEiAVfz7N5/zv+jduIfLrV2xdQXOHbaD6KgpGdO9PRPM1Y4Q9QkPkA==}
     engines: {node: ^18.19.0 || >=20.5.0}
 
+  expo-application@57.0.3:
+    resolution: {integrity: sha512-t/CxeLio0NjY9/cOak1tQp62/hAUjzJxmhR4rVUR7K5bb9YoEtfl1ZekTn+Iuh+dYOMYzF0l72ODMSmY3CR1NA==}
+    peerDependencies:
+      expo: '*'
+
   expo-asset@57.0.19:
     resolution: {integrity: sha512-y9ymKidyPBDUFXljbvo7LNgivQvMhEJEoEXi6aLRugUxRDUvAKoZsy+KB5UXSjLMS7l7JNDwYKk5thovI0MLog==}
     peerDependencies:
@@ -6872,6 +6886,12 @@ packages:
 
   expo-constants@57.0.21:
     resolution: {integrity: sha512-D5fV2GELYGbNkoiEVZZp5zrUXZDaAx6ZzErDzGirm3jCjOhaE8iU/GyJiB0ZQE+K4Bg8gY82nIQ/RZR8CJLVjA==}
+    peerDependencies:
+      expo: '*'
+      react-native: '*'
+
+  expo-constants@57.0.25:
+    resolution: {integrity: sha512-guFeTSjBaOSQpmuEhveWfC9aAPQp8M8F9gbIoOju/FZbhwULTDymS/l0ZfqxR16KuaDf1y090jJ5TUbOYkNo5w==}
     peerDependencies:
       expo: '*'
       react-native: '*'
@@ -6967,6 +6987,13 @@ packages:
     peerDependencies:
       expo: '*'
       react: '*'
+
+  expo-notifications@57.0.26:
+    resolution: {integrity: sha512-WARjp4Y9GIccm7GFR/fZ6hT30F19ME68TV4R1ZxteCzorNXPdSOgcTrl+19b6UzsToKJmpu2S7GzkEtdEvg27A==}
+    peerDependencies:
+      expo: '*'
+      react: '*'
+      react-native: '*'
 
   expo-router@57.0.25:
     resolution: {integrity: sha512-S/xWUGeVqMozG8gFJT0CHOVErZEbQnsAEAqlBIvHJSUZPH0hBcxy2kduUrV7ZDLNI4xCPIlOJ4SI29X/1z/hxw==}
@@ -16029,6 +16056,8 @@ snapshots:
       - supports-color
       - typescript
 
+  badgin@1.2.3: {}
+
   bail@2.0.2: {}
 
   balanced-match@1.0.2: {}
@@ -17128,6 +17157,19 @@ snapshots:
       strip-final-newline: 4.0.0
       yoctocolors: 2.2.0
 
+  expo-application@57.0.3(625e566f41e51427383519276513b584):
+    dependencies:
+      expo: 57.0.27(6ba6479b15692dbb91d1e066bb23a3b2)
+    transitivePeerDependencies:
+      - '@expo/dom-webview'
+      - '@expo/log-box'
+      - '@expo/metro-runtime'
+      - expo-router
+      - react-native
+      - react-native-webview
+      - react-native-worklets
+      - typescript
+
   expo-asset@57.0.19(735e416b3c619f49e49d7ee6d8d00e28):
     dependencies:
       '@expo/image-utils': 0.11.7(supports-color@8.1.1)(typescript@6.0.3)
@@ -17189,6 +17231,21 @@ snapshots:
       - supports-color
       - typescript
     optional: true
+
+  expo-constants@57.0.25(9e15e1610670e2da11f7149735c509b2):
+    dependencies:
+      '@expo/env': 2.4.4(supports-color@8.1.1)
+      expo: 57.0.27(6ba6479b15692dbb91d1e066bb23a3b2)
+      react-native: 0.86.3(@babel/core@7.29.17(supports-color@8.1.1))(@react-native/metro-config@0.87.1(@babel/core@7.29.17(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.17)(react@19.2.8)(supports-color@8.1.1)
+    transitivePeerDependencies:
+      - '@expo/dom-webview'
+      - '@expo/log-box'
+      - '@expo/metro-runtime'
+      - expo-router
+      - react-native-webview
+      - react-native-worklets
+      - supports-color
+      - typescript
 
   expo-crypto@57.0.3(625e566f41e51427383519276513b584):
     dependencies:
@@ -17472,6 +17529,26 @@ snapshots:
       - react-native-webview
       - typescript
     optional: true
+
+  expo-notifications@57.0.26(735e416b3c619f49e49d7ee6d8d00e28):
+    dependencies:
+      '@expo/image-utils': 0.11.7(supports-color@8.1.1)(typescript@6.0.3)
+      abort-controller: 3.0.0
+      badgin: 1.2.3
+      expo: 57.0.27(6ba6479b15692dbb91d1e066bb23a3b2)
+      expo-application: 57.0.3(625e566f41e51427383519276513b584)
+      expo-constants: 57.0.25(9e15e1610670e2da11f7149735c509b2)
+      react: 19.2.8
+      react-native: 0.86.3(@babel/core@7.29.17(supports-color@8.1.1))(@react-native/metro-config@0.87.1(@babel/core@7.29.17(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.17)(react@19.2.8)(supports-color@8.1.1)
+    transitivePeerDependencies:
+      - '@expo/dom-webview'
+      - '@expo/log-box'
+      - '@expo/metro-runtime'
+      - expo-router
+      - react-native-webview
+      - react-native-worklets
+      - supports-color
+      - typescript
 
   expo-router@57.0.25(baeede31e99667ddb38faa517320b599):
     dependencies:

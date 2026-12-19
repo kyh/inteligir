@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { remindTimeSchema } from "@repo/contract/workspace/workspace-nodes";
+
 import { isPillName } from "@repo/editor/headless/formulas/expression";
 
 export const containerDirectiveSchema = z.enum([
@@ -21,6 +23,8 @@ export type LeafDirectiveName = z.infer<typeof leafDirectiveSchema>;
 export const textDirectiveSchema = z.enum(["date", "formula", "highlight"]);
 
 export type TextDirectiveName = z.infer<typeof textDirectiveSchema>;
+
+export const dateAttributesSchema = z.strictObject({ remind: remindTimeSchema.optional() });
 
 export const formulaAttributesSchema = z.strictObject({
   name: z.string().refine(isPillName).optional(),

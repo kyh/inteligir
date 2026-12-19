@@ -17,6 +17,7 @@ import type {
 const PREVIEW_MAX = 140;
 const SHOWN_LINE_MAX = 100;
 const OUTLINE_MAX = 200;
+const REMINDERS_MAX = 100;
 
 export interface BodyBlock {
   readonly block: WorkspaceBlock;
@@ -41,10 +42,18 @@ interface OutlineEntry {
   readonly text: string;
 }
 
+/** A date in the body that reminds: `at` is its day and time on the wall clock where it shows. */
+interface ReminderEntry {
+  readonly blockId: string;
+  readonly at: string;
+  readonly text: string;
+}
+
 export interface FileCard {
   readonly title: string;
   readonly preview: string;
   readonly outline: readonly OutlineEntry[];
+  readonly reminders?: readonly ReminderEntry[];
   readonly words: number;
 }
 
@@ -72,6 +81,8 @@ export interface BodyDigest {
   readonly lead: string;
   readonly preview: string;
   readonly outline: readonly OutlineEntry[];
+  /** Absent from a digest stored before bodies kept their reminders. */
+  readonly reminders?: readonly ReminderEntry[];
   readonly words: number;
   readonly headings: string;
   readonly files: readonly string[];
@@ -256,6 +267,7 @@ export const cardPreview = (blocks: readonly WorkspaceBlock[]) => {
 export const deriveBody = (blocks: readonly BodyBlock[]) => {
   const links: DerivedLink[] = [];
   const outline: OutlineEntry[] = [];
+  const reminders: ReminderEntry[] = [];
   const headings: string[] = [];
   const texts: string[] = [];
   const files = new Set<string>();
@@ -289,6 +301,18 @@ export const deriveBody = (blocks: readonly BodyBlock[]) => {
           break;
         }
 
+        case "date": {
+          if (node.remind !== undefined && reminders.length < REMINDERS_MAX) {
+            reminders.push({
+              at: `${node.date}T${node.remind}`,
+              blockId: block.id,
+              text: clipSnippet(text, SHOWN_LINE_MAX),
+            });
+          }
+
+          break;
+        }
+
         case "a": {
           const key = urlKey(node.url);
 
@@ -316,6 +340,7 @@ export const deriveBody = (blocks: readonly BodyBlock[]) => {
       lead: leadOf(headings, texts),
       outline,
       preview: cardPreview(blocks.map(({ block }) => block)),
+      reminders,
       words,
     },
     links,
@@ -331,8 +356,20 @@ export const deriveFile = (fields: WorkspaceFileFields, digest: BodyDigest) => {
   const named = fields.title.trim();
   const title = named === "" ? unnamedTitle(fields, digest) : named;
 
+  const base = {
+    outline: [...digest.outline],
+    preview: digest.preview,
+    title,
+    words: digest.words,
+  };
+
+  const reminders = digest.reminders ?? [];
+
+  // most notes hold none, so their card carries no empty list
+  const card = reminders.length > 0 ? { ...base, reminders: [...reminders] } : base;
+
   return {
-    card: { outline: [...digest.outline], preview: digest.preview, title, words: digest.words },
+    card,
     search: {
       headings: [digest.headings, ...fields.aliases].filter((line) => line !== "").join("\n"),
       meta: metaOf(fields),

@@ -22,6 +22,7 @@ and two that read the public web:
 | Change a file's text                             | `edit_file`                                        |
 | File, pin, rename, set property values           | `organize_files`                                   |
 | See the properties and their types               | `list_properties`                                  |
+| See the reminders in notes                       | `list_reminders`                                   |
 | Add, rename, retype or delete a property         | `save_property`, `delete_property`                 |
 | Move files to Deleted, or bring them back        | `delete_files`, `restore_files`                    |
 | Delete files in Deleted forever                  | `purge_files`                                      |

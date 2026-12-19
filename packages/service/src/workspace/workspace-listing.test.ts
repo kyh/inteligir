@@ -35,6 +35,22 @@ const laptop = async () => {
   return { accountId, workspace, note };
 };
 
+const reminding = (id: string, date: string, remind: string) =>
+  [
+    {
+      block: {
+        children: [
+          { text: "Call " },
+          { children: [{ text: "" }], date, remind, type: "date" as const },
+          { text: "" },
+        ],
+        id,
+        type: "p" as const,
+      },
+      section: "note" as const,
+    },
+  ] satisfies BodyBlock[];
+
 const BY_TITLE = { scope: { kind: "all" }, sort: "title" } as const;
 
 dbSuite("what the apps read of the workspace", () => {
@@ -163,6 +179,34 @@ dbSuite("what the apps read of the workspace", () => {
     assert.deepStrictEqual(await workspace.listing.titles(), {
       folders: [{ id: shelf, parentId: null, title: "Shelf" }],
       targets: [{ id: kept, parentId: shelf, title: "Kept" }],
+    });
+  });
+
+  it("lists the reminders live notes hold, soonest first, and none from Deleted", async () => {
+    const { workspace, note } = await laptop();
+
+    const later = await note("Later", {}, reminding("a", "2026-12-21", "08:00"));
+    const sooner = await note("Sooner", {}, reminding("b", "2026-12-20", "17:30"));
+    await note("Gone", { deletedAt: SAVED_AT }, reminding("c", "2026-12-19", "09:00"));
+    await note("Plain");
+
+    assert.deepStrictEqual(await workspace.listing.reminders(), {
+      reminders: [
+        {
+          at: "2026-12-20T17:30",
+          blockId: "b",
+          fileId: sooner,
+          text: "Call 2026-12-20",
+          title: "Sooner",
+        },
+        {
+          at: "2026-12-21T08:00",
+          blockId: "a",
+          fileId: later,
+          text: "Call 2026-12-21",
+          title: "Later",
+        },
+      ],
     });
   });
 

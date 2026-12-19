@@ -76,6 +76,7 @@ const WORKSPACE_READS = new Set([
   "listing.children",
   "listing.page",
   "listing.scopes",
+  "listing.reminders",
   "listing.titles",
   "organize.outline",
   "organize.suggest",

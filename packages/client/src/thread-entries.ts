@@ -55,6 +55,7 @@ const TOOL_WORDS = {
   find_related: "Looked for related files",
   list_files: "Looked through the workspace",
   list_properties: "Read the properties",
+  list_reminders: "Read the reminders",
   list_routines: "Read the routines",
   list_folders: "Read the folders",
   organize_files: "Filed files",

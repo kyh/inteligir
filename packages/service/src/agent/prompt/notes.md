@@ -225,15 +225,16 @@ one, and an unknown name (`:::note`) stays its own text.
 
 ### Inline
 
-| Form                    | Syntax                       |
-| ----------------------- | ---------------------------- |
-| Link to a file          | `[Note Title](mention:<id>)` |
-| Link to a file by title | `[[Note Title]]`             |
-| Date                    | `:date[2026-08-22]`          |
-| Formula pill            | `:formula[4]{source="2+2"}`  |
-| Strikethrough           | `~~text~~`                   |
-| Highlight               | `:highlight[text]`           |
-| Inline math             | `$$E = mc^2$$`               |
+| Form                    | Syntax                              |
+| ----------------------- | ----------------------------------- |
+| Link to a file          | `[Note Title](mention:<id>)`        |
+| Link to a file by title | `[[Note Title]]`                    |
+| Date                    | `:date[2026-08-22]`                 |
+| Date that reminds       | `:date[2026-08-22]{remind="09:00"}` |
+| Formula pill            | `:formula[4]{source="2+2"}`         |
+| Strikethrough           | `~~text~~`                          |
+| Highlight               | `:highlight[text]`                  |
+| Inline math             | `$$E = mc^2$$`                      |
 
 ```markdown
 Ship the queue by :date[2026-08-22]; it moves :formula[1,200]{source="1200"} jobs a day.
@@ -243,7 +244,8 @@ Ship the queue by :date[2026-08-22]; it moves :formula[1,200]{source="1200"} job
 (inteligir Links). Code — inline or fenced — is inert: nothing inside it is parsed as a
 construct, which is how you write an example of any syntax on this page. In prose, a backslash
 before the colon keeps a date, a pill or a highlight plain text: `\:date[2026-08-22]`. A date that is no day
-of the calendar stays text.
+of the calendar stays text. `remind` is a 24-hour time on that day, on the person's own clock:
+their devices show a reminder then.
 
 ### What Markdown Cannot Hold
 
