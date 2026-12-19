@@ -218,7 +218,7 @@
     "mdast-util-to-markdown": "catalog:",
     "pele": "^1.13.0",
     "platejs": "catalog:",
-    "react-day-picker": "^10.0.2",
+    "react-day-picker": "^10.0.3",
     "remark-directive": "catalog:",
     "remark-frontmatter": "catalog:",
     "remark-gfm": "catalog:",

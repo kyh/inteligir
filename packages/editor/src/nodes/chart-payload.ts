@@ -32,7 +32,7 @@ const colorSchema = z
   .refine(
     (value) =>
       /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/u.test(value) || NAMED_COLORS.has(value),
-    { message: "color must be #RGB/#RRGGBB/#RRGGBBAA or a named color" },
+    { error: "color must be #RGB/#RRGGBB/#RRGGBBAA or a named color" },
   );
 
 const pointSchema = z.strictObject({

@@ -7,7 +7,7 @@ export default defineConfig({
       output: {
         banner: "#!/usr/bin/env node",
         entryFileNames: "inteligir.js",
-        inlineDynamicImports: true,
+        codeSplitting: false,
       },
     },
     ssr: "src/main.ts",
