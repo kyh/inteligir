@@ -8,7 +8,7 @@ search, every device and you work on every file alike.
 
 ## Kinds And Fields
 
-A file's `kind` is `md` (a note), `url` (a saved link), `video`, `audio`, `image`, `pdf` or `file`. `read_file` answers
+A file's `kind` is `md` (a note), `url` (a saved link), `html` (a saved web page), `video`, `audio`, `image`, `pdf`, `file` or `folder`. `read_file` answers
 its fields; the ones you change, you change with `organize_files`, and the rest are the workspace's.
 
 | Field         | What it is                                   | Who changes it             |

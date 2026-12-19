@@ -6,6 +6,7 @@ What changed in Inteligir (the Mac app, the iPhone app, the browser extension an
 
 ### Changed
 
+- **Web pages are their own kind.** An `.html` file you add or import is a Web page: it opens in a locked-down frame on the web and on iPhone, with no scripts, instead of downloading.
 - **Lists are folders, and only folders hold files.** A list is now a folder with list settings: New list makes one, and any folder can take properties. Notes no longer hold other files, so the sidebar shows notes without anything nested under them.
 - **Notes are `md` files and saved links are `url` files.** A file's kind now reads like its extension: the agent, the connector and exported frontmatter say `kind: md` and `kind: url`.
 - **Items are now files.** Everything you save or write is a file, and the app, the agent and the connector say file: `list_items`, `read_item`, `organize_items` and the other item tools are now `list_files`, `read_file`, `organize_files` and so on.

@@ -20,7 +20,7 @@ const PDF_POLICY =
   "default-src 'none'; object-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'self'";
 
 const HTML_POLICY =
-  "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src data:";
+  "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src data:; frame-ancestors 'self'";
 
 // WARNING: an <img> never runs an svg's script, but a navigation to its url would, so every other file is sandboxed
 const SANDBOX_POLICY = "default-src 'none'; sandbox";

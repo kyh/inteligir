@@ -97,6 +97,7 @@ const mediaOf = (file: WorkspaceBlob, look: ImageLook) => {
 
     case "pdf":
     case "audio":
+    case "html":
     case "file": {
       return {
         children: voidLeaf(),

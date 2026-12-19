@@ -3,6 +3,7 @@ import {
   File01 as FileIcon,
   File04 as FileTextIcon,
   Film01 as FilmIcon,
+  Globe01 as GlobeIcon,
   Image01 as ImageIcon,
   MusicNote01 as MusicIcon,
 } from "@untitledui/icons";
@@ -27,6 +28,10 @@ export const FileKindIcon = ({ name, ...props }: { name: string } & IconProps) =
 
     case "file": {
       return <FileArchiveIcon {...props} />;
+    }
+
+    case "html": {
+      return <GlobeIcon {...props} />;
     }
 
     case "image": {

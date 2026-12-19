@@ -9,7 +9,7 @@ const COUNTS = {
   folder: 0,
   image: 0,
   url: 0,
-  list: 0,
+  html: 0,
   md: 0,
   pdf: 0,
   video: 0,

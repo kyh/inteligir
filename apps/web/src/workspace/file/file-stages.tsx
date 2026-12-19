@@ -61,6 +61,20 @@ export const FileStage = ({ fields, title }: { fields: WorkspaceFileFields; titl
       );
     }
 
+    case "html": {
+      return (
+        <div className="px-8 pt-4">
+          <iframe
+            sandbox=""
+            referrerPolicy="no-referrer"
+            src={url}
+            title={title}
+            className="h-[75vh] w-full rounded-md border border-border bg-white"
+          />
+        </div>
+      );
+    }
+
     case "file":
     case "folder":
     case "url":

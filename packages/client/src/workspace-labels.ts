@@ -5,6 +5,7 @@ export const KIND_LABELS = {
   audio: "Audio",
   file: "File",
   folder: "Folder",
+  html: "Web page",
   image: "Image",
   url: "Link",
   md: "Note",
@@ -16,6 +17,7 @@ export const KIND_CHIP_LABELS = {
   audio: "Audio",
   file: "Files",
   folder: "Folders",
+  html: "Web pages",
   image: "Images",
   url: "Links",
   md: "Notes",
@@ -25,6 +27,7 @@ export const KIND_CHIP_LABELS = {
 
 export const CHIP_ORDER: readonly FileKind[] = [
   "url",
+  "html",
   "video",
   "audio",
   "image",

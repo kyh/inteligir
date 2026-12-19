@@ -126,7 +126,7 @@ describe("what a kind holds", () => {
   it("says which kinds a file proves, and which an address", () => {
     assert.deepStrictEqual(
       FILE_KINDS.filter((kind) => kindProvenBy(kind, "file")),
-      ["video", "audio", "image", "pdf", "file"],
+      ["html", "video", "audio", "image", "pdf", "file"],
     );
     assert.deepStrictEqual(
       FILE_KINDS.filter((kind) => kindProvenBy(kind, "url")),

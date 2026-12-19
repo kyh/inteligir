@@ -166,8 +166,8 @@ follows `@repo/contract/workspace/workspace-index`'s rules, in SQL in the cloud,
 and answers a screen's pages, the rail's counts, the titles a link shows and an
 agent's lists. Not a doc or a file on disk.
 
-**kind** — what a file is: `md`, `url`, `video`, `audio`, `image`, `pdf`
-or `file` (`FILE_KINDS` in `@repo/contract/files/file-kind`). A saved file's is
+**kind** — what a file is: `md`, `url`, `html` (a saved web page, shown
+sandboxed), `video`, `audio`, `image`, `pdf`, `file` or `folder` (`FILE_KINDS` in `@repo/contract/files/file-kind`). A saved file's is
 its type's, a saved url's `kindForUrl`'s, and an imported markdown file's its
 `kind:` key where its address or the file it holds proves it (`kindHolds`), a
 missing, unknown or unproven one a note. `url`, `video` and `audio` are the

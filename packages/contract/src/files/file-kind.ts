@@ -5,6 +5,7 @@ import { extnamePath } from "../knowledge/folder-path.ts";
 export const FILE_KINDS = [
   "md",
   "url",
+  "html",
   "video",
   "audio",
   "image",
@@ -26,6 +27,7 @@ const PARENT_KINDS_OF: Readonly<Record<FileKind, readonly FileKind[]>> = {
   audio: ["folder"],
   file: ["folder"],
   folder: ["folder"],
+  html: ["folder"],
   image: ["folder"],
   url: ["folder"],
   md: ["folder"],
@@ -46,7 +48,7 @@ export const URL_FILE_KINDS = ["url", "video", "audio"] as const satisfies reado
 
 export const isUrlKind = (kind: FileKind) => URL_FILE_KINDS.some((urlKind) => urlKind === kind);
 
-export type BlobKind = "image" | "pdf" | "video" | "audio" | "file";
+export type BlobKind = "image" | "pdf" | "html" | "video" | "audio" | "file";
 
 const KIND_PARTS = ["url", "file"] as const;
 
@@ -58,6 +60,7 @@ const KIND_HOLDS: Readonly<Record<FileKind, Readonly<Record<KindPart, Holding>>>
   audio: { file: "proves", url: "proves" },
   file: { file: "proves", url: "may" },
   folder: { file: "never", url: "never" },
+  html: { file: "proves", url: "may" },
   image: { file: "proves", url: "may" },
   url: { file: "never", url: "proves" },
   md: { file: "never", url: "may" },
@@ -90,6 +93,10 @@ export const blobKindOfMime = (mime: string) => {
 
   if (type === "application/pdf") {
     return "pdf" satisfies BlobKind;
+  }
+
+  if (type === "text/html") {
+    return "html" satisfies BlobKind;
   }
 
   for (const kind of ["image", "video", "audio"] as const) {

@@ -62,6 +62,7 @@ export const emptyKindCounts = () =>
     audio: 0,
     file: 0,
     folder: 0,
+    html: 0,
     image: 0,
     url: 0,
     md: 0,
