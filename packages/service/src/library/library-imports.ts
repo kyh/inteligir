@@ -157,7 +157,6 @@ const landNew = async (scope: WriteScope, made: readonly NewImported[]) => {
           fields: {
             ...each.fields,
             deletedAt: null,
-            inbox: { state: "done" },
             parentId: each.folder === null ? null : (folders.get(each.folder) ?? null),
           },
           id: each.id,

@@ -184,7 +184,7 @@ dbSuite("the agent reaches what the library's screens do", () => {
       }),
     );
 
-    await run("save_view", { view: { id: saved.id, name: "Inbox", scope: { kind: "inbox" } } });
+    await run("save_view", { view: { id: saved.id, name: "Inbox", scope: { kind: "all" } } });
 
     const viewsOf = async () =>
       z

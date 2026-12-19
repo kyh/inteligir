@@ -22,7 +22,6 @@ import { newId } from "../cloud/new-id.ts";
 import type { SavedView } from "@repo/contract/library/saved-views";
 import { isFiltered, siteKeyOf } from "@repo/contract/library/listing-filter";
 import type { ListingFilter } from "@repo/contract/library/listing-filter";
-import type { InboxMove } from "@repo/contract/library/cell-rules";
 import { isTagName } from "@repo/contract/knowledge/tag-grammar";
 import type { PropertyOp } from "@repo/contract/library/field-ops";
 
@@ -163,9 +162,6 @@ export const libraryCommands = ({ goes, queryClient, verbs, wire, workspace }: C
       if (count > 0) {
         await purge({ count, kind: "scope", swept: { except: [], scope: { kind: "deleted" } } });
       }
-    }),
-    inbox: press(async (target: Target, move: InboxMove) => {
-      await verbs.inbox(target, move);
     }),
     mergeTag: press(async (tag: string) => {
       const held = heldTags().filter((other) => other.toLowerCase() !== tag.toLowerCase());

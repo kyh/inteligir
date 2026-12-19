@@ -30,10 +30,9 @@ A link whose `reading` is `pending` is waiting for the library to read its page;
 text fills in on its own. One whose read `failed` keeps its address and says why in the reading's
 `error`. A note or a file has no page, so its `reading` is `none`.
 
-## Inbox, Folders, Lists And Tags
+## Folders, Lists And Tags
 
-A page, link or file saved lands in the inbox, wherever it is filed, and waits there until it is
-marked done or snoozed; `inbox` is its state. It lands in no folder unless it names a `parent`.
+A page, link or file saved lands in no folder unless it names a `parent`.
 Folders and lists are items too: a folder holds
 anything, folders and lists among it, a list holds notes, links and files, and a note can hold
 notes, links and files under it. `organize_items` files under a parent by its id, or into a folder

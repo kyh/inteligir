@@ -46,7 +46,7 @@ reads the page you save from it when it can, and our cloud reads every other lin
 ## One tree for everything
 
 Folders, lists, notes and what you save sit in one tree in the sidebar, the way pages nest in a
-workspace. New saves wait in your inbox until you mark them done or snooze them. The agent files
+workspace. The agent files
 and tags each one as it lands, following filing rules you write in your own words.
 
 ## The agent is built in

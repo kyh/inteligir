@@ -1,9 +1,7 @@
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuGroup,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
 } from "@repo/ui/components/dropdown-menu";
 import { plural } from "@repo/ui/lib/plural";
@@ -13,7 +11,6 @@ import { useLibraryCommands } from "./library-commands-context.tsx";
 import { targetCount } from "./library-selection.ts";
 import type { Target } from "./library-selection.ts";
 import type { ListedItem } from "@repo/client/library-queries";
-import { SNOOZES } from "./snooze-times.ts";
 
 export type MenuOpener = "pointer" | "key";
 
@@ -58,56 +55,6 @@ const DeletedVerbs = ({
   );
 };
 
-const InboxVerbs = ({
-  menu: { subjects, target },
-  run,
-}: {
-  menu: ItemMenuState;
-  run: (verb: () => void) => () => void;
-}) => {
-  const commands = useLibraryCommands();
-
-  const waiting =
-    subjects.length > 0 && subjects.every(({ fields }) => fields.inbox.state === "new");
-
-  if (!waiting) {
-    return (
-      <DropdownMenuItem
-        onClick={run(() => {
-          commands.inbox(target, "new");
-        })}
-      >
-        Move to inbox
-      </DropdownMenuItem>
-    );
-  }
-
-  return (
-    <>
-      <DropdownMenuItem
-        onClick={run(() => {
-          commands.inbox(target, "done");
-        })}
-      >
-        Done
-      </DropdownMenuItem>
-      <DropdownMenuGroup>
-        <DropdownMenuLabel>Snooze until</DropdownMenuLabel>
-        {SNOOZES.map(({ label, until }) => (
-          <DropdownMenuItem
-            key={label}
-            onClick={run(() => {
-              commands.inbox(target, { snoozeUntil: until(new Date()) });
-            })}
-          >
-            {label}
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuGroup>
-    </>
-  );
-};
-
 const LibraryVerbs = ({
   menu,
   onQuickLook,
@@ -148,8 +95,6 @@ const LibraryVerbs = ({
           <DropdownMenuSeparator />
         </>
       )}
-      <InboxVerbs menu={menu} run={run} />
-      <DropdownMenuSeparator />
       {url === null || many ? null : (
         <DropdownMenuItem
           onClick={run(() => {

@@ -221,24 +221,10 @@ const propertyValueSchema = z.union([
   z.boolean(),
 ]);
 
-const inboxMoveSchema = z.union([
-  z.enum(["new", "done"]),
-  z.strictObject({
-    snoozeUntil: FIELDS.savedAt.describe(
-      "When the item comes back to the inbox, as whole milliseconds since the Unix epoch.",
-    ),
-  }),
-]);
-
 const organizeInputSchema = z.strictObject({
   addTags: FIELDS.tags
     .optional()
     .describe(`Tags to add. ${TAG_NAMES} A tag the item already has is not added twice.`),
-  inbox: inboxMoveSchema
-    .optional()
-    .describe(
-      'Moves the items in the inbox: "done" takes them out, "new" puts them back, and {"snoozeUntil": ...} hides them until that time; omit it to leave them as they are.',
-    ),
   parent: parentTargetSchema
     .optional()
     .describe(`${PARENT_TARGET} Omit it to leave the items where they are.`),
@@ -285,12 +271,6 @@ export const listInputSchema = z.strictObject({
       "true lists only items in Deleted, folders and lists among them, which restore_items brings back and purge_items deletes forever. Omit it for the live library.",
     ),
   highlighted: z.literal(true).optional().describe(HIGHLIGHTED_FILTER),
-  inbox: z
-    .boolean()
-    .optional()
-    .describe(
-      "true lists only items waiting in the inbox: saves not yet marked done or snoozed. Omit it for every item.",
-    ),
   parentId: idSchema.optional().describe(PARENT_FILTER),
   kinds: kindsSchema.optional().describe(KINDS_FILTER),
   limit,
@@ -685,7 +665,6 @@ const listingContract = {
     z.object({
       deleted: count,
       containers: z.array(containerCountSchema),
-      inbox: count,
       tags: z.array(tagCountSchema),
       total: count,
       views: savedViewsSchema,
@@ -974,7 +953,7 @@ const viewsContract = {
               ),
           })
           .describe(
-            `The view: its name; scope, one of {"kind": "all"}, {"kind": "inbox"}, {"kind": "tag", "tag": ...} or {"kind": "parent", "parentId": ...}; and optionally kinds, words to search for, and filter {"site", "savedWithin" (day, week, month or year), "highlighted": true}.`,
+            `The view: its name; scope, one of {"kind": "all"}, {"kind": "tag", "tag": ...} or {"kind": "parent", "parentId": ...}; and optionally kinds, words to search for, and filter {"site", "savedWithin" (day, week, month or year), "highlighted": true}.`,
           ),
       }),
     )

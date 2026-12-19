@@ -101,9 +101,6 @@ random bytes and fresh ids are injected.
   already stores.** The site is the host of `url_key`, a highlight a mark in its blocks and the span
   `savedAt` against the clock at the ask, so no column is added and a saved view keeps its meaning
   as days pass. `packages/contract/src/library/listing-filter.ts`.
-- **The inbox is a field of the item, apart from its place.** Filing moves a save, so a
-  place-based inbox empties itself the moment a rule or the agent files it; a field keeps it
-  waiting until the person says done. `packages/contract/src/library/item-makes.ts`.
 - **A tag rename moves its family and the `#tags` in notes, outside code; a delete moves only the
   tag and leaves its words.** A rename that left `#work` in a note would bring the old tag back
   on the next derive. `packages/contract/src/library/derive-item.ts`.

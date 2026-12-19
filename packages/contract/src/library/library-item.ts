@@ -97,19 +97,12 @@ const reading = z.discriminatedUnion("state", [
   z.object({ at: instant.nullable(), error: readingErrorSchema, state: z.literal("failed") }),
 ]);
 
-const inbox = z.discriminatedUnion("state", [
-  z.object({ state: z.literal("new") }),
-  z.object({ state: z.literal("snoozed"), until: instant }),
-  z.object({ state: z.literal("done") }),
-]);
-
 export const libraryItemFieldsSchema = z.strictObject({
   aliases: listOf(text),
   author: text.nullable(),
   coverSha: shaSchema.nullable(),
   deletedAt: instant.nullable(),
   description: z.string().min(1).max(ITEM_FIELD_CAPS.description).nullable(),
-  inbox,
   parentId: z.uuid().nullable(),
   kind: z.enum(ITEM_KINDS),
   lang: text.nullable(),
@@ -135,7 +128,6 @@ export type LibraryItemFields = z.infer<typeof libraryItemFieldsSchema>;
 
 export const importedFieldsSchema = libraryItemFieldsSchema.omit({
   deletedAt: true,
-  inbox: true,
   parentId: true,
 });
 

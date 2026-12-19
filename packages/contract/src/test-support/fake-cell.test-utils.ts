@@ -66,7 +66,6 @@ import {
   fileFields,
   noteFields,
   pageFields,
-  savedNew,
   stubFields,
 } from "../library/item-makes.ts";
 import {
@@ -767,7 +766,7 @@ export const createFakeCell = () => {
             needsBlobs([input.sha]);
             const mime = blobs.get(input.sha)?.mime ?? UNKNOWN_FILE_TYPE;
 
-            return land(input.id, savedNew(fileFields({ ...input, mime })), []);
+            return land(input.id, fileFields({ ...input, mime }), []);
           }),
         ),
         delete: os.library.items.delete.handler(({ input }) =>
@@ -859,7 +858,7 @@ export const createFakeCell = () => {
 
             return {
               created: true,
-              ...land(input.id, savedNew(pageFields(input, NOW)), [
+              ...land(input.id, pageFields(input, NOW), [
                 ...noteBlocks(input.id, input.note),
                 ...article,
               ]),
@@ -882,15 +881,13 @@ export const createFakeCell = () => {
               created: true,
               ...land(
                 id,
-                savedNew(
-                  stubFields({
-                    parentId,
-                    savedAt: input.savedAt ?? NOW,
-                    tags: input.tags ?? [],
-                    title: input.title,
-                    url: input.url,
-                  }),
-                ),
+                stubFields({
+                  parentId,
+                  savedAt: input.savedAt ?? NOW,
+                  tags: input.tags ?? [],
+                  title: input.title,
+                  url: input.url,
+                }),
                 noteBlocks(id, input.note),
               ),
             };

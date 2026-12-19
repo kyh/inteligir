@@ -13,7 +13,6 @@ describe("what a device calls a scope", () => {
       scopeTitle({ parentId: FOLDER, kind: "parent" }, folders, "Library"),
       "Reading",
     );
-    assert.strictEqual(scopeTitle({ kind: "inbox" }, folders, "Library"), "Inbox");
     assert.strictEqual(scopeTitle({ kind: "tag", tag: "papers" }, [], "Library"), "#papers");
   });
 

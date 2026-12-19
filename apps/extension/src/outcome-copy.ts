@@ -19,7 +19,7 @@ const REFUSAL_COPY = {
 } satisfies Record<OutcomeReason, OutcomeLine>;
 
 export const NO_FOLDER_LABEL = "No folder";
-export const INBOX = "your inbox";
+export const LIBRARY = "your library";
 const ALREADY_SAVED = "Already in your library";
 const ALREADY_SAVED_UNFILED = "Already in your library, but its folder and tags didn't change";
 
@@ -29,7 +29,7 @@ const WAITING_COPY = {
   update: { signIn: false, text: "Saved once this extension updates" },
 } satisfies Record<WaitsFor, OutcomeLine>;
 
-export const outcomeLine = (outcome: Outcome, place: string = INBOX) => {
+export const outcomeLine = (outcome: Outcome, place: string = LIBRARY) => {
   switch (outcome.kind) {
     case "saved": {
       if (outcome.created) {

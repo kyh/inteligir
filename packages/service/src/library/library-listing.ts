@@ -142,8 +142,6 @@ const pinnedFilter = (pinned: boolean | undefined) => {
   return pinned ? isNotNull(item.pinnedAt) : isNull(item.pinnedAt);
 };
 
-const IN_INBOX = sql`${item.inbox}->>'state' = 'new'`;
-
 const siteFilter = (site: string) => {
   const host = sql`substring(${item.urlKey} from ${SITE_OF_KEY})`;
 
@@ -167,15 +165,7 @@ const highlightedFilter = exists(
 
 type ListingFilter = Pick<
   ListingQuery,
-  | "beforeMs"
-  | "deleted"
-  | "highlighted"
-  | "inbox"
-  | "parentId"
-  | "pinned"
-  | "sinceMs"
-  | "site"
-  | "tag"
+  "beforeMs" | "deleted" | "highlighted" | "parentId" | "pinned" | "sinceMs" | "site" | "tag"
 >;
 
 const filterOf = async (db: DbExecutor, accountId: string, query: ListingFilter) =>
@@ -185,7 +175,6 @@ const filterOf = async (db: DbExecutor, accountId: string, query: ListingFilter)
     await parentFilter(db, accountId, query.parentId),
     query.tag === undefined ? undefined : inTagFamily(query.tag),
     pinnedFilter(query.pinned),
-    query.inbox === true ? IN_INBOX : undefined,
     query.site === undefined ? undefined : siteFilter(query.site),
     query.highlighted === true ? highlightedFilter : undefined,
     query.sinceMs === undefined ? undefined : gte(item.savedAt, query.sinceMs),
@@ -402,10 +391,6 @@ export const listingScopes = async (db: DbExecutor, accountId: string) => {
   const byParent = await db
     .select({
       deleted: sql<number>`count(*) filter (where ${item.deletedAt} is not null)`.mapWith(Number),
-      inbox:
-        sql<number>`count(*) filter (where ${item.deletedAt} is null and ${notContainer} and ${IN_INBOX})`.mapWith(
-          Number,
-        ),
       live: sql<number>`count(*) filter (where ${item.deletedAt} is null and ${notContainer})`.mapWith(
         Number,
       ),
@@ -417,12 +402,10 @@ export const listingScopes = async (db: DbExecutor, accountId: string) => {
 
   const direct = new Map<string, number>();
   let deleted = 0;
-  let inbox = 0;
   let total = 0;
 
   for (const row of byParent) {
     deleted += row.deleted;
-    inbox += row.inbox;
     total += row.live;
 
     if (row.parentId !== null && tree.has(row.parentId)) {
@@ -446,7 +429,6 @@ export const listingScopes = async (db: DbExecutor, accountId: string) => {
   return {
     containers: tree.containers(direct),
     deleted,
-    inbox,
     tags: tags.toSorted(compareTagCounts),
     total,
   };

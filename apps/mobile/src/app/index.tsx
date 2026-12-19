@@ -331,14 +331,6 @@ const LibraryScreen = () => {
             >
               All items
             </Stack.Toolbar.MenuAction>
-            <Stack.Toolbar.MenuAction
-              isOn={scope.kind === "inbox"}
-              onPress={() => {
-                setChosenScope({ kind: "inbox" });
-              }}
-            >
-              Inbox
-            </Stack.Toolbar.MenuAction>
             <Stack.Toolbar.Menu title="Folders" hidden={containers.length === 0}>
               {containers.map((container) => (
                 <Stack.Toolbar.MenuAction

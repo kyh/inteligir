@@ -31,7 +31,6 @@ export interface ListingRow {
   readonly updatedAt: number;
   readonly pinnedAt: number | null;
   readonly deletedAt: number | null;
-  readonly inbox: LibraryItemFields["inbox"];
 }
 
 type ListingSort = z.infer<typeof listingSortSchema>;
@@ -44,7 +43,6 @@ export interface ListingQuery {
   readonly tag?: string;
   readonly parentId?: string | null;
   readonly pinned?: boolean;
-  readonly inbox?: boolean;
   readonly site?: string;
   readonly highlighted?: boolean;
   readonly sinceMs?: number;
@@ -134,9 +132,6 @@ export const treeChildrenOf = (
 
 export const compareTagCounts = (a: TagCount, b: TagCount) =>
   b.items - a.items || compareText(a.tag.toLowerCase(), b.tag.toLowerCase());
-
-const inInbox = (row: Pick<ListingRow, "deletedAt" | "inbox" | "kind">) =>
-  row.deletedAt === null && row.inbox.state === "new" && !isContainerKind(row.kind);
 
 export class LibraryIndex<R extends ListingRow> {
   private readonly entries = new Map<string, Entry<R>>();
@@ -240,7 +235,6 @@ export class LibraryIndex<R extends ListingRow> {
   scopes() {
     const direct = new Map<string, number>();
     const tags = new Map<string, TagCount>();
-    let inbox = 0;
     let total = 0;
 
     for (const row of this.rowsOf(this.membersSorted(false, "saved"))) {
@@ -249,10 +243,6 @@ export class LibraryIndex<R extends ListingRow> {
       }
 
       total += 1;
-
-      if (inInbox(row)) {
-        inbox += 1;
-      }
 
       const counted = new Set<string>();
 
@@ -284,7 +274,6 @@ export class LibraryIndex<R extends ListingRow> {
     return {
       deleted,
       containers: this.tree().containers(direct),
-      inbox,
       tags: [...tags.values()].toSorted(compareTagCounts),
       total,
     };
@@ -336,7 +325,6 @@ export class LibraryIndex<R extends ListingRow> {
 
   private narrows(row: R, query: ListingQuery) {
     return (
-      (query.inbox !== true || inInbox(row)) &&
       (query.site === undefined || onSite(row.url, query.site)) &&
       (query.highlighted !== true || this.highlighted(row)) &&
       (query.sinceMs === undefined || row.savedAt >= query.sinceMs) &&
@@ -407,7 +395,6 @@ export const itemListing = (
     fields: item.fields,
     parentId: item.fields.parentId,
     id: item.id,
-    inbox: item.fields.inbox,
     kind: item.fields.kind,
     pinnedAt: item.fields.pinnedAt,
     savedAt: item.fields.savedAt,
@@ -444,16 +431,12 @@ export interface SearchHits {
   readonly passage: (id: string) => string | null;
 }
 
-type ScopeQuery = Pick<ListingQuery, "deleted" | "inbox" | "parentId" | "tag">;
+type ScopeQuery = Pick<ListingQuery, "deleted" | "parentId" | "tag">;
 
 export const scopeFilter = (scope: LibraryScope) => {
   switch (scope.kind) {
     case "all": {
       return { deleted: false } satisfies ScopeQuery;
-    }
-
-    case "inbox": {
-      return { deleted: false, inbox: true } satisfies ScopeQuery;
     }
 
     case "parent": {

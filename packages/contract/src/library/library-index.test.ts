@@ -20,7 +20,6 @@ const row = (id: string, overrides: Partial<ListingRow> = {}) =>
     deletedAt: null,
     parentId: null,
     id,
-    inbox: { state: "done" },
     kind: "note",
     pinnedAt: null,
     savedAt: 0,
@@ -155,7 +154,6 @@ describe(LibraryIndex.name, () => {
         { id: "work", items: 2, kind: "folder", parentId: null, title: "Work" },
         { id: "plans", items: 1, kind: "folder", parentId: "work", title: "Plans" },
       ],
-      inbox: 0,
       tags: [
         { items: 1, tag: "read" },
         { items: 1, tag: "Read/later" },

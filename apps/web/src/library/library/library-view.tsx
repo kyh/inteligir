@@ -77,10 +77,6 @@ const EMPTY_WORDS = {
     body: "What you delete waits here until you empty it.",
     title: "Nothing deleted",
   },
-  inbox: {
-    body: "New saves wait here until you mark them done or snooze them.",
-    title: "Inbox zero",
-  },
   tag: {
     body: "No item carries this tag now.",
     title: "Nothing tagged",

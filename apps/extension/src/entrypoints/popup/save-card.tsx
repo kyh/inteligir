@@ -17,7 +17,7 @@ import type {
   Subject,
   Suggestion,
 } from "#/messages.ts";
-import { INBOX, NO_FOLDER_LABEL } from "#/outcome-copy.ts";
+import { LIBRARY, NO_FOLDER_LABEL } from "#/outcome-copy.ts";
 import { Headline } from "./headline.tsx";
 
 const NO_FOLDER = "";
@@ -171,8 +171,8 @@ const useFiling = (ask: AskWorker, { first, outline, lastFolderId, draft }: Fili
     options,
     place:
       folderId === NO_FOLDER
-        ? INBOX
-        : (options.find((option) => option.value === folderId)?.label ?? INBOX),
+        ? LIBRARY
+        : (options.find((option) => option.value === folderId)?.label ?? LIBRARY),
     setNote,
     setPickedFolderId,
     setPickedTags,

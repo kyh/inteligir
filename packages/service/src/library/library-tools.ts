@@ -139,14 +139,14 @@ export const libraryTools = {
       tagTool(
         "list_items",
         "List items",
-        "Lists items by folder, tag, kind, pin, inbox, site, saved date or highlights, or those in Deleted, newest saved first unless sorted otherwise, 50 at most per page, with a cursor for the next. An item's tags include each #tag written in its text, which organize_items cannot remove: only edit_item takes one out of the text.",
+        "Lists items by folder, tag, kind, pin, site, saved date or highlights, or those in Deleted, newest saved first unless sorted otherwise, 50 at most per page, with a cursor for the next. An item's tags include each #tag written in its text, which organize_items cannot remove: only edit_item takes one out of the text.",
       ),
     ),
     organize: items.organize.meta(
       tagTool(
         "organize_items",
         "Organize items",
-        "Adds and removes tags, files under a parent (a folder, list or note by its id, or a folder path made when new), pins or unpins, marks inbox items done or snoozes them, sets list properties such as a status, and renames, for one or more items in one write. A #tag written in an item's text, which its answer and list_items name among the item's tags, stays after a remove: only edit_item takes one out of the text.",
+        "Adds and removes tags, files under a parent (a folder, list or note by its id, or a folder path made when new), pins or unpins, sets list properties such as a status, and renames, for one or more items in one write. A #tag written in an item's text, which its answer and list_items name among the item's tags, stays after a remove: only edit_item takes one out of the text.",
       ),
     ),
     read: items.read.meta(
@@ -236,7 +236,7 @@ export const libraryTools = {
       tagTool(
         "save_view",
         "Save a view",
-        "Saves a named view in the sidebar: a scope (everything, the inbox, a tag or a folder), with optional kinds, search words and filters for site, saved within a day, week, month or year, and highlights. Given a saved view's id, it replaces that view.",
+        "Saves a named view in the sidebar: a scope (everything, a tag or a folder), with optional kinds, search words and filters for site, saved within a day, week, month or year, and highlights. Given a saved view's id, it replaces that view.",
       ),
     ),
   },

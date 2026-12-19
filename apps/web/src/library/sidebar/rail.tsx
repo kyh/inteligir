@@ -34,7 +34,6 @@ import {
   FilterLines as FilterIcon,
   FolderPlus as FolderPlusIcon,
   Hash01 as HashIcon,
-  Inbox01 as InboxIcon,
   LayersThree01 as LibraryIcon,
   SearchMd as SearchIcon,
   Settings01 as SettingsIcon,
@@ -262,17 +261,6 @@ export const Rail = ({ scope, openItem }: RailProps) => {
                 Search
                 <SearchChord />
               </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-              <ScopeLink
-                target={{ kind: "inbox" }}
-                scope={scope}
-                openItem={openItem}
-                icon={InboxIcon}
-              >
-                Inbox
-                {counts.kind === "answered" ? <Count count={counts.data.inbox} /> : null}
-              </ScopeLink>
             </SidebarMenuItem>
             <SidebarMenuItem>
               <ScopeLink

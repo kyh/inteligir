@@ -27,7 +27,6 @@ const spyVerbs = () => {
     createFolder: mock.fn<LibraryVerbs["createFolder"]>(),
     createNote: mock.fn<LibraryVerbs["createNote"]>(async () => await Promise.resolve(NOTE)),
     deleteFolder: mock.fn<LibraryVerbs["deleteFolder"]>(),
-    inbox: mock.fn<LibraryVerbs["inbox"]>(),
     removeTag: mock.fn<LibraryVerbs["removeTag"]>(),
     renameTag: mock.fn<LibraryVerbs["renameTag"]>(),
     move: mock.fn<LibraryVerbs["move"]>(async () => {

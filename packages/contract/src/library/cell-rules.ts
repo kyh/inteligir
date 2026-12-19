@@ -17,8 +17,6 @@ export interface ParentReader {
 
 export type ParentTarget = { readonly id: string } | { readonly path: string } | null;
 
-export type InboxMove = "new" | "done" | { readonly snoozeUntil: number };
-
 export interface OrganizeInput {
   readonly ids: readonly string[];
   readonly addTags?: readonly string[] | undefined;
@@ -27,7 +25,6 @@ export interface OrganizeInput {
   readonly pinned?: boolean | undefined;
   readonly properties?: Readonly<Record<string, string | number | boolean | null>> | undefined;
   readonly title?: string | undefined;
-  readonly inbox?: InboxMove | undefined;
 }
 
 export const lineOf = (reader: ParentReader, from: string | null) => {
@@ -107,11 +104,6 @@ const pinnedAtAfter = (held: number | null, pinned: boolean | undefined, now: nu
   return pinned ? now : null;
 };
 
-export const inboxStateOf = (move: InboxMove) =>
-  (move === "new" || move === "done"
-    ? { state: move }
-    : { state: "snoozed", until: move.snoozeUntil }) satisfies LibraryItemFields["inbox"];
-
 const propertiesAfter = (held: LibraryItemFields["properties"], set: OrganizeInput["properties"]) =>
   set === undefined
     ? held
@@ -121,9 +113,6 @@ const propertiesAfter = (held: LibraryItemFields["properties"], set: OrganizeInp
         ),
       ) satisfies LibraryItemFields["properties"]);
 
-const inboxAfter = (held: LibraryItemFields["inbox"], move: InboxMove | undefined) =>
-  move === undefined ? held : inboxStateOf(move);
-
 export const organized = (
   fields: LibraryItemFields,
   input: OrganizeInput,
@@ -132,7 +121,6 @@ export const organized = (
 ) =>
   ({
     ...fields,
-    inbox: inboxAfter(fields.inbox, input.inbox),
     parentId: parentId === undefined ? fields.parentId : parentId,
     pinnedAt: pinnedAtAfter(fields.pinnedAt, input.pinned, now),
     properties: propertiesAfter(fields.properties, input.properties),

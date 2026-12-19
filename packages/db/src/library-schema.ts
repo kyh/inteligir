@@ -33,15 +33,7 @@ const TAG_ORIGINS = [
   "inline",
 ] as const satisfies readonly DerivedItem["tags"][number]["origin"][];
 
-const JOB_KINDS = [
-  "fill",
-  "auto-file",
-  "file-release",
-  "file-text",
-  "meaning",
-  "sweep",
-  "wake",
-] as const;
+const JOB_KINDS = ["fill", "auto-file", "file-release", "file-text", "meaning", "sweep"] as const;
 
 export const itemKind = pgEnum("item_kind", ITEM_KINDS);
 export const tagOrigin = pgEnum("tag_origin", TAG_ORIGINS);
@@ -78,7 +70,6 @@ export const item = pgTable.withRLS(
     coverSha: text("cover_sha"),
     deletedAt: ms("deleted_at"),
     description: text("description"),
-    inbox: jsonb("inbox").$type<LibraryItemFields["inbox"]>().default({ state: "done" }).notNull(),
     parentId: text("parent_id"),
     id: text("id").notNull(),
     kind: itemKind("kind").notNull(),
@@ -131,9 +122,6 @@ export const item = pgTable.withRLS(
         table.id,
       )
       .where(sql`${table.deletedAt} is null`),
-    index("item_inbox")
-      .on(table.accountId, table.savedAt.desc().nullsFirst(), table.id)
-      .where(sql`${table.deletedAt} is null and ${table.inbox}->>'state' = 'new'`),
     index("item_deleted")
       .on(table.accountId, table.deletedAt.desc().nullsFirst(), table.id)
       .where(sql`${table.deletedAt} is not null`),

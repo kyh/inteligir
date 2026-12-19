@@ -210,12 +210,6 @@ link, and not `[[Title]]`, which only an import and the agent's text read, as
 an item link to the one item so titled or as the text it is
 (`@repo/editor/headless/markdown/remark-wiki-import`).
 
-**Inbox** — the saves still waiting on the person: an item's `inbox` field is
-new, snoozed until a time, or done (`@repo/contract/library/library-item`).
-A page, link or file saved one at a time lands new, a note written or an item
-imported lands done, and the `inbox` scope lists the new ones wherever they are
-filed. A snooze asks a `wake` job for its time, which makes it new again.
-
 **parent** — the item an item is filed under, by its `parentId`: a folder, a
 list or a note, as `canHoldKind` allows (`@repo/contract/items/item-kind`),
 never the item itself or one under it (`parentRefusal`,

@@ -45,10 +45,6 @@ export const scopeTitle = (
       return all;
     }
 
-    case "inbox": {
-      return "Inbox";
-    }
-
     case "parent": {
       return containers.find((held) => held.id === scope.parentId)?.title ?? "Folder";
     }

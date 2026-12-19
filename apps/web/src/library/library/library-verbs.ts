@@ -1,5 +1,4 @@
 import type { InferClientInputs } from "@orpc/client";
-import type { InboxMove } from "@repo/contract/library/cell-rules";
 import type { PropertyOp } from "@repo/contract/library/field-ops";
 import { BULK_ITEMS_MAX } from "@repo/contract/library/library-wire";
 import type { SavedView } from "@repo/contract/library/saved-views";
@@ -121,29 +120,6 @@ export const useLibraryVerbs = () => {
       });
     },
     createNote: async (into: SaveInto) => await createNote.mutateAsync({ into }),
-    inbox: async (target: Target, inbox: InboxMove) => {
-      const done = inbox === "done";
-      const back = inbox === "new";
-      await bulk(target, {
-        done: (count) => {
-          if (done) {
-            return `Marked ${plural(count, "item")} done.`;
-          }
-
-          return back
-            ? `Moved ${plural(count, "item")} to the inbox.`
-            : `Snoozed ${plural(count, "item")}.`;
-        },
-        past: done ? "marked done" : "moved",
-        run: async (chunk) => {
-          const { items } = await organize.mutateAsync({ ids: [...chunk], inbox });
-
-          return items.length;
-        },
-        sweep: { inbox, kind: "organize" },
-        verb: done ? "Marking" : "Moving",
-      });
-    },
     move: async (target: Target, parentId: string | null) => {
       const parent = parentId === null ? null : { id: parentId };
       await bulk(target, {

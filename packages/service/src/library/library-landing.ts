@@ -36,7 +36,6 @@ import { askMeaning } from "./meaning-job.ts";
 import { fileTextAsksOf } from "./file-text-job.ts";
 import { fillAsksOf } from "./library-fills.ts";
 import { anyOf, chunksOf } from "./set-sql.ts";
-import { wakeAsksOf } from "./wake-job.ts";
 
 export interface LiveItemRow {
   readonly card: ItemCard;
@@ -233,19 +232,11 @@ const replaceSearch = async (
     });
 };
 
-type FollowedUp = Parameters<typeof fillAsksOf>[0] &
-  Parameters<typeof fileTextAsksOf>[0] &
-  Parameters<typeof wakeAsksOf>[0];
+type FollowedUp = Parameters<typeof fillAsksOf>[0] & Parameters<typeof fileTextAsksOf>[0];
 
 /** Asks every job a change of fields calls for; a set statement that moves fields past a landing asks it too. */
 export const askFollowUps = async (scope: WriteScope, landed: readonly FollowedUp[]) => {
-  await scope.askJobs(
-    landed.flatMap((each) => [
-      ...fillAsksOf(each),
-      ...fileTextAsksOf(each),
-      ...wakeAsksOf(each, scope.now),
-    ]),
-  );
+  await scope.askJobs(landed.flatMap((each) => [...fillAsksOf(each), ...fileTextAsksOf(each)]));
 };
 
 export const landItem = async (scope: WriteScope, landing: Landing) => {

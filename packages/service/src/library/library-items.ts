@@ -1,6 +1,6 @@
 import { organized } from "@repo/contract/library/cell-rules";
 import type { OrganizeInput, ParentTarget } from "@repo/contract/library/cell-rules";
-import { fileFields, noteFields, savedNew } from "@repo/contract/library/item-makes";
+import { fileFields, noteFields } from "@repo/contract/library/item-makes";
 import { withReading } from "@repo/contract/library/item-reading";
 import { sameJson } from "@repo/contract/library/canonical-json";
 import type { ListSettings } from "@repo/contract/library/library-item";
@@ -63,7 +63,7 @@ export const createFile = async (scope: WriteScope, input: CreateFileInput) => {
 
   const made = await landNew(scope, {
     blocks: await noteOf(scope, input.note),
-    fields: savedNew(fileFields({ ...input, mime: held.mime })),
+    fields: fileFields({ ...input, mime: held.mime }),
     id: input.id,
   });
 
@@ -366,7 +366,6 @@ export const restoreDeleted = async (scope: WriteScope, ids: readonly string[]) 
       .returning({
         deletedAt: item.deletedAt,
         id: item.id,
-        inbox: item.inbox,
         kind: item.kind,
         originalSha: item.originalSha,
         reading: item.reading,

@@ -70,7 +70,6 @@ const rowOf = (id: string, fields: LibraryItemFields, blocks: BodyBlock[], updat
   return {
     deletedAt: fields.deletedAt,
     id,
-    inbox: fields.inbox,
     kind: fields.kind,
     parentId: fields.parentId,
     pinnedAt: fields.pinnedAt,
@@ -128,12 +127,6 @@ const ADDRESSES = [
   "https://x.com/e",
 ] as const;
 
-const INBOXES = [
-  { state: "new" },
-  { state: "done" },
-  { state: "snoozed", until: SAVED_AT },
-] as const satisfies readonly LibraryItemFields["inbox"][];
-
 const randomLibrary = async (seed: number) => {
   const rand = mulberry32(seed);
   const accountId = await makeAccount();
@@ -173,7 +166,6 @@ const randomLibrary = async (seed: number) => {
 
     const fields = noteFixture({
       deletedAt: chance(rand, 0.15) ? savedAt + 1 : null,
-      inbox: pick(rand, INBOXES),
       kind,
       parentId: parentOf(rand, folderIds),
       pinnedAt: chance(rand, 0.1) ? savedAt : null,
@@ -226,7 +218,6 @@ dbSuite("the SQL listing beside the library model's", () => {
 
       const scopes: LibraryScope[] = [
         { kind: "all" },
-        { kind: "inbox" },
         { kind: "deleted" },
         ...[...folderIds, idOf(rand)].map(
           (parentId) =>
@@ -280,7 +271,7 @@ dbSuite("the SQL listing beside the library model's", () => {
         { site: "twitter.com" },
         { site: "gist.github.com" },
         { highlighted: true },
-        { highlighted: true, inbox: true, site: "github.com" },
+        { highlighted: true, site: "github.com" },
       ]) {
         await expectAlike(query({ ...filters, kinds: ["note", "link"] }), JSON.stringify(filters));
       }

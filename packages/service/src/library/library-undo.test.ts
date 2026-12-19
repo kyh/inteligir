@@ -227,7 +227,7 @@ dbSuite("Undo of what the agent changes beyond items", () => {
     await library.agent.setRules({ rules: "Mine." });
 
     const { id: kept } = await library.views.save({
-      view: { name: "Kept", scope: { kind: "inbox" } },
+      view: { name: "Kept", scope: { kind: "all" } },
     });
 
     const threadId = randomUUID();

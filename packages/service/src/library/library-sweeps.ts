@@ -1,5 +1,5 @@
 import { canonicalJson } from "@repo/contract/library/canonical-json";
-import { inboxStateOf, organized } from "@repo/contract/library/cell-rules";
+import { organized } from "@repo/contract/library/cell-rules";
 import { deriveItem } from "@repo/contract/library/derive-item";
 import type { DerivedItem } from "@repo/contract/library/derive-item";
 import { libraryItemFieldsSchema } from "@repo/contract/library/library-item";
@@ -10,10 +10,7 @@ import { item, itemBody, itemSearch, itemTag } from "@repo/db/library-schema";
 import { and, eq, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
-import type { InboxMove } from "@repo/contract/library/cell-rules";
-
 import type { JobRun } from "./job-queue.ts";
-import { wakeAsksOf } from "./wake-job.ts";
 import { searchVectorOf } from "../search/search-vector.ts";
 import { sweepParent } from "./library-parents.ts";
 import { mintLibraryId } from "./library-ids.ts";
@@ -71,24 +68,18 @@ const pinMoves = (pinned: boolean | undefined) => {
   return pinned ? isNull(item.pinnedAt) : isNotNull(item.pinnedAt);
 };
 
-const inboxOf = (move: InboxMove | undefined) =>
-  move === undefined ? undefined : inboxStateOf(move);
-
 interface Placing {
   readonly parentId: string | null | undefined;
   readonly pinned: boolean | undefined;
-  readonly inbox: InboxMove | undefined;
 }
 
 const place = async (scope: WriteScope, ids: readonly string[], placing: Placing) => {
   const { accountId, now, tx } = scope;
   const { parentId, pinned } = placing;
-  const inbox = inboxOf(placing.inbox);
 
   const moves = or(
     parentId === undefined ? undefined : sql`${item.parentId} is distinct from ${parentId}`,
     pinMoves(pinned),
-    inbox === undefined ? undefined : sql`${item.inbox} <> ${JSON.stringify(inbox)}::jsonb`,
   );
 
   if (moves === undefined) {
@@ -105,7 +96,7 @@ const place = async (scope: WriteScope, ids: readonly string[], placing: Placing
   const seq = await scope.seq();
   await tx
     .update(item)
-    .set({ inbox, parentId, pinnedAt: pinnedAtOf(pinned, now), seq, updatedAt: now })
+    .set({ parentId, pinnedAt: pinnedAtOf(pinned, now), seq, updatedAt: now })
     .where(moving);
 };
 
@@ -219,19 +210,9 @@ const organizeSwept = async (
   ids: readonly string[],
   verb: Extract<SweepVerb, { kind: "organize" }>,
 ) => {
-  const { addTags, inbox, parent, pinned, removeTags } = verb;
+  const { addTags, parent, pinned, removeTags } = verb;
   const filed = await sweepParent(scope, parent, ids);
-  await place(scope, filed.ids, { inbox, parentId: filed.parentId, pinned });
-
-  const moved = inboxOf(inbox);
-
-  if (moved !== undefined) {
-    await scope.askJobs(
-      filed.ids.flatMap((id) =>
-        wakeAsksOf({ before: null, fields: { inbox: moved }, id }, scope.now),
-      ),
-    );
-  }
+  await place(scope, filed.ids, { parentId: filed.parentId, pinned });
 
   if (addTags === undefined && removeTags === undefined) {
     return [] satisfies string[];

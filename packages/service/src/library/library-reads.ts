@@ -214,7 +214,6 @@ export const listItems = async (
     beforeMs: dayAfter(input.savedBefore),
     deleted: input.deleted ?? false,
     highlighted: input.highlighted,
-    inbox: input.inbox,
     parentId: input.parentId,
     kinds: input.kinds,
     limit: input.limit,

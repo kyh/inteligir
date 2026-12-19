@@ -6,6 +6,7 @@ What changed in Inteligir (the Mac app, the iPhone app, the browser extension an
 
 ### Removed
 
+- **The inbox and snooze are gone.** New saves land in your library, or the folder you pick, with nothing to mark done; a snoozed save stays where it was filed.
 - **Feeds are gone**: Settings › Feeds and following sites, YouTube channels and Are.na channels. Posts already saved stay where they are.
 - **PDFs can no longer be edited in place.** Edit text and Revert to the original are gone; PDFs open read-only, and their words still select, copy and show up in search. A PDF you edited before shows its original again.
 - **Your own Anthropic key is gone from Settings › Agent.** The agent runs on the daily allowance. To use your own Claude plan, connect Claude to Inteligir as an assistant.

@@ -104,8 +104,7 @@ const scopeParams = (scope: LibraryScope) => {
       return [["tag", scope.tag]];
     }
 
-    case "deleted":
-    case "inbox": {
+    case "deleted": {
       return [["scope", scope.kind]];
     }
 
