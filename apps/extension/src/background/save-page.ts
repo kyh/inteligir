@@ -14,7 +14,7 @@ import { readHtml } from "@repo/page-reader/read-html";
 import type { CapturedPage } from "#/capture/captured-page.ts";
 import { UNFILED } from "#/messages.ts";
 import type { Filing, Outcome, OutcomeReason } from "#/messages.ts";
-import { CAPTURE_DEADLINE_MS, COVER_TRIES } from "./capture-tab.ts";
+import { CAPTURE_DEADLINE_MS, COPY_DEADLINE_MS, COVER_TRIES } from "./capture-tab.ts";
 import { sendFile } from "./cloud.ts";
 import type { Cloud, Saved } from "./cloud.ts";
 import { accountGone, filingMissedOn, keepSave, linkOf, sendKept } from "./save-queue.ts";
@@ -25,6 +25,7 @@ export interface SaveDeps {
   readonly cloud: (session: Session) => Cloud;
   readonly signIn: () => Promise<SignIn>;
   readonly capture: (tabId: number) => Promise<CapturedPage | null>;
+  readonly copy: (tabId: number) => Promise<string | null>;
   readonly fetchCover: (url: string) => Promise<Uint8Array<ArrayBuffer> | null>;
   readonly now: () => number;
   readonly randomBytes: (length: number) => Uint8Array;
@@ -150,21 +151,64 @@ export interface TabSave {
   readonly filing?: Filing | undefined;
 }
 
-const captureInTime = async (deps: SaveDeps, tabId: number) => {
+const inTime = async <T>(work: Promise<T>, deadlineMs: number) => {
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   // oxlint-disable-next-line promise/avoid-new -- a timer answers through a callback, which only a promise hands to the race
   const late = new Promise<null>((resolve) => {
     timer = setTimeout(() => {
       resolve(null);
-    }, CAPTURE_DEADLINE_MS);
+    }, deadlineMs);
   });
 
   try {
-    return await Promise.race([deps.capture(tabId), late]);
+    return await Promise.race([work, late]);
   } finally {
     clearTimeout(timer);
   }
+};
+
+const COPY_NAME = "page.html";
+
+// The full-page copy is extra: a copy that fails or is too large leaves the save as it was.
+const keepCopy = async (
+  deps: SaveDeps,
+  cloud: Cloud,
+  outcome: CallOutcome<Saved>,
+  copy: Promise<string | null>,
+) => {
+  if (outcome.kind !== "landed" || !outcome.answer.created) {
+    return;
+  }
+
+  const html = await copy;
+  const bytes = html === null ? null : new TextEncoder().encode(html);
+
+  if (bytes === null || bytes.length > BLOB_MAX_BYTES) {
+    return;
+  }
+
+  const stored = await sendFile(cloud, bytes, "text/html");
+
+  if (stored.kind !== "landed") {
+    return;
+  }
+
+  const now = deps.now();
+
+  await outcomeOf(
+    async () =>
+      await cloud.addFile({
+        id: uuidV7(now, deps.randomBytes(16)),
+        name: COPY_NAME,
+        opId: uuidV7(now, deps.randomBytes(16)),
+        ownerId: outcome.answer.file.id,
+        parentId: null,
+        savedAt: now,
+        sha: stored.answer,
+        title: "Saved page",
+      }),
+  );
 };
 
 export const saveTab = async (deps: SaveDeps, args: TabSave) => {
@@ -193,7 +237,8 @@ export const saveTab = async (deps: SaveDeps, args: TabSave) => {
   }
 
   const { session } = signIn;
-  const page = await captureInTime(deps, tab.id);
+  const copy = inTime(deps.copy(tab.id), COPY_DEADLINE_MS);
+  const page = await inTime(deps.capture(tab.id), CAPTURE_DEADLINE_MS);
   const url = page !== null && isWebUrl(page.url) ? page.url : tab.url;
 
   const queued = queuedFor(
@@ -237,6 +282,8 @@ export const saveTab = async (deps: SaveDeps, args: TabSave) => {
 
     return refusesReading(reading) ? await saveLink() : reading;
   });
+
+  await keepCopy(deps, cloud, outcome, copy);
 
   return said(outcome, await filingMissedOn(cloud, outcome, filing));
 };

@@ -1,4 +1,5 @@
 import { originalFileName } from "@repo/contract/files/file-name";
+import { BLOB_MAX_BYTES } from "@repo/contract/workspace/workspace-blobs";
 import { fileSha } from "@repo/contract/workspace/file-sha";
 import { refusalResponse } from "@repo/contract/test-support/refusal-response.test-utils";
 import {
@@ -126,7 +127,7 @@ let seq = 0;
 
 const depsWith = (
   cloud: FakeCloud,
-  options: { captured?: CapturedPage | null; signIn?: SignIn } = {},
+  options: { captured?: CapturedPage | null; copied?: string | null; signIn?: SignIn } = {},
 ) => {
   const covers: string[] = [];
   const captures: number[] = [];
@@ -137,6 +138,7 @@ const depsWith = (
 
       return options.captured === undefined ? page() : options.captured;
     },
+    copy: async () => options.copied ?? null,
     cloud: () => cloud.cloud,
     fetchCover: async (url) => {
       covers.push(url);
@@ -198,6 +200,34 @@ describe("a tab saved", () => {
     const article = JSON.stringify(cloud.saves[0]?.article);
     assert.ok(article.includes("What the talk is about."));
     assert.ok(!article.includes("The words around the video."));
+  });
+
+  it("keeps the page as the browser drew it, as one HTML file its link owns", async () => {
+    const copied = "<!doctype html><html><body><h1>File over app</h1></body></html>";
+    const cloud = fakeCloud({});
+    await saveTab(depsWith(cloud, { copied }).deps, { tab: TAB });
+    const bytes = new TextEncoder().encode(copied);
+    assert.partialDeepStrictEqual(cloud.uploads, [{ mime: "text/html", sha: fileSha(bytes) }]);
+    assert.partialDeepStrictEqual(cloud.files, [
+      {
+        name: "page.html",
+        ownerId: savedAs("File over app").file.id,
+        parentId: null,
+        sha: fileSha(bytes),
+      },
+    ]);
+  });
+
+  it("keeps no second copy of a page the workspace holds, nor a copy past the file cap", async () => {
+    const held = fakeCloud({ save: async () => savedAs("File over app", false) });
+    await saveTab(depsWith(held, { copied: "<p>again</p>" }).deps, { tab: TAB });
+    assert.deepStrictEqual(held.files, []);
+    const huge = fakeCloud({});
+    const copied = "x".repeat(BLOB_MAX_BYTES + 1);
+    assert.partialDeepStrictEqual(await saveTab(depsWith(huge, { copied }).deps, { tab: TAB }), {
+      kind: "saved",
+    });
+    assert.deepStrictEqual(huge.files, []);
   });
 
   it("says a page the workspace holds is already in it", async () => {

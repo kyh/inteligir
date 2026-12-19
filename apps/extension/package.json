@@ -1,6 +1,7 @@
 {
   "name": "@repo/extension",
   "private": true,
+  "license": "AGPL-3.0-or-later",
   "type": "module",
   "imports": {
     "#/*": "./src/*"
@@ -24,6 +25,7 @@
     "better-auth": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
+    "single-file-core": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

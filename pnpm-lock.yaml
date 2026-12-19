@@ -450,6 +450,9 @@ catalogs:
     resend:
       specifier: 6.42.0
       version: 6.42.0
+    single-file-core:
+      specifier: 1.33.0
+      version: 1.33.0
     stemmer:
       specifier: ^2.0.1
       version: 2.0.1
@@ -656,6 +659,9 @@ importers:
       react-dom:
         specifier: 'catalog:'
         version: 19.2.8(patch_hash=4c603404c60581818ef6d35348ac18c39e0581e83dbc05216b6966588fb7f877)(react@19.2.8)
+      single-file-core:
+        specifier: 'catalog:'
+        version: 1.33.0
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -10159,6 +10165,9 @@ packages:
   simple-update-notifier@2.0.0:
     resolution: {integrity: sha512-a2B9Y0KlNXl9u/vsW6sTIu9vGEpfKu2wRV6l1H3XEas/0gUIzGzBoP/IouTcUQbm9JWZLH3COxyn03TYlFax6w==}
     engines: {node: '>=10'}
+
+  single-file-core@1.33.0:
+    resolution: {integrity: sha512-XJVHMqH9n/ya5LQsVP3fHYVgN39dpYPSvaHATFTnFkJxRIwQ+KxMrJtpW4J3z1V9MKSHk5lp64CDU7ttKl++ww==}
 
   sisteransi@1.0.5:
     resolution: {integrity: sha512-bLGGlR1QxBcynn2d5YmDX4MGjlZvy2MRBDRNHLJ8VI6l6+9FUiyTFNJ0IveOSP0bcXgVDPRcfGqA0pjaqUpfVg==}
@@ -21685,6 +21694,8 @@ snapshots:
   simple-update-notifier@2.0.0:
     dependencies:
       semver: 7.8.6
+
+  single-file-core@1.33.0: {}
 
   sisteransi@1.0.5: {}
 

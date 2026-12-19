@@ -6,6 +6,7 @@ What changed in Inteligir (the Mac app, the iPhone app, the browser extension an
 
 ### Changed
 
+- **The extension keeps the whole page.** Saving a tab also keeps the page as you saw it, signed-in parts included, as one Web page file the saved link carries: open Saved page on the link to read it even after the page changes or goes away. Scripts and videos are left out, and the copy opens in a locked-down frame. The extension is now licensed AGPL-3.0, since the library that captures pages is; the rest of Inteligir stays MIT.
 - **Reminders.** Open a date in a note and turn on Remind me, then pick a time: your iPhone notifies you then, even with the app closed, and the web and Mac app show it while open (or within the hour after, if you open them late). Tap it to open the note. The agent and the connector list them with `list_reminders` and set them by writing `:date[2026-12-20]{remind="09:00"}`.
 - **Buttons.** Type `/button`, name it, and pick what pressing it does: add a copy of another note's blocks below it (a daily log entry, a checklist), or make a note in a folder, empty or from a template note, and open it. It's kept as `::button{…}`, which the agent can write too.
 - **Synced blocks.** Pick Copy as synced block from a block's menu and paste it into any note: the copy shows that block live, with a link back to edit the original. It's kept as `::synced{block="…" file="…"}`, which the agent can write too. On iPhone copies draw and update, but you make one by pasting that line, since the phone has no block menu.

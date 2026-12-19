@@ -4,12 +4,15 @@ import { browser } from "wxt/browser";
 import type { PublicPath } from "wxt/browser";
 
 import { capturedPageSchema } from "#/capture/captured-page.ts";
+import { fullPageSchema } from "#/capture/full-page-schema.ts";
 
 const CAPTURE_SCRIPT = "/capture.js" satisfies PublicPath;
+const FULL_PAGE_SCRIPT = "/full-page.js" satisfies PublicPath;
 
 const COVER_DEADLINE_MS = 10_000;
 export const COVER_TRIES = 8;
 export const CAPTURE_DEADLINE_MS = 10_000;
+export const COPY_DEADLINE_MS = 30_000;
 
 export const captureTab = async (tabId: number) => {
   try {
@@ -21,6 +24,21 @@ export const captureTab = async (tabId: number) => {
     const parsed = capturedPageSchema.safeParse(frame?.result);
 
     return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+};
+
+export const copyTab = async (tabId: number) => {
+  try {
+    const [frame] = await browser.scripting.executeScript({
+      files: [FULL_PAGE_SCRIPT],
+      target: { tabId },
+    });
+
+    const parsed = fullPageSchema.safeParse(frame?.result);
+
+    return parsed.success ? parsed.data.html : null;
   } catch {
     return null;
   }

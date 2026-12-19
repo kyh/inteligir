@@ -22,7 +22,7 @@ import { badged, showOutcome, UNSAID } from "./badge.ts";
 import type { Badged } from "./badge.ts";
 import { offerCard, takeHeld } from "./card.ts";
 import type { Handed } from "./card.ts";
-import { captureTab, fetchCover, fetchPicture } from "./capture-tab.ts";
+import { captureTab, copyTab, fetchCover, fetchPicture } from "./capture-tab.ts";
 import { cloudOf } from "./cloud.ts";
 import { cloudOrigin } from "./connection.ts";
 import { ownPagesListener } from "./listeners.ts";
@@ -231,6 +231,7 @@ export const startWorker = ({ storeBuild }: WorkerBuild) => {
 
   const saveDeps: SaveDeps = {
     capture: captureTab,
+    copy: copyTab,
     cloud: cloudFor,
     fetchCover,
     newBlockId: () => crypto.randomUUID(),

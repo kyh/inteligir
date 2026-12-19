@@ -92,6 +92,7 @@ const saveTabAsLink = async (cloud: ReturnType<typeof fakeCloud>) =>
   await saveTab(
     {
       capture: async () => null,
+      copy: async () => null,
       cloud: () => cloud.cloud,
       fetchCover: async () => null,
       newBlockId: () => "block",
