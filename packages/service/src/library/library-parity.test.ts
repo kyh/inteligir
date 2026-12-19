@@ -128,8 +128,7 @@ const ADDRESSES = [
 const randomLibrary = async (seed: number) => {
   const rand = mulberry32(seed);
   const accountId = await makeAccount();
-  const highlighted = new Set<string>();
-  const index = new LibraryIndex<ListingRow>((row) => highlighted.has(row.id));
+  const index = new LibraryIndex<ListingRow>();
   const folderIds = await randomParents(accountId, rand, index);
   const ids: string[] = [];
 
@@ -157,10 +156,6 @@ const randomLibrary = async (seed: number) => {
           ]
         : []),
     ];
-
-    if (marked) {
-      highlighted.add(id);
-    }
 
     const fields = noteFixture({
       deletedAt: chance(rand, 0.15) ? savedAt + 1 : null,
@@ -260,8 +255,6 @@ dbSuite("the SQL listing beside the library model's", () => {
         { site: "github.com" },
         { site: "twitter.com" },
         { site: "gist.github.com" },
-        { highlighted: true },
-        { highlighted: true, site: "github.com" },
       ]) {
         await expectAlike(query({ ...filters, kinds: ["note", "link"] }), JSON.stringify(filters));
       }

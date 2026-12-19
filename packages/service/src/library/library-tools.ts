@@ -139,7 +139,7 @@ export const libraryTools = {
       tagTool(
         "list_items",
         "List items",
-        "Lists items by folder, kind, pin, site, saved date or highlights, or those in Deleted, newest saved first unless sorted otherwise, 50 at most per page, with a cursor for the next.",
+        "Lists items by folder, kind, pin, site or saved date, or those in Deleted, newest saved first unless sorted otherwise, 50 at most per page, with a cursor for the next.",
       ),
     ),
     organize: items.organize.meta(
@@ -220,7 +220,7 @@ export const libraryTools = {
       tagTool(
         "save_view",
         "Save a view",
-        "Saves a named view in the sidebar: a scope (everything or a folder), with optional kinds, search words and filters for site, saved within a day, week, month or year, and highlights. Given a saved view's id, it replaces that view.",
+        "Saves a named view in the sidebar: a scope (everything or a folder), with optional kinds, search words and filters for site, and saved within a day, week, month or year. Given a saved view's id, it replaces that view.",
       ),
     ),
   },
@@ -228,7 +228,7 @@ export const libraryTools = {
     tagTool(
       "search_library",
       "Search the library",
-      "Searches item titles, notes and saved articles, with optional kind, folder, site, highlight and saved-date filters, best matches first, with a cursor for the next page.",
+      "Searches item titles, notes and saved articles, with optional kind, folder, site and saved-date filters, best matches first, with a cursor for the next page.",
     ),
   ),
 };

@@ -45,7 +45,7 @@ import { takesRead, withPage, withReading } from "../library/item-reading.ts";
 import type { ReadPage } from "../library/item-reading.ts";
 import type { PropertyOp } from "../library/field-ops.ts";
 import { compareText } from "../library/order-key.ts";
-import { deriveBody, deriveItem, holdsHighlight, sameBody } from "../library/derive-item.ts";
+import { deriveBody, deriveItem, sameBody } from "../library/derive-item.ts";
 import type { BodyBlock } from "../library/derive-item.ts";
 import { fileSha } from "../library/file-sha.ts";
 import {
@@ -203,9 +203,7 @@ export const createFakeCell = () => {
   };
 
   const listing = () => {
-    const index = new LibraryIndex<ItemListing>((row) =>
-      holdsHighlight(items.get(row.id)?.blocks ?? []),
-    );
+    const index = new LibraryIndex<ItemListing>();
 
     for (const [id, item] of items) {
       index.upsert(listingRow(id, item));

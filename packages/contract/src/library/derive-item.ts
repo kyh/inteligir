@@ -197,12 +197,6 @@ const visitElements = (nodes: readonly LibraryNode[], visit: (node: LibraryEleme
   }
 };
 
-const marksHighlight: (node: LibraryNode) => boolean = (node) =>
-  isText(node) ? node.highlight === true : node.children.some(marksHighlight);
-
-export const holdsHighlight = (blocks: readonly BodyBlock[]) =>
-  blocks.some(({ block }) => marksHighlight(block));
-
 const WORD = /\S+/gu;
 
 const firstLine = (text: string) => text.trim().split("\n", 1)[0]?.trim() ?? "";

@@ -117,9 +117,6 @@ const PARENT_FILTER =
 const SITE_FILTER =
   'Keeps items saved from this site or its subdomains, as a bare host without www, e.g. "nytimes.com"; omit it for every site.';
 
-const HIGHLIGHTED_FILTER =
-  "true keeps only items with a highlight in their text; omit it for every item.";
-
 const SAVED_AFTER =
   "Keeps items saved on or after this day, as an ISO date (YYYY-MM-DD, read in UTC), e.g. 2026-01-31; omit it for no lower bound.";
 
@@ -253,7 +250,6 @@ export const listInputSchema = z.strictObject({
     .describe(
       "true lists only items in Deleted, folders and lists among them, which restore_items brings back and purge_items deletes forever. Omit it for the live library.",
     ),
-  highlighted: z.literal(true).optional().describe(HIGHLIGHTED_FILTER),
   parentId: idSchema.optional().describe(PARENT_FILTER),
   kinds: kindsSchema.optional().describe(KINDS_FILTER),
   limit,
@@ -300,7 +296,6 @@ export const readInputSchema = z.strictObject({
 
 export const searchInputSchema = z.strictObject({
   cursor,
-  highlighted: z.literal(true).optional().describe(HIGHLIGHTED_FILTER),
   parentId: idSchema.optional().describe(PARENT_FILTER),
   kinds: kindsSchema.optional().describe(KINDS_FILTER),
   limit,
@@ -897,7 +892,7 @@ const viewsContract = {
               ),
           })
           .describe(
-            `The view: its name; scope, one of {"kind": "all"} or {"kind": "parent", "parentId": ...}; and optionally kinds, words to search for, and filter {"site", "savedWithin" (day, week, month or year), "highlighted": true}.`,
+            `The view: its name; scope, one of {"kind": "all"} or {"kind": "parent", "parentId": ...}; and optionally kinds, words to search for, and filter {"site", "savedWithin" (day, week, month or year)}.`,
           ),
       }),
     )

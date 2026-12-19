@@ -21,7 +21,6 @@ import type { ListingFilter, SavedWithin } from "@repo/contract/library/listing-
 import { useQuery } from "@tanstack/react-query";
 import {
   SwitchVertical01 as ArrowDownUpIcon,
-  Check as CheckIcon,
   FilterFunnel01 as FilterIcon,
   Plus as PlusIcon,
   XClose as XIcon,
@@ -239,18 +238,6 @@ const FilterMenu = ({ filter }: { filter: ListingFilter }) => {
         <DropdownMenuSeparator />
         <DropdownMenuItem
           onClick={() => {
-            commands.showFilter(
-              filter.highlighted === true
-                ? without(filter, "highlighted")
-                : { ...filter, highlighted: true },
-            );
-          }}
-        >
-          With highlights
-          {filter.highlighted === true ? <CheckIcon className="ml-auto" /> : null}
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          onClick={() => {
             commands.askSite(filter);
           }}
         >
@@ -304,9 +291,6 @@ const FilterChips = ({ filter }: { filter: ListingFilter }) => {
       {filter.site === undefined ? null : (
         <FilterChip label={filter.site} onClear={clear("site")} />
       )}
-      {filter.highlighted === true ? (
-        <FilterChip label="With highlights" onClear={clear("highlighted")} />
-      ) : null}
     </>
   );
 };

@@ -28,8 +28,8 @@ describe("the grid's listing query", () => {
 
   it("asks the address's filter only when it narrows anything", () => {
     const all = { kind: null, scope: { kind: "all" }, sort: "title", words: null } as const;
-    assert.partialDeepStrictEqual(listingQuery({ ...all, filter: { highlighted: true } }), {
-      filter: { highlighted: true },
+    assert.partialDeepStrictEqual(listingQuery({ ...all, filter: { site: "github.com" } }), {
+      filter: { site: "github.com" },
     });
     assert.ok(!("filter" in listingQuery({ ...all, filter: {} })));
   });

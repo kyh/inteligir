@@ -212,7 +212,6 @@ export const listItems = async (
   const page = await listingItems(db, accountId, {
     beforeMs: dayAfter(input.savedBefore),
     deleted: input.deleted ?? false,
-    highlighted: input.highlighted,
     parentId: input.parentId,
     kinds: input.kinds,
     limit: input.limit,
@@ -243,7 +242,6 @@ export const searchItems = async (
   const page = await listingItems(db, accountId, {
     beforeMs: dayAfter(input.savedBefore),
     deleted: false,
-    highlighted: input.highlighted,
     parentId: input.parentId,
     kinds: input.kinds,
     limit: input.limit,

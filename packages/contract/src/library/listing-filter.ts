@@ -20,7 +20,6 @@ const SITE_RE = /^[a-z0-9-]+(?:\.[a-z0-9-]+)*$/u;
 export const siteSchema = z.string().min(1).max(253).regex(SITE_RE);
 
 export const listingFilterSchema = z.strictObject({
-  highlighted: z.literal(true).optional(),
   savedWithin: z.enum(SAVED_WITHIN).optional(),
   site: siteSchema.optional(),
 });
@@ -52,7 +51,4 @@ export const savedSince = (within: SavedWithin | undefined, now: number) =>
   within === undefined ? undefined : now - WITHIN_MS[within];
 
 export const isFiltered = (filter: ListingFilter | undefined) =>
-  filter !== undefined &&
-  (filter.highlighted !== undefined ||
-    filter.savedWithin !== undefined ||
-    filter.site !== undefined);
+  filter !== undefined && (filter.savedWithin !== undefined || filter.site !== undefined);

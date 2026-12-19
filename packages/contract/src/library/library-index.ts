@@ -41,7 +41,6 @@ export interface ListingQuery {
   readonly parentId?: string | null;
   readonly pinned?: boolean;
   readonly site?: string;
-  readonly highlighted?: boolean;
   readonly sinceMs?: number;
   readonly beforeMs?: number;
   readonly order:
@@ -114,16 +113,15 @@ export const treeChildrenOf = (
   } satisfies z.infer<typeof treeChildrenSchema>;
 };
 
+const narrows = (row: ListingRow, query: ListingQuery) =>
+  (query.site === undefined || onSite(row.url, query.site)) &&
+  (query.sinceMs === undefined || row.savedAt >= query.sinceMs) &&
+  (query.beforeMs === undefined || row.savedAt < query.beforeMs);
+
 export class LibraryIndex<R extends ListingRow> {
   private readonly entries = new Map<string, R>();
   private readonly sorted = new Map<string, readonly string[]>();
   private held: ItemTree | null = null;
-
-  private readonly highlighted: (row: R) => boolean;
-
-  constructor(highlighted: (row: R) => boolean = () => false) {
-    this.highlighted = highlighted;
-  }
 
   upsert(row: R) {
     const prior = this.entries.get(row.id);
@@ -284,16 +282,7 @@ export class LibraryIndex<R extends ListingRow> {
       (query.parentId !== null || parentId === null) &&
       (within === null || (parentId !== null && within.has(parentId))) &&
       (query.pinned === undefined || (row.pinnedAt !== null) === query.pinned) &&
-      this.narrows(row, query)
-    );
-  }
-
-  private narrows(row: R, query: ListingQuery) {
-    return (
-      (query.site === undefined || onSite(row.url, query.site)) &&
-      (query.highlighted !== true || this.highlighted(row)) &&
-      (query.sinceMs === undefined || row.savedAt >= query.sinceMs) &&
-      (query.beforeMs === undefined || row.savedAt < query.beforeMs)
+      narrows(row, query)
     );
   }
 
@@ -415,10 +404,9 @@ export const scopeFilter = (scope: LibraryScope) => {
 
 export const filterQuery = (filter: ListingFilter | undefined, now: number) =>
   ({
-    highlighted: filter?.highlighted,
     sinceMs: savedSince(filter?.savedWithin, now),
     site: filter?.site,
-  }) satisfies Pick<ListingQuery, "highlighted" | "sinceMs" | "site">;
+  }) satisfies Pick<ListingQuery, "sinceMs" | "site">;
 
 export const listingPageOf = <R extends ListingRow>(
   index: LibraryIndex<R>,

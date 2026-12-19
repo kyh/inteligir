@@ -1,12 +1,10 @@
 import { randomUUID } from "node:crypto";
 
-import { paragraph } from "@repo/contract/test-support/library-items.test-utils";
 import { dbSuite } from "@repo/db/test-database";
 import assert from "node:assert/strict";
 import { it } from "node:test";
 
 import { createFolder, personalLibrary } from "../test-support/library.fixture.ts";
-import { mintLibraryId } from "./library-ids.ts";
 
 const titlesOf = (page: { readonly items: readonly { readonly card: { title: string } }[] }) =>
   page.items.map(({ card }) => card.title);
@@ -60,28 +58,13 @@ dbSuite("bulk item selection", () => {
 });
 
 dbSuite("listing filters", () => {
-  it("filters a listing by site, highlights and how recently it was saved", async () => {
+  it("filters a listing by site and how recently it was saved", async () => {
     const { library } = await personalLibrary();
     await library.items.saveLink({ title: "Repo", url: "https://github.com/a" });
     await library.items.saveLink({
       savedAt: Date.now() - 40 * 86_400_000,
       title: "Old repo",
       url: "https://gist.github.com/b",
-    });
-
-    const id = mintLibraryId(Date.now());
-    await library.items.create({
-      blocks: [
-        { block: paragraph("p1", "plain"), section: "note" },
-        {
-          block: { children: [{ highlight: true, text: "marked" }], id: "p2", type: "p" },
-          section: "note",
-        },
-      ],
-      id,
-      parentId: null,
-      savedAt: Date.now(),
-      title: "Marked",
     });
 
     const all = { limit: 50, scope: { kind: "all" } } as const;
@@ -97,10 +80,6 @@ dbSuite("listing filters", () => {
         }),
       ),
       ["Repo"],
-    );
-    assert.deepStrictEqual(
-      titlesOf(await library.listing.page({ ...all, filter: { highlighted: true } })),
-      ["Marked"],
     );
   });
 });

@@ -6,6 +6,7 @@ What changed in Inteligir (the Mac app, the iPhone app, the browser extension an
 
 ### Removed
 
+- **The With highlights filter is gone.** Highlighted text still shows in notes and saved pages; it no longer narrows the library.
 - **Tags are gone.** Folders and properties organize your library; the agent and auto-file file saves into folders without tagging them. Tags you imported from Raindrop or a markdown file's frontmatter land as a Tags property.
 - **Fewer imports**: Settings › Import now reads a zip of Markdown notes (an Obsidian vault) and Raindrop's CSV. Browser bookmarks, mymind, X likes, Instagram, Reddit and YouTube imports are gone; what they brought in stays.
 - **The inbox and snooze are gone.** New saves land in your library, or the folder you pick, with nothing to mark done; a snoozed save stays where it was filed.

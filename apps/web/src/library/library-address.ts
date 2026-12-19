@@ -61,10 +61,6 @@ const filterOf = (search: URLSearchParams) => {
     filter.site = site.data;
   }
 
-  if (search.get("highlights") === "1") {
-    filter.highlighted = true;
-  }
-
   return filter;
 };
 
@@ -141,10 +137,6 @@ export const libraryHref = (address: LibraryAddress) => {
 
   if (address.filter.site !== undefined) {
     search.set("site", address.filter.site);
-  }
-
-  if (address.filter.highlighted === true) {
-    search.set("highlights", "1");
   }
 
   if (address.openItem !== null) {

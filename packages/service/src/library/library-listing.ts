@@ -15,7 +15,7 @@ import { compareText } from "@repo/contract/library/order-key";
 import { db as pool } from "@repo/db/drizzle-client";
 import type { DbExecutor, Tx } from "@repo/db/drizzle-client";
 import { SITE_OF_KEY } from "@repo/contract/library/listing-filter";
-import { item, itemBody } from "@repo/db/library-schema";
+import { item } from "@repo/db/library-schema";
 import {
   and,
   count,
@@ -128,24 +128,9 @@ const siteFilter = (site: string) => {
   return sql`(${host} = ${site} or ${host} like ${`%.${likeLiteral(site)}`} escape '\\')`;
 };
 
-const HIGHLIGHT_PATH = "$.**.highlight ? (@ == true)";
-
-const highlightedFilter = exists(
-  pool
-    .select({ held: sql`1` })
-    .from(itemBody)
-    .where(
-      and(
-        eq(itemBody.accountId, item.accountId),
-        eq(itemBody.itemId, item.id),
-        sql`jsonb_path_exists(${itemBody.blocks}, ${HIGHLIGHT_PATH}::jsonpath)`,
-      ),
-    ),
-);
-
 type ListingFilter = Pick<
   ListingQuery,
-  "beforeMs" | "deleted" | "highlighted" | "parentId" | "pinned" | "sinceMs" | "site"
+  "beforeMs" | "deleted" | "parentId" | "pinned" | "sinceMs" | "site"
 >;
 
 const filterOf = async (db: DbExecutor, accountId: string, query: ListingFilter) =>
@@ -155,7 +140,6 @@ const filterOf = async (db: DbExecutor, accountId: string, query: ListingFilter)
     await parentFilter(db, accountId, query.parentId),
     pinnedFilter(query.pinned),
     query.site === undefined ? undefined : siteFilter(query.site),
-    query.highlighted === true ? highlightedFilter : undefined,
     query.sinceMs === undefined ? undefined : gte(item.savedAt, query.sinceMs),
     query.beforeMs === undefined ? undefined : lt(item.savedAt, query.beforeMs),
   );
