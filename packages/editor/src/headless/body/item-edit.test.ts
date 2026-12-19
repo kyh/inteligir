@@ -3,15 +3,15 @@ import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import type { BodyBlock } from "@repo/contract/library/derive-item";
-import { BLOCK_MAX_BYTES, LIST_MAX_INDENT } from "@repo/contract/library/library-nodes";
-import type { LibraryBlock } from "@repo/contract/library/library-nodes";
+import type { BodyBlock } from "@repo/contract/workspace/derive-item";
+import { BLOCK_MAX_BYTES, LIST_MAX_INDENT } from "@repo/contract/workspace/workspace-nodes";
+import type { WorkspaceBlock } from "@repo/contract/workspace/workspace-nodes";
 
-import { pretendLibrary, withoutId } from "../../test-support/codec-ports.test-utils.ts";
+import { pretendWorkspace, withoutId } from "../../test-support/codec-ports.test-utils.ts";
 import { editItemView } from "./item-edit.ts";
 import type { EditPorts } from "./item-edit.ts";
 import { importItem } from "../codec/item-markdown.ts";
-import { libraryLinks } from "../codec/library-links.ts";
+import { workspaceLinks } from "../codec/workspace-links.ts";
 import { itemView, viewPage } from "../codec/item-view.ts";
 import type { BodyChange } from "./body-change.ts";
 
@@ -52,7 +52,7 @@ const askingPorts = () => {
 const storedOf = (text: string) => {
   const read = importItem(
     { name: "Item", text },
-    { ...pretendLibrary().importPorts(), ...libraryLinks(portsWith()) },
+    { ...pretendWorkspace().importPorts(), ...workspaceLinks(portsWith()) },
   );
 
   if (!read.ok) {
@@ -690,7 +690,7 @@ describe("a link or an equation in a table cell", () => {
   });
 
   it("keeps the row of a code span a person typed its own backslash and pipe in", () => {
-    const table: LibraryBlock = {
+    const table: WorkspaceBlock = {
       children: [
         {
           children: [

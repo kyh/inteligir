@@ -2,10 +2,10 @@
 
 **Version 1.3 Last revised:** November 18, 2026
 
-The website located at inteligir.com, together with your library in a
-browser tab at inteligir.com/library, the Inteligir app for Mac, the Inteligir
+The website located at inteligir.com, together with your workspace in a
+browser tab at inteligir.com/workspace, the Inteligir app for Mac, the Inteligir
 app for iPhone, the Inteligir browser extension and the connector your own AI
-assistant can reach your library through (collectively, the "**Site**"), is
+assistant can reach your workspace through (collectively, the "**Site**"), is
 owned and operated by Kaiyu Hsu ("**Inteligir**," "**us**,"
 "**our**," or "**we**"). Certain features of the Site may be subject to
 additional guidelines or rules posted on the Site, which are incorporated by
@@ -25,22 +25,22 @@ to opt out of the arbitration agreement, as further described in Section 11.
 
 ## 1. Accounts
 
-1.1 **Creating an Account.** The Site requires an account: your library is
+1.1 **Creating an Account.** The Site requires an account: your workspace is
 kept in it, in our cloud (the part of the Site we host, at inteligir.com), and
 every device you sign in on keeps a copy of it. Creating an account requires an
 invite code from us, which we issue at our discretion. When you register, you
 agree to provide accurate and complete information and to keep that information
 current. You can delete your account at any time from Settings › Account ›
-Delete account… on any Mac signed in to it or in your library at
-inteligir.com/library, or by writing to us at kai@kyh.io. We may suspend or
+Delete account… on any Mac signed in to it or in your workspace at
+inteligir.com/workspace, or by writing to us at kai@kyh.io. We may suspend or
 terminate your account as described in Section 8.
 
 1.2 **Account Security.** You are responsible for keeping your login credentials
 confidential and for all activity that occurs under your account. Each device
 you sign in to your account keeps a sign-in of its own, and the browser
 extension uses the sign-in of the browser it runs in; if a device is lost,
-sign it out from Settings › Account on a Mac or in your library at
-inteligir.com/library. If you believe your account has been accessed without your authorization,
+sign it out from Settings › Account on a Mac or in your workspace at
+inteligir.com/workspace. If you believe your account has been accessed without your authorization,
 please notify us immediately. We are not liable for any losses resulting from
 your failure to keep your credentials secure.
 
@@ -78,9 +78,9 @@ royalty-free license to use that feedback freely, in any manner and for any
 purpose, without attribution. Please do not submit any feedback that you
 consider proprietary or confidential.
 
-2.7 **Your Content.** Your library (the notes you write, the links, pages,
+2.7 **Your Content.** Your workspace (the notes you write, the links, pages,
 pictures, PDFs and other files you save into it) and your conversations with the agent ("**Your Content**") belong to you,
-as far as they are yours to begin with (Section 2.8). Your library is kept in
+as far as they are yours to begin with (Section 2.8). Your workspace is kept in
 your account in our cloud, and each device you sign in on keeps a copy of it
 until you sign that device out. You grant us a limited, non-exclusive,
 worldwide, royalty-free license to host, store, copy and transmit Your Content,
@@ -99,7 +99,7 @@ afford to lose (Section 6).
 2.8 **What You Save From the Web.** When you save a link from the browser
 extension, it reads the page you are looking at when it can. Any other link
 you save, and one the extension could not read, is fetched once by our
-cloud. Either way your library keeps its title, a picture and its
+cloud. Either way your workspace keeps its title, a picture and its
 readable text. The agent also reads pages on the web on its own (Section 2.9). What you save from someone else's site stays theirs: saving it gives you no rights in it beyond
 what its owner and the law allow, and how you use it is your responsibility. The
 Privacy Policy says exactly what these fetches send and to whom.
@@ -109,21 +109,21 @@ Claude, on our account with Anthropic, not yours: you need no plan of your own
 and we never ask for an API key. Each account may use it within a free
 allowance we set, which we may change as described in Section 2.3; when the
 day's allowance is used, it answers again the next day. The agent reads and
-changes your library when you ask it to, deleting or saving what you ask
+changes your workspace when you ask it to, deleting or saving what you ask
 without asking again, and searches the web and reads web pages without asking
 you first; what it reads there can steer what it does, including what it
 sends to other sites. Undo under each answer takes its changes back for seven
 days, but what it produces may be inaccurate, incomplete or inappropriate, so
 review what it changes before you rely on it. You can turn it off in
 Settings › Account. You can also let an AI assistant of your own, such as Claude or
-ChatGPT, read and change your library through the connector, on the consent
-page we show you; what that assistant does with your library is governed by
+ChatGPT, read and change your workspace through the connector, on the consent
+page we show you; what that assistant does with your workspace is governed by
 your own agreement with its provider, and the assistant is a Third-Party
 Service (Section 5.1).
 
-2.10 **Your Library's Room.** Your library is free and holds about 1 GB per
+2.10 **Your Workspace's Room.** Your workspace is free and holds about 1 GB per
 account, counting its files and the text of its notes. It never takes a file
-over 100 MB, and a note holds about 1 MB. When the library is full it takes no
+over 100 MB, and a note holds about 1 MB. When the workspace is full it takes no
 new items or files: the device that added one says so, and it is not saved
 until you add it again once there is room. We may change these limits as
 described in Section 2.3.
@@ -180,7 +180,7 @@ claim we become aware of.
 
 5.1 **Third-Party Services.** The Site may include links to or integrations with
 third-party websites or services (collectively, "**Third-Party Services**"),
-such as an AI assistant you connect to your library, the services that
+such as an AI assistant you connect to your workspace, the services that
 deliver the apps and their updates, and the sites the agent searches and
 reads. We
 do not control, endorse, or take responsibility for any Third-Party Services.
@@ -209,7 +209,7 @@ APPLICABLE LAW REQUIRES WARRANTIES, THEY ARE LIMITED TO 90 DAYS FROM YOUR FIRST
 USE.
 
 WHAT THE AGENT PRODUCES COMES FROM THIRD-PARTY AI MODELS AND MAY BE INACCURATE,
-INCOMPLETE OR INAPPROPRIATE, AND IT MAY CHANGE YOUR LIBRARY IN WAYS YOU DID NOT
+INCOMPLETE OR INAPPROPRIATE, AND IT MAY CHANGE YOUR WORKSPACE IN WAYS YOU DID NOT
 INTEND; WE MAKE NO WARRANTY ABOUT ANYTHING THE AGENT PRODUCES. WE DO NOT WARRANT
 THAT YOUR CONTENT WILL BE PRESERVED, SYNCED OR RECOVERABLE; KEEP YOUR OWN COPIES
 OF ANYTHING YOU CANNOT AFFORD TO LOSE.
@@ -231,7 +231,7 @@ These Terms remain in effect while you use the Site. We may suspend or terminate
 your access (including suspending access to or deleting your account) at any
 time and for any reason, including if we believe you have violated these Terms.
 We are not liable to you for any such termination. If your account is deleted,
-your library, what Undo keeps of it and your conversations with the agent are
+your workspace, what Undo keeps of it and your conversations with the agent are
 deleted from our cloud and from each device's copy, as our Privacy Policy describes. Upon
 termination, Sections 2.2 through 2.6 and Sections 3 through 11 will survive.
 

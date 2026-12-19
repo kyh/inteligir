@@ -240,7 +240,7 @@ describe("the extract", () => {
 
   it("changes nothing when the note is not made, nothing is selected or the editor answers for no item", async () => {
     installFakeEditorHost({
-      createNote: async () => await Promise.reject(new Error("the library is unreachable")),
+      createNote: async () => await Promise.reject(new Error("the workspace is unreachable")),
     });
     const editor = editorOver([p("b1", "only")]);
     editor.tf.select({ anchor: { offset: 0, path: [0, 0] }, focus: { offset: 2, path: [0, 0] } });

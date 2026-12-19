@@ -83,7 +83,7 @@ describe("the shares the inbox settles", () => {
     assert.deepStrictEqual(events, ["settle only", "settled only", "reset"]);
   });
 
-  it("keeps a share its library left under it, for the screen the next sign-in mounts", async () => {
+  it("keeps a share its workspace left under it, for the screen the next sign-in mounts", async () => {
     const resets = resetting();
     const { reset } = resets;
     const settled: string[] = [];
@@ -108,7 +108,7 @@ describe("the shares the inbox settles", () => {
     assert.deepStrictEqual(settled, ["only"]);
   });
 
-  it("settles a held share through the library a failed sign-out opened again meanwhile", async () => {
+  it("settles a held share through the workspace a failed sign-out opened again meanwhile", async () => {
     const resets = resetting();
     const { reset } = resets;
     const left = deferred<"held">();

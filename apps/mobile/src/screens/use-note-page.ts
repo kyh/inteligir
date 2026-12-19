@@ -1,13 +1,13 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useOnline } from "#/ui/needs-connection.ts";
-import { useLibrary } from "#/runtime/library-hooks.ts";
+import { useWorkspace } from "#/runtime/workspace-hooks.ts";
 import { openItem } from "#/lib/routes.ts";
 import { noteActions } from "./note-actions.ts";
 import { notePageLife } from "../editor/note-page-life.ts";
 import type { NotePageLifeStore } from "../editor/note-page-life.ts";
 import type { MovedItems, PageProps } from "../editor/page/page-host.ts";
-import type { UnsentNote } from "@repo/contract/library/unsent-note";
+import type { UnsentNote } from "@repo/contract/workspace/unsent-note";
 
 interface NotePage {
   readonly props: PageProps;
@@ -23,10 +23,10 @@ export interface NotePageOptions {
 }
 
 export const useNotePage = (itemId: string, { deep, focus }: NotePageOptions) => {
-  const library = useLibrary();
+  const workspace = useWorkspace();
   const queryClient = useQueryClient();
   // oxlint-disable-next-line react/hook-use-state -- a per-mount constant: React's lazy initializer, no setter exists
-  const [actions] = useState(() => noteActions({ itemId, library, openItem, queryClient }));
+  const [actions] = useState(() => noteActions({ itemId, workspace, openItem, queryClient }));
   const offline = !useOnline();
   const [moved, setMoved] = useState<MovedItems>({ ids: [], seq: 0 });
   const keeping = useRef<Promise<unknown>>(Promise.resolve());
@@ -36,7 +36,7 @@ export const useNotePage = (itemId: string, { deep, focus }: NotePageOptions) =>
     let current = true;
 
     void (async () => {
-      const [read] = await Promise.allSettled([library.unsent.read(itemId)]);
+      const [read] = await Promise.allSettled([workspace.unsent.read(itemId)]);
 
       if (current) {
         setKept({ note: read.status === "fulfilled" ? read.value : null });
@@ -46,14 +46,14 @@ export const useNotePage = (itemId: string, { deep, focus }: NotePageOptions) =>
     return () => {
       current = false;
     };
-  }, [library, itemId]);
+  }, [workspace, itemId]);
 
   useEffect(
     () =>
-      library.onItems((ids) => {
+      workspace.onItems((ids) => {
         setMoved((before) => ({ ids: ids === null ? null : [...ids], seq: before.seq + 1 }));
       }),
-    [library],
+    [workspace],
   );
   // oxlint-disable-next-line react/hook-use-state -- a per-mount constant: React's lazy initializer, no setter exists
   const [life] = useState(() => notePageLife({ deep, focus }));

@@ -6,7 +6,7 @@ import type { CronStep } from "../cron.ts";
 import { env } from "../env.ts";
 import { emptyDeletedAccounts } from "../files/deleted-account-files.ts";
 import { releaseUnnamedFiles } from "../files/file-release.ts";
-import { pruneChangeSets, pruneOpAnswers } from "../library/library-prunes.ts";
+import { pruneChangeSets, pruneOpAnswers } from "../workspace/workspace-prunes.ts";
 
 const STORE_SWEEP_MS = 240_000;
 

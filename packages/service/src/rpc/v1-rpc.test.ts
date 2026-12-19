@@ -52,7 +52,7 @@ dbSuite("the wire past admission", () => {
     const reserve = { bytes: 3, mime: "text/plain", sha: "a".repeat(64) };
 
     const refused = await v1Post(
-      "library/files/reserve",
+      "workspace/files/reserve",
       phoneHeaders(cookie),
       JSON.stringify({ json: reserve }),
     );

@@ -40,11 +40,11 @@ const BY_CODE = new Map<string, string>([
   ],
   [
     "NOT_FOUND",
-    "Find the item again with search_library or list_items, then call again with the id it returns.",
+    "Find the item again with search_workspace or list_items, then call again with the id it returns.",
   ],
   [
     "CONFLICT",
-    "It changed since you read it, or another item holds this link. Call read_item or search_library again, then retry against what it answers.",
+    "It changed since you read it, or another item holds this link. Call read_item or search_workspace again, then retry against what it answers.",
   ],
   [
     "UNPROCESSABLE_CONTENT",
@@ -56,7 +56,7 @@ const BY_CODE = new Map<string, string>([
     "TOO_MANY_REQUESTS",
     "Wait as long as data.retryAfterSeconds says (a minute if it says nothing) before calling again; do not retry in a loop.",
   ],
-  ["QUOTA", "The library is full. Tell the person; do not retry until they free space."],
+  ["QUOTA", "The workspace is full. Tell the person; do not retry until they free space."],
   [
     "AGENT_BUDGET",
     "Today's agent allowance is used up. Tell the person it resets at data.resetsAt; do not retry before then.",

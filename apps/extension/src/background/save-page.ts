@@ -1,4 +1,4 @@
-import { BLOB_MAX_BYTES } from "@repo/contract/library/library-blobs";
+import { BLOB_MAX_BYTES } from "@repo/contract/workspace/workspace-blobs";
 import { fieldLine, savedFacts } from "@repo/contract/items/saved-facts";
 import { coverPicture, deviceKeepsReading, preferredText } from "@repo/contract/items/link-fill";
 import { namesPrivateSpace } from "@repo/contract/items/host-names";
@@ -7,7 +7,7 @@ import { isWebUrl } from "@repo/contract/items/item-url";
 import { sniffMedia } from "@repo/contract/items/sniff-media";
 import { outcomeOf } from "@repo/contract/rpc/call-outcome";
 import type { CallOutcome, WaitsFor } from "@repo/contract/rpc/call-outcome";
-import { uuidV7 } from "@repo/contract/library/uuid-v7";
+import { uuidV7 } from "@repo/contract/workspace/uuid-v7";
 import { QuotaError } from "@repo/contract/rpc/v1-errors";
 import { readHtml } from "@repo/page-reader/read-html";
 
@@ -39,11 +39,11 @@ export interface TabFacts {
 
 const refused = (reason: OutcomeReason) => ({ kind: "refused", reason }) satisfies Outcome;
 
-const refusedByLibrary = (message: string) =>
+const refusedByWorkspace = (message: string) =>
   ({
     kind: "refused",
     message,
-    reason: "library",
+    reason: "workspace",
   }) satisfies Outcome;
 
 const said = (outcome: CallOutcome<Saved>, filingMissed: boolean) => {
@@ -63,7 +63,7 @@ const said = (outcome: CallOutcome<Saved>, filingMissed: boolean) => {
     }
 
     case "refused": {
-      return refusedByLibrary(outcome.message);
+      return refusedByWorkspace(outcome.message);
     }
 
     case "gone": {
@@ -340,7 +340,7 @@ export const savePicture = async (deps: SaveDeps, picture: PictureSave) => {
     }
 
     case "refused": {
-      return refusedByLibrary(made.message);
+      return refusedByWorkspace(made.message);
     }
 
     case "gone": {

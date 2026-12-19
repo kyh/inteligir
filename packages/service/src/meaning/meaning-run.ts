@@ -1,15 +1,15 @@
 import { db } from "@repo/db/drizzle-client";
 import type { DbExecutor } from "@repo/db/drizzle-client";
-import { item, itemMeaning, itemSearch } from "@repo/db/library-schema";
+import { item, itemMeaning, itemSearch } from "@repo/db/workspace-schema";
 import { and, eq, isNull, ne, notInArray, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
-import type { JobRun } from "../library/job-queue.ts";
-import { askMeaning, meaningJobSchema } from "../library/meaning-job.ts";
-import type { MeaningJob } from "../library/meaning-job.ts";
-import type { LibraryWriter } from "../library/library-store.ts";
-import { writeLibrary } from "../library/library-store.ts";
-import { anyOf } from "../library/set-sql.ts";
+import type { JobRun } from "../workspace/job-queue.ts";
+import { askMeaning, meaningJobSchema } from "../workspace/meaning-job.ts";
+import type { MeaningJob } from "../workspace/meaning-job.ts";
+import type { WorkspaceWriter } from "../workspace/workspace-store.ts";
+import { writeWorkspace } from "../workspace/workspace-store.ts";
+import { anyOf } from "../workspace/set-sql.ts";
 import { embedTexts, MEANING_TEXT_MAX } from "./embedder.ts";
 
 const BATCH = 64;
@@ -47,8 +47,8 @@ interface Read {
   readonly embedding: number[];
 }
 
-const keep = async (writer: LibraryWriter, read: readonly Read[], more: boolean) =>
-  await writeLibrary(writer, { answer: z.number(), opId: undefined }, async (scope) => {
+const keep = async (writer: WorkspaceWriter, read: readonly Read[], more: boolean) =>
+  await writeWorkspace(writer, { answer: z.number(), opId: undefined }, async (scope) => {
     const live = await scope.tx
       .select({ id: item.id })
       .from(item)
@@ -120,7 +120,7 @@ export const MEANING_RUN = {
       return [{ embedding, id, sha }];
     });
 
-    const writer = { accountId, actor: { kind: "fill" } } satisfies LibraryWriter;
+    const writer = { accountId, actor: { kind: "fill" } } satisfies WorkspaceWriter;
     const kept = await keep(writer, read, due.length === BATCH && read.length > 0);
 
     return !kept.ok && kept.refusal.kind === "busy" ? "retry" : "done";

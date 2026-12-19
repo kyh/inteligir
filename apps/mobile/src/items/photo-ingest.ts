@@ -17,7 +17,7 @@ type PhotoIngest =
   | { kind: "cancelled" }
   | { kind: "refused"; message: string };
 
-const NOT_SENT = "The photo didn't reach your library. Check your connection and try again.";
+const NOT_SENT = "The photo didn't reach your workspace. Check your connection and try again.";
 
 type PhotoSource = "camera" | "library";
 

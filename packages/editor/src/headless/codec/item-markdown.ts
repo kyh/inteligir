@@ -3,10 +3,10 @@ import type { TElement } from "platejs";
 
 import { COVERS_DIR, kindHolds, kindProvenBy } from "@repo/contract/items/item-kind";
 import type { ItemKind } from "@repo/contract/items/item-kind";
-import type { BodyBlock } from "@repo/contract/library/derive-item";
-import { importedFields } from "@repo/contract/library/item-makes";
-import type { ImportedFields, LibraryItemFields } from "@repo/contract/library/library-item";
-import type { LibraryBlock, LibrarySection } from "@repo/contract/library/library-nodes";
+import type { BodyBlock } from "@repo/contract/workspace/derive-item";
+import { importedFields } from "@repo/contract/workspace/item-makes";
+import type { ImportedFields, WorkspaceItemFields } from "@repo/contract/workspace/workspace-item";
+import type { WorkspaceBlock, WorkspaceSection } from "@repo/contract/workspace/workspace-nodes";
 import { settledAlone } from "@repo/editor/headless/formulas/pill-nodes";
 import type { WikiResolve } from "@repo/editor/headless/markdown/remark-wiki-import";
 
@@ -20,9 +20,9 @@ import { stringProp } from "@repo/editor/headless/node-props";
 import { factsOf, itemFields, readFrontmatter, unheldYaml } from "./item-fields.ts";
 import { readBody, storedBlocks } from "./read-body.ts";
 import type { BodyPorts } from "./read-body.ts";
-import type { LibraryFile, LinkedItem } from "./read-blocks.ts";
+import type { WorkspaceFile, LinkedItem } from "./read-blocks.ts";
 
-export interface FoundFile extends LibraryFile {
+export interface FoundFile extends WorkspaceFile {
   readonly place: string;
 }
 
@@ -108,11 +108,11 @@ const takeHeldFiles = (
   return held;
 };
 
-const placed = (blocks: readonly LibraryBlock[], section: LibrarySection) =>
+const placed = (blocks: readonly WorkspaceBlock[], section: WorkspaceSection) =>
   blocks.map((block) => ({ block, section }));
 
-const fieldsWith = (fields: LibraryItemFields, held: HeldFiles) => {
-  const claimed: LibraryItemFields = {
+const fieldsWith = (fields: WorkspaceItemFields, held: HeldFiles) => {
+  const claimed: WorkspaceItemFields = {
     ...fields,
     coverSha: held.cover ?? (fields.kind === "image" ? (held.original?.sha ?? null) : null),
     originalName: held.original?.name ?? null,
@@ -171,7 +171,7 @@ export const importItem = (source: ItemSource, ports: ImportPorts) => {
 const PAGE_PORTS = { image: () => null, item: () => null };
 
 export interface ArticleBlocks {
-  readonly blocks: readonly LibraryBlock[];
+  readonly blocks: readonly WorkspaceBlock[];
   readonly refused: number;
 }
 

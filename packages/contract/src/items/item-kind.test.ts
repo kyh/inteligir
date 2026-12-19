@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { fileFields, noteFields, stubFields } from "../library/item-makes.ts";
-import type { LibraryItemFields } from "../library/library-item.ts";
-import { NEW_LIST } from "../library/list-settings.ts";
+import { fileFields, noteFields, stubFields } from "../workspace/item-makes.ts";
+import type { WorkspaceItemFields } from "../workspace/workspace-item.ts";
+import { NEW_LIST } from "../workspace/list-settings.ts";
 import {
   bytesFolderPath,
   COVERS_DIR,
@@ -65,7 +65,7 @@ describe("item kinds", () => {
     assert.strictEqual(mediaTypeOfName("no-extension"), null);
   });
 
-  it("spells the library's own places", () => {
+  it("spells the workspace's own places", () => {
     assert.strictEqual(COVERS_DIR, "assets/covers");
   });
 
@@ -100,7 +100,7 @@ describe("what a kind holds", () => {
     ["a video with its address and its file", { ...fileOf("a.mp4", "video/mp4"), url: URL }],
     ["a folder", { ...note, kind: "folder" }],
     ["a list", { ...note, kind: "list", list: NEW_LIST }],
-  ] satisfies [string, LibraryItemFields][]) {
+  ] satisfies [string, WorkspaceItemFields][]) {
     it(`takes ${name}`, () => {
       assert.strictEqual(kindHolds(fields), true);
     });
@@ -118,7 +118,7 @@ describe("what a kind holds", () => {
     ["a list with an address", { ...note, kind: "list", list: NEW_LIST, url: URL }],
     ["a folder with an address", { ...note, kind: "folder", url: URL }],
     ["a folder with a file", { ...pdf, kind: "folder" }],
-  ] satisfies [string, LibraryItemFields][]) {
+  ] satisfies [string, WorkspaceItemFields][]) {
     it(`refuses ${name}`, () => {
       assert.strictEqual(kindHolds(fields), false);
     });

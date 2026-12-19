@@ -1,4 +1,4 @@
-import { ALERT_VARIANTS } from "@repo/contract/library/library-nodes";
+import { ALERT_VARIANTS } from "@repo/contract/workspace/workspace-nodes";
 import { mulberry32, pick } from "@repo/contract/test-support/seeded-random.test-utils";
 
 type Rng = () => number;

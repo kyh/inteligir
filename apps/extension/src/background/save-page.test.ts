@@ -1,5 +1,5 @@
 import { originalFileName } from "@repo/contract/items/item-name";
-import { fileSha } from "@repo/contract/library/file-sha";
+import { fileSha } from "@repo/contract/workspace/file-sha";
 import { refusalResponse } from "@repo/contract/test-support/refusal-response.test-utils";
 import {
   AccountGoneError,
@@ -94,16 +94,16 @@ const uploadRefused = (declared: Parameters<typeof refusalResponse>[0]) =>
 const FULL = new QuotaError({ data: { bytesCap: 1, bytesUsed: 1 } });
 
 const OVERSIZE = new PayloadTooLargeError({
-  message: "This file is larger than your library keeps.",
+  message: "This file is larger than your workspace keeps.",
 });
 
 const refusedFor = (reason: OutcomeReason) => ({ kind: "refused", reason }) satisfies Outcome;
 
-const refusedByLibrary = (message: string) =>
+const refusedByWorkspace = (message: string) =>
   ({
     kind: "refused",
     message,
-    reason: "library",
+    reason: "workspace",
   }) satisfies Outcome;
 
 const kept = (payload: { email?: string; filing?: Filing; title?: string; url: string }) => ({
@@ -200,7 +200,7 @@ describe("a tab saved", () => {
     assert.ok(!article.includes("The words around the video."));
   });
 
-  it("says a page the library holds is already in it", async () => {
+  it("says a page the workspace holds is already in it", async () => {
     const cloud = fakeCloud({ save: async () => savedAs("File over app", false) });
     assert.partialDeepStrictEqual(await saveTab(depsWith(cloud).deps, { tab: TAB }), {
       created: false,
@@ -315,15 +315,15 @@ describe("a tab saved", () => {
     }
   });
 
-  it("stays in the queue, with the library's words, when the library refuses it", async () => {
-    const cloud = fakeCloud({ save: refusal("QUOTA", true, "Your library is full.") });
+  it("stays in the queue, with the workspace's words, when the workspace refuses it", async () => {
+    const cloud = fakeCloud({ save: refusal("QUOTA", true, "Your workspace is full.") });
     assert.deepStrictEqual(
       await saveTab(depsWith(cloud).deps, { tab: TAB }),
-      refusedByLibrary("Your library is full."),
+      refusedByWorkspace("Your workspace is full."),
     );
     await assertQueued({
       payload: { email: SESSION.email, title: "File over app", url: URL_SAVED },
-      refused: "Your library is full.",
+      refused: "Your workspace is full.",
     });
   });
 
@@ -447,7 +447,7 @@ describe("a save filed from the card", () => {
     await assertQueued(kept({ filing: FILED, url: URL_SAVED }));
   });
 
-  it("moves a page the library already holds as the card said, and leaves it be when it said nothing", async () => {
+  it("moves a page the workspace already holds as the card said, and leaves it be when it said nothing", async () => {
     const held = fakeCloud({ save: async () => savedAs("File over app", false) });
     assert.partialDeepStrictEqual(await saveTab(depsWith(held).deps, { filing: FILED, tab: TAB }), {
       created: false,
@@ -461,7 +461,7 @@ describe("a save filed from the card", () => {
     assert.deepStrictEqual(unfiled.organized, []);
   });
 
-  it("says so when a page the library already holds was not moved and tagged as the card said", async () => {
+  it("says so when a page the workspace already holds was not moved and tagged as the card said", async () => {
     const held = fakeCloud({
       organize: refusal("NOT_FOUND"),
       save: async () => savedAs("File over app", false),
@@ -540,12 +540,12 @@ describe("a right-click's address or picture", () => {
       ["signed out", uploadRefused(new UnauthorizedError()), refusedFor("signed-out"), true],
       ["gone", uploadRefused(new AccountGoneError()), refusedFor("not-connected"), false],
       ["stale", uploadRefused(new ClientOutdatedError()), refusedFor("update-extension"), true],
-      ["too large", uploadRefused(OVERSIZE), refusedByLibrary(OVERSIZE.message), true],
-      ["full", uploadRefused(FULL), refusedByLibrary("Your library is full."), true],
+      ["too large", uploadRefused(OVERSIZE), refusedByWorkspace(OVERSIZE.message), true],
+      ["full", uploadRefused(FULL), refusedByWorkspace("Your workspace is full."), true],
       [
         "changed",
         uploadRefused(new BlobMismatchError()),
-        refusedByLibrary("This file changed on this device before it was sent."),
+        refusedByWorkspace("This file changed on this device before it was sent."),
         true,
       ],
       ["busy", uploadRefused(new TooManyRequestsError()), refusedFor("needs-connection"), true],
@@ -562,8 +562,8 @@ describe("a right-click's address or picture", () => {
       ],
       [
         "the file's create refused",
-        fakeCloud({ createFile: refusal("QUOTA", true, "Your library is full.") }),
-        refusedByLibrary("Your library is full."),
+        fakeCloud({ createFile: refusal("QUOTA", true, "Your workspace is full.") }),
+        refusedByWorkspace("Your workspace is full."),
         true,
       ],
     ];

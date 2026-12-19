@@ -3,22 +3,25 @@ import { describe, test } from "node:test";
 
 import { classify, opensExternally, reloadTarget, savePathOf } from "./navigation.ts";
 
-const SITE = "https://www.inteligir.com/library";
-const LOCAL = "http://localhost:5174/library";
+const SITE = "https://www.inteligir.com/workspace";
+const LOCAL = "http://localhost:5174/workspace";
 
 describe("the window's pin", () => {
   test("keeps every page of the site", () => {
-    assert.strictEqual(classify("https://www.inteligir.com/library/settings", SITE), "allow");
+    assert.strictEqual(classify("https://www.inteligir.com/workspace/settings", SITE), "allow");
     assert.strictEqual(
-      classify("https://www.inteligir.com/app/sign-in?next=%2Flibrary", SITE),
+      classify("https://www.inteligir.com/app/sign-in?next=%2Fworkspace", SITE),
       "allow",
     );
   });
 
   test("compares origins, not prefixes", () => {
-    assert.strictEqual(classify("http://localhost:51740/library", LOCAL), "open-externally");
-    assert.strictEqual(classify("https://localhost:5174/library", LOCAL), "open-externally");
-    assert.strictEqual(classify("https://www.inteligir.com.evil/library", SITE), "open-externally");
+    assert.strictEqual(classify("http://localhost:51740/workspace", LOCAL), "open-externally");
+    assert.strictEqual(classify("https://localhost:5174/workspace", LOCAL), "open-externally");
+    assert.strictEqual(
+      classify("https://www.inteligir.com.evil/workspace", SITE),
+      "open-externally",
+    );
   });
 
   test("lets a blob the page made load as its save, and no other", () => {
@@ -53,11 +56,11 @@ describe("the window's pin", () => {
 describe("View › Reload", () => {
   test("reloads the page shown while it is the site's", () => {
     assert.strictEqual(
-      reloadTarget("https://www.inteligir.com/library/settings?scope=all", SITE),
+      reloadTarget("https://www.inteligir.com/workspace/settings?scope=all", SITE),
       "shown",
     );
     assert.strictEqual(
-      reloadTarget("https://www.inteligir.com/app/sign-in?next=%2Flibrary", SITE),
+      reloadTarget("https://www.inteligir.com/app/sign-in?next=%2Fworkspace", SITE),
       "shown",
     );
   });
@@ -65,7 +68,7 @@ describe("View › Reload", () => {
   test("goes to the site when the window shows none of it", () => {
     assert.strictEqual(reloadTarget("", SITE), "site");
     assert.strictEqual(reloadTarget("about:blank", SITE), "site");
-    assert.strictEqual(reloadTarget("http://localhost:51740/library", LOCAL), "site");
+    assert.strictEqual(reloadTarget("http://localhost:51740/workspace", LOCAL), "site");
   });
 });
 

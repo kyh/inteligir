@@ -6,15 +6,15 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import type { FileKind } from "@repo/contract/items/item-kind";
-import { deriveBody, titleKey } from "@repo/contract/library/derive-item";
-import type { BodyBlock } from "@repo/contract/library/derive-item";
+import { deriveBody, titleKey } from "@repo/contract/workspace/derive-item";
+import type { BodyBlock } from "@repo/contract/workspace/derive-item";
 
 import { generateDoc } from "../../test-support/markdown-doc-generator.test-utils.ts";
 import { editItemView } from "../body/item-edit.ts";
 import type { EditOutcome, ViewEdit } from "../body/item-edit.ts";
 import { itemView } from "./item-view.ts";
-import { libraryLinks } from "./library-links.ts";
-import type { LibraryLookup } from "./library-links.ts";
+import { workspaceLinks } from "./workspace-links.ts";
+import type { WorkspaceLookup } from "./workspace-links.ts";
 import { readInOneRound } from "./one-round-lookup.ts";
 import type { LookupAnswers, LookupAsks } from "./one-round-lookup.ts";
 import { readBody } from "./read-body.ts";
@@ -48,7 +48,7 @@ interface Holder {
   readonly title: string;
 }
 
-interface Library {
+interface Workspace {
   readonly name: string;
   readonly holders: (key: string) => readonly Holder[];
   readonly title: (itemId: string) => string | null;
@@ -66,7 +66,7 @@ const kindOf = (seed: string, sha: string) =>
   (KINDS[Number.parseInt(hex(`${seed}k${sha}`).slice(0, 2), 16) % KINDS.length] ??
     "image") satisfies FileKind;
 
-const libraryOf = (seed: string | null) => {
+const workspaceOf = (seed: string | null) => {
   const filed = new Map<string, string>();
 
   const file = (holders: Holder[]) => {
@@ -110,25 +110,25 @@ const libraryOf = (seed: string | null) => {
     title: (itemId) =>
       filed.get(itemId) ??
       (seed === null || roll(seed, `i${itemId}`) < 0.7 ? `Live ${itemId}` : null),
-  } satisfies Library;
+  } satisfies Workspace;
 };
 
-const LIBRARIES: readonly Library[] = [null, "1", "2", "3", "4"].map(libraryOf);
+const WORKSPACES: readonly Workspace[] = [null, "1", "2", "3", "4"].map(workspaceOf);
 
-const atOnce = (library: Library) =>
+const atOnce = (workspace: Workspace) =>
   ({
-    fileKind: (sha) => library.kind(sha),
+    fileKind: (sha) => workspace.kind(sha),
     itemByTitle: (title) => {
-      const holders = library.holders(titleKey(title));
+      const holders = workspace.holders(titleKey(title));
 
       return holders.length === 1 ? (holders[0]?.itemId ?? null) : null;
     },
-    title: (itemId) => library.title(itemId),
-  }) satisfies LibraryLookup;
+    title: (itemId) => workspace.title(itemId),
+  }) satisfies WorkspaceLookup;
 
-const answerOf = (library: Library) => async (asks: LookupAsks) => {
+const answerOf = (workspace: Workspace) => async (asks: LookupAsks) => {
   const titled = [...asks.titleKeys].map((key) => {
-    const holders = library.holders(key);
+    const holders = workspace.holders(key);
 
     return [key, holders.length === 1 ? (holders[0] ?? null) : null] satisfies [
       string,
@@ -137,9 +137,9 @@ const answerOf = (library: Library) => async (asks: LookupAsks) => {
   });
 
   return {
-    fileKinds: new Map([...asks.shas].map((sha) => [sha, library.kind(sha)])),
+    fileKinds: new Map([...asks.shas].map((sha) => [sha, workspace.kind(sha)])),
     titled: new Map(titled),
-    titles: new Map([...asks.itemIds].map((itemId) => [itemId, library.title(itemId)])),
+    titles: new Map([...asks.itemIds].map((itemId) => [itemId, workspace.title(itemId)])),
   } satisfies LookupAnswers;
 };
 
@@ -153,8 +153,8 @@ const counter = (prefix: string) => {
   }) satisfies () => string;
 };
 
-const bodyOf = (md: string) => (lookup: LibraryLookup) => {
-  const links = libraryLinks(lookup);
+const bodyOf = (md: string) => (lookup: WorkspaceLookup) => {
+  const links = workspaceLinks(lookup);
 
   return readBody(md, { links, newBlockId: counter("b"), wiki: links.wiki });
 };
@@ -178,12 +178,12 @@ const EVEN_NAMING = NAMING.filter((_input, index) => index % 2 === 0);
 const asksIn = (asks: LookupAsks) => asks.titleKeys.size + asks.itemIds.size + asks.shas.size;
 
 const offBy = async (
-  read: (lookup: LibraryLookup) => BodyRead | EditOutcome,
-  library: Library,
+  read: (lookup: WorkspaceLookup) => BodyRead | EditOutcome,
+  workspace: Workspace,
   known?: LookupAnswers,
 ) => {
-  const expected = read(atOnce(library));
-  const { unanswered, value } = await readInOneRound(read, answerOf(library), known);
+  const expected = read(atOnce(workspace));
+  const { unanswered, value } = await readInOneRound(read, answerOf(workspace), known);
 
   if (asksIn(unanswered) > 0) {
     return `asked past the round: ${JSON.stringify([
@@ -196,15 +196,15 @@ const offBy = async (
   return isDeepStrictEqual(value, expected) ? null : "read otherwise";
 };
 
-const beforeRenames = (library: Library) =>
+const beforeRenames = (workspace: Workspace) =>
   ({
-    ...atOnce(library),
+    ...atOnce(workspace),
     title: (itemId) => {
-      const title = library.title(itemId);
+      const title = workspace.title(itemId);
 
       return title === null ? null : `Before rename ${title}`;
     },
-  }) satisfies LibraryLookup;
+  }) satisfies WorkspaceLookup;
 
 const FRESH_SHA = "30d5f580709c782e8527b488acfe4959b70c4f512f3b165206e251e47889c496";
 
@@ -230,14 +230,14 @@ const editsOver = (view: ReturnType<typeof itemView>, md: string, other: string)
 
 describe("a lookup read in one round", () => {
   for (const { md, name } of NAMING) {
-    it(`reads ${name} as the library answering each ask at once does`, async () => {
+    it(`reads ${name} as the workspace answering each ask at once does`, async () => {
       const off: string[] = [];
 
-      for (const library of LIBRARIES) {
-        const wrong = await offBy(bodyOf(md), library);
+      for (const workspace of WORKSPACES) {
+        const wrong = await offBy(bodyOf(md), workspace);
 
         if (wrong !== null) {
-          off.push(`over ${library.name}: ${wrong}`);
+          off.push(`over ${workspace.name}: ${wrong}`);
         }
       }
 
@@ -253,8 +253,8 @@ describe("a lookup read in one round", () => {
     it(`reads an agent's edit of ${name} as one answered at once does, once its view's links are known`, async () => {
       const off: string[] = [];
 
-      for (const library of LIBRARIES.slice(0, 2)) {
-        const stored = libraryLinks(beforeRenames(library));
+      for (const workspace of WORKSPACES.slice(0, 2)) {
+        const stored = workspaceLinks(beforeRenames(workspace));
         const read = readBody(md, { links: stored, newBlockId: counter("s"), wiki: stored.wiki });
 
         if (!read.ok) {
@@ -268,7 +268,7 @@ describe("a lookup read in one round", () => {
           section: withArticle && index >= split ? "article" : "note",
         }));
 
-        const view = itemView(blocks, atOnce(library));
+        const view = itemView(blocks, atOnce(workspace));
 
         const linked = deriveBody(blocks).links.flatMap(({ targetId }) =>
           targetId === null ? [] : [targetId],
@@ -277,17 +277,17 @@ describe("a lookup read in one round", () => {
         const known: LookupAnswers = {
           fileKinds: new Map(),
           titled: new Map(),
-          titles: new Map(linked.map((itemId) => [itemId, library.title(itemId)])),
+          titles: new Map(linked.map((itemId) => [itemId, workspace.title(itemId)])),
         };
 
         for (const edits of editsOver(view, md, other)) {
-          const edit = (lookup: LibraryLookup) =>
+          const edit = (lookup: WorkspaceLookup) =>
             editItemView(blocks, edits, { ...lookup, newBlockId: counter("n") });
 
-          const wrong = await offBy(edit, library, known);
+          const wrong = await offBy(edit, workspace, known);
 
           if (wrong !== null) {
-            off.push(`over ${library.name}, ${String(edits.length)} edits: ${wrong}`);
+            off.push(`over ${workspace.name}, ${String(edits.length)} edits: ${wrong}`);
           }
         }
       }

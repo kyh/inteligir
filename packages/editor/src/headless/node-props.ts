@@ -1,7 +1,7 @@
 import type { Descendant } from "platejs";
 import { z } from "zod";
 
-import { alertVariantSchema } from "@repo/contract/library/library-nodes";
+import { alertVariantSchema } from "@repo/contract/workspace/workspace-nodes";
 
 const stringValue = z.string();
 const numberValue = z.number();

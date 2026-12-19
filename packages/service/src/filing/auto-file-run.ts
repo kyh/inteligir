@@ -1,22 +1,22 @@
 import { canHoldKind } from "@repo/contract/items/item-kind";
 import type { ItemKind } from "@repo/contract/items/item-kind";
-import { organized } from "@repo/contract/library/cell-rules";
+import { organized } from "@repo/contract/workspace/cell-rules";
 import { db } from "@repo/db/drizzle-client";
-import { itemSearch, job } from "@repo/db/library-schema";
+import { itemSearch, job } from "@repo/db/workspace-schema";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 
 import { agentEnabled, filingRulesFor } from "../agent/agent-preference.ts";
-import { autoFileJobSchema } from "../library/auto-file-job.ts";
-import type { AutoFileJob } from "../library/auto-file-job.ts";
-import { fileTextJobId } from "../library/file-text-job.ts";
-import type { JobRun } from "../library/job-queue.ts";
-import { listingScopes } from "../library/library-listing.ts";
-import { readItem } from "../library/library-rows.ts";
-import type { StoredItem } from "../library/library-rows.ts";
-import type { LibraryWriter } from "../library/library-store.ts";
-import { writeLibrary } from "../library/library-store.ts";
-import { landFields } from "../library/library-writes.ts";
+import { autoFileJobSchema } from "../workspace/auto-file-job.ts";
+import type { AutoFileJob } from "../workspace/auto-file-job.ts";
+import { fileTextJobId } from "../workspace/file-text-job.ts";
+import type { JobRun } from "../workspace/job-queue.ts";
+import { listingScopes } from "../workspace/workspace-listing.ts";
+import { readItem } from "../workspace/workspace-rows.ts";
+import type { StoredItem } from "../workspace/workspace-rows.ts";
+import type { WorkspaceWriter } from "../workspace/workspace-store.ts";
+import { writeWorkspace } from "../workspace/workspace-store.ts";
+import { landFields } from "../workspace/workspace-writes.ts";
 import { ITEM_FIELD_CAPS } from "@repo/contract/items/item-field-caps";
 
 import { askFiling } from "./filing-ask.ts";
@@ -88,8 +88,8 @@ interface Filing {
   readonly summary: string | null;
 }
 
-const landFiling = async (writer: LibraryWriter, read: StoredItem, filing: Filing) =>
-  await writeLibrary(writer, { answer: filedSchema, opId: undefined }, async (scope) => {
+const landFiling = async (writer: WorkspaceWriter, read: StoredItem, filing: Filing) =>
+  await writeWorkspace(writer, { answer: filedSchema, opId: undefined }, async (scope) => {
     const held = await readItem(scope.tx, scope.accountId, read.id);
 
     if (held === null || held.fields.deletedAt !== null) {
@@ -201,7 +201,7 @@ export const autoFileRun = (filer: Filer) =>
         return "done";
       }
 
-      const writer = { accountId, actor: { kind: "fill" } } satisfies LibraryWriter;
+      const writer = { accountId, actor: { kind: "fill" } } satisfies WorkspaceWriter;
       const landed = await landFiling(writer, held, filing);
 
       return !landed.ok && landed.refusal.kind === "busy" ? "retry" : "done";

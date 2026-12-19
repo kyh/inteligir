@@ -3,7 +3,7 @@ import type { SessionEnd } from "@repo/contract/rpc/call-outcome";
 import { createFakeCell } from "@repo/contract/test-support/fake-cell.test-utils";
 import type { FakeCell, FakeDevice } from "@repo/contract/test-support/fake-cell.test-utils";
 import { WEB_URL_RULE } from "@repo/contract/items/item-kind";
-import { fileSha } from "@repo/contract/library/file-sha";
+import { fileSha } from "@repo/contract/workspace/file-sha";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
@@ -147,7 +147,7 @@ describe("the shares this phone keeps until the cloud takes them", () => {
     assert.deepStrictEqual([...storage.held.keys()], []);
   });
 
-  it("lists a link the library refuses once however often it is shared, and a link shared with other words apart", async () => {
+  it("lists a link the workspace refuses once however often it is shared, and a link shared with other words apart", async () => {
     const cell = createFakeCell();
     const { shares } = phoneOver(cell.device("phone"));
     const link = { kind: "link", note: null, title: null, url: "ftp://files" } as const;

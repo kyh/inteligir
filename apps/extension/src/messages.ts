@@ -81,14 +81,14 @@ const outcomeSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("queued"), waitsFor: z.enum(WAITS) }),
   z.discriminatedUnion("reason", [
     z.object({ kind: z.literal("refused"), reason: z.enum(OUTCOME_REASONS) }),
-    z.object({ kind: z.literal("refused"), message: z.string(), reason: z.literal("library") }),
+    z.object({ kind: z.literal("refused"), message: z.string(), reason: z.literal("workspace") }),
   ]),
 ]);
 
 export type Outcome = z.infer<typeof outcomeSchema>;
 
 const statusSchema = z.object({
-  account: z.object({ email: z.string(), libraryUrl: z.string() }).nullable(),
+  account: z.object({ email: z.string(), workspaceUrl: z.string() }).nullable(),
   signInUrl: z.string(),
 });
 

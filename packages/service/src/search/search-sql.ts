@@ -1,7 +1,7 @@
-import { deriveItem } from "@repo/contract/library/derive-item";
-import type { LibraryItemFields } from "@repo/contract/library/library-item";
+import { deriveItem } from "@repo/contract/workspace/derive-item";
+import type { WorkspaceItemFields } from "@repo/contract/workspace/workspace-item";
 import type { DbExecutor } from "@repo/db/drizzle-client";
-import { item, itemBody, itemSearch } from "@repo/db/library-schema";
+import { item, itemBody, itemSearch } from "@repo/db/workspace-schema";
 import { findTextOffsets } from "@repo/editor/headless/knowledge/text-matches";
 import { and, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 
@@ -107,7 +107,7 @@ const literalMatches = async (
 
 interface ShownHit {
   readonly id: string;
-  readonly fields: LibraryItemFields;
+  readonly fields: WorkspaceItemFields;
 }
 
 export interface SearchHits {

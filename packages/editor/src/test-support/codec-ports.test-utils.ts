@@ -1,5 +1,5 @@
 import { fileKindOf } from "@repo/contract/items/item-kind";
-import type { LibraryBlock } from "@repo/contract/library/library-nodes";
+import type { WorkspaceBlock } from "@repo/contract/workspace/workspace-nodes";
 import type { WikiReach, WikiTarget } from "@repo/editor/headless/markdown/remark-wiki-import";
 
 import type { FoundFile, ImportPorts } from "../headless/codec/item-markdown.ts";
@@ -26,13 +26,13 @@ const fakeSha = (path: string) => {
   return hex.slice(0, 64);
 };
 
-interface PretendLibrary {
+interface PretendWorkspace {
   readonly importPorts: () => ImportPorts;
   readonly writePorts: () => WritePorts;
   readonly titles: ReadonlyMap<string, string>;
 }
 
-export const pretendLibrary = () => {
+export const pretendWorkspace = () => {
   const titles = new Map<string, string>();
   const paths = new Map<string, string>();
 
@@ -97,10 +97,10 @@ export const pretendLibrary = () => {
       };
     },
     titles,
-  } satisfies PretendLibrary;
+  } satisfies PretendWorkspace;
 };
 
-export const withoutId = (block: LibraryBlock) => {
+export const withoutId = (block: WorkspaceBlock) => {
   const { id: _id, ...content } = block;
 
   return content;

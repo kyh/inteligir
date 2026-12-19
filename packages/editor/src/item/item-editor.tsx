@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useLayoutEffect, useState, useSyncExternalSt
 import { Plate, useEditorRef, usePlateEditor } from "platejs/react";
 
 import { shownTitle } from "@repo/contract/items/item-name";
-import type { BodyBlock } from "@repo/contract/library/derive-item";
+import type { BodyBlock } from "@repo/contract/workspace/derive-item";
 import { NEEDS_CONNECTION } from "@repo/contract/needs-connection";
 
 import { Button } from "@repo/ui/components/button";
@@ -28,7 +28,7 @@ import { readCaret } from "./read-caret.ts";
 
 const CHUNK_BLOCKS = 100;
 
-const MISSING_ITEM = "This item isn't in your library. It may have been deleted for good.";
+const MISSING_ITEM = "This item isn't in your workspace. It may have been deleted for good.";
 
 const OFFLINE_KEEPS =
   "You're offline. What you type is kept on this device and saves once you're back.";
@@ -39,7 +39,7 @@ const NOTICES: Record<NoteNotice, string> = {
     "This note changed somewhere else while you were typing, and your last changes weren't saved.",
   deleted: "This item is in Deleted. Restore it to edit it.",
   "file-missing":
-    "A file in this note isn't in your library anymore, so what you type isn't saved. Remove it to save again.",
+    "A file in this note isn't in your workspace anymore, so what you type isn't saved. Remove it to save again.",
   full: "This note is longer than a note can be, so what you type isn't saved. Shorten it, or copy what you need into a new note.",
   offline: OFFLINE_KEEPS,
   "too-large":

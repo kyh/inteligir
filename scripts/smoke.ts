@@ -6,8 +6,8 @@ import { createORPCClient } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
 import { clientBuildHeaders } from "@repo/contract/client-build";
 import { CONNECTOR_CONSENT_PATH, CONNECTOR_PATH } from "@repo/contract/connector";
-import { V1_BLOBS_PATH } from "@repo/contract/library/library-blobs";
-import { LIBRARY_PAGE_PATH, SIGN_IN_PATH } from "@repo/contract/library-page";
+import { V1_BLOBS_PATH } from "@repo/contract/workspace/workspace-blobs";
+import { WORKSPACE_PAGE_PATH, SIGN_IN_PATH } from "@repo/contract/workspace-page";
 import { PHONE_ORIGIN } from "@repo/contract/origin";
 import { uploadBlob } from "@repo/contract/rpc/call-outcome";
 import type { V1Transport } from "@repo/contract/rpc/call-outcome";
@@ -240,7 +240,7 @@ const callsThroughDoors = async (extensionDoor: HeaderMap, phone: string) => {
   const asPhone = v1Client({ ...PHONE_DOOR, cookie: phone });
 
   for (const client of [asExtension, asPhone]) {
-    await client.library.items.list({ limit: 1 });
+    await client.workspace.items.list({ limit: 1 });
   }
 
   await fileRoundTrip(extensionDoor);
@@ -397,15 +397,15 @@ const LEGS: readonly Leg[] = [
     },
   },
   {
-    label: `${LIBRARY_PAGE_PATH} sends a signed-out visit to sign in and back`,
+    label: `${WORKSPACE_PAGE_PATH} sends a signed-out visit to sign in and back`,
     run: async () => {
-      const response = await request(LIBRARY_PAGE_PATH);
-      await expectStatus(response, 307, LIBRARY_PAGE_PATH);
+      const response = await request(WORKSPACE_PAGE_PATH);
+      await expectStatus(response, 307, WORKSPACE_PAGE_PATH);
       const location = new URL(response.headers.get("location") ?? "", BASE_URL);
-      const expected = `${SIGN_IN_PATH}?next=${encodeURIComponent(LIBRARY_PAGE_PATH)}`;
+      const expected = `${SIGN_IN_PATH}?next=${encodeURIComponent(WORKSPACE_PAGE_PATH)}`;
 
       if (`${location.pathname}${location.search}` !== expected) {
-        fail(`${LIBRARY_PAGE_PATH} went to ${location.href}, not ${expected}`);
+        fail(`${WORKSPACE_PAGE_PATH} went to ${location.href}, not ${expected}`);
       }
     },
   },

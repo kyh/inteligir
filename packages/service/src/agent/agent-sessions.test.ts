@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
 
 import { deferred } from "@repo/contract/deferred";
-import { agentEventSchema } from "@repo/contract/library/agent-events";
-import { paragraph } from "@repo/contract/test-support/library-items.test-utils";
+import { agentEventSchema } from "@repo/contract/workspace/agent-events";
+import { paragraph } from "@repo/contract/test-support/workspace-items.test-utils";
 import { agentThread, agentThreadEvent, agentTurn } from "@repo/db/agent-schema";
 import { db } from "@repo/db/drizzle-client";
-import { changeSet } from "@repo/db/library-schema";
+import { changeSet } from "@repo/db/workspace-schema";
 import { dbSuite } from "@repo/db/test-database";
 import { and, count, eq, inArray, sql } from "drizzle-orm";
 import assert from "node:assert/strict";
@@ -17,10 +17,10 @@ import {
   fakeAgentRuntime,
 } from "../test-support/fake-agent-platform.test-utils.ts";
 import type { FakeAgentPlatform } from "../test-support/fake-agent-platform.test-utils.ts";
-import { personalLibrary } from "../test-support/library.fixture.ts";
+import { personalWorkspace } from "../test-support/workspace.fixture.ts";
 import { caughtUp, readStream, rowsOf } from "../test-support/thread-reads.test-utils.ts";
 import { runAgentCron } from "../eve/agent-cron.ts";
-import { mintLibraryId } from "../library/library-ids.ts";
+import { mintWorkspaceId } from "../workspace/workspace-ids.ts";
 import {
   cancelAgentTurn,
   deleteAgentThread,
@@ -40,7 +40,7 @@ const deleting = (id: string) => `call delete_items {"ids":["${id}"]}`;
 const noteOf = (title: string) => ({
   blocks: [{ block: paragraph(randomUUID(), title), section: "note" as const }],
   parentId: null,
-  id: mintLibraryId(Date.now()),
+  id: mintWorkspaceId(Date.now()),
   savedAt: Date.now(),
   title,
 });
@@ -54,7 +54,7 @@ beforeEach(() => {
   ({ runtime, settled } = fakeAgentRuntime(platform));
 });
 
-type Library = Awaited<ReturnType<typeof personalLibrary>>["library"];
+type Workspace = Awaited<ReturnType<typeof personalWorkspace>>["workspace"];
 
 const waitingSchema = z.object({ n: z.coerce.number() });
 
@@ -66,8 +66,8 @@ const sendsWaiting = async () => {
   return waitingSchema.parse(waiting).n;
 };
 
-const keptOf = async (library: Library, threadId: string, lastEventId?: string) =>
-  rowsOf(await readStream(await library.agent.events({ threadId }, { lastEventId }), caughtUp));
+const keptOf = async (workspace: Workspace, threadId: string, lastEventId?: string) =>
+  rowsOf(await readStream(await workspace.agent.events({ threadId }, { lastEventId }), caughtUp));
 
 const rowCounts = async (threadId: string) => {
   const [events] = await db
@@ -90,7 +90,7 @@ const rowCounts = async (threadId: string) => {
 
 dbSuite("the built-in agent's conversations", () => {
   it("makes a note by a call directive as the turn, keeping the turn's events in order", async () => {
-    const { accountId, library } = await personalLibrary();
+    const { accountId, workspace } = await personalWorkspace();
 
     const { status, threadId } = await sendToAgent(runtime, accountId, {
       opId: randomUUID(),
@@ -100,7 +100,7 @@ dbSuite("the built-in agent's conversations", () => {
     assert.strictEqual(status, "running");
     await platform.turnsSettled();
 
-    const events = await keptOf(library, threadId);
+    const events = await keptOf(workspace, threadId);
     assert.deepStrictEqual(
       events.map(({ type }) => type),
       ["user.message", "agent.tool_use", "agent.tool_result", "agent.message", "turn.ended"],
@@ -117,17 +117,17 @@ dbSuite("the built-in agent's conversations", () => {
       ],
     );
 
-    const { items } = await library.items.list({});
+    const { items } = await workspace.items.list({});
     assert.strictEqual(items.length, 1);
     assert.partialDeepStrictEqual(items, [{ kind: "note", title: "Garden" }]);
     const [set] = await db.select().from(changeSet).where(eq(changeSet.threadId, threadId));
     assert.partialDeepStrictEqual(set, { accountId, turn: 1 });
     assert.notStrictEqual(set?.sealedAt, null);
 
-    const { threads } = await library.agent.list({});
+    const { threads } = await workspace.agent.list({});
     assert.strictEqual(threads.length, 1);
     assert.partialDeepStrictEqual(threads, [{ id: threadId, status: "idle", title: CREATE_NOTE }]);
-    const after = await keptOf(library, threadId, events[2]?.eventId);
+    const after = await keptOf(workspace, threadId, events[2]?.eventId);
     assert.deepStrictEqual(
       after.map(({ type }) => type),
       ["agent.message", "turn.ended"],
@@ -135,7 +135,7 @@ dbSuite("the built-in agent's conversations", () => {
   });
 
   it("keeps one row for a fact its hook was delivered twice", async () => {
-    const { accountId } = await personalLibrary();
+    const { accountId } = await personalWorkspace();
     const { threadId } = await sendToAgent(runtime, accountId, { text: CREATE_NOTE });
     await platform.turnsSettled();
     const before = await rowCounts(threadId);
@@ -148,7 +148,7 @@ dbSuite("the built-in agent's conversations", () => {
   });
 
   it("sends a later message to the thread's session, once under its op id, numbering its turns", async () => {
-    const { accountId, library } = await personalLibrary();
+    const { accountId, workspace } = await personalWorkspace();
     const { threadId } = await sendToAgent(runtime, accountId, { text: "Hello" });
     await platform.turnsSettled();
     const opId = randomUUID();
@@ -162,20 +162,20 @@ dbSuite("the built-in agent's conversations", () => {
       platform.session(sessionId).sent.map(({ text }) => text),
       ["Hello", "Again"],
     );
-    const events = await keptOf(library, threadId);
+    const events = await keptOf(workspace, threadId);
     const ended = events.flatMap(({ event, type }) => (type === "turn.ended" ? [event] : []));
     assert.strictEqual(ended.length, 2);
     assert.partialDeepStrictEqual(ended, [{ turn: 1 }, { turn: 2 }]);
   });
 
   it("opens one thread for a first message sent twice under its op id", async () => {
-    const { accountId, library } = await personalLibrary();
+    const { accountId, workspace } = await personalWorkspace();
     const opId = randomUUID();
     const first = await sendToAgent(runtime, accountId, { opId, text: "Hello" });
     const again = await sendToAgent(runtime, accountId, { opId, text: "Hello" });
     await platform.turnsSettled();
     assert.strictEqual(again.threadId, first.threadId);
-    const { threads } = await library.agent.list({});
+    const { threads } = await workspace.agent.list({});
     assert.strictEqual(threads.length, 1);
     assert.strictEqual(
       platform.session(platform.sessionFor(first.threadId, 1) ?? "").sent.length,
@@ -184,7 +184,7 @@ dbSuite("the built-in agent's conversations", () => {
   });
 
   it("makes one session for a thread's first message, its resend and another message sent while it is made", async () => {
-    const { accountId, library } = await personalLibrary();
+    const { accountId, workspace } = await personalWorkspace();
     const opId = randomUUID();
     const making = deferred();
     const made = deferred();
@@ -227,11 +227,11 @@ dbSuite("the built-in agent's conversations", () => {
       session.sent.map(({ text }) => text),
       ["long 300", "And this too"],
     );
-    assert.partialDeepStrictEqual(await library.agent.list({}), { threads: [{ id: opId }] });
+    assert.partialDeepStrictEqual(await workspace.agent.list({}), { threads: [{ id: opId }] });
   });
 
   it("lists no thread for a first message eve never took, takes its resend, and drops one never resent an hour on", async () => {
-    const { accountId, library } = await personalLibrary();
+    const { accountId, workspace } = await personalWorkspace();
     const opId = randomUUID();
     const logged = mock.method(console, "error");
 
@@ -255,14 +255,14 @@ dbSuite("the built-in agent's conversations", () => {
       data: { reason: "unreachable" },
     });
     logged.mock.restore();
-    assert.deepStrictEqual(await library.agent.list({}), { cursor: null, threads: [] });
+    assert.deepStrictEqual(await workspace.agent.list({}), { cursor: null, threads: [] });
 
     assert.deepStrictEqual(await sendToAgent(runtime, accountId, { opId, text: "Hello again" }), {
       status: "running",
       threadId: opId,
     });
     await platform.turnsSettled();
-    assert.partialDeepStrictEqual(await library.agent.list({}), { threads: [{ id: opId }] });
+    assert.partialDeepStrictEqual(await workspace.agent.list({}), { threads: [{ id: opId }] });
 
     const threadsOf = async () => {
       const rows = await db
@@ -280,13 +280,13 @@ dbSuite("the built-in agent's conversations", () => {
   });
 
   it("stops a running turn, which ends cancelled and leaves its thread idle", async () => {
-    const { accountId, library } = await personalLibrary();
+    const { accountId, workspace } = await personalWorkspace();
     const { threadId } = await sendToAgent(runtime, accountId, { text: "long 6000" });
     const stopped = await cancelAgentTurn(runtime, accountId, threadId);
     await platform.turnsSettled();
 
     assert.deepStrictEqual(stopped, { status: "idle", threadId });
-    const events = await keptOf(library, threadId);
+    const events = await keptOf(workspace, threadId);
     assert.deepStrictEqual(
       events.map(({ type }) => type),
       ["user.message", "turn.ended"],
@@ -297,7 +297,7 @@ dbSuite("the built-in agent's conversations", () => {
   });
 
   it("joins a message sent while a turn runs to that turn, which reads it before replying", async () => {
-    const { accountId, library } = await personalLibrary();
+    const { accountId, workspace } = await personalWorkspace();
     const { threadId } = await sendToAgent(runtime, accountId, { text: "long 300" });
     const joined = await sendToAgent(runtime, accountId, { text: "And this too", threadId });
     assert.deepStrictEqual(joined, { status: "running", threadId });
@@ -306,7 +306,7 @@ dbSuite("the built-in agent's conversations", () => {
     const turns = await db.select().from(agentTurn).where(eq(agentTurn.threadId, threadId));
     assert.strictEqual(turns.length, 1);
     assert.partialDeepStrictEqual(turns, [{ number: 1, outcome: "done" }]);
-    const events = await keptOf(library, threadId);
+    const events = await keptOf(workspace, threadId);
 
     const said = events
       .map(({ event }) => agentEventSchema.parse(event))
@@ -322,8 +322,8 @@ dbSuite("the built-in agent's conversations", () => {
   });
 
   it("hands the model the screen and time zone each message was sent from, for its own turn alone", async () => {
-    const { accountId, library } = await personalLibrary();
-    const screen = { itemId: mintLibraryId(Date.now()), surface: "item" as const };
+    const { accountId, workspace } = await personalWorkspace();
+    const screen = { itemId: mintWorkspaceId(Date.now()), surface: "item" as const };
 
     const sent = await sendToAgent(runtime, accountId, {
       text: "context",
@@ -335,7 +335,7 @@ dbSuite("the built-in agent's conversations", () => {
     await sendToAgent(runtime, accountId, { text: "context", threadId: sent.threadId });
     await platform.turnsSettled();
 
-    const events = await keptOf(library, sent.threadId);
+    const events = await keptOf(workspace, sent.threadId);
     const replies = events.flatMap(({ event, type }) => (type === "agent.message" ? [event] : []));
     assert.deepStrictEqual(replies, [
       {
@@ -347,33 +347,33 @@ dbSuite("the built-in agent's conversations", () => {
   });
 
   it("brings back by Undo this turn and Undo this conversation the items its turns deleted", async () => {
-    const { accountId, library } = await personalLibrary();
+    const { accountId, workspace } = await personalWorkspace();
     const first = noteOf("First");
     const second = noteOf("Second");
-    await library.items.create(first);
-    await library.items.create(second);
+    await workspace.items.create(first);
+    await workspace.items.create(second);
     const { threadId } = await sendToAgent(runtime, accountId, { text: deleting(first.id) });
     await platform.turnsSettled();
     await sendToAgent(runtime, accountId, { text: deleting(second.id), threadId });
     await platform.turnsSettled();
-    assert.partialDeepStrictEqual(await library.items.list({}), { items: [] });
-    assert.deepStrictEqual(await library.agent.undoable({ threadId }), { turns: [1, 2] });
+    assert.partialDeepStrictEqual(await workspace.items.list({}), { items: [] });
+    assert.deepStrictEqual(await workspace.agent.undoable({ threadId }), { turns: [1, 2] });
 
-    assert.partialDeepStrictEqual(await library.agent.undo({ threadId, turn: 2 }), {
+    assert.partialDeepStrictEqual(await workspace.agent.undo({ threadId, turn: 2 }), {
       reverted: [second.id],
     });
-    assert.deepStrictEqual(await library.agent.undoable({ threadId }), { turns: [1] });
-    assert.partialDeepStrictEqual(await library.agent.undo({ threadId }), {
+    assert.deepStrictEqual(await workspace.agent.undoable({ threadId }), { turns: [1] });
+    assert.partialDeepStrictEqual(await workspace.agent.undo({ threadId }), {
       next: null,
       reverted: [first.id],
     });
-    const { items } = await library.items.list({});
+    const { items } = await workspace.items.list({});
     assert.deepStrictEqual(items.map(({ id }) => id).toSorted(), [first.id, second.id].toSorted());
-    assert.deepStrictEqual(await library.agent.undoable({ threadId }), { turns: [] });
+    assert.deepStrictEqual(await workspace.agent.undoable({ threadId }), { turns: [] });
   });
 
   it("starts the thread's next eve session once its session ended, numbering on", async () => {
-    const { accountId, library } = await personalLibrary();
+    const { accountId, workspace } = await personalWorkspace();
     const { threadId } = await sendToAgent(runtime, accountId, { text: "Hello" });
     await platform.turnsSettled();
     await platform.expire(platform.sessionFor(threadId, 1) ?? "");
@@ -386,7 +386,7 @@ dbSuite("the built-in agent's conversations", () => {
       platform.session(next ?? "").sent.map(({ text }) => text),
       ["Still there?"],
     );
-    const events = await keptOf(library, threadId);
+    const events = await keptOf(workspace, threadId);
     assert.deepStrictEqual(
       events.map(({ eventId }) => eventId.split(":")[0]),
       ["1", "1", "1", "2", "2", "2"],
@@ -395,7 +395,7 @@ dbSuite("the built-in agent's conversations", () => {
   });
 
   it("starts the thread's next eve session once its session is a week old, ending the old one", async () => {
-    const { accountId, library } = await personalLibrary();
+    const { accountId, workspace } = await personalWorkspace();
     const { threadId } = await sendToAgent(runtime, accountId, { text: "Hello" });
     await platform.turnsSettled();
     await db
@@ -412,19 +412,19 @@ dbSuite("the built-in agent's conversations", () => {
       platform.session(next).sent.map(({ text }) => text),
       ["A week on"],
     );
-    const events = await keptOf(library, threadId);
+    const events = await keptOf(workspace, threadId);
     assert.partialDeepStrictEqual(events.at(-1)?.event, { reason: "done", turn: 2 });
   });
 
   it("reaches no other account's thread", async () => {
-    const owner = await personalLibrary();
-    const other = await personalLibrary();
+    const owner = await personalWorkspace();
+    const other = await personalWorkspace();
     const { threadId } = await sendToAgent(runtime, owner.accountId, { text: "Mine" });
     await platform.turnsSettled();
     await assert.rejects(sendToAgent(runtime, other.accountId, { text: "Theirs", threadId }), {
       code: "NOT_FOUND",
     });
-    await assert.rejects(other.library.agent.events({ threadId }), {
+    await assert.rejects(other.workspace.agent.events({ threadId }), {
       code: "NOT_FOUND",
     });
     await assert.rejects(cancelAgentTurn(runtime, other.accountId, threadId), {
@@ -436,14 +436,14 @@ dbSuite("the built-in agent's conversations", () => {
   });
 
   it("deletes a thread out of reach at once with what it said, ends its eve session, and keeps its id a week for the devices yet to ask", async () => {
-    const { accountId, library } = await personalLibrary();
+    const { accountId, workspace } = await personalWorkspace();
     const { threadId } = await sendToAgent(runtime, accountId, { text: CREATE_NOTE });
     await platform.turnsSettled();
     assert.deepStrictEqual(await deleteAgentThread(runtime, accountId, threadId), {
       deleted: true,
     });
-    assert.partialDeepStrictEqual(await library.agent.list({}), { threads: [] });
-    await assert.rejects(library.agent.events({ threadId }), { code: "NOT_FOUND" });
+    assert.partialDeepStrictEqual(await workspace.agent.list({}), { threads: [] });
+    await assert.rejects(workspace.agent.events({ threadId }), { code: "NOT_FOUND" });
     await assert.rejects(sendToAgent(runtime, accountId, { text: "Hi", threadId }), {
       code: "NOT_FOUND",
     });
@@ -462,7 +462,7 @@ dbSuite("the built-in agent's conversations", () => {
   });
 
   it("answers a delete sent again as the first while its tombstone stands, and an id it never held as not found", async () => {
-    const { accountId } = await personalLibrary();
+    const { accountId } = await personalWorkspace();
     const { threadId } = await sendToAgent(runtime, accountId, { text: "Hello" });
     await platform.turnsSettled();
     assert.deepStrictEqual(await deleteAgentThread(runtime, accountId, threadId), {
@@ -478,7 +478,7 @@ dbSuite("the built-in agent's conversations", () => {
   });
 
   it("ends by the agent's cron a deleted thread's session that couldn't be ended then", async () => {
-    const { accountId } = await personalLibrary();
+    const { accountId } = await personalWorkspace();
     const { threadId } = await sendToAgent(runtime, accountId, { text: "Hello" });
     await platform.turnsSettled();
     await deleteAgentThread(null, accountId, threadId);
@@ -493,7 +493,7 @@ dbSuite("the built-in agent's conversations", () => {
   });
 
   it("settles by the agent's cron a turn stranded open, idling its thread, sealing its set and keeping its end once", async () => {
-    const { accountId, library } = await personalLibrary();
+    const { accountId, workspace } = await personalWorkspace();
     const { threadId } = await sendToAgent(runtime, accountId, { text: CREATE_NOTE });
     await platform.turnsSettled();
     const strandedAt = Date.now() - 2 * 60 * 60 * 1000;
@@ -507,27 +507,27 @@ dbSuite("the built-in agent's conversations", () => {
     await db
       .delete(agentThreadEvent)
       .where(and(eq(agentThreadEvent.threadId, threadId), eq(agentThreadEvent.type, "turn.ended")));
-    assert.deepStrictEqual(await library.agent.undoable({ threadId }), { turns: [] });
-    const { head } = await library.changes({});
+    assert.deepStrictEqual(await workspace.agent.undoable({ threadId }), { turns: [] });
+    const { head } = await workspace.changes({});
 
     const { turns } = await runAgentCron(runtime);
     assert.ok(turns.settled >= 1);
     assert.ok(turns.sealed >= 1);
     const [failed] = await db.select().from(agentTurn).where(turn);
     assert.partialDeepStrictEqual(failed, { outcome: "failed" });
-    const { threads } = await library.agent.list({});
+    const { threads } = await workspace.agent.list({});
     assert.strictEqual(threads.length, 1);
     assert.partialDeepStrictEqual(threads, [{ id: threadId, status: "idle" }]);
-    assert.deepStrictEqual(await library.agent.undoable({ threadId }), { turns: [1] });
-    assert.partialDeepStrictEqual(await library.changes({ after: head }), {
+    assert.deepStrictEqual(await workspace.agent.undoable({ threadId }), { turns: [1] });
+    assert.partialDeepStrictEqual(await workspace.changes({ after: head }), {
       moved: { threads: [threadId] },
     });
     const ended = { reason: "failed", turn: 1, type: "turn.ended" };
-    const kept = await keptOf(library, threadId);
+    const kept = await keptOf(workspace, threadId);
     assert.deepStrictEqual(kept.at(-1)?.event, ended);
 
     await platform.replayHooks(platform.sessionFor(threadId, 1) ?? "");
-    const again = await keptOf(library, threadId);
+    const again = await keptOf(workspace, threadId);
     assert.strictEqual(again.filter(({ type }) => type === "turn.ended").length, 1);
     assert.partialDeepStrictEqual(
       again.filter(({ type }) => type === "turn.ended"),
@@ -536,7 +536,7 @@ dbSuite("the built-in agent's conversations", () => {
   });
 
   it("shows a thread running while a later turn runs, though the agent's cron settles an earlier one stranded open", async () => {
-    const { accountId, library } = await personalLibrary();
+    const { accountId, workspace } = await personalWorkspace();
     const { threadId } = await sendToAgent(runtime, accountId, { text: "Hello" });
     await platform.turnsSettled();
     await db
@@ -547,20 +547,20 @@ dbSuite("the built-in agent's conversations", () => {
 
     const { turns } = await runAgentCron(runtime);
     assert.ok(turns.settled >= 1);
-    assert.partialDeepStrictEqual(await library.agent.list({}), {
+    assert.partialDeepStrictEqual(await workspace.agent.list({}), {
       threads: [{ id: threadId, status: "running" }],
     });
 
     await cancelAgentTurn(runtime, accountId, threadId);
     await platform.turnsSettled();
-    assert.partialDeepStrictEqual(await library.agent.list({}), {
+    assert.partialDeepStrictEqual(await workspace.agent.list({}), {
       threads: [{ id: threadId, status: "idle" }],
     });
   });
 
   it("tries a deleted thread whose session can't be ended after those not tried since, so it never starves them", async () => {
     const retiredThread = async (text: string) => {
-      const { accountId } = await personalLibrary();
+      const { accountId } = await personalWorkspace();
       const { threadId } = await sendToAgent(runtime, accountId, { text });
       await platform.turnsSettled();
       await deleteAgentThread(null, accountId, threadId);
@@ -619,7 +619,7 @@ dbSuite("the built-in agent's conversations", () => {
   });
 
   it("answers that the agent can't be reached while the deployment reaches no model", async () => {
-    const { accountId } = await personalLibrary();
+    const { accountId } = await personalWorkspace();
     await assert.rejects(sendToAgent(null, accountId, { text: "Hello" }), {
       code: "SERVICE_UNAVAILABLE",
       data: { reason: "unreachable" },

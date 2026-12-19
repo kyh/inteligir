@@ -1,5 +1,5 @@
-import { sameJson } from "@repo/contract/library/canonical-json";
-import type { BodyBlock } from "@repo/contract/library/derive-item";
+import { sameJson } from "@repo/contract/workspace/canonical-json";
+import type { BodyBlock } from "@repo/contract/workspace/derive-item";
 
 type BlockMerge =
   | { readonly kind: "merged"; readonly blocks: BodyBlock[] }

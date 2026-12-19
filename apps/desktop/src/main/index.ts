@@ -14,8 +14,8 @@ const development = !app.isPackaged;
 const APP_NAME = development ? "Inteligir (Dev)" : "Inteligir";
 
 const SITE_URL = development
-  ? "http://localhost:5174/library"
-  : "https://www.inteligir.com/library";
+  ? "http://localhost:5174/workspace"
+  : "https://www.inteligir.com/workspace";
 
 const siteOrigin = new URL(SITE_URL).origin;
 

@@ -1,23 +1,23 @@
 import { createHash, randomUUID } from "node:crypto";
 
-import { BLOB_MAX_BYTES } from "@repo/contract/library/library-blobs";
+import { BLOB_MAX_BYTES } from "@repo/contract/workspace/workspace-blobs";
 import { db } from "@repo/db/drizzle-client";
 
-import type { LibraryResult } from "../library/library-refusal.ts";
-import type { LibraryWriter } from "../library/library-store.ts";
+import type { WorkspaceResult } from "../workspace/workspace-refusal.ts";
+import type { WorkspaceWriter } from "../workspace/workspace-store.ts";
 import { accountFilesPrefix, landKeptFile, mediaTypeOf } from "./file-landing.ts";
-import { touchFile } from "../library/file-names.ts";
+import { touchFile } from "../workspace/file-names.ts";
 import { FILE_STORE } from "./file-store-of.ts";
 
-export const keepFile = async (writer: LibraryWriter, bytes: Uint8Array, mime: string) => {
+export const keepFile = async (writer: WorkspaceWriter, bytes: Uint8Array, mime: string) => {
   if (bytes.byteLength > BLOB_MAX_BYTES) {
-    return { ok: false, refusal: { kind: "blob-too-large" } } satisfies LibraryResult<string>;
+    return { ok: false, refusal: { kind: "blob-too-large" } } satisfies WorkspaceResult<string>;
   }
 
   const sha = createHash("sha256").update(bytes).digest("hex");
 
   if ((await touchFile(db, writer.accountId, sha, Date.now())) !== null) {
-    return { ok: true, value: sha } satisfies LibraryResult<string>;
+    return { ok: true, value: sha } satisfies WorkspaceResult<string>;
   }
 
   const pathname = `${accountFilesPrefix(writer.accountId)}${sha}/${randomUUID()}`;
@@ -31,5 +31,5 @@ export const keepFile = async (writer: LibraryWriter, bytes: Uint8Array, mime: s
     sha,
   });
 
-  return (landed.ok ? { ok: true, value: sha } : landed) satisfies LibraryResult<string>;
+  return (landed.ok ? { ok: true, value: sha } : landed) satisfies WorkspaceResult<string>;
 };

@@ -1,17 +1,17 @@
-import type { JsonValue } from "@repo/contract/library/canonical-json";
-import { ROUTINES_MAX, routineWhenSchema } from "@repo/contract/library/routines";
-import type { RoutineInput, RoutineRow, RoutineRun } from "@repo/contract/library/routines";
+import type { JsonValue } from "@repo/contract/workspace/canonical-json";
+import { ROUTINES_MAX, routineWhenSchema } from "@repo/contract/workspace/routines";
+import type { RoutineInput, RoutineRow, RoutineRun } from "@repo/contract/workspace/routines";
 import { agentRoutine, agentRoutineRun, agentThread } from "@repo/db/agent-schema";
 import { db } from "@repo/db/drizzle-client";
 import type { DbExecutor } from "@repo/db/drizzle-client";
 import { and, asc, count, desc, eq, getColumns, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 
-import { recordState } from "../library/change-set-state.ts";
-import type { SetState } from "../library/change-set-state.ts";
-import { mintLibraryId } from "../library/library-ids.ts";
-import { refuse } from "../library/library-refusal.ts";
-import type { WriteScope } from "../library/library-store.ts";
+import { recordState } from "../workspace/change-set-state.ts";
+import type { SetState } from "../workspace/change-set-state.ts";
+import { mintWorkspaceId } from "../workspace/workspace-ids.ts";
+import { refuse } from "../workspace/workspace-refusal.ts";
+import type { WriteScope } from "../workspace/workspace-store.ts";
 import { nextRunAfter } from "./routine-schedule.ts";
 
 export type RoutineRecord = typeof agentRoutine.$inferSelect;
@@ -198,7 +198,7 @@ export const routineState = {
 
 export const saveRoutine = async (scope: WriteScope, input: RoutineInput) => {
   const { accountId, now, tx } = scope;
-  const id = input.id ?? mintLibraryId(now);
+  const id = input.id ?? mintWorkspaceId(now);
   const held = await routineOf(accountId, id, tx);
 
   if (held === null) {

@@ -1,5 +1,5 @@
-import { libraryContract } from "@repo/contract/rpc/library-contract";
-import { TAGGED_ROWS } from "@repo/service/library/library-tools";
+import { workspaceContract } from "@repo/contract/rpc/workspace-contract";
+import { TAGGED_ROWS } from "@repo/service/workspace/workspace-tools";
 import { getProcedureContractOrThrow } from "@orpc/contract";
 import { z } from "zod";
 
@@ -33,7 +33,7 @@ export type InputProperty = z.infer<typeof propertySchema>;
 
 const inputOf = (path: readonly string[]) => {
   const [schema = z.strictObject({})] =
-    getProcedureContractOrThrow(libraryContract, path)["~orpc"].inputSchemas ?? [];
+    getProcedureContractOrThrow(workspaceContract, path)["~orpc"].inputSchemas ?? [];
 
   return schema instanceof z.ZodObject ? schema : null;
 };
@@ -57,7 +57,7 @@ const toolOf = (path: readonly string[], name: string, title: string, descriptio
       description,
       input,
       name,
-      path: ["library", ...path],
+      path: ["workspace", ...path],
       properties,
       required: (json.required ?? []).filter((key) => key !== OP_ID),
       title,

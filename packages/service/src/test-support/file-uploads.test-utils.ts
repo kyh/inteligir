@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-import { V1_BLOBS_PATH } from "@repo/contract/library/library-blobs";
+import { V1_BLOBS_PATH } from "@repo/contract/workspace/workspace-blobs";
 import { uploadBlob } from "@repo/contract/rpc/call-outcome";
 import type { V1Transport } from "@repo/contract/rpc/call-outcome";
 

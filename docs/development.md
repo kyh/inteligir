@@ -16,7 +16,7 @@ its own map, and `docs/releasing.md` every step that is the owner's.
 ## Commands
 
 ```bash
-pnpm dev                # The Mac app's window on pnpm dev:web's /library
+pnpm dev                # The Mac app's window on pnpm dev:web's /workspace
 pnpm dev:mobile         # apps/mobile: expo start, in a terminal (turbo refuses it piped or under CI;
                         #   pnpm --filter @repo/mobile dev runs it without one); a physical phone
                         #   needs `expo start --tunnel`, since the note editor needs a secure
@@ -78,13 +78,13 @@ one, as an `.env` copied from another checkout does not. Run again, it changes n
 the steps and does none of them.
 
 `pnpm dev:web` is `next dev` on 5174 over that database: the site, the account
-pages, the library tab, `/api/auth/*`, `/api/sign-up`, `/v1/rpc`, the connector
+pages, the workspace tab, `/api/auth/*`, `/api/sign-up`, `/v1/rpc`, the connector
 at `/mcp`, `/api/health`, and the built-in agent under `/eve/v1`, for
 which `next dev` starts eve's own server. `pnpm build` then
 `pnpm --filter @repo/web start` serves the production build on the same port.
 
 `pnpm smoke` (`scripts/smoke.ts`) checks a running app as a deployment must
-pass: `/api/health`, the home page's static policy, `/privacy`, `/library`'s
+pass: `/api/health`, the home page's static policy, `/privacy`, `/workspace`'s
 307 to sign in, the agent's health, every cron route's 401 without
 `CRON_SECRET`, a 426 below the build floor, a signed-in call through the
 extension's door and the phone's, and a file of its own each run sent by
@@ -99,7 +99,7 @@ legs, `VERCEL_AUTOMATION_BYPASS_SECRET` carrying it past the deployment's
 protection. On CI a leg that cannot run fails rather than skips.
 
 `pnpm dev` runs `electron-vite dev --watch`: the Electron shell built and
-launched on `http://localhost:5174/library`, as an app of its own ("Inteligir
+launched on `http://localhost:5174/workspace`, as an app of its own ("Inteligir
 (Dev)", with its own user data). Electron downloads its binary on first use,
 from GitHub's releases. Its first run is the site's sign-in with an account of
 that database (`AGENTS.md` § Quickstart). An edit to main or the preload
@@ -127,7 +127,7 @@ curl -s -b jar -X POST localhost:5174/v1/rpc/account/devices/list \
 ## Browser extension
 
 `apps/extension` is the browser's Save: a Chromium extension that reads the
-page you're on and saves it to your library over `/v1`, under the browser's
+page you're on and saves it to your workspace over `/v1`, under the browser's
 own sign-in to the site (`apps/extension/README.md`). `pnpm dev:extension` runs
 WXT's dev loop (`wxt`), which builds the extension into
 `apps/extension/.output/chrome-mv3-dev`, rebuilds it on every change and
@@ -152,19 +152,19 @@ their storage holds.
 
 ## Where state lives
 
-| What                                                                       | Where                                                                                                                                                                                   |
-| -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The app (`pnpm dev:web`, `pnpm --filter @repo/web start`)                  | 5174 (pinned in `apps/web`'s scripts)                                                                                                                                                   |
-| Extension dev server (`pnpm dev:extension`)                                | 3000, or the first free port to 3010 (WXT's own probe)                                                                                                                                  |
-| The Mac app's WebKit store (the site's cookie, the tab's prefs)            | `~/Library/WebKit/com.inteligir.desktop/` and `~/Library/HTTPStorages/com.inteligir.desktop/`; a debug shell's under `com.inteligir.desktop.dev`                                        |
-| The extension's account (email, its cookie's SHA-256), waiting saves       | the browser's extension storage (`storage.local`), kept from the pages it scripts; the session is the site's cookie in the browser's own jar                                            |
-| The iPhone's kept reads, the shares it waits on, its files                 | expo-sqlite's key-value store, out of the iCloud backup; files in the purgeable `Paths.cache`; Better Auth's session cookie in the Keychain, this device only (`apps/mobile/AGENTS.md`) |
-| Local Postgres (`pnpm db:start`)                                           | 54622, its transaction pooler 54629; its files in the Supabase CLI's own store, `~/.supabase/stacks`                                                                                    |
-| Accounts, sessions (every device's sign-in), invites                       | Local Postgres's `postgres` database; the suites' throwaway databases beside it (`suites__…`)                                                                                           |
-| Every account's library: items, bodies, search, folders, jobs, change sets | Local Postgres's `postgres` database (`packages/db/src/library-schema.ts`)                                                                                                              |
-| The built-in agent's threads, turns, events and spend                      | the same database (`packages/db/src/agent-schema.ts`); eve's own sessions, its build beside them, in `apps/web/.eve`                                                                    |
-| Connected assistants' clients, consents and tokens                         | the same database, Better Auth's OAuth provider's tables (`packages/db/src/auth-schema.ts`)                                                                                             |
-| The library's files                                                        | the folder `FILE_STORE_DIR` names, `.data/files` from the server's working folder (`apps/web/.data/files` under `pnpm dev:web`); Vercel Blob once `BLOB_READ_WRITE_TOKEN` is set        |
+| What                                                                         | Where                                                                                                                                                                                   |
+| ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The app (`pnpm dev:web`, `pnpm --filter @repo/web start`)                    | 5174 (pinned in `apps/web`'s scripts)                                                                                                                                                   |
+| Extension dev server (`pnpm dev:extension`)                                  | 3000, or the first free port to 3010 (WXT's own probe)                                                                                                                                  |
+| The Mac app's WebKit store (the site's cookie, the tab's prefs)              | `~/Workspace/WebKit/com.inteligir.desktop/` and `~/Workspace/HTTPStorages/com.inteligir.desktop/`; a debug shell's under `com.inteligir.desktop.dev`                                    |
+| The extension's account (email, its cookie's SHA-256), waiting saves         | the browser's extension storage (`storage.local`), kept from the pages it scripts; the session is the site's cookie in the browser's own jar                                            |
+| The iPhone's kept reads, the shares it waits on, its files                   | expo-sqlite's key-value store, out of the iCloud backup; files in the purgeable `Paths.cache`; Better Auth's session cookie in the Keychain, this device only (`apps/mobile/AGENTS.md`) |
+| Local Postgres (`pnpm db:start`)                                             | 54622, its transaction pooler 54629; its files in the Supabase CLI's own store, `~/.supabase/stacks`                                                                                    |
+| Accounts, sessions (every device's sign-in), invites                         | Local Postgres's `postgres` database; the suites' throwaway databases beside it (`suites__…`)                                                                                           |
+| Every account's workspace: items, bodies, search, folders, jobs, change sets | Local Postgres's `postgres` database (`packages/db/src/workspace-schema.ts`)                                                                                                            |
+| The built-in agent's threads, turns, events and spend                        | the same database (`packages/db/src/agent-schema.ts`); eve's own sessions, its build beside them, in `apps/web/.eve`                                                                    |
+| Connected assistants' clients, consents and tokens                           | the same database, Better Auth's OAuth provider's tables (`packages/db/src/auth-schema.ts`)                                                                                             |
+| The workspace's files                                                        | the folder `FILE_STORE_DIR` names, `.data/files` from the server's working folder (`apps/web/.data/files` under `pnpm dev:web`); Vercel Blob once `BLOB_READ_WRITE_TOKEN` is set        |
 
 ## Quality gates
 
@@ -216,6 +216,6 @@ header says what it pins, and `tools/repo-guards` holds the one rule that
 spans workspaces and no tool checks: product words. The cloud's suites are
 `@repo/service`'s, under node, a database suite on its own clone of a pushed
 template on the server `TEST_POSTGRES_URL` names, which `pnpm db:start` writes
-(`packages/service/README.md` § Testing); `@repo/web`'s cover the site's and the library tab's logic. No suite renders a
+(`packages/service/README.md` § Testing); `@repo/web`'s cover the site's and the workspace tab's logic. No suite renders a
 component: tests are node suites over substantial logic. A suite that reads generated types (the extension's) needs its
 workspace's `generate` first, which `turbo run` does.

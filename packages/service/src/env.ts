@@ -77,7 +77,7 @@ const envSchema = z
 
     FILE_STORE_DIR: optionalText.transform((dir) => dir ?? ".data/files"),
 
-    LIBRARY_STORAGE_CAP_BYTES: byteCount(GIB),
+    WORKSPACE_STORAGE_CAP_BYTES: byteCount(GIB),
 
     MIN_CLIENT_BUILD: buildFloor("0.8.0"),
 

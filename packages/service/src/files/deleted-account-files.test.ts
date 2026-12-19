@@ -7,7 +7,7 @@ import { eq } from "drizzle-orm";
 import assert from "node:assert/strict";
 import { it } from "node:test";
 
-import { makeAccount } from "../test-support/library.fixture.ts";
+import { makeAccount } from "../test-support/workspace.fixture.ts";
 import { emptyDeletedAccounts } from "./deleted-account-files.ts";
 import { accountFilesPrefix } from "./file-landing.ts";
 import { FILE_STORE } from "./file-store-of.ts";

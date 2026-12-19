@@ -3,7 +3,7 @@ import { AUTO_FILE_RUN } from "../filing/auto-file-run.ts";
 import { FILE_TEXT_RUN } from "../files/file-text-run.ts";
 import { FILL_RUN } from "../fill/fill-run.ts";
 import { MEANING_RUN } from "../meaning/meaning-run.ts";
-import type { JobKind, JobOutcome, JobRun, Lease } from "../library/job-queue.ts";
+import type { JobKind, JobOutcome, JobRun, Lease } from "../workspace/job-queue.ts";
 
 type LeasedRun = (lease: Lease) => Promise<JobOutcome | "unreadable">;
 

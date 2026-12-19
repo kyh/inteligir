@@ -19,7 +19,7 @@ import {
   statusWords,
 } from "@repo/client/thread-entries";
 import type { ThreadBlock } from "@repo/client/thread-entries";
-import { useLibrary, useThreadEvents, useThreads } from "#/runtime/library-hooks.ts";
+import { useWorkspace, useThreadEvents, useThreads } from "#/runtime/workspace-hooks.ts";
 import { firstParam, NEW_THREAD } from "#/lib/routes.ts";
 import { screenStyle, SPACE, useTheme } from "#/lib/theme.ts";
 import { useFollowEnd } from "#/ui/follow-end.ts";
@@ -108,11 +108,11 @@ const Block = ({ block, live }: { block: ThreadBlock; live: boolean }) => {
 };
 
 const Conversation = ({ threadId }: { threadId: string }) => {
-  const { queries } = useLibrary();
+  const { queries } = useWorkspace();
   const followed = useThreadEvents(threadId);
   const { blocks, status } = conversationOf(followed?.rows ?? [], followed?.draft ?? "");
   const underWay = status === "running";
-  const cancel = useMutation(queries.library.agent.cancel.mutationOptions());
+  const cancel = useMutation(queries.workspace.agent.cancel.mutationOptions());
   const state = statusWords(status);
   const failure = cancel.error;
 
@@ -151,11 +151,11 @@ const Composer = ({
   onSent: (threadId: string) => void;
   threadId: string | null;
 }) => {
-  const { queries } = useLibrary();
+  const { queries } = useWorkspace();
   const [text, setText] = useState("");
 
   const send = useMutation(
-    queries.library.agent.send.mutationOptions({
+    queries.workspace.agent.send.mutationOptions({
       onSuccess: (answer) => {
         setText("");
         onSent(answer.threadId);

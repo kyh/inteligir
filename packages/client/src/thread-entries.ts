@@ -1,12 +1,15 @@
-import { agentEventSchema } from "@repo/contract/library/agent-events";
-import type { AgentEvent, TurnEndReason } from "@repo/contract/library/agent-events";
+import { agentEventSchema } from "@repo/contract/workspace/agent-events";
+import type { AgentEvent, TurnEndReason } from "@repo/contract/workspace/agent-events";
 import {
-  isLibraryToolName,
+  isWorkspaceToolName,
   isWebToolName,
-  LIBRARY_TOOLS,
-} from "@repo/contract/library/agent-tools";
-import type { LibraryToolName, WebToolName } from "@repo/contract/library/agent-tools";
-import type { THREAD_STATUSES, threadEventRowSchema } from "@repo/contract/library/library-wire";
+  WORKSPACE_TOOLS,
+} from "@repo/contract/workspace/agent-tools";
+import type { WorkspaceToolName, WebToolName } from "@repo/contract/workspace/agent-tools";
+import type {
+  THREAD_STATUSES,
+  threadEventRowSchema,
+} from "@repo/contract/workspace/workspace-wire";
 import { refusalText } from "@repo/contract/rpc/refusal-text";
 import { z } from "zod";
 import {
@@ -49,7 +52,7 @@ const TOOL_WORDS = {
   delete_view: "Deleted a saved view",
   edit_item: "Edited an item",
   find_related: "Looked for related items",
-  list_items: "Looked through the library",
+  list_items: "Looked through the workspace",
   list_routines: "Read the routines",
   list_folders: "Read the folders",
   organize_items: "Filed items",
@@ -64,16 +67,16 @@ const TOOL_WORDS = {
   save_link: "Saved a link",
   save_links: "Saved links",
   save_routine: "Saved a routine",
-  search_library: "Searched the library",
+  search_workspace: "Searched the workspace",
   web_fetch: "Read a page",
   web_search: "Searched the web",
-} satisfies Record<LibraryToolName | WebToolName, string>;
+} satisfies Record<WorkspaceToolName | WebToolName, string>;
 
 const toolWords = (name: string) =>
-  isLibraryToolName(name) || isWebToolName(name) ? TOOL_WORDS[name] : "Used the library";
+  isWorkspaceToolName(name) || isWebToolName(name) ? TOOL_WORDS[name] : "Used the workspace";
 
 const readsOnly = (name: string) =>
-  isWebToolName(name) || (isLibraryToolName(name) && LIBRARY_TOOLS[name] === "read");
+  isWebToolName(name) || (isWorkspaceToolName(name) && WORKSPACE_TOOLS[name] === "read");
 
 const ENDINGS = {
   allowance: "The agent has used today’s allowance.",

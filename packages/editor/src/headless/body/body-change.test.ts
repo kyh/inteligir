@@ -3,9 +3,9 @@ import { describe, it } from "node:test";
 import { createSlateEditor } from "platejs";
 import type { TElement } from "platejs";
 
-import type { BodyBlock } from "@repo/contract/library/derive-item";
-import { storableBlockSchema } from "@repo/contract/library/library-nodes";
-import type { LibraryBlock } from "@repo/contract/library/library-nodes";
+import type { BodyBlock } from "@repo/contract/workspace/derive-item";
+import { storableBlockSchema } from "@repo/contract/workspace/workspace-nodes";
+import type { WorkspaceBlock } from "@repo/contract/workspace/workspace-nodes";
 
 import { applyBodyChanges } from "@repo/editor/headless/body/body-change";
 import type { BodyChange } from "@repo/editor/headless/body/body-change";
@@ -38,7 +38,7 @@ const table = (id: string, ...texts: readonly string[]) =>
 const editorOver = (value: TElement[]) =>
   createSlateEditor({ nodeId: true, plugins: BASE_KIT, value });
 
-const note = (blocks: readonly LibraryBlock[]) => {
+const note = (blocks: readonly WorkspaceBlock[]) => {
   const editor = editorOver(editorValueOf(blocks.map((block) => ({ block, section: "note" }))));
   const read = () => bodyOfValue(editor.children).blocks;
 

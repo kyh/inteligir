@@ -59,9 +59,11 @@ const appConfig = ({ config }) => ({
     [
       "expo-image-picker",
       {
-        cameraPermission: "Inteligir uses the camera when you take a photo to add to your library.",
+        cameraPermission:
+          "Inteligir uses the camera when you take a photo to add to your workspace.",
         microphonePermission: false,
-        photosPermission: "Inteligir opens your photos when you choose one to add to your library.",
+        photosPermission:
+          "Inteligir opens your photos when you choose one to add to your workspace.",
       },
     ],
     ["expo-secure-store", { faceIDPermission: false }],

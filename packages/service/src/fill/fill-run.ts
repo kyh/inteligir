@@ -1,8 +1,8 @@
 import { keepFile } from "../files/keep-file.ts";
-import type { JobRun } from "../library/job-queue.ts";
-import type { LibraryWriter } from "../library/library-store.ts";
-import { fillJobSchema } from "../library/fill-job.ts";
-import type { FillJob } from "../library/fill-job.ts";
+import type { JobRun } from "../workspace/job-queue.ts";
+import type { WorkspaceWriter } from "../workspace/workspace-store.ts";
+import { fillJobSchema } from "../workspace/fill-job.ts";
+import type { FillJob } from "../workspace/fill-job.ts";
 import { fillWaits, landFill } from "./fill-landing.ts";
 import { PAGE_UNREACHED } from "./fill-sentences.ts";
 import { fetchPage } from "./page-fetch.ts";
@@ -13,9 +13,9 @@ import type { ReadPorts } from "./read-page.ts";
 const FILL_TRIES = 4;
 
 const fillWriter = (accountId: string) =>
-  ({ accountId, actor: { kind: "fill" } }) satisfies LibraryWriter;
+  ({ accountId, actor: { kind: "fill" } }) satisfies WorkspaceWriter;
 
-const keptSha = async (writer: LibraryWriter, file: Parameters<ReadPorts["keep"]>[0]) => {
+const keptSha = async (writer: WorkspaceWriter, file: Parameters<ReadPorts["keep"]>[0]) => {
   const kept = await keepFile(writer, file.bytes, file.mime);
 
   if (!kept.ok) {

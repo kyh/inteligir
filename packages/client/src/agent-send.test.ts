@@ -1,5 +1,5 @@
-import { agentViewContextSchema } from "@repo/contract/library/library-wire";
-import { LIBRARY_SELECTION_MAX } from "@repo/contract/library-scope";
+import { agentViewContextSchema } from "@repo/contract/workspace/workspace-wire";
+import { WORKSPACE_SELECTION_MAX } from "@repo/contract/workspace-scope";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
@@ -15,7 +15,7 @@ const ids = (count: number) =>
   );
 
 describe("the screen a message leaves from", () => {
-  it("is the open item whatever the library shows", () => {
+  it("is the open item whatever the workspace shows", () => {
     assert.deepStrictEqual(
       viewContextOf({
         kind: "link",
@@ -32,20 +32,20 @@ describe("the screen a message leaves from", () => {
       kind: "link",
       openItem: null,
       scope: { kind: "all" },
-      selected: { count: 8512, ids: ids(LIBRARY_SELECTION_MAX + 3) },
+      selected: { count: 8512, ids: ids(WORKSPACE_SELECTION_MAX + 3) },
     });
 
     assert.deepStrictEqual(context, {
-      itemIds: ids(LIBRARY_SELECTION_MAX),
+      itemIds: ids(WORKSPACE_SELECTION_MAX),
       kinds: ["link"],
       scope: { kind: "all" },
       selected: 8512,
-      surface: "library",
+      surface: "workspace",
     });
     assert.deepStrictEqual(agentViewContextSchema.parse(context), context);
   });
 
-  it("names no kind when the library is not narrowed to one, and nothing from Deleted", () => {
+  it("names no kind when the workspace is not narrowed to one, and nothing from Deleted", () => {
     assert.deepStrictEqual(
       viewContextOf({
         kind: null,
@@ -53,7 +53,7 @@ describe("the screen a message leaves from", () => {
         scope: { kind: "all" },
         selected: { count: 0, ids: [] },
       }),
-      { itemIds: [], scope: { kind: "all" }, selected: 0, surface: "library" },
+      { itemIds: [], scope: { kind: "all" }, selected: 0, surface: "workspace" },
     );
     assert.strictEqual(
       viewContextOf({

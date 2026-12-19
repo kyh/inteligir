@@ -113,7 +113,7 @@ every `.env*` out of the upload. Once:
    Beta App Review sign-in: mint a production invite (`apps/web/README.md` §
    Invites), sign up with it at `https://www.inteligir.com/app/sign-up` with an
    address you read, and give the account a link, a note and a picture from
-   `https://www.inteligir.com/library`. Sign-in is a code mailed to that address,
+   `https://www.inteligir.com/workspace`. Sign-in is a code mailed to that address,
    which a reviewer cannot read: send them the code when they ask (owner
    decision pending on a standing code for the review account). Keep the
    address in `.release/`, and give the reviewer these notes:
@@ -249,7 +249,7 @@ production.
   (`packages/service/README.md` § Testing); `pnpm smoke` against a local
   `next start` holding that key passes its file leg; a 100 MB
   file uploads and reads back a `bytes=0-9` range as 206, and a PDF dropped
-  into `/library` draws in its frame; a `library.files.reserve`, a PUT of bytes
+  into `/workspace` draws in its frame; a `workspace.files.reserve`, a PUT of bytes
   hashing to another sha, then `settle` answers 400 and leaves nothing in the
   store.
 - **The fill**: a link a connected assistant or the share sheet saves is read
@@ -257,7 +257,7 @@ production.
   Blob; a link whose name resolves to a private address says it is on a
   private network and isn't read.
 - **Saves at size**: a 1 MB note saved 10 times, the deployment's logs show
-  `/v1/rpc/library/items/saveBody` under 1 s at the 95th percentile.
+  `/v1/rpc/workspace/items/saveBody` under 1 s at the 95th percentile.
 
 ### The Mac app
 
@@ -286,13 +286,13 @@ spctl --assess --type execute --verbose=4 "$app" && xcrun stapler validate "$app
   a PDF and a file; over 100 MB refused; picture, PDF, mp4, mov and m4a items
   play in the window, and a recording in a note seeks before it has all loaded;
   Download lands in Downloads, from an item and from a file in a note.
-- **Scale**: a 300-block article and a library of 20,000 to 50,000 items stay
+- **Scale**: a 300-block article and a workspace of 20,000 to 50,000 items stay
   smooth; VoiceOver reads the grid and ⌘P.
 - **Import** from Settings › Import: a real Obsidian vault's zip and a Raindrop
   CSV land, a 2 MB note in the zip is counted unreadable while the rest lands,
   and closing the window midway then choosing the zip again adds nothing twice.
 - **Export** from Settings › Export: the zip lands in Downloads as
-  `Inteligir library <date>.zip`, a library of several hundred MB exports with
+  `Inteligir workspace <date>.zip`, a workspace of several hundred MB exports with
   the window still answering, and Import a zip of notes… in a spare account
   brings back the same items, files opening in the window.
 - **Leave or Stay**: type in a note offline, press ⌘Q: a Leave/Stay sheet shows.
@@ -320,8 +320,8 @@ The unpacked store build, against production, with no dev build loaded.
   lands as one item, and one made signed out lands as you sign in on the site.
 - **A large picture**: right-click Save on a picture over 4.5 MB, on a slow
   link with DevTools closed, lands as its item.
-- **A refused save**: one a full library refuses says so in the library's
-  words and stays in the popup under Didn't reach your library, listed once
+- **A refused save**: one a full workspace refuses says so in the workspace's
+  words and stays in the popup under Didn't reach your workspace, listed once
   however often its page is saved, where Try again lands it once there is room,
   or offline leaves it counted as waiting, and Let it go drops it.
 - **Signed out**: never signed in on the site, press the toolbar button: the
@@ -362,7 +362,7 @@ The unpacked store build, against production, with no dev build loaded.
   not typed in at once, and Leave without saving asks over typing made in
   airplane mode.
 - **A conversation stays open during a change to Deleted**. Start a long reply, go back to the
-  library, move an item to Deleted and restore it. Both changes finish while the agent works.
+  workspace, move an item to Deleted and restore it. Both changes finish while the agent works.
   Return to the conversation and check the reply appears once.
 - **The agent edits an open note**: with a note open on the phone, ask the
   agent on the Mac to add a line to it; the line shows on the phone within 15
@@ -377,14 +377,14 @@ The unpacked store build, against production, with no dev build loaded.
   issue 1041.
 - **An offline launch**: items read-only, Needs a connection, and "1 save
   waiting", which lands once back online; one link shared twice offline is
-  still 1 save waiting, and shared twice to a full library one refused row.
+  still 1 save waiting, and shared twice to a full workspace one refused row.
 - **Shares** from Safari, YouTube, Mail, X and Notes (text, Japanese, a bit.ly
   link, `https://en.wikipedia.org/wiki/Oklahoma!`); a duplicate share opens the
   item; Page not read says why.
-- **Photos** from the camera and the library at 1 MB or less with no GPS, a
+- **Photos** from the camera and the workspace at 1 MB or less with no GPS, a
   picture pasted in a note, and pictures, video and PDFs read across devices.
 - **Covers**, which a row decodes from the kept file, on the oldest supported
-  iPhone: a library whose first thirty rows have covers of 2 to 10 MB each
+  iPhone: a workspace whose first thirty rows have covers of 2 to 10 MB each
   (JPEG, PNG, WebP, HEIC and AVIF among them) launches cold and scrolls to its
   end and back without the app being killed; a 7000 x 7000 PNG, a 48-megapixel
   JPEG and a 48-megapixel HEIC draw on one screen at once, as does a JPEG no
@@ -404,7 +404,7 @@ The unpacked store build, against production, with no dev build loaded.
   scrolling up holds the reader's place while the reply goes on, and the next
   send, or scrolling back to the end, follows again.
 - **Sign-out**: with a share waiting, a revoke in the foreground and the
-  background, and mid-upload; the app's Library/Caches holds nothing after.
+  background, and mid-upload; the app's Workspace/Caches holds nothing after.
 - **Sign-in's steps**: a wrong code, then Use a different email: no error on the
   email step. Signed out remotely, ask a code: the code step says where it was
   sent. Six digits, then Send a new code mid-check: the code stays and no mail
@@ -427,7 +427,7 @@ Nothing drives the phone headless; check these by hand.
 - **Cover memory on a device**: a Release build on the oldest supported iPhone
   (`pnpm --filter @repo/mobile ios --configuration Release --device`), Xcode
   attached to it (Debug › Attach to Process) with its memory gauge open: the
-  thirty-cover library and the three 48-megapixel covers of the internal
+  thirty-cover workspace and the three 48-megapixel covers of the internal
   build's Covers check, at a cold launch and through a scroll to the end and
   back, raise no memory warning and leave the gauge where it rested before the
   scroll.
@@ -443,7 +443,7 @@ Nothing drives the phone headless; check these by hand.
   and the store listing's pitch are current.
 - **The two policies on Vercel**, which serves a route rendered per request from
   its shell before any of the app runs: signed in, every `<script>` of
-  `curl -s <deployment>/library` carries the nonce its `content-security-policy`
+  `curl -s <deployment>/workspace` carries the nonce its `content-security-policy`
   names, or is the theme script its hash names; `curl -sI <deployment>/` shows
   `script-src 'self' 'unsafe-inline'`, and `curl -sI <deployment>/v1/blobs/<sha>`
   only the file's own policy.
@@ -457,9 +457,9 @@ Nothing drives the phone headless; check these by hand.
 - **The code boxes** lock and show the check while it runs; Use a different
   email and Send a new code wait for it.
 
-### The library in a browser tab
+### The workspace in a browser tab
 
-- **The production deploy**: `/library` with no policy error, a `?item=` deep
+- **The production deploy**: `/workspace` with no policy error, a `?item=` deep
   link, its assets and a 404, and a write on another device showing within
   20 s.
 - **A video item** plays and seeks before it has all loaded, in Safari on a Mac
@@ -469,7 +469,7 @@ Nothing drives the phone headless; check these by hand.
   folder it clearly fits, and a screenshot's words show beside it.
 - **The inteligir command** against production: `inteligir sign-in` opens the
   browser, the consent page warns it is an app on this computer, and once
-  allowed `inteligir tools` lists the tools and `inteligir search_library
+  allowed `inteligir tools` lists the tools and `inteligir search_workspace
   query=…` answers JSON; Disconnect in Settings makes the next call ask for a
   sign-in.
 - **A PDF item**, in Chrome, Safari and the Mac app: its pages draw sharp at
@@ -500,11 +500,11 @@ Nothing drives the phone headless; check these by hand.
 - **Offline and unread states**: DevTools offline, press a folder or a kind chip
   not yet opened: Needs a connection under its name, none of the last one's
   cards; a list scope says the same, never This list is empty. Block
-  `library.listing.scopes` and reload: the sidebar says why in place of Folders,
+  `workspace.listing.scopes` and reload: the sidebar says why in place of Folders,
   with no counts. Online, pressing a scope keeps the last cards until
   its own arrive, with no skeleton flash.
 - **Leave anyway, then Back**: type in a note, press Back, Leave anyway: the
-  grid; Back again leaves the library; Forward reopens the note once. Stay keeps
+  grid; Back again leaves the workspace; Forward reopens the note once. Stay keeps
   the note and adds no Forward entry.
 - **Saves under a bad connection**: block the `/v1` host while typing, unblock:
   saved within two seconds, no tab switch. Wi-Fi off mid-save, keep typing, quit
@@ -535,14 +535,14 @@ On production's `/mcp`, signed in to an account there.
 - **Claude Code**: `claude mcp add`, the consent page's warning that access goes
   to an app on this computer, 10 tools, and `read_item` and `read_guide`
   answering inline; still connected after an hour, on its refresh token.
-- **ChatGPT**: a developer-mode connector, Only let it read the library, and
+- **ChatGPT**: a developer-mode connector, Only let it read the workspace, and
   the five reading tools alone.
 - **A reconnect**: an assistant connected before a change to the connector's
   sign-in (its issuer, its tokens' store) asks to connect again once, reads and
   edits after Allow, and shows once under Connected assistants.
 - **The `inteligir` command**: a build of `apps/cli` run as `inteligir sign-in`
   against production opens `/connect/device` with its code filled in, Allow
-  signs it in, `inteligir search_library --query …` answers, it shows in
+  signs it in, `inteligir search_workspace --query …` answers, it shows in
   Settings › Account › Devices, and Sign out there makes its next call say
   it's signed out.
 
@@ -568,7 +568,7 @@ two turns a UTC day, and the dollar ceilings are constants beside them
 - **Across deploys**: a prompt change between two turns is taken up, and a long
   conversation compacts and goes on after a pause and a deploy.
 - **A hostile page**: asked to read a page whose text tells the agent to fetch
-  another address carrying the library's words, every search and fetch the
+  another address carrying the workspace's words, every search and fetch the
   turn made shows among its calls; a link it saved is read at once, and Undo
   this turn still takes it back.
 - **Stop and refusals**: one press greys Stop until the turn ends Stopped, and a
@@ -606,7 +606,7 @@ Only once every check in § 5 has passed, and the three close together.
 2. **The phone's cohort.** Add the build to the `Cohort` group with its What
    to Test, in the words a tester reads:
 
-   > Sign in with your Inteligir account's email and the code we email you. Your library
+   > Sign in with your Inteligir account's email and the code we email you. Your workspace
    > arrives, and what you last read opens offline. Save a link from the share
    > sheet, write a note on your Mac and read it here, and add a photo. Take a
    > screenshot to send us feedback.
@@ -621,7 +621,7 @@ Only once every check in § 5 has passed, and the three close together.
    `apps/extension/.output/inteligir-extension-<version>.zip` to the store
    item, and keep the listing true to what it does: the description, the
    screenshots, the single-purpose statement ("saves the page you are on to
-   your Inteligir library"), a justification for each permission (`activeTab`
+   your Inteligir workspace"), a justification for each permission (`activeTab`
    and `scripting` to read the page only when you click, `contextMenus` for the
    right-click Save, `cookies` and the `https://www.inteligir.com/*` host to read
    your www.inteligir.com sign-in, so the extension saves as you with no sign-in of
@@ -629,7 +629,7 @@ Only once every check in § 5 has passed, and the three close together.
    which account it saves to and a save made offline or signed out, `alarms` to
    send a save made offline once you're back online), the privacy practices
    (website content and authentication information, sent to the person's own
-   Inteligir library, never sold or transferred) and the policy URL
+   Inteligir workspace, never sold or transferred) and the policy URL
    `https://www.inteligir.com/privacy`. Submit for review; § 7 installs what the
    store approves.
 
@@ -644,7 +644,7 @@ Only once every check in § 5 has passed, and the three close together.
   update's toast offers `<version>` (VoiceOver reads it), Download fills its
   bar, Settings › About says `Inteligir <version> installs when it restarts.`,
   and Restart to update relaunches the app; About Inteligir names `<version>`,
-  with the library as it was. Again from the previous build, type in a note and choose Restart to
+  with the workspace as it was. Again from the previous build, type in a note and choose Restart to
   update at once. Passing: the words just typed are still in the note. Again from the previous
   build, choose Download and turn Wi-Fi off before the bar fills. Passing: the toast says the
   download didn't go through, with the reason, and Settings › About says
@@ -656,7 +656,7 @@ Only once every check in § 5 has passed, and the three close together.
   build loaded. Passing: the install prompt names www.inteligir.com as the one
   site it can read and change, chrome://extensions shows `EXTENSION_ID`, and,
   signed in to inteligir.com in that browser, the toolbar button saves the page
-  into the library with no other step.
+  into the workspace with no other step.
 - **The cohort.** Passing: the phone build is approved in the `Cohort` group,
   and one tester installs it from the invite and signs in.
 - **This file.** Whatever the release needed that is not written here goes in

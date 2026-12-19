@@ -8,7 +8,7 @@ import { useTitleOf, useTitlesHeld } from "@repo/editor/host";
 import { getEditorHostIo } from "@repo/editor/host-io";
 
 import { shownTitle } from "@repo/contract/items/item-name";
-import { cardPreview } from "@repo/contract/library/derive-item";
+import { cardPreview } from "@repo/contract/workspace/derive-item";
 
 const HOVER_PREVIEW_DELAY_MS = 350;
 

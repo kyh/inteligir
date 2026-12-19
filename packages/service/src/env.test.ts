@@ -31,7 +31,7 @@ describe("env", () => {
       patch: 0,
       prerelease: false,
     });
-    assert.strictEqual(env.LIBRARY_STORAGE_CAP_BYTES, 1_073_741_824);
+    assert.strictEqual(env.WORKSPACE_STORAGE_CAP_BYTES, 1_073_741_824);
     assert.strictEqual(env.EMAIL_MODE, undefined);
     assert.strictEqual(env.RATE_LIMIT_DISABLED, false);
     assert.strictEqual(env.APP_URL, undefined);
@@ -54,7 +54,7 @@ describe("env", () => {
 
   it("keeps APP_URL to its origin", () => {
     assert.strictEqual(
-      parseEnv({ APP_URL: "https://inteligir.vercel.app/library/" }).APP_URL,
+      parseEnv({ APP_URL: "https://inteligir.vercel.app/workspace/" }).APP_URL,
       "https://inteligir.vercel.app",
     );
     assert.throws(() => parseEnv({ APP_URL: "ftp://inteligir.com" }));
@@ -79,12 +79,12 @@ describe("env", () => {
 
   it("reads the storage cap as whole bytes past zero", () => {
     assert.strictEqual(
-      parseEnv({ LIBRARY_STORAGE_CAP_BYTES: "1048576" }).LIBRARY_STORAGE_CAP_BYTES,
+      parseEnv({ WORKSPACE_STORAGE_CAP_BYTES: "1048576" }).WORKSPACE_STORAGE_CAP_BYTES,
       1_048_576,
     );
 
     for (const spelled of ["0", "-1", "1GB", "1.5", "99999999999999999999"]) {
-      assert.throws(() => parseEnv({ LIBRARY_STORAGE_CAP_BYTES: spelled }));
+      assert.throws(() => parseEnv({ WORKSPACE_STORAGE_CAP_BYTES: spelled }));
     }
   });
 

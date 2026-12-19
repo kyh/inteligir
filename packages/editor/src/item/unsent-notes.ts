@@ -1,4 +1,4 @@
-import { parseUnsentNote } from "@repo/contract/library/unsent-note";
+import { parseUnsentNote } from "@repo/contract/workspace/unsent-note";
 
 import type { UnsentNotes } from "@repo/editor/host-io";
 

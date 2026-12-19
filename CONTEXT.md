@@ -10,17 +10,17 @@ one that cannot be checked against code does not belong here.
 
 ---
 
-## The library in the cloud
+## The workspace in the cloud
 
-One library cell per account, in Postgres, the devices that read it online,
+One workspace cell per account, in Postgres, the devices that read it online,
 and the agents that reach it.
 
-**library cell** — one account's whole library in the cloud: its rows in
-Postgres, every table keyed by the account (`packages/db/src/library-schema.ts`),
-written only in a transaction holding the account's `library_state` row
-(`packages/service/src/library/library-store.ts`) and reached only from a
+**workspace cell** — one account's whole workspace in the cloud: its rows in
+Postgres, every table keyed by the account (`packages/db/src/workspace-schema.ts`),
+written only in a transaction holding the account's `workspace_state` row
+(`packages/service/src/workspace/workspace-store.ts`) and reached only from a
 verified **principal**. It holds the items' fields and bodies, their parents, tags,
-links, **jobs** and change sets; every `/v1` library call, **connector** call
+links, **jobs** and change sets; every `/v1` workspace call, **connector** call
 and **built-in agent** tool reaches it, and the agent's **threads** sit beside
 it (`packages/db/src/agent-schema.ts`). The **file store** holds the bytes it
 names by hash, and Better Auth's tables the accounts. A client's suites drive
@@ -34,11 +34,11 @@ tab or the Mac app's window), the iPhone, or the browser extension
 alone (`packages/service/src/mcp/connector-server.ts`). Not a route: `/v1/rpc`
 and `/v1/blobs/<sha>` admit through every door.
 
-**principal** — who a library call is by, as the cloud verified it at its
+**principal** — who a workspace call is by, as the cloud verified it at its
 **door**: the account and the actor its writes are by (a **session**, a
 **connected assistant** under one grant, the only actor with scopes, or the
 **built-in agent** in one **turn**), an argument no request can name
-(`packages/service/src/library/library-principal.ts`); the rate limits key
+(`packages/service/src/workspace/workspace-principal.ts`); the rate limits key
 on it. Not a credential: the cell never sees one.
 
 **change set** — the unit of undo: what one **turn** of the **built-in agent**
@@ -46,8 +46,8 @@ changed, each item it touched kept as the ops that take its fields' changes
 back, or as the turn last left one it made, with its body as it stood before the
 turn, keyed by the turn and sealed as the turn ends. No other writer keeps one:
 a person's, a connected assistant's, an import's, a **sweep**'s and a page's
-reading land with nothing to undo. The library keeps each for the undo window
-(`packages/service/src/library/library-prunes.ts`), and a set holds only
+reading land with nothing to undo. The workspace keeps each for the undo window
+(`packages/service/src/workspace/workspace-prunes.ts`), and a set holds only
 what is left to take back: an entry goes as an **Undo** settles it.
 Not a version: an undo writes forward and keeps no set of its own.
 
@@ -61,7 +61,7 @@ any depth: a block's children are inside it
 **section** — which part of an item a **block** belongs to: `note`, what the
 person wrote, or `article`, the page's readable text a **fill** wrote. A fill
 and Refresh replace only `article` blocks, so reading a page again never
-touches the person's writing (`packages/service/src/library/article-body.ts`),
+touches the person's writing (`packages/service/src/workspace/article-body.ts`),
 and an agent's edit writes only `note` blocks. Not a heading's stretch of a
 note, and not a folder.
 
@@ -70,25 +70,25 @@ device reads with it and saves over: a save over the version the body stands
 at lands and takes the next, and one over an older version answers stale
 for its device to merge (`packages/service/src/body/write-body.ts`). Not the
 item's sequence, which every write to the item moves, and not a history: the
-library keeps the body it holds alone.
+workspace keeps the body it holds alone.
 
-**head** — the sequence an account's library last took: every write takes the
+**head** — the sequence an account's workspace last took: every write takes the
 next and stamps each row it touches with it, so the rows past a head are what
-moved since (`packages/db/src/library-schema.ts`).
+moved since (`packages/db/src/workspace-schema.ts`).
 
-**what moved** — `library.changes`' answer to a device holding a **head**: the
-library's head now, and which items moved past the one sent and at which
+**what moved** — `workspace.changes`' answer to a device holding a **head**: the
+workspace's head now, and which items moved past the one sent and at which
 sequence, whether the **tree** moved (a folder, list or note), and which threads, a long list saying "all"
-(`packages/service/src/library/library-changes.ts`). A device asks the moment
-the **heads** it follows say the library moved, every minute besides while in
+(`packages/service/src/workspace/workspace-changes.ts`). A device asks the moment
+the **heads** it follows say the workspace moved, every minute besides while in
 front, and at once on focus and reconnect, its first ask learning the head alone
-(`@repo/client/library-changes`), and asks again for what it shows
-of those (`@repo/client/library-cache`). A hint, never the state: an answer
+(`@repo/client/workspace-changes`), and asks again for what it shows
+of those (`@repo/client/workspace-cache`). A hint, never the state: an answer
 carries no row, so one missed loses nothing.
 
-**heads** — `library.heads`, one response a device holds open that tells the
-library's **head** at once and again each time a write moves it, about a second
-after (`packages/service/src/library/library-heads.ts`), ending within five
+**heads** — `workspace.heads`, one response a device holds open that tells the
+workspace's **head** at once and again each time a write moves it, about a second
+after (`packages/service/src/workspace/workspace-heads.ts`), ending within five
 minutes, when the device opens another. It says only that something moved, so
 the device asks **what moved**; it carries no row.
 
@@ -96,16 +96,16 @@ the device asks **what moved**; it carries no row.
 the cloud answers it, through a relaunch too. One queue
 (`packages/client/src/waiting-saves.ts`) under the iPhone's **share outbox**
 (`apps/mobile/src/items/share-outbox.ts`) and the browser extension's **save
-queue** (`apps/extension/src/background/save-queue.ts`). One the library
-refuses is parked with the library's words, for Try again or Let it go. The
+queue** (`apps/extension/src/background/save-queue.ts`). One the workspace
+refuses is parked with the workspace's words, for Try again or Let it go. The
 only writes a device keeps offline. Not a queue of edits: a save typed into an
 app, a photo and a delete each need a connection.
 
-**connector** — the library as a remote MCP server: `/mcp`
-(`packages/service/src/mcp/connector-server.ts`), the library's procedures
-tagged as tools (`packages/service/src/library/library-tools.ts`), behind
-Better Auth's OAuth provider with a read-and-change scope, `library`, and a
-read-only one, `library:read` (`packages/service/src/auth/oauth-auth.ts`).
+**connector** — the workspace as a remote MCP server: `/mcp`
+(`packages/service/src/mcp/connector-server.ts`), the workspace's procedures
+tagged as tools (`packages/service/src/workspace/workspace-tools.ts`), behind
+Better Auth's OAuth provider with a read-and-change scope, `workspace`, and a
+read-only one, `workspace:read` (`packages/service/src/auth/oauth-auth.ts`).
 Every **connected assistant** calls it, and `/v1` serves the same procedures.
 Connector is Claude's word for it and the product's, which never says MCP.
 
@@ -120,13 +120,13 @@ a guide the spec the agent's prompt holds.
 
 **built-in agent** — the app's own agent: eve's, in `apps/web/agent`, served
 by the deployment under `/eve/v1`, on Claude through AI Gateway, on our bill
-within the account's daily allowance. It changes the library only by the
+within the account's daily allowance. It changes the workspace only by the
 procedures tagged as the **connector**'s tools
 (`packages/service/src/eve/agent-tools.ts`); it has no shell or files, it
 searches the web and reads public pages, and it deletes or saves a link when
 asked, asking nothing more. The person meets it in the panel's
 Agent tab and switches it in Settings › Account
-(`apps/web/src/library/agent/agent-panel.tsx`); "The agent has used today's
+(`apps/web/src/workspace/agent/agent-panel.tsx`); "The agent has used today's
 allowance" is its `AGENT_BUDGET` refusal, and "at capacity for today" its
 `SERVICE_UNAVAILABLE` with reason `capacity` once every account's day is spent. Not a **connected
 assistant**.
@@ -156,13 +156,13 @@ Deleting one hides it and drops what it said at once, ends its eve session
 after, and keeps its id a week for the devices yet to ask. The panel calls it
 a conversation.
 
-## The library
+## The workspace
 
-**item** — one card the library lists, whatever its kind: a row of fields in
-the cell and a body of Plate **blocks** (`@repo/contract/library/library-item`). A link, a video, an image,
+**item** — one card the workspace lists, whatever its kind: a row of fields in
+the cell and a body of Plate **blocks** (`@repo/contract/workspace/workspace-item`). A link, a video, an image,
 a PDF and a note the person wrote are each one, and "item" is the only word for
-them: a page is a web page, and a bookmark Raindrop's. The library's listing
-follows `@repo/contract/library/library-index`'s rules, in SQL in the cloud,
+them: a page is a web page, and a bookmark Raindrop's. The workspace's listing
+follows `@repo/contract/workspace/workspace-index`'s rules, in SQL in the cloud,
 and answers a screen's pages, the rail's counts, the titles a link shows and an
 agent's lists. Not a doc or a file on disk.
 
@@ -177,13 +177,13 @@ url kinds, the only ones a **fill** reads.
 chip). A saved page, a picture or a PDF is an item, never a note.
 
 **property** — one of an item's own fields as Info's panel draws it, each
-edit one property op (`apps/web/src/library/panel/item-properties.ts`): the
+edit one property op (`apps/web/src/workspace/panel/item-properties.ts`): the
 fields stand where a file's frontmatter would. Not an imported file's
 frontmatter, which an import reads into the item's fields once
 (`@repo/editor/headless/codec/item-fields`): an item has no frontmatter of
 its own.
 
-**dialect** — the markdown the library reads and writes: stock CommonMark and
+**dialect** — the markdown the workspace reads and writes: stock CommonMark and
 GFM with directives, item links, pills, alerts and **fence blocks**
 (`packages/editor/src/headless/markdown/md-rules.ts`). One spec teaches it
 (`packages/service/src/agent/prompt/`): the built-in agent's prompt holds it,
@@ -194,7 +194,7 @@ and the agent's reads and edits run. Not the editor: the editor edits
 **blocks**, never markdown.
 
 **node set** — the one vocabulary of what a body may hold, checked on every
-write (`@repo/contract/library/library-nodes`). Not the editor's kits, which
+write (`@repo/contract/workspace/workspace-nodes`). Not the editor's kits, which
 draw it.
 
 **fence blocks** — the three rich blocks the **dialect** writes as a fenced
@@ -213,33 +213,33 @@ an item link to the one item so titled or as the text it is
 **parent** — the item an item is filed under, by its `parentId`: a folder, a
 list or a note, as `canHoldKind` allows (`@repo/contract/items/item-kind`),
 never the item itself or one under it (`parentRefusal`,
-`@repo/contract/library/cell-rules`). A parent that is deleted or gone leaves
+`@repo/contract/workspace/cell-rules`). A parent that is deleted or gone leaves
 its children at the root. A folder or list is a **container**: it shows in the
 rail's tree, never as a card in a live listing, and deleting one deletes the
 containers under it. Not a tag, and not a section.
 
-**tree** — the library's folders, lists and notes by their live parents
-(`@repo/contract/library/item-tree`): `listing.scopes` answers its containers
+**tree** — the workspace's folders, lists and notes by their live parents
+(`@repo/contract/workspace/item-tree`): `listing.scopes` answers its containers
 with what each holds, and `listing.children` the notes right under a parent,
 read as the rail opens one. A `parent` scope lists everything filed anywhere
 under that item.
 
 **sweep** — a verb over every item a scope lists but those left out: what ⌘A
 then Move, Tag, Pin, Delete or Restore asks once the grid read only part of the
-scope, and what "Empty Deleted…" asks (`library.items.sweep`). The library
+scope, and what "Empty Deleted…" asks (`workspace.items.sweep`). The workspace
 takes the items the scope lists as it is asked and lands them in the call, a
 change of tags over 1,000 items a lot at a time from its jobs
-(`packages/service/src/library/library-sweeps.ts`). Not a bulk change, which
+(`packages/service/src/workspace/workspace-sweeps.ts`). Not a bulk change, which
 names its items by id, a hundred a call.
 
-**job** — work a library write asked for, run once it commits: a row of the
+**job** — work a workspace write asked for, run once it commits: a row of the
 job table, one per subject, which a drain leases and runs
-(`packages/service/src/library/job-queue.ts`), after the response of the write
+(`packages/service/src/workspace/job-queue.ts`), after the response of the write
 that asked it and by the cron every minute. A **fill**, a lot of a **sweep** and
 a file's release from the **file store** are jobs. Not a cron: the crons drain
 jobs and keep house.
 
-**filing rules** — what the person wrote for the agent about their library,
+**filing rules** — what the person wrote for the agent about their workspace,
 written only from Settings › Account
 (`packages/service/src/agent/agent-preference.ts`). Every turn is sent under
 them, after the agent's prompt (`apps/web/agent/instructions/filing-rules.ts`),
@@ -247,7 +247,7 @@ a change taken up at the next turn, and the `auto-file` job files and tags
 new saves by them. An import reads an `AGENTS.md` as a note, never
 as filing rules. Not the repo's `AGENTS.md`.
 
-**fill** — the cloud's reading of a link the library holds unread (a save, a
+**fill** — the cloud's reading of a link the workspace holds unread (a save, a
 **Refresh**, an import's): the write asks a `fill` **job**, whose run reads the
 page with `@repo/page-reader` and lands only its `article` blocks and the
 fields a fill owns; it calls no model and never writes the url
@@ -260,10 +260,10 @@ replaces only its `article` **section**.
 **reading** — whether a saved page has been read into its item: none (a note,
 a file), pending, read, or failed with why, the item's one `reading` field,
 which every writer moves by one function
-(`@repo/contract/library/item-reading`). Not the **fill**: the fill is one
+(`@repo/contract/workspace/item-reading`). Not the **fill**: the fill is one
 reader that moves it, the extension's read and an import others.
 
-**cover** — an item's picture: the hash of a file the library keeps in the
+**cover** — an item's picture: the hash of a file the workspace keeps in the
 **file store**,
 which a fill sets from the page it read and an import reads from
 `assets/covers/`. Not an image item: a cover is part of its item, never a card
@@ -272,8 +272,8 @@ of its own.
 **file store** — where a file's bytes live, at `files/<account>/<sha>/<nonce>`:
 Vercel Blob when `BLOB_READ_WRITE_TOKEN` is set, a folder (`FILE_STORE_DIR`)
 otherwise (`packages/service/src/files/file-store-of.ts`). A device sends the
-bytes straight to it between `library.files.reserve` and `settle`, and an
-object no settle kept expires a day on. Not the library's record of a file:
+bytes straight to it between `workspace.files.reserve` and `settle`, and an
+object no settle kept expires a day on. Not the workspace's record of a file:
 the `file` row names the one object kept for its sha.
 
 **url key** — the one key two spellings of one link share
@@ -287,16 +287,16 @@ The product speaks the person's words (`AGENTS.md` § Hard rules), so
 each word below stands for a concept with another name in code; reading a
 report or a screenshot means translating back.
 
-**library tab** — the library as the person sees it at `/library`, in a
+**workspace tab** — the workspace as the person sees it at `/workspace`, in a
 browser tab or the Mac app's window: every item one card in one grid, read
-from the **library cell** through `/v1`, a query per screen that **what
-moved** reads again (`apps/web/src/library/`). "Library" in the product is
+from the **workspace cell** through `/v1`, a query per screen that **what
+moved** reads again (`apps/web/src/workspace/`). "Workspace" in the product is
 the whole of it, the tab's home.
 
 **Needs a connection** — what a screen says of something only the cloud
 answers while the device is offline: the open item reads but takes no edit
-(`packages/editor/src/item/item-editor.tsx`), and in the library tab a call
-waits rather than fails (`apps/web/src/library/cloud/needs-connection.tsx`);
+(`packages/editor/src/item/item-editor.tsx`), and in the workspace tab a call
+waits rather than fails (`apps/web/src/workspace/cloud/needs-connection.tsx`);
 the iPhone says it of a save, a photo, a delete and a message or a Stop to the
 agent, and keeps only a **waiting save**. Never said of a note that holds its edits back (full, or in
 Deleted): each says its own words, and a hold outranks the connection.
@@ -331,7 +331,7 @@ none.
 **Account**, **Devices** and **Connected assistants** — Settings › Account: the
 account, its **sessions** listed by the device each names, This device marked,
 and the **connected assistants**
-(`apps/web/src/library/settings/account-section.tsx`). Every other device can
+(`apps/web/src/workspace/settings/account-section.tsx`). Every other device can
 be signed out from there and every assistant disconnected; this device leaves
 by Sign out.
 

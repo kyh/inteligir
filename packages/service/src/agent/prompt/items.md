@@ -1,6 +1,6 @@
 # inteligir Items
 
-The library is everything the person saved and wrote, and every item in it has one shape: fields
+The workspace is everything the person saved and wrote, and every item in it has one shape: fields
 plus a body of text. A saved link's fields say where it points and what the page is, and its text
 holds the person's note and the page's readable text; an image, a PDF or any other file is an item
 whose fields name the original; a note the person writes is an item too. One shape is what lets
@@ -9,7 +9,7 @@ search, every device and you work on every item alike.
 ## Kinds And Fields
 
 An item's `kind` is `note`, `link`, `video`, `audio`, `image`, `pdf` or `file`. `read_item` answers
-its fields; the ones you change, you change with `organize_items`, and the rest are the library's.
+its fields; the ones you change, you change with `organize_items`, and the rest are the workspace's.
 
 | Field         | What it is                                          | Who changes it             |
 | ------------- | --------------------------------------------------- | -------------------------- |
@@ -25,7 +25,7 @@ its fields; the ones you change, you change with `organize_items`, and the rest 
 | `savedAt`     | When it was saved                                   | the save, once             |
 | `reading`     | Where the page's read stands, by its `state`        | the page read              |
 
-A link whose `reading` is `pending` is waiting for the library to read its page; leave it, and its
+A link whose `reading` is `pending` is waiting for the workspace to read its page; leave it, and its
 text fills in on its own. One whose read `failed` keeps its address and says why in the reading's
 `error`. A note or a file has no page, so its `reading` is `none`.
 
@@ -47,10 +47,10 @@ or more items, and file by topic, never by kind.
 ## Saving, Finding, Filing
 
 - Save a web address with `save_link`, never by writing a note that holds it: the save mints the
-  item, finds the one the library already holds for that address, and reads the page. A save of an
-  address the library holds answers that item unchanged, with none of the folder or note you
+  item, finds the one the workspace already holds for that address, and reads the page. A save of an
+  address the workspace holds answers that item unchanged, with none of the folder or note you
   passed; file it with `organize_items`, and add to its note with `edit_item`.
-- `search_library` finds items by what their titles, notes and articles say;
+- `search_workspace` finds items by what their titles, notes and articles say;
   `list_items` browses by folder, kind or pin, newest first. Both answer a page at a time.
 - Write a new note with `create_note`, titled and filed in one call.
 - File, pin and rename with `organize_items`, many items in one call when they share

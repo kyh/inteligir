@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { MarkdownPlugin } from "@platejs/markdown";
 
-import { LIST_MAX_INDENT } from "@repo/contract/library/library-nodes";
+import { LIST_MAX_INDENT } from "@repo/contract/workspace/workspace-nodes";
 
 import { meaningOf } from "../../test-support/markdown-meaning.test-utils.ts";
 import { headlessEditor, serializeNote } from "../codec/markdown-doc.ts";

@@ -11,8 +11,8 @@ import { describe, it } from "node:test";
 import { z } from "zod";
 
 import { utf8ByteLength } from "../bytes.ts";
-import type { BodyBlock } from "../library/derive-item.ts";
-import { BODY_MAX_BYTES, itemReadSchema, liveItemRowSchema } from "../library/library-wire.ts";
+import type { BodyBlock } from "../workspace/derive-item.ts";
+import { BODY_MAX_BYTES, itemReadSchema, liveItemRowSchema } from "../workspace/workspace-wire.ts";
 import { V1_RPC_PATH, v1Contract } from "./v1-contract.ts";
 import type { V1Client } from "./v1-contract.ts";
 import { V1_CUSTOM_ERROR_STATUS, V1_ERROR_STATUS_MAP } from "./v1-errors.ts";
@@ -56,7 +56,7 @@ const jsonObjectSchema = z.looseObject({
   required: z.array(z.string()).optional(),
 });
 
-const LIBRARY_READS = new Set([
+const WORKSPACE_READS = new Set([
   "agent.events",
   "agent.list",
   "agent.rules",
@@ -188,11 +188,11 @@ describe("/v1's error statuses", () => {
       code: "AGENT_BUDGET",
       data: { resetsAt: 1_700_000_000_000 },
       refusal: async (client) =>
-        await refusalOf(client.library.agent.send({ text: "tidy my reading list" })),
+        await refusalOf(client.workspace.agent.send({ text: "tidy my reading list" })),
       router: {
-        library: {
+        workspace: {
           agent: {
-            send: os.library.agent.send.handler(({ errors }) => {
+            send: os.workspace.agent.send.handler(({ errors }) => {
               throw errors.AGENT_BUDGET({ data: { resetsAt: 1_700_000_000_000 } });
             }),
           },
@@ -202,11 +202,11 @@ describe("/v1's error statuses", () => {
     {
       code: "BLOB_MISSING",
       data: { shas: [SHA] },
-      refusal: async (client) => await refusalOf(client.library.items.createFile(FILE)),
+      refusal: async (client) => await refusalOf(client.workspace.items.createFile(FILE)),
       router: {
-        library: {
+        workspace: {
           items: {
-            createFile: os.library.items.createFile.handler(({ errors }) => {
+            createFile: os.workspace.items.createFile.handler(({ errors }) => {
               throw errors.BLOB_MISSING({ data: { shas: [SHA] } });
             }),
           },
@@ -242,11 +242,11 @@ describe("/v1's error statuses", () => {
     {
       code: "QUOTA",
       data: { bytesCap: 1024 ** 3, bytesUsed: 1024 ** 3 },
-      refusal: async (client) => await refusalOf(client.library.items.createFile(FILE)),
+      refusal: async (client) => await refusalOf(client.workspace.items.createFile(FILE)),
       router: {
-        library: {
+        workspace: {
           items: {
-            createFile: os.library.items.createFile.handler(({ errors }) => {
+            createFile: os.workspace.items.createFile.handler(({ errors }) => {
               throw errors.QUOTA({ data: { bytesCap: 1024 ** 3, bytesUsed: 1024 ** 3 } });
             }),
           },
@@ -275,9 +275,9 @@ describe("/v1's error statuses", () => {
 });
 
 describe("/v1's rows", () => {
-  it("takes an optional opId on every library write, so a resend lands once", () => {
-    const writes = rowsOf(v1Contract.library).filter(
-      (row) => !LIBRARY_READS.has(row.path) && !RESENT_UNKEYED.has(row.path),
+  it("takes an optional opId on every workspace write, so a resend lands once", () => {
+    const writes = rowsOf(v1Contract.workspace).filter(
+      (row) => !WORKSPACE_READS.has(row.path) && !RESENT_UNKEYED.has(row.path),
     );
 
     assert.ok(writes.length > 0);
@@ -309,9 +309,9 @@ describe("/v1's rows", () => {
   });
 
   it("names every row it exempts", () => {
-    const paths = new Set(rowsOf(v1Contract.library).map((row) => row.path));
+    const paths = new Set(rowsOf(v1Contract.workspace).map((row) => row.path));
     assert.deepStrictEqual(
-      [...LIBRARY_READS, ...RESENT_UNKEYED].filter((path) => !paths.has(path)),
+      [...WORKSPACE_READS, ...RESENT_UNKEYED].filter((path) => !paths.has(path)),
       [],
     );
   });
@@ -331,7 +331,7 @@ describe("/v1's rows", () => {
   });
 });
 
-describe("the library's wire", () => {
+describe("the workspace's wire", () => {
   it("drops a field a newer cell adds to a row, rather than refusing the row", () => {
     const row = {
       card: { outline: [], preview: "", title: "Ada", words: 0 },
@@ -393,9 +393,9 @@ describe("the library's wire", () => {
     const received: number[] = [];
 
     const { client, sent } = served({
-      library: {
+      workspace: {
         items: {
-          saveBody: os.library.items.saveBody.handler(({ input }) => {
+          saveBody: os.workspace.items.saveBody.handler(({ input }) => {
             received.push(input.blocks.length);
 
             return { kind: "full", maxBytes: BODY_MAX_BYTES };
@@ -405,7 +405,7 @@ describe("the library's wire", () => {
     });
 
     assert.deepStrictEqual(
-      await client.library.items.saveBody({ baseVersion: 1, blocks, id: UUID_V7 }),
+      await client.workspace.items.saveBody({ baseVersion: 1, blocks, id: UUID_V7 }),
       { kind: "full", maxBytes: BODY_MAX_BYTES },
     );
     assert.deepStrictEqual(received, [blocks.length]);
@@ -416,16 +416,16 @@ describe("the library's wire", () => {
   });
 
   it("refuses a title for many items and a write that changes nothing", () => {
-    const organize = v1Contract.library.items.organize["~orpc"].inputSchemas;
+    const organize = v1Contract.workspace.items.organize["~orpc"].inputSchemas;
     const [schema] = schemasOf(organize);
     assert.strictEqual(schema?.validate({ ids: [UUID_V7], title: "One" }), true);
     assert.strictEqual(schema?.validate({ ids: [UUID_V7, UUID_V4], title: "Both" }), false);
-    const [write] = schemasOf(v1Contract.library.write["~orpc"].inputSchemas);
+    const [write] = schemasOf(v1Contract.workspace.write["~orpc"].inputSchemas);
     assert.strictEqual(write?.validate({ itemId: UUID_V7, ops: [] }), false);
   });
 
   it("takes a property's op alone on a write, so no device sets a field the cell's verbs move", () => {
-    const [write] = schemasOf(v1Contract.library.write["~orpc"].inputSchemas);
+    const [write] = schemasOf(v1Contract.workspace.write["~orpc"].inputSchemas);
 
     const ops = [
       { key: "status", op: "property", value: "draft" },

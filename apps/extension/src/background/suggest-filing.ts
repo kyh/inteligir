@@ -2,8 +2,8 @@ import { ITEM_FIELD_CAPS } from "@repo/contract/items/item-field-caps";
 import { preferredText } from "@repo/contract/items/link-fill";
 import { isWebUrl } from "@repo/contract/items/item-url";
 import { fieldLine } from "@repo/contract/items/saved-facts";
-import { deriveBody } from "@repo/contract/library/derive-item";
-import { FILING_TEXT_MAX } from "@repo/contract/rpc/library-contract";
+import { deriveBody } from "@repo/contract/workspace/derive-item";
+import { FILING_TEXT_MAX } from "@repo/contract/rpc/workspace-contract";
 import { readHtml } from "@repo/page-reader/read-html";
 
 import type { CapturedPage } from "#/capture/captured-page.ts";

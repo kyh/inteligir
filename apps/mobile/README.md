@@ -1,6 +1,6 @@
 # @repo/mobile — the inteligir phone
 
-The account's library on the iPhone, online first: it reads the cloud through
+The account's workspace on the iPhone, online first: it reads the cloud through
 `/v1` with TanStack Query, whose cache it keeps between launches, edits a note
 in `@repo/editor` inside an Expo DOM component and saves it whole, keeps a share
 from another app in its outbox until it lands, and draws the built-in agent from
@@ -12,7 +12,7 @@ this app's [`AGENTS.md`](AGENTS.md).
 The runtime the screens use is composed platform-free
 (`src/runtime/compose-runtime.ts`), so its suites run it under node; only its
 binding to the device (`src/runtime/app-runtime.ts`) needs a phone. One sign-in is
-one library, made and closed together, and the route guard in
+one workspace, made and closed together, and the route guard in
 `src/app/_layout.tsx` alone decides which screens exist.
 
 ## Layout
@@ -23,10 +23,10 @@ src/
              the palette and theme
   auth/      Better Auth's Expo client and its Keychain storage
   login/     signing in, or making an account with an invite code
-  files/     the library's files by their hash, cached, and whether a row draws each as a cover
+  files/     the workspace's files by their hash, cached, and whether a row draws each as a cover
   editor/    an item's note: page/ is the DOM component, beside it its native half
   items/     saves, photos, what a share hands over, the outbox, an item's Info
-  library/   the Library screen: its listing, cards and the saves waiting
+  workspace/   the Workspace screen: its listing, cards and the saves waiting
   ui/        controls the screens share
   app/       expo-router screens
   styles.css the classes every screen writes, compiled for React Native by nativewind
@@ -38,7 +38,7 @@ modules/     the native module this app carries (backup exclusion)
 `pnpm --filter @repo/mobile test` covers the composition (restore, sign-in,
 sign-out, revocation) over the contract's fake cell, what moved and the cache,
 the Keychain's accessibility over a stand-in, the transport, the file cache,
-the editor's actions, host and policies, the share outbox and the Library's
+the editor's actions, host and policies, the share outbox and the Workspace's
 query. `src/app-config.test.ts` holds the resolved config to what App Store
 Connect judges, and `src/styles.test.ts` compiles the sheet as Metro does.
 `pnpm build` runs `expo export --platform ios`, so `pnpm verify` bundles the

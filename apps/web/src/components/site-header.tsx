@@ -4,7 +4,7 @@ import { Moon01 as MoonIcon, Sun as SunIcon } from "@untitledui/icons";
 import { useTheme } from "@repo/ui/lib/theme";
 
 import { Button } from "@repo/ui/components/button";
-import { LIBRARY_PAGE_PATH } from "@repo/contract/library-page";
+import { WORKSPACE_PAGE_PATH } from "@repo/contract/workspace-page";
 
 import { siteConfig } from "#/lib/site-config.ts";
 import { useHydrated } from "#/lib/use-hydrated.ts";
@@ -50,10 +50,10 @@ const ThemeToggle = () => {
 export const SiteHeader = () => (
   <header className="fixed top-4 right-4 z-50 flex items-center gap-1">
     <a
-      href={LIBRARY_PAGE_PATH}
+      href={WORKSPACE_PAGE_PATH}
       className="flex h-9 items-center rounded-full bg-tint px-4 text-body text-foreground transition-colors duration-80 hover:bg-[var(--tint-hover)]"
     >
-      Open your library
+      Open your workspace
     </a>
     <ThemeToggle />
     <a

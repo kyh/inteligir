@@ -6,7 +6,7 @@ import { bytesOfDataUrl } from "./menus.ts";
 import {
   areaAnswerSchema,
   cropBox,
-  fitsLibrary,
+  fitsWorkspace,
   pageSizeSchema,
   shootFullPage,
 } from "./screenshot.ts";
@@ -51,13 +51,13 @@ const blobBytes = async (canvas: OffscreenCanvas, options: ImageEncodeOptions) =
 const encoded = async (canvas: OffscreenCanvas) => {
   const png = await blobBytes(canvas, { type: "image/png" });
 
-  if (fitsLibrary(png)) {
+  if (fitsWorkspace(png)) {
     return png;
   }
 
   const jpeg = await blobBytes(canvas, { quality: 0.85, type: "image/jpeg" });
 
-  return fitsLibrary(jpeg) ? jpeg : null;
+  return fitsWorkspace(jpeg) ? jpeg : null;
 };
 
 const inTab = async <A extends unknown[], R>(

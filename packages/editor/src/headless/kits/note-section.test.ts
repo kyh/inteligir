@@ -3,8 +3,8 @@ import { describe, it } from "node:test";
 import { NodeApi, createSlateEditor } from "platejs";
 import type { SlateEditor, TElement } from "platejs";
 
-import type { BodyBlock } from "@repo/contract/library/derive-item";
-import { storableBlockSchema } from "@repo/contract/library/library-nodes";
+import type { BodyBlock } from "@repo/contract/workspace/derive-item";
+import { storableBlockSchema } from "@repo/contract/workspace/workspace-nodes";
 
 import { applyBodyChanges } from "@repo/editor/headless/body/body-change";
 import { bodyOfValue, editorValueOf } from "@repo/editor/headless/body/note-blocks";

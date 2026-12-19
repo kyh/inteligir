@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import { deferred } from "@repo/contract/deferred";
-import { noteFixture } from "@repo/contract/test-support/library-items.test-utils";
+import { noteFixture } from "@repo/contract/test-support/workspace-items.test-utils";
 import { db } from "@repo/db/drizzle-client";
 import {
   changeSet,
@@ -10,17 +10,17 @@ import {
   file,
   itemFile,
   job,
-  libraryState,
-} from "@repo/db/library-schema";
+  workspaceState,
+} from "@repo/db/workspace-schema";
 import { dbSuite } from "@repo/db/test-database";
 import { and, asc, eq } from "drizzle-orm";
 import assert from "node:assert/strict";
 import { it, mock } from "node:test";
 
 import { drainJobs } from "../jobs/drain-jobs.ts";
-import { withAccountLock } from "../library/library-store.ts";
+import { withAccountLock } from "../workspace/workspace-store.ts";
 import { fileOf } from "../test-support/file-uploads.test-utils.ts";
-import { makeAccount, seedFile, seedItem } from "../test-support/library.fixture.ts";
+import { makeAccount, seedFile, seedItem } from "../test-support/workspace.fixture.ts";
 import { RELEASE_RUN, releaseUnnamedFiles } from "./file-release.ts";
 import { FILE_STORE } from "./file-store-of.ts";
 import { keepFile } from "./keep-file.ts";
@@ -29,9 +29,9 @@ const HOUR_MS = 60 * 60_000;
 const NOW = Date.now();
 const OLD = NOW - 25 * HOUR_MS;
 
-const libraryOf = async () => {
+const workspaceOf = async () => {
   const accountId = await makeAccount();
-  await db.insert(libraryState).values({ accountId });
+  await db.insert(workspaceState).values({ accountId });
 
   return accountId;
 };
@@ -89,7 +89,7 @@ const heldBySet = async (accountId: string, sha: string) => {
 
 dbSuite("housekeeping's file release", () => {
   it("lets go a file unnamed past a day and asks its object's removal, keeping a named, held or recent one", async () => {
-    const accountId = await libraryOf();
+    const accountId = await workspaceOf();
     const [unnamed, itemNamed, setHeld, recent] = ["a", "b", "c", "d"].map((hex) => hex.repeat(64));
 
     if (
@@ -124,7 +124,7 @@ dbSuite("housekeeping's file release", () => {
   });
 
   it("passes over an account a write holds, and takes it on its next run", async () => {
-    const accountId = await libraryOf();
+    const accountId = await workspaceOf();
     const sha = "e".repeat(64);
     await seedFile(accountId, sha, { touchedAt: OLD });
     const holding = deferred();

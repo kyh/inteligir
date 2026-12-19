@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 
-import { ROUTINE_RUNS_KEPT, ROUTINES_MAX } from "@repo/contract/library/routines";
-import type { RoutineInput } from "@repo/contract/library/routines";
+import { ROUTINE_RUNS_KEPT, ROUTINES_MAX } from "@repo/contract/workspace/routines";
+import type { RoutineInput } from "@repo/contract/workspace/routines";
 import { agentRoutine, agentThread } from "@repo/db/agent-schema";
 import { db } from "@repo/db/drizzle-client";
 import { dbSuite } from "@repo/db/test-database";
@@ -10,13 +10,13 @@ import assert from "node:assert/strict";
 import { beforeEach, it } from "node:test";
 
 import { AGENT_TOOLS, callAgentTool } from "../eve/agent-tools.ts";
-import type { LibraryPrincipal } from "../library/library-principal.ts";
+import type { WorkspacePrincipal } from "../workspace/workspace-principal.ts";
 import {
   createFakeAgentPlatform,
   fakeAgentRuntime,
 } from "../test-support/fake-agent-platform.test-utils.ts";
 import type { FakeAgentPlatform } from "../test-support/fake-agent-platform.test-utils.ts";
-import { personalLibrary } from "../test-support/library.fixture.ts";
+import { personalWorkspace } from "../test-support/workspace.fixture.ts";
 import { runDueRoutines, runRoutine } from "./routine-runs.ts";
 import { routineOf } from "./routines.ts";
 import type { AgentRuntime } from "./runtime.ts";
@@ -64,16 +64,16 @@ const makeDue = async (accountId: string, id: string, at: number) => {
 
 dbSuite("routines", () => {
   it("saves a routine with its next run, and edits it in place", async () => {
-    const { library } = await personalLibrary();
+    const { workspace } = await personalWorkspace();
     const input = weeklyRecap();
 
-    const saved = await library.routines.save({ ...input, opId: randomUUID() });
+    const saved = await workspace.routines.save({ ...input, opId: randomUUID() });
     assert.strictEqual(saved.paused, false);
     assert.strictEqual(saved.lastRun, null);
     assert.ok(saved.nextRunAt !== null && saved.nextRunAt > Date.now());
     assert.strictEqual(new Date(saved.nextRunAt).getUTCDay(), 1);
 
-    const edited = await library.routines.save({
+    const edited = await workspace.routines.save({
       ...input,
       name: "Monday recap",
       opId: randomUUID(),
@@ -83,7 +83,7 @@ dbSuite("routines", () => {
     assert.strictEqual(edited.name, "Monday recap");
     assert.strictEqual(edited.createdAt, saved.createdAt);
 
-    const { routines } = await library.routines.list();
+    const { routines } = await workspace.routines.list();
     assert.deepStrictEqual(
       routines.map(({ name }) => name),
       ["Monday recap"],
@@ -91,9 +91,9 @@ dbSuite("routines", () => {
   });
 
   it("creates a routine the agent asks for with no id, once however often its call runs", async () => {
-    const { accountId, library } = await personalLibrary();
+    const { accountId, workspace } = await personalWorkspace();
 
-    const turn: LibraryPrincipal = {
+    const turn: WorkspacePrincipal = {
       accountId,
       actor: { kind: "agent", threadId: randomUUID(), turn: 1 },
     };
@@ -105,7 +105,7 @@ dbSuite("routines", () => {
     assert.strictEqual(first.kind, "ran");
     assert.deepStrictEqual(again, first);
 
-    const { routines } = await library.routines.list();
+    const { routines } = await workspace.routines.list();
     assert.deepStrictEqual(
       routines.map(({ name, timeZone }) => [name, timeZone]),
       [["Weekly recap", "America/New_York"]],
@@ -113,7 +113,7 @@ dbSuite("routines", () => {
   });
 
   it("refuses a routine past the account's cap", async () => {
-    const { accountId, library } = await personalLibrary();
+    const { accountId, workspace } = await personalWorkspace();
     const now = Date.now();
     await db.insert(agentRoutine).values(
       Array.from({ length: ROUTINES_MAX }, (_, index) => ({
@@ -130,31 +130,31 @@ dbSuite("routines", () => {
       })),
     );
 
-    await assert.rejects(library.routines.save({ ...weeklyRecap(), opId: randomUUID() }), {
+    await assert.rejects(workspace.routines.save({ ...weeklyRecap(), opId: randomUUID() }), {
       code: "PAYLOAD_TOO_LARGE",
     });
   });
 
   it("pauses a routine off the clock and resumes it on it, and removes it", async () => {
-    const { library } = await personalLibrary();
-    const { id } = await library.routines.save({ ...weeklyRecap(), opId: randomUUID() });
+    const { workspace } = await personalWorkspace();
+    const { id } = await workspace.routines.save({ ...weeklyRecap(), opId: randomUUID() });
 
-    const paused = await library.routines.setPaused({ id, opId: randomUUID(), paused: true });
+    const paused = await workspace.routines.setPaused({ id, opId: randomUUID(), paused: true });
     assert.strictEqual(paused.nextRunAt, null);
 
-    const resumed = await library.routines.setPaused({ id, opId: randomUUID(), paused: false });
+    const resumed = await workspace.routines.setPaused({ id, opId: randomUUID(), paused: false });
     assert.ok(resumed.nextRunAt !== null);
 
-    assert.deepStrictEqual(await library.routines.remove({ id, opId: randomUUID() }), {
+    assert.deepStrictEqual(await workspace.routines.remove({ id, opId: randomUUID() }), {
       removed: true,
     });
-    const left = await library.routines.list();
+    const left = await workspace.routines.list();
     assert.deepStrictEqual(left.routines, []);
   });
 
   it("starts a due routine once as a conversation named for it, and schedules the next", async () => {
-    const { accountId, library } = await personalLibrary();
-    const { id } = await library.routines.save({ ...weeklyRecap(), opId: randomUUID() });
+    const { accountId, workspace } = await personalWorkspace();
+    const { id } = await workspace.routines.save({ ...weeklyRecap(), opId: randomUUID() });
     const now = Date.now();
     await makeDue(accountId, id, now - MINUTE_MS);
 
@@ -162,7 +162,7 @@ dbSuite("routines", () => {
     assert.deepStrictEqual(await runDueRoutines(runtime, now), { scheduled: 0 });
     await platform.turnsSettled();
 
-    const { routines } = await library.routines.list();
+    const { routines } = await workspace.routines.list();
     const [listed] = routines;
     assert.ok(listed?.lastRun);
     assert.strictEqual(listed.lastRun.status, "started");
@@ -181,8 +181,8 @@ dbSuite("routines", () => {
   });
 
   it("names a run's conversation only while it is kept", async () => {
-    const { accountId, library } = await personalLibrary();
-    const { id } = await library.routines.save({ ...weeklyRecap(), opId: randomUUID() });
+    const { accountId, workspace } = await personalWorkspace();
+    const { id } = await workspace.routines.save({ ...weeklyRecap(), opId: randomUUID() });
 
     const started = await runRoutine(runtime, await recordOf(accountId, id), {
       at: Date.now(),
@@ -192,19 +192,19 @@ dbSuite("routines", () => {
     await platform.turnsSettled();
     assert.ok(started.threadId !== null);
 
-    await library.agent.delete({ threadId: started.threadId });
+    await workspace.agent.delete({ threadId: started.threadId });
 
-    const { routines } = await library.routines.list();
+    const { routines } = await workspace.routines.list();
     assert.partialDeepStrictEqual(routines, [{ lastRun: { status: "started", threadId: null } }]);
-    assert.partialDeepStrictEqual(await library.routines.runs({ id }), {
+    assert.partialDeepStrictEqual(await workspace.routines.runs({ id }), {
       runs: [{ status: "started", threadId: null }],
     });
   });
 
   it("keeps a failed run when the agent is off, and only the latest runs", async () => {
-    const { accountId, library } = await personalLibrary();
-    const { id } = await library.routines.save({ ...weeklyRecap(), opId: randomUUID() });
-    await library.agent.setEnabled({ enabled: false, opId: randomUUID() });
+    const { accountId, workspace } = await personalWorkspace();
+    const { id } = await workspace.routines.save({ ...weeklyRecap(), opId: randomUUID() });
+    await workspace.agent.setEnabled({ enabled: false, opId: randomUUID() });
     const record = await recordOf(accountId, id);
 
     const failed = await runRoutine(runtime, record, { at: Date.now(), trigger: "manual" });
@@ -215,7 +215,7 @@ dbSuite("routines", () => {
       await runRoutine(runtime, record, { at: Date.now() + at, trigger: "manual" });
     }
 
-    const { runs } = await library.routines.runs({ id });
+    const { runs } = await workspace.routines.runs({ id });
     assert.strictEqual(runs.length, ROUTINE_RUNS_KEPT);
   });
 });

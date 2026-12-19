@@ -38,7 +38,7 @@ const pageOf = (opId: string) =>
   ({ url: `https://example.test/${opId.at(-1) ?? ""}` }) satisfies Page;
 
 const LANDED = { answer: null, kind: "landed" } as const;
-const FULL = { code: "QUOTA", kind: "refused", message: "Your library is full." } as const;
+const FULL = { code: "QUOTA", kind: "refused", message: "Your workspace is full." } as const;
 
 const sending = (answers: Readonly<Record<string, CallOutcome<null> | { kind: "skipped" }>>) => {
   const sent: string[] = [];
@@ -104,7 +104,7 @@ describe("a waiting save", () => {
     });
   }
 
-  it("is parked with the library's words when no resend can land it, and no pass sends it until it is tried again", async () => {
+  it("is parked with the workspace's words when no resend can land it, and no pass sends it until it is tried again", async () => {
     const { saves } = queueOver();
     const first = await saves.keep(stampOf(FIRST), pageOf(FIRST));
     await saves.keep(stampOf(SECOND), pageOf(SECOND));
@@ -253,7 +253,7 @@ describe("a waiting save", () => {
     await saves.settle(FIRST, FULL);
     await saves.keep(stampOf(SECOND), page);
     await saves.keep(stampOf(THIRD), pageOf(THIRD));
-    const again = { ...FULL, message: "Your library is still full." };
+    const again = { ...FULL, message: "Your workspace is still full." };
     await saves.pass(sending({ [SECOND]: again, [THIRD]: FULL }).send);
     assert.deepStrictEqual(await saves.list(), [
       { ...parked, refused: again.message },

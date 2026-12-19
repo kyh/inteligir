@@ -7,7 +7,7 @@ import type { AnyPluginConfig, Descendant, SlateEditor, TElement } from "platejs
 import { MarkdownPlugin, defaultRules } from "@platejs/markdown";
 import { z } from "zod";
 
-import { libraryBlockSchema } from "@repo/contract/library/library-nodes";
+import { workspaceBlockSchema } from "@repo/contract/workspace/workspace-nodes";
 
 import { PICKER_INPUT_TYPES } from "@repo/editor/headless/combobox-input";
 import * as DIALECT_NODE_KEYS from "@repo/editor/headless/dialect-node-keys";
@@ -278,7 +278,7 @@ const normalized = (plugins: readonly AnyPluginConfig[], value: readonly TElemen
 };
 
 const carrying = (prop: string) =>
-  libraryBlockSchema.options
+  workspaceBlockSchema.options
     .flatMap((option) => (prop in option.shape ? [option.shape.type.value] : []))
     .toSorted();
 

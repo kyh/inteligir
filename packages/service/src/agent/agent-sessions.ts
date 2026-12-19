@@ -1,16 +1,16 @@
 import { NotFoundError } from "@repo/contract/rpc/v1-errors";
-import { threadAnswerSchema } from "@repo/contract/library/library-wire";
-import type { agentViewContextSchema } from "@repo/contract/library/library-wire";
+import { threadAnswerSchema } from "@repo/contract/workspace/workspace-wire";
+import type { agentViewContextSchema } from "@repo/contract/workspace/workspace-wire";
 import { agentThread } from "@repo/db/agent-schema";
 import { db } from "@repo/db/drizzle-client";
-import { opAnswer } from "@repo/db/library-schema";
+import { opAnswer } from "@repo/db/workspace-schema";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import type { z } from "zod";
 
-import { answer } from "../library/library-access.ts";
-import { mintLibraryId } from "../library/library-ids.ts";
-import { priorAnswer, writeLibrary } from "../library/library-store.ts";
-import type { LibraryWriter } from "../library/library-store.ts";
+import { answer } from "../workspace/workspace-access.ts";
+import { mintWorkspaceId } from "../workspace/workspace-ids.ts";
+import { priorAnswer, writeWorkspace } from "../workspace/workspace-store.ts";
+import type { WorkspaceWriter } from "../workspace/workspace-store.ts";
 import { errorFields } from "../log.ts";
 import { nextDayAt, refuseSendPastLimits, turnsLeftToday } from "./agent-limits.ts";
 import { agentEnabled, switchedSchema, writeAgentEnabled } from "./agent-preference.ts";
@@ -210,7 +210,7 @@ export const sendToAgent = async (
   const row =
     named ??
     (await openThread(accountId, {
-      id: opId ?? mintLibraryId(now),
+      id: opId ?? mintWorkspaceId(now),
       now,
       title: titleOf(input.title ?? input.text),
     }));
@@ -305,11 +305,11 @@ const stopRunningTurns = async (runtime: AgentRuntime | null, accountId: string)
 
 export const setAgentEnabled = async (
   runtime: AgentRuntime | null,
-  writer: LibraryWriter,
+  writer: WorkspaceWriter,
   input: { readonly enabled: boolean; readonly opId?: string | undefined },
 ) => {
   const switched = answer(
-    await writeLibrary(
+    await writeWorkspace(
       writer,
       { answer: switchedSchema, opId: input.opId },
       async (scope) => await writeAgentEnabled(scope, input.enabled),

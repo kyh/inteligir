@@ -2,7 +2,7 @@ import { ElementApi, TextApi } from "platejs";
 import type { Descendant, TElement, TText } from "platejs";
 import { z } from "zod";
 
-import { canonicalJson } from "@repo/contract/library/canonical-json";
+import { canonicalJson } from "@repo/contract/workspace/canonical-json";
 
 import { headlessEditor, parseMarkdown, serializeNote } from "../headless/codec/markdown-doc.ts";
 

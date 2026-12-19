@@ -1,12 +1,12 @@
 import type { Tx } from "@repo/db/drizzle-client";
-import { changeSetFile, changeSetPurge, file, itemFile } from "@repo/db/library-schema";
+import { changeSetFile, changeSetPurge, file, itemFile } from "@repo/db/workspace-schema";
 import { and, eq, lt, notExists, sql } from "drizzle-orm";
 import { z } from "zod";
 
-import { askJobs } from "../library/job-queue.ts";
-import type { JobRun } from "../library/job-queue.ts";
-import { idleAccounts } from "../library/idle-accounts.ts";
-import { anyOf } from "../library/set-sql.ts";
+import { askJobs } from "../workspace/job-queue.ts";
+import type { JobRun } from "../workspace/job-queue.ts";
+import { idleAccounts } from "../workspace/idle-accounts.ts";
+import { anyOf } from "../workspace/set-sql.ts";
 import { FILE_STORE } from "./file-store-of.ts";
 
 const UNNAMED_HOLD_MS = 24 * 60 * 60_000;

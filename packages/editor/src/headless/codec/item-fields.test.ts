@@ -3,8 +3,8 @@ import { describe, it } from "node:test";
 import { parse } from "yaml";
 import { z } from "zod";
 
-import { blankItemFields, importedFields } from "@repo/contract/library/item-makes";
-import { importedFieldsSchema } from "@repo/contract/library/library-item";
+import { blankItemFields, importedFields } from "@repo/contract/workspace/item-makes";
+import { importedFieldsSchema } from "@repo/contract/workspace/workspace-item";
 import { ITEM_FIELD_CAPS } from "@repo/contract/items/item-field-caps";
 
 import { factsOf, itemFields, readFrontmatter, titleOf, unheldYaml } from "./item-fields.ts";

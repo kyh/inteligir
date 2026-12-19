@@ -1,11 +1,11 @@
 import { oneAtATime } from "@repo/client/one-at-a-time";
 import { base64FromBytes, bytesFromBase64 } from "@repo/contract/bytes";
-import { BLOB_MAX_BYTES } from "@repo/contract/library/library-blobs";
-import { installEditorHost, setLibraryTitles } from "@repo/editor/host-io";
-import type { UnsentNote } from "@repo/contract/library/unsent-note";
+import { BLOB_MAX_BYTES } from "@repo/contract/workspace/workspace-blobs";
+import { installEditorHost, setWorkspaceTitles } from "@repo/editor/host-io";
+import type { UnsentNote } from "@repo/contract/workspace/unsent-note";
 import type { NoteStanding } from "@repo/editor/host-io";
 import type { OpenNote } from "@repo/editor/item/item-editor";
-import type { LibraryActions } from "./library-actions.ts";
+import type { WorkspaceActions } from "./workspace-actions.ts";
 
 export type NoteState = "none" | "reading" | "editing";
 
@@ -24,7 +24,7 @@ export interface MovedItems {
   readonly ids: readonly string[] | null;
 }
 
-export interface PageProps extends LibraryActions, NoteReports {
+export interface PageProps extends WorkspaceActions, NoteReports {
   readonly itemId: string;
   readonly unsent: UnsentNote | null;
   readonly offline: boolean;
@@ -102,7 +102,7 @@ export const installPageHost = (first: PageProps) => {
   };
 
   const readTargets = oneReadAtATime(async () => {
-    setLibraryTitles(await props.linkTargets());
+    setWorkspaceTitles(await props.linkTargets());
   });
 
   const readStanding = oneReadAtATime(async () => {

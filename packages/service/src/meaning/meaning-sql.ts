@@ -1,5 +1,5 @@
 import type { DbExecutor } from "@repo/db/drizzle-client";
-import { item, itemMeaning } from "@repo/db/library-schema";
+import { item, itemMeaning } from "@repo/db/workspace-schema";
 import { CONTAINER_KINDS } from "@repo/contract/items/item-kind";
 import { and, asc, cosineDistance, eq, inArray, isNull, lt, ne, not } from "drizzle-orm";
 

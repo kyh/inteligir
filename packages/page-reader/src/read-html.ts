@@ -1,6 +1,6 @@
 import type { Root } from "mdast";
 
-import { deriveBody } from "@repo/contract/library/derive-item";
+import { deriveBody } from "@repo/contract/workspace/derive-item";
 import { articleBlocks } from "@repo/editor/headless/codec/item-markdown";
 import type { ArticleBlocks } from "@repo/editor/headless/codec/item-markdown";
 import { lettersKept } from "@repo/editor/headless/codec/markdown-doc";

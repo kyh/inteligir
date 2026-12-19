@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { sameDocument } from "./same-document.ts";
 
-const HELD = "file:///var/mobile/Containers/Data/Application/A1/Library/Caches/attachments";
+const HELD = "file:///var/mobile/Containers/Data/Application/A1/Workspace/Caches/attachments";
 
 describe(sameDocument.name, () => {
   it("is the document it was handed, however WebKit escapes it", () => {

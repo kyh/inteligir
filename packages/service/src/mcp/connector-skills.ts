@@ -28,10 +28,10 @@ interface Skill {
   readonly name: string;
 }
 
-const NAME = "library-notes";
+const NAME = "workspace-notes";
 
 const DESCRIPTION =
-  "Write, edit, save and file items in this Inteligir library: the exact spelling of its blocks beyond plain markdown (links between items, dates, callouts, tabs, toggles, columns, charts, formulas, canvases, HTML) and where items go. Use before create_note, edit_item, save_link or organize_items.";
+  "Write, edit, save and file items in this Inteligir workspace: the exact spelling of its blocks beyond plain markdown (links between items, dates, callouts, tabs, toggles, columns, charts, formulas, canvases, HTML) and where items go. Use before create_note, edit_item, save_link or organize_items.";
 
 const REFERENCES = [
   { path: "references/writing.md", text: writing, when: "shaping a note a person will skim" },
@@ -93,7 +93,7 @@ export const connectorSkillCatalog = async () => {
   return await catalog;
 };
 
-/** Serves the library's skills over the skills extension: each file a `skill://` resource, `skills/list` and `skills/get` its catalog. */
+/** Serves the workspace's skills over the skills extension: each file a `skill://` resource, `skills/list` and `skills/get` its catalog. */
 export const registerConnectorSkills = (server: McpServer) => {
   server.server.registerCapabilities({ extensions: { [SKILLS_EXTENSION]: {} }, resources: {} });
 

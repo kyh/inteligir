@@ -5,13 +5,13 @@ import { z } from "zod";
 import { isContainerKind, isItemKind, isUrlKind } from "@repo/contract/items/item-kind";
 import type { ItemKind } from "@repo/contract/items/item-kind";
 import { isWebUrl } from "@repo/contract/items/item-url";
-import { canonicalJson } from "@repo/contract/library/canonical-json";
+import { canonicalJson } from "@repo/contract/workspace/canonical-json";
 import { utf8ByteLength } from "@repo/contract/bytes";
-import { blankItemFields } from "@repo/contract/library/item-makes";
-import type { Reading } from "@repo/contract/library/item-reading";
-import { propertyKeySchema } from "@repo/contract/library/library-item";
+import { blankItemFields } from "@repo/contract/workspace/item-makes";
+import type { Reading } from "@repo/contract/workspace/item-reading";
+import { propertyKeySchema } from "@repo/contract/workspace/workspace-item";
 import { ITEM_FIELD_CAPS } from "@repo/contract/items/item-field-caps";
-import type { LibraryItemFields, PropertyValue } from "@repo/contract/library/library-item";
+import type { WorkspaceItemFields, PropertyValue } from "@repo/contract/workspace/workspace-item";
 import { formatItemTime, parseItemTime } from "@repo/editor/headless/items/item-time";
 
 type KeyValues = ReadonlyMap<string, PropertyValue>;
@@ -23,10 +23,10 @@ export interface FileFacts {
   readonly pinned: boolean;
   readonly reading: Reading;
   readonly fields: Pick<
-    LibraryItemFields,
+    WorkspaceItemFields,
     "aliases" | "author" | "description" | "kind" | "lang" | "published" | "site" | "url"
   >;
-  readonly properties: LibraryItemFields["properties"];
+  readonly properties: WorkspaceItemFields["properties"];
 }
 
 export type Frontmatter =
@@ -303,12 +303,12 @@ export const itemFields = (facts: FileFacts, name: string, now: number) => {
     properties: facts.properties,
     reading: facts.reading,
     title: titleOf(facts, name),
-  } satisfies LibraryItemFields;
+  } satisfies WorkspaceItemFields;
 };
 
 type Keys = ReadonlyMap<string, PropertyValue>;
 
-type Properties = LibraryItemFields["properties"];
+type Properties = WorkspaceItemFields["properties"];
 
 const LIST_KEYS = ["aliases"] as const;
 
@@ -319,7 +319,7 @@ const fetchedOf = (reading: Reading) =>
     | number
     | null;
 
-const fieldKeys = (id: string, fields: LibraryItemFields, title: string | null) => {
+const fieldKeys = (id: string, fields: WorkspaceItemFields, title: string | null) => {
   const keys = new Map<string, PropertyValue>([["id", id]]);
 
   const text = (key: string, value: string | null) => {
@@ -406,5 +406,5 @@ const settled: (
     : settled(keys, properties, new Set([...left, ...lost]));
 };
 
-export const writeFrontmatter = (id: string, fields: LibraryItemFields, title: string | null) =>
+export const writeFrontmatter = (id: string, fields: WorkspaceItemFields, title: string | null) =>
   settled(fieldKeys(id, fields, title), fields.properties, new Set()) satisfies WrittenFrontmatter;

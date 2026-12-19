@@ -13,7 +13,7 @@ import { SQLiteStorage } from "expo-sqlite/kv-store";
 import { z } from "zod";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { PHONE_ORIGIN } from "@repo/contract/origin";
-import { uuidV7 } from "@repo/contract/library/uuid-v7";
+import { uuidV7 } from "@repo/contract/workspace/uuid-v7";
 import { keychainStorage } from "../auth/keychain-storage.ts";
 import { phoneAuthOver } from "../auth/phone-auth.ts";
 import { expoFileFolder } from "../files/expo-file-folder.ts";

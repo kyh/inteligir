@@ -5,14 +5,14 @@ import { describe, it } from "node:test";
 
 import { ITEM_FIELD_CAPS } from "@repo/contract/items/item-field-caps";
 import { CONTAINER_KINDS, kindHolds } from "@repo/contract/items/item-kind";
-import { BLOCK_MAX_BYTES, LIST_MAX_INDENT } from "@repo/contract/library/library-nodes";
-import type { LibraryBlock, LibrarySection } from "@repo/contract/library/library-nodes";
+import { BLOCK_MAX_BYTES, LIST_MAX_INDENT } from "@repo/contract/workspace/workspace-nodes";
+import type { WorkspaceBlock, WorkspaceSection } from "@repo/contract/workspace/workspace-nodes";
 
 import { headlessEditor, serializeNote } from "@repo/editor/headless/codec/markdown-doc";
 import { ARTICLE_SECTION_KEY } from "@repo/editor/headless/markdown/md-rules";
 
 import { generateDoc } from "../../test-support/markdown-doc-generator.test-utils.ts";
-import { pretendLibrary, withoutId } from "../../test-support/codec-ports.test-utils.ts";
+import { pretendWorkspace, withoutId } from "../../test-support/codec-ports.test-utils.ts";
 import { importItem, webNoteBlocks } from "./item-markdown.ts";
 import type { ImportedItem } from "./item-markdown.ts";
 import { readBody, readBodyPart } from "./read-body.ts";
@@ -30,10 +30,10 @@ const fixtures = () =>
       })),
   );
 
-const library = pretendLibrary();
+const workspace = pretendWorkspace();
 
 const imported = (text: string, name = "Fixture") => {
-  const read = importItem({ name, text }, library.importPorts());
+  const read = importItem({ name, text }, workspace.importPorts());
 
   if (!read.ok) {
     throw new Error(`the import refused: ${read.reason.kind}`);
@@ -43,10 +43,10 @@ const imported = (text: string, name = "Fixture") => {
 };
 
 const bodyOf = (item: ImportedItem) => {
-  const of = (section: LibrarySection) =>
+  const of = (section: WorkspaceSection) =>
     writeBlocks(
       item.blocks.filter((body) => body.section === section).map((body) => body.block),
-      library.writePorts(),
+      workspace.writePorts(),
     );
 
   const article = of("article");
@@ -67,7 +67,7 @@ const content = (item: ImportedItem) => ({
   leftOut: item.leftOut,
 });
 
-const typedItem = (section: LibrarySection, blocks: readonly LibraryBlock[]) =>
+const typedItem = (section: WorkspaceSection, blocks: readonly WorkspaceBlock[]) =>
   ({
     blocks: blocks.map((block) => ({ block, section })),
     fields: { ...imported("").fields, title: "Typed" },
@@ -79,7 +79,7 @@ const typedLine = (text: string, id = "typed") =>
     children: [{ text }],
     id,
     type: "p",
-  }) satisfies LibraryBlock;
+  }) satisfies WorkspaceBlock;
 
 const typedBody = (text: string) => bodyOf(typedItem("note", [typedLine(text)]));
 
@@ -237,7 +237,7 @@ describe("Obsidian's spellings and the dialect's look-alikes, typed as text", ()
         indent: 1,
         listStyleType: "todo",
         type: "p",
-      }) satisfies LibraryBlock;
+      }) satisfies WorkspaceBlock;
 
     it(`keeps ${JSON.stringify(text)}, typed first in a to-do, as the text it is`, () => {
       const typed = typedItem("note", [todo(false, "open"), todo(true, "done")]);
@@ -284,7 +284,7 @@ describe("Obsidian's spellings and the dialect's look-alikes, typed as text", ()
   it("answers a file nested past what a read holds as too deep", () => {
     for (const depth of [3000, 6000, 12_000]) {
       const text = `${"> ".repeat(depth)}x\n`;
-      assert.deepStrictEqual(importItem({ name: "Deep", text }, library.importPorts()), {
+      assert.deepStrictEqual(importItem({ name: "Deep", text }, workspace.importPorts()), {
         ok: false,
         reason: { kind: "too-deep" },
       });
@@ -426,7 +426,7 @@ describe("a list as deep as an item holds", () => {
   for (const [_name, text] of SPELLINGS) {
     it(`is refused one level past it, as ${_name}`, () => {
       assert.deepStrictEqual(
-        importItem({ name: "Deep", text: text(LIST_MAX_INDENT + 1) }, library.importPorts()),
+        importItem({ name: "Deep", text: text(LIST_MAX_INDENT + 1) }, workspace.importPorts()),
         { ok: false, reason: { kind: "too-deep" } },
       );
     });
@@ -434,7 +434,7 @@ describe("a list as deep as an item holds", () => {
 
   it("refuses a block nested under an item at the last level", () => {
     const text = `${"- ".repeat(LIST_MAX_INDENT)}x\n\n${"  ".repeat(LIST_MAX_INDENT)}after\n`;
-    assert.deepStrictEqual(importItem({ name: "Deep", text }, library.importPorts()), {
+    assert.deepStrictEqual(importItem({ name: "Deep", text }, workspace.importPorts()), {
       ok: false,
       reason: { kind: "too-deep" },
     });
@@ -673,7 +673,7 @@ const tabsLabelled = (label: string) =>
     ],
     id: "tabs",
     type: "tab_group",
-  }) satisfies LibraryBlock;
+  }) satisfies WorkspaceBlock;
 
 describe("a tab's label", () => {
   for (const label of [

@@ -1,5 +1,5 @@
 import { db } from "@repo/db/drizzle-client";
-import { file } from "@repo/db/library-schema";
+import { file } from "@repo/db/workspace-schema";
 import { dbSuite } from "@repo/db/test-database";
 import { eq } from "drizzle-orm";
 import assert from "node:assert/strict";
@@ -7,7 +7,7 @@ import { it } from "node:test";
 
 import { env } from "../env.ts";
 import { fileOf } from "../test-support/file-uploads.test-utils.ts";
-import { makeAccount, seedFile } from "../test-support/library.fixture.ts";
+import { makeAccount, seedFile } from "../test-support/workspace.fixture.ts";
 import { FILE_STORE } from "./file-store-of.ts";
 import { keepFile } from "./keep-file.ts";
 
@@ -42,9 +42,9 @@ dbSuite(keepFile.name, () => {
     assert.ok((again[0]?.touchedAt ?? 0) >= before);
   });
 
-  it("refuses bytes past the library's room, and lets them go", async () => {
+  it("refuses bytes past the workspace's room, and lets them go", async () => {
     const accountId = await makeAccount();
-    const bytesCap = env.LIBRARY_STORAGE_CAP_BYTES;
+    const bytesCap = env.WORKSPACE_STORAGE_CAP_BYTES;
     await seedFile(accountId, "f".repeat(64), { bytes: bytesCap });
     const { bytes } = fileOf("one byte too many");
     assert.partialDeepStrictEqual(

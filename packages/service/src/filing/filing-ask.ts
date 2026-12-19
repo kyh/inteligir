@@ -27,7 +27,7 @@ const listed = (heading: string, lines: readonly string[]) =>
 
 const promptOf = (ask: FilingAsk) =>
   [
-    "Someone just saved this to their personal library. Write a summary of it and suggest where it belongs.",
+    "Someone just saved this to their personal workspace. Write a summary of it and suggest where it belongs.",
     "summary: two or three plain sentences saying what it is and why someone would keep it, in the item's own language, with no preamble.",
     "folder: exactly one of the folders listed below where it clearly belongs, or null when none clearly fits. Never invent one.",
     ask.rules === null

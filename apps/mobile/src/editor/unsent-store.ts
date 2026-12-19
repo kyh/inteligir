@@ -1,6 +1,6 @@
 import type { KvStorage } from "@repo/client/waiting-saves";
-import { parseUnsentNote } from "@repo/contract/library/unsent-note";
-import type { UnsentNote } from "@repo/contract/library/unsent-note";
+import { parseUnsentNote } from "@repo/contract/workspace/unsent-note";
+import type { UnsentNote } from "@repo/contract/workspace/unsent-note";
 
 const PREFIX = "unsent:";
 

@@ -1,5 +1,5 @@
 import { clientBuildHeaders } from "@repo/contract/client-build";
-import { fileSha } from "@repo/contract/library/file-sha";
+import { fileSha } from "@repo/contract/workspace/file-sha";
 import { outcomeOf, uploadBlob, v1Client } from "@repo/contract/rpc/call-outcome";
 import type { V1Transport } from "@repo/contract/rpc/call-outcome";
 import type { V1Client } from "@repo/contract/rpc/v1-contract";
@@ -7,7 +7,7 @@ import type { V1Client } from "@repo/contract/rpc/v1-contract";
 import { CALL_DEADLINE_MS } from "./connection.ts";
 import type { Session } from "./sign-in.ts";
 
-type Items = V1Client["library"]["items"];
+type Items = V1Client["workspace"]["items"];
 
 export type PageSave = Parameters<Items["save"]>[0];
 
@@ -19,11 +19,11 @@ export type Organize = Parameters<Items["organize"]>[0];
 
 type Organized = Awaited<ReturnType<Items["organize"]>>;
 
-export type Outlined = Awaited<ReturnType<V1Client["library"]["organize"]["outline"]>>;
+export type Outlined = Awaited<ReturnType<V1Client["workspace"]["organize"]["outline"]>>;
 
-export type FilingAsk = Parameters<V1Client["library"]["organize"]["suggest"]>[0];
+export type FilingAsk = Parameters<V1Client["workspace"]["organize"]["suggest"]>[0];
 
-export type Suggested = Awaited<ReturnType<V1Client["library"]["organize"]["suggest"]>>;
+export type Suggested = Awaited<ReturnType<V1Client["workspace"]["organize"]["suggest"]>>;
 
 export interface Saved {
   readonly created: boolean;
@@ -64,7 +64,7 @@ export const cloudOf = (session: Session, version: string, keepAwake: () => void
     origin: session.origin,
   };
 
-  const { items, organize } = v1Client(transport).library;
+  const { items, organize } = v1Client(transport).workspace;
 
   return {
     createFile: async (input) => await items.createFile(input),

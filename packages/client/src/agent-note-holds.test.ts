@@ -1,5 +1,5 @@
 import { QueryClient } from "@tanstack/query-core";
-import type { AgentEvent } from "@repo/contract/library/agent-events";
+import type { AgentEvent } from "@repo/contract/workspace/agent-events";
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it, mock } from "node:test";
 
@@ -31,8 +31,8 @@ const ended = () => row({ reason: "done", turn: 1, type: "turn.ended" });
 
 const eventsKey = (threadId?: string) =>
   threadId === undefined
-    ? ["library", "agent", "events"]
-    : ["library", "agent", "events", { input: { threadId } }];
+    ? ["workspace", "agent", "events"]
+    : ["workspace", "agent", "events", { input: { threadId } }];
 
 describe("the agent's edits of a note in a conversation's events", () => {
   it("holds an edit_item call from its use until its result, by the item it edits", () => {
@@ -126,7 +126,7 @@ describe("following the agent's edits across the conversations a device holds", 
 
   it("follows nothing outside the conversations' events, and stops when asked", () => {
     follow();
-    queryClient.setQueryData(["library", "items"], { rows: [editing("call-9")] });
+    queryClient.setQueryData(["workspace", "items"], { rows: [editing("call-9")] });
     assert.deepStrictEqual(moves, []);
     stop();
     holding(THREAD, [editing("call-1")]);

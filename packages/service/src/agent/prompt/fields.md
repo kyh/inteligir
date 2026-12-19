@@ -1,6 +1,6 @@
 # inteligir Fields
 
-An item's fields are what the library knows about it beside its text: its title, folder and
+An item's fields are what the workspace knows about it beside its text: its title, folder and
 pin, and for a saved item the facts its page gave. `read_item` answers them as data, never inside
 the item's markdown, so a field is never something you type into the text.
 
@@ -15,13 +15,13 @@ the item's markdown, so a field is never something you type into the text.
 A note's title is its own field: an H1 in its text is a heading, not the title, and renaming an
 item rewrites nothing, since every link to it names it by id and shows its title as it is now.
 
-Reuse the values the library already uses instead of inventing a parallel vocabulary; a value
+Reuse the values the workspace already uses instead of inventing a parallel vocabulary; a value
 `in-progress` next to twenty `active` items just splits the group in two.
 
-## What Is The Library's
+## What Is The Workspace's
 
 `kind`, `url`, `savedAt`, and what the page read wrote (`site`, `author`, `published`,
-`description`, `reading`) are the library's. They read like any field, but no call of yours
+`description`, `reading`) are the workspace's. They read like any field, but no call of yours
 changes them: a saved link keeps the address it was saved at, and reading its page again
 is the person's to ask for.
 

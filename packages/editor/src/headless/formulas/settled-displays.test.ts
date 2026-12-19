@@ -3,8 +3,8 @@ import { describe, it } from "node:test";
 import { createSlateEditor } from "platejs";
 import type { SlateEditor, TElement } from "platejs";
 
-import type { BodyBlock } from "@repo/contract/library/derive-item";
-import { BLOCK_MAX_BYTES, storableBlockSchema } from "@repo/contract/library/library-nodes";
+import type { BodyBlock } from "@repo/contract/workspace/derive-item";
+import { BLOCK_MAX_BYTES, storableBlockSchema } from "@repo/contract/workspace/workspace-nodes";
 
 import type { Pill } from "@repo/editor/headless/formulas/displays";
 import { pillNode } from "@repo/editor/formulas/formula-entry";

@@ -3,7 +3,7 @@ import type { Descendant } from "platejs";
 
 import { shownTitle } from "@repo/contract/items/item-name";
 import { FORMULA_PILL_KEY } from "@repo/editor/headless/dialect-node-keys";
-import { libraryTitles } from "@repo/editor/host-io";
+import { workspaceTitles } from "@repo/editor/host-io";
 import { stringProp } from "@repo/editor/headless/node-props";
 
 export const shownText: (node: Descendant) => string = (node: Descendant) => {
@@ -18,7 +18,7 @@ export const shownText: (node: Descendant) => string = (node: Descendant) => {
   switch (node.type) {
     case "mention": {
       const key = stringProp(node, "key");
-      const now = key === undefined ? undefined : libraryTitles.getState()?.byId.get(key);
+      const now = key === undefined ? undefined : workspaceTitles.getState()?.byId.get(key);
 
       return shownTitle(now ?? stringProp(node, "value") ?? "");
     }

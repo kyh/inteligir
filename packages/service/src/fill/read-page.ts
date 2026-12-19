@@ -14,7 +14,7 @@ import {
 import { sniffMedia } from "@repo/contract/items/sniff-media";
 
 import { decodeText } from "./decode-text.ts";
-import type { FillJob } from "../library/fill-job.ts";
+import type { FillJob } from "../workspace/fill-job.ts";
 import type { FillLanding } from "./fill-landing.ts";
 import { failureOf, fileOnlyLinked, PAGE_UNREACHED, TEXT_NOT_SAVED } from "./fill-sentences.ts";
 import { OEMBED_MAX_BYTES, oembedEndpoint, parseOEmbed, youTubeStills } from "./oembed.ts";

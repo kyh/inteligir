@@ -1,0 +1,81 @@
+import { skipToken } from "@tanstack/query-core";
+
+import type {
+  listedItemSchema,
+  listingPageInputSchema,
+} from "@repo/contract/workspace/workspace-wire";
+import type { z } from "zod";
+
+import { PAGE_MAX } from "@repo/contract/workspace/workspace-wire";
+import type { V1Client } from "@repo/contract/rpc/v1-contract";
+
+import type { V1Queries } from "./workspace-cache.ts";
+import { threadStream } from "./thread-stream.ts";
+
+export type ListedItem = z.infer<typeof listedItemSchema>;
+
+export type ListingQuery = Omit<z.input<typeof listingPageInputSchema>, "cursor" | "limit">;
+
+const LISTING_PAGE = 200;
+const SEARCH_LIMIT = 20;
+
+export const workspaceQueries = ({
+  client,
+  orpc,
+}: {
+  readonly client: V1Client;
+  readonly orpc: V1Queries;
+}) => ({
+  threadEvents: threadStream({ client, orpc }),
+
+  threads: () =>
+    orpc.workspace.agent.list.queryOptions({
+      input: {},
+      queryFn: async ({ signal }) => {
+        const threads = [];
+        let cursor: number | undefined;
+
+        do {
+          const page = await client.workspace.agent.list({ cursor, limit: PAGE_MAX }, { signal });
+          threads.push(...page.threads);
+          cursor = page.cursor ?? undefined;
+        } while (cursor !== undefined);
+
+        return { cursor: null, threads };
+      },
+    }),
+
+  body: (id: string) => orpc.workspace.items.get.queryOptions({ input: { id } }),
+
+  children: (parentId: string | null) =>
+    orpc.workspace.listing.children.queryOptions({ input: { parentId } }),
+
+  item: (id: string) => orpc.workspace.items.row.queryOptions({ input: { id } }),
+
+  related: (id: string) => orpc.workspace.items.related.queryOptions({ input: { id } }),
+
+  listing: (query: ListingQuery & { readonly limit?: number }) =>
+    orpc.workspace.listing.page.infiniteOptions({
+      getNextPageParam: (last) => last.cursor,
+      initialPageParam: undefined,
+      input: (cursor: number | undefined) => ({
+        ...query,
+        cursor,
+        limit: query.limit ?? LISTING_PAGE,
+      }),
+      placeholderData: (previous) => (previous?.pages.at(-1)?.total === 0 ? undefined : previous),
+    }),
+
+  scopes: () => orpc.workspace.listing.scopes.queryOptions(),
+
+  search: (words: string) =>
+    orpc.workspace.listing.page.queryOptions({
+      input: words === "" ? skipToken : { limit: SEARCH_LIMIT, scope: { kind: "all" }, words },
+      placeholderData: (previous) => (previous?.items.length === 0 ? undefined : previous),
+    }),
+
+  titles: () => orpc.workspace.listing.titles.queryOptions(),
+
+  undoable: (threadId: string) =>
+    orpc.workspace.agent.undoable.queryOptions({ input: { threadId } }),
+});

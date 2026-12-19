@@ -1,5 +1,5 @@
 import type { ContainerKind } from "@repo/contract/items/item-kind";
-import { compareTreeNodes } from "@repo/contract/library/item-tree";
+import { compareTreeNodes } from "@repo/contract/workspace/item-tree";
 
 export interface ContainerNode {
   readonly id: string;

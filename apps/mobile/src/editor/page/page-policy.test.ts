@@ -10,7 +10,7 @@ const directive = (name: string) =>
     ?.slice(name.length + 1);
 
 describe("the note page's content policy", () => {
-  it("opens no connection, since native's actions are the page's only way to the library", () => {
+  it("opens no connection, since native's actions are the page's only way to the workspace", () => {
     assert.strictEqual(directive("connect-src"), "'none'");
     assert.strictEqual(directive("worker-src"), "'none'");
   });

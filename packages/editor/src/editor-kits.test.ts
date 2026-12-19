@@ -13,7 +13,7 @@ import { insertToggle } from "@repo/editor/inserts/toggle";
 import { insertPageLink } from "@repo/editor/mention/mention-insert";
 import { parseMarkdown, serializeNote } from "@repo/editor/headless/codec/markdown-doc";
 import { rewrite } from "@repo/editor/test-support/markdown-meaning.test-utils";
-import { LIST_MAX_INDENT } from "@repo/contract/library/library-nodes";
+import { LIST_MAX_INDENT } from "@repo/contract/workspace/workspace-nodes";
 
 const makeEditor = (md = "") => {
   const parsed = md === "" ? null : parseMarkdown(md);

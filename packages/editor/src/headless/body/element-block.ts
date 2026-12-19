@@ -1,8 +1,11 @@
 import { ElementApi } from "platejs";
 import type { Descendant, TElement } from "platejs";
 
-import { libraryBlockSchema, storableBlockSchema } from "@repo/contract/library/library-nodes";
-import type { LibraryBlock } from "@repo/contract/library/library-nodes";
+import {
+  workspaceBlockSchema,
+  storableBlockSchema,
+} from "@repo/contract/workspace/workspace-nodes";
+import type { WorkspaceBlock } from "@repo/contract/workspace/workspace-nodes";
 
 import { PICKER_INPUT_TYPES } from "@repo/editor/headless/combobox-input";
 import { blockId } from "@repo/editor/headless/node-props";
@@ -21,7 +24,7 @@ const withoutPickers: (element: TElement) => TElement = (element) => ({
 });
 
 type ElementReading =
-  | { readonly kind: "block"; readonly block: LibraryBlock }
+  | { readonly kind: "block"; readonly block: WorkspaceBlock }
   | { readonly kind: "too-large" }
   | { readonly kind: "unstorable" };
 
@@ -41,7 +44,7 @@ export const readElement = (element: TElement) => {
   }
 
   return {
-    kind: libraryBlockSchema.safeParse(json).success ? "too-large" : "unstorable",
+    kind: workspaceBlockSchema.safeParse(json).success ? "too-large" : "unstorable",
   } satisfies ElementReading;
 };
 

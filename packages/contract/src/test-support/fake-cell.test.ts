@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import type { BodyBlock } from "../library/derive-item.ts";
-import { fileSha } from "../library/file-sha.ts";
+import type { BodyBlock } from "../workspace/derive-item.ts";
+import { fileSha } from "../workspace/file-sha.ts";
 import { uploadBlob } from "../rpc/call-outcome.ts";
 import { BlobMissingError, PayloadTooLargeError } from "../rpc/v1-errors.ts";
 import { cellConformance } from "./cell-conformance.test-utils.ts";
@@ -11,7 +11,7 @@ import { createFakeCell } from "./fake-cell.test-utils.ts";
 cellConformance(async (run) => {
   const { client, transport } = createFakeCell().device("laptop");
   await run({
-    library: client.library,
+    workspace: client.workspace,
     runDue: async () => {
       await Promise.resolve();
     },
@@ -27,15 +27,15 @@ cellConformance(async (run) => {
 describe("the rows a suite seeds in the fake cell", () => {
   it("lands each without a call, and reads it back as the listing and items.get answer it", async () => {
     const cell = createFakeCell();
-    const { library } = cell.device("laptop").client;
+    const { workspace } = cell.device("laptop").client;
     const reading = cell.seed.folder("Reading");
     const id = cell.seed.item({ parentId: reading, title: "Plans" });
     const gone = cell.seed.item({ deletedAt: 1 });
 
-    const page = await library.listing.page({ limit: 10, scope: { kind: "all" } });
+    const page = await workspace.listing.page({ limit: 10, scope: { kind: "all" } });
     assert.deepStrictEqual(page.items, [cell.listed(id)]);
-    assert.deepStrictEqual(await library.items.get({ id }), cell.held(id));
-    const scopes = await library.listing.scopes();
+    assert.deepStrictEqual(await workspace.items.get({ id }), cell.held(id));
+    const scopes = await workspace.listing.scopes();
     assert.strictEqual(scopes.containers.length, 1);
     assert.partialDeepStrictEqual(scopes, {
       deleted: 1,
@@ -43,9 +43,9 @@ describe("the rows a suite seeds in the fake cell", () => {
     });
     assert.strictEqual(cell.held(gone).fields.deletedAt, 1);
     assert.deepStrictEqual(cell.calls, [
-      "laptop library/listing/page",
-      "laptop library/items/get",
-      "laptop library/listing/scopes",
+      "laptop workspace/listing/page",
+      "laptop workspace/items/get",
+      "laptop workspace/listing/scopes",
     ]);
   });
 

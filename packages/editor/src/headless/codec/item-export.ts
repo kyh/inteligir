@@ -14,10 +14,10 @@ import {
   joinPath,
   relativePath,
 } from "@repo/contract/knowledge/folder-path";
-import type { BodyBlock } from "@repo/contract/library/derive-item";
-import type { LibraryItemFields } from "@repo/contract/library/library-item";
-import { collectFileShas } from "@repo/contract/library/library-nodes";
-import type { LibrarySection } from "@repo/contract/library/library-nodes";
+import type { BodyBlock } from "@repo/contract/workspace/derive-item";
+import type { WorkspaceItemFields } from "@repo/contract/workspace/workspace-item";
+import { collectFileShas } from "@repo/contract/workspace/workspace-nodes";
+import type { WorkspaceSection } from "@repo/contract/workspace/workspace-nodes";
 import { headlessEditor, serializeNote } from "@repo/editor/headless/codec/markdown-doc";
 import { ARTICLE_SECTION_KEY } from "@repo/editor/headless/markdown/md-rules";
 
@@ -29,7 +29,7 @@ import type { WritePorts, WrittenFile } from "./write-blocks.ts";
 
 export interface ExportItem {
   readonly id: string;
-  readonly fields: LibraryItemFields;
+  readonly fields: WorkspaceItemFields;
   readonly blocks: readonly BodyBlock[];
   readonly folder: readonly string[];
 }
@@ -56,7 +56,7 @@ export const heldShas = ({
   fields,
 }: {
   readonly blocks: readonly BodyBlock[];
-  readonly fields: Pick<LibraryItemFields, "coverSha" | "originalSha">;
+  readonly fields: Pick<WorkspaceItemFields, "coverSha" | "originalSha">;
 }) => {
   const shas = new Set<string>();
 
@@ -102,7 +102,7 @@ const folderName = (name: string) => {
   return (isOsLitterPath(written) ? `${written} (folder)` : written) satisfies string;
 };
 
-const itemName = (fields: LibraryItemFields) =>
+const itemName = (fields: WorkspaceItemFields) =>
   (itemNameFromTitle(fields.title) ??
     (fields.url === null ? UNTITLED : itemNameFromUrl(fields.url))) satisfies string;
 
@@ -157,7 +157,7 @@ const writeBody = (item: ExportItem, path: string, ports: ExportPorts) => {
     held.push(heldImage(named(originalSha, bytesFolderPath(originalSha, name))));
   }
 
-  const of = (section: LibrarySection) =>
+  const of = (section: WorkspaceSection) =>
     writeBlocks(
       item.blocks.filter((body) => body.section === section).map((body) => body.block),
       write,

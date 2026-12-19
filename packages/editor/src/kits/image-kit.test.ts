@@ -6,7 +6,7 @@ import { createPlateEditor } from "platejs/react";
 
 import { deferred } from "@repo/contract/deferred";
 import { toast } from "@repo/ui/lib/toast";
-import { fileSha } from "@repo/contract/library/file-sha";
+import { fileSha } from "@repo/contract/workspace/file-sha";
 
 import { EDITOR_KIT } from "@repo/editor/kits/editor-kit";
 import { fileNotKept, fileTooLarge, filesToKeep, placeFiles } from "@repo/editor/kits/image-kit";
@@ -157,7 +157,7 @@ describe("files placed in a note's text", () => {
     off();
   });
 
-  it("refuses one past the library's size in words, reading and keeping none of it", async () => {
+  it("refuses one past the workspace's size in words, reading and keeping none of it", async () => {
     const { editor, host, off, place } = open({ fileMaxBytes: 4 });
     const before = JSON.stringify(editor.children);
     const big = picture();

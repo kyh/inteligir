@@ -19,7 +19,7 @@ dbSuite("a suite file's database", () => {
 
   test("holds the extensions push applies before the schema", async () => {
     const [row] = await db.execute<{ folded: string; near: boolean }>(
-      sql`select unaccent('Café') as folded, similarity('library', 'libary') > 0.3 as near`,
+      sql`select unaccent('Café') as folded, similarity('workspace', 'worksapce') > 0.3 as near`,
       "objects",
     );
 

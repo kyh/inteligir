@@ -3,10 +3,10 @@ import { describe, it } from "node:test";
 
 import { fileKindOfMime, UNKNOWN_FILE_TYPE } from "@repo/contract/items/item-kind";
 import { dirnamePath } from "@repo/contract/knowledge/folder-path";
-import type { BodyBlock } from "@repo/contract/library/derive-item";
-import { blankItemFields, importedFields } from "@repo/contract/library/item-makes";
-import type { LibraryItemFields } from "@repo/contract/library/library-item";
-import type { LibrarySection } from "@repo/contract/library/library-nodes";
+import type { BodyBlock } from "@repo/contract/workspace/derive-item";
+import { blankItemFields, importedFields } from "@repo/contract/workspace/item-makes";
+import type { WorkspaceItemFields } from "@repo/contract/workspace/workspace-item";
+import type { WorkspaceSection } from "@repo/contract/workspace/workspace-nodes";
 
 import { CODEC_NOW, withoutId } from "../../test-support/codec-ports.test-utils.ts";
 import {
@@ -65,7 +65,7 @@ const newBlockId = () => {
   return `block-${String(blockIds)}` satisfies string;
 };
 
-const blocks = (section: LibrarySection, markdown: string) => {
+const blocks = (section: WorkspaceSection, markdown: string) => {
   const read = readBody(markdown, {
     links: {
       image: (url) => {
@@ -91,11 +91,11 @@ const blocks = (section: LibrarySection, markdown: string) => {
   return read.blocks.map((block) => ({ block, section })) satisfies BodyBlock[];
 };
 
-const fieldsOf = (fields: Partial<LibraryItemFields>) =>
+const fieldsOf = (fields: Partial<WorkspaceItemFields>) =>
   ({
     ...blankItemFields(CODEC_NOW - 30 * DAY),
     ...fields,
-  }) satisfies LibraryItemFields;
+  }) satisfies WorkspaceItemFields;
 
 const noteBody = (unheld: string) =>
   [
@@ -251,14 +251,14 @@ const PAPER: ExportItem = {
   id: PAPER_ID,
 };
 
-const LIBRARY = [NOTE, LINK, DECK, BOARD, GONE, TALK, FILM, PAPER, TWIN, ODD];
+const WORKSPACE = [NOTE, LINK, DECK, BOARD, GONE, TALK, FILM, PAPER, TWIN, ODD];
 
 const typeOf = (sha: string) =>
   (Object.values(HELD).find((file) => file.sha === sha)?.type ??
     UNKNOWN_FILE_TYPE) satisfies string;
 
 const PORTS: ExportPorts = {
-  title: (itemId) => LIBRARY.find((item) => item.id === itemId)?.fields.title ?? null,
+  title: (itemId) => WORKSPACE.find((item) => item.id === itemId)?.fields.title ?? null,
   typeOf,
 };
 
@@ -335,11 +335,11 @@ const exportedOf = (files: readonly ExportedFile[], id: string) => {
   return file satisfies ExportedFile;
 };
 
-describe("an export read back by the import is the same library", () => {
-  const files = exported(LIBRARY);
+describe("an export read back by the import is the same workspace", () => {
+  const files = exported(WORKSPACE);
   const back = reimport(files);
 
-  for (const item of LIBRARY.filter((one) => one !== ODD)) {
+  for (const item of WORKSPACE.filter((one) => one !== ODD)) {
     it(`${JSON.stringify(item.fields.title)}: the same fields, folder, body and links`, () => {
       const read = back.find((one) => one.itemId === item.id);
       assert.strictEqual(read?.path, exportedOf(files, item.id).path);
@@ -363,9 +363,9 @@ describe("an export read back by the import is the same library", () => {
     }
   });
 
-  it("holds every file the library's items hold, and lands none as an item of its own", () => {
+  it("holds every file the workspace's items hold, and lands none as an item of its own", () => {
     const written = new Set(files.flatMap((file) => file.files.map((held) => held.sha)));
-    assert.deepStrictEqual(written, new Set(LIBRARY.flatMap(heldShas)));
+    assert.deepStrictEqual(written, new Set(WORKSPACE.flatMap(heldShas)));
     const attached = new Set(back.flatMap(({ item }) => heldShas(item)));
     const originals = new Set(back.flatMap(({ item }) => item.fields.originalSha ?? []));
     const plan = planImport(entriesOf(files), IDS);
@@ -420,12 +420,12 @@ describe("an export read back by the import is the same library", () => {
   it("spells no property it could not read back", () => {
     assert.deepStrictEqual(
       files.map((file) => file.leftOut),
-      LIBRARY.map(() => 0),
+      WORKSPACE.map(() => 0),
     );
   });
 });
 
-const exportedAlone = (fields: Partial<LibraryItemFields>) => {
+const exportedAlone = (fields: Partial<WorkspaceItemFields>) => {
   const item: ExportItem = { blocks: [], fields: fieldsOf(fields), folder: [], id: NOTE_ID };
   const [file] = exported([item]);
 

@@ -1,4 +1,4 @@
-import type { BodyBlock } from "@repo/contract/library/derive-item";
+import type { BodyBlock } from "@repo/contract/workspace/derive-item";
 import { db } from "@repo/db/drizzle-client";
 import { applyBodyChanges } from "@repo/editor/headless/body/body-change";
 import { bodyOfValue, editorValueOf } from "@repo/editor/headless/body/note-blocks";
@@ -7,12 +7,12 @@ import { BASE_KIT } from "@repo/editor/headless/kits/base-kit";
 import { createSlateEditor } from "platejs";
 import { z } from "zod";
 
-import { editOutcomeOf } from "../library/library-codec.ts";
-import { refuse } from "../library/library-refusal.ts";
-import type { LibraryResult } from "../library/library-refusal.ts";
-import { readItemWhole } from "../library/library-rows.ts";
-import { priorAnswer, writeLibrary } from "../library/library-store.ts";
-import type { LibraryWriter } from "../library/library-store.ts";
+import { editOutcomeOf } from "../workspace/workspace-codec.ts";
+import { refuse } from "../workspace/workspace-refusal.ts";
+import type { WorkspaceResult } from "../workspace/workspace-refusal.ts";
+import { readItemWhole } from "../workspace/workspace-rows.ts";
+import { priorAnswer, writeWorkspace } from "../workspace/workspace-store.ts";
+import type { WorkspaceWriter } from "../workspace/workspace-store.ts";
 import { writeBody } from "./write-body.ts";
 
 const EDIT_TRIES = 2;
@@ -34,7 +34,7 @@ const makeEdit = async (accountId: string, input: EditInput) => {
   const whole = await readItemWhole(db, accountId, input.id);
 
   if (whole === null || whole.item.fields.deletedAt !== null) {
-    return { ok: false, refusal: { kind: "not-found" } } satisfies LibraryResult<MadeEdit>;
+    return { ok: false, refusal: { kind: "not-found" } } satisfies WorkspaceResult<MadeEdit>;
   }
 
   const value = editorValueOf(whole.blocks);
@@ -50,14 +50,14 @@ const makeEdit = async (accountId: string, input: EditInput) => {
       return {
         ok: false,
         refusal: { kind: "edit-refused", refusal: outcome.refusal },
-      } satisfies LibraryResult<MadeEdit>;
+      } satisfies WorkspaceResult<MadeEdit>;
     }
 
     case "failed": {
       return {
         ok: false,
         refusal: { kind: "edit-refused", refusal: { edit: outcome.edit, kind: "unstorable" } },
-      } satisfies LibraryResult<MadeEdit>;
+      } satisfies WorkspaceResult<MadeEdit>;
     }
 
     case "changed": {
@@ -70,13 +70,13 @@ const makeEdit = async (accountId: string, input: EditInput) => {
       const edited = bodyOfValue(editor.children);
 
       if (edited.kind === "partial") {
-        return { ok: false, refusal: { kind: "too-large" } } satisfies LibraryResult<MadeEdit>;
+        return { ok: false, refusal: { kind: "too-large" } } satisfies WorkspaceResult<MadeEdit>;
       }
 
       return {
         ok: true,
         value: { baseVersion: whole.bodyVersion, blocks: edited.blocks },
-      } satisfies LibraryResult<MadeEdit>;
+      } satisfies WorkspaceResult<MadeEdit>;
     }
 
     default: {
@@ -85,14 +85,16 @@ const makeEdit = async (accountId: string, input: EditInput) => {
   }
 };
 
-export const editBody = async (writer: LibraryWriter, input: EditInput) => {
+export const editBody = async (writer: WorkspaceWriter, input: EditInput) => {
   const { opId } = input;
 
   const prior =
     opId === undefined ? null : await priorAnswer(db, writer.accountId, opId, editedSchema);
 
   if (prior !== null) {
-    return { ok: true, value: prior.value } satisfies LibraryResult<z.output<typeof editedSchema>>;
+    return { ok: true, value: prior.value } satisfies WorkspaceResult<
+      z.output<typeof editedSchema>
+    >;
   }
 
   for (let tries = 0; tries < EDIT_TRIES; tries += 1) {
@@ -104,7 +106,7 @@ export const editBody = async (writer: LibraryWriter, input: EditInput) => {
 
     const { baseVersion, blocks } = made.value;
 
-    const written = await writeLibrary(writer, { answer: editedSchema, opId }, async (scope) => {
+    const written = await writeWorkspace(writer, { answer: editedSchema, opId }, async (scope) => {
       const write = await writeBody(scope, { baseVersion, blocks, itemId: input.id });
 
       switch (write.kind) {
@@ -135,7 +137,7 @@ export const editBody = async (writer: LibraryWriter, input: EditInput) => {
     }
   }
 
-  return { ok: false, refusal: { kind: "busy" } } satisfies LibraryResult<
+  return { ok: false, refusal: { kind: "busy" } } satisfies WorkspaceResult<
     z.output<typeof editedSchema>
   >;
 };

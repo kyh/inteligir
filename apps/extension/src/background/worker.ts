@@ -1,6 +1,6 @@
 import { isContainerKind } from "@repo/contract/items/item-kind";
 import { isWebUrl } from "@repo/contract/items/item-url";
-import { LIBRARY_PAGE_PATH, SIGN_IN_PATH } from "@repo/contract/library-page";
+import { WORKSPACE_PAGE_PATH, SIGN_IN_PATH } from "@repo/contract/workspace-page";
 import { browser } from "wxt/browser";
 import type { Browser, PublicPath } from "wxt/browser";
 
@@ -191,7 +191,7 @@ const statusOf = (at: string, signIn: SignIn) =>
   ({
     account:
       signIn.kind === "signed-in"
-        ? { email: signIn.session.email, libraryUrl: `${at}${LIBRARY_PAGE_PATH}` }
+        ? { email: signIn.session.email, workspaceUrl: `${at}${WORKSPACE_PAGE_PATH}` }
         : null,
     signInUrl: `${at}${SIGN_IN_PATH}`,
   }) satisfies Status;

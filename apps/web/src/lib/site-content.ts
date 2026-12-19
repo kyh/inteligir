@@ -1,19 +1,19 @@
 import { CONNECTOR_PATH } from "@repo/contract/connector";
 import { EXTENSION_STORE_URL } from "@repo/contract/extension/extension-identity";
-import { LIBRARY_PAGE_PATH } from "@repo/contract/library-page";
+import { WORKSPACE_PAGE_PATH } from "@repo/contract/workspace-page";
 import { LEGAL_DOCS } from "#/lib/legal-docs.ts";
 import { PAGES } from "#/lib/page-meta.ts";
 import { LICENSES_PATH, siteConfig } from "#/lib/site-config.ts";
 
 const { contact, downloadUrl, github, name, url } = siteConfig;
-const libraryUrl = `${url}${LIBRARY_PAGE_PATH}`;
+const workspaceUrl = `${url}${WORKSPACE_PAGE_PATH}`;
 
 export const homeMarkdown = `# ${name}: ${PAGES.home.title}
 
 ${name} is a personal workspace for the notes you write, the plans you make and the pages you save
 from the web. Pages nest in one tree, lists carry properties and group their notes by status, and
 notes are built from rich blocks with markdown underneath, linked to each other and to what you
-saved, in a library you can take out whole. It's made for
+saved, in a workspace you can take out whole. It's made for
 one person, not a team: no seats, roles or admin panels. Your Mac, your iPhone and a browser all
 show it, and a built-in AI agent files and edits it with you when you ask.
 
@@ -57,12 +57,12 @@ each answer that changed something can be undone. Each account gets a free daily
 the agent reads to answer you goes to Anthropic. What it deletes waits in Deleted, and Undo under
 each answer takes its changes back for seven days.
 
-Your own Claude or ChatGPT can reach the same library through the connector, once you allow it.
+Your own Claude or ChatGPT can reach the same workspace through the connector, once you allow it.
 
 ## On every device
 
-Your library is kept in your account in our cloud, and the Mac app, the iPhone app and
-[your library](${libraryUrl}) in a browser each show it whenever you're online. What changes on one
+Your workspace is kept in your account in our cloud, and the Mac app, the iPhone app and
+[your workspace](${workspaceUrl}) in a browser each show it whenever you're online. What changes on one
 device shows on the others in about a second. Your iPhone keeps what you last opened, so it still
 shows with no connection; typing into an open note with no connection is kept on the device and
 saves once you're back.
@@ -70,7 +70,7 @@ saves once you're back.
 ## Bring it in, take it out
 
 A zip of markdown notes comes in with its folders, Raindrop bookmarks come
-in from a backup with their collections as folders and their tags as a property. Export the library at any time: every item as a
+in from a backup with their collections as folders and their tags as a property. Export the workspace at any time: every item as a
 markdown file in its folders, with its fields and files, in a zip that imports back as the
 same items.
 
@@ -80,7 +80,7 @@ Your first 1 GB is free. Creating an account takes an invite code while ${name} 
 shared with a small invited group. The Mac app runs on Macs with Apple silicon.
 
 - [Download for Mac](${downloadUrl})
-- [Open your library](${libraryUrl})
+- [Open your workspace](${workspaceUrl})
 - [About ${name}](${url}/about)
 - [Contact](${url}/contact)
 - [Privacy](${url}/privacy)
@@ -102,15 +102,15 @@ think for a living (writers, researchers, analysts, operators, founders), not fo
 - **Structure without a team's weight.** Folders, lists and notes nest in one tree, a list groups
   its notes by status, and a note is built from rich blocks, with no seats, roles, permissions or
   admin panels to manage.
-- **Yours to take out.** Every note is markdown underneath, and Export the library writes every
+- **Yours to take out.** Every note is markdown underneath, and Export the workspace writes every
   item as a markdown file in its folders, which Import reads back as the same items.
 - **Saving is part of writing.** A saved page is an item beside your notes, readable as its
   article and linkable from any note. Saving is instant and free: the extension reads the page you
   save from it when it can, our cloud reads it otherwise, and neither calls a model.
 - **The agent is built in.** It runs in our cloud on our account with Anthropic, so you need no plan
   and we never ask for an API key. What it reads to answer you goes to Anthropic. Your own Claude or
-  ChatGPT can reach the same library through the connector.
-- **On every device.** Your Mac, your iPhone and a browser all show the same library, with no sync
+  ChatGPT can reach the same workspace through the connector.
+- **On every device.** Your Mac, your iPhone and a browser all show the same workspace, with no sync
   to set up; your iPhone keeps what you last opened, to read with no connection.
 - **An account is required, and its first 1 GB is free.** A single file can be up to 100 MB.
 
@@ -120,7 +120,7 @@ ${name} is an independent, open-source project by Kaiyu Hsu, released under the 
 source code, the release notes and the issue tracker all live on
 [GitHub](${github}). It is currently shared with a small invited group while it matures.
 
-Your library is encrypted at rest but not end to end, so we can read what our cloud holds. The
+Your workspace is encrypted at rest but not end to end, so we can read what our cloud holds. The
 [privacy policy](${url}/privacy) says exactly what each device sends and what our cloud keeps. For
 anything else, [get in touch](${url}/contact).
 `;
@@ -139,7 +139,7 @@ data.
 
 Bugs and feature requests are best filed as
 [issues on GitHub](${github}/issues), where you can also follow what is being worked on and read
-the source. Please leave the contents of your library out of a public issue.
+the source. Please leave the contents of your workspace out of a public issue.
 
 ## Elsewhere
 
@@ -159,8 +159,8 @@ export const llmsTxt = (appUrl: string) => `# ${name}
 > web beside them. It is kept in their account and shown on their Mac, their iPhone and in a
 > browser, with a built-in AI agent that files, summarizes and edits it with them.
 
-An account is required, and its first 1 GB is free; creating one takes an invite code. The library
-is kept in the account, in ${name}'s cloud. A browser tab at ${libraryUrl}, the Mac app's window on
+An account is required, and its first 1 GB is free; creating one takes an invite code. The workspace
+is kept in the account, in ${name}'s cloud. A browser tab at ${workspaceUrl}, the Mac app's window on
 it and the iPhone app show it online, and the iPhone keeps what it last read to show with no
 connection; a page saved from the browser extension or the iPhone's share sheet while offline waits
 and lands once back online. ${name} saves from Chrome,
@@ -168,7 +168,7 @@ Arc, Brave and Edge through its browser extension, by pasting or dragging onto t
 the iPhone share sheet, and keeps any file up to 100 MB. The extension reads the page it saves when
 it can, ${name}'s cloud reads it otherwise, and neither calls a model. The agent runs
 in that cloud on Anthropic's Claude, on ${name}'s account, within a free daily allowance. A person's
-own Claude or ChatGPT can reach the same library through the connector at ${appUrl}${CONNECTOR_PATH}. It imports
+own Claude or ChatGPT can reach the same workspace through the connector at ${appUrl}${CONNECTOR_PATH}. It imports
 Raindrop backups, a browser's exported bookmarks and zips of markdown notes. It is open source (MIT), and shared with a small invited group; the
 Mac app is for Apple silicon.
 
@@ -178,7 +178,7 @@ Mac app is for Apple silicon.
   grouped by status and properties, but without a team's seats and permissions, and with markdown
   underneath and links between notes, but without setting up sync.
 - A person wants to replace a bookmark manager like Raindrop or Pocket and a notes app with one
-  library on every device they use.
+  workspace on every device they use.
 - A person wants an AI agent to file, summarize or answer questions from what they saved and
   wrote, with every agent edit recorded and reversible.
 - A person wants that agent built in, with no plan to buy and no API key to manage.
@@ -186,12 +186,12 @@ Mac app is for Apple silicon.
 
 ## When not to use ${name}
 
-- The person wants an app on Windows, Linux, Android or an Intel Mac: there the library is a browser
+- The person wants an app on Windows, Linux, Android or an Intel Mac: there the workspace is a browser
   tab that needs a connection.
 - The person needs what they keep encrypted end to end: ${name} can read what its cloud holds.
 - The person needs real-time multi-user collaboration on the same document.
 - The person saves from Safari or Firefox on the Mac: the extension is for Chromium browsers.
-- A team wants one library shared between its members.
+- A team wants one workspace shared between its members.
 
 ## Pages
 
@@ -204,7 +204,7 @@ Mac app is for Apple silicon.
 ## Optional
 
 - [Download](${downloadUrl}): the signed macOS build
-- [Your library](${libraryUrl}): the library in a browser tab, after signing in
+- [Your workspace](${workspaceUrl}): the workspace in a browser tab, after signing in
 - [Source code](${github}): the open-source code
 - [Sitemap](${url}/sitemap.xml)
 `;

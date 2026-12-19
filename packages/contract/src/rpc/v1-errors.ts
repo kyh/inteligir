@@ -3,8 +3,8 @@ import { error, oc } from "@orpc/contract";
 import { z } from "zod";
 
 import { SIGN_IN_CODE_REFUSED } from "../account/account-schema.ts";
-import { shaSchema } from "../library/library-item.ts";
-import { editRefusalSchema } from "../library/library-wire.ts";
+import { shaSchema } from "../workspace/workspace-item.ts";
+import { editRefusalSchema } from "../workspace/workspace-wire.ts";
 
 export const isOrpcError = (cause: unknown): cause is ORPCError<string, unknown> =>
   cause instanceof ORPCError;
@@ -28,7 +28,7 @@ export const AccountGoneError = error("GONE", { message: "This account was delet
 
 export const ConflictError = error("CONFLICT", { message: "This changed since it was read." });
 
-export const NotFoundError = error("NOT_FOUND", { message: "That isn't in the library." });
+export const NotFoundError = error("NOT_FOUND", { message: "That isn't in the workspace." });
 
 export const BlobMissingError = error("BLOB_MISSING", {
   data: z.object({ shas: z.array(shaSchema).min(1) }),
@@ -45,7 +45,7 @@ export const PayloadTooLargeError = error("PAYLOAD_TOO_LARGE", {
 
 export const QuotaError = error("QUOTA", {
   data: z.object({ bytesCap: z.number().int().positive(), bytesUsed: z.number().int().min(0) }),
-  message: "Your library is full.",
+  message: "Your workspace is full.",
 });
 
 export const EditRefusedError = error("UNPROCESSABLE_CONTENT", {

@@ -2,7 +2,7 @@ import { clientBuildValue, CLIENT_BUILD_HEADER } from "@repo/contract/client-bui
 import type { ClientBuild } from "@repo/contract/client-build";
 import { PHONE_ORIGIN } from "@repo/contract/origin";
 import type { V1Transport } from "@repo/contract/rpc/call-outcome";
-import { V1_BLOBS_PATH } from "@repo/contract/library/library-blobs";
+import { V1_BLOBS_PATH } from "@repo/contract/workspace/workspace-blobs";
 import { keptFileType } from "@repo/contract/items/item-kind";
 import type { HeldFile } from "../files/file-cache.ts";
 
@@ -43,13 +43,13 @@ export const downloadBlob = async (
 
   if (!response.ok) {
     await response.arrayBuffer();
-    throw new Error(`The library's file did not come (${String(response.status)}).`);
+    throw new Error(`The workspace's file did not come (${String(response.status)}).`);
   }
 
   const bytes = new Uint8Array(await response.arrayBuffer());
 
   if ((await sha256Hex(bytes)) !== sha) {
-    throw new Error("The library's file came changed on the way.");
+    throw new Error("The workspace's file came changed on the way.");
   }
 
   return {

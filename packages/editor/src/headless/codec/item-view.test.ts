@@ -3,26 +3,26 @@ import { describe, it } from "node:test";
 import { NodeApi } from "platejs";
 import type { TElement } from "platejs";
 
-import type { BodyBlock } from "@repo/contract/library/derive-item";
+import type { BodyBlock } from "@repo/contract/workspace/derive-item";
 import type {
-  LibraryBlock,
-  LibraryNode,
-  LibrarySection,
-} from "@repo/contract/library/library-nodes";
+  WorkspaceBlock,
+  WorkspaceNode,
+  WorkspaceSection,
+} from "@repo/contract/workspace/workspace-nodes";
 
 import { parseMarkdownSections } from "./markdown-doc.ts";
 import { editItemView } from "../body/item-edit.ts";
 import type { EditPorts } from "../body/item-edit.ts";
 import { itemView, viewPage } from "./item-view.ts";
 
-const line = (text: string) => ({ children: [{ text }], type: "p" }) satisfies LibraryNode;
+const line = (text: string) => ({ children: [{ text }], type: "p" }) satisfies WorkspaceNode;
 
 const paragraph = (id: string, text: string) =>
   ({
     children: [{ text }],
     id,
     type: "p",
-  }) satisfies LibraryBlock;
+  }) satisfies WorkspaceBlock;
 
 const bullet = (id: string, text: string) =>
   ({
@@ -31,16 +31,16 @@ const bullet = (id: string, text: string) =>
     indent: 1,
     listStyleType: "disc",
     type: "p",
-  }) satisfies LibraryBlock;
+  }) satisfies WorkspaceBlock;
 
 const toggle = (id: string) =>
   ({
     children: [line("Summary"), line("hidden")],
     id,
     type: "toggle",
-  }) satisfies LibraryBlock;
+  }) satisfies WorkspaceBlock;
 
-const columns = (id: string, inner: LibraryNode[]) =>
+const columns = (id: string, inner: WorkspaceNode[]) =>
   ({
     children: [
       { children: inner, type: "column" },
@@ -48,9 +48,9 @@ const columns = (id: string, inner: LibraryNode[]) =>
     ],
     id,
     type: "column_group",
-  }) satisfies LibraryBlock;
+  }) satisfies WorkspaceBlock;
 
-const stored = (block: LibraryBlock, section: LibrarySection) =>
+const stored = (block: WorkspaceBlock, section: WorkspaceSection) =>
   ({ block, section }) satisfies BodyBlock;
 
 const VIEW_PORTS = { title: () => null };
@@ -89,7 +89,7 @@ const sectionsOf = (md: string) => {
   return { article: words(read.sections.article), note: words(read.sections.note) };
 };
 
-const withPage = (page: LibraryBlock) =>
+const withPage = (page: WorkspaceBlock) =>
   [
     stored(paragraph("n1", "my note"), "note"),
     stored(page, "article"),

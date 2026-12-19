@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { paragraph } from "@repo/contract/test-support/library-items.test-utils";
+import { paragraph } from "@repo/contract/test-support/workspace-items.test-utils";
 import { agentPreference } from "@repo/db/agent-schema";
 import { db } from "@repo/db/drizzle-client";
 import { dbSuite } from "@repo/db/test-database";
@@ -9,10 +9,10 @@ import { it } from "node:test";
 
 import { drainJobs } from "../jobs/drain-jobs.ts";
 import { JOB_RUNS, leasedRun } from "../jobs/job-kinds.ts";
-import { mintLibraryId } from "../library/library-ids.ts";
-import { readItem } from "../library/library-rows.ts";
-import { sealTurnSet } from "../library/turn-sets.ts";
-import { createFolder, libraryAs, personalLibrary } from "../test-support/library.fixture.ts";
+import { mintWorkspaceId } from "../workspace/workspace-ids.ts";
+import { readItem } from "../workspace/workspace-rows.ts";
+import { sealTurnSet } from "../workspace/turn-sets.ts";
+import { createFolder, workspaceAs, personalWorkspace } from "../test-support/workspace.fixture.ts";
 import { autoFileRun, suggestFiling } from "./auto-file-run.ts";
 import type { FilingAnswer, FilingAsk } from "./filing-ask.ts";
 
@@ -21,10 +21,10 @@ const SETTLED_MS = 60_000;
 const FACTS = { author: null, description: null, lang: null, published: null, site: null };
 
 const pageSave = (url: string, words: string) => ({
-  article: [paragraph(`p-${mintLibraryId(Date.now())}`, words)],
+  article: [paragraph(`p-${mintWorkspaceId(Date.now())}`, words)],
   coverSha: null,
   facts: FACTS,
-  id: mintLibraryId(Date.now()),
+  id: mintWorkspaceId(Date.now()),
   parentId: null,
   savedAt: Date.now(),
   title: "Ten-minute miso soup",
@@ -58,18 +58,18 @@ const drainedWith = async (accountId: string, run: ReturnType<typeof autoFileRun
   });
 
 const kitchen = async () => {
-  const { accountId, library } = await personalLibrary();
-  const recipes = await createFolder(library, "Recipes");
-  await createFolder(library, "Reading");
+  const { accountId, workspace } = await personalWorkspace();
+  const recipes = await createFolder(workspace, "Recipes");
+  await createFolder(workspace, "Reading");
 
-  return { accountId, library, recipes };
+  return { accountId, workspace, recipes };
 };
 
 dbSuite("filing a saved page", () => {
-  it("files it in a folder the library has and sums it up", async () => {
-    const { accountId, library, recipes } = await kitchen();
+  it("files it in a folder the workspace has and sums it up", async () => {
+    const { accountId, workspace, recipes } = await kitchen();
 
-    const { item } = await library.items.save(
+    const { item } = await workspace.items.save(
       pageSave("https://example.com/miso", "Whisk miso into hot dashi and add tofu."),
     );
 
@@ -103,11 +103,11 @@ dbSuite("filing a saved page", () => {
   });
 
   it("keeps where the person filed it meanwhile, and a folder nobody made leaves it in no folder", async () => {
-    const { accountId, library } = await kitchen();
-    const reading = await createFolder(library, "Later");
-    const filed = await library.items.save(pageSave("https://example.com/filed", "Soup."));
-    const loose = await library.items.save(pageSave("https://example.com/loose", "Soup."));
-    await library.items.organize({ ids: [filed.item.id], parent: { id: reading } });
+    const { accountId, workspace } = await kitchen();
+    const reading = await createFolder(workspace, "Later");
+    const filed = await workspace.items.save(pageSave("https://example.com/filed", "Soup."));
+    const loose = await workspace.items.save(pageSave("https://example.com/loose", "Soup."));
+    await workspace.items.organize({ ids: [filed.item.id], parent: { id: reading } });
 
     const { filer: answered } = filer({ folder: "Soups", summary: "Soup." });
     await drainedWith(accountId, autoFileRun(answered));
@@ -121,9 +121,9 @@ dbSuite("filing a saved page", () => {
   });
 
   it("leaves a page the agent saved for Undo to take back once it is filed", async () => {
-    const { accountId, library, recipes } = await kitchen();
+    const { accountId, workspace, recipes } = await kitchen();
     const threadId = randomUUID();
-    const turn = libraryAs({ accountId, actor: { kind: "agent", threadId, turn: 1 } });
+    const turn = workspaceAs({ accountId, actor: { kind: "agent", threadId, turn: 1 } });
     const { item } = await turn.items.save(pageSave("https://example.com/agent", "Soup."));
     await sealTurnSet(db, accountId, { threadId, turn: 1 }, Date.now());
     const { filer: answered } = filer({ folder: "Recipes", summary: "Soup." });
@@ -132,7 +132,7 @@ dbSuite("filing a saved page", () => {
       fields: { description: "Soup.", parentId: recipes },
     });
 
-    assert.partialDeepStrictEqual(await library.agent.undo({ threadId, turn: 1 }), {
+    assert.partialDeepStrictEqual(await workspace.agent.undo({ threadId, turn: 1 }), {
       kept: [],
       reverted: [item.id],
     });
@@ -181,9 +181,9 @@ dbSuite("filing a saved page", () => {
   });
 
   it("asks nothing of an account whose agent is off", async () => {
-    const { accountId, library } = await kitchen();
+    const { accountId, workspace } = await kitchen();
     await db.insert(agentPreference).values({ accountId, enabled: false });
-    const { item } = await library.items.save(pageSave("https://example.com/off", "Soup."));
+    const { item } = await workspace.items.save(pageSave("https://example.com/off", "Soup."));
     const { asked, filer: answered } = filer({ folder: "Recipes", summary: "Soup." });
 
     await drainedWith(accountId, autoFileRun(answered));

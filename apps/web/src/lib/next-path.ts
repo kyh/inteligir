@@ -1,10 +1,10 @@
 import { z } from "zod";
 
-import { LIBRARY_PAGE_PATH, SIGN_IN_PATH } from "@repo/contract/library-page";
+import { WORKSPACE_PAGE_PATH, SIGN_IN_PATH } from "@repo/contract/workspace-page";
 
 import { oauthQueryOf } from "#/lib/oauth-query.ts";
 
-const SIGNED_IN_HOME = LIBRARY_PAGE_PATH;
+const SIGNED_IN_HOME = WORKSPACE_PAGE_PATH;
 
 const RESOLUTION_BASE = "http://internal.invalid";
 

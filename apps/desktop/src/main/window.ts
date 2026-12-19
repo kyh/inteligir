@@ -78,7 +78,7 @@ interface WindowOptions {
 }
 
 /**
- * The one window, on the site's library tab (`window-close.ts`): closing it hides or closes it, and
+ * The one window, on the site's workspace tab (`window-close.ts`): closing it hides or closes it, and
  * a page that would keep its unload asks Leave or Stay, a Stay calling `stayed` so a quit asked
  * before it is let go.
  */

@@ -1,0 +1,121 @@
+import { Button } from "@repo/ui/components/button";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@repo/ui/components/dialog";
+import { Input } from "@repo/ui/components/input";
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { useStore } from "zustand";
+
+import { useWorkspaceQueries } from "../cloud/workspace-context.tsx";
+import { folderPaths } from "@repo/client/folder-paths";
+import { asks, dismissAsk } from "./ask.ts";
+import type { Ask } from "./ask.ts";
+
+const FolderForm = ({ ask }: { ask: Extract<Ask, { kind: "parent" }> }) => {
+  const folders = useQuery(useWorkspaceQueries().scopes()).data?.containers ?? [];
+
+  return (
+    <>
+      <DialogTitle>
+        {ask.title ?? (ask.count === 1 ? "Move to" : `Move ${String(ask.count)} items to`)}
+      </DialogTitle>
+      <div className="flex max-h-80 flex-col gap-0.5 overflow-y-auto">
+        {[{ id: null, label: "No folder" }, ...folderPaths(folders)].map((choice) => (
+          <Button
+            key={choice.id ?? "none"}
+            variant="ghost"
+            className="justify-start"
+            onClick={() => {
+              ask.answer({ parentId: choice.id });
+            }}
+          >
+            {choice.label}
+          </Button>
+        ))}
+      </div>
+    </>
+  );
+};
+
+const NameForm = ({ ask }: { ask: Extract<Ask, { kind: "name" }> }) => {
+  const [draft, setDraft] = useState(ask.initial);
+  const [refusal, setRefusal] = useState<string | null>(null);
+
+  return (
+    <>
+      <DialogTitle>{ask.title}</DialogTitle>
+      <DialogDescription>{ask.label}</DialogDescription>
+      <form
+        className="flex gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const name = draft.trim();
+
+          if (name === "") {
+            return;
+          }
+
+          const refused = ask.refuse?.(name) ?? null;
+          setRefusal(refused);
+
+          if (refused === null) {
+            ask.answer(name);
+          }
+        }}
+      >
+        <Input
+          aria-label={ask.label}
+          value={draft}
+          autoFocus
+          onChange={(event) => {
+            setDraft(event.target.value);
+            setRefusal(null);
+          }}
+        />
+        <Button type="submit" disabled={draft.trim() === ""}>
+          {ask.confirm}
+        </Button>
+      </form>
+      {refusal === null ? null : (
+        <p role="alert" className="m-0 text-body text-destructive">
+          {refusal}
+        </p>
+      )}
+    </>
+  );
+};
+
+const AskForm = ({ ask }: { ask: Ask }) => {
+  switch (ask.kind) {
+    case "parent": {
+      return <FolderForm ask={ask} />;
+    }
+
+    case "name": {
+      return <NameForm ask={ask} />;
+    }
+
+    default: {
+      throw new Error(`unexpected ${String(ask satisfies never)}`);
+    }
+  }
+};
+
+export const AskDialogHost = () => {
+  const { made, standing } = useStore(asks);
+  useEffect(() => dismissAsk, []);
+
+  return (
+    <Dialog
+      open={standing !== null}
+      onOpenChange={(open) => {
+        if (!open) {
+          dismissAsk();
+        }
+      }}
+    >
+      <DialogContent>
+        {standing === null ? null : <AskForm key={made} ask={standing} />}
+      </DialogContent>
+    </Dialog>
+  );
+};

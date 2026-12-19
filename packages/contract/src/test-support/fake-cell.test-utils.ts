@@ -4,19 +4,19 @@ import type { ClientContext, ClientLink } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
 import { implement, withEventMeta } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
-import { V1_BLOBS_PATH } from "../library/library-blobs.ts";
-import { viewsWith, viewsWithout } from "../library/saved-views.ts";
-import type { SavedView } from "../library/saved-views.ts";
+import { V1_BLOBS_PATH } from "../workspace/workspace-blobs.ts";
+import { viewsWith, viewsWithout } from "../workspace/saved-views.ts";
+import type { SavedView } from "../workspace/saved-views.ts";
 import { deferred } from "../deferred.ts";
-import type { AgentEvent } from "../library/agent-events.ts";
-import type { bodyWriteSchema, listedItemSchema } from "../library/library-wire.ts";
+import type { AgentEvent } from "../workspace/agent-events.ts";
+import type { bodyWriteSchema, listedItemSchema } from "../workspace/workspace-wire.ts";
 import {
   BODY_MAX_BYTES,
   bodyBytes,
   liveItemRowSchema,
   threadEventRowSchema,
-} from "../library/library-wire.ts";
-import { organizedSchema } from "../rpc/library-contract.ts";
+} from "../workspace/workspace-wire.ts";
+import { organizedSchema } from "../rpc/workspace-contract.ts";
 import { v1Contract, V1_RPC_PATH } from "../rpc/v1-contract.ts";
 import type { V1Client } from "../rpc/v1-contract.ts";
 import {
@@ -36,38 +36,38 @@ import {
 } from "../items/item-kind.ts";
 import type { ItemKind } from "../items/item-kind.ts";
 import { urlKey } from "../items/item-url.ts";
-import { canonicalJson, sameJson } from "../library/canonical-json.ts";
-import { NEW_LIST, renamedProperties } from "../library/list-settings.ts";
-import { itemFilesOf, lineOf, organized, parentRefusal } from "../library/cell-rules.ts";
-import type { OrganizeInput, ParentReader, ParentTarget } from "../library/cell-rules.ts";
-import { applyPropertyOps } from "../library/field-ops.ts";
-import { takesRead, withPage, withReading } from "../library/item-reading.ts";
-import type { ReadPage } from "../library/item-reading.ts";
-import type { PropertyOp } from "../library/field-ops.ts";
-import { compareText } from "../library/order-key.ts";
-import { deriveBody, deriveItem, sameBody } from "../library/derive-item.ts";
-import type { BodyBlock } from "../library/derive-item.ts";
-import { fileSha } from "../library/file-sha.ts";
+import { canonicalJson, sameJson } from "../workspace/canonical-json.ts";
+import { NEW_LIST, renamedProperties } from "../workspace/list-settings.ts";
+import { itemFilesOf, lineOf, organized, parentRefusal } from "../workspace/cell-rules.ts";
+import type { OrganizeInput, ParentReader, ParentTarget } from "../workspace/cell-rules.ts";
+import { applyPropertyOps } from "../workspace/field-ops.ts";
+import { takesRead, withPage, withReading } from "../workspace/item-reading.ts";
+import type { ReadPage } from "../workspace/item-reading.ts";
+import type { PropertyOp } from "../workspace/field-ops.ts";
+import { compareText } from "../workspace/order-key.ts";
+import { deriveBody, deriveItem, sameBody } from "../workspace/derive-item.ts";
+import type { BodyBlock } from "../workspace/derive-item.ts";
+import { fileSha } from "../workspace/file-sha.ts";
 import {
   blankItemFields,
   fileFields,
   noteFields,
   pageFields,
   stubFields,
-} from "../library/item-makes.ts";
+} from "../workspace/item-makes.ts";
 import {
   answerCard,
   itemListing,
   itemSummary,
-  LibraryIndex,
+  WorkspaceIndex,
   listedItem,
   listingPageOf,
   sweptIds,
-} from "../library/library-index.ts";
-import type { ItemListing, SearchHits } from "../library/library-index.ts";
-import { libraryItemFieldsSchema } from "../library/library-item.ts";
-import type { LibraryItemFields } from "../library/library-item.ts";
-import { uuidV7 } from "../library/uuid-v7.ts";
+} from "../workspace/workspace-index.ts";
+import type { ItemListing, SearchHits } from "../workspace/workspace-index.ts";
+import { workspaceItemFieldsSchema } from "../workspace/workspace-item.ts";
+import type { WorkspaceItemFields } from "../workspace/workspace-item.ts";
+import { uuidV7 } from "../workspace/uuid-v7.ts";
 import { mulberry32 } from "./seeded-random.test-utils.ts";
 import { z } from "zod";
 
@@ -85,12 +85,12 @@ type HeldItem = OpenRow & { readonly blocks: BodyBlock[] };
 
 const HEAD_POLL_MS = 1000;
 
-type Changes = Awaited<ReturnType<V1Client["library"]["changes"]>>;
+type Changes = Awaited<ReturnType<V1Client["workspace"]["changes"]>>;
 
 type BodyWrite = z.infer<typeof bodyWriteSchema>;
 
 interface CellItem {
-  readonly fields: LibraryItemFields;
+  readonly fields: WorkspaceItemFields;
   readonly blocks: readonly BodyBlock[];
   readonly bodyVersion: number;
   readonly seq: number;
@@ -108,7 +108,7 @@ export interface FakeDevice {
 export interface FakeCell {
   readonly device: (name: string) => FakeDevice;
   readonly seed: {
-    readonly item: (fields?: Partial<LibraryItemFields>, blocks?: readonly BodyBlock[]) => string;
+    readonly item: (fields?: Partial<WorkspaceItemFields>, blocks?: readonly BodyBlock[]) => string;
     readonly folder: (name: string) => string;
   };
   readonly listed: (id: string) => ListedItem;
@@ -142,7 +142,7 @@ const derivedOf = (item: CellItem) => {
   return { ...deriveItem(item.fields, body.digest), text: body.text };
 };
 
-const filesOf = (fields: LibraryItemFields, blocks: readonly BodyBlock[]) =>
+const filesOf = (fields: WorkspaceItemFields, blocks: readonly BodyBlock[]) =>
   itemFilesOf(fields, deriveBody(blocks).digest.files);
 
 const MEANING_HITS = 50;
@@ -203,7 +203,7 @@ export const createFakeCell = () => {
   };
 
   const listing = () => {
-    const index = new LibraryIndex<ItemListing>();
+    const index = new WorkspaceIndex<ItemListing>();
 
     for (const [id, item] of items) {
       index.upsert(listingRow(id, item));
@@ -293,10 +293,13 @@ export const createFakeCell = () => {
     }
   };
 
-  const land = (id: string, fields: LibraryItemFields, blocks: readonly BodyBlock[]) => {
+  const land = (id: string, fields: WorkspaceItemFields, blocks: readonly BodyBlock[]) => {
     const prior = items.get(id);
 
-    if (!libraryItemFieldsSchema.validate(fields) || (prior === undefined && !kindHolds(fields))) {
+    if (
+      !workspaceItemFieldsSchema.validate(fields) ||
+      (prior === undefined && !kindHolds(fields))
+    ) {
       throw new PayloadTooLargeError();
     }
 
@@ -353,7 +356,7 @@ export const createFakeCell = () => {
     return item;
   };
 
-  const landFields = (id: string, fields: LibraryItemFields) => {
+  const landFields = (id: string, fields: WorkspaceItemFields) => {
     const item = holding(id);
 
     return canonicalJson(item.fields) === canonicalJson(fields)
@@ -514,7 +517,7 @@ export const createFakeCell = () => {
     const next = [...new Set(input.ids)].map((itemId) => {
       const fields = organized(holding(itemId).fields, input, parentId, NOW);
 
-      if (!libraryItemFieldsSchema.validate(fields)) {
+      if (!workspaceItemFieldsSchema.validate(fields)) {
         throw new PayloadTooLargeError();
       }
 
@@ -532,7 +535,7 @@ export const createFakeCell = () => {
     const refused = ids.filter((itemId) => {
       const { fields } = holding(itemId);
       const swept = organized(fields, { ...verb, ids: [] }, parentId, NOW);
-      const fits = libraryItemFieldsSchema.validate(swept);
+      const fits = workspaceItemFieldsSchema.validate(swept);
       landFields(
         itemId,
         fits ? swept : organized(fields, { ids: [], pinned: verb.pinned }, parentId, NOW),
@@ -618,9 +621,9 @@ export const createFakeCell = () => {
   const os = implement(v1Contract);
 
   const router = {
-    library: {
+    workspace: {
       agent: {
-        events: os.library.agent.events.handler(async function* events({
+        events: os.workspace.agent.events.handler(async function* events({
           input,
           lastEventId,
           signal,
@@ -648,8 +651,8 @@ export const createFakeCell = () => {
           }
         }),
       },
-      changes: os.library.changes.handler(({ input }) => changes(input.after)),
-      heads: os.library.heads.handler(async function* heads({ signal }) {
+      changes: os.workspace.changes.handler(({ input }) => changes(input.after)),
+      heads: os.workspace.heads.handler(async function* heads({ signal }) {
         const stop = signal ?? new AbortController().signal;
         let told: number | null = null;
 
@@ -673,7 +676,7 @@ export const createFakeCell = () => {
         }
       }),
       files: {
-        reserve: os.library.files.reserve.handler(({ input }) =>
+        reserve: os.workspace.files.reserve.handler(({ input }) =>
           blobs.has(input.sha)
             ? { kind: "held" as const }
             : {
@@ -683,7 +686,7 @@ export const createFakeCell = () => {
                 url: `${STORE_PATH}/${input.sha}`,
               },
         ),
-        settle: os.library.files.settle.handler(({ input }) => {
+        settle: os.workspace.files.settle.handler(({ input }) => {
           if (blobs.has(input.sha)) {
             return { kind: "held" as const };
           }
@@ -707,7 +710,7 @@ export const createFakeCell = () => {
         }),
       },
       items: {
-        create: os.library.items.create.handler(({ input }) =>
+        create: os.workspace.items.create.handler(({ input }) =>
           once(input.opId, landedSchema, () => {
             made(input.id);
             parentIdOf(input.parentId === null ? null : { id: input.parentId }, [
@@ -725,7 +728,7 @@ export const createFakeCell = () => {
             );
           }),
         ),
-        createFile: os.library.items.createFile.handler(({ input }) =>
+        createFile: os.workspace.items.createFile.handler(({ input }) =>
           once(input.opId, landedSchema, () => {
             made(input.id);
             needsBlobs([input.sha]);
@@ -734,23 +737,23 @@ export const createFakeCell = () => {
             return land(input.id, fileFields({ ...input, mime }), []);
           }),
         ),
-        delete: os.library.items.delete.handler(({ input }) =>
+        delete: os.workspace.items.delete.handler(({ input }) =>
           once(input.opId, deletedSchema, () => {
             const { changed, missing } = setDeleted(input.ids, true);
 
             return { deleted: changed, missing };
           }),
         ),
-        get: os.library.items.get.handler(({ input }) => held(input.id)),
-        organize: os.library.items.organize.handler(({ input }) =>
+        get: os.workspace.items.get.handler(({ input }) => held(input.id)),
+        organize: os.workspace.items.organize.handler(({ input }) =>
           once(input.opId, organizedSchema, () => ({
             items: organize(input).map(({ id }) => itemSummary(listingRow(id, holding(id)))),
           })),
         ),
-        purge: os.library.items.purge.handler(({ input }) =>
+        purge: os.workspace.items.purge.handler(({ input }) =>
           once(input.opId, purgedSchema, () => purge(input.ids)),
         ),
-        refresh: os.library.items.refresh.handler(({ input }) =>
+        refresh: os.workspace.items.refresh.handler(({ input }) =>
           once(input.opId, landedSchema, () => {
             const { fields } = holding(input.id);
 
@@ -765,17 +768,17 @@ export const createFakeCell = () => {
             return landFields(input.id, withReading(fields, { kind: "asked" }));
           }),
         ),
-        restore: os.library.items.restore.handler(({ input }) =>
+        restore: os.workspace.items.restore.handler(({ input }) =>
           once(input.opId, restoredSchema, () => {
             const { addressHeld, changed, missing } = setDeleted(input.ids, false);
 
             return { addressHeld, missing, restored: changed };
           }),
         ),
-        related: os.library.items.related.handler(({ input }) => related(input.id, input.limit)),
-        row: os.library.items.row.handler(({ input }) => openRow(input.id)),
-        saveBody: os.library.items.saveBody.handler(({ input }) => saveBody(input)),
-        setList: os.library.items.setList.handler(({ input }) =>
+        related: os.workspace.items.related.handler(({ input }) => related(input.id, input.limit)),
+        row: os.workspace.items.row.handler(({ input }) => openRow(input.id)),
+        saveBody: os.workspace.items.saveBody.handler(({ input }) => saveBody(input)),
+        setList: os.workspace.items.setList.handler(({ input }) =>
           once(input.opId, landedSchema, () => {
             const { fields } = holding(input.id);
 
@@ -797,7 +800,7 @@ export const createFakeCell = () => {
             return landFields(input.id, { ...fields, list: input.list });
           }),
         ),
-        save: os.library.items.save.handler(({ input }) =>
+        save: os.workspace.items.save.handler(({ input }) =>
           once(input.opId, savedSchema, () => {
             const article = input.article.map(
               (block) =>
@@ -830,7 +833,7 @@ export const createFakeCell = () => {
             };
           }),
         ),
-        saveLink: os.library.items.saveLink.handler(({ input }) =>
+        saveLink: os.workspace.items.saveLink.handler(({ input }) =>
           once(input.opId, savedSchema, () => {
             const holder = holderOf(input.url);
 
@@ -857,7 +860,7 @@ export const createFakeCell = () => {
             };
           }),
         ),
-        sweep: os.library.items.sweep.handler(({ input: { verb, ...swept } }) => {
+        sweep: os.workspace.items.sweep.handler(({ input: { verb, ...swept } }) => {
           const ids = sweptIds(listing(), swept, NOW);
 
           switch (verb.kind) {
@@ -888,7 +891,7 @@ export const createFakeCell = () => {
         }),
       },
       listing: {
-        page: os.library.listing.page.handler(({ input }) =>
+        page: os.workspace.listing.page.handler(({ input }) =>
           listingPageOf(
             listing(),
             input,
@@ -900,17 +903,17 @@ export const createFakeCell = () => {
             NOW,
           ),
         ),
-        children: os.library.listing.children.handler(({ input }) =>
+        children: os.workspace.listing.children.handler(({ input }) =>
           listing().children(input.parentId),
         ),
-        scopes: os.library.listing.scopes.handler(() => ({
+        scopes: os.workspace.listing.scopes.handler(() => ({
           ...listing().scopes(),
           views,
         })),
-        titles: os.library.listing.titles.handler(() => listing().titles()),
+        titles: os.workspace.listing.titles.handler(() => listing().titles()),
       },
       views: {
-        remove: os.library.views.remove.handler(({ input }) =>
+        remove: os.workspace.views.remove.handler(({ input }) =>
           once(input.opId, seqAnswerSchema, () => {
             if (views.some(({ id }) => id === input.id)) {
               head += 1;
@@ -921,7 +924,7 @@ export const createFakeCell = () => {
             return { seq: head };
           }),
         ),
-        save: os.library.views.save.handler(({ input }) =>
+        save: os.workspace.views.save.handler(({ input }) =>
           once(input.opId, savedViewAnswerSchema, () => {
             const view = { ...input.view, id: input.view.id ?? mintId() };
             const next = viewsWith(views, view);
@@ -938,7 +941,7 @@ export const createFakeCell = () => {
           }),
         ),
       },
-      write: os.library.write.handler(({ input }) =>
+      write: os.workspace.write.handler(({ input }) =>
         once(input.opId, landedSchema, () => write(input)),
       ),
     },

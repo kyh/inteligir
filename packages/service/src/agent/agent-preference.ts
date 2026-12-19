@@ -4,8 +4,8 @@ import type { DbExecutor } from "@repo/db/drizzle-client";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 
-import { recordState } from "../library/change-set-state.ts";
-import type { WriteScope } from "../library/library-store.ts";
+import { recordState } from "../workspace/change-set-state.ts";
+import type { WriteScope } from "../workspace/workspace-store.ts";
 
 export const switchedSchema = z.object({ enabled: z.boolean() });
 export const rulesSchema = z.object({ rules: z.string() });

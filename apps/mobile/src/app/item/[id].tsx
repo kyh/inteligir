@@ -16,10 +16,10 @@ import { EVERY_ORIGIN, loadVerdict, openWindowVerdict } from "#/editor/web-view-
 import type { LoadVerdict } from "#/editor/web-view-policy.ts";
 import { ItemInfoSheet } from "#/items/item-info-sheet.tsx";
 import type { InfoFolder } from "#/items/item-info-sheet.tsx";
-import { useItem, useLibrary, useMoveToDeleted } from "#/runtime/library-hooks.ts";
+import { useItem, useWorkspace, useMoveToDeleted } from "#/runtime/workspace-hooks.ts";
 import { FOCUS, firstParam, openAgent } from "#/lib/routes.ts";
 import { screenStyle, useTheme } from "#/lib/theme.ts";
-import { UnsentBanner } from "#/library/unsent-banner.tsx";
+import { UnsentBanner } from "#/workspace/unsent-banner.tsx";
 import { online } from "#/ui/needs-connection.ts";
 
 const RELEASE_DEPTH = 2;
@@ -81,7 +81,7 @@ const ItemScreen = () => {
   const itemId = firstParam(params.id) ?? "";
   const route = useRoute();
   const depth = useNavigationState((state) => depthOf(state.routes, route.key));
-  const { reads } = useLibrary();
+  const { reads } = useWorkspace();
   const read = useItem(itemId);
   const item = read.kind === "held" ? read.item : null;
   const containers = useQuery(reads.scopes()).data?.containers ?? [];
@@ -126,7 +126,7 @@ const ItemScreen = () => {
 
     Alert.alert(
       "Move to Deleted?",
-      "It leaves your library on every device, and you can restore it from Deleted.",
+      "It leaves your workspace on every device, and you can restore it from Deleted.",
       [
         { style: "cancel", text: "Cancel" },
         {
@@ -150,7 +150,7 @@ const ItemScreen = () => {
   if (read.kind === "missing") {
     body = (
       <Text className="px-6 py-24 text-center text-16 text-muted-foreground">
-        This item is not in your library.
+        This item is not in your workspace.
       </Text>
     );
   } else if (read.kind === "unreachable") {

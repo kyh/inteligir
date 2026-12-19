@@ -1,15 +1,15 @@
-import type { AgentEvent } from "@repo/contract/library/agent-events";
-import type { WebToolName } from "@repo/contract/library/agent-tools";
+import type { AgentEvent } from "@repo/contract/workspace/agent-events";
+import type { WebToolName } from "@repo/contract/workspace/agent-tools";
 import { agentThread, agentThreadEvent, agentTurn } from "@repo/db/agent-schema";
 import { db } from "@repo/db/drizzle-client";
 import type { DbExecutor, Tx } from "@repo/db/drizzle-client";
-import { changeSet } from "@repo/db/library-schema";
+import { changeSet } from "@repo/db/workspace-schema";
 import { and, desc, eq, isNull, lt, notExists } from "drizzle-orm";
 import { activeTurn, call, runs } from "eve/events";
 import type { Fact, Progress, SessionView, TurnSettled } from "eve/events";
 import type { ToolModelOutput } from "eve/tools";
 
-import { sealTurnSet } from "../library/turn-sets.ts";
+import { sealTurnSet } from "../workspace/turn-sets.ts";
 import type { TurnStop, UsageAt } from "../agent/agent-limits.ts";
 import { AGENT_TURN_STEPS, bookTurn, chargeSpend } from "../agent/agent-limits.ts";
 import { agentEnabled, filingRulesFor } from "../agent/agent-preference.ts";

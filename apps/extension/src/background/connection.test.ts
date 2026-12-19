@@ -29,7 +29,7 @@ describe("the cloud a build saves to", () => {
       "https://localhost:5174",
       "http://127.0.0.1:5174",
       "http://localhost.evil.example:5174",
-      "http://localhost:5174/library",
+      "http://localhost:5174/workspace",
       5174,
     ]) {
       await browser.storage.local.set({ [NAMED]: named });

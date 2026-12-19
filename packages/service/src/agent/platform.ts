@@ -1,4 +1,4 @@
-import type { agentViewContextSchema } from "@repo/contract/library/library-wire";
+import type { agentViewContextSchema } from "@repo/contract/workspace/workspace-wire";
 import { Client, ClientError, SessionNotActiveError } from "eve/client";
 import type { ReconnectOptions, SessionStreamEvent } from "eve/client";
 import { z } from "zod";

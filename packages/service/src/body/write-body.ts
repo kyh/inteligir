@@ -1,13 +1,13 @@
-import { sameBody } from "@repo/contract/library/derive-item";
-import type { BodyBlock } from "@repo/contract/library/derive-item";
-import { BODY_MAX_BYTES, bodyBytes } from "@repo/contract/library/library-wire";
-import type { bodyWriteSchema } from "@repo/contract/library/library-wire";
+import { sameBody } from "@repo/contract/workspace/derive-item";
+import type { BodyBlock } from "@repo/contract/workspace/derive-item";
+import { BODY_MAX_BYTES, bodyBytes } from "@repo/contract/workspace/workspace-wire";
+import type { bodyWriteSchema } from "@repo/contract/workspace/workspace-wire";
 import type { z } from "zod";
 
-import { landItem } from "../library/library-landing.ts";
-import { refuse } from "../library/library-refusal.ts";
-import { readItemRow, readItemWhole } from "../library/library-rows.ts";
-import type { WriteScope } from "../library/library-store.ts";
+import { landItem } from "../workspace/workspace-landing.ts";
+import { refuse } from "../workspace/workspace-refusal.ts";
+import { readItemRow, readItemWhole } from "../workspace/workspace-rows.ts";
+import type { WriteScope } from "../workspace/workspace-store.ts";
 
 type BodyWrite = z.output<typeof bodyWriteSchema>;
 

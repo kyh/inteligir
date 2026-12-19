@@ -1,8 +1,8 @@
 import { ElementApi, RangeApi, createSlateEditor, normalizeNodeId } from "platejs";
 import type { Descendant } from "platejs";
 
-import type { BodyBlock } from "@repo/contract/library/derive-item";
-import type { LibrarySection } from "@repo/contract/library/library-nodes";
+import type { BodyBlock } from "@repo/contract/workspace/derive-item";
+import type { WorkspaceSection } from "@repo/contract/workspace/workspace-nodes";
 
 import { BASE_KIT } from "@repo/editor/headless/kits/base-kit";
 
@@ -31,7 +31,7 @@ export const editorValueOf = (blocks: readonly BodyBlock[]) => {
 
   editor.tf.normalize({ force: true });
   const spans = sources.map(({ ref, section }) => ({ range: ref.unref(), section }));
-  let section: LibrarySection = "note";
+  let section: WorkspaceSection = "note";
 
   return editor.children.map((node, index) => {
     const span = spans.find(({ range }) => range !== null && RangeApi.includes(range, [index]));

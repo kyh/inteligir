@@ -20,24 +20,24 @@ import {
   KIND_CHIP_LABELS,
   saveFolderOf,
   scopeTitle,
-} from "@repo/client/library-labels";
+} from "@repo/client/workspace-labels";
 import { listingView } from "@repo/client/listing-view";
 import { UNREACHABLE } from "@repo/contract/rpc/call-outcome";
 import { NEEDS_CONNECTION } from "@repo/contract/needs-connection";
 import { refusalText } from "@repo/contract/rpc/refusal-text";
-import { listedScope } from "@repo/contract/library-scope";
-import type { LibraryScope } from "@repo/contract/library-scope";
+import { listedScope } from "@repo/contract/workspace-scope";
+import type { WorkspaceScope } from "@repo/contract/workspace-scope";
 import type { ItemKind } from "@repo/contract/items/item-kind";
 import { shownTitle } from "@repo/contract/items/item-name";
 import { ingestPhoto } from "#/items/photo-ingest.ts";
 import type { SaveOutcome } from "#/items/phone-saves.ts";
-import { useLibrary, useMoveToDeleted } from "#/runtime/library-hooks.ts";
+import { useWorkspace, useMoveToDeleted } from "#/runtime/workspace-hooks.ts";
 import { openConversations, openItem, openViewer } from "#/lib/routes.ts";
 import { screenStyle, SPACE, useTheme } from "#/lib/theme.ts";
-import { LibraryCardRow } from "#/library/library-card.tsx";
-import type { ListedItem } from "#/library/library-card.tsx";
-import { listingPage } from "#/library/library-query.ts";
-import { UnsentBanner } from "#/library/unsent-banner.tsx";
+import { WorkspaceCardRow } from "#/workspace/workspace-card.tsx";
+import type { ListedItem } from "#/workspace/workspace-card.tsx";
+import { listingPage } from "#/workspace/workspace-query.ts";
+import { UnsentBanner } from "#/workspace/unsent-banner.tsx";
 import { confirmSignOut } from "#/runtime/confirm-sign-out.ts";
 import { useRuntime } from "#/runtime/runtime-context.ts";
 import { online } from "#/ui/needs-connection.ts";
@@ -66,8 +66,8 @@ const saidIfNotSaved = (saved: SaveOutcome): saved is Extract<SaveOutcome, { kin
   return saved.kind === "landed";
 };
 
-const SaveField = ({ scope }: { scope: LibraryScope }) => {
-  const { saves } = useLibrary();
+const SaveField = ({ scope }: { scope: WorkspaceScope }) => {
+  const { saves } = useWorkspace();
   const [draft, setDraft] = useState("");
 
   const saving = useMutation({
@@ -81,7 +81,7 @@ const SaveField = ({ scope }: { scope: LibraryScope }) => {
       setDraft("");
 
       if (!saved.answer.created) {
-        Alert.alert("Already in your library", undefined, [
+        Alert.alert("Already in your workspace", undefined, [
           { style: "cancel", text: "OK" },
           {
             onPress: () => {
@@ -186,7 +186,7 @@ const emptyLabel = (
   }
 
   if (listing.isPending) {
-    return listing.fetchStatus === "paused" ? NEEDS_CONNECTION : "Loading your library…";
+    return listing.fetchStatus === "paused" ? NEEDS_CONNECTION : "Loading your workspace…";
   }
 
   return filtered
@@ -194,11 +194,11 @@ const emptyLabel = (
     : "Nothing saved yet. Share a page to Inteligir, or type a link or a thought above.";
 };
 
-const LibraryScreen = () => {
+const WorkspaceScreen = () => {
   const runtime = useRuntime();
   const theme = useTheme();
-  const { newId, queries, reads, refreshItems, saves } = useLibrary();
-  const [chosenScope, setChosenScope] = useState<LibraryScope>({ kind: "all" });
+  const { newId, queries, reads, refreshItems, saves } = useWorkspace();
+  const [chosenScope, setChosenScope] = useState<WorkspaceScope>({ kind: "all" });
   const [kinds, setKinds] = useState<ReadonlySet<ItemKind>>(() => new Set());
   const [query, setQuery] = useState("");
   const [refreshing, setRefreshing] = useState(false);
@@ -217,7 +217,7 @@ const LibraryScreen = () => {
   const moveToDeleted = useMoveToDeleted();
 
   const restore = useMutation(
-    queries.library.items.restore.mutationOptions({
+    queries.workspace.items.restore.mutationOptions({
       onSettled: refreshItems,
       onError: (error) => {
         Alert.alert("Couldn't restore", refusalText(error, UNREACHABLE));
@@ -315,13 +315,13 @@ const LibraryScreen = () => {
             onChangeText: (event) => {
               setQuery(event.nativeEvent.text);
             },
-            placeholder: "Search your library",
+            placeholder: "Search your workspace",
           },
-          title: scopeTitle(scope, containers, "Library"),
+          title: scopeTitle(scope, containers, "Workspace"),
         }}
       />
       <Stack.Toolbar placement="right">
-        <Stack.Toolbar.Menu accessibilityLabel="Library" icon="line.3.horizontal.decrease.circle">
+        <Stack.Toolbar.Menu accessibilityLabel="Workspace" icon="line.3.horizontal.decrease.circle">
           <Stack.Toolbar.Menu inline title="Show">
             <Stack.Toolbar.MenuAction
               isOn={scope.kind === "all"}
@@ -426,7 +426,7 @@ const LibraryScreen = () => {
           </View>
         }
         renderItem={({ item: row }) => (
-          <LibraryCardRow
+          <WorkspaceCardRow
             row={row}
             onPress={() => {
               openRow(row);
@@ -441,4 +441,4 @@ const LibraryScreen = () => {
   );
 };
 
-export default LibraryScreen;
+export default WorkspaceScreen;

@@ -1,10 +1,10 @@
 import { resolveObjectURL } from "node:buffer";
 
 import { bytesFromBase64 } from "@repo/contract/bytes";
-import type { HeldNote } from "@repo/contract/library/held-note";
-import { paragraph } from "@repo/contract/test-support/library-items.test-utils";
-import { getEditorHostActions, getEditorHostIo, libraryTitles } from "@repo/editor/host-io";
-import type { UnsentNote } from "@repo/contract/library/unsent-note";
+import type { HeldNote } from "@repo/contract/workspace/held-note";
+import { paragraph } from "@repo/contract/test-support/workspace-items.test-utils";
+import { getEditorHostActions, getEditorHostIo, workspaceTitles } from "@repo/editor/host-io";
+import type { UnsentNote } from "@repo/contract/workspace/unsent-note";
 import type { OpenNote } from "@repo/editor/item/item-editor";
 import assert from "node:assert/strict";
 import { describe, it, mock } from "node:test";
@@ -139,7 +139,7 @@ describe("the note page's host", () => {
     stop();
   });
 
-  it("reaches the library through the actions native handed it last", async () => {
+  it("reaches the workspace through the actions native handed it last", async () => {
     const { first, host, opened } = pageOver();
     const io = getEditorHostIo();
     assert.deepStrictEqual(await io.readItemBlocks(NOTE), [paragraph("p1", "first")]);
@@ -250,12 +250,12 @@ describe("the note page's host", () => {
     assert.strictEqual(heard.mock.callCount(), 1);
   });
 
-  it("reads the library's titles once it draws, and again when another item moves", async () => {
+  it("reads the workspace's titles once it draws, and again when another item moves", async () => {
     const { first, host, reads, retitle } = pageOver();
     host.follow(first);
     await nextTask();
-    assert.strictEqual(libraryTitles.getState()?.targets.length, 1);
-    assert.partialDeepStrictEqual(libraryTitles.getState()?.targets, [
+    assert.strictEqual(workspaceTitles.getState()?.targets.length, 1);
+    assert.partialDeepStrictEqual(workspaceTitles.getState()?.targets, [
       { id: NOTE, title: "Plans" },
     ]);
 
@@ -267,8 +267,8 @@ describe("the note page's host", () => {
     host.follow({ ...first, moved: { ids: [OTHER], seq: 2 } });
     await nextTask();
     assert.strictEqual(reads(), 2);
-    assert.strictEqual(libraryTitles.getState()?.targets.length, 1);
-    assert.partialDeepStrictEqual(libraryTitles.getState()?.targets, [
+    assert.strictEqual(workspaceTitles.getState()?.targets.length, 1);
+    assert.partialDeepStrictEqual(workspaceTitles.getState()?.targets, [
       { id: OTHER, title: "Later" },
     ]);
   });

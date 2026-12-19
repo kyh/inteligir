@@ -1,15 +1,15 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { LIBRARY_PAGE_PATH } from "@repo/contract/library-page";
+import { WORKSPACE_PAGE_PATH } from "@repo/contract/workspace-page";
 
 import { authPageHref, authPageReturn, internalNextPath, signedInLanding } from "./next-path.ts";
 
-const SIGNED_CONNECT = { client_id: "c1", exp: "1700000600", scope: "library:read", sig: "s1" };
+const SIGNED_CONNECT = { client_id: "c1", exp: "1700000600", scope: "workspace:read", sig: "s1" };
 
 describe("the sign-in return path", () => {
   it("carries a same-document path's query through unchanged", () => {
-    const href = `/library?item=${encodeURIComponent("it_1")}&name=Work+laptop`;
+    const href = `/workspace?item=${encodeURIComponent("it_1")}&name=Work+laptop`;
 
     const returned = internalNextPath(href);
     assert.strictEqual(returned, href);
@@ -21,8 +21,8 @@ describe("the sign-in return path", () => {
 
   it("keeps a fragment, which is part of where someone was", () => {
     assert.strictEqual(
-      internalNextPath("/library/settings?tab=all#account"),
-      "/library/settings?tab=all#account",
+      internalNextPath("/workspace/settings?tab=all#account"),
+      "/workspace/settings?tab=all#account",
     );
   });
 
@@ -40,7 +40,7 @@ describe("the sign-in return path", () => {
       "http:/evil.example",
       // oxlint-disable-next-line eslint/no-script-url -- the hostile href this asserts is rejected
       "javascript:alert(1)",
-      "library/settings",
+      "workspace/settings",
     ]) {
       assert.strictEqual(internalNextPath(value), null, String(value));
     }
@@ -66,7 +66,7 @@ describe("an assistant's connect through sign-in", () => {
   });
 
   it("outranks a next beside it", () => {
-    assert.strictEqual(authPageReturn({ ...SIGNED_CONNECT, next: "/library" }).kind, "connect");
+    assert.strictEqual(authPageReturn({ ...SIGNED_CONNECT, next: "/workspace" }).kind, "connect");
   });
 });
 
@@ -76,16 +76,16 @@ describe("where a sign-in or a sign-up lands", () => {
     assert.strictEqual(signedInLanding({ kind: "next", next: consent }), consent);
   });
 
-  it("lands in the library with no way back, or one that leaves this origin", () => {
-    assert.strictEqual(signedInLanding(authPageReturn({})), LIBRARY_PAGE_PATH);
+  it("lands in the workspace with no way back, or one that leaves this origin", () => {
+    assert.strictEqual(signedInLanding(authPageReturn({})), WORKSPACE_PAGE_PATH);
     assert.strictEqual(
       signedInLanding({ kind: "next", next: "//evil.example/steal" }),
-      LIBRARY_PAGE_PATH,
+      WORKSPACE_PAGE_PATH,
     );
   });
 
-  it("lands in the library when a connect's hand-off never came", () => {
-    assert.strictEqual(signedInLanding(authPageReturn(SIGNED_CONNECT)), LIBRARY_PAGE_PATH);
+  it("lands in the workspace when a connect's hand-off never came", () => {
+    assert.strictEqual(signedInLanding(authPageReturn(SIGNED_CONNECT)), WORKSPACE_PAGE_PATH);
   });
 });
 

@@ -1,18 +1,18 @@
 import { randomUUID } from "node:crypto";
 
-import { LIBRARY_TOOLS } from "@repo/contract/library/agent-tools";
-import type { JsonValue } from "@repo/contract/library/canonical-json";
-import type { LibraryToolName } from "@repo/contract/library/agent-tools";
+import { WORKSPACE_TOOLS } from "@repo/contract/workspace/agent-tools";
+import type { JsonValue } from "@repo/contract/workspace/canonical-json";
+import type { WorkspaceToolName } from "@repo/contract/workspace/agent-tools";
 import { dbSuite } from "@repo/db/test-database";
 import assert from "node:assert/strict";
 import { it } from "node:test";
 import { z } from "zod";
 
-import type { LibraryPrincipal } from "../library/library-principal.ts";
-import { makeAccount } from "../test-support/library.fixture.ts";
+import type { WorkspacePrincipal } from "../workspace/workspace-principal.ts";
+import { makeAccount } from "../test-support/workspace.fixture.ts";
 import { AGENT_TOOLS, agentOpId, callAgentTool } from "./agent-tools.ts";
 
-const toolNamed = (name: LibraryToolName) => {
+const toolNamed = (name: WorkspaceToolName) => {
   const tool = AGENT_TOOLS.find((each) => each.name === name);
 
   if (tool === undefined) {
@@ -22,11 +22,11 @@ const toolNamed = (name: LibraryToolName) => {
   return tool;
 };
 
-it("calls the library's tools its rows route, by name, each written without an op id", () => {
+it("calls the workspace's tools its rows route, by name, each written without an op id", () => {
   const names = AGENT_TOOLS.map(({ name }) => name);
   assert.deepStrictEqual(names, names.toSorted());
   assert.strictEqual(
-    names.every((name) => Object.hasOwn(LIBRARY_TOOLS, name)),
+    names.every((name) => Object.hasOwn(WORKSPACE_TOOLS, name)),
     true,
   );
   assert.ok(names.includes("create_note"));
@@ -53,11 +53,11 @@ it("keeps one op id for a call however often its step runs, and another for any 
   assert.notStrictEqual(agentOpId("sess_B", "call_1"), opId);
 });
 
-dbSuite("a library tool the agent calls", () => {
+dbSuite("a workspace tool the agent calls", () => {
   it("tells it a new note nests too deep, not that it is too large", async () => {
     const accountId = await makeAccount();
 
-    const turn: LibraryPrincipal = {
+    const turn: WorkspacePrincipal = {
       accountId,
       actor: { kind: "agent", threadId: randomUUID(), turn: 1 },
     };
@@ -81,14 +81,14 @@ type ToolInput = Readonly<Record<string, JsonValue>>;
 const agentTurn = async () => {
   const accountId = await makeAccount();
 
-  const principal: LibraryPrincipal = {
+  const principal: WorkspacePrincipal = {
     accountId,
     actor: { kind: "agent", threadId: randomUUID(), turn: 1 },
   };
 
   let calls = 0;
 
-  const run = async (name: LibraryToolName, input: ToolInput) => {
+  const run = async (name: WorkspaceToolName, input: ToolInput) => {
     calls += 1;
 
     const outcome = await callAgentTool({ principal }, toolNamed(name), {
@@ -108,7 +108,7 @@ const agentTurn = async () => {
 const idOf = (answer: JsonValue) =>
   z.object({ item: z.object({ id: z.string() }) }).parse(answer).item.id;
 
-dbSuite("the agent reaches what the library's screens do", () => {
+dbSuite("the agent reaches what the workspace's screens do", () => {
   it("makes a list, sets its properties and the values its notes hold, in one batch", async () => {
     const { run } = await agentTurn();
     const listId = idOf(await run("create_folder", { kind: "list", title: "Reading" }));
@@ -234,7 +234,7 @@ dbSuite("the agent brings in many links at once", () => {
     );
     assert.strictEqual(answer.saved[1]?.id, item.id);
     assert.deepStrictEqual(answer.refused, [
-      { reason: "that parent is not in the library", url: "https://new.test/2" },
+      { reason: "that parent is not in the workspace", url: "https://new.test/2" },
     ]);
   });
 });

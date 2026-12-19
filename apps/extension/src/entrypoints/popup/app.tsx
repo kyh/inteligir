@@ -45,7 +45,7 @@ const HeldSavesList = ({ ask, first }: { ask: AskWorker; first: HeldSaves }) => 
     <section className="flex flex-col gap-3 border-t border-border pt-3">
       {held.refused.length === 0 ? null : (
         <>
-          <h2 className="text-body text-muted-foreground">Didn&rsquo;t reach your library</h2>
+          <h2 className="text-body text-muted-foreground">Didn&rsquo;t reach your workspace</h2>
           <ul className="flex flex-col gap-3">
             {held.refused.map((save) => (
               <li className="flex flex-col gap-1" key={save.opId}>
@@ -209,11 +209,11 @@ const Opened = ({ ask, opened, close }: PopupProps) => {
           <p className="truncate text-body text-muted-foreground">{`Signed in as ${account.email}`}</p>
           <a
             className="text-body text-muted-foreground underline"
-            href={account.libraryUrl}
+            href={account.workspaceUrl}
             rel="noreferrer"
             target="_blank"
           >
-            Open your library
+            Open your workspace
           </a>
         </>
       )}

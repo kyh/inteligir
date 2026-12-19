@@ -31,8 +31,8 @@ import remarkMath from "remark-math";
 import { CONTINUE, SKIP, visit } from "unist-util-visit";
 
 import { isIsoDate } from "@repo/contract/iso-date";
-import { ALERT_VARIANTS, alertVariantSchema } from "@repo/contract/library/library-nodes";
-import type { AlertVariant } from "@repo/contract/library/library-nodes";
+import { ALERT_VARIANTS, alertVariantSchema } from "@repo/contract/workspace/workspace-nodes";
+import type { AlertVariant } from "@repo/contract/workspace/workspace-nodes";
 
 import {
   containerDirectiveSchema,

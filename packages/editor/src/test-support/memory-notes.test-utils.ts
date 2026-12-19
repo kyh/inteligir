@@ -1,8 +1,8 @@
 import { deferred } from "@repo/contract/deferred";
-import { sameBody } from "@repo/contract/library/derive-item";
-import type { BodyBlock } from "@repo/contract/library/derive-item";
-import type { HeldNote, NoteSave, NoteSaved } from "@repo/contract/library/held-note";
-import { BODY_MAX_BYTES, bodyBytes } from "@repo/contract/library/library-wire";
+import { sameBody } from "@repo/contract/workspace/derive-item";
+import type { BodyBlock } from "@repo/contract/workspace/derive-item";
+import type { HeldNote, NoteSave, NoteSaved } from "@repo/contract/workspace/held-note";
+import { BODY_MAX_BYTES, bodyBytes } from "@repo/contract/workspace/workspace-wire";
 
 import type { NoteHost, NoteStanding, Reach, UnsentNote, UnsentNotes } from "../host-io.ts";
 

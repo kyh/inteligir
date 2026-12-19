@@ -19,12 +19,12 @@ import {
 import { outcomeOf, sessionEndOf, sharedFailure, uploadBlob } from "./call-outcome.ts";
 import type { CallOutcome, SessionEnd, V1Transport } from "./call-outcome.ts";
 
-const CHANGE_REFUSED = "Your library couldn't take this change.";
+const CHANGE_REFUSED = "Your workspace couldn't take this change.";
 const ORIGIN = "http://localhost:5174";
 
 const FILE = { bytes: new Uint8Array([1, 2, 3]), mime: "image/png", sha: "a".repeat(64) };
 
-type Files = V1Client["library"]["files"];
+type Files = V1Client["workspace"]["files"];
 
 type Reserved = Awaited<ReturnType<Files["reserve"]>>;
 
@@ -75,12 +75,12 @@ const cloudOf = (script: Script) => {
 
   const handler = new RPCHandler(
     {
-      library: {
+      workspace: {
         files: {
-          reserve: os.library.files.reserve.handler(() =>
+          reserve: os.workspace.files.reserve.handler(() =>
             (script.reserve ?? (() => TO_THE_STORE))(),
           ),
-          settle: os.library.files.settle.handler(({ input }) => {
+          settle: os.workspace.files.settle.handler(({ input }) => {
             assert.deepStrictEqual(input, { sha: FILE.sha, uploadId: "upload-1" });
 
             return (script.settle ?? (() => ({ kind: "kept" }) satisfies Settled))();
@@ -121,11 +121,11 @@ const cloudOf = (script: Script) => {
   return { asked, stored, transport };
 };
 
-const RESERVE = `POST ${V1_RPC_PATH}/library/files/reserve`;
-const SETTLE = `POST ${V1_RPC_PATH}/library/files/settle`;
+const RESERVE = `POST ${V1_RPC_PATH}/workspace/files/reserve`;
+const SETTLE = `POST ${V1_RPC_PATH}/workspace/files/settle`;
 
 describe(uploadBlob.name, () => {
-  it("sends nothing of a file the library holds", async () => {
+  it("sends nothing of a file the workspace holds", async () => {
     const cloud = cloudOf({ reserve: () => ({ kind: "held" }) });
     await uploadBlob(cloud.transport, FILE);
     assert.deepStrictEqual(cloud.asked, [RESERVE]);
@@ -286,8 +286,8 @@ describe(outcomeOf.name, () => {
       ["the account deleted", defined("GONE"), { kind: "gone" }],
       [
         "a refusal of the call's own, in its words",
-        defined("QUOTA", "Your library is full."),
-        { code: "QUOTA", kind: "refused", message: "Your library is full." },
+        defined("QUOTA", "Your workspace is full."),
+        { code: "QUOTA", kind: "refused", message: "Your workspace is full." },
       ],
       [
         "a refusal that says nothing",

@@ -64,7 +64,7 @@ const refused = (message: string) =>
   }) satisfies SaveOutcome;
 
 export const createPhoneSaves = (args: PhoneSavesArgs) => {
-  const { library } = args.client;
+  const { workspace } = args.client;
 
   const answered = async (
     call: () => Promise<{ readonly item: { readonly id: string }; readonly created?: boolean }>,
@@ -92,7 +92,7 @@ export const createPhoneSaves = (args: PhoneSavesArgs) => {
 
     return await answered(
       async () =>
-        await library.items.saveLink({
+        await workspace.items.saveLink({
           parent: parentId === null ? null : { id: parentId },
           id: ids.id,
           opId: ids.opId,
@@ -131,7 +131,7 @@ export const createPhoneSaves = (args: PhoneSavesArgs) => {
 
       return await answered(
         async () =>
-          await library.items.createFile({
+          await workspace.items.createFile({
             parentId,
             id: ids.id,
             name,
@@ -147,7 +147,7 @@ export const createPhoneSaves = (args: PhoneSavesArgs) => {
 
       return await answered(
         async () =>
-          await library.items.create({
+          await workspace.items.create({
             blocks: [],
             parentId,
             id: ids.id,
@@ -177,7 +177,7 @@ export const createPhoneSaves = (args: PhoneSavesArgs) => {
 
       return await answered(
         async () =>
-          await library.items.create({
+          await workspace.items.create({
             blocks: paragraphsOf(trimmed, args.newBlockId).map((block) => ({
               block,
               section: "note" as const,

@@ -1,6 +1,6 @@
 # apps/desktop
 
-The Mac app: an Electron window on the site's `/library` (`docs/adr/0033`).
+The Mac app: an Electron window on the site's `/workspace` (`docs/adr/0033`).
 
 ## Gotchas
 

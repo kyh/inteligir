@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
 
 import { utf8ByteLength } from "@repo/contract/bytes";
-import type { BodyBlock } from "@repo/contract/library/derive-item";
-import { stubFields } from "@repo/contract/library/item-makes";
-import { BODY_MAX_BYTES } from "@repo/contract/library/library-wire";
-import { paragraph } from "@repo/contract/test-support/library-items.test-utils";
+import type { BodyBlock } from "@repo/contract/workspace/derive-item";
+import { stubFields } from "@repo/contract/workspace/item-makes";
+import { BODY_MAX_BYTES } from "@repo/contract/workspace/workspace-wire";
+import { paragraph } from "@repo/contract/test-support/workspace-items.test-utils";
 import { db } from "@repo/db/drizzle-client";
-import { file, itemFile, job } from "@repo/db/library-schema";
+import { file, itemFile, job } from "@repo/db/workspace-schema";
 import { dbSuite } from "@repo/db/test-database";
 import bareTitle from "@repo/page-reader/test-support/corpus/bare-title.html?raw";
 import blogPost from "@repo/page-reader/test-support/corpus/blog-post.html?raw";
@@ -21,13 +21,13 @@ import { and, eq } from "drizzle-orm";
 import assert from "node:assert/strict";
 import { it, mock } from "node:test";
 
-import { fileOf } from "../library/file-names.ts";
+import { fileOf } from "../workspace/file-names.ts";
 import { FILE_STORE } from "../files/file-store-of.ts";
 import { releaseUnnamedFiles } from "../files/file-release.ts";
 import { drainJobs } from "../jobs/drain-jobs.ts";
 import { JOB_RUNS, leasedRun } from "../jobs/job-kinds.ts";
-import { sealTurnSet } from "../library/turn-sets.ts";
-import { readItemWhole } from "../library/library-rows.ts";
+import { sealTurnSet } from "../workspace/turn-sets.ts";
+import { readItemWhole } from "../workspace/workspace-rows.ts";
 import {
   filePage,
   htmlPage,
@@ -36,13 +36,13 @@ import {
   serveWeb,
 } from "../test-support/fill-web.test-utils.ts";
 import {
-  libraryAs,
+  workspaceAs,
   makeAccount,
-  personalLibrary,
+  personalWorkspace,
   seedItem,
   sessionPrincipal,
-} from "../test-support/library.fixture.ts";
-import type { FillJob } from "../library/fill-job.ts";
+} from "../test-support/workspace.fixture.ts";
+import type { FillJob } from "../workspace/fill-job.ts";
 import { fillRun } from "./fill-run.ts";
 import { oembedEndpoint } from "./oembed.ts";
 import { pageFetch } from "./page-fetch.ts";
@@ -87,8 +87,8 @@ interface SavedLink {
 }
 
 const savedLink = async (url: string) => {
-  const { accountId, library } = await personalLibrary();
-  const saved = await library.items.saveLink({ url });
+  const { accountId, workspace } = await personalWorkspace();
+  const saved = await workspace.items.saveLink({ url });
 
   return {
     accountId,
@@ -526,7 +526,7 @@ dbSuite("a job the run meets", () => {
     assert.deepStrictEqual(await itemIn(saved.accountId, saved.itemId), first);
 
     const deleted = await savedLink("https://pages.example/deleted");
-    await libraryAs(sessionPrincipal(deleted.accountId)).items.delete({ ids: [deleted.itemId] });
+    await workspaceAs(sessionPrincipal(deleted.accountId)).items.delete({ ids: [deleted.itemId] });
     assert.strictEqual(await deliver(deleted, web), "done");
     assert.strictEqual(web.asked.length, asked);
   });
@@ -535,11 +535,11 @@ dbSuite("a job the run meets", () => {
     const url = "https://pages.example/deleted-meanwhile";
     const saved = await savedLink(url);
     const cover = pngOf(1200, 630);
-    const library = libraryAs(sessionPrincipal(saved.accountId));
+    const workspace = workspaceAs(sessionPrincipal(saved.accountId));
 
     const web = serveWeb({
       "https://cdn.fieldnotes.example/cover@2x.jpg": async () => {
-        await library.items.delete({ ids: [saved.itemId] });
+        await workspace.items.delete({ ids: [saved.itemId] });
 
         return filePage(cover, "image/png")();
       },
@@ -571,7 +571,7 @@ dbSuite("a link the built-in agent saved", () => {
   it("is read at once, its turn still open, and the turn's Undo still takes it back", async () => {
     const accountId = await makeAccount();
     const threadId = randomUUID();
-    const turn = libraryAs({ accountId, actor: { kind: "agent", threadId, turn: 1 } });
+    const turn = workspaceAs({ accountId, actor: { kind: "agent", threadId, turn: 1 } });
     const url = "https://pages.example/agent-saved";
     const saved = await turn.items.saveLink({ url });
     await deliver(
@@ -582,7 +582,7 @@ dbSuite("a link the built-in agent saved", () => {
       reading: { state: "read" },
     });
     await sealTurnSet(db, accountId, { threadId, turn: 1 }, Date.now());
-    const person = libraryAs(sessionPrincipal(accountId));
+    const person = workspaceAs(sessionPrincipal(accountId));
     assert.partialDeepStrictEqual(await person.agent.undo({ threadId, turn: 1 }), {
       kept: [],
       reverted: [saved.item.id],

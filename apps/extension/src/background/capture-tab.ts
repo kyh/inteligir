@@ -1,5 +1,5 @@
 import { FILL_LIMITS } from "@repo/contract/items/link-fill";
-import { BLOB_MAX_BYTES } from "@repo/contract/library/library-blobs";
+import { BLOB_MAX_BYTES } from "@repo/contract/workspace/workspace-blobs";
 import { browser } from "wxt/browser";
 import type { PublicPath } from "wxt/browser";
 

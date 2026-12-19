@@ -1,7 +1,7 @@
 import type { FileKind } from "@repo/contract/items/item-kind";
-import { titleKey } from "@repo/contract/library/derive-item";
+import { titleKey } from "@repo/contract/workspace/derive-item";
 
-import type { LibraryLookup } from "./library-links.ts";
+import type { WorkspaceLookup } from "./workspace-links.ts";
 
 export interface LookupAsks {
   readonly titleKeys: ReadonlySet<string>;
@@ -73,7 +73,7 @@ const answering = (answers: LookupAnswers, asked: Asked) => {
 
       return title ?? null;
     },
-  } satisfies LibraryLookup;
+  } satisfies WorkspaceLookup;
 };
 
 const joined = (known: LookupAnswers, read: LookupAnswers) =>
@@ -84,7 +84,7 @@ const joined = (known: LookupAnswers, read: LookupAnswers) =>
   }) satisfies LookupAnswers;
 
 export const readInOneRound = async <T>(
-  read: (lookup: LibraryLookup) => T,
+  read: (lookup: WorkspaceLookup) => T,
   answer: (asks: LookupAsks) => Promise<LookupAnswers>,
   known: LookupAnswers = NO_ANSWERS,
 ) => {

@@ -1,7 +1,7 @@
-import { TURN_END_REASONS } from "@repo/contract/library/agent-events";
-import { ROUTINE_RUN_STATUSES, ROUTINE_TRIGGERS } from "@repo/contract/library/routines";
-import type { RoutineWhen } from "@repo/contract/library/routines";
-import { THREAD_STATUSES } from "@repo/contract/library/library-wire";
+import { TURN_END_REASONS } from "@repo/contract/workspace/agent-events";
+import { ROUTINE_RUN_STATUSES, ROUTINE_TRIGGERS } from "@repo/contract/workspace/routines";
+import type { RoutineWhen } from "@repo/contract/workspace/routines";
+import { THREAD_STATUSES } from "@repo/contract/workspace/workspace-wire";
 import { sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import {

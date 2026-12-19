@@ -1,5 +1,5 @@
-import type { BodyBlock } from "@repo/contract/library/derive-item";
-import type { LibraryBlock, LibrarySection } from "@repo/contract/library/library-nodes";
+import type { BodyBlock } from "@repo/contract/workspace/derive-item";
+import type { WorkspaceBlock, WorkspaceSection } from "@repo/contract/workspace/workspace-nodes";
 
 import { headlessEditor, serializeNote } from "@repo/editor/headless/codec/markdown-doc";
 import { writtenInList } from "@repo/editor/headless/markdown/md-rules";
@@ -12,8 +12,8 @@ interface ViewPorts {
 }
 
 interface Group {
-  readonly blocks: readonly LibraryBlock[];
-  readonly section: LibrarySection;
+  readonly blocks: readonly WorkspaceBlock[];
+  readonly section: WorkspaceSection;
 }
 
 interface WrittenGroup extends Group {
@@ -74,8 +74,8 @@ export const viewFileAt = (url: string) => {
   } | null;
 };
 
-const sectionGroups = (stored: readonly BodyBlock[], section: LibrarySection) => {
-  const runs: LibraryBlock[][] = [];
+const sectionGroups = (stored: readonly BodyBlock[], section: WorkspaceSection) => {
+  const runs: WorkspaceBlock[][] = [];
   let inList = false;
 
   for (const { block } of stored.filter((one) => one.section === section)) {

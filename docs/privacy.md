@@ -10,7 +10,7 @@ privacy rights notice](#state-privacy-rights-notice) section below for important
 information about your rights under applicable state privacy laws.
 
 Kaiyu Hsu ("**Inteligir**," "**we**," "**us**" or "**our**") provides Inteligir,
-a library of everything you save and write, kept in your account in our cloud
+a workspace of everything you save and write, kept in your account in our cloud
 and shown by a Mac app, an iPhone app, a browser tab and a browser extension,
 with a built-in AI agent that files and edits it with you. This Privacy Policy
 describes how Inteligir processes personal information that we collect through
@@ -45,12 +45,12 @@ refer to as "**Europe**", and "**European**" should be understood accordingly).
 
 ## Personal information we collect
 
-Your library, the notes you write and the links, pages and files you save, is
+Your workspace, the notes you write and the links, pages and files you save, is
 your account's, kept by our cloud: the part of the Service we run at
 inteligir.com, on Vercel, with its database on Supabase. An account is
-required. Each device you sign in on reads your library from our cloud, sends
+required. Each device you sign in on reads your workspace from our cloud, sends
 what you change there and asks our cloud what your other devices changed. Your
-conversations with the built-in agent are kept with your library, so every
+conversations with the built-in agent are kept with your workspace, so every
 device you sign in on shows them; what the agent reads to answer you goes to
 Anthropic, which runs the model for us, and the agent searches the web and
 reads web pages without asking you first (see [How we share your personal
@@ -94,7 +94,7 @@ through the Service or otherwise includes:
   can add or can have added to their content, such as keywords, geographical or
   location information, and other similar data. Specifically:
   - Every change a device of yours makes to items, files and folders goes
-    to your library in our cloud. A note saves a second after you stop typing
+    to your workspace in our cloud. A note saves a second after you stop typing
     in it, and every 5 seconds while you keep typing, as the whole note; while
     the built-in agent edits a note you have open, the note keeps what you type
     but saves it only once the agent's edit ends, a minute at most, into what
@@ -102,16 +102,16 @@ through the Service or otherwise includes:
     seconds while in front.
     Nobody learns who else has a note open or where their cursor is.
   - For seven days after a turn of the built-in agent ends, so Undo can take it
-    back, your library keeps what that turn changed in each item's fields, the
+    back, your workspace keeps what that turn changed in each item's fields, the
     text of each note it edited as it stood before the turn's first edit there,
     and the reading of a link it saved, named for its conversation and turn,
     until you undo it. What you, an assistant or an import change is not kept
     for Undo.
-  - Your library is reachable only with a sign-in to your own account and holds
-    about 1 GB of files and notes' text. A full library still opens, downloads
+  - Your workspace is reachable only with a sign-in to your own account and holds
+    about 1 GB of files and notes' text. A full workspace still opens, downloads
     and lets you edit what it holds, but takes no new items or files, and says
     so. A note holds about 1 MB; past that it stops saving until you shorten
-    it, and says so. A file over 100 MB is never kept. We can read your library
+    it, and says so. A file over 100 MB is never kept. We can read your workspace
     (see [Security](#security)).
 - **Other data** not specifically listed here, which we will use as described in
   this Privacy Policy or as otherwise disclosed at the time of collection.
@@ -145,28 +145,28 @@ as:
     and a time. Once you are signed in, counts are kept the same way under what
     the request carries, never an address: attempts to delete the account, and
     your devices' calls and file reads, under the session; the files your
-    library takes in, under your account; and an assistant's calls, under the
+    workspace takes in, under your account; and an assistant's calls, under the
     access you gave it.
   - **The app's version.** The phone app and the browser extension name
     themselves and their version on each request, so our cloud can refuse a
     version too old to work with it rather than answer it wrongly. Our cloud
     keeps no record of it.
   - **The Mac app's update check, to GitHub.** The Mac app asks GitHub's release
-    feed whether a newer version exists each time its window opens your library
+    feed whether a newer version exists each time its window opens your workspace
     and when you choose Check for updates in Settings › About; it downloads one
     only when you choose Download, and installs it when you choose Restart to
-    update. GitHub sees your IP address, nothing about your library or your
+    update. GitHub sees your IP address, nothing about your workspace or your
     account.
   - **The phone's update check, to Expo.** Each time the phone app starts, it
     asks Expo's update service for newer app code, downloads it in the
     background and runs it from the next start. Expo sees your IP address, the
     app's build and a random id the app keeps for that install, nothing about
-    your library or your account.
+    your workspace or your account.
 - **Online activity data**, limited to **a log of each request, kept by
   Vercel.** Vercel logs each request our cloud answers, the pages of our website
   included, such as the address asked for, the answer's status and the time, for
   us to diagnose failures with. An address holds no file's name, and nothing you
-  wrote but what you put into your library's address yourself, such as a folder or
+  wrote but what you put into your workspace's address yourself, such as a folder or
   the words after `find=`, since the apps send what you write in a request's
   body; a file's address holds a fingerprint of its contents, which identifies
   that exact file. Our cloud's error lines give that address or the name of what
@@ -176,8 +176,8 @@ as:
 For more information concerning our automatic collection of data, please see the
 [Tracking & Other Technologies](#tracking--other-technologies) section below.
 
-**Data about others.** Your library may hold personal information about other
-people, and our cloud holds your library. Please do not share someone else's
+**Data about others.** Your workspace may hold personal information about other
+people, and our cloud holds your workspace. Please do not share someone else's
 personal information with us through the Service unless you have their
 permission to do so.
 
@@ -188,7 +188,7 @@ facilitated by cookies and other technologies. The Service uses only these:
 
 - **Essential.** Our website sets one first-party cookie, Better Auth's session
   cookie, when you sign in or create an account there. It keeps you signed in
-  for 60 days, renewed each day you use it, and signs in your library in a
+  for 60 days, renewed each day you use it, and signs in your workspace in a
   browser tab and the Mac app's window, which keeps it in the app's own web
   storage on your Mac. The iPhone app keeps a session cookie of its own in the
   iPhone's Keychain, for that iPhone alone and only while it is unlocked, and
@@ -197,7 +197,7 @@ facilitated by cookies and other technologies. The Service uses only these:
   browser's www.inteligir.com session cookie and sends it with each save.
 - **Functionality / performance.** Our website keeps your choice of light or
   dark theme in your browser's local storage and never sends it to us; your
-  library in a browser tab keeps its settings and layout there too, and the
+  workspace in a browser tab keeps its settings and layout there too, and the
   apps keep theirs on your device. The tab and the Mac app keep your account's
   id beside them, so what one account was viewing never opens for the next.
 - **Analytics, advertising and social media.** We do not use analytics,
@@ -212,7 +212,7 @@ The apps also hold to these:
   fetched, so nobody learns you opened it. A link opens in your browser only
   when you follow it.
 - **Saving a link: from our cloud, to that site.** A link that reaches your
-  library without its page (pasted or saved on the Mac, in a browser tab or on
+  workspace without its page (pasted or saved on the Mac, in a browser tab or on
   the phone, saved by an assistant you connected or by the built-in agent,
   imported, refreshed, or sent by the browser extension as an address) is
   fetched once by our cloud, from Vercel's servers, for its title, site,
@@ -227,14 +227,14 @@ The apps also hold to these:
   Our cloud fetches only web addresses on their standard ports, by name: never
   an address written as numbers, and never a name that points into a private
   network, whether you saved it or a page redirected there.
-  The page's text and pictures land in your library; the page itself is not
+  The page's text and pictures land in your workspace; the page itself is not
   kept.
 - **The browser extension.** The Inteligir extension for Chrome, Arc, Brave,
   Edge and Vivaldi reads the page you are on only when you click Save or choose
   Save from the right-click menu. It reads the page as shown (its address, title
   and HTML without its scripts) and sends its text, the facts the page gives
   about itself and its cover picture, which it fetches from your browser without
-  your cookies, to your library, signed in as the account you are signed in to
+  your cookies, to your workspace, signed in as the account you are signed in to
   on inteligir.com in that browser. Signing out there, or signing that browser
   out from Settings › Account, signs the extension out too. Beside the saves
   described below, it keeps only the account's email and a SHA-256 fingerprint
@@ -250,26 +250,26 @@ The apps also hold to these:
   itself is uploaded as a file of its own. A page or link you save is kept in
   the extension's browser storage before it is sent, as its address and title
   with the email of the account it was saved for, two ids our cloud knows it by
-  and the time you saved it, and is removed once your library takes it. One
+  and the time you saved it, and is removed once your workspace takes it. One
   made offline or signed out waits there and is sent, for our cloud to read,
-  once you are online and signed in as that account. One your library refuses,
-  a full library for one, stays there with the sentence your library refused it
+  once you are online and signed in as that account. One your workspace refuses,
+  a full workspace for one, stays there with the sentence your workspace refused it
   in, listed in the popup while you are signed in as that account, until you
   choose Try again or Let it go. One for an account that was deleted is
   dropped.
 - **Sharing from your iPhone.** Sharing a page or a link to Inteligir saves its
   address, with the title the sharing app gave it and the words you shared,
-  into your library; the phone fetches nothing from the site, and our cloud then
+  into your workspace; the phone fetches nothing from the site, and our cloud then
   reads the page as above, so a page only your own network reaches is not read.
   A link inside shared text is saved the same way, the words around it its note;
   other text is saved as you shared it.
 - **Importing.** The file you import (a Raindrop CSV, a browser's exported
   bookmarks, or a zip of notes such as an Obsidian folder) is read on your device, in the window you import from;
-  only the items it holds and the files they name go to your library. Each
+  only the items it holds and the files they name go to your workspace. Each
   imported link is then read as above.
-- **Exporting.** Settings › Export writes every item in your library, with the
+- **Exporting.** Settings › Export writes every item in your workspace, with the
   files it holds, as a zip of Markdown files on your device, in the window you
-  export from. It reads only your own library, signed in as you, and sends
+  export from. It reads only your own workspace, signed in as you, and sends
   nothing anywhere: in Chrome and other Chromium browsers the zip is written
   straight into the file you choose, and in Safari, Firefox and the Mac app it
   is put together in the window's memory and saved to your downloads. We keep
@@ -280,29 +280,29 @@ The apps also hold to these:
   like a keyboard; where that audio goes is Apple's to say, under its own
   settings and terms.
 - **A phone photo.** The phone opens the camera only when you take a photo to
-  add to your library, and receives from your photo library only the photo you
-  pick. Only a copy reaches your library: at most 2048 pixels on its long side,
+  add to your workspace, and receives from your photo library only the photo you
+  pick. Only a copy reaches your workspace: at most 2048 pixels on its long side,
   saved again as a JPEG, or a PNG if it was one, named for when you added it,
   without its location or any other camera details. A picture you paste into a
-  note's text is not saved again: it reaches your library as the file you
+  note's text is not saved again: it reaches your workspace as the file you
   pasted, with whatever details it carries.
-- **The Mac app shows your library from our website**, keeping each file you
+- **The Mac app shows your workspace from our website**, keeping each file you
   opened in its web cache as a browser does; signing out empties that cache, in
   the app or the browser, and the page's settings stay. The app keeps no log.
 
 **Chat and other artificial intelligence ("AI") technologies**, such as
 Anthropic's Claude, which our cloud runs to operate the built-in agent you can
-ask to read, file, draft and edit your library through the Service, and the
+ask to read, file, draft and edit your workspace through the Service, and the
 assistant you connect yourself, such as Claude or ChatGPT. Specifically:
 
 - **The built-in agent runs in our cloud, on our account with Anthropic, not
   yours**: no device of yours talks to Anthropic, and you sign nothing in. What
   you ask it, the items you were looking at or selected, and what it reads of
-  your library and the web to answer go to Anthropic through Vercel's AI
+  your workspace and the web to answer go to Anthropic through Vercel's AI
   Gateway (see [How we share your personal
   information](#how-we-share-your-personal-information)).
 - **The built-in agent searches the web and reads web pages without asking you
-  first**, when what you ask reaches past your library. The words it searches
+  first**, when what you ask reaches past your workspace. The words it searches
   for go to Anthropic, which runs the search through the search providers it
   names among its subprocessors and hands back what it found. A
   page it reads is fetched by our cloud, from Vercel's servers: only an
@@ -314,7 +314,7 @@ assistant you connect yourself, such as Claude or ChatGPT. Specifically:
   writes those words and addresses itself, so what it reads can steer them (see
   [Security](#security)).
 - **An assistant you connect** on our consent page reads and changes your
-  library through our cloud, and what it reads goes to its provider under the
+  workspace through our cloud, and what it reads goes to its provider under the
   provider's own terms with you, as part of your conversation there.
 
 For information concerning your choices with respect to the use of tracking
@@ -439,16 +439,16 @@ Specifically, in our cloud:
   within 30 days, and uses none of it to train its models; a request it flags
   under its usage policy it can keep for up to two years.
 
-**Your phone.** Signed in, the phone keeps what it last read of your library, so
+**Your phone.** Signed in, the phone keeps what it last read of your workspace, so
 that still shows with no connection: the items, lists, folders and
 conversations it showed, a small picture for each card, and a picture, PDF or
 other file once you open it. A page or text you share to Inteligir waits on the
-phone until your library takes it; one the library refuses stays on the phone
+phone until your workspace takes it; one the workspace refuses stays on the phone
 and says so. Nothing else waits: a save typed into the app, a photo, a deletion
 or typing in a note needs a connection, and says so.
 
 It all lives in the app's own storage, out of the phone's iCloud backup: a phone
-restored from a backup reads your library again, and a share it had not sent is
+restored from a backup reads your workspace again, and a share it had not sent is
 gone. The files you opened sit in the app's cache, which iOS may clear and never
 backs up. The phone's sign-in is kept in the iPhone's Keychain for that iPhone
 alone, so a backup restored onto another phone does not carry it, and the new
@@ -457,7 +457,7 @@ phone signs in again as a device of its own.
 - **Signing out** on the phone erases all of it, asking first about any shares
   waiting, and tells our cloud to end the phone's session. A phone that signs
   out offline forgets its sign-in all the same; sign it out from Settings ›
-  Account on the Mac or at inteligir.com/library to end that session too.
+  Account on the Mac or at inteligir.com/workspace to end that session too.
 - **Signing the phone out from another device**, or **deleting the account**,
   erases the same, without asking, the next time the phone opens or reaches our
   cloud and is refused. Until then it keeps what it holds.
@@ -487,13 +487,13 @@ and email delivery). Specifically:
   sessions, the invite you redeemed, an unused sign-in code, the
   throttling counts, each assistant you connected (what it registered, with its
   name and the addresses it gave; its access, filed under your account with
-  what you let it do; and its tokens, kept only as hashes), your library and
+  what you let it do; and its tokens, kept only as hashes), your workspace and
   what Undo keeps, each link waiting for our cloud to read it, your
   conversations with the built-in agent and what the agent spent.
 - **Resend** delivers your sign-in codes.
 - **Anthropic** answers the built-in agent for us, on our account, not yours.
   What you ask it, what you were looking at, everything it reads of your
-  library to answer you (items, their text and folders), and the pages
+  workspace to answer you (items, their text and folders), and the pages
   and search results it reads go to Anthropic in each request it makes, through
   Vercel's AI Gateway, under Anthropic's terms with us, each with a fingerprint
   of your account's id, not the id itself. Anthropic also runs the agent's web
@@ -510,12 +510,12 @@ and email delivery). Specifically:
 third parties where you have instructed us or provided your consent to do so,
 from our cloud:
 
-- **Your library, to an assistant you connect.** When you allow Claude, ChatGPT
+- **Your workspace, to an assistant you connect.** When you allow Claude, ChatGPT
   or another assistant on our consent page, which names the assistant as it
   named itself and where its access is sent, our cloud answers its requests from
-  your library: what it searches for and reads (items, their text and folders)
+  your workspace: what it searches for and reads (items, their text and folders)
   goes to that assistant's provider under the provider's own terms, as
-  part of your conversation there. What it writes lands in your library as a
+  part of your conversation there. What it writes lands in your workspace as a
   change named for it, which you can ask it to change back, and one you allowed
   only to read can change nothing. [Retention](#retention) says how its access
   ends.
@@ -548,26 +548,26 @@ information about their rights below.
 **Access or update your information.** If you have registered for an account
 with us through the Service, you may review and update certain account
 information by logging into the account. Settings › Account, in the Mac app or
-in your library at inteligir.com/library, shows the account it is signed in to
+in your workspace at inteligir.com/workspace, shows the account it is signed in to
 and every device signed in to it, named from the browser or app it signed in
 with, with when each was last used. To change anything else, such as your name or email address,
-contact us. Settings › Export saves a copy of your whole library on your
+contact us. Settings › Export saves a copy of your whole workspace on your
 device, as Markdown files and the files your items hold, which Settings ›
 Import, or any app that reads Markdown, can read back.
 
 **Privacy settings.** Signing a device out of your account (Settings › Account)
-ends its access, and on the phone deletes what it kept of your library.
+ends its access, and on the phone deletes what it kept of your workspace.
 Turning off Settings › Account › Built-in agent stops its running turns and
-starts no more, so nothing more of your library goes to Anthropic or the web
+starts no more, so nothing more of your workspace goes to Anthropic or the web
 through it until you turn it on again.
 
 **Cookies and other technologies.** Most browsers let you remove or reject
 cookies, and clear what a website keeps in web storage, in their settings. If
 you block our website's session cookie, you cannot sign in to its account pages
-or your library there, and the browser extension, which uses that cookie, is
+or your workspace there, and the browser extension, which uses that cookie, is
 signed out with it; the Mac app and the iPhone app keep their own. If you clear
 our website's web storage, it forgets your theme and follows your device's, and
-your library in a browser tab forgets its settings and layout.
+your workspace in a browser tab forgets its settings and layout.
 
 **Do Not Track.** Some Internet browsers may be configured to send "Do Not
 Track" signals to the online services that you visit. We currently do not
@@ -577,7 +577,7 @@ other websites.
 **Declining to provide information.** We need to collect personal information to
 provide certain services. If you do not provide the information we identify as
 required or mandatory, we may not be able to provide those services. The
-Service needs an account: your library is your account's.
+Service needs an account: your workspace is your account's.
 
 **Delete your content or close your account.** You can choose to delete certain
 content through your account: deleting an item moves it to Deleted, and emptying
@@ -596,7 +596,7 @@ and every other device is refused at its next request. You can also ask us to
 close your account by writing to kai@kyh.io from the account's email address.
 
 Deleting the account first removes your email from the invite you redeemed,
-which stays used. It then deletes, at once, your account, your sessions, everything in your library (every item, its text and what Undo
+which stays used. It then deletes, at once, your account, your sessions, everything in your workspace (every item, its text and what Undo
 keeps), your conversations with the built-in agent and what it spent, and every
 assistant's access with its tokens. If any step fails, the account stays and you
 can delete it again. Then it ends the agent's session of each conversation, at
@@ -638,12 +638,12 @@ with AES-256.
 These are the edges of that protection, stated plainly:
 
 - **We can read what our cloud holds.** There is no end-to-end encryption.
-  Don't keep in your library what you wouldn't store in a hosted notes app.
+  Don't keep in your workspace what you wouldn't store in a hosted notes app.
 - **What the built-in agent reads can steer it.** It searches and reads the web
   without asking you first, so a saved page, a search result or a page it reads
-  can tell it to fetch an address that carries words from your library to
+  can tell it to fetch an address that carries words from your workspace to
   whoever runs that site.
-- **A lost phone holds what it last read of your library**, behind its
+- **A lost phone holds what it last read of your workspace**, behind its
   passcode. Signing it out from Settings › Account erases that the next time it
   goes online; a phone that never does keeps it.
 - **Deleting an item does not delete it at once**: it waits in Deleted, and what
@@ -703,7 +703,7 @@ the methods listed below.
 
 For a question that involves no personal information, such as a bug report, you
 can also open an issue on [GitHub](https://github.com/kyh/inteligir/issues).
-Issues are public, so please leave the contents of your library out of them.
+Issues are public, so please leave the contents of your workspace out of them.
 
 ## State privacy rights notice
 
@@ -945,7 +945,7 @@ indefinitely without further notice to you.
 personal information (e.g., social security numbers, information related to
 racial or ethnic origin, political opinions, religion or other beliefs, health,
 biometrics or genetic characteristics, criminal background or trade union
-membership). Your library and conversations are yours to write, and if you choose
+membership). Your workspace and conversations are yours to write, and if you choose
 to include sensitive personal information in content you create and sync through
 the Service, you consent to our processing it in accordance with this Privacy
 Policy solely to provide the Service to you. If you do not consent, do not
@@ -1045,18 +1045,18 @@ personal information is transferred by contacting us at kai@kyh.io.
 
 ## Every address the app talks to
 
-Every call the Mac app, the phone, the browser extension, your library in a
+Every call the Mac app, the phone, the browser extension, your workspace in a
 browser tab and our website's account pages make goes to one origin,
 `https://www.inteligir.com`, over HTTPS, but for a file's bytes on their way in,
 and is one of these:
 
 - **Signing in and out, sessions and sign-in codes**, which Better Auth
   answers, and **creating an account**, which an invite code admits.
-- **Reading and changing your library and your account** (your devices, your
+- **Reading and changing your workspace and your account** (your devices, your
   connected assistants, the built-in agent, deleting the account), each one
   request, its contents in its body and never its address, made with your
   device's session. A window or app holds one response open that says when
-  your library changed, ending within five minutes, when it opens another, and
+  your workspace changed, ending within five minutes, when it opens another, and
   then asks what changed; it also asks every minute in front, and when you come
   back to it.
 - **A conversation with the built-in agent, followed** as one response that
@@ -1072,7 +1072,7 @@ and is one of these:
 The apps call nothing else there. Everything else the app reaches is someone
 else's: **Vercel's Blob storage** for a file's bytes, as above, **GitHub's
 release feed** and **Expo's update service**, for the update checks described
-above, and **the sites you save**, from our cloud for a link your library holds
+above, and **the sites you save**, from our cloud for a link your workspace holds
 unread (with the covers they name, the cover a Raindrop import recorded, and
 the oEmbed addresses above) and from the browser the extension runs in for the
 cover picture of a page it saves. From our cloud, too, the built-in agent's

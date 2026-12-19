@@ -5,18 +5,18 @@ import { createPlateEditor } from "platejs/react";
 import { waitFor } from "@repo/contract/test-support/timers.test-utils";
 
 import { serializeNote } from "@repo/editor/headless/codec/markdown-doc";
-import { libraryTitles } from "@repo/editor/host-io";
+import { workspaceTitles } from "@repo/editor/host-io";
 import type { LinkTarget } from "@repo/editor/host-io";
 import { EDITOR_KIT } from "@repo/editor/kits/editor-kit";
 import { MENTION_PICKER_MAX_ROWS, linkWords, mentionRows } from "@repo/editor/mention/mention-rows";
 import { installFakeEditorHost } from "@repo/editor/test-support/fake-editor-host.test-utils";
 
-const LIBRARY_NOTES = 5000;
+const WORKSPACE_NOTES = 5000;
 
 const PLAN = "0190a000-0000-7000-8000-000000000001";
 const PLANTS = "0190a000-0000-7000-8000-000000000002";
 
-const library = (titles: readonly LinkTarget[]) => {
+const workspace = (titles: readonly LinkTarget[]) => {
   const { calls } = installFakeEditorHost({ titles });
 
   const editor = createPlateEditor({
@@ -26,26 +26,31 @@ const library = (titles: readonly LinkTarget[]) => {
 
   editor.tf.select(editor.api.end([0]));
 
-  return { calls, editor, markdown: () => serializeNote(editor), titles: libraryTitles.getState() };
+  return {
+    calls,
+    editor,
+    markdown: () => serializeNote(editor),
+    titles: workspaceTitles.getState(),
+  };
 };
 
 const shown = (rows: ReturnType<typeof mentionRows>) =>
   rows.map((row) => (row.kind === "link" ? row.target.title : `Create ${row.title}`));
 
 const notesHolding = (word: string) =>
-  Array.from({ length: LIBRARY_NOTES }, (_, i) => ({
+  Array.from({ length: WORKSPACE_NOTES }, (_, i) => ({
     id: `0190a000-0000-7000-8000-${String(i).padStart(12, "0")}`,
     title: `n ${word} ${String(i)}`,
   }));
 
-describe("the [[ picker over a large library", () => {
+describe("the [[ picker over a large workspace", () => {
   it("offers no more rows than the cap", () => {
-    const { titles } = library(notesHolding("note"));
+    const { titles } = workspace(notesHolding("note"));
     assert.strictEqual(mentionRows(titles, "").length, MENTION_PICKER_MAX_ROWS);
   });
 
   it("ranks a title prefix above every hit mid-title before cutting", () => {
-    const { titles } = library([
+    const { titles } = workspace([
       ...notesHolding("road"),
       { id: "0190a000-0000-7000-8000-ffffffffffff", title: "Roadmap" },
     ]);
@@ -56,7 +61,7 @@ describe("the [[ picker over a large library", () => {
 
 describe("the [[ picker's rows", () => {
   it("links the row picked by its id, under the title it goes by", () => {
-    const { editor, markdown, titles } = library([
+    const { editor, markdown, titles } = workspace([
       { id: PLANTS, title: "Plants" },
       { id: PLAN, title: "Plan" },
     ]);
@@ -70,7 +75,7 @@ describe("the [[ picker's rows", () => {
   });
 
   it("offers Create for a title no item has, and makes the note before linking it", async () => {
-    const { calls, editor, markdown, titles } = library([{ id: PLAN, title: "Plan" }]);
+    const { calls, editor, markdown, titles } = workspace([{ id: PLAN, title: "Plan" }]);
     const rows = mentionRows(titles, "Wading birds");
     assert.deepStrictEqual(shown(rows), ["Create Wading birds"]);
 
@@ -84,14 +89,14 @@ describe("the [[ picker's rows", () => {
   });
 
   it("offers no Create for a title an item has, whatever its case", () => {
-    const { titles } = library([{ id: PLAN, title: "Plan" }]);
+    const { titles } = workspace([{ id: PLAN, title: "Plan" }]);
     assert.deepStrictEqual(shown(mentionRows(titles, "plan")), ["Plan"]);
   });
 });
 
 describe("]] after typed words", () => {
   it("links the item the words name, whatever their case", () => {
-    const { editor, markdown, titles } = library([
+    const { editor, markdown, titles } = workspace([
       { id: PLAN, title: "Q3/Q4 plan" },
       { id: PLANTS, title: "Plants" },
     ]);
@@ -100,8 +105,8 @@ describe("]] after typed words", () => {
     assert.strictEqual(markdown(), `see [Q3/Q4 plan](mention:${PLAN})\n`);
   });
 
-  it("links neither of two items one title names, as the library's own link does", () => {
-    const { editor, markdown, titles } = library([
+  it("links neither of two items one title names, as the workspace's own link does", () => {
+    const { editor, markdown, titles } = workspace([
       { id: PLAN, title: "Q3/Q4 plan" },
       { id: PLANTS, title: "Q3/Q4 Plan" },
     ]);
@@ -111,13 +116,13 @@ describe("]] after typed words", () => {
   });
 
   it("leaves words no item is titled the text they are", () => {
-    const { editor, markdown, titles } = library([{ id: PLAN, title: "Plan" }]);
+    const { editor, markdown, titles } = workspace([{ id: PLAN, title: "Plan" }]);
     linkWords(editor, titles, "Someday");
     assert.strictEqual(markdown(), "see \\[\\[Someday]]\n");
   });
 
-  it("offers no Create and links nothing before the library's titles are in", () => {
-    const { editor, markdown } = library([{ id: PLAN, title: "Plan" }]);
+  it("offers no Create and links nothing before the workspace's titles are in", () => {
+    const { editor, markdown } = workspace([{ id: PLAN, title: "Plan" }]);
     assert.deepStrictEqual(mentionRows(null, "Plan"), []);
     linkWords(editor, null, "Plan");
     assert.strictEqual(markdown(), "see \\[\\[Plan]]\n");

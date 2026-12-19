@@ -1,7 +1,7 @@
-import { fileSha } from "@repo/contract/library/file-sha";
-import type { LibraryBlock } from "@repo/contract/library/library-nodes";
+import { fileSha } from "@repo/contract/workspace/file-sha";
+import type { WorkspaceBlock } from "@repo/contract/workspace/workspace-nodes";
 
-import { installEditorHost, setLibraryTitles } from "@repo/editor/host-io";
+import { installEditorHost, setWorkspaceTitles } from "@repo/editor/host-io";
 import type { EditorHostIo, ItemActions, LinkTarget, Reach } from "@repo/editor/host-io";
 
 import { memoryNotes } from "./memory-notes.test-utils.ts";
@@ -14,7 +14,7 @@ type HostCall =
 
 export interface FakeEditorHostOptions {
   readonly titles?: readonly LinkTarget[];
-  readonly itemBlocks?: (itemId: string) => readonly LibraryBlock[] | null;
+  readonly itemBlocks?: (itemId: string) => readonly WorkspaceBlock[] | null;
   readonly files?: ReadonlyMap<string, Blob>;
   readonly keepFile?: EditorHostIo["keepFile"];
   readonly fileMaxBytes?: number;
@@ -63,7 +63,7 @@ export const installFakeEditorHost = (options: FakeEditorHostOptions = {}) => {
     },
   };
 
-  setLibraryTitles(options.titles ?? []);
+  setWorkspaceTitles(options.titles ?? []);
 
   const io: EditorHostIo = {
     fileMaxBytes: options.fileMaxBytes ?? FILE_MAX_BYTES,

@@ -5,7 +5,7 @@ import { NEEDS_CONNECTION } from "@repo/contract/needs-connection";
 
 export const online = () => {
   if (!onlineManager.isOnline()) {
-    Alert.alert(NEEDS_CONNECTION, "Try again once your library can be reached.");
+    Alert.alert(NEEDS_CONNECTION, "Try again once your workspace can be reached.");
 
     return false;
   }

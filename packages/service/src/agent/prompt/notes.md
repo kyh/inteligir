@@ -1,6 +1,6 @@
 # inteligir Notes
 
-Every item in the library, a note the person wrote or a link, an image or a PDF they saved, is a
+Every item in the workspace, a note the person wrote or a link, an image or a PDF they saved, is a
 record: its fields (title, folder, the page's facts) and a body of blocks. `read_item`
 answers the fields as data and the body as markdown in this dialect, and `edit_item` and
 `create_note` take the same dialect back. Anything you write the editor shows as a real block, and
@@ -15,7 +15,7 @@ The sections after this one own the exact contract for the constructs that need 
    (its title, url) in its text: they live in its fields, and `organize_items` changes them.
    An item has no frontmatter, so a `---` block opening the text stays a code block.
 2. **A construct reads back as itself.** Every construct below keeps its meaning through an
-   edit, though the library may respell it: a rule as `***`, a bare address as `<https://…>`. A
+   edit, though the workspace may respell it: a rule as `***`, a bare address as `<https://…>`. A
    construct spelled wrong does not error; it stays literal text, which is a silent failure.
    Follow the grammar exactly.
 3. **Preserve what you did not come to change.** Formula names, link ids and unfamiliar
@@ -26,7 +26,7 @@ The sections after this one own the exact contract for the constructs that need 
 
 `read_item` answers a page of the item's text, from a block position, and the position the next
 page starts at. A saved link's text has two parts: the person's own note first, then the page the
-library read, between a line of colons followed by `article` and a closing line of as many
+workspace read, between a line of colons followed by `article` and a closing line of as many
 colons:
 
 ```text
@@ -46,7 +46,7 @@ the article repeats, and one that reaches the article or either of its lines is 
 old text adds its new text after the note: use it to add to a note without quoting it, and to
 write the first words of one, in a saved link the person has not written in, an image or a PDF.
 
-The text is written as the library spells it: a backslash before a character that would
+The text is written as the workspace spells it: a backslash before a character that would
 otherwise read as syntax (`\*`, `\[\[`), inside a date's, a pill's or a tab's brackets too
 (`:date[2026-08-22]`, `:::tab[Q\&A]`). Quote it that way in `edit_item`'s old text.
 

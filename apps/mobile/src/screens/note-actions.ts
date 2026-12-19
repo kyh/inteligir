@@ -2,13 +2,13 @@ import type { QueryClient } from "@tanstack/react-query";
 import { createNote, noteStanding, readNote, saveNote } from "@repo/client/note-bodies";
 import { base64FromBytes, bytesFromBase64 } from "@repo/contract/bytes";
 import { isOrpcError } from "@repo/contract/rpc/v1-errors";
-import type { PhoneLibrary } from "../runtime/compose-runtime.ts";
-import type { LibraryActions } from "../editor/page/library-actions.ts";
+import type { PhoneWorkspace } from "../runtime/compose-runtime.ts";
+import type { WorkspaceActions } from "../editor/page/workspace-actions.ts";
 
 export interface NoteActionsArgs {
   readonly itemId: string;
-  readonly library: Pick<
-    PhoneLibrary,
+  readonly workspace: Pick<
+    PhoneWorkspace,
     "client" | "files" | "newId" | "queries" | "saves" | "unsent"
   >;
   readonly queryClient: QueryClient;
@@ -27,15 +27,15 @@ const orNone = async <T>(read: Promise<T>) => {
   }
 };
 
-export const noteActions = ({ itemId, library, openItem, queryClient }: NoteActionsArgs) => {
-  const { client, files, newId, queries, saves, unsent } = library;
+export const noteActions = ({ itemId, workspace, openItem, queryClient }: NoteActionsArgs) => {
+  const { client, files, newId, queries, saves, unsent } = workspace;
 
   return {
     keepUnsent: async (id, note) => {
       await unsent.write(id, note);
     },
     createNote: async (note) => {
-      const beside = await orNone(client.library.items.row({ id: itemId }));
+      const beside = await orNone(client.workspace.items.row({ id: itemId }));
 
       return await createNote(client, note, {
         parentId: beside?.fields.parentId ?? null,
@@ -55,7 +55,7 @@ export const noteActions = ({ itemId, library, openItem, queryClient }: NoteActi
       return { sha: kept.answer };
     },
     linkTargets: async () => {
-      const options = queries.library.listing.titles.queryOptions();
+      const options = queries.workspace.listing.titles.queryOptions();
       let answer = queryClient.getQueryData(options.queryKey);
 
       try {
@@ -69,7 +69,7 @@ export const noteActions = ({ itemId, library, openItem, queryClient }: NoteActi
       return answer.targets.map(({ id, title }) => ({ id, title }));
     },
     noteStanding: async (id) => {
-      const row = await orNone(client.library.items.row({ id }));
+      const row = await orNone(client.workspace.items.row({ id }));
 
       return row === null ? null : noteStanding(row);
     },
@@ -86,5 +86,5 @@ export const noteActions = ({ itemId, library, openItem, queryClient }: NoteActi
     },
     readNote: async (id) => await readNote(queries, queryClient, id),
     saveNote: async (save) => await saveNote(client, save),
-  } satisfies LibraryActions;
+  } satisfies WorkspaceActions;
 };

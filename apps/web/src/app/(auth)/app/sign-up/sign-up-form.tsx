@@ -6,7 +6,7 @@ import { z } from "zod";
 
 import { AUTH_API_PATHS } from "@repo/contract/account/account-schema";
 import type { SignUpCodeRequest, SignUpRequest } from "@repo/contract/account/account-schema";
-import { SIGN_IN_PATH } from "@repo/contract/library-page";
+import { SIGN_IN_PATH } from "@repo/contract/workspace-page";
 import { Button } from "@repo/ui/components/button";
 
 import { AuthError, AuthField, AuthShell } from "#/components/auth-shell.tsx";

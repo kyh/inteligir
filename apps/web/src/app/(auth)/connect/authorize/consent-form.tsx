@@ -17,7 +17,7 @@ const describedSchema = z.object({ error_description: z.string().min(1) });
 
 const allowedScope = (ask: Ask, readOnly: boolean) =>
   [
-    ...(readOnly ? ["library:read"] : ask.scopes),
+    ...(readOnly ? ["workspace:read"] : ask.scopes),
     ...(ask.offlineAccess ? ["offline_access"] : []),
   ].join(" ");
 
@@ -36,8 +36,8 @@ const Publisher = ({ ask }: { ask: Ask }) =>
   );
 
 export const ConsentForm = ({ ask, email }: { ask: Ask; email: string }) => {
-  const changes = ask.scopes.includes("library");
-  const offersReadOnly = changes && ask.scopes.includes("library:read");
+  const changes = ask.scopes.includes("workspace");
+  const offersReadOnly = changes && ask.scopes.includes("workspace:read");
   const { name } = ask.assistant;
   const readOnlyId = useId();
 
@@ -61,8 +61,8 @@ export const ConsentForm = ({ ask, email }: { ask: Ask; email: string }) => {
     <AuthShell
       title={
         changes
-          ? `Allow ${name} to read and change your library?`
-          : `Allow ${name} to read your library?`
+          ? `Allow ${name} to read and change your workspace?`
+          : `Allow ${name} to read your workspace?`
       }
       subtitle={`You're signed in as ${email}.`}
       footer="To stop it, Disconnect it in Settings › Account › Connected assistants: its access ends at once."
@@ -70,8 +70,8 @@ export const ConsentForm = ({ ask, email }: { ask: Ask; email: string }) => {
       <form onSubmit={onSubmit} className="grid gap-4 text-body">
         <p>
           {changes
-            ? `${name} will be able to search and read everything in your library, save links, write notes and change your items.`
-            : `${name} will be able to search and read everything in your library.`}
+            ? `${name} will be able to search and read everything in your workspace, save links, write notes and change your items.`
+            : `${name} will be able to search and read everything in your workspace.`}
         </p>
         <p className="text-muted-foreground">
           <Publisher ask={ask} />
@@ -86,7 +86,7 @@ export const ConsentForm = ({ ask, email }: { ask: Ask; email: string }) => {
           <div className="flex items-center gap-2">
             <Checkbox id={readOnlyId} name="access" value="read" />
             <label htmlFor={readOnlyId} className="select-none">
-              Only let it read the library
+              Only let it read the workspace
             </label>
           </div>
         ) : null}

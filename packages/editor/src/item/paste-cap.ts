@@ -1,7 +1,7 @@
 import { createPlatePlugin } from "platejs/react";
 
 import { utf8ByteLength } from "@repo/contract/bytes";
-import { BODY_MAX_BYTES } from "@repo/contract/library/library-wire";
+import { BODY_MAX_BYTES } from "@repo/contract/workspace/workspace-wire";
 import { toast } from "@repo/ui/lib/toast";
 
 const PASTE_MAX_BYTES = BODY_MAX_BYTES / 2;

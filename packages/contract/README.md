@@ -1,9 +1,9 @@
 # @repo/contract
 
 ONE contract: `/v1`, the wire between every client and the cloud, as one oRPC
-contract on `/v1/rpc` (`account.*` answered over Better Auth, `library.*` by the
-account's library cell), the plain-HTTP routes it names, the build every
-request names, the browser extension's identity, and the library model both
+contract on `/v1/rpc` (`account.*` answered over Better Auth, `workspace.*` by the
+account's workspace cell), the plain-HTTP routes it names, the build every
+request names, the browser extension's identity, and the workspace model both
 ends validate against. Its decisions are this package's
 [`AGENTS.md`](AGENTS.md).
 
@@ -21,26 +21,26 @@ Callers supply the clock, the random bytes and every fresh id.
 
 ```
 src/
-  rpc/           every module that reaches oRPC: /v1's one wire, the account's and the library's
+  rpc/           every module that reaches oRPC: /v1's one wire, the account's and the workspace's
                  rows, every refusal it answers and its sentence, and what a failed call means
   account/       what the account's rows read and answer: the sign-in code's shape, its devices, its
                  deletion, sign-up
-  library/       the model and its wire: the node set, an item's fields and ops, a body's save, a
+  workspace/       the model and its wire: the node set, an item's fields and ops, a body's save, a
                  folder's order, the listing, what moved, the agent's events, the cell's rules
   items/         what an item is on every device: its kinds, a url's one key, a read page's facts
   knowledge/     what a markdown file is, the folder tree's paths
   extension/     the extension's key, id and origin
   test-support/  the fake cell every client's suites drive, the cases it and the real cell both
-                 answer, the seeded generator, library items
-  *.ts           the library's scopes, the client build, the origins, a few shared primitives
+                 answer, the seeded generator, workspace items
+  *.ts           the workspace's scopes, the client build, the origins, a few shared primitives
 ```
 
 ## Consumers
 
-`packages/service` serves every row and decorates the library's as the
+`packages/service` serves every row and decorates the workspace's as the
 connector's tools; `packages/db` holds the cell's columns to the model's
 vocabularies; `packages/editor` reads and writes the model's blocks; the
-library tab, the phone and the extension reach the library through `v1`, each
+workspace tab, the phone and the extension reach the workspace through `v1`, each
 over the one `v1Client` (`rpc/call-outcome.ts`); and every app's suites
 drive the fake cell in `test-support/`.
 

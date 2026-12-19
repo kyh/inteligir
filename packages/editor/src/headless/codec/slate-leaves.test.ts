@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { libraryTextSchema } from "@repo/contract/library/library-nodes";
+import { workspaceTextSchema } from "@repo/contract/workspace/workspace-nodes";
 
 import { leaf, MARK_KEYS, marksOf, tidyInlines } from "./slate-leaves.ts";
 
 describe("a line of Slate text as the codec holds it", () => {
   it("names every mark the vocabulary's text carries, and nothing else", () => {
-    const vocabulary = Object.keys(libraryTextSchema.shape).filter((key) => key !== "text");
+    const vocabulary = Object.keys(workspaceTextSchema.shape).filter((key) => key !== "text");
     assert.deepStrictEqual([...MARK_KEYS].toSorted(), vocabulary.toSorted());
   });
 

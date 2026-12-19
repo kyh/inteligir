@@ -25,7 +25,7 @@ connector and the agent's tools. Decisions: `docs/adr/` (0016, 0017, 0019–0024
 - **A fill judges every redirect hop's address** before fetching it (no private hosts).
 - **The agent's mock model answers only with `AGENT_MOCK_MODEL` off Vercel.**
 - **The listing SQL is held to the contract's in-memory model by a seeded parity suite**
-  (`library-parity.test.ts`): change both together.
+  (`workspace-parity.test.ts`): change both together.
 
 ## Tests
 

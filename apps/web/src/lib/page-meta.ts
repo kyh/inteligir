@@ -19,7 +19,7 @@ const card = (slug: string, alt: string) =>
 export const PAGES = {
   about: {
     description:
-      "Why Inteligir exists: one library on every device you use, an AI agent built in, and every change it makes reversible.",
+      "Why Inteligir exists: one workspace on every device you use, an AI agent built in, and every change it makes reversible.",
     image: card("about", "About Inteligir"),
     kind: "about",
     path: "/about",
@@ -56,7 +56,7 @@ export const PAGES = {
   },
   terms: {
     description:
-      "The terms for using Inteligir: the website, your library in a browser, the Mac and iPhone apps, the browser extension and the connector.",
+      "The terms for using Inteligir: the website, your workspace in a browser, the Mac and iPhone apps, the browser extension and the connector.",
     image: card("terms", "Inteligir terms of use"),
     kind: "legal",
     path: "/terms",

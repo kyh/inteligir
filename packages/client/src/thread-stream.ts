@@ -1,12 +1,12 @@
-import type { AgentEvent } from "@repo/contract/library/agent-events";
-import { threadEventRowSchema } from "@repo/contract/library/library-wire";
-import type { threadStreamEventSchema } from "@repo/contract/library/library-wire";
+import type { AgentEvent } from "@repo/contract/workspace/agent-events";
+import { threadEventRowSchema } from "@repo/contract/workspace/workspace-wire";
+import type { threadStreamEventSchema } from "@repo/contract/workspace/workspace-wire";
 import type { V1Client } from "@repo/contract/rpc/v1-contract";
 import type { QueryClient, QueryFunctionContext } from "@tanstack/query-core";
 import { z } from "zod";
 
-import { invalidateMoved } from "./library-cache.ts";
-import type { V1Queries } from "./library-cache.ts";
+import { invalidateMoved } from "./workspace-cache.ts";
+import type { V1Queries } from "./workspace-cache.ts";
 
 const RECONNECT_MS = 1000;
 
@@ -46,7 +46,7 @@ const MOVES_THREAD: ReadonlySet<string> = new Set<AgentEvent["type"]>([
   "user.message",
 ]);
 
-const MOVES_LIBRARY: ReadonlySet<string> = new Set<AgentEvent["type"]>([
+const MOVES_WORKSPACE: ReadonlySet<string> = new Set<AgentEvent["type"]>([
   "agent.tool_result",
   "turn.ended",
 ]);
@@ -56,8 +56,8 @@ const landed = (queryClient: QueryClient, orpc: V1Queries, row: ThreadEventRow) 
     invalidateMoved(orpc, queryClient, { items: [], threads: [row.threadId], tree: false });
   }
 
-  if (MOVES_LIBRARY.has(row.type)) {
-    void queryClient.refetchQueries({ queryKey: orpc.library.changes.key(), type: "active" });
+  if (MOVES_WORKSPACE.has(row.type)) {
+    void queryClient.refetchQueries({ queryKey: orpc.workspace.changes.key(), type: "active" });
   }
 };
 
@@ -69,7 +69,7 @@ export const threadStream =
       let thread: FollowedThread = { draft: "", rows: held.success ? held.data.rows : [] };
       let live = thread.rows.length > 0;
 
-      const stream = await client.library.agent.events(
+      const stream = await client.workspace.agent.events(
         { threadId },
         { lastEventId: thread.rows.at(-1)?.eventId, signal },
       );
@@ -87,7 +87,7 @@ export const threadStream =
 
       return thread;
     },
-    queryKey: orpc.library.agent.events.key({ input: { threadId } }),
+    queryKey: orpc.workspace.agent.events.key({ input: { threadId } }),
     refetchInterval: RECONNECT_MS,
     staleTime: 0,
   });

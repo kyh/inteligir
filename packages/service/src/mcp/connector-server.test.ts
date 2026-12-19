@@ -1,4 +1,4 @@
-import { LIBRARY_TOOLS } from "@repo/contract/library/agent-tools";
+import { WORKSPACE_TOOLS } from "@repo/contract/workspace/agent-tools";
 import { oauthAccessToken } from "@repo/db/auth-schema";
 import { db } from "@repo/db/drizzle-client";
 import { dbSuite } from "@repo/db/test-database";
@@ -15,8 +15,8 @@ import {
   hashOAuthToken,
   OAUTH_TOKEN_PREFIX,
 } from "../auth/oauth-auth.ts";
-import { TAGGED_ROWS } from "../library/library-tools.ts";
-import { libraryRouter } from "../rpc/library-router.ts";
+import { TAGGED_ROWS } from "../workspace/workspace-tools.ts";
+import { workspaceRouter } from "../rpc/workspace-router.ts";
 import { CONNECTOR_SKILLS, connectorSkillCatalog } from "./connector-skills.ts";
 import { signUpUser, userIdOf } from "../test-support/auth-requests.test-utils.ts";
 import {
@@ -28,8 +28,8 @@ import {
   tokensOf,
 } from "../test-support/connector-grants.test-utils.ts";
 
-const FULL = "library:read library offline_access";
-const READ_ONLY = "library:read offline_access";
+const FULL = "workspace:read workspace offline_access";
+const READ_ONLY = "workspace:read offline_access";
 
 const errorSchema = z.object({ error: z.object({ message: z.string() }) });
 
@@ -55,7 +55,7 @@ const calledSchema = z.object({
 
 const ROUTED_TOOLS = (() => {
   const routed = new Set<string>();
-  walkProcedureContractsSync(libraryRouter, (_row, path) => {
+  walkProcedureContractsSync(workspaceRouter, (_row, path) => {
     routed.add(path.join("."));
   });
 
@@ -107,7 +107,7 @@ dbSuite("the connector", () => {
       const challenge = response.headers.get("www-authenticate") ?? "";
       assert.match(challenge, /^Bearer /u);
       assert.ok(challenge.includes(`resource_metadata="${CONNECTOR_RESOURCE_METADATA_URL}"`));
-      assert.ok(challenge.includes('scope="library:read library offline_access"'));
+      assert.ok(challenge.includes('scope="workspace:read workspace offline_access"'));
       assert.ok(!challenge.includes("error="));
       errorSchema.parse(await response.json());
     });
@@ -129,7 +129,7 @@ dbSuite("the connector", () => {
     });
   });
 
-  it("lists every tool to a grant that changes the library and calls one as the assistant", async () => {
+  it("lists every tool to a grant that changes the workspace and calls one as the assistant", async () => {
     const { cookie, userId } = await signedUp("connector-full@example.com");
     const { tokens } = await connectAssistant("Claude", { allowed: FULL, cookie, scope: FULL });
     assert.strictEqual(tokens.access_token.startsWith(OAUTH_TOKEN_PREFIX), true);
@@ -139,7 +139,7 @@ dbSuite("the connector", () => {
     assert.deepStrictEqual(names.toSorted(), ROUTED_TOOLS.map(({ name }) => name).toSorted());
     assert.deepStrictEqual(
       names.toSorted(),
-      [...Object.keys(LIBRARY_TOOLS), "read_filing_rules", "read_guide"].toSorted(),
+      [...Object.keys(WORKSPACE_TOOLS), "read_filing_rules", "read_guide"].toSorted(),
     );
 
     const guide = await callTool(tokens.access_token, "read_guide");
@@ -159,7 +159,7 @@ dbSuite("the connector", () => {
       .object({ item: z.object({ id: z.string() }) })
       .parse(created.structuredContent);
 
-    const found = await callTool(tokens.access_token, "search_library", { query: "quick fox" });
+    const found = await callTool(tokens.access_token, "search_workspace", { query: "quick fox" });
     assert.partialDeepStrictEqual(found.structuredContent, { hits: [{ id: item.id }] });
 
     const refused = await callTool(tokens.access_token, "read_item", { id: "not-an-id" });
@@ -172,7 +172,7 @@ dbSuite("the connector", () => {
     const assistants = await listAssistants(userId);
     assert.strictEqual(assistants.length, 1);
     assert.partialDeepStrictEqual(assistants, [
-      { clientName: "Claude", scopes: ["library:read", "library"] },
+      { clientName: "Claude", scopes: ["workspace:read", "workspace"] },
     ]);
   });
 
@@ -242,9 +242,9 @@ dbSuite("the connector", () => {
       },
     });
     assert.partialDeepStrictEqual(
-      await send("skills/get", { uri: "skill://library-notes/SKILL.md" }),
+      await send("skills/get", { uri: "skill://workspace-notes/SKILL.md" }),
       {
-        result: { skill: { uri: "skill://library-notes/SKILL.md" } },
+        result: { skill: { uri: "skill://workspace-notes/SKILL.md" } },
       },
     );
     assert.partialDeepStrictEqual(await send("skills/get", { uri: "skill://nope/SKILL.md" }), {
@@ -254,7 +254,7 @@ dbSuite("the connector", () => {
     const canvas = CONNECTOR_SKILLS[0]?.files.find(({ path }) => path === "references/canvas.md");
 
     assert.partialDeepStrictEqual(
-      await send("resources/read", { uri: "skill://library-notes/references/canvas.md" }),
+      await send("resources/read", { uri: "skill://workspace-notes/references/canvas.md" }),
       { result: { contents: [{ mimeType: "text/markdown", text: canvas?.text }] } },
     );
   });
@@ -373,7 +373,7 @@ dbSuite("the connector", () => {
     assert.strictEqual(refreshed.status, 200);
     const fresh = await tokensOf(refreshed);
     const tools = await listTools(fresh.access_token);
-    assert.ok(tools.includes("search_library"));
+    assert.ok(tools.includes("search_workspace"));
 
     const [grant] = await listAssistants(userId);
     assert.strictEqual(await revokeAssistant(userId, grant?.grantId ?? ""), true);

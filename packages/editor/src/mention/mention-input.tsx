@@ -5,13 +5,13 @@ import type { PlateElementProps } from "platejs/react";
 
 import { shownTitle } from "@repo/contract/items/item-name";
 
-import { useLibraryTitles } from "@repo/editor/host";
+import { useWorkspaceTitles } from "@repo/editor/host";
 import { InlineCombobox } from "@repo/editor/inline-combobox";
 import { linkWords, mentionRows } from "@repo/editor/mention/mention-rows";
 
 export const MentionInputElement = (props: PlateElementProps) => {
   const { editor, element } = props;
-  const titles = useLibraryTitles();
+  const titles = useWorkspaceTitles();
   const [value, setValue] = useState("");
 
   const typed = value.trim();

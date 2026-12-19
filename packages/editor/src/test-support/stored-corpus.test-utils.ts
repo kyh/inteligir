@@ -2,9 +2,9 @@ import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { TElement } from "platejs";
 
-import type { BodyBlock } from "@repo/contract/library/derive-item";
-import { storableBlockSchema } from "@repo/contract/library/library-nodes";
-import type { LibraryBlock } from "@repo/contract/library/library-nodes";
+import type { BodyBlock } from "@repo/contract/workspace/derive-item";
+import { storableBlockSchema } from "@repo/contract/workspace/workspace-nodes";
+import type { WorkspaceBlock } from "@repo/contract/workspace/workspace-nodes";
 
 import { blockOfElement } from "@repo/editor/headless/body/element-block";
 
@@ -90,12 +90,12 @@ const withListProps = (elements: readonly TElement[]) =>
       .slice(0, 1),
   );
 
-export const LISTED: LibraryBlock[] = stored(
+export const LISTED: WorkspaceBlock[] = stored(
   withListProps([...FILES, ...GENERATED, ...UNSPELLED]),
   "listed",
 );
 
-export const CORPUS: LibraryBlock[] = [
+export const CORPUS: WorkspaceBlock[] = [
   ...stored(FILES, "file"),
   ...stored(GENERATED, "gen"),
   ...stored(UNSPELLED, "unspelled"),

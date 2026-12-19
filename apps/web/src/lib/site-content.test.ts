@@ -27,7 +27,7 @@ const flowing = (text: string) =>
 const RETIRED_CLAIMS: readonly (readonly [string, RegExp])[] = [
   ["a plan of the person's own", /\bown (?:[\w-]+ ){0,4}plan\b|\bClaude plan\b|\bChatGPT plan\b/iu],
   ["an optional account", /\boptional account\b|\baccount is optional\b/iu],
-  ["no cloud behind the library", /\bno cloud request\b/iu],
+  ["no cloud behind the workspace", /\bno cloud request\b/iu],
   ["a folder the person owns", /\bfolders? (?:you|they) (?:own|choose)\b|\bfiles you own\b/iu],
   [
     "plain files on the Mac",
@@ -38,8 +38,8 @@ const RETIRED_CLAIMS: readonly (readonly [string, RegExp])[] = [
   ["no model call through us", /\bnever routes a model call\b/iu],
   ["the app and agent on the Mac alone", /\bruns? on (?:your|that) Mac\b/iu],
   ["the Mac as where data starts", /\bleaves? (?:your|the user's) Mac\b/iu],
-  ["a library on the Mac alone", /\blibrary on your Mac\b/iu],
-  ["a copy of the library on the phone", /\bkeeps? a copy\b|\bcopy of every item\b/iu],
+  ["a workspace on the Mac alone", /\bworkspace on your Mac\b/iu],
+  ["a copy of the workspace on the phone", /\bkeeps? a copy\b|\bcopy of every item\b/iu],
 ];
 
 const claimsIn = (text: string) =>
@@ -94,8 +94,8 @@ describe("the site's markdown", () => {
     ["home", homeMarkdown],
     ["llms.txt", LLMS],
   ] as const) {
-    it(`${_page} links the library`, () => {
-      assert.ok(markdown.includes(`(${siteConfig.url}/library)`));
+    it(`${_page} links the workspace`, () => {
+      assert.ok(markdown.includes(`(${siteConfig.url}/workspace)`));
     });
   }
 

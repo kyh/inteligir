@@ -2,7 +2,7 @@
 
 The cloud's code, which `apps/web` serves: the environment it reads, one zod
 schema in `src/env.ts`, accounts on Better Auth over Postgres, the connector,
-`/v1/rpc`, the library's reads and writes on Postgres, its files, jobs and
+`/v1/rpc`, the workspace's reads and writes on Postgres, its files, jobs and
 fills, and the built-in agent's side of eve.
 Its decisions are this package's [`AGENTS.md`](AGENTS.md).
 
@@ -18,7 +18,7 @@ src/auth/invite.ts      POST /api/sign-up/code, then /api/sign-up: claim the inv
 src/auth/send-email.ts  the sign-in code's one transport, in EMAIL_MODE's way
 src/auth/delete-account.ts account.delete: the mailed code checked by a fresh sign-in, then deleteUser
 src/auth/oauth.ts       the connector's sign-in: Better Auth's OAuth provider and cimd, PKCE
-src/mcp/connector-server.ts /connector: the library's tools to a connected assistant, its grant read each call
+src/mcp/connector-server.ts /connector: the workspace's tools to a connected assistant, its grant read each call
 src/mcp/connector-guidance.ts guidance on each connector tool error: what the assistant should do next
 src/seed.ts             pnpm db:seed: the dev account and DEV-INVITE
 src/rpc/v1-rpc.ts       /v1/rpc: admit, then the whole contract's rows, a fault in the protocol
@@ -26,25 +26,25 @@ src/rpc/admit.ts        the build floor, the door and its session, before a call
 src/rpc/orpc.ts         the contract's implementer, its context the admitted principal
 src/rpc/account-router.ts account.devices.* and account.delete
 src/rpc/rpc-refusal.ts  a refusal or fault outside every row, in the RPC protocol
-src/rpc/library-router.ts the library's rows: library/library-read-rows.ts and library-write-rows.ts
-src/library/library-access.ts  reading and writing: the caller, the read-only grant, each refusal's error
-src/library/library-principal.ts who a call is by: a session, a connector grant, an agent turn
-src/library/library-store.ts every library write: the account's lock, the sequence, the op ledger, attempts
-src/library/library-landing.ts one item's change: every rule, then its rows
-src/library/library-items.ts   notes and files made, organize, Deleted and back, Deleted emptied
-src/library/library-writes.ts  an item's fields landed, a device's property ops
-src/library/library-folders.ts the folder tree's writes, a path filed into
-src/library/library-rows.ts  an item's rows to and from the library model
-src/library/file-names.ts      the files the library's rows name, and touched_at
-src/library/library-listing.ts listings, the rail's counts and titles, under one read snapshot
-src/library/library-reads.ts an item whole or as markdown, an agent's list and search
+src/rpc/workspace-router.ts the workspace's rows: workspace/workspace-read-rows.ts and workspace-write-rows.ts
+src/workspace/workspace-access.ts  reading and writing: the caller, the read-only grant, each refusal's error
+src/workspace/workspace-principal.ts who a call is by: a session, a connector grant, an agent turn
+src/workspace/workspace-store.ts every workspace write: the account's lock, the sequence, the op ledger, attempts
+src/workspace/workspace-landing.ts one item's change: every rule, then its rows
+src/workspace/workspace-items.ts   notes and files made, organize, Deleted and back, Deleted emptied
+src/workspace/workspace-writes.ts  an item's fields landed, a device's property ops
+src/workspace/workspace-folders.ts the folder tree's writes, a path filed into
+src/workspace/workspace-rows.ts  an item's rows to and from the workspace model
+src/workspace/file-names.ts      the files the workspace's rows name, and touched_at
+src/workspace/workspace-listing.ts listings, the rail's counts and titles, under one read snapshot
+src/workspace/workspace-reads.ts an item whole or as markdown, an agent's list and search
 src/body/write-body.ts       a body written over the version its writer read: a save, an edit once made
 src/body/edit-body.ts        an agent's edit by passages, made outside the write and made again if stale
-src/library/article-body.ts     a page's article set on a body, the note kept
+src/workspace/article-body.ts     a page's article set on a body, the note kept
 src/files/file-landing.ts    a file's reserve and settle: the store's upload URL, then its bytes hashed and kept
 src/files/file-store-of.ts   which store keeps files: Blob, a folder off Vercel, or none
 src/rpc/file-read-route.ts /v1/blobs/<sha>: HEAD, preconditions and ranges from the row, the bytes streamed
-src/library/job-queue.ts        the job table: ask, lease under skip locked, finish, retry by backoff
+src/workspace/job-queue.ts        the job table: ask, lease under skip locked, finish, retry by backoff
 src/jobs/job-kinds.ts        what each kind of job runs, its payload's schema and its tries
 src/jobs/drain-jobs.ts       the drain: a kick after a write's response, /api/cron/jobs every minute
 src/jobs/housekeeping.ts     /api/cron/housekeeping hourly: the prunes, the files let go, deleted accounts' files
@@ -58,7 +58,7 @@ src/fill/fill-landing.ts     a reading landed on an item still waiting for it
 src/files/file-text-run.ts   the file-text job: a PDF's, picture's or recording's words, or a YouTube video's transcript, read after it lands, kept as its article
 src/search/search-vector.ts  an item's tsvector literal, from search-query.ts's tokenizer
 src/search/search-sql.ts     a search's two tiers, words and the literal, and each hit's passage
-src/eve/eve-agent.ts       what eve asks of the app: the library tools as the turn, the record and limits hooks
+src/eve/eve-agent.ts       what eve asks of the app: the workspace tools as the turn, the record and limits hooks
 src/agent/eve-admission.ts   who may reach an eve session: the app's token for that thread
 src/agent/agent-sessions.ts  a thread over its eve sessions: send, stop, delete
 src/agent/relay.ts           a thread's events, kept then live, as one stream

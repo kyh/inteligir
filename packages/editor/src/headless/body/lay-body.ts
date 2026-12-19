@@ -1,6 +1,6 @@
 import type { SlateEditor } from "platejs";
 
-import type { BodyBlock } from "@repo/contract/library/derive-item";
+import type { BodyBlock } from "@repo/contract/workspace/derive-item";
 
 import { applyBodyChanges } from "./body-change.ts";
 import { blockChanges, sectionChanges } from "./block-changes.ts";

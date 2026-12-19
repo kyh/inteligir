@@ -64,7 +64,7 @@ const cacheOver = (
   return { asked, cache, folder, served };
 };
 
-describe("the phone's copy of the library's files", () => {
+describe("the phone's copy of the workspace's files", () => {
   it("fetches a file the first time a screen draws it, and draws it from the phone after", async () => {
     const { asked, cache, folder, served } = cacheOver();
     served.set(SHA_A, bytesOf(10));

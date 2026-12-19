@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Descendant, TElement, TText } from "platejs";
 
-import { ALERT_VARIANTS, storableBlockSchema } from "@repo/contract/library/library-nodes";
+import { ALERT_VARIANTS, storableBlockSchema } from "@repo/contract/workspace/workspace-nodes";
 
-import { schemaPairs, usedPairs } from "../../test-support/library-node-pairs.test-utils.ts";
+import { schemaPairs, usedPairs } from "../../test-support/workspace-node-pairs.test-utils.ts";
 import {
   meaningOf,
   readValue,
@@ -716,7 +716,7 @@ const NOT_IN_MATRIX = new Map([
 ]);
 
 describe("the matrix", () => {
-  it("holds every node, mark and prop the library persists, or says why not", () => {
+  it("holds every node, mark and prop the workspace persists, or says why not", () => {
     const used = new Set<string>();
 
     for (const { value } of VALUE_ROWS) {

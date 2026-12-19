@@ -116,11 +116,11 @@ const waitingFor = (waitsFor: "connection" | "sign-in" | "update") =>
 
 const refusedFor = (reason: OutcomeReason) => ({ kind: "refused", reason }) as const;
 
-const refusedByLibrary = (message: string) =>
-  ({ kind: "refused", message, reason: "library" }) as const;
+const refusedByWorkspace = (message: string) =>
+  ({ kind: "refused", message, reason: "workspace" }) as const;
 
 const WAITS = { refused: null };
-const CHANGE_REFUSED = "Your library couldn't take this change.";
+const CHANGE_REFUSED = "Your workspace couldn't take this change.";
 
 const ROWS: readonly Row[] = [
   {
@@ -195,8 +195,8 @@ const ROWS: readonly Row[] = [
     accountKept: true,
     answer: refusal("QUOTA"),
     kept: { refused: "QUOTA" },
-    met: "a full library",
-    outcome: refusedByLibrary("QUOTA"),
+    met: "a full workspace",
+    outcome: refusedByWorkspace("QUOTA"),
     passGoesOn: true,
   },
   {
@@ -204,7 +204,7 @@ const ROWS: readonly Row[] = [
     answer: refusal("BAD_REQUEST", false),
     kept: { refused: CHANGE_REFUSED },
     met: "input the cloud refused",
-    outcome: refusedByLibrary(CHANGE_REFUSED),
+    outcome: refusedByWorkspace(CHANGE_REFUSED),
     passGoesOn: true,
   },
 ];
@@ -270,7 +270,7 @@ describe("a save that waits", () => {
     ]);
   });
 
-  it("moves a page the library already held as the card said, once its kept save is sent", async () => {
+  it("moves a page the workspace already held as the card said, once its kept save is sent", async () => {
     const filing = { note: "", parentId: "folder-1" };
     const save = waiting();
     await keepSave({ ...save, payload: { ...save.payload, filing } });
@@ -394,11 +394,11 @@ describe("a save that waits", () => {
   });
 });
 
-describe("a save the library refused", () => {
-  const FULL = "Your library is full.";
+describe("a save the workspace refused", () => {
+  const FULL = "Your workspace is full.";
   const full = async () => await refusal("QUOTA", true, FULL)();
 
-  it("waits with the library's words for its own account's popup, and no pass sends it again", async () => {
+  it("waits with the workspace's words for its own account's popup, and no pass sends it again", async () => {
     await keepSave(waiting());
     await keepSave(waiting({ email: OTHER_SESSION.email, opId: SECOND }));
     await sendQueued(depsWith(fakeCloud({ saveLink: full })));
@@ -429,7 +429,7 @@ describe("a save the library refused", () => {
     await park(waiting({ refused: FULL }));
     await keepSave(waiting({ opId: SECOND, title: "" }));
     await park(waiting({ email: OTHER_SESSION.email, opId: THIRD, refused: FULL }));
-    const later = "The library refused it again.";
+    const later = "The workspace refused it again.";
     await sendQueued(depsWith(fakeCloud({ saveLink: refusal("QUOTA", true, later) })));
     assert.deepStrictEqual(await queuedSaves(), [
       waiting({ refused: later }),
@@ -441,13 +441,13 @@ describe("a save the library refused", () => {
     });
   });
 
-  it("is listed once however often its page is saved while the library refuses it", async () => {
+  it("is listed once however often its page is saved while the workspace refuses it", async () => {
     await park(waiting({ opId: SECOND, refused: FULL, title: "Read it later", url: OTHER_URL }));
     await park(waiting({ email: OTHER_SESSION.email, opId: THIRD, refused: FULL }));
     const cloud = fakeCloud({ saveLink: full });
 
     for (let opened = 0; opened < 3; opened += 1) {
-      assert.deepStrictEqual(await saveTabAsLink(cloud), refusedByLibrary(FULL));
+      assert.deepStrictEqual(await saveTabAsLink(cloud), refusedByWorkspace(FULL));
     }
 
     assert.strictEqual(cloud.links.length, 3);
@@ -570,7 +570,7 @@ describe("the queue's passes", () => {
 
   for (const [_met, answer, outcome] of [
     ["left unanswered", new TypeError("Failed to fetch"), waitingFor("connection")],
-    ["refused", refusal("QUOTA"), refusedByLibrary("QUOTA")],
+    ["refused", refusal("QUOTA"), refusedByWorkspace("QUOTA")],
   ] as const) {
     it(`never bring back a save its account's deletion let go while its first try ran, a try ${_met}`, async () => {
       await keepSave(waiting({ url: OTHER_URL }));

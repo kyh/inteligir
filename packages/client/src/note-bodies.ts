@@ -1,18 +1,18 @@
-import type { LibraryBlock } from "@repo/contract/library/library-nodes";
-import type { HeldNote, NoteSave, NoteSaved } from "@repo/contract/library/held-note";
+import type { WorkspaceBlock } from "@repo/contract/workspace/workspace-nodes";
+import type { HeldNote, NoteSave, NoteSaved } from "@repo/contract/workspace/held-note";
 import type { V1Client } from "@repo/contract/rpc/v1-contract";
 import { BlobMissingError, isOrpcError, NotFoundError } from "@repo/contract/rpc/v1-errors";
 import type { QueryClient } from "@tanstack/query-core";
 
-import type { V1Queries } from "./library-cache.ts";
+import type { V1Queries } from "./workspace-cache.ts";
 
-type ItemAnswer = Awaited<ReturnType<V1Client["library"]["items"]["get"]>>;
+type ItemAnswer = Awaited<ReturnType<V1Client["workspace"]["items"]["get"]>>;
 
 export const HOLDS_ANSWER_MS = 5000;
 
 export interface NoteMade {
   readonly title: string;
-  readonly blocks: readonly LibraryBlock[];
+  readonly blocks: readonly WorkspaceBlock[];
 }
 
 interface Destination {
@@ -22,7 +22,7 @@ interface Destination {
 }
 
 export const createNote = async (client: V1Client, note: NoteMade, destination: Destination) => {
-  const { item } = await client.library.items.create({
+  const { item } = await client.workspace.items.create({
     ...destination,
     blocks: note.blocks.map((block) => ({ block, section: "note" })),
     savedAt: Date.now(),
@@ -44,8 +44,8 @@ const heldOf = (item: ItemAnswer) =>
     title: item.fields.title,
   }) satisfies HeldNote;
 
-export const readNote = async ({ library }: V1Queries, queryClient: QueryClient, id: string) => {
-  const options = library.items.get.queryOptions({ input: { id } });
+export const readNote = async ({ workspace }: V1Queries, queryClient: QueryClient, id: string) => {
+  const options = workspace.items.get.queryOptions({ input: { id } });
 
   try {
     return heldOf(
@@ -73,7 +73,7 @@ export const readNote = async ({ library }: V1Queries, queryClient: QueryClient,
 
 export const saveNote = async (client: V1Client, save: NoteSave) => {
   try {
-    const saved = await client.library.items.saveBody({ ...save, blocks: [...save.blocks] });
+    const saved = await client.workspace.items.saveBody({ ...save, blocks: [...save.blocks] });
 
     return (
       saved.kind === "saved" ? { kind: "saved", version: saved.version } : { kind: saved.kind }

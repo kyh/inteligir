@@ -1,18 +1,18 @@
-import type { BodyBlock } from "@repo/contract/library/derive-item";
-import type { LibraryBlock } from "@repo/contract/library/library-nodes";
+import type { BodyBlock } from "@repo/contract/workspace/derive-item";
+import type { WorkspaceBlock } from "@repo/contract/workspace/workspace-nodes";
 import { db } from "@repo/db/drizzle-client";
 import { z } from "zod";
 
-import { withArticle } from "../library/article-body.ts";
-import { fileOf } from "../library/file-names.ts";
-import type { JobRun } from "../library/job-queue.ts";
-import { landItem } from "../library/library-landing.ts";
-import { readItemWhole } from "../library/library-rows.ts";
-import type { StoredItem } from "../library/library-rows.ts";
-import type { LibraryWriter, WriteScope } from "../library/library-store.ts";
-import { writeLibrary } from "../library/library-store.ts";
-import { fileTextJobSchema, isTextFileKind, transcribedVideo } from "../library/file-text-job.ts";
-import type { FileText, FileTextJob, TextFileKind, VideoText } from "../library/file-text-job.ts";
+import { withArticle } from "../workspace/article-body.ts";
+import { fileOf } from "../workspace/file-names.ts";
+import type { JobRun } from "../workspace/job-queue.ts";
+import { landItem } from "../workspace/workspace-landing.ts";
+import { readItemWhole } from "../workspace/workspace-rows.ts";
+import type { StoredItem } from "../workspace/workspace-rows.ts";
+import type { WorkspaceWriter, WriteScope } from "../workspace/workspace-store.ts";
+import { writeWorkspace } from "../workspace/workspace-store.ts";
+import { fileTextJobSchema, isTextFileKind, transcribedVideo } from "../workspace/file-text-job.ts";
+import type { FileText, FileTextJob, TextFileKind, VideoText } from "../workspace/file-text-job.ts";
 import { audioParagraphs } from "./audio-text.ts";
 import { FILE_STORE } from "./file-store-of.ts";
 import { imageParagraphs } from "./image-text.ts";
@@ -40,7 +40,7 @@ export interface TextReaders {
 const articleBlocksOf = (blocks: readonly BodyBlock[]) =>
   blocks.flatMap(({ block, section }) => (section === "article" ? [block] : []));
 
-const transcriptAt = (article: readonly LibraryBlock[]) =>
+const transcriptAt = (article: readonly WorkspaceBlock[]) =>
   article.findIndex(({ id }) => id === TRANSCRIPT_BLOCK_ID);
 
 const isFileJob = (job: FileTextJob): job is FileText => "sha" in job;
@@ -69,7 +69,8 @@ const bytesOf = async (accountId: string, sha: string) => {
 
 const paragraphBlocks = (paragraphs: readonly string[]) =>
   paragraphs.map(
-    (text) => ({ children: [{ text }], id: crypto.randomUUID(), type: "p" }) satisfies LibraryBlock,
+    (text) =>
+      ({ children: [{ text }], id: crypto.randomUUID(), type: "p" }) satisfies WorkspaceBlock,
   );
 
 const withTranscript = (blocks: readonly BodyBlock[], paragraphs: readonly string[]) => {
@@ -82,7 +83,7 @@ const withTranscript = (blocks: readonly BodyBlock[], paragraphs: readonly strin
       children: [{ text: TRANSCRIPT_HEADING }],
       id: TRANSCRIPT_BLOCK_ID,
       type: "h2",
-    } satisfies LibraryBlock,
+    } satisfies WorkspaceBlock,
     ...paragraphBlocks(paragraphs),
   ]);
 };
@@ -92,8 +93,8 @@ const bodyOf = (whole: Whole, job: FileTextJob, paragraphs: readonly string[]) =
     ? withArticle(whole.blocks, paragraphBlocks(paragraphs))
     : withTranscript(whole.blocks, paragraphs);
 
-const landText = async (writer: LibraryWriter, job: FileTextJob, paragraphs: readonly string[]) =>
-  await writeLibrary(
+const landText = async (writer: WorkspaceWriter, job: FileTextJob, paragraphs: readonly string[]) =>
+  await writeWorkspace(
     writer,
     { answer: landedSchema, opId: undefined },
     async (scope: WriteScope) => {
@@ -164,7 +165,7 @@ export const fileTextRun = (readers: TextReaders) =>
         return "done";
       }
 
-      const writer = { accountId, actor: { kind: "fill" } } satisfies LibraryWriter;
+      const writer = { accountId, actor: { kind: "fill" } } satisfies WorkspaceWriter;
       const landed = await landText(writer, job, paragraphs);
 
       if (!landed.ok && landed.refusal.kind === "busy") {

@@ -7,7 +7,7 @@ import { getConfirmationJkt } from "better-auth/oauth2";
 import { and, eq } from "drizzle-orm";
 
 import { APP_URL } from "../app-url.ts";
-import type { ConnectorPrincipal, LibraryScope } from "../library/library-principal.ts";
+import type { ConnectorPrincipal, WorkspaceScope } from "../workspace/workspace-principal.ts";
 
 export const CONNECTOR_RESOURCE = `${APP_URL}${CONNECTOR_PATH}`;
 
@@ -15,17 +15,17 @@ export const CONNECTOR_RESOURCE_METADATA_URL = `${APP_URL}/.well-known/oauth-pro
 
 export const OAUTH_ISSUER = `${APP_URL}/api/auth`;
 
-const LIBRARY_SCOPES: readonly LibraryScope[] = ["library:read", "library"];
+const WORKSPACE_SCOPES: readonly WorkspaceScope[] = ["workspace:read", "workspace"];
 
-export const CONNECTOR_SCOPES: readonly string[] = [...LIBRARY_SCOPES, "offline_access"];
+export const CONNECTOR_SCOPES: readonly string[] = [...WORKSPACE_SCOPES, "offline_access"];
 
 export const OAUTH_TOKEN_PREFIX = "ito_";
 
 export const hashOAuthToken = (token: string) =>
   createHash("sha256").update(token).digest("base64url");
 
-export const libraryScopesOf = (granted: readonly string[]) =>
-  LIBRARY_SCOPES.filter((scope) => granted.includes(scope));
+export const workspaceScopesOf = (granted: readonly string[]) =>
+  WORKSPACE_SCOPES.filter((scope) => granted.includes(scope));
 
 const CIMD_DISCOVERY = "cimd";
 const NAME_MAX_LENGTH = 60;
@@ -65,7 +65,7 @@ const refuse = (message: string) => ({ message, ok: false }) satisfies Connector
 
 export const authenticateConnectorToken = async (token: string) => {
   if (!token.startsWith(OAUTH_TOKEN_PREFIX)) {
-    return refuse("That isn't an access token for this library.");
+    return refuse("That isn't an access token for this workspace.");
   }
 
   const [found] = await db
@@ -99,7 +99,7 @@ export const authenticateConnectorToken = async (token: string) => {
     .limit(1);
 
   if (found === undefined) {
-    return refuse("That isn't an access token for this library.");
+    return refuse("That isn't an access token for this workspace.");
   }
 
   const { client, consent, token: presented } = found;
@@ -113,7 +113,7 @@ export const authenticateConnectorToken = async (token: string) => {
   }
 
   if (presented.resources?.includes(CONNECTOR_RESOURCE) !== true) {
-    return refuse("This access token isn't for this library.");
+    return refuse("This access token isn't for this workspace.");
   }
 
   if (consent === null || presented.userId === null) {
@@ -124,12 +124,14 @@ export const authenticateConnectorToken = async (token: string) => {
     return refuse("This assistant has been turned off.");
   }
 
-  const scopes = libraryScopesOf(
+  const scopes = workspaceScopesOf(
     presented.scopes.filter((scope) => consent.scopes.includes(scope)),
   );
 
   if (scopes.length === 0) {
-    return refuse("This assistant's connection reaches nothing in the library. Connect it again.");
+    return refuse(
+      "This assistant's connection reaches nothing in the workspace. Connect it again.",
+    );
   }
 
   return {

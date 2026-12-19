@@ -5,8 +5,8 @@ import { describe, it } from "node:test";
 
 import { itemView } from "@repo/editor/headless/codec/item-view";
 import { FILL_LIMITS } from "@repo/contract/items/link-fill";
-import { deriveBody } from "@repo/contract/library/derive-item";
-import type { LibraryBlock, LibraryNode } from "@repo/contract/library/library-nodes";
+import { deriveBody } from "@repo/contract/workspace/derive-item";
+import type { WorkspaceBlock, WorkspaceNode } from "@repo/contract/workspace/workspace-nodes";
 
 import { extractPage } from "./extract-page.ts";
 import { readHtml } from "./read-html.ts";
@@ -37,19 +37,19 @@ const readOf = (html: string, prefer: "article" | "description" = "article") =>
 
 const read = (name: string) => readOf(page(name));
 
-const written = (blocks: readonly LibraryBlock[]) =>
+const written = (blocks: readonly WorkspaceBlock[]) =>
   itemView(
     blocks.map((block) => ({ block, section: "article" })),
     { title: () => null },
   ).markdown;
 
-const wordsOf = (blocks: readonly LibraryBlock[]) => {
+const wordsOf = (blocks: readonly WorkspaceBlock[]) => {
   const { text } = deriveBody(blocks.map((block) => ({ block, section: "article" })));
 
   return text === "" ? "" : `${text}\n`;
 };
 
-const typesIn = (blocks: readonly LibraryNode[]) => {
+const typesIn = (blocks: readonly WorkspaceNode[]) => {
   const types = new Set<string>();
   const pending = [...blocks];
 
@@ -269,7 +269,7 @@ describe("the article", () => {
   it("reads a list item's paragraphs and the lists under it at their depth, an in-page link as its words and an inline picture as its alt", () => {
     const { blocks } = read("nested-lists").article;
 
-    const textOf: (node: LibraryNode) => string = (node: LibraryNode) =>
+    const textOf: (node: WorkspaceNode) => string = (node: WorkspaceNode) =>
       "text" in node ? node.text : node.children.map(textOf).join("");
 
     const blockOf = (words: string) => blocks.find((block) => textOf(block).startsWith(words));

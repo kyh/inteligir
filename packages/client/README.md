@@ -1,7 +1,7 @@
 # @repo/client
 
-What the library tab and the phone share above `@repo/contract`: how a device
-asks what moved in the library and what each answer reads again, the library's
+What the workspace tab and the phone share above `@repo/contract`: how a device
+asks what moved in the workspace and what each answer reads again, the workspace's
 labels, the built-in agent's conversation logic, and the queue the phone and the
 extension keep a save in until the cloud takes it. It names no platform and no UI, so each
 device draws the same rows, words and sends its own way (the tab with

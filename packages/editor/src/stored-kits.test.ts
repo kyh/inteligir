@@ -5,7 +5,7 @@ import { createSlateEditor } from "platejs";
 import { createPlateEditor } from "platejs/react";
 import type { PlateEditor } from "platejs/react";
 
-import type { BodyBlock } from "@repo/contract/library/derive-item";
+import type { BodyBlock } from "@repo/contract/workspace/derive-item";
 
 import { bodyOfValue, editorValueOf } from "@repo/editor/headless/body/note-blocks";
 import { pillEntries } from "@repo/editor/headless/formulas/pill-nodes";
@@ -60,7 +60,7 @@ const mounted = (kit: readonly AnyPluginConfig[]) => {
 
 for (const [_, kit] of KITS) {
   describe(`the ${_} kit over a stored note`, () => {
-    it("opens a stored note holding what the library's own editor opens, with nothing to save", () => {
+    it("opens a stored note holding what the workspace's own editor opens, with nothing to save", () => {
       const { agree, device } = mounted(kit);
       agree();
       assert.deepStrictEqual(bodyOfValue(device.children).blocks, reopened(SEEDED));

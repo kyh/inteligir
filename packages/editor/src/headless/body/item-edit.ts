@@ -1,12 +1,12 @@
-import { canonicalJson } from "@repo/contract/library/canonical-json";
-import type { BodyBlock } from "@repo/contract/library/derive-item";
-import type { LibraryBlock, LibraryNode } from "@repo/contract/library/library-nodes";
+import { canonicalJson } from "@repo/contract/workspace/canonical-json";
+import type { BodyBlock } from "@repo/contract/workspace/derive-item";
+import type { WorkspaceBlock, WorkspaceNode } from "@repo/contract/workspace/workspace-nodes";
 import { diffLines } from "@repo/editor/headless/text/line-diff";
 
 import { articleView, noteView } from "@repo/editor/headless/codec/item-view";
 import type { NoteView } from "@repo/editor/headless/codec/item-view";
-import { libraryLinks } from "@repo/editor/headless/codec/library-links";
-import type { LibraryLinks, LibraryLookup } from "@repo/editor/headless/codec/library-links";
+import { workspaceLinks } from "@repo/editor/headless/codec/workspace-links";
+import type { WorkspaceLinks, WorkspaceLookup } from "@repo/editor/headless/codec/workspace-links";
 import { readBodyPart } from "@repo/editor/headless/codec/read-body";
 import type { ReadPorts } from "@repo/editor/headless/codec/read-blocks";
 import type { BodyChange } from "@repo/editor/headless/body/body-change";
@@ -16,7 +16,7 @@ export interface ViewEdit {
   readonly newText: string;
 }
 
-export interface EditPorts extends LibraryLookup {
+export interface EditPorts extends WorkspaceLookup {
   readonly newBlockId: () => string;
 }
 
@@ -33,11 +33,11 @@ export type EditOutcome =
 
 type Piece =
   | { readonly kind: "gap"; readonly text: string }
-  | { readonly kind: "group"; readonly text: string; readonly blocks: readonly LibraryBlock[] }
+  | { readonly kind: "group"; readonly text: string; readonly blocks: readonly WorkspaceBlock[] }
   | {
       readonly kind: "edited";
       readonly text: string;
-      readonly blocks: readonly LibraryBlock[];
+      readonly blocks: readonly WorkspaceBlock[];
       readonly edit: number;
     };
 
@@ -133,10 +133,14 @@ const appended = (pieces: readonly Piece[], text: string, edit: number) =>
     { blocks: [], edit, kind: "edited", text },
   ] satisfies Piece[];
 
-const readPortsFor = (replaced: readonly LibraryBlock[], ports: EditPorts, links: LibraryLinks) => {
+const readPortsFor = (
+  replaced: readonly WorkspaceBlock[],
+  ports: EditPorts,
+  links: WorkspaceLinks,
+) => {
   const before = new Map<string, string>();
 
-  const visit = (node: LibraryNode) => {
+  const visit = (node: WorkspaceNode) => {
     if ("text" in node) {
       return;
     }
@@ -166,7 +170,7 @@ const readPortsFor = (replaced: readonly LibraryBlock[], ports: EditPorts, links
   } satisfies ReadPorts;
 };
 
-const contentKey = (block: LibraryBlock) => {
+const contentKey = (block: WorkspaceBlock) => {
   const { id: _id, ...content } = block;
 
   return canonicalJson(content);
@@ -175,15 +179,15 @@ const contentKey = (block: LibraryBlock) => {
 interface Lined {
   readonly changes: BodyChange[];
   readonly ids: readonly string[];
-  readonly inserts: readonly LibraryBlock[];
+  readonly inserts: readonly WorkspaceBlock[];
 }
 
-const lineUp = (old: readonly LibraryBlock[], fresh: readonly LibraryBlock[]) => {
+const lineUp = (old: readonly WorkspaceBlock[], fresh: readonly WorkspaceBlock[]) => {
   const diff = diffLines(old.map(contentKey), fresh.map(contentKey));
   const changes: BodyChange[] = [];
   const ids = fresh.map((block) => block.id);
 
-  const standsAs = (at: number, was: LibraryBlock | undefined) => {
+  const standsAs = (at: number, was: WorkspaceBlock | undefined) => {
     if (was !== undefined) {
       ids[at] = was.id;
     }
@@ -256,7 +260,7 @@ const insertsOf = (pieces: readonly Piece[], lined: ReadonlyMap<Piece, Lined>) =
 };
 
 const changesOf = (pieces: readonly Piece[], ports: EditPorts) => {
-  const links = libraryLinks(ports);
+  const links = workspaceLinks(ports);
   const lined = new Map<Piece, Lined>();
 
   for (const piece of pieces) {

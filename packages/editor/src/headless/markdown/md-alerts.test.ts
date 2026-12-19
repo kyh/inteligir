@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { TElement } from "platejs";
 
-import { ALERT_VARIANTS } from "@repo/contract/library/library-nodes";
+import { ALERT_VARIANTS } from "@repo/contract/workspace/workspace-nodes";
 
 import {
   meaningOf,

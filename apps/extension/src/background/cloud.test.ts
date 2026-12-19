@@ -1,5 +1,5 @@
 import { RPCSerializer } from "@orpc/client";
-import { fileSha } from "@repo/contract/library/file-sha";
+import { fileSha } from "@repo/contract/workspace/file-sha";
 import { refusalResponse } from "@repo/contract/test-support/refusal-response.test-utils";
 import { QuotaError } from "@repo/contract/rpc/v1-errors";
 import { http } from "msw";
@@ -59,7 +59,7 @@ const cloudAnswering = (script: Script = {}) => {
         return new Response(null, { status: 200 });
       }
 
-      if (request.url.endsWith("/library/files/reserve")) {
+      if (request.url.endsWith("/workspace/files/reserve")) {
         return RESERVED.clone();
       }
 
@@ -81,7 +81,7 @@ describe("the extension's calls to its cloud", () => {
       { answer: fileSha(bytes), kind: "landed" },
     );
     const [reserve, put, settle] = asked;
-    assert.strictEqual(new URL(reserve?.url ?? "").pathname, "/v1/rpc/library/files/reserve");
+    assert.strictEqual(new URL(reserve?.url ?? "").pathname, "/v1/rpc/workspace/files/reserve");
     assert.strictEqual(reserve?.headers.get("authorization"), `Bearer ${SESSION.bearer}`);
     assert.strictEqual(reserve?.headers.get("x-inteligir-build"), "0.6.0+extension");
     assert.strictEqual(reserve?.signal.aborted, false);
@@ -90,7 +90,7 @@ describe("the extension's calls to its cloud", () => {
     assert.strictEqual(put?.credentials, "omit");
     assert.strictEqual(put?.headers.get("authorization"), null);
     assert.strictEqual(put?.headers.get("content-type"), "image/png");
-    assert.strictEqual(new URL(settle?.url ?? "").pathname, "/v1/rpc/library/files/settle");
+    assert.strictEqual(new URL(settle?.url ?? "").pathname, "/v1/rpc/workspace/files/settle");
   });
 
   it("keep the worker awake while a file's bytes go, and no longer", async () => {
@@ -113,11 +113,11 @@ describe("the extension's calls to its cloud", () => {
     });
     assert.deepStrictEqual(
       await sendFile(cloudOf(SESSION, "0.6.0", keepAwake), new Uint8Array([1]), "image/png"),
-      { code: "QUOTA", kind: "refused", message: "Your library is full." },
+      { code: "QUOTA", kind: "refused", message: "Your workspace is full." },
     );
   });
 
-  it("sign every call to the library the same way", async () => {
+  it("sign every call to the workspace the same way", async () => {
     const asked = cloudAnswering({
       settle: () => Response.json({ json: null }, { status: 500 }),
     });
@@ -126,7 +126,7 @@ describe("the extension's calls to its cloud", () => {
       .saveLink({ id: "x", opId: "y", url: "https://example.test" })
       .catch(() => null);
     const [call] = asked;
-    assert.strictEqual(new URL(call?.url ?? "").pathname, "/v1/rpc/library/items/saveLink");
+    assert.strictEqual(new URL(call?.url ?? "").pathname, "/v1/rpc/workspace/items/saveLink");
     assert.strictEqual(call?.headers.get("authorization"), `Bearer ${SESSION.bearer}`);
     assert.strictEqual(call?.headers.get("x-inteligir-build"), "0.6.0+extension");
   });

@@ -2,7 +2,7 @@
   "name": "@repo/service",
   "version": "0.1.0",
   "private": true,
-  "description": "The cloud's code, which apps/web serves on Node: the environment it reads, accounts, the connector, /v1, the library, bodies, files, background work, fills, the built-in agent's side of eve and search.",
+  "description": "The cloud's code, which apps/web serves on Node: the environment it reads, accounts, the connector, /v1, the workspace, bodies, files, background work, fills, the built-in agent's side of eve and search.",
   "type": "module",
   "exports": {
     "./agent/agent-model": "./src/agent/agent-model.ts",
@@ -24,7 +24,7 @@
     "./health": "./src/health.ts",
     "./jobs/drain-jobs": "./src/jobs/drain-jobs.ts",
     "./jobs/housekeeping": "./src/jobs/housekeeping.ts",
-    "./library/library-tools": "./src/library/library-tools.ts",
+    "./workspace/workspace-tools": "./src/workspace/workspace-tools.ts",
     "./mcp/connector-server": "./src/mcp/connector-server.ts",
     "./rpc/file-read-route": "./src/rpc/file-read-route.ts",
     "./rpc/v1-rpc": "./src/rpc/v1-rpc.ts"

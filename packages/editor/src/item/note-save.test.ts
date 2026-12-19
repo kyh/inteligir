@@ -4,8 +4,8 @@ import { afterEach, beforeEach, describe, it, mock } from "node:test";
 import { advanceTimers } from "@repo/contract/test-support/timers.test-utils";
 
 import { deferred } from "@repo/contract/deferred";
-import type { BodyBlock } from "@repo/contract/library/derive-item";
-import { BODY_MAX_BYTES } from "@repo/contract/library/library-wire";
+import type { BodyBlock } from "@repo/contract/workspace/derive-item";
+import { BODY_MAX_BYTES } from "@repo/contract/workspace/workspace-wire";
 
 import type { BodyReading } from "../headless/body/note-blocks.ts";
 
@@ -507,7 +507,7 @@ describe("an open note's saves", () => {
     assert.strictEqual(openView(saver).drawn, 1);
   });
 
-  it("stops saving a note naming a file the library doesn't hold, still taking edits, until the file is gone", async () => {
+  it("stops saving a note naming a file the workspace doesn't hold, still taking edits, until the file is gone", async () => {
     const { editor, notes, saver, type } = await open();
     notes.loseFileOf("a3");
     editor.blocks = [...editor.blocks, p("a3", "a file")];

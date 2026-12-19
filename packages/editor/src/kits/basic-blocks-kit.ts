@@ -12,8 +12,8 @@ import {
 import { ElementApi, KEYS, createBlockStartInputRule } from "platejs";
 import { ParagraphPlugin } from "platejs/react";
 
-import { alertVariantSchema } from "@repo/contract/library/library-nodes";
-import type { AlertVariant } from "@repo/contract/library/library-nodes";
+import { alertVariantSchema } from "@repo/contract/workspace/workspace-nodes";
+import type { AlertVariant } from "@repo/contract/workspace/workspace-nodes";
 
 const alertInputRule = createBlockStartInputRule<{ alert: AlertVariant }>({
   apply: ({ editor, getBlockEntry }, match) => {

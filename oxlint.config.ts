@@ -97,27 +97,27 @@ const NOTE_PAGE_WALL = {
   regex: "^(?:\\.\\./|#/)",
 };
 
-const DESKTOP_BRIDGE = "apps/web/src/library/shell/desktop-bridge.ts";
+const DESKTOP_BRIDGE = "apps/web/src/workspace/shell/desktop-bridge.ts";
 
 const SHELL_API = {
   message:
-    "only the library's shell/desktop-bridge.ts reaches the Mac app, through its preload's window.desktopBridge",
+    "only the workspace's shell/desktop-bridge.ts reaches the Mac app, through its preload's window.desktopBridge",
   regex: "^electron(?:/|$)",
 };
 
-const LIBRARY_IMPORTS = [
-  { message: "the library runs in a browser, where no node module loads", regex: NODE },
+const WORKSPACE_IMPORTS = [
+  { message: "the workspace runs in a browser, where no node module loads", regex: NODE },
 ];
 
-const IMPORT_RUN = "apps/web/src/library/import/import-run.ts";
-const EXPORT_RUN = "apps/web/src/library/export/export-run.ts";
+const IMPORT_RUN = "apps/web/src/workspace/import/import-run.ts";
+const EXPORT_RUN = "apps/web/src/workspace/export/export-run.ts";
 
 const WORKER_PLATFORM = {
   message: "an import and an export run in a module worker: no React half, @repo/ui or stylesheet",
   regex: PAGE_ONLY,
 };
 
-const NEW_ID = "apps/web/src/library/cloud/new-id.ts";
+const NEW_ID = "apps/web/src/workspace/cloud/new-id.ts";
 
 const IMPORT_WORKER_WALL = {
   group: ["../**", "!../cloud/new-id.ts", "./import-run.ts"],
@@ -155,9 +155,9 @@ const restrictedImports = (patterns: readonly ImportPattern[]) => [
 
 const BROWSER_STAND_INS = [
   "apps/extension/src/background/worker.test.ts",
-  "apps/web/src/library/desktop-updates.test.ts",
-  "apps/web/src/library/shell/desktop-bridge.test.ts",
-  "apps/web/src/library/test-support/desktop-shell.test-utils.ts",
+  "apps/web/src/workspace/desktop-updates.test.ts",
+  "apps/web/src/workspace/shell/desktop-bridge.test.ts",
+  "apps/web/src/workspace/test-support/desktop-shell.test-utils.ts",
   "packages/editor/src/item/note-save.test.ts",
   "packages/service/src/files/file-release.test.ts",
   "packages/service/src/rpc/v1-rpc.test.ts",
@@ -170,9 +170,9 @@ const SLOW_SUITES = {
   "packages/editor/src/headless/codec/item-markdown.test.ts": 3,
   "packages/editor/src/headless/codec/link-resolve-oracle.test.ts": 1,
   "packages/service/src/files/file-store.contract.test.ts": 1,
-  "packages/service/src/library/library-imports.test.ts": 1,
-  "packages/service/src/library/library-parity.test.ts": 1,
-  "packages/service/src/library/library-sweeps.test.ts": 2,
+  "packages/service/src/workspace/workspace-imports.test.ts": 1,
+  "packages/service/src/workspace/workspace-parity.test.ts": 1,
+  "packages/service/src/workspace/workspace-sweeps.test.ts": 2,
 };
 
 const WAITED_OUT = {
@@ -193,7 +193,7 @@ export default defineConfig({
   overrides: [
     { files: ["apps/web/**"], plugins: next.plugins, rules: next.rules },
     {
-      files: ["apps/web/src/library/**"],
+      files: ["apps/web/src/workspace/**"],
       plugins: next.plugins,
       rules: { "nextjs/no-img-element": "off" },
     },
@@ -318,19 +318,19 @@ export default defineConfig({
     },
     {
       excludeFiles: [...tests, DESKTOP_BRIDGE],
-      files: ["apps/web/src/library/**"],
-      rules: { "no-restricted-imports": restrictedImports([...LIBRARY_IMPORTS, SHELL_API]) },
+      files: ["apps/web/src/workspace/**"],
+      rules: { "no-restricted-imports": restrictedImports([...WORKSPACE_IMPORTS, SHELL_API]) },
     },
     {
       files: [DESKTOP_BRIDGE],
-      rules: { "no-restricted-imports": restrictedImports(LIBRARY_IMPORTS) },
+      rules: { "no-restricted-imports": restrictedImports(WORKSPACE_IMPORTS) },
     },
     {
       excludeFiles: [...tests, IMPORT_RUN],
-      files: ["apps/web/src/library/import/**"],
+      files: ["apps/web/src/workspace/import/**"],
       rules: {
         "no-restricted-imports": restrictedImports([
-          ...LIBRARY_IMPORTS,
+          ...WORKSPACE_IMPORTS,
           SHELL_API,
           WORKER_PLATFORM,
           IMPORT_WORKER_WALL,
@@ -340,10 +340,10 @@ export default defineConfig({
     },
     {
       excludeFiles: [...tests, EXPORT_RUN],
-      files: ["apps/web/src/library/export/**"],
+      files: ["apps/web/src/workspace/export/**"],
       rules: {
         "no-restricted-imports": restrictedImports([
-          ...LIBRARY_IMPORTS,
+          ...WORKSPACE_IMPORTS,
           SHELL_API,
           WORKER_PLATFORM,
           EXPORT_WORKER_WALL,
@@ -355,7 +355,7 @@ export default defineConfig({
       files: [NEW_ID],
       rules: {
         "no-restricted-imports": restrictedImports([
-          ...LIBRARY_IMPORTS,
+          ...WORKSPACE_IMPORTS,
           SHELL_API,
           WORKER_PLATFORM,
           NEW_ID_LEAF,

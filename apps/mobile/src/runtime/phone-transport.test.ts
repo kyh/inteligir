@@ -69,7 +69,7 @@ const sentWith = async (cookie: string | null) => {
     origin: "https://cloud.test",
   });
 
-  await transport.fetch(new Request("https://cloud.test/v1/rpc/library/changes"));
+  await transport.fetch(new Request("https://cloud.test/v1/rpc/workspace/changes"));
   const [request] = sent;
 
   if (request === undefined) {

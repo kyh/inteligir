@@ -3,8 +3,8 @@ import { describe, it } from "node:test";
 import { NodeApi, createSlateEditor } from "platejs";
 import type { SlateEditor } from "platejs";
 
-import type { BodyBlock } from "@repo/contract/library/derive-item";
-import type { LibrarySection } from "@repo/contract/library/library-nodes";
+import type { BodyBlock } from "@repo/contract/workspace/derive-item";
+import type { WorkspaceSection } from "@repo/contract/workspace/workspace-nodes";
 
 import { ReadOnlyGuardPlugin } from "@repo/editor/edit-guard";
 import { blockChanges } from "./block-changes.ts";
@@ -12,7 +12,7 @@ import { layBody } from "@repo/editor/headless/body/lay-body";
 import { bodyOfValue, editorValueOf } from "@repo/editor/headless/body/note-blocks";
 import { BASE_KIT } from "@repo/editor/headless/kits/base-kit";
 
-const p = (id: string, text: string, section: LibrarySection = "note") =>
+const p = (id: string, text: string, section: WorkspaceSection = "note") =>
   ({
     block: { children: [{ text }], id, type: "p" },
     section,

@@ -1,25 +1,25 @@
 import { kindForUrl, urlKey } from "@repo/contract/items/item-url";
-import type { BodyBlock } from "@repo/contract/library/derive-item";
-import { withPage, withReading } from "@repo/contract/library/item-reading";
-import type { ReadPage } from "@repo/contract/library/item-reading";
-import type { LibraryItemFields } from "@repo/contract/library/library-item";
-import type { LibraryBlock } from "@repo/contract/library/library-nodes";
+import type { BodyBlock } from "@repo/contract/workspace/derive-item";
+import { withPage, withReading } from "@repo/contract/workspace/item-reading";
+import type { ReadPage } from "@repo/contract/workspace/item-reading";
+import type { WorkspaceItemFields } from "@repo/contract/workspace/workspace-item";
+import type { WorkspaceBlock } from "@repo/contract/workspace/workspace-nodes";
 import { db } from "@repo/db/drizzle-client";
 import { z } from "zod";
 
-import { withArticle } from "../library/article-body.ts";
-import { landItem } from "../library/library-landing.ts";
-import { readItemRow, readItemWhole } from "../library/library-rows.ts";
-import type { StoredItem } from "../library/library-rows.ts";
-import type { LibraryWriter, WriteScope } from "../library/library-store.ts";
-import { writeLibrary } from "../library/library-store.ts";
-import type { FillJob } from "../library/fill-job.ts";
+import { withArticle } from "../workspace/article-body.ts";
+import { landItem } from "../workspace/workspace-landing.ts";
+import { readItemRow, readItemWhole } from "../workspace/workspace-rows.ts";
+import type { StoredItem } from "../workspace/workspace-rows.ts";
+import type { WorkspaceWriter, WriteScope } from "../workspace/workspace-store.ts";
+import { writeWorkspace } from "../workspace/workspace-store.ts";
+import type { FillJob } from "../workspace/fill-job.ts";
 import { TEXT_NOT_SAVED } from "./fill-sentences.ts";
 
 export type FillLanding =
   | {
       readonly kind: "read";
-      readonly article: readonly LibraryBlock[];
+      readonly article: readonly WorkspaceBlock[];
       readonly coverSha: string | null;
       readonly facts: ReadPage["facts"];
       readonly finalUrl: string;
@@ -54,7 +54,7 @@ export const fillWaits = async (accountId: string, job: FillJob) => {
 };
 
 const readFields = (
-  fields: LibraryItemFields,
+  fields: WorkspaceItemFields,
   landing: Extract<FillLanding, { kind: "read" }>,
   now: number,
 ) => {
@@ -67,7 +67,7 @@ const readFields = (
 
   const page = { coverSha: landing.coverSha, facts: landing.facts, title: landing.title ?? "" };
 
-  return { ...withPage(fields, page, now), kind } satisfies LibraryItemFields;
+  return { ...withPage(fields, page, now), kind } satisfies WorkspaceItemFields;
 };
 
 const landedOn = (
@@ -86,7 +86,7 @@ const landedOn = (
     }
 
     case "file": {
-      const file: LibraryItemFields = {
+      const file: WorkspaceItemFields = {
         ...fields,
         coverSha: landing.fileKind === "image" ? landing.originalSha : fields.coverSha,
         kind: landing.fileKind,
@@ -110,8 +110,8 @@ const landedOn = (
   }
 };
 
-const landOnce = async (writer: LibraryWriter, job: FillJob, landing: FillLanding) =>
-  await writeLibrary(
+const landOnce = async (writer: WorkspaceWriter, job: FillJob, landing: FillLanding) =>
+  await writeWorkspace(
     writer,
     { answer: filledSchema, opId: undefined },
     async (scope: WriteScope) => {
@@ -128,7 +128,7 @@ const landOnce = async (writer: LibraryWriter, job: FillJob, landing: FillLandin
     },
   );
 
-export const landFill = async (writer: LibraryWriter, job: FillJob, landing: FillLanding) => {
+export const landFill = async (writer: WorkspaceWriter, job: FillJob, landing: FillLanding) => {
   const landed = await landOnce(writer, job, landing);
 
   if (landed.ok || landed.refusal.kind === "gone") {

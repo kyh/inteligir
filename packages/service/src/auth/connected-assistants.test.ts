@@ -16,7 +16,7 @@ import {
   revokeAssistant,
 } from "./connected-assistants.ts";
 
-const FULL = "library:read library offline_access";
+const FULL = "workspace:read workspace offline_access";
 
 const HOUR_MS = 60 * 60 * 1000;
 

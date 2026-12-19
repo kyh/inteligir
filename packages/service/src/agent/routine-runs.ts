@@ -1,5 +1,5 @@
-import { ROUTINE_RUNS_KEPT } from "@repo/contract/library/routines";
-import type { RoutineRun } from "@repo/contract/library/routines";
+import { ROUTINE_RUNS_KEPT } from "@repo/contract/workspace/routines";
+import type { RoutineRun } from "@repo/contract/workspace/routines";
 import { refusalText } from "@repo/contract/rpc/refusal-text";
 import {
   AgentUnavailableError,
@@ -9,7 +9,7 @@ import {
 
 import { serveCron } from "../cron.ts";
 import { env } from "../env.ts";
-import { mintLibraryId } from "../library/library-ids.ts";
+import { mintWorkspaceId } from "../workspace/workspace-ids.ts";
 import { errorFields } from "../log.ts";
 import { sendToAgent } from "./agent-sessions.ts";
 import type { RoutineRecord } from "./routines.ts";
@@ -57,7 +57,7 @@ export const runRoutine = async (
   },
 ) => {
   const text = routineMessage(routine, run);
-  const runId = run.opId ?? mintLibraryId(run.at);
+  const runId = run.opId ?? mintWorkspaceId(run.at);
   let outcome: RoutineRun;
 
   try {

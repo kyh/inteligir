@@ -1,8 +1,8 @@
 import { deferred } from "@repo/contract/deferred";
-import { sameBody } from "@repo/contract/library/derive-item";
-import type { BodyBlock } from "@repo/contract/library/derive-item";
-import type { HeldNote, NoteSave, NoteSaved } from "@repo/contract/library/held-note";
-import { BODY_MAX_BYTES, bodyBytes } from "@repo/contract/library/library-wire";
+import { sameBody } from "@repo/contract/workspace/derive-item";
+import type { BodyBlock } from "@repo/contract/workspace/derive-item";
+import type { HeldNote, NoteSave, NoteSaved } from "@repo/contract/workspace/held-note";
+import { BODY_MAX_BYTES, bodyBytes } from "@repo/contract/workspace/workspace-wire";
 
 import { mergeBlocks } from "@repo/editor/headless/body/merge-blocks";
 import type { BodyReading } from "@repo/editor/headless/body/note-blocks";

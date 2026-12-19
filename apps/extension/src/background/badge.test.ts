@@ -76,7 +76,7 @@ describe("the toolbar's badge", () => {
     assert.strictEqual(await badge(), "!");
     assert.strictEqual(
       await browser.action.getTitle({ tabId: TAB }),
-      "Already in your library, but its folder didn't change",
+      "Already in your workspace, but its folder didn't change",
     );
   });
 

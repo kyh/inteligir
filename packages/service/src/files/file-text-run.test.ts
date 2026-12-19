@@ -1,5 +1,5 @@
 import { db } from "@repo/db/drizzle-client";
-import { job } from "@repo/db/library-schema";
+import { job } from "@repo/db/workspace-schema";
 import { dbSuite } from "@repo/db/test-database";
 import { and, eq } from "drizzle-orm";
 import assert from "node:assert/strict";
@@ -7,9 +7,9 @@ import { describe, it } from "node:test";
 
 import { drainJobs } from "../jobs/drain-jobs.ts";
 import { JOB_RUNS } from "../jobs/job-kinds.ts";
-import { mintLibraryId } from "../library/library-ids.ts";
-import { readItemWhole } from "../library/library-rows.ts";
-import { personalLibrary } from "../test-support/library.fixture.ts";
+import { mintWorkspaceId } from "../workspace/workspace-ids.ts";
+import { readItemWhole } from "../workspace/workspace-rows.ts";
+import { personalWorkspace } from "../test-support/workspace.fixture.ts";
 import { keepFile } from "./keep-file.ts";
 import { transcriptParagraphs } from "./image-text.ts";
 import { pdfParagraphs } from "./pdf-text.ts";
@@ -60,7 +60,7 @@ const PNG = Uint8Array.from([
 ]);
 
 const savedFile = async (bytes: Uint8Array, mime: string, name: string) => {
-  const { accountId, library } = await personalLibrary();
+  const { accountId, workspace } = await personalWorkspace();
   const kept = await keepFile({ accountId, actor: { kind: "fill" } }, bytes, mime);
 
   if (!kept.ok) {
@@ -68,8 +68,8 @@ const savedFile = async (bytes: Uint8Array, mime: string, name: string) => {
   }
 
   const savedAt = Date.now();
-  const id = mintLibraryId(savedAt);
-  await library.items.createFile({
+  const id = mintWorkspaceId(savedAt);
+  await workspace.items.createFile({
     id,
     name,
     parentId: null,
@@ -77,7 +77,7 @@ const savedFile = async (bytes: Uint8Array, mime: string, name: string) => {
     sha: kept.value,
   });
 
-  return { accountId, id, library };
+  return { accountId, id, workspace };
 };
 
 const savedPdf = async (bytes: Uint8Array) =>
@@ -121,7 +121,7 @@ dbSuite("a PDF's text", () => {
   });
 
   it("lands an added PDF's words as its article, so search finds words inside it", async () => {
-    const { accountId, id, library } = await savedPdf(PAPER);
+    const { accountId, id, workspace } = await savedPdf(PAPER);
     assert.partialDeepStrictEqual(await drained(accountId), { failed: 0, ran: 1 });
 
     const whole = await readItemWhole(db, accountId, id);
@@ -133,7 +133,7 @@ dbSuite("a PDF's text", () => {
         { block: { children: [{ text: "Tidal flats feed the colony" }], type: "p" } },
       ],
     );
-    assert.partialDeepStrictEqual(await library.search({ query: "tidal colony" }), {
+    assert.partialDeepStrictEqual(await workspace.search({ query: "tidal colony" }), {
       hits: [{ id, kind: "pdf" }],
     });
     assert.deepStrictEqual(
@@ -153,10 +153,10 @@ dbSuite("a PDF's text", () => {
   });
 
   it("reads a PDF once, never over an article it already has", async () => {
-    const { accountId, id, library } = await savedPdf(PAPER);
+    const { accountId, id, workspace } = await savedPdf(PAPER);
     await drained(accountId);
     const read = await readItemWhole(db, accountId, id);
-    await library.items.organize({ ids: [id], pinned: true });
+    await workspace.items.organize({ ids: [id], pinned: true });
     assert.partialDeepStrictEqual(await drained(accountId), { ran: 0 });
     assert.partialDeepStrictEqual(await readItemWhole(db, accountId, id), {
       bodyVersion: read?.bodyVersion,
@@ -165,25 +165,25 @@ dbSuite("a PDF's text", () => {
 
   it("reads a PDF deleted before its words landed once it is back, restored alone or in a sweep", async () => {
     const alone = await savedPdf(PAPER);
-    await alone.library.items.delete({ ids: [alone.id] });
+    await alone.workspace.items.delete({ ids: [alone.id] });
     assert.partialDeepStrictEqual(await drained(alone.accountId), { failed: 0, ran: 1 });
     assert.strictEqual(await articleOf(alone.accountId, alone.id), 0);
-    await alone.library.items.restore({ ids: [alone.id] });
+    await alone.workspace.items.restore({ ids: [alone.id] });
     assert.partialDeepStrictEqual(await drained(alone.accountId), { failed: 0, ran: 1 });
     assert.strictEqual(await articleOf(alone.accountId, alone.id), 2);
 
     const read = await readItemWhole(db, alone.accountId, alone.id);
-    await alone.library.items.delete({ ids: [alone.id] });
-    await alone.library.items.restore({ ids: [alone.id] });
+    await alone.workspace.items.delete({ ids: [alone.id] });
+    await alone.workspace.items.restore({ ids: [alone.id] });
     await drained(alone.accountId);
     assert.partialDeepStrictEqual(await readItemWhole(db, alone.accountId, alone.id), {
       bodyVersion: read?.bodyVersion,
     });
 
     const swept = await savedPdf(PAPER);
-    await swept.library.items.delete({ ids: [swept.id] });
+    await swept.workspace.items.delete({ ids: [swept.id] });
     await drained(swept.accountId);
-    await swept.library.items.sweep({
+    await swept.workspace.items.sweep({
       except: [],
       scope: { kind: "deleted" },
       verb: { kind: "restore" },
@@ -193,11 +193,11 @@ dbSuite("a PDF's text", () => {
   });
 
   it("reads a PDF's text again on asking, over the article as it was edited", async () => {
-    const { accountId, id, library } = await savedPdf(PAPER);
+    const { accountId, id, workspace } = await savedPdf(PAPER);
     await drained(accountId);
     const read = await readItemWhole(db, accountId, id);
 
-    await library.items.saveBody({
+    await workspace.items.saveBody({
       baseVersion: read?.bodyVersion ?? 0,
       blocks: [
         {
@@ -208,7 +208,7 @@ dbSuite("a PDF's text", () => {
       id,
     });
 
-    await library.items.refresh({ id });
+    await workspace.items.refresh({ id });
     assert.partialDeepStrictEqual(await drained(accountId), { failed: 0, ran: 1 });
 
     const again = await readItemWhole(db, accountId, id);

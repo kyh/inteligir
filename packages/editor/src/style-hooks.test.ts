@@ -247,7 +247,7 @@ describe("editor style hooks", () => {
   });
 
   for (const host of [
-    "apps/web/src/library/styles/globals.css",
+    "apps/web/src/workspace/styles/globals.css",
     "apps/mobile/src/editor/page/note-page.css",
   ]) {
     it(`the host stylesheet ${host} imports the sheet, so the rules actually ship`, () => {

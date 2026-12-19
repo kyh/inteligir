@@ -1,10 +1,10 @@
 # @repo/desktop — the Mac app
 
-A window on the library tab the site serves at `/library`
-([`apps/web/src/library`](../web/src/library/AGENTS.md)), with a menu and
+A window on the workspace tab the site serves at `/workspace`
+([`apps/web/src/workspace`](../web/src/workspace/AGENTS.md)), with a menu and
 electron-updater. The shell is Electron: a main process and a sandboxed preload
 around the site, bundled by electron-vite and packed by electron-builder. It
-bundles no page and runs no server, and keeps nothing of the library: the page
+bundles no page and runs no server, and keeps nothing of the workspace: the page
 signs in, reads and writes as a browser tab does, so the app needs a
 connection. Its decisions are this app's [`AGENTS.md`](AGENTS.md).
 
@@ -24,13 +24,13 @@ The page reaches the shell only for its update: three commands
 (`check-for-updates`, `download-update`, `install-update`) and one
 `update-state` event, over `window.desktopBridge`
 (`src/shared/bridge.ts`), which the page parses
-(`apps/web/src/library/shell/desktop-bridge.ts`).
+(`apps/web/src/workspace/shell/desktop-bridge.ts`).
 
 ## Testing and the dev loop
 
 ```bash
 pnpm dev:web          # the local app, which the dev window opens
-pnpm dev              # electron-vite dev: the shell built and launched on localhost:5174/library
+pnpm dev              # electron-vite dev: the shell built and launched on localhost:5174/workspace
 ```
 
 An edit to the page reaches the window once `pnpm dev:web` rebuilt it and the

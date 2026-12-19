@@ -6,8 +6,8 @@ import {
   UNKNOWN_FILE_TYPE,
 } from "@repo/contract/items/item-kind";
 import type { FileKind } from "@repo/contract/items/item-kind";
-import { fileFields, importedFields } from "@repo/contract/library/item-makes";
-import { idSchema } from "@repo/contract/library/library-wire";
+import { fileFields, importedFields } from "@repo/contract/workspace/item-makes";
+import { idSchema } from "@repo/contract/workspace/workspace-wire";
 import { DEFAULT_ATTACHMENTS_FOLDER } from "@repo/contract/knowledge/asset-name";
 import {
   docStem,

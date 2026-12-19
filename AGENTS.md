@@ -11,8 +11,8 @@ in depth: `docs/development.md`. Release steps: `docs/releasing.md`.
 ## Map
 
 ```
-apps/web               the Next.js app: site, API routes, crons, the built-in agent (agent/), the workspace UI (src/library)
-apps/desktop           the Mac app: Electron window on the site's /library, origin pin, menu, updater
+apps/web               the Next.js app: site, API routes, crons, the built-in agent (agent/), the workspace UI (src/workspace)
+apps/desktop           the Mac app: Electron window on the site's /workspace, origin pin, menu, updater
 apps/mobile            the iPhone app: native navigation and lists, share sheet, editor and views in Expo DOM
 apps/cli               the `inteligir` command: the tagged tools over /v1, signed in by device code
 apps/extension         the Chromium extension: capture to /v1 on the browser's sign-in

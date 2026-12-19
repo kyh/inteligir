@@ -1,6 +1,6 @@
 # @repo/db
 
-Postgres: Better Auth's tables, the invite codes, every account's library and
+Postgres: Better Auth's tables, the invite codes, every account's workspace and
 the built-in agent's threads, the drizzle client over `POSTGRES_URL`, the push
 of its schema and of the extensions the schema leans on, the local Supabase
 that runs it, and the suites' databases. Why each ships as it does is this package's
@@ -12,7 +12,7 @@ that runs it, and the suites' databases. Why each ships as it does is this packa
 src/drizzle-client.ts      the one Postgres client, pooled, over POSTGRES_URL
 src/*-schema.ts            the Postgres schema, one module per area, each table withRLS
 src/auth-schema.ts         Better Auth's tables, rate_limit and invite_code
-src/library-schema.ts      every account's library: items, bodies, search, folders, change sets, the op ledger, files, jobs
+src/workspace-schema.ts      every account's workspace: items, bodies, search, folders, change sets, the op ledger, files, jobs
 src/agent-schema.ts        the built-in agent's threads, their events and turns, its spend ledger and the account's switch and filing rules
 src/drizzle-relations.ts   every table's relations, where Better Auth's adapter finds its models
 src/run-databases.ts       a run's template database pushed once, its clones and their drop: the suites'

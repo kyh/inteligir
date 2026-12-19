@@ -3,13 +3,13 @@ import { describe, it } from "node:test";
 import { createSlateEditor } from "platejs";
 import type { TElement } from "platejs";
 
-import type { BodyBlock } from "@repo/contract/library/derive-item";
+import type { BodyBlock } from "@repo/contract/workspace/derive-item";
 
 import { blockOfElement } from "@repo/editor/headless/body/element-block";
 import { bodyOfValue, editorValueOf } from "@repo/editor/headless/body/note-blocks";
 import { sectioned } from "@repo/editor/headless/kits/note-section";
 import { BASE_KIT } from "@repo/editor/headless/kits/base-kit";
-import { schemaPairs, usedPairs } from "../../test-support/library-node-pairs.test-utils.ts";
+import { schemaPairs, usedPairs } from "../../test-support/workspace-node-pairs.test-utils.ts";
 import { CORPUS, LISTED, SECTIONED } from "../../test-support/stored-corpus.test-utils.ts";
 
 const HELD = bodyOfValue(editorValueOf(SECTIONED)).blocks;
@@ -36,7 +36,7 @@ const columns = (...widths: readonly string[]) => {
 };
 
 describe("a note's body as an editor holds it", () => {
-  it("reads every node, mark and prop the library persists, in order and section", () => {
+  it("reads every node, mark and prop the workspace persists, in order and section", () => {
     const used = new Set<string>();
     usedPairs(CORPUS, used);
     assert.deepStrictEqual(

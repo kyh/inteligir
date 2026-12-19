@@ -1,7 +1,7 @@
-import { titleKey } from "@repo/contract/library/derive-item";
-import type { HeldNote, NoteSave, NoteSaved } from "@repo/contract/library/held-note";
-import type { UnsentNote } from "@repo/contract/library/unsent-note";
-import type { LibraryBlock } from "@repo/contract/library/library-nodes";
+import { titleKey } from "@repo/contract/workspace/derive-item";
+import type { HeldNote, NoteSave, NoteSaved } from "@repo/contract/workspace/held-note";
+import type { UnsentNote } from "@repo/contract/workspace/unsent-note";
+import type { WorkspaceBlock } from "@repo/contract/workspace/workspace-nodes";
 import { createStore } from "zustand/vanilla";
 import type { StoreApi } from "zustand/vanilla";
 
@@ -13,20 +13,20 @@ export interface LinkTarget {
   readonly title: string;
 }
 
-export interface LibraryTitles {
+export interface WorkspaceTitles {
   readonly targets: readonly (LinkTarget & FoldedTitle)[];
   readonly byId: ReadonlyMap<string, string>;
   readonly byKey: ReadonlyMap<string, LinkTarget | null>;
 }
 
-const titles = createStore<LibraryTitles | null>()(() => null);
+const titles = createStore<WorkspaceTitles | null>()(() => null);
 
-export const libraryTitles: Pick<
-  StoreApi<LibraryTitles | null>,
+export const workspaceTitles: Pick<
+  StoreApi<WorkspaceTitles | null>,
   "getState" | "getInitialState" | "subscribe"
 > = titles;
 
-export const setLibraryTitles = (targets: readonly LinkTarget[]) => {
+export const setWorkspaceTitles = (targets: readonly LinkTarget[]) => {
   const byKey = new Map<string, LinkTarget | null>();
 
   for (const target of targets) {
@@ -49,7 +49,7 @@ export const setLibraryTitles = (targets: readonly LinkTarget[]) => {
 
 export interface EditorHostIo {
   readonly openItem: (itemId: string) => void;
-  readonly readItemBlocks: (itemId: string) => Promise<readonly LibraryBlock[] | null>;
+  readonly readItemBlocks: (itemId: string) => Promise<readonly WorkspaceBlock[] | null>;
   readonly fileSrc: (sha: string) => Promise<string>;
   readonly readFile: ((sha: string) => Promise<Blob>) | null;
   readonly keepFile: (
@@ -70,7 +70,7 @@ export interface NoteStanding {
   readonly deleted: boolean;
 }
 
-export type { UnsentNote } from "@repo/contract/library/unsent-note";
+export type { UnsentNote } from "@repo/contract/workspace/unsent-note";
 
 export interface UnsentNotes {
   readonly read: (itemId: string) => UnsentNote | null;
@@ -91,7 +91,7 @@ interface AgentRequestActions {
 
 interface NewNote {
   readonly title: string;
-  readonly blocks: readonly LibraryBlock[];
+  readonly blocks: readonly WorkspaceBlock[];
 }
 
 export interface ItemActions {

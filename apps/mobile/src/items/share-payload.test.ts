@@ -222,7 +222,7 @@ describe("what a share asks the phone to save", () => {
 });
 
 describe("the share extension's handoff", () => {
-  it("lands on the Library rather than an unmatched route, cold and warm", () => {
+  it("lands on the Workspace rather than an unmatched route, cold and warm", () => {
     for (const initial of [true, false]) {
       assert.strictEqual(
         redirectSystemPath({ initial, path: "inteligir://dataUrl=inteligirShareKey#weburl" }),

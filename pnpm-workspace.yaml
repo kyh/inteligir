@@ -12,7 +12,7 @@ catalog:
   "@orpc/mcp": 2.0.0-beta.55
   "@orpc/server": 2.0.0-beta.55
   "@orpc/tanstack-query": 2.0.0-beta.55
-  # exact: @orpc/mcp's peer, whose tool annotations the library's tools carry
+  # exact: @orpc/mcp's peer, whose tool annotations the workspace's tools carry
   "@modelcontextprotocol/server": 2.4.0
   # the React Compiler, react.dev's Vite path: @vitejs/plugin-react's `reactCompilerPreset` run by
   # @rolldown/plugin-babel over Babel's core. The plugin's caret stays under 0.4, its
@@ -137,7 +137,7 @@ catalog:
   # react-native's renderer is built on
   react: 19.2.8
   react-dom: 19.2.8
-  # the library tab's PDF viewer: pdf.js's pages and text layer as components
+  # the workspace tab's PDF viewer: pdf.js's pages and text layer as components
   react-pdf: ^11.1.0
   react-native: ~0.86.3
   # the web runtime the phone's DOM component renders on, which Expo's DOM components need outside
@@ -170,7 +170,7 @@ catalog:
   # addresses, where Node's global fetch runs an older undici beside it
   undici: ^8.14.1
   unified: ^11.0.5
-  # the library tab's PDF viewer's worker and types, pinned to the version react-pdf draws with
+  # the workspace tab's PDF viewer's worker and types, pinned to the version react-pdf draws with
   pdfjs-dist: 6.5.438
   # a PDF's text for search and the agent: pdf.js's serverless build, no canvas or worker
   unpdf: ^3.0.0

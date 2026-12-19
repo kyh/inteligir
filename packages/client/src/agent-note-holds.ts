@@ -1,5 +1,5 @@
-import { agentEventSchema } from "@repo/contract/library/agent-events";
-import { threadEventRowSchema } from "@repo/contract/library/library-wire";
+import { agentEventSchema } from "@repo/contract/workspace/agent-events";
+import { threadEventRowSchema } from "@repo/contract/workspace/workspace-wire";
 import { partialMatchKey } from "@tanstack/query-core";
 import type { QueryCache, QueryKey } from "@tanstack/query-core";
 import { z } from "zod";

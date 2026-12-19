@@ -2,8 +2,8 @@ import { KEYS, NodeApi, PathApi } from "platejs";
 import type { Path, SlateEditor, TElement } from "platejs";
 
 import { shownTitle } from "@repo/contract/items/item-name";
-import { sameJson } from "@repo/contract/library/canonical-json";
-import type { LibraryBlock } from "@repo/contract/library/library-nodes";
+import { sameJson } from "@repo/contract/workspace/canonical-json";
+import type { WorkspaceBlock } from "@repo/contract/workspace/workspace-nodes";
 import { toast } from "@repo/ui/lib/toast";
 
 import { settledAlone } from "@repo/editor/headless/formulas/pill-nodes";
@@ -40,7 +40,7 @@ const blocksAt = (editor: SlateEditor, paths: readonly Path[]) =>
   });
 
 const storedBlocks = (elements: readonly TElement[]) => {
-  const blocks: LibraryBlock[] = [];
+  const blocks: WorkspaceBlock[] = [];
 
   for (const element of settledAlone(elements)) {
     const block = blockOfElement(element);

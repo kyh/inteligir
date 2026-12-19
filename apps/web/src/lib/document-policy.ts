@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
 
-import { V1_BLOBS_PATH } from "@repo/contract/library/library-blobs";
+import { V1_BLOBS_PATH } from "@repo/contract/workspace/workspace-blobs";
 import { DRAWING_DIRECTIVES } from "@repo/editor/drawing-policy";
 
-import { noFlashThemeScript } from "../library/no-flash-theme.ts";
+import { noFlashThemeScript } from "../workspace/no-flash-theme.ts";
 
 const NONCE_BYTES = 16;
 
@@ -23,7 +23,7 @@ const BLOB_UPLOADS = "https://vercel.com/api/blob/";
 
 const FIXED_TAIL = ["base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'"];
 
-export const libraryPolicy = (url: URL, nonce: string) =>
+export const workspacePolicy = (url: URL, nonce: string) =>
   [
     ...DRAWING_DIRECTIVES,
     ["script-src 'self'", `'nonce-${nonce}'`, THEME_SCRIPT_HASH, ...DEV_EVAL].join(" "),

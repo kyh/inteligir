@@ -1,5 +1,5 @@
-import { agentEventSchema } from "@repo/contract/library/agent-events";
-import type { threadStreamEventSchema } from "@repo/contract/library/library-wire";
+import { agentEventSchema } from "@repo/contract/workspace/agent-events";
+import type { threadStreamEventSchema } from "@repo/contract/workspace/workspace-wire";
 import { getEventMeta } from "@orpc/server";
 import type { z } from "zod";
 

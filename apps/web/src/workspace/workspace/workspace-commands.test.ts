@@ -1,0 +1,218 @@
+import { createTanstackQueryUtils } from "@orpc/tanstack-query";
+import { deferred } from "@repo/contract/deferred";
+import type { PropertyOp } from "@repo/contract/workspace/field-ops";
+import { createFakeCell } from "@repo/contract/test-support/fake-cell.test-utils";
+import assert from "node:assert/strict";
+import { describe, it, mock } from "node:test";
+import { isDeepStrictEqual } from "node:util";
+
+import { workspaceQueries } from "@repo/client/workspace-queries";
+import { createPageQueryClient } from "../cloud/v1.ts";
+import type { WorkspaceGoes } from "../workspace-history.ts";
+import { createFrameStore } from "../frame-store.ts";
+import { asks } from "./ask.ts";
+import { workspaceCommands } from "./workspace-commands.ts";
+import type { Target } from "./workspace-selection.ts";
+import type { WorkspaceVerbs } from "./workspace-verbs.ts";
+
+const NOTE = "0199a4c2-0000-7000-8000-0000000000d1";
+
+const idsOf = (...ids: string[]) => ({ ids, kind: "ids" }) satisfies Target;
+
+const spyVerbs = () => {
+  const heard = { move: deferred(), remove: deferred() };
+
+  const verbs = {
+    addFiles: mock.fn<WorkspaceVerbs["addFiles"]>(),
+    createFolder: mock.fn<WorkspaceVerbs["createFolder"]>(),
+    createNote: mock.fn<WorkspaceVerbs["createNote"]>(async () => await Promise.resolve(NOTE)),
+    deleteFolder: mock.fn<WorkspaceVerbs["deleteFolder"]>(),
+    move: mock.fn<WorkspaceVerbs["move"]>(async () => {
+      heard.move.resolve();
+      await Promise.resolve();
+    }),
+    pin: mock.fn<WorkspaceVerbs["pin"]>(),
+    purge: mock.fn<WorkspaceVerbs["purge"]>(),
+    refresh: mock.fn<WorkspaceVerbs["refresh"]>(),
+    remove: mock.fn<WorkspaceVerbs["remove"]>(async () => {
+      heard.remove.resolve();
+      await Promise.resolve();
+    }),
+    renameFolder: mock.fn<WorkspaceVerbs["renameFolder"]>(),
+    restore: mock.fn<WorkspaceVerbs["restore"]>(),
+    removeView: mock.fn<WorkspaceVerbs["removeView"]>(),
+    saveLinks: mock.fn<WorkspaceVerbs["saveLinks"]>(),
+    saveView: mock.fn<WorkspaceVerbs["saveView"]>(),
+    setProperty: mock.fn<WorkspaceVerbs["setProperty"]>(async () => {
+      await Promise.reject(new Error("The cell refused it."));
+    }),
+  } satisfies WorkspaceVerbs;
+
+  return { heard, verbs };
+};
+
+const commandsAt = async (
+  place: Partial<ReturnType<WorkspaceGoes["now"]>> = {},
+  cell = createFakeCell(),
+) => {
+  const { client } = cell.device("page");
+  const wire = { client, orpc: createTanstackQueryUtils(client), outliving: client };
+  const queryClient = createPageQueryClient();
+  await queryClient.query(workspaceQueries(wire).scopes());
+
+  const opened = deferred();
+
+  const goes = {
+    closeItem: mock.fn<WorkspaceGoes["closeItem"]>(),
+    now: () => ({
+      filter: {},
+      find: null,
+      kind: null,
+      openItem: null,
+      scope: { kind: "all" },
+      settings: false,
+      words: null,
+      ...place,
+    }),
+    openItem: mock.fn<WorkspaceGoes["openItem"]>(() => {
+      opened.resolve();
+    }),
+    openSettings: mock.fn<WorkspaceGoes["openSettings"]>(),
+    showFilter: mock.fn<WorkspaceGoes["showFilter"]>(),
+    showKind: mock.fn<WorkspaceGoes["showKind"]>(),
+    showScope: mock.fn<WorkspaceGoes["showScope"]>(),
+    showView: mock.fn<WorkspaceGoes["showView"]>(),
+    showWords: mock.fn<WorkspaceGoes["showWords"]>(),
+  } satisfies Parameters<typeof workspaceCommands>[0]["goes"];
+
+  const { heard, verbs } = spyVerbs();
+  const frame = createFrameStore();
+
+  return {
+    commands: workspaceCommands({ goes, queryClient, verbs, wire, frame }),
+    goes,
+    heard: { ...heard, openItem: opened },
+    verbs,
+    frame,
+  };
+};
+
+const folderAsk = () => {
+  const ask = asks.getState().standing;
+
+  if (ask?.kind !== "parent") {
+    throw new Error("no ask for a folder stands");
+  }
+
+  return ask;
+};
+
+describe("a command", () => {
+  it("asks for a folder before a move, and moves nothing once the ask is let go", async () => {
+    const { commands, heard, verbs } = await commandsAt();
+
+    commands.move(idsOf("a", "b"));
+    assert.strictEqual(folderAsk().count, 2);
+    folderAsk().answer({ parentId: "f1" });
+    await heard.move.promise;
+    assert.deepStrictEqual(
+      verbs.move.mock.calls.map(({ arguments: args }) => args),
+      [[idsOf("a", "b"), "f1"]],
+    );
+
+    commands.move(idsOf("a"));
+    folderAsk().answer(null);
+    await Promise.resolve();
+    assert.strictEqual(verbs.move.mock.callCount(), 1);
+  });
+
+  it("makes a note where the shown scope saves and opens it: a listed folder's, or none for a folder the workspace no longer lists", async () => {
+    const cell = createFakeCell();
+    const parentId = cell.seed.folder("Reading");
+    const inFolder = await commandsAt({ scope: { parentId, kind: "parent" } }, cell);
+
+    const gone = await commandsAt(
+      { scope: { parentId: "deleted-elsewhere", kind: "parent" } },
+      cell,
+    );
+
+    inFolder.commands.newNote();
+    gone.commands.newNote();
+
+    await inFolder.heard.openItem.promise;
+    assert.deepStrictEqual(
+      inFolder.goes.openItem.mock.calls.map(({ arguments: args }) => args),
+      [[NOTE]],
+    );
+    assert.ok(
+      inFolder.verbs.createNote.mock.calls.some(({ arguments: args }) =>
+        isDeepStrictEqual(args, [{ parentId }]),
+      ),
+    );
+    assert.ok(
+      gone.verbs.createNote.mock.calls.some(({ arguments: args }) =>
+        isDeepStrictEqual(args, [{ parentId: null }]),
+      ),
+    );
+  });
+
+  it("makes a note in a list's group, then sets it there, and opens it when only the setting is refused", async () => {
+    const listId = "0199a4c2-0000-7000-8000-0000000000e1";
+    const { commands, goes, heard, verbs } = await commandsAt();
+    const op = { key: "Status", op: "property", value: "Doing" } satisfies PropertyOp;
+
+    commands.newNoteIn(listId, op);
+
+    await heard.openItem.promise;
+    assert.deepStrictEqual(
+      verbs.createNote.mock.calls.map(({ arguments: args }) => args),
+      [[{ parentId: listId }]],
+    );
+    assert.deepStrictEqual(
+      verbs.setProperty.mock.calls.map(({ arguments: args }) => args),
+      [[NOTE, op]],
+    );
+    assert.deepStrictEqual(
+      goes.openItem.mock.calls.map(({ arguments: args }) => args),
+      [[NOTE]],
+    );
+  });
+
+  it("leaves the open item unasked when it is among what a delete takes", async () => {
+    const { commands, goes, heard, verbs } = await commandsAt({ openItem: NOTE });
+
+    commands.remove(idsOf(NOTE));
+
+    await heard.remove.promise;
+    assert.deepStrictEqual(
+      verbs.remove.mock.calls.map(({ arguments: args }) => args),
+      [[idsOf(NOTE)]],
+    );
+    assert.deepStrictEqual(
+      goes.closeItem.mock.calls.map(({ arguments: args }) => args),
+      [[{ unasked: true }]],
+    );
+  });
+
+  it("puts the palette away, words and all, before Settings or the agent opens over it", async () => {
+    const { commands, goes, frame } = await commandsAt();
+    const palette = () => frame.store.getState().paletteQuery;
+
+    frame.typePalette("unseen");
+    assert.strictEqual(palette(), null);
+    commands.openPalette();
+    frame.typePalette("plans");
+    commands.openPalette();
+    assert.strictEqual(palette(), "plans");
+
+    commands.openSettings();
+    assert.strictEqual(palette(), null);
+    assert.strictEqual(goes.openSettings.mock.callCount(), 1);
+
+    commands.openPalette();
+    assert.strictEqual(palette(), "");
+    commands.askAgent();
+    assert.strictEqual(palette(), null);
+    assert.strictEqual(frame.store.getState().panelTab, "agent");
+  });
+});

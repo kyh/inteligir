@@ -1,19 +1,19 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import type { BodyBlock } from "../library/derive-item.ts";
+import type { BodyBlock } from "../workspace/derive-item.ts";
 import { ITEM_FIELD_CAPS } from "../items/item-field-caps.ts";
-import { newIdSchema } from "../library/library-wire.ts";
-import type { LibraryBlock } from "../library/library-nodes.ts";
-import type { SavedView } from "../library/saved-views.ts";
+import { newIdSchema } from "../workspace/workspace-wire.ts";
+import type { WorkspaceBlock } from "../workspace/workspace-nodes.ts";
+import type { SavedView } from "../workspace/saved-views.ts";
 import type { V1Client } from "../rpc/v1-contract.ts";
 import { isOrpcError } from "../rpc/v1-errors.ts";
-import { paragraph } from "./library-items.test-utils.ts";
+import { paragraph } from "./workspace-items.test-utils.ts";
 
-type Library = V1Client["library"];
+type Workspace = V1Client["workspace"];
 
 interface CellHost {
-  readonly library: Library;
+  readonly workspace: Workspace;
   readonly upload: (bytes: Uint8Array<ArrayBuffer>, mime: string) => Promise<string>;
   readonly runDue: () => Promise<void>;
 }
@@ -34,7 +34,7 @@ const pictureBlock = (id: string, sha: string) =>
     id,
     sha,
     type: "img",
-  }) satisfies LibraryBlock;
+  }) satisfies WorkspaceBlock;
 
 const pictureOf = (id: string, sha: string) =>
   ({
@@ -69,7 +69,7 @@ interface Filing {
 }
 
 const laptopOn = (host: CellHost) => {
-  const { library } = host;
+  const { workspace } = host;
   let next = 0;
 
   const newId = () => {
@@ -98,12 +98,12 @@ const laptopOn = (host: CellHost) => {
 
   const note = async (lines: readonly string[], filing?: Filing) => {
     const made = noteOf(lines, filing);
-    await library.items.create(made);
+    await workspace.items.create(made);
 
     return made.id;
   };
 
-  const page = (url: string, article: LibraryBlock[]) => ({
+  const page = (url: string, article: WorkspaceBlock[]) => ({
     article,
     coverSha: null,
     facts: { ...FACTS, site: "example.com" },
@@ -128,36 +128,36 @@ export const cellConformance = (withHost: WithHost) => {
 
   describe("what a client reads of a cell", () => {
     it("answers an item whole in reading order and its row without its body, one in Deleted too, and none it lacks", async () => {
-      await withLaptop(async ({ library, newId, noteOf }) => {
+      await withLaptop(async ({ workspace, newId, noteOf }) => {
         const made = noteOf(["First line.", "Second line."], { title: "Two lines" });
         const { id } = made;
-        await library.items.create(made);
-        const { blocks, ...row } = await library.items.get({ id });
+        await workspace.items.create(made);
+        const { blocks, ...row } = await workspace.items.get({ id });
         assert.partialDeepStrictEqual(row, { fields: { kind: "note", title: "Two lines" }, id });
         assert.deepStrictEqual(
           blocks.map(({ block }) => block.id),
           [`${id}-0`, `${id}-1`],
         );
         assert.ok(row.seq > 0);
-        assert.deepStrictEqual(await library.items.row({ id }), row);
+        assert.deepStrictEqual(await workspace.items.row({ id }), row);
 
-        await library.items.delete({ ids: [id] });
-        const deleted = await library.items.get({ id });
+        await workspace.items.delete({ ids: [id] });
+        const deleted = await workspace.items.get({ id });
         assert.ok(Number.isFinite(deleted.fields.deletedAt));
         const stranger = newId();
-        assert.strictEqual(await codeOf(library.items.get({ id: stranger })), "NOT_FOUND");
-        assert.strictEqual(await codeOf(library.items.row({ id: stranger })), "NOT_FOUND");
+        assert.strictEqual(await codeOf(workspace.items.get({ id: stranger })), "NOT_FOUND");
+        assert.strictEqual(await codeOf(workspace.items.row({ id: stranger })), "NOT_FOUND");
       });
     });
 
     it("searches the live side for an item's exact text in any case, with the passage that matched", async () => {
-      await withLaptop(async ({ library, note }) => {
+      await withLaptop(async ({ workspace, note }) => {
         const gone = await note(["A fox long gone."]);
-        await library.items.delete({ ids: [gone] });
+        await workspace.items.delete({ ids: [gone] });
         const kept = await note(["The fox naps in the sun."]);
         await note(["The dog barks."]);
 
-        const live = await library.listing.page({
+        const live = await workspace.listing.page({
           limit: 10,
           scope: { kind: "all" },
           words: "FOX",
@@ -172,13 +172,13 @@ export const cellConformance = (withHost: WithHost) => {
     });
 
     it("searches Deleted for an item's exact text in any case, apart from the live side", async () => {
-      await withLaptop(async ({ library, note }) => {
+      await withLaptop(async ({ workspace, note }) => {
         const gone = await note(["A fox long gone."]);
         const dog = await note(["A dog long gone."]);
         await note(["The fox naps in the sun."]);
-        await library.items.delete({ ids: [gone, dog] });
+        await workspace.items.delete({ ids: [gone, dog] });
 
-        const deleted = await library.listing.page({
+        const deleted = await workspace.listing.page({
           limit: 10,
           scope: { kind: "deleted" },
           words: "FOX",
@@ -195,19 +195,19 @@ export const cellConformance = (withHost: WithHost) => {
 
   describe("what a screen writes of a cell beyond its ops", () => {
     it("mints an id as a device does for a link saved without one", async () => {
-      await withLaptop(async ({ library }) => {
-        const { created, item } = await library.items.saveLink({ url: "https://example.com/a" });
+      await withLaptop(async ({ workspace }) => {
+        const { created, item } = await workspace.items.saveLink({ url: "https://example.com/a" });
         assert.strictEqual(created, true);
         assert.strictEqual(newIdSchema.safeParse(item.id).success, true);
-        const again = await library.items.saveLink({ url: "https://example.com/b" });
+        const again = await workspace.items.saveLink({ url: "https://example.com/b" });
         assert.notStrictEqual(again.item.id, item.id);
       });
     });
 
     it("organizes: a folder by its id, a pin and a title", async () => {
-      await withLaptop(async ({ library, newId, note }) => {
+      await withLaptop(async ({ workspace, newId, note }) => {
         const reading = newId();
-        await library.items.create({
+        await workspace.items.create({
           blocks: [],
           id: reading,
           kind: "folder",
@@ -217,7 +217,7 @@ export const cellConformance = (withHost: WithHost) => {
         });
         const id = await note(["Plans for later."], { title: "Plans" });
 
-        const { items } = await library.items.organize({
+        const { items } = await workspace.items.organize({
           parent: { id: reading },
           ids: [id],
           pinned: true,
@@ -233,31 +233,31 @@ export const cellConformance = (withHost: WithHost) => {
             title: "Trip",
           },
         ]);
-        const { fields: tripFields } = await library.items.get({ id });
+        const { fields: tripFields } = await workspace.items.get({ id });
         assert.partialDeepStrictEqual(tripFields, { parentId: reading, title: "Trip" });
       });
     });
 
     it("refuses an organize naming an item or a folder it lacks, landing none of it", async () => {
-      await withLaptop(async ({ library, newId, note }) => {
+      await withLaptop(async ({ workspace, newId, note }) => {
         const id = await note(["Kept."], { title: "Kept" });
 
         assert.strictEqual(
-          await codeOf(library.items.organize({ ids: [id, newId()], pinned: true })),
+          await codeOf(workspace.items.organize({ ids: [id, newId()], pinned: true })),
           "NOT_FOUND",
         );
         assert.strictEqual(
-          await codeOf(library.items.organize({ ids: [id], parent: { id: newId() } })),
+          await codeOf(workspace.items.organize({ ids: [id], parent: { id: newId() } })),
           "NOT_FOUND",
         );
-        assert.partialDeepStrictEqual(await library.items.get({ id }), {
+        assert.partialDeepStrictEqual(await workspace.items.get({ id }), {
           fields: { parentId: null, pinnedAt: null },
         });
       });
     });
 
     it("makes a list with a status to group by, renames a property across what it holds, and refuses a list's settings on anything else", async () => {
-      await withLaptop(async ({ library, newId }) => {
+      await withLaptop(async ({ workspace, newId }) => {
         const list = newId();
 
         const make = async (
@@ -265,7 +265,7 @@ export const cellConformance = (withHost: WithHost) => {
           kind: "folder" | "list" | "note",
           parentId: string | null,
         ) =>
-          await library.items.create({
+          await workspace.items.create({
             blocks: [],
             id,
             kind,
@@ -278,12 +278,12 @@ export const cellConformance = (withHost: WithHost) => {
         assert.partialDeepStrictEqual(made.item.fields.list, { groupBy: "Status" });
         const task = newId();
         await make(task, "note", list);
-        await library.write({
+        await workspace.write({
           itemId: task,
           ops: [{ key: "Status", op: "property", value: "Done" }],
         });
 
-        const renamed = await library.items.setList({
+        const renamed = await workspace.items.setList({
           id: list,
           list: {
             groupBy: "Stage",
@@ -300,7 +300,7 @@ export const cellConformance = (withHost: WithHost) => {
         });
 
         assert.strictEqual(renamed.item.fields.list?.groupBy, "Stage");
-        assert.partialDeepStrictEqual(await library.items.get({ id: task }), {
+        assert.partialDeepStrictEqual(await workspace.items.get({ id: task }), {
           fields: { properties: { Stage: "Done" } },
         });
 
@@ -308,13 +308,13 @@ export const cellConformance = (withHost: WithHost) => {
         await make(folder, "folder", null);
         assert.strictEqual(
           await codeOf(
-            library.items.setList({ id: folder, list: { groupBy: null, properties: [] } }),
+            workspace.items.setList({ id: folder, list: { groupBy: null, properties: [] } }),
           ),
           "CONFLICT",
         );
         assert.strictEqual(
           await codeOf(
-            library.items.setList({ id: newId(), list: { groupBy: null, properties: [] } }),
+            workspace.items.setList({ id: newId(), list: { groupBy: null, properties: [] } }),
           ),
           "NOT_FOUND",
         );
@@ -322,38 +322,38 @@ export const cellConformance = (withHost: WithHost) => {
     });
 
     it("deletes and restores items, naming the ids it could not change, and moves none already there", async () => {
-      await withLaptop(async ({ library, newId, note }) => {
+      await withLaptop(async ({ workspace, newId, note }) => {
         const id = await note(["Soon gone."]);
         const nobody = newId();
-        assert.deepStrictEqual(await library.items.delete({ ids: [id, nobody] }), {
+        assert.deepStrictEqual(await workspace.items.delete({ ids: [id, nobody] }), {
           deleted: [id],
           missing: [nobody],
         });
-        const gone = await library.items.row({ id });
-        assert.deepStrictEqual(await library.items.delete({ ids: [id] }), {
+        const gone = await workspace.items.row({ id });
+        assert.deepStrictEqual(await workspace.items.delete({ ids: [id] }), {
           deleted: [id],
           missing: [],
         });
-        assert.deepStrictEqual(await library.items.row({ id }), gone);
+        assert.deepStrictEqual(await workspace.items.row({ id }), gone);
 
-        assert.deepStrictEqual(await library.items.restore({ ids: [id, nobody] }), {
+        assert.deepStrictEqual(await workspace.items.restore({ ids: [id, nobody] }), {
           addressHeld: [],
           missing: [nobody],
           restored: [id],
         });
-        assert.partialDeepStrictEqual(await library.items.row({ id }), {
+        assert.partialDeepStrictEqual(await workspace.items.row({ id }), {
           fields: { deletedAt: null },
         });
       });
     });
 
     it("leaves in Deleted an item whose address another item holds now, and says which", async () => {
-      await withLaptop(async ({ library }) => {
+      await withLaptop(async ({ workspace }) => {
         const url = "https://example.com/held";
-        const { item: first } = await library.items.saveLink({ url });
-        await library.items.delete({ ids: [first.id] });
-        await library.items.saveLink({ url });
-        assert.deepStrictEqual(await library.items.restore({ ids: [first.id] }), {
+        const { item: first } = await workspace.items.saveLink({ url });
+        await workspace.items.delete({ ids: [first.id] });
+        await workspace.items.saveLink({ url });
+        assert.deepStrictEqual(await workspace.items.restore({ ids: [first.id] }), {
           addressHeld: [first.id],
           missing: [],
           restored: [],
@@ -362,66 +362,66 @@ export const cellConformance = (withHost: WithHost) => {
     });
 
     it("empties Deleted for good, counts any other id missing, and never makes a purged id again", async () => {
-      await withLaptop(async ({ library, newId, note, noteOf }) => {
+      await withLaptop(async ({ workspace, newId, note, noteOf }) => {
         const made = noteOf(["Gone."]);
-        await library.items.create(made);
+        await workspace.items.create(made);
         const kept = await note(["Kept."]);
-        await library.items.delete({ ids: [made.id] });
+        await workspace.items.delete({ ids: [made.id] });
         const stranger = newId();
 
-        assert.deepStrictEqual(await library.items.purge({ ids: [made.id, kept, stranger] }), {
+        assert.deepStrictEqual(await workspace.items.purge({ ids: [made.id, kept, stranger] }), {
           missing: [kept, stranger],
           purged: [made.id],
         });
-        assert.strictEqual(await codeOf(library.items.get({ id: made.id })), "NOT_FOUND");
-        assert.strictEqual(await codeOf(library.items.row({ id: made.id })), "NOT_FOUND");
-        assert.partialDeepStrictEqual(await library.listing.scopes(), { deleted: 0, total: 1 });
-        assert.strictEqual(await codeOf(library.items.create(made)), "CONFLICT");
+        assert.strictEqual(await codeOf(workspace.items.get({ id: made.id })), "NOT_FOUND");
+        assert.strictEqual(await codeOf(workspace.items.row({ id: made.id })), "NOT_FOUND");
+        assert.partialDeepStrictEqual(await workspace.listing.scopes(), { deleted: 0, total: 1 });
+        assert.strictEqual(await codeOf(workspace.items.create(made)), "CONFLICT");
       });
     });
 
     it("reads a link's page again, and has no page to read for a note", async () => {
-      await withLaptop(async ({ library, note }) => {
-        const { item } = await library.items.saveLink({ url: "https://example.com/page" });
+      await withLaptop(async ({ workspace, note }) => {
+        const { item } = await workspace.items.saveLink({ url: "https://example.com/page" });
         const id = await note(["Mine."]);
 
-        assert.partialDeepStrictEqual(await library.items.refresh({ id: item.id }), {
+        assert.partialDeepStrictEqual(await workspace.items.refresh({ id: item.id }), {
           item: { fields: { reading: { at: null, state: "pending" } }, id: item.id },
         });
-        assert.strictEqual(await codeOf(library.items.refresh({ id })), "NOT_FOUND");
+        assert.strictEqual(await codeOf(workspace.items.refresh({ id })), "NOT_FOUND");
       });
     });
 
     it("answers a save of an address it holds with that item as it stands", async () => {
-      await withLaptop(async ({ library, page }) => {
+      await withLaptop(async ({ workspace, page }) => {
         const url = "https://example.com/fox";
 
-        const first = await library.items.save(page(url, [paragraph("p1", "The fox jumps.")]));
+        const first = await workspace.items.save(page(url, [paragraph("p1", "The fox jumps.")]));
 
         assert.strictEqual(first.created, true);
 
         const held = { created: false, item: first.item };
         assert.deepStrictEqual(
-          await library.items.save(page(`${url}#top`, [paragraph("p2", "Now the fox naps.")])),
+          await workspace.items.save(page(`${url}#top`, [paragraph("p2", "Now the fox naps.")])),
           held,
         );
         assert.deepStrictEqual(
-          await library.items.saveLink({ note: "Read this one first.", url }),
+          await workspace.items.saveLink({ note: "Read this one first.", url }),
           held,
         );
-        const whole = await library.items.get({ id: first.item.id });
+        const whole = await workspace.items.get({ id: first.item.id });
         assert.strictEqual(whole.blocks.length, 1);
         assert.partialDeepStrictEqual(whole.blocks, [{ block: { id: "p1" }, section: "article" }]);
       });
     });
 
     it("answers a save of a held address it has read with that item, though the save names a cover never sent up", async () => {
-      await withLaptop(async ({ library, page }) => {
+      await withLaptop(async ({ workspace, page }) => {
         const url = "https://example.com/read";
-        const first = await library.items.save(page(url, [paragraph("p1", "The fox jumps.")]));
+        const first = await workspace.items.save(page(url, [paragraph("p1", "The fox jumps.")]));
 
         assert.deepStrictEqual(
-          await library.items.save({
+          await workspace.items.save({
             ...page(url, [paragraph("p2", "Now the fox naps.")]),
             coverSha: SHA,
           }),
@@ -431,16 +431,16 @@ export const cellConformance = (withHost: WithHost) => {
     });
 
     it("saves a page with its cover once the cover's bytes are up, and refuses one whose bytes never were", async () => {
-      await withLaptop(async ({ library, page, upload }) => {
+      await withLaptop(async ({ workspace, page, upload }) => {
         const url = "https://example.com/covered";
         const read = page(url, [paragraph("p1", "The fox jumps.")]);
-        assert.deepStrictEqual(await refusalOf(library.items.save({ ...read, coverSha: SHA })), {
+        assert.deepStrictEqual(await refusalOf(workspace.items.save({ ...read, coverSha: SHA })), {
           code: "BLOB_MISSING",
           data: { shas: [SHA] },
         });
 
         const cover = await upload(bytesOf("a cover"), PNG);
-        assert.partialDeepStrictEqual(await library.items.save({ ...read, coverSha: cover }), {
+        assert.partialDeepStrictEqual(await workspace.items.save({ ...read, coverSha: cover }), {
           created: true,
           item: { fields: { coverSha: cover, url }, id: read.id },
         });
@@ -448,18 +448,18 @@ export const cellConformance = (withHost: WithHost) => {
     });
 
     it("lands a device's read with its cover on a held link waiting for its page, the cover's bytes checked as it lands", async () => {
-      await withLaptop(async ({ library, page, upload }) => {
+      await withLaptop(async ({ workspace, page, upload }) => {
         const url = "https://example.com/covered-later";
-        const stub = await library.items.saveLink({ url });
+        const stub = await workspace.items.saveLink({ url });
         const read = page(url, [paragraph("p1", "The fox jumps.")]);
-        assert.deepStrictEqual(await refusalOf(library.items.save({ ...read, coverSha: SHA })), {
+        assert.deepStrictEqual(await refusalOf(workspace.items.save({ ...read, coverSha: SHA })), {
           code: "BLOB_MISSING",
           data: { shas: [SHA] },
         });
-        assert.partialDeepStrictEqual(await library.items.row({ id: stub.item.id }), stub.item);
+        assert.partialDeepStrictEqual(await workspace.items.row({ id: stub.item.id }), stub.item);
 
         const cover = await upload(bytesOf("a cover"), PNG);
-        assert.partialDeepStrictEqual(await library.items.save({ ...read, coverSha: cover }), {
+        assert.partialDeepStrictEqual(await workspace.items.save({ ...read, coverSha: cover }), {
           created: false,
           item: { fields: { coverSha: cover, reading: { state: "read" } }, id: stub.item.id },
         });
@@ -467,18 +467,18 @@ export const cellConformance = (withHost: WithHost) => {
     });
 
     it("saves a page whose article shows a picture once the picture's bytes are up, new or on a held link, and refuses it before", async () => {
-      await withLaptop(async ({ library, page, upload }) => {
+      await withLaptop(async ({ workspace, page, upload }) => {
         const url = "https://example.com/pictured";
         const unsent = [paragraph("p1", "The fox jumps."), pictureBlock("p2", SHA)];
         const missing = { code: "BLOB_MISSING", data: { shas: [SHA] } };
-        assert.deepStrictEqual(await refusalOf(library.items.save(page(url, unsent))), missing);
-        const stub = await library.items.saveLink({ url });
-        assert.deepStrictEqual(await refusalOf(library.items.save(page(url, unsent))), missing);
-        assert.partialDeepStrictEqual(await library.items.row({ id: stub.item.id }), stub.item);
+        assert.deepStrictEqual(await refusalOf(workspace.items.save(page(url, unsent))), missing);
+        const stub = await workspace.items.saveLink({ url });
+        assert.deepStrictEqual(await refusalOf(workspace.items.save(page(url, unsent))), missing);
+        assert.partialDeepStrictEqual(await workspace.items.row({ id: stub.item.id }), stub.item);
 
         const sha = await upload(bytesOf("a picture on the page"), PNG);
-        await library.items.save(page(url, [pictureBlock("p2", sha)]));
-        const read = await library.items.get({ id: stub.item.id });
+        await workspace.items.save(page(url, [pictureBlock("p2", sha)]));
+        const read = await workspace.items.get({ id: stub.item.id });
         assert.strictEqual(read.blocks.length, 1);
         assert.partialDeepStrictEqual(read, {
           blocks: [{ block: { id: "p2", sha }, section: "article" }],
@@ -488,15 +488,15 @@ export const cellConformance = (withHost: WithHost) => {
     });
 
     it("lands a device's read on a held link still waiting for its page, the name the person gave kept", async () => {
-      await withLaptop(async ({ library, page }) => {
+      await withLaptop(async ({ workspace, page }) => {
         const url = "https://example.com/saved-later";
-        const stub = await library.items.saveLink({ title: "My name for it", url });
-        assert.deepStrictEqual(await library.items.save(page(url, [])), {
+        const stub = await workspace.items.saveLink({ title: "My name for it", url });
+        assert.deepStrictEqual(await workspace.items.save(page(url, [])), {
           created: false,
           item: stub.item,
         });
 
-        const landed = await library.items.save({
+        const landed = await workspace.items.save({
           ...page(url, [paragraph("p1", "The fox jumps.")]),
           facts: { ...FACTS, author: "A. Writer" },
           note: "Words the read brought.",
@@ -513,19 +513,19 @@ export const cellConformance = (withHost: WithHost) => {
             id: stub.item.id,
           },
         });
-        const whole = await library.items.get({ id: stub.item.id });
+        const whole = await workspace.items.get({ id: stub.item.id });
         assert.strictEqual(whole.blocks.length, 1);
         assert.partialDeepStrictEqual(whole.blocks, [{ block: { id: "p1" }, section: "article" }]);
 
         assert.deepStrictEqual(
-          await library.items.save(page(url, [paragraph("p2", "Now the fox naps.")])),
+          await workspace.items.save(page(url, [paragraph("p2", "Now the fox naps.")])),
           { created: false, item: landed.item },
         );
       });
     });
 
     it("makes a file of bytes sent up first, its kind by the type they were sent as, and refuses one whose bytes never were", async () => {
-      await withLaptop(async ({ library, newId, upload }) => {
+      await withLaptop(async ({ workspace, newId, upload }) => {
         const fileOf = (sha: string) => ({
           parentId: null,
           id: newId(),
@@ -534,15 +534,15 @@ export const cellConformance = (withHost: WithHost) => {
           sha,
         });
 
-        assert.deepStrictEqual(await refusalOf(library.items.createFile(fileOf(SHA))), {
+        assert.deepStrictEqual(await refusalOf(workspace.items.createFile(fileOf(SHA))), {
           code: "BLOB_MISSING",
           data: { shas: [SHA] },
         });
 
         const sha = await upload(bytesOf("a photo of the pier"), PNG);
         const made = fileOf(sha);
-        await library.items.createFile(made);
-        const filed = await library.items.get({ id: made.id });
+        await workspace.items.createFile(made);
+        const filed = await workspace.items.get({ id: made.id });
         assert.strictEqual(filed.blocks.length, 0);
         assert.partialDeepStrictEqual(filed, {
           fields: {
@@ -557,19 +557,19 @@ export const cellConformance = (withHost: WithHost) => {
     });
 
     it("makes a note whose block names a file sent up first, and refuses one naming bytes never sent", async () => {
-      await withLaptop(async ({ library, noteOf, upload }) => {
+      await withLaptop(async ({ workspace, noteOf, upload }) => {
         const unsent = noteOf([]);
         assert.deepStrictEqual(
           await refusalOf(
-            library.items.create({ ...unsent, blocks: [pictureOf(`${unsent.id}-0`, SHA)] }),
+            workspace.items.create({ ...unsent, blocks: [pictureOf(`${unsent.id}-0`, SHA)] }),
           ),
           { code: "BLOB_MISSING", data: { shas: [SHA] } },
         );
 
         const sha = await upload(bytesOf("a picture in a note"), PNG);
         const made = noteOf([]);
-        await library.items.create({ ...made, blocks: [pictureOf(`${made.id}-0`, sha)] });
-        const shown = await library.items.get({ id: made.id });
+        await workspace.items.create({ ...made, blocks: [pictureOf(`${made.id}-0`, sha)] });
+        const shown = await workspace.items.get({ id: made.id });
         assert.strictEqual(shown.blocks.length, 1);
         assert.partialDeepStrictEqual(shown, {
           blocks: [{ block: { id: `${made.id}-0`, sha, type: "img" }, section: "note" }],
@@ -578,11 +578,11 @@ export const cellConformance = (withHost: WithHost) => {
     });
 
     it("saves a note's body that keeps the picture it shows, and refuses one adding a picture whose bytes never came up, naming that one alone", async () => {
-      await withLaptop(async ({ library, noteOf, upload }) => {
+      await withLaptop(async ({ workspace, noteOf, upload }) => {
         const sha = await upload(bytesOf("a picture kept"), PNG);
         const made = noteOf([]);
         const kept = pictureOf(`${made.id}-0`, sha);
-        await library.items.create({ ...made, blocks: [kept] });
+        await workspace.items.create({ ...made, blocks: [kept] });
 
         const typed: BodyBlock = {
           block: paragraph(`${made.id}-1`, "Typed under it."),
@@ -590,12 +590,12 @@ export const cellConformance = (withHost: WithHost) => {
         };
 
         assert.partialDeepStrictEqual(
-          await library.items.saveBody({ baseVersion: 1, blocks: [kept, typed], id: made.id }),
+          await workspace.items.saveBody({ baseVersion: 1, blocks: [kept, typed], id: made.id }),
           { kind: "saved", version: 2 },
         );
         assert.deepStrictEqual(
           await refusalOf(
-            library.items.saveBody({
+            workspace.items.saveBody({
               baseVersion: 2,
               blocks: [kept, typed, pictureOf(`${made.id}-2`, SHA)],
               id: made.id,
@@ -603,20 +603,20 @@ export const cellConformance = (withHost: WithHost) => {
           ),
           { code: "BLOB_MISSING", data: { shas: [SHA] } },
         );
-        assert.partialDeepStrictEqual(await library.items.get({ id: made.id }), {
+        assert.partialDeepStrictEqual(await workspace.items.get({ id: made.id }), {
           bodyVersion: 2,
         });
       });
     });
 
     it("refuses a landing past an item's caps, landing none of it", async () => {
-      await withLaptop(async ({ library, note }) => {
+      await withLaptop(async ({ workspace, note }) => {
         const id = await note(["Full."]);
-        const before = await library.items.row({ id });
+        const before = await workspace.items.row({ id });
 
         assert.strictEqual(
           await codeOf(
-            library.write({
+            workspace.write({
               itemId: id,
               ops: [
                 {
@@ -629,47 +629,47 @@ export const cellConformance = (withHost: WithHost) => {
           ),
           "PAYLOAD_TOO_LARGE",
         );
-        assert.deepStrictEqual(await library.items.row({ id }), before);
+        assert.deepStrictEqual(await workspace.items.row({ id }), before);
       });
     });
 
     it("answers a resend by its op id with what the first call answered, and an id made twice without one as a conflict", async () => {
-      await withLaptop(async ({ library, noteOf }) => {
+      await withLaptop(async ({ workspace, noteOf }) => {
         const made = noteOf(["Once."]);
-        const first = await library.items.create({ ...made, opId: OP_ID });
-        assert.deepStrictEqual(await library.items.create({ ...made, opId: OP_ID }), first);
-        assert.strictEqual(await codeOf(library.items.create(made)), "CONFLICT");
-        assert.partialDeepStrictEqual(await library.listing.scopes(), { total: 1 });
+        const first = await workspace.items.create({ ...made, opId: OP_ID });
+        assert.deepStrictEqual(await workspace.items.create({ ...made, opId: OP_ID }), first);
+        assert.strictEqual(await codeOf(workspace.items.create(made)), "CONFLICT");
+        assert.partialDeepStrictEqual(await workspace.listing.scopes(), { total: 1 });
       });
     });
   });
 
   describe("what a cell finds by meaning", () => {
     it("names the items nearest an item, never itself or one deleted, once its jobs ran", async () => {
-      await withLaptop(async ({ library, note, runDue }) => {
+      await withLaptop(async ({ workspace, note, runDue }) => {
         const pools = await note(["Tidal pools hold anemones, starfish and periwinkles."]);
         const rocks = await note(["Starfish and anemones crowd the tidal rock pools at dawn."]);
         await note(["Quarterly budget spreadsheet for the office move."]);
         await runDue();
 
-        const near = await library.items.related({ id: pools });
+        const near = await workspace.items.related({ id: pools });
         assert.deepStrictEqual(
           near.items.map(({ id }) => id),
           [rocks],
         );
 
-        await library.items.delete({ ids: [rocks] });
-        assert.deepStrictEqual(await library.items.related({ id: pools }), { items: [] });
+        await workspace.items.delete({ ids: [rocks] });
+        assert.deepStrictEqual(await workspace.items.related({ id: pools }), { items: [] });
       });
     });
 
     it("lists, when asked, what shares only some of a search's words", async () => {
-      await withLaptop(async ({ library, note, runDue }) => {
+      await withLaptop(async ({ workspace, note, runDue }) => {
         const pools = await note(["Tidal pools hold anemones, starfish and periwinkles."]);
         await note(["Quarterly budget spreadsheet for the office move."]);
         await runDue();
 
-        const meant = await library.listing.page({
+        const meant = await workspace.listing.page({
           limit: 20,
           meaning: true,
           scope: { kind: "all" },
@@ -686,8 +686,8 @@ export const cellConformance = (withHost: WithHost) => {
 
   describe("a cell's saved views", () => {
     it("keeps views by name, a save of one id replacing it, a remove dropping it, and each tells a device the tree moved", async () => {
-      await withLaptop(async ({ library }) => {
-        const { head } = await library.changes({});
+      await withLaptop(async ({ workspace }) => {
+        const { head } = await workspace.changes({});
 
         const reading: SavedView = {
           id: idOf(901),
@@ -703,33 +703,33 @@ export const cellConformance = (withHost: WithHost) => {
           scope: { kind: "all" },
         };
 
-        await library.views.save({ view: reading });
-        await library.views.save({ view: pdfs });
-        const saved = await library.listing.scopes();
+        await workspace.views.save({ view: reading });
+        await workspace.views.save({ view: pdfs });
+        const saved = await workspace.listing.scopes();
         assert.deepStrictEqual(saved.views, [pdfs, reading]);
-        assert.partialDeepStrictEqual(await library.changes({ after: head }), {
+        assert.partialDeepStrictEqual(await workspace.changes({ after: head }), {
           moved: { tree: true },
         });
 
         const renamed: SavedView = { ...reading, name: "Essays" };
-        await library.views.save({ view: renamed });
-        await library.views.remove({ id: pdfs.id });
-        const left = await library.listing.scopes();
+        await workspace.views.save({ view: renamed });
+        await workspace.views.remove({ id: pdfs.id });
+        const left = await workspace.listing.scopes();
         assert.deepStrictEqual(left.views, [renamed]);
       });
     });
 
     it("refuses a view past fifty", async () => {
-      await withLaptop(async ({ library }) => {
+      await withLaptop(async ({ workspace }) => {
         for (let at = 0; at < 50; at += 1) {
-          await library.views.save({
+          await workspace.views.save({
             view: { id: idOf(1000 + at), name: `View ${String(at)}`, scope: { kind: "all" } },
           });
         }
 
         assert.strictEqual(
           await codeOf(
-            library.views.save({
+            workspace.views.save({
               view: { id: idOf(2000), name: "One more", scope: { kind: "all" } },
             }),
           ),
@@ -741,9 +741,9 @@ export const cellConformance = (withHost: WithHost) => {
 
   describe("a sweep of a cell, read once its jobs ran", () => {
     it("organizes every item its scope lists but those left out", async () => {
-      await withLaptop(async ({ library, newId, note, runDue }) => {
+      await withLaptop(async ({ workspace, newId, note, runDue }) => {
         const reading = newId();
-        await library.items.create({
+        await workspace.items.create({
           blocks: [],
           id: reading,
           kind: "folder",
@@ -755,7 +755,7 @@ export const cellConformance = (withHost: WithHost) => {
         const swept = await note(["Swept."]);
 
         assert.deepStrictEqual(
-          await library.items.sweep({
+          await workspace.items.sweep({
             except: [kept],
             scope: { kind: "all" },
             verb: {
@@ -768,23 +768,23 @@ export const cellConformance = (withHost: WithHost) => {
         );
         await runDue();
 
-        const { fields: sweptFields } = await library.items.get({ id: swept });
+        const { fields: sweptFields } = await workspace.items.get({ id: swept });
         assert.strictEqual(sweptFields.parentId, reading);
         assert.ok(Number.isFinite(sweptFields.pinnedAt));
-        const { fields: keptFields } = await library.items.get({ id: kept });
+        const { fields: keptFields } = await workspace.items.get({ id: kept });
         assert.partialDeepStrictEqual(keptFields, { parentId: null, pinnedAt: null });
       });
     });
 
     it("moves a scope to Deleted, back, and out of it for good, leaving in Deleted an item whose address another holds now", async () => {
-      await withLaptop(async ({ library, note, page, runDue }) => {
+      await withLaptop(async ({ workspace, note, page, runDue }) => {
         const kept = await note(["Left out."]);
         const swept = await note(["Swept."]);
         const url = "https://example.com/swept";
-        const { item: first } = await library.items.save(page(url, [paragraph("p1", "First.")]));
+        const { item: first } = await workspace.items.save(page(url, [paragraph("p1", "First.")]));
 
         assert.deepStrictEqual(
-          await library.items.sweep({
+          await workspace.items.sweep({
             except: [kept],
             scope: { kind: "all" },
             verb: { kind: "delete" },
@@ -792,11 +792,11 @@ export const cellConformance = (withHost: WithHost) => {
           { items: 2, refused: [] },
         );
         await runDue();
-        assert.partialDeepStrictEqual(await library.listing.scopes(), { deleted: 2, total: 1 });
+        assert.partialDeepStrictEqual(await workspace.listing.scopes(), { deleted: 2, total: 1 });
 
-        await library.items.save(page(url, [paragraph("p2", "Second.")]));
+        await workspace.items.save(page(url, [paragraph("p2", "Second.")]));
         assert.deepStrictEqual(
-          await library.items.sweep({
+          await workspace.items.sweep({
             except: [],
             scope: { kind: "deleted" },
             verb: { kind: "restore" },
@@ -804,13 +804,13 @@ export const cellConformance = (withHost: WithHost) => {
           { items: 2, refused: [first.id] },
         );
         await runDue();
-        assert.partialDeepStrictEqual(await library.listing.scopes(), { deleted: 1, total: 3 });
-        assert.partialDeepStrictEqual(await library.items.row({ id: swept }), {
+        assert.partialDeepStrictEqual(await workspace.listing.scopes(), { deleted: 1, total: 3 });
+        assert.partialDeepStrictEqual(await workspace.items.row({ id: swept }), {
           fields: { deletedAt: null },
         });
 
         assert.deepStrictEqual(
-          await library.items.sweep({
+          await workspace.items.sweep({
             except: [],
             scope: { kind: "deleted" },
             verb: { kind: "purge" },
@@ -818,26 +818,26 @@ export const cellConformance = (withHost: WithHost) => {
           { items: 1, refused: [] },
         );
         await runDue();
-        assert.partialDeepStrictEqual(await library.listing.scopes(), { deleted: 0, total: 3 });
-        assert.strictEqual(await codeOf(library.items.get({ id: first.id })), "NOT_FOUND");
+        assert.partialDeepStrictEqual(await workspace.listing.scopes(), { deleted: 0, total: 3 });
+        assert.strictEqual(await codeOf(workspace.items.get({ id: first.id })), "NOT_FOUND");
       });
     });
 
     it("brings back, of the items it restores at one address, only the one deleted last", async () => {
-      await withLaptop(async ({ library, newId, page, runDue }) => {
+      await withLaptop(async ({ workspace, newId, page, runDue }) => {
         const url = "https://example.com/twice";
         const [later, earlier] = [newId(), newId()];
-        await library.items.save({
+        await workspace.items.save({
           ...page(url, [paragraph("p1", "First.")]),
           id: earlier,
           savedAt: SAVED_AT + 1,
         });
-        await library.items.delete({ ids: [earlier] });
-        await library.items.save({ ...page(url, [paragraph("p2", "Second.")]), id: later });
-        await library.items.delete({ ids: [later] });
+        await workspace.items.delete({ ids: [earlier] });
+        await workspace.items.save({ ...page(url, [paragraph("p2", "Second.")]), id: later });
+        await workspace.items.delete({ ids: [later] });
 
         assert.deepStrictEqual(
-          await library.items.sweep({
+          await workspace.items.sweep({
             except: [],
             scope: { kind: "deleted" },
             verb: { kind: "restore" },
@@ -845,24 +845,24 @@ export const cellConformance = (withHost: WithHost) => {
           { items: 2, refused: [earlier] },
         );
         await runDue();
-        assert.partialDeepStrictEqual(await library.items.row({ id: later }), {
+        assert.partialDeepStrictEqual(await workspace.items.row({ id: later }), {
           fields: { deletedAt: null },
         });
-        const earlierRow = await library.items.row({ id: earlier });
+        const earlierRow = await workspace.items.row({ id: earlier });
         assert.ok(Number.isFinite(earlierRow.fields.deletedAt));
       });
     });
 
     it("brings back, of the items a restore names at one address, only the one deleted last, whichever it names first", async () => {
-      await withLaptop(async ({ library, newId, page }) => {
+      await withLaptop(async ({ workspace, newId, page }) => {
         const url = "https://example.com/named-twice";
         const [later, earlier] = [newId(), newId()];
-        await library.items.save({ ...page(url, [paragraph("p1", "First.")]), id: earlier });
-        await library.items.delete({ ids: [earlier] });
-        await library.items.save({ ...page(url, [paragraph("p2", "Second.")]), id: later });
-        await library.items.delete({ ids: [later] });
+        await workspace.items.save({ ...page(url, [paragraph("p1", "First.")]), id: earlier });
+        await workspace.items.delete({ ids: [earlier] });
+        await workspace.items.save({ ...page(url, [paragraph("p2", "Second.")]), id: later });
+        await workspace.items.delete({ ids: [later] });
 
-        assert.deepStrictEqual(await library.items.restore({ ids: [earlier, later] }), {
+        assert.deepStrictEqual(await workspace.items.restore({ ids: [earlier, later] }), {
           addressHeld: [earlier],
           missing: [],
           restored: [later],

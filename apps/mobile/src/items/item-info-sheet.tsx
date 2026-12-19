@@ -1,6 +1,6 @@
 import { Modal, Pressable, ScrollView, Text, View } from "react-native";
-import { KIND_LABELS } from "@repo/client/library-labels";
-import type { LibraryItemFields } from "@repo/contract/library/library-item";
+import { KIND_LABELS } from "@repo/client/workspace-labels";
+import type { WorkspaceItemFields } from "@repo/contract/workspace/workspace-item";
 import { SPACE } from "#/lib/theme.ts";
 
 export interface InfoFolder {
@@ -26,7 +26,7 @@ const folderPath = (folders: readonly InfoFolder[], filedIn: string | null) => {
   return names.length === 0 ? "A folder not here yet" : names.join(" / ");
 };
 
-const rowsOf = (fields: LibraryItemFields, folders: readonly InfoFolder[]) =>
+const rowsOf = (fields: WorkspaceItemFields, folders: readonly InfoFolder[]) =>
   [
     { label: "Address", value: fields.url },
     { label: "Site", value: fields.site },
@@ -41,7 +41,7 @@ export const ItemInfoSheet = ({
   onClose,
   visible,
 }: {
-  fields: LibraryItemFields;
+  fields: WorkspaceItemFields;
   folders: readonly InfoFolder[];
   onClose: () => void;
   visible: boolean;

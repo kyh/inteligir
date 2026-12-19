@@ -1,13 +1,13 @@
-import { libraryQueries } from "@repo/client/library-queries";
+import { workspaceQueries } from "@repo/client/workspace-queries";
 import { createTanstackQueryUtils } from "@orpc/tanstack-query";
 import { defaultShouldDehydrateQuery, QueryClient } from "@tanstack/react-query";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
 import { createUnsentStore } from "../editor/unsent-store.ts";
 import type { UnsentStore } from "../editor/unsent-store.ts";
 import type { PersistQueryClientProviderProps } from "@tanstack/react-query-persist-client";
-import { retryUnlessRefused } from "@repo/client/library-cache";
-import type { ItemsMoved } from "@repo/client/library-cache";
-import { createLibraryChanges } from "@repo/client/library-changes";
+import { retryUnlessRefused } from "@repo/client/workspace-cache";
+import type { ItemsMoved } from "@repo/client/workspace-cache";
+import { createWorkspaceChanges } from "@repo/client/workspace-changes";
 import type { KvStorage } from "@repo/client/waiting-saves";
 import { clientBuildValue } from "@repo/contract/client-build";
 import type { ClientBuild } from "@repo/contract/client-build";
@@ -30,7 +30,7 @@ import { downloadBlob, phoneTransport } from "./phone-transport.ts";
 
 const CACHE_KEPT_MS = 7 * 24 * 60 * 60 * 1000;
 const FRESH_MS = 30_000;
-const CACHE_KEY = "library-cache";
+const CACHE_KEY = "workspace-cache";
 const CACHE_WRITE_MS = 1000;
 const COPY_TO_CLEAR_KEY = "copy-to-clear";
 
@@ -47,10 +47,10 @@ export interface ComposeRuntimeArgs {
   readonly measurePicture: FileCachePorts["measure"];
 }
 
-export interface PhoneLibrary {
+export interface PhoneWorkspace {
   readonly refreshItems: () => Promise<void>;
   readonly client: V1Client;
-  readonly reads: ReturnType<typeof libraryQueries>;
+  readonly reads: ReturnType<typeof workspaceQueries>;
   readonly queries: ReturnType<typeof createTanstackQueryUtils<V1Client>>;
   readonly files: FileCache;
   readonly saves: PhoneSaves;
@@ -63,7 +63,7 @@ export interface PhoneLibrary {
 export type PhoneSession =
   | { readonly kind: "restoring" }
   | { readonly kind: "signed-out"; readonly notice: string | null }
-  | { readonly kind: "signed-in"; readonly library: PhoneLibrary }
+  | { readonly kind: "signed-in"; readonly workspace: PhoneWorkspace }
   | { readonly kind: "outdated" }
   | { readonly kind: "failed"; readonly message: string };
 
@@ -74,16 +74,16 @@ export type LogoutOutcome =
 
 type State =
   | Exclude<PhoneSession, { readonly kind: "signed-in" }>
-  | { readonly kind: "open"; readonly library: PhoneLibrary; readonly stopAsking: () => void }
+  | { readonly kind: "open"; readonly workspace: PhoneWorkspace; readonly stopAsking: () => void }
   | {
       readonly kind: "leaving";
-      readonly library: PhoneLibrary;
+      readonly workspace: PhoneWorkspace;
       readonly done: Promise<LogoutOutcome>;
     };
 
 const shown = (state: State) =>
   (state.kind === "open" || state.kind === "leaving"
-    ? { kind: "signed-in", library: state.library }
+    ? { kind: "signed-in", workspace: state.workspace }
     : state) satisfies PhoneSession;
 
 export interface AppRuntime {
@@ -97,12 +97,12 @@ export interface AppRuntime {
   readonly setReach: (fact: { readonly front?: boolean; readonly online?: boolean }) => void;
 }
 
-export const SIGNED_OUT_ELSEWHERE = "This iPhone was signed out of your library.";
+export const SIGNED_OUT_ELSEWHERE = "This iPhone was signed out of your workspace.";
 
 export const COPY_NOT_CLEARED =
   "The copy on this iPhone couldn't be removed yet; Inteligir tries again the next time it opens";
 
-const ACCOUNT_DELETED = "Your account was deleted, and its library with it.";
+const ACCOUNT_DELETED = "Your account was deleted, and its workspace with it.";
 
 export const composeRuntime = (args: ComposeRuntimeArgs) => {
   let state: State = { kind: "restoring" };
@@ -133,15 +133,15 @@ export const composeRuntime = (args: ComposeRuntimeArgs) => {
     if (
       before.kind !== "signed-in" ||
       after.kind !== "signed-in" ||
-      before.library !== after.library
+      before.workspace !== after.workspace
     ) {
       session.set(after);
     }
   };
 
-  const leaving = async (library: PhoneLibrary, run: () => Promise<LogoutOutcome>) => {
+  const leaving = async (workspace: PhoneWorkspace, run: () => Promise<LogoutOutcome>) => {
     const done = run();
-    move({ done, kind: "leaving", library });
+    move({ done, kind: "leaving", workspace });
 
     return await done;
   };
@@ -169,15 +169,15 @@ export const composeRuntime = (args: ComposeRuntimeArgs) => {
     await args.storage.removeItem(COPY_TO_CLEAR_KEY);
   };
 
-  const leave = async (library: PhoneLibrary, notice: string | null) => {
-    await forgetAccount(library.shares);
+  const leave = async (workspace: PhoneWorkspace, notice: string | null) => {
+    await forgetAccount(workspace.shares);
     await args.auth.signOut();
     move({ kind: "signed-out", notice });
   };
 
-  const ended = async (library: PhoneLibrary, notice: string) => {
+  const ended = async (workspace: PhoneWorkspace, notice: string) => {
     try {
-      await leave(library, notice);
+      await leave(workspace, notice);
     } catch (error) {
       await Promise.allSettled([
         args.auth.signOut(),
@@ -189,8 +189,8 @@ export const composeRuntime = (args: ComposeRuntimeArgs) => {
     return { kind: "signed-out" } satisfies LogoutOutcome;
   };
 
-  const sessionEnded = (library: PhoneLibrary, end: SessionEnd) => {
-    if (state.kind !== "open" || state.library !== library) {
+  const sessionEnded = (workspace: PhoneWorkspace, end: SessionEnd) => {
+    if (state.kind !== "open" || state.workspace !== workspace) {
       return;
     }
 
@@ -201,12 +201,12 @@ export const composeRuntime = (args: ComposeRuntimeArgs) => {
     }
 
     const notice = end === "gone" ? ACCOUNT_DELETED : SIGNED_OUT_ELSEWHERE;
-    void leaving(library, async () => await ended(library, notice));
+    void leaving(workspace, async () => await ended(workspace, notice));
   };
 
-  const checkSession = async (library: PhoneLibrary) => {
+  const checkSession = async (workspace: PhoneWorkspace) => {
     if ((await args.auth.check()) === "ended") {
-      sessionEnded(library, "signed-out");
+      sessionEnded(workspace, "signed-out");
     }
   };
 
@@ -224,8 +224,8 @@ export const composeRuntime = (args: ComposeRuntimeArgs) => {
 
   reach.subscribe(() => {
     if (reach.get() && state.kind === "open") {
-      void state.library.shares.flush();
-      void checkSession(state.library);
+      void state.workspace.shares.flush();
+      void checkSession(state.workspace);
     }
   });
 
@@ -234,11 +234,11 @@ export const composeRuntime = (args: ComposeRuntimeArgs) => {
       await forgetAccount(null);
     }
 
-    let library: PhoneLibrary | null = null;
+    let workspace: PhoneWorkspace | null = null;
 
     const onSessionEnd = (end: SessionEnd) => {
-      if (library !== null) {
-        sessionEnded(library, end);
+      if (workspace !== null) {
+        sessionEnded(workspace, end);
       }
     };
 
@@ -249,7 +249,7 @@ export const composeRuntime = (args: ComposeRuntimeArgs) => {
       client,
       files,
       landed: () => {
-        void queryClient.invalidateQueries({ queryKey: queries.library.listing.key() });
+        void queryClient.invalidateQueries({ queryKey: queries.workspace.listing.key() });
       },
       newBlockId: args.newBlockId,
       newId: args.newId,
@@ -263,28 +263,28 @@ export const composeRuntime = (args: ComposeRuntimeArgs) => {
     const shares = createShareOutbox({ saves, storage: args.storage });
 
     await shares.load();
-    const changes = createLibraryChanges({ client, queries, queryClient });
+    const changes = createWorkspaceChanges({ client, queries, queryClient });
 
-    const made: PhoneLibrary = {
+    const made: PhoneWorkspace = {
       client,
       files,
       newId: args.newId,
       onItems: changes.onItems,
       refreshItems: async () => {
         await Promise.all([
-          queryClient.invalidateQueries({ queryKey: queries.library.items.key() }),
-          queryClient.invalidateQueries({ queryKey: queries.library.listing.key() }),
+          queryClient.invalidateQueries({ queryKey: queries.workspace.items.key() }),
+          queryClient.invalidateQueries({ queryKey: queries.workspace.listing.key() }),
         ]);
       },
       queries,
-      reads: libraryQueries({ client, orpc: queries }),
+      reads: workspaceQueries({ client, orpc: queries }),
       saves,
       shares,
       unsent: createUnsentStore(args.storage),
     };
 
-    library = made;
-    move({ kind: "open", library: made, stopAsking: changes.start() });
+    workspace = made;
+    move({ kind: "open", workspace: made, stopAsking: changes.start() });
     void shares.flush();
   };
 
@@ -296,9 +296,9 @@ export const composeRuntime = (args: ComposeRuntimeArgs) => {
     }
   };
 
-  const signOut = async (library: PhoneLibrary) => {
+  const signOut = async (workspace: PhoneWorkspace) => {
     try {
-      await leave(library, null);
+      await leave(workspace, null);
     } catch (error) {
       await restore();
 
@@ -327,14 +327,14 @@ export const composeRuntime = (args: ComposeRuntimeArgs) => {
         return { kind: "signed-out" };
       }
 
-      const { library } = state;
-      const waiting = library.shares.waiting.get().length;
+      const { workspace } = state;
+      const waiting = workspace.shares.waiting.get().length;
 
       if (waiting > 0 && options.discardWaiting !== true) {
         return { kind: "waiting", saves: waiting };
       }
 
-      return await leaving(library, async () => await signOut(library));
+      return await leaving(workspace, async () => await signOut(workspace));
     },
     login,
     persistOptions: {
@@ -390,7 +390,7 @@ export const composeRuntime = (args: ComposeRuntimeArgs) => {
       await restore();
 
       if (state.kind === "open") {
-        void checkSession(state.library);
+        void checkSession(state.workspace);
       }
     },
   } satisfies AppRuntime;

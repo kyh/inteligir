@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
-import { SIGN_IN_PATH } from "@repo/contract/library-page";
+import { SIGN_IN_PATH } from "@repo/contract/workspace-page";
 import { readConsentRequest } from "@repo/service/auth/consent-request";
 import type { ConsentRequest } from "@repo/service/auth/consent-request";
 

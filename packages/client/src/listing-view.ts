@@ -1,5 +1,5 @@
 import type { ItemKind } from "@repo/contract/items/item-kind";
-import type { listedItemSchema } from "@repo/contract/library/library-wire";
+import type { listedItemSchema } from "@repo/contract/workspace/workspace-wire";
 import type { z } from "zod";
 
 export interface ListingView<R extends { readonly id: string } = z.infer<typeof listedItemSchema>> {

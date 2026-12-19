@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { importedFieldsSchema } from "@repo/contract/library/library-item";
+import { importedFieldsSchema } from "@repo/contract/workspace/workspace-item";
 import { ITEM_FIELD_CAPS } from "@repo/contract/items/item-field-caps";
 import { kindHolds } from "@repo/contract/items/item-kind";
-import { importedItemSchema } from "@repo/contract/rpc/library-contract";
-import type { ImportedFields } from "@repo/contract/library/library-item";
-import { collectFileShas } from "@repo/contract/library/library-nodes";
-import type { LibraryBlock, LibraryNode } from "@repo/contract/library/library-nodes";
+import { importedItemSchema } from "@repo/contract/rpc/workspace-contract";
+import type { ImportedFields } from "@repo/contract/workspace/workspace-item";
+import { collectFileShas } from "@repo/contract/workspace/workspace-nodes";
+import type { WorkspaceBlock, WorkspaceNode } from "@repo/contract/workspace/workspace-nodes";
 
 import { CODEC_NOW, withoutId } from "../../test-support/codec-ports.test-utils.ts";
 import { basenamePath, dirnamePath } from "@repo/contract/knowledge/folder-path";
@@ -139,11 +139,11 @@ const counters = () => {
   } satisfies PlanIds & { newBlockId: () => string };
 };
 
-interface LibraryItem {
+interface WorkspaceItem {
   readonly itemId: string;
   readonly folderPath: string;
   readonly fields: ImportedFields;
-  readonly blocks: readonly { block: LibraryBlock; section: "note" | "article" }[];
+  readonly blocks: readonly { block: WorkspaceBlock; section: "note" | "article" }[];
 }
 
 interface Folder {
@@ -152,13 +152,13 @@ interface Folder {
   readonly name: string;
 }
 
-interface ReadLibrary {
-  readonly items: LibraryItem[];
+interface ReadWorkspace {
+  readonly items: WorkspaceItem[];
   readonly folders: Folder[];
   readonly skipped: string[];
 }
 
-const foldersOf = (items: readonly LibraryItem[]) => {
+const foldersOf = (items: readonly WorkspaceItem[]) => {
   const paths = new Set<string>();
 
   for (const item of items) {
@@ -210,7 +210,7 @@ const readFolder = (
   const reader = openPlan(plan);
   const attached = new Set<string>();
   const originals = new Set<string>();
-  const items: LibraryItem[] = [];
+  const items: WorkspaceItem[] = [];
 
   for (const doc of plan.docs) {
     const read = importPlannedDoc(reader, doc, texts.get(doc.path) ?? "", {
@@ -250,11 +250,11 @@ const readFolder = (
     items.push({ ...item, blocks: [] });
   }
 
-  return { folders: foldersOf(items), items, skipped } satisfies ReadLibrary;
+  return { folders: foldersOf(items), items, skipped } satisfies ReadWorkspace;
 };
 
-const byTitle = (library: ReadLibrary, title: string) => {
-  const item = library.items.find((candidate) => candidate.fields.title === title);
+const byTitle = (workspace: ReadWorkspace, title: string) => {
+  const item = workspace.items.find((candidate) => candidate.fields.title === title);
 
   if (item === undefined) {
     throw new Error(`no item titled ${title}`);
@@ -263,10 +263,10 @@ const byTitle = (library: ReadLibrary, title: string) => {
   return item;
 };
 
-const nodesOf = (item: LibraryItem) => {
-  const all: LibraryNode[] = [];
+const nodesOf = (item: WorkspaceItem) => {
+  const all: WorkspaceNode[] = [];
 
-  const walk = (node: LibraryNode) => {
+  const walk = (node: WorkspaceNode) => {
     all.push(node);
 
     if (!("text" in node)) {
@@ -283,19 +283,19 @@ const nodesOf = (item: LibraryItem) => {
   return all;
 };
 
-const textOf = (item: LibraryItem) =>
+const textOf = (item: WorkspaceItem) =>
   nodesOf(item)
     .flatMap((node) => ("text" in node ? [node.text] : []))
     .join("");
 
-describe("an Obsidian vault read into the library", () => {
-  const library = readFolder(OBSIDIAN_VAULT, BINARIES);
-  const daily = byTitle(library, "Daily");
-  const project = byTitle(library, "Project X");
+describe("an Obsidian vault read into the workspace", () => {
+  const workspace = readFolder(OBSIDIAN_VAULT, BINARIES);
+  const daily = byTitle(workspace, "Daily");
+  const project = byTitle(workspace, "Project X");
 
   it("skips Obsidian's settings", () => {
-    assert.deepStrictEqual(library.skipped, [".obsidian/app.json"]);
-    assert.deepStrictEqual(library.items.map((item) => item.fields.title).toSorted(), [
+    assert.deepStrictEqual(workspace.skipped, [".obsidian/app.json"]);
+    assert.deepStrictEqual(workspace.items.map((item) => item.fields.title).toSorted(), [
       "Daily",
       "Project X",
       "Q3 report",
@@ -318,7 +318,7 @@ describe("an Obsidian vault read into the library", () => {
 
   it("makes no item of a cover no item holds", () => {
     assert.strictEqual(
-      library.items.some(
+      workspace.items.some(
         (item) => item.fields.originalSha === shaOf("assets/covers/fedcba9876543210.jpg"),
       ),
       false,
@@ -328,8 +328,8 @@ describe("an Obsidian vault read into the library", () => {
   it("files every item in its folder", () => {
     assert.strictEqual(daily.folderPath, "Notes");
     assert.strictEqual(project.folderPath, "Projects");
-    assert.strictEqual(byTitle(library, "orphan").folderPath, "");
-    assert.strictEqual(byTitle(library, "spec").folderPath, "Projects/Specs");
+    assert.strictEqual(byTitle(workspace, "orphan").folderPath, "");
+    assert.strictEqual(byTitle(workspace, "spec").folderPath, "Projects/Specs");
   });
 
   it("links a page by path, name and alias, its anchor and alias dropped, and leaves a miss its text", () => {
@@ -444,12 +444,12 @@ describe("an Obsidian vault read into the library", () => {
       { sha: shaOf("assets/shot.png"), type: "img", width: 300 },
       { name: "board.canvas", sha: shaOf("board.canvas"), type: "file" },
     ]);
-    assert.partialDeepStrictEqual(byTitle(library, "board").fields, {
+    assert.partialDeepStrictEqual(byTitle(workspace, "board").fields, {
       kind: "file",
       originalName: "board.canvas",
       originalSha: shaOf("board.canvas"),
     });
-    assert.partialDeepStrictEqual(byTitle(library, "orphan").fields, {
+    assert.partialDeepStrictEqual(byTitle(workspace, "orphan").fields, {
       kind: "pdf",
       originalSha: shaOf("orphan.pdf"),
     });
@@ -476,7 +476,7 @@ describe("an Obsidian vault read into the library", () => {
   });
 
   it("makes every item's fields ones the cell's row takes", () => {
-    for (const { fields } of library.items) {
+    for (const { fields } of workspace.items) {
       assert.strictEqual(
         importedFieldsSchema.safeParse(fields).error?.issues,
         undefined,
@@ -486,7 +486,7 @@ describe("an Obsidian vault read into the library", () => {
     }
   });
 
-  it("plans every note of frontmatter no field takes as written as an item the library takes", () => {
+  it("plans every note of frontmatter no field takes as written as an item the workspace takes", () => {
     const hostile = readFolder(HOSTILE_NOTES, new Map());
     assert.deepStrictEqual(hostile.items.map((item) => item.fields.title).toSorted(), [
       "Aliases",
@@ -537,7 +537,7 @@ describe("an Obsidian vault read into the library", () => {
   });
 
   it("reads a saved link: its cover and its page", () => {
-    const page = byTitle(library, "Read later");
+    const page = byTitle(workspace, "Read later");
     assert.partialDeepStrictEqual(page.fields, {
       coverSha: shaOf("assets/covers/0123456789abcdef.jpg"),
       reading: { state: "read" },
@@ -550,8 +550,8 @@ describe("an Obsidian vault read into the library", () => {
   });
 });
 
-const contentOf = (library: ReadLibrary) =>
-  library.items
+const contentOf = (workspace: ReadWorkspace) =>
+  workspace.items
     .map((item) => ({
       blocks: item.blocks.map((placed) => ({ ...placed, block: withoutId(placed.block) })),
       fields: item.fields,
@@ -587,7 +587,7 @@ describe("a path in a folder of bytes", () => {
 });
 
 describe("a folder an export was unpacked to", () => {
-  const TOP = "Library 2026-11-07";
+  const TOP = "Workspace 2026-11-07";
 
   const under: <Value>(entries: Iterable<readonly [string, Value]>) => [string, Value][] = <Value>(
     entries: Iterable<readonly [string, Value]>,

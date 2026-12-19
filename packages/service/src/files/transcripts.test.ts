@@ -1,4 +1,4 @@
-import type { BodyBlock } from "@repo/contract/library/derive-item";
+import type { BodyBlock } from "@repo/contract/workspace/derive-item";
 import { db } from "@repo/db/drizzle-client";
 import { dbSuite } from "@repo/db/test-database";
 import videoPage from "@repo/page-reader/test-support/corpus/video-page.html?raw";
@@ -9,10 +9,10 @@ import { fillRun } from "../fill/fill-run.ts";
 import { pageFetch } from "../fill/page-fetch.ts";
 import { drainJobs } from "../jobs/drain-jobs.ts";
 import { JOB_RUNS, leasedRun } from "../jobs/job-kinds.ts";
-import { mintLibraryId } from "../library/library-ids.ts";
-import { readItemWhole } from "../library/library-rows.ts";
+import { mintWorkspaceId } from "../workspace/workspace-ids.ts";
+import { readItemWhole } from "../workspace/workspace-rows.ts";
 import { htmlPage, serveWeb } from "../test-support/fill-web.test-utils.ts";
-import { personalLibrary } from "../test-support/library.fixture.ts";
+import { personalWorkspace } from "../test-support/workspace.fixture.ts";
 import { fileTextRun, TRANSCRIPT_BLOCK_ID, TRANSCRIPT_HEADING } from "./file-text-run.ts";
 import type { TextReaders } from "./file-text-run.ts";
 import { keepFile } from "./keep-file.ts";
@@ -66,7 +66,7 @@ const articleTexts = (blocks: readonly BodyBlock[] | undefined) =>
   (blocks ?? []).filter(({ section }) => section === "article").map(({ block }) => textOf(block));
 
 const savedRecording = async (mime: string, name: string) => {
-  const { accountId, library } = await personalLibrary();
+  const { accountId, workspace } = await personalWorkspace();
   const kept = await keepFile({ accountId, actor: { kind: "fill" } }, MP3, mime);
 
   if (!kept.ok) {
@@ -74,10 +74,10 @@ const savedRecording = async (mime: string, name: string) => {
   }
 
   const savedAt = Date.now();
-  const id = mintLibraryId(savedAt);
-  await library.items.createFile({ id, name, parentId: null, savedAt, sha: kept.value });
+  const id = mintWorkspaceId(savedAt);
+  await workspace.items.createFile({ id, name, parentId: null, savedAt, sha: kept.value });
 
-  return { accountId, id, library };
+  return { accountId, id, workspace };
 };
 
 describe("a transcript's paragraphs", () => {
@@ -121,7 +121,7 @@ describe("a transcript's paragraphs", () => {
 
 dbSuite("a recording's transcript", () => {
   it("lands an added audio file's words as its article, so search finds what was said", async () => {
-    const { accountId, id, library } = await savedRecording("audio/mpeg", "standup.mp3");
+    const { accountId, id, workspace } = await savedRecording("audio/mpeg", "standup.mp3");
     const { asked, readers } = readersOf({ file: ["0:00 Ship the heron tracker by Friday."] });
 
     assert.partialDeepStrictEqual(await drainedWith(accountId, readers), { failed: 0 });
@@ -130,7 +130,7 @@ dbSuite("a recording's transcript", () => {
     const whole = await readItemWhole(db, accountId, id);
     assert.strictEqual(whole?.item.fields.kind, "audio");
     assert.deepStrictEqual(articleTexts(whole?.blocks), ["0:00 Ship the heron tracker by Friday."]);
-    assert.partialDeepStrictEqual(await library.search({ query: "heron tracker" }), {
+    assert.partialDeepStrictEqual(await workspace.search({ query: "heron tracker" }), {
       hits: [{ id, kind: "audio" }],
     });
   });
@@ -153,9 +153,9 @@ dbSuite("a recording's transcript", () => {
   });
 
   it("transcribes again on asking, over the words as they were edited", async () => {
-    const { accountId, id, library } = await savedRecording("audio/mpeg", "standup.mp3");
+    const { accountId, id, workspace } = await savedRecording("audio/mpeg", "standup.mp3");
     await drainedWith(accountId, readersOf({ file: ["0:00 Ship the heron tracker."] }).readers);
-    await library.items.refresh({ id });
+    await workspace.items.refresh({ id });
     await drainedWith(
       accountId,
       readersOf({ file: ["0:00 Ship the heron tracker today."] }).readers,
@@ -168,8 +168,8 @@ dbSuite("a recording's transcript", () => {
 
 dbSuite("a YouTube video's transcript", () => {
   it("closes the video's article once its page is read, so search finds what was said", async () => {
-    const { accountId, library } = await personalLibrary();
-    const saved = await library.items.saveLink({ url: VIDEO_URL });
+    const { accountId, workspace } = await personalWorkspace();
+    const saved = await workspace.items.saveLink({ url: VIDEO_URL });
     const { asked, readers } = readersOf({ video: ["0:00 Fold the dough every half hour."] });
 
     assert.partialDeepStrictEqual(await drainedWith(accountId, readers), { failed: 0 });
@@ -184,16 +184,16 @@ dbSuite("a YouTube video's transcript", () => {
       { block: { children: [{ text: TRANSCRIPT_HEADING }], type: "h2" } },
       { block: { children: [{ text: "0:00 Fold the dough every half hour." }], type: "p" } },
     ]);
-    assert.partialDeepStrictEqual(await library.search({ query: "fold dough half hour" }), {
+    assert.partialDeepStrictEqual(await workspace.search({ query: "fold dough half hour" }), {
       hits: [{ id: saved.item.id, kind: "video" }],
     });
   });
 
   it("replaces the transcript when the page is read again, never doubling it", async () => {
-    const { accountId, library } = await personalLibrary();
-    const saved = await library.items.saveLink({ url: VIDEO_URL });
+    const { accountId, workspace } = await personalWorkspace();
+    const saved = await workspace.items.saveLink({ url: VIDEO_URL });
     await drainedWith(accountId, readersOf({ video: ["0:00 First take."] }).readers);
-    await library.items.refresh({ id: saved.item.id });
+    await workspace.items.refresh({ id: saved.item.id });
     await drainedWith(accountId, readersOf({ video: ["0:00 Second take."] }).readers);
 
     const whole = await readItemWhole(db, accountId, saved.item.id);
@@ -204,8 +204,8 @@ dbSuite("a YouTube video's transcript", () => {
   });
 
   it("asks nothing of a link to any other page", async () => {
-    const { accountId, library } = await personalLibrary();
-    await library.items.saveLink({ url: "https://vimeo.com/1" });
+    const { accountId, workspace } = await personalWorkspace();
+    await workspace.items.saveLink({ url: "https://vimeo.com/1" });
     const { asked, readers } = readersOf({ video: ["never"] });
     await drainedWith(accountId, readers);
     assert.deepStrictEqual(asked, []);

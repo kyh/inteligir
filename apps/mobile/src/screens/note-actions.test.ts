@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
 import { base64FromBytes } from "@repo/contract/bytes";
-import type { BodyBlock } from "@repo/contract/library/derive-item";
+import type { BodyBlock } from "@repo/contract/workspace/derive-item";
 import { createFakeCell } from "@repo/contract/test-support/fake-cell.test-utils";
 import type { FakeCell } from "@repo/contract/test-support/fake-cell.test-utils";
-import { paragraph } from "@repo/contract/test-support/library-items.test-utils";
+import { paragraph } from "@repo/contract/test-support/workspace-items.test-utils";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { z } from "zod";
@@ -64,7 +64,7 @@ const pageOver = async (cell: FakeCell, { changedBytes = false } = {}) => {
 
   const actions = noteActions({
     itemId: NOTE,
-    library: session.library,
+    workspace: session.workspace,
     openItem: (itemId) => {
       opened.push(itemId);
     },
@@ -75,7 +75,7 @@ const pageOver = async (cell: FakeCell, { changedBytes = false } = {}) => {
 };
 
 const noteFiled = async (cell: FakeCell, parentId: string | null) => {
-  await cell.device("mac").client.library.items.create({
+  await cell.device("mac").client.workspace.items.create({
     blocks: [{ block: paragraph("p1", "first"), section: "note" }],
     parentId,
     id: NOTE,
@@ -86,7 +86,7 @@ const noteFiled = async (cell: FakeCell, parentId: string | null) => {
 };
 
 describe("the note page's actions, as the page receives them", () => {
-  it("answers an item's blocks, and none for an item the library holds none of", async () => {
+  it("answers an item's blocks, and none for an item the workspace holds none of", async () => {
     const cell = createFakeCell();
     await noteFiled(cell, null);
     const { actions } = await pageOver(cell);
@@ -138,7 +138,7 @@ describe("the note page's actions, as the page receives them", () => {
     assert.strictEqual(await overTheWire(actions.readNote(OTHER)), null);
   });
 
-  it("answers a save naming a file the library doesn't hold as file-missing, which no resend changes", async () => {
+  it("answers a save naming a file the workspace doesn't hold as file-missing, which no resend changes", async () => {
     const cell = createFakeCell();
     await noteFiled(cell, null);
     const { actions } = await pageOver(cell);

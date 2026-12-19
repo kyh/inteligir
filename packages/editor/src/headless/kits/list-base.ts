@@ -2,7 +2,7 @@ import { KEYS } from "platejs";
 import { BaseIndentPlugin } from "@platejs/indent";
 import { BaseListPlugin } from "@platejs/list";
 
-import { LIST_MAX_INDENT } from "@repo/contract/library/library-nodes";
+import { LIST_MAX_INDENT } from "@repo/contract/workspace/workspace-nodes";
 
 import {
   CANVAS_BLOCK_KEY,

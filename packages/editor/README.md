@@ -10,10 +10,10 @@ package's [`AGENTS.md`](AGENTS.md).
 The editor is the largest single thing in the product, and its markdown has one
 invariant: **a read keeps every letter, and a write keeps what it means**. As a
 package, the rule table, the suites that hold its meaning and the kit-parity
-guards live together, and every host consumes one editor: the library tab
-(`apps/web/src/library`), the phone's DOM component
+guards live together, and every host consumes one editor: the workspace tab
+(`apps/web/src/workspace`), the phone's DOM component
 (`apps/mobile/src/editor/page/note-page.tsx`) and, headless, the cell's codec
-(`packages/service/src/library/library-codec.ts`). It reaches `@repo/contract`
+(`packages/service/src/workspace/workspace-codec.ts`). It reaches `@repo/contract`
 and `@repo/ui`, and no node, oRPC or shell.
 
 ## Layout
@@ -48,10 +48,10 @@ licenses/        Plate's licence, for the nodes and chrome vendored from it
 
 - `host-io.ts`: the host, `EditorHost`, a module singleton each host installs
   once through `installEditorHost` ahead of the first render
-  (`apps/web/src/library/item/page-editor-host.ts`,
+  (`apps/web/src/workspace/item/page-editor-host.ts`,
   `apps/mobile/src/editor/page/page-host.ts`); every action is required, so a
   host that leaves one out fails to typecheck. `host.ts` is React's door to the
-  library's titles.
+  workspace's titles.
 - `item/note-save.ts`: a note read and saved whole over the host's `notes`
   port, and `item/item-editor.tsx` its surface.
 - `editor-profile.tsx`: the touch profile a phone host sets around the column.

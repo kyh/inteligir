@@ -12,7 +12,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
 import { EVERY_ORIGIN } from "#/editor/web-view-policy.ts";
-import { useFileUri, useItem } from "#/runtime/library-hooks.ts";
+import { useFileUri, useItem } from "#/runtime/workspace-hooks.ts";
 import { firstParam } from "#/lib/routes.ts";
 import { sameDocument } from "#/lib/same-document.ts";
 import { screenStyle, useTheme } from "#/lib/theme.ts";
@@ -82,7 +82,7 @@ const ViewerScreen = () => {
   );
 
   if (read.kind === "missing" || (item !== null && sha === null) || file.kind === "none") {
-    body = <Centered>This file is not in your library.</Centered>;
+    body = <Centered>This file is not in your workspace.</Centered>;
   } else if (read.kind === "unreachable") {
     body = <Centered>{UNREACHABLE}</Centered>;
   } else if (item !== null && !shown) {
@@ -90,7 +90,7 @@ const ViewerScreen = () => {
   } else if (file.kind === "unreachable") {
     body = (
       <Centered>
-        This file is not on this iPhone yet. It comes once your library can be reached.
+        This file is not on this iPhone yet. It comes once your workspace can be reached.
       </Centered>
     );
   } else if (file.kind === "held") {

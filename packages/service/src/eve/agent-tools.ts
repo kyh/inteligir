@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
 
-import { isLibraryToolName } from "@repo/contract/library/agent-tools";
-import type { LibraryToolName } from "@repo/contract/library/agent-tools";
-import { PAGE_MAX } from "@repo/contract/library/library-wire";
+import { isWorkspaceToolName } from "@repo/contract/workspace/agent-tools";
+import type { WorkspaceToolName } from "@repo/contract/workspace/agent-tools";
+import { PAGE_MAX } from "@repo/contract/workspace/workspace-wire";
 import { isOrpcError } from "@repo/contract/rpc/v1-errors";
 import { call, getRouter, ORPCError, Procedure } from "@orpc/server";
 import type {
@@ -14,10 +14,10 @@ import type {
 } from "@orpc/server";
 import { z } from "zod";
 
-import type { LibraryContext } from "../library/library-access.ts";
-import { TAGGED_ROWS, toolMetaOf } from "../library/library-tools.ts";
+import type { WorkspaceContext } from "../workspace/workspace-access.ts";
+import { TAGGED_ROWS, toolMetaOf } from "../workspace/workspace-tools.ts";
 import { errorFields } from "../log.ts";
-import { libraryRouter } from "../rpc/library-router.ts";
+import { workspaceRouter } from "../rpc/workspace-router.ts";
 import type { agentCallOutcomeSchema } from "../agent/thread-events.ts";
 
 const AGENT_RESULT_MAX_CHARS = 40_000;
@@ -29,7 +29,7 @@ const jsonSchemaSchema = z.record(z.string(), z.json());
 type JsonSchema = z.infer<typeof jsonSchemaSchema>;
 
 export interface AgentTool {
-  readonly name: LibraryToolName;
+  readonly name: WorkspaceToolName;
   readonly description: string;
   readonly input: JsonSchema;
   readonly path: readonly string[];
@@ -40,7 +40,7 @@ export interface AgentTool {
 export type AgentCallOutcome = z.infer<typeof agentCallOutcomeSchema>;
 
 const procedureAt = (path: readonly string[]) => {
-  const found = getRouter(libraryRouter, path);
+  const found = getRouter(workspaceRouter, path);
 
   return found instanceof Procedure ? found : null;
 };
@@ -68,14 +68,14 @@ const modelInputOf = (schema: z.ZodObject, writes: boolean) => {
 const toolOf = (path: readonly string[], name: string, description: string) => {
   const procedure = procedureAt(path);
 
-  if (!isLibraryToolName(name) || procedure === null) {
+  if (!isWorkspaceToolName(name) || procedure === null) {
     return [] satisfies AgentTool[];
   }
 
   const [schema = z.strictObject({})] = procedure["~orpc"].inputSchemas ?? [];
 
   if (!(schema instanceof z.ZodObject)) {
-    throw new TypeError(`the library tool ${name} takes an object`);
+    throw new TypeError(`the workspace tool ${name} takes an object`);
   }
 
   const writes = Object.hasOwn(schema.shape, OP_ID);
@@ -163,7 +163,7 @@ export const agentOpId = (eveSessionId: string, callId: string) => {
 const jsonObjectSchema = z.record(z.string(), z.unknown());
 
 export const callAgentTool = async (
-  context: LibraryContext,
+  context: WorkspaceContext,
   tool: AgentTool,
   request: { readonly input: unknown; readonly eveSessionId: string; readonly callId: string },
 ) => {

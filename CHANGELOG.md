@@ -4,6 +4,10 @@ What changed in Inteligir (the Mac app, the iPhone app, the browser extension an
 
 ## Unreleased
 
+### Changed
+
+- **Your library is now your workspace.** The app, the agent and Settings say workspace, and the address is `/workspace` (old `/library` links still open it). The connector's tools are renamed to match, such as `search_workspace`.
+
 ### Removed
 
 - **The With highlights filter is gone.** Highlighted text still shows in notes and saved pages; it no longer narrows the library.

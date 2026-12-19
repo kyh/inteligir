@@ -16,7 +16,7 @@ import type {
   Subject,
   Suggestion,
 } from "#/messages.ts";
-import { LIBRARY, NO_FOLDER_LABEL } from "#/outcome-copy.ts";
+import { WORKSPACE, NO_FOLDER_LABEL } from "#/outcome-copy.ts";
 import { Headline } from "./headline.tsx";
 
 const NO_FOLDER = "";
@@ -162,8 +162,8 @@ const useFiling = (ask: AskWorker, { first, outline, lastFolderId, draft }: Fili
     options,
     place:
       folderId === NO_FOLDER
-        ? LIBRARY
-        : (options.find((option) => option.value === folderId)?.label ?? LIBRARY),
+        ? WORKSPACE
+        : (options.find((option) => option.value === folderId)?.label ?? WORKSPACE),
     setNote,
     setPickedFolderId,
     suggesting: draft === null && suggestion === null,

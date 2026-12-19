@@ -31,7 +31,7 @@ const depsOf = (captured: CapturedPage | null) => {
 };
 
 describe("a filing suggestion", () => {
-  it("reads the page in its tab and asks with its words, answering the library's folder", async () => {
+  it("reads the page in its tab and asks with its words, answering the workspace's folder", async () => {
     const cloud = fakeCloud({
       suggest: async () => await Promise.resolve({ parentId: "f-essays" }),
     });
@@ -75,7 +75,7 @@ describe("a filing suggestion", () => {
     ]);
   });
 
-  it("suggests nothing when the library can't answer", async () => {
+  it("suggests nothing when the workspace can't answer", async () => {
     const cloud = fakeCloud({
       suggest: async () => {
         await Promise.resolve();

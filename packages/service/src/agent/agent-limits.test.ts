@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { agentEventSchema } from "@repo/contract/library/agent-events";
+import { agentEventSchema } from "@repo/contract/workspace/agent-events";
 import { agentTurn, agentUsage } from "@repo/db/agent-schema";
 import { db } from "@repo/db/drizzle-client";
 import { dbSuite } from "@repo/db/test-database";
@@ -14,7 +14,7 @@ import {
   fakeAgentRuntime,
 } from "../test-support/fake-agent-platform.test-utils.ts";
 import type { FakeAgentPlatform } from "../test-support/fake-agent-platform.test-utils.ts";
-import { makeAccount, personalLibrary } from "../test-support/library.fixture.ts";
+import { makeAccount, personalWorkspace } from "../test-support/workspace.fixture.ts";
 import { caughtUp, readStream, shownOf } from "../test-support/thread-reads.test-utils.ts";
 import { costMicroUsdOf } from "./agent-model.ts";
 import { deleteAgentThread, sendToAgent } from "./agent-sessions.ts";
@@ -32,10 +32,10 @@ beforeEach(() => {
   ({ runtime, settled } = fakeAgentRuntime(platform));
 });
 
-type Library = Awaited<ReturnType<typeof personalLibrary>>["library"];
+type Workspace = Awaited<ReturnType<typeof personalWorkspace>>["workspace"];
 
-const shownIn = async (library: Library, threadId: string) =>
-  shownOf(await readStream(await library.agent.events({ threadId }), caughtUp));
+const shownIn = async (workspace: Workspace, threadId: string) =>
+  shownOf(await readStream(await workspace.agent.events({ threadId }), caughtUp));
 
 const turnIn = async (accountId: string, text: string) => {
   const { threadId } = await sendToAgent(runtime, accountId, { opId: randomUUID(), text });
@@ -78,7 +78,7 @@ describe("a model call's price", () => {
 
 dbSuite("the built-in agent's limits", () => {
   it("answers the allowance to a third send in a day, and its resend as it answered", async () => {
-    const { accountId, library } = await personalLibrary();
+    const { accountId, workspace } = await personalWorkspace();
     await turnIn(accountId, "Hello");
     const opId = randomUUID();
     const second = await sendToAgent(runtime, accountId, { opId, text: "Again" });
@@ -88,13 +88,13 @@ dbSuite("the built-in agent's limits", () => {
       await refusalOf(sendToAgent(runtime, accountId, { text: "Once more" })),
     );
     assert.deepStrictEqual(await sendToAgent(runtime, accountId, { opId, text: "Again" }), second);
-    assert.partialDeepStrictEqual(await library.agent.status(), { turnsLeft: 0 });
-    const { threads } = await library.agent.list({});
+    assert.partialDeepStrictEqual(await workspace.agent.status(), { turnsLeft: 0 });
+    const { threads } = await workspace.agent.list({});
     assert.strictEqual(threads.length, 2);
   });
 
   it("stops a turn begun past the day's turns before its first model call", async () => {
-    const { accountId, library } = await personalLibrary();
+    const { accountId, workspace } = await personalWorkspace();
     await turnIn(accountId, "Hello");
     const threadId = await turnIn(accountId, "Again");
     const row = await threadOf(accountId, threadId);
@@ -104,17 +104,17 @@ dbSuite("the built-in agent's limits", () => {
     });
     await platform.turnsSettled();
 
-    const shown = await shownIn(library, threadId);
+    const shown = await shownIn(workspace, threadId);
     assert.deepStrictEqual(shown.slice(-2), [
       { text: CREATE_NOTE, type: "user.message" },
       { reason: "allowance", turn: 2, type: "turn.ended" },
     ]);
-    assert.partialDeepStrictEqual(await library.items.list({}), { items: [] });
+    assert.partialDeepStrictEqual(await workspace.items.list({}), { items: [] });
     assert.partialDeepStrictEqual(await threadOf(accountId, threadId), { status: "idle" });
   });
 
   it("gives back none of the day's turns when a conversation is deleted", async () => {
-    const { accountId } = await personalLibrary();
+    const { accountId } = await personalWorkspace();
     await turnIn(accountId, "Hello");
     const threadId = await turnIn(accountId, "Again");
     await deleteAgentThread(runtime, accountId, threadId);
@@ -126,30 +126,30 @@ dbSuite("the built-in agent's limits", () => {
   });
 
   it("stops a turn after the model call that passes the account's dollars", async () => {
-    const { accountId, library } = await personalLibrary();
+    const { accountId, workspace } = await personalWorkspace();
     const threadId = await turnIn(accountId, `${CREATE_NOTE}\ntokens 60000`);
 
-    const shown = await shownIn(library, threadId);
+    const shown = await shownIn(workspace, threadId);
     assert.deepStrictEqual(
       shown.map(({ type }) => type),
       ["user.message", "agent.tool_use", "agent.tool_result", "turn.ended"],
     );
     assert.deepStrictEqual(shown.at(-1), { reason: "budget", turn: 1, type: "turn.ended" });
-    assert.partialDeepStrictEqual(await library.items.list({}), { items: [{ title: "Garden" }] });
+    assert.partialDeepStrictEqual(await workspace.items.list({}), { items: [{ title: "Garden" }] });
     const [turn] = await db.select().from(agentTurn).where(eq(agentTurn.threadId, threadId));
     assert.partialDeepStrictEqual(turn, { outcome: "budget", stopReason: "budget" });
     await assert.rejects(sendToAgent(runtime, accountId, { text: "Hello" }), {
       code: "AGENT_BUDGET",
     });
-    assert.partialDeepStrictEqual(await library.agent.status(), { turnsLeft: 0 });
+    assert.partialDeepStrictEqual(await workspace.agent.status(), { turnsLeft: 0 });
   });
 
   it("stops a turn at its 21st model call, after its 20th step", async () => {
-    const { accountId, library } = await personalLibrary();
+    const { accountId, workspace } = await personalWorkspace();
     const calls = Array.from({ length: 21 }, () => "call list_items {}").join("\n");
     const threadId = await turnIn(accountId, calls);
 
-    const shown = await shownIn(library, threadId);
+    const shown = await shownIn(workspace, threadId);
     assert.strictEqual(shown.filter(({ type }) => type === "agent.tool_result").length, 20);
     assert.deepStrictEqual(shown.at(-1), { reason: "steps", turn: 1, type: "turn.ended" });
     assert.ok(!shown.map((event) => agentEventSchema.parse(event).type).includes("agent.message"));
@@ -172,7 +172,7 @@ dbSuite("the built-in agent's limits", () => {
     await db.insert(agentUsage).values(spent);
 
     try {
-      const { accountId } = await personalLibrary();
+      const { accountId } = await personalWorkspace();
       capacityRefusal.parse(await refusalOf(sendToAgent(runtime, accountId, { text: "Hello" })));
     } finally {
       await db.delete(agentUsage).where(eq(agentUsage.accountId, spender));

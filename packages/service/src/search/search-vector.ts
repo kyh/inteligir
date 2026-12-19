@@ -1,4 +1,4 @@
-import type { DerivedItem } from "@repo/contract/library/derive-item";
+import type { DerivedItem } from "@repo/contract/workspace/derive-item";
 
 import { stemToken, tokenize } from "./search-query.ts";
 
