@@ -1,6 +1,6 @@
-import { RELEASE_RUN } from "../files/file-release.ts";
+import { RELEASE_RUN } from "../blobs/blob-release.ts";
 import { AUTO_FILE_RUN } from "../filing/auto-file-run.ts";
-import { FILE_TEXT_RUN } from "../files/file-text-run.ts";
+import { FILE_TEXT_RUN } from "../fill/file-text-run.ts";
 import { FILL_RUN } from "../fill/fill-run.ts";
 import { MEANING_RUN } from "../meaning/meaning-run.ts";
 import type { JobKind, JobOutcome, JobRun, Lease } from "../workspace/job-queue.ts";
@@ -34,7 +34,7 @@ export type JobRuns = { readonly [K in JobKind]: LeasedRun };
 
 export const JOB_RUNS: JobRuns = {
   "auto-file": leasedRun(AUTO_FILE_RUN),
-  "file-release": leasedRun(RELEASE_RUN),
+  "blob-release": leasedRun(RELEASE_RUN),
   fill: leasedRun(FILL_RUN),
   meaning: leasedRun(MEANING_RUN),
   "file-text": leasedRun(FILE_TEXT_RUN),

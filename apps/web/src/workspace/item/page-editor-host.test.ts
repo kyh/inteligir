@@ -123,7 +123,7 @@ describe("the page's editor host", () => {
     const bytes = new Uint8Array([1, 2, 3]);
     install(cell.device("paste").transport.fetch);
 
-    assert.deepStrictEqual(await getEditorHostIo().keepFile(bytes, "image/png"), {
+    assert.deepStrictEqual(await getEditorHostIo().keepBlob(bytes, "image/png"), {
       sha: fileSha(bytes),
     });
     assert.deepStrictEqual(cell.uploads, [fileSha(bytes)]);

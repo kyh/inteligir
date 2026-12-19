@@ -13,8 +13,8 @@ import {
   setTtl,
 } from "@vercel/blob";
 
-import { UNKEPT_TTL_DAYS } from "./file-store.ts";
-import type { ByteRange, FileStore } from "./file-store.ts";
+import { UNKEPT_TTL_DAYS } from "./blob-store.ts";
+import type { ByteRange, BlobStore } from "./blob-store.ts";
 
 const PAGE = 1000;
 
@@ -56,7 +56,7 @@ const removeBatch = async (prefix: string, token: string) => {
   }
 };
 
-export const blobFileStore = (token: string) =>
+export const vercelBlobStore = (token: string) =>
   ({
     folders: async (prefix) => {
       const folders: string[] = [];
@@ -165,4 +165,4 @@ export const blobFileStore = (token: string) =>
 
       return { headers: { "content-type": mime }, url: presignedUrl };
     },
-  }) satisfies FileStore;
+  }) satisfies BlobStore;

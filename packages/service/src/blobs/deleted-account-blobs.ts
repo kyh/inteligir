@@ -2,8 +2,8 @@ import { user } from "@repo/db/auth-schema";
 import { db } from "@repo/db/drizzle-client";
 
 import { anyOf } from "../workspace/set-sql.ts";
-import { FILES_ROOT } from "./file-landing.ts";
-import { FILE_STORE } from "./file-store-of.ts";
+import { FILES_ROOT } from "./blob-write.ts";
+import { FILE_STORE } from "./blob-store-of.ts";
 
 export const emptyDeletedAccounts = async (deadline: number) => {
   const listed = await FILE_STORE.folders(FILES_ROOT);

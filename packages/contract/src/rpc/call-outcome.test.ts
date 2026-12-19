@@ -24,7 +24,7 @@ const ORIGIN = "http://localhost:5174";
 
 const FILE = { bytes: new Uint8Array([1, 2, 3]), mime: "image/png", sha: "a".repeat(64) };
 
-type Files = V1Client["workspace"]["files"];
+type Files = V1Client["workspace"]["blobs"];
 
 type Reserved = Awaited<ReturnType<Files["reserve"]>>;
 
@@ -76,11 +76,11 @@ const cloudOf = (script: Script) => {
   const handler = new RPCHandler(
     {
       workspace: {
-        files: {
-          reserve: os.workspace.files.reserve.handler(() =>
+        blobs: {
+          reserve: os.workspace.blobs.reserve.handler(() =>
             (script.reserve ?? (() => TO_THE_STORE))(),
           ),
-          settle: os.workspace.files.settle.handler(({ input }) => {
+          settle: os.workspace.blobs.settle.handler(({ input }) => {
             assert.deepStrictEqual(input, { sha: FILE.sha, uploadId: "upload-1" });
 
             return (script.settle ?? (() => ({ kind: "kept" }) satisfies Settled))();
@@ -121,8 +121,8 @@ const cloudOf = (script: Script) => {
   return { asked, stored, transport };
 };
 
-const RESERVE = `POST ${V1_RPC_PATH}/workspace/files/reserve`;
-const SETTLE = `POST ${V1_RPC_PATH}/workspace/files/settle`;
+const RESERVE = `POST ${V1_RPC_PATH}/workspace/blobs/reserve`;
+const SETTLE = `POST ${V1_RPC_PATH}/workspace/blobs/settle`;
 
 describe(uploadBlob.name, () => {
   it("sends nothing of a file the workspace holds", async () => {

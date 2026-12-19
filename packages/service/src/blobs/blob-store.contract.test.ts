@@ -7,9 +7,9 @@ import path from "node:path";
 import assert from "node:assert/strict";
 import { after, describe, it, mock } from "node:test";
 
-import { blobFileStore } from "./blob-file-store.ts";
-import { diskFileStore } from "./disk-file-store.ts";
-import type { FileStore } from "./file-store.ts";
+import { vercelBlobStore } from "./vercel-blob-store.ts";
+import { diskBlobStore } from "./disk-blob-store.ts";
+import type { BlobStore } from "./blob-store.ts";
 
 const DAY_MS = 86_400_000;
 const HOUR_MS = 3_600_000;
@@ -30,7 +30,7 @@ const prefixIn = () => `${RUN}files/${randomUUID()}/`;
 
 const pathnameIn = (prefix: string) => `${prefix}${"a".repeat(64)}/${randomUUID()}`;
 
-const putMany = async (store: FileStore, prefix: string, count: number) => {
+const putMany = async (store: BlobStore, prefix: string, count: number) => {
   const pathnames = Array.from({ length: count }, () => pathnameIn(prefix));
 
   for (let at = 0; at < count; at += AT_ONCE) {
@@ -49,7 +49,7 @@ const twoChunks = async function* twoChunks() {
   yield TEN.subarray(4);
 };
 
-const storeContract = (name: string, storeOf: () => FileStore, skip: string | false = false) => {
+const storeContract = (name: string, storeOf: () => BlobStore, skip: string | false = false) => {
   describe(name, () => {
     after(async () => {
       if (skip === false) {
@@ -142,15 +142,15 @@ after(async () => {
   await rm(DISK_FOLDER, { force: true, recursive: true });
 });
 
-storeContract("the folder on disk", () => diskFileStore(DISK_FOLDER));
+storeContract("the folder on disk", () => diskBlobStore(DISK_FOLDER));
 
 const BLOB_SKIP = BLOB_TOKEN === "" ? "BLOB_READ_WRITE_TOKEN is unset" : false;
 
-storeContract("private Vercel Blob", () => blobFileStore(BLOB_TOKEN), BLOB_SKIP);
+storeContract("private Vercel Blob", () => vercelBlobStore(BLOB_TOKEN), BLOB_SKIP);
 
 describe("the folder on disk alone", () => {
   it("lets an object go a day after it was written, unless it was kept", async () => {
-    const store = diskFileStore(DISK_FOLDER);
+    const store = diskBlobStore(DISK_FOLDER);
     const prefix = prefixIn();
     const lapses = pathnameIn(prefix);
     const kept = pathnameIn(prefix);
@@ -171,7 +171,7 @@ describe("the folder on disk alone", () => {
   });
 
   it("takes an upload as it streams in, once, and refuses one past its size", async () => {
-    const store = diskFileStore(DISK_FOLDER);
+    const store = diskBlobStore(DISK_FOLDER);
     const pathname = `${prefixIn()}${"b".repeat(64)}/${randomUUID()}`;
     assert.strictEqual(
       await store.receive(pathname, twoChunks(), { maxBytes: 9, mime: "image/png" }),
@@ -190,7 +190,7 @@ describe("the folder on disk alone", () => {
   });
 
   it("refuses a pathname outside its folder", async () => {
-    const store = diskFileStore(DISK_FOLDER);
+    const store = diskBlobStore(DISK_FOLDER);
     await assert.rejects(store.put("../escape", TEN, "image/png"), /outside/u);
   });
 });
@@ -208,7 +208,7 @@ describe("private Vercel Blob alone", () => {
     "takes a device's upload at its ticket once, at the size and type it names",
     { skip: BLOB_SKIP },
     async () => {
-      const store = blobFileStore(BLOB_TOKEN);
+      const store = vercelBlobStore(BLOB_TOKEN);
       const pathname = pathnameIn(prefixIn());
 
       const ticket = await store.uploadTicket({

@@ -10,7 +10,7 @@ import { JOB_RUNS } from "../jobs/job-kinds.ts";
 import { mintWorkspaceId } from "../workspace/workspace-ids.ts";
 import { readItemWhole } from "../workspace/workspace-rows.ts";
 import { personalWorkspace } from "../test-support/workspace.fixture.ts";
-import { keepFile } from "./keep-file.ts";
+import { keepBlob } from "../blobs/keep-blob.ts";
 import { transcriptParagraphs } from "./image-text.ts";
 import { pdfParagraphs } from "./pdf-text.ts";
 import { notSettling } from "../test-support/settling-jobs.test-utils.ts";
@@ -61,7 +61,7 @@ const PNG = Uint8Array.from([
 
 const savedFile = async (bytes: Uint8Array, mime: string, name: string) => {
   const { accountId, workspace } = await personalWorkspace();
-  const kept = await keepFile({ accountId, actor: { kind: "fill" } }, bytes, mime);
+  const kept = await keepBlob({ accountId, actor: { kind: "fill" } }, bytes, mime);
 
   if (!kept.ok) {
     throw new Error("the PDF was not kept");

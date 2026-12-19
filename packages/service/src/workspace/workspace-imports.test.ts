@@ -17,7 +17,7 @@ import {
   workspaceAs,
   makeAccount,
   personalWorkspace,
-  seedFile,
+  seedBlob,
   sessionPrincipal,
 } from "../test-support/workspace.fixture.ts";
 import { mintWorkspaceId } from "./workspace-ids.ts";
@@ -220,7 +220,7 @@ dbSuite("an import", () => {
     it("refuses the whole batch once the workspace is full, landing none of it", async () => {
       const { accountId, workspace } = await personalWorkspace();
       await land(workspace, [note("Before")]);
-      await seedFile(accountId, SHA, { bytes: env.WORKSPACE_STORAGE_CAP_BYTES - 4096 });
+      await seedBlob(accountId, SHA, { bytes: env.WORKSPACE_STORAGE_CAP_BYTES - 4096 });
       const long = note("Long");
       await assert.rejects(
         land(workspace, [
@@ -240,7 +240,7 @@ dbSuite("an import", () => {
     const { accountId, workspace } = await personalWorkspace();
 
     for (const sha of [SHA, ORIGINAL, LOOSE]) {
-      await seedFile(accountId, sha);
+      await seedBlob(accountId, sha);
     }
 
     const covered = note("Covered");

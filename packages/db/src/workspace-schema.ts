@@ -23,7 +23,7 @@ import {
 
 import { user } from "./auth-schema.ts";
 
-const JOB_KINDS = ["fill", "auto-file", "file-release", "file-text", "meaning"] as const;
+const JOB_KINDS = ["fill", "auto-file", "blob-release", "file-text", "meaning"] as const;
 
 export const itemKind = pgEnum("item_kind", ITEM_KINDS);
 export const jobKind = pgEnum("job_kind", JOB_KINDS);
@@ -316,8 +316,8 @@ export const opAnswer = pgTable.withRLS(
   ],
 );
 
-export const file = pgTable.withRLS(
-  "file",
+export const blob = pgTable.withRLS(
+  "blob",
   {
     accountId: accountId(),
     bytes: ms("bytes").notNull(),
@@ -333,11 +333,11 @@ export const file = pgTable.withRLS(
   ],
 );
 
-const fileFk = (name: string, columns: [AnyPgColumn, AnyPgColumn]) =>
-  foreignKey({ columns, foreignColumns: [file.accountId, file.sha256], name }).onDelete("cascade");
+const blobFk = (name: string, columns: [AnyPgColumn, AnyPgColumn]) =>
+  foreignKey({ columns, foreignColumns: [blob.accountId, blob.sha256], name }).onDelete("cascade");
 
-export const itemFile = pgTable.withRLS(
-  "item_file",
+export const itemBlob = pgTable.withRLS(
+  "item_blob",
   {
     accountId: text("account_id").notNull(),
     itemId: text("item_id").notNull(),
@@ -345,14 +345,14 @@ export const itemFile = pgTable.withRLS(
   },
   (table) => [
     primaryKey({ columns: [table.accountId, table.itemId, table.sha256] }),
-    itemFk("item_file_item_fk", [table.accountId, table.itemId]),
-    fileFk("item_file_file_fk", [table.accountId, table.sha256]),
-    index("item_file_sha").on(table.accountId, table.sha256),
+    itemFk("item_blob_item_fk", [table.accountId, table.itemId]),
+    blobFk("item_blob_blob_fk", [table.accountId, table.sha256]),
+    index("item_blob_sha").on(table.accountId, table.sha256),
   ],
 );
 
-export const changeSetFile = pgTable.withRLS(
-  "change_set_file",
+export const changeSetBlob = pgTable.withRLS(
+  "change_set_blob",
   {
     accountId: text("account_id").notNull(),
     changeSetId: text("change_set_id").notNull(),
@@ -366,10 +366,10 @@ export const changeSetFile = pgTable.withRLS(
     foreignKey({
       columns: [table.accountId, table.changeSetId, table.itemId],
       foreignColumns: [changeSetItem.accountId, changeSetItem.changeSetId, changeSetItem.itemId],
-      name: "change_set_file_entry_fk",
+      name: "change_set_blob_entry_fk",
     }).onDelete("cascade"),
-    fileFk("change_set_file_file_fk", [table.accountId, table.sha256]),
-    index("change_set_file_sha").on(table.accountId, table.sha256),
+    blobFk("change_set_blob_blob_fk", [table.accountId, table.sha256]),
+    index("change_set_blob_sha").on(table.accountId, table.sha256),
   ],
 );
 

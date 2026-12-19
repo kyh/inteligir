@@ -20,7 +20,7 @@
     "./background": "./src/background.ts",
     "./eve/agent-cron": "./src/eve/agent-cron.ts",
     "./eve/eve-agent": "./src/eve/eve-agent.ts",
-    "./files/dev-files-route": "./src/files/dev-files-route.ts",
+    "./blobs/dev-blobs-route": "./src/blobs/dev-blobs-route.ts",
     "./health": "./src/health.ts",
     "./jobs/drain-jobs": "./src/jobs/drain-jobs.ts",
     "./jobs/housekeeping": "./src/jobs/housekeeping.ts",

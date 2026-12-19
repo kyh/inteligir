@@ -101,9 +101,9 @@ export const uploadBlob = async (
   file: { readonly sha: string; readonly mime: string; readonly bytes: Uint8Array<ArrayBuffer> },
   onSessionEnd?: (end: SessionEnd) => void,
 ) => {
-  const { files } = v1Client(transport, onSessionEnd).workspace;
+  const { blobs } = v1Client(transport, onSessionEnd).workspace;
   const { bytes, mime, sha } = file;
-  const reserved = await files.reserve({ bytes: bytes.byteLength, mime, sha });
+  const reserved = await blobs.reserve({ bytes: bytes.byteLength, mime, sha });
 
   if (reserved.kind === "held") {
     return;
@@ -116,7 +116,7 @@ export const uploadBlob = async (
     throw new Error(`the store answered ${String(stored.status)}`);
   }
 
-  await files.settle({ sha, uploadId: reserved.uploadId });
+  await blobs.settle({ sha, uploadId: reserved.uploadId });
 };
 
 export const WAITS = ["connection", "sign-in", "update"] as const;

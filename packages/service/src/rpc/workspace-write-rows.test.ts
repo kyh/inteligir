@@ -10,10 +10,10 @@ import {
 } from "@repo/contract/test-support/workspace-items.test-utils";
 import { db } from "@repo/db/drizzle-client";
 import {
-  file,
+  blob,
   item,
   itemBody,
-  itemFile,
+  itemBlob,
   itemSearch,
   workspaceState,
   purgedItem,
@@ -29,7 +29,7 @@ import {
   workspaceAs,
   makeAccount,
   personalWorkspace,
-  seedFile,
+  seedBlob,
   seedItem,
   sessionPrincipal,
 } from "../test-support/workspace.fixture.ts";
@@ -585,7 +585,7 @@ dbSuite("the workspace's rows that write", () => {
   });
 
   describe("files", () => {
-    it("refuses a file whose bytes were never uploaded, and lands it once they are", async () => {
+    it("refuses a blob whose bytes were never uploaded, and lands it once they are", async () => {
       const { accountId, workspace } = await personalWorkspace();
 
       const input = {
@@ -601,7 +601,7 @@ dbSuite("the workspace's rows that write", () => {
         data: { shas: [SHA] },
         defined: true,
       });
-      await seedFile(accountId, SHA, { mime: "image/png" });
+      await seedBlob(accountId, SHA, { mime: "image/png" });
       assert.partialDeepStrictEqual(await workspace.items.createFile(input), {
         item: {
           fields: { kind: "image", originalName: "photo.png", originalSha: SHA },
@@ -610,16 +610,16 @@ dbSuite("the workspace's rows that write", () => {
       });
       assert.deepStrictEqual(
         await db
-          .select({ itemId: itemFile.itemId })
-          .from(itemFile)
-          .where(eq(itemFile.accountId, accountId)),
+          .select({ itemId: itemBlob.itemId })
+          .from(itemBlob)
+          .where(eq(itemBlob.accountId, accountId)),
         [{ itemId: input.id }],
       );
     });
 
-    it("keeps the words a file was saved with as its note", async () => {
+    it("keeps the words a blob was saved with as its note", async () => {
       const { accountId, workspace } = await personalWorkspace();
-      await seedFile(accountId, SHA, { mime: "image/png" });
+      await seedBlob(accountId, SHA, { mime: "image/png" });
 
       const { item: made } = await workspace.items.createFile({
         parentId: null,
@@ -637,7 +637,7 @@ dbSuite("the workspace's rows that write", () => {
       );
     });
 
-    it("refuses a body embedding a file the workspace does not hold", async () => {
+    it("refuses a body embedding a blob the workspace does not hold", async () => {
       const { accountId, workspace } = await personalWorkspace();
 
       const picture: BodyBlock = {
@@ -651,20 +651,20 @@ dbSuite("the workspace's rows that write", () => {
         data: { shas: [SHA] },
         defined: true,
       });
-      await seedFile(accountId, SHA);
+      await seedBlob(accountId, SHA);
       await workspace.items.create(made);
       assert.deepStrictEqual(
         await db
-          .select({ itemId: itemFile.itemId })
-          .from(itemFile)
-          .where(eq(itemFile.accountId, accountId)),
+          .select({ itemId: itemBlob.itemId })
+          .from(itemBlob)
+          .where(eq(itemBlob.accountId, accountId)),
         [{ itemId: made.id }],
       );
     });
 
     it("touches the files an item named as it is purged, so they wait a day for another name", async () => {
       const { accountId, workspace } = await personalWorkspace();
-      await seedFile(accountId, SHA, { touchedAt: 1 });
+      await seedBlob(accountId, SHA, { touchedAt: 1 });
       const id = newId();
       await workspace.items.createFile({
         parentId: null,
@@ -678,16 +678,16 @@ dbSuite("the workspace's rows that write", () => {
       await workspace.items.purge({ ids: [id] });
       assert.deepStrictEqual(
         await db
-          .select({ itemId: itemFile.itemId })
-          .from(itemFile)
-          .where(eq(itemFile.accountId, accountId)),
+          .select({ itemId: itemBlob.itemId })
+          .from(itemBlob)
+          .where(eq(itemBlob.accountId, accountId)),
         [],
       );
 
       const [held] = await db
-        .select({ touchedAt: file.touchedAt })
-        .from(file)
-        .where(eq(file.accountId, accountId));
+        .select({ touchedAt: blob.touchedAt })
+        .from(blob)
+        .where(eq(blob.accountId, accountId));
 
       assert.ok((held?.touchedAt ?? 0) >= before);
     });

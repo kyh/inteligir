@@ -28,7 +28,7 @@ export interface UploadTicket {
 
 type PrefixRemoval = "emptied" | "unfinished";
 
-export interface FileStore {
+export interface BlobStore {
   readonly uploadTicket: (ask: UploadAsk) => Promise<UploadTicket>;
   readonly put: (pathname: string, bytes: Uint8Array, mime: string) => Promise<void>;
   readonly head: (pathname: string) => Promise<StoredObject | null>;

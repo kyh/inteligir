@@ -7,7 +7,7 @@ import type { ListSettings } from "@repo/contract/workspace/workspace-item";
 import { NEW_LIST, renamedProperties } from "@repo/contract/workspace/list-settings";
 import type { PropertyRename } from "@repo/contract/workspace/list-settings";
 import { itemListing, itemSummary } from "@repo/contract/workspace/workspace-index";
-import { changeSetPurge, item, itemFile, purgedItem } from "@repo/db/workspace-schema";
+import { changeSetPurge, item, itemBlob, purgedItem } from "@repo/db/workspace-schema";
 import { and, eq, isNotNull, isNull, notExists, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
@@ -379,9 +379,9 @@ const keepPurged = async (scope: WriteScope, itemIds: readonly string[]) => {
   const { accountId, tx } = scope;
 
   const named = await tx
-    .select({ itemId: itemFile.itemId, sha256: itemFile.sha256 })
-    .from(itemFile)
-    .where(and(eq(itemFile.accountId, accountId), anyOf(itemFile.itemId, itemIds)));
+    .select({ itemId: itemBlob.itemId, sha256: itemBlob.sha256 })
+    .from(itemBlob)
+    .where(and(eq(itemBlob.accountId, accountId), anyOf(itemBlob.itemId, itemIds)));
 
   for (const itemId of itemIds) {
     const whole = await readItemWhole(tx, accountId, itemId);

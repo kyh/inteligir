@@ -4,7 +4,7 @@ import { fileKindOfMime } from "@repo/contract/items/item-kind";
 import type { FileKind } from "@repo/contract/items/item-kind";
 import type { BodyBlock } from "@repo/contract/workspace/derive-item";
 import type { DbExecutor } from "@repo/db/drizzle-client";
-import { file, item, itemLink } from "@repo/db/workspace-schema";
+import { blob, item, itemLink } from "@repo/db/workspace-schema";
 import { editItemView } from "@repo/editor/headless/body/item-edit";
 import type { EditOutcome, ViewEdit } from "@repo/editor/headless/body/item-edit";
 import { workspaceLinks } from "@repo/editor/headless/codec/workspace-links";
@@ -83,9 +83,9 @@ const fileKindsOf = async (db: DbExecutor, accountId: string, shas: readonly str
     shas.length === 0
       ? []
       : await db
-          .select({ mime: file.mime, sha256: file.sha256 })
-          .from(file)
-          .where(and(eq(file.accountId, accountId), inArray(file.sha256, [...shas])));
+          .select({ mime: blob.mime, sha256: blob.sha256 })
+          .from(blob)
+          .where(and(eq(blob.accountId, accountId), inArray(blob.sha256, [...shas])));
 
   const held = new Map<string, FileKind>(rows.map((row) => [row.sha256, fileKindOfMime(row.mime)]));
 

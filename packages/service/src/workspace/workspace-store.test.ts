@@ -12,11 +12,11 @@ import {
   changeSetBody,
   changeSetPurge,
   changeSetState,
-  changeSetFile,
+  changeSetBlob,
   changeSetItem,
-  file,
+  blob,
   item,
-  itemFile,
+  itemBlob,
   itemMeaning,
   job,
   workspaceState,
@@ -437,7 +437,7 @@ const fillWorkspace = async (accountId: string) => {
     await tx
       .insert(opAnswer)
       .values({ accountId, answer: { landed: true }, at: 1, opId: randomUUID() });
-    await tx.insert(file).values({
+    await tx.insert(blob).values({
       accountId,
       bytes: 3,
       createdAt: 1,
@@ -446,8 +446,8 @@ const fillWorkspace = async (accountId: string) => {
       sha256,
       touchedAt: 1,
     });
-    await tx.insert(itemFile).values({ accountId, itemId: note.id, sha256 });
-    await tx.insert(changeSetFile).values({ accountId, changeSetId, itemId: note.id, sha256 });
+    await tx.insert(itemBlob).values({ accountId, itemId: note.id, sha256 });
+    await tx.insert(changeSetBlob).values({ accountId, changeSetId, itemId: note.id, sha256 });
     await tx.insert(job).values({
       accountId,
       createdAt: 1,

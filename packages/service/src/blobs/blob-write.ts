@@ -3,26 +3,26 @@ import { createHash, randomUUID } from "node:crypto";
 import { UNKNOWN_FILE_TYPE } from "@repo/contract/items/item-kind";
 import { BLOB_MAX_BYTES } from "@repo/contract/workspace/workspace-blobs";
 import { db } from "@repo/db/drizzle-client";
-import { file } from "@repo/db/workspace-schema";
+import { blob } from "@repo/db/workspace-schema";
 import { z } from "zod";
 
 import { holdRoomFor, roomRefusalFor } from "../workspace/workspace-quota.ts";
 import type { WorkspaceResult } from "../workspace/workspace-refusal.ts";
 import { writeWorkspace } from "../workspace/workspace-store.ts";
 import type { WorkspaceWriter } from "../workspace/workspace-store.ts";
-import { touchFile } from "../workspace/file-names.ts";
-import { FILE_STORE } from "./file-store-of.ts";
-import type { UploadTicket } from "./file-store.ts";
+import { touchBlob } from "../workspace/file-names.ts";
+import { FILE_STORE } from "./blob-store-of.ts";
+import type { UploadTicket } from "./blob-store.ts";
 import { openUpload, sealUpload } from "./upload-seal.ts";
 
 const UPLOAD_WINDOW_MS = 60 * 60 * 1000;
 
 export const FILES_ROOT = "files/";
 
-export const accountFilesPrefix = (accountId: string) => `${FILES_ROOT}${accountId}/`;
+export const accountBlobsPrefix = (accountId: string) => `${FILES_ROOT}${accountId}/`;
 
-const filePathname = (accountId: string, sha: string, nonce: string) =>
-  `${accountFilesPrefix(accountId)}${sha}/${nonce}`;
+const blobPathname = (accountId: string, sha: string, nonce: string) =>
+  `${accountBlobsPrefix(accountId)}${sha}/${nonce}`;
 
 const MEDIA_TYPE = /^[a-z0-9][a-z0-9!#$&^_.+-]*\/[a-z0-9][a-z0-9!#$&^_.+-]*$/u;
 
@@ -36,7 +36,7 @@ export type Reserved =
   | { readonly kind: "held" }
   | ({ readonly kind: "upload"; readonly uploadId: string } & UploadTicket);
 
-export const reserveFile: (
+export const reserveBlob: (
   writer: WorkspaceWriter,
   ask: { readonly sha: string; readonly bytes: number; readonly mime: string },
 ) => Promise<WorkspaceResult<Reserved>> = async (
@@ -49,7 +49,7 @@ export const reserveFile: (
     return { ok: false, refusal: { kind: "blob-too-large" } } satisfies WorkspaceResult<Reserved>;
   }
 
-  if ((await touchFile(db, accountId, sha, Date.now())) !== null) {
+  if ((await touchBlob(db, accountId, sha, Date.now())) !== null) {
     return { ok: true, value: { kind: "held" } } satisfies WorkspaceResult<Reserved>;
   }
 
@@ -65,7 +65,7 @@ export const reserveFile: (
   const ticket = await FILE_STORE.uploadTicket({
     bytes,
     mime,
-    pathname: filePathname(accountId, sha, nonce),
+    pathname: blobPathname(accountId, sha, nonce),
     validUntil: Date.now() + UPLOAD_WINDOW_MS,
   });
 
@@ -86,14 +86,14 @@ interface KeptObject {
   readonly mime: string;
 }
 
-export const landKeptFile = async (writer: WorkspaceWriter, kept: KeptObject) => {
+export const landKeptBlob = async (writer: WorkspaceWriter, kept: KeptObject) => {
   const { bytes, mime, pathname, sha } = kept;
 
   const landed = await writeWorkspace(
     writer,
     { answer: settledSchema, opId: undefined },
     async (scope) => {
-      const held = await touchFile(scope.tx, scope.accountId, sha, scope.now);
+      const held = await touchBlob(scope.tx, scope.accountId, sha, scope.now);
 
       if (held !== null) {
         return { kind: held.pathname === pathname ? "kept" : "held" } satisfies Settled;
@@ -101,7 +101,7 @@ export const landKeptFile = async (writer: WorkspaceWriter, kept: KeptObject) =>
 
       await holdRoomFor(scope, bytes);
       await FILE_STORE.keep(pathname);
-      await scope.tx.insert(file).values({
+      await scope.tx.insert(blob).values({
         accountId: scope.accountId,
         bytes,
         createdAt: scope.now,
@@ -134,7 +134,7 @@ const sha256Of = async (body: ReadableStream<Uint8Array>) => {
   return hash.digest("hex");
 };
 
-export const settleFile = async (
+export const settleBlob = async (
   writer: WorkspaceWriter,
   { sha, uploadId }: { readonly sha: string; readonly uploadId: string },
 ) => {
@@ -144,8 +144,8 @@ export const settleFile = async (
     return { ok: false, refusal: { kind: "not-found" } } satisfies WorkspaceResult<Settled>;
   }
 
-  const pathname = filePathname(writer.accountId, sha, seal.nonce);
-  const held = await touchFile(db, writer.accountId, sha, Date.now());
+  const pathname = blobPathname(writer.accountId, sha, seal.nonce);
+  const held = await touchBlob(db, writer.accountId, sha, Date.now());
 
   if (held !== null) {
     if (held.pathname !== pathname) {
@@ -185,5 +185,5 @@ export const settleFile = async (
     return { ok: false, refusal: { kind: "blob-mismatch" } } satisfies WorkspaceResult<Settled>;
   }
 
-  return await landKeptFile(writer, { bytes: object.bytes, mime: seal.mime, pathname, sha });
+  return await landKeptBlob(writer, { bytes: object.bytes, mime: seal.mime, pathname, sha });
 };

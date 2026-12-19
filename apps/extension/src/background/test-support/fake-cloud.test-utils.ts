@@ -54,7 +54,7 @@ type Answer<T> = () => Promise<T>;
 
 const reserveSchema = z.object({ mime: z.string(), sha: z.string() });
 
-type Files = V1Client["workspace"]["files"];
+type Files = V1Client["workspace"]["blobs"];
 
 type FileAnswer = Awaited<ReturnType<Files["reserve"]>> | Awaited<ReturnType<Files["settle"]>>;
 
@@ -128,7 +128,7 @@ export const fakeCloud = (script: {
         fetch: async (request) => {
           const { pathname } = new URL(request.url);
 
-          if (pathname === `${V1_RPC_PATH}/workspace/files/reserve`) {
+          if (pathname === `${V1_RPC_PATH}/workspace/blobs/reserve`) {
             const { mime, sha } = reserveSchema.parse(serializer.deserialize(await request.json()));
             const url = `/store/${sha}`;
             reserved.set(url, { mime, sha });
@@ -141,7 +141,7 @@ export const fakeCloud = (script: {
             });
           }
 
-          if (pathname === `${V1_RPC_PATH}/workspace/files/settle`) {
+          if (pathname === `${V1_RPC_PATH}/workspace/blobs/settle`) {
             return await (script.upload ?? (async () => answered({ kind: "kept" })))();
           }
 

@@ -15,7 +15,7 @@ import { htmlPage, serveWeb } from "../test-support/fill-web.test-utils.ts";
 import { personalWorkspace } from "../test-support/workspace.fixture.ts";
 import { fileTextRun, TRANSCRIPT_BLOCK_ID, TRANSCRIPT_HEADING } from "./file-text-run.ts";
 import type { TextReaders } from "./file-text-run.ts";
-import { keepFile } from "./keep-file.ts";
+import { keepBlob } from "../blobs/keep-blob.ts";
 import { spokenParagraphs, stampedParagraphs, timestampOf } from "./spoken-text.ts";
 
 const MP3 = Uint8Array.from([0x49, 0x44, 0x33, 4, 0, 0, 0, 0, 0, 0, 0xff, 0xfb, 0x90, 0x64]);
@@ -67,7 +67,7 @@ const articleTexts = (blocks: readonly BodyBlock[] | undefined) =>
 
 const savedRecording = async (mime: string, name: string) => {
   const { accountId, workspace } = await personalWorkspace();
-  const kept = await keepFile({ accountId, actor: { kind: "fill" } }, MP3, mime);
+  const kept = await keepBlob({ accountId, actor: { kind: "fill" } }, MP3, mime);
 
   if (!kept.ok) {
     throw new Error("the recording was not kept");

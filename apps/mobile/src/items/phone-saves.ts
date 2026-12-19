@@ -25,7 +25,7 @@ export interface PhoneSaves {
   ) => Promise<SaveOutcome>;
   readonly saveText: (text: string, target: SaveTarget, stamp?: SaveStamp) => Promise<SaveOutcome>;
   readonly newNote: (target: SaveTarget) => Promise<SaveOutcome>;
-  readonly keepFile: (file: HeldFile) => Promise<CallOutcome<string>>;
+  readonly keepBlob: (file: HeldFile) => Promise<CallOutcome<string>>;
   readonly addFile: (
     file: HeldFile & { readonly name: string },
     target: SaveTarget,
@@ -104,7 +104,7 @@ export const createPhoneSaves = (args: PhoneSavesArgs) => {
     );
   };
 
-  const keepFile: PhoneSaves["keepFile"] = async ({ bytes, mime }) => {
+  const keepBlob: PhoneSaves["keepBlob"] = async ({ bytes, mime }) => {
     const sha = await args.sha256Hex(bytes);
 
     const sent = await outcomeOf(async () => {
@@ -123,7 +123,7 @@ export const createPhoneSaves = (args: PhoneSavesArgs) => {
   return {
     addFile: async ({ bytes, mime, name }, { parentId }) => {
       const ids = stamp();
-      const kept = await keepFile({ bytes, mime });
+      const kept = await keepBlob({ bytes, mime });
 
       if (kept.kind !== "landed") {
         return kept;
@@ -141,7 +141,7 @@ export const createPhoneSaves = (args: PhoneSavesArgs) => {
           }),
       );
     },
-    keepFile,
+    keepBlob,
     newNote: async ({ parentId }) => {
       const ids = stamp();
 

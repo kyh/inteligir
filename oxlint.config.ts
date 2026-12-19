@@ -159,7 +159,7 @@ const BROWSER_STAND_INS = [
   "apps/web/src/workspace/shell/desktop-bridge.test.ts",
   "apps/web/src/workspace/test-support/desktop-shell.test-utils.ts",
   "packages/editor/src/item/note-save.test.ts",
-  "packages/service/src/files/file-release.test.ts",
+  "packages/service/src/blobs/blob-release.test.ts",
   "packages/service/src/rpc/v1-rpc.test.ts",
 ];
 
@@ -169,7 +169,7 @@ const SLOW_SUITES = {
   "packages/editor/src/headless/body/item-edit.test.ts": 1,
   "packages/editor/src/headless/codec/item-markdown.test.ts": 3,
   "packages/editor/src/headless/codec/link-resolve-oracle.test.ts": 1,
-  "packages/service/src/files/file-store.contract.test.ts": 1,
+  "packages/service/src/blobs/blob-store.contract.test.ts": 1,
   "packages/service/src/workspace/workspace-imports.test.ts": 1,
   "packages/service/src/workspace/workspace-parity.test.ts": 1,
   "packages/service/src/workspace/workspace-sweeps.test.ts": 2,

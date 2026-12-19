@@ -6,7 +6,7 @@ import type { WorkspaceItemFields } from "@repo/contract/workspace/workspace-ite
 import { user } from "@repo/db/auth-schema";
 import { db } from "@repo/db/drizzle-client";
 import { blankItemFields } from "@repo/contract/workspace/item-makes";
-import { file, item, itemBody, itemLink, itemSearch } from "@repo/db/workspace-schema";
+import { blob, item, itemBody, itemLink, itemSearch } from "@repo/db/workspace-schema";
 import { createRouterClient } from "@orpc/server";
 
 import type { WorkspacePrincipal } from "../workspace/workspace-principal.ts";
@@ -63,7 +63,7 @@ export const seedItem = async (accountId: string, seed: ItemSeed) => {
   return stored;
 };
 
-export const seedFile = async (
+export const seedBlob = async (
   accountId: string,
   sha: string,
   {
@@ -72,7 +72,7 @@ export const seedFile = async (
     touchedAt = 1,
   }: { readonly bytes?: number; readonly mime?: string; readonly touchedAt?: number } = {},
 ) => {
-  await db.insert(file).values({
+  await db.insert(blob).values({
     accountId,
     bytes,
     createdAt: touchedAt,

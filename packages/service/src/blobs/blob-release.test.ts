@@ -5,10 +5,10 @@ import { noteFixture } from "@repo/contract/test-support/workspace-items.test-ut
 import { db } from "@repo/db/drizzle-client";
 import {
   changeSet,
-  changeSetFile,
+  changeSetBlob,
   changeSetItem,
-  file,
-  itemFile,
+  blob,
+  itemBlob,
   job,
   workspaceState,
 } from "@repo/db/workspace-schema";
@@ -20,10 +20,10 @@ import { it, mock } from "node:test";
 import { drainJobs } from "../jobs/drain-jobs.ts";
 import { withAccountLock } from "../workspace/workspace-store.ts";
 import { fileOf } from "../test-support/file-uploads.test-utils.ts";
-import { makeAccount, seedFile, seedItem } from "../test-support/workspace.fixture.ts";
-import { RELEASE_RUN, releaseUnnamedFiles } from "./file-release.ts";
-import { FILE_STORE } from "./file-store-of.ts";
-import { keepFile } from "./keep-file.ts";
+import { makeAccount, seedBlob, seedItem } from "../test-support/workspace.fixture.ts";
+import { RELEASE_RUN, releaseUnnamedBlobs } from "./blob-release.ts";
+import { FILE_STORE } from "./blob-store-of.ts";
+import { keepBlob } from "./keep-blob.ts";
 
 const HOUR_MS = 60 * 60_000;
 const NOW = Date.now();
@@ -47,23 +47,23 @@ const releaseTries = () => {
 };
 
 const release = async (now = NOW) =>
-  await db.transaction(async (tx) => await releaseUnnamedFiles(tx, now));
+  await db.transaction(async (tx) => await releaseUnnamedBlobs(tx, now));
 
 const heldShas = async (accountId: string) => {
   const rows = await db
-    .select({ sha256: file.sha256 })
-    .from(file)
-    .where(eq(file.accountId, accountId))
-    .orderBy(asc(file.sha256));
+    .select({ sha256: blob.sha256 })
+    .from(blob)
+    .where(eq(blob.accountId, accountId))
+    .orderBy(asc(blob.sha256));
 
   return rows.map(({ sha256 }) => sha256);
 };
 
 const pathnameOf = async (accountId: string, sha: string) => {
   const [row] = await db
-    .select({ pathname: file.pathname })
-    .from(file)
-    .where(and(eq(file.accountId, accountId), eq(file.sha256, sha)));
+    .select({ pathname: blob.pathname })
+    .from(blob)
+    .where(and(eq(blob.accountId, accountId), eq(blob.sha256, sha)));
 
   if (row === undefined) {
     throw new Error("the account holds no such file");
@@ -74,7 +74,7 @@ const pathnameOf = async (accountId: string, sha: string) => {
 
 const named = async (accountId: string, sha: string) => {
   const { id } = await seedItem(accountId, { fields: noteFixture() });
-  await db.insert(itemFile).values({ accountId, itemId: id, sha256: sha });
+  await db.insert(itemBlob).values({ accountId, itemId: id, sha256: sha });
 };
 
 const heldBySet = async (accountId: string, sha: string) => {
@@ -84,11 +84,11 @@ const heldBySet = async (accountId: string, sha: string) => {
     .insert(changeSet)
     .values({ accountId, id: changeSetId, threadId: randomUUID(), turn: 1 });
   await db.insert(changeSetItem).values({ accountId, changeSetId, inverse: [], itemId });
-  await db.insert(changeSetFile).values({ accountId, changeSetId, itemId, sha256: sha });
+  await db.insert(changeSetBlob).values({ accountId, changeSetId, itemId, sha256: sha });
 };
 
-dbSuite("housekeeping's file release", () => {
-  it("lets go a file unnamed past a day and asks its object's removal, keeping a named, held or recent one", async () => {
+dbSuite("housekeeping's blob release", () => {
+  it("lets go a blob unnamed past a day and asks its object's removal, keeping a named, held or recent one", async () => {
     const accountId = await workspaceOf();
     const [unnamed, itemNamed, setHeld, recent] = ["a", "b", "c", "d"].map((hex) => hex.repeat(64));
 
@@ -102,10 +102,10 @@ dbSuite("housekeeping's file release", () => {
     }
 
     for (const sha of [unnamed, itemNamed, setHeld]) {
-      await seedFile(accountId, sha, { touchedAt: OLD });
+      await seedBlob(accountId, sha, { touchedAt: OLD });
     }
 
-    await seedFile(accountId, recent, { touchedAt: NOW - 23 * HOUR_MS });
+    await seedBlob(accountId, recent, { touchedAt: NOW - 23 * HOUR_MS });
     await named(accountId, itemNamed);
     await heldBySet(accountId, setHeld);
     const gone = await pathnameOf(accountId, unnamed);
@@ -119,14 +119,14 @@ dbSuite("housekeeping's file release", () => {
       .where(eq(job.accountId, accountId));
 
     assert.deepStrictEqual(asked, [
-      { id: `release:${gone}`, kind: "file-release", payload: { pathname: gone } },
+      { id: `release:${gone}`, kind: "blob-release", payload: { pathname: gone } },
     ]);
   });
 
   it("passes over an account a write holds, and takes it on its next run", async () => {
     const accountId = await workspaceOf();
     const sha = "e".repeat(64);
-    await seedFile(accountId, sha, { touchedAt: OLD });
+    await seedBlob(accountId, sha, { touchedAt: OLD });
     const holding = deferred();
     const held = deferred();
 
@@ -151,12 +151,12 @@ dbSuite("housekeeping's file release", () => {
   it("removes the object from the store by the job the release asked", async () => {
     const accountId = await makeAccount();
     const { bytes, sha } = fileOf("a cover no item names any more");
-    const kept = await keepFile({ accountId, actor: { kind: "fill" } }, bytes, "image/png");
+    const kept = await keepBlob({ accountId, actor: { kind: "fill" } }, bytes, "image/png");
     assert.deepStrictEqual(kept, { ok: true, value: sha });
     const pathname = await pathnameOf(accountId, sha);
     assert.notStrictEqual(await FILE_STORE.head(pathname), null);
 
-    await db.update(file).set({ touchedAt: OLD }).where(eq(file.accountId, accountId));
+    await db.update(blob).set({ touchedAt: OLD }).where(eq(blob.accountId, accountId));
     await release(Date.now());
     assert.deepStrictEqual(await drainJobs({ accountId, budgetMs: 10_000 }), {
       dropped: 0,
@@ -170,9 +170,9 @@ dbSuite("housekeeping's file release", () => {
   it("stops asking a removal the store keeps refusing after its tries, logged once", async () => {
     const accountId = await makeAccount();
     const { bytes, sha } = fileOf("a cover the store won't let go");
-    await keepFile({ accountId, actor: { kind: "fill" } }, bytes, "image/png");
+    await keepBlob({ accountId, actor: { kind: "fill" } }, bytes, "image/png");
     const pathname = await pathnameOf(accountId, sha);
-    await db.update(file).set({ touchedAt: OLD }).where(eq(file.accountId, accountId));
+    await db.update(blob).set({ touchedAt: OLD }).where(eq(blob.accountId, accountId));
     await release(Date.now());
 
     const tries = releaseTries();

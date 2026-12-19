@@ -712,7 +712,7 @@ const importsContract = {
 
 const uploadIdSchema = z.string().min(1).max(1000);
 
-const filesContract = {
+const blobsContract = {
   reserve: signedBase
     .errors({
       [PayloadTooLargeError.code]: PayloadTooLargeError,
@@ -907,7 +907,7 @@ export const workspaceContract = {
     .input(z.strictObject({ after: seqSchema.optional() }))
     .output(z.object({ head: seqSchema, moved: workspaceMovedSchema.nullable() })),
 
-  files: filesContract,
+  blobs: blobsContract,
 
   guide: signedBase.output(z.object({ markdown: z.string() })),
 

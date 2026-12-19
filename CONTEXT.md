@@ -271,8 +271,8 @@ of its own.
 
 **file store** — where a file's bytes live, at `files/<account>/<sha>/<nonce>`:
 Vercel Blob when `BLOB_READ_WRITE_TOKEN` is set, a folder (`FILE_STORE_DIR`)
-otherwise (`packages/service/src/files/file-store-of.ts`). A device sends the
-bytes straight to it between `workspace.files.reserve` and `settle`, and an
+otherwise (`packages/service/src/blobs/blob-store-of.ts`). A device sends the
+bytes straight to it between `workspace.blobs.reserve` and `settle`, and an
 object no settle kept expires a day on. Not the workspace's record of a file:
 the `file` row names the one object kept for its sha.
 

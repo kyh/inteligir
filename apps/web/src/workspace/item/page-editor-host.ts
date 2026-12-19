@@ -45,7 +45,7 @@ export const installPageEditorHost = ({
   const io: EditorHostIo = {
     fileMaxBytes: BLOB_MAX_BYTES,
     fileSrc: async (sha) => await Promise.resolve(fileUrl(sha)),
-    keepFile: async (bytes, mime) => ({ sha: await uploadFile(cloud, bytes, mime) }),
+    keepBlob: async (bytes, mime) => ({ sha: await uploadFile(cloud, bytes, mime) }),
     notes: {
       follow: (itemId, listener) => {
         const row = new QueryObserver(queryClient, queries.item(itemId));

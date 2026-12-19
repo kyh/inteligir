@@ -43,8 +43,8 @@ export const noteActions = ({ itemId, workspace, openItem, queryClient }: NoteAc
         opId: newId(),
       });
     },
-    keepFile: async ({ base64, mediaType }) => {
-      const kept = await saves.keepFile({ bytes: bytesFromBase64(base64), mime: mediaType });
+    keepBlob: async ({ base64, mediaType }) => {
+      const kept = await saves.keepBlob({ bytes: bytesFromBase64(base64), mime: mediaType });
 
       if (kept.kind !== "landed") {
         throw new Error(

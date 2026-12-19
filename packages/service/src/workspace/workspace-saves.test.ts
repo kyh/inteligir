@@ -9,7 +9,7 @@ import { describe, it } from "node:test";
 
 import { env } from "../env.ts";
 import { signUpUser, userIdOf } from "../test-support/auth-requests.test-utils.ts";
-import { personalWorkspace, seedFile, seedItem } from "../test-support/workspace.fixture.ts";
+import { personalWorkspace, seedBlob, seedItem } from "../test-support/workspace.fixture.ts";
 import { extensionHeaders, v1Link } from "../test-support/v1-link.test-utils.ts";
 import { mintWorkspaceId } from "./workspace-ids.ts";
 import { notSettling } from "../test-support/settling-jobs.test-utils.ts";
@@ -317,7 +317,7 @@ dbSuite("saving a web address", () => {
       fields: noteFixture({ deletedAt: SAVED_AT, title: "Gone" }),
     });
 
-    await seedFile(accountId, PDF_SHA, { mime: "application/pdf" });
+    await seedBlob(accountId, PDF_SHA, { mime: "application/pdf" });
 
     const words = [
       "[[existing title]], [[NICK]], [[Café]], [[Twice]], [[Gone]] and [[Missing]].",
@@ -354,7 +354,7 @@ dbSuite("saving a web address", () => {
       const { accountId, workspace } = await personalWorkspace();
       const { item: held } = await workspace.items.saveLink({ url: "https://example.com/kept" });
       const bytesCap = env.WORKSPACE_STORAGE_CAP_BYTES;
-      await seedFile(accountId, PDF_SHA, { bytes: bytesCap - 4, mime: "application/pdf" });
+      await seedBlob(accountId, PDF_SHA, { bytes: bytesCap - 4, mime: "application/pdf" });
       await workspace.items.saveLink({ url: "https://example.com/the-last-one" });
 
       for (const refused of [

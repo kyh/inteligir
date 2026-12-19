@@ -15,7 +15,7 @@ export interface WorkspaceActions {
   readonly readItem: (itemId: string) => Promise<WorkspaceBlock[] | null>;
   readonly linkTargets: () => Promise<LinkTarget[]>;
   readonly readFile: (sha: string) => Promise<FileBytes | null>;
-  readonly keepFile: (file: FileBytes) => Promise<{ sha: string }>;
+  readonly keepBlob: (file: FileBytes) => Promise<{ sha: string }>;
   readonly createNote: (note: { title: string; blocks: WorkspaceBlock[] }) => Promise<string>;
   readonly openItem: (itemId: string) => void;
   readonly keepUnsent: (itemId: string, note: UnsentNote | null) => Promise<void>;

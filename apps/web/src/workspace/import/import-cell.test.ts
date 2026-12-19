@@ -20,7 +20,7 @@ const os = implement(v1Contract);
 const handler = new RPCHandler(
   {
     workspace: {
-      files: { reserve: os.workspace.files.reserve.handler(() => ({ kind: "held" as const })) },
+      blobs: { reserve: os.workspace.blobs.reserve.handler(() => ({ kind: "held" as const })) },
       imports: {
         land: os.workspace.imports.land.handler(({ input }) => ({
           added: input.items.length,
@@ -103,8 +103,8 @@ describe(importCellOver.name, () => {
       [
         "workspace/imports/named",
         "workspace/imports/named",
-        "workspace/files/reserve",
-        "workspace/files/reserve",
+        "workspace/blobs/reserve",
+        "workspace/blobs/reserve",
         "workspace/imports/settle",
         "workspace/imports/settle",
         "workspace/imports/land",

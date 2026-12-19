@@ -1,5 +1,5 @@
 import type { DbExecutor } from "@repo/db/drizzle-client";
-import { file, itemBody } from "@repo/db/workspace-schema";
+import { blob, itemBody } from "@repo/db/workspace-schema";
 import { eq, sql } from "drizzle-orm";
 
 import { env } from "../env.ts";
@@ -10,9 +10,9 @@ import type { WriteScope } from "./workspace-store.ts";
 const bytesUsed = async (tx: DbExecutor, accountId: string) => {
   const [files, bodies] = await Promise.all([
     tx
-      .select({ bytes: sql`coalesce(sum(${file.bytes}), 0)`.mapWith(Number) })
-      .from(file)
-      .where(eq(file.accountId, accountId)),
+      .select({ bytes: sql`coalesce(sum(${blob.bytes}), 0)`.mapWith(Number) })
+      .from(blob)
+      .where(eq(blob.accountId, accountId)),
     tx
       .select({ bytes: sql`coalesce(sum(${itemBody.bytes}), 0)`.mapWith(Number) })
       .from(itemBody)

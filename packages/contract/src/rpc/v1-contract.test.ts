@@ -62,8 +62,8 @@ const WORKSPACE_READS = new Set([
   "agent.rules",
   "agent.status",
   "agent.undoable",
+  "blobs.reserve",
   "changes",
-  "files.reserve",
   "guide",
   "heads",
   "imports.named",
@@ -88,7 +88,7 @@ const RESENT_UNKEYED = new Set([
   "agent.cancel",
   "agent.delete",
   "agent.undo",
-  "files.settle",
+  "blobs.settle",
   "items.saveBody",
 ]);
 

@@ -209,7 +209,7 @@ describe("the saves this phone makes", () => {
     const { landings, saves } = phoneOver(device);
     const photo = { bytes: Uint8Array.of(1, 2, 3), mime: "image/png" };
     const note = await saves.newNote({ parentId: null });
-    const kept = await saves.keepFile(photo);
+    const kept = await saves.keepBlob(photo);
 
     assert.deepStrictEqual([note.kind, kept.kind], ["landed", "landed"]);
     assert.strictEqual(landings(), 1, "a file kept for a note lists nothing new");

@@ -59,7 +59,7 @@ const cloudAnswering = (script: Script = {}) => {
         return new Response(null, { status: 200 });
       }
 
-      if (request.url.endsWith("/workspace/files/reserve")) {
+      if (request.url.endsWith("/workspace/blobs/reserve")) {
         return RESERVED.clone();
       }
 
@@ -81,7 +81,7 @@ describe("the extension's calls to its cloud", () => {
       { answer: fileSha(bytes), kind: "landed" },
     );
     const [reserve, put, settle] = asked;
-    assert.strictEqual(new URL(reserve?.url ?? "").pathname, "/v1/rpc/workspace/files/reserve");
+    assert.strictEqual(new URL(reserve?.url ?? "").pathname, "/v1/rpc/workspace/blobs/reserve");
     assert.strictEqual(reserve?.headers.get("authorization"), `Bearer ${SESSION.bearer}`);
     assert.strictEqual(reserve?.headers.get("x-inteligir-build"), "0.6.0+extension");
     assert.strictEqual(reserve?.signal.aborted, false);
@@ -90,7 +90,7 @@ describe("the extension's calls to its cloud", () => {
     assert.strictEqual(put?.credentials, "omit");
     assert.strictEqual(put?.headers.get("authorization"), null);
     assert.strictEqual(put?.headers.get("content-type"), "image/png");
-    assert.strictEqual(new URL(settle?.url ?? "").pathname, "/v1/rpc/workspace/files/settle");
+    assert.strictEqual(new URL(settle?.url ?? "").pathname, "/v1/rpc/workspace/blobs/settle");
   });
 
   it("keep the worker awake while a file's bytes go, and no longer", async () => {

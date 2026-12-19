@@ -31,12 +31,12 @@ dbSuite("the account's cell", () => {
       },
       upload: async (bytes, mime) => {
         const sha = sha256Hex(bytes);
-        const reserved = await workspace.files.reserve({ bytes: bytes.byteLength, mime, sha });
+        const reserved = await workspace.blobs.reserve({ bytes: bytes.byteLength, mime, sha });
 
         if (reserved.kind === "upload") {
           const stored = await putTo(reserved.url, bytes, mime);
           assert.strictEqual(stored.status, 200);
-          await workspace.files.settle({ sha, uploadId: reserved.uploadId });
+          await workspace.blobs.settle({ sha, uploadId: reserved.uploadId });
         }
 
         return sha;

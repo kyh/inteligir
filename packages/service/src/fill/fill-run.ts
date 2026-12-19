@@ -1,4 +1,4 @@
-import { keepFile } from "../files/keep-file.ts";
+import { keepBlob } from "../blobs/keep-blob.ts";
 import type { JobRun } from "../workspace/job-queue.ts";
 import type { WorkspaceWriter } from "../workspace/workspace-store.ts";
 import { fillJobSchema } from "../workspace/fill-job.ts";
@@ -16,7 +16,7 @@ const fillWriter = (accountId: string) =>
   ({ accountId, actor: { kind: "fill" } }) satisfies WorkspaceWriter;
 
 const keptSha = async (writer: WorkspaceWriter, file: Parameters<ReadPorts["keep"]>[0]) => {
-  const kept = await keepFile(writer, file.bytes, file.mime);
+  const kept = await keepBlob(writer, file.bytes, file.mime);
 
   if (!kept.ok) {
     console.warn({ event: "fill-file-refused", refusal: kept.refusal.kind });

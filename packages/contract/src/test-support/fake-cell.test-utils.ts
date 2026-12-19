@@ -675,8 +675,8 @@ export const createFakeCell = () => {
           await waited.promise;
         }
       }),
-      files: {
-        reserve: os.workspace.files.reserve.handler(({ input }) =>
+      blobs: {
+        reserve: os.workspace.blobs.reserve.handler(({ input }) =>
           blobs.has(input.sha)
             ? { kind: "held" as const }
             : {
@@ -686,7 +686,7 @@ export const createFakeCell = () => {
                 url: `${STORE_PATH}/${input.sha}`,
               },
         ),
-        settle: os.workspace.files.settle.handler(({ input }) => {
+        settle: os.workspace.blobs.settle.handler(({ input }) => {
           if (blobs.has(input.sha)) {
             return { kind: "held" as const };
           }

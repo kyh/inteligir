@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { deferred } from "@repo/contract/deferred";
 import { noteFixture } from "@repo/contract/test-support/workspace-items.test-utils";
 import { db } from "@repo/db/drizzle-client";
-import { changeSet, changeSetFile, file, opAnswer } from "@repo/db/workspace-schema";
+import { changeSet, changeSetBlob, blob, opAnswer } from "@repo/db/workspace-schema";
 import { dbSuite } from "@repo/db/test-database";
 import { and, asc, eq } from "drizzle-orm";
 import assert from "node:assert/strict";
@@ -15,7 +15,7 @@ import {
   workspaceAs,
   makeAccount,
   personalWorkspace,
-  seedFile,
+  seedBlob,
   seedItem,
 } from "../test-support/workspace.fixture.ts";
 import { sealTurnSet } from "./turn-sets.ts";
@@ -37,9 +37,9 @@ const turnsOf = async (accountId: string) =>
 
 const touchedAt = async (accountId: string) => {
   const [row] = await db
-    .select({ touchedAt: file.touchedAt })
-    .from(file)
-    .where(and(eq(file.accountId, accountId), eq(file.sha256, SHA)));
+    .select({ touchedAt: blob.touchedAt })
+    .from(blob)
+    .where(and(eq(blob.accountId, accountId), eq(blob.sha256, SHA)));
 
   return row?.touchedAt;
 };
@@ -87,14 +87,14 @@ const prune = async (now: number) =>
 dbSuite("housekeeping's prunes", () => {
   it("lets a set go seven days after its turn ended, and an ended set with nothing left at once, touching the files it held", async () => {
     const accountId = await makeAccount();
-    await seedFile(accountId, SHA);
+    await seedBlob(accountId, SHA);
     const threadId = randomUUID();
     await coverTakenBy(accountId, threadId, 1);
 
     const taken = await db
       .select()
-      .from(changeSetFile)
-      .where(eq(changeSetFile.accountId, accountId));
+      .from(changeSetBlob)
+      .where(eq(changeSetBlob.accountId, accountId));
 
     assert.strictEqual(taken.length, 1);
     const undone = workspaceAs({ accountId, actor: { kind: "agent", threadId, turn: 2 } });
@@ -125,7 +125,7 @@ dbSuite("housekeeping's prunes", () => {
 
   it("names a thread to every device once its turn's set goes past Undo's reach", async () => {
     const { accountId, workspace } = await personalWorkspace();
-    await seedFile(accountId, SHA);
+    await seedBlob(accountId, SHA);
     const threadId = randomUUID();
     await openThread(accountId, { id: threadId, now: Date.now(), title: "Tidy up" });
     await coverTakenBy(accountId, threadId, 1);
@@ -140,7 +140,7 @@ dbSuite("housekeeping's prunes", () => {
 
   it("passes over an account a write holds, and takes it on its next run", async () => {
     const accountId = await makeAccount();
-    await seedFile(accountId, SHA);
+    await seedBlob(accountId, SHA);
     await coverTakenBy(accountId, randomUUID(), 1);
     const later = Date.now() + 8 * DAY_MS;
     const holding = deferred();

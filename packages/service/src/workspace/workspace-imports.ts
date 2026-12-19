@@ -2,7 +2,7 @@ import { urlKey } from "@repo/contract/items/item-url";
 import type { IMPORT_STANDINGS } from "@repo/contract/workspace/workspace-wire";
 import type { importedItemSchema } from "@repo/contract/rpc/workspace-contract";
 import type { DbExecutor } from "@repo/db/drizzle-client";
-import { item, itemFile, purgedItem } from "@repo/db/workspace-schema";
+import { item, itemBlob, purgedItem } from "@repo/db/workspace-schema";
 import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 
@@ -92,11 +92,11 @@ export const settleNotes = async (
 
 export const namedFiles = async (db: DbExecutor, accountId: string, shas: readonly string[]) => {
   const rows = await db
-    .selectDistinct({ originalSha: item.originalSha, sha256: itemFile.sha256 })
-    .from(itemFile)
-    .innerJoin(item, and(eq(item.accountId, itemFile.accountId), eq(item.id, itemFile.itemId)))
+    .selectDistinct({ originalSha: item.originalSha, sha256: itemBlob.sha256 })
+    .from(itemBlob)
+    .innerJoin(item, and(eq(item.accountId, itemBlob.accountId), eq(item.id, itemBlob.itemId)))
     .where(
-      and(eq(itemFile.accountId, accountId), isNull(item.deletedAt), anyOf(itemFile.sha256, shas)),
+      and(eq(itemBlob.accountId, accountId), isNull(item.deletedAt), anyOf(itemBlob.sha256, shas)),
     );
 
   return {

@@ -97,8 +97,8 @@ describe("files placed in a note's text", () => {
       ),
     );
     assert.deepStrictEqual(
-      host.calls.filter((call) => call.action === "keepFile"),
-      [{ action: "keepFile", args: [PNG, "image/png"] }],
+      host.calls.filter((call) => call.action === "keepBlob"),
+      [{ action: "keepBlob", args: [PNG, "image/png"] }],
     );
     assert.deepStrictEqual(refused, []);
     off();
@@ -128,7 +128,7 @@ describe("files placed in a note's text", () => {
     );
     assert.deepStrictEqual(
       host.calls.flatMap((call) =>
-        call.action === "keepFile" ? [[[...call.args[0]], call.args[1]]] : [],
+        call.action === "keepBlob" ? [[[...call.args[0]], call.args[1]]] : [],
       ),
       [[[...new TextEncoder().encode("x")], "application/octet-stream"]],
     );
@@ -174,7 +174,7 @@ describe("files placed in a note's text", () => {
 
   it("refuses one the host could not keep in words, inserting nothing", async () => {
     const { editor, off, place } = open({
-      keepFile: async () => await Promise.reject(new Error("the disk is full")),
+      keepBlob: async () => await Promise.reject(new Error("the disk is full")),
     });
 
     const before = JSON.stringify(editor.children);
@@ -188,7 +188,7 @@ describe("files placed in a note's text", () => {
 
   it("says a file kept after its surface was drawn again was not added, and adds no block", async () => {
     const kept = deferred<{ readonly sha: string }>();
-    const { editor, off, place } = open({ keepFile: async () => await kept.promise });
+    const { editor, off, place } = open({ keepBlob: async () => await kept.promise });
 
     const placing = place([picture()]);
     const offOther = registerLiveEditor(ITEM, createSlateEditor());

@@ -1,8 +1,8 @@
 import { devUploadOf } from "./dev-upload-signature.ts";
-import { DISK_FILE_STORE } from "./file-store-of.ts";
-import { plainText } from "./plain-text.ts";
+import { DISK_FILE_STORE } from "./blob-store-of.ts";
+import { plainText } from "../fill/plain-text.ts";
 
-export const devFilesRoute = async (request: Request) => {
+export const devBlobsRoute = async (request: Request) => {
   if (DISK_FILE_STORE === null) {
     return plainText(404, "Not found.");
   }

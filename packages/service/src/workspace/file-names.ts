@@ -1,5 +1,5 @@
 import type { DbExecutor } from "@repo/db/drizzle-client";
-import { changeSetFile, file, item, itemFile } from "@repo/db/workspace-schema";
+import { changeSetBlob, blob, item, itemBlob } from "@repo/db/workspace-schema";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { union } from "drizzle-orm/pg-core";
 
@@ -8,9 +8,9 @@ import { anyOf, chunksOf } from "./set-sql.ts";
 const touch = async (tx: DbExecutor, accountId: string, shas: readonly string[], now: number) => {
   if (shas.length > 0) {
     await tx
-      .update(file)
+      .update(blob)
       .set({ touchedAt: now })
-      .where(and(eq(file.accountId, accountId), anyOf(file.sha256, shas)));
+      .where(and(eq(blob.accountId, accountId), anyOf(blob.sha256, shas)));
   }
 };
 
@@ -22,9 +22,9 @@ export const missingFiles = async (tx: DbExecutor, accountId: string, shas: read
   }
 
   const held = await tx
-    .select({ sha256: file.sha256 })
-    .from(file)
-    .where(and(eq(file.accountId, accountId), inArray(file.sha256, unique)));
+    .select({ sha256: blob.sha256 })
+    .from(blob)
+    .where(and(eq(blob.accountId, accountId), inArray(blob.sha256, unique)));
 
   const known = new Set(held.map((row) => row.sha256));
 
@@ -39,24 +39,24 @@ export interface HeldFile {
 }
 
 const HELD_FILE = {
-  bytes: file.bytes,
-  createdAt: file.createdAt,
-  mime: file.mime,
-  pathname: file.pathname,
+  bytes: blob.bytes,
+  createdAt: blob.createdAt,
+  mime: blob.mime,
+  pathname: blob.pathname,
 };
 
 const fileIs = (accountId: string, sha: string) =>
-  and(eq(file.accountId, accountId), eq(file.sha256, sha));
+  and(eq(blob.accountId, accountId), eq(blob.sha256, sha));
 
 export const fileOf = async (tx: DbExecutor, accountId: string, sha: string) => {
-  const [row] = await tx.select(HELD_FILE).from(file).where(fileIs(accountId, sha));
+  const [row] = await tx.select(HELD_FILE).from(blob).where(fileIs(accountId, sha));
 
   return row ?? null;
 };
 
-export const touchFile = async (tx: DbExecutor, accountId: string, sha: string, now: number) => {
+export const touchBlob = async (tx: DbExecutor, accountId: string, sha: string, now: number) => {
   const [row] = await tx
-    .update(file)
+    .update(blob)
     .set({ touchedAt: now })
     .where(fileIs(accountId, sha))
     .returning(HELD_FILE);
@@ -72,10 +72,10 @@ export const servedNameOf = async (
 ) => {
   const rows = await tx
     .select({ name: item.originalName })
-    .from(itemFile)
-    .innerJoin(item, and(eq(item.accountId, itemFile.accountId), eq(item.id, itemFile.itemId)))
+    .from(itemBlob)
+    .innerJoin(item, and(eq(item.accountId, itemBlob.accountId), eq(item.id, itemBlob.itemId)))
     .where(
-      and(eq(itemFile.accountId, accountId), eq(itemFile.sha256, sha), eq(item.originalSha, sha)),
+      and(eq(itemBlob.accountId, accountId), eq(itemBlob.sha256, sha), eq(item.originalSha, sha)),
     )
     .orderBy(asc(item.savedAt), asc(item.id));
 
@@ -92,9 +92,9 @@ export const nameItemFiles = async (
   now: number,
 ) => {
   const named = await tx
-    .select({ sha256: itemFile.sha256 })
-    .from(itemFile)
-    .where(and(eq(itemFile.accountId, accountId), eq(itemFile.itemId, itemId)));
+    .select({ sha256: itemBlob.sha256 })
+    .from(itemBlob)
+    .where(and(eq(itemBlob.accountId, accountId), eq(itemBlob.itemId, itemId)));
 
   const before = new Set(named.map((row) => row.sha256));
   const after = new Set(shas);
@@ -103,18 +103,18 @@ export const nameItemFiles = async (
 
   if (dropped.length > 0) {
     await tx
-      .delete(itemFile)
+      .delete(itemBlob)
       .where(
         and(
-          eq(itemFile.accountId, accountId),
-          eq(itemFile.itemId, itemId),
-          inArray(itemFile.sha256, dropped),
+          eq(itemBlob.accountId, accountId),
+          eq(itemBlob.itemId, itemId),
+          inArray(itemBlob.sha256, dropped),
         ),
       );
   }
 
   if (added.length > 0) {
-    await tx.insert(itemFile).values(added.map((sha256) => ({ accountId, itemId, sha256 })));
+    await tx.insert(itemBlob).values(added.map((sha256) => ({ accountId, itemId, sha256 })));
   }
 
   await touch(tx, accountId, [...dropped, ...added], now);
@@ -131,7 +131,7 @@ export const nameNewItemFiles = async (
   );
 
   for (const chunk of chunksOf(rows, 1000)) {
-    await tx.insert(itemFile).values(chunk);
+    await tx.insert(itemBlob).values(chunk);
   }
 
   await touch(tx, accountId, [...new Set(rows.map((row) => row.sha256))], now);
@@ -144,23 +144,23 @@ export const dropItemFiles = async (
   now: number,
 ) => {
   await tx
-    .update(file)
+    .update(blob)
     .set({ touchedAt: now })
     .where(
       and(
-        eq(file.accountId, accountId),
+        eq(blob.accountId, accountId),
         inArray(
-          file.sha256,
+          blob.sha256,
           union(
             tx
-              .select({ sha256: itemFile.sha256 })
-              .from(itemFile)
-              .where(and(eq(itemFile.accountId, accountId), anyOf(itemFile.itemId, itemIds))),
+              .select({ sha256: itemBlob.sha256 })
+              .from(itemBlob)
+              .where(and(eq(itemBlob.accountId, accountId), anyOf(itemBlob.itemId, itemIds))),
             tx
-              .select({ sha256: changeSetFile.sha256 })
-              .from(changeSetFile)
+              .select({ sha256: changeSetBlob.sha256 })
+              .from(changeSetBlob)
               .where(
-                and(eq(changeSetFile.accountId, accountId), anyOf(changeSetFile.itemId, itemIds)),
+                and(eq(changeSetBlob.accountId, accountId), anyOf(changeSetBlob.itemId, itemIds)),
               ),
           ),
         ),
@@ -181,10 +181,10 @@ export const holdSetFiles = async (
   const { accountId, changeSetId, itemId } = entry;
 
   const added = await tx
-    .insert(changeSetFile)
+    .insert(changeSetBlob)
     .values([...new Set(shas)].map((sha256) => ({ accountId, changeSetId, itemId, sha256 })))
     .onConflictDoNothing()
-    .returning({ sha256: changeSetFile.sha256 });
+    .returning({ sha256: changeSetBlob.sha256 });
 
   await touch(
     tx,
@@ -203,15 +203,15 @@ export const releaseSetFiles = async (
   const { accountId, changeSetId } = set;
 
   const dropped = await tx
-    .delete(changeSetFile)
+    .delete(changeSetBlob)
     .where(
       and(
-        eq(changeSetFile.accountId, accountId),
-        eq(changeSetFile.changeSetId, changeSetId),
-        anyOf(changeSetFile.itemId, itemIds),
+        eq(changeSetBlob.accountId, accountId),
+        eq(changeSetBlob.changeSetId, changeSetId),
+        anyOf(changeSetBlob.itemId, itemIds),
       ),
     )
-    .returning({ sha256: changeSetFile.sha256 });
+    .returning({ sha256: changeSetBlob.sha256 });
 
   await touch(tx, accountId, [...new Set(dropped.map((row) => row.sha256))], now);
 };

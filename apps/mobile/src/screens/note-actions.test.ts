@@ -169,7 +169,7 @@ describe("the note page's actions, as the page receives them", () => {
     const { actions, network } = await pageOver(cell);
     const file = { base64: base64FromBytes(PICTURE), mediaType: "image/png" };
 
-    const kept = await overTheWire(actions.keepFile(file));
+    const kept = await overTheWire(actions.keepBlob(file));
 
     assert.deepStrictEqual(kept, { sha: sha256(PICTURE) });
     assert.deepStrictEqual(cell.uploads, [sha256(PICTURE)]);
@@ -181,7 +181,7 @@ describe("the note page's actions, as the page receives them", () => {
     const cell = createFakeCell();
     const mac = await pageOver(cell);
     const file = { base64: base64FromBytes(PICTURE), mediaType: "image/png" };
-    await mac.actions.keepFile(file);
+    await mac.actions.keepBlob(file);
     const { actions } = await pageOver(cell);
 
     assert.deepStrictEqual(await overTheWire(actions.readFile(sha256(PICTURE))), file);
@@ -193,13 +193,13 @@ describe("the note page's actions, as the page receives them", () => {
     const file = { base64: base64FromBytes(PICTURE), mediaType: "image/png" };
 
     await assert.rejects(
-      refusing.actions.keepFile(file),
+      refusing.actions.keepBlob(file),
       new Error("This file changed on this device before it was sent."),
     );
 
     const offline = await pageOver(createFakeCell());
     offline.network.setOffline(true);
-    await assert.rejects(offline.actions.keepFile(file), new Error("the file was not sent: wait"));
+    await assert.rejects(offline.actions.keepBlob(file), new Error("the file was not sent: wait"));
   });
 
   it("makes a note the editor moves out in the open item's folder, and answers its id", async () => {

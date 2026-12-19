@@ -145,8 +145,8 @@ export const installPageHost = (first: PageProps) => {
 
         return await src;
       },
-      keepFile: async (bytes, mime) =>
-        await props.keepFile({ base64: base64FromBytes(bytes), mediaType: mime }),
+      keepBlob: async (bytes, mime) =>
+        await props.keepBlob({ base64: base64FromBytes(bytes), mediaType: mime }),
       notes: {
         follow: (_itemId, listener) => {
           followers.add(listener);

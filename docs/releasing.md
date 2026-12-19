@@ -249,7 +249,7 @@ production.
   (`packages/service/README.md` § Testing); `pnpm smoke` against a local
   `next start` holding that key passes its file leg; a 100 MB
   file uploads and reads back a `bytes=0-9` range as 206, and a PDF dropped
-  into `/workspace` draws in its frame; a `workspace.files.reserve`, a PUT of bytes
+  into `/workspace` draws in its frame; a `workspace.blobs.reserve`, a PUT of bytes
   hashing to another sha, then `settle` answers 400 and leaves nothing in the
   store.
 - **The fill**: a link a connected assistant or the share sheet saves is read

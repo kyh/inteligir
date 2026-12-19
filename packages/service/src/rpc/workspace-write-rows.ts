@@ -5,7 +5,7 @@ import { z } from "zod";
 
 import { editBody } from "../body/edit-body.ts";
 import { writeBody } from "../body/write-body.ts";
-import { reserveFile, settleFile } from "../files/file-landing.ts";
+import { reserveBlob, settleBlob } from "../blobs/blob-write.ts";
 import { spendHolderBudget } from "../rate-limit.ts";
 import { answer, writing } from "../workspace/workspace-access.ts";
 import { IMPORT_ACTOR, importLandedSchema, landImported } from "../workspace/workspace-imports.ts";
@@ -46,8 +46,8 @@ export const workspaceWriteRows = {
       answer(await undoTurns(context.workspace, input)),
     ),
   },
-  files: {
-    reserve: writing.files.reserve.handler(async ({ context, input }) => {
+  blobs: {
+    reserve: writing.blobs.reserve.handler(async ({ context, input }) => {
       const spent = await spendHolderBudget("fileReserve", context.workspace.accountId);
 
       if (spent.kind === "refused") {
@@ -55,10 +55,10 @@ export const workspaceWriteRows = {
         throw new TooManyRequestsError({ data: { retryAfterSeconds } });
       }
 
-      return answer(await reserveFile(context.workspace, input));
+      return answer(await reserveBlob(context.workspace, input));
     }),
-    settle: writing.files.settle.handler(async ({ context, input }) =>
-      answer(await settleFile(context.workspace, input)),
+    settle: writing.blobs.settle.handler(async ({ context, input }) =>
+      answer(await settleBlob(context.workspace, input)),
     ),
   },
   imports: {

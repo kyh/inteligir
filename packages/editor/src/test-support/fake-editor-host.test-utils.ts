@@ -10,13 +10,13 @@ import type { MemoryNotes } from "./memory-notes.test-utils.ts";
 type HostCall =
   | { readonly action: "openItem"; readonly args: readonly [string] }
   | { readonly action: "createNote"; readonly args: readonly unknown[] }
-  | { readonly action: "keepFile"; readonly args: readonly [Uint8Array, string] };
+  | { readonly action: "keepBlob"; readonly args: readonly [Uint8Array, string] };
 
 export interface FakeEditorHostOptions {
   readonly titles?: readonly LinkTarget[];
   readonly itemBlocks?: (itemId: string) => readonly WorkspaceBlock[] | null;
   readonly files?: ReadonlyMap<string, Blob>;
-  readonly keepFile?: EditorHostIo["keepFile"];
+  readonly keepBlob?: EditorHostIo["keepBlob"];
   readonly fileMaxBytes?: number;
   readonly savesFiles?: boolean;
   readonly createNote?: ItemActions["createNote"];
@@ -67,11 +67,11 @@ export const installFakeEditorHost = (options: FakeEditorHostOptions = {}) => {
 
   const io: EditorHostIo = {
     fileMaxBytes: options.fileMaxBytes ?? FILE_MAX_BYTES,
-    keepFile: async (bytes, mime) => {
-      calls.push({ action: "keepFile", args: [bytes, mime] });
+    keepBlob: async (bytes, mime) => {
+      calls.push({ action: "keepBlob", args: [bytes, mime] });
 
-      if (options.keepFile !== undefined) {
-        return await options.keepFile(bytes, mime);
+      if (options.keepBlob !== undefined) {
+        return await options.keepBlob(bytes, mime);
       }
 
       if (mime === "") {

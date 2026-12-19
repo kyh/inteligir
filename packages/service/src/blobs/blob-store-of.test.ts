@@ -3,7 +3,7 @@ import path from "node:path";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { fileStoreModeOf, NO_FILE_STORE } from "./file-store-of.ts";
+import { blobStoreModeOf, NO_FILE_STORE } from "./blob-store-of.ts";
 
 describe("the store a deployment keeps files in", () => {
   const folder = { BLOB_READ_WRITE_TOKEN: undefined, FILE_STORE_DIR: ".data/files" };
@@ -12,7 +12,7 @@ describe("the store a deployment keeps files in", () => {
     const keyed = { ...folder, BLOB_READ_WRITE_TOKEN: "vercel_blob_rw_x" };
 
     for (const onVercel of [true, false]) {
-      assert.deepStrictEqual(fileStoreModeOf(keyed, onVercel), {
+      assert.deepStrictEqual(blobStoreModeOf(keyed, onVercel), {
         kind: "blob",
         token: "vercel_blob_rw_x",
       });
@@ -20,11 +20,11 @@ describe("the store a deployment keeps files in", () => {
   });
 
   it("is a folder off Vercel, and nowhere on it, where a folder is one instance's", () => {
-    assert.deepStrictEqual(fileStoreModeOf(folder, false), {
+    assert.deepStrictEqual(blobStoreModeOf(folder, false), {
       dir: path.resolve(".data/files"),
       kind: "disk",
     });
-    assert.deepStrictEqual(fileStoreModeOf(folder, true), { kind: "off" });
+    assert.deepStrictEqual(blobStoreModeOf(folder, true), { kind: "off" });
   });
 
   it("lists no folder where there is no store, and refuses every byte", async () => {

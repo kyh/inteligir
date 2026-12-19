@@ -6,7 +6,7 @@ import { stubFields } from "@repo/contract/workspace/item-makes";
 import { BODY_MAX_BYTES } from "@repo/contract/workspace/workspace-wire";
 import { paragraph } from "@repo/contract/test-support/workspace-items.test-utils";
 import { db } from "@repo/db/drizzle-client";
-import { file, itemFile, job } from "@repo/db/workspace-schema";
+import { blob, itemBlob, job } from "@repo/db/workspace-schema";
 import { dbSuite } from "@repo/db/test-database";
 import bareTitle from "@repo/page-reader/test-support/corpus/bare-title.html?raw";
 import blogPost from "@repo/page-reader/test-support/corpus/blog-post.html?raw";
@@ -22,8 +22,8 @@ import assert from "node:assert/strict";
 import { it, mock } from "node:test";
 
 import { fileOf } from "../workspace/file-names.ts";
-import { FILE_STORE } from "../files/file-store-of.ts";
-import { releaseUnnamedFiles } from "../files/file-release.ts";
+import { FILE_STORE } from "../blobs/blob-store-of.ts";
+import { releaseUnnamedBlobs } from "../blobs/blob-release.ts";
 import { drainJobs } from "../jobs/drain-jobs.ts";
 import { JOB_RUNS, leasedRun } from "../jobs/job-kinds.ts";
 import { sealTurnSet } from "../workspace/turn-sets.ts";
@@ -60,7 +60,7 @@ const CORPUS = {
   "video-page": videoPage,
 } as const;
 
-const PDF = new TextEncoder().encode("%PDF-1.7\n% a file a link answered with\n");
+const PDF = new TextEncoder().encode("%PDF-1.7\n% a blob a link answered with\n");
 
 const SHELL = "<html><head><title>X</title></head><body><div id=root></div></body></html>";
 
@@ -144,9 +144,9 @@ const keptBytes = async (accountId: string, sha: string) => {
 
 const namedBy = async (accountId: string, itemId: string) =>
   await db
-    .select({ sha: itemFile.sha256 })
-    .from(itemFile)
-    .where(and(eq(itemFile.accountId, accountId), eq(itemFile.itemId, itemId)));
+    .select({ sha: itemBlob.sha256 })
+    .from(itemBlob)
+    .where(and(eq(itemBlob.accountId, accountId), eq(itemBlob.itemId, itemId)));
 
 dbSuite("a saved link's reading", () => {
   it("reads the page into the item: its article, its facts, a title for the address, its cover kept and named", async () => {
@@ -552,16 +552,16 @@ dbSuite("a job the run meets", () => {
     });
 
     const kept = await db
-      .select({ sha: file.sha256 })
-      .from(file)
-      .where(eq(file.accountId, saved.accountId));
+      .select({ sha: blob.sha256 })
+      .from(blob)
+      .where(eq(blob.accountId, saved.accountId));
 
     assert.strictEqual(kept.length, 1);
     assert.deepStrictEqual(await namedBy(saved.accountId, saved.itemId), []);
     const dayOn = Date.now() + 25 * 60 * 60_000;
-    assert.strictEqual(await db.transaction(async (tx) => await releaseUnnamedFiles(tx, dayOn)), 1);
+    assert.strictEqual(await db.transaction(async (tx) => await releaseUnnamedBlobs(tx, dayOn)), 1);
     assert.deepStrictEqual(
-      await db.select().from(file).where(eq(file.accountId, saved.accountId)),
+      await db.select().from(blob).where(eq(blob.accountId, saved.accountId)),
       [],
     );
   });

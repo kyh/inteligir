@@ -50,7 +50,7 @@ const blockOf = (file: File, sha: string) => {
 
 const keepOne = async (io: EditorHostIo, file: File) => {
   try {
-    return await io.keepFile(new Uint8Array(await file.arrayBuffer()), keptFileType(file.type));
+    return await io.keepBlob(new Uint8Array(await file.arrayBuffer()), keptFileType(file.type));
   } catch {
     return null;
   }

@@ -1,7 +1,7 @@
 import { BLOB_MAX_BYTES } from "@repo/contract/workspace/workspace-blobs";
 import { user } from "@repo/db/auth-schema";
 import { db } from "@repo/db/drizzle-client";
-import { file, workspaceState } from "@repo/db/workspace-schema";
+import { blob, workspaceState } from "@repo/db/workspace-schema";
 import { dbSuite } from "@repo/db/test-database";
 import { eq } from "drizzle-orm";
 import assert from "node:assert/strict";
@@ -12,9 +12,9 @@ import { mintWorkspaceId } from "../workspace/workspace-ids.ts";
 import { buildHeaders, phoneHeaders, v1Link } from "../test-support/v1-link.test-utils.ts";
 import { signInPhone, signUpUser, userIdOf } from "../test-support/auth-requests.test-utils.ts";
 import { fileOf, putTo, sendFile } from "../test-support/file-uploads.test-utils.ts";
-import { personalWorkspace, seedFile } from "../test-support/workspace.fixture.ts";
-import { releaseUnnamedFiles } from "./file-release.ts";
-import { FILE_STORE } from "./file-store-of.ts";
+import { personalWorkspace, seedBlob } from "../test-support/workspace.fixture.ts";
+import { releaseUnnamedBlobs } from "./blob-release.ts";
+import { FILE_STORE } from "./blob-store-of.ts";
 
 const statusOf = async (sent: Promise<Response>) => {
   const { status } = await sent;
@@ -27,10 +27,10 @@ const TEN = "0123456789";
 type Workspace = Awaited<ReturnType<typeof personalWorkspace>>["workspace"];
 
 const reserved = async (workspace: Workspace, sha: string, mime = "image/png") => {
-  const answer = await workspace.files.reserve({ bytes: 10, mime, sha });
+  const answer = await workspace.blobs.reserve({ bytes: 10, mime, sha });
 
   if (answer.kind !== "upload") {
-    throw new Error("the workspace held a file the test reserved");
+    throw new Error("the workspace held a blob the test reserved");
   }
 
   const pathname = new URL(answer.url, "http://cloud.test").searchParams.get("pathname") ?? "";
@@ -39,14 +39,14 @@ const reserved = async (workspace: Workspace, sha: string, mime = "image/png") =
 };
 
 const rowOf = async (accountId: string, sha: string) => {
-  const [row] = await db.select().from(file).where(eq(file.accountId, accountId));
+  const [row] = await db.select().from(blob).where(eq(blob.accountId, accountId));
 
   return row?.sha256 === sha ? row : null;
 };
 
 const housekeep = async (accountId: string) => {
   await db.insert(workspaceState).values({ accountId }).onConflictDoNothing();
-  await db.transaction(async (tx) => await releaseUnnamedFiles(tx, Date.now()));
+  await db.transaction(async (tx) => await releaseUnnamedBlobs(tx, Date.now()));
 };
 
 const signedIn = async (email: string) => {
@@ -69,28 +69,28 @@ dbSuite("reserve", () => {
     assert.notStrictEqual(unknown.uploadId, upload.uploadId);
   });
 
-  it("answers held for a file the workspace holds, which is never sent again", async () => {
+  it("answers held for a blob the workspace holds, which is never sent again", async () => {
     const { accountId, workspace } = await personalWorkspace();
     const { sha } = fileOf(TEN);
-    await seedFile(accountId, sha);
-    assert.deepStrictEqual(await workspace.files.reserve({ bytes: 10, mime: "image/png", sha }), {
+    await seedBlob(accountId, sha);
+    assert.deepStrictEqual(await workspace.blobs.reserve({ bytes: 10, mime: "image/png", sha }), {
       kind: "held",
     });
   });
 
-  it("refuses a file past 100 MiB, and one past the workspace's room", async () => {
+  it("refuses a blob past 100 MiB, and one past the workspace's room", async () => {
     const { accountId, workspace } = await personalWorkspace();
     const { sha } = fileOf(TEN);
     await assert.rejects(
-      workspace.files.reserve({ bytes: BLOB_MAX_BYTES + 1, mime: "video/mp4", sha }),
+      workspace.blobs.reserve({ bytes: BLOB_MAX_BYTES + 1, mime: "video/mp4", sha }),
       {
         code: "PAYLOAD_TOO_LARGE",
         message: "This file is larger than your workspace keeps.",
       },
     );
     const bytesCap = env.WORKSPACE_STORAGE_CAP_BYTES;
-    await seedFile(accountId, "f".repeat(64), { bytes: bytesCap });
-    await assert.rejects(workspace.files.reserve({ bytes: 10, mime: "image/png", sha }), {
+    await seedBlob(accountId, "f".repeat(64), { bytes: bytesCap });
+    await assert.rejects(workspace.blobs.reserve({ bytes: 10, mime: "image/png", sha }), {
       code: "QUOTA",
       data: { bytesCap, bytesUsed: bytesCap },
     });
@@ -107,7 +107,7 @@ dbSuite("settle", () => {
     assert.ok(Number.isFinite(head?.expiresAt));
 
     const settle = { sha, uploadId: upload.uploadId };
-    assert.deepStrictEqual(await workspace.files.settle(settle), { kind: "kept" });
+    assert.deepStrictEqual(await workspace.blobs.settle(settle), { kind: "kept" });
     assert.deepStrictEqual(await FILE_STORE.head(upload.pathname), {
       bytes: 10,
       expiresAt: null,
@@ -118,7 +118,7 @@ dbSuite("settle", () => {
       mime: "image/png",
       pathname: upload.pathname,
     });
-    assert.deepStrictEqual(await workspace.files.settle(settle), { kind: "kept" });
+    assert.deepStrictEqual(await workspace.blobs.settle(settle), { kind: "kept" });
   });
 
   it("answers held for a copy the workspace came to hold, and lets the copy go", async () => {
@@ -128,10 +128,10 @@ dbSuite("settle", () => {
     const second = await reserved(workspace, sha);
     await putTo(first.url, bytes, "image/png");
     await putTo(second.url, bytes, "image/png");
-    assert.deepStrictEqual(await workspace.files.settle({ sha, uploadId: first.uploadId }), {
+    assert.deepStrictEqual(await workspace.blobs.settle({ sha, uploadId: first.uploadId }), {
       kind: "kept",
     });
-    assert.deepStrictEqual(await workspace.files.settle({ sha, uploadId: second.uploadId }), {
+    assert.deepStrictEqual(await workspace.blobs.settle({ sha, uploadId: second.uploadId }), {
       kind: "held",
     });
     assert.strictEqual(await FILE_STORE.head(second.pathname), null);
@@ -143,7 +143,7 @@ dbSuite("settle", () => {
     const { sha } = fileOf(TEN);
     const swapped = await reserved(workspace, sha);
     await putTo(swapped.url, fileOf("9876543210").bytes, "image/png");
-    await assert.rejects(workspace.files.settle({ sha, uploadId: swapped.uploadId }), {
+    await assert.rejects(workspace.blobs.settle({ sha, uploadId: swapped.uploadId }), {
       code: "BAD_REQUEST",
       message: "This file changed on this device before it was sent.",
     });
@@ -151,13 +151,13 @@ dbSuite("settle", () => {
 
     const short = await reserved(workspace, sha);
     await putTo(short.url, fileOf("01234").bytes, "image/png");
-    await assert.rejects(workspace.files.settle({ sha, uploadId: short.uploadId }), {
+    await assert.rejects(workspace.blobs.settle({ sha, uploadId: short.uploadId }), {
       code: "BAD_REQUEST",
     });
 
     const long = await reserved(workspace, sha);
     await FILE_STORE.put(long.pathname, fileOf("0123456789ab").bytes, "image/png");
-    await assert.rejects(workspace.files.settle({ sha, uploadId: long.uploadId }), {
+    await assert.rejects(workspace.blobs.settle({ sha, uploadId: long.uploadId }), {
       code: "PAYLOAD_TOO_LARGE",
       message: "This file is larger than your workspace keeps.",
     });
@@ -171,35 +171,35 @@ dbSuite("settle", () => {
     const { bytes, sha } = fileOf(TEN);
     const upload = await reserved(workspace, sha);
     const notFound = { code: "NOT_FOUND" };
-    await assert.rejects(workspace.files.settle({ sha, uploadId: upload.uploadId }), notFound);
+    await assert.rejects(workspace.blobs.settle({ sha, uploadId: upload.uploadId }), notFound);
     await putTo(upload.url, bytes, "image/png");
     const [body = ""] = upload.uploadId.split(".");
 
     for (const uploadId of [`${body}.forged`, "nonsense"]) {
-      await assert.rejects(workspace.files.settle({ sha, uploadId }), notFound);
+      await assert.rejects(workspace.blobs.settle({ sha, uploadId }), notFound);
     }
 
     await assert.rejects(
-      workspace.files.settle({ sha: fileOf("other").sha, uploadId: upload.uploadId }),
+      workspace.blobs.settle({ sha: fileOf("other").sha, uploadId: upload.uploadId }),
       notFound,
     );
     await assert.rejects(
-      other.workspace.files.settle({ sha, uploadId: upload.uploadId }),
+      other.workspace.blobs.settle({ sha, uploadId: upload.uploadId }),
       notFound,
     );
-    assert.deepStrictEqual(await workspace.files.settle({ sha, uploadId: upload.uploadId }), {
+    assert.deepStrictEqual(await workspace.blobs.settle({ sha, uploadId: upload.uploadId }), {
       kind: "kept",
     });
   });
 
-  it("refuses a file past the room the workspace has left by the time it settles", async () => {
+  it("refuses a blob past the room the workspace has left by the time it settles", async () => {
     const { accountId, workspace } = await personalWorkspace();
     const { bytes, sha } = fileOf(TEN);
     const upload = await reserved(workspace, sha);
     await putTo(upload.url, bytes, "image/png");
     const bytesCap = env.WORKSPACE_STORAGE_CAP_BYTES;
-    await seedFile(accountId, "f".repeat(64), { bytes: bytesCap });
-    await assert.rejects(workspace.files.settle({ sha, uploadId: upload.uploadId }), {
+    await seedBlob(accountId, "f".repeat(64), { bytes: bytesCap });
+    await assert.rejects(workspace.blobs.settle({ sha, uploadId: upload.uploadId }), {
       code: "QUOTA",
       data: { bytesCap, bytesUsed: bytesCap },
     });
@@ -212,7 +212,7 @@ dbSuite("settle", () => {
     const upload = await reserved(workspace, sha);
     await putTo(upload.url, bytes, "image/png");
     await db.delete(user).where(eq(user.id, accountId));
-    await assert.rejects(workspace.files.settle({ sha, uploadId: upload.uploadId }), {
+    await assert.rejects(workspace.blobs.settle({ sha, uploadId: upload.uploadId }), {
       code: "GONE",
       message: "This account was deleted.",
     });
@@ -221,11 +221,11 @@ dbSuite("settle", () => {
 });
 
 dbSuite("a held answer", () => {
-  it("holds the file a day for the write naming it, past housekeeping's next release", async () => {
+  it("holds the blob a day for the write naming it, past housekeeping's next release", async () => {
     const { accountId, workspace } = await personalWorkspace();
     const { sha } = fileOf(TEN);
-    await seedFile(accountId, sha, { touchedAt: 1 });
-    assert.deepStrictEqual(await workspace.files.reserve({ bytes: 10, mime: "image/png", sha }), {
+    await seedBlob(accountId, sha, { touchedAt: 1 });
+    assert.deepStrictEqual(await workspace.blobs.reserve({ bytes: 10, mime: "image/png", sha }), {
       kind: "held",
     });
     await housekeep(accountId);
@@ -242,30 +242,30 @@ dbSuite("a held answer", () => {
     );
   });
 
-  it("holds the file a settle of a copy answers held for", async () => {
+  it("holds the blob a settle of a copy answers held for", async () => {
     const { accountId, workspace } = await personalWorkspace();
     const { bytes, sha } = fileOf(TEN);
     const first = await reserved(workspace, sha);
     const second = await reserved(workspace, sha);
     await putTo(first.url, bytes, "image/png");
     await putTo(second.url, bytes, "image/png");
-    await workspace.files.settle({ sha, uploadId: first.uploadId });
-    await db.update(file).set({ touchedAt: 1 }).where(eq(file.accountId, accountId));
-    assert.deepStrictEqual(await workspace.files.settle({ sha, uploadId: second.uploadId }), {
+    await workspace.blobs.settle({ sha, uploadId: first.uploadId });
+    await db.update(blob).set({ touchedAt: 1 }).where(eq(blob.accountId, accountId));
+    assert.deepStrictEqual(await workspace.blobs.settle({ sha, uploadId: second.uploadId }), {
       kind: "held",
     });
     await housekeep(accountId);
     assert.partialDeepStrictEqual(await rowOf(accountId, sha), { pathname: first.pathname });
   });
 
-  it("is an upload again once housekeeping let the file go", async () => {
+  it("is an upload again once housekeeping let the blob go", async () => {
     const { accountId, workspace } = await personalWorkspace();
     const { sha } = fileOf(TEN);
-    await seedFile(accountId, sha, { touchedAt: 1 });
+    await seedBlob(accountId, sha, { touchedAt: 1 });
     await housekeep(accountId);
     assert.strictEqual(await rowOf(accountId, sha), null);
     assert.partialDeepStrictEqual(
-      await workspace.files.reserve({ bytes: 10, mime: "image/png", sha }),
+      await workspace.blobs.reserve({ bytes: 10, mime: "image/png", sha }),
       { kind: "upload" },
     );
   });
@@ -280,7 +280,7 @@ dbSuite("an upload end to end", () => {
     await sendFile(phone, ten);
     const link = v1Link(phone);
     assert.deepStrictEqual(
-      await link.workspace.files.reserve({ bytes: 10, mime: "image/png", sha: ten.sha }),
+      await link.workspace.blobs.reserve({ bytes: 10, mime: "image/png", sha: ten.sha }),
       { kind: "held" },
     );
   });
@@ -297,7 +297,7 @@ dbSuite("an upload end to end", () => {
       defined: true,
     });
     const bytesCap = env.WORKSPACE_STORAGE_CAP_BYTES;
-    await seedFile(accountId, "f".repeat(64), { bytes: bytesCap });
+    await seedBlob(accountId, "f".repeat(64), { bytes: bytesCap });
     await assert.rejects(sendFile(phone, ten), {
       code: "QUOTA",
       data: { bytesCap, bytesUsed: bytesCap },

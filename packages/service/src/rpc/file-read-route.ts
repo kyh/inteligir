@@ -8,9 +8,9 @@ import type { SessionDoor } from "../workspace/workspace-principal.ts";
 import { rpcFault, rpcRefusal } from "./rpc-refusal.ts";
 import { fileOf, servedNameOf } from "../workspace/file-names.ts";
 import type { HeldFile } from "../workspace/file-names.ts";
-import { FILE_STORE } from "../files/file-store-of.ts";
-import { plainText } from "../files/plain-text.ts";
-import type { ByteRange } from "../files/file-store.ts";
+import { FILE_STORE } from "../blobs/blob-store-of.ts";
+import { plainText } from "../fill/plain-text.ts";
+import type { ByteRange } from "../blobs/blob-store.ts";
 
 const BLOB_PATH = /^\/v1\/blobs\/(?<sha>[^/]+)$/u;
 

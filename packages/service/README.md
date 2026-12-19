@@ -41,21 +41,21 @@ src/workspace/workspace-reads.ts an item whole or as markdown, an agent's list a
 src/body/write-body.ts       a body written over the version its writer read: a save, an edit once made
 src/body/edit-body.ts        an agent's edit by passages, made outside the write and made again if stale
 src/workspace/article-body.ts     a page's article set on a body, the note kept
-src/files/file-landing.ts    a file's reserve and settle: the store's upload URL, then its bytes hashed and kept
-src/files/file-store-of.ts   which store keeps files: Blob, a folder off Vercel, or none
+src/blobs/blob-write.ts    a file's reserve and settle: the store's upload URL, then its bytes hashed and kept
+src/blobs/blob-store-of.ts   which store keeps files: Blob, a folder off Vercel, or none
 src/rpc/file-read-route.ts /v1/blobs/<sha>: HEAD, preconditions and ranges from the row, the bytes streamed
 src/workspace/job-queue.ts        the job table: ask, lease under skip locked, finish, retry by backoff
 src/jobs/job-kinds.ts        what each kind of job runs, its payload's schema and its tries
 src/jobs/drain-jobs.ts       the drain: a kick after a write's response, /api/cron/jobs every minute
 src/jobs/housekeeping.ts     /api/cron/housekeeping hourly: the prunes, the files let go, deleted accounts' files
-src/files/file-release.ts    a file unnamed a day: its row deleted, its object removed by a job
-src/files/deleted-account-files.ts the store's folders of accounts that are gone, emptied at the store's pace
+src/blobs/blob-release.ts    a file unnamed a day: its row deleted, its object removed by a job
+src/blobs/deleted-account-blobs.ts the store's folders of accounts that are gone, emptied at the store's pace
 src/fill/fill-run.ts         the fill job: a saved link's page read, its files kept, its reading landed
 src/fill/read-page.ts        a page fetched and read by @repo/page-reader into a landing
 src/fill/page-fetch.ts       the guarded read: each hop's address judged, redirects, caps, a deadline
 src/fill/public-dispatcher.ts the Agent whose lookup refuses a name that resolves into private space
 src/fill/fill-landing.ts     a reading landed on an item still waiting for it
-src/files/file-text-run.ts   the file-text job: a PDF's, picture's or recording's words, or a YouTube video's transcript, read after it lands, kept as its article
+src/fill/file-text-run.ts   the file-text job: a PDF's, picture's or recording's words, or a YouTube video's transcript, read after it lands, kept as its article
 src/search/search-vector.ts  an item's tsvector literal, from search-query.ts's tokenizer
 src/search/search-sql.ts     a search's two tiers, words and the literal, and each hit's passage
 src/eve/eve-agent.ts       what eve asks of the app: the workspace tools as the turn, the record and limits hooks
@@ -99,7 +99,7 @@ pnpm --filter @repo/service test
 ```
 
 Every suite keeps its files in a folder of its own. The file store's contract
-(`src/files/file-store.contract.test.ts`) runs against private Vercel Blob as
+(`src/blobs/blob-store.contract.test.ts`) runs against private Vercel Blob as
 well when the run is given the store's key, which reaches that suite alone:
 under a root of the run's own, which it removes at the end, about 2,000 Blob
 operations over a minute, a prefix past one page of 1,000 among them. CI is

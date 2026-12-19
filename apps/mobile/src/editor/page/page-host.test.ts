@@ -36,7 +36,7 @@ const pageOver = () => {
     createNote: async () => await Promise.resolve(OTHER),
     focus: false,
     itemId: NOTE,
-    keepFile: async () => await Promise.resolve({ sha: "kept" }),
+    keepBlob: async () => await Promise.resolve({ sha: "kept" }),
     keepUnsent: async (itemId, note) => {
       keptByNative.push([itemId, note]);
       await Promise.resolve();
@@ -164,20 +164,20 @@ describe("the note page's host", () => {
     const { first, host } = pageOver();
 
     const native = {
-      keepFile: async () => await Promise.resolve({ sha: "s" }),
+      keepBlob: async () => await Promise.resolve({ sha: "s" }),
       readFile: async () => await Promise.resolve({ base64: "AQID", mediaType: "audio/mp4" }),
-    } satisfies Pick<PageProps, "keepFile" | "readFile">;
+    } satisfies Pick<PageProps, "keepBlob" | "readFile">;
 
-    const keepFile = mock.method(native, "keepFile");
+    const keepBlob = mock.method(native, "keepBlob");
     const readFile = mock.method(native, "readFile");
     host.follow({ ...first, ...native });
     const io = getEditorHostIo();
 
-    assert.deepStrictEqual(await io.keepFile(Uint8Array.from([1, 2, 3]), "image/png"), {
+    assert.deepStrictEqual(await io.keepBlob(Uint8Array.from([1, 2, 3]), "image/png"), {
       sha: "s",
     });
     assert.ok(
-      keepFile.mock.calls.some((call) =>
+      keepBlob.mock.calls.some((call) =>
         isDeepStrictEqual(call.arguments, [{ base64: "AQID", mediaType: "image/png" }]),
       ),
     );

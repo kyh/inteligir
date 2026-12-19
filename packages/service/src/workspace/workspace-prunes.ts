@@ -2,11 +2,11 @@ import { agentThread } from "@repo/db/agent-schema";
 import type { Tx } from "@repo/db/drizzle-client";
 import {
   changeSet,
-  changeSetFile,
+  changeSetBlob,
   changeSetItem,
   changeSetPurge,
   changeSetState,
-  file,
+  blob,
   opAnswer,
 } from "@repo/db/workspace-schema";
 import { and, eq, inArray, isNotNull, isNull, lt, notExists, or, sql } from "drizzle-orm";
@@ -65,26 +65,26 @@ export const pruneChangeSets = async (tx: Tx, now: number) => {
 
   const expired = and(past, lt(changeSet.sealedAt, reach));
   await tx
-    .update(file)
+    .update(blob)
     .set({ touchedAt: now })
     .where(
-      sql`(${file.accountId}, ${file.sha256}) in ${tx
-        .select({ accountId: changeSetFile.accountId, sha256: changeSetFile.sha256 })
-        .from(changeSetFile)
+      sql`(${blob.accountId}, ${blob.sha256}) in ${tx
+        .select({ accountId: changeSetBlob.accountId, sha256: changeSetBlob.sha256 })
+        .from(changeSetBlob)
         .innerJoin(
           changeSet,
           and(
-            eq(changeSet.accountId, changeSetFile.accountId),
-            eq(changeSet.id, changeSetFile.changeSetId),
+            eq(changeSet.accountId, changeSetBlob.accountId),
+            eq(changeSet.id, changeSetBlob.changeSetId),
           ),
         )
         .where(expired)}`,
     );
   await tx
-    .update(file)
+    .update(blob)
     .set({ touchedAt: now })
     .where(
-      sql`(${file.accountId}, ${file.sha256}) in ${tx
+      sql`(${blob.accountId}, ${blob.sha256}) in ${tx
         .select({
           accountId: changeSetPurge.accountId,
           sha256: sql<string>`unnest(${changeSetPurge.files})`.as("sha256"),

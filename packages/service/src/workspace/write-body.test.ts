@@ -12,7 +12,7 @@ import assert from "node:assert/strict";
 import { it } from "node:test";
 
 import { signUpUser } from "../test-support/auth-requests.test-utils.ts";
-import { personalWorkspace, seedFile } from "../test-support/workspace.fixture.ts";
+import { personalWorkspace, seedBlob } from "../test-support/workspace.fixture.ts";
 import { pageHeaders, v1Link } from "../test-support/v1-link.test-utils.ts";
 import { mintWorkspaceId } from "./workspace-ids.ts";
 
@@ -172,7 +172,7 @@ dbSuite("a note's body saved over its version", () => {
       await codeOf(workspace.items.saveBody({ baseVersion: 1, blocks, id: made.id })),
       "BLOB_MISSING",
     );
-    await seedFile(accountId, SHA);
+    await seedBlob(accountId, SHA);
     assert.partialDeepStrictEqual(
       await workspace.items.saveBody({ baseVersion: 1, blocks, id: made.id }),
       { kind: "saved", version: 2 },

@@ -14,7 +14,7 @@ import { writeWorkspace } from "../workspace/workspace-store.ts";
 import { fileTextJobSchema, isTextFileKind, transcribedVideo } from "../workspace/file-text-job.ts";
 import type { FileText, FileTextJob, TextFileKind, VideoText } from "../workspace/file-text-job.ts";
 import { audioParagraphs } from "./audio-text.ts";
-import { FILE_STORE } from "./file-store-of.ts";
+import { FILE_STORE } from "../blobs/blob-store-of.ts";
 import { imageParagraphs } from "./image-text.ts";
 import { pdfParagraphs } from "./pdf-text.ts";
 import { youTubeParagraphs } from "./video-text.ts";

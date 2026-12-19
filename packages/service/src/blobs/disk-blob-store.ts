@@ -4,8 +4,8 @@ import path from "node:path";
 import { z } from "zod";
 
 import { devUploadUrl } from "./dev-upload-signature.ts";
-import { UNKEPT_TTL_DAYS } from "./file-store.ts";
-import type { ByteRange, FileStore, StoredObject } from "./file-store.ts";
+import { UNKEPT_TTL_DAYS } from "./blob-store.ts";
+import type { ByteRange, BlobStore, StoredObject } from "./blob-store.ts";
 
 const DAY_MS = 86_400_000;
 const READ_CHUNK_BYTES = 256 * 1024;
@@ -18,7 +18,7 @@ type Body = AsyncIterable<Uint8Array> | Iterable<Uint8Array>;
 
 type Received = "stored" | "exists" | "too-large";
 
-export interface DiskFileStore extends FileStore {
+export interface DiskBlobStore extends BlobStore {
   readonly receive: (
     pathname: string,
     body: Body,
@@ -116,7 +116,7 @@ const streamOf = async (at: string, { end, start }: ByteRange) => {
   }) satisfies ReadableStream<Uint8Array>;
 };
 
-export const diskFileStore = (dir: string) => {
+export const diskBlobStore = (dir: string) => {
   const root = path.resolve(dir);
 
   const fileAt = (pathname: string) => {
@@ -129,7 +129,7 @@ export const diskFileStore = (dir: string) => {
     return at;
   };
 
-  const receive: DiskFileStore["receive"] = async (pathname, body, { maxBytes, mime }) => {
+  const receive: DiskBlobStore["receive"] = async (pathname, body, { maxBytes, mime }) => {
     const at = fileAt(pathname);
     const received = await writeNew(at, body, maxBytes);
 
@@ -215,5 +215,5 @@ export const diskFileStore = (dir: string) => {
     },
     uploadTicket: async (ask) =>
       await Promise.resolve({ headers: { "content-type": ask.mime }, url: devUploadUrl(ask) }),
-  } satisfies DiskFileStore;
+  } satisfies DiskBlobStore;
 };

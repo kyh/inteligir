@@ -52,7 +52,7 @@ export interface EditorHostIo {
   readonly readItemBlocks: (itemId: string) => Promise<readonly WorkspaceBlock[] | null>;
   readonly fileSrc: (sha: string) => Promise<string>;
   readonly readFile: ((sha: string) => Promise<Blob>) | null;
-  readonly keepFile: (
+  readonly keepBlob: (
     bytes: Uint8Array<ArrayBuffer>,
     mime: string,
   ) => Promise<{ readonly sha: string }>;
