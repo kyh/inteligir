@@ -258,7 +258,7 @@ describe("the agent's view of an file", () => {
   it("marks a page from the article as the article", () => {
     const text = [
       "---",
-      "kind: link",
+      "kind: url",
       "url: https://example.com/x",
       "---",
       "",
@@ -519,7 +519,7 @@ describe("an edit made on the view", () => {
 
   const PAGE_ONLY = [
     "---",
-    "kind: link",
+    "kind: url",
     "url: https://example.com/x",
     "---",
     "",

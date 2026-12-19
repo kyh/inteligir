@@ -119,7 +119,7 @@ const fieldsWith = (fields: WorkspaceFileFields, held: HeldFiles) => {
     originalSha: held.original?.sha ?? null,
   };
 
-  return importedFields(kindHolds(claimed) ? claimed : { ...claimed, kind: "note" });
+  return importedFields(kindHolds(claimed) ? claimed : { ...claimed, kind: "md" });
 };
 
 export const importFile = (source: FileSource, ports: ImportPorts) => {

@@ -64,7 +64,7 @@ dbSuite("what the workspace answers a read of one file", () => {
     });
     assert.partialDeepStrictEqual(whole.fields, {
       deletedAt: null,
-      kind: "note",
+      kind: "md",
       savedAt: new Date(SAVED_AT).toISOString(),
       title: "Three lines",
     });
@@ -165,7 +165,7 @@ dbSuite("what the workspace answers a read of one file", () => {
     });
 
     const page = await seedFile(accountId, {
-      fields: noteFixture({ kind: "link", title: "", url: "https://example.com/a" }),
+      fields: noteFixture({ kind: "url", title: "", url: "https://example.com/a" }),
     });
 
     const id = randomUUID();
@@ -237,7 +237,7 @@ dbSuite("what the workspace answers a read of one file", () => {
     assert.deepStrictEqual(recent.hits, [
       {
         id,
-        kind: "note",
+        kind: "md",
         savedAt: new Date(SAVED_AT).toISOString(),
         snippet: `${line.slice(0, 87)}…`,
         title: "Birds",

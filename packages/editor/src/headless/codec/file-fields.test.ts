@@ -116,13 +116,13 @@ describe("a file's frontmatter, read once", () => {
 
 describe("the keys an file's fields are read from", () => {
   it("folds the kind, and leaves one no file is a property", () => {
-    assert.strictEqual(said("kind: ' LINK '\n").fields.kind, "link");
+    assert.strictEqual(said("kind: ' URL '\n").fields.kind, "url");
     assert.partialDeepStrictEqual(said("kind: bookmark\n"), {
-      fields: { kind: "note" },
+      fields: { kind: "md" },
       properties: { kind: "bookmark" },
     });
     assert.partialDeepStrictEqual(said("kind: 5\n"), {
-      fields: { kind: "note" },
+      fields: { kind: "md" },
       properties: { kind: 5 },
     });
   });
@@ -133,7 +133,7 @@ describe("the keys an file's fields are read from", () => {
       properties: { url: "ftp://a.com" },
     });
     assert.partialDeepStrictEqual(said("url: https://a.com/x?utm_source=y\n"), {
-      fields: { kind: "note", url: "https://a.com/x?utm_source=y" },
+      fields: { kind: "md", url: "https://a.com/x?utm_source=y" },
       properties: {},
     });
     const long = `https://a.com/${"x".repeat(FILE_FIELD_CAPS.url)}`;
@@ -327,7 +327,7 @@ describe("the keys no property holds", () => {
 
 describe("where a file's page stands", () => {
   for (const [yaml, reading] of [
-    ["kind: link\nurl: https://a.com\n", { at: null, state: "pending" }],
+    ["kind: url\nurl: https://a.com\n", { at: null, state: "pending" }],
     ["url: https://a.com\n", { state: "none" }],
     ["url: https://a.com\nfetched: 2026-05-01\n", { at: Date.UTC(2026, 4, 1), state: "read" }],
     [
@@ -342,7 +342,7 @@ describe("where a file's page stands", () => {
   }
 
   it("keeps what a file with no address says of a reading as properties", () => {
-    const yaml = "kind: link\nfetched: 2026-05-01\nfetch-error: Gone\n";
+    const yaml = "kind: url\nfetched: 2026-05-01\nfetch-error: Gone\n";
     assert.partialDeepStrictEqual(said(yaml), {
       properties: { "fetch-error": "Gone", fetched: "2026-05-01" },
       reading: { state: "none" },
@@ -352,7 +352,7 @@ describe("where a file's page stands", () => {
 
   for (const fetched of ["someday", "1965-01-01"]) {
     it(`keeps a \`fetched: ${fetched}\`, no instant, a property`, () => {
-      assert.partialDeepStrictEqual(said(`kind: link\nurl: https://a.com\nfetched: ${fetched}\n`), {
+      assert.partialDeepStrictEqual(said(`kind: url\nurl: https://a.com\nfetched: ${fetched}\n`), {
         properties: { fetched },
         reading: { at: null, state: "pending" },
       });

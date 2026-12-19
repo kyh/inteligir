@@ -15,7 +15,7 @@ export const blankFileFields = (savedAt: number) =>
     deletedAt: null,
     description: null,
     parentId: null,
-    kind: "note",
+    kind: "md",
     lang: null,
     list: null,
     originalName: null,

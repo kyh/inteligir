@@ -24,7 +24,7 @@ export interface ParentChild {
   readonly kind: FileKind;
 }
 
-const PARENT_KINDS = ["folder", "list", "note"] as const satisfies readonly FileKind[];
+const PARENT_KINDS = ["folder", "list", "md"] as const satisfies readonly FileKind[];
 
 const heldParents = async (scope: WriteScope, also: string | null = null) => {
   const rows = await scope.tx

@@ -6,9 +6,9 @@ export const KIND_LABELS = {
   file: "File",
   folder: "Folder",
   image: "Image",
-  link: "Link",
+  url: "Link",
   list: "List",
-  note: "Note",
+  md: "Note",
   pdf: "PDF",
   video: "Video",
 } satisfies Record<FileKind, string>;
@@ -18,21 +18,21 @@ export const KIND_CHIP_LABELS = {
   file: "Files",
   folder: "Folders",
   image: "Images",
-  link: "Links",
+  url: "Links",
   list: "Lists",
-  note: "Notes",
+  md: "Notes",
   pdf: "PDFs",
   video: "Videos",
 } satisfies Record<FileKind, string>;
 
 export const CHIP_ORDER: readonly FileKind[] = [
-  "link",
+  "url",
   "video",
   "audio",
   "image",
   "pdf",
   "file",
-  "note",
+  "md",
 ];
 
 export const scopeTitle = (

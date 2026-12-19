@@ -16,13 +16,13 @@ describe("the Workspace's question to the listing", () => {
 
   it("narrows to the kinds chosen, and searches the words in the scope it lists", () => {
     const filter = {
-      kinds: new Set(["link" as const]),
+      kinds: new Set(["url" as const]),
       scope: { kind: "deleted" as const },
       words: "draft",
     };
 
     assert.deepStrictEqual(listingPage(filter), {
-      kinds: ["link"],
+      kinds: ["url"],
       limit: 100,
       scope: { kind: "deleted" },
       words: "draft",

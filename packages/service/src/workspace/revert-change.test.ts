@@ -85,7 +85,7 @@ describe(revertFileChange.name, () => {
   });
 
   it("moves an file it made to Deleted unless a person touched it since, in its fields or its note", () => {
-    const made = noteFixture({ kind: "link", reading: { at: null, state: "pending" } });
+    const made = noteFixture({ kind: "url", reading: { at: null, state: "pending" } });
     const change = changeOf(null, made);
     assert.strictEqual(fieldsOf(revert(change, nowOf(made))).deletedAt, AT);
     const retitled = retitle(made, "Mine");

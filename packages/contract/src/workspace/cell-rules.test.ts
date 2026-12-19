@@ -24,22 +24,22 @@ const held = new Map([
   [UNDER, node("folder", TOP)],
   [GONE, node("folder", null, 5)],
   [LIST, node("list", TOP)],
-  [NOTE, node("note", LIST)],
+  [NOTE, node("md", LIST)],
 ]);
 
 const reader: ParentReader = { file: (id) => held.get(id) ?? null };
 
 describe("a parent an file is filed under", () => {
   it("takes the root and any live parent that holds the file's kind", () => {
-    assert.strictEqual(parentRefusal(reader, { id: NEW, kind: "link" }, null), null);
-    assert.strictEqual(parentRefusal(reader, { id: NEW, kind: "note" }, LIST), null);
-    assert.strictEqual(parentRefusal(reader, { id: NEW, kind: "link" }, NOTE), null);
+    assert.strictEqual(parentRefusal(reader, { id: NEW, kind: "url" }, null), null);
+    assert.strictEqual(parentRefusal(reader, { id: NEW, kind: "md" }, LIST), null);
+    assert.strictEqual(parentRefusal(reader, { id: NEW, kind: "url" }, NOTE), null);
     assert.strictEqual(parentRefusal(reader, { id: NEW, kind: "list" }, UNDER), null);
   });
 
   it("refuses a parent gone or deleted, under itself, or of a kind that holds no such child", () => {
-    assert.strictEqual(parentRefusal(reader, { id: NEW, kind: "note" }, GONE), "not-found");
-    assert.strictEqual(parentRefusal(reader, { id: NEW, kind: "note" }, NEW), "not-found");
+    assert.strictEqual(parentRefusal(reader, { id: NEW, kind: "md" }, GONE), "not-found");
+    assert.strictEqual(parentRefusal(reader, { id: NEW, kind: "md" }, NEW), "not-found");
     assert.strictEqual(parentRefusal(reader, { id: TOP, kind: "folder" }, UNDER), "conflict");
     assert.strictEqual(parentRefusal(reader, { id: NEW, kind: "folder" }, LIST), "conflict");
     assert.strictEqual(parentRefusal(reader, { id: NEW, kind: "list" }, NOTE), "conflict");

@@ -133,7 +133,7 @@ export const cellConformance = (withHost: WithHost) => {
         const { id } = made;
         await workspace.files.create(made);
         const { blocks, ...row } = await workspace.files.get({ id });
-        assert.partialDeepStrictEqual(row, { fields: { kind: "note", title: "Two lines" }, id });
+        assert.partialDeepStrictEqual(row, { fields: { kind: "md", title: "Two lines" }, id });
         assert.deepStrictEqual(
           blocks.map(({ block }) => block.id),
           [`${id}-0`, `${id}-1`],
@@ -263,11 +263,7 @@ export const cellConformance = (withHost: WithHost) => {
       await withLaptop(async ({ workspace, newId }) => {
         const list = newId();
 
-        const make = async (
-          id: string,
-          kind: "folder" | "list" | "note",
-          parentId: string | null,
-        ) =>
+        const make = async (id: string, kind: "folder" | "list" | "md", parentId: string | null) =>
           await workspace.files.create({
             blocks: [],
             id,
@@ -280,7 +276,7 @@ export const cellConformance = (withHost: WithHost) => {
         const made = await make(list, "list", null);
         assert.partialDeepStrictEqual(made.file.fields.list, { groupBy: "Status" });
         const task = newId();
-        await make(task, "note", list);
+        await make(task, "md", list);
         await workspace.write({
           fileId: task,
           ops: [{ key: "Status", op: "property", value: "Done" }],

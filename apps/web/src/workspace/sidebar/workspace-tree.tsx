@@ -50,8 +50,8 @@ interface Counted extends ContainerNode {
 interface TreeState {
   readonly scope: WorkspaceScope;
   readonly openFile: string | null;
-  readonly isOpen: (id: string, kind: "folder" | "note") => boolean;
-  readonly toggle: (id: string, kind: "folder" | "note") => void;
+  readonly isOpen: (id: string, kind: "folder" | "md") => boolean;
+  readonly toggle: (id: string, kind: "folder" | "md") => void;
 }
 
 const Chevron = ({
@@ -239,7 +239,7 @@ const NoteRows = ({
     <>
       {answer.children.map((note) => {
         const title = note.title === "" ? "Untitled" : note.title;
-        const open = note.hasChildren && tree.isOpen(note.id, "note");
+        const open = note.hasChildren && tree.isOpen(note.id, "md");
 
         return (
           <NoteRow
@@ -255,7 +255,7 @@ const NoteRows = ({
                   open={open}
                   title={title}
                   onToggle={() => {
-                    tree.toggle(note.id, "note");
+                    tree.toggle(note.id, "md");
                   }}
                 />
               ) : null

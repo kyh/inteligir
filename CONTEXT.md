@@ -166,14 +166,14 @@ follows `@repo/contract/workspace/workspace-index`'s rules, in SQL in the cloud,
 and answers a screen's pages, the rail's counts, the titles a link shows and an
 agent's lists. Not a doc or a file on disk.
 
-**kind** — what a file is: `note`, `link`, `video`, `audio`, `image`, `pdf`
+**kind** — what a file is: `md`, `url`, `video`, `audio`, `image`, `pdf`
 or `file` (`FILE_KINDS` in `@repo/contract/files/file-kind`). A saved file's is
 its type's, a saved url's `kindForUrl`'s, and an imported markdown file's its
 `kind:` key where its address or the file it holds proves it (`kindHolds`), a
-missing, unknown or unproven one a note. `link`, `video` and `audio` are the
+missing, unknown or unproven one a note. `url`, `video` and `audio` are the
 url kinds, the only ones a **fill** reads.
 
-**note** — a file of kind `note`, what a person writes (New note, the Notes
+**note** — a file of kind `md`, what a person writes (New note, the Notes
 chip). A saved page, a picture or a PDF is a file, never a note.
 
 **property** — one of a file's own fields as Info's panel draws it, each

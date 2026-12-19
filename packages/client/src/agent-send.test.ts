@@ -18,7 +18,7 @@ describe("the screen a message leaves from", () => {
   it("is the open file whatever the workspace shows", () => {
     assert.deepStrictEqual(
       viewContextOf({
-        kind: "link",
+        kind: "url",
         openFile: FILE,
         scope: { kind: "all" },
         selected: { count: 2, ids: ids(2) },
@@ -29,7 +29,7 @@ describe("the screen a message leaves from", () => {
 
   it("is the scope, its kind and the first of the selection, counted past what the screen read", () => {
     const context = viewContextOf({
-      kind: "link",
+      kind: "url",
       openFile: null,
       scope: { kind: "all" },
       selected: { count: 8512, ids: ids(WORKSPACE_SELECTION_MAX + 3) },
@@ -37,7 +37,7 @@ describe("the screen a message leaves from", () => {
 
     assert.deepStrictEqual(context, {
       fileIds: ids(WORKSPACE_SELECTION_MAX),
-      kinds: ["link"],
+      kinds: ["url"],
       scope: { kind: "all" },
       selected: 8512,
       surface: "workspace",

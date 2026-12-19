@@ -3,8 +3,8 @@ import { isDocPath, isDotEntryPath } from "../knowledge/doc-file.ts";
 import { extnamePath } from "../knowledge/folder-path.ts";
 
 export const FILE_KINDS = [
-  "note",
-  "link",
+  "md",
+  "url",
   "video",
   "audio",
   "image",
@@ -24,15 +24,15 @@ export const isContainerKind = (kind: FileKind): kind is ContainerKind =>
   CONTAINER_KINDS.some((container) => container === kind);
 
 const PARENT_KINDS_OF: Readonly<Record<FileKind, readonly FileKind[]>> = {
-  audio: ["folder", "list", "note"],
-  file: ["folder", "list", "note"],
+  audio: ["folder", "list", "md"],
+  file: ["folder", "list", "md"],
   folder: ["folder"],
-  image: ["folder", "list", "note"],
-  link: ["folder", "list", "note"],
+  image: ["folder", "list", "md"],
+  url: ["folder", "list", "md"],
   list: ["folder"],
-  note: ["folder", "list", "note"],
-  pdf: ["folder", "list", "note"],
-  video: ["folder", "list", "note"],
+  md: ["folder", "list", "md"],
+  pdf: ["folder", "list", "md"],
+  video: ["folder", "list", "md"],
 };
 
 export const canHoldKind = (parent: FileKind, child: FileKind) =>
@@ -44,7 +44,7 @@ export const canHoldChildren = (kind: FileKind) =>
 export const isFileKind = (value: string): value is FileKind =>
   FILE_KINDS.some((kind) => kind === value);
 
-export const URL_FILE_KINDS = ["link", "video", "audio"] as const satisfies readonly FileKind[];
+export const URL_FILE_KINDS = ["url", "video", "audio"] as const satisfies readonly FileKind[];
 
 export const isUrlKind = (kind: FileKind) => URL_FILE_KINDS.some((urlKind) => urlKind === kind);
 
@@ -61,9 +61,9 @@ const KIND_HOLDS: Readonly<Record<FileKind, Readonly<Record<KindPart, Holding>>>
   file: { file: "proves", url: "may" },
   folder: { file: "never", url: "never" },
   image: { file: "proves", url: "may" },
-  link: { file: "never", url: "proves" },
+  url: { file: "never", url: "proves" },
   list: { file: "never", url: "never" },
-  note: { file: "never", url: "may" },
+  md: { file: "never", url: "may" },
   pdf: { file: "proves", url: "may" },
   video: { file: "proves", url: "proves" },
 };

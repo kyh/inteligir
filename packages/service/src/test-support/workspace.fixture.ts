@@ -101,7 +101,7 @@ export const personalWorkspace = async () => {
 export interface FolderSeed {
   readonly name: string;
   readonly id?: string;
-  readonly kind?: "folder" | "list" | "note";
+  readonly kind?: "folder" | "list" | "md";
   readonly parentId?: string | null;
   readonly deletedAt?: number | null;
   readonly savedAt?: number;

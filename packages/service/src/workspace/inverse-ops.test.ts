@@ -51,7 +51,7 @@ describe(applyInverse.name, () => {
   it("meets a reading by its value, however equal a copy of its base reads", () => {
     const waiting = { at: 1, state: "pending" } as const;
     const read = { at: 2, state: "read" } as const;
-    const link = noteFixture({ kind: "link", reading: { ...read } });
+    const link = noteFixture({ kind: "url", reading: { ...read } });
 
     const back: readonly InverseOp[] = [
       { base: { ...read }, field: "reading", op: "set", value: waiting },

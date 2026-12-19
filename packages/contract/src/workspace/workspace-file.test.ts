@@ -11,7 +11,7 @@ describe("an file's fields", () => {
     assert.strictEqual(
       workspaceFileFieldsSchema.validate(
         noteFixture({
-          kind: "link",
+          kind: "url",
           reading: { at: null, state: "pending" },
           url: "https://example.com/a",
         }),

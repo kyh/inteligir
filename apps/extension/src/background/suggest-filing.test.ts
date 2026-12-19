@@ -48,7 +48,7 @@ describe("a filing suggestion", () => {
     assert.deepStrictEqual(suggestion, { parentId: "f-essays" });
     assert.deepStrictEqual(captures, [7]);
     assert.partialDeepStrictEqual(cloud.suggested, [
-      { kind: "link", title: "File over app", url: URL },
+      { kind: "url", title: "File over app", url: URL },
     ]);
     assert.match(cloud.suggested[0]?.text ?? "", /outlives the app that made it/u);
   });
@@ -71,7 +71,7 @@ describe("a filing suggestion", () => {
     assert.deepStrictEqual(captures, []);
     assert.deepStrictEqual(cloud.suggested, [
       { kind: "image", text: "", title: "Screenshot of File over app", url: null },
-      { kind: "link", text: "", title: "", url: URL },
+      { kind: "url", text: "", title: "", url: URL },
     ]);
   });
 

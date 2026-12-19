@@ -329,7 +329,7 @@ export const kindForUrl = (value: string) => {
   const url = parseWebUrl(value);
 
   if (url === null) {
-    return "link" as const;
+    return "url" as const;
   }
 
   const { host, path } = keyPartsOf(url);
@@ -338,5 +338,5 @@ export const kindForUrl = (value: string) => {
     return "video" as const;
   }
 
-  return (isAudio(host, path) ? "audio" : "link") satisfies "link" | "video" | "audio";
+  return (isAudio(host, path) ? "audio" : "url") satisfies "url" | "video" | "audio";
 };

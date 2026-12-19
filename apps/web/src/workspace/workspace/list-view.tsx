@@ -50,9 +50,9 @@ const KIND_ICONS = {
   file: FileIcon,
   folder: FolderIcon,
   image: ImageIcon,
-  link: LinkIcon,
+  url: LinkIcon,
   list: ListIcon,
-  note: FileTextIcon,
+  md: FileTextIcon,
   pdf: FileTextIcon,
   video: PlayIcon,
 } satisfies Record<FileKind, IconComponent>;

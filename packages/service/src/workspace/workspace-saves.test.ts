@@ -92,7 +92,7 @@ dbSuite("saving a web address", () => {
       const saved = await workspace.files.saveLink({ url });
       assert.partialDeepStrictEqual(saved, {
         created: true,
-        file: { fields: { kind: "link", reading: { at: null, state: "pending" }, url } },
+        file: { fields: { kind: "url", reading: { at: null, state: "pending" }, url } },
       });
       assert.notStrictEqual(saved.file.card.title, "");
       assert.deepStrictEqual(await fillJobs(accountId), [
@@ -141,7 +141,7 @@ dbSuite("saving a web address", () => {
       const files = await db
         .select({ id: file.id })
         .from(file)
-        .where(and(eq(file.accountId, accountId), eq(file.kind, "link")));
+        .where(and(eq(file.accountId, accountId), eq(file.kind, "url")));
 
       assert.strictEqual(files.length, 1);
     });
@@ -249,7 +249,7 @@ dbSuite("saving a web address", () => {
 
       const failed = await seedFile(accountId, {
         fields: noteFixture({
-          kind: "link",
+          kind: "url",
           reading: { at: null, error: "The site refused the read.", state: "failed" },
           title: "A refusing site",
           url: "https://example.com/refuses",

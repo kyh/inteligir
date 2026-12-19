@@ -170,7 +170,7 @@ dbSuite("a sweep over a scope", () => {
     assert.deepStrictEqual(
       await workspace.files.sweep({
         except: [kept.id],
-        kinds: ["note"],
+        kinds: ["md"],
         scope: { kind: "all" },
         verb: { kind: "organize", pinned: true },
       }),

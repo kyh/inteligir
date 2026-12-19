@@ -107,12 +107,12 @@ describe("what a kind holds", () => {
   }
 
   for (const [name, fields] of [
-    ["a link with no address", { ...note, kind: "link" }],
-    ["a link with a file", { ...pdf, kind: "link", url: URL }],
+    ["a link with no address", { ...note, kind: "url" }],
+    ["a link with a file", { ...pdf, kind: "url", url: URL }],
     ["a video with neither an address nor a file", { ...note, kind: "video" }],
     ["a pdf with no file", { ...link, kind: "pdf" }],
     ["an image with no file", { ...note, kind: "image" }],
-    ["a note with a file", { ...pdf, kind: "note" }],
+    ["a note with a file", { ...pdf, kind: "md" }],
     ["a note with a list's settings", { ...note, list: NEW_LIST }],
     ["a list with no settings", { ...note, kind: "list" }],
     ["a list with an address", { ...note, kind: "list", list: NEW_LIST, url: URL }],

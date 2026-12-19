@@ -75,7 +75,7 @@ import {
   WRITE_OPS_MAX,
 } from "../workspace/workspace-wire.ts";
 
-const CREATED_KINDS = ["note", "folder", "list"] as const;
+const CREATED_KINDS = ["md", "folder", "list"] as const;
 
 const FIELDS = workspaceFileFieldsSchema.shape;
 
@@ -380,7 +380,7 @@ const filesContract = {
       z.strictObject({
         blocks: z.array(newBodyBlockSchema).max(WRITE_OPS_MAX),
         id: newIdSchema,
-        kind: z.enum(CREATED_KINDS).default("note"),
+        kind: z.enum(CREATED_KINDS).default("md"),
         opId,
         parentId: idSchema.nullable(),
         savedAt: FIELDS.savedAt,

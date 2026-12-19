@@ -131,7 +131,7 @@ describe(bookmarkFields.name, () => {
     assert.strictEqual(importedFieldsSchema.safeParse(fields).error?.issues, undefined);
     assert.partialDeepStrictEqual(fields, {
       description: "An excerpt.",
-      kind: "link",
+      kind: "url",
       pinnedAt: Date.UTC(2023, 6, 1, 9, 12, 30),
       reading: { at: null, state: "pending" },
       properties: { Tags: ["ideas"] },

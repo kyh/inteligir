@@ -88,7 +88,7 @@ const rowOf = (id: string, fields: WorkspaceFileFields, blocks: BodyBlock[], upd
   } satisfies ListingRow;
 };
 
-const PARENT_KINDS = ["folder", "folder", "folder", "list", "note"] as const;
+const PARENT_KINDS = ["folder", "folder", "folder", "list", "md"] as const;
 
 const randomParents = async (
   accountId: string,
@@ -173,7 +173,7 @@ const randomWorkspace = async (seed: number) => {
       pinnedAt: chance(rand, 0.1) ? savedAt : null,
       savedAt,
       title: `${pick(rand, TITLES)}${chance(rand, 0.5) ? ` ${String(n % 7)}` : ""}`,
-      url: kind === "link" && chance(rand, 0.5) ? `${pick(rand, ADDRESSES)}/${String(n)}` : null,
+      url: kind === "url" && chance(rand, 0.5) ? `${pick(rand, ADDRESSES)}/${String(n)}` : null,
     });
 
     const updatedAt = savedAt + Math.floor(rand() * 30) * 1000;
@@ -201,7 +201,7 @@ const query = (overrides: Partial<ListingQuery>) =>
     ...overrides,
   }) satisfies ListingQuery;
 
-const KIND_FILTERS = [undefined, ["note"], ["link", "pdf", "image"]] as const;
+const KIND_FILTERS = [undefined, ["md"], ["url", "pdf", "image"]] as const;
 
 dbSuite("the SQL listing beside the workspace model's", () => {
   it(
@@ -265,7 +265,7 @@ dbSuite("the SQL listing beside the workspace model's", () => {
         { site: "twitter.com" },
         { site: "gist.github.com" },
       ]) {
-        await expectAlike(query({ ...filters, kinds: ["note", "link"] }), JSON.stringify(filters));
+        await expectAlike(query({ ...filters, kinds: ["md", "url"] }), JSON.stringify(filters));
       }
 
       const rank = new Map(

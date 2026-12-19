@@ -204,14 +204,14 @@ dbSuite("an import", () => {
     it("counts an file of a kind it holds nothing to be as unreadable, and lands the rest", async () => {
       const { accountId, workspace } = await personalWorkspace();
 
-      const of = (kind: "list" | "link" | "pdf" | "video") => {
+      const of = (kind: "list" | "url" | "pdf" | "video") => {
         const made = note(kind);
 
         return { ...made, fields: { ...made.fields, kind } };
       };
 
       assert.deepStrictEqual(
-        await land(workspace, [of("list"), of("link"), of("pdf"), of("video"), note("Kept")]),
+        await land(workspace, [of("list"), of("url"), of("pdf"), of("video"), note("Kept")]),
         { added: 1, alreadySaved: 0, unreadable: 4 },
       );
       assert.deepStrictEqual(await titles(accountId), ["Kept"]);

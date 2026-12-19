@@ -46,7 +46,7 @@ const askOf = async (deps: SuggestDeps, subject: Subject) => {
   switch (subject.kind) {
     case "page": {
       return {
-        kind: "link",
+        kind: "url",
         text: textOfPage(deps, await deps.capture(subject.tabId)),
         title: fieldLine(subject.title) ?? "",
         url: webUrl(subject.url),
@@ -55,7 +55,7 @@ const askOf = async (deps: SuggestDeps, subject: Subject) => {
 
     case "address": {
       return {
-        kind: "link",
+        kind: "url",
         text: "",
         title: fieldLine(subject.title) ?? "",
         url: webUrl(subject.url),

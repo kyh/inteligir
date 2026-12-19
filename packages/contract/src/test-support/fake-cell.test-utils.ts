@@ -842,7 +842,7 @@ export const createFakeCell = () => {
             }
 
             const id = input.id ?? mintId();
-            const parentId = parentIdOf(input.parent, [{ id, kind: "link" }]) ?? null;
+            const parentId = parentIdOf(input.parent, [{ id, kind: "url" }]) ?? null;
             made(id);
 
             return {

@@ -116,7 +116,7 @@ describe(deriveBody.name, () => {
   });
 
   it("names a saved link nobody named by its address, whatever its words say", () => {
-    const link = noteFixture({ kind: "link", url: "https://stephango.com/file-over-app" });
+    const link = noteFixture({ kind: "url", url: "https://stephango.com/file-over-app" });
     const words = bodyOf([paragraph("p", "First words.")]);
     assert.partialDeepStrictEqual(derive({ ...link, title: "" }, words), {
       card: { title: "stephango.com - file over app" },
@@ -221,7 +221,7 @@ describe(deriveBody.name, () => {
 
   it("ranks a url file's address and site as its meta", () => {
     const derived = derive(
-      noteFixture({ kind: "link", site: "Example", url: "https://example.com/post" }),
+      noteFixture({ kind: "url", site: "Example", url: "https://example.com/post" }),
       [],
     );
 

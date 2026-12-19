@@ -63,9 +63,9 @@ export const emptyKindCounts = () =>
     file: 0,
     folder: 0,
     image: 0,
-    link: 0,
+    url: 0,
     list: 0,
-    note: 0,
+    md: 0,
     pdf: 0,
     video: 0,
   }) satisfies Record<FileKind, number>;
@@ -98,7 +98,7 @@ export const treeChildrenOf = (
 ) => {
   const notes = rows
     .flatMap((row) =>
-      row.kind === "note" ? [{ id: row.id, kind: row.kind, parentId: null, title: row.title }] : [],
+      row.kind === "md" ? [{ id: row.id, kind: row.kind, parentId: null, title: row.title }] : [],
     )
     .toSorted(compareTreeNodes);
 
@@ -265,9 +265,7 @@ export class WorkspaceIndex<R extends ListingRow> {
 
     const parents = new Set(
       [...this.entries.values()].flatMap((row) =>
-        row.deletedAt === null && row.kind === "note" && row.parentId !== null
-          ? [row.parentId]
-          : [],
+        row.deletedAt === null && row.kind === "md" && row.parentId !== null ? [row.parentId] : [],
       ),
     );
 

@@ -52,10 +52,10 @@ describe("the rows a suite seeds in the fake cell", () => {
   it("refuses a live one at an address a live file holds, as no write could land it", () => {
     const cell = createFakeCell();
     const url = "https://example.com/held";
-    cell.seed.file({ deletedAt: 1, kind: "link", url });
-    const held = cell.seed.file({ kind: "link", url });
+    cell.seed.file({ deletedAt: 1, kind: "url", url });
+    const held = cell.seed.file({ kind: "url", url });
 
-    assert.throws(() => cell.seed.file({ kind: "link", url: `${url}#top` }), {
+    assert.throws(() => cell.seed.file({ kind: "url", url: `${url}#top` }), {
       message: `a live file holds ${url}#top already`,
     });
     assert.strictEqual([...cell.files().keys()].length, 2);
@@ -78,7 +78,7 @@ describe("the rows a suite seeds in the fake cell", () => {
 
   it("refuses one of a kind it holds nothing to be, as no write could land it", () => {
     const cell = createFakeCell();
-    assert.throws(() => cell.seed.file({ kind: "link" }), PayloadTooLargeError);
+    assert.throws(() => cell.seed.file({ kind: "url" }), PayloadTooLargeError);
     assert.throws(() => cell.seed.file({ kind: "list" }), PayloadTooLargeError);
     assert.throws(() => cell.seed.file({ kind: "pdf" }), PayloadTooLargeError);
     assert.strictEqual(cell.files().size, 0);

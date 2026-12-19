@@ -20,7 +20,7 @@ const row = (id: string, overrides: Partial<ListingRow> = {}) =>
     deletedAt: null,
     parentId: null,
     id,
-    kind: "note",
+    kind: "md",
     pinnedAt: null,
     savedAt: 0,
     title: id,
@@ -51,7 +51,7 @@ const filled = () => {
   index.upsert(
     row("link", {
       parentId: "plans",
-      kind: "link",
+      kind: "url",
       savedAt: 3,
       title: "gamma",
       url: "https://www.example.com/a",
@@ -84,13 +84,13 @@ describe(WorkspaceIndex.name, () => {
 
   it("filters by kind, folder tree, pin and saved dates, counting kinds apart", () => {
     const index = filled();
-    const links = index.files(query({ kinds: ["link"] }));
+    const links = index.files(query({ kinds: ["url"] }));
     assert.deepStrictEqual(
       links.files.map((file) => file.id),
       ["link"],
     );
     assert.strictEqual(links.total, 1);
-    assert.partialDeepStrictEqual(links.kindCounts, { link: 1, note: 3 });
+    assert.partialDeepStrictEqual(links.kindCounts, { url: 1, md: 3 });
     assert.deepStrictEqual(ids(index, { parentId: "work" }), ["new", "link"]);
     assert.deepStrictEqual(ids(index, { parentId: null }), ["pinned", "old"]);
     assert.deepStrictEqual(ids(index, { pinned: true }), ["pinned"]);
@@ -174,9 +174,9 @@ describe(WorkspaceIndex.name, () => {
   it("lists a note's place in the tree: the notes right under a parent, saying which hold more", () => {
     const index = filled();
     index.upsert(row("sub", { parentId: "new", title: "Sub" }));
-    index.upsert(row("clip", { kind: "link", parentId: "work", title: "Clip" }));
+    index.upsert(row("clip", { kind: "url", parentId: "work", title: "Clip" }));
     assert.deepStrictEqual(index.children("work"), {
-      children: [{ hasChildren: true, id: "new", kind: "note", title: "Alpha" }],
+      children: [{ hasChildren: true, id: "new", kind: "md", title: "Alpha" }],
       more: false,
     });
     assert.deepStrictEqual(
@@ -187,7 +187,7 @@ describe(WorkspaceIndex.name, () => {
       index.children(null).children.map(({ id }) => id),
       ["old", "pinned"],
     );
-    index.upsert(row("saved", { kind: "link", parentId: "old", title: "Saved" }));
+    index.upsert(row("saved", { kind: "url", parentId: "old", title: "Saved" }));
     assert.partialDeepStrictEqual(
       index.children(null).children.find(({ id }) => id === "old"),
       {
@@ -229,7 +229,7 @@ const answering = () => {
   index.upsert(listing("cherry", { savedAt: 1, title: "Cherry" }));
   index.upsert(listing("apple", { savedAt: 2, title: "Apple" }));
   index.upsert(listing("banana", { savedAt: 3, title: "Banana" }));
-  index.upsert(listing("durian", { kind: "link", savedAt: 4, url: "https://example.com/durian" }));
+  index.upsert(listing("durian", { kind: "url", savedAt: 4, url: "https://example.com/durian" }));
 
   return index;
 };
@@ -249,7 +249,7 @@ const pageOf = (
 describe(listingPageOf.name, () => {
   it("pages a scope from where the last page ended, counting each kind", () => {
     const notes = {
-      kinds: ["note" as const],
+      kinds: ["md" as const],
       scope: { kind: "all" as const },
       sort: "title" as const,
     };
@@ -259,7 +259,7 @@ describe(listingPageOf.name, () => {
       first.files.map(({ card }) => card.title),
       ["Apple", "Banana"],
     );
-    assert.partialDeepStrictEqual(first, { cursor: 2, kindCounts: { link: 1, note: 3 }, total: 3 });
+    assert.partialDeepStrictEqual(first, { cursor: 2, kindCounts: { url: 1, md: 3 }, total: 3 });
     const { fields, ...firstRow } = first.files[0] ?? {};
     assert.deepStrictEqual(firstRow, {
       card: { outline: [], preview: "", title: "Apple", words: 0 },
@@ -351,7 +351,7 @@ describe(sweptIds.name, () => {
     assert.deepStrictEqual(
       sweptIds(
         index,
-        { except: [], kinds: ["link"], scope: { parentId: "work", kind: "parent" } },
+        { except: [], kinds: ["url"], scope: { parentId: "work", kind: "parent" } },
         0,
       ),
       ["link"],
@@ -374,7 +374,7 @@ describe(fileSummary.name, () => {
     assert.deepStrictEqual(fileSummary(saved), {
       parentId: "work",
       id: "a",
-      kind: "note",
+      kind: "md",
       pinned: true,
       savedAt: "2026-01-02T00:00:00.000Z",
       title: "a",

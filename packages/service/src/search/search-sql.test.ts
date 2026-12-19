@@ -119,7 +119,7 @@ dbSuite("a search in Postgres", () => {
       [code],
     );
     assert.strictEqual(literal.hits[0]?.snippet, "Call parse_v2(x) to read it.");
-    assert.deepStrictEqual(await workspace.search({ kinds: ["link"], query: "fox" }), {
+    assert.deepStrictEqual(await workspace.search({ kinds: ["url"], query: "fox" }), {
       cursor: null,
       hits: [],
     });

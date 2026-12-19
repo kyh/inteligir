@@ -129,7 +129,7 @@ dbSuite("the workspace's rows that write", () => {
     const made = noteOf(["Through the wire."], { title: "Wired" });
     const { file: landed } = await tab.workspace.files.create(made);
     assert.partialDeepStrictEqual(landed, {
-      fields: { kind: "note", title: "Wired" },
+      fields: { kind: "md", title: "Wired" },
       id: made.id,
     });
     assert.deepStrictEqual(await tab.workspace.files.get({ id: made.id }), {
@@ -153,7 +153,7 @@ dbSuite("the workspace's rows that write", () => {
       const { id } = made;
       await workspace.files.create(made);
       const { blocks, ...row } = await workspace.files.get({ id });
-      assert.partialDeepStrictEqual(row, { fields: { kind: "note", title: "Two lines" }, id });
+      assert.partialDeepStrictEqual(row, { fields: { kind: "md", title: "Two lines" }, id });
       assert.deepStrictEqual(
         blocks.map(({ block }) => block.id),
         [`${id}-0`, `${id}-1`],
@@ -240,7 +240,7 @@ dbSuite("the workspace's rows that write", () => {
       const url = "https://example.com/held";
 
       const link = (deletedAt: number | null) =>
-        noteFixture({ deletedAt, kind: "link", title: "A page", url });
+        noteFixture({ deletedAt, kind: "url", title: "A page", url });
 
       const first = await seedFile(accountId, { fields: link(SAVED_AT) });
       await seedFile(accountId, { fields: link(null) });
@@ -344,7 +344,7 @@ dbSuite("the workspace's rows that write", () => {
         fields: { kind: "folder", parentId: travel, title: "Rome" },
       });
       assert.partialDeepStrictEqual(await workspace.files.row({ id: inShelf }), {
-        fields: { kind: "note", parentId: shelf },
+        fields: { kind: "md", parentId: shelf },
       });
       assert.partialDeepStrictEqual(
         await refusalOf(createFolder(workspace, "Lost", { parentId: newId() })),
@@ -469,7 +469,7 @@ dbSuite("the workspace's rows that write", () => {
       };
 
       const { file: made } = await workspace.files.createNote(input);
-      assert.partialDeepStrictEqual(made.fields, { kind: "note", title: "Plan" });
+      assert.partialDeepStrictEqual(made.fields, { kind: "md", title: "Plan" });
       const [journal] = await liveFolders(accountId);
       assert.strictEqual(made.fields.parentId, journal?.id);
       const { blocks } = await workspace.files.get({ id: made.id });

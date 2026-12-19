@@ -133,7 +133,7 @@ const CoverArea = ({ row }: { row: ListedFile }) => {
     return <CoverImage key={cover} sha={cover} />;
   }
 
-  if (row.fields.kind === "note") {
+  if (row.fields.kind === "md") {
     return row.card.preview === "" ? (
       <div aria-hidden="true" className="flex size-full items-center justify-center">
         <FileTextIcon className="size-8 text-muted-foreground" strokeWidth={1.25} />
@@ -145,7 +145,7 @@ const CoverArea = ({ row }: { row: ListedFile }) => {
     );
   }
 
-  if (row.fields.kind === "link") {
+  if (row.fields.kind === "url") {
     return <MonogramTile label={row.fields.site ?? row.card.title} />;
   }
 

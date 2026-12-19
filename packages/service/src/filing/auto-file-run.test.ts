@@ -150,7 +150,7 @@ dbSuite("filing a saved page", () => {
 
     const suggestion = await suggestFiling(
       accountId,
-      { kind: "link", text: "Whisk miso.", title: "Miso soup", url: "https://example.com/new" },
+      { kind: "url", text: "Whisk miso.", title: "Miso soup", url: "https://example.com/new" },
       answered,
     );
 
@@ -163,7 +163,7 @@ dbSuite("filing a saved page", () => {
   it("suggests nothing while the agent is off, or when the model can't answer", async () => {
     const { accountId } = await kitchen();
 
-    const subject = { kind: "link", text: "", title: "Soup", url: null } satisfies Parameters<
+    const subject = { kind: "url", text: "", title: "Soup", url: null } satisfies Parameters<
       typeof suggestFiling
     >[1];
 

@@ -79,7 +79,7 @@ export interface CreateNoteInput {
 
 export const createNote = async (scope: WriteScope, input: CreateNoteInput) => {
   const id = mintWorkspaceId(scope.now);
-  const parentId = await parentOfTarget(scope, input.parent, [{ id, kind: "note" }]);
+  const parentId = await parentOfTarget(scope, input.parent, [{ id, kind: "md" }]);
 
   return await landNew(scope, {
     blocks: await noteBlocksOf(scope, input.markdown),
@@ -171,7 +171,7 @@ export const organizeFiles = async (scope: WriteScope, input: OrganizeInput) => 
 
 export interface CreateFileInput {
   readonly id: string;
-  readonly kind: "note" | "folder" | "list";
+  readonly kind: "md" | "folder" | "list";
   readonly blocks: NewFile["blocks"];
   readonly parentId: string | null;
   readonly savedAt: number;

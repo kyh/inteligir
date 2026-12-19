@@ -61,8 +61,8 @@ const readFields = (
   const upgraded = kindForUrl(landing.finalUrl);
 
   const kind =
-    fields.kind === "link"
-      ? (landing.playable ?? (upgraded === "link" ? fields.kind : upgraded))
+    fields.kind === "url"
+      ? (landing.playable ?? (upgraded === "url" ? fields.kind : upgraded))
       : fields.kind;
 
   const page = { coverSha: landing.coverSha, facts: landing.facts, title: landing.title ?? "" };

@@ -150,7 +150,7 @@ const LINK: ExportFile = {
     author: "Sönke Ahrens",
     coverSha: HELD["cover.webp"].sha,
     description: "A book about writing.",
-    kind: "link",
+    kind: "url",
     lang: "en",
     published: "2017",
     reading: { at: CODEC_NOW - 2 * DAY, state: "read" },
@@ -190,7 +190,7 @@ const BOARD: ExportFile = {
 const GONE: ExportFile = {
   blocks: [],
   fields: fieldsOf({
-    kind: "link",
+    kind: "url",
     reading: { at: CODEC_NOW - DAY, error: "The page could not be reached.", state: "failed" },
     title: "",
     url: "https://example.com/gone",

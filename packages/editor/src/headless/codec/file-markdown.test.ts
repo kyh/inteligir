@@ -732,7 +732,7 @@ describe("one file as its file", () => {
       [
         "---",
         "id: 0195f3a0-5c1e-7000-8000-0000000000f1",
-        "kind: link",
+        "kind: url",
         "url: https://example.com/post",
         "site: Example",
         "saved: 2026-05-01T10:00:00Z",
@@ -749,7 +749,7 @@ describe("one file as its file", () => {
     );
 
     assert.partialDeepStrictEqual(file.fields, {
-      kind: "link",
+      kind: "url",
       pinnedAt: Date.parse("2026-05-01T10:00:00Z"),
       properties: { done: false, people: ["Ada", "Lin"], rating: 4, tags: ["reading", "work/q3"] },
       reading: { at: null, state: "pending" },
@@ -760,7 +760,7 @@ describe("one file as its file", () => {
     });
     assert.deepStrictEqual(file.fields.properties.people, ["Ada", "Lin"]);
     assert.partialDeepStrictEqual(imported("---\nkind: book\n---\n\nBody.\n").fields, {
-      kind: "note",
+      kind: "md",
       properties: { kind: "book" },
     });
   });
@@ -768,13 +768,13 @@ describe("one file as its file", () => {
   for (const [_name, front] of [
     ["a folder", "kind: folder"],
     ["a list", "kind: list"],
-    ["a link, with no address", "kind: link"],
+    ["a link, with no address", "kind: url"],
     ["a pdf, with no file", "kind: pdf\nurl: https://example.com/a.pdf"],
     ["a video, with neither an address nor a file", "kind: video"],
   ] as const) {
     it(`reads a file that says it is ${_name} as a note, its words kept`, () => {
       const file = imported(`---\n${front}\n---\n\nWords.\n`);
-      assert.strictEqual(file.fields.kind, "note");
+      assert.strictEqual(file.fields.kind, "md");
       assert.strictEqual(kindHolds(file.fields), true);
       assert.deepStrictEqual(
         file.blocks.map(({ block }) => withoutId(block)),
@@ -822,7 +822,7 @@ describe("one file as its file", () => {
 
   it("keeps a block that is not YAML as the note's first code block", () => {
     const file = imported("---\nkey: [unclosed\n---\n\nBody.\n");
-    assert.strictEqual(file.fields.kind, "note");
+    assert.strictEqual(file.fields.kind, "md");
     assert.deepStrictEqual(types(file), ["code_block", "p"]);
     assert.ok(JSON.stringify(file.blocks[0]?.block).includes("key: [unclosed"));
   });

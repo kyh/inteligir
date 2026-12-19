@@ -201,7 +201,7 @@ const readKeys = (file: KeyValues) => {
   };
 
   const url = whole("url", urlOf);
-  const kind = whole("kind", kindOf) ?? "note";
+  const kind = whole("kind", kindOf) ?? "md";
 
   const facts: Omit<FileFacts, "properties"> = {
     fields: {
@@ -331,7 +331,7 @@ const fieldKeys = (id: string, fields: WorkspaceFileFields, title: string | null
   const { reading, url } = fields;
   const fetched = url === null ? null : fetchedOf(reading);
   text("title", title);
-  text("kind", fields.kind === "note" ? null : fields.kind);
+  text("kind", fields.kind === "md" ? null : fields.kind);
   text("url", url);
   text("site", fields.site);
   text("author", fields.author);

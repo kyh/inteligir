@@ -51,7 +51,7 @@ export const playableKindOf = (mediaType: string | null) => {
 };
 
 export const preferredText = (saved: string, landed: string = saved) =>
-  (kindForUrl(saved) === "link" && kindForUrl(landed) === "link"
+  (kindForUrl(saved) === "url" && kindForUrl(landed) === "url"
     ? "article"
     : "description") satisfies "article" | "description";
 

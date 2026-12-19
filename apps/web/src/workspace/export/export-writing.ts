@@ -72,7 +72,7 @@ const listWorkspace = async (cell: ExportCell) => {
     for (const { fields, id } of page.files) {
       titles.set(id, fields.title);
 
-      if (fields.kind === "note") {
+      if (fields.kind === "md") {
         const title = fields.title.trim() === "" ? UNTITLED_PARENT : fields.title;
         notes.push({ id, parentId: fields.parentId, title });
       }

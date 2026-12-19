@@ -57,7 +57,7 @@ const BROWSE_ORDER = {
   title: [desc(file.pinned), sql`${file.titleSort} collate "C"`, ID_ORDER],
 } as const;
 
-const PARENT_KINDS = ["folder", "list", "note"] as const satisfies readonly FileKind[];
+const PARENT_KINDS = ["folder", "list", "md"] as const satisfies readonly FileKind[];
 
 const CARD_TITLE = sql<string>`${file.card}->>'title'`;
 
@@ -397,7 +397,7 @@ export const listingChildren = async (
             and(
               eq(under.accountId, file.accountId),
               eq(under.parentId, file.id),
-              eq(under.kind, "note"),
+              eq(under.kind, "md"),
               isNull(under.deletedAt),
             ),
           ),
@@ -408,7 +408,7 @@ export const listingChildren = async (
       title: CARD_TITLE,
     })
     .from(file)
-    .where(and(eq(file.accountId, accountId), isNull(file.deletedAt), eq(file.kind, "note")));
+    .where(and(eq(file.accountId, accountId), isNull(file.deletedAt), eq(file.kind, "md")));
 
   const placed = notes.filter((row) => tree.liveParentOf(row.parentId, row.id) === parentId);
   const parents = new Set(placed.flatMap((row) => (row.hasChildren ? [row.id] : [])));

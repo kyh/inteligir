@@ -61,7 +61,7 @@ const OBSIDIAN_VAULT = {
   "Inbox/Read later.md": [
     "---",
     `id: ${PAGE_ID}`,
-    "kind: link",
+    "kind: url",
     "url: https://example.com/read",
     "saved: 2026-05-01T10:00:00Z",
     "fetched: 2026-05-01T10:00:05Z",
@@ -503,7 +503,7 @@ describe("an Obsidian vault read into the workspace", () => {
       const sent = { blocks, cover: null, fields, folder: null, id: fileId, kind: "new" };
       assert.strictEqual(importedFileSchema.safeParse(sent).error?.issues, undefined, fields.title);
       assert.strictEqual(kindHolds(fields), true, fields.title);
-      assert.strictEqual(fields.kind, "note", fields.title);
+      assert.strictEqual(fields.kind, "md", fields.title);
     }
 
     assert.partialDeepStrictEqual(byTitle(hostile, "Old").fields, {

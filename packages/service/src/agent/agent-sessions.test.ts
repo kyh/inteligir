@@ -119,7 +119,7 @@ dbSuite("the built-in agent's conversations", () => {
 
     const { files } = await workspace.files.list({});
     assert.strictEqual(files.length, 1);
-    assert.partialDeepStrictEqual(files, [{ kind: "note", title: "Garden" }]);
+    assert.partialDeepStrictEqual(files, [{ kind: "md", title: "Garden" }]);
     const [set] = await db.select().from(changeSet).where(eq(changeSet.threadId, threadId));
     assert.partialDeepStrictEqual(set, { accountId, turn: 1 });
     assert.notStrictEqual(set?.sealedAt, null);
