@@ -13,6 +13,7 @@ import { getEditorHostIo } from "@repo/editor/host-io";
 import { WRITE_PLACEHOLDER } from "@repo/editor/kits/block-placeholder-kit";
 import { editorViewOf } from "@repo/editor/editor-view";
 import { PROFILE_KITS } from "@repo/editor/kits/profile-kits";
+import { NestedEditorProvider } from "@repo/editor/nested-editor";
 import { registerLiveEditor } from "@repo/editor/live-editor";
 import { OpenFilePlugin } from "@repo/editor/open-file";
 
@@ -103,7 +104,14 @@ const SharedSurface = ({ fileId, note, notice }: SharedSurfaceProps) => {
   }
 
   return (
-    <>
+    <NestedEditorProvider
+      parts={{
+        components,
+        depth: 0,
+        override,
+        plugins: [...PROFILE_KITS[profile], ...viewPlugins],
+      }}
+    >
       {notice === null ? null : <Notice profile={profile} text={NOTICES[notice]} />}
       <Plate editor={editor} readOnly={takesNoEdit(notice)}>
         <EditorContainer>
@@ -111,7 +119,7 @@ const SharedSurface = ({ fileId, note, notice }: SharedSurfaceProps) => {
         </EditorContainer>
         <AnswersForFile fileId={fileId} />
       </Plate>
-    </>
+    </NestedEditorProvider>
   );
 };
 

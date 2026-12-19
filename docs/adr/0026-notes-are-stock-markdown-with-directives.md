@@ -14,6 +14,9 @@ Notes must export as plain markdown and round-trip through agents.
 - A file's properties are its frontmatter.
 - A block that holds nothing but its own kind is a leaf directive on a line of its own (`::toc`,
   `::breadcrumb`). One whose name, label or attributes the dialect doesn't know stays its text.
+- A synced block is a pointer, `::synced{block="…" file="…"}`, not a second copy of the content:
+  the original block is the only one that edits, and the copy reads it live. So markdown export,
+  the agent and other apps see one source of truth, and a copy of a copy points at the original.
 
 ## Consequences
 

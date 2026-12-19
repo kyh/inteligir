@@ -53,6 +53,13 @@ const UNSPELLED: TElement[] = [
     type: "view_block",
     viewId: "01a28e92-7255-765c-9cc4-47ed08b709bd",
   },
+  {
+    blockId: "b1",
+    children: [{ text: "" }],
+    fileId: "01a28e92-3efb-7a9b-b4f8-f3d3ba21ba78",
+    indent: 1,
+    type: "synced_block",
+  },
   { children: [{ text: "four" }], type: "h4" },
   { children: [{ text: "five" }], type: "h5" },
   { children: [{ text: "six" }], type: "h6" },

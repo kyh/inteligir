@@ -7,3 +7,4 @@ export const HTML_BLOCK_KEY = "html_block";
 export const TOC_BLOCK_KEY = "toc_block";
 export const BREADCRUMB_BLOCK_KEY = "breadcrumb_block";
 export const VIEW_BLOCK_KEY = "view_block";
+export const SYNCED_BLOCK_KEY = "synced_block";

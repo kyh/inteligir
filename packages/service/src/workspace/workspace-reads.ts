@@ -168,6 +168,17 @@ export const readFileView = async (
   const { fields } = stored;
   const detailed = input.responseFormat === "detailed";
 
+  const view: FileRead["view"] = {
+    from: page.from,
+    markdown: page.markdown,
+    to: page.to,
+    total: page.total,
+  };
+
+  if (detailed) {
+    view.blockIds = blocks.slice(page.from, page.to).map(({ block }) => block.id);
+  }
+
   return {
     attachments,
     fields: {
@@ -189,7 +200,7 @@ export const readFileView = async (
     },
     id: input.id,
     links: { in: shownLinks(into, input.id), out: shownLinks(out, input.id) },
-    view: { from: page.from, markdown: page.markdown, to: page.to, total: page.total },
+    view,
   } satisfies FileRead | null;
 };
 

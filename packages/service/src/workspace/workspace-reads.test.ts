@@ -74,6 +74,7 @@ dbSuite("what the workspace answers a read of one file", () => {
     assert.deepStrictEqual(page.view, { from: 1, markdown: "Second line.\n", to: 2, total: 3 });
     const detailed = await workspace.files.read({ id, responseFormat: "detailed" });
     assert.partialDeepStrictEqual(detailed.fields, { aliases: [], properties: {} });
+    assert.deepStrictEqual(detailed.view.blockIds, ["p0", "p1", "p2"]);
     assert.strictEqual(await codeOf(workspace.files.read({ id: randomUUID() })), "NOT_FOUND");
     const { workspace: stranger } = await personalWorkspace();
     assert.strictEqual(await codeOf(stranger.files.read({ id })), "NOT_FOUND");

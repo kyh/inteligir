@@ -4,6 +4,7 @@ import {
   ArrowUp as ArrowUpIcon,
   Copy01 as CopyIcon,
   FileDownload02 as FileOutputIcon,
+  RefreshCw01 as SyncIcon,
   Trash01 as Trash2Icon,
 } from "@untitledui/icons";
 import { useEditorPlugin, usePluginOption } from "platejs/react";
@@ -16,9 +17,11 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
 } from "@repo/ui/components/dropdown-menu";
+import { toast } from "@repo/ui/lib/toast";
 
 import { TURN_INTO, moveBlocks, turnIntoBlocks } from "@repo/editor/block-transforms";
 import { extractBlocksToNote } from "@repo/editor/extract-note";
+import { syncedCopyText } from "@repo/editor/synced-copy";
 
 export const BlockMenu = () => {
   const { api, editor } = useEditorPlugin(BlockMenuPlugin);
@@ -46,6 +49,19 @@ export const BlockMenu = () => {
     if (created !== null) {
       blockApi.clear();
     }
+  };
+
+  const copySynced = async () => {
+    const text = syncedCopyText(editor, selectedPaths());
+
+    if (text === null) {
+      toast.error("This block can't be synced yet.");
+
+      return;
+    }
+
+    await navigator.clipboard.writeText(text);
+    toast.success("Copied. Paste it into any note to show this block there.");
   };
 
   return (
@@ -89,6 +105,14 @@ export const BlockMenu = () => {
         >
           <FileOutputIcon />
           Extract to new note…
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onClick={() => {
+            void copySynced();
+          }}
+        >
+          <SyncIcon />
+          Copy as synced block
         </DropdownMenuItem>
         <DropdownMenuItem
           variant="destructive"

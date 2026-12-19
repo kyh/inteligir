@@ -292,7 +292,7 @@ export const readInputSchema = z.strictObject({
     ),
   id: idSchema.describe(`The file to read: ${FILE_ID}.`),
   responseFormat: responseFormat.describe(
-    "concise (the default) or detailed, which adds the file's aliases and properties to its fields.",
+    "concise (the default) or detailed, which adds the file's aliases and properties to its fields, and view.blockIds: the id of each block answered, in order, for a synced copy.",
   ),
 });
 

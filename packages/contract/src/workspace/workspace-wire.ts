@@ -267,6 +267,7 @@ export const fileReadSchema = z.object({
   id: idSchema,
   links: z.object({ in: z.array(linkedFileSchema), out: z.array(linkedFileSchema) }),
   view: z.object({
+    blockIds: z.array(z.string()).optional(),
     from: z.number().int().nonnegative(),
     markdown: z.string(),
     to: z.number().int().nonnegative(),

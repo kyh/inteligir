@@ -18,6 +18,7 @@ import { EmbedPromptPlugin } from "@repo/editor/embed-prompt";
 import { EmbedPrompt } from "@repo/editor/embed-url-dialog";
 import { ViewPromptPlugin } from "@repo/editor/view-prompt";
 import { ViewPrompt } from "@repo/editor/view-picker-dialog";
+import { SyncedBlockElement } from "@repo/editor/nodes/synced-block-node";
 import { ViewBlockElement } from "@repo/editor/nodes/view-block-node";
 import { FindBar, FindMatchLeaf } from "@repo/editor/find-bar";
 import { FindBarPlugin, FindMatchPlugin } from "@repo/editor/find-bar-kit";
@@ -38,6 +39,7 @@ import {
 import { tabGroupBasePlugin, tabPanelBasePlugin } from "@repo/editor/headless/kits/tabs-base";
 import {
   breadcrumbBasePlugin,
+  syncedBlockBasePlugin,
   tocBasePlugin,
   viewBlockBasePlugin,
 } from "@repo/editor/headless/kits/leaf-blocks-base";
@@ -114,6 +116,7 @@ const COMPONENTS: NodeComponents = {
   [tocBasePlugin.key]: TocBlockElement,
   [breadcrumbBasePlugin.key]: BreadcrumbElement,
   [viewBlockBasePlugin.key]: ViewBlockElement,
+  [syncedBlockBasePlugin.key]: SyncedBlockElement,
   [tabGroupBasePlugin.key]: TabGroupElement,
   [tabPanelBasePlugin.key]: TabPanelElement,
   [formulaInputBasePlugin.key]: FormulaInputElement,

@@ -177,6 +177,12 @@ const VALUE_ROWS: ValueRow[] = [
     node: "view_block",
     value: [voidEl("view_block", { viewId: "01a28e92-7255-765c-9cc4-47ed08b709bd" })],
   },
+  {
+    node: "synced_block",
+    value: [
+      voidEl("synced_block", { blockId: "Ab_9-x", fileId: "01a28e92-3efb-7a9b-b4f8-f3d3ba21ba78" }),
+    ],
+  },
   { node: "text that reads like a leaf block", value: [p(t("::toc"))] },
   {
     node: "html_block",
@@ -445,6 +451,13 @@ const VALUE_ROWS: ValueRow[] = [
       { ...voidEl("toc_block", {}), indent: 2 },
       { ...voidEl("breadcrumb_block", {}), indent: 2 },
       { ...voidEl("view_block", { viewId: "01a28e92-7255-765c-9cc4-47ed08b709bd" }), indent: 2 },
+      {
+        ...voidEl("synced_block", {
+          blockId: "b1",
+          fileId: "01a28e92-3efb-7a9b-b4f8-f3d3ba21ba78",
+        }),
+        indent: 2,
+      },
       el("column_group", [el("column", [p(t("c1"))]), el("column", [p(t("c2"))])], { indent: 2 }),
       el("tab_group", [el("tab_panel", [p(t("tp"))], { label: "L" })], { indent: 2 }),
       el("h2", [t("nested heading")], { indent: 2 }),
@@ -655,6 +668,16 @@ const MARKDOWN_ROWS: MarkdownRow[] = [
   { expected: [p(t('::toc{x="1"}'))], md: '::toc{x="1"}', node: "leaf block with attributes" },
   { expected: [p(t('::view{id="x"}'))], md: '::view{id="x"}', node: "view naming no view" },
   { expected: [p(t("::view"))], md: "::view", node: "view naming nothing" },
+  {
+    expected: [p(t('::synced{block="a b" file="01a28e92-3efb-7a9b-b4f8-f3d3ba21ba78"}'))],
+    md: '::synced{block="a b" file="01a28e92-3efb-7a9b-b4f8-f3d3ba21ba78"}',
+    node: "synced naming a block id with a space",
+  },
+  {
+    expected: [p(t('::synced{block="b1"}'))],
+    md: '::synced{block="b1"}',
+    node: "synced naming no file",
+  },
 ];
 
 const unstorable = (value: readonly TElement[]) =>

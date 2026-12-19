@@ -208,7 +208,10 @@ column; never invent one.
 A line of its own `::toc` draws the note's headings as links; `::breadcrumb` draws the folders the
 note sits in. Neither takes a label or attributes. `::view{id="…"}` shows one of the workspace's
 views (a folder's view or a smart folder) by the id `list_folders` gives it; never
-invent an id.
+invent an id. `::synced{block="…" file="…"}` shows one block of another note, live: `block` is the
+block's id from `read_file` with `responseFormat: "detailed"` (`view.blockIds`, one per block
+in order) and `file` that note's id. The copy reads only; to change it,
+edit the original block.
 
 ### How Colon Blocks Close
 
