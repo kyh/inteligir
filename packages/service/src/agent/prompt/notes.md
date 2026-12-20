@@ -25,9 +25,13 @@ The sections after this one own the exact contract for the constructs that need 
 ## How An File Reads
 
 `read_file` answers a page of the file's text, from a block position, and the position the next
-page starts at. A saved link's text has two parts: the person's own note first, then the page the
-workspace read, between a line of colons followed by `article` and a closing line of as many
-colons:
+page starts at. A saved web page's text is the person's own note alone; the page as the workspace
+read it is the note titled "Article" in the file's `attachments`, which `read_file` reads like any
+other, and reading the page again replaces it.
+
+A PDF's, a picture's, a recording's or a video's text has two parts: the person's own note first,
+then the text the workspace read from it, between a line of colons followed by `article` and a
+closing line of as many colons:
 
 ```text
 For Tuesday: the part about owning your files.
@@ -38,13 +42,13 @@ File over app is a philosophy: if you want to create digital artifacts that last
 ```
 
 The article's fence is one colon longer than any tab, toggle or column fence inside it, so it may
-read `::::article` and close with `::::`. The note is the person's; the article is the page as it
-was read, and reading the page again replaces it.
+read `::::article` and close with `::::`. The note is the person's; the article is the file as it
+was read, and reading it again replaces it.
 
 `edit_file` writes in the note alone. Each old text must stand exactly once in the note, whatever
 the article repeats, and one that reaches the article or either of its lines is refused. An empty
 old text adds its new text after the note: use it to add to a note without quoting it, and to
-write the first words of one, in a saved link the person has not written in, an image or a PDF.
+write the first words of one, in a saved page the person has not written in, an image or a PDF.
 
 The text is written as the workspace spells it: a backslash before a character that would
 otherwise read as syntax (`\*`, `\[\[`), inside a date's, a pill's or a tab's brackets too

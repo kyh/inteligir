@@ -1,6 +1,6 @@
 import { db } from "@repo/db/drizzle-client";
-import { fileSearch, job } from "@repo/db/workspace-schema";
-import { and, eq } from "drizzle-orm";
+import { file, fileSearch, job } from "@repo/db/workspace-schema";
+import { and, asc, desc, eq, isNull, or } from "drizzle-orm";
 import { z } from "zod";
 
 import { agentEnabled } from "../agent/agent-preference.ts";
@@ -38,13 +38,21 @@ const stillWaits = async (accountId: string, held: StoredFile) => {
   return text !== undefined;
 };
 
+// A file's own text first, then what its attachments say, as a saved page's article.
 const searchTextOf = async (accountId: string, fileId: string) => {
-  const [row] = await db
+  const rows = await db
     .select({ text: fileSearch.text })
     .from(fileSearch)
-    .where(and(eq(fileSearch.accountId, accountId), eq(fileSearch.fileId, fileId)));
+    .innerJoin(file, and(eq(file.accountId, fileSearch.accountId), eq(file.id, fileSearch.fileId)))
+    .where(
+      and(
+        eq(fileSearch.accountId, accountId),
+        or(eq(file.id, fileId), and(eq(file.ownerId, fileId), isNull(file.deletedAt))),
+      ),
+    )
+    .orderBy(desc(eq(file.id, fileId)), asc(file.savedAt), asc(file.id));
 
-  return row?.text ?? "";
+  return rows.map(({ text }) => text).join("\n\n");
 };
 
 // Only values still empty land: a person's own value written meanwhile stays.

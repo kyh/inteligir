@@ -44,6 +44,22 @@ export const noteFields = (input: Filing & { readonly title: string }) =>
     title: input.title,
   }) satisfies WorkspaceFileFields;
 
+// A saved web page keeps the article read from it as an attachment of its own, not in its body
+// (docs/adr/0011). Pages that became a picture, a recording or a video keep their text inside.
+export const keepsArticleApart = (kind: WorkspaceFileFields["kind"]) => kind === "url";
+
+const ARTICLE_TITLE = "Article";
+
+export const articleFields = (input: { readonly ownerId: string; readonly savedAt: number }) =>
+  ({
+    ...noteFields({ parentId: null, savedAt: input.savedAt, title: ARTICLE_TITLE }),
+    ownerId: input.ownerId,
+  }) satisfies WorkspaceFileFields;
+
+/** A saved page's article is the note it owns. */
+export const isArticle = (fields: Pick<WorkspaceFileFields, "deletedAt" | "kind" | "ownerId">) =>
+  fields.kind === "md" && fields.ownerId !== null && fields.deletedAt === null;
+
 /**
  * A note's row as a device shows it before the workspace has the note: the workspace's own row,
  * with its sequence, replaces it once the note lands.

@@ -9,6 +9,7 @@ import { refusalText } from "@repo/contract/rpc/refusal-text";
 import { useState } from "react";
 import { Alert, KeyboardAvoidingView, Linking, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { StatusBar } from "expo-status-bar";
 import { UNREACHABLE } from "@repo/contract/rpc/call-outcome";
 import { shownTitle } from "@repo/contract/files/file-name";
 import type { FileKind } from "@repo/contract/files/file-kind";
@@ -101,6 +102,7 @@ const FileScreen = () => {
   const embedded = useEmbeddedViews();
   const [showInfo, setShowInfo] = useState(false);
   const [presents, setPresents] = useState(0);
+  const [presenting, setPresenting] = useState(false);
 
   const page = useNotePage(fileId, {
     deep: depth >= RELEASE_DEPTH,
@@ -165,6 +167,7 @@ const FileScreen = () => {
         {...embedded}
         {...page.props}
         presents={presents}
+        presenting={setPresenting}
         dom={{
           allowFileAccessFromFileURLs: false,
           allowsLinkPreview: false,
@@ -188,11 +191,15 @@ const FileScreen = () => {
 
   return (
     <SafeAreaView style={screenStyle(theme)} edges={["left", "right"]}>
+      {/* Slides take the whole screen: no bar above them, and no edge swipe that leaves the note. */}
       <Stack.Screen
         options={{
+          gestureEnabled: !presenting,
+          headerShown: !presenting,
           title: file === null ? "" : shownTitle(file.card.title),
         }}
       />
+      <StatusBar hidden={presenting} animated />
       <Stack.Toolbar placement="right">
         <Stack.Toolbar.Menu
           accessibilityLabel="More"

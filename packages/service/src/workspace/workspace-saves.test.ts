@@ -77,6 +77,15 @@ const bodyOf = async (workspace: Workspace, id: string) => {
   return blocks.map(({ block, section }) => ({ children: block.children, section }));
 };
 
+// A saved web page keeps its article as the note it owns.
+const articleBodyOf = async (workspace: Workspace, ownerId: string) => {
+  const { files } = await workspace.files.attachments({ id: ownerId });
+  const [article, ...more] = files.filter(({ kind }) => kind === "md");
+  assert.deepStrictEqual(more, []);
+
+  return article === undefined ? null : await bodyOf(workspace, article.id);
+};
+
 const mention = (fileId: string, value: string) => ({
   children: [{ text: "" }],
   key: fileId,
@@ -200,7 +209,7 @@ dbSuite("saving a web address", () => {
   });
 
   describe("a page a device read", () => {
-    it("lands read, the words it was saved with its note and its article after", async () => {
+    it("lands read, the words it was saved with its note and its article as the note it owns", async () => {
       const { accountId, workspace } = await personalWorkspace();
       const page = { ...pageSave("https://example.com/page"), note: "Worth a second look." };
       const saved = await workspace.files.save(page);
@@ -210,10 +219,9 @@ dbSuite("saving a web address", () => {
       });
       assert.deepStrictEqual(await bodyOf(workspace, saved.file.id), [
         { children: [{ text: "Worth a second look." }], section: "note" },
-        {
-          children: [{ text: "The quick brown fox jumps over the lazy dog." }],
-          section: "article",
-        },
+      ]);
+      assert.deepStrictEqual(await articleBodyOf(workspace, saved.file.id), [
+        { children: [{ text: "The quick brown fox jumps over the lazy dog." }], section: "note" },
       ]);
       assert.deepStrictEqual(await fillJobs(accountId), []);
     });
@@ -228,7 +236,7 @@ dbSuite("saving a web address", () => {
       assert.strictEqual(await headOf(accountId), head);
     });
 
-    it("lands on a held link still waiting or whose reading failed, after its note, and on none already read", async () => {
+    it("lands on a held link still waiting or whose reading failed, its note kept, and on none already read", async () => {
       const { accountId, workspace } = await personalWorkspace();
       const url = "https://example.com/waiting";
       const stub = await workspace.files.saveLink({ note: "For Tuesday.", url });
@@ -239,13 +247,17 @@ dbSuite("saving a web address", () => {
       });
       assert.deepStrictEqual(await bodyOf(workspace, stub.file.id), [
         { children: [{ text: "For Tuesday." }], section: "note" },
-        {
-          children: [{ text: "The quick brown fox jumps over the lazy dog." }],
-          section: "article",
-        },
       ]);
+
+      const fox = [
+        { children: [{ text: "The quick brown fox jumps over the lazy dog." }], section: "note" },
+      ];
+
+      assert.deepStrictEqual(await articleBodyOf(workspace, stub.file.id), fox);
+
       const reread = await workspace.files.save(pageSave(url, "Another article altogether."));
       assert.deepStrictEqual(reread, { created: false, file: landed.file });
+      assert.deepStrictEqual(await articleBodyOf(workspace, stub.file.id), fox);
 
       const failed = await seedFile(accountId, {
         fields: noteFixture({
@@ -272,11 +284,8 @@ dbSuite("saving a web address", () => {
       assert.partialDeepStrictEqual(refreshed, {
         file: { fields: { reading: { at: readAt, state: "pending" } }, id: read.file.id },
       });
-      assert.deepStrictEqual(await bodyOf(workspace, read.file.id), [
-        {
-          children: [{ text: "The quick brown fox jumps over the lazy dog." }],
-          section: "article",
-        },
+      assert.deepStrictEqual(await articleBodyOf(workspace, read.file.id), [
+        { children: [{ text: "The quick brown fox jumps over the lazy dog." }], section: "note" },
       ]);
       const againJobs = await fillJobs(accountId);
       assert.strictEqual(againJobs.length, 1);

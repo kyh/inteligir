@@ -133,7 +133,7 @@ export const workspaceTools = {
       tagTool(
         "edit_file",
         "Edit a file",
-        "Changes a file's note by exact passages of its markdown, as read_file returned it. Each old text must stand exactly once in the note as it is now, and an empty old text adds its new text after the note; other passages, and anything written there meanwhile, are left as they are. A saved page's article is the page as it was read, and no edit changes it. New text links another file as [Title](mention:id), or [[Title]] for the one file so titled.",
+        "Changes a file's note by exact passages of its markdown, as read_file returned it. Each old text must stand exactly once in the note as it is now, and an empty old text adds its new text after the note; other passages, and anything written there meanwhile, are left as they are. The text read from a PDF, picture or recording is the file as it was read, and no edit changes it; a saved page's article is its Article attachment. New text links another file as [Title](mention:id), or [[Title]] for the one file so titled.",
       ),
     ),
     list: files.list.meta(

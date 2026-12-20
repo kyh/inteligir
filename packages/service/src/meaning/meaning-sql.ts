@@ -1,7 +1,7 @@
 import type { DbExecutor } from "@repo/db/drizzle-client";
 import { file, fileMeaning } from "@repo/db/workspace-schema";
 import { CONTAINER_KINDS } from "@repo/contract/files/file-kind";
-import { and, asc, cosineDistance, eq, inArray, isNull, lt, ne, not } from "drizzle-orm";
+import { and, asc, cosineDistance, eq, inArray, isNull, lt, ne, not, sql } from "drizzle-orm";
 
 import { embedTexts } from "./embedder.ts";
 
@@ -20,8 +20,11 @@ const nearestIds = async (
 ) => {
   const distance = cosineDistance(fileMeaning.embedding, [...embedding]);
 
+  // An attachment's meaning finds the file that owns it, as a saved page's article finds the page.
+  const shown = sql<string>`coalesce(${file.ownerId}, ${file.id})`;
+
   const rows = await db
-    .select({ id: file.id })
+    .select({ id: shown })
     .from(fileMeaning)
     .innerJoin(
       file,
@@ -32,15 +35,15 @@ const nearestIds = async (
         eq(fileMeaning.accountId, accountId),
         isNull(file.deletedAt),
         not(inArray(file.kind, [...CONTAINER_KINDS])),
-        isNull(file.ownerId),
-        except === null ? undefined : ne(file.id, except),
+        except === null ? undefined : ne(shown, except),
         lt(distance, NEAR_DISTANCE_MAX),
       ),
     )
     .orderBy(asc(distance), asc(file.id))
-    .limit(limit);
+    // A page and its article can both be near: enough rows that folding them still fills the page.
+    .limit(limit * 2);
 
-  return rows.map(({ id }) => id);
+  return [...new Set(rows.map(({ id }) => id))].slice(0, limit);
 };
 
 export const nearFile = async (db: DbExecutor, accountId: string, id: string, limit: number) => {

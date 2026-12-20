@@ -225,8 +225,8 @@ export const landImported = async (scope: WriteScope, batch: readonly ImportedFi
   const restored = await restoreDeleted(scope, back);
 
   return {
-    added: (added?.added ?? 0) + restored.size,
-    alreadySaved: (added?.alreadySaved ?? 0) + back.length - restored.size,
+    added: (added?.added ?? 0) + back.filter((id) => restored.has(id)).length,
+    alreadySaved: (added?.alreadySaved ?? 0) + back.filter((id) => !restored.has(id)).length,
     unreadable: added?.unreadable ?? 0,
   } satisfies z.input<typeof importLandedSchema>;
 };

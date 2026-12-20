@@ -198,6 +198,12 @@ interface BulkAnswer {
 const deletedLastFirst = (a: StoredFile, b: StoredFile) =>
   (b.fields.deletedAt ?? 0) - (a.fields.deletedAt ?? 0) || compareText(a.id, b.id);
 
+const liveOwner = async (scope: WriteScope, ownerId: string) => {
+  const owner = await readFile(scope.tx, scope.accountId, ownerId);
+
+  return owner?.fields.deletedAt === null;
+};
+
 export const setDeleted = async (
   scope: WriteScope,
   input: { readonly ids: readonly string[]; readonly deleted: boolean },
@@ -214,8 +220,17 @@ export const setDeleted = async (
   const { missing, read } = await readSelection(scope, asked);
   const ordered = input.deleted ? read : read.toSorted(deletedLastFirst);
 
-  for (const held of ordered) {
+  // Owners first, so an attachment comes back only with an owner that did.
+  const owners = ordered.filter(({ fields }) => fields.ownerId === null);
+  const attached = ordered.filter(({ fields }) => fields.ownerId !== null);
+
+  for (const held of [...owners, ...attached]) {
     const fileId = held.id;
+    const { ownerId } = held.fields;
+
+    if (!input.deleted && ownerId !== null && !(await liveOwner(scope, ownerId))) {
+      continue;
+    }
 
     if ((held.fields.deletedAt !== null) === input.deleted) {
       changed.push(fileId);
@@ -271,6 +286,7 @@ export const restoreDeleted = async (scope: WriteScope, asked: readonly string[]
   const ranked = tx
     .select({
       id: file.id,
+      ownerId: file.ownerId,
       rank: sql<number>`row_number() over (partition by ${file.urlKey} order by ${file.deletedAt} desc, ${file.id} collate "C")`.as(
         "rank",
       ),
@@ -283,7 +299,7 @@ export const restoreDeleted = async (scope: WriteScope, asked: readonly string[]
   const live = alias(file, "live");
 
   const free = await tx
-    .select({ id: ranked.id })
+    .select({ id: ranked.id, ownerId: ranked.ownerId })
     .from(ranked)
     .where(
       or(
@@ -306,7 +322,15 @@ export const restoreDeleted = async (scope: WriteScope, asked: readonly string[]
       ),
     );
 
-  const restored = new Set(free.map((row) => row.id));
+  const owners = new Set(free.flatMap((row) => (row.ownerId === null ? [row.id] : [])));
+  const restored = new Set<string>(owners);
+
+  // An attachment comes back only with an owner that did, or one that never left.
+  for (const { id, ownerId } of free) {
+    if (ownerId !== null && (owners.has(ownerId) || (await liveOwner(scope, ownerId)))) {
+      restored.add(id);
+    }
+  }
 
   if (restored.size > 0) {
     const seq = await scope.seq();
