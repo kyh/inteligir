@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 import { EditorProfileProvider } from "@repo/editor/editor-profile";
 import { ViewEmbedProvider } from "@repo/editor/view-embed";
 import { FileEditor } from "@repo/editor/file/file-editor";
-import { startPresenting } from "@repo/editor/file/presenting";
+import { startPresenting, usePresenting } from "@repo/editor/file/presenting";
 import { onLiveEditor } from "@repo/editor/live-editor";
 import { ConfirmDialogHost } from "@repo/ui/components/confirm-dialog";
 import { Toaster } from "@repo/ui/components/sonner";
@@ -27,13 +27,16 @@ interface NotePageProps extends PageProps, PageViewProps {
   readonly dom?: DOMProps;
   /** Counts the times the screen's Present was pressed: each new count starts presenting. */
   readonly presents?: number;
+  /** Told each time the note starts or stops presenting, so the screen can hide its bars. */
+  readonly presenting?: (on: boolean) => void;
 }
 
 // oxlint-disable-next-line no-empty-function -- the note page follows the system theme, which nothing here sets
 const keepSystemTheme = () => {};
 
 const NotePage = (props: NotePageProps) => {
-  const { focus, fileId, presents = 0 } = props;
+  const { focus, fileId, presents = 0, presenting } = props;
+  const presentingNow = usePresenting(fileId);
 
   // oxlint-disable-next-line react/hook-use-state -- a per-mount constant: React's lazy initializer, no setter exists
   const [{ host, views }] = useState(() => {
@@ -55,6 +58,9 @@ const NotePage = (props: NotePageProps) => {
       startPresenting(fileId);
     }
   }, [presents, fileId]);
+  useEffect(() => {
+    presenting?.(presentingNow);
+  }, [presenting, presentingNow]);
   useEffect(() => {
     if (!focus) {
       return;

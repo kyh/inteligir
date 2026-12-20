@@ -122,7 +122,7 @@ export const Presentation = ({
     >
       {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events -- the arrow keys step on the window; a tap is the touch way to the same */}
       <div
-        className="flex min-h-0 flex-1 cursor-default items-center justify-center overflow-y-auto px-8 py-12"
+        className="flex min-h-0 flex-1 cursor-default items-center justify-center overflow-y-auto px-8 pt-[max(3rem,env(safe-area-inset-top))] pb-12"
         onClick={(event) => {
           const { target } = event;
 
