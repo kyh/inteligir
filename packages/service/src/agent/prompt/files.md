@@ -65,7 +65,8 @@ or more files, and file by topic, never by kind.
 
 ## What You Must Not Touch
 
-- Never rewrite a saved page's article to "clean it up": it is the page as it was read.
+- Never rewrite a saved page's article (its "Article" attachment) to "clean it up": it is the
+  page as it was read.
 - Never remove a file a file embeds (`assets/<sha>` in its text): the file would lose it.
 - Never move files to Deleted that the person did not ask you to remove; Deleted is where they
   restore one from.

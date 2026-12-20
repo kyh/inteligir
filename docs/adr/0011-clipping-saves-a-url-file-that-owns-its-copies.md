@@ -1,6 +1,6 @@
 # 0011. Clipping saves a url file that owns its copies
 
-Status: Accepted, landing in the rebuild, 2026-12-19
+Status: Accepted, landing in the rebuild, 2026-12-19; article as an attachment, 2026-12-20
 
 ## Context
 
@@ -13,9 +13,13 @@ the way bookmark managers that archive pages work.
 - It owns a **full-page HTML copy** captured by the extension with SingleFile, on the page as the
   person saw it, signed-in state included.
 - It also keeps the **article**, the readable text our page reader produces, for every save
-  (extension, share sheet, agent, import). The article stays the url file's own read section rather
-  than a separate attachment, because attachments are left out of search and the article is what
-  search and the agent read.
+  (extension, share sheet, agent, import), as an `md` attachment titled "Article": an ordinary
+  note the person can read and edit apart from their own note on the link. A url file's article is
+  its md attachment; reading the page again replaces that note's text (its versions keep the old).
+- Search, meaning search and properties that fill themselves read an attachment's text as its
+  owner's: a hit in the article shows the saved link, never the attachment alone.
+- A save that reads a url which turns out to be a video, recording, picture or PDF keeps the text
+  inside that file's own read section, as every file's extracted text is.
 - The copy is an `html` attachment named `page.html`, titled "Saved page". It shows as a chip on
   the clip and opens in a sandboxed frame with scripts stripped. The live page is the link in the
   clip's header; sites refuse to be framed, so there is no live toggle.

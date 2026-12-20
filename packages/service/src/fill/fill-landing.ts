@@ -5,9 +5,10 @@ import type { ReadPage } from "@repo/contract/workspace/file-reading";
 import type { WorkspaceFileFields } from "@repo/contract/workspace/workspace-file";
 import type { WorkspaceBlock } from "@repo/contract/workspace/workspace-nodes";
 import { db } from "@repo/db/drizzle-client";
+import { keepsArticleApart } from "@repo/contract/workspace/file-makes";
 import { z } from "zod";
 
-import { withArticle } from "../workspace/article-body.ts";
+import { keepArticle, withArticle } from "../workspace/article-body.ts";
 import { landFile } from "../workspace/workspace-landing.ts";
 import { readFileRow, readFileWhole } from "../workspace/workspace-rows.ts";
 import type { StoredFile } from "../workspace/workspace-rows.ts";
@@ -98,10 +99,10 @@ const landedOn = (
     }
 
     case "read": {
-      return {
-        body: landing.article.length === 0 ? null : withArticle(blocks, landing.article),
-        fields: readFields(fields, landing, now),
-      };
+      const read = readFields(fields, landing, now);
+      const inside = landing.article.length > 0 && !keepsArticleApart(read.kind);
+
+      return { body: inside ? withArticle(blocks, landing.article) : null, fields: read };
     }
 
     default: {
@@ -123,6 +124,10 @@ const landOnce = async (writer: WorkspaceWriter, job: FillJob, landing: FillLand
 
       const { body, fields } = landedOn(whole, landing, scope.now);
       await landFile(scope, { before: whole.file, body, fields, fileId: job.fileId });
+
+      if (landing.kind === "read" && keepsArticleApart(fields.kind)) {
+        await keepArticle(scope, job.fileId, landing.article);
+      }
 
       return landing.kind === "failed" ? "failed" : "filled";
     },

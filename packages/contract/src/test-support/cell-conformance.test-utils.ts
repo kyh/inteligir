@@ -85,6 +85,14 @@ interface Filing {
   readonly title?: string;
 }
 
+// A saved web page keeps its article as the note it owns.
+const articleOf = async (workspace: Workspace, ownerId: string) => {
+  const { files } = await workspace.files.attachments({ id: ownerId });
+  const article = files.find(({ kind }) => kind === "md");
+
+  return article === undefined ? null : await workspace.files.get({ id: article.id });
+};
+
 const laptopOn = (host: CellHost) => {
   const { workspace } = host;
   let next = 0;
@@ -484,8 +492,32 @@ export const cellConformance = (withHost: WithHost) => {
           held,
         );
         const whole = await workspace.files.get({ id: first.file.id });
-        assert.strictEqual(whole.blocks.length, 1);
-        assert.partialDeepStrictEqual(whole.blocks, [{ block: { id: "p1" }, section: "article" }]);
+        assert.deepStrictEqual(whole.blocks, []);
+        const article = await articleOf(workspace, first.file.id);
+        assert.partialDeepStrictEqual(article, {
+          blocks: [{ block: { id: "p1" }, section: "note" }],
+          fields: { kind: "md", ownerId: first.file.id, title: "Article" },
+        });
+        assert.strictEqual(article?.blocks.length, 1);
+      });
+    });
+
+    it("finds a saved page by its article's words, the page shown and not its article", async () => {
+      await withLaptop(async ({ workspace, page }) => {
+        const saved = await workspace.files.save(
+          page("https://example.com/otter", [paragraph("p1", "Otters juggle pebbles.")]),
+        );
+
+        const found = await workspace.listing.page({
+          limit: 10,
+          scope: { kind: "all" },
+          words: "juggle",
+        });
+
+        assert.deepStrictEqual(
+          found.files.map(({ id }) => id),
+          [saved.file.id],
+        );
       });
     });
 
@@ -552,11 +584,14 @@ export const cellConformance = (withHost: WithHost) => {
 
         const sha = await upload(bytesOf("a picture on the page"), PNG);
         await workspace.files.save(page(url, [pictureBlock("p2", sha)]));
-        const read = await workspace.files.get({ id: stub.file.id });
-        assert.strictEqual(read.blocks.length, 1);
-        assert.partialDeepStrictEqual(read, {
-          blocks: [{ block: { id: "p2", sha }, section: "article" }],
+        assert.partialDeepStrictEqual(await workspace.files.get({ id: stub.file.id }), {
+          blocks: [],
           fields: { reading: { state: "read" } },
+        });
+        const article = await articleOf(workspace, stub.file.id);
+        assert.strictEqual(article?.blocks.length, 1);
+        assert.partialDeepStrictEqual(article, {
+          blocks: [{ block: { id: "p2", sha }, section: "note" }],
         });
       });
     });
@@ -588,8 +623,10 @@ export const cellConformance = (withHost: WithHost) => {
           },
         });
         const whole = await workspace.files.get({ id: stub.file.id });
-        assert.strictEqual(whole.blocks.length, 1);
-        assert.partialDeepStrictEqual(whole.blocks, [{ block: { id: "p1" }, section: "article" }]);
+        assert.deepStrictEqual(whole.blocks, []);
+        const article = await articleOf(workspace, stub.file.id);
+        assert.strictEqual(article?.blocks.length, 1);
+        assert.partialDeepStrictEqual(article?.blocks, [{ block: { id: "p1" }, section: "note" }]);
 
         assert.deepStrictEqual(
           await workspace.files.save(page(url, [paragraph("p2", "Now the fox naps.")])),
@@ -937,11 +974,19 @@ export const cellConformance = (withHost: WithHost) => {
         await workspace.files.save({ ...page(url, [paragraph("p2", "Second.")]), id: later });
         await workspace.files.delete({ ids: [later] });
 
-        assert.deepStrictEqual(await workspace.files.restore({ ids: [earlier, later] }), {
-          addressHeld: [earlier],
-          missing: [],
-          restored: [later],
-        });
+        const restored = await workspace.files.restore({ ids: [earlier, later] });
+
+        const [laterArticle, earlierArticle] = await Promise.all(
+          [later, earlier].map(async (id) => await articleOf(workspace, id)),
+        );
+
+        assert.deepStrictEqual(
+          { ...restored, restored: new Set(restored.restored) },
+          { addressHeld: [earlier], missing: [], restored: new Set([later, laterArticle?.id]) },
+        );
+        assert.strictEqual(laterArticle?.fields.deletedAt, null);
+        // The earlier page stays deleted, and its article with it.
+        assert.strictEqual(earlierArticle, null);
       });
     });
   });

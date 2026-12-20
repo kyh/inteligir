@@ -57,14 +57,18 @@ import type { OrganizeInput, ParentReader, ParentTarget } from "../workspace/cel
 import { applyPropertyOps } from "../workspace/field-ops.ts";
 import { takesRead, withPage, withReading } from "../workspace/file-reading.ts";
 import type { ReadPage } from "../workspace/file-reading.ts";
+import type { WorkspaceBlock } from "../workspace/workspace-nodes.ts";
 import type { PropertyOp } from "../workspace/field-ops.ts";
 import { compareText } from "../workspace/order-key.ts";
 import { deriveBody, deriveFile, sameBody } from "../workspace/derive-file.ts";
 import type { BodyBlock } from "../workspace/derive-file.ts";
 import { fileSha } from "../workspace/file-sha.ts";
 import {
+  articleFields,
   blankFileFields,
   fileFields,
+  isArticle,
+  keepsArticleApart,
   noteFields,
   pageFields,
   stubFields,
@@ -171,6 +175,9 @@ interface FakeCellOptions {
   readonly docs?: BodyDocs;
 }
 
+const articleBody = (article: readonly WorkspaceBlock[]) =>
+  article.map((block) => ({ block, section: "note" }) satisfies BodyBlock);
+
 export const createFakeCell = ({ docs, notices = false }: FakeCellOptions = {}) => {
   let head = 0;
   let signedOut = false;
@@ -248,8 +255,11 @@ export const createFakeCell = ({ docs, notices = false }: FakeCellOptions = {}) 
         .flatMap((part) => part.split("\n"))
         .find((candidate) => candidate.toLowerCase().includes(needle));
 
-      if ((file.fields.deletedAt !== null) === deleted && line !== undefined) {
-        lines.set(id, line);
+      // An attachment's words find the file that owns it.
+      const shown = file.fields.ownerId ?? id;
+
+      if ((file.fields.deletedAt !== null) === deleted && line !== undefined && !lines.has(shown)) {
+        lines.set(shown, line);
       }
     }
 
@@ -519,8 +529,60 @@ export const createFakeCell = ({ docs, notices = false }: FakeCellOptions = {}) 
 
   const answerHeld = (id: string) => ({ created: false, file: liveRow(id, holding(id)) });
 
-  const landRead = (id: string, file: CellFile, page: ReadPage, article: readonly BodyBlock[]) =>
-    land(id, withPage(file.fields, page, NOW), [...file.blocks, ...article]);
+  const articleOf = (ownerId: string) =>
+    [...files].find(([, file]) => file.fields.ownerId === ownerId && isArticle(file.fields))?.[0] ??
+    null;
+
+  const ownerOfFile = (id: string) => holding(id).fields.ownerId;
+
+  // The real cell writes a page and its article in one transaction; here the article's pictures
+  // are checked before the page lands, so a refusal leaves nothing behind.
+  const articleFits = (ownerId: string, article: readonly WorkspaceBlock[]) => {
+    needsBlobs(filesOf(articleFields({ ownerId, savedAt: NOW }), articleBody(article)));
+  };
+
+  const keepArticle = (ownerId: string, article: readonly WorkspaceBlock[]) => {
+    if (article.length === 0) {
+      return;
+    }
+
+    const blocks = articleBody(article);
+    const heldId = articleOf(ownerId);
+
+    if (heldId === null) {
+      land(mintId(), articleFields({ ownerId, savedAt: NOW }), blocks);
+    } else {
+      land(heldId, holding(heldId).fields, blocks);
+    }
+  };
+
+  const landRead = (
+    id: string,
+    file: CellFile,
+    page: ReadPage & { readonly article: readonly WorkspaceBlock[] },
+  ) => {
+    const apart = keepsArticleApart(file.fields.kind);
+
+    const article = page.article.map(
+      (block) => ({ block, section: "article" }) satisfies BodyBlock,
+    );
+
+    if (apart) {
+      articleFits(id, page.article);
+    }
+
+    const landed = land(
+      id,
+      withPage(file.fields, page, NOW),
+      apart ? file.blocks : [...file.blocks, ...article],
+    );
+
+    if (apart) {
+      keepArticle(id, page.article);
+    }
+
+    return landed;
+  };
 
   const parents: ParentReader = {
     file: (id) => files.get(id)?.fields ?? null,
@@ -632,8 +694,17 @@ export const createFakeCell = ({ docs, notices = false }: FakeCellOptions = {}) 
       ? present
       : present.toSorted((a, b) => deletedAtOf(b) - deletedAtOf(a) || compareText(a, b));
 
-    for (const id of ordered) {
+    // Owners first, so an attachment comes back only with an owner that did.
+    for (const id of [
+      ...ordered.filter((each) => ownerOfFile(each) === null),
+      ...ordered.filter((each) => ownerOfFile(each) !== null),
+    ]) {
       const file = holding(id);
+      const { ownerId } = file.fields;
+
+      if (!deleted && ownerId !== null && files.get(ownerId)?.fields.deletedAt !== null) {
+        continue;
+      }
 
       if ((file.fields.deletedAt !== null) === deleted) {
         changed.push(id);
@@ -927,22 +998,33 @@ export const createFakeCell = ({ docs, notices = false }: FakeCellOptions = {}) 
             if (holder !== null) {
               const file = holding(holder);
 
-              if (!takesRead(file.fields.reading, deriveBody(file.blocks).digest.article, input)) {
+              const hasArticle = keepsArticleApart(file.fields.kind)
+                ? articleOf(holder) !== null
+                : deriveBody(file.blocks).digest.article;
+
+              if (!takesRead(file.fields.reading, hasArticle, input)) {
                 return answerHeld(holder);
               }
 
-              return { created: false, ...landRead(holder, file, input, article) };
+              return { created: false, ...landRead(holder, file, input) };
             }
 
             made(input.id);
+            const fields = pageFields(input, NOW);
+            const apart = keepsArticleApart(fields.kind);
+            const note = noteBlocks(input.id, input.note);
 
-            return {
-              created: true,
-              ...land(input.id, pageFields(input, NOW), [
-                ...noteBlocks(input.id, input.note),
-                ...article,
-              ]),
-            };
+            if (apart) {
+              articleFits(input.id, input.article);
+            }
+
+            const landed = land(input.id, fields, apart ? note : [...note, ...article]);
+
+            if (apart) {
+              keepArticle(input.id, input.article);
+            }
+
+            return { created: true, ...landed };
           }),
         ),
         saveLink: os.workspace.files.saveLink.handler(({ input }) =>

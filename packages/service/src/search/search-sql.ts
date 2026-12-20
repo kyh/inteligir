@@ -50,8 +50,18 @@ const fileOfSearchRow = and(
 
 const idOrder = sql`${fileSearch.fileId} collate "C"`;
 
+// An attachment's words find the file that owns it, as a saved page's article finds the page.
+const shownId = sql<string>`coalesce(${file.ownerId}, ${file.id})`;
+
+interface Hit {
+  readonly id: string;
+  readonly from: string;
+}
+
+const HIT = { from: fileSearch.fileId, id: shownId };
+
 interface Ranked {
-  readonly ids: readonly string[];
+  readonly hits: readonly Hit[];
   readonly terms: readonly SearchQueryTerm[];
 }
 
@@ -60,7 +70,7 @@ const rankedHits = async (db: DbExecutor, accountId: string, query: string, side
     const tsquery = sql`${tsqueryOf(plan)}::tsquery`;
 
     const rows = await db
-      .select({ id: fileSearch.fileId })
+      .select(HIT)
       .from(fileSearch)
       .innerJoin(file, fileOfSearchRow)
       .where(
@@ -74,11 +84,11 @@ const rankedHits = async (db: DbExecutor, accountId: string, query: string, side
       .limit(SEARCH_CANDIDATES);
 
     if (rows.length > 0) {
-      return { ids: rows.map((row) => row.id), terms: plan.terms } satisfies Ranked;
+      return { hits: rows, terms: plan.terms } satisfies Ranked;
     }
   }
 
-  return { ids: [], terms: [] } satisfies Ranked;
+  return { hits: [], terms: [] } satisfies Ranked;
 };
 
 const literalMatches = async (
@@ -87,8 +97,8 @@ const literalMatches = async (
   needle: string,
   after: string | null,
 ) => {
-  const rows = await db
-    .select({ id: fileSearch.fileId })
+  const rows: Hit[] = await db
+    .select(HIT)
     .from(fileSearch)
     .innerJoin(file, fileOfSearchRow)
     .where(
@@ -102,7 +112,7 @@ const literalMatches = async (
     .orderBy(idOrder)
     .limit(LITERAL_PAGE);
 
-  return rows.map((row) => row.id);
+  return rows;
 };
 
 interface ShownHit {
@@ -118,19 +128,22 @@ export interface SearchHits {
 const literalPassages = async (
   db: DbExecutor,
   accountId: string,
-  ids: readonly string[],
+  hits: readonly Hit[],
   needle: string,
 ) => {
   const folded = needle.toLowerCase();
   const start = sql`greatest(strpos(lower(${fileSearch.text}), ${folded}) - ${LITERAL_PASSAGE_REACH}, 1)`;
+  const shownOf = new Map(hits.map(({ from, id }) => [from, id]));
 
   const rows = await db
     .select({
-      id: fileSearch.fileId,
+      from: fileSearch.fileId,
       text: sql<string>`substr(${fileSearch.text}, ${start}, ${2 * LITERAL_PASSAGE_REACH + folded.length})`,
     })
     .from(fileSearch)
-    .where(and(eq(fileSearch.accountId, accountId), inArray(fileSearch.fileId, [...ids])));
+    .where(
+      and(eq(fileSearch.accountId, accountId), inArray(fileSearch.fileId, [...shownOf.keys()])),
+    );
 
   const passages = new Map<string, string>();
 
@@ -142,7 +155,7 @@ const literalPassages = async (
     );
 
     if (passage !== null) {
-      passages.set(row.id, passage);
+      passages.set(shownOf.get(row.from) ?? row.from, passage);
     }
   }
 
@@ -152,7 +165,7 @@ const literalPassages = async (
 const rankedPassages = async (
   db: DbExecutor,
   accountId: string,
-  shown: readonly ShownHit[],
+  shown: readonly (ShownHit & { readonly from: string })[],
   terms: readonly SearchQueryTerm[],
 ) => {
   const inBody = sql`${fileSearch.vec} @@ ${bodyTsqueryOf(terms)}::tsquery`;
@@ -160,7 +173,7 @@ const rankedPassages = async (
   const rows = await db
     .select({
       digest: fileBody.digest,
-      id: fileSearch.fileId,
+      from: fileSearch.fileId,
       text: sql<
         string | null
       >`case when ${inBody} then left(${fileSearch.text}, ${PASSAGE_SCAN_CHARS}) end`,
@@ -175,25 +188,32 @@ const rankedPassages = async (
         eq(fileSearch.accountId, accountId),
         inArray(
           fileSearch.fileId,
-          shown.map(({ id }) => id),
+          shown.map(({ from }) => from),
         ),
       ),
     );
 
-  const fieldsOf = new Map(shown.map(({ fields, id }) => [id, fields]));
+  const byFrom = new Map(shown.map((hit) => [hit.from, hit]));
   const find = termMatch(terms);
   const passages = new Map<string, string>();
 
   for (const row of rows) {
-    const fields = fieldsOf.get(row.id);
+    const hit = byFrom.get(row.from);
 
+    if (hit === undefined) {
+      continue;
+    }
+
+    // Fields describe the shown file, so an attachment's hit reads its own text alone.
     const meta =
-      fields === undefined || row.digest === null ? "" : deriveFile(fields, row.digest).search.meta;
+      hit.from !== hit.id || row.digest === null
+        ? ""
+        : deriveFile(hit.fields, row.digest).search.meta;
 
     const passage = (row.text === null ? null : passageIn(row.text, find)) ?? passageIn(meta, find);
 
     if (passage !== null) {
-      passages.set(row.id, passage);
+      passages.set(hit.id, passage);
     }
   }
 
@@ -207,46 +227,60 @@ export const searchHits = async (
   side: SearchSide,
 ) => {
   const ranked = await rankedHits(db, accountId, query, side);
-  const rank = new Map(ranked.ids.map((id, place) => [id, place]));
+  const rank = new Map<string, number>();
+  const fromOf = new Map<string, string>();
   const literal = new Set<string>();
+
+  const take = (hit: Hit) => {
+    if (rank.has(hit.id) || rank.size >= SEARCH_CANDIDATES) {
+      return false;
+    }
+
+    rank.set(hit.id, rank.size);
+    fromOf.set(hit.id, hit.from);
+
+    return true;
+  };
+
+  for (const hit of ranked.hits) {
+    take(hit);
+  }
 
   if (side === "live" && query.length >= LITERAL_MIN_CHARS && isPrintableAscii(query)) {
     let after: string | null = null;
 
     while (rank.size < SEARCH_CANDIDATES) {
-      const page: string[] = await literalMatches(db, accountId, query, after);
+      const page: Hit[] = await literalMatches(db, accountId, query, after);
 
-      for (const id of page) {
-        if (!rank.has(id) && rank.size < SEARCH_CANDIDATES) {
-          rank.set(id, rank.size);
-          literal.add(id);
+      for (const hit of page) {
+        if (take(hit)) {
+          literal.add(hit.id);
         }
       }
 
-      const last: string | undefined = page.at(-1);
+      const last: Hit | undefined = page.at(-1);
 
       if (last === undefined || page.length < LITERAL_PAGE) {
         break;
       }
 
-      after = last;
+      after = last.from;
     }
   }
 
   return {
     passages: async (shown) => {
-      const byLiteral = shown.filter(({ id }) => literal.has(id));
-      const byWords = shown.filter(({ id }) => rank.has(id) && !literal.has(id));
+      const sourced = shown.flatMap((hit) => {
+        const from = fromOf.get(hit.id);
+
+        return from === undefined ? [] : [{ ...hit, from }];
+      });
+
+      const byLiteral = sourced.filter(({ id }) => literal.has(id));
+      const byWords = sourced.filter(({ id }) => !literal.has(id));
 
       return new Map([
-        ...(byLiteral.length === 0
-          ? []
-          : await literalPassages(
-              db,
-              accountId,
-              byLiteral.map(({ id }) => id),
-              query,
-            )),
+        ...(byLiteral.length === 0 ? [] : await literalPassages(db, accountId, byLiteral, query)),
         ...(byWords.length === 0 ? [] : await rankedPassages(db, accountId, byWords, ranked.terms)),
       ]);
     },

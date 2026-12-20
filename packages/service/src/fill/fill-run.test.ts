@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { utf8ByteLength } from "@repo/contract/bytes";
 import type { BodyBlock } from "@repo/contract/workspace/derive-file";
 import { stubFields } from "@repo/contract/workspace/file-makes";
-import { BODY_MAX_BYTES } from "@repo/contract/workspace/workspace-wire";
+import { BODY_MAX_BYTES, bodyBytes } from "@repo/contract/workspace/workspace-wire";
 import { paragraph } from "@repo/contract/test-support/workspace-files.test-utils";
 import { db } from "@repo/db/drizzle-client";
 import { blob, fileBlob, job } from "@repo/db/workspace-schema";
@@ -27,6 +27,7 @@ import { releaseUnnamedBlobs } from "../blobs/blob-release.ts";
 import { drainJobs } from "../jobs/drain-jobs.ts";
 import { JOB_RUNS, leasedRun } from "../jobs/job-kinds.ts";
 import { sealTurnSet } from "../workspace/turn-sets.ts";
+import { heldArticleId } from "../workspace/article-body.ts";
 import { readFileWhole } from "../workspace/workspace-rows.ts";
 import {
   filePage,
@@ -76,6 +77,9 @@ const thousandWs = () =>
     block: paragraph(randomUUID(), "w".repeat(1000)),
     section: "note",
   }) satisfies BodyBlock;
+
+const fillerOf = (length: number) =>
+  ({ block: paragraph(randomUUID(), "w".repeat(length)), section: "note" }) satisfies BodyBlock;
 
 const pageDiscovering = (endpoint: string) =>
   `<html><head><title>A post</title><link rel="alternate" type="application/json+oembed" href="${endpoint}"></head><body><article><p>${"Words worth keeping. ".repeat(40)}</p></article></body></html>`;
@@ -133,6 +137,14 @@ const textOfSection = (file: Awaited<ReturnType<typeof fileIn>>, section: "note"
     (file?.blocks ?? []).filter((held) => held.section === section).map((held) => held.block),
   );
 
+// A saved web page keeps its article as the note it owns; a video keeps its text inside.
+const articleIn = async (accountId: string, fileId: string) => {
+  const articleId = await heldArticleId(db, accountId, fileId);
+  const file = await fileIn(accountId, articleId ?? fileId);
+
+  return textOfSection(file, articleId === null ? "article" : "note");
+};
+
 const keptBytes = async (accountId: string, sha: string) => {
   const held = await fileOf(db, accountId, sha);
   const read = held === null ? null : await FILE_STORE.read(held.pathname, null);
@@ -170,8 +182,10 @@ dbSuite("a saved link's reading", () => {
       site: "Field Notes",
       title: "Keep your notes in files",
     });
-    assert.ok(textOfSection(file, "article").includes("contract with the future"));
+    const article = await articleIn(saved.accountId, saved.fileId);
+    assert.ok(article.includes("contract with the future"));
     assert.strictEqual(textOfSection(file, "note"), "[]");
+    assert.strictEqual(textOfSection(file, "article"), "[]");
     assert.deepStrictEqual(
       web.asked.map((hop) => hop.url),
       [url, "https://cdn.fieldnotes.example/cover@2x.jpg"],
@@ -189,8 +203,8 @@ dbSuite("a saved link's reading", () => {
       assert.strictEqual(await deliver(saved, serveWeb({ [url]: htmlPage(html) })), "done");
       const file = await fileIn(saved.accountId, saved.fileId);
       assert.partialDeepStrictEqual(file?.fields, { reading: { state: "read" } });
-      const article = (file?.blocks ?? []).filter((held) => held.section === "article");
-      assert.strictEqual(article.length > 0 || file?.fields.description !== null, true);
+      const article = await articleIn(saved.accountId, saved.fileId);
+      assert.strictEqual(article !== "[]" || file?.fields.description !== null, true);
     });
   }
 
@@ -264,7 +278,8 @@ dbSuite("a saved link's reading", () => {
       reading: { state: "read" },
       site: "X",
     });
-    assert.ok(textOfSection(file, "article").includes("Words only the host's answer holds."));
+    const article = await articleIn(saved.accountId, saved.fileId);
+    assert.ok(article.includes("Words only the host's answer holds."));
   });
 
   it("asks the host a short link landed on for what an app shell hides", async () => {
@@ -279,8 +294,8 @@ dbSuite("a saved link's reading", () => {
         [url]: redirect(post, 301),
       }),
     );
-    const file = await fileIn(saved.accountId, saved.fileId);
-    assert.ok(textOfSection(file, "article").includes("Words only the host's answer holds."));
+    const article = await articleIn(saved.accountId, saved.fileId);
+    assert.ok(article.includes("Words only the host's answer holds."));
   });
 
   it("asks the saved address's host when the page landed on a sign-in", async () => {
@@ -295,8 +310,8 @@ dbSuite("a saved link's reading", () => {
         [url]: redirect(login),
       }),
     );
-    const file = await fileIn(saved.accountId, saved.fileId);
-    assert.ok(textOfSection(file, "article").includes("Words only the host's answer holds."));
+    const article = await articleIn(saved.accountId, saved.fileId);
+    assert.ok(article.includes("Words only the host's answer holds."));
   });
 
   for (const endpoint of [
@@ -324,7 +339,8 @@ dbSuite("a saved link's reading", () => {
         reading: { state: "read" },
         title: "A post",
       });
-      assert.ok(textOfSection(file, "article").includes("Words worth keeping."));
+      const article = await articleIn(saved.accountId, saved.fileId);
+      assert.ok(article.includes("Words worth keeping."));
     });
   }
 
@@ -463,14 +479,19 @@ dbSuite("a reading that did not land a page", () => {
     });
   });
 
-  it("says a page whose text the file can't hold as text that couldn't be saved", async () => {
+  // A saved web page's article is a note of its own, so only a page kept inside, a video's, can overflow.
+  it("says a video page whose text the file can't hold as text that couldn't be saved", async () => {
     const accountId = await makeAccount();
-    const url = "https://pages.example/too-much";
+    const url = "https://www.youtube.com/watch?v=too-much";
     const size = utf8ByteLength(JSON.stringify(thousandWs()));
 
-    const blocks = Array.from({ length: Math.floor((BODY_MAX_BYTES - 1000) / (size + 1)) }, () =>
+    const full = Array.from({ length: Math.floor((BODY_MAX_BYTES - 1000) / (size + 1)) }, () =>
       thousandWs(),
     );
+
+    // A video's article is its short description: the note leaves it less room than that.
+    const room = BODY_MAX_BYTES - bodyBytes([...full, fillerOf(0)]) - 20;
+    const blocks = [...full, fillerOf(room)];
 
     const seeded = await seedFile(accountId, {
       blocks,
