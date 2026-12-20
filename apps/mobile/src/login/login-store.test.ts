@@ -22,7 +22,7 @@ const storeOver = (fake: FakePhoneAuth, opens = true) => {
     auth: fake.auth,
     signedIn: async () => {
       if (!opens) {
-        throw new Error("The library on this iPhone couldn't be opened.");
+        throw new Error("The workspace on this iPhone couldn't be opened.");
       }
 
       opened += 1;
@@ -107,13 +107,13 @@ describe("the phone's sign-in", () => {
     assert.strictEqual(opened(), 0);
   });
 
-  it("signs out again when the library does not open under it", async () => {
+  it("signs out again when the workspace does not open under it", async () => {
     const fake = fakePhoneAuth();
     const { store } = storeOver(fake, false);
     await store.login(REQUEST);
     assert.deepStrictEqual(
       store.get(),
-      failedAt(CODE_STEP, "The library on this iPhone couldn't be opened."),
+      failedAt(CODE_STEP, "The workspace on this iPhone couldn't be opened."),
     );
     assert.deepStrictEqual(fake.calls, ["signIn", "signOut"]);
     assert.strictEqual(fake.held(), null);
@@ -183,7 +183,7 @@ describe("the phone's sign-in code", () => {
 });
 
 describe("the phone's sign-up", () => {
-  it("makes the account through the invite gate and opens its library", async () => {
+  it("makes the account through the invite gate and opens its workspace", async () => {
     const fake = fakePhoneAuth();
     const { opened, store } = storeOver(fake);
     await store.signUp(NEW_ACCOUNT);

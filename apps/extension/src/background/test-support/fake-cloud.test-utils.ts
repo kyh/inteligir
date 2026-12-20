@@ -9,7 +9,7 @@ import { z } from "zod";
 
 import type {
   Cloud,
-  FileCreate,
+  AddFileInput,
   FilingAsk,
   LinkSave,
   Organize,
@@ -47,14 +47,14 @@ export const KEPT = keptAs(SESSION.email, SESSION.bearer);
 export const savedAs = (title: string, created = true) =>
   ({
     created,
-    item: { card: { title }, id: "01900000-0000-7000-8000-0000000000ee" },
+    file: { card: { title }, id: "01900000-0000-7000-8000-0000000000ee" },
   }) satisfies Saved;
 
 type Answer<T> = () => Promise<T>;
 
 const reserveSchema = z.object({ mime: z.string(), sha: z.string() });
 
-type Files = V1Client["library"]["files"];
+type Files = V1Client["workspace"]["blobs"];
 
 type FileAnswer = Awaited<ReturnType<Files["reserve"]>> | Awaited<ReturnType<Files["settle"]>>;
 
@@ -68,7 +68,7 @@ export interface FakeCloud {
   readonly saves: PageSave[];
   readonly links: LinkSave[];
   readonly linked: (count: number) => Promise<void>;
-  readonly files: FileCreate[];
+  readonly files: AddFileInput[];
   readonly organized: Organize[];
   readonly suggested: FilingAsk[];
   readonly uploads: { readonly bytes: Uint8Array; readonly mime: string; readonly sha: string }[];
@@ -77,7 +77,7 @@ export interface FakeCloud {
 export const fakeCloud = (script: {
   save?: Answer<Saved>;
   saveLink?: Answer<Saved>;
-  createFile?: Answer<Pick<Saved, "item">>;
+  addFile?: Answer<Pick<Saved, "file">>;
   organize?: Answer<Awaited<ReturnType<Cloud["organize"]>>>;
   outline?: Answer<Outlined>;
   suggest?: Answer<Suggested>;
@@ -90,16 +90,16 @@ export const fakeCloud = (script: {
 
   const fake: FakeCloud = {
     cloud: {
-      createFile: async (input) => {
+      addFile: async (input) => {
         fake.files.push(input);
 
-        return await (script.createFile ?? (async () => savedAs("Picture")))();
+        return await (script.addFile ?? (async () => savedAs("Picture")))();
       },
       keepAwake: () => {},
       organize: async (input) => {
         fake.organized.push(input);
 
-        return await (script.organize ?? (async () => ({ items: [] })))();
+        return await (script.organize ?? (async () => ({ files: [] })))();
       },
       outline: async () =>
         await (script.outline ?? (async () => ({ containers: [], tags: [], views: [] })))(),
@@ -128,7 +128,7 @@ export const fakeCloud = (script: {
         fetch: async (request) => {
           const { pathname } = new URL(request.url);
 
-          if (pathname === `${V1_RPC_PATH}/library/files/reserve`) {
+          if (pathname === `${V1_RPC_PATH}/workspace/blobs/reserve`) {
             const { mime, sha } = reserveSchema.parse(serializer.deserialize(await request.json()));
             const url = `/store/${sha}`;
             reserved.set(url, { mime, sha });
@@ -141,7 +141,7 @@ export const fakeCloud = (script: {
             });
           }
 
-          if (pathname === `${V1_RPC_PATH}/library/files/settle`) {
+          if (pathname === `${V1_RPC_PATH}/workspace/blobs/settle`) {
             return await (script.upload ?? (async () => answered({ kind: "kept" })))();
           }
 

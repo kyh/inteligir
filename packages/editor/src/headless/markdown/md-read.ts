@@ -4,7 +4,7 @@ import type { Descendant, SlateEditor, TElement } from "platejs";
 import type { Plugin, Transformer } from "unified";
 import { MarkdownPlugin, getMergedOptionsDeserialize, mdastToSlate } from "@platejs/markdown";
 
-import { BLOCK_MAX_DEPTH, LIST_MAX_INDENT } from "@repo/contract/library/library-nodes";
+import { BLOCK_MAX_DEPTH, LIST_MAX_INDENT } from "@repo/contract/workspace/workspace-nodes";
 import { MD_REMARK_PLUGINS } from "@repo/editor/headless/markdown/md-plugins";
 import { remarkWikiImport } from "@repo/editor/headless/markdown/remark-wiki-import";
 import type { WikiResolve } from "@repo/editor/headless/markdown/remark-wiki-import";

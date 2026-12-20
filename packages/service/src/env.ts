@@ -77,7 +77,7 @@ const envSchema = z
 
     FILE_STORE_DIR: optionalText.transform((dir) => dir ?? ".data/files"),
 
-    LIBRARY_STORAGE_CAP_BYTES: byteCount(GIB),
+    WORKSPACE_STORAGE_CAP_BYTES: byteCount(GIB),
 
     MIN_CLIENT_BUILD: buildFloor("0.8.0"),
 
@@ -86,8 +86,29 @@ const envSchema = z
     RATE_LIMIT_DISABLED: flag,
 
     RESEND_API_KEY: optionalText,
+
+    // Supabase Realtime carries "your workspace moved" notices to open devices; unset, devices
+    // learn of changes on focus and once a minute instead.
+    SUPABASE_PUBLISHABLE_KEY: optionalText,
+
+    SUPABASE_SECRET_KEY: optionalText,
+
+    SUPABASE_URL: optionalText
+      .pipe(z.url().optional())
+      .transform((url) => (url === undefined ? undefined : new URL(url).origin)),
   })
   .superRefine((env, context) => {
+    const live = [env.SUPABASE_URL, env.SUPABASE_PUBLISHABLE_KEY, env.SUPABASE_SECRET_KEY];
+
+    if (live.some((value) => value !== undefined) && live.some((value) => value === undefined)) {
+      context.addIssue({
+        code: "custom",
+        message:
+          "live notices need SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY and SUPABASE_SECRET_KEY together",
+        path: ["SUPABASE_URL"],
+      });
+    }
+
     if (env.EMAIL_MODE !== "resend") {
       return;
     }

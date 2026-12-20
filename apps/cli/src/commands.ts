@@ -12,7 +12,7 @@ import type { CommandTool } from "./command-tools.ts";
 import { credentialsPath, forgetHeld, readHeld, writeHeld } from "./credentials.ts";
 import type { Held } from "./credentials.ts";
 import { askDeviceCode, awaitBearer, checkSession, SignInError } from "./device-sign-in.ts";
-import { libraryLink } from "./library-link.ts";
+import { workspaceLink } from "./workspace-link.ts";
 import { printable } from "./output.ts";
 import type { Answer } from "./output.ts";
 import { VERSION } from "./product.ts";
@@ -44,7 +44,7 @@ const SIGN_IN_FLAGS: ArgsDef = {
 
 const FIELD_FLAG: ArgsDef = {
   field: {
-    description: "Print one value of the JSON answer, by a dotted path like items[0].id",
+    description: "Print one value of the JSON answer, by a dotted path like files[0].id",
     type: "string",
     valueHint: "path",
   },
@@ -217,7 +217,7 @@ const runTool = (io: Io, tool: CommandTool) =>
 
       const answer = z
         .json()
-        .parse(await libraryLink(held, io).call([...tool.path], input, { context: {} }));
+        .parse(await workspaceLink(held, io).call([...tool.path], input, { context: {} }));
 
       printAnswer(io, answer, flagsOf(args).field ?? null);
     },
@@ -235,7 +235,7 @@ const subCommandsOf = (io: Io) =>
 const mainOf = (subCommands: ReadonlyMap<string, CommandDef>) =>
   defineCommand({
     meta: {
-      description: "Your library from the command line: search, read, save and write.",
+      description: "Your workspace from the command line: search, read, save and write.",
       name: "inteligir",
       version: VERSION,
     },
@@ -263,7 +263,7 @@ const refusalOf = (io: Io, error: Error) => {
   if (end === "outdated") {
     return {
       code: 2,
-      message: "This inteligir command is too old for your library. Update it.",
+      message: "This inteligir command is too old for your workspace. Update it.",
     } satisfies Refusal;
   }
 
@@ -285,7 +285,7 @@ const refusalOf = (io: Io, error: Error) => {
   if (error instanceof TypeError) {
     return {
       code: 1,
-      message: "Your library couldn't be reached. Check your connection.",
+      message: "Your workspace couldn't be reached. Check your connection.",
     } satisfies Refusal;
   }
 

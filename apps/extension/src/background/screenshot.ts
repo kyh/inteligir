@@ -1,4 +1,4 @@
-import { BLOB_MAX_BYTES } from "@repo/contract/library/library-blobs";
+import { BLOB_MAX_BYTES } from "@repo/contract/workspace/workspace-blobs";
 import { z } from "zod";
 
 export const SHOT_MAX_PIXELS = 32_000;
@@ -121,4 +121,4 @@ export const shootFullPage = async <F extends Frame>(deps: ShotDeps<F>) => {
   }
 };
 
-export const fitsLibrary = (bytes: Uint8Array) => bytes.length <= BLOB_MAX_BYTES;
+export const fitsWorkspace = (bytes: Uint8Array) => bytes.length <= BLOB_MAX_BYTES;

@@ -9,6 +9,7 @@ import { DateBaseKit } from "./date-base.ts";
 import { EmbedBaseKit } from "./embed-base.ts";
 import { ImageBaseKit } from "./image-base.ts";
 import { InlineConstructsBaseKit } from "./inline-constructs-base.ts";
+import { LeafBlocksBaseKit } from "./leaf-blocks-base.ts";
 import { LinkBaseKit } from "./link-base.ts";
 import { ListBaseKit } from "./list-base.ts";
 import { MathBaseKit } from "./math-base.ts";
@@ -36,6 +37,7 @@ export const BASE_KIT = [
   ...PickerInputBaseKit,
   ...InlineConstructsBaseKit,
   ...RichBlocksBaseKit,
+  ...LeafBlocksBaseKit,
   ...TabsBaseKit,
   ...MarkdownKit,
   NoteSectionPlugin,

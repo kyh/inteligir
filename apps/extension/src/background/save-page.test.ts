@@ -1,5 +1,6 @@
-import { originalFileName } from "@repo/contract/items/item-name";
-import { fileSha } from "@repo/contract/library/file-sha";
+import { originalFileName } from "@repo/contract/files/file-name";
+import { BLOB_MAX_BYTES } from "@repo/contract/workspace/workspace-blobs";
+import { fileSha } from "@repo/contract/workspace/file-sha";
 import { refusalResponse } from "@repo/contract/test-support/refusal-response.test-utils";
 import {
   AccountGoneError,
@@ -94,16 +95,16 @@ const uploadRefused = (declared: Parameters<typeof refusalResponse>[0]) =>
 const FULL = new QuotaError({ data: { bytesCap: 1, bytesUsed: 1 } });
 
 const OVERSIZE = new PayloadTooLargeError({
-  message: "This file is larger than your library keeps.",
+  message: "This file is larger than your workspace keeps.",
 });
 
 const refusedFor = (reason: OutcomeReason) => ({ kind: "refused", reason }) satisfies Outcome;
 
-const refusedByLibrary = (message: string) =>
+const refusedByWorkspace = (message: string) =>
   ({
     kind: "refused",
     message,
-    reason: "library",
+    reason: "workspace",
   }) satisfies Outcome;
 
 const kept = (payload: { email?: string; filing?: Filing; title?: string; url: string }) => ({
@@ -120,13 +121,13 @@ const pictureOf = (bytes: Uint8Array<ArrayBuffer>) => ({
 
 const FOLDER = "01900000-0000-7000-8000-0000000000f0";
 
-const FILED: Filing = { note: "Read before Tuesday.", parentId: FOLDER, tags: ["reading", "work"] };
+const FILED: Filing = { note: "Read before Tuesday.", parentId: FOLDER };
 
 let seq = 0;
 
 const depsWith = (
   cloud: FakeCloud,
-  options: { captured?: CapturedPage | null; signIn?: SignIn } = {},
+  options: { captured?: CapturedPage | null; copied?: string | null; signIn?: SignIn } = {},
 ) => {
   const covers: string[] = [];
   const captures: number[] = [];
@@ -137,6 +138,7 @@ const depsWith = (
 
       return options.captured === undefined ? page() : options.captured;
     },
+    copy: async () => options.copied ?? null,
     cloud: () => cloud.cloud,
     fetchCover: async (url) => {
       covers.push(url);
@@ -170,11 +172,9 @@ describe("a tab saved", () => {
       coverSha: fileSha(PNG),
       facts: { author: "Steph Ango" },
       parentId: null,
-      tags: [],
       title: "File over app",
       url: URL_SAVED,
     });
-    assert.deepStrictEqual(save?.tags, []);
     assert.ok(JSON.stringify(save?.article).includes(PASSAGE));
     assert.deepStrictEqual(cloud.uploads, [{ bytes: PNG, mime: "image/png", sha: fileSha(PNG) }]);
     assert.deepStrictEqual(run.covers, ["https://cdn.example.test/cover.png"]);
@@ -202,7 +202,35 @@ describe("a tab saved", () => {
     assert.ok(!article.includes("The words around the video."));
   });
 
-  it("says a page the library holds is already in it", async () => {
+  it("keeps the page as the browser drew it, as one HTML file its link owns", async () => {
+    const copied = "<!doctype html><html><body><h1>File over app</h1></body></html>";
+    const cloud = fakeCloud({});
+    await saveTab(depsWith(cloud, { copied }).deps, { tab: TAB });
+    const bytes = new TextEncoder().encode(copied);
+    assert.partialDeepStrictEqual(cloud.uploads, [{ mime: "text/html", sha: fileSha(bytes) }]);
+    assert.partialDeepStrictEqual(cloud.files, [
+      {
+        name: "page.html",
+        ownerId: savedAs("File over app").file.id,
+        parentId: null,
+        sha: fileSha(bytes),
+      },
+    ]);
+  });
+
+  it("keeps no second copy of a page the workspace holds, nor a copy past the file cap", async () => {
+    const held = fakeCloud({ save: async () => savedAs("File over app", false) });
+    await saveTab(depsWith(held, { copied: "<p>again</p>" }).deps, { tab: TAB });
+    assert.deepStrictEqual(held.files, []);
+    const huge = fakeCloud({});
+    const copied = "x".repeat(BLOB_MAX_BYTES + 1);
+    assert.partialDeepStrictEqual(await saveTab(depsWith(huge, { copied }).deps, { tab: TAB }), {
+      kind: "saved",
+    });
+    assert.deepStrictEqual(huge.files, []);
+  });
+
+  it("says a page the workspace holds is already in it", async () => {
     const cloud = fakeCloud({ save: async () => savedAs("File over app", false) });
     assert.partialDeepStrictEqual(await saveTab(depsWith(cloud).deps, { tab: TAB }), {
       created: false,
@@ -317,15 +345,15 @@ describe("a tab saved", () => {
     }
   });
 
-  it("stays in the queue, with the library's words, when the library refuses it", async () => {
-    const cloud = fakeCloud({ save: refusal("QUOTA", true, "Your library is full.") });
+  it("stays in the queue, with the workspace's words, when the workspace refuses it", async () => {
+    const cloud = fakeCloud({ save: refusal("QUOTA", true, "Your workspace is full.") });
     assert.deepStrictEqual(
       await saveTab(depsWith(cloud).deps, { tab: TAB }),
-      refusedByLibrary("Your library is full."),
+      refusedByWorkspace("Your workspace is full."),
     );
     await assertQueued({
       payload: { email: SESSION.email, title: "File over app", url: URL_SAVED },
-      refused: "Your library is full.",
+      refused: "Your workspace is full.",
     });
   });
 
@@ -423,12 +451,10 @@ describe("a tab saved", () => {
 });
 
 describe("a save filed from the card", () => {
-  it("lands where the card said, with its tags and note, read here as ever", async () => {
+  it("lands where the card said, with its note, read here as ever", async () => {
     const cloud = fakeCloud({});
     await saveTab(depsWith(cloud).deps, { filing: FILED, tab: TAB });
-    assert.partialDeepStrictEqual(cloud.saves, [
-      { note: FILED.note, parentId: FOLDER, tags: ["reading", "work"] },
-    ]);
+    assert.partialDeepStrictEqual(cloud.saves, [{ note: FILED.note, parentId: FOLDER }]);
     assert.deepStrictEqual(cloud.organized, []);
   });
 
@@ -437,7 +463,7 @@ describe("a save filed from the card", () => {
     await saveTab(depsWith(cloud, { captured: null }).deps, { filing: FILED, tab: TAB });
     await saveAddress(depsWith(cloud).deps, "https://example.test/a-link", FILED);
 
-    const filed = { note: FILED.note, parent: { id: FOLDER }, tags: ["reading", "work"] };
+    const filed = { note: FILED.note, parent: { id: FOLDER } };
 
     assert.partialDeepStrictEqual(cloud.links, [
       { ...filed, url: URL_SAVED },
@@ -451,21 +477,21 @@ describe("a save filed from the card", () => {
     await assertQueued(kept({ filing: FILED, url: URL_SAVED }));
   });
 
-  it("moves and tags a page the library already holds as the card said, and leaves it be when it said nothing", async () => {
+  it("moves a page the workspace already holds as the card said, and leaves it be when it said nothing", async () => {
     const held = fakeCloud({ save: async () => savedAs("File over app", false) });
     assert.partialDeepStrictEqual(await saveTab(depsWith(held).deps, { filing: FILED, tab: TAB }), {
       created: false,
       filingMissed: false,
     });
     assert.deepStrictEqual(held.organized, [
-      { addTags: ["reading", "work"], ids: [savedAs("").item.id], parent: { id: FOLDER } },
+      { ids: [savedAs("").file.id], parent: { id: FOLDER } },
     ]);
     const unfiled = fakeCloud({ save: async () => savedAs("File over app", false) });
     await saveTab(depsWith(unfiled).deps, { tab: TAB });
     assert.deepStrictEqual(unfiled.organized, []);
   });
 
-  it("says so when a page the library already holds was not moved and tagged as the card said", async () => {
+  it("says so when a page the workspace already holds was not moved and tagged as the card said", async () => {
     const held = fakeCloud({
       organize: refusal("NOT_FOUND"),
       save: async () => savedAs("File over app", false),
@@ -488,7 +514,7 @@ describe("a save filed from the card", () => {
     );
   });
 
-  it("files a picture with its folder, tags, note and title", async () => {
+  it("files a picture with its folder, note and title", async () => {
     const cloud = fakeCloud({});
     await savePicture(depsWith(cloud).deps, {
       ...pictureOf(PNG),
@@ -499,7 +525,6 @@ describe("a save filed from the card", () => {
       {
         note: FILED.note,
         parentId: FOLDER,
-        tags: ["reading", "work"],
         title: "Screenshot of File over app",
       },
     ]);
@@ -545,12 +570,12 @@ describe("a right-click's address or picture", () => {
       ["signed out", uploadRefused(new UnauthorizedError()), refusedFor("signed-out"), true],
       ["gone", uploadRefused(new AccountGoneError()), refusedFor("not-connected"), false],
       ["stale", uploadRefused(new ClientOutdatedError()), refusedFor("update-extension"), true],
-      ["too large", uploadRefused(OVERSIZE), refusedByLibrary(OVERSIZE.message), true],
-      ["full", uploadRefused(FULL), refusedByLibrary("Your library is full."), true],
+      ["too large", uploadRefused(OVERSIZE), refusedByWorkspace(OVERSIZE.message), true],
+      ["full", uploadRefused(FULL), refusedByWorkspace("Your workspace is full."), true],
       [
         "changed",
         uploadRefused(new BlobMismatchError()),
-        refusedByLibrary("This file changed on this device before it was sent."),
+        refusedByWorkspace("This file changed on this device before it was sent."),
         true,
       ],
       ["busy", uploadRefused(new TooManyRequestsError()), refusedFor("needs-connection"), true],
@@ -567,8 +592,8 @@ describe("a right-click's address or picture", () => {
       ],
       [
         "the file's create refused",
-        fakeCloud({ createFile: refusal("QUOTA", true, "Your library is full.") }),
-        refusedByLibrary("Your library is full."),
+        fakeCloud({ addFile: refusal("QUOTA", true, "Your workspace is full.") }),
+        refusedByWorkspace("Your workspace is full."),
         true,
       ],
     ];

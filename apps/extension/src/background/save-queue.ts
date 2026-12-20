@@ -71,26 +71,20 @@ export const linkOf = (save: QueuedSave) => {
     opId: save.opId,
     parent: filing.parentId === null ? undefined : { id: filing.parentId },
     savedAt: save.savedAt,
-    tags: filing.tags.length === 0 ? undefined : [...filing.tags],
     title,
     url,
   } satisfies LinkSave;
 };
 
 export const filingMissedOn = async (cloud: Cloud, outcome: CallOutcome<Saved>, filing: Filing) => {
-  if (
-    outcome.kind !== "landed" ||
-    outcome.answer.created ||
-    (filing.parentId === null && filing.tags.length === 0)
-  ) {
+  if (outcome.kind !== "landed" || outcome.answer.created || filing.parentId === null) {
     return false;
   }
 
   const organized = await outcomeOf(
     async () =>
       await cloud.organize({
-        addTags: filing.tags.length === 0 ? undefined : [...filing.tags],
-        ids: [outcome.answer.item.id],
+        ids: [outcome.answer.file.id],
         parent: filing.parentId === null ? undefined : { id: filing.parentId },
       }),
   );

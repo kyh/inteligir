@@ -1,7 +1,7 @@
 {
   "name": "@repo/desktop",
   "private": true,
-  "description": "The Inteligir Mac app: an Electron window on the site's library tab, with electron-updater.",
+  "description": "The Inteligir Mac app: an Electron window on the site's workspace tab, with electron-updater.",
   "author": "kyh",
   "type": "module",
   "main": "./.output/app/main/index.js",

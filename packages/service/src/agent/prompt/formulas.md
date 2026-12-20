@@ -1,7 +1,7 @@
 # inteligir Formulas And Variables
 
 A pill holds a computed or reusable value inline. A source is enough for a one-off
-calculation; a name makes it something other pills in the same item can read.
+calculation; a name makes it something other pills in the same file can read.
 
 ## The Grammar
 
@@ -12,13 +12,13 @@ calculation; a name makes it something other pills in the same item can read.
 
 `display` sits in the brackets, `source` and the optional `name` in quoted
 attributes, and no other attribute. A `"` inside `source` is written `&#x22;`.
-`read_item` writes a backslash before a mark in the display that markdown would
+`read_file` writes a backslash before a mark in the display that markdown would
 read as formatting (`` ` ``, `*`, `_`, `~`, `$`, `&`, `<`, `[`, `]`, `:`, `|`,
 `\`), so `:formula[1,000]{source="1000"}` reads as it is written.
 
 `display` is what the reader sees, and the app derives it from `source` wherever a
 pill is written: what you put in the brackets is replaced by what the source
-gives. Write the value you expect, and read the item again when the number matters.
+gives. Write the value you expect, and read the file again when the number matters.
 
 | Kind                | Written as                                            |
 | ------------------- | ----------------------------------------------------- |
@@ -39,7 +39,7 @@ the parse; they do not decorate the result.
 ## Names
 
 A name starts with a letter and holds letters, digits and `_`, never `-`, which a
-source reads as minus. A source reads a pill by its name, in the same item only:
+source reads as minus. A source reads a pill by its name, in the same file only:
 
 ```markdown
 :formula[16]{name="base_size" source="16"}
@@ -52,12 +52,12 @@ and changing the anchor moves everything downstream.
 
 - A pill whose source is only a name shows what that pill shows, so a named text
   can be repeated: `:formula[6 weeks]{source="timeline"}`.
-- A source that reads a name no pill in the item holds, that reads itself, or
+- A source that reads a name no pill in the file holds, that reads itself, or
   that divides by zero has no value, and its pill shows the source instead.
 - Give each name to one pill. Where two share a name, a source reads the first.
 - Renaming a pill does not rename what reads it: rewrite every source that used
   the old name in the same edit.
-- No pill reads a pill of another item. Write the value there instead.
+- No pill reads a pill of another file. Write the value there instead.
 
 ## In Tables
 
@@ -74,7 +74,7 @@ A pipe ends the cell, so one inside a pill there is `\|` in its display and
 
 ## Before You Finish
 
-- Every name a source reads is the name of a pill in the same item.
+- Every name a source reads is the name of a pill in the same file.
 - No two pills share a name.
 - Each display is what its source gives.
 - Literal syntax examples are inside backticks, so they stay text.

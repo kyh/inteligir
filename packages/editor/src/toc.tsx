@@ -10,9 +10,9 @@ import { HEADING_RANK, collectHeadings, railWindow } from "@repo/editor/toc-outl
 import type { HeadingItem } from "@repo/editor/toc-outline";
 import { reveal } from "@repo/editor/scroll-reveal";
 
-const HEADER_OFFSET = 64;
+export const HEADER_OFFSET = 64;
 
-const headingElement = (editor: SlateEditor, heading: HeadingItem) => {
+export const headingElement = (editor: SlateEditor, heading: HeadingItem) => {
   const entry = editor.api.node<TElement>(heading.path);
 
   if (entry === undefined) {
@@ -28,7 +28,7 @@ const headingElement = (editor: SlateEditor, heading: HeadingItem) => {
   return editor.api.toDOMNode(node) ?? null;
 };
 
-const sameHeadings = (a: readonly HeadingItem[], b: readonly HeadingItem[]) => {
+export const sameHeadings = (a: readonly HeadingItem[], b: readonly HeadingItem[]) => {
   if (a.length !== b.length) {
     return false;
   }

@@ -9,8 +9,8 @@ import {
 import { PlateElement } from "platejs/react";
 import type { PlateElementProps } from "platejs/react";
 
-import { ALERT_VARIANTS, alertVariantSchema } from "@repo/contract/library/library-nodes";
-import type { AlertVariant } from "@repo/contract/library/library-nodes";
+import { ALERT_VARIANTS, alertVariantSchema } from "@repo/contract/workspace/workspace-nodes";
+import type { AlertVariant } from "@repo/contract/workspace/workspace-nodes";
 
 import {
   DropdownMenu,

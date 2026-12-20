@@ -3,7 +3,7 @@ import { withEve } from "eve/next";
 import { createRequire } from "node:module";
 import path from "node:path";
 
-import { LIBRARY_PAGE_PATH } from "@repo/contract/library-page";
+import { WORKSPACE_PAGE_PATH } from "@repo/contract/workspace-page";
 
 import { SITE_POLICY } from "./src/lib/document-policy.ts";
 
@@ -35,15 +35,21 @@ export const nextConfig: NextConfig = {
   cacheComponents: true,
   headers: async () =>
     await Promise.resolve([
-      { headers: SITE_HEADERS, source: "/((?!v1/blobs/).*)" },
-      { headers: PRIVATE_DOCUMENT_HEADERS, source: `${LIBRARY_PAGE_PATH}/:path*` },
+      { headers: SITE_HEADERS, source: "/((?!v1/blobs/|p/[^/]+/blobs/).*)" },
+      { headers: PRIVATE_DOCUMENT_HEADERS, source: `${WORKSPACE_PAGE_PATH}/:path*` },
       { headers: PRIVATE_DOCUMENT_HEADERS, source: "/app/:path*" },
       { headers: PRIVATE_DOCUMENT_HEADERS, source: "/connect/:path*" },
+      // A published link is a secret: it never leaves in a Referer or lands in a search index.
+      { headers: PRIVATE_DOCUMENT_HEADERS, source: "/p/:path*" },
     ]),
   partialPrefetching: true,
   reactCompiler: true,
   redirects: async () =>
-    await Promise.resolve([{ destination: LIBRARY_PAGE_PATH, permanent: false, source: "/app" }]),
+    await Promise.resolve([
+      { destination: WORKSPACE_PAGE_PATH, permanent: false, source: "/app" },
+      // Mac app builds from before the rename still open /library.
+      { destination: "/workspace/:path*", permanent: false, source: "/library/:path*" },
+    ]),
   turbopack: {
     resolveAlias: { "decode-named-character-reference": { browser: NAMED_REFERENCES_TABLE } },
     rules: { "*": { condition: { query: "?raw" }, type: "text" } },

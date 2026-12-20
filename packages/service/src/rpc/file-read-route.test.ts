@@ -1,5 +1,5 @@
 import { CLIENT_BUILD_HEADER } from "@repo/contract/client-build";
-import { V1_BLOBS_NAME_PARAM } from "@repo/contract/library/library-blobs";
+import { V1_BLOBS_NAME_PARAM } from "@repo/contract/workspace/workspace-blobs";
 import { PHONE_ORIGIN } from "@repo/contract/origin";
 import { dbSuite } from "@repo/db/test-database";
 import assert from "node:assert/strict";
@@ -15,7 +15,7 @@ import {
   phoneHeaders,
   v1Link,
 } from "../test-support/v1-link.test-utils.ts";
-import { mintLibraryId } from "../library/library-ids.ts";
+import { mintWorkspaceId } from "../workspace/workspace-ids.ts";
 import { fileReadRoute } from "./file-read-route.ts";
 
 const TEN = "0123456789";
@@ -182,9 +182,9 @@ dbSuite("a file's read", () => {
     );
   });
 
-  it("is named by the name an item holds it under, the one asked for if an item holds it so, and never by another", async () => {
+  it("is named by the name a file holds it under, the one asked for if a file holds it so, and never by another", async () => {
     const { auth, cookie } = await signedIn("blob-named@example.test");
-    const { library } = v1Link(auth);
+    const { workspace } = v1Link(auth);
     const pdf = await uploaded(auth, "%PDF-1.7 named", "application/pdf");
 
     const nameOf = async (answer: Promise<Response>) => {
@@ -194,13 +194,12 @@ dbSuite("a file's read", () => {
     };
 
     const saved = async (name: string, savedAt: number) =>
-      await library.items.createFile({
+      await workspace.files.upload({
         parentId: null,
-        id: mintLibraryId(savedAt),
+        id: mintWorkspaceId(savedAt),
         name,
         savedAt,
         sha: pdf,
-        tags: [],
       });
 
     assert.strictEqual(await nameOf(read(pdf, auth)), null);

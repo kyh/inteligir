@@ -17,6 +17,7 @@ const { version } = product;
 const NAMED_FILES = [
   "background.js",
   "capture.js",
+  "full-page.js",
   "manifest.json",
   "popup.html",
   "select-area.js",

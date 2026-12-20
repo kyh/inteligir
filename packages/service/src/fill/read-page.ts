@@ -1,8 +1,8 @@
-import { fieldLine, savedFacts } from "@repo/contract/items/saved-facts";
+import { fieldLine, savedFacts } from "@repo/contract/files/saved-facts";
 import type { ExtractedPageBlocks } from "@repo/page-reader/page-facts";
 import type { ReadHtml } from "@repo/page-reader/read-html";
-import { originalFileName } from "@repo/contract/items/item-name";
-import { ITEM_FIELD_CAPS } from "@repo/contract/items/item-field-caps";
+import { originalFileName } from "@repo/contract/files/file-name";
+import { FILE_FIELD_CAPS } from "@repo/contract/files/file-field-caps";
 import {
   coverPicture,
   FILL_LIMITS,
@@ -10,11 +10,11 @@ import {
   isPage,
   playableKindOf,
   preferredText,
-} from "@repo/contract/items/link-fill";
-import { sniffMedia } from "@repo/contract/items/sniff-media";
+} from "@repo/contract/files/link-fill";
+import { sniffMedia } from "@repo/contract/files/sniff-media";
 
 import { decodeText } from "./decode-text.ts";
-import type { FillJob } from "../library/fill-job.ts";
+import type { FillJob } from "../workspace/fill-job.ts";
 import type { FillLanding } from "./fill-landing.ts";
 import { failureOf, fileOnlyLinked, PAGE_UNREACHED, TEXT_NOT_SAVED } from "./fill-sentences.ts";
 import { OEMBED_MAX_BYTES, oembedEndpoint, parseOEmbed, youTubeStills } from "./oembed.ts";
@@ -92,7 +92,7 @@ const keepCover = async (ports: ReadPorts, candidates: readonly string[]) => {
 };
 
 const finalAddress = (job: FillJob, page: FetchedPage) =>
-  page.url.length > ITEM_FIELD_CAPS.url ? job.url : page.url;
+  page.url.length > FILE_FIELD_CAPS.url ? job.url : page.url;
 
 const fileRead = async (ports: ReadPorts, job: FillJob, page: FetchedPage) => {
   const sniffed = sniffMedia(page.bytes);

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { MarkdownPlugin } from "@platejs/markdown";
 
-import { LIST_MAX_INDENT } from "@repo/contract/library/library-nodes";
+import { LIST_MAX_INDENT } from "@repo/contract/workspace/workspace-nodes";
 
 import { meaningOf } from "../../test-support/markdown-meaning.test-utils.ts";
 import { headlessEditor, serializeNote } from "../codec/markdown-doc.ts";
@@ -46,7 +46,7 @@ describe(readMarkdown.name, () => {
     });
   });
 
-  it("refuses a list nested past what an item holds as too deep, and reads one at it", () => {
+  it("refuses a list nested past what a file holds as too deep, and reads one at it", () => {
     assert.strictEqual(read(`${"- ".repeat(LIST_MAX_INDENT)}x\n`).ok, true);
     assert.deepStrictEqual(read(`${"- ".repeat(LIST_MAX_INDENT + 1)}x\n`), {
       ok: false,
@@ -149,7 +149,7 @@ describe(readMarkdown.name, () => {
 
     const resolved = readMarkdown(headlessEditor(), md, {
       wiki: (link) =>
-        link.target === "Plan" ? { itemId: "plan-id", kind: "item", title: "Plan" } : null,
+        link.target === "Plan" ? { fileId: "plan-id", kind: "file", title: "Plan" } : null,
     });
 
     assert.partialDeepStrictEqual(resolved, {
@@ -251,7 +251,7 @@ describe(readMdast.name, () => {
     );
   });
 
-  it("refuses a tree nested past what an item holds as too deep, wherever a stack would run out", () => {
+  it("refuses a tree nested past what a file holds as too deep, wherever a stack would run out", () => {
     assert.strictEqual(readMdast(headlessEditor(), tree(quoted(8))).ok, true);
 
     for (const depth of [500, 12_000]) {

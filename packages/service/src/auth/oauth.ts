@@ -2,7 +2,7 @@ import { cimd } from "@better-auth/cimd";
 import { fetchClientMetadataResource } from "@better-auth/cimd/node";
 import { oauthProvider } from "@better-auth/oauth-provider";
 import { CONNECTOR_CONSENT_PATH } from "@repo/contract/connector";
-import { SIGN_IN_PATH } from "@repo/contract/library-page";
+import { SIGN_IN_PATH } from "@repo/contract/workspace-page";
 
 import {
   CONNECTOR_RESOURCE,

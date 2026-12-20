@@ -1,6 +1,6 @@
-import { isContainerKind } from "@repo/contract/items/item-kind";
-import { isWebUrl } from "@repo/contract/items/item-url";
-import { LIBRARY_PAGE_PATH, SIGN_IN_PATH } from "@repo/contract/library-page";
+import { isContainerKind } from "@repo/contract/files/file-kind";
+import { isWebUrl } from "@repo/contract/files/file-url";
+import { WORKSPACE_PAGE_PATH, SIGN_IN_PATH } from "@repo/contract/workspace-page";
 import { browser } from "wxt/browser";
 import type { Browser, PublicPath } from "wxt/browser";
 
@@ -22,7 +22,7 @@ import { badged, showOutcome, UNSAID } from "./badge.ts";
 import type { Badged } from "./badge.ts";
 import { offerCard, takeHeld } from "./card.ts";
 import type { Handed } from "./card.ts";
-import { captureTab, fetchCover, fetchPicture } from "./capture-tab.ts";
+import { captureTab, copyTab, fetchCover, fetchPicture } from "./capture-tab.ts";
 import { cloudOf } from "./cloud.ts";
 import { cloudOrigin } from "./connection.ts";
 import { ownPagesListener } from "./listeners.ts";
@@ -122,11 +122,11 @@ const contextType = (context: MenuContext) => {
 const installed = async (reason: string) => {
   await browser.contextMenus.removeAll();
 
-  for (const item of MENU_ITEMS) {
+  for (const file of MENU_ITEMS) {
     browser.contextMenus.create({
-      contexts: [contextType(item.context)],
-      id: item.id,
-      title: item.title,
+      contexts: [contextType(file.context)],
+      id: file.id,
+      title: file.title,
     });
   }
 
@@ -141,7 +141,7 @@ export interface WorkerBuild {
 
 const NONE_HELD: HeldSaves = { refused: [], waiting: 0 };
 
-const NO_OUTLINE: Outline = { containers: [], tags: [] };
+const NO_OUTLINE: Outline = { containers: [] };
 
 const heldFor = async (signIn: SignIn) =>
   signIn.kind === "signed-in" ? await heldSaves(signIn.session.email) : NONE_HELD;
@@ -167,7 +167,6 @@ const outlineFor = async (signIn: SignIn) => {
             ]
           : [],
       ),
-      tags: outlined.tags.toSorted((a, b) => b.items - a.items).map((count) => count.tag),
     } satisfies Outline;
   } catch {
     return NO_OUTLINE;
@@ -192,7 +191,7 @@ const statusOf = (at: string, signIn: SignIn) =>
   ({
     account:
       signIn.kind === "signed-in"
-        ? { email: signIn.session.email, libraryUrl: `${at}${LIBRARY_PAGE_PATH}` }
+        ? { email: signIn.session.email, workspaceUrl: `${at}${WORKSPACE_PAGE_PATH}` }
         : null,
     signInUrl: `${at}${SIGN_IN_PATH}`,
   }) satisfies Status;
@@ -232,6 +231,7 @@ export const startWorker = ({ storeBuild }: WorkerBuild) => {
 
   const saveDeps: SaveDeps = {
     capture: captureTab,
+    copy: copyTab,
     cloud: cloudFor,
     fetchCover,
     newBlockId: () => crypto.randomUUID(),

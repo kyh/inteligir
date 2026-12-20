@@ -1,11 +1,12 @@
 import { oneAtATime } from "@repo/client/one-at-a-time";
 import { base64FromBytes, bytesFromBase64 } from "@repo/contract/bytes";
-import { BLOB_MAX_BYTES } from "@repo/contract/library/library-blobs";
-import { installEditorHost, setLibraryTitles } from "@repo/editor/host-io";
-import type { UnsentNote } from "@repo/contract/library/unsent-note";
-import type { NoteStanding } from "@repo/editor/host-io";
-import type { OpenNote } from "@repo/editor/item/item-editor";
-import type { LibraryActions } from "./library-actions.ts";
+import { BLOB_MAX_BYTES } from "@repo/contract/workspace/workspace-blobs";
+import type { NoteSynced } from "@repo/contract/workspace/held-note";
+import { keptOnDevice } from "@repo/editor/file/kept-docs";
+import { installEditorHost, setWorkspaceTitles } from "@repo/editor/host-io";
+import type { ViewEmbeds } from "@repo/editor/host-io";
+import type { OpenNote } from "@repo/editor/file/file-editor";
+import type { WorkspaceActions } from "./workspace-actions.ts";
 
 export type NoteState = "none" | "reading" | "editing";
 
@@ -19,16 +20,17 @@ interface NoteReports {
   readonly settled: (answer: Settled) => void;
 }
 
-export interface MovedItems {
+export interface MovedFiles {
   readonly seq: number;
   readonly ids: readonly string[] | null;
 }
 
-export interface PageProps extends LibraryActions, NoteReports {
-  readonly itemId: string;
-  readonly unsent: UnsentNote | null;
+export interface PageProps extends WorkspaceActions, NoteReports {
+  readonly fileId: string;
   readonly offline: boolean;
-  readonly moved: MovedItems;
+  /** This iPhone made the note and the workspace doesn't have it yet. */
+  readonly making: boolean;
+  readonly moved: MovedFiles;
   readonly settle: number;
   readonly focus: boolean;
 }
@@ -51,41 +53,24 @@ const oneReadAtATime = (read: () => Promise<void>) =>
     await Promise.allSettled([read()]);
   });
 
-// oxlint-disable-next-line no-empty-function -- the touch profile draws no Ask agent, and a tag chip does nothing on the phone
+// oxlint-disable-next-line no-empty-function -- the touch profile draws no Ask agent
 const nothingToDo = () => {};
 
-export const installPageHost = (first: PageProps) => {
+export const installPageHost = (first: PageProps, views: ViewEmbeds | null = null) => {
   let props = first;
   let followed = false;
   let note: OpenNote | null = null;
   let stopNote = nothingToDo;
   let reported: NoteState | null = null;
   const reachListeners = new Set<() => void>();
-  const followers = new Set<(standing: NoteStanding) => void>();
+  const followers = new Set<() => void>();
 
   const fileSrcs = new Map<string, Promise<string>>();
-
-  const kept = new Map<string, UnsentNote>();
-  const seeded = new Set<string>();
-
-  const seed = (next: PageProps) => {
-    if (seeded.has(next.itemId)) {
-      return;
-    }
-
-    seeded.add(next.itemId);
-
-    if (next.unsent !== null) {
-      kept.set(next.itemId, next.unsent);
-    }
-  };
-
-  seed(first);
 
   const srcOf = async (sha: string) => {
     const [made] = await Promise.allSettled([
       (async () => {
-        const file = await props.readFile(sha);
+        const file = await props.readBlob(sha);
 
         return file === null
           ? null
@@ -102,18 +87,29 @@ export const installPageHost = (first: PageProps) => {
   };
 
   const readTargets = oneReadAtATime(async () => {
-    setLibraryTitles(await props.linkTargets());
+    const { folders, targets } = await props.linkTargets();
+    setWorkspaceTitles(targets, folders);
   });
 
-  const readStanding = oneReadAtATime(async () => {
-    const standing = await props.noteStanding(props.itemId);
-
-    if (standing !== null) {
-      for (const follower of followers) {
-        follower(standing);
-      }
+  const tellFollowers = () => {
+    for (const follower of followers) {
+      follower();
     }
-  });
+  };
+
+  const sync = async (fileId: string, update: Uint8Array, vector: Uint8Array) => {
+    const synced = await props.syncNote(fileId, base64FromBytes(update), base64FromBytes(vector));
+
+    return (
+      "update" in synced
+        ? {
+            kind: synced.kind,
+            update: bytesFromBase64(synced.update),
+            vector: bytesFromBase64(synced.vector),
+          }
+        : { kind: synced.kind }
+    ) satisfies NoteSynced;
+  };
 
   const report = () => {
     const state = stateOf(note);
@@ -132,10 +128,13 @@ export const installPageHost = (first: PageProps) => {
   installEditorHost({
     actions: {
       agent: { askAboutSelection: nothingToDo },
-      items: {
+      files: {
         createNote: async (made) =>
-          await props.createNote({ blocks: [...made.blocks], title: made.title }),
-        showTag: nothingToDo,
+          await props.createNote({
+            blocks: [...made.blocks],
+            parentId: made.parentId,
+            title: made.title,
+          }),
       },
     },
     io: {
@@ -146,10 +145,12 @@ export const installPageHost = (first: PageProps) => {
 
         return await src;
       },
-      keepFile: async (bytes, mime) =>
-        await props.keepFile({ base64: base64FromBytes(bytes), mediaType: mime }),
+      keepBlob: async (bytes, mime) =>
+        await props.keepBlob({ base64: base64FromBytes(bytes), mediaType: mime }),
       notes: {
-        follow: (_itemId, listener) => {
+        keep: keptOnDevice,
+        making: () => props.making,
+        follow: (_fileId, listener) => {
           followers.add(listener);
 
           return () => {
@@ -166,28 +167,14 @@ export const installPageHost = (first: PageProps) => {
             };
           },
         },
-        read: async (itemId) => await props.readNote(itemId),
-        save: async (save) => await props.saveNote(save),
-        unsent: {
-          read: (itemId) => kept.get(itemId) ?? null,
-          write: (itemId, typed) => {
-            if (typed === null) {
-              kept.delete(itemId);
-            } else {
-              kept.set(itemId, typed);
-            }
-
-            void props.keepUnsent(itemId, typed).catch(nothingToDo);
-
-            return true;
-          },
-        },
+        sync,
       },
-      openItem: (itemId) => {
-        props.openItem(itemId);
+      openFile: (fileId) => {
+        props.openFile(fileId);
       },
-      readFile: null,
-      readItemBlocks: async (itemId) => await props.readItem(itemId),
+      readBlob: null,
+      readFileBlocks: async (fileId) => await props.readFile(fileId),
+      views,
     },
   });
 
@@ -195,8 +182,6 @@ export const installPageHost = (first: PageProps) => {
     follow: (next) => {
       const before = props;
       props = next;
-
-      seed(next);
 
       if (!followed) {
         followed = true;
@@ -209,18 +194,23 @@ export const installPageHost = (first: PageProps) => {
         }
       }
 
+      // The note landed: ask for it now rather than at the next retry.
+      if (before.making && !next.making) {
+        tellFollowers();
+      }
+
       if (next.moved.seq !== before.moved.seq) {
         const ids =
           next.moved.seq === before.moved.seq + 1 && next.moved.ids !== null
             ? new Set(next.moved.ids)
             : null;
 
-        if (ids === null || [...ids].some((id) => id !== next.itemId)) {
+        if (ids === null || [...ids].some((id) => id !== next.fileId)) {
           void readTargets();
         }
 
-        if (ids === null || ids.has(next.itemId)) {
-          void readStanding();
+        if (ids === null || ids.has(next.fileId)) {
+          tellFollowers();
         }
       }
 

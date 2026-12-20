@@ -1,4 +1,4 @@
-import type { RoutineWhen } from "@repo/contract/library/routines";
+import type { RoutineWhen } from "@repo/contract/workspace/routines";
 import { TZDate } from "@date-fns/tz";
 
 const HOUR_MS = 60 * 60 * 1000;

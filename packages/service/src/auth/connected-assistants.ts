@@ -8,7 +8,7 @@ import { db } from "@repo/db/drizzle-client";
 import type { Tx } from "@repo/db/drizzle-client";
 import { and, desc, eq, lt, notExists } from "drizzle-orm";
 
-import { assistantIdentity, libraryScopesOf } from "./oauth-auth.ts";
+import { assistantIdentity, workspaceScopesOf } from "./oauth-auth.ts";
 
 export const listAssistants = async (userId: string) => {
   const rows = await db
@@ -29,7 +29,7 @@ export const listAssistants = async (userId: string) => {
     clientName: assistantIdentity(row).name,
     createdAt: row.createdAt?.getTime() ?? 0,
     grantId: row.grantId,
-    scopes: libraryScopesOf(row.scopes),
+    scopes: workspaceScopesOf(row.scopes),
   }));
 };
 

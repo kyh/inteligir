@@ -1,15 +1,15 @@
 import { ElementApi, KEYS } from "platejs";
 import type { Descendant, Path, SlateEditor, TElement, TText } from "platejs";
 
-import { sameJson } from "@repo/contract/library/canonical-json";
-import type { JsonValue } from "@repo/contract/library/canonical-json";
-import type { LibraryBlock, LibrarySection } from "@repo/contract/library/library-nodes";
+import { sameJson } from "@repo/contract/workspace/canonical-json";
+import type { JsonValue } from "@repo/contract/workspace/canonical-json";
+import type { WorkspaceBlock, WorkspaceSection } from "@repo/contract/workspace/workspace-nodes";
 
 import { PICKER_INPUT_TYPES } from "@repo/editor/headless/combobox-input";
 import { blockId } from "@repo/editor/headless/node-props";
 import { diffLines } from "@repo/editor/headless/text/line-diff";
 
-import { libraryJsonOf } from "@repo/editor/headless/codec/read-blocks";
+import { workspaceJsonOf } from "@repo/editor/headless/codec/read-blocks";
 import { MARK_KEYS, sameMarks } from "@repo/editor/headless/codec/slate-leaves";
 import { blockOfElement } from "./element-block.ts";
 import { sectionOf, sectioned, setSection } from "@repo/editor/headless/kits/note-section";
@@ -18,21 +18,21 @@ export type BodyChange =
   | {
       readonly kind: "put";
       readonly blockId: string;
-      readonly base: LibraryBlock;
-      readonly block: LibraryBlock;
+      readonly base: WorkspaceBlock;
+      readonly block: WorkspaceBlock;
     }
   | {
       readonly kind: "insertAfter";
       readonly afterId: string | null;
-      readonly block: LibraryBlock;
-      readonly section: LibrarySection;
+      readonly block: WorkspaceBlock;
+      readonly section: WorkspaceSection;
     }
-  | { readonly kind: "drop"; readonly blockId: string; readonly base: LibraryBlock }
+  | { readonly kind: "drop"; readonly blockId: string; readonly base: WorkspaceBlock }
   | {
       readonly kind: "move";
       readonly blockId: string;
       readonly afterId: string | null;
-      readonly base: LibraryBlock;
+      readonly base: WorkspaceBlock;
     };
 
 type BodyChangeOutcome =
@@ -62,7 +62,7 @@ const movedBlocks = (editor: SlateEditor, changes: readonly BodyChange[]) => {
     }
   };
 
-  const baseHolds = (id: string, base: LibraryBlock) => {
+  const baseHolds = (id: string, base: WorkspaceBlock) => {
     const element = before.get(id);
     const block = element === undefined || element === null ? null : blockOfElement(element);
 
@@ -176,7 +176,7 @@ const fitsInPlace: (current: TElement, next: TElement, retypes: boolean) => bool
 
 const ownProps = (element: TElement) =>
   new Map(
-    Object.entries(libraryJsonOf({ ...element, children: [] })).filter(
+    Object.entries(workspaceJsonOf({ ...element, children: [] })).filter(
       ([key]) => key !== "children" && key !== "type",
     ),
   ) satisfies Map<string, JsonValue>;
@@ -293,8 +293,8 @@ const editInPlace = (editor: SlateEditor, path: Path, current: TElement, next: T
 
 const place = (
   editor: SlateEditor,
-  block: LibraryBlock,
-  section: LibrarySection,
+  block: WorkspaceBlock,
+  section: WorkspaceSection,
   index: number,
 ) => {
   const element: TElement = { ...block };
@@ -302,7 +302,7 @@ const place = (
   setSection(editor, [index], section);
 };
 
-const put = (editor: SlateEditor, block: LibraryBlock) => {
+const put = (editor: SlateEditor, block: WorkspaceBlock) => {
   const index = indexOfBlock(editor, block.id);
   const current = editor.children[index];
 

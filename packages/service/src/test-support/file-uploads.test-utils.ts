@@ -1,11 +1,11 @@
 import { createHash } from "node:crypto";
 
-import { V1_BLOBS_PATH } from "@repo/contract/library/library-blobs";
+import { V1_BLOBS_PATH } from "@repo/contract/workspace/workspace-blobs";
 import { uploadBlob } from "@repo/contract/rpc/call-outcome";
 import type { V1Transport } from "@repo/contract/rpc/call-outcome";
 
-import { DEV_FILES_PATH } from "../files/dev-upload-signature.ts";
-import { devFilesRoute } from "../files/dev-files-route.ts";
+import { DEV_FILES_PATH } from "../blobs/dev-upload-signature.ts";
+import { devBlobsRoute } from "../blobs/dev-blobs-route.ts";
 import { fileReadRoute } from "../rpc/file-read-route.ts";
 import { handleV1Rpc } from "../rpc/v1-rpc.ts";
 import { ORIGIN } from "./auth-requests.test-utils.ts";
@@ -36,7 +36,7 @@ const cloudTransport = (headers: Record<string, string>) =>
       const { pathname } = new URL(request.url);
 
       if (pathname === DEV_FILES_PATH) {
-        return await devFilesRoute(request);
+        return await devBlobsRoute(request);
       }
 
       return pathname.startsWith(`${V1_BLOBS_PATH}/`)
@@ -55,7 +55,7 @@ export const sendFile = async (
 };
 
 export const putTo = async (url: string, bytes: Uint8Array<ArrayBuffer>, mime: string) =>
-  await devFilesRoute(
+  await devBlobsRoute(
     new Request(new URL(url, ORIGIN), {
       body: bytes,
       headers: { "content-type": mime },

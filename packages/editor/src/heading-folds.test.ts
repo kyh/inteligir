@@ -10,8 +10,8 @@ const h2 = (id: string, text: string) =>
 const p = (id: string, text: string) =>
   ({ children: [{ text }], id, type: "p" }) satisfies TElement;
 
-const hiddenIn = (itemId: string, children: readonly TElement[]) => [
-  ...derive(children, itemId, foldsStore.getState()[itemId] ?? []).hidden,
+const hiddenIn = (fileId: string, children: readonly TElement[]) => [
+  ...derive(children, fileId, foldsStore.getState()[fileId] ?? []).hidden,
 ];
 
 afterEach(() => {
@@ -57,7 +57,7 @@ describe("folds over a live document", () => {
     assert.deepStrictEqual(foldsStore.getState(), { "fold-prune": ["b"] });
   });
 
-  it("folds under the item that was toggled and no other", () => {
+  it("folds under the file that was toggled and no other", () => {
     toggleFold("fold-one", "one", [h2("one", "One"), p("one-body", "one body")]);
 
     assert.deepStrictEqual(foldsStore.getState(), { "fold-one": ["one"] });

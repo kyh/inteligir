@@ -12,7 +12,7 @@ catalog:
   "@orpc/mcp": 2.0.0-beta.55
   "@orpc/server": 2.0.0-beta.55
   "@orpc/tanstack-query": 2.0.0-beta.55
-  # exact: @orpc/mcp's peer, whose tool annotations the library's tools carry
+  # exact: @orpc/mcp's peer, whose tool annotations the workspace's tools carry
   "@modelcontextprotocol/server": 2.4.0
   # the React Compiler, react.dev's Vite path: @vitejs/plugin-react's `reactCompilerPreset` run by
   # @rolldown/plugin-babel over Babel's core. The plugin's caret stays under 0.4, its
@@ -33,10 +33,6 @@ catalog:
   # sha256 for a block's hash: pure and synchronous, so the cell's transaction, the page and the
   # phone compute one hash with no platform crypto
   "@noble/hashes": ^2.5.1
-  # an edited PDF's font: a system font's bytes, subset into the saved version
-  "@pdf-lib/fontkit": ^1.1.1
-  # pdf-lib's own metrics of the fourteen standard fonts, which a PDF may name with no widths
-  "@pdf-lib/standard-fonts": ^1.0.0
   # the phone's and the site's stylesheets compile through PostCSS, the extension's through the vite
   # plugin
   "@tailwindcss/postcss": ^4.3.5
@@ -85,8 +81,6 @@ catalog:
   # exact: the built-in agent's framework (apps/web/agent), whose session store strands a session on
   # any upgrade off Vercel Workflow, and whose docs the agent's code is written against
   eve: 1.10.0
-  # a followed feed's posts: RSS, Atom, RDF and JSON Feed read into one shape, and OPML
-  feedsmith: ^3.1.0
   # a block's order key, between two neighbours, with no renumbering
   fractional-indexing: ^4.0.0
   # the range `expo` itself pins: the phone's babel.config.js names the preset, and Babel resolves
@@ -100,6 +94,7 @@ catalog:
   expo-image-picker: ~57.0.22
   expo-linking: ~57.0.14
   expo-network: ~57.0.3
+  expo-notifications: ~57.0.22
   expo-router: ~57.0.32
   expo-secure-store: ~57.0.4
   # third-party (achorein/expo-share-intent), so `npx expo install --fix` does not manage it; its
@@ -143,7 +138,7 @@ catalog:
   # react-native's renderer is built on
   react: 19.2.8
   react-dom: 19.2.8
-  # the library tab's PDF viewer: pdf.js's pages and text layer as components
+  # the workspace tab's PDF viewer: pdf.js's pages and text layer as components
   react-pdf: ^11.1.0
   react-native: ~0.86.3
   # the web runtime the phone's DOM component renders on, which Expo's DOM components need outside
@@ -164,6 +159,8 @@ catalog:
   remark-parse: ^11.0.0
   # exact, dataembed's: the password-reset mail's one transport
   resend: 6.48.0
+  # AGPL-3.0: only the browser extension bundles it, and the extension is AGPL for it
+  single-file-core: 1.33.0
   # exact, the one @platejs/slate pins: the live binding narrows Plate's editor to slate's own type
   # with its guard, so the two must be one slate, and it moves only with a Plate bump
   stemmer: ^2.0.1
@@ -176,10 +173,8 @@ catalog:
   # addresses, where Node's global fetch runs an older undici beside it
   undici: ^8.14.1
   unified: ^11.0.5
-  # the library tab's PDF viewer's worker and types, pinned to the version react-pdf draws with
+  # the workspace tab's PDF viewer's worker and types, pinned to the version react-pdf draws with
   pdfjs-dist: 6.5.438
-  # an edited PDF's saved version, written in the tab
-  pdf-lib: ^1.17.1
   # a PDF's text for search and the agent: pdf.js's serverless build, no canvas or worker
   unpdf: ^3.1.0
   vite: ^8.3.8

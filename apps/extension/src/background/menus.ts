@@ -1,4 +1,4 @@
-import { isWebUrl } from "@repo/contract/items/item-url";
+import { isWebUrl } from "@repo/contract/files/file-url";
 
 export type MenuContext = "page" | "link" | "image";
 

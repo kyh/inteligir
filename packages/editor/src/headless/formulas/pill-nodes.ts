@@ -1,8 +1,8 @@
 import { ElementApi } from "platejs";
 import type { Descendant, Path, TElement, TNode } from "platejs";
 
-import type { BodyBlock } from "@repo/contract/library/derive-item";
-import { storableBlockSchema } from "@repo/contract/library/library-nodes";
+import type { BodyBlock } from "@repo/contract/workspace/derive-file";
+import { storableBlockSchema } from "@repo/contract/workspace/workspace-nodes";
 
 import { FORMULA_PILL_KEY } from "@repo/editor/headless/dialect-node-keys";
 import { displaysOf } from "@repo/editor/headless/formulas/displays";

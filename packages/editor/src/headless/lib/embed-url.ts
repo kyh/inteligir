@@ -1,7 +1,7 @@
 import { KEYS } from "platejs";
 import { parseTwitterUrl, parseVideoUrl } from "@platejs/media";
 
-import { isWebUrl } from "@repo/contract/items/item-url";
+import { isWebUrl } from "@repo/contract/files/file-url";
 
 import { isPdfUrl } from "@repo/editor/headless/lib/url";
 

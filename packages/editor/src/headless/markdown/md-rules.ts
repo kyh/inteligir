@@ -25,7 +25,7 @@ import type {
   SerializeMdOptions,
 } from "@platejs/markdown";
 
-import { UNTITLED } from "@repo/contract/items/item-name";
+import { UNTITLED } from "@repo/contract/files/file-name";
 import {
   FORMULA_PILL_KEY,
   TAB_GROUP_KEY,
@@ -37,16 +37,21 @@ import { alertProp, numberProp, stringProp } from "@repo/editor/headless/node-pr
 
 import {
   containerDirectiveSchema,
+  dateAttributesSchema,
   formulaAttributesSchema,
+  leafDirectiveSchema,
   textDirectiveSchema,
 } from "./directive-names.ts";
 import type { ContainerDirectiveName, TextDirectiveName } from "./directive-names.ts";
+import { LEAF_BLOCKS } from "@repo/editor/headless/leaf-blocks";
 import { isFlow, nestInLists } from "./mdast-lists.ts";
 import type { FlowContent } from "./mdast-lists.ts";
 
 type WideMdRule = NonNullable<MdRules[string]>;
 
 type ContainerDirective = Extract<RootContent, { type: "containerDirective" }>;
+
+type LeafDirective = Extract<RootContent, { type: "leafDirective" }>;
 
 type TextDirective = Extract<PhrasingContent, { type: "textDirective" }>;
 
@@ -336,6 +341,31 @@ const readContainer = (
   }
 };
 
+const readLeafDirective = (node: LeafDirective) => {
+  const leaf = LEAF_BLOCKS[leafDirectiveSchema.parse(node.name)];
+
+  return {
+    ...leaf.read(node.attributes),
+    children: [{ text: "" }],
+    type: leaf.key,
+  } satisfies TElement;
+};
+
+const leafRules = Object.fromEntries(
+  Object.entries(LEAF_BLOCKS).map(([name, leaf]) => [
+    leaf.key,
+    {
+      serialize: (node: TElement) =>
+        ({
+          attributes: leaf.write(node),
+          children: [],
+          name,
+          type: "leafDirective",
+        }) satisfies LeafDirective,
+    },
+  ]),
+);
+
 const readTextDirective = (
   node: TextDirective,
   deco: MdDecoration,
@@ -347,7 +377,14 @@ const readTextDirective = (
 
   switch (directiveName) {
     case "date": {
-      return { children: [{ text: "" }], date: label, type: KEYS.date } satisfies TElement;
+      const { remind } = dateAttributesSchema.parse(node.attributes ?? {});
+      const date: TElement = { children: [{ text: "" }], date: label, type: KEYS.date };
+
+      if (remind !== undefined) {
+        date.remind = remind;
+      }
+
+      return date;
     }
 
     case "formula": {
@@ -879,10 +916,22 @@ export const MD_RULES: MdRules = {
 
   containerDirective: { deserialize: readContainer },
 
+  leafDirective: { deserialize: readLeafDirective },
+
+  ...leafRules,
+
   [KEYS.highlight]: { mark: true, serialize: () => textDirective("highlight", "", {}) },
 
   [KEYS.date]: {
-    serialize: (node: TElement) => textDirective("date", stringProp(node, "date") ?? "", {}),
+    serialize: (node: TElement) => {
+      const remind = stringProp(node, "remind");
+
+      return textDirective(
+        "date",
+        stringProp(node, "date") ?? "",
+        remind === undefined ? {} : { remind },
+      );
+    },
   },
 
   equation: {

@@ -14,7 +14,7 @@ import { readSession } from "../auth/auth.ts";
 import { env } from "../env.ts";
 import { spendHolderBudget } from "../rate-limit.ts";
 import type { HolderRateFamily } from "../rate-limit.ts";
-import type { AppPrincipal, SessionDoor } from "../library/library-principal.ts";
+import type { AppPrincipal, SessionDoor } from "../workspace/workspace-principal.ts";
 import type { RpcRefusal } from "./rpc-refusal.ts";
 
 type Admission =

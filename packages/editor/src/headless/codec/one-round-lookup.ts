@@ -1,28 +1,28 @@
-import type { FileKind } from "@repo/contract/items/item-kind";
-import { titleKey } from "@repo/contract/library/derive-item";
+import type { BlobKind } from "@repo/contract/files/file-kind";
+import { titleKey } from "@repo/contract/workspace/derive-file";
 
-import type { LibraryLookup } from "./library-links.ts";
+import type { WorkspaceLookup } from "./workspace-links.ts";
 
 export interface LookupAsks {
   readonly titleKeys: ReadonlySet<string>;
-  readonly itemIds: ReadonlySet<string>;
+  readonly fileIds: ReadonlySet<string>;
   readonly shas: ReadonlySet<string>;
 }
 
 export interface LookupAnswers {
-  readonly titled: ReadonlyMap<string, { readonly itemId: string; readonly title: string } | null>;
+  readonly titled: ReadonlyMap<string, { readonly fileId: string; readonly title: string } | null>;
   readonly titles: ReadonlyMap<string, string | null>;
-  readonly fileKinds: ReadonlyMap<string, FileKind | null>;
+  readonly fileKinds: ReadonlyMap<string, BlobKind | null>;
 }
 
 interface Asked {
   readonly titleKeys: Set<string>;
-  readonly itemIds: Set<string>;
+  readonly fileIds: Set<string>;
   readonly shas: Set<string>;
 }
 
 const noAsks = () =>
-  ({ itemIds: new Set(), shas: new Set(), titleKeys: new Set() }) satisfies Asked;
+  ({ fileIds: new Set(), shas: new Set(), titleKeys: new Set() }) satisfies Asked;
 
 const NO_ANSWERS: LookupAnswers = { fileKinds: new Map(), titled: new Map(), titles: new Map() };
 
@@ -31,7 +31,7 @@ const answering = (answers: LookupAnswers, asked: Asked) => {
 
   for (const held of answers.titled.values()) {
     if (held !== null) {
-      carried.set(held.itemId, held.title);
+      carried.set(held.fileId, held.title);
     }
   }
 
@@ -45,7 +45,7 @@ const answering = (answers: LookupAnswers, asked: Asked) => {
 
       return kind ?? null;
     },
-    itemByTitle: (title) => {
+    fileByTitle: (title) => {
       const key = titleKey(title);
 
       if (key === "") {
@@ -58,22 +58,22 @@ const answering = (answers: LookupAnswers, asked: Asked) => {
         asked.titleKeys.add(key);
       }
 
-      return held?.itemId ?? null;
+      return held?.fileId ?? null;
     },
-    title: (itemId) => {
-      if (answers.titles.has(itemId)) {
-        return answers.titles.get(itemId) ?? null;
+    title: (fileId) => {
+      if (answers.titles.has(fileId)) {
+        return answers.titles.get(fileId) ?? null;
       }
 
-      const title = carried.get(itemId);
+      const title = carried.get(fileId);
 
       if (title === undefined) {
-        asked.itemIds.add(itemId);
+        asked.fileIds.add(fileId);
       }
 
       return title ?? null;
     },
-  } satisfies LibraryLookup;
+  } satisfies WorkspaceLookup;
 };
 
 const joined = (known: LookupAnswers, read: LookupAnswers) =>
@@ -84,14 +84,14 @@ const joined = (known: LookupAnswers, read: LookupAnswers) =>
   }) satisfies LookupAnswers;
 
 export const readInOneRound = async <T>(
-  read: (lookup: LibraryLookup) => T,
+  read: (lookup: WorkspaceLookup) => T,
   answer: (asks: LookupAsks) => Promise<LookupAnswers>,
   known: LookupAnswers = NO_ANSWERS,
 ) => {
   const asked = noAsks();
   const first = read(answering(known, asked));
 
-  if (asked.titleKeys.size + asked.itemIds.size + asked.shas.size === 0) {
+  if (asked.titleKeys.size + asked.fileIds.size + asked.shas.size === 0) {
     return { unanswered: asked, value: first } satisfies {
       readonly value: T;
       readonly unanswered: LookupAsks;

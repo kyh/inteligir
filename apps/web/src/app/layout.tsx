@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 
 import { siteConfig } from "#/lib/site-config.ts";
-import { noFlashThemeScript } from "#/library/no-flash-theme.ts";
+import { noFlashThemeScript } from "#/workspace/no-flash-theme.ts";
 
 export const metadata: Metadata = {
   description: siteConfig.description,

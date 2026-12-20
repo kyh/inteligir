@@ -141,7 +141,7 @@ dbSuite("invite-gated sign-up", () => {
   it("makes the account and lands it home when the connect's link no longer verifies", async () => {
     await mintCode("INVITE-STALE");
     const signed = new URLSearchParams(await connectSignedOut("Stale"));
-    signed.set("scope", "library");
+    signed.set("scope", "workspace");
 
     const response = await signUp({
       ...(await invited("stale@example.test", "INVITE-STALE")),

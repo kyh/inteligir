@@ -1,7 +1,7 @@
 import { createHash, generateKeyPairSync, randomBytes, randomUUID, sign } from "node:crypto";
 
 import { CONNECTOR_CONSENT_PATH } from "@repo/contract/connector";
-import { SIGN_IN_PATH } from "@repo/contract/library-page";
+import { SIGN_IN_PATH } from "@repo/contract/workspace-page";
 import assert from "node:assert/strict";
 import { z } from "zod";
 
@@ -118,7 +118,7 @@ export const connectSignedOut = async (name: string) => {
     redirect_uri: redirectUri,
     resource: CONNECTOR_RESOURCE,
     response_type: "code",
-    scope: "library:read",
+    scope: "workspace:read",
     state: randomBytes(8).toString("hex"),
   });
 

@@ -1,17 +1,17 @@
 import { db } from "@repo/db/drizzle-client";
-import { job } from "@repo/db/library-schema";
+import { job } from "@repo/db/workspace-schema";
 import { dbSuite } from "@repo/db/test-database";
 import { eq } from "drizzle-orm";
 import assert from "node:assert/strict";
 import { it, mock } from "node:test";
 import { z } from "zod";
 
-import { makeAccount } from "../test-support/library.fixture.ts";
+import { makeAccount } from "../test-support/workspace.fixture.ts";
 import { drainJobs } from "./drain-jobs.ts";
 import { JOB_RUNS, leasedRun } from "./job-kinds.ts";
 import type { JobRuns } from "./job-kinds.ts";
-import type { JobRun } from "../library/job-queue.ts";
-import { askJobs } from "../library/job-queue.ts";
+import type { JobRun } from "../workspace/job-queue.ts";
+import { askJobs } from "../workspace/job-queue.ts";
 
 const BUDGET_MS = 10_000;
 
@@ -40,7 +40,7 @@ const sweepsBy = (
     tries,
   };
 
-  const runs: JobRuns = { ...JOB_RUNS, sweep: leasedRun(run) };
+  const runs: JobRuns = { ...JOB_RUNS, meaning: leasedRun(run) };
 
   return { runs, seen };
 };
@@ -51,7 +51,7 @@ const askSweeps = async (accountId: string, lots: readonly string[]) => {
     lots.map((lot) => ({
       accountId,
       id: `sweep:${lot}`,
-      kind: "sweep" as const,
+      kind: "meaning" as const,
       payload: { ids: [lot] },
     })),
     Date.now(),
@@ -129,7 +129,7 @@ dbSuite("the drain", () => {
     const accountId = await makeAccount();
     await askJobs(
       db,
-      [{ accountId, id: "sweep:old", kind: "sweep", payload: { verb: "an older shape" } }],
+      [{ accountId, id: "sweep:old", kind: "meaning", payload: { verb: "an older shape" } }],
       Date.now(),
     );
     const unread = mock.method(console, "error");

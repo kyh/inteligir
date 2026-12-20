@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import type { BodyBlock } from "../library/derive-item.ts";
-import { fileSha } from "../library/file-sha.ts";
+import type { BodyBlock } from "../workspace/derive-file.ts";
+import { fileSha } from "../workspace/file-sha.ts";
 import { uploadBlob } from "../rpc/call-outcome.ts";
 import { BlobMissingError, PayloadTooLargeError } from "../rpc/v1-errors.ts";
 import { cellConformance } from "./cell-conformance.test-utils.ts";
@@ -11,7 +11,7 @@ import { createFakeCell } from "./fake-cell.test-utils.ts";
 cellConformance(async (run) => {
   const { client, transport } = createFakeCell().device("laptop");
   await run({
-    library: client.library,
+    workspace: client.workspace,
     runDue: async () => {
       await Promise.resolve();
     },
@@ -25,40 +25,40 @@ cellConformance(async (run) => {
 });
 
 describe("the rows a suite seeds in the fake cell", () => {
-  it("lands each without a call, and reads it back as the listing and items.get answer it", async () => {
+  it("lands each without a call, and reads it back as the listing and files.get answer it", async () => {
     const cell = createFakeCell();
-    const { library } = cell.device("laptop").client;
+    const { workspace } = cell.device("laptop").client;
     const reading = cell.seed.folder("Reading");
-    const id = cell.seed.item({ parentId: reading, tags: ["spring"], title: "Plans" });
-    const gone = cell.seed.item({ deletedAt: 1 });
+    const id = cell.seed.file({ parentId: reading, title: "Plans" });
+    const gone = cell.seed.file({ deletedAt: 1 });
 
-    const page = await library.listing.page({ limit: 10, scope: { kind: "all" } });
-    assert.deepStrictEqual(page.items, [cell.listed(id)]);
-    assert.deepStrictEqual(await library.items.get({ id }), cell.held(id));
-    const scopes = await library.listing.scopes();
+    const page = await workspace.listing.page({ limit: 10, scope: { kind: "all" } });
+    assert.deepStrictEqual(page.files, [cell.listed(id)]);
+    assert.deepStrictEqual(await workspace.files.get({ id }), cell.held(id));
+    const scopes = await workspace.listing.scopes();
     assert.strictEqual(scopes.containers.length, 1);
     assert.partialDeepStrictEqual(scopes, {
       deleted: 1,
-      containers: [{ id: reading, items: 1, kind: "folder", title: "Reading" }],
+      containers: [{ id: reading, files: 1, kind: "folder", title: "Reading" }],
     });
     assert.strictEqual(cell.held(gone).fields.deletedAt, 1);
     assert.deepStrictEqual(cell.calls, [
-      "laptop library/listing/page",
-      "laptop library/items/get",
-      "laptop library/listing/scopes",
+      "laptop workspace/listing/page",
+      "laptop workspace/files/get",
+      "laptop workspace/listing/scopes",
     ]);
   });
 
-  it("refuses a live one at an address a live item holds, as no write could land it", () => {
+  it("refuses a live one at an address a live file holds, as no write could land it", () => {
     const cell = createFakeCell();
     const url = "https://example.com/held";
-    cell.seed.item({ deletedAt: 1, kind: "link", url });
-    const held = cell.seed.item({ kind: "link", url });
+    cell.seed.file({ deletedAt: 1, kind: "url", url });
+    const held = cell.seed.file({ kind: "url", url });
 
-    assert.throws(() => cell.seed.item({ kind: "link", url: `${url}#top` }), {
-      message: `a live item holds ${url}#top already`,
+    assert.throws(() => cell.seed.file({ kind: "url", url: `${url}#top` }), {
+      message: `a live file holds ${url}#top already`,
     });
-    assert.strictEqual([...cell.items().keys()].length, 2);
+    assert.strictEqual([...cell.files().keys()].length, 2);
     assert.strictEqual(cell.held(held).fields.deletedAt, null);
   });
 
@@ -71,16 +71,16 @@ describe("the rows a suite seeds in the fake cell", () => {
       section: "note",
     };
 
-    assert.throws(() => cell.seed.item({}, [picture]), BlobMissingError);
-    assert.throws(() => cell.seed.item({ coverSha: sha }), BlobMissingError);
-    assert.strictEqual(cell.items().size, 0);
+    assert.throws(() => cell.seed.file({}, [picture]), BlobMissingError);
+    assert.throws(() => cell.seed.file({ coverSha: sha }), BlobMissingError);
+    assert.strictEqual(cell.files().size, 0);
   });
 
   it("refuses one of a kind it holds nothing to be, as no write could land it", () => {
     const cell = createFakeCell();
-    assert.throws(() => cell.seed.item({ kind: "link" }), PayloadTooLargeError);
-    assert.throws(() => cell.seed.item({ kind: "list" }), PayloadTooLargeError);
-    assert.throws(() => cell.seed.item({ kind: "pdf" }), PayloadTooLargeError);
-    assert.strictEqual(cell.items().size, 0);
+    assert.throws(() => cell.seed.file({ kind: "url" }), PayloadTooLargeError);
+    assert.throws(() => cell.seed.file({ kind: "image" }), PayloadTooLargeError);
+    assert.throws(() => cell.seed.file({ kind: "pdf" }), PayloadTooLargeError);
+    assert.strictEqual(cell.files().size, 0);
   });
 });

@@ -9,6 +9,8 @@ import { stringProp } from "@repo/editor/headless/node-props";
 import { cn } from "@repo/ui/lib/cn";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/popover";
+import { Switch } from "@repo/ui/components/switch";
+import { Bell01 as BellIcon } from "@untitledui/icons";
 
 import { useEditPopover } from "./edit-popover.ts";
 
@@ -44,12 +46,65 @@ const label = (value: string) => {
   return date.toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
 };
 
+const DEFAULT_REMIND = "09:00";
+
+// a device that can show reminders asks once, on the first one set; the phone asks on its own
+const askToNotify = () => {
+  if ("Notification" in globalThis && Notification.permission === "default") {
+    void Notification.requestPermission();
+  }
+};
+
+const RemindRow = ({
+  remind,
+  onRemind,
+}: {
+  readonly remind: string | undefined;
+  readonly onRemind: (remind: string | undefined) => void;
+}) => (
+  <div className="flex items-center gap-2 border-t border-border px-3 py-2">
+    <Switch
+      checked={remind !== undefined}
+      label="Remind me"
+      onCheckedChange={(on) => {
+        if (on) {
+          askToNotify();
+        }
+
+        onRemind(on ? DEFAULT_REMIND : undefined);
+      }}
+    />
+    {remind === undefined ? null : (
+      <input
+        type="time"
+        aria-label="Reminder time"
+        value={remind}
+        className="ml-auto rounded-sm bg-transparent px-1 text-body outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+        onChange={(event) => {
+          if (/^\d\d:\d\d$/u.test(event.target.value)) {
+            onRemind(event.target.value);
+          }
+        }}
+      />
+    )}
+  </div>
+);
+
 export const DateElement = (props: PlateElementProps) => {
   const editor = useEditorRef();
   const element = useElement();
   const { open, setOpen } = useEditPopover();
 
   const value = stringProp(element, "date") ?? "";
+  const remind = stringProp(element, "remind");
+
+  const setRemind = (next: string | undefined) => {
+    const at = editor.api.findPath(element);
+
+    if (at) {
+      editor.tf.setNodes({ remind: next }, { at });
+    }
+  };
 
   return (
     <PlateElement {...props} as="span" className="inline-block">
@@ -64,6 +119,13 @@ export const DateElement = (props: PlateElementProps) => {
         >
           <span className="font-semibold text-primary/45">@</span>
           {label(value)}
+          {remind === undefined ? null : (
+            <>
+              {" "}
+              <BellIcon aria-label="Reminder" className="inline size-3.5 align-[-2px]" />
+              {remind}
+            </>
+          )}
         </PopoverTrigger>
         <PopoverContent className="w-auto p-0">
           <Suspense fallback={<div className="size-64 animate-pulse rounded-lg bg-muted" />}>
@@ -82,6 +144,7 @@ export const DateElement = (props: PlateElementProps) => {
               }}
             />
           </Suspense>
+          <RemindRow remind={remind} onRemind={setRemind} />
         </PopoverContent>
       </Popover>
       {props.children}

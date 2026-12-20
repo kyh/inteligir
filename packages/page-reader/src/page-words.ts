@@ -1,7 +1,7 @@
 import type { Nodes } from "hast";
 import type { Paragraph, Root } from "mdast";
 
-import { FILL_LIMITS } from "@repo/contract/items/link-fill";
+import { FILL_LIMITS } from "@repo/contract/files/link-fill";
 
 export const DROPPED: ReadonlySet<string> = new Set([
   "script",

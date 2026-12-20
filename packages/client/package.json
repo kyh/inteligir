@@ -2,23 +2,28 @@
   "name": "@repo/client",
   "version": "0.1.0",
   "private": true,
-  "description": "What the library tab and the phone share above the contract: a conversation as every device reads and follows it, what a send asks, the agent's holds on an open note, how each device keeps what it shows of the library, reads and saves a note and learns what moved in it, and the saves the phone and the extension keep until the cloud takes them.",
+  "description": "What the workspace tab and the phone share above the contract: a conversation as every device reads and follows it, what a send asks, the agent's holds on an open note, how each device keeps what it shows of the workspace, reads and saves a note and learns what moved in it, and the saves the phone and the extension keep until the cloud takes them.",
   "type": "module",
   "exports": {
-    "./agent-note-holds": "./src/agent-note-holds.ts",
     "./agent-send": "./src/agent-send.ts",
+    "./automations": "./src/automations.ts",
     "./folder-paths": "./src/folder-paths.ts",
-    "./library-cache": "./src/library-cache.ts",
-    "./library-changes": "./src/library-changes.ts",
-    "./library-labels": "./src/library-labels.ts",
+    "./reminders": "./src/reminders.ts",
+    "./templates": "./src/templates.ts",
+    "./workspace-cache": "./src/workspace-cache.ts",
+    "./workspace-changes": "./src/workspace-changes.ts",
+    "./workspace-labels": "./src/workspace-labels.ts",
     "./listing-view": "./src/listing-view.ts",
+    "./live-notices": "./src/live-notices.ts",
     "./note-bodies": "./src/note-bodies.ts",
     "./one-at-a-time": "./src/one-at-a-time.ts",
     "./serial-lock": "./src/serial-lock.ts",
     "./test-support/memory-kv.test-utils": "./src/test-support/memory-kv.test-utils.ts",
     "./thread-entries": "./src/thread-entries.ts",
-    "./library-queries": "./src/library-queries.ts",
-    "./waiting-saves": "./src/waiting-saves.ts"
+    "./workspace-queries": "./src/workspace-queries.ts",
+    "./find-files": "./src/find-files.ts",
+    "./waiting-saves": "./src/waiting-saves.ts",
+    "./offline-writes": "./src/offline-writes.ts"
   },
   "scripts": {
     "test": "node --test --test-concurrency=2 --no-experimental-webstorage \"src/**/*.test.ts\"",
@@ -27,6 +32,7 @@
   "dependencies": {
     "@orpc/tanstack-query": "catalog:",
     "@repo/contract": "workspace:*",
+    "@supabase/realtime-js": "^2.120.1",
     "@tanstack/query-core": "^5.108.8",
     "zod": "catalog:"
   },

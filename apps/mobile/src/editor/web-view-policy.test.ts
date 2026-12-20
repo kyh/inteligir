@@ -6,7 +6,7 @@ const PAGE =
   "file:///private/var/containers/Bundle/Application/A/Inteligir.app/www.bundle/0a1b.html";
 
 const UPDATE_PAGE =
-  "file:///var/mobile/Containers/Data/Application/B/Library/Application%20Support/.expo-internal/c2d3/www.bundle/0a1b.html";
+  "file:///var/mobile/Containers/Data/Application/B/Workspace/Application%20Support/.expo-internal/c2d3/www.bundle/0a1b.html";
 
 const DEV_PAGE =
   "http://192.168.1.20:8081/_expo/@dom/note-page.tsx?file=file:///repo/note-page.tsx";
@@ -61,7 +61,7 @@ describe("what the note page's web view may load", () => {
     for (const url of [
       "about:blank",
       "file:///etc/passwd",
-      "inteligir://item/a",
+      "inteligir://file/a",
       "tel:5551234",
       ["javascript", "alert(1)"].join(":"),
     ]) {

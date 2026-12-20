@@ -2,7 +2,7 @@ import { ElementApi, KEYS, NodeApi, PathApi } from "platejs";
 import type { Path, TElement, TRange } from "platejs";
 import type { PlateEditor } from "platejs/react";
 
-import type { AlertVariant } from "@repo/contract/library/library-nodes";
+import type { AlertVariant } from "@repo/contract/workspace/workspace-nodes";
 
 import { wrapBlockInToggle } from "@repo/editor/inserts/toggle";
 import { alertProp, stringProp } from "@repo/editor/headless/node-props";

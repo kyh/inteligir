@@ -64,8 +64,8 @@ export const pinNavigation = (appUrl: string) => {
   });
 
   app.on("session-created", (session) => {
-    session.on("will-download", (_event, item) => {
-      item.setSavePath(savePathOf(app.getPath("downloads"), item.getFilename(), existsSync));
+    session.on("will-download", (_event, file) => {
+      file.setSavePath(savePathOf(app.getPath("downloads"), file.getFilename(), existsSync));
     });
   });
 };
@@ -78,7 +78,7 @@ interface WindowOptions {
 }
 
 /**
- * The one window, on the site's library tab (`window-close.ts`): closing it hides or closes it, and
+ * The one window, on the site's workspace tab (`window-close.ts`): closing it hides or closes it, and
  * a page that would keep its unload asks Leave or Stay, a Stay calling `stayed` so a quit asked
  * before it is let go.
  */

@@ -1,11 +1,11 @@
-import type { agentViewContextSchema } from "@repo/contract/library/library-wire";
-import type { LibraryScope } from "@repo/contract/library-scope";
-import { LIBRARY_SELECTION_MAX } from "@repo/contract/library-scope";
+import type { agentViewContextSchema } from "@repo/contract/workspace/workspace-wire";
+import type { WorkspaceScope } from "@repo/contract/workspace-scope";
+import { WORKSPACE_SELECTION_MAX } from "@repo/contract/workspace-scope";
 import type { z } from "zod";
 
 export type AgentViewContext = z.infer<typeof agentViewContextSchema>;
 
-type LibraryViewContext = Extract<AgentViewContext, { surface: "library" }>;
+type WorkspaceViewContext = Extract<AgentViewContext, { surface: "workspace" }>;
 
 interface SendInput {
   text: string;
@@ -17,31 +17,31 @@ interface SendInput {
 export const deviceTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 export const viewContextOf = (screen: {
-  readonly openItem: string | null;
-  readonly scope: LibraryScope;
-  readonly kind: NonNullable<LibraryViewContext["kinds"]>[number] | null;
+  readonly openFile: string | null;
+  readonly scope: WorkspaceScope;
+  readonly kind: NonNullable<WorkspaceViewContext["kinds"]>[number] | null;
   readonly selected: { readonly count: number; readonly ids: readonly string[] };
 }) => {
-  if (screen.openItem !== null) {
-    return { itemId: screen.openItem, surface: "item" } satisfies AgentViewContext | undefined;
+  if (screen.openFile !== null) {
+    return { fileId: screen.openFile, surface: "file" } satisfies AgentViewContext | undefined;
   }
 
   if (screen.scope.kind === "deleted") {
     return;
   }
 
-  const library: LibraryViewContext = {
-    itemIds: screen.selected.ids.slice(0, LIBRARY_SELECTION_MAX),
+  const workspace: WorkspaceViewContext = {
+    fileIds: screen.selected.ids.slice(0, WORKSPACE_SELECTION_MAX),
     scope: screen.scope,
     selected: screen.selected.count,
-    surface: "library",
+    surface: "workspace",
   };
 
   if (screen.kind !== null) {
-    library.kinds = [screen.kind];
+    workspace.kinds = [screen.kind];
   }
 
-  return library;
+  return workspace;
 };
 
 export const sendInput = (composer: {

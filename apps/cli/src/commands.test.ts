@@ -337,8 +337,8 @@ describe("a tool", () => {
     const asked: { readonly limit?: number; readonly query?: string }[] = [];
 
     const seen = served({
-      library: {
-        search: os.library.search.handler(({ input }) => {
+      workspace: {
+        search: os.workspace.search.handler(({ input }) => {
           asked.push(input);
 
           return { cursor: null, hits: [] };
@@ -346,7 +346,10 @@ describe("a tool", () => {
       },
     });
 
-    assert.strictEqual(await call("search_library", "--query", "garden plans", "--limit", "5"), 0);
+    assert.strictEqual(
+      await call("search_workspace", "--query", "garden plans", "--limit", "5"),
+      0,
+    );
 
     assert.strictEqual(asked.length, 1);
     assert.partialDeepStrictEqual(asked, [{ limit: 5, query: "garden plans" }]);
@@ -360,7 +363,7 @@ describe("a tool", () => {
     await signedIn();
 
     served({
-      library: { guide: os.library.guide.handler(() => ({ markdown: "# Notes" })) },
+      workspace: { guide: os.workspace.guide.handler(() => ({ markdown: "# Notes" })) },
     });
 
     assert.strictEqual(await call("read_guide", "--field", "markdown"), 0);
@@ -373,9 +376,9 @@ describe("a tool", () => {
     const asked: { readonly markdown?: string; readonly opId?: string }[] = [];
 
     served({
-      library: {
-        items: {
-          createNote: os.library.items.createNote.handler(({ errors, input }) => {
+      workspace: {
+        files: {
+          createNote: os.workspace.files.createNote.handler(({ errors, input }) => {
             asked.push(input);
 
             throw errors.QUOTA({ data: { bytesCap: 10, bytesUsed: 10 } });
@@ -388,14 +391,14 @@ describe("a tool", () => {
     assert.strictEqual(asked.length, 1);
     assert.strictEqual(asked[0]?.markdown, "Plant tulips");
     assert.notStrictEqual(asked[0]?.opId, undefined);
-    assert.ok(said.join("\n").includes("Your library is full."));
+    assert.ok(said.join("\n").includes("Your workspace is full."));
   });
 
   it("refuses arguments the tool can't take before calling it", async () => {
     const { call, said, signedIn } = await harness();
     await signedIn();
 
-    assert.strictEqual(await call("search_library", "--limit", "5"), 2);
+    assert.strictEqual(await call("search_workspace", "--limit", "5"), 2);
     assert.ok(said.join("\n").includes("query"));
   });
 
@@ -407,8 +410,8 @@ describe("a tool", () => {
     const ended = await harness();
     await ended.signedIn();
     served({
-      library: {
-        guide: os.library.guide.handler(({ errors }) => {
+      workspace: {
+        guide: os.workspace.guide.handler(({ errors }) => {
           throw errors.UNAUTHORIZED();
         }),
       },
@@ -421,8 +424,8 @@ describe("a tool", () => {
     const { call, said, signedIn } = await harness();
     await signedIn();
     served({
-      library: {
-        guide: os.library.guide.handler(({ errors }) => {
+      workspace: {
+        guide: os.workspace.guide.handler(({ errors }) => {
           throw errors.CLIENT_OUTDATED();
         }),
       },
@@ -439,7 +442,7 @@ describe("the rest", () => {
 
     assert.strictEqual(await call("tools", "--json"), 0);
     const listed: unknown = JSON.parse(out.join("\n"));
-    assert.partialDeepStrictEqual(listed, [{ name: "search_library", writes: false }]);
+    assert.partialDeepStrictEqual(listed, [{ name: "search_workspace", writes: false }]);
     assert.partialDeepStrictEqual(listed, [{ name: "create_note", writes: true }]);
   });
 
@@ -486,7 +489,7 @@ describe("the rest", () => {
     const { call, out } = await harness();
 
     assert.strictEqual(await call("plant_tulips"), 2);
-    assert.strictEqual(await call("search_library", "--help"), 0);
+    assert.strictEqual(await call("search_workspace", "--help"), 0);
     assert.ok(out.join("\n").includes("--query"));
   });
 });

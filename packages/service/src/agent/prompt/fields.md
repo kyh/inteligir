@@ -1,39 +1,37 @@
 # inteligir Fields
 
-An item's fields are what the library knows about it beside its text: its title, tags, folder and
-pin, and for a saved item the facts its page gave. `read_item` answers them as data, never inside
-the item's markdown, so a field is never something you type into the text.
+A file's fields are what the workspace knows about it beside its text: its title, folder and
+pin, and for a saved file the facts its page gave. `read_file` answers them as data, never inside
+the file's markdown, so a field is never something you type into the text.
 
 ## What You Change
 
-| Field      | Change it with                                  | Contract                                                          |
-| ---------- | ----------------------------------------------- | ----------------------------------------------------------------- |
-| `title`    | `organize_items` with `title`, one item at once | What the person sees on the card and in links                     |
-| `tags`     | `organize_items` with `addTags` / `removeTags`  | A letter first, no spaces, no `#`; `a/b` nests                    |
-| `parentId` | `organize_items` with `parent` (id or path)     | An id names a folder, list or note; a path, folders made when new |
-| `pinned`   | `organize_items` with `pinned`                  | Keeps the item first; the person's choice, mostly                 |
+| Field      | Change it with                                  | Contract                                            |
+| ---------- | ----------------------------------------------- | --------------------------------------------------- |
+| `title`    | `organize_files` with `title`, one file at once | What the person sees on the card and in links       |
+| `parentId` | `organize_files` with `parent` (id or path)     | An id names a folder; a path, folders made when new |
+| `pinned`   | `organize_files` with `pinned`                  | Keeps the file first; the person's choice, mostly   |
 
 A note's title is its own field: an H1 in its text is a heading, not the title, and renaming an
-item rewrites nothing, since every link to it names it by id and shows its title as it is now.
+file rewrites nothing, since every link to it names it by id and shows its title as it is now.
 
-Reuse the values the library already uses instead of inventing a parallel vocabulary; a tag
-`in-progress` next to twenty `active` items just splits the group in two.
+Reuse the values the workspace already uses instead of inventing a parallel vocabulary; a value
+`in-progress` next to twenty `active` files just splits the group in two.
 
-## What Is The Library's
+## What Is The Workspace's
 
 `kind`, `url`, `savedAt`, and what the page read wrote (`site`, `author`, `published`,
-`description`, `reading`) are the library's. They read like any field, but no call of yours
+`description`, `reading`) are the workspace's. They read like any field, but no call of yours
 changes them: a saved link keeps the address it was saved at, and reading its page again
 is the person's to ask for.
 
-An item's `id` is its identity. Links point at it. Never invent
-one, never copy one between items, and pass only ids an answer gave you.
+A file's `id` is its identity. Links point at it. Never invent
+one, never copy one between files, and pass only ids an answer gave you.
 
-`properties`, when an item has them, are the person's own and imported values. Leave them as they
+`properties`, when a file has them, are the person's own and imported values. Leave them as they
 are; nothing you call changes them.
 
 ## Before You Finish
 
-- Every field you changed went through `organize_items`; none was restated in an item's text.
-- Tags reuse the library's own spelling, and every one starts with a letter.
+- Every field you changed went through `organize_files`; none was restated in a file's text.
 - No id you passed was invented.

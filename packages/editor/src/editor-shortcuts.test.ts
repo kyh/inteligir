@@ -77,7 +77,7 @@ describe("editor shortcuts", () => {
     assert.strictEqual(JSON.stringify(editor.children), before);
   });
 
-  it("⌘⇧C toggles the block into a to-do item and back", () => {
+  it("⌘⇧C toggles the block into a to-do file and back", () => {
     const editor = mount(PARAGRAPH);
     press(editor, "c", 67, { shift: true });
     assert.partialDeepStrictEqual(editor.children[0], { checked: false, listStyleType: "todo" });

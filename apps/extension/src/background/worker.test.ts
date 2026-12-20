@@ -60,9 +60,9 @@ const jarTells = (cause: "explicit" | "overwrite") => {
 };
 
 const GET_SESSION = "/api/auth/get-session";
-const SAVE_LINK = "/v1/rpc/library/items/saveLink";
+const SAVE_LINK = "/v1/rpc/workspace/files/saveLink";
 
-const FULL = "Your library is full.";
+const FULL = "Your workspace is full.";
 const NONE_HELD = { refused: [], waiting: 0 };
 
 const refusesFull = () =>
@@ -74,7 +74,7 @@ const refusesFull = () =>
   );
 
 const lands = () =>
-  Response.json({ json: { created: true, item: { fields: { title: "File over app" } } } });
+  Response.json({ json: { created: true, file: { fields: { title: "File over app" } } } });
 
 const cloudAnswers = (saveLink?: () => Response) => {
   const asked: string[] = [];
@@ -184,7 +184,7 @@ const tabAt = async (url: string) => {
   return id;
 };
 
-const NO_OUTLINE = { containers: [], tags: [] };
+const NO_OUTLINE = { containers: [] };
 
 describe("the worker", () => {
   it("sends what waited as it starts where no alarm stands, under the browser's session, and holds the alarm for a call the cloud left unanswered", async () => {
@@ -236,12 +236,12 @@ describe("the worker", () => {
     });
   });
 
-  it("says whose library this browser saves to, as the site's session reads, and where to sign in", async () => {
+  it("says whose workspace this browser saves to, as the site's session reads, and where to sign in", async () => {
     jarHolds(true);
     cloudAnswers();
     startWorker({ storeBuild: false });
     assert.deepStrictEqual(await ask("status"), {
-      account: { email: SESSION.email, libraryUrl: `${SESSION.origin}/library` },
+      account: { email: SESSION.email, workspaceUrl: `${SESSION.origin}/workspace` },
       signInUrl: `${SESSION.origin}/app/sign-in`,
     });
   });
@@ -279,7 +279,7 @@ describe("the worker", () => {
     await assertQueued({});
   });
 
-  it("keeps a save the library refused for its popup, and sends it again as the popup asks", async () => {
+  it("keeps a save the workspace refused for its popup, and sends it again as the popup asks", async () => {
     jarHolds(true);
     await keepSave(WAITING);
     let answer = refusesFull;
@@ -317,7 +317,7 @@ describe("the worker", () => {
     assert.deepStrictEqual(await queuedSaves(), []);
   });
 
-  it("asks for a folder, tags and a note before saving until the popup turns that off", async () => {
+  it("asks for a folder and a note before saving until the popup turns that off", async () => {
     startWorker({ storeBuild: false });
     assert.deepStrictEqual(await prefsOnOpening(), { askFirst: true, folderId: null });
     assert.deepStrictEqual(await ask("setPrefs", { askFirst: false }), {
@@ -432,13 +432,13 @@ describe("the popup's opening", () => {
     });
   });
 
-  it("opens the card an area hands back with the folder, tags and note the card had before the drag", async () => {
+  it("opens the card an area hands back with the folder and note the card had before the drag", async () => {
     jarHolds(true);
     cloudAnswers();
     mock.method(browser.action, "openPopup", async () => {});
     startWorker({ storeBuild: false });
     const tabId = await tabAt(ARTICLE);
-    const draft = { note: "for the essay", parentId: "f-1", tags: ["essays"] };
+    const draft = { note: "for the essay", parentId: "f-1" };
 
     const shot: Subject = {
       dataUrl: "data:image/png;base64,iVBORw0KGgo=",

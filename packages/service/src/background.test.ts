@@ -61,7 +61,7 @@ describe("work run after a response", () => {
       scheduleBackground(async () => {
         await Promise.resolve();
         throw new DrizzleQueryError(
-          "insert into item_body values ($1)",
+          "insert into file_body values ($1)",
           ["the note's words"],
           new Error("boom"),
         );
@@ -71,7 +71,7 @@ describe("work run after a response", () => {
       assert.partialDeepStrictEqual(logged.mock.calls[0]?.arguments[0], {
         event: "background-failed",
         label: "jobs",
-        message: "Failed query: insert into item_body values ($1)",
+        message: "Failed query: insert into file_body values ($1)",
       });
       assert.ok(
         !JSON.stringify(logged.mock.calls.map((call) => call.arguments)).includes(

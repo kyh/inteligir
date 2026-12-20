@@ -1,5 +1,10 @@
 import { insertTable } from "@platejs/table";
 import {
+  AlignLeft as AlignLeftIcon,
+  CursorClick01 as CursorClickIcon,
+  LayoutGrid01 as LayoutGridIcon,
+  Folder as FolderIcon,
+  Link01 as LinkIcon,
   PenTool02 as PencilRulerIcon,
   BarChart10 as BarChart3Icon,
   Browser as AppWindowIcon,
@@ -41,11 +46,18 @@ import {
 } from "@repo/editor/inserts/rich-blocks";
 import { insertTabGroup } from "@repo/editor/inserts/tab-group";
 import { EmbedPromptPlugin } from "@repo/editor/embed-prompt";
+import { ViewPromptPlugin } from "@repo/editor/view-prompt";
 import { insertHorizontalRule } from "@repo/editor/inserts/horizontal-rule";
 import { insertColumnGroup } from "@repo/editor/inserts/column-group";
 import { insertDate, insertMonthDate } from "@repo/editor/inserts/date";
 import { insertEquation, insertInlineEquation } from "@repo/editor/inserts/equation";
 import { insertToggle } from "@repo/editor/inserts/toggle";
+import {
+  insertBreadcrumb,
+  insertButton,
+  insertFileLink,
+  insertToc,
+} from "@repo/editor/inserts/leaf-blocks";
 
 const insertMermaid = (editor: PlateEditor) => {
   turnIntoSelection(editor, turnIntoOption("code-block"));
@@ -180,6 +192,46 @@ export const GROUPS: { group: string; items: SlashItem[] }[] = [
     group: "Advanced",
     items: [
       {
+        description: "The note's headings, each a link to its own.",
+        icon: AlignLeftIcon,
+        keywords: ["toc", "contents", "outline", "headings"],
+        label: "Table of contents",
+        onSelect: (editor) => {
+          insertToc(editor);
+        },
+        value: "toc",
+      },
+      {
+        description: "The folders this note sits in.",
+        icon: FolderIcon,
+        keywords: ["breadcrumb", "path", "folder", "location"],
+        label: "Breadcrumb",
+        onSelect: (editor) => {
+          insertBreadcrumb(editor);
+        },
+        value: "breadcrumb",
+      },
+      {
+        description: "Show a folder's view or a smart folder, and edit it here.",
+        icon: LayoutGridIcon,
+        keywords: ["view", "linked", "database", "table", "board", "embed"],
+        label: "Linked view",
+        onSelect: (editor) => {
+          editor.setOption(ViewPromptPlugin, "open", true);
+        },
+        value: "view",
+      },
+      {
+        description: "Press to add a note's blocks here, or make a note from a template.",
+        icon: CursorClickIcon,
+        keywords: ["button", "template", "action", "repeat"],
+        label: "Button",
+        onSelect: (editor) => {
+          insertButton(editor);
+        },
+        value: "button",
+      },
+      {
         description: "Peer views inspected one at a time.",
         icon: PanelsTopLeftIcon,
         keywords: ["tabs", "tab", "panels", "switch"],
@@ -260,6 +312,16 @@ export const GROUPS: { group: string; items: SlashItem[] }[] = [
   {
     group: "Inline",
     items: [
+      {
+        description: "Link to another file in the workspace.",
+        icon: LinkIcon,
+        keywords: ["link", "page", "file", "mention", "[["],
+        label: "Link to file",
+        onSelect: (editor) => {
+          insertFileLink(editor);
+        },
+        value: "file-link",
+      },
       {
         description: "Inline date chip (today).",
         icon: CalendarIcon,

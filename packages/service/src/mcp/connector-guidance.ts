@@ -40,30 +40,26 @@ const BY_CODE = new Map<string, string>([
   ],
   [
     "NOT_FOUND",
-    "Find the item again with search_library or list_items, then call again with the id it returns.",
+    "Find the file again with search_workspace or list_files, then call again with the id it returns.",
   ],
   [
     "CONFLICT",
-    "It changed since you read it, or another item holds this link. Call read_item or search_library again, then retry against what it answers.",
+    "It changed since you read it, or another file holds this link. Call read_file or search_workspace again, then retry against what it answers.",
   ],
   [
     "UNPROCESSABLE_CONTENT",
-    "An old text is not in the note exactly once (data says which edit and why). Call read_item, copy each passage exactly as it answers, then retry edit_item.",
+    "An old text is not in the note exactly once (data says which edit and why). Call read_file, copy each passage exactly as it answers, then retry edit_file.",
   ],
   ["GONE", "The account was deleted. Do not retry; tell the person."],
-  ["PAYLOAD_TOO_LARGE", "Send less in one call: split it into several items, or trim it."],
+  ["PAYLOAD_TOO_LARGE", "Send less in one call: split it into several files, or trim it."],
   [
     "TOO_MANY_REQUESTS",
     "Wait as long as data.retryAfterSeconds says (a minute if it says nothing) before calling again; do not retry in a loop.",
   ],
-  ["QUOTA", "The library is full. Tell the person; do not retry until they free space."],
+  ["QUOTA", "The workspace is full. Tell the person; do not retry until they free space."],
   [
     "AGENT_BUDGET",
     "Today's agent allowance is used up. Tell the person it resets at data.resetsAt; do not retry before then.",
-  ],
-  [
-    "FEED_REFUSED",
-    "That feed cannot be followed (data.reason says why). Tell the person; do not retry the same address.",
   ],
 ]);
 

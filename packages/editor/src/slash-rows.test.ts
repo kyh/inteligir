@@ -93,7 +93,8 @@ describe("no two slash rows write the same bytes", () => {
         for (const item of items) {
           const md = writtenBy(item, text);
 
-          if (md === untouched) {
+          // a row that opens a picker writes nothing until something is picked
+          if (md === untouched || md === "") {
             continue;
           }
 

@@ -12,7 +12,7 @@ import { cn } from "@repo/ui/lib/cn";
 import { NO_FOLDS, derive, foldsStore, toggleFold } from "@repo/editor/heading-folds";
 import { blockId } from "@repo/editor/headless/node-props";
 import type { Derived } from "@repo/editor/heading-folds";
-import { OpenItemPlugin } from "@repo/editor/open-item";
+import { OpenFilePlugin } from "@repo/editor/open-file";
 import { HEADING_RANK } from "@repo/editor/toc-outline";
 
 const sameDerived = (a: Derived | null, b: Derived | null) => {
@@ -20,21 +20,21 @@ const sameDerived = (a: Derived | null, b: Derived | null) => {
     return a === b;
   }
 
-  return a.itemId === b.itemId && a.folded === b.folded && shallow(a.hidden, b.hidden);
+  return a.fileId === b.fileId && a.folded === b.folded && shallow(a.hidden, b.hidden);
 };
 
 const DerivedContext = createContext<Derived | null>(null);
 
 const CollapseProvider = ({ children }: { children: ReactNode }) => {
-  const itemId = useEditorRef().getOption(OpenItemPlugin, "itemId");
+  const fileId = useEditorRef().getOption(OpenFilePlugin, "fileId");
 
   const folded = useStore(foldsStore, (folds) =>
-    itemId === null ? NO_FOLDS : (folds[itemId] ?? NO_FOLDS),
+    fileId === null ? NO_FOLDS : (folds[fileId] ?? NO_FOLDS),
   );
 
   const derived = useEditorSelector(
-    (editor) => (itemId === null ? null : derive(editor.children, itemId, folded)),
-    [itemId, folded],
+    (editor) => (fileId === null ? null : derive(editor.children, fileId, folded)),
+    [fileId, folded],
     { equalityFn: sameDerived },
   );
 
@@ -58,7 +58,7 @@ const CollapsibleBlock = ({
     return <div className={cn(isHidden && "hidden")}>{children}</div>;
   }
 
-  const { itemId } = derived;
+  const { fileId } = derived;
   const isCollapsed = derived.folded.includes(id);
 
   return (
@@ -73,7 +73,7 @@ const CollapsibleBlock = ({
             event.preventDefault();
           }}
           onClick={() => {
-            toggleFold(itemId, id, editor.children);
+            toggleFold(fileId, id, editor.children);
           }}
           className={cn(
             "absolute top-1/2 -left-6 -translate-y-1/2 rounded-sm p-0.5 text-muted-foreground transition-transform select-none hover:bg-accent [&_svg]:size-3.5",

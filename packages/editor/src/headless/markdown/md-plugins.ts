@@ -31,14 +31,17 @@ import remarkMath from "remark-math";
 import { CONTINUE, SKIP, visit } from "unist-util-visit";
 
 import { isIsoDate } from "@repo/contract/iso-date";
-import { ALERT_VARIANTS, alertVariantSchema } from "@repo/contract/library/library-nodes";
-import type { AlertVariant } from "@repo/contract/library/library-nodes";
+import { ALERT_VARIANTS, alertVariantSchema } from "@repo/contract/workspace/workspace-nodes";
+import type { AlertVariant } from "@repo/contract/workspace/workspace-nodes";
 
 import {
   containerDirectiveSchema,
+  dateAttributesSchema,
   formulaAttributesSchema,
+  leafDirectiveSchema,
   textDirectiveSchema,
 } from "./directive-names.ts";
+import { LEAF_BLOCKS } from "@repo/editor/headless/leaf-blocks";
 import { nestInLists } from "./mdast-lists.ts";
 import { isMdastRoot } from "./mdast-nodes.ts";
 
@@ -62,7 +65,7 @@ const readableText = (node: TextDirective) => {
 
   switch (directiveName) {
     case "date": {
-      return Object.keys(attributes).length === 0 && isIsoDate(labelText(node));
+      return dateAttributesSchema.safeParse(attributes).success && isIsoDate(labelText(node));
     }
 
     case "formula": {
@@ -120,6 +123,19 @@ const containerAsText = (node: ContainerDirective, source: string) => {
   ] satisfies RootContent[];
 };
 
+type LeafDirective = Extract<RootContent, { type: "leafDirective" }>;
+
+// a leaf block this dialect knows carries no label and only its own attributes; else it's text
+const readableLeaf = (node: LeafDirective) => {
+  const name = leafDirectiveSchema.safeParse(node.name);
+
+  return (
+    name.success &&
+    node.children.length === 0 &&
+    LEAF_BLOCKS[name.data].read(node.attributes) !== null
+  );
+};
+
 const restoreUnknownDirectives = (tree: Root, source: string) => {
   visit(tree, (node, index, parent) => {
     if (parent === undefined || index === undefined) {
@@ -132,7 +148,7 @@ const restoreUnknownDirectives = (tree: Root, source: string) => {
       return [SKIP, index + 1];
     }
 
-    if (node.type === "leafDirective") {
+    if (node.type === "leafDirective" && !readableLeaf(node)) {
       parent.children.splice(index, 1, paragraphOf(sourceOf(node, source) ?? `::${node.name}`));
 
       return [SKIP, index + 1];

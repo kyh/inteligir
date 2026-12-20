@@ -1,11 +1,11 @@
 import { TextApi } from "platejs";
 import type { Descendant, TText } from "platejs";
 
-import type { LibraryNode } from "@repo/contract/library/library-nodes";
+import type { WorkspaceNode } from "@repo/contract/workspace/workspace-nodes";
 
-type LibraryText = Extract<LibraryNode, { text: string }>;
+type WorkspaceText = Extract<WorkspaceNode, { text: string }>;
 
-export type Marks = Omit<LibraryText, "text">;
+export type Marks = Omit<WorkspaceText, "text">;
 
 export const MARK_KEYS = [
   "bold",

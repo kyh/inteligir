@@ -6,8 +6,8 @@ import { env } from "../env.ts";
 import { errorFields } from "../log.ts";
 import { JOB_RUNS } from "./job-kinds.ts";
 import type { JobRuns } from "./job-kinds.ts";
-import { finishJob, leaseJobs, retryJob } from "../library/job-queue.ts";
-import type { Lease } from "../library/job-queue.ts";
+import { finishJob, leaseJobs, retryJob } from "../workspace/job-queue.ts";
+import type { Lease } from "../workspace/job-queue.ts";
 
 interface Drain {
   readonly accountId: string | null;

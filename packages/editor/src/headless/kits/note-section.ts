@@ -1,23 +1,24 @@
 import { ElementApi, createSlatePlugin } from "platejs";
 import type { Descendant, Path, SlateEditor, SplitNodeOperation, TElement } from "platejs";
 
-import { librarySectionSchema } from "@repo/contract/library/library-nodes";
-import type { LibrarySection } from "@repo/contract/library/library-nodes";
+import { workspaceSectionSchema } from "@repo/contract/workspace/workspace-nodes";
+import type { WorkspaceSection } from "@repo/contract/workspace/workspace-nodes";
 
 import { appliesOwnEdit } from "./own-edit.ts";
 
 const SECTION_KEY = "section";
 
 export const sectionOf = (element: TElement) =>
-  (librarySectionSchema.safeParse(element[SECTION_KEY]).data ?? "note") satisfies LibrarySection;
+  (workspaceSectionSchema.safeParse(element[SECTION_KEY]).data ??
+    "note") satisfies WorkspaceSection;
 
-export const sectioned = (element: TElement, section: LibrarySection) =>
+export const sectioned = (element: TElement, section: WorkspaceSection) =>
   ({
     ...element,
     [SECTION_KEY]: section,
   }) satisfies TElement;
 
-export const setSection = (editor: SlateEditor, at: Path, section: LibrarySection) => {
+export const setSection = (editor: SlateEditor, at: Path, section: WorkspaceSection) => {
   editor.tf.setNodes({ [SECTION_KEY]: section }, { at });
 };
 

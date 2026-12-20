@@ -4,9 +4,9 @@ import { describe, it } from "node:test";
 import { bytesOfDataUrl, MENU_ITEMS, menuAction } from "./menus.ts";
 
 describe("the right-click Save", () => {
-  it("offers one item per thing a person points at", () => {
+  it("offers one file per thing a person points at", () => {
     assert.deepStrictEqual(
-      MENU_ITEMS.map((item) => [item.context, item.title]),
+      MENU_ITEMS.map((file) => [file.context, file.title]),
       [
         ["page", "Save page"],
         ["page", "Capture visible area"],

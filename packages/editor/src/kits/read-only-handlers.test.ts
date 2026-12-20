@@ -133,8 +133,8 @@ const KEYS_THAT_WRITE: {
   {
     at: caretAt([0, 0], 0),
     event: keydown("Tab", 9),
-    name: "Tab in a list item",
-    value: [{ children: [{ text: "item" }], indent: 1, listStyleType: "disc", type: "p" }],
+    name: "Tab in a list file",
+    value: [{ children: [{ text: "file" }], indent: 1, listStyleType: "disc", type: "p" }],
   },
   {
     at: caretAt([0, 0], VIDEO_URL.length),

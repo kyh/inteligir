@@ -12,10 +12,10 @@ describe("what a failed cell call says", () => {
       code: "QUOTA",
       data: undefined,
       defined: true,
-      message: "Your library is full.",
+      message: "Your workspace is full.",
     });
 
-    assert.strictEqual(refusalText(refused, FALLBACK), "Your library is full.");
+    assert.strictEqual(refusalText(refused, FALLBACK), "Your workspace is full.");
   });
 
   it("says the screen's fallback for no answer, a fault and anything else, never its words", () => {

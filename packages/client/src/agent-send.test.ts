@@ -1,11 +1,11 @@
-import { agentViewContextSchema } from "@repo/contract/library/library-wire";
-import { LIBRARY_SELECTION_MAX } from "@repo/contract/library-scope";
+import { agentViewContextSchema } from "@repo/contract/workspace/workspace-wire";
+import { WORKSPACE_SELECTION_MAX } from "@repo/contract/workspace-scope";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { composerPlaceholder, sendInput, viewContextOf } from "./agent-send.ts";
 
-const ITEM = "0199a4c2-0000-7000-8000-0000000000a1";
+const FILE = "0199a4c2-0000-7000-8000-0000000000a1";
 const THREAD = "0199a4c2-0000-7000-8000-000000000001";
 
 const ids = (count: number) =>
@@ -15,50 +15,50 @@ const ids = (count: number) =>
   );
 
 describe("the screen a message leaves from", () => {
-  it("is the open item whatever the library shows", () => {
+  it("is the open file whatever the workspace shows", () => {
     assert.deepStrictEqual(
       viewContextOf({
-        kind: "link",
-        openItem: ITEM,
+        kind: "url",
+        openFile: FILE,
         scope: { kind: "all" },
         selected: { count: 2, ids: ids(2) },
       }),
-      { itemId: ITEM, surface: "item" },
+      { fileId: FILE, surface: "file" },
     );
   });
 
   it("is the scope, its kind and the first of the selection, counted past what the screen read", () => {
     const context = viewContextOf({
-      kind: "link",
-      openItem: null,
-      scope: { kind: "inbox" },
-      selected: { count: 8512, ids: ids(LIBRARY_SELECTION_MAX + 3) },
+      kind: "url",
+      openFile: null,
+      scope: { kind: "all" },
+      selected: { count: 8512, ids: ids(WORKSPACE_SELECTION_MAX + 3) },
     });
 
     assert.deepStrictEqual(context, {
-      itemIds: ids(LIBRARY_SELECTION_MAX),
-      kinds: ["link"],
-      scope: { kind: "inbox" },
+      fileIds: ids(WORKSPACE_SELECTION_MAX),
+      kinds: ["url"],
+      scope: { kind: "all" },
       selected: 8512,
-      surface: "library",
+      surface: "workspace",
     });
     assert.deepStrictEqual(agentViewContextSchema.parse(context), context);
   });
 
-  it("names no kind when the library is not narrowed to one, and nothing from Deleted", () => {
+  it("names no kind when the workspace is not narrowed to one, and nothing from Deleted", () => {
     assert.deepStrictEqual(
       viewContextOf({
         kind: null,
-        openItem: null,
+        openFile: null,
         scope: { kind: "all" },
         selected: { count: 0, ids: [] },
       }),
-      { itemIds: [], scope: { kind: "all" }, selected: 0, surface: "library" },
+      { fileIds: [], scope: { kind: "all" }, selected: 0, surface: "workspace" },
     );
     assert.strictEqual(
       viewContextOf({
         kind: null,
-        openItem: null,
+        openFile: null,
         scope: { kind: "deleted" },
         selected: { count: 1, ids: ids(1) },
       }),
@@ -69,7 +69,7 @@ describe("the screen a message leaves from", () => {
 
 describe("what the composer sends", () => {
   it("sends the person's words on the thread open, from the screen they left, in their time zone", () => {
-    const viewContext = { itemId: ITEM, surface: "item" } as const;
+    const viewContext = { fileId: FILE, surface: "file" } as const;
 
     assert.deepStrictEqual(
       sendInput({

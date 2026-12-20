@@ -13,8 +13,8 @@ export interface WikiTarget {
 }
 
 export type WikiReach =
-  | { readonly kind: "item"; readonly itemId: string; readonly title: string }
-  | { readonly kind: "file"; readonly url: string }
+  | { readonly kind: "file"; readonly fileId: string; readonly title: string }
+  | { readonly kind: "asset"; readonly url: string }
   | null;
 
 export type WikiResolve = (link: WikiTarget, embed: boolean) => WikiReach;
@@ -84,11 +84,11 @@ const fileImage = (url: string, alias: string | null) =>
 
 const linkOf = (reach: WikiReach, alias: string | null) => {
   switch (reach?.kind) {
-    case "item": {
-      return mentionLink(reach.itemId, reach.title);
+    case "file": {
+      return mentionLink(reach.fileId, reach.title);
     }
 
-    case "file": {
+    case "asset": {
       return fileImage(reach.url, alias);
     }
 

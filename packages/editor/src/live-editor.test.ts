@@ -12,8 +12,8 @@ afterEach(() => {
   }
 });
 
-describe("the live editors, by the item each holds", () => {
-  it("answers for an item while its editor is registered, and not once it leaves", () => {
+describe("the live editors, by the file each holds", () => {
+  it("answers for a file while its editor is registered, and not once it leaves", () => {
     const editor = createSlateEditor();
     const off = registerLiveEditor("item-a", editor);
     assert.strictEqual(getLiveEditor("item-a"), editor);
@@ -30,7 +30,7 @@ describe("the live editors, by the item each holds", () => {
     assert.strictEqual(getLiveEditor("item-a"), incoming);
   });
 
-  it("hands a waiter the item's editor now, or once it first answers, and none after a stop", () => {
+  it("hands a waiter the file's editor now, or once it first answers, and none after a stop", () => {
     const heard: string[] = [];
     const early = createSlateEditor();
 

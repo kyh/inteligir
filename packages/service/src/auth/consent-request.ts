@@ -3,9 +3,9 @@ import { oauthClient } from "@repo/db/auth-schema";
 import { db } from "@repo/db/drizzle-client";
 import { eq } from "drizzle-orm";
 
-import type { LibraryScope } from "../library/library-principal.ts";
+import type { WorkspaceScope } from "../workspace/workspace-principal.ts";
 import { getAuth } from "./auth.ts";
-import { assistantIdentity, libraryScopesOf } from "./oauth-auth.ts";
+import { assistantIdentity, workspaceScopesOf } from "./oauth-auth.ts";
 import type { AssistantIdentity } from "./oauth-auth.ts";
 
 export type ConsentRequest =
@@ -15,7 +15,7 @@ export type ConsentRequest =
       readonly loopback: boolean;
       readonly offlineAccess: boolean;
       readonly redirectTo: string;
-      readonly scopes: readonly LibraryScope[];
+      readonly scopes: readonly WorkspaceScope[];
     }
   | { readonly kind: "refused"; readonly sentence: string };
 
@@ -69,12 +69,12 @@ export const readConsentRequest = async (query: string) => {
   }
 
   const requested = (params.get("scope") ?? "").split(" ");
-  const scopes = libraryScopesOf(requested);
+  const scopes = workspaceScopesOf(requested);
 
   if (scopes.length === 0) {
     return {
       kind: "refused",
-      sentence: "This assistant asked for nothing in your library, so there is nothing to allow.",
+      sentence: "This assistant asked for nothing in your workspace, so there is nothing to allow.",
     } satisfies ConsentRequest;
   }
 

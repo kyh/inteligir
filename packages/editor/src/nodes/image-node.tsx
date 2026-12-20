@@ -6,9 +6,9 @@ import { ImageX as ImageOff } from "@untitledui/icons";
 
 import { cn } from "@repo/ui/lib/cn";
 
-import { isWebUrl } from "@repo/contract/items/item-url";
+import { isWebUrl } from "@repo/contract/files/file-url";
 import { stringProp } from "@repo/editor/headless/node-props";
-import { useLibraryFile } from "@repo/editor/nodes/library-file";
+import { useWorkspaceFile } from "@repo/editor/nodes/workspace-file";
 import { RemoteContentCard } from "@repo/editor/nodes/remote-content-card";
 
 const altText = (element: TElement) => {
@@ -33,7 +33,7 @@ const Missing = ({ label, selected }: { label: string; selected: boolean }) => (
   </div>
 );
 
-const LibraryPicture = ({
+const WorkspacePicture = ({
   alt,
   selected,
   sha,
@@ -42,7 +42,7 @@ const LibraryPicture = ({
   selected: boolean;
   sha: string;
 }) => {
-  const [file, failed] = useLibraryFile(sha);
+  const [file, failed] = useWorkspaceFile(sha);
 
   if (file.kind === "ready") {
     return (
@@ -69,7 +69,7 @@ const ImageFigure = ({ element, selected }: { element: TElement; selected: boole
 
   const body = () => {
     if (sha !== null) {
-      return <LibraryPicture alt={altText(element)} selected={selected} sha={sha} />;
+      return <WorkspacePicture alt={altText(element)} selected={selected} sha={sha} />;
     }
 
     if (isWebUrl(url)) {

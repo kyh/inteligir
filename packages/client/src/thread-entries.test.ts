@@ -1,5 +1,5 @@
 import { createORPCErrorFromJson } from "@orpc/client";
-import type { threadEventRowSchema } from "@repo/contract/library/library-wire";
+import type { threadEventRowSchema } from "@repo/contract/workspace/workspace-wire";
 import type { AgentUnavailable } from "@repo/contract/rpc/v1-errors";
 import type { z } from "zod";
 import assert from "node:assert/strict";
@@ -28,7 +28,7 @@ const conversation = (...events: readonly StoredEvent[]) =>
 
 const ended = (reason: string) => ({ reason, turn: 1, type: "turn.ended" });
 
-const used = (toolUseId: string, name = "search_library") => ({
+const used = (toolUseId: string, name = "search_workspace") => ({
   input: {},
   name,
   toolUseId,
@@ -93,10 +93,10 @@ describe("a thread's entries", () => {
   });
 
   it("says a tool and an ending in the person's words", () => {
-    assert.deepStrictEqual(labelOf("search_library"), ["Searched the library"]);
+    assert.deepStrictEqual(labelOf("search_workspace"), ["Searched the workspace"]);
     assert.deepStrictEqual(labelOf("web_search"), ["Searched the web"]);
     assert.deepStrictEqual(labelOf("web_fetch"), ["Read a page"]);
-    assert.deepStrictEqual(labelOf("a_tool_from_later"), ["Used the library"]);
+    assert.deepStrictEqual(labelOf("a_tool_from_later"), ["Used the workspace"]);
     assert.strictEqual(endingWords("done"), "");
     assert.strictEqual(endingWords("cancelled"), "Stopped.");
     assert.strictEqual(
@@ -160,9 +160,9 @@ describe("a conversation's blocks", () => {
       { text: "Looking first.", type: "agent.progress" },
       used("a"),
       result("a"),
-      used("b", "organize_items"),
+      used("b", "organize_files"),
       result("b", true, "Not found."),
-      used("c", "read_item"),
+      used("c", "read_file"),
       { text: "Done.", type: "agent.message" },
     );
 
@@ -174,20 +174,20 @@ describe("a conversation's blocks", () => {
     assert.deepStrictEqual(usesOf(blocks), [
       {
         kind: "done",
-        label: "Searched the library",
-        name: "search_library",
+        label: "Searched the workspace",
+        name: "search_workspace",
         reads: true,
         toolUseId: "a",
       },
       {
         kind: "failed",
-        label: "Filed items",
+        label: "Filed files",
         message: "Not found.",
-        name: "organize_items",
+        name: "organize_files",
         reads: false,
         toolUseId: "b",
       },
-      { kind: "running", label: "Read an item", name: "read_item", reads: true, toolUseId: "c" },
+      { kind: "running", label: "Read a file", name: "read_file", reads: true, toolUseId: "c" },
     ]);
   });
 
@@ -203,8 +203,8 @@ describe("a conversation's blocks", () => {
     assert.deepStrictEqual(usesOf(blocks), [
       {
         kind: "done",
-        label: "Searched the library",
-        name: "search_library",
+        label: "Searched the workspace",
+        name: "search_workspace",
         reads: true,
         toolUseId: "a",
       },
@@ -216,7 +216,7 @@ describe("a conversation's blocks", () => {
       { text: "Go.", type: "user.message" },
       used("a"),
       result("a"),
-      used("b", "edit_item"),
+      used("b", "edit_file"),
       ended("failed"),
       result("b"),
     );
@@ -230,10 +230,10 @@ describe("a conversation's blocks", () => {
     );
   });
 
-  it("tells a call that changes nothing in the library from one that writes", () => {
-    assert.deepStrictEqual(readsOf("read_item"), [true]);
+  it("tells a call that changes nothing in the workspace from one that writes", () => {
+    assert.deepStrictEqual(readsOf("read_file"), [true]);
     assert.deepStrictEqual(readsOf("web_fetch"), [true]);
-    assert.deepStrictEqual(readsOf("edit_item"), [false]);
+    assert.deepStrictEqual(readsOf("edit_file"), [false]);
   });
 });
 

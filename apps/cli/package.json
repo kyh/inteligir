@@ -2,7 +2,7 @@
   "name": "@repo/cli",
   "version": "0.7.0",
   "private": true,
-  "description": "The inteligir command: the library's tools as commands, over the same contract the apps call, signed in by a code you allow on the site.",
+  "description": "The inteligir command: the workspace's tools as commands, over the same contract the apps call, signed in by a code you allow on the site.",
   "bin": {
     "inteligir": "./dist/inteligir.js"
   },

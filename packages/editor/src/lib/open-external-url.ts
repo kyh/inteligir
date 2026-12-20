@@ -1,4 +1,4 @@
-import { isWebUrl } from "@repo/contract/items/item-url";
+import { isWebUrl } from "@repo/contract/files/file-url";
 
 export const openExternalUrl = (url: string) => {
   if (isWebUrl(url)) {

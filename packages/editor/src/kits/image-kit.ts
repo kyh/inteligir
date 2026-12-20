@@ -2,7 +2,7 @@ import { KEYS, PathApi } from "platejs";
 import type { PathRef, SlateEditor, TElement, TRange } from "platejs";
 import { createPlatePlugin } from "platejs/react";
 
-import { keptFileType } from "@repo/contract/items/item-kind";
+import { keptFileType } from "@repo/contract/files/file-kind";
 import { toast } from "@repo/ui/lib/toast";
 
 import { getEditorHostIo } from "@repo/editor/host-io";
@@ -10,7 +10,7 @@ import type { EditorHostIo } from "@repo/editor/host-io";
 import { insertVoidAndEscape } from "@repo/editor/insert-void";
 import { editsLand } from "@repo/editor/edit-guard";
 import { getLiveEditor } from "@repo/editor/live-editor";
-import { OpenItemPlugin } from "@repo/editor/open-item";
+import { OpenFilePlugin } from "@repo/editor/open-file";
 
 const MB = 1024 * 1024;
 
@@ -50,7 +50,7 @@ const blockOf = (file: File, sha: string) => {
 
 const keepOne = async (io: EditorHostIo, file: File) => {
   try {
-    return await io.keepFile(new Uint8Array(await file.arrayBuffer()), keptFileType(file.type));
+    return await io.keepBlob(new Uint8Array(await file.arrayBuffer()), keptFileType(file.type));
   } catch {
     return null;
   }
@@ -62,7 +62,7 @@ export const placeFiles = async (
   at: TRange | null,
 ) => {
   const io = getEditorHostIo();
-  const itemId = editor.getOption(OpenItemPlugin, "itemId");
+  const fileId = editor.getOption(OpenFilePlugin, "fileId");
   const place = at === null ? null : editor.api.rangeRef(at);
   let last: PathRef | null = null;
 
@@ -83,8 +83,8 @@ export const placeFiles = async (
       if (
         kept === null ||
         !editsLand(editor) ||
-        itemId === null ||
-        getLiveEditor(itemId) !== editor
+        fileId === null ||
+        getLiveEditor(fileId) !== editor
       ) {
         toast.error(fileNotKept(file.name));
         continue;
@@ -113,7 +113,7 @@ export const placeFiles = async (
 };
 
 const keepFiles = (editor: SlateEditor, files: readonly File[], at: TRange | null) => {
-  editor.getOption(OpenItemPlugin, "onFileKeep")(placeFiles(editor, files, at));
+  editor.getOption(OpenFilePlugin, "onFileKeep")(placeFiles(editor, files, at));
 };
 
 export const ImageKit = [

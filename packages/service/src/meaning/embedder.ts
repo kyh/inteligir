@@ -1,4 +1,4 @@
-import { MEANING_DIMENSIONS } from "@repo/db/library-schema";
+import { MEANING_DIMENSIONS } from "@repo/db/workspace-schema";
 import { embedMany } from "ai";
 import { z } from "zod";
 

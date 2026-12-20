@@ -4,7 +4,7 @@ import { dehydrate, focusManager, QueryObserver } from "@tanstack/react-query";
 import type { QueryKey } from "@tanstack/react-query";
 import { createFakeCell } from "@repo/contract/test-support/fake-cell.test-utils";
 import type { FakeCell, FakeDevice } from "@repo/contract/test-support/fake-cell.test-utils";
-import { paragraph } from "@repo/contract/test-support/library-items.test-utils";
+import { paragraph } from "@repo/contract/test-support/workspace-files.test-utils";
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 import { waitFor } from "@repo/contract/test-support/timers.test-utils";
@@ -16,7 +16,7 @@ import type { MemoryFolder } from "../test-support/memory-folder.test-utils.ts";
 import { memoryKv } from "@repo/client/test-support/memory-kv.test-utils";
 import type { MemoryKv } from "@repo/client/test-support/memory-kv.test-utils";
 import { composeRuntime, COPY_NOT_CLEARED, SIGNED_OUT_ELSEWHERE } from "./compose-runtime.ts";
-import type { AppRuntime, PhoneLibrary } from "./compose-runtime.ts";
+import type { AppRuntime, PhoneWorkspace } from "./compose-runtime.ts";
 import { nextTask } from "../test-support/async.test-utils.ts";
 
 const SIGN_IN = { code: "123456", email: "ada@example.com" };
@@ -92,33 +92,32 @@ const signedIn = (runtime: AppRuntime) => {
     throw new Error(`the phone is ${session.kind}`);
   }
 
-  return session.library;
+  return session.workspace;
 };
 
 const sharesKept = (storage: MemoryKv) =>
   [...storage.held.keys()].filter((key) => key.startsWith("share:"));
 
 const noteOnTheMac = async (cell: FakeCell) => {
-  await cell.device("mac").client.library.items.create({
+  await cell.device("mac").client.workspace.files.create({
     blocks: [{ block: paragraph("p1", "first"), section: "note" }],
     parentId: null,
     id: NOTE,
     opId: "0190a000-0000-7000-8000-0000000000b1",
     savedAt: 1_700_000_000_000,
-    tags: [],
     title: "Plans",
   });
 };
 
-const shareWaiting = async (library: PhoneLibrary, network: FakeDevice) => {
+const shareWaiting = async (workspace: PhoneWorkspace, network: FakeDevice) => {
   network.setOffline(true);
-  const kept = await library.shares.keep({ kind: "link", note: null, title: null, url: PAGE });
+  const kept = await workspace.shares.keep({ kind: "link", note: null, title: null, url: PAGE });
 
   if (kept === null) {
     throw new Error("the outbox refused a share while signed in");
   }
 
-  assert.strictEqual(await library.shares.deliver(kept.opId), null);
+  assert.strictEqual(await workspace.shares.deliver(kept.opId), null);
 };
 
 describe("the phone's runtime", () => {
@@ -147,7 +146,7 @@ describe("the phone's runtime", () => {
     });
   });
 
-  it("keeps a sign-in's session, then reads the account's library", async () => {
+  it("keeps a sign-in's session, then reads the account's workspace", async () => {
     const cell = createFakeCell();
     await noteOnTheMac(cell);
     const keys = fakePhoneAuth();
@@ -162,8 +161,8 @@ describe("the phone's runtime", () => {
     assert.strictEqual(keys.held(), KEPT_SESSION);
     const { queries } = signedIn(runtime);
     assert.deepStrictEqual(
-      await runtime.queryClient.query(queries.library.listing.titles.queryOptions()),
-      { targets: [{ id: NOTE, title: "Plans" }] },
+      await runtime.queryClient.query(queries.workspace.listing.titles.queryOptions()),
+      { folders: [], targets: [{ id: NOTE, parentId: null, title: "Plans" }] },
     );
   });
 
@@ -213,16 +212,16 @@ describe("the phone's runtime", () => {
     again.network.setOffline(true);
     again.runtime.setReach({ online: false });
     await again.runtime.start();
-    const library = signedIn(again.runtime);
-    assert.strictEqual(library.shares.waiting.get().length, 1);
+    const workspace = signedIn(again.runtime);
+    assert.strictEqual(workspace.shares.waiting.get().length, 1);
 
     again.network.setOffline(false);
     again.runtime.setReach({ online: true });
     await waitFor(() => {
-      assert.deepStrictEqual(library.shares.waiting.get(), []);
+      assert.deepStrictEqual(workspace.shares.waiting.get(), []);
     });
     assert.deepStrictEqual(
-      [...cell.items().values()].map((item) => item.fields.url),
+      [...cell.files().values()].map((file) => file.fields.url),
       [PAGE],
     );
   });
@@ -251,7 +250,7 @@ describe("the phone's runtime", () => {
     const keys = fakePhoneAuth(KEPT_SESSION);
     keys.checks("ended");
     const { runtime, storage } = runtimeOver(createFakeCell(), { keys });
-    await storage.setItem("library-cache", "the last launch's");
+    await storage.setItem("workspace-cache", "the last launch's");
     await runtime.start();
 
     await waitFor(() => {
@@ -306,23 +305,6 @@ describe("the phone's runtime", () => {
     assert.ok(keys.calls.includes("signOut"));
   });
 
-  it("forgets a note's typing kept offline when it signs out", async () => {
-    const { runtime, storage } = runtimeOver(createFakeCell(), {
-      keys: fakePhoneAuth(KEPT_SESSION),
-    });
-
-    await runtime.start();
-    const typed = { baseBlocks: [], baseVersion: 1, blocks: [], title: "Plans" };
-    await signedIn(runtime).unsent.write("note", typed);
-    assert.deepStrictEqual(await signedIn(runtime).unsent.read("note"), typed);
-
-    assert.deepStrictEqual(await runtime.logout(), { kind: "signed-out" });
-    assert.deepStrictEqual(
-      [...storage.held.keys()].filter((key) => key.startsWith("unsent:")),
-      [],
-    );
-  });
-
   it("signs out at once though the cloud never answers", async () => {
     const { runtime } = runtimeOver(createFakeCell(), {
       fetch: async () => await deferred<Response>().promise,
@@ -354,12 +336,12 @@ describe("the phone's runtime", () => {
     const after = signedIn(runtime);
     assert.notStrictEqual(after, before);
     assert.deepStrictEqual(
-      await runtime.queryClient.query(after.queries.library.listing.titles.queryOptions()),
-      { targets: [{ id: NOTE, title: "Plans" }] },
+      await runtime.queryClient.query(after.queries.workspace.listing.titles.queryOptions()),
+      { folders: [], targets: [{ id: NOTE, parentId: null, title: "Plans" }] },
     );
 
     cell.signOut();
-    await assert.rejects(after.client.library.changes({}), /sign/u);
+    await assert.rejects(after.client.workspace.changes({}), /sign/u);
     await waitFor(() => {
       assert.deepStrictEqual(runtime.session.get(), {
         kind: "signed-out",
@@ -426,7 +408,7 @@ describe("the phone's runtime", () => {
 
     cell.signOut();
     folder.refuseNext();
-    await assert.rejects(signedIn(first.runtime).client.library.changes({}), /sign/u);
+    await assert.rejects(signedIn(first.runtime).client.workspace.changes({}), /sign/u);
     await waitFor(() => {
       assert.deepStrictEqual(first.runtime.session.get(), {
         kind: "signed-out",
@@ -453,7 +435,7 @@ describe("the phone's runtime", () => {
 
     cell.signOut();
     folder.refuseNext();
-    await assert.rejects(signedIn(first.runtime).client.library.changes({}), /sign/u);
+    await assert.rejects(signedIn(first.runtime).client.workspace.changes({}), /sign/u);
     await waitFor(() => {
       assert.strictEqual(first.runtime.session.get().kind, "signed-out");
     });
@@ -467,7 +449,7 @@ describe("the phone's runtime", () => {
     });
   });
 
-  it("owes no copy once a sign-in has cleared it, so the next launch keeps the new library", async () => {
+  it("owes no copy once a sign-in has cleared it, so the next launch keeps the new workspace", async () => {
     const cell = createFakeCell();
     const keys = fakePhoneAuth(KEPT_SESSION);
     const storage = memoryKv();
@@ -478,7 +460,7 @@ describe("the phone's runtime", () => {
 
     cell.signOut();
     folder.refuseNext();
-    await assert.rejects(signedIn(first.runtime).client.library.changes({}), /sign/u);
+    await assert.rejects(signedIn(first.runtime).client.workspace.changes({}), /sign/u);
     await waitFor(() => {
       assert.strictEqual(first.runtime.session.get().kind, "signed-out");
     });
@@ -520,16 +502,16 @@ const askingPhone = async () => {
   const { runtime } = runtimeOver(cell, { keys: fakePhoneAuth(KEPT_SESSION) });
   runtime.queryClient.mount();
   await runtime.start();
-  const asks = () => cell.calls.filter((call) => call === "phone library/changes").length;
+  const asks = () => cell.calls.filter((call) => call === "phone workspace/changes").length;
   await waitFor(() => {
     assert.strictEqual(asks(), 1);
   });
-  const library = signedIn(runtime);
+  const workspace = signedIn(runtime);
   const moved: (ReadonlySet<string> | null)[] = [];
-  library.onItems((items) => {
-    moved.push(items);
+  workspace.onFiles((files) => {
+    moved.push(files);
   });
-  const read: QueryKey = library.queries.library.items.get.queryKey({ input: { id: NOTE } });
+  const read: QueryKey = workspace.queries.workspace.files.get.queryKey({ input: { id: NOTE } });
   runtime.queryClient.setQueryData(read, "held");
   const asked = () => runtime.queryClient.getQueryState(read)?.isInvalidated === true;
 
@@ -537,10 +519,10 @@ const askingPhone = async () => {
 };
 
 describe("what moved, as the phone asks it", () => {
-  it("asks once its library opens, and again as the app comes back in front, reading again what another device changed", async () => {
+  it("asks once its workspace opens, and again as the app comes back in front, reading again what another device changed", async () => {
     const { asked, asks, cell, moved } = await askingPhone();
     focusManager.setFocused(false);
-    await cell.device("mac").client.library.items.organize({ ids: [NOTE], title: "Later" });
+    await cell.device("mac").client.workspace.files.organize({ ids: [NOTE], title: "Later" });
     assert.strictEqual(asked(), false);
 
     focusManager.setFocused(true);
@@ -555,10 +537,10 @@ describe("what moved, as the phone asks it", () => {
 
   it("refreshes both the held note and its listing after a change to Deleted", async () => {
     const { asked, runtime } = await askingPhone();
-    const library = signedIn(runtime);
-    const scopes: QueryKey = library.queries.library.listing.scopes.queryKey();
+    const workspace = signedIn(runtime);
+    const scopes: QueryKey = workspace.queries.workspace.listing.scopes.queryKey();
     runtime.queryClient.setQueryData(scopes, "held");
-    await library.refreshItems();
+    await workspace.refreshFiles();
     assert.strictEqual(asked(), true);
     assert.strictEqual(runtime.queryClient.getQueryState(scopes)?.isInvalidated, true);
   });
@@ -584,7 +566,7 @@ describe("a conversation, as the phone follows it", () => {
 
     const { runtime } = runtimeOver(cell, {
       fetch: async (request) => {
-        if (request.url.endsWith("/library/agent/events")) {
+        if (request.url.endsWith("/workspace/agent/events")) {
           followed.push(request.clone());
         }
 
@@ -606,12 +588,12 @@ describe("a conversation, as the phone follows it", () => {
       assert.deepStrictEqual(types(), ["user.message"]);
     });
     assert.strictEqual(followed[0]?.headers.get("cookie"), KEPT_SESSION);
-    const refresh = signedIn(runtime).refreshItems();
+    const refresh = signedIn(runtime).refreshFiles();
     await nextTask();
     assert.strictEqual(followed.length, 1);
     await refresh;
 
-    cell.threadEvent(THREAD, { text: "Filed 3 items.", type: "agent.message" });
+    cell.threadEvent(THREAD, { text: "Filed 3 files.", type: "agent.message" });
     await waitFor(() => {
       assert.deepStrictEqual(types(), ["user.message", "agent.message"]);
     });

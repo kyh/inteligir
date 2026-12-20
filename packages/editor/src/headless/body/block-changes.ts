@@ -1,6 +1,6 @@
-import { sameJson } from "@repo/contract/library/canonical-json";
-import type { BodyBlock } from "@repo/contract/library/derive-item";
-import type { LibrarySection } from "@repo/contract/library/library-nodes";
+import { sameJson } from "@repo/contract/workspace/canonical-json";
+import type { BodyBlock } from "@repo/contract/workspace/derive-file";
+import type { WorkspaceSection } from "@repo/contract/workspace/workspace-nodes";
 
 import type { BodyChange } from "./body-change.ts";
 
@@ -54,5 +54,5 @@ export const sectionChanges = (from: readonly BodyBlock[], to: readonly BodyBloc
 
       return held === undefined || held === section ? [] : [[block.id, section] as const];
     }),
-  ) satisfies ReadonlyMap<string, LibrarySection>;
+  ) satisfies ReadonlyMap<string, WorkspaceSection>;
 };

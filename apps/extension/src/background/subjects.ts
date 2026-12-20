@@ -1,9 +1,9 @@
 import { base64FromBytes } from "@repo/contract/bytes";
-import { itemNameFromTitle, originalFileName } from "@repo/contract/items/item-name";
-import { isWebUrl, urlHost } from "@repo/contract/items/item-url";
-import { fieldLine } from "@repo/contract/items/saved-facts";
-import { sniffMedia } from "@repo/contract/items/sniff-media";
-import type { SniffedMedia } from "@repo/contract/items/sniff-media";
+import { fileNameFromTitle, originalFileName } from "@repo/contract/files/file-name";
+import { isWebUrl, urlHost } from "@repo/contract/files/file-url";
+import { fieldLine } from "@repo/contract/files/saved-facts";
+import { sniffMedia } from "@repo/contract/files/sniff-media";
+import type { SniffedMedia } from "@repo/contract/files/sniff-media";
 
 import type { Subject } from "#/messages.ts";
 import type { ShotKind } from "./menus.ts";
@@ -46,7 +46,7 @@ const pageName = (tab: SubjectTab) =>
 const shotTitle = (tab: SubjectTab) => `Screenshot of ${pageName(tab)}`;
 
 const shotName = (tab: SubjectTab, mediaType: MediaType) =>
-  `${itemNameFromTitle(shotTitle(tab)) ?? "Screenshot"}.${mediaType === "image/jpeg" ? "jpg" : "png"}`;
+  `${fileNameFromTitle(shotTitle(tab)) ?? "Screenshot"}.${mediaType === "image/jpeg" ? "jpg" : "png"}`;
 
 export const shotSubject = (bytes: Uint8Array, tab: SubjectTab, source: ShotKind) => {
   const mediaType = sniffedPicture(bytes);

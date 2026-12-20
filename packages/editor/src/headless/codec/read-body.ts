@@ -2,7 +2,7 @@ import type { TElement } from "platejs";
 
 import { settledAlone } from "@repo/editor/headless/formulas/pill-nodes";
 import { parseMarkdown } from "@repo/editor/headless/codec/markdown-doc";
-import type { LibraryBlock } from "@repo/contract/library/library-nodes";
+import type { WorkspaceBlock } from "@repo/contract/workspace/workspace-nodes";
 import type { MarkdownRefusal } from "@repo/editor/headless/markdown/md-read";
 import type { WikiResolve } from "@repo/editor/headless/markdown/remark-wiki-import";
 
@@ -19,7 +19,7 @@ export interface BodyPorts {
 export type BodyRefusal = MarkdownRefusal | { readonly kind: "unstorable" };
 
 export type BodyRead =
-  | { readonly ok: true; readonly blocks: readonly LibraryBlock[] }
+  | { readonly ok: true; readonly blocks: readonly WorkspaceBlock[] }
   | { readonly ok: false; readonly reason: BodyRefusal };
 
 export const storedBlocks = (value: readonly TElement[], ports: BodyPorts) =>

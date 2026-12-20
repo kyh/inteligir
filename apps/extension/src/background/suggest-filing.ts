@@ -1,9 +1,9 @@
-import { ITEM_FIELD_CAPS } from "@repo/contract/items/item-field-caps";
-import { preferredText } from "@repo/contract/items/link-fill";
-import { isWebUrl } from "@repo/contract/items/item-url";
-import { fieldLine } from "@repo/contract/items/saved-facts";
-import { deriveBody } from "@repo/contract/library/derive-item";
-import { FILING_TEXT_MAX } from "@repo/contract/rpc/library-contract";
+import { FILE_FIELD_CAPS } from "@repo/contract/files/file-field-caps";
+import { preferredText } from "@repo/contract/files/link-fill";
+import { isWebUrl } from "@repo/contract/files/file-url";
+import { fieldLine } from "@repo/contract/files/saved-facts";
+import { deriveBody } from "@repo/contract/workspace/derive-file";
+import { FILING_TEXT_MAX } from "@repo/contract/rpc/workspace-contract";
 import { readHtml } from "@repo/page-reader/read-html";
 
 import type { CapturedPage } from "#/capture/captured-page.ts";
@@ -40,13 +40,13 @@ const textOfPage = (deps: SuggestDeps, page: CapturedPage | null) => {
   }
 };
 
-const webUrl = (url: string) => (isWebUrl(url) && url.length <= ITEM_FIELD_CAPS.url ? url : null);
+const webUrl = (url: string) => (isWebUrl(url) && url.length <= FILE_FIELD_CAPS.url ? url : null);
 
 const askOf = async (deps: SuggestDeps, subject: Subject) => {
   switch (subject.kind) {
     case "page": {
       return {
-        kind: "link",
+        kind: "url",
         text: textOfPage(deps, await deps.capture(subject.tabId)),
         title: fieldLine(subject.title) ?? "",
         url: webUrl(subject.url),
@@ -55,7 +55,7 @@ const askOf = async (deps: SuggestDeps, subject: Subject) => {
 
     case "address": {
       return {
-        kind: "link",
+        kind: "url",
         text: "",
         title: fieldLine(subject.title) ?? "",
         url: webUrl(subject.url),
@@ -81,7 +81,7 @@ export const suggestFiling = async (deps: SuggestDeps, cloud: Cloud, subject: Su
   try {
     const suggested = await cloud.suggest(await askOf(deps, subject));
 
-    return { parentId: suggested.parentId, tags: suggested.tags } satisfies Suggestion;
+    return { parentId: suggested.parentId } satisfies Suggestion;
   } catch {
     return NO_SUGGESTION;
   }

@@ -13,11 +13,11 @@ import { SQLiteStorage } from "expo-sqlite/kv-store";
 import { z } from "zod";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { PHONE_ORIGIN } from "@repo/contract/origin";
-import { uuidV7 } from "@repo/contract/library/uuid-v7";
+import { uuidV7 } from "@repo/contract/workspace/uuid-v7";
 import { keychainStorage } from "../auth/keychain-storage.ts";
 import { phoneAuthOver } from "../auth/phone-auth.ts";
-import { expoFileFolder } from "../files/expo-file-folder.ts";
-import type { FileCachePorts } from "../files/file-cache.ts";
+import { expoBlobFolder } from "../blobs/expo-blob-folder.ts";
+import type { BlobCachePorts } from "../blobs/blob-cache.ts";
 import type { KvStorage } from "@repo/client/waiting-saves";
 import { excludeFromBackup } from "../lib/backup-exclusion.ts";
 import { getCloudUrl } from "../lib/cloud-url.ts";
@@ -31,7 +31,7 @@ const newBlockId = () => Crypto.randomUUID();
 const sha256Hex = async (bytes: Uint8Array<ArrayBuffer>) =>
   bytesToHex(new Uint8Array(await Crypto.digest(Crypto.CryptoDigestAlgorithm.SHA256, bytes)));
 
-const measurePicture: FileCachePorts["measure"] = async (uri) => {
+const measurePicture: BlobCachePorts["measure"] = async (uri) => {
   const size = await Image.getSize(uri);
 
   return size.width > 0 && size.height > 0 ? size : null;
@@ -85,7 +85,7 @@ const build = () => {
     build: { platform: "mobile", version: appVersion() },
     cloudUrl,
     fetch: async (request) => await globalThis.fetch(request),
-    folder: expoFileFolder,
+    folder: expoBlobFolder,
     measurePicture,
     newBlockId,
     newId: () => uuidV7(Date.now(), Crypto.getRandomBytes(16)),

@@ -7,7 +7,7 @@ import { describe, it } from "node:test";
 import { waitFor } from "@repo/contract/test-support/timers.test-utils";
 import { z } from "zod";
 
-import type { AgentEvent } from "@repo/contract/library/agent-events";
+import type { AgentEvent } from "@repo/contract/workspace/agent-events";
 import type { V1Client } from "@repo/contract/rpc/v1-contract";
 
 import { followedThreadSchema, threadStream } from "./thread-stream.ts";
@@ -26,7 +26,7 @@ const device = (events: (asked: Asked) => AsyncIterable<object>) => {
   const client = createORPCClient<V1Client>(
     new DynamicLink((options, path) => ({
       call: async () => {
-        if (path.join(".") === "library.changes") {
+        if (path.join(".") === "workspace.changes") {
           changesAsked += 1;
 
           return await Promise.resolve({ head: changesAsked, moved: null });
@@ -155,7 +155,7 @@ describe("a conversation followed as it happens", () => {
     );
   });
 
-  it("asks again what a live event moved: the thread's place and its Undo, and the library", async () => {
+  it("asks again what a live event moved: the thread's place and its Undo, and the workspace", async () => {
     const feeds: ReturnType<typeof feed>[] = [];
 
     const { changesAsked, follow, orpc, queryClient } = device(({ signal }) => {
@@ -165,12 +165,12 @@ describe("a conversation followed as it happens", () => {
       return opened.events;
     });
 
-    const undoable = orpc.library.agent.undoable.queryKey({ input: { threadId: THREAD } });
+    const undoable = orpc.workspace.agent.undoable.queryKey({ input: { threadId: THREAD } });
     queryClient.setQueryData(undoable, { turns: [] });
 
     const changes = new QueryObserver(
       queryClient,
-      orpc.library.changes.queryOptions({ input: {}, staleTime: Number.POSITIVE_INFINITY }),
+      orpc.workspace.changes.queryOptions({ input: {}, staleTime: Number.POSITIVE_INFINITY }),
     );
 
     const stopChanges = changes.subscribe(() => {});

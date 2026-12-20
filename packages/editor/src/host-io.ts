@@ -1,7 +1,7 @@
-import { titleKey } from "@repo/contract/library/derive-item";
-import type { HeldNote, NoteSave, NoteSaved } from "@repo/contract/library/held-note";
-import type { UnsentNote } from "@repo/contract/library/unsent-note";
-import type { LibraryBlock } from "@repo/contract/library/library-nodes";
+import { titleKey } from "@repo/contract/workspace/derive-file";
+import type { NoteSynced } from "@repo/contract/workspace/held-note";
+import type { Doc } from "yjs";
+import type { WorkspaceBlock } from "@repo/contract/workspace/workspace-nodes";
 import { createStore } from "zustand/vanilla";
 import type { StoreApi } from "zustand/vanilla";
 
@@ -13,20 +13,30 @@ export interface LinkTarget {
   readonly title: string;
 }
 
-export interface LibraryTitles {
+/** A file or folder and the folder it sits in, for a breadcrumb. */
+export interface Place extends LinkTarget {
+  readonly parentId: string | null;
+}
+
+export interface WorkspaceTitles {
   readonly targets: readonly (LinkTarget & FoldedTitle)[];
   readonly byId: ReadonlyMap<string, string>;
   readonly byKey: ReadonlyMap<string, LinkTarget | null>;
+  readonly places: ReadonlyMap<string, Place>;
+  readonly folders: readonly Place[];
 }
 
-const titles = createStore<LibraryTitles | null>()(() => null);
+const titles = createStore<WorkspaceTitles | null>()(() => null);
 
-export const libraryTitles: Pick<
-  StoreApi<LibraryTitles | null>,
+export const workspaceTitles: Pick<
+  StoreApi<WorkspaceTitles | null>,
   "getState" | "getInitialState" | "subscribe"
 > = titles;
 
-export const setLibraryTitles = (targets: readonly LinkTarget[]) => {
+export const setWorkspaceTitles = (
+  targets: readonly (LinkTarget & { readonly parentId?: string | null })[],
+  folders: readonly Place[] = [],
+) => {
   const byKey = new Map<string, LinkTarget | null>();
 
   for (const target of targets) {
@@ -41,18 +51,40 @@ export const setLibraryTitles = (targets: readonly LinkTarget[]) => {
     {
       byId: new Map(targets.map((target) => [target.id, target.title])),
       byKey,
+      folders,
+      places: new Map(
+        [...targets, ...folders].map(({ id, parentId, title }) => [
+          id,
+          { id, parentId: parentId ?? null, title },
+        ]),
+      ),
       targets: targets.map((target) => ({ ...target, folded: foldTitle(target.title) })),
     },
     true,
   );
 };
 
+/** A saved view a note can show, as its picker lists it. */
+export interface ViewChoice {
+  readonly id: string;
+  readonly name: string;
+  /** Where it looks: its folder's name, or that it's a smart folder. */
+  readonly place: string;
+}
+
+export interface ViewEmbeds {
+  /** The views a note can link, for its picker. The view itself draws by `ViewEmbedProvider`. */
+  readonly choices: () => Promise<readonly ViewChoice[]>;
+}
+
 export interface EditorHostIo {
-  readonly openItem: (itemId: string) => void;
-  readonly readItemBlocks: (itemId: string) => Promise<readonly LibraryBlock[] | null>;
+  /** Null where this app draws no views inside a note. */
+  readonly views: ViewEmbeds | null;
+  readonly openFile: (fileId: string) => void;
+  readonly readFileBlocks: (fileId: string) => Promise<readonly WorkspaceBlock[] | null>;
   readonly fileSrc: (sha: string) => Promise<string>;
-  readonly readFile: ((sha: string) => Promise<Blob>) | null;
-  readonly keepFile: (
+  readonly readBlob: ((sha: string) => Promise<Blob>) | null;
+  readonly keepBlob: (
     bytes: Uint8Array<ArrayBuffer>,
     mime: string,
   ) => Promise<{ readonly sha: string }>;
@@ -65,24 +97,20 @@ export interface Reach {
   readonly subscribe: (listener: () => void) => () => void;
 }
 
-export interface NoteStanding {
-  readonly version: number;
-  readonly deleted: boolean;
-}
-
-export type { UnsentNote } from "@repo/contract/library/unsent-note";
-
-export interface UnsentNotes {
-  readonly read: (itemId: string) => UnsentNote | null;
-  readonly write: (itemId: string, note: UnsentNote | null) => boolean;
+/** A note's document kept on the device: loaded once it has read what it held. */
+export interface KeptDoc {
+  readonly loaded: Promise<void>;
+  readonly stop: () => void;
 }
 
 export interface NoteHost {
-  readonly read: (itemId: string) => Promise<HeldNote | null>;
-  readonly save: (save: NoteSave, outlives: boolean) => Promise<NoteSaved>;
-  readonly follow: (itemId: string, listener: (standing: NoteStanding) => void) => () => void;
+  readonly sync: (fileId: string, update: Uint8Array, vector: Uint8Array) => Promise<NoteSynced>;
+  /** Calls back whenever the file may have moved on the server. */
+  readonly follow: (fileId: string, listener: () => void) => () => void;
+  readonly keep: (fileId: string, doc: Doc) => KeptDoc;
+  /** Whether this device made the note and the workspace doesn't have it yet. */
+  readonly making: (fileId: string) => boolean;
   readonly reach: Reach;
-  readonly unsent: UnsentNotes;
 }
 
 interface AgentRequestActions {
@@ -91,17 +119,18 @@ interface AgentRequestActions {
 
 interface NewNote {
   readonly title: string;
-  readonly blocks: readonly LibraryBlock[];
+  readonly blocks: readonly WorkspaceBlock[];
+  /** The folder to make it in; left out, it goes beside the open file. */
+  readonly parentId?: string | null;
 }
 
-export interface ItemActions {
+export interface FileActions {
   readonly createNote: (note: NewNote) => Promise<string>;
-  readonly showTag: (tag: string) => void;
 }
 
 export interface EditorHostActions {
   readonly agent: AgentRequestActions;
-  readonly items: ItemActions;
+  readonly files: FileActions;
 }
 
 export interface EditorHost {

@@ -1,5 +1,5 @@
 import { NotFoundError } from "@repo/contract/rpc/v1-errors";
-import type { threadStreamEventSchema } from "@repo/contract/library/library-wire";
+import type { threadStreamEventSchema } from "@repo/contract/workspace/workspace-wire";
 import { db } from "@repo/db/drizzle-client";
 import { withEventMeta } from "@orpc/server";
 import { setTimeout as sleep } from "node:timers/promises";

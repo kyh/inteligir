@@ -8,9 +8,9 @@ const COUNTS = {
   file: 0,
   folder: 0,
   image: 0,
-  link: 0,
-  list: 0,
-  note: 0,
+  url: 0,
+  html: 0,
+  md: 0,
   pdf: 0,
   video: 0,
 };
@@ -24,15 +24,15 @@ describe("the pages a device read of a listing", () => {
 
   it("lays the pages end to end, a row a later page answers again drawn once", () => {
     const view = listingView([
-      { items: rowsOf(["a", "b"]), kindCounts: COUNTS, total: 4 },
-      { items: rowsOf(["b", "c"]), kindCounts: { ...COUNTS, note: 3 }, total: 3 },
+      { files: rowsOf(["a", "b"]), kindCounts: COUNTS, total: 4 },
+      { files: rowsOf(["b", "c"]), kindCounts: { ...COUNTS, md: 3 }, total: 3 },
     ]);
 
     assert.deepStrictEqual(
-      view?.items.map((row) => row.id),
+      view?.files.map((row) => row.id),
       ["a", "b", "c"],
     );
     assert.strictEqual(view?.total, 3);
-    assert.strictEqual(view?.kindCounts.note, 3);
+    assert.strictEqual(view?.kindCounts.md, 3);
   });
 });
