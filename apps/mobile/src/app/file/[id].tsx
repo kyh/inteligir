@@ -66,7 +66,7 @@ const FileScreen = () => {
   const { newId, queries, reads, refreshFiles } = useWorkspace();
   const read = useFile(fileId);
   const file = read.kind === "held" ? read.file : null;
-  const containers = useQuery(reads.scopes()).data?.containers ?? [];
+  const folders = useQuery(reads.scopes()).data?.folders ?? [];
   const attachments = useQuery(reads.attachments(fileId)).data?.files ?? [];
   const versions = useQuery(reads.versions(fileId)).data?.versions ?? [];
 
@@ -300,7 +300,7 @@ const FileScreen = () => {
       {file === null ? null : (
         <FileInfoSheet
           fields={file.fields}
-          folders={containers}
+          folders={folders}
           visible={showInfo}
           onClose={() => {
             setShowInfo(false);

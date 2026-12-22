@@ -1,16 +1,12 @@
 import { deferred } from "@repo/contract/deferred";
-import type { containerCountSchema } from "@repo/contract/workspace/workspace-wire";
-import type { z } from "zod";
-
 import { V1_BLOBS_PATH } from "@repo/contract/workspace/workspace-blobs";
+import type { FolderNode } from "@repo/contract/workspace/folder-tree";
 import type { WorkspaceFileFields } from "@repo/contract/workspace/workspace-file";
 import { LISTING_PAGE_MAX } from "@repo/contract/workspace/workspace-wire";
 import type { BodyBlock } from "@repo/contract/workspace/derive-file";
 import { v1Client } from "@repo/contract/rpc/call-outcome";
 import type { SessionEnd, V1Transport } from "@repo/contract/rpc/call-outcome";
 import { isOrpcError, NotFoundError } from "@repo/contract/rpc/v1-errors";
-
-export type ContainerNode = Pick<z.infer<typeof containerCountSchema>, "id" | "parentId" | "title">;
 
 interface ListedPage {
   readonly files: readonly { readonly id: string; readonly fields: WorkspaceFileFields }[];
@@ -24,7 +20,7 @@ export interface WholeFile {
 }
 
 export interface ExportCell {
-  readonly folders: () => Promise<readonly ContainerNode[]>;
+  readonly folders: () => Promise<readonly FolderNode[]>;
   readonly listed: (cursor: number) => Promise<ListedPage>;
   readonly file: (id: string) => Promise<WholeFile | null>;
   readonly attachments: (id: string) => Promise<readonly string[]>;
@@ -77,9 +73,9 @@ export const exportCellOver = (transport: V1Transport, onSessionEnd: (end: Sessi
       throw new Error("the workspace stayed busy");
     },
     folders: async () => {
-      const { containers } = await workspace.listing.scopes();
+      const { folders } = await workspace.listing.scopes();
 
-      return containers;
+      return folders;
     },
     file: async (id) => {
       try {

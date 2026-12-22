@@ -86,7 +86,7 @@ export const Frame = ({
   const railRef = useRef<SidebarActions | null>(null);
 
   const scopes = useQuery(queries.scopes()).data;
-  const folders = scopes?.containers ?? [];
+  const folders = scopes?.folders ?? [];
   const scopeName = scopeTitle(scope, folders, "All files");
   const shownView = scopes?.views.find((each) => each.id === viewId) ?? null;
   const viewTitle = shownView === null ? scopeName : titleOfView(shownView, folders);

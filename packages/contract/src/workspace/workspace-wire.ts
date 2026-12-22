@@ -5,7 +5,7 @@ import {
   WORKSPACE_SELECTION_MAX,
   workspaceScopeSchema,
 } from "../workspace-scope.ts";
-import { CONTAINER_KINDS, FILE_KINDS } from "../files/file-kind.ts";
+import { FILE_KINDS } from "../files/file-kind.ts";
 import { utf8ByteLength } from "../bytes.ts";
 import { fileCardSchema } from "./derive-file.ts";
 import { instant, workspaceFileFieldsSchema } from "./workspace-file.ts";
@@ -177,10 +177,9 @@ export const sweptSchema = z.strictObject({
   scope: workspaceScopeSchema,
 });
 
-export const containerCountSchema = z.object({
+export const folderCountSchema = z.object({
   id: idSchema,
   files: count,
-  kind: z.enum(CONTAINER_KINDS),
   parentId: idSchema.nullable(),
   title: z.string(),
 });

@@ -1,6 +1,5 @@
 import type { z } from "zod";
 
-import { canHoldChildren, isContainerKind } from "../files/file-kind.ts";
 import type { FileKind } from "../files/file-kind.ts";
 import type { WorkspaceScope } from "../workspace-scope.ts";
 import type { FileCard } from "./derive-file.ts";
@@ -16,7 +15,7 @@ import type {
 } from "./workspace-wire.ts";
 import { TREE_CHILDREN_MAX } from "./workspace-wire.ts";
 import { listingSortSchema } from "./listing-sort.ts";
-import { compareTreeNodes, FileTree } from "./file-tree.ts";
+import { byTitle, FolderTree } from "./folder-tree.ts";
 import { compareText } from "./order-key.ts";
 
 export interface ListingRow {
@@ -95,10 +94,8 @@ const bySort = (a: ListingRow, b: ListingRow, sort: ListingSort) => {
 
 export const treeChildrenOf = (rows: readonly Pick<ListingRow, "id" | "kind" | "title">[]) => {
   const notes = rows
-    .flatMap((row) =>
-      row.kind === "md" ? [{ id: row.id, kind: row.kind, parentId: null, title: row.title }] : [],
-    )
-    .toSorted(compareTreeNodes);
+    .flatMap((row) => (row.kind === "md" ? [{ id: row.id, kind: row.kind, title: row.title }] : []))
+    .toSorted(byTitle);
 
   return {
     children: notes.slice(0, TREE_CHILDREN_MAX).map(({ id, kind, title }) => ({ id, kind, title })),
@@ -109,7 +106,7 @@ export const treeChildrenOf = (rows: readonly Pick<ListingRow, "id" | "kind" | "
 const place = (row: ListingRow) => ({ id: row.id, parentId: row.parentId, title: row.title });
 
 const listsAlone = (row: Pick<ListingRow, "kind" | "ownerId">) =>
-  !isContainerKind(row.kind) && row.ownerId === null;
+  row.kind !== "folder" && row.ownerId === null;
 
 const narrows = (row: ListingRow, query: ListingQuery) =>
   (query.site === undefined || onSite(row.url, query.site)) &&
@@ -119,7 +116,7 @@ const narrows = (row: ListingRow, query: ListingQuery) =>
 export class WorkspaceIndex<R extends ListingRow> {
   private readonly entries = new Map<string, R>();
   private readonly sorted = new Map<string, readonly string[]>();
-  private held: FileTree | null = null;
+  private held: FolderTree | null = null;
 
   upsert(row: R) {
     const prior = this.entries.get(row.id);
@@ -160,9 +157,9 @@ export class WorkspaceIndex<R extends ListingRow> {
   }
 
   tree() {
-    this.held ??= new FileTree(
+    this.held ??= new FolderTree(
       [...this.entries.values()].flatMap((row) =>
-        row.deletedAt === null && canHoldChildren(row.kind) ? [row] : [],
+        row.deletedAt === null && row.kind === "folder" ? [row] : [],
       ),
     );
 
@@ -237,7 +234,7 @@ export class WorkspaceIndex<R extends ListingRow> {
 
     return {
       deleted,
-      containers: this.tree().containers(direct),
+      folders: this.tree().counts(direct),
       total,
     };
   }
@@ -245,7 +242,7 @@ export class WorkspaceIndex<R extends ListingRow> {
   titles() {
     return {
       folders: [...this.entries.values()]
-        .flatMap((row) => (row.deletedAt === null && isContainerKind(row.kind) ? [place(row)] : []))
+        .flatMap((row) => (row.deletedAt === null && row.kind === "folder" ? [place(row)] : []))
         .toSorted((a, b) => (a.id < b.id ? -1 : Number(a.id > b.id))),
       targets: this.rowsOf(this.membersSorted(false, "title")).flatMap((row) =>
         listsAlone(row) ? [place(row)] : [],

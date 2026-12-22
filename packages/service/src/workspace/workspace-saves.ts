@@ -126,7 +126,7 @@ export const saveLink = async (scope: WriteScope, input: SaveLinkInput) => {
   }
 
   const id = input.id ?? mintWorkspaceId(scope.now);
-  const parentId = await parentOfTarget(scope, input.parent, [{ id, kind: "url" }]);
+  const parentId = await parentOfTarget(scope, input.parent, [id]);
 
   const stub = await landNew(scope, {
     blocks: await noteOf(scope, input.note),

@@ -112,7 +112,7 @@ const FolderPick = ({
   value: string | null;
   onChange: (next: string | null) => void;
 }) => {
-  const containers = useQuery(useWorkspaceQueries().scopes()).data?.containers ?? [];
+  const folders = useQuery(useWorkspaceQueries().scopes()).data?.folders ?? [];
 
   return (
     <select
@@ -125,7 +125,7 @@ const FolderPick = ({
       }}
     >
       <option value={NONE}>{none}</option>
-      {folderPaths(containers).map((folder) => (
+      {folderPaths(folders).map((folder) => (
         <option key={folder.id} value={folder.id}>
           {folder.label}
         </option>
@@ -357,8 +357,8 @@ const AutomationItem = ({
 export const AutomationsSection = () => {
   const queries = useWorkspaceQueries();
   const automations = useQuery(queries.automations());
-  const containers = useQuery(queries.scopes()).data?.containers ?? [];
-  const titles = new Map(folderPaths(containers).map((folder) => [folder.id, folder.label]));
+  const folders = useQuery(queries.scopes()).data?.folders ?? [];
+  const titles = new Map(folderPaths(folders).map((folder) => [folder.id, folder.label]));
   const [draft, setDraft] = useState<{ value: AutomationDraft; editing: boolean } | null>(null);
 
   const folderTitle = (folderId: string) => titles.get(folderId) ?? "a deleted folder";

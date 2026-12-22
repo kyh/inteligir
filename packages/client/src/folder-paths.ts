@@ -1,50 +1,41 @@
-import type { ContainerKind } from "@repo/contract/files/file-kind";
-import { compareTreeNodes } from "@repo/contract/workspace/file-tree";
-
-export interface ContainerNode {
-  readonly id: string;
-  readonly kind: ContainerKind;
-  readonly parentId: string | null;
-  readonly title: string;
-}
+import { byTitle } from "@repo/contract/workspace/folder-tree";
+import type { FolderNode } from "@repo/contract/workspace/folder-tree";
 
 interface FolderRow {
   readonly id: string;
-  readonly kind: ContainerKind;
   readonly name: string;
   readonly depth: number;
   readonly label: string;
 }
 
-export const containerBranches = <T extends ContainerNode>(containers: readonly T[]) => {
+/** The folders in each folder, by title; one whose parent is not listed sits at the top. */
+export const foldersByParent = <T extends FolderNode>(folders: readonly T[]) => {
   const children = new Map<string | null, T[]>();
-  const ids = new Set(containers.map((container) => container.id));
+  const ids = new Set(folders.map((folder) => folder.id));
 
-  for (const container of containers) {
-    const parent =
-      container.parentId !== null && ids.has(container.parentId) ? container.parentId : null;
-
+  for (const folder of folders) {
+    const parent = folder.parentId !== null && ids.has(folder.parentId) ? folder.parentId : null;
     const siblings = children.get(parent) ?? [];
-    siblings.push(container);
+    siblings.push(folder);
     children.set(parent, siblings);
   }
 
   for (const siblings of children.values()) {
-    siblings.sort(compareTreeNodes);
+    siblings.sort(byTitle);
   }
 
   return children;
 };
 
-export const folderPaths = (containers: readonly ContainerNode[]) => {
-  const children = containerBranches(containers);
+export const folderPaths = (folders: readonly FolderNode[]) => {
+  const children = foldersByParent(folders);
   const rows: FolderRow[] = [];
 
   const walk = (parent: string | null, depth: number, above: string) => {
-    for (const container of children.get(parent) ?? []) {
-      const label = above === "" ? container.title : `${above} / ${container.title}`;
-      rows.push({ depth, id: container.id, kind: container.kind, label, name: container.title });
-      walk(container.id, depth + 1, label);
+    for (const { id, title } of children.get(parent) ?? []) {
+      const label = above === "" ? title : `${above} / ${title}`;
+      rows.push({ depth, id, label, name: title });
+      walk(id, depth + 1, label);
     }
   };
 

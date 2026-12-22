@@ -224,8 +224,8 @@ const ReadFailure = ({ reading }: { reading: Reading }) =>
 
 const ParentName = ({ parentId }: { readonly parentId: string | null }) => {
   const queries = useWorkspaceQueries();
-  const containers = useQuery(queries.scopes()).data?.containers ?? [];
-  const paths = new Map(folderPaths(containers).map((row) => [row.id, row.label]));
+  const folders = useQuery(queries.scopes()).data?.folders ?? [];
+  const paths = new Map(folderPaths(folders).map((row) => [row.id, row.label]));
   const held = parentId === null ? undefined : paths.get(parentId);
   const asked = parentId !== null && held === undefined;
 

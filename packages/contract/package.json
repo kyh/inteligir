@@ -38,7 +38,7 @@
     "./workspace/file-makes": "./src/workspace/file-makes.ts",
     "./workspace/file-reading": "./src/workspace/file-reading.ts",
     "./workspace/workspace-blobs": "./src/workspace/workspace-blobs.ts",
-    "./workspace/file-tree": "./src/workspace/file-tree.ts",
+    "./workspace/folder-tree": "./src/workspace/folder-tree.ts",
     "./workspace/workspace-index": "./src/workspace/workspace-index.ts",
     "./workspace/listing-sort": "./src/workspace/listing-sort.ts",
     "./workspace/listing-filter": "./src/workspace/listing-filter.ts",

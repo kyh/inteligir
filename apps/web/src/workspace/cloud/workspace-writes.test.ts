@@ -93,7 +93,7 @@ const queuedWrites = async (cell: FakeCell, plan: readonly ("refused" | "held")[
   ]);
 
   return {
-    folders: () => queryClient.getQueryData(queries.scopes().queryKey)?.containers ?? [],
+    folders: () => queryClient.getQueryData(queries.scopes().queryKey)?.folders ?? [],
     file: (id: string) => queryClient.getQueryData(queries.file(id).queryKey),
     land: held.resolve,
     listed: () =>
@@ -209,7 +209,7 @@ describe("a refused write", () => {
     const trips = cell.seed.folder("Trips");
     const screen = await queuedWrites(cell, ["refused", "held"]);
 
-    const refused = new MutationObserver(screen.queryClient, screen.writes.containers()).mutate({
+    const refused = new MutationObserver(screen.queryClient, screen.writes.folders()).mutate({
       id: newId(),
       op: "create",
       opId: newId(),
@@ -217,7 +217,7 @@ describe("a refused write", () => {
       title: "Plans",
     });
 
-    const landing = new MutationObserver(screen.queryClient, screen.writes.containers()).mutate({
+    const landing = new MutationObserver(screen.queryClient, screen.writes.folders()).mutate({
       id: trips,
       op: "rename",
       title: "Travel",
@@ -401,7 +401,7 @@ describe("a folder's delete", () => {
     const screen = await queuedWrites(cell, ["held", "held", "held"]);
 
     const write = async (op: FolderOp) =>
-      await new MutationObserver(screen.queryClient, screen.writes.containers()).mutate(op);
+      await new MutationObserver(screen.queryClient, screen.writes.folders()).mutate(op);
 
     const landing = [
       write({ id: middle, op: "move", parentId: top }),

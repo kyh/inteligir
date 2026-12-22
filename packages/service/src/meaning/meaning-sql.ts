@@ -1,7 +1,6 @@
 import type { DbExecutor } from "@repo/db/drizzle-client";
 import { file, fileMeaning } from "@repo/db/workspace-schema";
-import { CONTAINER_KINDS } from "@repo/contract/files/file-kind";
-import { and, asc, cosineDistance, eq, inArray, isNull, lt, ne, not, sql } from "drizzle-orm";
+import { and, asc, cosineDistance, eq, isNull, lt, ne, sql } from "drizzle-orm";
 
 import { embedTexts } from "./embedder.ts";
 
@@ -34,7 +33,7 @@ const nearestIds = async (
       and(
         eq(fileMeaning.accountId, accountId),
         isNull(file.deletedAt),
-        not(inArray(file.kind, [...CONTAINER_KINDS])),
+        ne(file.kind, "folder"),
         except === null ? undefined : ne(shown, except),
         lt(distance, NEAR_DISTANCE_MAX),
       ),

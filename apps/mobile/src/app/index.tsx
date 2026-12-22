@@ -220,8 +220,8 @@ const WorkspaceScreen = () => {
   const [query, setQuery] = useState("");
   const [refreshing, setRefreshing] = useState(false);
   const scopes = useQuery(reads.scopes());
-  const containers = scopes.data?.containers ?? [];
-  const scope = scopes.data === undefined ? chosenScope : listedScope(chosenScope, containers);
+  const folders = scopes.data?.folders ?? [];
+  const scope = scopes.data === undefined ? chosenScope : listedScope(chosenScope, folders);
   const { addView } = useViewActions();
 
   const viewSource =
@@ -400,7 +400,7 @@ const WorkspaceScreen = () => {
             },
             placeholder: "Search your workspace",
           },
-          title: scopeTitle(scope, containers, "Workspace"),
+          title: scopeTitle(scope, folders, "Workspace"),
         }}
       />
       <Stack.Toolbar placement="right">
@@ -414,17 +414,17 @@ const WorkspaceScreen = () => {
             >
               All files
             </Stack.Toolbar.MenuAction>
-            <Stack.Toolbar.Menu title="Folders" hidden={containers.length === 0}>
-              {containers.map((container) => (
+            <Stack.Toolbar.Menu title="Folders" hidden={folders.length === 0}>
+              {folders.map((folder) => (
                 <Stack.Toolbar.MenuAction
-                  key={container.id}
+                  key={folder.id}
                   icon="folder"
-                  isOn={scope.kind === "parent" && scope.parentId === container.id}
+                  isOn={scope.kind === "parent" && scope.parentId === folder.id}
                   onPress={() => {
-                    setChosenScope({ kind: "parent", parentId: container.id });
+                    setChosenScope({ kind: "parent", parentId: folder.id });
                   }}
                 >
-                  {container.title}
+                  {folder.title}
                 </Stack.Toolbar.MenuAction>
               ))}
             </Stack.Toolbar.Menu>

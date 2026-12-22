@@ -38,7 +38,7 @@ export const CHIP_ORDER: readonly FileKind[] = [
 
 export const scopeTitle = (
   scope: WorkspaceScope,
-  containers: readonly { readonly id: string; readonly title: string }[],
+  folders: readonly { readonly id: string; readonly title: string }[],
   all: string,
 ) => {
   switch (scope.kind) {
@@ -47,7 +47,7 @@ export const scopeTitle = (
     }
 
     case "parent": {
-      return containers.find((held) => held.id === scope.parentId)?.title ?? "Folder";
+      return folders.find((held) => held.id === scope.parentId)?.title ?? "Folder";
     }
 
     case "deleted": {

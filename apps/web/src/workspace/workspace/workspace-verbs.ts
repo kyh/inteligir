@@ -27,7 +27,7 @@ export const useWorkspaceVerbs = () => {
   const restore = useMutation(writes.restore());
   const purge = useMutation(writes.purge());
   const sweep = useMutation(writes.sweep());
-  const writeContainers = useMutation(writes.containers());
+  const writeFolders = useMutation(writes.folders());
   const refresh = useMutation(writes.refresh());
   const duplicate = useMutation(writes.duplicate());
   const createNote = useMutation(writes.createNote());
@@ -40,8 +40,8 @@ export const useWorkspaceVerbs = () => {
   const saveProperty = useMutation(writes.saveProperty());
   const removeProperty = useMutation(writes.removeProperty());
 
-  const containers = () =>
-    queryClient.getQueryData(orpc.workspace.listing.scopes.queryKey())?.containers ?? [];
+  const folders = () =>
+    queryClient.getQueryData(orpc.workspace.listing.scopes.queryKey())?.folders ?? [];
 
   const bulk = async (
     target: Target,
@@ -252,7 +252,7 @@ export const useWorkspaceVerbs = () => {
     },
 
     createFolder: (name: string, parentId: string | null) => {
-      writeContainers.mutate({
+      writeFolders.mutate({
         id: newId(),
         op: "create",
         opId: newId(),
@@ -261,7 +261,7 @@ export const useWorkspaceVerbs = () => {
       });
     },
     deleteFolder: (parentId: string) => {
-      writeContainers.mutate({ id: parentId, op: "delete" });
+      writeFolders.mutate({ id: parentId, op: "delete" });
     },
     removeView: (id: string) => {
       removeView.mutate({ id, opId: newId() });
@@ -289,10 +289,10 @@ export const useWorkspaceVerbs = () => {
       removeProperty.mutate({ name, opId: newId() });
     },
     renameFolder: (parentId: string, name: string) => {
-      const held = containers().find((container) => container.id === parentId);
+      const held = folders().find((folder) => folder.id === parentId);
 
       if (held !== undefined && held.title !== name) {
-        writeContainers.mutate({ id: parentId, op: "rename", title: name });
+        writeFolders.mutate({ id: parentId, op: "rename", title: name });
       }
     },
   };

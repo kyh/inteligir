@@ -142,16 +142,16 @@ dbSuite("what the apps read of the workspace", () => {
 
     assert.deepStrictEqual(await workspace.listing.scopes(), {
       deleted: 1,
-      containers: [
-        { id: archive, files: 0, kind: "folder", parentId: null, title: "Archive" },
-        { id: projects, files: 1, kind: "folder", parentId: null, title: "Projects" },
-        { id: garden, files: 1, kind: "folder", parentId: projects, title: "Garden" },
+      folders: [
+        { id: archive, files: 0, parentId: null, title: "Archive" },
+        { id: projects, files: 1, parentId: null, title: "Projects" },
+        { id: garden, files: 1, parentId: projects, title: "Garden" },
       ],
       total: 4,
       views: [],
     });
-    const { containers, views } = await workspace.listing.scopes();
-    assert.deepStrictEqual(await workspace.organize.outline(), { containers, views });
+    const { folders, views } = await workspace.listing.scopes();
+    assert.deepStrictEqual(await workspace.organize.outline(), { folders, views });
   });
 
   it("keeps folders out of live listings, counts and titles, and lists them in Deleted", async () => {
@@ -172,7 +172,7 @@ dbSuite("what the apps read of the workspace", () => {
       [bin],
     );
     assert.partialDeepStrictEqual(await workspace.listing.scopes(), {
-      containers: [{ id: shelf, files: 1, kind: "folder", parentId: null, title: "Shelf" }],
+      folders: [{ id: shelf, files: 1, parentId: null, title: "Shelf" }],
       deleted: 1,
       total: 1,
     });
@@ -321,7 +321,7 @@ dbSuite("what the apps read of the workspace", () => {
       { files: [], total: 0 },
     );
     assert.partialDeepStrictEqual(await workspace.listing.scopes(), {
-      containers: [],
+      folders: [],
       total: 1,
     });
     assert.deepStrictEqual(await workspace.listing.titles(), {

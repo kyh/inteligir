@@ -101,12 +101,11 @@ export const fakeCloud = (script: {
 
         return await (script.organize ?? (async () => ({ files: [] })))();
       },
-      outline: async () =>
-        await (script.outline ?? (async () => ({ containers: [], tags: [], views: [] })))(),
+      outline: async () => await (script.outline ?? (async () => ({ folders: [], views: [] })))(),
       suggest: async (input) => {
         fake.suggested.push(input);
 
-        return await (script.suggest ?? (async () => ({ parentId: null, tags: [] })))();
+        return await (script.suggest ?? (async () => ({ parentId: null })))();
       },
       save: async (input) => {
         fake.saves.push(input);

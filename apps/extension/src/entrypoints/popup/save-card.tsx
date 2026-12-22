@@ -53,7 +53,7 @@ const captureOf = (subject: Subject) => {
 const suggestedFolderOf = (suggestion: Suggestion | null, outline: Outline) => {
   const parentId = suggestion?.parentId ?? null;
 
-  return parentId !== null && outline.containers.some((container) => container.id === parentId)
+  return parentId !== null && outline.folders.some((folder) => folder.id === parentId)
     ? parentId
     : null;
 };
@@ -112,7 +112,7 @@ interface FilingStart {
 }
 
 const useFiling = (ask: AskWorker, { first, outline, lastFolderId, draft }: FilingStart) => {
-  const folders = folderPaths(outline.containers);
+  const folders = folderPaths(outline.folders);
 
   const options = [
     { label: NO_FOLDER_LABEL, value: NO_FOLDER },

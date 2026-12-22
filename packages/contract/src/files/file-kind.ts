@@ -16,31 +16,6 @@ export const FILE_KINDS = [
 
 export type FileKind = (typeof FILE_KINDS)[number];
 
-export const CONTAINER_KINDS = ["folder"] as const satisfies readonly FileKind[];
-
-export type ContainerKind = (typeof CONTAINER_KINDS)[number];
-
-export const isContainerKind = (kind: FileKind): kind is ContainerKind =>
-  CONTAINER_KINDS.some((container) => container === kind);
-
-const PARENT_KINDS_OF: Readonly<Record<FileKind, readonly FileKind[]>> = {
-  audio: ["folder"],
-  file: ["folder"],
-  folder: ["folder"],
-  html: ["folder"],
-  image: ["folder"],
-  url: ["folder"],
-  md: ["folder"],
-  pdf: ["folder"],
-  video: ["folder"],
-};
-
-export const canHoldKind = (parent: FileKind, child: FileKind) =>
-  PARENT_KINDS_OF[child].includes(parent) satisfies boolean;
-
-export const canHoldChildren = (kind: FileKind) =>
-  FILE_KINDS.some((child) => canHoldKind(kind, child)) satisfies boolean;
-
 export const isFileKind = (value: string): value is FileKind =>
   FILE_KINDS.some((kind) => kind === value);
 

@@ -20,8 +20,8 @@ const AutomationsScreen = () => {
   const theme = useTheme();
   const { newId, queries, reads, refreshFiles } = useWorkspace();
   const automations = useQuery(reads.automations());
-  const containers = useQuery(reads.scopes()).data?.containers ?? [];
-  const titles = new Map(folderPaths(containers).map((folder) => [folder.id, folder.label]));
+  const folders = useQuery(reads.scopes()).data?.folders ?? [];
+  const titles = new Map(folderPaths(folders).map((folder) => [folder.id, folder.label]));
   const folderTitle = (folderId: string) => titles.get(folderId) ?? "a deleted folder";
 
   const save = useMutation(

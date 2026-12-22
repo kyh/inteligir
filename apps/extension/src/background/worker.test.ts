@@ -184,7 +184,7 @@ const tabAt = async (url: string) => {
   return id;
 };
 
-const NO_OUTLINE = { containers: [] };
+const NO_OUTLINE = { folders: [] };
 
 describe("the worker", () => {
   it("sends what waited as it starts where no alarm stands, under the browser's session, and holds the alarm for a call the cloud left unanswered", async () => {

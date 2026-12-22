@@ -14,7 +14,7 @@ import { fillAsksOf } from "./workspace-fills.ts";
 import { compareText } from "@repo/contract/workspace/order-key";
 
 import { mintWorkspaceId } from "./workspace-ids.ts";
-import { containersUnder, parentOfTarget } from "./workspace-parents.ts";
+import { foldersUnder, parentOfTarget } from "./workspace-parents.ts";
 import { ownerFor, withAttachments } from "./workspace-attachments.ts";
 import { askFollowUps, landNewFiles } from "./workspace-landing.ts";
 import type { LiveFileRow, NewFile } from "./workspace-landing.ts";
@@ -75,7 +75,7 @@ export interface CreateNoteInput {
 
 export const createNote = async (scope: WriteScope, input: CreateNoteInput) => {
   const id = mintWorkspaceId(scope.now);
-  const parentId = await parentOfTarget(scope, input.parent, [{ id, kind: "md" }]);
+  const parentId = await parentOfTarget(scope, input.parent, [id]);
 
   return await landNew(scope, {
     blocks: await noteBlocksOf(scope, input.markdown),
@@ -95,7 +95,7 @@ interface CreateFolderInput {
 
 export const createFolder = async (scope: WriteScope, input: CreateFolderInput) => {
   const id = mintWorkspaceId(scope.now);
-  const parentId = await parentOfTarget(scope, input.parent, [{ id, kind: "folder" }]);
+  const parentId = await parentOfTarget(scope, input.parent, [id]);
 
   return await landNew(scope, {
     blocks: [],
@@ -146,7 +146,7 @@ export const organizeFiles = async (scope: WriteScope, input: OrganizeInput) => 
   const parentId = await parentOfTarget(
     scope,
     input.parent,
-    read.map(({ fields, id }) => ({ id, kind: fields.kind })),
+    read.map(({ id }) => id),
   );
 
   const landed: LiveFileRow[] = [];
@@ -169,9 +169,7 @@ export interface CreateFileInput {
 }
 
 export const createFile = async (scope: WriteScope, input: CreateFileInput) => {
-  await parentOfTarget(scope, input.parentId === null ? null : { id: input.parentId }, [
-    { id: input.id, kind: input.kind },
-  ]);
+  await parentOfTarget(scope, input.parentId === null ? null : { id: input.parentId }, [input.id]);
 
   const ownerId = await ownerFor(scope, input);
 
@@ -214,7 +212,7 @@ export const setDeleted = async (
   const asked = await withAttachments(
     scope.tx,
     scope.accountId,
-    input.deleted ? await containersUnder(scope, input.ids) : input.ids,
+    input.deleted ? await foldersUnder(scope, input.ids) : input.ids,
   );
 
   const { missing, read } = await readSelection(scope, asked);

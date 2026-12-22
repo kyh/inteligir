@@ -113,10 +113,9 @@ export type Shot = z.infer<typeof shotSchema>;
 const selectingSchema = z.object({ kind: z.literal("selecting") });
 
 const outlineSchema = z.object({
-  containers: z.array(
+  folders: z.array(
     z.object({
       id: z.string(),
-      kind: z.enum(["folder"]),
       parentId: z.string().nullable(),
       title: z.string(),
     }),

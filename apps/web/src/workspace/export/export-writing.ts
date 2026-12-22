@@ -1,10 +1,11 @@
 import { keptFileType } from "@repo/contract/files/file-kind";
 
 import { refusalText } from "@repo/contract/rpc/refusal-text";
+import type { FolderNode } from "@repo/contract/workspace/folder-tree";
 import { exportWriter, heldShas } from "@repo/editor/headless/codec/file-export";
 import { BlobReader, TextReader, ZipWriter } from "@zip.js/zip.js/lib/zip-core-native.js";
 
-import type { ContainerNode, ExportCell, WholeFile } from "./export-cell.ts";
+import type { ExportCell, WholeFile } from "./export-cell.ts";
 import type { ExportAsk, ExportCounts, ExportNews } from "./export-news.ts";
 
 export const EXPORT_INTERRUPTED = "The export stopped before it finished. Try again.";
@@ -76,7 +77,7 @@ const listWorkspace = async (cell: ExportCell) => {
   return titles;
 };
 
-const folderNamesOf = (folders: readonly ContainerNode[]) => {
+const folderNamesOf = (folders: readonly FolderNode[]) => {
   const byId = new Map(folders.map((folder) => [folder.id, folder]));
 
   return ((id) => {

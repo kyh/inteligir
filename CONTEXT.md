@@ -242,19 +242,17 @@ link, and not `[[Title]]`, which only an import and the agent's text read, as
 a file link to the one file so titled or as the text it is
 (`@repo/editor/headless/markdown/remark-wiki-import`).
 
-**parent** — the file a file is filed under, by its `parentId`: always a
-folder, as `canHoldKind` allows (`@repo/contract/files/file-kind`),
-never the file itself or one under it (`parentRefusal`,
-`@repo/contract/workspace/cell-rules`). A parent that is deleted or gone leaves
-its children at the root. A folder is the one **container**: it shows in the
-rail's tree, never as a card in a live listing, and deleting one deletes the
-containers under it. Not a tag, and not a section.
+**parent** — the folder a file is in, by its `parentId`: never the file itself
+or a folder under it (`parentRefusal`, `@repo/contract/workspace/cell-rules`).
+A parent that is deleted or gone leaves its children at the root. A folder
+shows in the rail's tree, never as a card in a live listing, and deleting one
+deletes the folders under it. Not a section.
 
 **tree** — the workspace's folders and notes by their live parents
-(`@repo/contract/workspace/file-tree`): `listing.scopes` answers its containers
+(`@repo/contract/workspace/folder-tree`): `listing.scopes` answers its folders
 with what each holds, and `listing.children` the notes right under a parent,
 read as the rail opens one. A `parent` scope lists everything filed anywhere
-under that file.
+under that folder.
 
 **sweep** — a verb over every file a scope lists but those left out: what ⌘A
 then Move, Tag, Pin, Delete or Restore asks once the grid read only part of the

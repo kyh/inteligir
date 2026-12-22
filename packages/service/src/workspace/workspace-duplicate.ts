@@ -6,7 +6,7 @@ import { withAttachments } from "./workspace-attachments.ts";
 import { mintWorkspaceId } from "./workspace-ids.ts";
 import { landNewFiles } from "./workspace-landing.ts";
 import type { NewFile } from "./workspace-landing.ts";
-import { containersUnder, parentOfTarget } from "./workspace-parents.ts";
+import { foldersUnder, parentOfTarget } from "./workspace-parents.ts";
 import { refuse } from "./workspace-refusal.ts";
 import { readFileWhole } from "./workspace-rows.ts";
 import type { WriteScope } from "./workspace-store.ts";
@@ -35,7 +35,7 @@ const liveUnder = async (scope: WriteScope, folders: readonly string[]) => {
 };
 
 const subtreeOf = async (scope: WriteScope, id: string, isFolder: boolean) => {
-  const folders = isFolder ? await containersUnder(scope, [id]) : [];
+  const folders = isFolder ? await foldersUnder(scope, [id]) : [];
   const inside = isFolder ? await liveUnder(scope, folders) : [];
 
   return await withAttachments(scope.tx, scope.accountId, [id, ...folders, ...inside]);
@@ -74,8 +74,7 @@ const copied = (whole: Whole | null): whole is Whole =>
 const parentFor = async (scope: WriteScope, input: DuplicateInput, top: Whole, topId: string) =>
   input.parent === undefined
     ? top.file.fields.parentId
-    : ((await parentOfTarget(scope, input.parent, [{ id: topId, kind: top.file.fields.kind }])) ??
-      null);
+    : ((await parentOfTarget(scope, input.parent, [topId])) ?? null);
 
 /**
  * Copies a file with its body, properties and attachments, or a folder with everything in it.

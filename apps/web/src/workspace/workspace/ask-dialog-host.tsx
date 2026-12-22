@@ -11,7 +11,7 @@ import { asks, dismissAsk } from "./ask.ts";
 import type { Ask } from "./ask.ts";
 
 const FolderForm = ({ ask }: { ask: Extract<Ask, { kind: "parent" }> }) => {
-  const folders = useQuery(useWorkspaceQueries().scopes()).data?.containers ?? [];
+  const folders = useQuery(useWorkspaceQueries().scopes()).data?.folders ?? [];
 
   return (
     <>

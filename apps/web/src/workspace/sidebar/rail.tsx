@@ -195,7 +195,7 @@ export const Rail = ({ scope, openFile }: RailProps) => {
           </SidebarMenu>
         </SidebarGroup>
         <CellAnswer query={scopes} failed="Your folders couldn't be read.">
-          {({ containers, views }) => (
+          {({ folders, views }) => (
             <>
               <ViewRows views={views} />
               <SidebarGroup>
@@ -212,7 +212,7 @@ export const Rail = ({ scope, openFile }: RailProps) => {
                     </SidebarGroupAction>
                   </Tooltip>
                 </SidebarGroupActions>
-                <WorkspaceTree containers={containers} scope={scope} openFile={openFile} />
+                <WorkspaceTree folders={folders} scope={scope} openFile={openFile} />
               </SidebarGroup>
             </>
           )}

@@ -1,6 +1,6 @@
-import { CONTAINER_KINDS, FILE_KINDS } from "@repo/contract/files/file-kind";
+import { FILE_KINDS } from "@repo/contract/files/file-kind";
 import type { FileKind } from "@repo/contract/files/file-kind";
-import { FileTree } from "@repo/contract/workspace/file-tree";
+import { FolderTree } from "@repo/contract/workspace/folder-tree";
 import {
   emptyKindCounts,
   filterQuery,
@@ -31,6 +31,7 @@ import {
   isNotNull,
   isNull,
   lt,
+  ne,
   not,
   notExists,
   or,
@@ -58,26 +59,18 @@ const BROWSE_ORDER = {
   title: [desc(file.pinned), sql`${file.titleSort} collate "C"`, ID_ORDER],
 } as const;
 
-const PARENT_KINDS = ["folder"] as const satisfies readonly FileKind[];
-
 const CARD_TITLE = sql<string>`${file.card}->>'title'`;
 
-const liveTree = async (db: DbExecutor, accountId: string) =>
-  new FileTree(
+const liveFolders = async (db: DbExecutor, accountId: string) =>
+  new FolderTree(
     await db
-      .select({ id: file.id, kind: file.kind, parentId: file.parentId, title: CARD_TITLE })
+      .select({ id: file.id, parentId: file.parentId, title: CARD_TITLE })
       .from(file)
-      .where(
-        and(
-          eq(file.accountId, accountId),
-          isNull(file.deletedAt),
-          inArray(file.kind, [...PARENT_KINDS]),
-        ),
-      ),
+      .where(and(eq(file.accountId, accountId), isNull(file.deletedAt), eq(file.kind, "folder"))),
   );
 
 // Folders show in the tree and attachments with their owner, so neither lists on its own.
-const notContainer = and(not(inArray(file.kind, [...CONTAINER_KINDS])), isNull(file.ownerId));
+const listsAlone = and(ne(file.kind, "folder"), isNull(file.ownerId));
 
 const parentFile = alias(file, "parent_file");
 
@@ -93,7 +86,7 @@ const atRoot = or(
           eq(parentFile.accountId, file.accountId),
           eq(parentFile.id, file.parentId),
           isNull(parentFile.deletedAt),
-          inArray(parentFile.kind, [...PARENT_KINDS]),
+          eq(parentFile.kind, "folder"),
         ),
       ),
   ),
@@ -112,7 +105,7 @@ const parentFilter = async (
     return atRoot;
   }
 
-  const tree = await liveTree(db, accountId);
+  const tree = await liveFolders(db, accountId);
   const within = tree.subtree(parentId);
 
   return within.size === 0
@@ -144,7 +137,7 @@ const filterOf = async (db: DbExecutor, accountId: string, query: ListingFilter)
     eq(file.accountId, accountId),
     query.deleted
       ? and(isNotNull(file.deletedAt), isNull(file.ownerId))
-      : and(isNull(file.deletedAt), notContainer),
+      : and(isNull(file.deletedAt), listsAlone),
     await parentFilter(db, accountId, query.parentId),
     pinnedFilter(query.pinned),
     query.site === undefined ? undefined : siteFilter(query.site),
@@ -349,7 +342,7 @@ export const sweptFiles = async (
 };
 
 export const listingScopes = async (db: DbExecutor, accountId: string) => {
-  const tree = await liveTree(db, accountId);
+  const tree = await liveFolders(db, accountId);
 
   const byParent = await db
     .select({
@@ -357,7 +350,7 @@ export const listingScopes = async (db: DbExecutor, accountId: string) => {
         sql<number>`count(*) filter (where ${file.deletedAt} is not null and ${file.ownerId} is null)`.mapWith(
           Number,
         ),
-      live: sql<number>`count(*) filter (where ${file.deletedAt} is null and ${notContainer})`.mapWith(
+      live: sql<number>`count(*) filter (where ${file.deletedAt} is null and ${listsAlone})`.mapWith(
         Number,
       ),
       parentId: file.parentId,
@@ -380,7 +373,7 @@ export const listingScopes = async (db: DbExecutor, accountId: string) => {
   }
 
   return {
-    containers: tree.containers(direct),
+    folders: tree.counts(direct),
     deleted,
     total,
   };
@@ -391,7 +384,7 @@ export const listingChildren = async (
   accountId: string,
   parentId: string | null,
 ) => {
-  const tree = await liveTree(db, accountId);
+  const tree = await liveFolders(db, accountId);
 
   const notes = await db
     .select({ id: file.id, kind: file.kind, parentId: file.parentId, title: CARD_TITLE })
@@ -416,17 +409,11 @@ export const listingTitles = async (db: DbExecutor, accountId: string) => ({
   folders: await db
     .select(PLACE)
     .from(file)
-    .where(
-      and(
-        eq(file.accountId, accountId),
-        isNull(file.deletedAt),
-        inArray(file.kind, [...CONTAINER_KINDS]),
-      ),
-    ),
+    .where(and(eq(file.accountId, accountId), isNull(file.deletedAt), eq(file.kind, "folder"))),
   targets: await db
     .select(PLACE)
     .from(file)
-    .where(and(eq(file.accountId, accountId), isNull(file.deletedAt), notContainer))
+    .where(and(eq(file.accountId, accountId), isNull(file.deletedAt), listsAlone))
     .orderBy(...BROWSE_ORDER.title),
 });
 

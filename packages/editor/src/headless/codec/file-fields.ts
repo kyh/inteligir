@@ -2,7 +2,7 @@ import { isMap, isScalar, parseDocument, stringify } from "yaml";
 import type { Document, ParsedNode } from "yaml";
 import { z } from "zod";
 
-import { isContainerKind, isFileKind, isUrlKind } from "@repo/contract/files/file-kind";
+import { isFileKind, isUrlKind } from "@repo/contract/files/file-kind";
 import type { FileKind } from "@repo/contract/files/file-kind";
 import { isWebUrl } from "@repo/contract/files/file-url";
 import { canonicalJson } from "@repo/contract/workspace/canonical-json";
@@ -75,7 +75,7 @@ const instant = (value: PropertyValue) =>
 const kindOf = (value: PropertyValue) => {
   const kind = written(value)?.toLowerCase() ?? "";
 
-  return (isFileKind(kind) && !isContainerKind(kind) ? kind : null) satisfies FileKind | null;
+  return (isFileKind(kind) && kind !== "folder" ? kind : null) satisfies FileKind | null;
 };
 
 const urlOf = (value: PropertyValue) => {

@@ -22,7 +22,7 @@ dbSuite("bulk file selection", () => {
       { code: "NOT_FOUND" },
     );
     const refused = await workspace.listing.scopes();
-    assert.strictEqual(refused.containers.length, 2);
+    assert.strictEqual(refused.folders.length, 2);
     const move = { ids: [second, first, second], opId: randomUUID(), parent: { path: "New" } };
     const answer = await workspace.files.organize(move);
     assert.deepStrictEqual(
@@ -31,7 +31,7 @@ dbSuite("bulk file selection", () => {
     );
     assert.deepStrictEqual(await workspace.files.organize(move), answer);
     const moved = await workspace.listing.scopes();
-    assert.strictEqual(moved.containers.length, 3);
+    assert.strictEqual(moved.folders.length, 3);
   });
 
   it("deletes overlapping trees once and reports only missing selections on restore", async () => {

@@ -1,4 +1,3 @@
-import { canHoldKind } from "../files/file-kind.ts";
 import type { FileKind } from "../files/file-kind.ts";
 import type { WorkspaceFileFields } from "./workspace-file.ts";
 
@@ -32,11 +31,7 @@ export const lineOf = (reader: ParentReader, from: string | null) => {
   return line;
 };
 
-export const parentRefusal = (
-  reader: ParentReader,
-  child: { readonly id: string; readonly kind: FileKind },
-  parentId: string | null,
-) => {
+export const parentRefusal = (reader: ParentReader, childId: string, parentId: string | null) => {
   if (parentId === null) {
     return null;
   }
@@ -48,9 +43,7 @@ export const parentRefusal = (
   }
 
   return (
-    !canHoldKind(parent.kind, child.kind) || lineOf(reader, parentId).has(child.id)
-      ? "conflict"
-      : null
+    parent.kind !== "folder" || lineOf(reader, parentId).has(childId) ? "conflict" : null
   ) satisfies "conflict" | "not-found" | null;
 };
 

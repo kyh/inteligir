@@ -36,10 +36,10 @@ describe("the rows a suite seeds in the fake cell", () => {
     assert.deepStrictEqual(page.files, [cell.listed(id)]);
     assert.deepStrictEqual(await workspace.files.get({ id }), cell.held(id));
     const scopes = await workspace.listing.scopes();
-    assert.strictEqual(scopes.containers.length, 1);
+    assert.strictEqual(scopes.folders.length, 1);
     assert.partialDeepStrictEqual(scopes, {
       deleted: 1,
-      containers: [{ id: reading, files: 1, kind: "folder", title: "Reading" }],
+      folders: [{ id: reading, files: 1, title: "Reading" }],
     });
     assert.strictEqual(cell.held(gone).fields.deletedAt, 1);
     assert.deepStrictEqual(cell.calls, [

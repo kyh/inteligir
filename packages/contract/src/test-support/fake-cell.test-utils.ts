@@ -37,12 +37,7 @@ import {
   UnauthorizedError,
   V1_ERROR_STATUS_MAP,
 } from "../rpc/v1-errors.ts";
-import {
-  canHoldChildren,
-  isContainerKind,
-  kindHolds,
-  UNKNOWN_FILE_TYPE,
-} from "../files/file-kind.ts";
+import { kindHolds, UNKNOWN_FILE_TYPE } from "../files/file-kind.ts";
 import type { FileKind } from "../files/file-kind.ts";
 import { urlKey } from "../files/file-url.ts";
 import { canonicalJson, sameJson } from "../workspace/canonical-json.ts";
@@ -279,7 +274,7 @@ export const createFakeCell = ({ docs, notices = false }: FakeCellOptions = {}) 
   const nearest = (words: ReadonlySet<string>, except: string | null, limit: number) =>
     [...files]
       .flatMap(([id, file]) => {
-        if (id === except || file.fields.deletedAt !== null || isContainerKind(file.fields.kind)) {
+        if (id === except || file.fields.deletedAt !== null || file.fields.kind === "folder") {
           return [];
         }
 
@@ -588,10 +583,7 @@ export const createFakeCell = ({ docs, notices = false }: FakeCellOptions = {}) 
     file: (id) => files.get(id)?.fields ?? null,
   };
 
-  const parentIdOf = (
-    target: ParentTarget | undefined,
-    children: readonly { readonly id: string; readonly kind: FileKind }[],
-  ) => {
+  const parentIdOf = (target: ParentTarget | undefined, children: readonly string[]) => {
     if (target === undefined || target === null) {
       return target;
     }
@@ -615,14 +607,7 @@ export const createFakeCell = ({ docs, notices = false }: FakeCellOptions = {}) 
     return target.id;
   };
 
-  const childrenOf = (ids: readonly string[]) =>
-    ids.flatMap((id) => {
-      const kind = files.get(id)?.fields.kind;
-
-      return kind === undefined ? [] : [{ id, kind }];
-    });
-
-  const withContainersUnder = (ids: readonly string[]) => {
+  const withFoldersUnder = (ids: readonly string[]) => {
     const found = [...ids];
 
     for (const id of found) {
@@ -632,7 +617,7 @@ export const createFakeCell = ({ docs, notices = false }: FakeCellOptions = {}) 
         if (
           parentId === id &&
           deletedAt === null &&
-          isContainerKind(kind) &&
+          kind === "folder" &&
           !found.includes(childId)
         ) {
           found.push(childId);
@@ -686,7 +671,7 @@ export const createFakeCell = ({ docs, notices = false }: FakeCellOptions = {}) 
     const at = NOW + head + 1;
     const changed: string[] = [];
     const addressHeld: string[] = [];
-    const unique = withAttachments(deleted ? withContainersUnder(ids) : ids);
+    const unique = withAttachments(deleted ? withFoldersUnder(ids) : ids);
     const missing = unique.filter((id) => !files.has(id));
     const present = unique.filter((id) => files.has(id));
 
@@ -720,7 +705,7 @@ export const createFakeCell = ({ docs, notices = false }: FakeCellOptions = {}) 
   };
 
   const organize = (input: OrganizeInput) => {
-    const parentId = parentIdOf(input.parent, childrenOf(input.ids));
+    const parentId = parentIdOf(input.parent, input.ids);
 
     const next = [...new Set(input.ids)].map((fileId) => {
       const fields = organized(holding(fileId).fields, input, parentId, NOW);
@@ -807,7 +792,7 @@ export const createFakeCell = ({ docs, notices = false }: FakeCellOptions = {}) 
         tree:
           schemaSeq > after ||
           [...files.values()].some(
-            ({ fields, seq }) => seq > after && canHoldChildren(fields.kind),
+            ({ fields, seq }) => seq > after && (fields.kind === "folder" || fields.kind === "md"),
           ) ||
           [...tombstones.values()].some((seq) => seq > after),
       },
@@ -900,9 +885,7 @@ export const createFakeCell = ({ docs, notices = false }: FakeCellOptions = {}) 
         create: os.workspace.files.create.handler(({ input }) =>
           once(input.opId, landedSchema, () => {
             made(input.id);
-            parentIdOf(input.parentId === null ? null : { id: input.parentId }, [
-              { id: input.id, kind: input.kind },
-            ]);
+            parentIdOf(input.parentId === null ? null : { id: input.parentId }, [input.id]);
             const ownerId = ownerOf(input);
 
             return land(
@@ -1036,7 +1019,7 @@ export const createFakeCell = ({ docs, notices = false }: FakeCellOptions = {}) 
             }
 
             const id = input.id ?? mintId();
-            const parentId = parentIdOf(input.parent, [{ id, kind: "url" }]) ?? null;
+            const parentId = parentIdOf(input.parent, [id]) ?? null;
             made(id);
 
             return {

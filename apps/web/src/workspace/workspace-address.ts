@@ -164,8 +164,8 @@ export const workspaceHref = (address: WorkspaceAddress) => {
 
 export const shownScope = (
   addressed: WorkspaceScope,
-  listed: { readonly containers: readonly { readonly id: string }[] } | undefined,
-) => (listed === undefined ? addressed : listedScope(addressed, listed.containers));
+  listed: { readonly folders: readonly { readonly id: string }[] } | undefined,
+) => (listed === undefined ? addressed : listedScope(addressed, listed.folders));
 
 export const isViewAt = (view: View, address: WorkspaceAddress) =>
   address.openFile === null && address.view === view.id;

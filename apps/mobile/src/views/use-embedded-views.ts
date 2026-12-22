@@ -49,7 +49,7 @@ export const useEmbeddedViews = () => {
     embeddedDefs: [...(defs ?? NO_DEFS)],
     embeddedViews: embedded,
     viewChoices: async () => {
-      const { containers, views: all } = await queryClient.query(reads.scopes());
+      const { folders, views: all } = await queryClient.query(reads.scopes());
 
       return all.map(
         (view) =>
@@ -58,7 +58,7 @@ export const useEmbeddedViews = () => {
             name: view.name,
             place:
               view.source.kind === "folder"
-                ? scopeTitle({ kind: "parent", parentId: view.source.folderId }, containers, "")
+                ? scopeTitle({ kind: "parent", parentId: view.source.folderId }, folders, "")
                 : "Smart folder",
           }) satisfies PageViewChoice,
       );

@@ -123,8 +123,7 @@ const ValueRow = ({
 
 const Editor = ({ initial, defs }: { initial: AutomationDraft; defs: readonly PropertyDef[] }) => {
   const { newId, queries, reads, refreshFiles } = useWorkspace();
-  const containers = useQuery(reads.scopes()).data?.containers ?? [];
-  const folders = folderPaths(containers);
+  const folders = folderPaths(useQuery(reads.scopes()).data?.folders ?? []);
   const [draft, setDraft] = useState(initial);
   const defOf = (name: string) => defs.find((def) => def.name === name);
 

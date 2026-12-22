@@ -146,10 +146,10 @@ describe(WorkspaceIndex.name, () => {
     index.upsert(row("orphan", { parentId: "no-such-folder" }));
     assert.deepStrictEqual(index.scopes(), {
       deleted: 1,
-      containers: [
-        { id: "home", files: 0, kind: "folder", parentId: null, title: "Home" },
-        { id: "work", files: 2, kind: "folder", parentId: null, title: "Work" },
-        { id: "plans", files: 1, kind: "folder", parentId: "work", title: "Plans" },
+      folders: [
+        { id: "home", files: 0, parentId: null, title: "Home" },
+        { id: "work", files: 2, parentId: null, title: "Work" },
+        { id: "plans", files: 1, parentId: "work", title: "Plans" },
       ],
       total: 5,
     });

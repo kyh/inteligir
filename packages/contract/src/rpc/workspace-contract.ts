@@ -1,7 +1,7 @@
 import { eventIterator } from "@orpc/contract";
 import { z } from "zod";
 
-import { isContainerKind, FILE_KINDS } from "../files/file-kind.ts";
+import { FILE_KINDS } from "../files/file-kind.ts";
 import { propertyOpSchema } from "../workspace/field-ops.ts";
 import {
   importedFieldsSchema,
@@ -43,7 +43,7 @@ import {
   BULK_FILES_MAX,
   count,
   cursorSchema,
-  containerCountSchema,
+  folderCountSchema,
   folderNameSchema,
   FOLDER_NAME_MAX,
   folderPathNames,
@@ -115,7 +115,7 @@ const saved = z.object({ created: z.boolean(), file: liveFileRowSchema });
 const FILE_ID = "a file's id (a UUID), as list_files, search_workspace or a write's answer gave it";
 
 const PARENT_FILTER =
-  "Keeps files inside this folder, list or note, at any depth: its id (a UUID), as list_folders, list_files or search_workspace gave it. Omit it for the whole workspace.";
+  "Keeps files inside this folder, at any depth: its id (a UUID), as list_folders, list_files or search_workspace gave it. Omit it for the whole workspace.";
 
 const SITE_FILTER =
   'Keeps files saved from this site or its subdomains, as a bare host without www, e.g. "nytimes.com"; omit it for every site.';
@@ -126,7 +126,7 @@ const SAVED_AFTER =
 const SAVED_BEFORE =
   "Keeps files saved on or before this day, as an ISO date (YYYY-MM-DD, read in UTC), the whole day included; omit it for no upper bound.";
 
-const KINDS_FILTER = `File kinds to keep, one or more of ${FILE_KINDS.filter((kind) => !isContainerKind(kind)).join(", ")}; omit for every kind. Folders and lists never appear here: list_folders lists them.`;
+const KINDS_FILTER = `File kinds to keep, one or more of ${FILE_KINDS.filter((kind) => kind !== "folder").join(", ")}; omit for every kind. Folders never appear here: list_folders lists them.`;
 
 const NEW_TITLE = (what: string) =>
   `Title for the new ${what}, up to ${String(FILE_FIELD_CAPS.line)} characters.`;
@@ -231,7 +231,7 @@ const organizeInputSchema = z.strictObject({
     .record(propertyKeySchema, propertyValueSchema.nullable())
     .optional()
     .describe(
-      'Property values to set, by property name, e.g. {"Status": "Done", "Owner": "Ana"}: a select takes one of its option names, as list_files or read_file show the list\'s properties; null clears one. Properties not named stay as they are.',
+      'Property values to set, by property name, e.g. {"Status": "Done", "Owner": "Ana"}: a select takes one of its option names, as list_files or read_file show them; null clears one. Properties not named stay as they are.',
     ),
   title: FIELDS.title
     .min(1)
@@ -662,7 +662,7 @@ const listingContract = {
   scopes: signedBase.output(
     z.object({
       deleted: count,
-      containers: z.array(containerCountSchema),
+      folders: z.array(folderCountSchema),
       total: count,
       views: viewsSchema,
     }),
@@ -704,7 +704,7 @@ export const FILING_TEXT_MAX = 6000;
 const organizeContract = {
   outline: signedBase.output(
     z.object({
-      containers: z.array(containerCountSchema),
+      folders: z.array(folderCountSchema),
       views: viewsSchema,
     }),
   ),

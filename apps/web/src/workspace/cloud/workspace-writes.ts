@@ -4,7 +4,7 @@ import { workspaceRefresh } from "@repo/client/workspace-cache";
 import type { V1Queries } from "@repo/client/workspace-cache";
 import { keptFileType } from "@repo/contract/files/file-kind";
 import { organized } from "@repo/contract/workspace/cell-rules";
-import { FileTree } from "@repo/contract/workspace/file-tree";
+import { FolderTree } from "@repo/contract/workspace/folder-tree";
 import { applyPropertyOps } from "@repo/contract/workspace/field-ops";
 import type { PropertyOp } from "@repo/contract/workspace/field-ops";
 import type { WorkspaceFileFields } from "@repo/contract/workspace/workspace-file";
@@ -43,7 +43,7 @@ type ScopesAnswer = Outputs["listing"]["scopes"];
 
 type OrganizeInput = Inputs["files"]["organize"];
 
-type Container = ScopesAnswer["containers"][number];
+type Folder = ScopesAnswer["folders"][number];
 
 interface Overlay {
   readonly row: (row: ListedFile) => ListedFile | null;
@@ -282,22 +282,22 @@ const deletedNow = () => deletedAt(Date.now());
 
 const PURGED: Overlay = { file: (file) => file, row: () => null };
 
-const containersAfter = (containers: ScopesAnswer["containers"], op: FolderOp) => {
+const foldersAfter = (folders: ScopesAnswer["folders"], op: FolderOp) => {
   if (op.op === "create") {
     const { id, parentId, title } = op;
 
-    return [...containers, { id, files: 0, kind: "folder" as const, parentId, title }];
+    return [...folders, { id, files: 0, parentId, title }];
   }
 
   if (op.op === "delete") {
-    const gone = new FileTree(containers).subtree(op.id);
+    const gone = new FolderTree(folders).subtree(op.id);
 
-    return containers.filter((held) => !gone.has(held.id));
+    return folders.filter((held) => !gone.has(held.id));
   }
 
   const patch = op.op === "rename" ? { title: op.title } : { parentId: op.parentId };
 
-  return containers.map((held) => (held.id === op.id ? { ...held, ...patch } : held));
+  return folders.map((held) => (held.id === op.id ? { ...held, ...patch } : held));
 };
 
 export interface SaveInto {
@@ -349,15 +349,15 @@ export const workspaceWrites = ({
         ),
         ...typed,
       }),
-    containers: () =>
-      mutationOptions<unknown, Error, FolderOp, readonly Change<Container>[]>({
+    folders: () =>
+      mutationOptions<unknown, Error, FolderOp, readonly Change<Folder>[]>({
         mutationFn: async (op: FolderOp) => await writeFolder(client, op),
         mutationKey: [...FOLDER_WRITE],
         onError: (cause, _op, changes, { client: queryClient }) => {
           queryClient.setQueryData(orpc.workspace.listing.scopes.queryKey(), (scopes) =>
             scopes === undefined || changes === undefined
               ? scopes
-              : { ...scopes, containers: undoneIn(scopes.containers, changes) },
+              : { ...scopes, folders: undoneIn(scopes.folders, changes) },
           );
           toast.error(refusalText(cause, "That folder couldn't be changed."));
         },
@@ -372,10 +372,10 @@ export const workspaceWrites = ({
 
           const after = queryClient.setQueryData(scopesKey, {
             ...before,
-            containers: containersAfter(before.containers, op),
+            folders: foldersAfter(before.folders, op),
           });
 
-          return changesIn(before.containers, after?.containers ?? before.containers);
+          return changesIn(before.folders, after?.folders ?? before.folders);
         },
         ...queued,
       }),
