@@ -64,6 +64,7 @@ interface PhoneOptions {
   readonly keys: FakePhoneAuth;
   readonly storage?: MemoryKv;
   readonly folder?: MemoryFolder;
+  readonly forgetNotes?: () => Promise<void>;
   readonly fetch?: (request: Request) => Promise<Response>;
 }
 
@@ -77,6 +78,11 @@ const runtimeOver = (fake: FakeWorkspace, options: PhoneOptions) => {
     cloudUrl: "https://workspace.test",
     fetch: options.fetch ?? (async (request) => await network.transport.fetch(request)),
     folder: options.folder ?? memoryFolder(),
+    forgetNotes:
+      options.forgetNotes ??
+      (async () => {
+        await Promise.resolve();
+      }),
     measurePicture: async () => await Promise.resolve(null),
     newBlockId: idSource(),
     newId: idSource(),
@@ -306,6 +312,46 @@ describe("the phone's runtime", () => {
     assert.strictEqual(keys.held(), null);
     assert.deepStrictEqual(sharesKept(storage), []);
     assert.ok(keys.calls.includes("signOut"));
+  });
+
+  it("clears the notes the editor kept on a sign-out, and on a sign-in, but not on a launch", async () => {
+    const keys = fakePhoneAuth(KEPT_SESSION);
+    let cleared = 0;
+
+    const { runtime } = runtimeOver(createFakeWorkspace(), {
+      forgetNotes: async () => {
+        cleared += 1;
+        await Promise.resolve();
+      },
+      keys,
+    });
+
+    await runtime.start();
+    assert.strictEqual(cleared, 0);
+    assert.deepStrictEqual(await runtime.logout(), { kind: "signed-out" });
+    assert.strictEqual(cleared, 1);
+    await runtime.login.login(SIGN_IN);
+    assert.strictEqual(runtime.session.get().kind, "signed-in");
+    assert.strictEqual(cleared, 2);
+  });
+
+  it("stays signed in when the notes the editor kept can't be cleared", async () => {
+    const keys = fakePhoneAuth(KEPT_SESSION);
+
+    const { runtime } = runtimeOver(createFakeWorkspace(), {
+      forgetNotes: async () => {
+        await Promise.reject(new Error("the web view's store is busy"));
+      },
+      keys,
+    });
+
+    await runtime.start();
+    assert.deepStrictEqual(await runtime.logout(), {
+      kind: "failed",
+      message: "the web view's store is busy",
+    });
+    assert.strictEqual(runtime.session.get().kind, "signed-in");
+    assert.strictEqual(keys.held(), KEPT_SESSION);
   });
 
   it("signs out at once though the cloud never answers", async () => {

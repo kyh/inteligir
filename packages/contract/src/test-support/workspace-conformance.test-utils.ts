@@ -400,6 +400,28 @@ export const workspaceConformance = (withHost: WithHost) => {
       });
     });
 
+    it("leaves in Deleted what a restored folder holds when it's named as an exception", async () => {
+      await withLaptop(async ({ workspace, newId, note }) => {
+        const folder = newId();
+        await workspace.files.create({
+          blocks: [],
+          id: folder,
+          kind: "folder",
+          parentId: null,
+          savedAt: 1,
+          title: "Trips",
+        });
+        const [back, left] = await Promise.all([note(["Back."]), note(["Left."])]);
+        await workspace.files.organize({ ids: [back, left], parent: { id: folder } });
+        await workspace.files.delete({ ids: [folder] });
+
+        const { restored } = await workspace.files.restore({ except: [left], ids: [folder] });
+        assert.deepStrictEqual(restored.toSorted(), [folder, back].toSorted());
+        const stays = await workspace.files.row({ id: left });
+        assert.notStrictEqual(stays.fields.deletedAt, null);
+      });
+    });
+
     it("refuses an attachment filed in a folder, owned by a folder, an attachment or nothing", async () => {
       await withLaptop(async ({ workspace, newId, note, noteOf }) => {
         const owner = await note(["Owner."]);

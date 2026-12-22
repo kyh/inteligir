@@ -54,6 +54,9 @@ const pageOver = async (fake: FakeWorkspace, { changedBytes = false } = {}) => {
     cloudUrl: "https://workspace.test",
     fetch: async (request) => await network.transport.fetch(request),
     folder: memoryFolder(),
+    forgetNotes: async () => {
+      await Promise.resolve();
+    },
     measurePicture: async () => await Promise.resolve(null),
     newBlockId: idSource(),
     newId: idSource(),

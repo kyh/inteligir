@@ -4,6 +4,7 @@ import { file, fileMeaning, fileSearch } from "@repo/db/workspace-schema";
 import { and, eq, isNull, ne, notInArray, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
+import { aiReadingOn } from "../workspace/ai-reading.ts";
 import type { JobRun } from "../workspace/job-queue.ts";
 import { askMeaning, meaningJobSchema } from "../workspace/meaning-job.ts";
 import type { MeaningJob } from "../workspace/meaning-job.ts";
@@ -92,6 +93,10 @@ const keep = async (writer: WorkspaceWriter, read: readonly Read[], more: boolea
 export const MEANING_RUN = {
   payload: meaningJobSchema,
   run: async (_job, { accountId }) => {
+    if (!(await aiReadingOn(db, accountId))) {
+      return "done";
+    }
+
     const due = await unread(db, accountId);
 
     if (due.length === 0) {

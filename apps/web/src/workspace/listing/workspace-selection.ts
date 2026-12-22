@@ -44,10 +44,13 @@ export type Target =
   | {
       readonly kind: "ids";
       readonly ids: readonly string[];
-      /** Left out of a select-all: a folder deleted forever keeps these even when it holds them. */
+      /** Left out of a select-all: they stay in Deleted even when a folder in `ids` holds them. */
       readonly except?: readonly string[];
     }
   | { readonly kind: "scope"; readonly count: number; readonly swept: Swept };
+
+export const exceptOf = (target: Target) =>
+  target.kind === "ids" ? [...(target.except ?? [])] : [];
 
 export const targetCount = (target: Target) =>
   target.kind === "ids" ? target.ids.length : target.count;

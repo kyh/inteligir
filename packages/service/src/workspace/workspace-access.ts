@@ -107,6 +107,12 @@ const refusalError = (refusal: WorkspaceRefusal) => {
       }) satisfies Error;
     }
 
+    case "ai-reading-off": {
+      return new ORPCError("BAD_REQUEST", {
+        message: "AI reading is off. Turn it on in Settings to read this again.",
+      }) satisfies Error;
+    }
+
     case "turn-ended": {
       return new ORPCError("FORBIDDEN", { message: "This turn has ended." }) satisfies Error;
     }

@@ -39,6 +39,8 @@ export interface ComposeRuntimeArgs {
   readonly auth: PhoneAuth;
   readonly storage: KvStorage;
   readonly folder: BlobFolder;
+  /** Clears the note documents the editor keeps on this iPhone. */
+  readonly forgetNotes: () => Promise<void>;
   readonly fetch: (request: Request) => Promise<Response>;
   readonly newId: () => string;
   readonly newBlockId: () => string;
@@ -175,6 +177,7 @@ export const composeRuntime = (args: ComposeRuntimeArgs) => {
     await files.clear();
     queryClient.clear();
     await persister.removeClient();
+    await args.forgetNotes();
     await args.storage.removeItem(COPY_TO_CLEAR_KEY);
   };
 

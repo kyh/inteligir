@@ -20,16 +20,15 @@ export const siteKeyOf = (typed: string) => {
   return site !== null && siteSchema.safeParse(site).success ? site : null;
 };
 
-/** The site an address is on, as a site filter and a view's rules name it, or null without one. */
 export const siteOf = (url: string | null) => {
   const key = url === null ? null : urlKey(url);
 
   return key === null ? null : siteOfKey(key);
 };
 
-/** Whether an address is on a site or one of its subdomains. */
 export const onSite = (url: string | null, site: string) => {
   const host = siteOf(url);
 
+  // the dot keeps notexample.com off example.com
   return host !== null && (host === site || host.endsWith(`.${site}`));
 };

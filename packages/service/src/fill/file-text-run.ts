@@ -3,6 +3,7 @@ import type { WorkspaceBlock } from "@repo/contract/workspace/workspace-nodes";
 import { db } from "@repo/db/drizzle-client";
 import { z } from "zod";
 
+import { aiReadingOn } from "../workspace/ai-reading.ts";
 import { withArticle } from "../workspace/article-body.ts";
 import { fileOf } from "../workspace/file-names.ts";
 import type { JobRun } from "../workspace/job-queue.ts";
@@ -11,7 +12,12 @@ import { readFileWhole } from "../workspace/workspace-rows.ts";
 import type { StoredFile } from "../workspace/workspace-rows.ts";
 import type { WorkspaceWriter, WriteScope } from "../workspace/workspace-store.ts";
 import { writeWorkspace } from "../workspace/workspace-store.ts";
-import { fileTextJobSchema, isTextFileKind, transcribedVideo } from "../workspace/file-text-job.ts";
+import {
+  fileTextJobSchema,
+  isModelRead,
+  isTextFileKind,
+  transcribedVideo,
+} from "../workspace/file-text-job.ts";
 import type { FileText, FileTextJob, TextFileKind, VideoText } from "../workspace/file-text-job.ts";
 import { audioParagraphs } from "./audio-text.ts";
 import { FILE_STORE } from "../blobs/blob-store-of.ts";
@@ -160,6 +166,10 @@ export const fileTextRun = (readers: TextReaders) =>
       const whole = await readFileWhole(db, accountId, job.fileId);
 
       if (!waits(whole, job)) {
+        return "done";
+      }
+
+      if (isModelRead(whole.file.fields.kind) && !(await aiReadingOn(db, accountId))) {
         return "done";
       }
 

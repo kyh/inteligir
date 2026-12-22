@@ -958,7 +958,10 @@ export const createFakeWorkspace = ({ docs, notices = false }: FakeWorkspaceOpti
         ),
         restore: os.workspace.files.restore.handler(({ input }) =>
           once(input.opId, restoredSchema, () => {
-            const { addressHeld, changed, missing } = setDeleted(withContents(input.ids), false);
+            const { addressHeld, changed, missing } = setDeleted(
+              withContents(input.ids, input.except),
+              false,
+            );
 
             return { addressHeld, missing, restored: changed };
           }),

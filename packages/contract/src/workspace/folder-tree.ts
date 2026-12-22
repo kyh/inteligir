@@ -14,7 +14,6 @@ export interface FolderNode {
 export const byTitle = (a: Pick<FolderNode, "id" | "title">, b: Pick<FolderNode, "id" | "title">) =>
   compareText(a.title.toLowerCase(), b.title.toLowerCase()) || compareText(a.id, b.id);
 
-/** The workspace's live folders, by the folder each is in. */
 export class FolderTree {
   private readonly nodes = new Map<string, FolderNode>();
   private readonly children = new Map<string | null, FolderNode[]>();
@@ -58,7 +57,6 @@ export class FolderTree {
     return tree;
   }
 
-  /** Every folder, a parent before its children, with the files filed anywhere under it. */
   counts(direct: ReadonlyMap<string, number>) {
     const counted: FolderCount[] = [];
     const seen = new Set<string>();

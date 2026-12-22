@@ -7,6 +7,7 @@ import { changeSetPurge, file, fileBlob, purgedFile } from "@repo/db/workspace-s
 import { and, eq, isNotNull, isNull, notExists, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
+import { aiReadingOn } from "./ai-reading.ts";
 import { dropFileBlobs, fileOf } from "./file-names.ts";
 import { recordWrite, stampEntryThreads } from "./workspace-change-sets.ts";
 import { noteBlocksOf } from "./workspace-codec.ts";
@@ -21,7 +22,7 @@ import { readFile, readFileWhole, STORED_FILE_COLUMNS } from "./workspace-rows.t
 import type { StoredFile } from "./workspace-rows.ts";
 import type { WriteScope } from "./workspace-store.ts";
 import { writeFields } from "./workspace-writes.ts";
-import { askFileTextAgain, readsText } from "./file-text-job.ts";
+import { askFileTextAgain, isModelRead, readsText } from "./file-text-job.ts";
 import { anyOf } from "./set-sql.ts";
 
 export const writeNew = async (scope: WriteScope, made: NewFile) => {
@@ -240,8 +241,15 @@ export const deleteFiles = async (scope: WriteScope, ids: readonly string[]) => 
 export const deleteWithContents = async (scope: WriteScope, ids: readonly string[]) =>
   await deleteFiles(scope, await withContents(scope, ids));
 
-export const restoreWithContents = async (scope: WriteScope, ids: readonly string[]) => {
-  const asked = await withAttachments(scope.tx, scope.accountId, await withContents(scope, ids));
+interface FilesAsked {
+  readonly ids: readonly string[];
+  /** Left out, even when a folder in `ids` holds them. */
+  readonly except?: readonly string[] | undefined;
+}
+
+export const restoreWithContents = async (scope: WriteScope, { except, ids }: FilesAsked) => {
+  const inside = await withContents(scope, ids, except);
+  const asked = await withAttachments(scope.tx, scope.accountId, inside);
 
   const { missing, read } = await readSelection(scope, asked);
   const inDeleted = read.filter(({ fields }) => fields.deletedAt !== null);
@@ -263,13 +271,7 @@ export const restoreWithContents = async (scope: WriteScope, ids: readonly strin
   };
 };
 
-export const purgeWithContents = async (
-  scope: WriteScope,
-  {
-    except,
-    ids,
-  }: { readonly except?: readonly string[] | undefined; readonly ids: readonly string[] },
-) => {
+export const purgeWithContents = async (scope: WriteScope, { except, ids }: FilesAsked) => {
   const purged = await purgeFiles(scope, await withContents(scope, ids, except));
   const gone = new Set(purged);
 
@@ -281,6 +283,10 @@ export const refreshFile = async (scope: WriteScope, fileId: string) => {
   const fileSha = held !== null && readsText(held.fields) ? held.fields.originalSha : null;
 
   if (held !== null && held.fields.url === null && fileSha !== null) {
+    if (isModelRead(held.fields.kind) && !(await aiReadingOn(scope.tx, scope.accountId))) {
+      return refuse({ kind: "ai-reading-off" });
+    }
+
     await askFileTextAgain(scope, fileId, fileSha);
 
     return await writeFields(scope, held, held.fields);

@@ -43,8 +43,10 @@ client and phone, with a conflict prompt and an "agent is editing" pause.
   flushes it in the background.
 - A kept write resumes without its screen's optimistic overlay: the screen shows it once it lands.
 - Adding a file or photo (its bytes) and reading a page again still need a connection.
-- Signing out of the iPhone app does not yet clear the editor webview's IndexedDB, and whether
-  Expo DOM keeps IndexedDB across launches on iOS is unverified.
+- Signing out clears the documents a device keeps. The page deletes its own `note:` databases; on
+  the iPhone a small native module (`apps/mobile/modules/web-databases`) removes the web views'
+  IndexedDB, since no page is open to do it.
+- Whether Expo DOM keeps IndexedDB across launches on iOS is unverified.
 - A tab closed within a moment of typing may lose that last keystroke batch before IndexedDB
   writes it.
 - The server stores one document per note and replays it on each sync; a very long-lived note's

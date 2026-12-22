@@ -74,6 +74,8 @@ const TOOL_WORDS = {
   restore_version: "Restored a note's version",
   save_property: "Saved a property",
   save_view: "Saved a view",
+  read_ai_reading: "Checked AI reading",
+  set_ai_reading: "Switched AI reading",
   set_filing_rules: "Changed the filing rules",
   read_file: "Read a file",
   save_link: "Saved a link",

@@ -6,6 +6,7 @@ What changed in Inteligir (the Mac app, the iPhone app, the browser extension an
 
 ### Changed
 
+- **Turn AI reading off.** AI models read what you save, so search matches by meaning and finds the words in pictures, recordings and YouTube videos. Switch it off in Settings › Agent on the web and Mac, or in the workspace menu on iPhone: search then matches words only, and new pictures and recordings go unread. Turn it back on and Inteligir reads what it passed over. The agent has its own switch beside it. The agent and the connector use `read_ai_reading` and `set_ai_reading`. The deployment's database needs the new `workspace_state.ai_reading` column.
 - **Deleting a folder deletes what's in it.** Its files and folders go to Deleted with it, instead of staying in your workspace in no folder. Restore the folder and everything that went with it comes back in place; what you had deleted before stays in Deleted. Delete forever on a folder takes the same files. To keep some of them, move them out first. The agent and the connector delete, restore and purge folders the same way.
 - **A saved page's article is its own note.** The readable text of a page you save now opens from an Article chip on the saved link, beside Saved page, instead of sitting under your note. Edit it like any note; search still finds the link by what the article says, and export writes it as `Article.md` in the link's folder of attachments. The agent reads it from the link's attachments.
 - **Present a note.** Press the play button by a note's title on the web and Mac, or Present in the More menu on iPhone, to show it full screen as slides: each heading 1 starts a slide and a divider ends one. Step with the arrow keys, space or a tap, and press Escape or × to stop. On iPhone the top bar and status bar hide while it shows.
@@ -49,6 +50,8 @@ What changed in Inteligir (the Mac app, the iPhone app, the browser extension an
 
 ### Fixed
 
+- **Restoring a file leaves its empty properties alone.** Properties that fill themselves no longer fill again on a file you bring back from Deleted.
+- **Signing out of the iPhone app clears the notes it kept.** The text of notes you had opened stayed on the phone. Now it goes when you sign out, typing that hadn't saved yet included, as on the web and Mac.
 - **Views can filter, sort and group by Site**, its subdomains included.
 - **The built-in agent sets properties when you ask.** Its instructions still told it to leave them alone, and that new saves file themselves, which they don't. Ask it for a property that fills itself, or an automation, to sort new saves.
 - **The agent can add formula columns to a view.** Its instructions named the wrong field, so a formula column could be refused.
