@@ -407,6 +407,9 @@ export default defineConfig({
     },
   ],
   rules: {
+    "inteligir/no-auth-fetch-options": "error",
+    "inteligir/no-server-actions": "error",
+    "node/no-process-env": "error",
     "anti-slop/require-safety-comment-for-type-assertion": "off",
     "import/extensions": ["error", "always", { checkTypeImports: true, ignorePackages: true }],
     // Short why-comments are welcome where code is tricky (docs/adr/0029).

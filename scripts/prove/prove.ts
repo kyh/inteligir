@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
@@ -58,7 +59,8 @@ interface Result {
 
 type Surfaces = ReturnType<typeof surfaces>;
 
-const rateLimitAddressOfFlow = (index: number) => `198.51.100.${(index % 254) + 1}`;
+const documentationAddress = () =>
+  `2001:db8:${randomBytes(2).toString("hex")}:${randomBytes(2).toString("hex")}::1`;
 
 const proveOne = async (
   opened: Surfaces,
@@ -168,13 +170,7 @@ const proveAll = async (
     return done;
   }
 
-  const result = await proveOne(
-    opened,
-    name,
-    FLOWS[name],
-    cookie,
-    rateLimitAddressOfFlow(done.length),
-  );
+  const result = await proveOne(opened, name, FLOWS[name], cookie, documentationAddress());
 
   const mark = result.passed ? "✓" : "✗";
 
@@ -214,7 +210,7 @@ const main = async () => {
     return values.help === true ? 0 : 2;
   }
 
-  const cookie = await signIn(BASE_URL);
+  const cookie = await signIn(BASE_URL, documentationAddress());
   const opened = surfaces(BASE_URL);
 
   try {

@@ -16,11 +16,15 @@ const describeResponse = async (response: Response) => {
 export const mintSignInCode = (email: string) =>
   execFileSync("pnpm", ["--silent", "sign-in-code", email], { encoding: "utf-8" }).trim();
 
-/** Signs the seeded account in through the real email-code endpoint: the session's cookie header. */
-export const signIn = async (baseUrl: string) => {
+/** Signs the seeded account in through the real email-code endpoint, as `clientIp`: the session's cookie header. */
+export const signIn = async (baseUrl: string, clientIp: string) => {
   const response = await fetch(`${baseUrl}/api/auth/sign-in/email-otp`, {
     body: JSON.stringify({ email: SEEDED_EMAIL, otp: mintSignInCode(SEEDED_EMAIL) }),
-    headers: { "content-type": "application/json", origin: baseUrl },
+    headers: {
+      "content-type": "application/json",
+      origin: baseUrl,
+      "x-forwarded-for": clientIp,
+    },
     method: "POST",
     signal: deadline(),
   });
