@@ -2,7 +2,6 @@ import type { z } from "zod";
 
 import {
   emptyKindCounts,
-  filterQuery,
   listedFile,
   scopeFilter,
   treeChildrenOf,
@@ -16,7 +15,7 @@ import type {
   SearchRanks,
 } from "../workspace/file-listing.ts";
 import { FolderTree } from "../workspace/folder-tree.ts";
-import { onSite } from "../workspace/listing-filter.ts";
+import { onSite } from "../workspace/site.ts";
 import { listingSortSchema } from "../workspace/listing-sort.ts";
 import { compareText } from "../workspace/order-key.ts";
 import type { listingPageInputSchema, sweptSchema } from "../workspace/workspace-wire.ts";
@@ -275,14 +274,12 @@ export const listingPageOf = <R extends ListingRow>(
   input: z.output<typeof listingPageInputSchema>,
   search: (words: string, deleted: boolean) => SearchHits,
   whole: (row: R) => FileListing,
-  now: number,
 ) => {
   const filter = scopeFilter(input.scope);
   const hits = input.words === undefined ? null : search(input.words, filter.deleted);
 
   const page = index.files({
     ...filter,
-    ...filterQuery(input.filter, now),
     kinds: input.kinds,
     limit: input.limit,
     offset: input.cursor,
@@ -302,14 +299,12 @@ export const listingPageOf = <R extends ListingRow>(
 export const sweptIds = <R extends ListingRow>(
   index: WorkspaceIndex<R>,
   swept: z.infer<typeof sweptSchema>,
-  now: number,
 ) => {
   const except = new Set(swept.except);
 
   return index
     .files({
       ...scopeFilter(swept.scope),
-      ...filterQuery(swept.filter, now),
       kinds: swept.kinds,
       limit: Number.MAX_SAFE_INTEGER,
       offset: 0,

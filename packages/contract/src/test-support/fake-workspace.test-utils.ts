@@ -1034,7 +1034,7 @@ export const createFakeWorkspace = ({ docs, notices = false }: FakeWorkspaceOpti
           }),
         ),
         sweep: os.workspace.files.sweep.handler(({ input: { verb, ...swept } }) => {
-          const ids = sweptIds(listing(), swept, NOW);
+          const ids = sweptIds(listing(), swept);
 
           switch (verb.kind) {
             case "organize": {
@@ -1073,7 +1073,6 @@ export const createFakeWorkspace = ({ docs, notices = false }: FakeWorkspaceOpti
                 ? withMeaning(searchHits(words, deleted), words)
                 : searchHits(words, deleted),
             (row) => row,
-            NOW,
           ),
         ),
         children: os.workspace.listing.children.handler(({ input }) =>

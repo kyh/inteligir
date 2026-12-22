@@ -70,7 +70,6 @@ const commandsAt = async (
   const goes = {
     closeFile: mock.fn<WorkspaceGoes["closeFile"]>(),
     now: () => ({
-      filter: {},
       find: null,
       kind: null,
       openFile: null,
@@ -84,7 +83,6 @@ const commandsAt = async (
       opened.resolve();
     }),
     openSettings: mock.fn<WorkspaceGoes["openSettings"]>(),
-    showFilter: mock.fn<WorkspaceGoes["showFilter"]>(),
     showKind: mock.fn<WorkspaceGoes["showKind"]>(),
     showScope: mock.fn<WorkspaceGoes["showScope"]>(),
     showView: mock.fn<WorkspaceGoes["showView"]>(),
@@ -116,7 +114,6 @@ const folderAsk = () => {
 describe("a command", () => {
   it("saves everything the listing is narrowed by as the view's rules", async () => {
     const { commands, heard, verbs } = await commandsAt({
-      filter: { savedWithin: "week", site: "example.com" },
       kind: "url",
       words: "tax",
     });
@@ -136,8 +133,6 @@ describe("a command", () => {
       rules: [
         { on: { field: "kind" }, op: "is", value: "url" },
         { on: { field: "title" }, op: "contains", value: "tax" },
-        { on: { field: "site" }, op: "is", value: "example.com" },
-        { on: { field: "saved" }, op: "on_or_after", value: "one_week_ago" },
       ],
     });
   });

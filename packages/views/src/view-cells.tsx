@@ -2,7 +2,7 @@ import { KIND_LABELS } from "@repo/client/workspace-labels";
 import type { ListedFile } from "@repo/client/workspace-queries";
 import { shownTitle } from "@repo/contract/files/file-name";
 import type { JsonValue } from "@repo/contract/workspace/canonical-json";
-import { siteOf } from "@repo/contract/workspace/listing-filter";
+import { siteOf } from "@repo/contract/workspace/site";
 import { defNamed, newDef } from "@repo/contract/workspace/properties";
 import type { ViewField, ViewGroup } from "@repo/contract/workspace/views";
 import type { FileKind } from "@repo/contract/files/file-kind";

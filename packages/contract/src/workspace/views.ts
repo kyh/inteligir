@@ -4,7 +4,7 @@ import { FILE_FIELD_CAPS } from "../files/file-field-caps.ts";
 import type { JsonValue } from "./canonical-json.ts";
 import { ROLLUP_CALCS, computeRows } from "./computed.ts";
 import { FORMULA_MAX } from "./formulas.ts";
-import { onSite, siteKeyOf, siteOf } from "./listing-filter.ts";
+import { onSite, siteKeyOf, siteOf } from "./site.ts";
 import { defNamed } from "./properties.ts";
 import type { PropertyDef } from "./properties.ts";
 import { propertyKeySchema } from "./workspace-file.ts";
@@ -402,7 +402,7 @@ const isDateField = (on: ViewField, defs: readonly PropertyDef[], value: JsonVal
     : on.field === "saved" || on.field === "edited";
 };
 
-// A site holds its subdomains, as it does in the listing's filter.
+// A site holds its subdomains, as it does in a search.
 const matchesSite = (rule: Rule, url: string | null) => {
   const site = siteKeyOf(asString(rule.value) ?? "");
   const held = site !== null && onSite(url, site);

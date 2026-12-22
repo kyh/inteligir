@@ -37,6 +37,7 @@ What changed in Inteligir (the Mac app, the iPhone app, the browser extension an
 
 ### Removed
 
+- **The Filter menu above your files is gone.** It narrowed the list to a site or to what you saved lately. Choose Save view… in All files instead, then filter the view by Site, Saved or any property; it stays in the sidebar under Smart folders. In a folder, press + beside its Files tab.
 - **The unsent notes banner and the "agent is editing" pause are gone.** Notes merge instead.
 - **The With highlights filter is gone.** Highlighted text still shows in notes and saved pages; it no longer narrows the library.
 - **Tags are gone.** Folders and properties organize your library; the agent and auto-file file saves into folders without tagging them. Tags you imported from Raindrop or a markdown file's frontmatter land as a Tags property.
@@ -48,7 +49,7 @@ What changed in Inteligir (the Mac app, the iPhone app, the browser extension an
 
 ### Fixed
 
-- **Save view keeps the site.** Saving a view while the list was narrowed to one site used to drop the site, so the view showed files from everywhere. Views can now filter, sort and group by Site, its subdomains included.
+- **Views can filter, sort and group by Site**, its subdomains included.
 - **The agent can add formula columns to a view.** Its instructions named the wrong field, so a formula column could be refused.
 - **Renaming an item while deleting a saved view updates both** when the changes finish saving.
 - **Reopening a note loads the latest edits** even when a refresh from the last time it was open is still waiting.

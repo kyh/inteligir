@@ -12,7 +12,7 @@ import { listingQuery, listingStatus, ownScopeOnly } from "./listing.ts";
 
 describe("the grid's listing query", () => {
   it("narrows to the chip's kind only when one is pressed", () => {
-    const all = { filter: {}, scope: { kind: "all" }, sort: "title", words: null } as const;
+    const all = { scope: { kind: "all" }, sort: "title", words: null } as const;
     assert.partialDeepStrictEqual(listingQuery({ ...all, kind: "pdf" }), {
       kinds: ["pdf"],
       sort: "title",
@@ -21,17 +21,9 @@ describe("the grid's listing query", () => {
   });
 
   it("asks the address's words, and none without them", () => {
-    const all = { filter: {}, kind: null, scope: { kind: "all" }, sort: "title" } as const;
+    const all = { kind: null, scope: { kind: "all" }, sort: "title" } as const;
     assert.partialDeepStrictEqual(listingQuery({ ...all, words: "tidal" }), { words: "tidal" });
     assert.ok(!("words" in listingQuery({ ...all, words: null })));
-  });
-
-  it("asks the address's filter only when it narrows anything", () => {
-    const all = { kind: null, scope: { kind: "all" }, sort: "title", words: null } as const;
-    assert.partialDeepStrictEqual(listingQuery({ ...all, filter: { site: "github.com" } }), {
-      filter: { site: "github.com" },
-    });
-    assert.ok(!("filter" in listingQuery({ ...all, filter: {} })));
   });
 });
 
@@ -79,7 +71,7 @@ describe("where the scope's listing stands", () => {
     const { queries } = fakePageWorkspace({ fake }).workspace;
 
     const asked = (scope: WorkspaceScope) =>
-      queries.listing(listingQuery({ filter: {}, kind: null, scope, sort: "saved", words: null }));
+      queries.listing(listingQuery({ kind: null, scope, sort: "saved", words: null }));
 
     const observer = new InfiniteQueryObserver(createPageQueryClient(), asked({ kind: "all" }));
     const unwatch = observer.subscribe(() => {});

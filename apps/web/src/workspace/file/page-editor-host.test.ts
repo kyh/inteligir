@@ -50,7 +50,6 @@ const install = (
 
   const goes = {
     now: () => ({
-      filter: {},
       find: null,
       kind: null,
       openFile,

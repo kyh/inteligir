@@ -41,7 +41,7 @@
     "./workspace/folder-tree": "./src/workspace/folder-tree.ts",
     "./workspace/file-listing": "./src/workspace/file-listing.ts",
     "./workspace/listing-sort": "./src/workspace/listing-sort.ts",
-    "./workspace/listing-filter": "./src/workspace/listing-filter.ts",
+    "./workspace/site": "./src/workspace/site.ts",
     "./workspace/workspace-file": "./src/workspace/workspace-file.ts",
     "./workspace/workspace-nodes": "./src/workspace/workspace-nodes.ts",
     "./workspace/workspace-wire": "./src/workspace/workspace-wire.ts",

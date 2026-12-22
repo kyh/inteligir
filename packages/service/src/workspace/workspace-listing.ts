@@ -3,7 +3,6 @@ import type { FileKind } from "@repo/contract/files/file-kind";
 import { FolderTree } from "@repo/contract/workspace/folder-tree";
 import {
   emptyKindCounts,
-  filterQuery,
   fileListing,
   listedFile,
   scopeFilter,
@@ -15,7 +14,7 @@ import { compareText } from "@repo/contract/workspace/order-key";
 import { VIEW_ROWS_MAX } from "@repo/contract/workspace/views";
 import { db as pool } from "@repo/db/drizzle-client";
 import type { DbExecutor, Tx } from "@repo/db/drizzle-client";
-import { SITE_OF_KEY } from "@repo/contract/workspace/listing-filter";
+import { SITE_OF_KEY } from "@repo/contract/workspace/site";
 import { file } from "@repo/db/workspace-schema";
 import {
   and,
@@ -296,7 +295,6 @@ export const listingPage = async (
 
   const page = await listingFiles(db, accountId, {
     ...filter,
-    ...filterQuery(input.filter, Date.now()),
     kinds: input.kinds,
     limit: input.limit,
     offset: input.cursor,
@@ -327,7 +325,6 @@ export const sweptFiles = async (
       and(
         await filterOf(db, accountId, {
           ...scopeFilter(swept.scope),
-          ...filterQuery(swept.filter, Date.now()),
         }),
         swept.kinds === undefined ? undefined : inArray(file.kind, [...swept.kinds]),
         swept.except.length === 0 ? undefined : not(anyOf(file.id, swept.except)),

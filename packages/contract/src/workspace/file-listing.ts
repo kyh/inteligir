@@ -4,8 +4,6 @@ import type { FileKind } from "../files/file-kind.ts";
 import type { WorkspaceScope } from "../workspace-scope.ts";
 import type { FileCard } from "./derive-file.ts";
 import type { WorkspaceFileFields } from "./workspace-file.ts";
-import { savedSince } from "./listing-filter.ts";
-import type { ListingFilter } from "./listing-filter.ts";
 import type { fileSummarySchema, listedFileSchema, treeChildrenSchema } from "./workspace-wire.ts";
 import { TREE_CHILDREN_MAX } from "./workspace-wire.ts";
 import type { listingSortSchema } from "./listing-sort.ts";
@@ -148,12 +146,6 @@ export const scopeFilter = (scope: WorkspaceScope) => {
     }
   }
 };
-
-export const filterQuery = (filter: ListingFilter | undefined, now: number) =>
-  ({
-    sinceMs: savedSince(filter?.savedWithin, now),
-    site: filter?.site,
-  }) satisfies Pick<ListingQuery, "sinceMs" | "site">;
 
 export const fileSummary = (row: ListingRow) =>
   ({

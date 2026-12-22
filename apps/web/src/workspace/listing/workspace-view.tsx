@@ -1,4 +1,3 @@
-import { cn } from "@repo/ui/lib/cn";
 import { saveFolderOf } from "@repo/client/workspace-labels";
 import { templatesOf } from "@repo/client/templates";
 import type { FileKind } from "@repo/contract/files/file-kind";
@@ -17,12 +16,9 @@ import {
   DropdownMenuTrigger,
 } from "@repo/ui/components/dropdown-menu";
 import type { WorkspaceScope } from "@repo/contract/workspace-scope";
-import { isFiltered, SAVED_WITHIN } from "@repo/contract/workspace/listing-filter";
-import type { ListingFilter, SavedWithin } from "@repo/contract/workspace/listing-filter";
 import { useQuery } from "@tanstack/react-query";
 import {
   SwitchVertical01 as ArrowDownUpIcon,
-  FilterFunnel01 as FilterIcon,
   Plus as PlusIcon,
   XClose as XIcon,
 } from "@untitledui/icons";
@@ -62,7 +58,6 @@ export interface WorkspaceViewProps {
   readonly listing: WorkspaceListing;
   readonly kind: FileKind | null;
   readonly words: string | null;
-  readonly filter: ListingFilter;
   readonly sort: WorkspaceSort;
   readonly onSortChange: (sort: WorkspaceSort) => void;
   readonly selection: WorkspaceSelectionStore;
@@ -203,118 +198,6 @@ const SortMenu = ({
   </DropdownMenu>
 );
 
-const WITHIN_LABELS = {
-  day: "Last 24 hours",
-  month: "Last 30 days",
-  week: "Last 7 days",
-  year: "Last year",
-} satisfies Record<SavedWithin, string>;
-
-const ANY_TIME = "any";
-
-const withinNamed = (value: string) => SAVED_WITHIN.find((within) => within === value);
-
-const without = (filter: ListingFilter, key: keyof ListingFilter) => {
-  const { [key]: _dropped, ...kept } = filter;
-
-  return kept satisfies ListingFilter;
-};
-
-const FilterMenu = ({ filter }: { filter: ListingFilter }) => {
-  const commands = useWorkspaceCommands();
-  const on = isFiltered(filter);
-
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={<Button variant={on ? "secondary" : "ghost"} aria-label="Filter the workspace" />}
-      >
-        <FilterIcon />
-        Filter
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuGroup>
-          <DropdownMenuLabel>Saved</DropdownMenuLabel>
-          <DropdownMenuRadioGroup
-            value={filter.savedWithin ?? ANY_TIME}
-            onValueChange={(value) => {
-              const within = withinNamed(value);
-
-              commands.showFilter(
-                within === undefined
-                  ? without(filter, "savedWithin")
-                  : { ...filter, savedWithin: within },
-              );
-            }}
-          >
-            <DropdownMenuRadioItem value={ANY_TIME}>Any time</DropdownMenuRadioItem>
-            {SAVED_WITHIN.map((within) => (
-              <DropdownMenuRadioItem key={within} value={within}>
-                {WITHIN_LABELS[within]}
-              </DropdownMenuRadioItem>
-            ))}
-          </DropdownMenuRadioGroup>
-        </DropdownMenuGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem
-          onClick={() => {
-            commands.askSite(filter);
-          }}
-        >
-          {filter.site === undefined ? "From a site…" : `From ${filter.site}…`}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-};
-
-const FilterChip = ({
-  label,
-  onClear,
-  words = false,
-}: {
-  label: string;
-  onClear: () => void;
-  words?: boolean;
-}) => (
-  <span
-    className={cn(
-      "flex min-w-0 items-center gap-0.5 rounded-md bg-muted py-0.5 pr-0.5 pl-2 text-body",
-      !words && "shrink-0",
-    )}
-  >
-    <span className="truncate">{label}</span>
-    <Button
-      variant="ghost"
-      size="icon"
-      className="size-5 shrink-0"
-      aria-label={words ? "Clear the words" : `Clear ${label}`}
-      onClick={onClear}
-    >
-      <XIcon />
-    </Button>
-  </span>
-);
-
-const FilterChips = ({ filter }: { filter: ListingFilter }) => {
-  const commands = useWorkspaceCommands();
-
-  const clear = (key: keyof ListingFilter) => () => {
-    commands.showFilter(without(filter, key));
-  };
-
-  return (
-    <>
-      {filter.savedWithin === undefined ? null : (
-        <FilterChip label={WITHIN_LABELS[filter.savedWithin]} onClear={clear("savedWithin")} />
-      )}
-      {filter.site === undefined ? null : (
-        <FilterChip label={filter.site} onClear={clear("site")} />
-      )}
-    </>
-  );
-};
-
 const Skeleton = () => (
   <div className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-4 p-4" aria-busy>
     {SKELETON_CARDS.map((key) => (
@@ -325,14 +208,12 @@ const Skeleton = () => (
 
 type WorkspaceBodyProps = Pick<
   WorkspaceViewProps,
-  "scope" | "listing" | "kind" | "words" | "filter" | "selection"
+  "scope" | "listing" | "kind" | "words" | "selection"
 >;
-
-const FILTERED_EMPTY = { body: "Nothing here fits those filters.", title: "No matches" };
 
 const NO_MATCH = { body: "Nothing here holds those words.", title: "No matches" };
 
-const WorkspaceBody = ({ scope, listing, kind, words, filter, selection }: WorkspaceBodyProps) => {
+const WorkspaceBody = ({ scope, listing, kind, words, selection }: WorkspaceBodyProps) => {
   const commands = useWorkspaceCommands();
   const { status, more } = listing;
 
@@ -347,11 +228,7 @@ const WorkspaceBody = ({ scope, listing, kind, words, filter, selection }: Works
   }
 
   const { data: page, from } = status;
-  let empty = words === null ? EMPTY_WORDS[scope.kind] : NO_MATCH;
-
-  if (words === null && isFiltered(filter)) {
-    empty = FILTERED_EMPTY;
-  }
+  const empty = words === null ? EMPTY_WORDS[scope.kind] : NO_MATCH;
 
   return (
     <>
@@ -372,7 +249,7 @@ const WorkspaceBody = ({ scope, listing, kind, words, filter, selection }: Works
       ) : (
         <WorkspaceGrid
           listing={page}
-          shown={from === "own" && words === null ? { filter, kind, scope } : null}
+          shown={from === "own" && words === null ? { kind, scope } : null}
           selection={selection}
           onNearEnd={more}
         />
@@ -385,13 +262,20 @@ const WordsChip = ({ words }: { words: string }) => {
   const commands = useWorkspaceCommands();
 
   return (
-    <FilterChip
-      words
-      label={`“${words}”`}
-      onClear={() => {
-        commands.showWords(null);
-      }}
-    />
+    <span className="flex min-w-0 items-center gap-0.5 rounded-md bg-muted py-0.5 pr-0.5 pl-2 text-body">
+      <span className="truncate">“{words}”</span>
+      <Button
+        variant="ghost"
+        size="icon"
+        className="size-5 shrink-0"
+        aria-label="Clear the words"
+        onClick={() => {
+          commands.showWords(null);
+        }}
+      >
+        <XIcon />
+      </Button>
+    </span>
   );
 };
 
@@ -401,7 +285,6 @@ export const WorkspaceView = ({
   listing,
   kind,
   words,
-  filter,
   sort,
   onSortChange,
   selection,
@@ -422,9 +305,9 @@ export const WorkspaceView = ({
           <span className="text-body text-muted-foreground tabular-nums">{formatCount(total)}</span>
         )}
         {words === null ? null : <WordsChip words={words} />}
-        <FilterChips filter={filter} />
         <div className="ml-auto flex items-center gap-1.5">
-          {scope.kind !== "deleted" && (words !== null || kind !== null || isFiltered(filter)) ? (
+          {scope.kind === "all" ||
+          (scope.kind === "parent" && (words !== null || kind !== null)) ? (
             <Button
               variant="ghost"
               onClick={() => {
@@ -444,7 +327,6 @@ export const WorkspaceView = ({
               Folder note
             </Button>
           ) : null}
-          {scope.kind === "deleted" ? null : <FilterMenu filter={filter} />}
           <SortMenu sort={sort} onSortChange={onSortChange} />
           {scope.kind === "deleted" ? (
             <Button
@@ -467,7 +349,6 @@ export const WorkspaceView = ({
         listing={listing}
         kind={kind}
         words={words}
-        filter={filter}
         selection={selection}
       />
     </div>

@@ -139,7 +139,7 @@ describe("select all and clear", () => {
 });
 
 describe("what a verb takes of the selection", () => {
-  const everything = { filter: {}, kind: null, scope: { kind: "all" } } as const;
+  const everything = { kind: null, scope: { kind: "all" } } as const;
 
   it("is its files by id while the grid read every one of them", () => {
     const all = run({ kind: "all" }, { id: "c", kind: "toggle" });
@@ -158,7 +158,6 @@ describe("what a verb takes of the selection", () => {
     const all = run({ kind: "all" }, { id: "c", kind: "toggle" });
     assert.deepStrictEqual(
       targetOf(all.selected, PARTLY_READ, {
-        filter: { site: "github.com" },
         kind: "pdf",
         scope: { kind: "parent", parentId: "field" },
       }),
@@ -167,7 +166,6 @@ describe("what a verb takes of the selection", () => {
         kind: "scope",
         swept: {
           except: ["c"],
-          filter: { site: "github.com" },
           kinds: ["pdf"],
           scope: { kind: "parent", parentId: "field" },
         },

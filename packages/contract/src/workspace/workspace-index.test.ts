@@ -230,7 +230,7 @@ const pageOf = (
   index: WorkspaceIndex<FileListing>,
   input: z.input<typeof listingPageInputSchema>,
   search: Parameters<typeof listingPageOf>[2] = noSearch,
-) => listingPageOf(index, listingPageInputSchema.parse(input), search, whole, 0);
+) => listingPageOf(index, listingPageInputSchema.parse(input), search, whole);
 
 describe(listingPageOf.name, () => {
   it("pages a scope from where the last page ended, counting each kind", () => {
@@ -329,21 +329,15 @@ describe(listingPageOf.name, () => {
 describe(sweptIds.name, () => {
   it("names every file its scope lists, narrowed to its kinds, but those left out", () => {
     const index = filled();
-    assert.deepStrictEqual(sweptIds(index, { except: ["old"], scope: { kind: "all" } }, 0), [
+    assert.deepStrictEqual(sweptIds(index, { except: ["old"], scope: { kind: "all" } }), [
       "pinned",
       "new",
       "link",
     ]);
     assert.deepStrictEqual(
-      sweptIds(
-        index,
-        { except: [], kinds: ["url"], scope: { parentId: "work", kind: "parent" } },
-        0,
-      ),
+      sweptIds(index, { except: [], kinds: ["url"], scope: { parentId: "work", kind: "parent" } }),
       ["link"],
     );
-    assert.deepStrictEqual(sweptIds(index, { except: [], scope: { kind: "deleted" } }, 0), [
-      "binned",
-    ]);
+    assert.deepStrictEqual(sweptIds(index, { except: [], scope: { kind: "deleted" } }), ["binned"]);
   });
 });

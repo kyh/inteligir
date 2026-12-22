@@ -2,7 +2,6 @@ import { viewContextOf } from "@repo/client/agent-send";
 import { scopeTitle } from "@repo/client/workspace-labels";
 import { listingView } from "@repo/client/listing-view";
 import type { WorkspaceScope } from "@repo/contract/workspace-scope";
-import type { ListingFilter } from "@repo/contract/workspace/listing-filter";
 import type { FileKind } from "@repo/contract/files/file-kind";
 import type { View } from "@repo/contract/workspace/views";
 import { Sidebar } from "@repo/ui/components/sidebar";
@@ -56,21 +55,12 @@ export interface FrameProps {
   readonly scope: WorkspaceScope;
   readonly kind: FileKind | null;
   readonly words: string | null;
-  readonly filter: ListingFilter;
   readonly openFile: string | null;
   readonly view: string | null;
   readonly covered: boolean;
 }
 
-export const Frame = ({
-  scope,
-  kind,
-  words,
-  filter,
-  openFile,
-  view: viewId,
-  covered,
-}: FrameProps) => {
+export const Frame = ({ scope, kind, words, openFile, view: viewId, covered }: FrameProps) => {
   const { frame } = usePageWorkspace();
   const queries = useWorkspaceQueries();
   const commands = useWorkspaceCommands();
@@ -91,13 +81,11 @@ export const Frame = ({
   const shownView = scopes?.views.find((each) => each.id === viewId) ?? null;
   const viewTitle = shownView === null ? scopeName : titleOfView(shownView, folders);
 
-  const listing = useInfiniteQuery(
-    queries.listing(listingQuery({ filter, kind, scope, sort, words })),
-  );
+  const listing = useInfiniteQuery(queries.listing(listingQuery({ kind, scope, sort, words })));
 
   const view = listingView(listing.data?.pages ?? []);
 
-  const scopeKey = JSON.stringify({ filter, scope, words });
+  const scopeKey = JSON.stringify({ scope, words });
   const [listedScope, setListedScope] = useState(scopeKey);
 
   if (!listing.isPlaceholderData && listedScope !== scopeKey) {
@@ -117,7 +105,7 @@ export const Frame = ({
   const selected = useStore(selection.store, (state) => state.selected);
   const picked = selectedIn(selected, view ?? NOTHING_LISTED);
 
-  const selectionKey = JSON.stringify({ filter, kind, scope, words });
+  const selectionKey = JSON.stringify({ kind, scope, words });
   const selectedUnder = useRef(selectionKey);
   useEffect(() => {
     if (selectedUnder.current !== selectionKey) {
@@ -126,7 +114,7 @@ export const Frame = ({
     }
   }, [selectionKey, selection]);
 
-  const shownKey = JSON.stringify({ covered, filter, kind, openFile, scope, words });
+  const shownKey = JSON.stringify({ covered, kind, openFile, scope, words });
   const railShownAt = useRef(shownKey);
   useEffect(() => {
     if (railShownAt.current !== shownKey) {
@@ -242,7 +230,6 @@ export const Frame = ({
                       }}
                       kind={kind}
                       words={words}
-                      filter={filter}
                       sort={sort}
                       onSortChange={setSort}
                       selection={selection}

@@ -15,7 +15,7 @@ import {
   toText,
 } from "./formulas.ts";
 import type { FormulaValue, ParsedFormula } from "./formulas.ts";
-import { siteOf } from "./listing-filter.ts";
+import { siteOf } from "./site.ts";
 import { defNamed } from "./properties.ts";
 import type { PropertyDef } from "./properties.ts";
 

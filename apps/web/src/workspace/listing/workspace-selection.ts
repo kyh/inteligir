@@ -1,7 +1,5 @@
 import type { FileKind } from "@repo/contract/files/file-kind";
 import type { sweptSchema } from "@repo/contract/workspace/workspace-wire";
-import { isFiltered } from "@repo/contract/workspace/listing-filter";
-import type { ListingFilter } from "@repo/contract/workspace/listing-filter";
 import type { WorkspaceScope } from "@repo/contract/workspace-scope";
 import type { z } from "zod";
 import { createStore } from "zustand/vanilla";
@@ -52,7 +50,6 @@ export const targetCount = (target: Target) =>
 export interface Shown {
   readonly scope: WorkspaceScope;
   readonly kind: FileKind | null;
-  readonly filter: ListingFilter;
 }
 
 export const targetOf = (
@@ -74,10 +71,6 @@ export const targetOf = (
 
   if (shown.kind !== null) {
     swept.kinds = [shown.kind];
-  }
-
-  if (isFiltered(shown.filter)) {
-    swept.filter = shown.filter;
   }
 
   return { count, kind: "scope", swept } satisfies Target | null;

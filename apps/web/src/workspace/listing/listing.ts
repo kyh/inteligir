@@ -1,8 +1,6 @@
 import type { ListingView } from "@repo/client/listing-view";
 import type { WorkspaceScope } from "@repo/contract/workspace-scope";
 import type { FileKind } from "@repo/contract/files/file-kind";
-import { isFiltered } from "@repo/contract/workspace/listing-filter";
-import type { ListingFilter } from "@repo/contract/workspace/listing-filter";
 
 import { readStatus } from "../cloud/read-status.ts";
 import type { WorkspaceRead, ReadStatus } from "../cloud/read-status.ts";
@@ -14,15 +12,10 @@ export interface WorkspaceFilter {
   readonly kind: FileKind | null;
   readonly sort: WorkspaceSort;
   readonly words: string | null;
-  readonly filter: ListingFilter;
 }
 
-export const listingQuery = ({ filter, kind, scope, sort, words }: WorkspaceFilter) => {
+export const listingQuery = ({ kind, scope, sort, words }: WorkspaceFilter) => {
   const query: ListingQuery = { scope, sort };
-
-  if (isFiltered(filter)) {
-    query.filter = filter;
-  }
 
   if (kind !== null) {
     query.kinds = [kind];

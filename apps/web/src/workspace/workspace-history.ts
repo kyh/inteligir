@@ -1,6 +1,5 @@
 import type { FileKind } from "@repo/contract/files/file-kind";
 import type { WorkspaceScope } from "@repo/contract/workspace-scope";
-import type { ListingFilter } from "@repo/contract/workspace/listing-filter";
 import type { View } from "@repo/contract/workspace/views";
 import { useSyncExternalStore } from "react";
 import { z } from "zod";
@@ -296,9 +295,6 @@ export const workspaceGoes = {
   },
   openSettings: () => {
     void go({ ...read(), settings: true });
-  },
-  showFilter: (filter: ListingFilter) => {
-    void go({ ...read(), filter }, { replace: true });
   },
   showKind: (kind: FileKind | null) => {
     void go({ ...read(), kind }, { replace: true });

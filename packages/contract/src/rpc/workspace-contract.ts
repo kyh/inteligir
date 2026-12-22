@@ -11,7 +11,7 @@ import {
 } from "../workspace/workspace-file.ts";
 import { FILE_FIELD_CAPS } from "../files/file-field-caps.ts";
 import { storableBlockSchema } from "../workspace/workspace-nodes.ts";
-import { siteSchema } from "../workspace/listing-filter.ts";
+import { siteSchema } from "../workspace/site.ts";
 import { listingSortSchema } from "../workspace/listing-sort.ts";
 import { viewSchema, viewSourceSchema, viewsSchema } from "../workspace/views.ts";
 import { automationSaveSchema, automationsSchema } from "../workspace/automations.ts";

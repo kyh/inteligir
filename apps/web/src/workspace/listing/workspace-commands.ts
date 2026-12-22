@@ -18,8 +18,6 @@ import type { WorkspaceVerbs } from "./workspace-verbs.ts";
 import { newId } from "../cloud/new-id.ts";
 import { blankView } from "@repo/contract/workspace/views";
 import type { View, ViewSource } from "@repo/contract/workspace/views";
-import { siteKeyOf } from "@repo/contract/workspace/listing-filter";
-import type { ListingFilter } from "@repo/contract/workspace/listing-filter";
 import type { PropertyOp } from "@repo/contract/workspace/field-ops";
 import { retypedDef } from "@repo/contract/workspace/properties";
 import type { PropertyDef, PropertyType } from "@repo/contract/workspace/properties";
@@ -34,7 +32,6 @@ interface CommandPorts {
     | "now"
     | "openFile"
     | "openSettings"
-    | "showFilter"
     | "showKind"
     | "showScope"
     | "showView"
@@ -47,9 +44,6 @@ interface CommandPorts {
 }
 
 const FOLDER_NAME = { initial: "", label: "Folder name" };
-
-const refuseSite = (typed: string) =>
-  siteKeyOf(typed) === null ? "Type a site like github.com" : null;
 
 const press =
   <Args extends unknown[]>(flow: (...args: Args) => Promise<void>) =>
@@ -87,21 +81,6 @@ export const workspaceCommands = ({ goes, queryClient, verbs, wire, frame }: Com
       frame.closePalette();
       frame.revealPanel("agent");
     },
-    askSite: press(async (filter: ListingFilter) => {
-      const typed = await askName({
-        confirm: "Show",
-        initial: filter.site ?? "",
-        label: "Site",
-        refuse: refuseSite,
-        title: "Show saves from a site",
-      });
-
-      const site = typed === null ? null : siteKeyOf(typed);
-
-      if (site !== null) {
-        goes.showFilter({ ...filter, site });
-      }
-    }),
     askSaveLink: press(async () => {
       const address = await askName({
         confirm: "Save",
@@ -304,7 +283,7 @@ export const workspaceCommands = ({ goes, queryClient, verbs, wire, frame }: Com
     },
     saveLink,
     saveView: press(async () => {
-      const { filter, kind, scope, words } = goes.now();
+      const { kind, scope, words } = goes.now();
 
       if (scope.kind === "deleted") {
         return;
@@ -331,18 +310,6 @@ export const workspaceCommands = ({ goes, queryClient, verbs, wire, frame }: Com
         rules.push({ on: { field: "title" }, op: "contains", value: words });
       }
 
-      if (filter.site !== undefined) {
-        rules.push({ on: { field: "site" }, op: "is", value: filter.site });
-      }
-
-      if (filter.savedWithin !== undefined) {
-        rules.push({
-          on: { field: "saved" },
-          op: "on_or_after",
-          value: filter.savedWithin === "day" ? "today" : `one_${filter.savedWithin}_ago`,
-        });
-      }
-
       const view: View = {
         ...blankView(
           newId(),
@@ -355,7 +322,6 @@ export const workspaceCommands = ({ goes, queryClient, verbs, wire, frame }: Com
       verbs.saveView(view);
       goes.showView(view);
     }),
-    showFilter: goes.showFilter,
     showKind: goes.showKind,
     showScope: goes.showScope,
     showView: goes.showView,

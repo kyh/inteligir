@@ -6,9 +6,6 @@ import { it } from "node:test";
 
 import { createFolder, personalWorkspace } from "../test-support/workspace.fixture.ts";
 
-const titlesOf = (page: { readonly files: readonly { readonly card: { title: string } }[] }) =>
-  page.files.map(({ card }) => card.title);
-
 dbSuite("bulk file selection", () => {
   it("organizes once in request order and refuses a foreign file before creating its destination", async () => {
     const { workspace } = await personalWorkspace();
@@ -54,32 +51,5 @@ dbSuite("bulk file selection", () => {
     });
     const untouched = await other.workspace.files.row({ id: foreign });
     assert.strictEqual(untouched.fields.deletedAt, null);
-  });
-});
-
-dbSuite("listing filters", () => {
-  it("filters a listing by site and how recently it was saved", async () => {
-    const { workspace } = await personalWorkspace();
-    await workspace.files.saveLink({ title: "Repo", url: "https://github.com/a" });
-    await workspace.files.saveLink({
-      savedAt: Date.now() - 40 * 86_400_000,
-      title: "Old repo",
-      url: "https://gist.github.com/b",
-    });
-
-    const all = { limit: 50, scope: { kind: "all" } } as const;
-    assert.deepStrictEqual(
-      titlesOf(await workspace.listing.page({ ...all, filter: { site: "github.com" } })),
-      ["Repo", "Old repo"],
-    );
-    assert.deepStrictEqual(
-      titlesOf(
-        await workspace.listing.page({
-          ...all,
-          filter: { savedWithin: "month", site: "github.com" },
-        }),
-      ),
-      ["Repo"],
-    );
   });
 });

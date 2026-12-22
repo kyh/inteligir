@@ -14,7 +14,6 @@ import {
   workspaceSectionSchema,
   storableBlockSchema,
 } from "./workspace-nodes.ts";
-import { listingFilterSchema } from "./listing-filter.ts";
 import { listingSortSchema } from "./listing-sort.ts";
 
 export const idSchema = z.uuid();
@@ -161,7 +160,6 @@ export const kindsSchema = z.array(fileKindSchema).min(1);
 
 export const listingPageInputSchema = z.strictObject({
   cursor: cursorSchema.default(0),
-  filter: listingFilterSchema.optional(),
   kinds: kindsSchema.optional(),
   limit: z.number().int().min(1).max(LISTING_PAGE_MAX),
   meaning: z.boolean().default(false),
@@ -172,7 +170,6 @@ export const listingPageInputSchema = z.strictObject({
 
 export const sweptSchema = z.strictObject({
   except: z.array(idSchema).max(LISTING_PAGE_MAX),
-  filter: listingFilterSchema.optional(),
   kinds: kindsSchema.optional(),
   scope: workspaceScopeSchema,
 });

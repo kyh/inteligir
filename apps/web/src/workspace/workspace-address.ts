@@ -4,8 +4,6 @@ import { WORKSPACE_PAGE_PATH } from "@repo/contract/workspace-page";
 import { workspaceScopeSchema, listedScope } from "@repo/contract/workspace-scope";
 import type { WorkspaceScope } from "@repo/contract/workspace-scope";
 import type { View } from "@repo/contract/workspace/views";
-import { SAVED_WITHIN, siteSchema } from "@repo/contract/workspace/listing-filter";
-import type { ListingFilter } from "@repo/contract/workspace/listing-filter";
 import { z } from "zod";
 
 const SETTINGS_PATH = `${WORKSPACE_PAGE_PATH}/settings`;
@@ -16,7 +14,6 @@ export interface WorkspaceAddress {
   readonly openFile: string | null;
   readonly find: string | null;
   readonly words: string | null;
-  readonly filter: ListingFilter;
   readonly settings: boolean;
   // The view drawn over the scope's files: a folder's tab or a smart folder.
   readonly view: string | null;
@@ -48,24 +45,6 @@ const scopeOf = (search: URLSearchParams) => {
   return scope.success ? scope.data : EVERY_FILE;
 };
 
-const savedWithinOf = (value: string | null) => SAVED_WITHIN.find((within) => within === value);
-
-const filterOf = (search: URLSearchParams) => {
-  const filter: ListingFilter = {};
-  const savedWithin = savedWithinOf(search.get("saved"));
-  const site = siteSchema.safeParse(search.get("site"));
-
-  if (savedWithin !== undefined) {
-    filter.savedWithin = savedWithin;
-  }
-
-  if (site.success) {
-    filter.site = site.data;
-  }
-
-  return filter;
-};
-
 export const parseWorkspaceAddress = (pathname: string, search: URLSearchParams) => {
   const kind = search.get("kind");
   const file = search.get("file");
@@ -74,7 +53,6 @@ export const parseWorkspaceAddress = (pathname: string, search: URLSearchParams)
   const view = search.get("view");
 
   return {
-    filter: filterOf(search),
     find: find === "" ? null : find,
     kind: kind !== null && isFileKind(kind) ? kind : null,
     openFile: fileId.safeParse(file).success ? file : null,
@@ -107,7 +85,6 @@ const scopeParams = (scope: WorkspaceScope) => {
 
 export const scopeAddress = (scope: WorkspaceScope) =>
   ({
-    filter: {},
     find: null,
     kind: null,
     openFile: null,
@@ -134,14 +111,6 @@ export const workspaceHref = (address: WorkspaceAddress) => {
 
   if (address.words !== null) {
     search.set("q", address.words);
-  }
-
-  if (address.filter.savedWithin !== undefined) {
-    search.set("saved", address.filter.savedWithin);
-  }
-
-  if (address.filter.site !== undefined) {
-    search.set("site", address.filter.site);
   }
 
   if (address.view !== null) {
