@@ -145,3 +145,22 @@ export const parseEnv = (source: NodeJS.ProcessEnv) => {
 };
 
 export const env = parseEnv(process.env);
+
+const platformText = (value: string | undefined) => optionalText.parse(value);
+
+/** Whether this is a Vercel deployment, read as it is asked. */
+export const isOnVercel = () => process.env.VERCEL === "1";
+
+/** Whether this is a production build or server. */
+export const isProduction = process.env.NODE_ENV === "production";
+
+/** What lets a request past the deployment's protection, when it has any. */
+export const vercelBypassSecret = () => platformText(process.env.VERCEL_AUTOMATION_BYPASS_SECRET);
+
+/** The addresses the platform gives this deployment. */
+export const deployment = {
+  host: platformText(process.env.VERCEL_URL),
+  kind: platformText(process.env.VERCEL_ENV),
+  port: platformText(process.env.PORT) ?? "5174",
+  productionHost: platformText(process.env.VERCEL_PROJECT_PRODUCTION_URL),
+};

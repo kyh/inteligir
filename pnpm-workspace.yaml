@@ -207,9 +207,6 @@ minimumReleaseAge: 1440
 # day old; an install drops by itself one the lockfile no longer resolves
 minimumReleaseAgeExcludePrune: true
 
-# an install drops a catalog entry no manifest spells any more
-catalogPrune: true
-
 # package.json says `warn` so npm and npx keep working on another Node; pnpm downloads the pinned one.
 runtimeOnFail: download
 

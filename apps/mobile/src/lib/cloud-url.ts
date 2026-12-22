@@ -1,5 +1,7 @@
 import { PRODUCTION_CLOUD_ORIGIN } from "@repo/contract/origin";
 
+import { cloudUrlSetting } from "../env.ts";
+
 const isWebOrigin = (url: URL) => url.protocol === "https:" || url.protocol === "http:";
 
 const parseUrl = (value: string) => {
@@ -29,5 +31,4 @@ export const getCloudUrl = (raw: string | undefined) => {
 };
 
 /** The page anyone with the link reads; the slug is the link's secret. */
-export const publishedLink = (slug: string) =>
-  `${getCloudUrl(process.env.EXPO_PUBLIC_CLOUD_URL)}/p/${slug}`;
+export const publishedLink = (slug: string) => `${getCloudUrl(cloudUrlSetting())}/p/${slug}`;

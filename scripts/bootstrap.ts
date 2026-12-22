@@ -6,6 +6,8 @@ import { connect } from "node:net";
 import path from "node:path";
 import { parseEnv } from "node:util";
 
+import { shellPostgresUrl } from "./env.ts";
+
 const ROOT_DIR = path.resolve(import.meta.dirname, "..");
 const DRY_RUN = process.argv.includes("--dry-run");
 
@@ -22,16 +24,6 @@ const exec = (cmd: string) => {
   }
 
   execSync(cmd, { cwd: ROOT_DIR, stdio: "inherit" });
-};
-
-const commandExists = (cmd: string) => {
-  try {
-    execSync(`command -v ${cmd}`, { cwd: ROOT_DIR, stdio: "ignore" });
-
-    return true;
-  } catch {
-    return false;
-  }
 };
 
 const envFile = (name: string) => path.resolve(ROOT_DIR, name);
@@ -66,7 +58,7 @@ const postgresUrlIn = (name: string) => envIn(name).POSTGRES_URL;
 
 const postgresUrl = () => {
   const dotEnv = fs.existsSync(envFile(".env")) ? ".env" : ".env.example";
-  const named = process.env.POSTGRES_URL ?? postgresUrlIn(".env.database") ?? postgresUrlIn(dotEnv);
+  const named = shellPostgresUrl() ?? postgresUrlIn(".env.database") ?? postgresUrlIn(dotEnv);
 
   if (named !== undefined) {
     return { url: new URL(named), named: true };
@@ -182,21 +174,6 @@ const runSeed = () => {
   console.log("  ✓ Seeded the dev account and DEV-INVITE");
 };
 
-const checkAgentTooling = () => {
-  console.log("\nAgent tooling...");
-
-  if (commandExists("agent-browser")) {
-    console.log("  ✓ agent-browser found");
-
-    return;
-  }
-
-  console.log(
-    `  ${DIM}○ agent-browser not found${RESET} (optional: drives the web app end-to-end)`,
-  );
-  console.log("    Install: npm i -g agent-browser && agent-browser install");
-};
-
 const main = async () => {
   console.log("\n  Setting up inteligir\n");
   console.log("Configuring environment...");
@@ -204,7 +181,6 @@ const main = async () => {
   await startPostgres();
   pushSchema();
   runSeed();
-  checkAgentTooling();
 
   console.log(`\n  ${GREEN}Setup complete!${RESET}\n`);
   console.log(`  Start:  ${CYAN}pnpm dev:web${RESET}   (→ http://localhost:5174)`);

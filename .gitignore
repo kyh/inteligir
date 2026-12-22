@@ -8,6 +8,8 @@ node_modules
 # testing
 coverage
 test-results/
+# what `pnpm prove` saw
+.evidence/
 
 # next.js
 .next/

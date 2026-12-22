@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import type { ErrorResponse } from "resend";
 import { Resend } from "resend";
 
-import { env } from "../env.ts";
+import { env, isProduction } from "../env.ts";
 import { errorFields } from "../log.ts";
 
 export type EmailMode =
@@ -53,7 +53,7 @@ export const emailModeOf = (
   }
 };
 
-export const EMAIL_MODE = emailModeOf(env, process.env.NODE_ENV === "production");
+export const EMAIL_MODE = emailModeOf(env, isProduction);
 
 /** for the boot log: what the mode means for whoever runs the deployment, if anything */
 export const emailModeWarning = (mode: EmailMode, production: boolean) => {

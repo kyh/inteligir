@@ -1,6 +1,6 @@
 import path from "node:path";
 
-import { env } from "../env.ts";
+import { env, isOnVercel } from "../env.ts";
 import { vercelBlobStore } from "./vercel-blob-store.ts";
 import { diskBlobStore } from "./disk-blob-store.ts";
 import type { DiskBlobStore } from "./disk-blob-store.ts";
@@ -26,7 +26,7 @@ export const blobStoreModeOf = (
   ) satisfies BlobStoreMode;
 };
 
-const MODE = blobStoreModeOf(env, process.env.VERCEL === "1");
+const MODE = blobStoreModeOf(env, isOnVercel());
 
 const NO_STORE =
   "This deployment keeps no files: connect a Blob store, which sets BLOB_READ_WRITE_TOKEN.";

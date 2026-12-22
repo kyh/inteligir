@@ -35,6 +35,8 @@ pnpm turbo run //#lint  # Lint all   (oxlint, type-aware), after the generate ta
 pnpm format:fix         # Format     (oxfmt) — run BEFORE gates, never after
 pnpm verify             # The static gate (CI adds the smoke on next start on top)
 pnpm smoke              # The runtime legs a deployment passes, against the app on :5174 (SMOKE_URL for another)
+pnpm prove <flow>       # Drives the site or the Mac app's window on :5174 and keeps the evidence (--list, --all);
+                        #   PROVE_CHROMIUM names a browser when playwright-core has not installed its own
 ```
 
 The databases' commands are `@repo/db`'s (`packages/db/README.md`). Postgres

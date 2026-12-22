@@ -1,8 +1,10 @@
 import type { Config } from "drizzle-kit";
 
-const url = process.env.POSTGRES_URL_NON_POOLING ?? process.env.POSTGRES_URL;
+import { directPostgresUrl } from "./src/env.ts";
 
-if (url === undefined || url === "") {
+const url = directPostgresUrl();
+
+if (url === undefined) {
   throw new Error("Missing POSTGRES_URL");
 }
 

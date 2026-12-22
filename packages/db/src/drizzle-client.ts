@@ -2,10 +2,11 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 
 import { relations } from "./drizzle-relations.ts";
+import { postgresUrl } from "./env.ts";
 
-const connectionString = process.env.POSTGRES_URL;
+const connectionString = postgresUrl();
 
-if (connectionString === undefined || connectionString === "") {
+if (connectionString === undefined) {
   throw new Error("POSTGRES_URL must be set");
 }
 

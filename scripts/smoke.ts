@@ -16,6 +16,7 @@ import type { V1Client } from "@repo/contract/rpc/v1-contract";
 import { z } from "zod";
 
 import manifest from "../package.json" with { type: "json" };
+import { appUrl, inCi, namesApp, vercelBypassSecret } from "./env.ts";
 import { mcpConformance } from "./mcp-conformance.ts";
 
 type HeaderMap = Readonly<Record<string, string>>;
@@ -24,25 +25,18 @@ type Leg =
   | { readonly label: string; readonly run: () => Promise<void> }
   | { readonly label: string; readonly skip: string };
 
-const envOf = (name: string) => {
-  const value = process.env[name];
+const BYPASS_SECRET = vercelBypassSecret();
 
-  return value === "" ? undefined : value;
-};
+const GATE = inCi();
 
-const SMOKE_URL = envOf("SMOKE_URL");
-const VERCEL_AUTOMATION_BYPASS_SECRET = envOf("VERCEL_AUTOMATION_BYPASS_SECRET");
+const LOCAL = !namesApp();
 
-const GATE = envOf("CI") !== undefined;
-
-const BASE_URL = (SMOKE_URL ?? "http://localhost:5174").replace(/\/$/u, "");
+const BASE_URL = appUrl().replace(/\/$/u, "");
 
 const SEEDED_EMAIL = "dev@inteligir.local";
 
 const BYPASS: HeaderMap =
-  VERCEL_AUTOMATION_BYPASS_SECRET === undefined
-    ? {}
-    : { "x-vercel-protection-bypass": VERCEL_AUTOMATION_BYPASS_SECRET };
+  BYPASS_SECRET === undefined ? {} : { "x-vercel-protection-bypass": BYPASS_SECRET };
 
 const CRON_PATHS = [
   "/api/cron/agent",
@@ -260,7 +254,7 @@ const signedInLeg = () => {
     "a signed-in call answers through the extension's door and the phone's, and a file goes up and reads back by range";
 
   return (
-    SMOKE_URL === undefined
+    LOCAL
       ? { label, run: signedInCalls }
       : { label, skip: "its sign-in code is minted in the local database, so it runs locally only" }
   ) satisfies Leg;
@@ -371,7 +365,7 @@ const conformanceLeg = () => {
   const label = `a connector's token passes MCPJam conformance on ${CONNECTOR_PATH}, on both protocol eras`;
 
   return (
-    SMOKE_URL === undefined
+    LOCAL
       ? { label, run: conformanceCalls }
       : { label, skip: "its sign-in code is minted in the local database, so it runs locally only" }
   ) satisfies Leg;

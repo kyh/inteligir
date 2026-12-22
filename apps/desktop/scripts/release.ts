@@ -7,6 +7,7 @@ import { parseArgs, parseEnv } from "node:util";
 import { build, Platform } from "electron-builder";
 import manifest from "../../../package.json" with { type: "json" };
 import { releaseNotes } from "./release-notes.ts";
+import { inheritedEnv, replaceEnv } from "./env.ts";
 
 const repoRoot = path.resolve(import.meta.dirname, "../../..");
 const packageRoot = path.resolve(import.meta.dirname, "..");
@@ -50,7 +51,7 @@ const releaseMode = () => {
 
 const mode = releaseMode();
 
-const shellEnv = { ...process.env };
+const shellEnv = inheritedEnv();
 
 const isReleaseSecret = (name: string) =>
   name.startsWith("CSC_") ||
@@ -261,13 +262,7 @@ if (mode === "check") {
   process.exit(0);
 }
 
-for (const name of Object.keys(process.env)) {
-  if (isReleaseSecret(name)) {
-    Reflect.deleteProperty(process.env, name);
-  }
-}
-
-Object.assign(process.env, {
+replaceEnv(isReleaseSecret, {
   APPLE_API_ISSUER: issuer,
   APPLE_API_KEY: keyPath,
   APPLE_API_KEY_ID: keyId,

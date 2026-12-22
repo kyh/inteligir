@@ -1,10 +1,11 @@
 import { dbSuite } from "@repo/db/test-database";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { setSuiteEnv } from "../test-support/env.ts";
 
 const DEPLOYMENT_HOST = "inteligir-a1b2c3d4e-team.vercel.app";
 
-process.env.VERCEL_URL = DEPLOYMENT_HOST;
+setSuiteEnv({ VERCEL_URL: DEPLOYMENT_HOST });
 
 const { authPost, ORIGIN } = await import("../test-support/auth-requests.test-utils.ts");
 

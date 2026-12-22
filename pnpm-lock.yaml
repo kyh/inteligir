@@ -524,12 +524,18 @@ importers:
       '@orpc/client':
         specifier: 'catalog:'
         version: 2.0.0-beta.55
+      '@oxlint/plugins':
+        specifier: ^1.98.0
+        version: 1.98.0
       '@repo/contract':
         specifier: workspace:*
         version: link:packages/contract
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
+      dotenv-cli:
+        specifier: 'catalog:'
+        version: 11.1.0
       knip:
         specifier: ^6.56.2
         version: 6.56.2(@clack/prompts@1.9.0)
@@ -545,6 +551,9 @@ importers:
       oxlint-tsgolint:
         specifier: 'catalog:'
         version: 7.1.2000
+      playwright-core:
+        specifier: 1.66.1
+        version: 1.66.1
       turbo:
         specifier: ^2.11.17
         version: 2.11.17
@@ -3959,6 +3968,10 @@ packages:
 
   '@oxlint/plugins@1.81.0':
     resolution: {integrity: sha512-HhD8kd3r6XpelZkhxhRty/po8V6yK1VV63Eq4kSsOS2IoHUywG3DV2EX+z/ZHw46aLI74Y6aA604NRiAqLKW9w==}
+    engines: {node: ^12.22.0 || ^14.17.0 || >=16.0.0}
+
+  '@oxlint/plugins@1.98.0':
+    resolution: {integrity: sha512-yOZ4Fq7szYty3KwAYADr66WhT27kwK41U26WgV08pWkp27WZFtdjuwJSzzgp5bTmSQe/q9DA1MU0W+j+KbXtZw==}
     engines: {node: ^12.22.0 || ^14.17.0 || >=16.0.0}
 
   '@peculiar/asn1-schema@2.11.1':
@@ -9544,6 +9557,11 @@ packages:
       react: '>=18.0.0'
       react-dom: '>=18.0.0'
 
+  playwright-core@1.66.1:
+    resolution: {integrity: sha512-lP5efAl+gYWinAxY57w9Nmrx84KG5xTxwNkMp+wygEFVXHLLjSIoVqRqW0DgJlLcTdr4qOKjyiyMb3tLHxJBAg==}
+    engines: {node: '>=20'}
+    hasBin: true
+
   plist@3.1.0:
     resolution: {integrity: sha512-uysumyrvkUX0rX/dEVqt8gC3sTBzd4zoWfLeS29nb53imdaXVvLINYXTI2GNqzaMuvacNx4uJQ8+b3zXR0pkgQ==}
     engines: {node: '>=10.4.0'}
@@ -14475,6 +14493,8 @@ snapshots:
     optional: true
 
   '@oxlint/plugins@1.81.0': {}
+
+  '@oxlint/plugins@1.98.0': {}
 
   '@peculiar/asn1-schema@2.11.1':
     dependencies:
@@ -21153,6 +21173,8 @@ snapshots:
       - react-native
       - scheduler
       - use-sync-external-store
+
+  playwright-core@1.66.1: {}
 
   plist@3.1.0:
     dependencies:

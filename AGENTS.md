@@ -49,8 +49,7 @@ curl -s -c jar localhost:5174/api/auth/sign-in/email-otp -H 'content-type: appli
 ```
 
 `DEV-INVITE` opens one more account at `/app/sign-up`. Set `RATE_LIMIT_DISABLED=true` in `.env`
-for scripts that loop. Drive the site with agent-browser (`.agents/skills/agent-browser`), one
-`--session <name>` per parallel agent.
+for scripts that loop.
 
 ## Verify a change
 
@@ -58,18 +57,24 @@ for scripts that loop. Drive the site with agent-browser (`.agents/skills/agent-
 pnpm format:fix && pnpm verify                 # typecheck, lint, knip, format, test, build
 TURBO_SCM_BASE=<base> pnpm verify:affected     # only what a change reaches
 pnpm smoke                                     # deployment legs against :5174
+pnpm prove --list                              # the flows that drive the real UI, and their files
 ```
+
+With `pnpm dev:web` running, `pnpm prove <flow>` (or `--all`) writes what it saw to
+`.evidence/<flow>/`. Touched a feature: run its flow and cite the evidence in the PR; no flow covers
+it, add one to `scripts/prove/flows.ts`. It is evidence, not a gate, so CI doesn't run it. What each
+check proves is in the `practices-development` skill.
 
 CI runs `verify` then `smoke` on `next start`. A push to main deploys production after CI.
 
 | Surface        | Dev command          | Agent can verify at runtime?            |
 | -------------- | -------------------- | --------------------------------------- |
 | Site, server   | `pnpm dev:web`       | Yes: curl, `pnpm smoke`, service suites |
-| Workspace UI   | `pnpm dev:web`       | Yes: agent-browser, node suites         |
+| Workspace UI   | `pnpm dev:web`       | Yes: `pnpm prove`, node suites          |
 | Connector      | `pnpm dev:web`       | Yes: an MCP client on `/mcp`            |
 | Command line   | `pnpm cli`           | Yes, against `pnpm dev:web`             |
 | Built-in agent | `pnpm dev:web`       | Yes, over eve's mock model              |
-| Mac app        | `pnpm dev`           | Shell suites only                       |
+| Mac app        | `pnpm dev`           | Yes: `pnpm prove desktop-shell`, suites |
 | Extension      | `pnpm dev:extension` | Suites only                             |
 | iPhone         | `pnpm dev:mobile`    | Simulator and suites                    |
 
@@ -88,6 +93,11 @@ CI runs `verify` then `smoke` on `next start`. A push to main deploys production
 - **Imports name the file**: `#/` aliases from `package.json` `imports`, relative imports with
   `.ts`/`.tsx`, other workspaces through their `exports`. No tsconfig `paths`.
 - **`@repo/contract` is client-safe**: no node, react, server or drizzle imports.
+- **Env is read only in `env.ts` files** (lint), one per runtime; each turns a blank value into
+  unset. The server's keys go in `packages/service/src/env.ts`'s schema.
+- **`authClient` throws every refusal**; a form reads it with `answerOf` (`apps/web/src/lib/auth-client.ts`).
+  No Server Actions. Both are lint rules (`scripts/lint/inteligir-plugin.ts`), as a recurring review
+  finding should become.
 - **knip is a gate**: every file reachable, every export used.
 - **Every UI action is also a tool** (`mcp.tool` in the contract), with its prompt line.
 - **Native apps release from the owner's machine.** Agents run `pnpm release --check` only.

@@ -14,7 +14,7 @@ import { genericOAuth } from "better-auth/plugins/generic-oauth";
 import { keepDeletedAccountSessions } from "../agent/deleted-account-sessions.ts";
 import { APP_URL, DEPLOYMENT_ORIGIN } from "../app-url.ts";
 import { startBackground } from "../background.ts";
-import { env } from "../env.ts";
+import { env, isProduction } from "../env.ts";
 import { AUTH_RATE_WINDOW_SECONDS } from "../rate-limit.ts";
 import { CLIENT_IP } from "../client-ip.ts";
 import { claudeSignInOf, requireClaudeIssuer } from "./claude-sign-in.ts";
@@ -154,7 +154,7 @@ let gate: Auth | null = null;
 
 export const getAuth = () => {
   if (made === null) {
-    const emailWarning = emailModeWarning(EMAIL_MODE, process.env.NODE_ENV === "production");
+    const emailWarning = emailModeWarning(EMAIL_MODE, isProduction);
 
     if (emailWarning !== null) {
       console.warn(`[auth] ${emailWarning}`);

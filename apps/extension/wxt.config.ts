@@ -10,6 +10,7 @@ import { z } from "zod";
 
 import product from "../../package.json" with { type: "json" };
 import { DEV_CLOUD_ORIGIN, extensionManifest, flavorOfMode } from "./src/manifest.ts";
+import { isProduction } from "./env.ts";
 import { WORKER_CONDITIONS } from "./worker-conditions.ts";
 
 const { version } = product;
@@ -85,7 +86,7 @@ const checkStoreZip = (outDir: string, zipPath: string) => {
 export default defineConfig({
   hooks: {
     "build:before": (wxt) => {
-      if (flavorOfMode(wxt.config.mode) === "store" && process.env.NODE_ENV !== "production") {
+      if (flavorOfMode(wxt.config.mode) === "store" && !isProduction) {
         fail("a store build ships React's production build: run it with NODE_ENV=production");
       }
     },

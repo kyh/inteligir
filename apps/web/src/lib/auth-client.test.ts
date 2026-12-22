@@ -3,15 +3,17 @@ import { setupServer } from "msw/node";
 import assert from "node:assert/strict";
 import { after, afterEach, beforeEach, describe, it, mock } from "node:test";
 import { advanceTimers } from "@repo/contract/test-support/timers.test-utils";
+import { setSuiteEnv } from "../test-support/env.ts";
 
 const cloud = { getSession: async () => Response.json(null) };
 const network = setupServer(http.all("*", async () => await cloud.getSession()));
 
 network.listen({ onUnhandledRequest: "error" });
 
-process.env.BETTER_AUTH_URL = "http://localhost";
+setSuiteEnv("BETTER_AUTH_URL", "http://localhost");
 
-const { activeSession, keepSession, SESSION_READ_MS } = await import("./auth-client.ts");
+const { activeSession, answerOf, authClient, authErrorMessage, keepSession, SESSION_READ_MS } =
+  await import("./auth-client.ts");
 
 after(() => {
   network.close();
@@ -41,6 +43,28 @@ describe("reading who is signed in", () => {
       assert.deepStrictEqual(await activeSession(), { kind });
     });
   }
+});
+
+const signIn = async () =>
+  await answerOf(authClient.signIn.emailOtp({ email: "a@b.test", otp: "000000" }));
+
+describe("a form reading a refusal", () => {
+  it("reads what the server said, not the status text the call threw", async () => {
+    cloud.getSession = async () =>
+      Response.json(
+        { message: "Codes are off for now." },
+        { status: 403, statusText: "FORBIDDEN" },
+      );
+
+    const { error } = await signIn();
+    assert.strictEqual(error?.status, 403);
+    assert.strictEqual(authErrorMessage(error), "Codes are off for now.");
+  });
+
+  it("throws on when no server answered, so the form can say so", async () => {
+    cloud.getSession = offline;
+    await assert.rejects(signIn());
+  });
 });
 
 describe("keeping a tab's session", () => {

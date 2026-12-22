@@ -1,23 +1,21 @@
-import { env } from "./env.ts";
+import { deployment, env } from "./env.ts";
 
 const VERCEL_PRODUCTION_URL =
-  process.env.VERCEL_PROJECT_PRODUCTION_URL === undefined
-    ? null
-    : `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
+  deployment.productionHost === undefined ? null : `https://${deployment.productionHost}`;
 
 const deploymentUrl = () => {
-  if (process.env.VERCEL_ENV === "production" && VERCEL_PRODUCTION_URL !== null) {
+  if (deployment.kind === "production" && VERCEL_PRODUCTION_URL !== null) {
     return VERCEL_PRODUCTION_URL;
   }
 
-  if (process.env.VERCEL_ENV === "preview" && process.env.VERCEL_URL !== undefined) {
-    return `https://${process.env.VERCEL_URL}`;
+  if (deployment.kind === "preview" && deployment.host !== undefined) {
+    return `https://${deployment.host}`;
   }
 
-  return `http://localhost:${process.env.PORT ?? "5174"}`;
+  return `http://localhost:${deployment.port}`;
 };
 
 export const APP_URL = env.APP_URL ?? deploymentUrl();
 
 export const DEPLOYMENT_ORIGIN =
-  process.env.VERCEL_URL === undefined ? null : `https://${process.env.VERCEL_URL}`;
+  deployment.host === undefined ? null : `https://${deployment.host}`;

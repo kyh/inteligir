@@ -10,6 +10,7 @@ import { after, describe, it, mock } from "node:test";
 import { vercelBlobStore } from "./vercel-blob-store.ts";
 import { diskBlobStore } from "./disk-blob-store.ts";
 import type { BlobStore } from "./blob-store.ts";
+import { suiteBlobToken } from "../test-support/env.ts";
 
 const DAY_MS = 86_400_000;
 const HOUR_MS = 3_600_000;
@@ -20,7 +21,7 @@ const PAGE_TEST_MS = 300_000;
 
 const RUN = `suite-${randomUUID()}/`;
 
-const BLOB_TOKEN = (process.env.SUITE_BLOB_READ_WRITE_TOKEN ?? "").trim();
+const BLOB_TOKEN = suiteBlobToken();
 
 const DISK_FOLDER = mkdtempSync(path.join(tmpdir(), "inteligir-store-"));
 
