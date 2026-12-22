@@ -213,10 +213,23 @@ export const FLOWS = {
       await page.getByRole("link", { name: "Boat shed" }).click();
       await main.getByText("Varnish").first().waitFor({ timeout: SEEN_WITHIN_MS });
 
-      return [warned, "Varnish"];
+      await page.getByRole("button", { name: "More for Boat shed" }).click();
+      await page.getByRole("menuitem", { name: "Delete folder…" }).click();
+      await page.getByRole("button", { exact: true, name: "Delete folder" }).click();
+      await page.getByRole("link", { name: "Deleted" }).click();
+      await main.getByText("Boat shed").first().click({ button: "right" });
+      await page.getByRole("menuitem", { name: "Delete forever…" }).click();
+      const forever = await see(page, "A folder takes everything deleted with it");
+      await page.getByRole("button", { exact: true, name: "Delete forever" }).click();
+      await main
+        .getByText("Varnish")
+        .first()
+        .waitFor({ state: "detached", timeout: SEEN_WITHIN_MS });
+
+      return [warned, "Varnish", forever];
     },
     signsInItself: false,
-    summary: "Delete a folder with a note in it, then restore it and find the note back inside",
+    summary: "Delete a folder with a note in it, restore both, then delete both forever",
     surface: "web",
   },
   "folder-view": {

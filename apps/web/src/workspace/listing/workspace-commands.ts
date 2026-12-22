@@ -65,7 +65,7 @@ export const workspaceCommands = ({ goes, queryClient, verbs, wire, frame }: Com
 
   const purge = async (target: Target) => {
     const sure = await confirm({
-      body: "Their text and files are gone for good, and so is what was deleted with a folder. This can't be undone.",
+      body: "Their text and files are gone for good. A folder takes everything deleted with it, even what this list isn't showing. This can't be undone.",
       confirmLabel: "Delete forever",
       destructive: true,
       title: `Delete ${plural(targetCount(target), "file")} forever?`,

@@ -1035,6 +1035,43 @@ export const workspaceConformance = (withHost: WithHost) => {
       });
     });
 
+    it("restores and purges what a folder holds when Deleted is narrowed to folders, but for what it leaves out", async () => {
+      await withLaptop(async ({ workspace, newId, note }) => {
+        const folder = newId();
+        await workspace.files.create({
+          blocks: [],
+          id: folder,
+          kind: "folder",
+          parentId: null,
+          savedAt: SAVED_AT,
+          title: "Trips",
+        });
+        const [inside, kept] = await Promise.all([note(["Inside."]), note(["Kept."])]);
+        await workspace.files.organize({ ids: [inside, kept], parent: { id: folder } });
+
+        await workspace.files.delete({ ids: [folder] });
+
+        const sweepFolders = async (kind: "restore" | "purge") =>
+          await workspace.files.sweep({
+            except: [kept],
+            kinds: ["folder"],
+            scope: { kind: "deleted" },
+            verb: { kind },
+          });
+
+        assert.deepStrictEqual(await sweepFolders("restore"), { files: 2, refused: [] });
+        assert.partialDeepStrictEqual(await workspace.files.row({ id: inside }), {
+          fields: { deletedAt: null },
+        });
+        const stillGone = await workspace.files.row({ id: kept });
+        assert.notStrictEqual(stillGone.fields.deletedAt, null);
+
+        await workspace.files.delete({ ids: [folder] });
+        assert.deepStrictEqual(await sweepFolders("purge"), { files: 2, refused: [] });
+        assert.partialDeepStrictEqual(await workspace.listing.scopes(), { deleted: 1, total: 0 });
+      });
+    });
+
     it("brings back, of the files it restores at one address, only the one deleted last", async () => {
       await withLaptop(async ({ workspace, newId, page, runDue }) => {
         const url = "https://example.com/twice";

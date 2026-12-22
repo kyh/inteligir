@@ -4,7 +4,7 @@ import { file } from "@repo/db/workspace-schema";
 import { and, eq, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
-import { sweepParent } from "./workspace-parents.ts";
+import { sweepParent, withContents } from "./workspace-parents.ts";
 import { deleteFiles, purgeFiles, restoreDeleted } from "./workspace-files.ts";
 import { sweptFiles } from "./workspace-listing.ts";
 import type { WriteScope } from "./workspace-store.ts";
@@ -74,6 +74,11 @@ const organizeSwept = async (
   await place(scope, filed.ids, { parentId: filed.parentId, pinned: verb.pinned });
 };
 
+const answer = (moved: readonly string[], refused: readonly string[] = []) => ({
+  files: moved.length,
+  refused: [...refused],
+});
+
 export const sweepFiles = async (
   scope: WriteScope,
   swept: z.output<typeof sweptSchema>,
@@ -81,11 +86,18 @@ export const sweepFiles = async (
 ) => {
   const files = await sweptFiles(scope.tx, scope.accountId, swept);
   const ids = files.map(({ id }) => id);
-  const inDeleted = files.flatMap(({ deleted, id }) => (deleted ? [id] : []));
-  const answer = (refused: readonly string[]) => ({ files: ids.length, refused: [...refused] });
+
+  // Deleted narrowed to folders lists them without the files that went with them. Folders show only
+  // in Deleted, so no other scope can miss any.
+  const wholeInDeleted = async () =>
+    await withContents(
+      scope,
+      files.flatMap(({ deleted, id }) => (deleted ? [id] : [])),
+      swept.except,
+    );
 
   if (ids.length === 0) {
-    return answer([]);
+    return answer(ids);
   }
 
   switch (verb.kind) {
@@ -95,25 +107,27 @@ export const sweepFiles = async (
         files.flatMap(({ deleted, id }) => (deleted ? [] : [id])),
       );
 
-      return answer([]);
+      return answer(ids);
     }
 
     case "restore": {
+      const inDeleted = await wholeInDeleted();
       const restored = await restoreDeleted(scope, inDeleted);
 
-      return answer(inDeleted.filter((id) => !restored.has(id)).toSorted());
+      return answer(inDeleted, inDeleted.filter((id) => !restored.has(id)).toSorted());
     }
 
     case "purge": {
+      const inDeleted = await wholeInDeleted();
       await purgeFiles(scope, inDeleted);
 
-      return answer([]);
+      return answer(inDeleted);
     }
 
     case "organize": {
       await organizeSwept(scope, ids, verb);
 
-      return answer([]);
+      return answer(ids);
     }
 
     default: {

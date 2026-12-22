@@ -16,7 +16,8 @@ folders don't work like that (ADR 0002, ADR 0005), and the files lost the place 
   or table records the group.
 - Deleted lists every file on its own, so one file can come back without its folder. It shows at the
   top until the folder is back too.
-- Emptying or restoring all of Deleted takes the files it lists and no others.
+- In Deleted, a folder takes its files however it was picked: from its menu, in a selection, or in a
+  list narrowed to folders. A file left out of a select-all stays in Deleted.
 
 ## Consequences
 
