@@ -606,14 +606,18 @@ export const createFakeWorkspace = ({ docs, notices = false }: FakeWorkspaceOpti
     return target.id;
   };
 
-  const withContents = (ids: readonly string[]) => {
+  const withContents = (ids: readonly string[], except: readonly string[] = []) => {
     const found = new Set(ids);
 
     for (const id of found) {
       const folder = files.get(id);
 
       for (const [childId, { fields }] of files) {
-        if (fields.parentId === id && fields.deletedAt === folder?.fields.deletedAt) {
+        if (
+          !except.includes(childId) &&
+          fields.parentId === id &&
+          fields.deletedAt === folder?.fields.deletedAt
+        ) {
           found.add(childId);
         }
       }
@@ -929,7 +933,7 @@ export const createFakeWorkspace = ({ docs, notices = false }: FakeWorkspaceOpti
         ),
         purge: os.workspace.files.purge.handler(({ input }) =>
           once(input.opId, purgedSchema, () => {
-            const purged = purge(withContents(input.ids));
+            const purged = purge(withContents(input.ids, input.except));
 
             return {
               missing: [...new Set(input.ids)].filter((id) => !purged.includes(id)),

@@ -378,6 +378,28 @@ export const workspaceConformance = (withHost: WithHost) => {
       });
     });
 
+    it("keeps what a folder deleted forever holds when it's named as an exception", async () => {
+      await withLaptop(async ({ workspace, newId, note }) => {
+        const folder = newId();
+        await workspace.files.create({
+          blocks: [],
+          id: folder,
+          kind: "folder",
+          parentId: null,
+          savedAt: 1,
+          title: "Trips",
+        });
+        const [gone, kept] = await Promise.all([note(["Gone."]), note(["Kept."])]);
+        await workspace.files.organize({ ids: [gone, kept], parent: { id: folder } });
+        await workspace.files.delete({ ids: [folder] });
+
+        const { purged } = await workspace.files.purge({ except: [kept], ids: [folder] });
+        assert.deepStrictEqual(purged.toSorted(), [folder, gone].toSorted());
+        const left = await workspace.files.row({ id: kept });
+        assert.notStrictEqual(left.fields.deletedAt, null);
+      });
+    });
+
     it("refuses an attachment filed in a folder, owned by a folder, an attachment or nothing", async () => {
       await withLaptop(async ({ workspace, newId, note, noteOf }) => {
         const owner = await note(["Owner."]);

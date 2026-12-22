@@ -41,7 +41,12 @@ export const selectedIn = <R extends { readonly id: string }>(
 type Swept = z.input<typeof sweptSchema>;
 
 export type Target =
-  | { readonly kind: "ids"; readonly ids: readonly string[] }
+  | {
+      readonly kind: "ids";
+      readonly ids: readonly string[];
+      /** Left out of a select-all: a folder deleted forever keeps these even when it holds them. */
+      readonly except?: readonly string[];
+    }
   | { readonly kind: "scope"; readonly count: number; readonly swept: Swept };
 
 export const targetCount = (target: Target) =>
@@ -63,11 +68,16 @@ export const targetOf = (
 
   const { count, rows } = selectedIn(selected, listing);
 
-  // In Deleted a folder named by id takes what went with it, even a file left out of the selection.
-  const read = count === rows.length && shown.scope.kind !== "deleted";
-
-  if (selected.kind === "ids" || read) {
+  if (selected.kind === "ids") {
     return { ids: rows.map((row) => row.id), kind: "ids" } satisfies Target | null;
+  }
+
+  if (count === rows.length) {
+    return {
+      except: [...selected.except],
+      ids: rows.map((row) => row.id),
+      kind: "ids",
+    } satisfies Target | null;
   }
 
   const swept: Swept = { except: [...selected.except], scope: shown.scope };

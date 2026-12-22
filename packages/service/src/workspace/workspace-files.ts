@@ -263,8 +263,14 @@ export const restoreWithContents = async (scope: WriteScope, ids: readonly strin
   };
 };
 
-export const purgeWithContents = async (scope: WriteScope, ids: readonly string[]) => {
-  const purged = await purgeFiles(scope, await withContents(scope, ids));
+export const purgeWithContents = async (
+  scope: WriteScope,
+  {
+    except,
+    ids,
+  }: { readonly except?: readonly string[] | undefined; readonly ids: readonly string[] },
+) => {
+  const purged = await purgeFiles(scope, await withContents(scope, ids, except));
   const gone = new Set(purged);
 
   return { missing: [...new Set(ids)].filter((id) => !gone.has(id)), purged };

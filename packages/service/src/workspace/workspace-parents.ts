@@ -152,9 +152,14 @@ export const sweepParent = async (
 
 /**
  * The files named and, with a folder, everything inside it in the same state: what is live in a live
- * folder, or what the same write deleted with a deleted one. A folder comes before what it holds.
+ * folder, or what the same write deleted with a deleted one. A folder comes before what it holds, and
+ * one in `except` is passed over with what it holds.
  */
-export const withContents = async (scope: WriteScope, ids: readonly string[]) => {
+export const withContents = async (
+  scope: WriteScope,
+  ids: readonly string[],
+  except: readonly string[] = [],
+) => {
   const rows = await scope.tx
     .select({ deletedAt: file.deletedAt, id: file.id, parentId: file.parentId })
     .from(file)
@@ -162,9 +167,10 @@ export const withContents = async (scope: WriteScope, ids: readonly string[]) =>
 
   const folders = new Map(rows.map((row) => [row.id, row]));
   const inside = new Map<string, string[]>();
+  const kept = new Set(except);
 
   for (const { deletedAt, id, parentId } of rows) {
-    if (parentId !== null && folders.get(parentId)?.deletedAt === deletedAt) {
+    if (!kept.has(id) && parentId !== null && folders.get(parentId)?.deletedAt === deletedAt) {
       inside.set(parentId, [...(inside.get(parentId) ?? []), id]);
     }
   }
@@ -195,7 +201,7 @@ export const withContents = async (scope: WriteScope, ids: readonly string[]) =>
     );
 
   for (const { deletedAt, id, parentId } of held) {
-    if (parentId !== null && deletedAt === folders.get(parentId)?.deletedAt) {
+    if (!kept.has(id) && parentId !== null && deletedAt === folders.get(parentId)?.deletedAt) {
       found.add(id);
     }
   }

@@ -156,11 +156,13 @@ export const useWorkspaceVerbs = () => {
       });
     },
     purge: async (target: Target) => {
+      const except = target.kind === "ids" ? [...(target.except ?? [])] : [];
+
       await bulk(target, {
         done: (count) => `Deleted ${plural(count, "file")} forever.`,
         past: "deleted",
         run: async (chunk) => {
-          const { purged } = await purge.mutateAsync({ ids: [...chunk] });
+          const { purged } = await purge.mutateAsync({ except, ids: [...chunk] });
 
           return purged.length;
         },

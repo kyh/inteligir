@@ -59,6 +59,7 @@ import {
   liveFileRowSchema,
   FILING_RULES_MAX,
   listedFileSchema,
+  LISTING_PAGE_MAX,
   listingPageInputSchema,
   MARKDOWN_MAX,
   MESSAGE_MAX,
@@ -609,6 +610,13 @@ const filesContract = {
   purge: signedBase
     .input(
       z.strictObject({
+        except: z
+          .array(idSchema)
+          .max(LISTING_PAGE_MAX)
+          .optional()
+          .describe(
+            "Ids of files to keep in Deleted even though a folder being deleted forever holds them.",
+          ),
         ids: ids.describe(
           `Ids of files in Deleted to delete forever, 1 to ${String(BULK_FILES_MAX)}, as list_files with deleted gave them. A file not in Deleted is answered under missing and kept.`,
         ),

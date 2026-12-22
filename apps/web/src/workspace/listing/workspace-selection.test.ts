@@ -141,9 +141,10 @@ describe("select all and clear", () => {
 describe("what a verb takes of the selection", () => {
   const everything = { kind: null, scope: { kind: "all" } } as const;
 
-  it("is its files by id while the grid read every one of them", () => {
+  it("is its files by id, and those left out, while the grid read every one of them", () => {
     const all = run({ kind: "all" }, { id: "c", kind: "toggle" });
     assert.deepStrictEqual(targetOf(all.selected, WHOLE, everything), {
+      except: ["c"],
       ids: ["a", "b", "d", "e", "f", "g", "h"],
       kind: "ids",
     });
@@ -176,14 +177,6 @@ describe("what a verb takes of the selection", () => {
       kind: "scope",
       swept: { except: [], scope: { kind: "all" } },
     });
-  });
-
-  it("is the scope and those left out in Deleted, however much of it the grid read", () => {
-    const all = run({ kind: "all" }, { id: "c", kind: "toggle" });
-    assert.deepStrictEqual(
-      targetOf(all.selected, WHOLE, { kind: null, scope: { kind: "deleted" } }),
-      { count: 7, kind: "scope", swept: { except: ["c"], scope: { kind: "deleted" } } },
-    );
   });
 
   it("is nothing while the grid still shows the listing of the scope the tab left", () => {

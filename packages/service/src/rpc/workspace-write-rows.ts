@@ -131,7 +131,7 @@ export const workspaceWriteRows = {
           context.workspace,
           purgedSchema,
           input.opId,
-          async (scope) => await purgeWithContents(scope, input.ids),
+          async (scope) => await purgeWithContents(scope, input),
         ),
     ),
     duplicate: writing.files.duplicate.handler(
