@@ -43,7 +43,7 @@ query. `src/app-config.test.ts` holds the resolved config to what App Store
 Connect judges, and `src/styles.test.ts` compiles the sheet as Metro does.
 `pnpm build` runs `expo export --platform ios`, so `pnpm verify` bundles the
 phone and its editor's DOM bundle, then checks the bundle still colors every
-class `src` uses (`scripts/check-bundle.ts`).
+class `src` uses and compiles for Hermes (`scripts/check-bundle.ts`).
 What needs a device or a person is the phone's smoke list in
 `docs/releasing.md` § 5.
 
