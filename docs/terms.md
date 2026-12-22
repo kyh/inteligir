@@ -102,13 +102,14 @@ afford to lose (Section 6).
 2.8 **What You Save From the Web.** When you save a link from the browser
 extension, it reads the page you are looking at when it can. Any other link you
 save, and one the extension could not read, is fetched once by our cloud. Either
-way your workspace keeps its title, a picture and its readable text, and a page
-the extension saves is also kept as a full copy of what you saw, which can
-include what the site shows only to you. The agent also reads pages on the web
-on its own (Section 2.9). What you save from someone else's site stays theirs:
-saving it gives you no rights in it beyond what its owner and the law allow, and
-how you use it is your responsibility. The Privacy Policy says exactly what
-these fetches send and to whom.
+way your workspace keeps its title, a picture and its readable text, and the
+extension also tries to keep a full copy of what you saw, which can include what
+the site shows only to you. Not every page can be copied, so do not rely on the
+copy as your only record of a page. The agent also reads pages on the web on its
+own (Section 2.9). What you save from someone else's site stays theirs: saving
+it gives you no rights in it beyond what its owner and the law allow, and how
+you use it is your responsibility. The Privacy Policy says exactly what these
+fetches send and to whom.
 
 2.9 **The Agent.** The Site's built-in agent runs in our cloud on Anthropic's
 Claude, on our account with Anthropic, not yours: you need no plan of your own
@@ -149,12 +150,13 @@ These Terms govern the hosted Site: our website, our cloud and your account.
 Third-party software included in the apps comes under its own license terms.
 
 2.13 **Publishing.** You can publish a note, file or folder at a secret link
-that anyone who has it can open, without an account. Publishing a folder
-publishes everything in it, now and later. You are responsible for what you
-publish and for having the right to show it to others, including pages, pictures
-and files you saved from someone else's site (Section 2.8). You can stop
-publishing at any time, which takes the link down but not copies others made. We
-may take down a published link that we believe breaks these Terms or the law.
+that anyone who has it can open, without an account. A note shows the pictures
+and files placed in its text, and publishing a folder publishes everything in
+it, now and later. You are responsible for what you publish and for having the
+right to show it to others, including pages, pictures and files you saved from
+someone else's site (Section 2.8). You can stop publishing at any time, which
+takes the link down but not copies others made. We may take down a published
+link that we believe breaks these Terms or the law.
 
 ## 3. Privacy
 

@@ -250,13 +250,15 @@ The apps also hold to these:
     HTML without its scripts) and sends its text, the facts the page gives about
     itself and its cover picture, which it fetches from your browser without
     your cookies, to your workspace.
-  - **It also keeps a full copy of a page you save for the first time**, as you
-    saw it: its words, pictures, fonts and styles, in one file attached to the
-    saved link. If you were signed in to the site, the copy holds what the site
-    showed you, such as your name, your messages or your account's details. Your
-    browser fetches the pictures, fonts and styles the copy needs from the sites
-    they come from, as it does when you visit the page. Scripts, embedded
-    frames, sound and video are left out. You can delete the copy from the link.
+  - **It also tries to keep a full copy of a page you save for the first time**,
+    as you saw it: its words, pictures, fonts and styles, in one file attached
+    to the saved link. If you were signed in to the site, the copy holds what
+    the site showed you, such as your name, your messages or your account's
+    details. Your browser fetches the pictures, fonts and styles the copy needs
+    from the sites they come from, as it does when you visit the page. Scripts,
+    embedded frames, sound and video are left out. A page that is too large or
+    too slow to copy is saved without one. You can delete the copy from the
+    link.
   - **A screenshot** you take with it, of what shows, the whole page or an area,
     is uploaded as a picture of what was on the page, anything you had typed
     there included.
@@ -530,11 +532,12 @@ backs up. The phone's sign-in is kept in the iPhone's Keychain for that iPhone
 alone, so a backup restored onto another phone does not carry it, and the new
 phone signs in again as a device of its own.
 
-- **Signing out** on the phone erases all of it, asking first about any shares
-  waiting, and tells our cloud to end the phone's session. Typing and changes
-  still waiting for a connection are erased too, without asking. A phone that
-  signs out offline forgets its sign-in all the same; sign it out from Settings
-  › Account on the Mac or at inteligir.com/workspace to end that session too.
+- **Signing out** on the phone erases all of it, the reminders handed to iOS
+  included, asking first about any shares waiting, and tells our cloud to end
+  the phone's session. Typing and changes still waiting for a connection are
+  erased too, without asking. A phone that signs out offline forgets its sign-in
+  all the same; sign it out from Settings › Account on the Mac or at
+  inteligir.com/workspace to end that session too.
 - **Signing the phone out from another device**, or **deleting the account**,
   erases the same, without asking, the next time the phone opens or reaches our
   cloud and is refused. Until then it keeps what it holds.
@@ -620,15 +623,16 @@ from our cloud:
   folder gives it a secret link that anyone can open without signing in, however
   they came by it. It shows the file as it is now, so what you change later
   shows there too: its title, its text, its original file and its web address if
-  it has one, with whatever location or camera details a picture carries. Files
-  attached to it, such as the full copy of a saved page, don't show. Publishing
-  a folder publishes everything in it, and everything you put in it later. We
-  ask search engines not to list these pages, and the link is not passed on to
-  sites a reader goes to from them. A reader's request is logged as any other
-  request is; we set no cookie for them. A picture in a note that sits at a web
-  address loads from that site, which then sees the reader's IP address. The
-  built-in agent, and an assistant you allowed to make changes, can publish too.
-  We tell the built-in agent to ask you first.
+  it has one, with whatever location or camera details a picture carries.
+  Pictures and files placed in a note's text show with it, and anyone with the
+  link can open them. Files attached beside it, such as the full copy of a saved
+  page, don't show. Publishing a folder publishes everything in it, and
+  everything you put in it later. We ask search engines not to list these pages,
+  and the link is not passed on to sites a reader goes to from them. A reader's
+  request is logged as any other request is; we set no cookie for them. A
+  picture in a note that sits at a web address loads from that site, which then
+  sees the reader's IP address. The built-in agent, and an assistant you allowed
+  to make changes, can publish too. We tell the built-in agent to ask you first.
 
 **Professional advisors.** Professional advisors, such as lawyers, auditors,
 bankers and insurers, in the course of the professional services that they
