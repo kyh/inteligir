@@ -3,8 +3,9 @@ import { dbSuite } from "@repo/db/test-database";
 import { fileMeaning, job } from "@repo/db/workspace-schema";
 import { eq } from "drizzle-orm";
 import assert from "node:assert/strict";
-import { it } from "node:test";
+import { it, mock } from "node:test";
 
+import { FILE_STORE } from "../blobs/blob-store-of.ts";
 import { keepBlob } from "../blobs/keep-blob.ts";
 import { fileTextRun } from "../fill/file-text-run.ts";
 import { drainJobs } from "../jobs/drain-jobs.ts";
@@ -102,6 +103,36 @@ dbSuite("AI reading", () => {
     await drainedWith(accountId, on);
     assert.deepStrictEqual(on.heard, ["audio"]);
     assert.deepStrictEqual(await embedded(accountId), new Set([note.id, recording]));
+  });
+
+  it("sends nothing when turned off while the recording is being fetched", async () => {
+    const { accountId, workspace } = await personalWorkspace();
+    await savedRecording(accountId, workspace);
+    const read = FILE_STORE.read.bind(FILE_STORE);
+
+    const fetched = mock.method(FILE_STORE, "read", async (...asked: Parameters<typeof read>) => {
+      await workspace.aiReading.setEnabled({ enabled: false });
+
+      return await read(...asked);
+    });
+
+    try {
+      const { heard, runs } = listener();
+      await drainedWith(accountId, { heard, runs });
+      assert.strictEqual(fetched.mock.callCount(), 1);
+      assert.deepStrictEqual(heard, []);
+    } finally {
+      fetched.mock.restore();
+    }
+  });
+
+  it("tells the person's other devices when it changes", async () => {
+    const { workspace } = await personalWorkspace();
+    const { head } = await workspace.changes({});
+    await workspace.aiReading.setEnabled({ enabled: false });
+    assert.partialDeepStrictEqual(await workspace.changes({ after: head }), {
+      moved: { tree: true },
+    });
   });
 
   it("matches a search by meaning only while on", async () => {

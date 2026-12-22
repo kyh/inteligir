@@ -4,7 +4,6 @@ import { file, fileMeaning, fileSearch } from "@repo/db/workspace-schema";
 import { and, eq, isNull, ne, notInArray, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
-import { aiReadingOn } from "../workspace/ai-reading.ts";
 import type { JobRun } from "../workspace/job-queue.ts";
 import { askMeaning, meaningJobSchema } from "../workspace/meaning-job.ts";
 import type { MeaningJob } from "../workspace/meaning-job.ts";
@@ -93,24 +92,28 @@ const keep = async (writer: WorkspaceWriter, read: readonly Read[], more: boolea
 export const MEANING_RUN = {
   payload: meaningJobSchema,
   run: async (_job, { accountId }) => {
-    if (!(await aiReadingOn(db, accountId))) {
-      return "done";
-    }
-
     const due = await unread(db, accountId);
 
     if (due.length === 0) {
       return "done";
     }
 
-    let embeddings: (number[] | null)[];
+    let embeddings: (number[] | null)[] | null;
 
     try {
-      embeddings = await embedTexts(due.map(({ text }) => text));
+      embeddings = await embedTexts(
+        db,
+        accountId,
+        due.map(({ text }) => text),
+      );
     } catch (error) {
       console.warn({ error: String(error), event: "meaning-unread" });
 
       return "retry";
+    }
+
+    if (embeddings === null) {
+      return "done";
     }
 
     const read = due.flatMap(({ id, sha }, at) => {

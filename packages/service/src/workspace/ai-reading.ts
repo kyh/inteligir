@@ -50,9 +50,11 @@ const askUnread = async (scope: WriteScope) => {
 };
 
 const writeAiReading = async (scope: WriteScope, enabled: boolean) => {
+  const seq = await scope.seq();
+
   await scope.tx
     .update(workspaceState)
-    .set({ aiReading: enabled })
+    .set({ aiReading: enabled, schemaSeq: seq })
     .where(eq(workspaceState.accountId, scope.accountId));
 
   if (enabled) {
