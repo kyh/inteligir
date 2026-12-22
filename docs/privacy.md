@@ -244,8 +244,9 @@ The apps also hold to these:
     folder, even if you then close the card without saving. Our cloud keeps none
     of it. While the built-in agent is on, an Anthropic model picks the folder
     (see [Chat and other artificial
-    intelligence](#tracking--other-technologies), below). Turn off the card in
-    the extension's popup, and nothing is sent until you save.
+    intelligence](#tracking--other-technologies), below). You can turn off the
+    card in the extension's popup. Opening the extension then saves the page at
+    once, with no suggestion first.
   - **When you save a page**, it reads the page as shown (its address, title and
     HTML without its scripts) and sends its text, the facts the page gives about
     itself and its cover picture, which it fetches from your browser without
@@ -369,8 +370,10 @@ you connect yourself, such as Claude or ChatGPT. Specifically:
 
 - **Properties that fill themselves.** When you set a property to fill itself,
   each new or changed file it covers that has no value for it yet goes to an
-  Anthropic model: its title, its address and the first 8,000 characters of its
-  text, with what you asked for. It stops while the built-in agent is off.
+  Anthropic model: its title, its address and up to 8,000 characters of text,
+  with what you asked for. The text is the file's own first, then that of files
+  attached to it, such as a saved page's article. It stops while the built-in
+  agent is off.
 - **Suggesting a folder in the browser extension.** While the extension's save
   card is open, the title, address and first 6,000 characters of what you are
   about to save go to an Anthropic model, with the names of your folders and
@@ -511,8 +514,9 @@ Specifically, in our cloud:
   under its usage policy it can keep for up to two years.
 - **OpenAI** can keep what our cloud sends it, and what it answers, for up to 30
   days to watch for abuse, or longer where a law requires it, and uses none of
-  it to train its models. From its video model, **Google** learns only the
-  public address of a YouTube video.
+  it to train its models. **Google**'s model gets the YouTube address of a video
+  you save and nothing else of yours. If the video is unlisted, that address is
+  the link that opens it.
 
 **Your phone.** Signed in, the phone keeps what it last read of your workspace,
 so that still shows with no connection: the files, folders and conversations it
