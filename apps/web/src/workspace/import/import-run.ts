@@ -8,7 +8,7 @@ import { importNewsSchema } from "./import-news.ts";
 import type { ImportAsk, ImportCounts, ImportNews } from "./import-news.ts";
 import type { ImportSource } from "./import-sources.ts";
 
-type Progress = Extract<ImportNews, { kind: "reading" | "keeping" | "landing" }>;
+type Progress = Extract<ImportNews, { kind: "reading" | "keeping" | "writing" }>;
 
 export type ImportRun =
   | { readonly kind: "idle" }
@@ -22,9 +22,9 @@ export const IMPORT_BROKE =
 const NONE: ImportCounts = { added: 0, alreadySaved: 0, unreadable: 0 };
 
 export const isRunning = (run: ImportRun) =>
-  run.kind === "reading" || run.kind === "keeping" || run.kind === "landing";
+  run.kind === "reading" || run.kind === "keeping" || run.kind === "writing";
 
-const countsOf = (run: ImportRun) => (run.kind === "landing" ? run.counts : NONE);
+const countsOf = (run: ImportRun) => (run.kind === "writing" ? run.counts : NONE);
 
 export type ImportThread = TransferThread<ImportAsk>;
 

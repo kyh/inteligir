@@ -30,15 +30,15 @@ export type BulkState =
       readonly kind: "running";
       readonly total: number;
       readonly asked: number;
-      readonly landed: number;
+      readonly changed: number;
       readonly stopping: boolean;
     }
-  | { readonly kind: "landed"; readonly total: number; readonly landed: number }
-  | { readonly kind: "stopped"; readonly total: number; readonly landed: number }
+  | { readonly kind: "done"; readonly total: number; readonly changed: number }
+  | { readonly kind: "stopped"; readonly total: number; readonly changed: number }
   | {
       readonly kind: "failed";
       readonly total: number;
-      readonly landed: number;
+      readonly changed: number;
       readonly error: unknown;
     };
 
@@ -66,30 +66,30 @@ export const chunkedCalls = <T>(
 };
 
 export const bulkStarted = (total: number) =>
-  ({ asked: 0, kind: "running", landed: 0, stopping: false, total }) satisfies BulkState;
+  ({ asked: 0, kind: "running", changed: 0, stopping: false, total }) satisfies BulkState;
 
 export const bulkAfter = (state: BulkState, move: BulkMove) => {
   if (state.kind !== "running") {
     return state;
   }
 
-  const { landed, total } = state;
+  const { changed, total } = state;
 
   switch (move.kind) {
     case "ask": {
       return (
         state.stopping
-          ? { kind: "stopped", landed, total }
+          ? { kind: "stopped", changed, total }
           : { ...state, asked: state.asked + move.size }
       ) satisfies BulkState;
     }
 
     case "answer": {
-      return { ...state, landed: landed + Math.max(0, move.count) } satisfies BulkState;
+      return { ...state, changed: changed + Math.max(0, move.count) } satisfies BulkState;
     }
 
     case "refuse": {
-      return { error: move.error, kind: "failed", landed, total } satisfies BulkState;
+      return { error: move.error, kind: "failed", changed, total } satisfies BulkState;
     }
 
     case "stop": {
@@ -97,7 +97,7 @@ export const bulkAfter = (state: BulkState, move: BulkMove) => {
     }
 
     case "finish": {
-      return { kind: "landed", landed, total } satisfies BulkState;
+      return { kind: "done", changed, total } satisfies BulkState;
     }
 
     default: {
@@ -110,13 +110,13 @@ type BulkShown =
   | { readonly kind: "loading"; readonly sentence: string; readonly stop: boolean }
   | { readonly kind: "success" | "info" | "error"; readonly sentence: string };
 
-const noneLanded = (total: number, { noun = "file", past }: BulkWords) =>
+const noneWritten = (total: number, { noun = "file", past }: BulkWords) =>
   total === 1
     ? `That ${noun} couldn't be ${past}.`
     : `None of these ${formatCount(total)} ${noun}s could be ${past}.`;
 
-const stoppedAfter = (landed: number, total: number) =>
-  `Stopped after ${formatCount(landed)} of ${formatCount(total)}.`;
+const stoppedAfter = (changed: number, total: number) =>
+  `Stopped after ${formatCount(changed)} of ${formatCount(total)}.`;
 
 export const bulkShown = (state: BulkState, words: BulkWords) => {
   switch (state.kind) {
@@ -128,26 +128,26 @@ export const bulkShown = (state: BulkState, words: BulkWords) => {
       } satisfies BulkShown;
     }
 
-    case "landed": {
+    case "done": {
       return (
-        state.landed === 0
-          ? { kind: "error", sentence: noneLanded(state.total, words) }
-          : { kind: "success", sentence: words.done(state.landed) }
+        state.changed === 0
+          ? { kind: "error", sentence: noneWritten(state.total, words) }
+          : { kind: "success", sentence: words.done(state.changed) }
       ) satisfies BulkShown;
     }
 
     case "stopped": {
       return {
         kind: "info",
-        sentence: stoppedAfter(state.landed, state.total),
+        sentence: stoppedAfter(state.changed, state.total),
       } satisfies BulkShown;
     }
 
     case "failed": {
       const reached =
-        state.landed === 0
-          ? noneLanded(state.total, words)
-          : stoppedAfter(state.landed, state.total);
+        state.changed === 0
+          ? noneWritten(state.total, words)
+          : stoppedAfter(state.changed, state.total);
 
       return {
         kind: "error",
@@ -220,7 +220,7 @@ export const runBulk = async (job: BulkJob) => {
 
     if (said.kind !== "loading") {
       toast[said.kind](said.sentence, {
-        action: state.landed > 0 ? job.action?.() : undefined,
+        action: state.changed > 0 ? job.action?.() : undefined,
         duration: said.kind === "error" ? 6000 : 4000,
         id,
       });

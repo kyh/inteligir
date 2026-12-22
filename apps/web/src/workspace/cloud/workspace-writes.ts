@@ -3,7 +3,7 @@ import type { InferClientInputs, InferClientOutputs } from "@orpc/client";
 import { workspaceRefresh } from "@repo/client/workspace-cache";
 import type { V1Queries } from "@repo/client/workspace-cache";
 import { keptFileType } from "@repo/contract/files/file-kind";
-import { organized } from "@repo/contract/workspace/cell-rules";
+import { organized } from "@repo/contract/workspace/workspace-rules";
 import { FolderTree } from "@repo/contract/workspace/folder-tree";
 import { applyPropertyOps } from "@repo/contract/workspace/field-ops";
 import type { PropertyOp } from "@repo/contract/workspace/field-ops";

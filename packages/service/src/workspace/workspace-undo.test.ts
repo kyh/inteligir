@@ -64,7 +64,7 @@ const codeOf = async (call: Promise<unknown>) => {
     throw error;
   }
 
-  throw new Error("the call landed what the test expected it to refuse");
+  throw new Error("the call wrote what the test expected it to refuse");
 };
 
 dbSuite("Undo of the built-in agent's turns", () => {
@@ -95,7 +95,7 @@ dbSuite("Undo of the built-in agent's turns", () => {
     );
   });
 
-  it("refuses a landing after its turn settled though the turn wrote nothing before", async () => {
+  it("refuses a write after its turn settled though the turn wrote nothing before", async () => {
     const { accountId, workspace } = await personalWorkspace();
     const threadId = randomUUID();
     await openThread(accountId, { id: threadId, now: Date.now(), title: "Late" });
@@ -127,7 +127,7 @@ dbSuite("Undo of the built-in agent's turns", () => {
     assert.deepStrictEqual(await workspace.agent.undoable({ threadId }), { turns: [] });
   });
 
-  it("takes back a conversation of more changes than one undo lands a lot at a time, whole turns each", async () => {
+  it("takes back a conversation of more changes than one undo lands a batch at a time, whole turns each", async () => {
     const { accountId, workspace } = await personalWorkspace();
     const perTurn = BULK_FILES_MAX / 2 + 1;
     const ids: string[] = [];
@@ -143,9 +143,9 @@ dbSuite("Undo of the built-in agent's turns", () => {
     const [older, newer] = [ids.slice(0, perTurn), ids.slice(perTurn)];
     const threadId = randomUUID();
 
-    for (const [at, lot] of [older, newer].entries()) {
+    for (const [at, batch] of [older, newer].entries()) {
       const turn = turnOf(accountId, threadId, at + 1);
-      await turn.workspace.files.delete({ ids: lot });
+      await turn.workspace.files.delete({ ids: batch });
       await turn.end();
     }
 

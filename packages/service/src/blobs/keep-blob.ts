@@ -5,7 +5,7 @@ import { db } from "@repo/db/drizzle-client";
 
 import type { WorkspaceResult } from "../workspace/workspace-refusal.ts";
 import type { WorkspaceWriter } from "../workspace/workspace-store.ts";
-import { accountBlobsPrefix, landKeptBlob, mediaTypeOf } from "./blob-write.ts";
+import { accountBlobsPrefix, recordKeptBlob, mediaTypeOf } from "./blob-write.ts";
 import { touchBlob } from "../workspace/file-names.ts";
 import { FILE_STORE } from "./blob-store-of.ts";
 
@@ -24,12 +24,12 @@ export const keepBlob = async (writer: WorkspaceWriter, bytes: Uint8Array, mime:
   const type = mediaTypeOf(mime);
   await FILE_STORE.put(pathname, bytes, type);
 
-  const landed = await landKeptBlob(writer, {
+  const written = await recordKeptBlob(writer, {
     bytes: bytes.byteLength,
     mime: type,
     pathname,
     sha,
   });
 
-  return (landed.ok ? { ok: true, value: sha } : landed) satisfies WorkspaceResult<string>;
+  return (written.ok ? { ok: true, value: sha } : written) satisfies WorkspaceResult<string>;
 };

@@ -29,7 +29,7 @@ import { DotsHorizontal as MoreIcon, Plus as PlusIcon } from "@untitledui/icons"
 import { useState } from "react";
 
 import { showRefusal } from "../cloud/show-refusal.ts";
-import { CellAnswer } from "../cloud/needs-connection.tsx";
+import { WorkspaceAnswer } from "../cloud/needs-connection.tsx";
 import { newId } from "../cloud/new-id.ts";
 import { usePageWorkspace, useWorkspaceQueries } from "../cloud/workspace-context.tsx";
 import { Row, Section } from "./settings-chrome.tsx";
@@ -379,7 +379,7 @@ export const AutomationsSection = () => {
           New automation
         </Button>
       </Row>
-      <CellAnswer query={automations} failed="Your automations couldn't be read.">
+      <WorkspaceAnswer query={automations} failed="Your automations couldn't be read.">
         {(data) =>
           data.automations.map((rule) => (
             <AutomationItem
@@ -392,7 +392,7 @@ export const AutomationsSection = () => {
             />
           ))
         }
-      </CellAnswer>
+      </WorkspaceAnswer>
       <Dialog
         open={draft !== null}
         onOpenChange={(open) => {

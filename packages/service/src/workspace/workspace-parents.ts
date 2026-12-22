@@ -1,5 +1,5 @@
-import { lineOf, parentRefusal } from "@repo/contract/workspace/cell-rules";
-import type { ParentNode, ParentTarget } from "@repo/contract/workspace/cell-rules";
+import { lineOf, parentRefusal } from "@repo/contract/workspace/workspace-rules";
+import type { ParentNode, ParentTarget } from "@repo/contract/workspace/workspace-rules";
 import { titleKey } from "@repo/contract/workspace/derive-file";
 import { noteFields } from "@repo/contract/workspace/file-makes";
 import type { WorkspaceFileFields } from "@repo/contract/workspace/workspace-file";
@@ -8,7 +8,7 @@ import { file } from "@repo/db/workspace-schema";
 import { and, eq, isNull, or } from "drizzle-orm";
 
 import { mintWorkspaceId } from "./workspace-ids.ts";
-import { landNewFiles } from "./workspace-landing.ts";
+import { writeNewFiles } from "./file-writes.ts";
 import { refuse } from "./workspace-refusal.ts";
 import type { WriteScope } from "./workspace-store.ts";
 
@@ -69,10 +69,10 @@ const folderAtPath = async (scope: WriteScope, held: Map<string, HeldParent>, pa
         kind: "folder",
       };
 
-      const [landed] = await landNewFiles(scope, [{ blocks: [], fields, id }]);
+      const [made] = await writeNewFiles(scope, [{ blocks: [], fields, id }]);
 
-      if (landed === undefined || !landed.ok) {
-        return refuse(landed?.refusal ?? { kind: "conflict" });
+      if (made === undefined || !made.ok) {
+        return refuse(made?.refusal ?? { kind: "conflict" });
       }
 
       held.set(id, { deletedAt: null, id, kind: "folder", parentId, title: name });

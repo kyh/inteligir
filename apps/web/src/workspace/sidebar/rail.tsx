@@ -33,9 +33,9 @@ import {
 } from "@untitledui/icons";
 import type { ComponentProps } from "react";
 
-import { cellStanding } from "../cloud/cell-standing.ts";
+import { readStatus } from "../cloud/read-status.ts";
 import { useWorkspaceQueries } from "../cloud/workspace-context.tsx";
-import { CellAnswer } from "../cloud/needs-connection.tsx";
+import { WorkspaceAnswer } from "../cloud/needs-connection.tsx";
 import { isViewAt, workspaceHref, scopeAddress, viewAddress } from "../workspace-address.ts";
 import { useWorkspaceAddress } from "../workspace-history.ts";
 import { useWorkspaceCommands } from "../listing/workspace-commands-context.tsx";
@@ -158,7 +158,7 @@ const ViewRows = ({ views }: { readonly views: readonly View[] }) => {
 export const Rail = ({ scope, openFile }: RailProps) => {
   const commands = useWorkspaceCommands();
   const scopes = useQuery(useWorkspaceQueries().scopes());
-  const counts = cellStanding(scopes);
+  const counts = readStatus(scopes);
 
   return (
     <>
@@ -194,7 +194,7 @@ export const Rail = ({ scope, openFile }: RailProps) => {
             </SidebarMenuItem>
           </SidebarMenu>
         </SidebarGroup>
-        <CellAnswer query={scopes} failed="Your folders couldn't be read.">
+        <WorkspaceAnswer query={scopes} failed="Your folders couldn't be read.">
           {({ folders, views }) => (
             <>
               <ViewRows views={views} />
@@ -216,7 +216,7 @@ export const Rail = ({ scope, openFile }: RailProps) => {
               </SidebarGroup>
             </>
           )}
-        </CellAnswer>
+        </WorkspaceAnswer>
       </SidebarContent>
       <SidebarFooter>
         <SidebarMenu aria-label="Deleted and Settings">

@@ -1,6 +1,6 @@
 import { listingView } from "@repo/client/listing-view";
 import type { WorkspaceScope } from "@repo/contract/workspace-scope";
-import { createFakeCell } from "@repo/contract/test-support/fake-cell.test-utils";
+import { createFakeWorkspace } from "@repo/contract/test-support/fake-workspace.test-utils";
 import { waitFor } from "@repo/contract/test-support/timers.test-utils";
 import { InfiniteQueryObserver, onlineManager } from "@tanstack/react-query";
 import assert from "node:assert/strict";
@@ -8,7 +8,7 @@ import { describe, it } from "node:test";
 
 import { createPageQueryClient } from "../cloud/v1.ts";
 import { fakePageWorkspace } from "../test-support/fake-page-workspace.test-utils.ts";
-import { listingQuery, listingStanding, ownScopeOnly } from "./listing.ts";
+import { listingQuery, listingStatus, ownScopeOnly } from "./listing.ts";
 
 describe("the grid's listing query", () => {
   it("narrows to the chip's kind only when one is pressed", () => {
@@ -41,7 +41,7 @@ const OFFLINE = new TypeError("Failed to fetch");
 describe("where the scope's listing stands", () => {
   it("is its own once its first page answers, an empty one too", () => {
     const read = { error: null, fetchStatus: "idle", isPlaceholderData: false } as const;
-    assert.deepStrictEqual(listingStanding({ ...read, data: { total: 0 } }, true), {
+    assert.deepStrictEqual(listingStatus({ ...read, data: { total: 0 } }, true), {
       data: { total: 0 },
       from: "own",
       kind: "answered",
@@ -49,35 +49,34 @@ describe("where the scope's listing stands", () => {
   });
 
   it("lends what the tab left while its own is asked, and says whose scope that was", () => {
-    assert.deepStrictEqual(listingStanding({ ...lent, data: { total: 4 } }, true), {
+    assert.deepStrictEqual(listingStatus({ ...lent, data: { total: 4 } }, true), {
       data: { total: 4 },
       from: "same-scope",
       kind: "answered",
     });
-    assert.deepStrictEqual(listingStanding({ ...lent, data: { total: 4 } }, false), {
+    assert.deepStrictEqual(listingStatus({ ...lent, data: { total: 4 } }, false), {
       data: { total: 4 },
       from: "other-scope",
       kind: "answered",
     });
   });
 
-  it("stands as any read of the cell does with no listing to show", () => {
+  it("stands as any read of the workspace does with no listing to show", () => {
     const none = { data: undefined, isPlaceholderData: false } as const;
-    assert.deepStrictEqual(
-      listingStanding({ ...none, error: null, fetchStatus: "fetching" }, true),
-      { kind: "loading" },
-    );
-    assert.deepStrictEqual(
-      listingStanding({ ...none, error: OFFLINE, fetchStatus: "idle" }, true),
-      { error: OFFLINE, kind: "unreachable" },
-    );
+    assert.deepStrictEqual(listingStatus({ ...none, error: null, fetchStatus: "fetching" }, true), {
+      kind: "loading",
+    });
+    assert.deepStrictEqual(listingStatus({ ...none, error: OFFLINE, fetchStatus: "idle" }, true), {
+      error: OFFLINE,
+      kind: "unreachable",
+    });
   });
 
   it("needs a connection for a scope pressed offline, the scope left never drawn as its answer", async () => {
-    const cell = createFakeCell();
-    cell.seed.file({ title: "First" });
-    const folder = cell.seed.folder("Trips");
-    const { queries } = fakePageWorkspace({ cell }).workspace;
+    const fake = createFakeWorkspace();
+    fake.seed.file({ title: "First" });
+    const folder = fake.seed.folder("Trips");
+    const { queries } = fakePageWorkspace({ fake }).workspace;
 
     const asked = (scope: WorkspaceScope) =>
       queries.listing(listingQuery({ filter: {}, kind: null, scope, sort: "saved", words: null }));
@@ -88,7 +87,7 @@ describe("where the scope's listing stands", () => {
     const stands = (sameScope: boolean) => {
       const { data, error, fetchStatus, isPlaceholderData } = observer.getCurrentResult();
 
-      return listingStanding(
+      return listingStatus(
         { data: listingView(data?.pages ?? []), error, fetchStatus, isPlaceholderData },
         sameScope,
       );

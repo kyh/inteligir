@@ -15,7 +15,7 @@ board shows the old state, and a second change for undo to find.
   it watches, a trigger (`when` a property gets a new value, or a given value; a list property
   fires when it holds that value), then properties to set or clear and a folder to move to, and
   `paused`.
-- `landFile` runs the account's rules right after a change lands, in the same transaction, on the
+- `writeFile` runs the account's rules right after a change lands, in the same transaction, on the
   file it changed. Every rule that fires applies in order, and the result lands as one more
   write. That write is marked `automated`, as is everything undo puts back, so nothing it writes
   fires a rule again: two rules can't chase each other.

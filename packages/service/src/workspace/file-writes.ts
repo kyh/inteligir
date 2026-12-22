@@ -1,7 +1,7 @@
 import { kindHolds } from "@repo/contract/files/file-kind";
 import { urlKey } from "@repo/contract/files/file-url";
 import { sameJson } from "@repo/contract/workspace/canonical-json";
-import { fileBlobsOf } from "@repo/contract/workspace/cell-rules";
+import { fileBlobsOf } from "@repo/contract/workspace/workspace-rules";
 import { deriveBody, deriveFile } from "@repo/contract/workspace/derive-file";
 import type {
   BodyBlock,
@@ -19,7 +19,7 @@ import { settledBody } from "@repo/editor/headless/formulas/pill-nodes";
 import { and, eq, isNull, ne } from "drizzle-orm";
 
 import { missingFiles, nameFileBlobs, nameNewFileBlobs } from "./file-names.ts";
-import { foldIntoMade, recordBody, recordLanding } from "./workspace-change-sets.ts";
+import { foldIntoMade, recordBody, recordWrite } from "./workspace-change-sets.ts";
 import { holdRoomFor } from "./workspace-quota.ts";
 import { refuse } from "./workspace-refusal.ts";
 import type { WorkspaceRefusal, WorkspaceResult } from "./workspace-refusal.ts";
@@ -50,7 +50,7 @@ export interface LiveFileRow {
   readonly updatedAt: number;
 }
 
-export interface Landing {
+export interface FileWrite {
   readonly fileId: string;
   readonly before: StoredFile;
   readonly fields: WorkspaceFileFields;
@@ -74,7 +74,7 @@ interface WrittenBody {
   readonly derived: DerivedBody;
 }
 
-interface LandedBody {
+interface BodyAfter {
   readonly digest: BodyDigest;
   readonly version: number;
   readonly written: WrittenBody | null;
@@ -104,8 +104,8 @@ const bodyAt = (
   return (row.bytes > BODY_MAX_BYTES ? null : { derived, row }) satisfies WrittenBody | null;
 };
 
-const landedBody = async (scope: WriteScope, landing: Landing) => {
-  const { body, fileId } = landing;
+const bodyAfter = async (scope: WriteScope, write: FileWrite) => {
+  const { body, fileId } = write;
   const held = await readBodyFacts(scope.tx, scope.accountId, fileId);
 
   if (held === null) {
@@ -121,7 +121,7 @@ const landedBody = async (scope: WriteScope, landing: Landing) => {
       priorVersion,
       version: priorVersion,
       written: null,
-    } satisfies LandedBody;
+    } satisfies BodyAfter;
   }
 
   const version = priorVersion + 1;
@@ -133,7 +133,7 @@ const landedBody = async (scope: WriteScope, landing: Landing) => {
     priorVersion,
     version,
     written,
-  } satisfies LandedBody;
+  } satisfies BodyAfter;
 };
 
 const urlHeldByAnother = async (scope: WriteScope, key: string, fileId: string) => {
@@ -153,15 +153,15 @@ const urlHeldByAnother = async (scope: WriteScope, key: string, fileId: string) 
   return held.length > 0;
 };
 
-const checkLanding = async (scope: WriteScope, landing: Landing) => {
-  const { before, fields, fileId } = landing;
+const checkWrite = async (scope: WriteScope, write: FileWrite) => {
+  const { before, fields, fileId } = write;
 
   if (!workspaceFileFieldsSchema.validate(fields)) {
     refuse({ kind: "too-large" });
   }
 
-  const landed = await landedBody(scope, landing);
-  const derived = deriveFile(fields, landed.digest);
+  const after = await bodyAfter(scope, write);
+  const derived = deriveFile(fields, after.digest);
 
   if (
     derived.urlKey !== null &&
@@ -171,8 +171,8 @@ const checkLanding = async (scope: WriteScope, landing: Landing) => {
     refuse({ kind: "url-held" });
   }
 
-  const priorFiles = fileBlobsOf(before.fields, landed.priorDigest.files);
-  const files = fileBlobsOf(fields, landed.digest.files);
+  const priorFiles = fileBlobsOf(before.fields, after.priorDigest.files);
+  const files = fileBlobsOf(fields, after.digest.files);
 
   const missing = await missingFiles(
     scope.tx,
@@ -184,30 +184,30 @@ const checkLanding = async (scope: WriteScope, landing: Landing) => {
     refuse({ kind: "blob-missing", shas: missing });
   }
 
-  return { derived, files, landed, priorFiles };
+  return { derived, files, after, priorFiles };
 };
 
 const bodyIs = (accountId: string, fileId: string) =>
   and(eq(fileBody.accountId, accountId), eq(fileBody.fileId, fileId));
 
-const docAfter = async (scope: WriteScope, landing: Landing, blocks: readonly BodyBlock[]) => {
-  if (landing.doc !== undefined) {
-    return landing.doc;
+const docAfter = async (scope: WriteScope, write: FileWrite, blocks: readonly BodyBlock[]) => {
+  if (write.doc !== undefined) {
+    return write.doc;
   }
 
   const [held] = await scope.tx
     .select({ doc: fileBody.doc })
     .from(fileBody)
-    .where(bodyIs(scope.accountId, landing.fileId));
+    .where(bodyIs(scope.accountId, write.fileId));
 
   return held?.doc === null || held?.doc === undefined ? null : BODY_DOCS.lay(held.doc, blocks);
 };
 
-const replaceBody = async (scope: WriteScope, landing: Landing, { derived, row }: WrittenBody) => {
+const replaceBody = async (scope: WriteScope, write: FileWrite, { derived, row }: WrittenBody) => {
   const { accountId, tx } = scope;
-  const { fileId } = landing;
-  const doc = await docAfter(scope, landing, row.blocks);
-  await keepVersion(scope, landing.before);
+  const { fileId } = write;
+  const doc = await docAfter(scope, write, row.blocks);
+  await keepVersion(scope, write.before);
   await tx
     .update(fileBody)
     .set({ ...row, doc })
@@ -260,42 +260,42 @@ const fillsItself = ({ before, fields, wroteText }: FollowedUp) =>
   !("ownerId" in fields && fields.ownerId !== null) &&
   (before === null || wroteText === true);
 
-/** Asks every job a change of fields calls for; a set statement that moves fields past a landing asks it too. */
-export const askFollowUps = async (scope: WriteScope, landed: readonly FollowedUp[]) => {
-  await scope.askJobs(landed.flatMap((each) => [...fillAsksOf(each), ...fileTextAsksOf(each)]));
+/** Asks every job a change of fields calls for; a set statement that moves fields past a write asks it too. */
+export const askFollowUps = async (scope: WriteScope, written: readonly FollowedUp[]) => {
+  await scope.askJobs(written.flatMap((each) => [...fillAsksOf(each), ...fileTextAsksOf(each)]));
   await askAutofills(
     scope,
-    landed.flatMap((each) => (fillsItself(each) ? [each.id] : [])),
+    written.flatMap((each) => (fillsItself(each) ? [each.id] : [])),
   );
 };
 
-const typedLanding = async (scope: WriteScope, landing: Landing) => {
-  if (sameJson(landing.before.fields.properties, landing.fields.properties)) {
-    return landing;
+const typedWrite = async (scope: WriteScope, write: FileWrite) => {
+  if (sameJson(write.before.fields.properties, write.fields.properties)) {
+    return write;
   }
 
-  const [typed] = await typeFields(scope, [landing.fields]);
+  const [typed] = await typeFields(scope, [write.fields]);
 
   if (typed === undefined) {
     throw new Error("typing one file's fields answered none");
   }
 
   return typed.ok
-    ? ({ ...landing, fields: typed.fields } satisfies Landing)
+    ? ({ ...write, fields: typed.fields } satisfies FileWrite)
     : refuse(typed.refusal);
 };
 
-export const landFile = async (scope: WriteScope, asked: Landing) => {
+export const writeFile = async (scope: WriteScope, asked: FileWrite) => {
   const { accountId, now, tx } = scope;
-  const landing = await typedLanding(scope, asked);
-  const { before, fields, fileId } = landing;
-  const { derived, files, landed, priorFiles } = await checkLanding(scope, landing);
+  const write = await typedWrite(scope, asked);
+  const { before, fields, fileId } = write;
+  const { derived, files, after, priorFiles } = await checkWrite(scope, write);
   const setId = await scope.set();
   const seq = await scope.seq();
-  const { written } = landed;
+  const { written } = after;
 
   if (setId !== null && written !== null) {
-    await recordBody(scope, setId, { fileId, made: false, versionAfter: landed.version });
+    await recordBody(scope, setId, { fileId, made: false, versionAfter: after.version });
   }
 
   const row = fileRowOf(accountId, {
@@ -310,10 +310,10 @@ export const landFile = async (scope: WriteScope, asked: Landing) => {
   await tx.update(file).set(row).where(fileIs(accountId, fileId));
 
   if (written !== null) {
-    await replaceBody(scope, landing, written);
+    await replaceBody(scope, write, written);
   }
 
-  const prior = deriveFile(before.fields, landed.priorDigest);
+  const prior = deriveFile(before.fields, after.priorDigest);
 
   if (written !== null || !sameJson(prior.search, derived.search)) {
     const text = written === null ? await heldText(scope, fileId) : written.derived.text;
@@ -325,10 +325,10 @@ export const landFile = async (scope: WriteScope, asked: Landing) => {
   }
 
   if (setId !== null) {
-    await recordLanding(scope, setId, {
+    await recordWrite(scope, setId, {
       after: fields,
       before: before.fields,
-      bodyFiles: written === null ? [] : landed.priorDigest.files,
+      bodyFiles: written === null ? [] : after.priorDigest.files,
       fileId,
     });
   }
@@ -338,39 +338,39 @@ export const landFile = async (scope: WriteScope, asked: Landing) => {
       after: fields,
       before: before.fields,
       fileId,
-      versionAfter: landed.version,
-      versionBefore: landed.priorVersion,
+      versionAfter: after.version,
+      versionBefore: after.priorVersion,
     });
   }
 
   await askFollowUps(scope, [
     { before: before.fields, fields, id: fileId, wroteText: written !== null },
   ]);
-  const landedRow = { card: derived.card, fields, id: fileId, seq, updatedAt: now };
+  const writtenRow = { card: derived.card, fields, id: fileId, seq, updatedAt: now };
 
   return asked.automated === true
-    ? (landedRow satisfies LiveFileRow)
-    : await runAutomations(scope, before.fields, landedRow);
+    ? (writtenRow satisfies LiveFileRow)
+    : await runAutomations(scope, before.fields, writtenRow);
 };
 
 const runAutomations = async (
   scope: WriteScope,
   before: WorkspaceFileFields,
-  landedRow: LiveFileRow,
+  writtenRow: LiveFileRow,
 ) => {
-  const next = await automatedFields(scope, before, landedRow.fields);
-  const held = next === null ? null : await readFile(scope.tx, scope.accountId, landedRow.id);
+  const next = await automatedFields(scope, before, writtenRow.fields);
+  const held = next === null ? null : await readFile(scope.tx, scope.accountId, writtenRow.id);
 
   if (next === null || held === null) {
-    return landedRow;
+    return writtenRow;
   }
 
-  const row: LiveFileRow = await landFile(scope, {
+  const row: LiveFileRow = await writeFile(scope, {
     automated: true,
     before: held,
     body: null,
     fields: next,
-    fileId: landedRow.id,
+    fileId: writtenRow.id,
   });
 
   return row;
@@ -488,16 +488,16 @@ const claimed = (checked: readonly WorkspaceResult<Candidate>[], missing: Readon
   });
 };
 
-const insertMade = async (scope: WriteScope, landed: readonly Candidate[]) => {
+const insertMade = async (scope: WriteScope, accepted: readonly Candidate[]) => {
   const { accountId, now, tx } = scope;
   await holdRoomFor(
     scope,
-    landed.reduce((sum, { body }) => sum + body.row.bytes, 0),
+    accepted.reduce((sum, { body }) => sum + body.row.bytes, 0),
   );
   const setId = await scope.set();
   const seq = await scope.seq();
 
-  const rows = landed.map(({ body, derived, made }) => ({
+  const rows = accepted.map(({ body, derived, made }) => ({
     body: body.row,
     file: fileRowOf(accountId, {
       card: derived.card,
@@ -531,13 +531,13 @@ const insertMade = async (scope: WriteScope, landed: readonly Candidate[]) => {
   await nameNewFileBlobs(
     tx,
     accountId,
-    landed.map(({ files, made }) => ({ fileId: made.id, shas: files })),
+    accepted.map(({ files, made }) => ({ fileId: made.id, shas: files })),
     now,
   );
 
   await askFollowUps(
     scope,
-    landed.map(({ made }) => ({
+    accepted.map(({ made }) => ({
       before: null,
       cover: made.cover,
       fields: made.fields,
@@ -546,13 +546,13 @@ const insertMade = async (scope: WriteScope, landed: readonly Candidate[]) => {
   );
 
   if (setId !== null) {
-    for (const { body, made } of landed) {
+    for (const { body, made } of accepted) {
       await recordBody(scope, setId, {
         fileId: made.id,
         made: true,
         versionAfter: body.row.version,
       });
-      await recordLanding(scope, setId, {
+      await recordWrite(scope, setId, {
         after: made.fields,
         before: null,
         bodyFiles: [],
@@ -564,7 +564,7 @@ const insertMade = async (scope: WriteScope, landed: readonly Candidate[]) => {
   return seq;
 };
 
-export const landNewFiles: (
+export const writeNewFiles: (
   scope: WriteScope,
   made: readonly NewFile[],
 ) => Promise<WorkspaceResult<LiveFileRow>[]> = async (
@@ -598,8 +598,8 @@ export const landNewFiles: (
 
   const named = checked.flatMap((outcome) => (outcome.ok ? outcome.value.files : []));
   const outcomes = claimed(checked, new Set(await missingFiles(tx, accountId, named)));
-  const landed = outcomes.flatMap((outcome) => (outcome.ok ? [outcome.value] : []));
-  const seq = landed.length === 0 ? 0 : await insertMade(scope, landed);
+  const accepted = outcomes.flatMap((outcome) => (outcome.ok ? [outcome.value] : []));
+  const seq = accepted.length === 0 ? 0 : await insertMade(scope, accepted);
 
   return outcomes.map((outcome) =>
     outcome.ok

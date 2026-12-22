@@ -127,7 +127,7 @@ export const consumeTriggerLead = (editor: SlateEditor, char: string) => {
   return true;
 };
 
-const cancelLanding = (cause: ComboboxCancelCause, at: Point, typed: string) => {
+const caretAfterCancel = (cause: ComboboxCancelCause, at: Point, typed: string) => {
   switch (cause) {
     case "backspace": {
       return { caret: at, text: "" };
@@ -179,13 +179,13 @@ export const cancelComboboxInput = (
     return;
   }
 
-  const landing = cancelLanding(cause, at, restoreText);
+  const restored = caretAfterCancel(cause, at, restoreText);
 
-  if (landing.text.length > 0) {
-    editor.tf.insertText(landing.text, { at });
+  if (restored.text.length > 0) {
+    editor.tf.insertText(restored.text, { at });
   }
 
-  if (landing.caret !== null) {
-    editor.tf.select(landing.caret);
+  if (restored.caret !== null) {
+    editor.tf.select(restored.caret);
   }
 };

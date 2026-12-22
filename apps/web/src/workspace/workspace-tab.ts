@@ -41,24 +41,24 @@ interface TabSessionArgs {
 }
 
 export const createTabSession = ({ read, forget, location }: TabSessionArgs) => {
-  const standing = createStore<TabSession>()(() => ({ kind: "live" }));
+  const session = createStore<TabSession>()(() => ({ kind: "live" }));
 
   const end = (cause: TabEnd) => {
-    if (standing.getState().kind !== "live") {
+    if (session.getState().kind !== "live") {
       return;
     }
 
     stopChecking();
 
     if (cause.kind === "left") {
-      standing.setState({ kind: "left" }, true);
+      session.setState({ kind: "left" }, true);
       forget();
       location.assign(cause.why === "deleted" ? "/" : SIGN_IN_PATH);
 
       return;
     }
 
-    standing.setState(cause, true);
+    session.setState(cause, true);
 
     if (cause.why !== "outdated") {
       const to = signInHref(location);
@@ -75,7 +75,7 @@ export const createTabSession = ({ read, forget, location }: TabSessionArgs) => 
     }
   });
 
-  const store: TabSessionStore = { get: standing.getState, subscribe: standing.subscribe };
+  const store: TabSessionStore = { get: session.getState, subscribe: session.subscribe };
 
   return { end, store };
 };

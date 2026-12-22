@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 
 import { WORKSPACE_PAGE_PATH } from "@repo/contract/workspace-page";
 
-import { authPageHref, authPageReturn, internalNextPath, signedInLanding } from "./next-path.ts";
+import { authPageHref, authPageReturn, internalNextPath, afterSignIn } from "./next-path.ts";
 
 const SIGNED_CONNECT = { client_id: "c1", exp: "1700000600", scope: "workspace:read", sig: "s1" };
 
@@ -73,19 +73,19 @@ describe("an assistant's connect through sign-in", () => {
 describe("where a sign-in or a sign-up lands", () => {
   it("follows a way back that stays on this origin", () => {
     const consent = "/connect/authorize?client_id=claude#top";
-    assert.strictEqual(signedInLanding({ kind: "next", next: consent }), consent);
+    assert.strictEqual(afterSignIn({ kind: "next", next: consent }), consent);
   });
 
   it("lands in the workspace with no way back, or one that leaves this origin", () => {
-    assert.strictEqual(signedInLanding(authPageReturn({})), WORKSPACE_PAGE_PATH);
+    assert.strictEqual(afterSignIn(authPageReturn({})), WORKSPACE_PAGE_PATH);
     assert.strictEqual(
-      signedInLanding({ kind: "next", next: "//evil.example/steal" }),
+      afterSignIn({ kind: "next", next: "//evil.example/steal" }),
       WORKSPACE_PAGE_PATH,
     );
   });
 
   it("lands in the workspace when a connect's hand-off never came", () => {
-    assert.strictEqual(signedInLanding(authPageReturn(SIGNED_CONNECT)), WORKSPACE_PAGE_PATH);
+    assert.strictEqual(afterSignIn(authPageReturn(SIGNED_CONNECT)), WORKSPACE_PAGE_PATH);
   });
 });
 

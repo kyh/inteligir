@@ -16,7 +16,7 @@ import {
 import { ClaudeButton } from "#/components/claude-button.tsx";
 import { SignInCode } from "#/components/sign-in-code.tsx";
 import { authClient, authErrorMessage } from "#/lib/auth-client.ts";
-import { authPageHref, signedInLanding } from "#/lib/next-path.ts";
+import { authPageHref, afterSignIn } from "#/lib/next-path.ts";
 import type { AuthReturn } from "#/lib/next-path.ts";
 import { siteConfig } from "#/lib/site-config.ts";
 
@@ -72,7 +72,7 @@ const ClaudeChoice = ({ back, failure }: { back: AuthReturn; failure: string | n
 
     try {
       const { error } = await authClient.signIn.social({
-        callbackURL: signedInLanding(back),
+        callbackURL: afterSignIn(back),
         errorCallbackURL: `${window.location.pathname}${window.location.search}`,
         provider: "claude",
       });
@@ -193,7 +193,7 @@ export const SignInForm = ({ back, claude, claudeFirst, claudeFailure }: SignInF
           resend={async () => await sendCode(email)}
           onAccepted={() => {
             if (!handedOff.current) {
-              leaveForm(signedInLanding(back));
+              leaveForm(afterSignIn(back));
             }
           }}
           onBack={() => {

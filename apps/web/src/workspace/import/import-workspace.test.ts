@@ -8,7 +8,7 @@ import { BlobWriter, Uint8ArrayReader, ZipWriter } from "@zip.js/zip.js/lib/zip-
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { importCellOver } from "./import-cell.ts";
+import { importWorkspaceOver } from "./import-workspace.ts";
 import type { ImportNews } from "./import-news.ts";
 import { readImport } from "./import-reading.ts";
 
@@ -22,14 +22,14 @@ const handler = new RPCHandler(
     workspace: {
       blobs: { reserve: os.workspace.blobs.reserve.handler(() => ({ kind: "held" as const })) },
       imports: {
-        land: os.workspace.imports.land.handler(({ input }) => ({
+        write: os.workspace.imports.write.handler(({ input }) => ({
           added: input.files.length,
           alreadySaved: 0,
           unreadable: 0,
         })),
         named: os.workspace.imports.named.handler(() => ({ named: [], originals: [] })),
         settle: os.workspace.imports.settle.handler(({ input }) => ({
-          notes: input.notes.map((note) => ({ id: note.id, standing: "new" as const })),
+          notes: input.notes.map((note) => ({ id: note.id, status: "new" as const })),
         })),
       },
     },
@@ -71,7 +71,7 @@ const zipOf = async (entries: Readonly<Record<string, Uint8Array>>) => {
   return await writer.close();
 };
 
-describe(importCellOver.name, () => {
+describe(importWorkspaceOver.name, () => {
   it("goes on past each busy answer that names its wait, to the import's end", async () => {
     const cloud = busyFirst();
     const news: ImportNews[] = [];
@@ -85,7 +85,7 @@ describe(importCellOver.name, () => {
         }),
         source: "markdown",
       },
-      importCellOver(cloud.transport, (end) => {
+      importWorkspaceOver(cloud.transport, (end) => {
         ended.push(end);
       }),
       (heard) => {
@@ -107,12 +107,12 @@ describe(importCellOver.name, () => {
         "workspace/blobs/reserve",
         "workspace/imports/settle",
         "workspace/imports/settle",
-        "workspace/imports/land",
-        "workspace/imports/land",
+        "workspace/imports/write",
+        "workspace/imports/write",
         "workspace/imports/named",
         "workspace/imports/named",
-        "workspace/imports/land",
-        "workspace/imports/land",
+        "workspace/imports/write",
+        "workspace/imports/write",
       ],
     );
   });

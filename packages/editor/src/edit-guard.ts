@@ -33,9 +33,9 @@ export const editGuard = <K extends string>(
     };
   });
 
-export const editsLand = (editor: SlateEditor) => !editor.dom.readOnly;
+export const takesEdits = (editor: SlateEditor) => !editor.dom.readOnly;
 
 export const ReadOnlyGuardPlugin = editGuard(
   "readOnlyGuard",
-  (editor) => (op) => op.type !== "set_selection" && !editsLand(editor),
+  (editor) => (op) => op.type !== "set_selection" && !takesEdits(editor),
 );

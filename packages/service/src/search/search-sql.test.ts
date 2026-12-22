@@ -11,7 +11,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { z } from "zod";
 
-import { landFile } from "../workspace/workspace-landing.ts";
+import { writeFile } from "../workspace/file-writes.ts";
 import { readFile } from "../workspace/workspace-rows.ts";
 import { writeWorkspace } from "../workspace/workspace-store.ts";
 import {
@@ -305,7 +305,7 @@ dbSuite("a search in Postgres", () => {
 
         const fields = { ...before.fields, aliases: ["Northstar"] };
 
-        return await landFile(scope, { before, body: null, fields, fileId: id });
+        return await writeFile(scope, { before, body: null, fields, fileId: id });
       },
     );
     assert.deepStrictEqual(await found("northstar"), [[id, "Strategy"]]);

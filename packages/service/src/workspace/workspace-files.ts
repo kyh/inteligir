@@ -1,5 +1,5 @@
-import { organized } from "@repo/contract/workspace/cell-rules";
-import type { OrganizeInput, ParentTarget } from "@repo/contract/workspace/cell-rules";
+import { organized } from "@repo/contract/workspace/workspace-rules";
+import type { OrganizeInput, ParentTarget } from "@repo/contract/workspace/workspace-rules";
 import { fileFields, noteFields } from "@repo/contract/workspace/file-makes";
 import { withReading } from "@repo/contract/workspace/file-reading";
 import { fileListing, fileSummary } from "@repo/contract/workspace/file-listing";
@@ -16,24 +16,24 @@ import { compareText } from "@repo/contract/workspace/order-key";
 import { mintWorkspaceId } from "./workspace-ids.ts";
 import { foldersUnder, parentOfTarget } from "./workspace-parents.ts";
 import { ownerFor, withAttachments } from "./workspace-attachments.ts";
-import { askFollowUps, landNewFiles } from "./workspace-landing.ts";
-import type { LiveFileRow, NewFile } from "./workspace-landing.ts";
+import { askFollowUps, writeNewFiles } from "./file-writes.ts";
+import type { LiveFileRow, NewFile } from "./file-writes.ts";
 import { refuse, RefusedWriteError } from "./workspace-refusal.ts";
 import { readFile, readFileWhole, STORED_FILE_COLUMNS } from "./workspace-rows.ts";
 import type { StoredFile } from "./workspace-rows.ts";
 import type { WriteScope } from "./workspace-store.ts";
-import { landFields } from "./workspace-writes.ts";
+import { writeFields } from "./workspace-writes.ts";
 import { askFileTextAgain, readsText } from "./file-text-job.ts";
 import { anyOf } from "./set-sql.ts";
 
-export const landNew = async (scope: WriteScope, made: NewFile) => {
-  const [landed] = await landNewFiles(scope, [made]);
+export const writeNew = async (scope: WriteScope, made: NewFile) => {
+  const [written] = await writeNewFiles(scope, [made]);
 
-  if (landed === undefined) {
-    throw new Error("a landing of one file answered none");
+  if (written === undefined) {
+    throw new Error("a write of one file answered none");
   }
 
-  return landed.ok ? landed.value : refuse(landed.refusal);
+  return written.ok ? written.value : refuse(written.refusal);
 };
 
 export const noteOf = async (scope: WriteScope, words: string | undefined) =>
@@ -60,7 +60,7 @@ export const upload = async (scope: WriteScope, input: UploadInput) => {
   const fields = fileFields({ ...input, mime: held.mime });
   const ownerId = await ownerFor(scope, { ...input, kind: fields.kind });
 
-  return await landNew(scope, {
+  return await writeNew(scope, {
     blocks: await noteOf(scope, input.note),
     fields: { ...fields, ownerId },
     id: input.id,
@@ -77,7 +77,7 @@ export const createNote = async (scope: WriteScope, input: CreateNoteInput) => {
   const id = mintWorkspaceId(scope.now);
   const parentId = await parentOfTarget(scope, input.parent, [id]);
 
-  return await landNew(scope, {
+  return await writeNew(scope, {
     blocks: await noteBlocksOf(scope, input.markdown),
     fields: noteFields({
       parentId: parentId ?? null,
@@ -97,7 +97,7 @@ export const createFolder = async (scope: WriteScope, input: CreateFolderInput) 
   const id = mintWorkspaceId(scope.now);
   const parentId = await parentOfTarget(scope, input.parent, [id]);
 
-  return await landNew(scope, {
+  return await writeNew(scope, {
     blocks: [],
     fields: {
       ...noteFields({
@@ -149,13 +149,13 @@ export const organizeFiles = async (scope: WriteScope, input: OrganizeInput) => 
     read.map(({ id }) => id),
   );
 
-  const landed: LiveFileRow[] = [];
+  const rows: LiveFileRow[] = [];
 
   for (const held of read) {
-    landed.push(await landFields(scope, held, organized(held.fields, input, parentId, scope.now)));
+    rows.push(await writeFields(scope, held, organized(held.fields, input, parentId, scope.now)));
   }
 
-  return landed;
+  return rows;
 };
 
 export interface CreateFileInput {
@@ -173,7 +173,7 @@ export const createFile = async (scope: WriteScope, input: CreateFileInput) => {
 
   const ownerId = await ownerFor(scope, input);
 
-  return await landNew(scope, {
+  return await writeNew(scope, {
     blocks: input.blocks,
     fields: {
       ...noteFields(input),
@@ -184,7 +184,7 @@ export const createFile = async (scope: WriteScope, input: CreateFileInput) => {
   });
 };
 
-export const landedSummaries = (rows: readonly LiveFileRow[]) =>
+export const writtenSummaries = (rows: readonly LiveFileRow[]) =>
   rows.map((row) => fileSummary(fileListing(row)));
 
 interface BulkAnswer {
@@ -234,7 +234,7 @@ export const setDeleted = async (
       changed.push(fileId);
     } else {
       try {
-        await landFields(scope, held, {
+        await writeFields(scope, held, {
           ...held.fields,
           deletedAt: input.deleted ? scope.now : null,
         });
@@ -259,7 +259,7 @@ export const refreshFile = async (scope: WriteScope, fileId: string) => {
   if (held !== null && held.fields.url === null && fileSha !== null) {
     await askFileTextAgain(scope, fileId, fileSha);
 
-    return await landFields(scope, held, held.fields);
+    return await writeFields(scope, held, held.fields);
   }
 
   if (held === null || held.fields.url === null) {
@@ -270,7 +270,7 @@ export const refreshFile = async (scope: WriteScope, fileId: string) => {
     await scope.askJobs(fillAsksOf({ before: null, fields: held.fields, id: fileId }));
   }
 
-  return await landFields(scope, held, withReading(held.fields, { kind: "asked" }));
+  return await writeFields(scope, held, withReading(held.fields, { kind: "asked" }));
 };
 
 export const restoreDeleted = async (scope: WriteScope, asked: readonly string[]) => {

@@ -101,21 +101,19 @@ const AskForm = ({ ask }: { ask: Ask }) => {
 };
 
 export const AskDialogHost = () => {
-  const { made, standing } = useStore(asks);
+  const { made, open: ask } = useStore(asks);
   useEffect(() => dismissAsk, []);
 
   return (
     <Dialog
-      open={standing !== null}
+      open={ask !== null}
       onOpenChange={(open) => {
         if (!open) {
           dismissAsk();
         }
       }}
     >
-      <DialogContent>
-        {standing === null ? null : <AskForm key={made} ask={standing} />}
-      </DialogContent>
+      <DialogContent>{ask === null ? null : <AskForm key={made} ask={ask} />}</DialogContent>
     </Dialog>
   );
 };

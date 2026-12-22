@@ -15,7 +15,7 @@ import {
   useWorkspaceWrites,
   usePageWorkspace,
 } from "../cloud/workspace-context.tsx";
-import { CellAnswer } from "../cloud/needs-connection.tsx";
+import { WorkspaceAnswer } from "../cloud/needs-connection.tsx";
 import { copyText } from "../copy-text.ts";
 import { isUrlFile, readsFileText } from "../listing/file-labels.ts";
 import { useWorkspaceCommands } from "../listing/workspace-commands-context.tsx";
@@ -281,7 +281,11 @@ export const InfoTab = ({ fileId }: { fileId: string }) => {
   const refreshing = useIsMutating({ mutationKey: orpc.workspace.files.refresh.mutationKey() }) > 0;
 
   return (
-    <CellAnswer query={file} failed="This file couldn't be read." missing="This file isn’t here.">
+    <WorkspaceAnswer
+      query={file}
+      failed="This file couldn't be read."
+      missing="This file isn’t here."
+    >
       {({ id, fields, card }) => (
         <div className="flex flex-col gap-3 p-3" data-info-file={fileId}>
           <dl className="m-0">
@@ -385,6 +389,6 @@ export const InfoTab = ({ fileId }: { fileId: string }) => {
           {fields.deletedAt === null ? <Related id={id} /> : null}
         </div>
       )}
-    </CellAnswer>
+    </WorkspaceAnswer>
   );
 };

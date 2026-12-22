@@ -3,10 +3,13 @@ import type { SessionEnd, V1Transport } from "@repo/contract/rpc/call-outcome";
 import { fileSha } from "@repo/contract/workspace/file-sha";
 import { isOrpcError, QuotaError } from "@repo/contract/rpc/v1-errors";
 
-import { ImportStoppedError, WORKSPACE_FULL } from "./import-landing.ts";
-import type { ImportCell } from "./import-landing.ts";
+import { ImportStoppedError, WORKSPACE_FULL } from "./import-writes.ts";
+import type { ImportWorkspace } from "./import-writes.ts";
 
-export const importCellOver = (transport: V1Transport, onSessionEnd: (end: SessionEnd) => void) => {
+export const importWorkspaceOver = (
+  transport: V1Transport,
+  onSessionEnd: (end: SessionEnd) => void,
+) => {
   const client = v1Client(transport, onSessionEnd);
 
   return {
@@ -29,9 +32,9 @@ export const importCellOver = (transport: V1Transport, onSessionEnd: (end: Sessi
 
       return sha;
     },
-    land: async (files) => {
+    write: async (files) => {
       try {
-        return await client.workspace.imports.land({ files: [...files] });
+        return await client.workspace.imports.write({ files: [...files] });
       } catch (error) {
         if (isOrpcError(error) && error.code === QuotaError.code) {
           throw new ImportStoppedError(WORKSPACE_FULL);
@@ -46,5 +49,5 @@ export const importCellOver = (transport: V1Transport, onSessionEnd: (end: Sessi
 
       return settled.notes;
     },
-  } satisfies ImportCell;
+  } satisfies ImportWorkspace;
 };

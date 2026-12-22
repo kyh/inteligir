@@ -41,7 +41,7 @@ export const noteActions = ({ fileId, workspace, openFile, queryClient }: NoteAc
     keepBlob: async ({ base64, mediaType }) => {
       const kept = await saves.keepBlob({ bytes: bytesFromBase64(base64), mime: mediaType });
 
-      if (kept.kind !== "landed") {
+      if (kept.kind !== "answered") {
         throw new Error(
           kept.kind === "refused" ? kept.message : `the file was not sent: ${kept.kind}`,
         );

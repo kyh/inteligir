@@ -21,7 +21,7 @@ import {
 import { sealTurnSet } from "./turn-sets.ts";
 import { pruneChangeSets, pruneOpAnswers } from "./workspace-prunes.ts";
 import { mintWorkspaceId } from "./workspace-ids.ts";
-import { landFile } from "./workspace-landing.ts";
+import { writeFile } from "./file-writes.ts";
 import { readFile } from "./workspace-rows.ts";
 import { withAccountLock, writeWorkspace } from "./workspace-store.ts";
 
@@ -56,7 +56,7 @@ const coverTakenBy = async (accountId: string, threadId: string, turn: number) =
   const actor = { kind: "agent", threadId, turn } as const;
   const held = await seedFile(accountId, { fields: noteFixture({ coverSha: SHA }) });
 
-  const landed = await writeWorkspace(
+  const written = await writeWorkspace(
     { accountId, actor },
     { answer: z.object({}), opId: undefined },
     async (scope) => {
@@ -66,7 +66,7 @@ const coverTakenBy = async (accountId: string, threadId: string, turn: number) =
         throw new Error("the seeded file is gone");
       }
 
-      await landFile(scope, {
+      await writeFile(scope, {
         before,
         body: null,
         fields: { ...before.fields, coverSha: null },
@@ -77,7 +77,7 @@ const coverTakenBy = async (accountId: string, threadId: string, turn: number) =
     },
   );
 
-  assert.strictEqual(landed.ok, true);
+  assert.strictEqual(written.ok, true);
   await sealTurnSet(db, accountId, { threadId, turn }, Date.now());
 };
 

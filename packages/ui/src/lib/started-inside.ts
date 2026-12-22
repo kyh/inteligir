@@ -1,4 +1,4 @@
 import type { SyntheticEvent } from "react";
 
-export const landedInside = (event: SyntheticEvent) =>
+export const startedInside = (event: SyntheticEvent) =>
   event.target instanceof Node && event.currentTarget.contains(event.target);

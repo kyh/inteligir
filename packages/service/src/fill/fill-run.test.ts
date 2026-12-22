@@ -505,7 +505,7 @@ dbSuite("a reading that did not land a page", () => {
     );
     assert.deepStrictEqual(
       warned.mock.calls.map((call) => call.arguments),
-      [[{ event: "fill-landing-refused", refusal: "too-large" }]],
+      [[{ event: "fill-write-refused", refusal: "too-large" }]],
     );
     warned.mock.restore();
     const file = await fileIn(accountId, seeded.id);

@@ -61,7 +61,7 @@ const refusalOf = async (call: Promise<unknown>) => {
     throw error;
   }
 
-  throw new Error("the call landed what the test expected it to refuse");
+  throw new Error("the call wrote what the test expected it to refuse");
 };
 
 const backendsSchema = z.array(z.object({ pid: z.number() }));
@@ -186,7 +186,7 @@ dbSuite("an edit of a note by passages", () => {
     ]);
   });
 
-  it("refuses old text that stands nowhere, more than once or in the article, landing nothing", async () => {
+  it("refuses old text that stands nowhere, more than once or in the article, writing nothing", async () => {
     const { accountId, workspace } = await personalWorkspace();
     const made = noteOf([line("Same."), line("Same."), line("Article words.", "article")]);
     await workspace.files.create(made);
@@ -239,8 +239,8 @@ dbSuite("an edit of a note by passages", () => {
       opId: randomUUID(),
     };
 
-    const landed = await agent.files.edit(call);
-    assert.deepStrictEqual(await agent.files.edit(call), landed);
+    const written = await agent.files.edit(call);
+    assert.deepStrictEqual(await agent.files.edit(call), written);
     assert.deepStrictEqual(await textsOf(workspace, made.id), ["After."]);
     assert.partialDeepStrictEqual(await workspace.files.row({ id: made.id }), { bodyVersion: 2 });
   });

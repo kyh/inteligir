@@ -6,7 +6,7 @@ import { refusalText } from "./refusal-text.ts";
 
 const FALLBACK = "That couldn't be done. Try again.";
 
-describe("what a failed cell call says", () => {
+describe("what a failed workspace call says", () => {
   it("says a refusal the contract declares in its own sentence", () => {
     const refused = createORPCErrorFromJson({
       code: "QUOTA",

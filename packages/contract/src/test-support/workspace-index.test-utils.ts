@@ -54,7 +54,7 @@ const narrows = (row: ListingRow, query: ListingQuery) =>
   (query.beforeMs === undefined || row.savedAt < query.beforeMs);
 
 /**
- * The listing's rules written plainly over rows in memory: what the fake cell lists by, and what
+ * The listing's rules written plainly over rows in memory: what the fake workspace lists by, and what
  * the parity suite holds the server's SQL to.
  */
 export class WorkspaceIndex<R extends ListingRow> {

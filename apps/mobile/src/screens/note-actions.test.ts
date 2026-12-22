@@ -9,8 +9,8 @@ import {
   vectorOfDoc,
 } from "@repo/editor/headless/body/body-doc";
 import type { BodyBlock } from "@repo/contract/workspace/derive-file";
-import { createFakeCell } from "@repo/contract/test-support/fake-cell.test-utils";
-import type { FakeCell } from "@repo/contract/test-support/fake-cell.test-utils";
+import { createFakeWorkspace } from "@repo/contract/test-support/fake-workspace.test-utils";
+import type { FakeWorkspace } from "@repo/contract/test-support/fake-workspace.test-utils";
 import { paragraph } from "@repo/contract/test-support/workspace-files.test-utils";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
@@ -45,13 +45,13 @@ const overTheWire = async (answer: Promise<unknown>) => {
   return z.json().parse(JSON.parse(text));
 };
 
-const pageOver = async (cell: FakeCell, { changedBytes = false } = {}) => {
-  const network = cell.device("phone");
+const pageOver = async (fake: FakeWorkspace, { changedBytes = false } = {}) => {
+  const network = fake.device("phone");
 
   const runtime = composeRuntime({
     auth: fakePhoneAuth().auth,
     build: { platform: "mobile", version: "1.0.0" },
-    cloudUrl: "https://cell.test",
+    cloudUrl: "https://workspace.test",
     fetch: async (request) => await network.transport.fetch(request),
     folder: memoryFolder(),
     measurePicture: async () => await Promise.resolve(null),
@@ -84,8 +84,8 @@ const pageOver = async (cell: FakeCell, { changedBytes = false } = {}) => {
   return { actions, network, opened };
 };
 
-const noteFiled = async (cell: FakeCell, parentId: string | null) => {
-  await cell.device("mac").client.workspace.files.create({
+const noteFiled = async (fake: FakeWorkspace, parentId: string | null) => {
+  await fake.device("mac").client.workspace.files.create({
     blocks: [{ block: paragraph("p1", "first"), section: "note" }],
     parentId,
     id: NOTE,
@@ -97,18 +97,18 @@ const noteFiled = async (cell: FakeCell, parentId: string | null) => {
 
 describe("the note page's actions, as the page receives them", () => {
   it("answers a file's blocks, and none for a file the workspace holds none of", async () => {
-    const cell = createFakeCell();
-    await noteFiled(cell, null);
-    const { actions } = await pageOver(cell);
+    const fake = createFakeWorkspace();
+    await noteFiled(fake, null);
+    const { actions } = await pageOver(fake);
 
     assert.deepStrictEqual(await overTheWire(actions.readFile(NOTE)), [paragraph("p1", "first")]);
     assert.strictEqual(await overTheWire(actions.readFile(OTHER)), null);
   });
 
   it("answers the blocks it last read while there is no connection, and refuses one it never read", async () => {
-    const cell = createFakeCell();
-    await noteFiled(cell, null);
-    const { actions, network } = await pageOver(cell);
+    const fake = createFakeWorkspace();
+    await noteFiled(fake, null);
+    const { actions, network } = await pageOver(fake);
     await actions.readFile(NOTE);
     await actions.linkTargets();
     network.setOffline(true);
@@ -121,10 +121,10 @@ describe("the note page's actions, as the page receives them", () => {
     await assert.rejects(actions.readFile(OTHER), Error);
   });
 
-  it("syncs the open note's body in base64, landing typing, and says a file never held is missing", async () => {
-    const cell = createFakeCell({ docs: BODY_DOCS });
-    await noteFiled(cell, null);
-    const { actions } = await pageOver(cell);
+  it("syncs the open note's body in base64, saving typing, and says a file never held is missing", async () => {
+    const fake = createFakeWorkspace({ docs: BODY_DOCS });
+    await noteFiled(fake, null);
+    const { actions } = await pageOver(fake);
     const empty = docOfState(null);
 
     const opened = syncedSchema.parse(
@@ -151,7 +151,7 @@ describe("the note page's actions, as the page receives them", () => {
       ),
       { kind: "synced" },
     );
-    assert.deepStrictEqual(cell.file(NOTE)?.blocks, typed);
+    assert.deepStrictEqual(fake.file(NOTE)?.blocks, typed);
     assert.deepStrictEqual(
       await overTheWire(actions.syncNote(OTHER, opened.update, opened.vector)),
       { kind: "missing" },
@@ -159,9 +159,9 @@ describe("the note page's actions, as the page receives them", () => {
   });
 
   it("names every file a link can, by its id and the title it goes by", async () => {
-    const cell = createFakeCell();
-    await noteFiled(cell, null);
-    const { actions } = await pageOver(cell);
+    const fake = createFakeWorkspace();
+    await noteFiled(fake, null);
+    const { actions } = await pageOver(fake);
 
     assert.deepStrictEqual(await overTheWire(actions.linkTargets()), {
       folders: [],
@@ -170,31 +170,31 @@ describe("the note page's actions, as the page receives them", () => {
   });
 
   it("sends a pasted file's base64 up as its bytes, and hands them back as they went", async () => {
-    const cell = createFakeCell();
-    const { actions, network } = await pageOver(cell);
+    const fake = createFakeWorkspace();
+    const { actions, network } = await pageOver(fake);
     const file = { base64: base64FromBytes(PICTURE), mediaType: "image/png" };
 
     const kept = await overTheWire(actions.keepBlob(file));
 
     assert.deepStrictEqual(kept, { sha: sha256(PICTURE) });
-    assert.deepStrictEqual(cell.uploads, [sha256(PICTURE)]);
+    assert.deepStrictEqual(fake.uploads, [sha256(PICTURE)]);
     network.setOffline(true);
     assert.deepStrictEqual(await overTheWire(actions.readBlob(sha256(PICTURE))), file);
   });
 
   it("reads a file another device sent once, and answers none for one nobody holds", async () => {
-    const cell = createFakeCell();
-    const mac = await pageOver(cell);
+    const fake = createFakeWorkspace();
+    const mac = await pageOver(fake);
     const file = { base64: base64FromBytes(PICTURE), mediaType: "image/png" };
     await mac.actions.keepBlob(file);
-    const { actions } = await pageOver(cell);
+    const { actions } = await pageOver(fake);
 
     assert.deepStrictEqual(await overTheWire(actions.readBlob(sha256(PICTURE))), file);
     assert.strictEqual(await overTheWire(actions.readBlob(sha256(Uint8Array.of(9)))), null);
   });
 
   it("refuses a file the cloud did not take with the words why", async () => {
-    const refusing = await pageOver(createFakeCell(), { changedBytes: true });
+    const refusing = await pageOver(createFakeWorkspace(), { changedBytes: true });
     const file = { base64: base64FromBytes(PICTURE), mediaType: "image/png" };
 
     await assert.rejects(
@@ -202,29 +202,29 @@ describe("the note page's actions, as the page receives them", () => {
       new Error("This file changed on this device before it was sent."),
     );
 
-    const offline = await pageOver(createFakeCell());
+    const offline = await pageOver(createFakeWorkspace());
     offline.network.setOffline(true);
     await assert.rejects(offline.actions.keepBlob(file), new Error("the file was not sent: wait"));
   });
 
   it("makes a note the editor moves out in the open file's folder, and answers its id", async () => {
-    const cell = createFakeCell();
-    const parentId = cell.seed.folder("Work");
-    await noteFiled(cell, parentId);
-    const { actions } = await pageOver(cell);
+    const fake = createFakeWorkspace();
+    const parentId = fake.seed.folder("Work");
+    await noteFiled(fake, parentId);
+    const { actions } = await pageOver(fake);
 
     const made = await overTheWire(
       actions.createNote({ blocks: [paragraph("m1", "moved")], title: "Moved" }),
     );
 
-    const note = cell.file(z.string().parse(made));
+    const note = fake.file(z.string().parse(made));
     assert.strictEqual(note?.fields.parentId, parentId);
     assert.strictEqual(note?.fields.title, "Moved");
     assert.deepStrictEqual(note?.blocks, [{ block: paragraph("m1", "moved"), section: "note" }]);
   });
 
   it("opens a followed link's file on the stack", async () => {
-    const { actions, opened } = await pageOver(createFakeCell());
+    const { actions, opened } = await pageOver(createFakeWorkspace());
 
     actions.openFile(OTHER);
     assert.deepStrictEqual(opened, [OTHER]);

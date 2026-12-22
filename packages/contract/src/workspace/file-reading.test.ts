@@ -19,7 +19,7 @@ const READ: Reading = { at: AT, state: "read" };
 const FAILED: Reading = { at: AT, error: WHY, state: "failed" };
 
 const ASKED: ReadingEvent = { kind: "asked" };
-const LANDED: ReadingEvent = { at: LATER, kind: "read" };
+const ARRIVED: ReadingEvent = { at: LATER, kind: "read" };
 const BROKE: ReadingEvent = { at: LATER, error: "Timed out.", kind: "failed" };
 
 const linkWith = (reading: Reading) =>
@@ -28,7 +28,7 @@ const linkWith = (reading: Reading) =>
     reading,
   }) satisfies WorkspaceFileFields;
 
-const landed = (reading: Reading, event: ReadingEvent) =>
+const after = (reading: Reading, event: ReadingEvent) =>
   withReading(linkWith(reading), event).reading;
 
 describe("a saved page's reading", () => {
@@ -61,21 +61,21 @@ describe("a saved page's reading", () => {
   });
 
   it("waits once asked, keeping when it was last read, and lands a reading or its failure", () => {
-    assert.deepStrictEqual(landed(NONE, ASKED), WAITING);
-    assert.deepStrictEqual(landed(READ, ASKED), AGAIN);
-    assert.deepStrictEqual(landed(FAILED, ASKED), AGAIN);
-    assert.deepStrictEqual(landed(WAITING, LANDED), { at: LATER, state: "read" });
-    assert.deepStrictEqual(landed(WAITING, BROKE), {
+    assert.deepStrictEqual(after(NONE, ASKED), WAITING);
+    assert.deepStrictEqual(after(READ, ASKED), AGAIN);
+    assert.deepStrictEqual(after(FAILED, ASKED), AGAIN);
+    assert.deepStrictEqual(after(WAITING, ARRIVED), { at: LATER, state: "read" });
+    assert.deepStrictEqual(after(WAITING, BROKE), {
       at: LATER,
       error: "Timed out.",
       state: "failed",
     });
-    assert.deepStrictEqual(landed(FAILED, LANDED), { at: LATER, state: "read" });
+    assert.deepStrictEqual(after(FAILED, ARRIVED), { at: LATER, state: "read" });
   });
 
-  it("lands nothing on a note, and no failure over a read", () => {
+  it("writes nothing on a note, and no failure over a read", () => {
     const note = blankFileFields(AT);
-    assert.deepStrictEqual(withReading(note, LANDED), note);
+    assert.deepStrictEqual(withReading(note, ARRIVED), note);
     assert.deepStrictEqual(withReading(note, BROKE), note);
     assert.deepStrictEqual(readingAfter(READ, BROKE), READ);
   });

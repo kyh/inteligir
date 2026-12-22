@@ -12,7 +12,7 @@ invariant: **a read keeps every letter, and a write keeps what it means**. As a
 package, the rule table, the suites that hold its meaning and the kit-parity
 guards live together, and every host consumes one editor: the workspace tab
 (`apps/web/src/workspace`), the phone's DOM component
-(`apps/mobile/src/editor/page/note-page.tsx`) and, headless, the cell's codec
+(`apps/mobile/src/editor/page/note-page.tsx`) and, headless, the server's codec
 (`packages/service/src/workspace/workspace-codec.ts`). It reaches `@repo/contract`
 and `@repo/ui`, and no node, oRPC or shell.
 

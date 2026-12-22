@@ -124,12 +124,12 @@ export const WAITS = ["connection", "sign-in", "update"] as const;
 export type WaitsFor = (typeof WAITS)[number];
 
 export type CallOutcome<T> =
-  | { readonly kind: "landed"; readonly answer: T }
+  | { readonly kind: "answered"; readonly answer: T }
   | { readonly kind: "wait"; readonly for: WaitsFor }
   | { readonly kind: "refused"; readonly code: string; readonly message: string }
   | { readonly kind: "gone" };
 
-type Missed = Exclude<CallOutcome<never>, { readonly kind: "landed" }>;
+type Missed = Exclude<CallOutcome<never>, { readonly kind: "answered" }>;
 
 const UNANSWERED: Missed = { for: "connection", kind: "wait" };
 
@@ -176,7 +176,7 @@ const missedBy = (cause: unknown) => {
 
 export const outcomeOf = async <T>(call: () => Promise<T>) => {
   try {
-    return { answer: await call(), kind: "landed" } satisfies CallOutcome<T>;
+    return { answer: await call(), kind: "answered" } satisfies CallOutcome<T>;
   } catch (error) {
     return missedBy(error);
   }

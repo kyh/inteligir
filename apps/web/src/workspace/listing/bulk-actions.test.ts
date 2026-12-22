@@ -34,7 +34,7 @@ const closing = (sentence: string) =>
   toast.getToasts().find((shown) => "title" in shown && shown.title === sentence);
 
 describe("a bulk verb", () => {
-  it("counts only what each chunk landed", async () => {
+  it("counts only what each chunk changed", async () => {
     const success = mock.method(toast, "success");
     await runChunked({
       chunk: 1,
@@ -48,7 +48,7 @@ describe("a bulk verb", () => {
     assert.strictEqual(success.mock.callCount(), 1);
   });
 
-  it("says so when none landed", async () => {
+  it("says so when none changed", async () => {
     const success = mock.method(toast, "success");
     const failed = mock.method(toast, "error");
 
@@ -86,7 +86,7 @@ describe("a bulk verb", () => {
     }
   });
 
-  it("words a failure that landed nothing as a failure, not as someone stopping it", async () => {
+  it("words a failure that changed nothing as a failure, not as someone stopping it", async () => {
     const failed = mock.method(toast, "error");
 
     const job = {
@@ -104,7 +104,7 @@ describe("a bulk verb", () => {
     );
   });
 
-  it("counts what landed when it stops, not what it tried", async () => {
+  it("counts what changed when it stops, not what it tried", async () => {
     const failed = mock.method(toast, "error");
     let asked = 0;
     await runChunked({
@@ -235,7 +235,7 @@ describe("a bulk verb", () => {
     );
   });
 
-  it("puts the job's button on a closing toast where any landed, stopped or not", async () => {
+  it("puts the job's button on a closing toast where any changed, stopped or not", async () => {
     const undo = { label: "Undo", onClick: mock.fn() };
 
     const job = {
@@ -274,9 +274,9 @@ describe("a bulk verb", () => {
   });
 
   for (const [_case, run, sentence] of [
-    ["landed", async () => await Promise.resolve(1), "Moved 2 to Reading"],
+    ["done", async () => await Promise.resolve(1), "Moved 2 to Reading"],
     [
-      "landed nothing",
+      "changed nothing",
       async () => await Promise.resolve(0),
       "None of these 2 files could be moved.",
     ],
@@ -397,12 +397,12 @@ describe(driveBulk.name, () => {
     );
 
     assert.deepStrictEqual(asked, [["a"]]);
-    assert.deepStrictEqual(ended, { kind: "stopped", landed: 1, total: 3 });
+    assert.deepStrictEqual(ended, { kind: "stopped", changed: 1, total: 3 });
   });
 });
 
 describe("a verb over a scope the grid read in part", () => {
-  it("shows its one call from the first, and closes on the count the cell answered", async () => {
+  it("shows its one call from the first, and closes on the count the workspace answered", async () => {
     const running = mock.method(toast, "loading");
     const success = mock.method(toast, "success");
     await runBulk({

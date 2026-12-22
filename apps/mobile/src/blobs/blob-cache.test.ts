@@ -148,7 +148,7 @@ describe("the phone's copy of the workspace's files", () => {
     assert.deepStrictEqual(asked, [SHA_A, SHA_A]);
   });
 
-  it("lands nothing fetched for an account the phone left while it came", async () => {
+  it("writes nothing fetched for an account the phone left while it came", async () => {
     const answer = deferred<HeldBlob | null>();
     const { cache, folder } = cacheOver({ download: async () => await answer.promise });
 

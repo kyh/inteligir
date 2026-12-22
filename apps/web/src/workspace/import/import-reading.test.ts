@@ -8,8 +8,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { RAINDROP_EXPORT } from "../test-support/raindrop-export.test-utils.ts";
-import { ImportStoppedError, WORKSPACE_FULL } from "./import-landing.ts";
-import type { ImportCell, ImportedFile } from "./import-landing.ts";
+import { ImportStoppedError, WORKSPACE_FULL } from "./import-writes.ts";
+import type { ImportWorkspace, ImportedFile } from "./import-writes.ts";
 import type { ImportNews } from "./import-news.ts";
 import { readImport } from "./import-reading.ts";
 import { NOT_A_ZIP, PATHS_AT_ONCE } from "./markdown-import.ts";
@@ -18,7 +18,7 @@ const encoder = new TextEncoder();
 
 type NewFile = Extract<ImportedFile, { kind: "new" }>;
 
-const fakeCell = (options: { readonly roomFor?: number } = {}) => {
+const fakeWorkspace = (options: { readonly roomFor?: number } = {}) => {
   const files = new Map<string, NewFile>();
   const kept = new Set<string>();
   const batches: number[] = [];
@@ -31,13 +31,13 @@ const fakeCell = (options: { readonly roomFor?: number } = {}) => {
     );
   };
 
-  const cell: ImportCell = {
+  const workspace: ImportWorkspace = {
     keep: async (bytes) => {
       kept.add(fileSha(bytes));
 
       return await Promise.resolve(fileSha(bytes));
     },
-    land: async (batch) => {
+    write: async (batch) => {
       batches.push(batch.length);
       const counts = { added: 0, alreadySaved: 0, unreadable: 0 };
 
@@ -72,13 +72,13 @@ const fakeCell = (options: { readonly roomFor?: number } = {}) => {
           const held = files.get(note.id) ?? holder(note.url);
 
           return held === undefined
-            ? { id: note.id, standing: "new" as const }
-            : { id: held.id, standing: "held" as const };
+            ? { id: note.id, status: "new" as const }
+            : { id: held.id, status: "held" as const };
         }),
       ),
   };
 
-  return { batches, cell, kept, files };
+  return { batches, workspace, kept, files };
 };
 
 const zipOf = async (entries: Readonly<Record<string, Uint8Array>>) => {
@@ -91,9 +91,9 @@ const zipOf = async (entries: Readonly<Record<string, Uint8Array>>) => {
   return await writer.close();
 };
 
-const read = async (cell: ImportCell, file: Blob, source: "markdown" | "raindrop") => {
+const read = async (workspace: ImportWorkspace, file: Blob, source: "markdown" | "raindrop") => {
   const news: ImportNews[] = [];
-  await readImport({ file, source }, cell, (heard) => {
+  await readImport({ file, source }, workspace, (heard) => {
     news.push(heard);
   });
 
@@ -136,13 +136,13 @@ const titled = (files: ReadonlyMap<string, NewFile>, title: string) => {
   return file;
 };
 
-const slowKeeps = (cell: ImportCell, roomFor = Number.POSITIVE_INFINITY) => {
+const slowKeeps = (workspace: ImportWorkspace, roomFor = Number.POSITIVE_INFINITY) => {
   const seen = { afterRefusal: 0, calls: 0, mostAtOnce: 0 };
   let underWay = 0;
   let refused = false;
 
-  const slow: ImportCell = {
-    ...cell,
+  const slow: ImportWorkspace = {
+    ...workspace,
     keep: async (bytes, mime) => {
       seen.calls += 1;
       const call = seen.calls;
@@ -161,11 +161,11 @@ const slowKeeps = (cell: ImportCell, roomFor = Number.POSITIVE_INFINITY) => {
       await delay(Math.max(1, 30 - call * 2));
       underWay -= 1;
 
-      return await cell.keep(bytes, mime);
+      return await workspace.keep(bytes, mime);
     },
   };
 
-  return { cell: slow, seen };
+  return { workspace: slow, seen };
 };
 
 const lonePdfs = (count: number) =>
@@ -178,14 +178,14 @@ const lonePdfs = (count: number) =>
 
 describe("a zip of notes read on the device", () => {
   it("lands a vault's notes, their links and attachments, and its folders", async () => {
-    const workspace = fakeCell();
-    const ended = await read(workspace.cell, await zipOf(VAULT), "markdown");
+    const fake = fakeWorkspace();
+    const ended = await read(fake.workspace, await zipOf(VAULT), "markdown");
     assert.deepStrictEqual(ended, {
       counts: { added: 3, alreadySaved: 0, unreadable: 0 },
       kind: "done",
     });
-    const alpha = titled(workspace.files, "Alpha");
-    const beta = titled(workspace.files, "Beta");
+    const alpha = titled(fake.files, "Alpha");
+    const beta = titled(fake.files, "Beta");
     assert.partialDeepStrictEqual(alpha, {
       fields: { properties: { Tags: ["project"] } },
       folder: "Notes",
@@ -193,35 +193,35 @@ describe("a zip of notes read on the device", () => {
     const alphaText = JSON.stringify(alpha.blocks);
     assert.ok(alphaText.includes(beta.id));
     assert.ok(alphaText.includes(fileSha(PNG)));
-    assert.partialDeepStrictEqual(titled(workspace.files, "lone"), {
+    assert.partialDeepStrictEqual(titled(fake.files, "lone"), {
       fields: { kind: "pdf" },
       folder: "Attachments",
     });
-    assert.strictEqual(workspace.kept.size, 2);
+    assert.strictEqual(fake.kept.size, 2);
   });
 
-  it("lands nothing twice when the same zip is read again", async () => {
-    const workspace = fakeCell();
+  it("writes nothing twice when the same zip is read again", async () => {
+    const fake = fakeWorkspace();
     const zip = await zipOf(VAULT);
-    await read(workspace.cell, zip, "markdown");
-    const ids = [...workspace.files.keys()];
-    assert.deepStrictEqual(await read(workspace.cell, zip, "markdown"), {
+    await read(fake.workspace, zip, "markdown");
+    const ids = [...fake.files.keys()];
+    assert.deepStrictEqual(await read(fake.workspace, zip, "markdown"), {
       counts: { added: 0, alreadySaved: 2, unreadable: 0 },
       kind: "done",
     });
-    assert.deepStrictEqual([...workspace.files.keys()], ids);
+    assert.deepStrictEqual([...fake.files.keys()], ids);
   });
 
   it("sends up no file again that a file holds when the same zip is read again", async () => {
-    const workspace = fakeCell();
+    const fake = fakeWorkspace();
     const kept: string[] = [];
 
-    const counting: ImportCell = {
-      ...workspace.cell,
+    const counting: ImportWorkspace = {
+      ...fake.workspace,
       keep: async (bytes, mime) => {
         kept.push(fileSha(bytes));
 
-        return await workspace.cell.keep(bytes, mime);
+        return await fake.workspace.keep(bytes, mime);
       },
     };
 
@@ -235,11 +235,11 @@ describe("a zip of notes read on the device", () => {
   });
 
   it("counts a note too long to read, and lands the rest", async () => {
-    const workspace = fakeCell();
+    const fake = fakeWorkspace();
     const long = `# Long\n\n${"A line of plain words in a long note.\n\n".repeat(30_000)}`;
 
     const ended = await read(
-      workspace.cell,
+      fake.workspace,
       await zipOf({ "Long.md": encoder.encode(long), "Short.md": encoder.encode("Short.\n") }),
       "markdown",
     );
@@ -251,69 +251,72 @@ describe("a zip of notes read on the device", () => {
   });
 
   it("lands a note whose frontmatter holds what no field takes as written", async () => {
-    const workspace = fakeCell();
-    assert.deepStrictEqual(await read(workspace.cell, await zipOf(ODD_NOTES), "markdown"), {
+    const fake = fakeWorkspace();
+    assert.deepStrictEqual(await read(fake.workspace, await zipOf(ODD_NOTES), "markdown"), {
       counts: { added: 4, alreadySaved: 0, unreadable: 0 },
       kind: "done",
     });
   });
 
   it("keeps a few kept at once, and lands them in the zip's order", async () => {
-    const workspace = fakeCell();
-    const slow = slowKeeps(workspace.cell);
-    assert.deepStrictEqual(await read(slow.cell, await zipOf(lonePdfs(10)), "markdown"), {
+    const fake = fakeWorkspace();
+    const slow = slowKeeps(fake.workspace);
+    assert.deepStrictEqual(await read(slow.workspace, await zipOf(lonePdfs(10)), "markdown"), {
       counts: { added: 10, alreadySaved: 0, unreadable: 0 },
       kind: "done",
     });
     assert.strictEqual(slow.seen.mostAtOnce, PATHS_AT_ONCE);
     assert.deepStrictEqual(
-      [...workspace.files.values()].map((file) => file.fields.title),
+      [...fake.files.values()].map((file) => file.fields.title),
       Array.from({ length: 10 }, (_, index) => `f${String(index).padStart(2, "0")}`),
     );
   });
 
   it("tells how many kept it has sent up, then how many it has added", async () => {
-    const workspace = fakeCell();
+    const fake = fakeWorkspace();
     const news: ImportNews[] = [];
     await readImport(
       { file: await zipOf(lonePdfs(3)), source: "markdown" },
-      workspace.cell,
+      fake.workspace,
       (heard) => {
         news.push(heard);
       },
     );
     assert.deepStrictEqual(
       news.flatMap((heard) => (heard.kind === "reading" ? [] : [heard.kind])),
-      ["keeping", "keeping", "keeping", "keeping", "landing", "landing", "landing", "done"],
+      ["keeping", "keeping", "keeping", "keeping", "writing", "writing", "writing", "done"],
     );
     assert.deepStrictEqual(news.at(4), { kind: "keeping", kept: 3, total: 3 });
   });
 
   it("sends up nothing again, and tells no kept sent, when the same zip is read again", async () => {
-    const workspace = fakeCell();
+    const fake = fakeWorkspace();
     const zip = await zipOf(lonePdfs(3));
-    await read(workspace.cell, zip, "markdown");
+    await read(fake.workspace, zip, "markdown");
     const news: ImportNews[] = [];
-    await readImport({ file: zip, source: "markdown" }, workspace.cell, (heard) => {
+    await readImport({ file: zip, source: "markdown" }, fake.workspace, (heard) => {
       news.push(heard);
     });
     assert.ok(news.every((heard) => heard.kind !== "keeping"));
   });
 
-  it("keeps no file after the workspace refuses one as full, and lands nothing", async () => {
-    const workspace = fakeCell();
-    const slow = slowKeeps(workspace.cell, 2);
-    assert.partialDeepStrictEqual(await read(slow.cell, await zipOf(lonePdfs(10)), "markdown"), {
-      kind: "failed",
-      message: WORKSPACE_FULL,
-    });
+  it("keeps no file after the workspace refuses one as full, and writes nothing", async () => {
+    const fake = fakeWorkspace();
+    const slow = slowKeeps(fake.workspace, 2);
+    assert.partialDeepStrictEqual(
+      await read(slow.workspace, await zipOf(lonePdfs(10)), "markdown"),
+      {
+        kind: "failed",
+        message: WORKSPACE_FULL,
+      },
+    );
     assert.strictEqual(slow.seen.afterRefusal, 0);
     assert.ok(slow.seen.calls <= 2 + PATHS_AT_ONCE);
-    assert.strictEqual(workspace.files.size, 0);
+    assert.strictEqual(fake.files.size, 0);
   });
 
   it("stops on a file that is no zip, saying how", async () => {
-    const ended = await read(fakeCell().cell, new Blob(["not a zip"]), "markdown");
+    const ended = await read(fakeWorkspace().workspace, new Blob(["not a zip"]), "markdown");
     assert.deepStrictEqual(ended, {
       counts: { added: 0, alreadySaved: 0, unreadable: 0 },
       kind: "failed",
@@ -328,7 +331,7 @@ const idOf = (name: string) => `${name} ${NOTION_ID}`;
 
 describe("folders, tables and lone files read on the device", () => {
   it("lands a folder's note as the folder itself, inside it or beside it, before what it holds", async () => {
-    const workspace = fakeCell();
+    const fake = fakeWorkspace();
 
     const zip = await zipOf({
       "Trips/Rome.md": encoder.encode("Pasta.\n"),
@@ -337,24 +340,24 @@ describe("folders, tables and lone files read on the device", () => {
       "Work/Plan.md": encoder.encode("The plan.\n"),
     });
 
-    await read(workspace.cell, zip, "markdown");
-    const trips = titled(workspace.files, "Trips");
-    const work = titled(workspace.files, "Work");
+    await read(fake.workspace, zip, "markdown");
+    const trips = titled(fake.files, "Trips");
+    const work = titled(fake.files, "Work");
     assert.partialDeepStrictEqual(trips, { fields: { kind: "folder" }, folder: null });
     assert.partialDeepStrictEqual(work, {
       fields: { kind: "folder", properties: { Tags: ["job"] } },
       folder: null,
     });
     assert.ok(JSON.stringify(trips.blocks).includes("Where we go."));
-    assert.partialDeepStrictEqual(titled(workspace.files, "Rome"), { folder: "Trips" });
-    assert.partialDeepStrictEqual(titled(workspace.files, "Plan"), { folder: "Work" });
-    const order = [...workspace.files.values()].map((file) => file.fields.title);
+    assert.partialDeepStrictEqual(titled(fake.files, "Rome"), { folder: "Trips" });
+    assert.partialDeepStrictEqual(titled(fake.files, "Plan"), { folder: "Work" });
+    const order = [...fake.files.values()].map((file) => file.fields.title);
     assert.ok(order.indexOf("Trips") < order.indexOf("Rome"));
     assert.ok(order.indexOf("Work") < order.indexOf("Plan"));
   });
 
   it("drops an exported workspace's ids, and lands a table's rows as its pages' properties", async () => {
-    const workspace = fakeCell();
+    const fake = fakeWorkspace();
     const tasks = `${idOf("Projects")}/${idOf("Tasks")}`;
 
     const zip = await zipOf({
@@ -365,11 +368,11 @@ describe("folders, tables and lone files read on the device", () => {
       ),
     });
 
-    await read(workspace.cell, zip, "markdown");
-    assert.partialDeepStrictEqual(titled(workspace.files, "Projects"), {
+    await read(fake.workspace, zip, "markdown");
+    assert.partialDeepStrictEqual(titled(fake.files, "Projects"), {
       fields: { kind: "folder" },
     });
-    const row = titled(workspace.files, "Write docs");
+    const row = titled(fake.files, "Write docs");
     assert.partialDeepStrictEqual(row, {
       fields: { properties: { Status: "Done", Tags: ["a", "b"] } },
       folder: "Projects/Tasks",
@@ -380,32 +383,32 @@ describe("folders, tables and lone files read on the device", () => {
   });
 
   it("lands a lone table as a folder with a note for each row, and a lone note or page as itself", async () => {
-    const workspace = fakeCell();
+    const fake = fakeWorkspace();
     const books = new File(["Title,Author,Read\nDune,Herbert,yes\nEmma,Austen,\n"], "Books.csv");
-    await read(workspace.cell, books, "markdown");
-    assert.partialDeepStrictEqual(titled(workspace.files, "Dune"), {
+    await read(fake.workspace, books, "markdown");
+    assert.partialDeepStrictEqual(titled(fake.files, "Dune"), {
       fields: { properties: { Author: "Herbert", Read: "yes" } },
       folder: "Books",
     });
-    assert.partialDeepStrictEqual(titled(workspace.files, "Emma"), {
+    assert.partialDeepStrictEqual(titled(fake.files, "Emma"), {
       fields: { properties: { Author: "Austen" } },
     });
-    await read(workspace.cell, new File(["# Lone\n\nOne note.\n"], "Lone.md"), "markdown");
-    assert.partialDeepStrictEqual(titled(workspace.files, "Lone"), { folder: null });
-    await read(workspace.cell, new File(["<p>A page</p>"], "Saved.html"), "markdown");
-    assert.partialDeepStrictEqual(titled(workspace.files, "Saved"), { fields: { kind: "html" } });
+    await read(fake.workspace, new File(["# Lone\n\nOne note.\n"], "Lone.md"), "markdown");
+    assert.partialDeepStrictEqual(titled(fake.files, "Lone"), { folder: null });
+    await read(fake.workspace, new File(["<p>A page</p>"], "Saved.html"), "markdown");
+    assert.partialDeepStrictEqual(titled(fake.files, "Saved"), { fields: { kind: "html" } });
   });
 });
 
 describe("a Raindrop export read on the device", () => {
   it("lands every bookmark as an unread link, filed as Raindrop filed it", async () => {
-    const workspace = fakeCell();
-    const ended = await read(workspace.cell, new Blob([RAINDROP_EXPORT]), "raindrop");
+    const fake = fakeWorkspace();
+    const ended = await read(fake.workspace, new Blob([RAINDROP_EXPORT]), "raindrop");
     assert.deepStrictEqual(ended, {
       counts: { added: 6, alreadySaved: 1, unreadable: 0 },
       kind: "done",
     });
-    assert.partialDeepStrictEqual(titled(workspace.files, "Pasta al limone"), {
+    assert.partialDeepStrictEqual(titled(fake.files, "Pasta al limone"), {
       fields: {
         properties: { Tags: ["recipes", "Quick Meals"] },
         reading: { at: null, state: "pending" },
@@ -415,16 +418,16 @@ describe("a Raindrop export read on the device", () => {
   });
 
   it("lands a hundred bookmarks a call at most", async () => {
-    const workspace = fakeCell();
+    const fake = fakeWorkspace();
     const rows = Array.from({ length: 250 }, (_, index) => `https://a.example/${String(index)}`);
-    await read(workspace.cell, new Blob([["url", ...rows].join("\n")]), "raindrop");
-    assert.deepStrictEqual(workspace.batches, [100, 100, 50]);
+    await read(fake.workspace, new Blob([["url", ...rows].join("\n")]), "raindrop");
+    assert.deepStrictEqual(fake.batches, [100, 100, 50]);
   });
 
   it("stops once the workspace is full, keeping what it added", async () => {
-    const workspace = fakeCell({ roomFor: 2 });
-    const ended = await read(workspace.cell, new Blob([RAINDROP_EXPORT]), "raindrop");
+    const fake = fakeWorkspace({ roomFor: 2 });
+    const ended = await read(fake.workspace, new Blob([RAINDROP_EXPORT]), "raindrop");
     assert.partialDeepStrictEqual(ended, { kind: "failed", message: WORKSPACE_FULL });
-    assert.strictEqual(workspace.files.size, 2);
+    assert.strictEqual(fake.files.size, 2);
   });
 });

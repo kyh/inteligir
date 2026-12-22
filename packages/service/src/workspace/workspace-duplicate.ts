@@ -1,11 +1,11 @@
-import type { ParentTarget } from "@repo/contract/workspace/cell-rules";
+import type { ParentTarget } from "@repo/contract/workspace/workspace-rules";
 import { file } from "@repo/db/workspace-schema";
 import { and, eq, isNull } from "drizzle-orm";
 
 import { withAttachments } from "./workspace-attachments.ts";
 import { mintWorkspaceId } from "./workspace-ids.ts";
-import { landNewFiles } from "./workspace-landing.ts";
-import type { NewFile } from "./workspace-landing.ts";
+import { writeNewFiles } from "./file-writes.ts";
+import type { NewFile } from "./file-writes.ts";
 import { foldersUnder, parentOfTarget } from "./workspace-parents.ts";
 import { refuse } from "./workspace-refusal.ts";
 import { readFileWhole } from "./workspace-rows.ts";
@@ -97,22 +97,22 @@ export const duplicateFile = async (scope: WriteScope, input: DuplicateInput) =>
     parentId: await parentFor(scope, input, top, topId),
   };
 
-  const landed = [];
+  const copies = [];
 
   // Parents land before what they hold, and owners before their attachments.
   for (const id of ids) {
     const whole = id === input.id ? top : await readFileWhole(scope.tx, scope.accountId, id);
 
     if (copied(whole)) {
-      const [one] = await landNewFiles(scope, [copyOf(copying, whole)]);
+      const [one] = await writeNewFiles(scope, [copyOf(copying, whole)]);
 
       if (one === undefined || !one.ok) {
         return refuse(one?.refusal ?? { kind: "conflict" });
       }
 
-      landed.push(one.value);
+      copies.push(one.value);
     }
   }
 
-  return landed[0] ?? refuse({ kind: "not-found" });
+  return copies[0] ?? refuse({ kind: "not-found" });
 };

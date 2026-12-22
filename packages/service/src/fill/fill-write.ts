@@ -9,7 +9,7 @@ import { keepsArticleApart } from "@repo/contract/workspace/file-makes";
 import { z } from "zod";
 
 import { keepArticle, withArticle } from "../workspace/article-body.ts";
-import { landFile } from "../workspace/workspace-landing.ts";
+import { writeFile } from "../workspace/file-writes.ts";
 import { readFileRow, readFileWhole } from "../workspace/workspace-rows.ts";
 import type { StoredFile } from "../workspace/workspace-rows.ts";
 import type { WorkspaceWriter, WriteScope } from "../workspace/workspace-store.ts";
@@ -17,7 +17,7 @@ import { writeWorkspace } from "../workspace/workspace-store.ts";
 import type { FillJob } from "../workspace/fill-job.ts";
 import { TEXT_NOT_SAVED } from "./fill-sentences.ts";
 
-export type FillLanding =
+export type FillResult =
   | {
       readonly kind: "read";
       readonly article: readonly WorkspaceBlock[];
@@ -56,62 +56,62 @@ export const fillWaits = async (accountId: string, job: FillJob) => {
 
 const readFields = (
   fields: WorkspaceFileFields,
-  landing: Extract<FillLanding, { kind: "read" }>,
+  result: Extract<FillResult, { kind: "read" }>,
   now: number,
 ) => {
-  const upgraded = kindForUrl(landing.finalUrl);
+  const upgraded = kindForUrl(result.finalUrl);
 
   const kind =
     fields.kind === "url"
-      ? (landing.playable ?? (upgraded === "url" ? fields.kind : upgraded))
+      ? (result.playable ?? (upgraded === "url" ? fields.kind : upgraded))
       : fields.kind;
 
-  const page = { coverSha: landing.coverSha, facts: landing.facts, title: landing.title ?? "" };
+  const page = { coverSha: result.coverSha, facts: result.facts, title: result.title ?? "" };
 
   return { ...withPage(fields, page, now), kind } satisfies WorkspaceFileFields;
 };
 
-const landedOn = (
+const readOnto = (
   { blocks, file }: { readonly blocks: readonly BodyBlock[]; readonly file: StoredFile },
-  landing: FillLanding,
+  result: FillResult,
   now: number,
 ) => {
   const { fields } = file;
 
-  switch (landing.kind) {
+  switch (result.kind) {
     case "failed": {
       return {
         body: null,
-        fields: withReading(fields, { at: now, error: landing.sentence, kind: "failed" }),
+        fields: withReading(fields, { at: now, error: result.sentence, kind: "failed" }),
       };
     }
 
     case "file": {
       const filled: WorkspaceFileFields = {
         ...fields,
-        coverSha: landing.fileKind === "image" ? landing.originalSha : fields.coverSha,
-        kind: landing.fileKind,
-        originalName: landing.originalName,
-        originalSha: landing.originalSha,
+        coverSha: result.fileKind === "image" ? result.originalSha : fields.coverSha,
+        kind: result.fileKind,
+        originalName: result.originalName,
+        originalSha: result.originalSha,
       };
 
       return { body: null, fields: withReading(filled, { at: now, kind: "read" }) };
     }
 
     case "read": {
-      const read = readFields(fields, landing, now);
-      const inside = landing.article.length > 0 && !keepsArticleApart(read.kind);
+      const read = readFields(fields, result, now);
+      const inside = result.article.length > 0 && !keepsArticleApart(read.kind);
 
-      return { body: inside ? withArticle(blocks, landing.article) : null, fields: read };
+      return { body: inside ? withArticle(blocks, result.article) : null, fields: read };
     }
 
     default: {
-      throw new Error(`unexpected ${String(landing satisfies never)}`);
+      throw new Error(`unexpected ${String(result satisfies never)}`);
     }
   }
 };
 
-const landOnce = async (writer: WorkspaceWriter, job: FillJob, landing: FillLanding) =>
+const writeOnce = async (writer: WorkspaceWriter, job: FillJob, result: FillResult) =>
   await writeWorkspace(
     writer,
     { answer: filledSchema, opId: undefined },
@@ -122,36 +122,36 @@ const landOnce = async (writer: WorkspaceWriter, job: FillJob, landing: FillLand
         return "stale";
       }
 
-      const { body, fields } = landedOn(whole, landing, scope.now);
-      await landFile(scope, { before: whole.file, body, fields, fileId: job.fileId });
+      const { body, fields } = readOnto(whole, result, scope.now);
+      await writeFile(scope, { before: whole.file, body, fields, fileId: job.fileId });
 
-      if (landing.kind === "read" && keepsArticleApart(fields.kind)) {
-        await keepArticle(scope, job.fileId, landing.article);
+      if (result.kind === "read" && keepsArticleApart(fields.kind)) {
+        await keepArticle(scope, job.fileId, result.article);
       }
 
-      return landing.kind === "failed" ? "failed" : "filled";
+      return result.kind === "failed" ? "failed" : "filled";
     },
   );
 
-export const landFill = async (writer: WorkspaceWriter, job: FillJob, landing: FillLanding) => {
-  const landed = await landOnce(writer, job, landing);
+export const writeFill = async (writer: WorkspaceWriter, job: FillJob, result: FillResult) => {
+  const written = await writeOnce(writer, job, result);
 
-  if (landed.ok || landed.refusal.kind === "gone") {
+  if (written.ok || written.refusal.kind === "gone") {
     return;
   }
 
-  const { kind } = landed.refusal;
+  const { kind } = written.refusal;
 
   if (kind === "busy" || kind === "blob-missing") {
-    throw new Error(`the reading's landing was refused (${kind}), so it is tried again`);
+    throw new Error(`the reading's write was refused (${kind}), so it is tried again`);
   }
 
-  if (landing.kind === "failed") {
+  if (result.kind === "failed") {
     console.error({ event: "fill-failure-refused", refusal: kind });
 
     return;
   }
 
-  console.warn({ event: "fill-landing-refused", refusal: kind });
-  await landFill(writer, job, { kind: "failed", sentence: TEXT_NOT_SAVED });
+  console.warn({ event: "fill-write-refused", refusal: kind });
+  await writeFill(writer, job, { kind: "failed", sentence: TEXT_NOT_SAVED });
 };

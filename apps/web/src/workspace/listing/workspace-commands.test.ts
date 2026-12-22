@@ -1,7 +1,7 @@
 import { createTanstackQueryUtils } from "@orpc/tanstack-query";
 import { deferred } from "@repo/contract/deferred";
 import type { PropertyOp } from "@repo/contract/workspace/field-ops";
-import { createFakeCell } from "@repo/contract/test-support/fake-cell.test-utils";
+import { createFakeWorkspace } from "@repo/contract/test-support/fake-workspace.test-utils";
 import assert from "node:assert/strict";
 import { describe, it, mock } from "node:test";
 import { isDeepStrictEqual } from "node:util";
@@ -49,7 +49,7 @@ const spyVerbs = () => {
     saveProperty: mock.fn<WorkspaceVerbs["saveProperty"]>(),
     removeProperty: mock.fn<WorkspaceVerbs["removeProperty"]>(),
     setProperty: mock.fn<WorkspaceVerbs["setProperty"]>(async () => {
-      await Promise.reject(new Error("The cell refused it."));
+      await Promise.reject(new Error("The workspace refused it."));
     }),
   } satisfies WorkspaceVerbs;
 
@@ -58,9 +58,9 @@ const spyVerbs = () => {
 
 const commandsAt = async (
   place: Partial<ReturnType<WorkspaceGoes["now"]>> = {},
-  cell = createFakeCell(),
+  fake = createFakeWorkspace(),
 ) => {
-  const { client } = cell.device("page");
+  const { client } = fake.device("page");
   const wire = { client, orpc: createTanstackQueryUtils(client) };
   const queryClient = createPageQueryClient();
   await queryClient.query(workspaceQueries(wire).scopes());
@@ -104,7 +104,7 @@ const commandsAt = async (
 };
 
 const folderAsk = () => {
-  const ask = asks.getState().standing;
+  const ask = asks.getState().open;
 
   if (ask?.kind !== "parent") {
     throw new Error("no ask for a folder stands");
@@ -122,7 +122,7 @@ describe("a command", () => {
     });
 
     commands.saveView();
-    const ask = asks.getState().standing;
+    const ask = asks.getState().open;
 
     if (ask?.kind !== "name") {
       throw new Error("no ask for a name stands");
@@ -161,13 +161,13 @@ describe("a command", () => {
   });
 
   it("makes a note where the shown scope saves and opens it: a listed folder's, or none for a folder the workspace no longer lists", async () => {
-    const cell = createFakeCell();
-    const parentId = cell.seed.folder("Reading");
-    const inFolder = await commandsAt({ scope: { parentId, kind: "parent" } }, cell);
+    const fake = createFakeWorkspace();
+    const parentId = fake.seed.folder("Reading");
+    const inFolder = await commandsAt({ scope: { parentId, kind: "parent" } }, fake);
 
     const gone = await commandsAt(
       { scope: { parentId: "deleted-elsewhere", kind: "parent" } },
-      cell,
+      fake,
     );
 
     inFolder.commands.newNote();

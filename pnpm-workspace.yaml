@@ -30,7 +30,7 @@ catalog:
   "@fontsource-variable/inter": ^5.3.2
   # every workspace's tsconfig extends its base.json, dom.json or node.json, as kyh/init's do
   "@kyh/tsconfig": ^1.4.0
-  # sha256 for a block's hash: pure and synchronous, so the cell's transaction, the page and the
+  # sha256 for a block's hash: pure and synchronous, so the server's transaction, the page and the
   # phone compute one hash with no platform crypto
   "@noble/hashes": ^2.5.1
   # the phone's and the site's stylesheets compile through PostCSS, the extension's through the vite

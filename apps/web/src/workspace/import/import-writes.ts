@@ -1,5 +1,5 @@
 import { importedFileSchema } from "@repo/contract/rpc/workspace-contract";
-import type { IMPORT_STANDINGS } from "@repo/contract/workspace/workspace-wire";
+import type { IMPORT_STATUSES } from "@repo/contract/workspace/workspace-wire";
 import { utf8ByteLength } from "@repo/contract/bytes";
 import { fileSha } from "@repo/contract/workspace/file-sha";
 import {
@@ -15,9 +15,9 @@ import type { ImportCounts, ImportNews } from "./import-news.ts";
 
 export type ImportedFile = z.infer<typeof importedFileSchema>;
 
-interface NoteStanding {
+export interface SettledNote {
   readonly id: string;
-  readonly standing: (typeof IMPORT_STANDINGS)[number];
+  readonly status: (typeof IMPORT_STATUSES)[number];
 }
 
 interface NamedFiles {
@@ -25,12 +25,12 @@ interface NamedFiles {
   readonly originals: readonly string[];
 }
 
-export interface ImportCell {
+export interface ImportWorkspace {
   readonly settle: (
     notes: readonly { readonly id: string; readonly url: string | null }[],
-  ) => Promise<readonly NoteStanding[]>;
+  ) => Promise<readonly SettledNote[]>;
   readonly named: (shas: readonly string[]) => Promise<NamedFiles>;
-  readonly land: (files: readonly ImportedFile[]) => Promise<ImportCounts>;
+  readonly write: (files: readonly ImportedFile[]) => Promise<ImportCounts>;
   readonly keep: (bytes: Uint8Array<ArrayBuffer>, mime: string) => Promise<string | null>;
 }
 
@@ -45,23 +45,23 @@ export interface ImportProgress {
   readonly keeping: (kept: number, total: number) => void;
   readonly planned: (total: number) => void;
   readonly counted: (more: Partial<ImportCounts>) => void;
-  readonly landed: (more: ImportCounts) => void;
+  readonly written: (more: ImportCounts) => void;
 }
 
 export type ImportReader = (
   file: Blob,
-  cell: ImportCell,
+  workspace: ImportWorkspace,
   progress: ImportProgress,
 ) => Promise<void>;
 
 type ProgressPhase =
   | { readonly kind: "reading" }
   | { readonly kind: "keeping"; readonly kept: number; readonly total: number }
-  | { readonly kind: "landing"; readonly total: number };
+  | { readonly kind: "writing"; readonly total: number };
 
 const newsOf = (phase: ProgressPhase, counts: ImportCounts) =>
-  (phase.kind === "landing"
-    ? { counts, kind: "landing", total: phase.total }
+  (phase.kind === "writing"
+    ? { counts, kind: "writing", total: phase.total }
     : phase) satisfies ImportNews;
 
 export const importProgress = (tell: (news: ImportNews) => void) => {
@@ -86,12 +86,12 @@ export const importProgress = (tell: (news: ImportNews) => void) => {
     keeping: (kept, total) => {
       moved({ kind: "keeping", kept, total });
     },
-    landed: (more) => {
+    written: (more) => {
       counted(more);
       tell(newsOf(phase, counts));
     },
     planned: (total) => {
-      moved({ kind: "landing", total });
+      moved({ kind: "writing", total });
     },
   };
 
@@ -180,7 +180,7 @@ interface Batcher {
   readonly flush: () => Promise<void>;
 }
 
-export const createBatcher = (cell: ImportCell, progress: ImportProgress) => {
+export const createBatcher = (workspace: ImportWorkspace, progress: ImportProgress) => {
   let batch: ImportedFile[] = [];
   let bytes = 0;
 
@@ -192,7 +192,7 @@ export const createBatcher = (cell: ImportCell, progress: ImportProgress) => {
     const sent = batch;
     batch = [];
     bytes = 0;
-    progress.landed(await cell.land(sent));
+    progress.written(await workspace.write(sent));
   };
 
   const add = async (file: ImportedFile) => {

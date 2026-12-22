@@ -2,7 +2,7 @@ import type { SessionEnd, V1Transport } from "@repo/contract/rpc/call-outcome";
 import { configure } from "@zip.js/zip.js/lib/zip-core-native.js";
 import { z } from "zod";
 
-import { importCellOver } from "./import-cell.ts";
+import { importWorkspaceOver } from "./import-workspace.ts";
 import { importAskSchema } from "./import-news.ts";
 import type { ImportNews } from "./import-news.ts";
 import { readImport } from "./import-reading.ts";
@@ -29,7 +29,7 @@ self.addEventListener(
       origin: self.location.origin,
     };
 
-    void readImport(ask, importCellOver(transport, sessionEnded), tell);
+    void readImport(ask, importWorkspaceOver(transport, sessionEnded), tell);
   },
   { once: true },
 );

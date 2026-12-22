@@ -49,7 +49,7 @@ import {
   folderPathNames,
   isoDate,
   idSchema,
-  IMPORT_STANDINGS,
+  IMPORT_STATUSES,
   fileReadSchema,
   fileSummarySchema,
   kindsSchema,
@@ -108,7 +108,7 @@ const nextCursor = cursorSchema.nullable();
 const responseFormat = responseFormatSchema.default("concise");
 const ids = z.array(idSchema).min(1).max(BULK_FILES_MAX);
 
-const landed = z.object({ file: liveFileRowSchema });
+const written = z.object({ file: liveFileRowSchema });
 const openFileRow = liveFileRowSchema.extend({ bodyVersion: bodyVersionSchema });
 const saved = z.object({ created: z.boolean(), file: liveFileRowSchema });
 
@@ -384,7 +384,7 @@ const filesContract = {
         ),
       }),
     )
-    .output(landed),
+    .output(written),
 
   publication: signedBase
     .input(z.strictObject({ id: idSchema.describe(`The file or folder: ${FILE_ID}.`) }))
@@ -433,7 +433,7 @@ const filesContract = {
         title: FIELDS.title,
       }),
     )
-    .output(landed),
+    .output(written),
 
   createNote: signedBase
     .errors({
@@ -459,7 +459,7 @@ const filesContract = {
           .describe(`${NEW_TITLE("note")} Omit it and the note shows by its first line.`),
       }),
     )
-    .output(landed),
+    .output(written),
 
   createFolder: quotaChange
     .input(
@@ -471,7 +471,7 @@ const filesContract = {
         title: FIELDS.title.min(1).describe(NEW_TITLE("folder")),
       }),
     )
-    .output(landed),
+    .output(written),
 
   upload: signedBase
     .errors({
@@ -492,7 +492,7 @@ const filesContract = {
         title: FIELDS.title.optional(),
       }),
     )
-    .output(landed),
+    .output(written),
 
   save: signedBase
     .errors({
@@ -628,7 +628,7 @@ const filesContract = {
         opId,
       }),
     )
-    .output(landed),
+    .output(written),
 
   duplicate: quotaChange
     .input(
@@ -644,7 +644,7 @@ const filesContract = {
           .describe("The copy's title. Omit it to keep the original's."),
       }),
     )
-    .output(landed),
+    .output(written),
 };
 
 const placeSchema = z.object({ id: idSchema, parentId: idSchema.nullable(), title: z.string() });
@@ -745,7 +745,7 @@ const importsContract = {
     )
     .output(
       z.object({
-        notes: z.array(z.object({ id: idSchema, standing: z.enum(IMPORT_STANDINGS) })),
+        notes: z.array(z.object({ id: idSchema, status: z.enum(IMPORT_STATUSES) })),
       }),
     ),
 
@@ -753,7 +753,7 @@ const importsContract = {
     .input(z.strictObject({ shas: z.array(shaSchema).min(1).max(BULK_FILES_MAX) }))
     .output(z.object({ named: z.array(shaSchema), originals: z.array(shaSchema) })),
 
-  land: signedBase
+  write: signedBase
     .errors({ [QuotaError.code]: QuotaError })
     .input(z.strictObject({ files: z.array(importedFileSchema).min(1).max(BULK_FILES_MAX), opId }))
     .output(z.object({ added: count, alreadySaved: count, unreadable: count })),
@@ -1050,5 +1050,5 @@ export const workspaceContract = {
         ops: z.array(propertyOpSchema).min(1).max(WRITE_OPS_MAX),
       }),
     )
-    .output(landed),
+    .output(written),
 };

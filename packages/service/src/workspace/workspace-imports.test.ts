@@ -25,7 +25,7 @@ import { notSettling } from "../test-support/settling-jobs.test-utils.ts";
 
 type Workspace = Awaited<ReturnType<typeof personalWorkspace>>["workspace"];
 
-type ImportedFile = Parameters<Workspace["imports"]["land"]>[0]["files"][number];
+type ImportedFile = Parameters<Workspace["imports"]["write"]>[0]["files"][number];
 
 const SHA = "d".repeat(64);
 const ORIGINAL = "e".repeat(64);
@@ -58,8 +58,8 @@ const titles = async (accountId: string) => {
   return rows.map((row) => row.title);
 };
 
-const land = async (workspace: Workspace, files: readonly ImportedFile[]) =>
-  await workspace.imports.land({ files: [...files] });
+const write = async (workspace: Workspace, files: readonly ImportedFile[]) =>
+  await workspace.imports.write({ files: [...files] });
 
 dbSuite("an import", () => {
   describe("how its notes stand", () => {
@@ -67,7 +67,7 @@ dbSuite("an import", () => {
       const { workspace } = await personalWorkspace();
       const held = note("Held");
       const deleted = note("Deleted");
-      await land(workspace, [held, deleted, note("Linked", { url: "https://a.example/page" })]);
+      await write(workspace, [held, deleted, note("Linked", { url: "https://a.example/page" })]);
       await workspace.files.delete({ ids: [deleted.id] });
       const fresh = newId();
 
@@ -81,22 +81,22 @@ dbSuite("an import", () => {
       });
 
       assert.deepStrictEqual(notes.slice(0, 2), [
-        { id: held.id, standing: "held" },
-        { id: deleted.id, standing: "deleted" },
+        { id: held.id, status: "held" },
+        { id: deleted.id, status: "deleted" },
       ]);
-      assert.partialDeepStrictEqual(notes[2], { standing: "held" });
+      assert.partialDeepStrictEqual(notes[2], { status: "held" });
       assert.notStrictEqual(notes[2]?.id, fresh);
-      assert.partialDeepStrictEqual(notes[3], { standing: "new" });
+      assert.partialDeepStrictEqual(notes[3], { status: "new" });
     });
 
     it("gives a note whose id a purged file kept a fresh one", async () => {
       const { workspace } = await personalWorkspace();
       const gone = note("Gone");
-      await land(workspace, [gone]);
+      await write(workspace, [gone]);
       await workspace.files.delete({ ids: [gone.id] });
       await workspace.files.purge({ ids: [gone.id] });
       const { notes } = await workspace.imports.settle({ notes: [{ id: gone.id, url: null }] });
-      assert.strictEqual(notes[0]?.standing, "new");
+      assert.strictEqual(notes[0]?.status, "new");
       assert.notStrictEqual(notes[0]?.id, gone.id);
     });
   });
@@ -106,7 +106,7 @@ dbSuite("an import", () => {
       const { accountId, workspace } = await personalWorkspace();
 
       for (const title of ["Alpha", "Beta"]) {
-        await land(workspace, [note(title, { folder: "Projects/Specs" })]);
+        await write(workspace, [note(title, { folder: "Projects/Specs" })]);
       }
 
       assert.deepStrictEqual(await titles(accountId), ["Alpha", "Beta"]);
@@ -136,14 +136,14 @@ dbSuite("an import", () => {
         return { ...made, fields: { ...made.fields, kind: "folder" as const }, folder };
       };
 
-      await land(workspace, [note("Rome", { folder: "Trips" })]);
+      await write(workspace, [note("Rome", { folder: "Trips" })]);
 
-      assert.deepStrictEqual(await land(workspace, [folderNote("Trips"), folderNote("Work")]), {
+      assert.deepStrictEqual(await write(workspace, [folderNote("Trips"), folderNote("Work")]), {
         added: 2,
         alreadySaved: 0,
         unreadable: 0,
       });
-      assert.deepStrictEqual(await land(workspace, [folderNote("Trips")]), {
+      assert.deepStrictEqual(await write(workspace, [folderNote("Trips")]), {
         added: 0,
         alreadySaved: 1,
         unreadable: 0,
@@ -178,7 +178,7 @@ dbSuite("an import", () => {
         },
       };
 
-      await land(workspace, [link, note("A note")]);
+      await write(workspace, [link, note("A note")]);
       assert.deepStrictEqual(
         kickJobs.mock.calls.map((call) => call.arguments),
         [[accountId]],
@@ -201,10 +201,10 @@ dbSuite("an import", () => {
       const { accountId, workspace } = await personalWorkspace();
       const held = note("Held", { url: "https://a.example/held" });
       const deleted = note("Deleted");
-      await land(workspace, [held, deleted]);
+      await write(workspace, [held, deleted]);
       await workspace.files.delete({ ids: [deleted.id] });
       assert.deepStrictEqual(
-        await land(workspace, [
+        await write(workspace, [
           held,
           note("Same page", { url: "https://a.example/held" }),
           { id: deleted.id, kind: "restore" },
@@ -218,7 +218,7 @@ dbSuite("an import", () => {
       const { workspace } = await personalWorkspace();
       const sum = pillParagraph(randomUUID(), "2+2", "5");
       const made = { ...note("Sums"), blocks: [{ block: sum, section: "note" as const }] };
-      await land(workspace, [made]);
+      await write(workspace, [made]);
       assert.partialDeepStrictEqual(await workspace.files.get({ id: made.id }), {
         blocks: [{ block: pillParagraph(sum.id, "2+2", "4"), section: "note" }],
         card: { preview: "4" },
@@ -229,7 +229,7 @@ dbSuite("an import", () => {
       const { accountId, workspace } = await personalWorkspace();
       const refused = note("Refused");
       assert.deepStrictEqual(
-        await land(workspace, [
+        await write(workspace, [
           { ...refused, fields: { ...refused.fields, coverSha: SHA } },
           note("Kept"),
         ]),
@@ -248,19 +248,19 @@ dbSuite("an import", () => {
       };
 
       assert.deepStrictEqual(
-        await land(workspace, [of("image"), of("url"), of("pdf"), of("video"), note("Kept")]),
+        await write(workspace, [of("image"), of("url"), of("pdf"), of("video"), note("Kept")]),
         { added: 1, alreadySaved: 0, unreadable: 4 },
       );
       assert.deepStrictEqual(await titles(accountId), ["Kept"]);
     });
 
-    it("refuses the whole batch once the workspace is full, landing none of it", async () => {
+    it("refuses the whole batch once the workspace is full, writing none of it", async () => {
       const { accountId, workspace } = await personalWorkspace();
-      await land(workspace, [note("Before")]);
+      await write(workspace, [note("Before")]);
       await seedBlob(accountId, SHA, { bytes: env.WORKSPACE_STORAGE_CAP_BYTES - 4096 });
       const long = note("Long");
       await assert.rejects(
-        land(workspace, [
+        write(workspace, [
           note("Small"),
           {
             ...long,
@@ -281,7 +281,7 @@ dbSuite("an import", () => {
     }
 
     const covered = note("Covered");
-    await land(workspace, [
+    await write(workspace, [
       { ...covered, fields: { ...covered.fields, coverSha: SHA } },
       {
         ...note("picture"),
@@ -300,7 +300,7 @@ dbSuite("an import", () => {
   });
 
   it(
-    "lands a folder of 1,000 markdown notes read by the editor's codec, and lands none twice",
+    "lands a folder of 1,000 markdown notes read by the editor's codec, and writes none twice",
     { timeout: 120_000 },
     async () => {
       const { accountId, workspace } = await personalWorkspace();
@@ -344,9 +344,9 @@ dbSuite("an import", () => {
         return settled;
       };
 
-      const standings = await settle();
+      const statuses = await settle();
       assert.strictEqual(
-        standings.every(({ standing }) => standing === "new"),
+        statuses.every(({ status }) => status === "new"),
         true,
       );
       const reader = openPlan(plan);
@@ -374,10 +374,10 @@ dbSuite("an import", () => {
       const counts = { added: 0, alreadySaved: 0, unreadable: 0 };
 
       for (let at = 0; at < files.length; at += BULK_FILES_MAX) {
-        const landed = await land(workspace, files.slice(at, at + BULK_FILES_MAX));
-        counts.added += landed.added;
-        counts.alreadySaved += landed.alreadySaved;
-        counts.unreadable += landed.unreadable;
+        const counted = await write(workspace, files.slice(at, at + BULK_FILES_MAX));
+        counts.added += counted.added;
+        counts.alreadySaved += counted.alreadySaved;
+        counts.unreadable += counted.unreadable;
       }
 
       assert.deepStrictEqual(counts, { added: 1000, alreadySaved: 0, unreadable: 0 });
@@ -405,7 +405,7 @@ dbSuite("an import", () => {
 
       const again = await settle();
       assert.strictEqual(
-        again.every(({ standing }) => standing === "held"),
+        again.every(({ status }) => status === "held"),
         true,
       );
       const [first] = files;
@@ -414,7 +414,7 @@ dbSuite("an import", () => {
         throw new Error("no file read");
       }
 
-      assert.deepStrictEqual(await land(workspace, [first]), {
+      assert.deepStrictEqual(await write(workspace, [first]), {
         added: 0,
         alreadySaved: 1,
         unreadable: 0,

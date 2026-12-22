@@ -1,4 +1,4 @@
-import { cellConformance } from "@repo/contract/test-support/cell-conformance.test-utils";
+import { workspaceConformance } from "@repo/contract/test-support/workspace-conformance.test-utils";
 import { dbSuite } from "@repo/db/test-database";
 import assert from "node:assert/strict";
 
@@ -13,8 +13,8 @@ const NO_FILL = async () => {
 
 const SETTLED_MS = 60_000;
 
-dbSuite("the account's cell", () => {
-  cellConformance(async (run) => {
+dbSuite("the account's workspace", () => {
+  workspaceConformance(async (run) => {
     const { accountId, workspace } = await personalWorkspace();
     await run({
       workspace,

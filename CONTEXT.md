@@ -12,10 +12,10 @@ one that cannot be checked against code does not belong here.
 
 ## The workspace in the cloud
 
-One workspace cell per account, in Postgres, the devices that read it online,
+One workspace per account, in Postgres, the devices that read it online,
 and the agents that reach it.
 
-**workspace cell** — one account's whole workspace in the cloud: its rows in
+**workspace** — everything one account holds, in the cloud: its rows in
 Postgres, every table keyed by the account (`packages/db/src/workspace-schema.ts`),
 written only in a transaction holding the account's `workspace_state` row
 (`packages/service/src/workspace/workspace-store.ts`) and reached only from a
@@ -24,7 +24,7 @@ links, **jobs** and change sets; every `/v1` workspace call, **connector** call
 and **built-in agent** tool reaches it, and the agent's **threads** sit beside
 it (`packages/db/src/agent-schema.ts`). The **file store** holds the bytes it
 names by hash, and Better Auth's tables the accounts. A client's suites drive
-the fake cell (`@repo/contract/test-support/fake-cell.test-utils`) in its place. Not what
+the fake workspace (`@repo/contract/test-support/fake-workspace.test-utils`) in its place. Not what
 a device shows: a device keeps at most a cache of what it last read.
 
 **door** — which device a `/v1` request says it came from, read before its
@@ -39,7 +39,7 @@ and `/v1/blobs/<sha>` admit through every door.
 **connected assistant** under one grant, the only actor with scopes, or the
 **built-in agent** in one **turn**), an argument no request can name
 (`packages/service/src/workspace/workspace-principal.ts`); the rate limits key
-on it. Not a credential: the cell never sees one.
+on it. Not a credential: the workspace never sees one.
 
 **change set** — the unit of undo: what one **turn** of the **built-in agent**
 changed, each file it touched kept as the ops that take its fields' changes
@@ -174,14 +174,14 @@ copy, a clip's article. It sits in no folder, never lists on its own (not in a
 listing, the tree, Deleted or search), and deletes, restores, purges and
 exports with its owner, into a folder named after it (`Trip plan/`). One
 level deep: no folder owns one and no attachment owns another
-(`attachmentRefusal`, `@repo/contract/workspace/cell-rules`).
+(`attachmentRefusal`, `@repo/contract/workspace/workspace-rules`).
 
 **folder note** — a folder's own body: a folder is a file, so it holds blocks
 like a note, opened from the folder's menu or its header. Export writes it
 inside the folder under the folder's name (`Trips/Trips.md`).
 
-**file** — one card the workspace lists, whatever its kind: a row of fields in
-the cell and a body of Plate **blocks** (`@repo/contract/workspace/workspace-file`). A link, a video, an image,
+**file** — one card the workspace lists, whatever its kind: a row of fields
+and a body of Plate **blocks** (`@repo/contract/workspace/workspace-file`). A link, a video, an image,
 a PDF and a note the person wrote are each one, and "file" is the only word for
 them: a page is a web page, and a bookmark Raindrop's. The workspace's listing
 runs in SQL (`packages/service/src/workspace/workspace-listing.ts`), held by the
@@ -203,7 +203,7 @@ chip). A saved page, a picture or a PDF is a file, never a note.
 view's columns by `@repo/views`, each edit one property op
 (`packages/views/src/properties/property-op.ts`). Not an imported file's
 frontmatter, which an import reads into the file's fields once
-(`@repo/editor/headless/codec/file-fields`): a file has no frontmatter of
+(`packages/editor/src/headless/codec/file-fields.ts`): a file has no frontmatter of
 its own.
 
 **view** — a saved look at files (`@repo/contract/workspace/views`): a folder's tab, or a
@@ -225,7 +225,7 @@ GFM with directives, file links, pills, alerts and **fence blocks**
 (`packages/service/src/agent/prompt/`): the built-in agent's prompt holds it,
 and a **connected assistant** reads it as the **connector**'s guide. The
 **codec** is the headless converter between a file and its dialect
-(`@repo/editor/headless/codec`), which an import, an export, the page reader
+(`packages/editor/src/headless/codec/`), which an import, an export, the page reader
 and the agent's reads and edits run. Not the editor: the editor edits
 **blocks**, never markdown.
 
@@ -247,7 +247,7 @@ a file link to the one file so titled or as the text it is
 (`@repo/editor/headless/markdown/remark-wiki-import`).
 
 **parent** — the folder a file is in, by its `parentId`: never the file itself
-or a folder under it (`parentRefusal`, `@repo/contract/workspace/cell-rules`).
+or a folder under it (`parentRefusal`, `@repo/contract/workspace/workspace-rules`).
 A parent that is deleted or gone leaves its children at the root. A folder
 shows in the rail's tree, never as a card in a live listing, and deleting one
 deletes the folders under it. Not a section.
@@ -328,7 +328,7 @@ report or a screenshot means translating back.
 
 **workspace tab** — the workspace as the person sees it at `/workspace`, in a
 browser tab or the Mac app's window: every file one card in one grid, read
-from the **workspace cell** through `/v1`, a query per screen that **what
+from the **workspace** through `/v1`, a query per screen that **what
 moved** reads again (`apps/web/src/workspace/`). "Workspace" in the product is
 the whole of it, the tab's home.
 

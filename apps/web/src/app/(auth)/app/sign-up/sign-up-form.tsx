@@ -13,7 +13,7 @@ import { AuthError, AuthField, AuthShell } from "#/components/auth-shell.tsx";
 import { fieldValue, leaveForm, useAuthSubmit } from "#/components/auth-submit.ts";
 import { SignInCode } from "#/components/sign-in-code.tsx";
 import { AUTH_FALLBACK_ERROR } from "#/lib/auth-client.ts";
-import { authPageHref, signedInLanding } from "#/lib/next-path.ts";
+import { authPageHref, afterSignIn } from "#/lib/next-path.ts";
 import type { AuthReturn } from "#/lib/next-path.ts";
 
 const refusalSchema = z.looseObject({ message: z.string().min(1) });
@@ -126,7 +126,7 @@ const NOBODY: Applicant = { email: "", inviteCode: "", name: "" };
 export const SignUpForm = ({ back }: { back: AuthReturn }) => {
   const [applicant, setApplicant] = useState(NOBODY);
   const [step, setStep] = useState<"details" | "code">("details");
-  const landing = useRef(signedInLanding(back));
+  const destination = useRef(afterSignIn(back));
 
   const { email, inviteCode } = applicant;
 
@@ -138,7 +138,7 @@ export const SignUpForm = ({ back }: { back: AuthReturn }) => {
     });
 
     if (posted.kind === "accepted" && posted.handedOffTo !== null) {
-      landing.current = posted.handedOffTo;
+      destination.current = posted.handedOffTo;
     }
 
     return refusalOf(posted);
@@ -173,7 +173,7 @@ export const SignUpForm = ({ back }: { back: AuthReturn }) => {
             refusalOf(await postSignUp(AUTH_API_PATHS.signUpCode, { email, inviteCode }))
           }
           onAccepted={() => {
-            leaveForm(landing.current);
+            leaveForm(destination.current);
           }}
           onBack={() => {
             setStep("details");

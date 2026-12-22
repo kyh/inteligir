@@ -72,14 +72,16 @@ const openRow = (row: ListedFile) => {
   openFile(row.id);
 };
 
-const saidIfNotSaved = (saved: SaveOutcome): saved is Extract<SaveOutcome, { kind: "landed" }> => {
+const saidIfNotSaved = (
+  saved: SaveOutcome,
+): saved is Extract<SaveOutcome, { kind: "answered" }> => {
   if (saved.kind === "refused") {
     Alert.alert("Couldn't save", saved.message);
-  } else if (saved.kind !== "landed") {
+  } else if (saved.kind !== "answered") {
     Alert.alert("Couldn't save", NOT_SAVED);
   }
 
-  return saved.kind === "landed";
+  return saved.kind === "answered";
 };
 
 const SaveField = ({ scope }: { scope: WorkspaceScope }) => {

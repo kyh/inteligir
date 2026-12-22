@@ -70,13 +70,13 @@ describe(createImportStore.name, () => {
     const thread = fakeThread();
     const store = createImportStore(thread.spawn);
     const counts = { ...NONE, added: 4 };
-    const landing = { counts, kind: "landing", total: 9 } satisfies ImportNews;
+    const writing = { counts, kind: "writing", total: 9 } satisfies ImportNews;
     store.start(ASK, () => {});
-    thread.tell(landing);
+    thread.tell(writing);
     store.stop();
     assert.deepStrictEqual(store.get(), { counts, kind: "stopped" });
     store.start(ASK, () => {});
-    thread.tell(landing);
+    thread.tell(writing);
     thread.broke();
     assert.deepStrictEqual(store.get(), { counts, kind: "failed", message: IMPORT_BROKE });
   });
@@ -86,7 +86,7 @@ describe(createImportStore.name, () => {
     const store = createImportStore(thread.spawn);
     store.start(ASK, () => {});
     assert.deepStrictEqual(thread.sent, [ASK]);
-    thread.tell({ counts: NONE, kind: "landing", total: 1 });
+    thread.tell({ counts: NONE, kind: "writing", total: 1 });
     assert.strictEqual(thread.closed(), 0);
     thread.tell({ counts: { ...NONE, added: 1 }, kind: "done" });
     assert.deepStrictEqual(store.get(), { counts: { ...NONE, added: 1 }, kind: "done" });
@@ -150,7 +150,7 @@ describe(importUnloadAsks.name, () => {
     { kind: "idle" },
     { kind: "reading", source: "markdown" },
     { kept: 1, kind: "keeping", source: "markdown", total: 2 },
-    { counts: NONE, kind: "landing", source: "markdown", total: 3 },
+    { counts: NONE, kind: "writing", source: "markdown", total: 3 },
     { counts: NONE, kind: "done" },
     { counts: NONE, kind: "stopped" },
     { counts: NONE, kind: "failed", message: IMPORT_BROKE },
@@ -159,7 +159,7 @@ describe(importUnloadAsks.name, () => {
   it("asks as the tab closes only while the run reads, uploads or lands", () => {
     assert.deepStrictEqual(
       runs.flatMap((run) => (importUnloadAsks(run, { kind: "live" }) ? [run.kind] : [])),
-      ["reading", "keeping", "landing"],
+      ["reading", "keeping", "writing"],
     );
   });
 

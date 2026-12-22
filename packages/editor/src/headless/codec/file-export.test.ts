@@ -305,7 +305,7 @@ const reimport = (outs: readonly ExportedFile[]) => {
   }) satisfies Reimported[];
 };
 
-const landed = (file: ExportFile) => ({
+const comparable = (file: ExportFile) => ({
   blocks: file.blocks.map((body) => ({ ...body, block: withoutId(body.block) })),
   fields: importedFields({
     ...file.fields,
@@ -343,7 +343,7 @@ describe("an export read back by the import is the same workspace", () => {
       assert.strictEqual(dirnamePath(read?.path ?? ""), file.folder.join("/"));
       assert.deepStrictEqual(
         read === undefined ? null : contentOf(read.file),
-        landed(
+        comparable(
           file === NOTE ? { ...file, blocks: blocks("note", noteBody("The old plan")) } : file,
         ),
       );
@@ -404,7 +404,7 @@ describe("an export read back by the import is the same workspace", () => {
     assert.strictEqual(read?.file.fields.title, "Q3: results / next?");
     assert.deepStrictEqual(
       read === undefined ? null : contentOf(read.file).blocks,
-      landed(ODD).blocks,
+      comparable(ODD).blocks,
     );
   });
 

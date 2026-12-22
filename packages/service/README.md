@@ -26,14 +26,14 @@ src/rpc/admit.ts        the build floor, the door and its session, before a call
 src/rpc/orpc.ts         the contract's implementer, its context the admitted principal
 src/rpc/account-router.ts account.devices.* and account.delete
 src/rpc/rpc-refusal.ts  a refusal or fault outside every row, in the RPC protocol
-src/rpc/workspace-router.ts the workspace's rows: workspace/workspace-read-rows.ts and workspace-write-rows.ts
+src/rpc/workspace-router.ts the workspace's rows: workspace-read-rows.ts and workspace-write-rows.ts, beside it
 src/workspace/workspace-access.ts  reading and writing: the caller, the read-only grant, each refusal's error
 src/workspace/workspace-principal.ts who a call is by: a session, a connector grant, an agent turn
-src/workspace/workspace-store.ts every workspace write: the account's lock, the sequence, the op ledger, attempts
-src/workspace/workspace-landing.ts one file's change: every rule, then its rows
-src/workspace/workspace-items.ts   notes and files made, organize, Deleted and back, Deleted emptied
-src/workspace/workspace-writes.ts  a file's fields landed, a device's property ops
-src/workspace/workspace-folders.ts the folder tree's writes, a path filed into
+src/workspace/workspace-store.ts every workspace write: the account's lock, the sequence, the op ledger, savepoints
+src/workspace/file-writes.ts one file's change: every rule, then its rows
+src/workspace/workspace-files.ts   notes and files made, organize, Deleted and back, Deleted emptied
+src/workspace/workspace-writes.ts  a file's fields written, a device's property ops
+src/workspace/workspace-parents.ts the folder a file goes in: its checks, a path's folders made
 src/workspace/workspace-rows.ts  a file's rows to and from the workspace model
 src/workspace/file-names.ts      the files the workspace's rows name, and touched_at
 src/workspace/workspace-listing.ts listings, the rail's counts and titles, under one read snapshot
@@ -51,11 +51,11 @@ src/jobs/drain-jobs.ts       the drain: a kick after a write's response, /api/cr
 src/jobs/housekeeping.ts     /api/cron/housekeeping hourly: the prunes, the files let go, deleted accounts' files
 src/blobs/blob-release.ts    a file unnamed a day: its row deleted, its object removed by a job
 src/blobs/deleted-account-blobs.ts the store's folders of accounts that are gone, emptied at the store's pace
-src/fill/fill-run.ts         the fill job: a saved link's page read, its files kept, its reading landed
-src/fill/read-page.ts        a page fetched and read by @repo/page-reader into a landing
+src/fill/fill-run.ts         the fill job: a saved link's page read, its files kept, its reading written
+src/fill/read-page.ts        a page fetched and read by @repo/page-reader into a result
 src/fill/page-fetch.ts       the guarded read: each hop's address judged, redirects, caps, a deadline
 src/fill/public-dispatcher.ts the Agent whose lookup refuses a name that resolves into private space
-src/fill/fill-landing.ts     a reading landed on a file still waiting for it
+src/fill/fill-write.ts     a reading written to a file still waiting for it
 src/fill/file-text-run.ts   the file-text job: a PDF's, picture's or recording's words, or a YouTube video's transcript, read after it lands, kept as its article
 src/search/search-vector.ts  a file's tsvector literal, from search-query.ts's tokenizer
 src/search/search-sql.ts     a search's two tiers, words and the literal, and each hit's passage
@@ -70,9 +70,9 @@ src/agent/routine-runs.ts    /api/cron/routines every minute: a due routine sent
 src/background.ts            work after a response, inside its route's maxDuration
 ```
 
-`apps/web` mounts the three handlers (`src/app/api/auth/[...all]/route.ts`,
-`src/app/api/sign-up/route.ts`, `src/app/v1/rpc/[...rest]/route.ts`) and reads
-a page's session through `src/lib/auth-server.ts`.
+`apps/web` mounts the three handlers (under its `src/app`: `api/auth/[...all]/route.ts`,
+`api/sign-up/route.ts`, `v1/rpc/[...rest]/route.ts`) and reads a page's session
+through its `src/lib/auth-server.ts`.
 
 ## Seed
 

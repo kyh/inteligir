@@ -290,4 +290,4 @@ export const agentViewContextSchema = z.discriminatedUnion("surface", [
   }),
 ]);
 
-export const IMPORT_STANDINGS = ["held", "deleted", "new"] as const;
+export const IMPORT_STATUSES = ["held", "deleted", "new"] as const;

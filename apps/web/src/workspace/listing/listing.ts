@@ -4,8 +4,8 @@ import type { FileKind } from "@repo/contract/files/file-kind";
 import { isFiltered } from "@repo/contract/workspace/listing-filter";
 import type { ListingFilter } from "@repo/contract/workspace/listing-filter";
 
-import { cellStanding } from "../cloud/cell-standing.ts";
-import type { CellRead, CellStanding } from "../cloud/cell-standing.ts";
+import { readStatus } from "../cloud/read-status.ts";
+import type { WorkspaceRead, ReadStatus } from "../cloud/read-status.ts";
 import type { ListingQuery } from "@repo/client/workspace-queries";
 import type { WorkspaceSort } from "../prefs.ts";
 
@@ -36,40 +36,38 @@ export const listingQuery = ({ filter, kind, scope, sort, words }: WorkspaceFilt
   return query;
 };
 
-export type ListingStanding<V = ListingView> =
+export type ListingStatus<V = ListingView> =
   | {
       readonly kind: "answered";
       readonly data: V;
       readonly from: "own" | "same-scope" | "other-scope";
     }
-  | Exclude<CellStanding<V>, { readonly kind: "answered" }>;
+  | Exclude<ReadStatus<V>, { readonly kind: "answered" }>;
 
-export const listingStanding = <V>(read: CellRead<V>, sameScope: boolean) => {
-  const standing = cellStanding(read);
+export const listingStatus = <V>(read: WorkspaceRead<V>, sameScope: boolean) => {
+  const status = readStatus(read);
 
-  if (standing.kind !== "answered") {
-    return standing satisfies ListingStanding<V>;
+  if (status.kind !== "answered") {
+    return status satisfies ListingStatus<V>;
   }
 
-  const { data, lent } = standing;
+  const { data, lent } = status;
 
   if (!lent) {
-    return { data, from: "own", kind: "answered" } satisfies ListingStanding<V>;
+    return { data, from: "own", kind: "answered" } satisfies ListingStatus<V>;
   }
 
   return {
     data,
     from: sameScope ? "same-scope" : "other-scope",
     kind: "answered",
-  } satisfies ListingStanding<V>;
+  } satisfies ListingStatus<V>;
 };
 
-export const ownScopeOnly = <V>(standing: ListingStanding<V>) => {
-  if (standing.kind !== "answered") {
-    return standing;
+export const ownScopeOnly = <V>(status: ListingStatus<V>) => {
+  if (status.kind !== "answered") {
+    return status;
   }
 
-  return standing.from === "other-scope"
-    ? ({ kind: "loading" } satisfies ListingStanding<V>)
-    : standing;
+  return status.from === "other-scope" ? ({ kind: "loading" } satisfies ListingStatus<V>) : status;
 };

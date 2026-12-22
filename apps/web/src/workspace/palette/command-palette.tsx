@@ -19,7 +19,7 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import { useStore } from "zustand";
 
 import { useWorkspaceQueries, usePageWorkspace } from "../cloud/workspace-context.tsx";
-import { cellStanding } from "../cloud/cell-standing.ts";
+import { readStatus } from "../cloud/read-status.ts";
 import { useWorkspaceCommands } from "../listing/workspace-commands-context.tsx";
 import type { ListedFile } from "@repo/client/workspace-queries";
 import { hotkeyFor } from "../shortcuts.ts";
@@ -72,11 +72,11 @@ const searchShown = (
     return { hits: [], said: null };
   }
 
-  const standing = cellStanding(search);
+  const status = readStatus(search);
 
-  switch (standing.kind) {
+  switch (status.kind) {
     case "answered": {
-      const hits = standing.data.files;
+      const hits = status.data.files;
       const none = hits.length === 0;
 
       return { hits, said: none ? "Nothing in your workspace matches." : null };
@@ -94,12 +94,12 @@ const searchShown = (
     case "unreachable": {
       return {
         hits: [],
-        said: refusalText(standing.error, "Your workspace couldn't be searched."),
+        said: refusalText(status.error, "Your workspace couldn't be searched."),
       };
     }
 
     default: {
-      throw new Error(`unexpected ${String(standing satisfies never)}`);
+      throw new Error(`unexpected ${String(status satisfies never)}`);
     }
   }
 };

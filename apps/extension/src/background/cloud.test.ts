@@ -78,7 +78,7 @@ describe("the extension's calls to its cloud", () => {
     const bytes = new Uint8Array([1, 2, 3]);
     assert.deepStrictEqual(
       await sendFile(cloudOf(SESSION, "0.6.0", keepAwake), bytes, "image/png"),
-      { answer: fileSha(bytes), kind: "landed" },
+      { answer: fileSha(bytes), kind: "answered" },
     );
     const [reserve, put, settle] = asked;
     assert.strictEqual(new URL(reserve?.url ?? "").pathname, "/v1/rpc/workspace/blobs/reserve");

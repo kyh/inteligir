@@ -53,7 +53,7 @@ const refusalOf = async (call: Promise<unknown>) => {
     throw error;
   }
 
-  throw new Error("the call landed what the test expected it to refuse");
+  throw new Error("the call wrote what the test expected it to refuse");
 };
 
 const codeOf = async (call: Promise<unknown>) => {
@@ -127,13 +127,13 @@ dbSuite("the workspace's rows that write", () => {
     const { cookie } = await signUpUser("workspace-create@example.test");
     const tab = v1Link(pageHeaders(cookie));
     const made = noteOf(["Through the wire."], { title: "Wired" });
-    const { file: landed } = await tab.workspace.files.create(made);
-    assert.partialDeepStrictEqual(landed, {
+    const { file: written } = await tab.workspace.files.create(made);
+    assert.partialDeepStrictEqual(written, {
       fields: { kind: "md", title: "Wired" },
       id: made.id,
     });
     assert.deepStrictEqual(await tab.workspace.files.get({ id: made.id }), {
-      ...landed,
+      ...written,
       blocks: made.blocks,
       bodyVersion: 1,
     });
@@ -228,7 +228,7 @@ dbSuite("the workspace's rows that write", () => {
       });
     });
 
-    it("refuses an organize naming a file or a folder it lacks, landing none of it", async () => {
+    it("refuses an organize naming a file or a folder it lacks, writing none of it", async () => {
       const { accountId, workspace } = await personalWorkspace();
       const id = await note(workspace, ["Kept."], { title: "Kept" });
       const head = await headOf(accountId);
@@ -347,19 +347,19 @@ dbSuite("the workspace's rows that write", () => {
       const made = noteOf([]);
       const sum = pillParagraph(`${made.id}-sum`, "2+2", "5");
 
-      const { file: landed } = await workspace.files.create({
+      const { file: written } = await workspace.files.create({
         ...made,
         blocks: [{ block: sum, section: "note" }],
       });
 
-      assert.strictEqual(landed.card.preview, "4");
+      assert.strictEqual(written.card.preview, "4");
       const { blocks } = await workspace.files.get({ id: made.id });
       assert.deepStrictEqual(blocks, [
         { block: pillParagraph(sum.id, "2+2", "4"), section: "note" },
       ]);
     });
 
-    it("refuses a body past what one holds as too large, landing none of it", async () => {
+    it("refuses a body past what one holds as too large, writing none of it", async () => {
       const { accountId, workspace } = await personalWorkspace();
       const line = "x".repeat(BLOCK_MAX_BYTES - 1024);
       const made = noteOf(Array.from({ length: 5 }, () => line));
@@ -542,7 +542,7 @@ dbSuite("the workspace's rows that write", () => {
   });
 
   describe("properties", () => {
-    it("lands each property only over the value it was read at, and lands nothing of a stale write", async () => {
+    it("lands each property only over the value it was read at, and writes nothing of a stale write", async () => {
       const { accountId, workspace } = await personalWorkspace();
       const id = await note(workspace, ["A line."]);
 
@@ -597,7 +597,7 @@ dbSuite("the workspace's rows that write", () => {
       });
     });
 
-    it("refuses a property past the file's caps as too large, landing none of it", async () => {
+    it("refuses a property past the file's caps as too large, writing none of it", async () => {
       const { accountId, workspace } = await personalWorkspace();
       const id = await note(workspace, ["A line."]);
 

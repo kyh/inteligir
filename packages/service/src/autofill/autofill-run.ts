@@ -13,7 +13,7 @@ import { readFile } from "../workspace/workspace-rows.ts";
 import type { StoredFile } from "../workspace/workspace-rows.ts";
 import type { WorkspaceWriter } from "../workspace/workspace-store.ts";
 import { writeWorkspace } from "../workspace/workspace-store.ts";
-import { landFields } from "../workspace/workspace-writes.ts";
+import { writeFields } from "../workspace/workspace-writes.ts";
 import { askAutofill } from "./autofill-ask.ts";
 import type { AutofillAnswer, AutofillAsk } from "./autofill-ask.ts";
 import { stillEmpty, valuesFrom, wantedFor } from "./autofill-values.ts";
@@ -56,7 +56,7 @@ const searchTextOf = async (accountId: string, fileId: string) => {
 };
 
 // Only values still empty land: a person's own value written meanwhile stays.
-const landValues = async (
+const writeValues = async (
   writer: WorkspaceWriter,
   fileId: string,
   values: ReadonlyMap<string, string | readonly string[]>,
@@ -78,7 +78,7 @@ const landValues = async (
       .record(z.string(), z.json())
       .parse({ ...held.fields.properties, ...Object.fromEntries(fresh) });
 
-    await landFields(scope, held, { ...held.fields, properties });
+    await writeFields(scope, held, { ...held.fields, properties });
 
     return "filled";
   });
@@ -121,9 +121,9 @@ export const autofillRun = (filler: Filler) =>
       }
 
       const writer = { accountId, actor: { kind: "fill" } } satisfies WorkspaceWriter;
-      const landed = await landValues(writer, fileId, values);
+      const written = await writeValues(writer, fileId, values);
 
-      return !landed.ok && landed.refusal.kind === "busy" ? "retry" : "done";
+      return !written.ok && written.refusal.kind === "busy" ? "retry" : "done";
     },
     tries: {
       exhausted: async ({ fileId }) => {

@@ -2,8 +2,11 @@ import { createHash } from "node:crypto";
 
 import { dehydrate, focusManager, QueryObserver } from "@tanstack/react-query";
 import type { QueryKey } from "@tanstack/react-query";
-import { createFakeCell } from "@repo/contract/test-support/fake-cell.test-utils";
-import type { FakeCell, FakeDevice } from "@repo/contract/test-support/fake-cell.test-utils";
+import { createFakeWorkspace } from "@repo/contract/test-support/fake-workspace.test-utils";
+import type {
+  FakeWorkspace,
+  FakeDevice,
+} from "@repo/contract/test-support/fake-workspace.test-utils";
 import { paragraph } from "@repo/contract/test-support/workspace-files.test-utils";
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
@@ -64,14 +67,14 @@ interface PhoneOptions {
   readonly fetch?: (request: Request) => Promise<Response>;
 }
 
-const runtimeOver = (cell: FakeCell, options: PhoneOptions) => {
-  const network = cell.device("phone");
+const runtimeOver = (fake: FakeWorkspace, options: PhoneOptions) => {
+  const network = fake.device("phone");
   const storage = options.storage ?? memoryKv();
 
   const runtime = composeRuntime({
     auth: options.keys.auth,
     build: { platform: "mobile", version: "1.0.0" },
-    cloudUrl: "https://cell.test",
+    cloudUrl: "https://workspace.test",
     fetch: options.fetch ?? (async (request) => await network.transport.fetch(request)),
     folder: options.folder ?? memoryFolder(),
     measurePicture: async () => await Promise.resolve(null),
@@ -98,8 +101,8 @@ const signedIn = (runtime: AppRuntime) => {
 const sharesKept = (storage: MemoryKv) =>
   [...storage.held.keys()].filter((key) => key.startsWith("share:"));
 
-const noteOnTheMac = async (cell: FakeCell) => {
-  await cell.device("mac").client.workspace.files.create({
+const noteOnTheMac = async (fake: FakeWorkspace) => {
+  await fake.device("mac").client.workspace.files.create({
     blocks: [{ block: paragraph("p1", "first"), section: "note" }],
     parentId: null,
     id: NOTE,
@@ -122,7 +125,7 @@ const shareWaiting = async (workspace: PhoneWorkspace, network: FakeDevice) => {
 
 describe("the phone's runtime", () => {
   it("is signed out with nothing kept, and says nothing about it", async () => {
-    const { runtime } = runtimeOver(createFakeCell(), { keys: fakePhoneAuth() });
+    const { runtime } = runtimeOver(createFakeWorkspace(), { keys: fakePhoneAuth() });
     await runtime.start();
     assert.deepStrictEqual(runtime.session.get(), { kind: "signed-out", notice: null });
   });
@@ -138,7 +141,7 @@ describe("the phone's runtime", () => {
       },
     };
 
-    const { runtime } = runtimeOver(createFakeCell(), { keys: unreadable });
+    const { runtime } = runtimeOver(createFakeWorkspace(), { keys: unreadable });
     await runtime.start();
     assert.deepStrictEqual(runtime.session.get(), {
       kind: "signed-out",
@@ -147,10 +150,10 @@ describe("the phone's runtime", () => {
   });
 
   it("keeps a sign-in's session, then reads the account's workspace", async () => {
-    const cell = createFakeCell();
-    await noteOnTheMac(cell);
+    const fake = createFakeWorkspace();
+    await noteOnTheMac(fake);
     const keys = fakePhoneAuth();
-    const { runtime } = runtimeOver(cell, { keys });
+    const { runtime } = runtimeOver(fake, { keys });
     await runtime.start();
     await runtime.login.login(SIGN_IN);
 
@@ -169,7 +172,7 @@ describe("the phone's runtime", () => {
   it("fails a sign-in whose session the Keychain would not keep, and signs out again", async () => {
     const keys = fakePhoneAuth();
     keys.keepNothing();
-    const { runtime } = runtimeOver(createFakeCell(), { keys });
+    const { runtime } = runtimeOver(createFakeWorkspace(), { keys });
     await runtime.start();
     await runtime.login.login(SIGN_IN);
 
@@ -182,17 +185,17 @@ describe("the phone's runtime", () => {
   });
 
   it("starts the cache, the files and the shares over at a sign-in, since they may be another account's", async () => {
-    const cell = createFakeCell();
+    const fake = createFakeWorkspace();
     const keys = fakePhoneAuth(KEPT_SESSION);
     const folder = memoryFolder();
-    const first = runtimeOver(cell, { folder, keys });
+    const first = runtimeOver(fake, { folder, keys });
     await first.runtime.start();
     await shareWaiting(signedIn(first.runtime), first.network);
     await folder.write("cached", new Uint8Array([1, 2, 3]));
     first.runtime.queryClient.setQueryData(["kept"], "the last account's");
     await keys.auth.signOut();
 
-    const second = runtimeOver(cell, { folder, keys, storage: first.storage });
+    const second = runtimeOver(fake, { folder, keys, storage: first.storage });
     await second.runtime.start();
     await second.runtime.login.login(SIGN_IN);
     assert.deepStrictEqual(signedIn(second.runtime).shares.waiting.get(), []);
@@ -202,13 +205,13 @@ describe("the phone's runtime", () => {
   });
 
   it("keeps a share waiting across a relaunch, and lands it once the cloud can be reached", async () => {
-    const cell = createFakeCell();
+    const fake = createFakeWorkspace();
     const keys = fakePhoneAuth(KEPT_SESSION);
-    const first = runtimeOver(cell, { keys });
+    const first = runtimeOver(fake, { keys });
     await first.runtime.start();
     await shareWaiting(signedIn(first.runtime), first.network);
 
-    const again = runtimeOver(cell, { keys, storage: first.storage });
+    const again = runtimeOver(fake, { keys, storage: first.storage });
     again.network.setOffline(true);
     again.runtime.setReach({ online: false });
     await again.runtime.start();
@@ -221,20 +224,20 @@ describe("the phone's runtime", () => {
       assert.deepStrictEqual(workspace.shares.waiting.get(), []);
     });
     assert.deepStrictEqual(
-      [...cell.files().values()].map((file) => file.fields.url),
+      [...fake.files().values()].map((file) => file.fields.url),
       [PAGE],
     );
   });
 
   it("leaves the account when the cloud no longer takes its session, and says why", async () => {
-    const cell = createFakeCell();
+    const fake = createFakeWorkspace();
     const keys = fakePhoneAuth(KEPT_SESSION);
-    const { network, runtime, storage } = runtimeOver(cell, { keys });
+    const { network, runtime, storage } = runtimeOver(fake, { keys });
     await runtime.start();
     await shareWaiting(signedIn(runtime), network);
     network.setOffline(false);
 
-    cell.signOut();
+    fake.signOut();
     await signedIn(runtime).shares.flush();
     await waitFor(() => {
       assert.deepStrictEqual(runtime.session.get(), {
@@ -249,7 +252,7 @@ describe("the phone's runtime", () => {
   it("leaves the account a launch finds its session ended in, and says why", async () => {
     const keys = fakePhoneAuth(KEPT_SESSION);
     keys.checks("ended");
-    const { runtime, storage } = runtimeOver(createFakeCell(), { keys });
+    const { runtime, storage } = runtimeOver(createFakeWorkspace(), { keys });
     await storage.setItem("workspace-cache", "the last launch's");
     await runtime.start();
 
@@ -266,7 +269,7 @@ describe("the phone's runtime", () => {
   it("stays signed in when its session cannot be read, and asks again on each return to the front", async () => {
     const keys = fakePhoneAuth(KEPT_SESSION);
     keys.checks("unknown");
-    const { runtime } = runtimeOver(createFakeCell(), { keys });
+    const { runtime } = runtimeOver(createFakeWorkspace(), { keys });
     await runtime.start();
     await waitFor(() => {
       assert.deepStrictEqual(keys.calls, ["check"]);
@@ -286,9 +289,9 @@ describe("the phone's runtime", () => {
   });
 
   it("asks before a sign-out discards saves waiting, and signs out when told", async () => {
-    const cell = createFakeCell();
+    const fake = createFakeWorkspace();
     const keys = fakePhoneAuth(KEPT_SESSION);
-    const { network, runtime, storage } = runtimeOver(cell, { keys });
+    const { network, runtime, storage } = runtimeOver(fake, { keys });
     await runtime.start();
     await shareWaiting(signedIn(runtime), network);
 
@@ -306,7 +309,7 @@ describe("the phone's runtime", () => {
   });
 
   it("signs out at once though the cloud never answers", async () => {
-    const { runtime } = runtimeOver(createFakeCell(), {
+    const { runtime } = runtimeOver(createFakeWorkspace(), {
       fetch: async () => await deferred<Response>().promise,
       keys: fakePhoneAuth(KEPT_SESSION),
     });
@@ -318,11 +321,11 @@ describe("the phone's runtime", () => {
   });
 
   it("stays signed in, working and the account's, when the phone cannot take its copy away", async () => {
-    const cell = createFakeCell();
-    await noteOnTheMac(cell);
+    const fake = createFakeWorkspace();
+    await noteOnTheMac(fake);
     const keys = fakePhoneAuth(KEPT_SESSION);
     const folder = refusingOnce(memoryFolder());
-    const { runtime } = runtimeOver(cell, { folder: folder.port, keys });
+    const { runtime } = runtimeOver(fake, { folder: folder.port, keys });
     await runtime.start();
     const before = signedIn(runtime);
 
@@ -340,7 +343,7 @@ describe("the phone's runtime", () => {
       { folders: [], targets: [{ id: NOTE, parentId: null, title: "Plans" }] },
     );
 
-    cell.signOut();
+    fake.signOut();
     await assert.rejects(after.client.workspace.changes({}), /sign/u);
     await waitFor(() => {
       assert.deepStrictEqual(runtime.session.get(), {
@@ -354,7 +357,7 @@ describe("the phone's runtime", () => {
   it("gives a second sign-out asked while the first clears the first's outcome", async () => {
     const keys = fakePhoneAuth(KEPT_SESSION);
     const folder = refusingOnce(memoryFolder());
-    const { runtime } = runtimeOver(createFakeCell(), { folder: folder.port, keys });
+    const { runtime } = runtimeOver(createFakeWorkspace(), { folder: folder.port, keys });
     await runtime.start();
 
     folder.refuseNext();
@@ -370,7 +373,7 @@ describe("the phone's runtime", () => {
   it("asks the session once the app is both in front and online again, however many times it is told", async () => {
     const keys = fakePhoneAuth(KEPT_SESSION);
     keys.checks("unknown");
-    const { runtime } = runtimeOver(createFakeCell(), { keys });
+    const { runtime } = runtimeOver(createFakeWorkspace(), { keys });
     await runtime.start();
     runtime.setReach({ front: true });
     assert.deepStrictEqual(keys.calls, ["check"]);
@@ -386,27 +389,27 @@ describe("the phone's runtime", () => {
 
   it("does nothing on a return to the front while signed out", async () => {
     const keys = fakePhoneAuth();
-    const cell = createFakeCell();
-    const { runtime } = runtimeOver(cell, { keys });
+    const fake = createFakeWorkspace();
+    const { runtime } = runtimeOver(fake, { keys });
     await runtime.start();
     runtime.setReach({ front: false });
     runtime.setReach({ front: true });
     await nextTask();
     assert.deepStrictEqual(keys.calls, []);
-    assert.deepStrictEqual(cell.calls, []);
+    assert.deepStrictEqual(fake.calls, []);
   });
 
   it("drops a sign-in the cloud ended though its copy would not go, and clears the copy at the next launch before anything opens", async () => {
-    const cell = createFakeCell();
+    const fake = createFakeWorkspace();
     const keys = fakePhoneAuth(KEPT_SESSION);
     const storage = memoryKv();
     const memory = memoryFolder();
     const folder = refusingOnce(memory);
-    const first = runtimeOver(cell, { folder: folder.port, keys, storage });
+    const first = runtimeOver(fake, { folder: folder.port, keys, storage });
     await first.runtime.start();
     await memory.write("cached", new Uint8Array([1, 2, 3]));
 
-    cell.signOut();
+    fake.signOut();
     folder.refuseNext();
     await assert.rejects(signedIn(first.runtime).client.workspace.changes({}), /sign/u);
     await waitFor(() => {
@@ -418,22 +421,22 @@ describe("the phone's runtime", () => {
     assert.strictEqual(keys.held(), null);
     assert.deepStrictEqual(memory.held(), ["cached"]);
 
-    const again = runtimeOver(cell, { folder: memory, keys, storage });
+    const again = runtimeOver(fake, { folder: memory, keys, storage });
     await again.runtime.start();
     assert.deepStrictEqual(again.runtime.session.get(), { kind: "signed-out", notice: null });
     assert.deepStrictEqual(memory.held(), []);
   });
 
   it("stays signed out at a launch whose owed copy will not clear either", async () => {
-    const cell = createFakeCell();
+    const fake = createFakeWorkspace();
     const keys = fakePhoneAuth(KEPT_SESSION);
     const storage = memoryKv();
     const memory = memoryFolder();
     const folder = refusingOnce(memory);
-    const first = runtimeOver(cell, { folder: folder.port, keys, storage });
+    const first = runtimeOver(fake, { folder: folder.port, keys, storage });
     await first.runtime.start();
 
-    cell.signOut();
+    fake.signOut();
     folder.refuseNext();
     await assert.rejects(signedIn(first.runtime).client.workspace.changes({}), /sign/u);
     await waitFor(() => {
@@ -441,7 +444,7 @@ describe("the phone's runtime", () => {
     });
 
     folder.refuseNext();
-    const again = runtimeOver(cell, { folder: folder.port, keys, storage });
+    const again = runtimeOver(fake, { folder: folder.port, keys, storage });
     await again.runtime.start();
     assert.deepStrictEqual(again.runtime.session.get(), {
       kind: "signed-out",
@@ -450,15 +453,15 @@ describe("the phone's runtime", () => {
   });
 
   it("owes no copy once a sign-in has cleared it, so the next launch keeps the new workspace", async () => {
-    const cell = createFakeCell();
+    const fake = createFakeWorkspace();
     const keys = fakePhoneAuth(KEPT_SESSION);
     const storage = memoryKv();
     const memory = memoryFolder();
     const folder = refusingOnce(memory);
-    const first = runtimeOver(cell, { folder: folder.port, keys, storage });
+    const first = runtimeOver(fake, { folder: folder.port, keys, storage });
     await first.runtime.start();
 
-    cell.signOut();
+    fake.signOut();
     folder.refuseNext();
     await assert.rejects(signedIn(first.runtime).client.workspace.changes({}), /sign/u);
     await waitFor(() => {
@@ -467,7 +470,7 @@ describe("the phone's runtime", () => {
     await first.runtime.login.login(SIGN_IN);
     await memory.write("cached", new Uint8Array([1, 2, 3]));
 
-    const again = runtimeOver(cell, { folder: memory, keys, storage });
+    const again = runtimeOver(fake, { folder: memory, keys, storage });
     await again.runtime.start();
     assert.strictEqual(again.runtime.session.get().kind, "signed-in");
     assert.deepStrictEqual(memory.held(), ["cached"]);
@@ -476,7 +479,7 @@ describe("the phone's runtime", () => {
   it("fails the launch when the phone's store will not read", async () => {
     const storage = memoryKv();
 
-    const { runtime } = runtimeOver(createFakeCell(), {
+    const { runtime } = runtimeOver(createFakeWorkspace(), {
       keys: fakePhoneAuth(KEPT_SESSION),
       storage: {
         ...storage,
@@ -497,12 +500,12 @@ afterEach(() => {
 });
 
 const askingPhone = async () => {
-  const cell = createFakeCell();
-  await noteOnTheMac(cell);
-  const { runtime } = runtimeOver(cell, { keys: fakePhoneAuth(KEPT_SESSION) });
+  const fake = createFakeWorkspace();
+  await noteOnTheMac(fake);
+  const { runtime } = runtimeOver(fake, { keys: fakePhoneAuth(KEPT_SESSION) });
   runtime.queryClient.mount();
   await runtime.start();
-  const asks = () => cell.calls.filter((call) => call === "phone workspace/changes").length;
+  const asks = () => fake.calls.filter((call) => call === "phone workspace/changes").length;
   await waitFor(() => {
     assert.strictEqual(asks(), 1);
   });
@@ -515,14 +518,14 @@ const askingPhone = async () => {
   runtime.queryClient.setQueryData(read, "held");
   const asked = () => runtime.queryClient.getQueryState(read)?.isInvalidated === true;
 
-  return { asked, asks, cell, moved, runtime };
+  return { asked, asks, fake, moved, runtime };
 };
 
 describe("what moved, as the phone asks it", () => {
   it("asks once its workspace opens, and again as the app comes back in front, reading again what another device changed", async () => {
-    const { asked, asks, cell, moved } = await askingPhone();
+    const { asked, asks, fake, moved } = await askingPhone();
     focusManager.setFocused(false);
-    await cell.device("mac").client.workspace.files.organize({ ids: [NOTE], title: "Later" });
+    await fake.device("mac").client.workspace.files.organize({ ids: [NOTE], title: "Later" });
     assert.strictEqual(asked(), false);
 
     focusManager.setFocused(true);
@@ -559,12 +562,12 @@ describe("a conversation, as the phone follows it", () => {
   const THREAD = "0190a000-0000-7000-8000-0000000000c1";
 
   it("streams a thread's events over its own wire as they land, and picks up after the last one held when the screen opens again", async () => {
-    const cell = createFakeCell();
-    cell.threadEvent(THREAD, { text: "File my reading.", type: "user.message" });
-    const network = cell.device("phone");
+    const fake = createFakeWorkspace();
+    fake.threadEvent(THREAD, { text: "File my reading.", type: "user.message" });
+    const network = fake.device("phone");
     const followed: Request[] = [];
 
-    const { runtime } = runtimeOver(cell, {
+    const { runtime } = runtimeOver(fake, {
       fetch: async (request) => {
         if (request.url.endsWith("/workspace/agent/events")) {
           followed.push(request.clone());
@@ -593,13 +596,13 @@ describe("a conversation, as the phone follows it", () => {
     assert.strictEqual(followed.length, 1);
     await refresh;
 
-    cell.threadEvent(THREAD, { text: "Filed 3 files.", type: "agent.message" });
+    fake.threadEvent(THREAD, { text: "Filed 3 files.", type: "agent.message" });
     await waitFor(() => {
       assert.deepStrictEqual(types(), ["user.message", "agent.message"]);
     });
 
     stop();
-    cell.threadEvent(THREAD, { reason: "done", turn: 1, type: "turn.ended" });
+    fake.threadEvent(THREAD, { reason: "done", turn: 1, type: "turn.ended" });
 
     const reopened = shown.subscribe(() => {});
 
@@ -613,7 +616,7 @@ describe("a conversation, as the phone follows it", () => {
 
 describe("the cache the phone keeps between launches", () => {
   it("keeps what was read, but no file's address and no write", async () => {
-    const { runtime } = runtimeOver(createFakeCell(), { keys: fakePhoneAuth() });
+    const { runtime } = runtimeOver(createFakeWorkspace(), { keys: fakePhoneAuth() });
     const { queryClient } = runtime;
     queryClient.setQueryData(["read"], "kept");
     await queryClient.query({

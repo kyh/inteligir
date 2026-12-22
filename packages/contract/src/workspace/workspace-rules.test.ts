@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import type { FileKind } from "../files/file-kind.ts";
-import { organized, parentRefusal } from "./cell-rules.ts";
-import type { ParentReader } from "./cell-rules.ts";
+import { organized, parentRefusal } from "./workspace-rules.ts";
+import type { ParentReader } from "./workspace-rules.ts";
 import { noteFixture } from "../test-support/workspace-files.test-utils.ts";
 
 const TOP = "01890a5d-ac96-774b-bcce-b302099a8001";

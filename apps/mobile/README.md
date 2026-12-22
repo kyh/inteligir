@@ -36,7 +36,7 @@ modules/     the native module this app carries (backup exclusion)
 ## Testing
 
 `pnpm --filter @repo/mobile test` covers the composition (restore, sign-in,
-sign-out, revocation) over the contract's fake cell, what moved and the cache,
+sign-out, revocation) over the contract's fake workspace, what moved and the cache,
 the Keychain's accessibility over a stand-in, the transport, the file cache,
 the editor's actions, host and policies, the share outbox and the Workspace's
 query. `src/app-config.test.ts` holds the resolved config to what App Store

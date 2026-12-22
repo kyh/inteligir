@@ -3,7 +3,7 @@ import type { JobRun } from "../workspace/job-queue.ts";
 import type { WorkspaceWriter } from "../workspace/workspace-store.ts";
 import { fillJobSchema } from "../workspace/fill-job.ts";
 import type { FillJob } from "../workspace/fill-job.ts";
-import { fillWaits, landFill } from "./fill-landing.ts";
+import { fillWaits, writeFill } from "./fill-write.ts";
 import { PAGE_UNREACHED } from "./fill-sentences.ts";
 import { fetchPage } from "./page-fetch.ts";
 import type { PageFetch } from "./page-fetch.ts";
@@ -41,17 +41,17 @@ export const fillRun = (fetch: PageFetch) =>
         return "retry";
       }
 
-      await landFill(
+      await writeFill(
         writer,
         job,
-        read.kind === "retry" ? { kind: "failed", sentence: read.sentence } : read.landing,
+        read.kind === "retry" ? { kind: "failed", sentence: read.sentence } : read.result,
       );
 
       return "done";
     },
     tries: {
       exhausted: async (job, { accountId }) => {
-        await landFill(fillWriter(accountId), job, { kind: "failed", sentence: PAGE_UNREACHED });
+        await writeFill(fillWriter(accountId), job, { kind: "failed", sentence: PAGE_UNREACHED });
       },
       kind: "at-most",
       max: FILL_TRIES,

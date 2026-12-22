@@ -15,27 +15,27 @@ import { askJobs } from "../workspace/job-queue.ts";
 
 const BUDGET_MS = 10_000;
 
-const lotSchema = z.object({ ids: z.array(z.string()) });
+const batchSchema = z.object({ ids: z.array(z.string()) });
 
-type Lot = z.output<typeof lotSchema>;
+type Batch = z.output<typeof batchSchema>;
 
-const UNTIL_DONE: JobRun<Lot>["tries"] = { kind: "until-done" };
+const UNTIL_DONE: JobRun<Batch>["tries"] = { kind: "until-done" };
 
 const sweepsBy = (
   outcome: (
-    lot: Lot,
+    batch: Batch,
     job: { readonly attempts: number; readonly final: boolean },
   ) => "done" | "retry",
-  tries: JobRun<Lot>["tries"] = UNTIL_DONE,
+  tries: JobRun<Batch>["tries"] = UNTIL_DONE,
 ) => {
   const seen: { accountId: string; attempts: number; final: boolean; ids: string[] }[] = [];
 
-  const run: JobRun<Lot> = {
-    payload: lotSchema,
-    run: async (lot, attempt) => {
-      seen.push({ ...attempt, ids: lot.ids });
+  const run: JobRun<Batch> = {
+    payload: batchSchema,
+    run: async (batch, attempt) => {
+      seen.push({ ...attempt, ids: batch.ids });
 
-      return await Promise.resolve(outcome(lot, attempt));
+      return await Promise.resolve(outcome(batch, attempt));
     },
     tries,
   };
@@ -45,14 +45,14 @@ const sweepsBy = (
   return { runs, seen };
 };
 
-const askSweeps = async (accountId: string, lots: readonly string[]) => {
+const askSweeps = async (accountId: string, batches: readonly string[]) => {
   await askJobs(
     db,
-    lots.map((lot) => ({
+    batches.map((batch) => ({
       accountId,
-      id: `sweep:${lot}`,
+      id: `sweep:${batch}`,
       kind: "meaning" as const,
-      payload: { ids: [lot] },
+      payload: { ids: [batch] },
     })),
     Date.now(),
   );

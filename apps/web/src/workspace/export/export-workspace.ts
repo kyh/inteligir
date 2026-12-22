@@ -19,7 +19,7 @@ export interface WholeFile {
   readonly blocks: readonly BodyBlock[];
 }
 
-export interface ExportCell {
+export interface ExportWorkspace {
   readonly folders: () => Promise<readonly FolderNode[]>;
   readonly listed: (cursor: number) => Promise<ListedPage>;
   readonly file: (id: string) => Promise<WholeFile | null>;
@@ -38,7 +38,10 @@ const waitOut = async (retryAfter: string | null) => {
   await waited.promise;
 };
 
-export const exportCellOver = (transport: V1Transport, onSessionEnd: (end: SessionEnd) => void) => {
+export const exportWorkspaceOver = (
+  transport: V1Transport,
+  onSessionEnd: (end: SessionEnd) => void,
+) => {
   const { workspace } = v1Client(transport, onSessionEnd);
 
   return {
@@ -95,5 +98,5 @@ export const exportCellOver = (transport: V1Transport, onSessionEnd: (end: Sessi
         scope: { kind: "all" },
         sort: "saved",
       }),
-  } satisfies ExportCell;
+  } satisfies ExportWorkspace;
 };

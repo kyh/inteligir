@@ -121,7 +121,7 @@ describe(revertFileChange.name, () => {
   });
 });
 
-const randomLanding = (rand: () => number, fields: WorkspaceFileFields) => {
+const randomWrite = (rand: () => number, fields: WorkspaceFileFields) => {
   const count = Object.keys(fields.properties).length;
 
   return {
@@ -144,8 +144,8 @@ describe("undoing a change set", () => {
     const rand = mulberry32(0x0d_0e_51);
 
     for (let trial = 0; trial < 400; trial += 1) {
-      const x = randomLanding(rand, noteFixture());
-      const y = randomLanding(rand, x);
+      const x = randomWrite(rand, noteFixture());
+      const y = randomWrite(rand, x);
       const verdict = revert(changeOf(x, y), nowOf(y));
       assert.deepStrictEqual(verdict.kind === "unchanged" ? y : fieldsOf(verdict), x);
     }

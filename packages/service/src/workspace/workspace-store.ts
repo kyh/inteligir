@@ -29,7 +29,7 @@ export interface WriteRequest<S extends z.ZodType> {
   readonly answer: S;
 }
 
-export type Built<T> = T extends readonly (infer E)[]
+type Built<T> = T extends readonly (infer E)[]
   ? readonly Built<E>[]
   : T extends object
     ? { readonly [K in keyof T]: Built<T[K]> }
@@ -42,7 +42,7 @@ export interface WriteScope {
   readonly now: number;
   readonly seq: () => Promise<number>;
   readonly set: () => Promise<string | null>;
-  readonly attempt: <T>(part: (scope: WriteScope) => Promise<T>) => Promise<WorkspaceResult<T>>;
+  readonly savepoint: <T>(part: (scope: WriteScope) => Promise<T>) => Promise<WorkspaceResult<T>>;
   readonly askJobs: (asks: readonly Omit<DelayedAsk, "accountId">[]) => Promise<void>;
 }
 
@@ -154,7 +154,7 @@ const scopeOf: (tx: Tx, writer: WorkspaceWriter, now: number, taken: Taken) => W
       );
       taken.jobs = true;
     },
-    attempt: async (part) => {
+    savepoint: async (part) => {
       const before = { ...taken };
 
       try {
@@ -231,13 +231,13 @@ export const writeWorkspace = async <S extends z.ZodType>(
       }
 
       const now = Date.now();
-      const landed = answer.parse(await work(scopeOf(tx, writer, now, taken)));
+      const written = answer.parse(await work(scopeOf(tx, writer, now, taken)));
 
       if (opId !== undefined) {
-        await tx.insert(opAnswer).values({ accountId, answer: landed, at: now, opId });
+        await tx.insert(opAnswer).values({ accountId, answer: written, at: now, opId });
       }
 
-      return landed;
+      return written;
     });
 
     if (taken.head !== null) {

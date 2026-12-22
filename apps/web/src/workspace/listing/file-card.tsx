@@ -10,7 +10,7 @@ import {
   MediaCardTitle,
 } from "@repo/ui/components/media-card";
 import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/popover";
-import { landedInside } from "@repo/ui/lib/landed-inside";
+import { startedInside } from "@repo/ui/lib/started-inside";
 import {
   File04 as FileTextIcon,
   MusicNote01 as MusicIcon,
@@ -174,7 +174,7 @@ export const FileCard = ({
       data-file-id={row.id}
       aria-label={title}
       onClick={(event) => {
-        if (!landedInside(event)) {
+        if (!startedInside(event)) {
           return;
         }
 
@@ -185,13 +185,13 @@ export const FileCard = ({
         }
       }}
       onKeyDown={(event: KeyboardEvent<HTMLDivElement>) => {
-        if (landedInside(event) && event.key === "ContextMenu") {
+        if (startedInside(event) && event.key === "ContextMenu") {
           event.preventDefault();
           onMenu(row, event.currentTarget, "key");
         }
       }}
       onContextMenu={(event) => {
-        if (!landedInside(event)) {
+        if (!startedInside(event)) {
           return;
         }
 

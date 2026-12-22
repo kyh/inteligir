@@ -6,7 +6,7 @@ import { fileBody } from "@repo/db/workspace-schema";
 import { BODY_DOCS } from "@repo/editor/headless/body/body-doc";
 import { and, eq } from "drizzle-orm";
 
-import { landFile } from "../workspace/workspace-landing.ts";
+import { writeFile } from "../workspace/file-writes.ts";
 import { refuse } from "../workspace/workspace-refusal.ts";
 import { readFileWhole } from "../workspace/workspace-rows.ts";
 import type { WriteScope } from "../workspace/workspace-store.ts";
@@ -47,7 +47,7 @@ export const syncBody = async (scope: WriteScope, sync: BodySync) => {
   const prior = row?.doc ?? null;
   const { held, merged } = BODY_DOCS.merge(prior, whole.blocks, bytesFromBase64(sync.update));
   let doc = held;
-  let landed = false;
+  let saved = false;
   let kind: SyncKind = "synced";
 
   if (merged !== null) {
@@ -60,9 +60,9 @@ export const syncBody = async (scope: WriteScope, sync: BodySync) => {
     } else {
       const { blocks, state } = merged;
 
-      const landing = await scope.attempt(
+      const outcome = await scope.savepoint(
         async (nested) =>
-          await landFile(nested, {
+          await writeFile(nested, {
             before: whole.file,
             body: blocks,
             doc: state,
@@ -71,16 +71,16 @@ export const syncBody = async (scope: WriteScope, sync: BodySync) => {
           }),
       );
 
-      if (landing.ok) {
+      if (outcome.ok) {
         doc = state;
-        landed = true;
+        saved = true;
       } else {
-        kind = landing.refusal.kind === "blob-missing" ? "file-missing" : "full";
+        kind = outcome.refusal.kind === "blob-missing" ? "file-missing" : "full";
       }
     }
   }
 
-  if (!landed && doc !== prior) {
+  if (!saved && doc !== prior) {
     await scope.tx.update(fileBody).set({ doc }).where(bodyIs(scope, fileId));
   }
 

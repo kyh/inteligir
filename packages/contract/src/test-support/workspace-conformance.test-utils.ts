@@ -13,13 +13,13 @@ import { paragraph } from "./workspace-files.test-utils.ts";
 
 type Workspace = V1Client["workspace"];
 
-interface CellHost {
+interface WorkspaceHost {
   readonly workspace: Workspace;
   readonly upload: (bytes: Uint8Array<ArrayBuffer>, mime: string) => Promise<string>;
   readonly runDue: () => Promise<void>;
 }
 
-type WithHost = (run: (host: CellHost) => Promise<void>) => Promise<void>;
+type WithHost = (run: (host: WorkspaceHost) => Promise<void>) => Promise<void>;
 
 const SAVED_AT = 1_700_000_000_000;
 const SHA = "a".repeat(64);
@@ -56,7 +56,7 @@ const refusalOf = async (call: Promise<unknown>) => {
     throw error;
   }
 
-  throw new Error("the call landed what the test expected it to refuse");
+  throw new Error("the call wrote what the test expected it to refuse");
 };
 
 const viewOf = (at: number, name: string, extra: Partial<View> = {}) =>
@@ -93,7 +93,7 @@ const articleOf = async (workspace: Workspace, ownerId: string) => {
   return article === undefined ? null : await workspace.files.get({ id: article.id });
 };
 
-const laptopOn = (host: CellHost) => {
+const laptopOn = (host: WorkspaceHost) => {
   const { workspace } = host;
   let next = 0;
 
@@ -144,14 +144,14 @@ const laptopOn = (host: CellHost) => {
 
 type Laptop = ReturnType<typeof laptopOn>;
 
-export const cellConformance = (withHost: WithHost) => {
+export const workspaceConformance = (withHost: WithHost) => {
   const withLaptop = async (act: (laptop: Laptop) => Promise<void>) => {
     await withHost(async (host) => {
       await act(laptopOn(host));
     });
   };
 
-  describe("what a client reads of a cell", () => {
+  describe("what a client reads of a workspace", () => {
     it("answers a file whole in reading order and its row without its body, one in Deleted too, and none it lacks", async () => {
       await withLaptop(async ({ workspace, newId, noteOf }) => {
         const made = noteOf(["First line.", "Second line."], { title: "Two lines" });
@@ -218,7 +218,7 @@ export const cellConformance = (withHost: WithHost) => {
     });
   });
 
-  describe("what a screen writes of a cell beyond its ops", () => {
+  describe("what a screen writes of a workspace beyond its ops", () => {
     it("mints an id as a device does for a link saved without one", async () => {
       await withLaptop(async ({ workspace }) => {
         const { created, file } = await workspace.files.saveLink({
@@ -266,7 +266,7 @@ export const cellConformance = (withHost: WithHost) => {
       });
     });
 
-    it("refuses an organize naming a file or a folder it lacks, landing none of it", async () => {
+    it("refuses an organize naming a file or a folder it lacks, writing none of it", async () => {
       await withLaptop(async ({ workspace, newId, note }) => {
         const id = await note(["Kept."], { title: "Kept" });
 
@@ -605,13 +605,13 @@ export const cellConformance = (withHost: WithHost) => {
           file: stub.file,
         });
 
-        const landed = await workspace.files.save({
+        const saved = await workspace.files.save({
           ...page(url, [paragraph("p1", "The fox jumps.")]),
           facts: { ...FACTS, author: "A. Writer" },
           note: "Words the read brought.",
         });
 
-        assert.partialDeepStrictEqual(landed, {
+        assert.partialDeepStrictEqual(saved, {
           created: false,
           file: {
             fields: {
@@ -630,7 +630,7 @@ export const cellConformance = (withHost: WithHost) => {
 
         assert.deepStrictEqual(
           await workspace.files.save(page(url, [paragraph("p2", "Now the fox naps.")])),
-          { created: false, file: landed.file },
+          { created: false, file: saved.file },
         );
       });
     });
@@ -688,7 +688,7 @@ export const cellConformance = (withHost: WithHost) => {
       });
     });
 
-    it("refuses a landing past a file's caps, landing none of it", async () => {
+    it("refuses a write past a file's caps, writing none of it", async () => {
       await withLaptop(async ({ workspace, note }) => {
         const id = await note(["Full."]);
         const before = await workspace.files.row({ id });
@@ -723,7 +723,7 @@ export const cellConformance = (withHost: WithHost) => {
     });
   });
 
-  describe("what a cell finds by meaning", () => {
+  describe("what a workspace finds by meaning", () => {
     it("names the files nearest a file, never itself or one deleted, once its jobs ran", async () => {
       await withLaptop(async ({ workspace, note, runDue }) => {
         const pools = await note(["Tidal pools hold anemones, starfish and periwinkles."]);
@@ -763,7 +763,7 @@ export const cellConformance = (withHost: WithHost) => {
     });
   });
 
-  describe("a cell's views", () => {
+  describe("a workspace's views", () => {
     it("keeps views by name, a save of one id replacing it, a remove dropping it, and each tells a device the tree moved", async () => {
       await withLaptop(async ({ workspace }) => {
         const { head } = await workspace.changes({});
@@ -851,7 +851,7 @@ export const cellConformance = (withHost: WithHost) => {
     });
   });
 
-  describe("a sweep of a cell, read once its jobs ran", () => {
+  describe("a sweep of a workspace, read once its jobs ran", () => {
     it("organizes every file its scope lists but those left out", async () => {
       await withLaptop(async ({ workspace, newId, note, runDue }) => {
         const reading = newId();

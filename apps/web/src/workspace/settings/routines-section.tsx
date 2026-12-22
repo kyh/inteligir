@@ -26,7 +26,7 @@ import { DotsHorizontal as MoreIcon, Plus as PlusIcon } from "@untitledui/icons"
 import { useState } from "react";
 
 import { usePageWorkspace } from "../cloud/workspace-context.tsx";
-import { CellAnswer } from "../cloud/needs-connection.tsx";
+import { WorkspaceAnswer } from "../cloud/needs-connection.tsx";
 import { newId } from "../cloud/new-id.ts";
 import { workspaceGoes } from "../workspace-history.ts";
 import { useNow } from "../relative-time.ts";
@@ -413,7 +413,7 @@ export const RoutinesSection = () => {
           New routine
         </Button>
       </Row>
-      <CellAnswer query={routines} failed="Your routines couldn't be read.">
+      <WorkspaceAnswer query={routines} failed="Your routines couldn't be read.">
         {(data) =>
           data.routines.length === 0 ? (
             <Suggestions onPick={startFrom} />
@@ -430,7 +430,7 @@ export const RoutinesSection = () => {
             ))
           )
         }
-      </CellAnswer>
+      </WorkspaceAnswer>
       <RoutineDialog
         draft={draft}
         onClose={() => {

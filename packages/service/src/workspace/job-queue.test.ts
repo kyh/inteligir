@@ -21,7 +21,7 @@ const sweepAsk = (accountId: string, at: number) =>
     payload: { ids: [String(at)] },
   }) satisfies JobAsk;
 
-const lotOf = (accountId: string, n: number) =>
+const batchOf = (accountId: string, n: number) =>
   Array.from({ length: n }, (_, at) => sweepAsk(accountId, at));
 
 const leaseSweeps = async (accountId: string, now: number, limit = 1) =>
@@ -47,7 +47,7 @@ const rowsOf = async (accountId: string) =>
 dbSuite("the job table", () => {
   it("hands two drains leasing at once disjoint rows, passing over the rows the other holds", async () => {
     const accountId = await makeAccount();
-    await askJobs(db, lotOf(accountId, 5), START);
+    await askJobs(db, batchOf(accountId, 5), START);
     const holding = deferred();
     const held = deferred<readonly string[]>();
 

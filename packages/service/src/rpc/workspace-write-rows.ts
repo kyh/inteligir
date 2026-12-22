@@ -8,13 +8,17 @@ import { syncBody } from "../body/sync-body.ts";
 import { reserveBlob, settleBlob } from "../blobs/blob-write.ts";
 import { spendHolderBudget } from "../rate-limit.ts";
 import { answer, answerWrite, writing } from "../workspace/workspace-access.ts";
-import { IMPORT_ACTOR, importLandedSchema, landImported } from "../workspace/workspace-imports.ts";
+import {
+  IMPORT_ACTOR,
+  importWrittenSchema,
+  writeImported,
+} from "../workspace/workspace-imports.ts";
 import {
   upload,
   createFolder,
   createFile,
   createNote,
-  landedSummaries,
+  writtenSummaries,
   organizeFiles,
   purgeFiles,
   refreshFile,
@@ -32,7 +36,7 @@ import {
 } from "../workspace/workspace-saves.ts";
 import { sweepFiles, sweptAnswerSchema } from "../workspace/workspace-sweeps.ts";
 import { undoTurns } from "../workspace/workspace-undo.ts";
-import { landedSchema, landFields, landPropertyOps } from "../workspace/workspace-writes.ts";
+import { writtenSchema, writeFields, writePropertyOps } from "../workspace/workspace-writes.ts";
 import { removeAutomation, saveAutomation } from "../workspace/workspace-automations.ts";
 import { removeProperty, saveProperty } from "../workspace/workspace-properties.ts";
 import { removeView, saveView } from "../workspace/workspace-views.ts";
@@ -66,38 +70,38 @@ export const workspaceWriteRows = {
     ),
   },
   imports: {
-    land: writing.imports.land.handler(
+    write: writing.imports.write.handler(
       async ({ context, input }) =>
         await answerWrite(
           { ...context.workspace, actor: IMPORT_ACTOR },
-          importLandedSchema,
+          importWrittenSchema,
           input.opId,
-          async (scope) => await landImported(scope, input.files),
+          async (scope) => await writeImported(scope, input.files),
         ),
     ),
   },
   files: {
     create: writing.files.create.handler(
       async ({ context, input }) =>
-        await answerWrite(context.workspace, landedSchema, input.opId, async (scope) => ({
+        await answerWrite(context.workspace, writtenSchema, input.opId, async (scope) => ({
           file: await createFile(scope, input),
         })),
     ),
     upload: writing.files.upload.handler(
       async ({ context, input }) =>
-        await answerWrite(context.workspace, landedSchema, input.opId, async (scope) => ({
+        await answerWrite(context.workspace, writtenSchema, input.opId, async (scope) => ({
           file: await upload(scope, input),
         })),
     ),
     createFolder: writing.files.createFolder.handler(
       async ({ context, input }) =>
-        await answerWrite(context.workspace, landedSchema, input.opId, async (scope) => ({
+        await answerWrite(context.workspace, writtenSchema, input.opId, async (scope) => ({
           file: await createFolder(scope, input),
         })),
     ),
     createNote: writing.files.createNote.handler(
       async ({ context, input }) =>
-        await answerWrite(context.workspace, landedSchema, input.opId, async (scope) => ({
+        await answerWrite(context.workspace, writtenSchema, input.opId, async (scope) => ({
           file: await createNote(scope, input),
         })),
     ),
@@ -117,7 +121,7 @@ export const workspaceWriteRows = {
     organize: writing.files.organize.handler(
       async ({ context, input }) =>
         await answerWrite(context.workspace, organizedSchema, input.opId, async (scope) => ({
-          files: landedSummaries(await organizeFiles(scope, input)),
+          files: writtenSummaries(await organizeFiles(scope, input)),
         })),
     ),
     purge: writing.files.purge.handler(
@@ -131,7 +135,7 @@ export const workspaceWriteRows = {
     ),
     duplicate: writing.files.duplicate.handler(
       async ({ context, input }) =>
-        await answerWrite(context.workspace, landedSchema, input.opId, async (scope) => ({
+        await answerWrite(context.workspace, writtenSchema, input.opId, async (scope) => ({
           file: await duplicateFile(scope, input),
         })),
     ),
@@ -155,13 +159,13 @@ export const workspaceWriteRows = {
     ),
     restoreVersion: writing.files.restoreVersion.handler(
       async ({ context, input }) =>
-        await answerWrite(context.workspace, landedSchema, input.opId, async (scope) => ({
+        await answerWrite(context.workspace, writtenSchema, input.opId, async (scope) => ({
           file: await restoreVersion(scope, input.id, input.savedAt),
         })),
     ),
     refresh: writing.files.refresh.handler(
       async ({ context, input }) =>
-        await answerWrite(context.workspace, landedSchema, input.opId, async (scope) => ({
+        await answerWrite(context.workspace, writtenSchema, input.opId, async (scope) => ({
           file: await refreshFile(scope, input.id),
         })),
     ),
@@ -224,8 +228,8 @@ export const workspaceWriteRows = {
   },
   write: writing.write.handler(
     async ({ context, input }) =>
-      await answerWrite(context.workspace, landedSchema, input.opId, async (scope) => ({
-        file: await landPropertyOps(scope, input),
+      await answerWrite(context.workspace, writtenSchema, input.opId, async (scope) => ({
+        file: await writePropertyOps(scope, input),
       })),
   ),
   properties: {
@@ -235,7 +239,7 @@ export const workspaceWriteRows = {
           context.workspace,
           seqSchema,
           input.opId,
-          async (scope) => await removeProperty(scope, input.name, landFields),
+          async (scope) => await removeProperty(scope, input.name, writeFields),
         ),
     ),
     save: writing.properties.save.handler(
@@ -244,7 +248,7 @@ export const workspaceWriteRows = {
           context.workspace,
           seqSchema,
           input.opId,
-          async (scope) => await saveProperty(scope, input, landFields),
+          async (scope) => await saveProperty(scope, input, writeFields),
         ),
     ),
   },

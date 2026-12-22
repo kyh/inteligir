@@ -24,14 +24,14 @@ export type Ask =
   | (FolderAsk & { readonly kind: "parent"; readonly answer: Answer<PickedFolder> });
 
 interface Asks {
-  readonly standing: Ask | null;
+  readonly open: Ask | null;
   readonly made: number;
 }
 
-export const asks = createStore<Asks>()(() => ({ made: 0, standing: null }));
+export const asks = createStore<Asks>()(() => ({ made: 0, open: null }));
 
 export const dismissAsk = () => {
-  asks.getState().standing?.answer(null);
+  asks.getState().open?.answer(null);
 };
 
 const asking = async <Value>(ask: (answer: Answer<Value>) => Ask) =>
@@ -39,14 +39,14 @@ const asking = async <Value>(ask: (answer: Answer<Value>) => Ask) =>
   await new Promise<Value | null>((resolve) => {
     dismissAsk();
 
-    const standing = ask((value) => {
-      if (asks.getState().standing === standing) {
-        asks.setState({ standing: null });
+    const open = ask((value) => {
+      if (asks.getState().open === open) {
+        asks.setState({ open: null });
         resolve(value);
       }
     });
 
-    asks.setState(({ made }) => ({ made: made + 1, standing }));
+    asks.setState(({ made }) => ({ made: made + 1, open }));
   });
 
 export const askName = async (ask: NameAsk) =>

@@ -60,7 +60,7 @@ export const authPageReturn = (search: Record<string, string | string[] | undefi
   ) satisfies AuthReturn;
 };
 
-export const signedInLanding = (back: AuthReturn) =>
+export const afterSignIn = (back: AuthReturn) =>
   (back.kind === "next" ? internalNextPath(back.next) : null) ?? SIGNED_IN_HOME;
 
 export const authPageHref = (pathname: string, back: AuthReturn) => {

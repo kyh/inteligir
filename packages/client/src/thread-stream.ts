@@ -51,7 +51,7 @@ const MOVES_WORKSPACE: ReadonlySet<string> = new Set<AgentEvent["type"]>([
   "turn.ended",
 ]);
 
-const landed = (queryClient: QueryClient, orpc: V1Queries, row: ThreadEventRow) => {
+const showRow = (queryClient: QueryClient, orpc: V1Queries, row: ThreadEventRow) => {
   if (MOVES_THREAD.has(row.type)) {
     invalidateMoved(orpc, queryClient, { files: [], threads: [row.threadId], tree: false });
   }
@@ -81,7 +81,7 @@ export const threadStream =
         if (streamed.kind === "caughtUp") {
           live = true;
         } else if (streamed.kind === "event" && live) {
-          landed(queryClient, orpc, streamed.row);
+          showRow(queryClient, orpc, streamed.row);
         }
       }
 

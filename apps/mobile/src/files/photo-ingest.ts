@@ -134,7 +134,7 @@ export const ingestPhoto = async (saves: Pick<PhoneSaves, "addFile">, parentId: 
     );
 
     switch (saved.kind) {
-      case "landed": {
+      case "answered": {
         return { fileId: saved.answer.id, kind: "picked" } satisfies PhotoIngest;
       }
 

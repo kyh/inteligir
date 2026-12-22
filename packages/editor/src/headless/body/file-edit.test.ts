@@ -70,7 +70,7 @@ const placeAfter = (blocks: BodyBlock[], afterId: string | null, body: BodyBlock
   );
 };
 
-const landed = (blocks: readonly BodyBlock[], changes: readonly BodyChange[]) => {
+const applied = (blocks: readonly BodyBlock[], changes: readonly BodyChange[]) => {
   const after = [...blocks];
   const at = (id: string) => after.findIndex(({ block }) => block.id === id);
 
@@ -148,10 +148,10 @@ const editedTo = (blocks: readonly BodyBlock[], oldText: string, newText: string
   const edited = editFileView(blocks, [{ newText, oldText }], portsWith());
 
   if (edited.kind !== "changed") {
-    throw new Error(`the edit did not land: ${JSON.stringify(edited)}`);
+    throw new Error(`the edit did not apply: ${JSON.stringify(edited)}`);
   }
 
-  return landed(blocks, edited.changes);
+  return applied(blocks, edited.changes);
 };
 
 const cellsOf = (blocks: readonly BodyBlock[]) => {
@@ -296,7 +296,7 @@ describe("an edit made on the view", () => {
     const last = blocks.find((stored) => JSON.stringify(stored.block).includes("Last line"));
     assert.strictEqual(outcome.changes.length, 1);
     assert.partialDeepStrictEqual(outcome.changes, [{ base: last?.block, kind: "put" }]);
-    const after = landed(blocks, outcome.changes);
+    const after = applied(blocks, outcome.changes);
     assert.deepStrictEqual(
       after.map(({ block }) => block.id),
       blocks.map(({ block }) => block.id),
@@ -321,7 +321,7 @@ describe("an edit made on the view", () => {
     assert.partialDeepStrictEqual(outcome.changes, [
       { afterId: blocks[1]?.block.id, kind: "insertAfter" },
     ]);
-    const after = landed(blocks, outcome.changes);
+    const after = applied(blocks, outcome.changes);
     const order = after.map((stored) => JSON.stringify(stored.block.children).slice(0, 30));
     assert.match(order[2] ?? "", /A new paragraph\./u);
     assert.ok(textOf(after).includes("and stays.\n\nA new paragraph.\n\nSecond"));
@@ -412,7 +412,7 @@ describe("an edit made on the view", () => {
       throw new Error(outcome.kind);
     }
 
-    assert.deepStrictEqual(textBlocks(landed(blocks, outcome.changes)), [
+    assert.deepStrictEqual(textBlocks(applied(blocks, outcome.changes)), [
       "The area is r ^2 and x==1==y and 50%% or 60%%",
       "Ending on r ^2",
       "^kept",
@@ -512,7 +512,7 @@ describe("an edit made on the view", () => {
       ["put"],
     );
     assert.strictEqual(
-      textOf(landed(blocks, outcome.changes)),
+      textOf(applied(blocks, outcome.changes)),
       textOf(blocks).replace("Last line.", "Last line, edited."),
     );
   });
@@ -552,7 +552,7 @@ describe("an edit made on the view", () => {
       ["insertAfter", "insertAfter"],
     );
     assert.strictEqual(
-      textOf(landed(blocks, outcome.changes)),
+      textOf(applied(blocks, outcome.changes)),
       "Note.\n\nMy summary.\n\n- A point\n\n:::article\n\nPage.\n\n:::\n",
     );
   });
@@ -573,7 +573,7 @@ describe("an edit made on the view", () => {
       assert.partialDeepStrictEqual(outcome.changes, [
         { afterId: null, kind: "insertAfter", section: "note" },
       ]);
-      assert.strictEqual(textOf(landed(blocks, outcome.changes)), read);
+      assert.strictEqual(textOf(applied(blocks, outcome.changes)), read);
     });
   }
 
@@ -631,7 +631,7 @@ describe("an edit made on the view", () => {
       throw new Error(outcome.kind);
     }
 
-    assert.ok(textOf(landed(blocks, outcome.changes)).includes("Final words."));
+    assert.ok(textOf(applied(blocks, outcome.changes)).includes("Final words."));
   });
 });
 

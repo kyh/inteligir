@@ -2,7 +2,7 @@ import type { BodyBlock } from "./derive-file.ts";
 
 /**
  * A note body's Yjs document, kept as its encoded state. The editor package implements it; the
- * contract only names it, so the server and the fake cell merge bodies the same way.
+ * contract only names it, so the server and the fake workspace merge bodies the same way.
  */
 export interface BodyDocs {
   /** The held document, seeded from the blocks when there is none, and the update merged in. */

@@ -257,7 +257,7 @@ export const composeRuntime = (args: ComposeRuntimeArgs) => {
     const saves = createPhoneSaves({
       client,
       files,
-      landed: () => {
+      saved: () => {
         void queryClient.invalidateQueries({ queryKey: queries.workspace.listing.key() });
       },
       newBlockId: args.newBlockId,

@@ -21,7 +21,7 @@ const DRAGGED = "application/x-inteligir-file";
 const DROPPABLE = new Set<PropertyDef["type"]>(["select", "status", "multi_select", "checkbox"]);
 
 /** The value a file takes when it lands in a group: null takes the property off. */
-const landingValue = (def: PropertyDef, group: ViewGroup) => {
+const groupValue = (def: PropertyDef, group: ViewGroup) => {
   if (def.type === "checkbox") {
     return group.key === "true";
   }
@@ -124,7 +124,7 @@ export const ViewBoard = ({ view, rows, by }: { view: View; rows: ViewRows; by: 
       return;
     }
 
-    const next = movedValue(def, heldOf(file, def.name), moved.from, landingValue(def, group));
+    const next = movedValue(def, heldOf(file, def.name), moved.from, groupValue(def, group));
 
     host.setProperty(file.id, propertyOp(file.fields.properties, def.name, next));
   };
@@ -185,7 +185,7 @@ export const ViewBoard = ({ view, rows, by }: { view: View; rows: ViewRows; by: 
                 type="button"
                 className="flex items-center gap-1.5 rounded-md px-1.5 py-1 text-body text-muted-foreground hover:bg-hover hover:text-foreground"
                 onClick={() => {
-                  const value = landingValue(def, group);
+                  const value = groupValue(def, group);
 
                   host.newNoteIn(folderId, value === null ? null : propertyOp({}, def.name, value));
                 }}

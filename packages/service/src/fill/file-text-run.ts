@@ -6,7 +6,7 @@ import { z } from "zod";
 import { withArticle } from "../workspace/article-body.ts";
 import { fileOf } from "../workspace/file-names.ts";
 import type { JobRun } from "../workspace/job-queue.ts";
-import { landFile } from "../workspace/workspace-landing.ts";
+import { writeFile } from "../workspace/file-writes.ts";
 import { readFileWhole } from "../workspace/workspace-rows.ts";
 import type { StoredFile } from "../workspace/workspace-rows.ts";
 import type { WorkspaceWriter, WriteScope } from "../workspace/workspace-store.ts";
@@ -19,7 +19,7 @@ import { imageParagraphs } from "./image-text.ts";
 import { pdfParagraphs } from "./pdf-text.ts";
 import { youTubeParagraphs } from "./video-text.ts";
 
-const landedSchema = z.enum(["landed", "stale"]);
+const writtenSchema = z.enum(["written", "stale"]);
 
 /** The id of the heading a video's transcript sits under, closing its article. */
 export const TRANSCRIPT_BLOCK_ID = "transcript";
@@ -93,10 +93,14 @@ const bodyOf = (whole: Whole, job: FileTextJob, paragraphs: readonly string[]) =
     ? withArticle(whole.blocks, paragraphBlocks(paragraphs))
     : withTranscript(whole.blocks, paragraphs);
 
-const landText = async (writer: WorkspaceWriter, job: FileTextJob, paragraphs: readonly string[]) =>
+const writeText = async (
+  writer: WorkspaceWriter,
+  job: FileTextJob,
+  paragraphs: readonly string[],
+) =>
   await writeWorkspace(
     writer,
-    { answer: landedSchema, opId: undefined },
+    { answer: writtenSchema, opId: undefined },
     async (scope: WriteScope) => {
       const whole = await readFileWhole(scope.tx, scope.accountId, job.fileId);
 
@@ -106,9 +110,9 @@ const landText = async (writer: WorkspaceWriter, job: FileTextJob, paragraphs: r
 
       const { fields } = whole.file;
       const body = bodyOf(whole, job, paragraphs);
-      await landFile(scope, { before: whole.file, body, fields, fileId: job.fileId });
+      await writeFile(scope, { before: whole.file, body, fields, fileId: job.fileId });
 
-      return "landed";
+      return "written";
     },
   );
 
@@ -166,14 +170,14 @@ export const fileTextRun = (readers: TextReaders) =>
       }
 
       const writer = { accountId, actor: { kind: "fill" } } satisfies WorkspaceWriter;
-      const landed = await landText(writer, job, paragraphs);
+      const written = await writeText(writer, job, paragraphs);
 
-      if (!landed.ok && landed.refusal.kind === "busy") {
+      if (!written.ok && written.refusal.kind === "busy") {
         return "retry";
       }
 
-      if (!landed.ok && landed.refusal.kind !== "gone") {
-        console.warn({ event: "file-text-refused", refusal: landed.refusal.kind });
+      if (!written.ok && written.refusal.kind !== "gone") {
+        console.warn({ event: "file-text-refused", refusal: written.refusal.kind });
       }
 
       return "done";

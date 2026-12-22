@@ -37,12 +37,12 @@ import { KindChips } from "./kind-chips.tsx";
 import { useWorkspaceCommands } from "./workspace-commands-context.tsx";
 import { WorkspaceGrid } from "./workspace-grid.tsx";
 import type { WorkspaceSelectionStore } from "./workspace-selection.ts";
-import type { ListingStanding } from "./listing.ts";
+import type { ListingStatus } from "./listing.ts";
 import { Unanswered } from "../cloud/needs-connection.tsx";
 import { ViewTabs } from "../views/view-tabs.tsx";
 
 interface WorkspaceListing {
-  readonly standing: ListingStanding;
+  readonly status: ListingStatus;
   readonly more: () => void;
 }
 
@@ -334,19 +334,19 @@ const NO_MATCH = { body: "Nothing here holds those words.", title: "No matches" 
 
 const WorkspaceBody = ({ scope, listing, kind, words, filter, selection }: WorkspaceBodyProps) => {
   const commands = useWorkspaceCommands();
-  const { standing, more } = listing;
+  const { status, more } = listing;
 
-  if (standing.kind !== "answered") {
+  if (status.kind !== "answered") {
     return (
       <Unanswered
-        standing={standing}
+        status={status}
         failed="Your workspace couldn't be read."
         loading={<Skeleton />}
       />
     );
   }
 
-  const { data: page, from } = standing;
+  const { data: page, from } = status;
   let empty = words === null ? EMPTY_WORDS[scope.kind] : NO_MATCH;
 
   if (words === null && isFiltered(filter)) {
@@ -410,8 +410,8 @@ export const WorkspaceView = ({
   const counts = useQuery(useWorkspaceQueries().scopes()).data;
 
   const total =
-    listing.standing.kind === "answered" && listing.standing.from !== "other-scope"
-      ? listing.standing.data.total
+    listing.status.kind === "answered" && listing.status.from !== "other-scope"
+      ? listing.status.data.total
       : null;
 
   return (

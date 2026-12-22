@@ -23,7 +23,7 @@ import { useWorkspaceCommands } from "./listing/workspace-commands-context.tsx";
 import { createWorkspaceSelection, selectedIn } from "./listing/workspace-selection.ts";
 import { WorkspaceView } from "./listing/workspace-view.tsx";
 import { ViewPage } from "./views/view-page.tsx";
-import { listingQuery, listingStanding } from "./listing/listing.ts";
+import { listingQuery, listingStatus } from "./listing/listing.ts";
 import { CommandPalette } from "./palette/command-palette.tsx";
 import { Panel } from "./panel/panel.tsx";
 import { usePref, windowLayout } from "./prefs.ts";
@@ -104,7 +104,7 @@ export const Frame = ({
     setListedScope(scopeKey);
   }
 
-  const standing = listingStanding(
+  const status = listingStatus(
     {
       data: view,
       error: listing.error,
@@ -185,7 +185,7 @@ export const Frame = ({
   });
 
   const viewContext = () => {
-    const own = standing.kind === "answered" && standing.from === "own";
+    const own = status.kind === "answered" && status.from === "own";
     const told = own ? picked : selectedIn(selected, NOTHING_LISTED);
 
     return viewContextOf({
@@ -238,7 +238,7 @@ export const Frame = ({
                             void listing.fetchNextPage();
                           }
                         },
-                        standing,
+                        status,
                       }}
                       kind={kind}
                       words={words}

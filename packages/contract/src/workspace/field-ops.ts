@@ -53,7 +53,7 @@ export const propertyVerdict = (fields: WorkspaceFileFields, op: PropertyOp) => 
   return (sameOptionalJson(current, op.value) ? "satisfied" : "conflict") satisfies OpVerdict;
 };
 
-export const landPropertyOp = (fields: WorkspaceFileFields, op: PropertyOp) =>
+export const writePropertyOp = (fields: WorkspaceFileFields, op: PropertyOp) =>
   ({
     ...fields,
     properties:
@@ -70,7 +70,7 @@ export const applyGuarded = <Op>(
   fields: WorkspaceFileFields,
   ops: readonly Op[],
   verdictOf: (fields: WorkspaceFileFields, op: Op) => OpVerdict,
-  land: (fields: WorkspaceFileFields, op: Op) => WorkspaceFileFields,
+  apply: (fields: WorkspaceFileFields, op: Op) => WorkspaceFileFields,
 ) => {
   let next = fields;
   let changed = false;
@@ -83,7 +83,7 @@ export const applyGuarded = <Op>(
     }
 
     if (verdict === "apply") {
-      next = land(next, op);
+      next = apply(next, op);
       changed = true;
     }
   }
@@ -92,4 +92,4 @@ export const applyGuarded = <Op>(
 };
 
 export const applyPropertyOps = (fields: WorkspaceFileFields, ops: readonly PropertyOp[]) =>
-  applyGuarded(fields, ops, propertyVerdict, landPropertyOp);
+  applyGuarded(fields, ops, propertyVerdict, writePropertyOp);

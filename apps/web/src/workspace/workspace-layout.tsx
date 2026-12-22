@@ -56,9 +56,9 @@ type Opened = Extract<TabOpening, { kind: "open" }>;
 const OpenWorkspace = ({ workspace, queryClient }: Opened) => {
   useImportUnloadAsk(workspace.session);
   useExportUnloadAsk(workspace.session);
-  const standing = useSyncExternalStore(workspace.session.subscribe, workspace.session.get);
+  const session = useSyncExternalStore(workspace.session.subscribe, workspace.session.get);
 
-  if (standing.kind === "ended" && standing.why === "outdated") {
+  if (session.kind === "ended" && session.why === "outdated") {
     return TOO_OLD;
   }
 

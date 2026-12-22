@@ -86,10 +86,10 @@ interface KeptObject {
   readonly mime: string;
 }
 
-export const landKeptBlob = async (writer: WorkspaceWriter, kept: KeptObject) => {
+export const recordKeptBlob = async (writer: WorkspaceWriter, kept: KeptObject) => {
   const { bytes, mime, pathname, sha } = kept;
 
-  const landed = await writeWorkspace(
+  const written = await writeWorkspace(
     writer,
     { answer: settledSchema, opId: undefined },
     async (scope) => {
@@ -115,13 +115,13 @@ export const landKeptBlob = async (writer: WorkspaceWriter, kept: KeptObject) =>
     },
   );
 
-  const copy = landed.ok ? landed.value.kind === "held" : landed.refusal.kind !== "busy";
+  const copy = written.ok ? written.value.kind === "held" : written.refusal.kind !== "busy";
 
   if (copy) {
     await FILE_STORE.remove(pathname);
   }
 
-  return landed;
+  return written;
 };
 
 const sha256Of = async (body: ReadableStream<Uint8Array>) => {
@@ -185,5 +185,5 @@ export const settleBlob = async (
     return { ok: false, refusal: { kind: "blob-mismatch" } } satisfies WorkspaceResult<Settled>;
   }
 
-  return await landKeptBlob(writer, { bytes: object.bytes, mime: seal.mime, pathname, sha });
+  return await recordKeptBlob(writer, { bytes: object.bytes, mime: seal.mime, pathname, sha });
 };

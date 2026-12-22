@@ -39,7 +39,7 @@ export interface PhoneSavesArgs {
   readonly newBlockId: () => string;
   readonly now: () => number;
   readonly sha256Hex: (bytes: Uint8Array<ArrayBuffer>) => Promise<string>;
-  readonly landed: () => void;
+  readonly saved: () => void;
 }
 
 const NOTHING_TO_SAVE = "Type a link or a thought to save.";
@@ -74,8 +74,8 @@ export const createPhoneSaves = (args: PhoneSavesArgs) => {
       return { created, id: file.id };
     });
 
-    if (outcome.kind === "landed") {
-      args.landed();
+    if (outcome.kind === "answered") {
+      args.saved();
     }
 
     return outcome;
@@ -112,7 +112,7 @@ export const createPhoneSaves = (args: PhoneSavesArgs) => {
       return sha;
     });
 
-    if (sent.kind === "landed") {
+    if (sent.kind === "answered") {
       await args.files.keep(sha, { bytes, mime });
     }
 
@@ -124,7 +124,7 @@ export const createPhoneSaves = (args: PhoneSavesArgs) => {
       const ids = stamp();
       const kept = await keepBlob({ bytes, mime });
 
-      if (kept.kind !== "landed") {
+      if (kept.kind !== "answered") {
         return kept;
       }
 

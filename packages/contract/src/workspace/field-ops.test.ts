@@ -19,7 +19,7 @@ const applied = (fields: WorkspaceFileFields, ops: readonly PropertyOp[]) => {
   const outcome = applyPropertyOps(fields, ops);
 
   if (outcome.kind !== "applied") {
-    throw new Error(`ops did not land: ${JSON.stringify(outcome)}`);
+    throw new Error(`ops did not apply: ${JSON.stringify(outcome)}`);
   }
 
   return outcome.fields;
@@ -50,7 +50,7 @@ describe(applyPropertyOps.name, () => {
     );
   });
 
-  it("reads its own value as done, and lands no batch one of whose bases moved", () => {
+  it("reads its own value as done, and applies no batch one of whose bases moved", () => {
     const rated = noteFixture({ properties: { rating: 4 } });
     assert.deepStrictEqual(
       applyPropertyOps(rated, [{ base: 3, key: "rating", op: "property", value: 4 }]),

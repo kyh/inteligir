@@ -3,15 +3,15 @@ import { paragraph } from "@repo/contract/test-support/workspace-files.test-util
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { createBatcher, importProgress } from "./import-landing.ts";
-import type { ImportCell, ImportedFile } from "./import-landing.ts";
+import { createBatcher, importProgress } from "./import-writes.ts";
+import type { ImportWorkspace, ImportedFile } from "./import-writes.ts";
 
-const keepingCell = () => {
+const keepingWorkspace = () => {
   const batches: ImportedFile[][] = [];
 
-  const cell: ImportCell = {
+  const workspace: ImportWorkspace = {
     keep: async () => await Promise.resolve(null),
-    land: async (files) => {
+    write: async (files) => {
       batches.push([...files]);
 
       return await Promise.resolve({ added: files.length, alreadySaved: 0, unreadable: 0 });
@@ -20,7 +20,7 @@ const keepingCell = () => {
     settle: async () => await Promise.resolve([]),
   };
 
-  return { batches, cell };
+  return { batches, workspace };
 };
 
 const noteOf = (id: string, blocks: number, text: string) =>
@@ -38,9 +38,9 @@ const noteOf = (id: string, blocks: number, text: string) =>
 
 describe(createBatcher.name, () => {
   it("counts a file past what a body holds unreadable, and sends none of it", async () => {
-    const { batches, cell } = keepingCell();
+    const { batches, workspace } = keepingWorkspace();
     const { counts, progress } = importProgress(() => {});
-    const batcher = createBatcher(cell, progress);
+    const batcher = createBatcher(workspace, progress);
     await batcher.add(noteOf("1", 5, "語".repeat(150_000)));
     await batcher.add(noteOf("2", 1, "Short."));
     await batcher.flush();
@@ -52,8 +52,8 @@ describe(createBatcher.name, () => {
   });
 
   it("sends a batch before its UTF-8 bytes pass 4 MiB", async () => {
-    const { batches, cell } = keepingCell();
-    const batcher = createBatcher(cell, importProgress(() => {}).progress);
+    const { batches, workspace } = keepingWorkspace();
+    const batcher = createBatcher(workspace, importProgress(() => {}).progress);
 
     for (let at = 1; at <= 5; at += 1) {
       await batcher.add(noteOf(String(at), 2, "語".repeat(160_000)));

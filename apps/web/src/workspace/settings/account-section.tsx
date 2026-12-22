@@ -12,7 +12,7 @@ import { useState } from "react";
 
 import { authClient } from "#/lib/auth-client.ts";
 import { usePageWorkspace } from "../cloud/workspace-context.tsx";
-import { CellAnswer } from "../cloud/needs-connection.tsx";
+import { WorkspaceAnswer } from "../cloud/needs-connection.tsx";
 import { relativeTimeLabel, useNow } from "../relative-time.ts";
 import { FILING_RULES_TEXT } from "./filing-rules.ts";
 import { Row, Section } from "./settings-chrome.tsx";
@@ -36,7 +36,7 @@ const DevicesRow = () => {
 
   return (
     <Row label="Devices" description="Everywhere you're signed in." stacked>
-      <CellAnswer query={devices} failed="The devices couldn't be read.">
+      <WorkspaceAnswer query={devices} failed="The devices couldn't be read.">
         {(data) => (
           <ul className="m-0 flex list-none flex-col p-0" aria-label="Devices">
             {data.devices.map((device) => (
@@ -64,7 +64,7 @@ const DevicesRow = () => {
             ))}
           </ul>
         )}
-      </CellAnswer>
+      </WorkspaceAnswer>
     </Row>
   );
 };
@@ -88,7 +88,7 @@ const AssistantsRow = () => {
   );
 
   return (
-    <CellAnswer query={assistants} failed="The connected assistants couldn't be read.">
+    <WorkspaceAnswer query={assistants} failed="The connected assistants couldn't be read.">
       {(data) =>
         data.assistants.length === 0 ? (
           <Row
@@ -121,7 +121,7 @@ const AssistantsRow = () => {
           </Row>
         )
       }
-    </CellAnswer>
+    </WorkspaceAnswer>
   );
 };
 
@@ -147,7 +147,7 @@ const AgentRow = () => {
   const asked = setEnabled.isPending ? setEnabled.variables.enabled : null;
 
   return (
-    <CellAnswer query={status} failed="The built-in agent's state couldn't be read.">
+    <WorkspaceAnswer query={status} failed="The built-in agent's state couldn't be read.">
       {(data) => (
         <Row
           label="Built-in agent"
@@ -169,7 +169,7 @@ const AgentRow = () => {
           </span>
         </Row>
       )}
-    </CellAnswer>
+    </WorkspaceAnswer>
   );
 };
 
@@ -237,7 +237,7 @@ const FilingRulesRow = () => {
           <DialogDescription>
             Write them as you would to a person. The agent reads them in every conversation.
           </DialogDescription>
-          <CellAnswer query={rules} failed="The filing rules couldn't be read.">
+          <WorkspaceAnswer query={rules} failed="The filing rules couldn't be read.">
             {(data) => (
               <RulesEditor
                 initial={data.rules ?? FILING_RULES_TEXT}
@@ -246,7 +246,7 @@ const FilingRulesRow = () => {
                 }}
               />
             )}
-          </CellAnswer>
+          </WorkspaceAnswer>
         </DialogContent>
       </Dialog>
     </Row>

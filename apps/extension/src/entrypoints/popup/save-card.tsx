@@ -99,7 +99,7 @@ export interface SaveCardProps {
 
 type Refusal = Extract<Outcome, { kind: "refused" }>;
 
-interface Landed {
+interface Saved {
   readonly outcome: Exclude<Outcome, Refusal>;
   readonly place: string;
 }
@@ -189,7 +189,7 @@ export const SaveCard = ({
   const [subject, setSubject] = useState(first);
   const [capture, setCapture] = useOptimistic<CaptureChoice | null>(captureOf(subject));
   const [refusal, setRefusal] = useState<Refusal | null>(null);
-  const [landed, setLanded] = useState<Landed | null>(null);
+  const [saved, setSaved] = useState<Saved | null>(null);
   const [shooting, startShooting] = useTransition();
   const [saving, startSaving] = useTransition();
   const busy = shooting || saving;
@@ -242,13 +242,13 @@ export const SaveCard = ({
         return;
       }
 
-      setLanded({ outcome, place });
+      setSaved({ outcome, place });
       await ask("setPrefs", { folderId: filing.parentId });
     });
   };
 
-  if (landed !== null) {
-    return <Headline outcome={landed.outcome} place={landed.place} status={status} />;
+  if (saved !== null) {
+    return <Headline outcome={saved.outcome} place={saved.place} status={status} />;
   }
 
   return (
