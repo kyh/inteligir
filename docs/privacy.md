@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Effective as of December 16, 2026.
+Effective as of December 22, 2026.
 
 To view previous versions of this Privacy Policy, see its [history on
 GitHub](https://github.com/kyh/inteligir/commits/main/docs/privacy.md).
@@ -47,13 +47,16 @@ refer to as "**Europe**", and "**European**" should be understood accordingly).
 
 Your workspace, the notes you write and the links, pages and files you save, is
 your account's, kept by our cloud: the part of the Service we run at
-inteligir.com, on Vercel, with its database on Supabase. An account is
-required. Each device you sign in on reads your workspace from our cloud, sends
-what you change there and asks our cloud what your other devices changed. Your
+inteligir.com, on Vercel, with its database on Supabase. An account is required.
+Each device you sign in on reads your workspace from our cloud, sends what you
+change there and asks our cloud what your other devices changed. Your
 conversations with the built-in agent are kept with your workspace, so every
 device you sign in on shows them; what the agent reads to answer you goes to
-Anthropic, which runs the model for us, and the agent searches the web and
-reads web pages without asking you first (see [How we share your personal
+Anthropic, which makes the model, and the agent searches the web and reads web
+pages without asking you first. AI models made by OpenAI, Anthropic and Google
+also read what you save, so that search can find it, whether or not you use the
+agent. A file or folder you publish can be read by anyone who has its link (see
+[How we share your personal
 information](#how-we-share-your-personal-information)).
 
 **Information you provide to us.** Personal information you may provide to us
@@ -93,14 +96,14 @@ through the Service or otherwise includes:
   has been formatted or edited. Metadata also includes information that users
   can add or can have added to their content, such as keywords, geographical or
   location information, and other similar data. Specifically:
-  - Every change a device of yours makes to files and folders goes
-    to your workspace in our cloud. A note saves a second after you stop typing
-    in it, and every 5 seconds while you keep typing, as the whole note; while
-    the built-in agent edits a note you have open, the note keeps what you type
-    but saves it only once the agent's edit ends, a minute at most, into what
-    the agent left. Your other devices show it when they next ask, within 15
-    seconds while in front.
-    Nobody learns who else has a note open or where their cursor is.
+  - Every change a device of yours makes to files and folders goes to your
+    workspace in our cloud. A note saves a second after you stop typing in it,
+    and every 5 seconds while you keep typing, as the changes our cloud doesn't
+    have yet, which it merges with those of your other devices, the agent and
+    any assistant you connected. Your other devices are told that your workspace
+    changed, never what changed, and then ask our cloud for it.
+  - A note keeps its earlier text, so you can go back to it: one version at most
+    for every ten minutes of editing, the newest 100.
   - For seven days after a turn of the built-in agent ends, so Undo can take it
     back, your workspace keeps what that turn changed in each file's fields, the
     text of each note it edited as it stood before the turn's first edit there,
@@ -165,13 +168,15 @@ as:
 - **Online activity data**, limited to **a log of each request, kept by
   Vercel.** Vercel logs each request our cloud answers, the pages of our website
   included, such as the address asked for, the answer's status and the time, for
-  us to diagnose failures with. An address holds no file's name, and nothing you
-  wrote but what you put into your workspace's address yourself, such as a folder or
-  the words after `find=`, since the apps send what you write in a request's
-  body; a file's address holds a fingerprint of its contents, which identifies
-  that exact file. Our cloud's error lines give that address or the name of what
-  failed, with the opening of the error's message, which can quote what it was
-  given.
+  us to diagnose failures with. An address holds nothing you wrote but what you
+  put into your workspace's address yourself, such as a folder or the words
+  after `find=`, and the name of a file you open or download in a browser tab or
+  the Mac app, since the apps send what you write in a request's body; a file's
+  address holds a fingerprint of its contents, which identifies that exact file.
+  The address of a page you published holds its secret link, so the log shows
+  when a published page was opened. Our cloud's error lines give that address or
+  the name of what failed, with the opening of the error's message, which can
+  quote what it was given.
 
 For more information concerning our automatic collection of data, please see the
 [Tracking & Other Technologies](#tracking--other-technologies) section below.
@@ -226,47 +231,68 @@ The apps also hold to these:
   English as its language, and shows the site our cloud's address, never yours.
   Our cloud fetches only web addresses on their standard ports, by name: never
   an address written as numbers, and never a name that points into a private
-  network, whether you saved it or a page redirected there.
-  The page's text and pictures land in your workspace; the page itself is not
-  kept.
+  network, whether you saved it or a page redirected there. The page's text and
+  cover picture land in your workspace; our cloud keeps no copy of the page
+  itself.
 - **The browser extension.** The Inteligir extension for Chrome, Arc, Brave,
-  Edge and Vivaldi reads the page you are on only when you click Save or choose
-  Save from the right-click menu. It reads the page as shown (its address, title
-  and HTML without its scripts) and sends its text, the facts the page gives
-  about itself and its cover picture, which it fetches from your browser without
-  your cookies, to your workspace, signed in as the account you are signed in to
-  on inteligir.com in that browser. Signing out there, or signing that browser
-  out from Settings › Account, signs the extension out too. Beside the saves
-  described below, it keeps only the account's email and a SHA-256 fingerprint
-  of that sign-in's session cookie, which is not the cookie and signs nobody
-  in, in its storage. Nothing you typed into
-  the page goes with it: form fields, choices the page filled in for you and
-  every box you type into, such as an email you are writing, are emptied first.
-  A link or picture saved from the right-click menu, and a page the extension
-  cannot read (the Web Store, a PDF, a page too large to read or send, or one
-  with no text), go as an address, the page with its title, for our cloud to
-  read as above. A page with no web address, such as the browser's own pages,
-  is never saved: the extension says so and sends nothing. A picture a page drew
-  itself is uploaded as a file of its own. A page or link you save is kept in
-  the extension's browser storage before it is sent, as its address and title
-  with the email of the account it was saved for, two ids our cloud knows it by
-  and the time you saved it, and is removed once your workspace takes it. One
-  made offline or signed out waits there and is sent, for our cloud to read,
-  once you are online and signed in as that account. One your workspace refuses,
-  a full workspace for one, stays there with the sentence your workspace refused it
-  in, listed in the popup while you are signed in as that account, until you
-  choose Try again or Let it go. One for an account that was deleted is
-  dropped.
+  Edge and Vivaldi reads the page you are on only when you open it from the
+  toolbar or its keyboard shortcut, or choose Save from the right-click menu. It
+  acts signed in as the account you are signed in to on inteligir.com in that
+  browser.
+  - **Before you press Save**, while the card that asks for a folder is open, it
+    sends the page's title, address and opening text to our cloud to suggest a
+    folder, even if you then close the card without saving. Our cloud keeps none
+    of it. While the built-in agent is on, an Anthropic model picks the folder
+    (see [Chat and other artificial
+    intelligence](#tracking--other-technologies), below). Turn off the card in
+    the extension's popup, and nothing is sent until you save.
+  - **When you save a page**, it reads the page as shown (its address, title and
+    HTML without its scripts) and sends its text, the facts the page gives about
+    itself and its cover picture, which it fetches from your browser without
+    your cookies, to your workspace.
+  - **It also keeps a full copy of a page you save for the first time**, as you
+    saw it: its words, pictures, fonts and styles, in one file attached to the
+    saved link. If you were signed in to the site, the copy holds what the site
+    showed you, such as your name, your messages or your account's details. Your
+    browser fetches the pictures, fonts and styles the copy needs from the sites
+    they come from, as it does when you visit the page. Scripts, embedded
+    frames, sound and video are left out. You can delete the copy from the link.
+  - **A screenshot** you take with it, of what shows, the whole page or an area,
+    is uploaded as a picture of what was on the page, anything you had typed
+    there included.
+
+  Signing out there, or signing that browser out from Settings › Account, signs
+  the extension out too. Beside the saves described below, it keeps only the
+  account's email and a SHA-256 fingerprint of that sign-in's session cookie,
+  which is not the cookie and signs nobody in, in its storage. Nothing you typed
+  into the page goes with a page you save, in its text or its full copy: form
+  fields, choices the page filled in for you and every box you type into, such
+  as an email you are writing, are emptied first. A link or picture saved from
+  the right-click menu, and a page the extension cannot read (the Web Store, a
+  PDF, a page too large to read or send, or one with no text), go as an address,
+  the page with its title, for our cloud to read as above. A page with no web
+  address, such as the browser's own pages, is never saved: the extension says
+  so and sends nothing. A picture a page drew itself is uploaded as a file of
+  its own. A page or link you save is kept in the extension's browser storage
+  before it is sent, as its address and title with the email of the account it
+  was saved for, two ids our cloud knows it by and the time you saved it, and is
+  removed once your workspace takes it. One made offline or signed out waits
+  there and is sent, for our cloud to read, once you are online and signed in as
+  that account. One your workspace refuses, a full workspace for one, stays
+  there with the sentence your workspace refused it in, listed in the popup
+  while you are signed in as that account, until you choose Try again or Let it
+  go. One for an account that was deleted is dropped.
+
 - **Sharing from your iPhone.** Sharing a page or a link to Inteligir saves its
   address, with the title the sharing app gave it and the words you shared,
   into your workspace; the phone fetches nothing from the site, and our cloud then
   reads the page as above, so a page only your own network reaches is not read.
   A link inside shared text is saved the same way, the words around it its note;
   other text is saved as you shared it.
-- **Importing.** The file you import (a Raindrop CSV, a browser's exported
-  bookmarks, or a zip of notes such as an Obsidian folder) is read on your device, in the window you import from;
-  only the files it holds and the files they name go to your workspace. Each
-  imported link is then read as above.
+- **Importing.** The file you import (a Raindrop CSV, a zip of notes, or a
+  single Markdown, CSV or web page file) is read on your device, in the window
+  you import from; only the files it holds and the files they name go to your
+  workspace. Each imported link is then read as above.
 - **Exporting.** Settings › Export writes every file in your workspace, with the
   files it holds, as a zip of Markdown files on your device, in the window you
   export from. It reads only your own workspace, signed in as you, and sends
@@ -274,6 +300,11 @@ The apps also hold to these:
   straight into the file you choose, and in Safari, Firefox and the Mac app it
   is put together in the window's memory and saved to your downloads. We keep
   no copy of it.
+- **Reminders.** A reminder you put on a date in a note is shown by your own
+  device: the phone hands its text and the note's title to iOS, which shows it
+  at its time, on the lock screen too if you let it, and a browser tab or the
+  Mac app shows it while open. No notification passes through our cloud, Apple's
+  or anyone else's.
 - **Your voice.** Neither the Mac app nor the phone app ever opens the
   microphone. Dictation is your operating system's own (on a Mac, press fn
   twice; on the phone, the keyboard's microphone key) and types into the app
@@ -292,8 +323,9 @@ The apps also hold to these:
 
 **Chat and other artificial intelligence ("AI") technologies**, such as
 Anthropic's Claude, which our cloud runs to operate the built-in agent you can
-ask to read, file, draft and edit your workspace through the Service, and the
-assistant you connect yourself, such as Claude or ChatGPT. Specifically:
+ask to read, file, draft and edit your workspace through the Service, the models
+that read what you save for search and to fill properties in, and the assistant
+you connect yourself, such as Claude or ChatGPT. Specifically:
 
 - **The built-in agent runs in our cloud, on our account with Anthropic, not
   yours**: no device of yours talks to Anthropic, and you sign nothing in. What
@@ -313,6 +345,33 @@ assistant you connect yourself, such as Claude or ChatGPT. Specifically:
   among the conversation's steps, with the opening of what it found. The agent
   writes those words and addresses itself, so what it reads can steer them (see
   [Security](#security)).
+- **A routine** is a request you leave for the built-in agent to carry out at
+  times you set. It runs then with nobody asking, and reads, sends and changes
+  what it would if you had just asked.
+- **AI models read what you save, so search can find it.** This happens on its
+  own for every file, soon after you save or change it, and it doesn't depend on
+  whether the built-in agent is on:
+  - the first 8,000 characters of each file's text, a note's included, go to an
+    OpenAI model, which answers with numbers standing for what the text is
+    about. Our cloud keeps the numbers beside the file, to find files by meaning
+    and show related ones. The words you search for go to the same model;
+  - a picture goes to an Anthropic model, which writes out the words in it;
+  - a recording, or a video you add as a file, up to 25 MB, goes to an OpenAI
+    model, which writes out what is said in it;
+  - for a YouTube link you save, the video's address goes to a Google model,
+    which writes out what is said in it.
+
+  Your workspace keeps the words with the file. A PDF's text is read by our own
+  code, with no AI model.
+
+- **Properties that fill themselves.** When you set a property to fill itself,
+  each new or changed file it covers that has no value for it yet goes to an
+  Anthropic model: its title, its address and the first 8,000 characters of its
+  text, with what you asked for. It stops while the built-in agent is off.
+- **Suggesting a folder in the browser extension.** While the extension's save
+  card is open, the title, address and first 6,000 characters of what you are
+  about to save go to an Anthropic model, with the names of your folders and
+  your filing rules. It stops while the built-in agent is off.
 - **An assistant you connect** on our consent page reads and changes your
   workspace through our cloud, and what it reads goes to its provider under the
   provider's own terms with you, as part of your conversation there.
@@ -387,11 +446,20 @@ we may either delete it, anonymize it, or isolate it from further processing.
 
 Specifically, in our cloud:
 
-- **Files** stay until deleted for good or the account is deleted. Deleting an
-  file moves it to Deleted; Delete forever removes its text and what Undo kept
-  of it at once, and each of its files a day after no other file, and nothing
-  Undo can still bring back, names it. Emptying Deleted, or Delete forever over
-  more files than the window has shown, does the same in one request.
+- **Files** stay until deleted for good or the account is deleted. Deleting a
+  file moves it to Deleted, and a folder goes there with everything in it;
+  Delete forever removes its text, its earlier versions, what search kept of it
+  and what Undo kept of it at once, and each of its files a day after no other
+  file, and nothing Undo can still bring back, names it. Emptying Deleted, or
+  Delete forever over more files than the window has shown, does the same in one
+  request.
+- **A note's earlier versions** stay with it until it is deleted for good, or
+  until 100 newer ones replace them.
+- **A published link** works until you stop publishing the file or folder,
+  delete it for good or delete the account. It stops while the file is in
+  Deleted, and works again if you restore it. Stopping deletes the link for
+  good: publishing again makes a new one. A copy that a reader or their browser
+  kept is beyond our reach.
 - **What Undo keeps** of a turn of the built-in agent, a note's earlier text
   included, stays seven days after the turn ends, or until you undo it, which
   deletes it at once, and is deleted within about a day after that.
@@ -431,21 +499,28 @@ Specifically, in our cloud:
   addresses, never yours) is filed under no account, so deleting the account
   leaves it; it is deleted within the hour once a day has passed since it
   registered or was last disconnected and no account has it connected.
-- **Vercel's request log** keeps each entry for up to 30 days. Its AI
-  Gateway keeps no question or answer of the built-in agent's past the request,
-  and its record of each request for the time Vercel sets, the providers each
-  was routed to for 30 days.
+- **Vercel's request log** keeps each entry for up to 30 days. Its AI Gateway
+  keeps nothing we send a model, or that a model answers, past the request, and
+  its record of each request for the time Vercel sets, the providers each was
+  routed to for 30 days.
 - **Anthropic** deletes what the built-in agent sends it, and what it answers,
   within 30 days, and uses none of it to train its models; a request it flags
   under its usage policy it can keep for up to two years.
+- **OpenAI** can keep what our cloud sends it, and what it answers, for up to 30
+  days to watch for abuse, or longer where a law requires it, and uses none of
+  it to train its models. From its video model, **Google** learns only the
+  public address of a YouTube video.
 
-**Your phone.** Signed in, the phone keeps what it last read of your workspace, so
-that still shows with no connection: the files, folders and
-conversations it showed, a small picture for each card, and a picture, PDF or
-other file once you open it. A page or text you share to Inteligir waits on the
-phone until your workspace takes it; one the workspace refuses stays on the phone
-and says so. Nothing else waits: a save typed into the app, a photo, a deletion
-or typing in a note needs a connection, and says so.
+**Your phone.** Signed in, the phone keeps what it last read of your workspace,
+so that still shows with no connection: the files, folders and conversations it
+showed, a small picture for each card, and a picture, PDF or other file once you
+open it. A page or text you share to Inteligir waits on the phone until your
+workspace takes it; one the workspace refuses stays on the phone and says so.
+With no connection you can still make notes and type in them, and move, rename,
+delete and set properties on files: what you change waits on the phone and goes
+to your workspace once you are back online. Typing in a note goes the next time
+you open that note online. Adding a photo or a file needs a connection, and says
+so.
 
 It all lives in the app's own storage, out of the phone's iCloud backup: a phone
 restored from a backup reads your workspace again, and a share it had not sent is
@@ -454,13 +529,23 @@ backs up. The phone's sign-in is kept in the iPhone's Keychain for that iPhone
 alone, so a backup restored onto another phone does not carry it, and the new
 phone signs in again as a device of its own.
 
-- **Signing out** on the phone erases all of it, asking first about any shares
-  waiting, and tells our cloud to end the phone's session. A phone that signs
-  out offline forgets its sign-in all the same; sign it out from Settings ›
-  Account on the Mac or at inteligir.com/workspace to end that session too.
+- **Signing out** on the phone erases all of it but one thing, asking first
+  about any shares waiting, and tells our cloud to end the phone's session. A
+  phone that signs out offline forgets its sign-in all the same; sign it out
+  from Settings › Account on the Mac or at inteligir.com/workspace to end that
+  session too. The one thing it leaves is the text of notes you opened, which
+  the app's editor keeps in its own storage so that typing outlives a lost
+  connection: deleting the app erases that.
 - **Signing the phone out from another device**, or **deleting the account**,
   erases the same, without asking, the next time the phone opens or reaches our
   cloud and is refused. Until then it keeps what it holds.
+
+**Your browser and the Mac app.** So that your typing outlives a lost connection
+or a closed window, your workspace keeps the text of each note you opened there,
+and each change still waiting for a connection, in that browser's or the app's
+own storage. A change still waiting after 30 days can be dropped. Signing out
+erases both, and so does the next time our cloud refuses that sign-in. Until
+then, anyone who can use that browser or Mac as you can read them.
 
 ## How we share your personal information
 
@@ -480,17 +565,29 @@ and email delivery). Specifically:
     takes each file's bytes straight from your device;
   - its Workflow service runs the built-in agent's session of each
     conversation, as [Retention](#retention) says;
-  - its AI Gateway passes each request the built-in agent makes to Anthropic,
-    and keeps a record of each: the model, its tokens and searches, what it
-    cost, and the id of the agent's session it came from.
+  - its AI Gateway passes each request our cloud makes of an AI model to the
+    company that runs that model, and keeps a record of each: the model, its
+    tokens and searches, what it cost, and, for the built-in agent, the id of
+    the agent's session it came from.
 - **Supabase** runs our database, in the eastern United States: your account,
-  sessions, the invite you redeemed, an unused sign-in code, the
-  throttling counts, each assistant you connected (what it registered, with its
-  name and the addresses it gave; its access, filed under your account with
-  what you let it do; and its tokens, kept only as hashes), your workspace and
-  what Undo keeps, each link waiting for our cloud to read it, your
-  conversations with the built-in agent and what the agent spent.
+  sessions, the invite you redeemed, an unused sign-in code, the throttling
+  counts, each assistant you connected (what it registered, with its name and
+  the addresses it gave; its access, filed under your account with what you let
+  it do; and its tokens, kept only as hashes), your workspace, its notes'
+  earlier versions and what Undo keeps, what search keeps of each file, the
+  links you published, each link waiting for our cloud to read it, your
+  routines, your conversations with the built-in agent and what the agent spent.
+  Its Realtime service also tells your devices that your workspace changed: each
+  device keeps a connection open to it, so it sees that device's IP address, a
+  secret name standing for your account, and a number that goes up with each
+  change, never what changed.
 - **Resend** delivers your sign-in codes.
+- **The companies that run AI models for us**: Anthropic, OpenAI and Google.
+  [Chat and other artificial intelligence](#tracking--other-technologies) says
+  what each receives and when. Requests other than the built-in agent's own
+  can also be answered by a copy of the same model that Amazon, Google or
+  Microsoft hosts, whichever Vercel's AI Gateway picks, and that company then
+  handles the request under its own terms.
 - **Anthropic** answers the built-in agent for us, on our account, not yours.
   What you ask it, what you were looking at, everything it reads of your
   workspace to answer you (files, their text and folders), and the pages
@@ -519,6 +616,20 @@ from our cloud:
   change named for it, which you can ask it to change back, and one you allowed
   only to read can change nothing. [Retention](#retention) says how its access
   ends.
+
+- **What you publish, to anyone who has its link.** Publishing a note, file or
+  folder gives it a secret link that anyone can open without signing in, however
+  they came by it. It shows the file as it is now, so what you change later
+  shows there too: its title, its text, its original file and its web address if
+  it has one, with whatever location or camera details a picture carries. Files
+  attached to it, such as the full copy of a saved page, don't show. Publishing
+  a folder publishes everything in it, and everything you put in it later. We
+  ask search engines not to list these pages, and the link is not passed on to
+  sites a reader goes to from them. A reader's request is logged as any other
+  request is; we set no cookie for them. A picture in a note that sits at a web
+  address loads from that site, which then sees the reader's IP address. The
+  built-in agent, and an assistant you allowed to make changes, can publish too.
+  We tell the built-in agent to ask you first.
 
 **Professional advisors.** Professional advisors, such as lawyers, auditors,
 bankers and insurers, in the course of the professional services that they
@@ -558,8 +669,12 @@ Import, or any app that reads Markdown, can read back.
 **Privacy settings.** Signing a device out of your account (Settings › Account)
 ends its access, and on the phone deletes what it kept of your workspace.
 Turning off Settings › Account › Built-in agent stops its running turns and
-starts no more, so nothing more of your workspace goes to Anthropic or the web
-through it until you turn it on again.
+starts no more, routines included, and stops filling properties and suggesting
+folders, so nothing more of your workspace goes to Anthropic or the web through
+those until you turn it on again. It does not stop AI models reading what you
+save for search, which has no switch: if you don't want a file read that way,
+don't save it to your workspace. Stop publishing, in a file's Info panel or its
+More menu on the phone, takes its link down at once.
 
 **Cookies and other technologies.** Most browsers let you remove or reject
 cookies, and clear what a website keeps in web storage, in their settings. If
@@ -567,7 +682,8 @@ you block our website's session cookie, you cannot sign in to its account pages
 or your workspace there, and the browser extension, which uses that cookie, is
 signed out with it; the Mac app and the iPhone app keep their own. If you clear
 our website's web storage, it forgets your theme and follows your device's, and
-your workspace in a browser tab forgets its settings and layout.
+your workspace in a browser tab forgets its settings and layout, the notes it
+kept for when you are offline, and any change still waiting for a connection.
 
 **Do Not Track.** Some Internet browsers may be configured to send "Do Not
 Track" signals to the online services that you visit. We currently do not
@@ -580,12 +696,13 @@ required or mandatory, we may not be able to provide those services. The
 Service needs an account: your workspace is your account's.
 
 **Delete your content or close your account.** You can choose to delete certain
-content through your account: deleting a file moves it to Deleted, and emptying
-Deleted or Delete forever removes it, with what Undo kept of it (see
-[Retention](#retention)). Deleting a conversation with the built-in agent
-deletes it from our database and every device and ends the agent's session of
-it, stopping it if it is still running; what its turns spent and what Undo
-keeps of them lapse as [Retention](#retention) says.
+content through your account: deleting a file moves it to Deleted, a folder with
+everything in it, and emptying Deleted or Delete forever removes it, with its
+earlier versions and what Undo kept of it (see [Retention](#retention)).
+Deleting a conversation with the built-in agent deletes it from our database and
+every device and ends the agent's session of it, stopping it if it is still
+running; what its turns spent and what Undo keeps of them lapse as
+[Retention](#retention) says.
 
 To delete everything our cloud holds for you, delete your account: Settings ›
 Account › Delete account…, on any Mac or browser tab signed in to it. It
@@ -596,16 +713,18 @@ and every other device is refused at its next request. You can also ask us to
 close your account by writing to kai@kyh.io from the account's email address.
 
 Deleting the account first removes your email from the invite you redeemed,
-which stays used. It then deletes, at once, your account, your sessions, everything in your workspace (every file, its text and what Undo
-keeps), your conversations with the built-in agent and what it spent, and every
-assistant's access with its tokens. If any step fails, the account stays and you
-can delete it again. Then it ends the agent's session of each conversation, at
-once or at a later try, keeping only the session's, the conversation's and the
-account's ids until it has. Your files go from our file store within a day
-after, a batch at a time, and nothing can read them once the account is gone.
-Each of your devices erases its copy the next time our cloud refuses it. The
-throttling counts, an unused sign-in code, what an assistant registered and
-Vercel's request log lapse as [Retention](#retention) says.
+which stays used. It then deletes, at once, your account, your sessions,
+everything in your workspace (every file, its text, its earlier versions, its
+published link and what Undo keeps), your conversations with the built-in agent
+and what it spent, and every assistant's access with its tokens. If any step
+fails, the account stays and you can delete it again. Then it ends the agent's
+session of each conversation, at once or at a later try, keeping only the
+session's, the conversation's and the account's ids until it has. Your files go
+from our file store within a day after, a batch at a time, and nothing can read
+them once the account is gone. Each of your devices erases its copy the next
+time our cloud refuses it. The throttling counts, an unused sign-in code, what
+an assistant registered and Vercel's request log lapse as
+[Retention](#retention) says.
 
 ## Other sites and services
 
@@ -642,7 +761,12 @@ These are the edges of that protection, stated plainly:
 - **What the built-in agent reads can steer it.** It searches and reads the web
   without asking you first, so a saved page, a search result or a page it reads
   can tell it to fetch an address that carries words from your workspace to
-  whoever runs that site.
+  whoever runs that site, or to publish a file.
+- **A published link is the only lock on what it opens.** Anyone it is passed on
+  to can read the page until you stop publishing.
+- **A page you save with the browser extension is kept as you saw it**, so a
+  page only you can see, such as a bank statement or a message, is in your
+  workspace from then on.
 - **A lost phone holds what it last read of your workspace**, behind its
   passcode. Signing it out from Settings › Account erases that the next time it
   goes online; a phone that never does keeps it.
@@ -1055,9 +1179,8 @@ and is one of these:
 - **Reading and changing your workspace and your account** (your devices, your
   connected assistants, the built-in agent, deleting the account), each one
   request, its contents in its body and never its address, made with your
-  device's session. A window or app holds one response open that says when
-  your workspace changed, ending within five minutes, when it opens another, and
-  then asks what changed; it also asks every minute in front, and when you come
+  device's session. A window or app asks what changed when Supabase tells it
+  your workspace did (see below), every minute while in front, and when you come
   back to it.
 - **A conversation with the built-in agent, followed** as one response that
   carries the agent's work as it happens and ends within five minutes, when the
@@ -1069,14 +1192,20 @@ and is one of these:
   fingerprint; the device sends the bytes there with no cookie or sign-in, and
   a file whose contents do not match its fingerprint is not kept.
 
-The apps call nothing else there. Everything else the app reaches is someone
-else's: **Vercel's Blob storage** for a file's bytes, as above, **GitHub's
+The apps call nothing else there. A page you published is read from there too,
+at an address under `/p/`, by whoever opens its link. Everything else the app
+reaches is someone else's: **Vercel's Blob storage** for a file's bytes, as
+above, **Supabase's Realtime service**, over one open connection from each
+window or app that shows your workspace, to hear that it changed, **GitHub's
 release feed** and **Expo's update service**, for the update checks described
-above, and **the sites you save**, from our cloud for a link your workspace holds
-unread (with the covers they name, the cover a Raindrop import recorded, and
-the oEmbed addresses above) and from the browser the extension runs in for the
-cover picture of a page it saves. From our cloud, too, the built-in agent's
-searches go to Anthropic and its page reads to the sites it reads.
+above, and **the sites you save**, from our cloud for a link your workspace
+holds unread (with the covers they name, the cover a Raindrop import recorded,
+and the oEmbed addresses above) and from the browser the extension runs in for
+the cover picture of a page it saves and what its full copy holds. From our
+cloud, too, the built-in agent's searches go to Anthropic and its page reads to
+the sites it reads, and what AI models read goes to **Vercel's AI Gateway**,
+which passes it on as [How we share your personal
+information](#how-we-share-your-personal-information) says.
 
 ---
 

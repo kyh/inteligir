@@ -1,6 +1,6 @@
 # Terms of Use
 
-**Version 1.3 Last revised:** November 18, 2026
+**Version 1.4 Last revised:** December 22, 2026
 
 The website located at inteligir.com, together with your workspace in a
 browser tab at inteligir.com/workspace, the Inteligir app for Mac, the Inteligir
@@ -79,17 +79,20 @@ purpose, without attribution. Please do not submit any feedback that you
 consider proprietary or confidential.
 
 2.7 **Your Content.** Your workspace (the notes you write, the links, pages,
-pictures, PDFs and other files you save into it) and your conversations with the agent ("**Your Content**") belong to you,
-as far as they are yours to begin with (Section 2.8). Your workspace is kept in
-your account in our cloud, and each device you sign in on keeps a copy of it
-until you sign that device out. You grant us a limited, non-exclusive,
-worldwide, royalty-free license to host, store, copy and transmit Your Content,
-to apply to it the changes you, the agent and the assistants you connect make,
-to send it to Anthropic as the agent's requests, and to send what the agent
-writes into its searches and page reads to whoever runs that search or site
-(Section 2.9), solely to
-store it, serve it to your own devices and the assistants you connect, and run
-the agent for you, for as long as it is in our cloud. You are responsible for Your Content, and you represent and
+pictures, PDFs and other files you save into it) and your conversations with the
+agent ("**Your Content**") belong to you, as far as they are yours to begin with
+(Section 2.8). Your workspace is kept in your account in our cloud, and each
+device you sign in on keeps a copy of it until you sign that device out. You
+grant us a limited, non-exclusive, worldwide, royalty-free license to host,
+store, copy and transmit Your Content, to apply to it the changes you, the agent
+and the assistants you connect make, to send it to the companies that run AI
+models for us, which our Privacy Policy names, to run the agent, fill in
+properties and make what you save searchable, to send what the agent writes into
+its searches and page reads to whoever runs that search or site (Section 2.9),
+and to show what you publish to anyone who has its link (Section 2.13), solely
+to store it, serve it to your own devices, the assistants you connect and the
+readers of what you publish, and run these features for you, for as long as it
+is in our cloud. You are responsible for Your Content, and you represent and
 warrant that you have the rights you need to store and sync it through the Site
 and that doing so violates no law and no one else's rights. Our cloud does not
 encrypt Your Content end to end: what it holds is stored where we can read it,
@@ -97,29 +100,32 @@ as our Privacy Policy describes. Keep your own copies of anything you cannot
 afford to lose (Section 6).
 
 2.8 **What You Save From the Web.** When you save a link from the browser
-extension, it reads the page you are looking at when it can. Any other link
-you save, and one the extension could not read, is fetched once by our
-cloud. Either way your workspace keeps its title, a picture and its
-readable text. The agent also reads pages on the web on its own (Section 2.9). What you save from someone else's site stays theirs: saving it gives you no rights in it beyond
-what its owner and the law allow, and how you use it is your responsibility. The
-Privacy Policy says exactly what these fetches send and to whom.
+extension, it reads the page you are looking at when it can. Any other link you
+save, and one the extension could not read, is fetched once by our cloud. Either
+way your workspace keeps its title, a picture and its readable text, and a page
+the extension saves is also kept as a full copy of what you saw, which can
+include what the site shows only to you. The agent also reads pages on the web
+on its own (Section 2.9). What you save from someone else's site stays theirs:
+saving it gives you no rights in it beyond what its owner and the law allow, and
+how you use it is your responsibility. The Privacy Policy says exactly what
+these fetches send and to whom.
 
 2.9 **The Agent.** The Site's built-in agent runs in our cloud on Anthropic's
 Claude, on our account with Anthropic, not yours: you need no plan of your own
-and we never ask for an API key. Each account may use it within a free
-allowance we set, which we may change as described in Section 2.3; when the
-day's allowance is used, it answers again the next day. The agent reads and
-changes your workspace when you ask it to, deleting or saving what you ask
-without asking again, and searches the web and reads web pages without asking
-you first; what it reads there can steer what it does, including what it
-sends to other sites. Undo under each answer takes its changes back for seven
-days, but what it produces may be inaccurate, incomplete or inappropriate, so
-review what it changes before you rely on it. You can turn it off in
-Settings › Account. You can also let an AI assistant of your own, such as Claude or
-ChatGPT, read and change your workspace through the connector, on the consent
-page we show you; what that assistant does with your workspace is governed by
-your own agreement with its provider, and the assistant is a Third-Party
-Service (Section 5.1).
+and we never ask for an API key. Each account may use it within a free allowance
+we set, which we may change as described in Section 2.3; when the day's
+allowance is used, it answers again the next day. The agent reads and changes
+your workspace when you ask it to, deleting or saving what you ask without
+asking again, and searches the web and reads web pages without asking you first;
+a routine you set up has it do so at the times you chose, with nobody watching;
+what it reads there can steer what it does, including what it sends to other
+sites. Undo under each answer takes its changes back for seven days, but what it
+produces may be inaccurate, incomplete or inappropriate, so review what it
+changes before you rely on it. You can turn it off in Settings › Account. You
+can also let an AI assistant of your own, such as Claude or ChatGPT, read and
+change your workspace through the connector, on the consent page we show you;
+what that assistant does with your workspace is governed by your own agreement
+with its provider, and the assistant is a Third-Party Service (Section 5.1).
 
 2.10 **Your Workspace's Room.** Your workspace is free and holds about 1 GB per
 account, counting its files and the text of its notes. It never takes a file
@@ -137,9 +143,18 @@ working around its rate limits or storage limits.
 2.12 **Open-Source Software.** Source code that we publish under an open-source
 license, such as the MIT License, is governed by that license, and nothing in
 these Terms limits your rights under it. We publish the source code of the Site
-under the MIT License at https://github.com/kyh/inteligir. These Terms govern
-the hosted Site: our website, our cloud and your account. Third-party software
-included in the apps comes under its own license terms.
+at https://github.com/kyh/inteligir, the browser extension under the GNU Affero
+General Public License, version 3 or later, and the rest under the MIT License.
+These Terms govern the hosted Site: our website, our cloud and your account.
+Third-party software included in the apps comes under its own license terms.
+
+2.13 **Publishing.** You can publish a note, file or folder at a secret link
+that anyone who has it can open, without an account. Publishing a folder
+publishes everything in it, now and later. You are responsible for what you
+publish and for having the right to show it to others, including pages, pictures
+and files you saved from someone else's site (Section 2.8). You can stop
+publishing at any time, which takes the link down but not copies others made. We
+may take down a published link that we believe breaks these Terms or the law.
 
 ## 3. Privacy
 
