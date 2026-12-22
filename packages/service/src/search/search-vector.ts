@@ -27,16 +27,17 @@ const utf8Bytes = (text: string) => Buffer.byteLength(text, "utf-8");
 export const lexemeLiteral = (lexeme: string) =>
   `'${lexeme.replaceAll("\\", "\\\\").replaceAll("'", "''")}'`;
 
-const weightedTokens: (text: SearchText) => Generator<readonly [string, Weight]> =
-  function* weightedTokens(text: SearchText) {
-    for (const [field, weight] of FIELD_WEIGHTS) {
-      for (const token of tokenize(text[field])) {
-        if (token.length <= TOKEN_MAX_UNITS) {
-          yield [token, weight];
-        }
+const weightedTokens = function* weightedTokens(
+  text: SearchText,
+): Generator<readonly [string, Weight]> {
+  for (const [field, weight] of FIELD_WEIGHTS) {
+    for (const token of tokenize(text[field])) {
+      if (token.length <= TOKEN_MAX_UNITS) {
+        yield [token, weight];
       }
     }
-  };
+  }
+};
 
 export const searchVectorOf = (text: SearchText) => {
   const positions = new Map<string, Map<number, Weight>>();

@@ -69,15 +69,11 @@ type SetOp<F extends ScalarField> = {
   [P in F]: { base: WorkspaceFileFields[P]; field: P; op: "set"; value: WorkspaceFileFields[P] };
 }[F];
 
-const setOp: <F extends ScalarField>(
+const setOp = <F extends ScalarField>(
   field: F,
   from: WorkspaceFileFields,
   to: WorkspaceFileFields,
-) => SetOp<F> = <F extends ScalarField>(
-  field: F,
-  from: WorkspaceFileFields,
-  to: WorkspaceFileFields,
-) => ({ base: from[field], field, op: "set", value: to[field] }) satisfies SetOp<F>;
+): SetOp<F> => ({ base: from[field], field, op: "set", value: to[field] });
 
 const verdictOf = (fields: WorkspaceFileFields, op: InverseOp) => {
   switch (op.op) {

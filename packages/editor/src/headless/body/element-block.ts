@@ -12,7 +12,7 @@ import { blockId } from "@repo/editor/headless/node-props";
 
 import { namedBlockJson, tidyBlock } from "@repo/editor/headless/codec/read-blocks";
 
-const withoutPickers: (element: TElement) => TElement = (element) => ({
+const withoutPickers = (element: TElement): TElement => ({
   ...element,
   children: element.children.flatMap<Descendant>((child) => {
     if (!ElementApi.isElement(child)) {

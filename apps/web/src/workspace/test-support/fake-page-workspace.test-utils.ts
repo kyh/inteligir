@@ -70,13 +70,13 @@ export const fakePageWorkspace = ({
 } = {}) => {
   const calls: WorkspaceCall[] = [];
 
-  const answered: (
+  const answered = (
     call: WorkspaceCall,
     lastEventId: string | undefined,
-  ) => Answer | Promise<Answer> = (call: WorkspaceCall, lastEventId: string | undefined) => {
+  ): Answer | Promise<Answer> => {
     switch (call.path) {
       case "workspace.agent.list": {
-        return { cursor: null, threads: [...threads] } satisfies Answer | Promise<Answer>;
+        return { cursor: null, threads: [...threads] };
       }
 
       case "workspace.agent.events": {

@@ -564,17 +564,14 @@ const insertMade = async (scope: WriteScope, accepted: readonly Candidate[]) => 
   return seq;
 };
 
-export const writeNewFiles: (
+export const writeNewFiles = async (
   scope: WriteScope,
   made: readonly NewFile[],
-) => Promise<WorkspaceResult<LiveFileRow>[]> = async (
-  scope: WriteScope,
-  made: readonly NewFile[],
-) => {
+): Promise<WorkspaceResult<LiveFileRow>[]> => {
   const { accountId, now, tx } = scope;
 
   if (made.length === 0) {
-    return [] satisfies WorkspaceResult<LiveFileRow>[];
+    return [];
   }
 
   const held = await heldKeys(scope, made);

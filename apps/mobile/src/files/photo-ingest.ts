@@ -35,7 +35,7 @@ const PICKER_OPTIONS: ImagePickerOptions = {
 
 const JPEG_QUALITY = 0.8;
 
-const chooseSource: () => Promise<PhotoSource | null> = async () =>
+const chooseSource = async (): Promise<PhotoSource | null> =>
   // oxlint-disable-next-line promise/avoid-new -- the sheet answers through a callback, which only a promise can hand to an await
   await new Promise((resolve) => {
     ActionSheetIOS.showActionSheetWithOptions(

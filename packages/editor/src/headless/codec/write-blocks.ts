@@ -81,12 +81,9 @@ const writeFileBlock = (node: Element<"file"> | Element<"video">, ports: WritePo
   } satisfies TElement;
 };
 
-const writeNode: (node: WorkspaceNode, ports: WritePorts) => Descendant = (
-  node: WorkspaceNode,
-  ports: WritePorts,
-) => {
+const writeNode = (node: WorkspaceNode, ports: WritePorts): Descendant => {
   if ("text" in node) {
-    return { ...node } satisfies Descendant;
+    return { ...node };
   }
 
   switch (node.type) {
@@ -107,7 +104,7 @@ const writeNode: (node: WorkspaceNode, ports: WritePorts) => Descendant = (
       const children = node.children.map((child) => writeNode(child, ports));
       const inline = children.every((child) => isText(child) || INLINE_TYPES.has(child.type));
 
-      return { ...node, children: inline ? tidyInlines(children) : children } satisfies Descendant;
+      return { ...node, children: inline ? tidyInlines(children) : children };
     }
   }
 };

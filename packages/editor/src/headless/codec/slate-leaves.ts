@@ -35,9 +35,7 @@ export const leaf = (text: string, marks: Marks) => ({ ...marks, text }) satisfi
 export const sameMarks = (a: TText, b: TText) =>
   MARK_KEYS.every((key) => (a[key] === true) === (b[key] === true));
 
-export const tidyInlines: (nodes: readonly Descendant[]) => Descendant[] = (
-  nodes: readonly Descendant[],
-) => {
+export const tidyInlines = (nodes: readonly Descendant[]): Descendant[] => {
   const out: Descendant[] = [];
 
   for (const node of nodes) {
@@ -53,5 +51,5 @@ export const tidyInlines: (nodes: readonly Descendant[]) => Descendant[] = (
 
   const kept = out.filter((node) => !isText(node) || node.text !== "");
 
-  return (kept.length > 0 ? kept : [{ text: "" }]) satisfies Descendant[];
+  return kept.length > 0 ? kept : [{ text: "" }];
 };

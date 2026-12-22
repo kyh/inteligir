@@ -186,7 +186,7 @@ const joinChildren = (
 
 const ZWSP = /\u200B/gu;
 
-const nodeText: (node: WorkspaceNode) => string = (node: WorkspaceNode) => {
+const nodeText = (node: WorkspaceNode): string => {
   if (isText(node)) {
     return node.text.replaceAll(ZWSP, "");
   }

@@ -386,11 +386,11 @@ interface WrittenFrontmatter {
   readonly leftOut: number;
 }
 
-const settled: (
+const settled = (
   keys: Keys,
   properties: Properties,
   left: ReadonlySet<string>,
-) => WrittenFrontmatter = (keys, properties, left) => {
+): WrittenFrontmatter => {
   const yaml = yamlOf(withProperties(keys, properties, left));
   const lost = notReadBack(yaml, properties).filter((key) => !left.has(key));
 

@@ -154,15 +154,11 @@ const heldFiles = async (workspace: ImportWorkspace, listing: readonly Listed[])
   ) satisfies ReadonlyMap<string, string>;
 };
 
-const readListed: (
+const readListed = async (
   workspace: ImportWorkspace,
   held: ReadonlyMap<string, string>,
   listed: Listed,
-) => Promise<ImportEntry | "skipped" | "unreadable"> = async (
-  workspace: ImportWorkspace,
-  held: ReadonlyMap<string, string>,
-  listed: Listed,
-) => {
+): Promise<ImportEntry | "skipped" | "unreadable"> => {
   const { path } = listed;
   const kind = importPathKind(path);
 
@@ -184,7 +180,7 @@ const readListed: (
       const heldSha = held.get(path);
 
       if (heldSha !== undefined) {
-        return { kind, path, sha: heldSha } satisfies ImportEntry | "skipped" | "unreadable";
+        return { kind, path, sha: heldSha };
       }
 
       const bytes = await fileBytesOf(listed);

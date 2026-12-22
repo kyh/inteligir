@@ -98,17 +98,12 @@ const toolResultOf = (session: number, { data }: CallSettled) => {
   } satisfies AgentEvent;
 };
 
-export const shownEvent: (fact: Fact | Progress, session: number) => AgentEvent | null = (
-  fact: Fact | Progress,
-  session: number,
-) => {
+export const shownEvent = (fact: Fact | Progress, session: number): AgentEvent | null => {
   switch (fact.type) {
     case "delivery.consumed": {
       const text = fact.data.parts.flatMap((part) => (part.kind === "text" ? [part.text] : []));
 
-      return (
-        text.length === 0 ? null : { text: text.join("\n"), type: "user.message" }
-      ) satisfies AgentEvent | null;
+      return text.length === 0 ? null : { text: text.join("\n"), type: "user.message" };
     }
 
     case "content.completed": {
@@ -119,7 +114,7 @@ export const shownEvent: (fact: Fact | Progress, session: number) => AgentEvent 
       return {
         text: textOf(fact.data.value),
         type: fact.data.phase === "narration" ? "agent.progress" : "agent.message",
-      } satisfies AgentEvent | null;
+      };
     }
 
     case "call.requested": {
@@ -134,7 +129,7 @@ export const shownEvent: (fact: Fact | Progress, session: number) => AgentEvent 
         name: capability.name,
         toolUseId: callIdOf(session, callId),
         type: "agent.tool_use",
-      } satisfies AgentEvent | null;
+      };
     }
 
     case "call.settled": {

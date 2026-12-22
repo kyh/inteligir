@@ -103,15 +103,11 @@ const connectorServer = async (principal: ConnectorPrincipal) => {
   return server;
 };
 
-const serveModern: (
+const serveModern = async (
   request: Request,
   body: JsonBody,
   principal: ConnectorPrincipal,
-) => Promise<Response> = async (
-  request: Request,
-  body: JsonBody,
-  principal: ConnectorPrincipal,
-) => {
+): Promise<Response> => {
   const reported: Error[] = [];
   const server = await connectorServer(principal);
 
@@ -135,15 +131,11 @@ const serveModern: (
   return response;
 };
 
-const serveLegacy: (
+const serveLegacy = async (
   request: Request,
   body: JsonBody,
   principal: ConnectorPrincipal,
-) => Promise<Response> = async (
-  request: Request,
-  body: JsonBody,
-  principal: ConnectorPrincipal,
-) => {
+): Promise<Response> => {
   const server = await connectorServer(principal);
 
   const transport = new WebStandardStreamableHTTPServerTransport({
@@ -256,7 +248,7 @@ type JsonBody = z.infer<typeof jsonBodySchema>;
 
 type JsonRpcBody = { readonly body: JsonBody } | { readonly refusal: Response };
 
-const readJsonRpcBody: (request: Request) => Promise<JsonRpcBody> = async (request: Request) => {
+const readJsonRpcBody = async (request: Request): Promise<JsonRpcBody> => {
   try {
     const read = await readRequestBody(request, FUNCTION_MAX_BODY_BYTES);
 
@@ -266,20 +258,18 @@ const readJsonRpcBody: (request: Request) => Promise<JsonRpcBody> = async (reque
           413,
           `A request is ${String(FUNCTION_MAX_BODY_BYTES)} bytes at most.`,
         ),
-      } satisfies JsonRpcBody;
+      };
     }
 
-    return { body: jsonBodySchema.parse(JSON.parse(read.text)) } satisfies JsonRpcBody;
+    return { body: jsonBodySchema.parse(JSON.parse(read.text)) };
   } catch {
     return {
       refusal: jsonRpcError(400, "Parse error: Invalid JSON", { code: PARSE_ERROR }),
-    } satisfies JsonRpcBody;
+    };
   }
 };
 
-export const handleConnectorRequest: (request: Request) => Promise<Response> = async (
-  request: Request,
-) => {
+export const handleConnectorRequest = async (request: Request): Promise<Response> => {
   const foreign = originValidationResponse(request, [new URL(APP_URL).hostname]);
 
   if (foreign !== undefined) {

@@ -133,67 +133,61 @@ interface Taken {
   set: string | null;
 }
 
-const scopeOf: (tx: Tx, writer: WorkspaceWriter, now: number, taken: Taken) => WriteScope = (
-  tx: Tx,
-  writer: WorkspaceWriter,
-  now: number,
-  taken: Taken,
-) =>
-  ({
-    accountId: writer.accountId,
-    actor: writer.actor,
-    askJobs: async (asks) => {
-      if (asks.length === 0) {
-        return;
-      }
+const scopeOf = (tx: Tx, writer: WorkspaceWriter, now: number, taken: Taken): WriteScope => ({
+  accountId: writer.accountId,
+  actor: writer.actor,
+  askJobs: async (asks) => {
+    if (asks.length === 0) {
+      return;
+    }
 
-      await askJobs(
-        tx,
-        asks.map((ask) => ({ ...ask, accountId: writer.accountId })),
-        now,
+    await askJobs(
+      tx,
+      asks.map((ask) => ({ ...ask, accountId: writer.accountId })),
+      now,
+    );
+    taken.jobs = true;
+  },
+  savepoint: async (part) => {
+    const before = { ...taken };
+
+    try {
+      const value = await tx.transaction(
+        async (nested) => await part(scopeOf(nested, writer, now, taken)),
       );
-      taken.jobs = true;
-    },
-    savepoint: async (part) => {
-      const before = { ...taken };
 
-      try {
-        const value = await tx.transaction(
-          async (nested) => await part(scopeOf(nested, writer, now, taken)),
-        );
-
-        return { ok: true, value };
-      } catch (error) {
-        if (!(error instanceof RefusedWriteError)) {
-          throw error;
-        }
-
-        taken.head = before.head;
-        taken.set = before.set;
-        taken.jobs = before.jobs;
-
-        return { ok: false, refusal: error.refusal };
-      }
-    },
-    now,
-    seq: async () => {
-      taken.head ??= await takeHead(tx, writer.accountId);
-
-      return taken.head;
-    },
-    set: async () => {
-      const { actor } = writer;
-
-      if (actor.kind !== "agent") {
-        return null;
+      return { ok: true, value };
+    } catch (error) {
+      if (!(error instanceof RefusedWriteError)) {
+        throw error;
       }
 
-      taken.set ??= await joinTurnSet(tx, writer.accountId, actor, now);
+      taken.head = before.head;
+      taken.set = before.set;
+      taken.jobs = before.jobs;
 
-      return taken.set;
-    },
-    tx,
-  }) satisfies WriteScope;
+      return { ok: false, refusal: error.refusal };
+    }
+  },
+  now,
+  seq: async () => {
+    taken.head ??= await takeHead(tx, writer.accountId);
+
+    return taken.head;
+  },
+  set: async () => {
+    const { actor } = writer;
+
+    if (actor.kind !== "agent") {
+      return null;
+    }
+
+    taken.set ??= await joinTurnSet(tx, writer.accountId, actor, now);
+
+    return taken.set;
+  },
+  tx,
+});
 
 export const priorAnswer = async <S extends z.ZodType>(
   reader: DbExecutor,

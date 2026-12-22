@@ -85,20 +85,15 @@ const piecesOf = (text: string) => {
   return pieces;
 };
 
-const streamed: (line: RecordedLine, number: number) => AgentStreamEvent[] = (
-  line: RecordedLine,
-  number: number,
-) => {
+const streamed = (line: RecordedLine, number: number): AgentStreamEvent[] => {
   const at = new Date(line.at).toISOString();
 
-  return (
-    line.kind === "facts"
-      ? line.facts.map((fact, index) => ({
-          ...fact,
-          meta: { at, position: { index, line: number } },
-        }))
-      : [{ ...line.progress, meta: { at, position: { index: 0, line: number } } }]
-  ) satisfies AgentStreamEvent[];
+  return line.kind === "facts"
+    ? line.facts.map((fact, index) => ({
+        ...fact,
+        meta: { at, position: { index, line: number } },
+      }))
+    : [{ ...line.progress, meta: { at, position: { index: 0, line: number } } }];
 };
 
 const modelSettledOf = (runId: string, turnId: string, message: string) =>

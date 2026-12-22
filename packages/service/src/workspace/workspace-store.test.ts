@@ -372,7 +372,7 @@ dbSuite("a workspace write", () => {
 
 const WORKSPACE_TABLES = Object.values(workspaceSchema).filter((value) => is(value, PgTable));
 
-const rowsOf: (accountId: string) => Promise<Record<string, number>> = async (accountId: string) =>
+const rowsOf = async (accountId: string): Promise<Record<string, number>> =>
   Object.fromEntries(
     await Promise.all(
       WORKSPACE_TABLES.map(async (table) => {

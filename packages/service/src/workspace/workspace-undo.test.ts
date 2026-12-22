@@ -20,7 +20,7 @@ import { mintWorkspaceId } from "./workspace-ids.ts";
 
 const NOTHING_LEFT = { kept: [], next: null, refused: [], reverted: [] };
 
-const blocksOf: (lines: readonly string[]) => BodyBlock[] = (lines: readonly string[]) =>
+const blocksOf = (lines: readonly string[]): BodyBlock[] =>
   lines.map((text) => ({ block: paragraph(randomUUID(), text), section: "note" }));
 
 const noteOf = (lines: readonly string[], title = "") => ({

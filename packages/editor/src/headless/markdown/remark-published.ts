@@ -46,7 +46,7 @@ const shownContainer = (node: ContainerDirective) => {
 };
 
 /** The directives a reader can see; a block that needs the app to draw it is left out. */
-const shownChildren: (children: readonly Nodes[]) => Nodes[] = (children) =>
+const shownChildren = (children: readonly Nodes[]): Nodes[] =>
   children.flatMap((child) => {
     if (child.type === "leafDirective") {
       return [];

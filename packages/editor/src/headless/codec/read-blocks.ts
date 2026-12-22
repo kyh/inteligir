@@ -124,12 +124,12 @@ const readMention = (node: TElement, ports: ReadPorts) => {
   ) satisfies Descendant;
 };
 
-const captionOf: (node: TElement) => TText[] = (node: TElement) => {
+const captionOf = (node: TElement): TText[] => {
   const { caption } = node;
 
-  return (
-    Array.isArray(caption) ? caption.filter((part: Descendant): part is TText => isText(part)) : []
-  ) satisfies TText[];
+  return Array.isArray(caption)
+    ? caption.filter((part: Descendant): part is TText => isText(part))
+    : [];
 };
 
 const readImage = (node: TElement, ports: ReadPorts) => {
@@ -182,12 +182,9 @@ const readVoid = (node: TElement, ports: ReadPorts) => {
   }
 };
 
-const readNode: (node: Descendant, ports: ReadPorts) => Descendant[] = (
-  node: Descendant,
-  ports: ReadPorts,
-) => {
+const readNode = (node: Descendant, ports: ReadPorts): Descendant[] => {
   if (isText(node)) {
-    return [leaf(node.text, marksOf(node))] satisfies Descendant[];
+    return [leaf(node.text, marksOf(node))];
   }
 
   if (node.type === "a" && (stringProp(node, "url") ?? "") === "") {
@@ -197,21 +194,19 @@ const readNode: (node: Descendant, ports: ReadPorts) => Descendant[] = (
   const mapped = readVoid(node, ports);
 
   if (mapped !== null) {
-    return [mapped] satisfies Descendant[];
+    return [mapped];
   }
 
-  return [
-    { ...node, children: node.children.flatMap((child) => readNode(child, ports)) },
-  ] satisfies Descendant[];
+  return [{ ...node, children: node.children.flatMap((child) => readNode(child, ports)) }];
 };
 
-export const tidyBlock: (node: TElement) => TElement = (node: TElement) => {
+export const tidyBlock = (node: TElement): TElement => {
   const children = node.children.map((child) => (isElement(child) ? tidyBlock(child) : child));
 
   const inline = children.every((child) => !isElement(child) || INLINE_TYPES.has(child.type));
   const tidied = inline ? tidyInlines(children) : children;
 
-  return { ...node, children: tidied.length > 0 ? tidied : [leaf("", {})] } satisfies TElement;
+  return { ...node, children: tidied.length > 0 ? tidied : [leaf("", {})] };
 };
 
 export const readBlocks = (value: readonly Descendant[], ports: ReadPorts) =>

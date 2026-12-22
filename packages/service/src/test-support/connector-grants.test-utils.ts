@@ -51,7 +51,7 @@ export interface DpopKey {
   readonly proof: (method: string, url: string, accessToken?: string) => string;
 }
 
-export const dpopKey: () => DpopKey = () => {
+export const dpopKey = (): DpopKey => {
   const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
   const jwk = ecPublicJwkSchema.parse(publicKey.export({ format: "jwk" }));
 
@@ -78,7 +78,7 @@ export const dpopKey: () => DpopKey = () => {
 
       return `${input}.${signature.toString("base64url")}`;
     },
-  } satisfies DpopKey;
+  };
 };
 
 export const registerAssistant = async (name: string, redirectUri: string) => {

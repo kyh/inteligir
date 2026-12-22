@@ -82,8 +82,9 @@ CI runs `verify` then `smoke` on `next start`. A push to main deploys production
 - **Product copy uses the user's words**: never git, commit, repo, terminal, CLI, MCP, vault or
   markdown engine terms, and never the names of reference products
   (`tools/repo-guards/src/product-words.test.ts`).
-- **No `any`, no non-null `!`, no type assertions.** Parse or narrow. No annotated return types:
-  use `satisfies` or a typed variable. Kebab-case filenames.
+- **No `any`, no non-null `!`, no type assertions.** Parse or narrow. Kebab-case filenames.
+- **Return types are inferred, or annotated after the parameters.** Never write a function's type
+  twice (`const f: (a: A) => R = (a: A) => …`).
 - **Comments say why, not what**, and only where the code is tricky.
 - **Imports name the file**: `#/` aliases from `package.json` `imports`, relative imports with
   `.ts`/`.tsx`, other workspaces through their `exports`. No tsconfig `paths`.

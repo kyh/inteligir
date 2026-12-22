@@ -409,6 +409,8 @@ export default defineConfig({
     "import/extensions": ["error", "always", { checkTypeImports: true, ignorePackages: true }],
     // Short why-comments are welcome where code is tricky (docs/adr/0029).
     "landmines-style/no-comments": "off",
+    // A function may state its return type where that reads better than the inferred one.
+    "landmines-types/no-explicit-return-types": "off",
     "landmines-testing/no-fixed-sleep": ["error", { allow: WAITED_OUT }],
     "landmines-testing/no-flake-masking": ["error", { allow: SLOW_SUITES }],
     "no-restricted-imports": restrictedImports([]),

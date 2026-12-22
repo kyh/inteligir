@@ -78,7 +78,7 @@ const selectorHooks = () => {
   return { hooks: [...hooks].toSorted(), themeScopes: [...themeScopes].toSorted() };
 };
 
-const packageSources: (dir: string) => string[] = (dir: string) =>
+const packageSources = (dir: string): string[] =>
   fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const full = path.join(dir, entry.name);
 

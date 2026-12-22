@@ -11,10 +11,7 @@ import { rewrite } from "@repo/editor/test-support/markdown-meaning.test-utils";
 import { GROUPS } from "@repo/editor/slash-items";
 import type { SlashItem } from "@repo/editor/slash-items";
 
-const typesIn: (nodes: readonly Descendant[], wanted: ReadonlySet<string>) => string[] = (
-  nodes: readonly Descendant[],
-  wanted: ReadonlySet<string>,
-) =>
+const typesIn = (nodes: readonly Descendant[], wanted: ReadonlySet<string>): string[] =>
   nodes.flatMap((node) => {
     if (!ElementApi.isElement(node)) {
       return [];

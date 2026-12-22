@@ -36,27 +36,24 @@ export type Reserved =
   | { readonly kind: "held" }
   | ({ readonly kind: "upload"; readonly uploadId: string } & UploadTicket);
 
-export const reserveBlob: (
-  writer: WorkspaceWriter,
-  ask: { readonly sha: string; readonly bytes: number; readonly mime: string },
-) => Promise<WorkspaceResult<Reserved>> = async (
+export const reserveBlob = async (
   { accountId }: WorkspaceWriter,
   ask: { readonly sha: string; readonly bytes: number; readonly mime: string },
-) => {
+): Promise<WorkspaceResult<Reserved>> => {
   const { bytes, sha } = ask;
 
   if (bytes > BLOB_MAX_BYTES) {
-    return { ok: false, refusal: { kind: "blob-too-large" } } satisfies WorkspaceResult<Reserved>;
+    return { ok: false, refusal: { kind: "blob-too-large" } };
   }
 
   if ((await touchBlob(db, accountId, sha, Date.now())) !== null) {
-    return { ok: true, value: { kind: "held" } } satisfies WorkspaceResult<Reserved>;
+    return { ok: true, value: { kind: "held" } };
   }
 
   const full = await roomRefusalFor(db, accountId, bytes);
 
   if (full !== null) {
-    return { ok: false, refusal: full } satisfies WorkspaceResult<Reserved>;
+    return { ok: false, refusal: full };
   }
 
   const mime = mediaTypeOf(ask.mime);
@@ -72,7 +69,7 @@ export const reserveBlob: (
   return {
     ok: true,
     value: { ...ticket, kind: "upload", uploadId: sealUpload({ bytes, mime, nonce, sha }) },
-  } satisfies WorkspaceResult<Reserved>;
+  };
 };
 
 const settledSchema = z.object({ kind: z.enum(["held", "kept"]) });

@@ -23,7 +23,7 @@ export const displaysOf = (pills: readonly Pill[]) => {
 
   const values = new Map<Row, number | null>();
 
-  const valueOf: (row: Row) => number | null = (row: Row) => {
+  const valueOf = (row: Row): number | null => {
     const known = values.get(row);
 
     if (known !== undefined) {

@@ -74,7 +74,7 @@ const idsSchema = z.array(z.string());
 const dateSchema = z.object({ start: z.string() });
 
 /** A stored value as a formula reads it. */
-const fromJson: (value: JsonValue) => FormulaValue = (value) => {
+const fromJson = (value: JsonValue): FormulaValue => {
   const written = z.string().safeParse(value);
 
   if (written.success) {
@@ -256,7 +256,7 @@ export const computeRows = ({
       // Columns that couldn't be worked out, so a formula reading one can't either.
       const refused = new Set<string>();
 
-      const valueOf: (column: Computed) => FormulaValue = (column) => {
+      const valueOf = (column: Computed): FormulaValue => {
         const key = column.name.toLowerCase();
         const held = values.get(key);
 

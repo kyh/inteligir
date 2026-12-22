@@ -269,7 +269,7 @@ describe("the article", () => {
   it("reads a list file's paragraphs and the lists under it at their depth, an in-page link as its words and an inline picture as its alt", () => {
     const { blocks } = read("nested-lists").article;
 
-    const textOf: (node: WorkspaceNode) => string = (node: WorkspaceNode) =>
+    const textOf = (node: WorkspaceNode): string =>
       "text" in node ? node.text : node.children.map(textOf).join("");
 
     const blockOf = (words: string) => blocks.find((block) => textOf(block).startsWith(words));

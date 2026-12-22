@@ -150,11 +150,7 @@ const spelled = (children: readonly Descendant[]) => {
 
 const TEXT_TYPES: ReadonlySet<string> = new Set([KEYS.p, ...KEYS.heading, KEYS.blockquote]);
 
-const fitsInPlace: (current: TElement, next: TElement, retypes: boolean) => boolean = (
-  current: TElement,
-  next: TElement,
-  retypes: boolean,
-) => {
+const fitsInPlace = (current: TElement, next: TElement, retypes: boolean): boolean => {
   const now = spelled(current.children);
   const then = spelled(next.children);
 

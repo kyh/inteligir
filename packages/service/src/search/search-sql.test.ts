@@ -25,7 +25,7 @@ import { bodyTsqueryOf, isPrintableAscii, likeLiteral, tsqueryOf } from "./searc
 
 const SAVED_AT = Date.UTC(2026, 9, 1);
 
-const linesOf: (lines: readonly string[]) => BodyBlock[] = (lines: readonly string[]) =>
+const linesOf = (lines: readonly string[]): BodyBlock[] =>
   lines.map((text, at) => ({ block: paragraph(`p${String(at)}`, text), section: "note" }));
 
 const note = async (
