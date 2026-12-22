@@ -3,12 +3,16 @@ import { describe, it } from "node:test";
 import type { z } from "zod";
 
 import type { WorkspaceScope } from "../workspace-scope.ts";
-import { blankFileFields } from "../workspace/file-makes.ts";
-import { fileListing } from "../workspace/file-listing.ts";
-import type { FileListing, ListingQuery, ListingRow } from "../workspace/file-listing.ts";
-import { WorkspaceIndex, listingPageOf, sweptIds } from "./workspace-index.test-utils.ts";
-import type { WorkspaceFileFields } from "../workspace/workspace-file.ts";
-import { listingPageInputSchema } from "../workspace/workspace-wire.ts";
+import { blankFileFields } from "./file-makes.ts";
+import { fileListing } from "./file-listing.ts";
+import type { FileListing, ListingQuery, ListingRow } from "./file-listing.ts";
+import {
+  WorkspaceIndex,
+  listingPageOf,
+  sweptIds,
+} from "../test-support/workspace-index.test-utils.ts";
+import type { WorkspaceFileFields } from "./workspace-file.ts";
+import { listingPageInputSchema } from "./workspace-wire.ts";
 
 const row = (id: string, overrides: Partial<ListingRow> = {}) =>
   ({

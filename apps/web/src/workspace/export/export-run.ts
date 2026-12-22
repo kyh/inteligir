@@ -106,7 +106,7 @@ export const exportFileName = (now: Date) => {
     .map((part) => String(part).padStart(2, "0"))
     .join("-");
 
-  return `Inteligir workspace ${day}.zip` satisfies string;
+  return `Inteligir workspace ${day}.zip`;
 };
 
 const chooseTarget = async () => {
@@ -154,7 +154,7 @@ export const startExport = tabExport.start;
 export const stopExport = tabExport.stop;
 
 export const exportUnloadAsks = (run: ExportRun, session: TabSession) =>
-  (session.kind === "live" && isRunning(run)) satisfies boolean;
+  session.kind === "live" && isRunning(run);
 
 export const useExportUnloadAsk = (session: TabSessionStore) => {
   useTransferUnload(session, tabExport.get, exportUnloadAsks);

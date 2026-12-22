@@ -43,8 +43,7 @@ const KIND_HOLDS: Readonly<Record<FileKind, Readonly<Record<KindPart, Holding>>>
   video: { file: "proves", url: "proves" },
 };
 
-export const kindProvenBy = (kind: FileKind, part: KindPart) =>
-  (KIND_HOLDS[kind][part] === "proves") satisfies boolean;
+export const kindProvenBy = (kind: FileKind, part: KindPart) => KIND_HOLDS[kind][part] === "proves";
 
 interface KindHeld {
   readonly kind: FileKind;
@@ -57,8 +56,10 @@ export const kindHolds = (fields: KindHeld) => {
   const held = { file: fields.originalSha !== null, url: fields.url !== null };
   const proofs = KIND_PARTS.filter((part) => holds[part] === "proves");
 
-  return (KIND_PARTS.every((part) => !held[part] || holds[part] !== "never") &&
-    (proofs.length === 0 || proofs.some((part) => held[part]))) satisfies boolean;
+  return (
+    KIND_PARTS.every((part) => !held[part] || holds[part] !== "never") &&
+    (proofs.length === 0 || proofs.some((part) => held[part]))
+  );
 };
 
 export const blobKindOfMime = (mime: string) => {
@@ -118,7 +119,7 @@ const TYPE_OF_EXTENSION = new Map(
 );
 
 export const mediaTypeOfName = (name: string) =>
-  (TYPE_OF_EXTENSION.get(extnamePath(name).slice(1).toLowerCase()) ?? null) satisfies string | null;
+  TYPE_OF_EXTENSION.get(extnamePath(name).slice(1).toLowerCase()) ?? null;
 
 export const extensionsOfType = (type: string) =>
   (MEDIA_EXTENSIONS.find(([known]) => known === type)?.slice(1) ?? []) satisfies readonly string[];
@@ -133,8 +134,7 @@ export const fileKindOf = (path: string) => {
   return (type === null ? "file" : blobKindOfMime(type)) satisfies BlobKind | null;
 };
 
-export const keptFileType = (handed: string) =>
-  (handed === "" ? UNKNOWN_FILE_TYPE : handed) satisfies string;
+export const keptFileType = (handed: string) => (handed === "" ? UNKNOWN_FILE_TYPE : handed);
 
 export const COVERS_DIR = `${DEFAULT_ATTACHMENTS_FOLDER}/covers`;
 
@@ -145,9 +145,9 @@ const BYTES_FOLDER_PATH = new RegExp(
   "u",
 );
 
-export const isBytesFolderPath = (path: string) => BYTES_FOLDER_PATH.test(path) satisfies boolean;
+export const isBytesFolderPath = (path: string) => BYTES_FOLDER_PATH.test(path);
 
 export const bytesFolderPath = (sha: string, name: string) =>
-  `${DEFAULT_ATTACHMENTS_FOLDER}/${sha.slice(0, CONTENT_ADDRESS_HEX_CHARS)}/${name}` satisfies string;
+  `${DEFAULT_ATTACHMENTS_FOLDER}/${sha.slice(0, CONTENT_ADDRESS_HEX_CHARS)}/${name}`;
 
 export const WEB_URL_RULE = "Only web links (http or https) can be saved.";

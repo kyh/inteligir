@@ -24,7 +24,7 @@ import { readBody } from "./read-body.ts";
 
 const DAY = 86_400_000;
 
-const shaOf = (hex: string) => hex.repeat(64) satisfies string;
+const shaOf = (hex: string) => hex.repeat(64);
 
 const HELD = {
   "clip.mp4": { sha: shaOf("f"), type: "video/mp4" },
@@ -62,7 +62,7 @@ let blockIds = 0;
 const newBlockId = () => {
   blockIds += 1;
 
-  return `block-${String(blockIds)}` satisfies string;
+  return `block-${String(blockIds)}`;
 };
 
 const blocks = (section: WorkspaceSection, markdown: string) => {
@@ -111,7 +111,7 @@ const noteBody = (unheld: string) =>
     "",
     "- [ ] ship it",
     "- [x] **write** it",
-  ].join("\n") satisfies string;
+  ].join("\n");
 
 const NOTE: ExportFile = {
   blocks: blocks("note", noteBody(`[the old plan](mention:${UNHELD_ID})`)),
@@ -254,7 +254,7 @@ const PAPER: ExportFile = {
 const WORKSPACE = [NOTE, LINK, DECK, BOARD, GONE, TALK, FILM, PAPER, TWIN, ODD];
 
 const typeOf = (sha: string) =>
-  (Object.values(HELD).find((out) => out.sha === sha)?.type ?? UNKNOWN_FILE_TYPE) satisfies string;
+  Object.values(HELD).find((out) => out.sha === sha)?.type ?? UNKNOWN_FILE_TYPE;
 
 const PORTS: ExportPorts = {
   title: (fileId) => WORKSPACE.find((file) => file.id === fileId)?.fields.title ?? null,

@@ -115,13 +115,13 @@ From curl, a session is Better Auth's: sign in at `/api/auth/sign-in/email-otp`
 with `pnpm sign-in-code`'s code and `-c jar` (`AGENTS.md` § Quickstart), then call `/v1` as the phone does, `-b jar -H 'expo-origin:
 inteligir://'` and the `x-inteligir-build` header, or as the extension does,
 the jar's signed `better-auth.session_token` value as `Authorization: Bearer`.
-A raw, unsigned token is refused, and a build below `MIN_CLIENT_BUILD` (0.7.0
-unless `.env` names one) answers 426:
+A raw, unsigned token is refused, and a build below `MIN_CLIENT_BUILD` (its
+default is in `packages/service/src/env.ts`) answers 426:
 
 ```sh
 curl -s -b jar -X POST localhost:5174/v1/rpc/account/devices/list \
   -H 'content-type: application/json' -H 'expo-origin: inteligir://' \
-  -H 'x-inteligir-build: 0.7.0+mobile' -d '{"json":{}}'
+  -H 'x-inteligir-build: 0.8.0+mobile' -d '{"json":{}}'
 ```
 
 ## Browser extension

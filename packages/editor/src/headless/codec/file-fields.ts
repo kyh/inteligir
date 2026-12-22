@@ -53,24 +53,22 @@ const cut = (text: string, max: number) => {
 
   const kept = whole.slice(0, end).trimEnd();
 
-  return (kept === "" ? null : kept) satisfies string | null;
+  return kept === "" ? null : kept;
 };
 
-const jsonBytes = (value: PropertyValue) => utf8ByteLength(canonicalJson(value)) satisfies number;
+const jsonBytes = (value: PropertyValue) => utf8ByteLength(canonicalJson(value));
 
 const textValue = z.string();
 const textList = z.array(textValue);
 const numberValue = z.number();
 const flagValue = z.boolean();
 
-const written = (value: PropertyValue) =>
-  (textValue.validate(value) ? value.trim() : null) satisfies string | null;
+const written = (value: PropertyValue) => (textValue.validate(value) ? value.trim() : null);
 
 const line = (value: PropertyValue) =>
-  (textValue.validate(value) ? cut(value, FILE_FIELD_CAPS.line) : null) satisfies string | null;
+  textValue.validate(value) ? cut(value, FILE_FIELD_CAPS.line) : null;
 
-const instant = (value: PropertyValue) =>
-  (textValue.validate(value) ? parseFileTime(value) : null) satisfies number | null;
+const instant = (value: PropertyValue) => (textValue.validate(value) ? parseFileTime(value) : null);
 
 const kindOf = (value: PropertyValue) => {
   const kind = written(value)?.toLowerCase() ?? "";
@@ -81,33 +79,28 @@ const kindOf = (value: PropertyValue) => {
 const urlOf = (value: PropertyValue) => {
   const url = written(value);
 
-  return (
-    url !== null && url.length <= FILE_FIELD_CAPS.url && isWebUrl(url) ? url : null
-  ) satisfies string | null;
+  return url !== null && url.length <= FILE_FIELD_CAPS.url && isWebUrl(url) ? url : null;
 };
 
 const WIKI_NAME = /^\[\[(?:[^|\]]*\|)?(?<name>[^\]]*)\]\]$/u;
 
-const shownName = (text: string) =>
-  (WIKI_NAME.exec(text.trim())?.groups?.name ?? text).trim() satisfies string;
+const shownName = (text: string) => (WIKI_NAME.exec(text.trim())?.groups?.name ?? text).trim();
 
 const authorOf = (value: PropertyValue) => {
   const names = textList.safeParse(Array.isArray(value) ? value : [value]);
 
-  return (
-    names.success
-      ? line(
-          names.data
-            .map(shownName)
-            .filter((name) => name !== "")
-            .join(", "),
-        )
-      : null
-  ) satisfies string | null;
+  return names.success
+    ? line(
+        names.data
+          .map(shownName)
+          .filter((name) => name !== "")
+          .join(", "),
+      )
+    : null;
 };
 
 const publishedOf = (value: PropertyValue) =>
-  line(numberValue.validate(value) ? String(value) : value) satisfies string | null;
+  line(numberValue.validate(value) ? String(value) : value);
 
 const pageReading = (kind: FileKind, at: number | null, error: string | null) => {
   if (error !== null) {
@@ -291,7 +284,7 @@ export const unheldYaml = (front: Frontmatter) => {
 };
 
 export const titleOf = (facts: FileFacts, name: string) =>
-  (cut(facts.title ?? name, FILE_FIELD_CAPS.line) ?? "") satisfies string;
+  cut(facts.title ?? name, FILE_FIELD_CAPS.line) ?? "";
 
 export const fileFields = (facts: FileFacts, name: string, now: number) => {
   const savedAt = facts.savedAt ?? now;
@@ -312,7 +305,7 @@ type Properties = WorkspaceFileFields["properties"];
 
 const LIST_KEYS = ["aliases"] as const;
 
-const isListKey = (key: string) => LIST_KEYS.some((list) => list === key) satisfies boolean;
+const isListKey = (key: string) => LIST_KEYS.some((list) => list === key);
 
 const fetchedOf = (reading: Reading) =>
   (reading.state === "read" || reading.state === "failed" ? reading.at : null) satisfies
@@ -375,7 +368,7 @@ const withProperties = (keys: Keys, properties: Properties, left: ReadonlySet<st
   return all satisfies Keys;
 };
 
-const yamlOf = (keys: Keys) => stringify(keys, { lineWidth: 0 }).trimEnd() satisfies string;
+const yamlOf = (keys: Keys) => stringify(keys, { lineWidth: 0 }).trimEnd();
 
 const notReadBack = (yaml: string, properties: Properties) => {
   const front = readFrontmatter(yaml);
