@@ -72,17 +72,16 @@ import {
   answerCard,
   fileListing,
   fileSummary,
-  WorkspaceIndex,
   listedFile,
   scopeFilter,
-  listingPageOf,
-  sweptIds,
-} from "../workspace/workspace-index.ts";
-import type { FileListing, SearchHits } from "../workspace/workspace-index.ts";
+} from "../workspace/file-listing.ts";
+import type { FileListing } from "../workspace/file-listing.ts";
 import { workspaceFileFieldsSchema } from "../workspace/workspace-file.ts";
 import type { WorkspaceFileFields } from "../workspace/workspace-file.ts";
 import { uuidV7 } from "../workspace/uuid-v7.ts";
 import { mulberry32 } from "./seeded-random.test-utils.ts";
+import { WorkspaceIndex, listingPageOf, sweptIds } from "./workspace-index.test-utils.ts";
+import type { SearchHits } from "./workspace-index.test-utils.ts";
 import { z } from "zod";
 
 import type { V1Transport } from "../rpc/call-outcome.ts";

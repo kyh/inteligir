@@ -1,4 +1,4 @@
-import { answerCard } from "@repo/contract/workspace/workspace-index";
+import { answerCard } from "@repo/contract/workspace/file-listing";
 import { NotFoundError } from "@repo/contract/rpc/v1-errors";
 import { db } from "@repo/db/drizzle-client";
 

@@ -1,5 +1,5 @@
-import { fileSummary } from "@repo/contract/workspace/workspace-index";
-import type { FileListing } from "@repo/contract/workspace/workspace-index";
+import { fileSummary } from "@repo/contract/workspace/file-listing";
+import type { FileListing } from "@repo/contract/workspace/file-listing";
 import type {
   fileReadSchema,
   fileSummarySchema,

@@ -2,7 +2,7 @@ import { organized } from "@repo/contract/workspace/cell-rules";
 import type { OrganizeInput, ParentTarget } from "@repo/contract/workspace/cell-rules";
 import { fileFields, noteFields } from "@repo/contract/workspace/file-makes";
 import { withReading } from "@repo/contract/workspace/file-reading";
-import { fileListing, fileSummary } from "@repo/contract/workspace/workspace-index";
+import { fileListing, fileSummary } from "@repo/contract/workspace/file-listing";
 import { changeSetPurge, file, fileBlob, purgedFile } from "@repo/db/workspace-schema";
 import { and, eq, isNotNull, isNull, notExists, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";

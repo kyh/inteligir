@@ -2,12 +2,9 @@ import { FILE_KINDS } from "@repo/contract/files/file-kind";
 import type { WorkspaceScope } from "@repo/contract/workspace-scope";
 import { deriveBody, deriveFile } from "@repo/contract/workspace/derive-file";
 import type { BodyBlock } from "@repo/contract/workspace/derive-file";
-import { WorkspaceIndex, scopeFilter } from "@repo/contract/workspace/workspace-index";
-import type {
-  ListingPage,
-  ListingQuery,
-  ListingRow,
-} from "@repo/contract/workspace/workspace-index";
+import { WorkspaceIndex } from "@repo/contract/test-support/workspace-index.test-utils";
+import { scopeFilter } from "@repo/contract/workspace/file-listing";
+import type { ListingPage, ListingQuery, ListingRow } from "@repo/contract/workspace/file-listing";
 import { listingSortSchema } from "@repo/contract/workspace/listing-sort";
 import { noteFixture, paragraph } from "@repo/contract/test-support/workspace-files.test-utils";
 import { mulberry32, pick } from "@repo/contract/test-support/seeded-random.test-utils";

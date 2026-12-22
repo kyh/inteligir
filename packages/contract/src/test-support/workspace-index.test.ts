@@ -3,17 +3,12 @@ import { describe, it } from "node:test";
 import type { z } from "zod";
 
 import type { WorkspaceScope } from "../workspace-scope.ts";
-import { blankFileFields } from "./file-makes.ts";
-import {
-  fileListing,
-  fileSummary,
-  WorkspaceIndex,
-  listingPageOf,
-  sweptIds,
-} from "./workspace-index.ts";
-import type { FileListing, ListingQuery, ListingRow } from "./workspace-index.ts";
-import type { WorkspaceFileFields } from "./workspace-file.ts";
-import { listingPageInputSchema } from "./workspace-wire.ts";
+import { blankFileFields } from "../workspace/file-makes.ts";
+import { fileListing } from "../workspace/file-listing.ts";
+import type { FileListing, ListingQuery, ListingRow } from "../workspace/file-listing.ts";
+import { WorkspaceIndex, listingPageOf, sweptIds } from "./workspace-index.test-utils.ts";
+import type { WorkspaceFileFields } from "../workspace/workspace-file.ts";
+import { listingPageInputSchema } from "../workspace/workspace-wire.ts";
 
 const row = (id: string, overrides: Partial<ListingRow> = {}) =>
   ({
@@ -346,26 +341,5 @@ describe(sweptIds.name, () => {
     assert.deepStrictEqual(sweptIds(index, { except: [], scope: { kind: "deleted" } }, 0), [
       "binned",
     ]);
-  });
-});
-
-describe(fileSummary.name, () => {
-  it("names a file by its row, with its saved time as a date", () => {
-    const saved = row("a", {
-      parentId: "work",
-      pinnedAt: 3,
-      savedAt: Date.UTC(2026, 0, 2),
-      url: "https://example.com/a",
-    });
-
-    assert.deepStrictEqual(fileSummary(saved), {
-      parentId: "work",
-      id: "a",
-      kind: "md",
-      pinned: true,
-      savedAt: "2026-01-02T00:00:00.000Z",
-      title: "a",
-      url: "https://example.com/a",
-    });
   });
 });

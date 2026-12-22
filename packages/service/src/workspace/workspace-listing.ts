@@ -8,12 +8,8 @@ import {
   listedFile,
   scopeFilter,
   treeChildrenOf,
-} from "@repo/contract/workspace/workspace-index";
-import type {
-  ListingPage,
-  ListingQuery,
-  ListingRow,
-} from "@repo/contract/workspace/workspace-index";
+} from "@repo/contract/workspace/file-listing";
+import type { ListingPage, ListingQuery, ListingRow } from "@repo/contract/workspace/file-listing";
 import type { listingPageInputSchema, sweptSchema } from "@repo/contract/workspace/workspace-wire";
 import { compareText } from "@repo/contract/workspace/order-key";
 import { VIEW_ROWS_MAX } from "@repo/contract/workspace/views";

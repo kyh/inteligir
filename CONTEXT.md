@@ -178,11 +178,12 @@ like a note, opened from the folder's menu or its header. Export writes it
 inside the folder under the folder's name (`Trips/Trips.md`).
 
 **file** — one card the workspace lists, whatever its kind: a row of fields in
-the cell and a body of Plate **blocks** (`@repo/contract/workspace/workspace-item`). A link, a video, an image,
+the cell and a body of Plate **blocks** (`@repo/contract/workspace/workspace-file`). A link, a video, an image,
 a PDF and a note the person wrote are each one, and "file" is the only word for
 them: a page is a web page, and a bookmark Raindrop's. The workspace's listing
-follows `@repo/contract/workspace/workspace-index`'s rules, in SQL in the cloud,
-and answers a screen's pages, the rail's counts, the titles a link shows and an
+runs in SQL (`packages/service/src/workspace/workspace-listing.ts`), held by the
+parity suite to the same rules written plainly
+(`@repo/contract/test-support/workspace-index.test-utils`), and answers a screen's pages, the rail's counts, the titles a link shows and an
 agent's lists. Not a doc or a file on disk.
 
 **kind** — what a file is: `md`, `url`, `html` (a saved web page, shown
