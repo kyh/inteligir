@@ -54,9 +54,9 @@ conversations with the built-in agent are kept with your workspace, so every
 device you sign in on shows them; what the agent reads to answer you goes to
 Anthropic, which makes the model, and the agent searches the web and reads web
 pages without asking you first. AI models made by OpenAI, Anthropic and Google
-also read what you save, so that search can find it, whether or not you use the
-agent. A file or folder you publish can be read by anyone who has its link (see
-[How we share your personal
+also read what you save, so that search can find it, until you turn AI reading
+off; the agent has a switch of its own. A file or folder you publish can be read
+by anyone who has its link (see [How we share your personal
 information](#how-we-share-your-personal-information)).
 
 **Information you provide to us.** Personal information you may provide to us
@@ -349,8 +349,9 @@ you connect yourself, such as Claude or ChatGPT. Specifically:
   times you set. It runs then with nobody asking, and reads, sends and changes
   what it would if you had just asked.
 - **AI models read what you save, so search can find it.** This happens on its
-  own for every file, soon after you save or change it, and it doesn't depend on
-  whether the built-in agent is on:
+  own for every file, soon after you save or change it, while **AI reading** is
+  on, as it is until you turn it off (see [Your choices](#your-choices)). It has
+  its own switch, apart from the built-in agent's:
   - the first 8,000 characters of each file's text, a note's included, go to an
     OpenAI model, which answers with numbers standing for what the text is
     about. Our cloud keeps the numbers beside the file, to find files by meaning
@@ -529,13 +530,11 @@ backs up. The phone's sign-in is kept in the iPhone's Keychain for that iPhone
 alone, so a backup restored onto another phone does not carry it, and the new
 phone signs in again as a device of its own.
 
-- **Signing out** on the phone erases all of it but one thing, asking first
-  about any shares waiting, and tells our cloud to end the phone's session. A
-  phone that signs out offline forgets its sign-in all the same; sign it out
-  from Settings › Account on the Mac or at inteligir.com/workspace to end that
-  session too. The one thing it leaves is the text of notes you opened, which
-  the app's editor keeps in its own storage so that typing outlives a lost
-  connection: deleting the app erases that.
+- **Signing out** on the phone erases all of it, asking first about any shares
+  waiting, and tells our cloud to end the phone's session. Typing and changes
+  still waiting for a connection are erased too, without asking. A phone that
+  signs out offline forgets its sign-in all the same; sign it out from Settings
+  › Account on the Mac or at inteligir.com/workspace to end that session too.
 - **Signing the phone out from another device**, or **deleting the account**,
   erases the same, without asking, the next time the phone opens or reaches our
   cloud and is refused. Until then it keeps what it holds.
@@ -668,13 +667,17 @@ Import, or any app that reads Markdown, can read back.
 
 **Privacy settings.** Signing a device out of your account (Settings › Account)
 ends its access, and on the phone deletes what it kept of your workspace.
-Turning off Settings › Account › Built-in agent stops its running turns and
-starts no more, routines included, and stops filling properties and suggesting
-folders, so nothing more of your workspace goes to Anthropic or the web through
-those until you turn it on again. It does not stop AI models reading what you
-save for search, which has no switch: if you don't want a file read that way,
-don't save it to your workspace. Stop publishing, in a file's Info panel or its
-More menu on the phone, takes its link down at once.
+Turning off Settings › Agent › Built-in agent stops its running turns and starts
+no more, routines included, and stops filling properties and suggesting folders,
+so nothing more of your workspace goes to Anthropic or the web through those
+until you turn it on again. Turning off AI reading, in Settings › Agent or the
+phone's workspace menu, stops the models that read what you save for search:
+from then on no file's text, picture, recording or video address, and no words
+you search for, go to them. Search then matches words only. What they wrote
+before stays in your workspace, and turning it on again sends them what they
+passed over. To send nothing of your workspace to an AI model, turn both off and
+disconnect any assistant you connected. Stop publishing, in a file's Info panel
+or its More menu on the phone, takes its link down at once.
 
 **Cookies and other technologies.** Most browsers let you remove or reject
 cookies, and clear what a website keeps in web storage, in their settings. If
