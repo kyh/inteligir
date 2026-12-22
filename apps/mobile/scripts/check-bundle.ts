@@ -62,14 +62,14 @@ if (used.size === 0) {
 // A theme's color is a variable, so the plain declaration is `var`; `/opacity` compiles to a second
 // one, `colorMix`, and without it the class draws the color solid.
 const declares = (bundle: string, name: string) => {
-  const start = bundle.indexOf(`["${name}",[{s:`);
+  const start = bundle.indexOf(`["${name}",[{"s":`);
   const rules = start === -1 ? "" : bundle.slice(start, bundle.indexOf("}]]", start));
-  const color = name.includes("/") ? /"colorMix"|Color:"#/u : /\{\},"var"|[cC]olor:"#/u;
+  const color = name.includes("/") ? /"colorMix"|Color":"#/u : /\{\},"var"|[cC]olor":"#/u;
 
   return color.test(rules);
 };
 
-const bundle = read("dist/_expo/static/js/ios/*.js").join("");
+const bundle = read("dist/_expo/static/js/ios/*.js").join("").replaceAll(/\s+/gu, "");
 const missing = [...used].filter((name) => !declares(bundle, name));
 
 if (missing.length > 0) {
