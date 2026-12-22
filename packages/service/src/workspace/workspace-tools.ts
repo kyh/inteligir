@@ -46,14 +46,14 @@ export const workspaceTools = {
       tagTool(
         "read_filing_rules",
         "Read the filing rules",
-        "Answers the person's filing rules: their own words on where new saves go, which the workspace follows when it files a save. null when they wrote none.",
+        "Answers the person's filing rules: their own words on which folder a file belongs in. The built-in agent follows them when it files, and the browser extension when it suggests a folder for a save. null when they wrote none.",
       ),
     ),
     setRules: agent.setRules.meta(
       tagTool(
         "set_filing_rules",
         "Set the filing rules",
-        "Replaces the person's filing rules, their own words on where new saves go, which the workspace follows when it files each new save. Write the whole rules, keeping what still holds of the ones there; empty clears them.",
+        "Replaces the person's filing rules, their own words on which folder a file belongs in, which the built-in agent follows when it files and the browser extension when it suggests a folder for a save. Write the whole rules, keeping what still holds of the ones there; empty clears them.",
       ),
     ),
   },
@@ -61,7 +61,7 @@ export const workspaceTools = {
     tagTool(
       "read_guide",
       "Read the writing guide",
-      "Answers how this workspace's notes are written, as markdown: the exact spelling of each block beyond plain markdown (links between files, dates, formulas, callouts, tabs, toggles, columns, charts, canvases and HTML), how a file's text reads, and how files are saved and filed. A block spelled wrong is kept as literal text with no error, so read this before create_note or edit_file writes one.",
+      "Answers how this workspace's notes are written, as markdown: the exact spelling of each block beyond plain markdown (links between files, dates, formulas, callouts, tabs, toggles, columns, charts, canvases and HTML), how a file's text reads, and how pages are saved and files are filed. A block spelled wrong is kept as literal text with no error, so read this before create_note or edit_file writes one.",
     ),
   ),
   files: {
@@ -70,7 +70,7 @@ export const workspaceTools = {
       tagTool(
         "create_folder",
         "Create a folder",
-        "Creates an empty folder, titled and filed under a parent folder or at the top. A note or save goes into it with organize_files; save_view gives it a table, board or other view of its files.",
+        "Creates an empty folder, titled and filed under a parent folder or at the top. Files go into it with organize_files; save_view gives it a table, board or other view of its files.",
       ),
     ),
     createNote: files.createNote.meta(
@@ -91,7 +91,7 @@ export const workspaceTools = {
       tagTool(
         "purge_files",
         "Delete files forever",
-        "Deletes files in Deleted forever, with their files, and a folder with everything deleted with it: they leave Deleted and stop counting toward storage. Undo this turn brings them back to Deleted for seven days; after that they are gone. Purge only what the person asked to delete forever, such as emptying Deleted.",
+        "Deletes files in Deleted forever, with their attachments, and a folder with everything deleted with it: they leave Deleted and stop counting toward storage. Undo this turn brings them back to Deleted for seven days; after that they are gone. Purge only what the person asked to delete forever, such as emptying Deleted.",
       ),
     ),
     duplicate: files.duplicate.meta(

@@ -22,7 +22,7 @@ The sections after this one own the exact contract for the constructs that need 
    syntax all stay as found. `edit_file` changes only the passages you name, so
    name only what you mean to change.
 
-## How An File Reads
+## How A File Reads
 
 `read_file` answers a page of the file's text, from a block position, and the position the next
 page starts at. A saved web page's text is the person's own note alone; the page as the workspace

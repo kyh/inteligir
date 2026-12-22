@@ -6,30 +6,29 @@ the file's markdown, so a field is never something you type into the text.
 
 ## What You Change
 
-| Field      | Change it with                                  | Contract                                            |
-| ---------- | ----------------------------------------------- | --------------------------------------------------- |
-| `title`    | `organize_files` with `title`, one file at once | What the person sees on the card and in links       |
-| `parentId` | `organize_files` with `parent` (id or path)     | An id names a folder; a path, folders made when new |
-| `pinned`   | `organize_files` with `pinned`                  | Keeps the file first; the person's choice, mostly   |
+| Field      | Change it with                                  | Contract                                              |
+| ---------- | ----------------------------------------------- | ----------------------------------------------------- |
+| `title`    | `organize_files` with `title`, one file at once | What the person sees on the card and in links         |
+| `parentId` | `organize_files` with `parent` (id or path)     | An id names a folder; a path, folders made when new   |
+| `pinned`   | `organize_files` with `pinned`                  | Keeps the file first; the person's choice, mostly     |
+| Properties | `organize_files` with `properties`              | A name has one type everywhere: see `list_properties` |
 
-A note's title is its own field: an H1 in its text is a heading, not the title, and renaming an
+A note's title is its own field: an H1 in its text is a heading, not the title, and renaming a
 file rewrites nothing, since every link to it names it by id and shows its title as it is now.
 
-Reuse the values the workspace already uses instead of inventing a parallel vocabulary; a value
-`in-progress` next to twenty `active` files just splits the group in two.
+Reuse the property names and values the workspace already has: `in-progress` next to twenty `active`
+files splits the group in two. A new name is defined by the first value you set, so check
+`list_properties` first.
 
 ## What Is The Workspace's
 
 `kind`, `url`, `savedAt`, and what the page read wrote (`site`, `author`, `published`,
 `description`, `reading`) are the workspace's. They read like any field, but no call of yours
-changes them: a saved link keeps the address it was saved at, and reading its page again
-is the person's to ask for.
+changes them: a saved link keeps the address it was saved at. Read its page again with
+`refresh_file` when the person asks.
 
 A file's `id` is its identity. Links point at it. Never invent
 one, never copy one between files, and pass only ids an answer gave you.
-
-`properties`, when a file has them, are the person's own and imported values. Leave them as they
-are; nothing you call changes them.
 
 ## Before You Finish
 

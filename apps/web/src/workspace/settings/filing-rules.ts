@@ -1,6 +1,6 @@
 export const FILING_RULES_TEXT = `# Filing rules
 
-How the agent files what you save, as it lands and whenever you ask it to file something. Change anything here: it follows these rules every time.
+The agent follows these rules when you ask it to file something, and the browser extension when it suggests a folder. Change anything here.
 
 - Files in no folder are the ones to file.
 - Things to read later go in **Reading**.

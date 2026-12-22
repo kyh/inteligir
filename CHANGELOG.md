@@ -50,6 +50,7 @@ What changed in Inteligir (the Mac app, the iPhone app, the browser extension an
 ### Fixed
 
 - **Views can filter, sort and group by Site**, its subdomains included.
+- **The built-in agent sets properties when you ask.** Its instructions still told it to leave them alone, and that new saves file themselves, which they don't. Ask it for a property that fills itself, or an automation, to sort new saves.
 - **The agent can add formula columns to a view.** Its instructions named the wrong field, so a formula column could be refused.
 - **Renaming an item while deleting a saved view updates both** when the changes finish saving.
 - **Reopening a note loads the latest edits** even when a refresh from the last time it was open is still waiting.

@@ -18,7 +18,7 @@ src/auth/invite.ts      POST /api/sign-up/code, then /api/sign-up: claim the inv
 src/auth/send-email.ts  the sign-in code's one transport, in EMAIL_MODE's way
 src/auth/delete-account.ts account.delete: the mailed code checked by a fresh sign-in, then deleteUser
 src/auth/oauth.ts       the connector's sign-in: Better Auth's OAuth provider and cimd, PKCE
-src/mcp/connector-server.ts /connector: the workspace's tools to a connected assistant, its grant read each call
+src/mcp/connector-server.ts /mcp: the workspace's tools to a connected assistant, its grant read each call
 src/mcp/connector-guidance.ts guidance on each connector tool error: what the assistant should do next
 src/seed.ts             pnpm db:seed: the dev account and DEV-INVITE
 src/rpc/v1-rpc.ts       /v1/rpc: admit, then the whole contract's rows, a fault in the protocol

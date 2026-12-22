@@ -1,6 +1,6 @@
 # @repo/editor
 
-The file editor: Plate saving a note's body whole, the dialect's markdown
+The file editor: Plate over a note's shared body, the dialect's markdown
 on Plate's stock reader and writer, and the headless codec an import, an
 export and the agent read and write a file through. Its decisions are this
 package's [`AGENTS.md`](AGENTS.md).

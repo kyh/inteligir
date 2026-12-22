@@ -68,7 +68,7 @@ or more files, and file by topic, never by kind.
 
 - Never rewrite a saved page's article (its "Article" attachment) to "clean it up": it is the
   page as it was read.
-- Never remove a file a file embeds (`assets/<sha>` in its text): the file would lose it.
+- Never remove what a file embeds (`assets/<sha>` in its text): the file would lose it.
 - Never move files to Deleted that the person did not ask you to remove; Deleted is where they
   restore one from.
 
@@ -77,4 +77,4 @@ or more files, and file by topic, never by kind.
 - Every link you saved went through `save_link`, not a note you wrote.
 - Every file you filed sits where the person's filing rules say, in a folder that
   already exists when one fits.
-- No article was rewritten, and no file a file embeds left its text.
+- No article was rewritten, and everything a file embeds is still in its text.
