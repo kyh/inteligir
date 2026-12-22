@@ -31,6 +31,8 @@ export interface Flow {
 // a dev server compiles a route on its first visit
 const SEEN_WITHIN_MS = 60_000;
 
+const ANSWERED_WITHIN_MS = 15_000;
+
 const see = async (within: Page | Locator, text: string) => {
   await within
     .getByText(text)
@@ -115,11 +117,16 @@ export const FLOWS = {
         body: new URLSearchParams({ client_id: COMMAND_CLIENT_ID, scope: email }),
         headers: { "x-forwarded-for": clientIp },
         method: "POST",
+        signal: AbortSignal.timeout(ANSWERED_WITHIN_MS),
       });
 
       const { verification_uri_complete: address } = z
         .object({ verification_uri_complete: z.url() })
         .parse(await asked.json());
+
+      if (new URL(address).origin !== new URL(baseUrl).origin) {
+        throw new Error(`the sign-in link leaves ${baseUrl} for ${address}: unset APP_URL`);
+      }
 
       await page.goto(address);
       const asks = await see(page, "Sign in the inteligir command?");

@@ -7,6 +7,14 @@ const text = (value: string | undefined) => {
 /** The Postgres the shell names, or undefined when unset or blank. */
 export const postgresUrl = () => text(process.env.POSTGRES_URL);
 
+/** This process's variables for bootstrap's commands: a blank URL would hide the env files' one. */
+export const bootstrapEnv = () => {
+  const { POSTGRES_URL: _, ...rest } = process.env;
+  const url = postgresUrl();
+
+  return url === undefined ? rest : { ...rest, POSTGRES_URL: url };
+};
+
 /** The deployment `pnpm smoke` checks, or undefined for the local app. */
 export const smokeUrl = () => text(process.env.SMOKE_URL);
 
