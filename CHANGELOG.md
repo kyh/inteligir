@@ -52,6 +52,7 @@ What changed in Inteligir (the Mac app, the iPhone app, the browser extension an
 
 ### Fixed
 
+- **Search still finds a file by its words when the AI model behind it can't answer.** The whole search failed.
 - **Restoring a file leaves its empty properties alone.** Properties that fill themselves no longer fill again on a file you bring back from Deleted.
 - **Signing out of the iPhone app clears the notes it kept.** The text of notes you had opened stayed on the phone, and reminders from your notes kept showing. Now both go when you sign out, typing that hadn't saved yet included, as on the web and Mac.
 - **Views can filter, sort and group by Site**, its subdomains included.
@@ -63,6 +64,7 @@ What changed in Inteligir (the Mac app, the iPhone app, the browser extension an
 - **Imports and exports can restart safely** if your browser blocks a worker or a previous transfer finishes after you cancel it.
 - **On iPhone, moving an item to Deleted or restoring it keeps an open conversation connected** while the library refreshes.
 - **`inteligir sign-in` no longer keeps a sign-in inteligir.com says doesn't work**, which every command then refused, and it checks less often when the site asks it to.
+- **`inteligir sign-in` stops when its code can no longer be used**, instead of checking once more after the code has run out.
 - **`inteligir sign-out` says when the site didn't end the sign-in**, so you know to sign that device out in Settings › Account › Devices.
 
 ## 0.8.0 — 2026-12-09

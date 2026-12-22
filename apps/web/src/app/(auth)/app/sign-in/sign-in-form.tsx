@@ -15,7 +15,7 @@ import {
 } from "#/components/auth-submit.ts";
 import { ClaudeButton } from "#/components/claude-button.tsx";
 import { SignInCode } from "#/components/sign-in-code.tsx";
-import { authClient, authErrorMessage } from "#/lib/auth-client.ts";
+import { answerOf, authClient, authErrorMessage } from "#/lib/auth-client.ts";
 import { authPageHref, afterSignIn } from "#/lib/next-path.ts";
 import type { AuthReturn } from "#/lib/next-path.ts";
 import { siteConfig } from "#/lib/site-config.ts";
@@ -23,7 +23,9 @@ import { siteConfig } from "#/lib/site-config.ts";
 const handedOffSchema = z.object({ redirect: z.literal(true), url: z.string() });
 
 const sendCode = async (email: string) => {
-  const { error } = await authClient.emailOtp.sendVerificationOtp({ email, type: "sign-in" });
+  const { error } = await answerOf(
+    authClient.emailOtp.sendVerificationOtp({ email, type: "sign-in" }),
+  );
 
   return error === null ? null : authErrorMessage(error);
 };
@@ -71,11 +73,13 @@ const ClaudeChoice = ({ back, failure }: { back: AuthReturn; failure: string | n
     setState({ kind: "redirecting" });
 
     try {
-      const { error } = await authClient.signIn.social({
-        callbackURL: afterSignIn(back),
-        errorCallbackURL: `${window.location.pathname}${window.location.search}`,
-        provider: "claude",
-      });
+      const { error } = await answerOf(
+        authClient.signIn.social({
+          callbackURL: afterSignIn(back),
+          errorCallbackURL: `${window.location.pathname}${window.location.search}`,
+          provider: "claude",
+        }),
+      );
 
       if (error !== null) {
         setState({ kind: "failed", message: authErrorMessage(error) });
@@ -124,7 +128,7 @@ export const SignInForm = ({ back, claude, claudeFirst, claudeFailure }: SignInF
   const handedOff = useRef(false);
 
   const check = async (otp: string) => {
-    const { data, error } = await authClient.signIn.emailOtp({ email, otp });
+    const { data, error } = await answerOf(authClient.signIn.emailOtp({ email, otp }));
 
     if (error !== null) {
       return authErrorMessage(error);

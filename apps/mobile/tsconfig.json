@@ -8,5 +8,12 @@
     // the suites run on node; tsconfig.src.json checks the app without its globals
     "types": ["node"]
   },
-  "include": ["src", "*.ts", ".expo/types/**/*.ts", "expo-env.d.ts", "nativewind-env.d.ts"]
+  "include": [
+    "src",
+    "scripts",
+    "*.ts",
+    ".expo/types/**/*.ts",
+    "expo-env.d.ts",
+    "nativewind-env.d.ts"
+  ]
 }

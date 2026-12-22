@@ -1,0 +1,365 @@
+import { SIGN_IN_CODE_REFUSED } from "@repo/contract/account/account-schema";
+import { COMMAND_CLIENT_ID } from "@repo/contract/command-sign-in";
+import type { Locator, Page } from "playwright-core";
+import { z } from "zod";
+
+import { mintedCode } from "../app-session.ts";
+import type { SurfaceName } from "./surfaces.ts";
+
+/** What a flow gets: a page on its route, signed in unless the flow signs in itself. */
+interface FlowContext {
+  readonly page: Page;
+  readonly baseUrl: string;
+  /** The address the flow's browsers send, for a request it makes outside them. */
+  readonly clientIp: string;
+  /** The run's own account, which the runner deletes with everything in it. */
+  readonly email: string;
+  /** An address no account holds, deleted with the run's when a flow signs it up. */
+  readonly newEmail: string;
+  readonly inviteCode: string;
+  /** A second browser that shares nothing with `page` but, when asked, the account. */
+  readonly openDevice: (who: "account" | "stranger") => Promise<Page>;
+}
+
+/** One feature an agent can reach directly, and the words on screen that show it worked. */
+export interface Flow {
+  readonly summary: string;
+  /** Where `page` opens; the browsers `openDevice` adds are always Chromium. */
+  readonly surface: SurfaceName;
+  readonly route: string;
+  readonly files: readonly string[];
+  readonly signsInItself: boolean;
+  readonly run: (context: FlowContext) => Promise<readonly string[]>;
+}
+
+// a dev server compiles a route on its first visit
+const SEEN_WITHIN_MS = 60_000;
+
+const ANSWERED_WITHIN_MS = 15_000;
+
+const see = async (within: Page | Locator, text: string) => {
+  await within
+    .getByText(text)
+    .filter({ visible: true })
+    .first()
+    .waitFor({ timeout: SEEN_WITHIN_MS });
+
+  return text;
+};
+
+const WORKSPACE = "/workspace";
+const TREE = "apps/web/src/workspace/sidebar/workspace-tree.tsx";
+const COMMANDS = "apps/web/src/workspace/listing/workspace-commands.ts";
+const SIGN_IN_CODE = "apps/web/src/components/sign-in-code.tsx";
+const EMPTY_WORKSPACE = "Your workspace is empty";
+
+const enterCode = async (page: Page, code: string) => {
+  await page.getByLabel("Sign-in code").fill(code);
+  await page.waitForURL(`**${WORKSPACE}`, { timeout: SEEN_WITHIN_MS });
+};
+
+const seeCodeSent = async (page: Page) => await see(page, "We sent a 6-digit code to");
+
+const updateStateSchema = z.object({ status: z.string() });
+
+const treeRow = (page: Page, title: string) =>
+  page.getByRole("list", { name: "Folders" }).getByRole("button", { exact: true, name: title });
+
+const noteBody = (page: Page) => page.locator("[data-slate-editor]");
+
+const writeNote = async (page: Page, title: string, text: string) => {
+  await page.getByRole("button", { name: "Add to the workspace" }).click();
+  await page.getByRole("menuitem", { exact: true, name: "New note" }).click();
+  const field = page.getByRole("textbox", { name: "Title" });
+  await field.fill(title);
+  await field.press("Enter");
+  await treeRow(page, title).waitFor({ timeout: SEEN_WITHIN_MS });
+  await noteBody(page).click();
+  await page.keyboard.type(text);
+
+  // opening the note syncs it too, so only a sync asked for after the typing holds the text
+  const sync = await page.waitForRequest((request) => request.url().endsWith("/files/syncBody"));
+  const answer = await sync.response();
+
+  if (answer?.ok() !== true) {
+    throw new Error("the note's text never reached the server");
+  }
+
+  await see(noteBody(page), text);
+};
+
+/** Every flow `pnpm e2e` can drive, by name. `pnpm e2e --list` prints this map. */
+export const FLOWS = {
+  "agent-ask": {
+    files: [
+      "apps/web/src/workspace/agent/agent-panel.tsx",
+      "packages/service/src/agent/mock-directives.ts",
+    ],
+    route: WORKSPACE,
+    run: async ({ page }) => {
+      await page.getByRole("button", { name: "Search" }).click();
+      await page.getByRole("option", { name: "Ask the agent" }).click();
+      const message = page.getByRole("textbox", { name: "Message the agent" });
+      await message.fill('call create_note {"title":"Harbour list","markdown":"Two spare oars"}');
+      await message.press("Enter");
+      const answered = await see(page, "Done: create_note");
+      await treeRow(page, "Harbour list").click();
+
+      return [answered, await see(noteBody(page), "Two spare oars")];
+    },
+    signsInItself: false,
+    summary: "Ask the built-in agent for a note, then open the one it made (needs the mock model)",
+    surface: "web",
+  },
+  "ai-reading": {
+    files: [
+      "apps/web/src/workspace/settings/account-section.tsx",
+      "packages/service/src/workspace/ai-reading.ts",
+    ],
+    route: WORKSPACE,
+    run: async ({ openDevice, page }) => {
+      const openSettings = async (at: Page) => {
+        await at.getByRole("button", { exact: true, name: "Settings" }).click();
+        await see(at, "AI models read what you save");
+      };
+
+      const elsewhere = await openDevice("account");
+      await openSettings(elsewhere);
+      await openSettings(page);
+      await page.getByRole("switch", { name: "AI reading" }).click();
+      const off = "Off: search matches words only";
+      await see(page, off);
+      // returning to a window asks what moved; without live notices it would wait out the minute's beat
+      await elsewhere.evaluate("window.dispatchEvent(new Event('visibilitychange'))");
+
+      return [`here: ${off}`, `in a second browser left open: ${await see(elsewhere, off)}`];
+    },
+    signsInItself: false,
+    summary: "Turn AI reading off, and see Settings open in a second browser follow",
+    surface: "web",
+  },
+  "device-approve": {
+    files: [
+      "apps/web/src/app/(auth)/connect/device/device-form.tsx",
+      "apps/cli/src/device-sign-in.ts",
+    ],
+    route: WORKSPACE,
+    run: async ({ baseUrl, clientIp, email, page }) => {
+      const asked = await fetch(`${baseUrl}/api/auth/device/code`, {
+        // the scope names the run, so its cleanup finds a code nobody allowed
+        body: new URLSearchParams({ client_id: COMMAND_CLIENT_ID, scope: email }),
+        headers: { "x-forwarded-for": clientIp },
+        method: "POST",
+        signal: AbortSignal.timeout(ANSWERED_WITHIN_MS),
+      });
+
+      const { verification_uri_complete: address } = z
+        .object({ verification_uri_complete: z.url() })
+        .parse(await asked.json());
+
+      if (new URL(address).origin !== new URL(baseUrl).origin) {
+        throw new Error(`the sign-in link leaves ${baseUrl} for ${address}: unset APP_URL`);
+      }
+
+      await page.goto(address);
+      const asks = await see(page, "Sign in the inteligir command?");
+      await page.getByRole("button", { exact: true, name: "Allow" }).click();
+
+      return [asks, await see(page, "Go back to the command.")];
+    },
+    signsInItself: false,
+    summary: "Allow the command line's sign-in code on the site",
+    surface: "web",
+  },
+  "desktop-shell": {
+    files: ["apps/desktop/src/main/index.ts", "apps/desktop/src/preload/index.ts"],
+    route: WORKSPACE,
+    run: async ({ page }) => {
+      const seen = await see(page, "All files");
+      const answer = await page.evaluate("window.desktopBridge.checkForUpdates()");
+
+      return [seen, `checkForUpdates: ${updateStateSchema.parse(answer).status}`];
+    },
+    signsInItself: false,
+    summary: "The Mac app's window shows the workspace, and its shell answers the page",
+    surface: "desktop",
+  },
+  "folder-delete": {
+    files: [
+      TREE,
+      "apps/web/src/workspace/listing/file-menu.tsx",
+      "packages/service/src/workspace/workspace-files.ts",
+      COMMANDS,
+    ],
+    route: WORKSPACE,
+    run: async ({ page }) => {
+      const main = page.getByRole("main").first();
+      await page.getByRole("button", { exact: true, name: "New folder" }).click();
+      await page.getByRole("textbox", { name: "Folder name" }).fill("Boat shed");
+      await page.getByRole("button", { name: "Create" }).click();
+      await page.getByRole("button", { name: "More for Boat shed" }).click();
+      await page.getByRole("menuitem", { name: "New note inside" }).click();
+      const field = page.getByRole("textbox", { name: "Title" });
+      await field.fill("Varnish");
+      await field.press("Enter");
+      await page.getByRole("button", { name: "More for Boat shed" }).click();
+      await page.getByRole("menuitem", { name: "Delete folder…" }).click();
+      const warned = await see(page, "Everything in it goes to Deleted with it.");
+      await page.getByRole("button", { exact: true, name: "Delete folder" }).click();
+      await page.getByRole("link", { name: "Deleted" }).click();
+      await main.getByText("Varnish").first().waitFor({ timeout: SEEN_WITHIN_MS });
+      await main.getByText("Boat shed").first().click({ button: "right" });
+      await page.getByRole("menuitem", { exact: true, name: "Restore" }).click();
+      await page.getByRole("link", { name: "Boat shed" }).click();
+      await main.getByText("Varnish").first().waitFor({ timeout: SEEN_WITHIN_MS });
+
+      return [warned, "Varnish"];
+    },
+    signsInItself: false,
+    summary: "Delete a folder with a note in it, then restore it and find the note back inside",
+    surface: "web",
+  },
+  "folder-view": {
+    files: [TREE, "apps/web/src/workspace/views/view-tabs.tsx", COMMANDS],
+    route: WORKSPACE,
+    run: async ({ page }) => {
+      const main = page.getByRole("main").first();
+      await page.getByRole("button", { exact: true, name: "New folder" }).click();
+      await page.getByRole("textbox", { name: "Folder name" }).fill("Field trips");
+      await page.getByRole("button", { name: "Create" }).click();
+      await page.getByRole("link", { name: "Field trips" }).click();
+      const empty = await see(page, "This folder is empty");
+      await main.getByRole("button", { name: "Add a view" }).click();
+      await main.getByRole("button", { exact: true, name: "New" }).click();
+      const field = page.getByRole("textbox", { name: "Title" });
+      await field.fill("Tide pools");
+      await field.press("Enter");
+      await page.getByRole("link", { name: "Field trips" }).click();
+      await main.getByRole("link", { exact: true, name: "Table" }).click();
+      await main.getByRole("button", { name: "Layout" }).waitFor({ timeout: SEEN_WITHIN_MS });
+      await main.getByText("Tide pools").waitFor({ timeout: SEEN_WITHIN_MS });
+
+      return [empty, "Tide pools"];
+    },
+    signsInItself: false,
+    summary: "Make a folder, give it a table view and see a new note as its row",
+    surface: "web",
+  },
+  "note-write": {
+    files: [
+      "packages/editor/src/file/file-editor.tsx",
+      "packages/editor/src/file/note-doc.ts",
+      "packages/service/src/body/sync-body.ts",
+    ],
+    route: WORKSPACE,
+    run: async ({ openDevice, page }) => {
+      const text = "The kettle whistles at four";
+      await writeNote(page, "Morning log", text);
+      const elsewhere = await openDevice("account");
+      await treeRow(elsewhere, "Morning log").click();
+
+      return ["Morning log", await see(noteBody(elsewhere), text)];
+    },
+    signsInItself: false,
+    summary: "Write a note, then read it in a second browser that has only the server's copy",
+    surface: "web",
+  },
+  publish: {
+    files: [
+      "apps/web/src/workspace/panel/info-tab.tsx",
+      "apps/web/src/app/(published)/p/[slug]/page.tsx",
+      "packages/service/src/publish/publication.ts",
+    ],
+    route: WORKSPACE,
+    run: async ({ baseUrl, openDevice, page }) => {
+      const text = "Soup is served on the lawn";
+      await writeNote(page, "Open day", text);
+      await page.getByRole("button", { name: "Info and the agent" }).click();
+      await page.getByRole("button", { name: "Publish to the web" }).click();
+      const told = await see(page, "Anyone with the link can read it");
+      const link = page.getByRole("link", { name: `${baseUrl}/p/` });
+      const address = z.url().parse(await link.getAttribute("href"));
+      const stranger = await openDevice("stranger");
+      await stranger.goto(address);
+      const read = await see(stranger, text);
+      await page.getByRole("button", { name: "Stop publishing" }).click();
+      await page.getByRole("button", { name: "Publish to the web" }).waitFor();
+      await stranger.reload();
+
+      return [told, read, await see(stranger, "This page could not be found")];
+    },
+    signsInItself: false,
+    summary: "Publish a note, read it signed out, then stop and see its link close",
+    surface: "web",
+  },
+  search: {
+    files: [
+      "apps/web/src/workspace/palette/command-palette.tsx",
+      "packages/service/src/search",
+      COMMANDS,
+    ],
+    route: WORKSPACE,
+    run: async ({ page }) => {
+      const text = "A marmalade cat guards the ferry";
+      await writeNote(page, "Crossing", text);
+      await page.getByRole("button", { name: "Back to the workspace" }).click();
+      await page.getByRole("button", { name: "Search" }).click();
+      await page.getByRole("combobox", { name: "Search the workspace" }).fill("marmalade");
+      await page
+        .getByRole("option", { name: "Crossing" })
+        .first()
+        .waitFor({ timeout: SEEN_WITHIN_MS });
+      await page.getByRole("option", { name: "Crossing" }).first().click();
+
+      return ["Crossing", await see(noteBody(page), text)];
+    },
+    signsInItself: false,
+    summary: "Find a note by a word in its text and open it from the results",
+    surface: "web",
+  },
+  "sign-in": {
+    files: [
+      "apps/web/src/app/(auth)/app/sign-in/sign-in-form.tsx",
+      SIGN_IN_CODE,
+      "apps/web/src/lib/auth-client.ts",
+    ],
+    route: "/app/sign-in",
+    run: async ({ email, page }) => {
+      await page.getByRole("textbox", { name: "Email" }).fill(email);
+      await page.getByRole("button", { name: "Email me a code" }).click();
+      const sent = await seeCodeSent(page);
+      const code = mintedCode(email);
+      await page.getByLabel("Sign-in code").fill(code === "000000" ? "111111" : "000000");
+      const refused = await see(page, SIGN_IN_CODE_REFUSED);
+      await enterCode(page, code);
+
+      return [sent, refused, await see(page, "All files")];
+    },
+    signsInItself: true,
+    summary: "Sign in by mailed code: a wrong one is refused in the page, the right one signs in",
+    surface: "web",
+  },
+  "sign-up": {
+    files: [
+      "apps/web/src/app/(auth)/app/sign-up/sign-up-form.tsx",
+      SIGN_IN_CODE,
+      "packages/service/src/auth/invite.ts",
+    ],
+    route: "/app/sign-up",
+    run: async ({ inviteCode, newEmail, page }) => {
+      await page.getByRole("textbox", { name: "Name" }).fill("Newcomer");
+      await page.getByRole("textbox", { name: "Email" }).fill(newEmail);
+      await page.getByRole("textbox", { name: "Invite code" }).fill(inviteCode);
+      await page.getByRole("button", { name: "Email me a code" }).click();
+      const sent = await seeCodeSent(page);
+      await enterCode(page, mintedCode(newEmail));
+
+      return [sent, await see(page, EMPTY_WORKSPACE)];
+    },
+    signsInItself: true,
+    summary: "Create an account with an invite code and land in its empty workspace",
+    surface: "web",
+  },
+} satisfies Record<string, Flow>;
+
+export type FlowName = keyof typeof FLOWS;

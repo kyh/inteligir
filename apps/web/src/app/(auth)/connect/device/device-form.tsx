@@ -7,20 +7,22 @@ import { Button } from "@repo/ui/components/button";
 
 import { AuthError, AuthField, AuthShell } from "#/components/auth-shell.tsx";
 import { fieldValue, useAuthSubmit } from "#/components/auth-submit.ts";
-import { authClient } from "#/lib/auth-client.ts";
+import { answerOf, authClient } from "#/lib/auth-client.ts";
 
 const NOT_A_CODE = "That code isn't waiting to sign in. Run inteligir sign-in again for a new one.";
 
 const decide = async (userCode: string, allow: boolean) => {
-  const { data, error: unread } = await authClient.device({ query: { user_code: userCode } });
+  const { data, error: unread } = await answerOf(
+    authClient.device({ query: { user_code: userCode } }),
+  );
 
   if (unread !== null || data.status !== "pending") {
     return NOT_A_CODE;
   }
 
-  const { error } = allow
-    ? await authClient.device.approve({ userCode })
-    : await authClient.device.deny({ userCode });
+  const { error } = await answerOf(
+    allow ? authClient.device.approve({ userCode }) : authClient.device.deny({ userCode }),
+  );
 
   return error === null ? null : NOT_A_CODE;
 };

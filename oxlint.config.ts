@@ -187,10 +187,12 @@ const platformPurity = (dir: string, regex: string, message: string, ...more: Im
 
 export default defineConfig({
   extends: [core, react, antiSlop, landmines],
-  jsPlugins: landmines.jsPlugins,
+  jsPlugins: [...landmines.jsPlugins, "./scripts/lint/inteligir-plugin.ts"],
   options: { denyWarnings: true, reportUnusedDisableDirectives: "error", typeAware: true },
   ignorePatterns: [...(core.ignorePatterns ?? []), ".agents", ".claude", ".codex", ".wxt"],
   overrides: [
+    { files: ["**/env.ts"], rules: { "node/no-process-env": "off" } },
+    { files: ["packages/db/src/**"], rules: { "inteligir/rls-tables": "error" } },
     { files: ["apps/web/**"], plugins: next.plugins, rules: next.rules },
     {
       files: ["apps/web/src/workspace/**"],
@@ -405,6 +407,8 @@ export default defineConfig({
     },
   ],
   rules: {
+    "inteligir/no-auth-fetch-options": "error",
+    "inteligir/no-server-actions": "error",
     "anti-slop/require-safety-comment-for-type-assertion": "off",
     "import/extensions": ["error", "always", { checkTypeImports: true, ignorePackages: true }],
     // Short why-comments are welcome where code is tricky (docs/adr/0029).
@@ -415,6 +419,7 @@ export default defineConfig({
     "landmines-testing/no-flake-masking": ["error", { allow: SLOW_SUITES }],
     "no-restricted-imports": restrictedImports([]),
     "no-await-in-loop": "off",
+    "node/no-process-env": "error",
     "typescript/consistent-return": "off",
     "typescript/no-floating-promises": [
       "error",

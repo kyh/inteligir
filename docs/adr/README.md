@@ -43,5 +43,6 @@ Add one in the same commit as the code it explains. Supersede, don't edit histor
 - [0038. Properties fill themselves from a job](0038-properties-fill-themselves-from-a-job.md): Accepted
 - [0039. Publishing is a secret link to a live file](0039-publishing-is-a-secret-link-to-a-live-file.md): Accepted
 - [0040. Presenting draws the note as slides](0040-presenting-draws-the-note-as-slides.md): Accepted
-- [0041. Deleting a folder deletes what's in it](0041-deleting-a-folder-deletes-what-s-in-it.md): Accepted
-- [0042. AI reading has its own switch](0042-ai-reading-has-its-own-switch.md): Accepted
+- [0041. A UI change gets an end-to-end test, run by hand](0041-a-ui-change-gets-an-end-to-end-test-run-by-hand.md): Accepted
+- [0042. Deleting a folder deletes what's in it](0042-deleting-a-folder-deletes-what-s-in-it.md): Accepted
+- [0043. AI reading has its own switch](0043-ai-reading-has-its-own-switch.md): Accepted

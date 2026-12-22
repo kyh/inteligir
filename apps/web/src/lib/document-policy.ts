@@ -4,6 +4,7 @@ import { V1_BLOBS_PATH } from "@repo/contract/workspace/workspace-blobs";
 import { DRAWING_DIRECTIVES } from "@repo/editor/drawing-policy";
 
 import { noFlashThemeScript } from "../workspace/no-flash-theme.ts";
+import { isDevelopment } from "./env.ts";
 
 const NONCE_BYTES = 16;
 
@@ -13,7 +14,7 @@ export const mintNonce = () => {
   return btoa(String.fromCodePoint(...bytes));
 };
 
-const DEV_EVAL = process.env.NODE_ENV === "development" ? ["'unsafe-eval'"] : [];
+const DEV_EVAL = isDevelopment ? ["'unsafe-eval'"] : [];
 
 const THEME_SCRIPT_HASH = `'sha256-${createHash("sha256").update(noFlashThemeScript).digest("base64")}'`;
 

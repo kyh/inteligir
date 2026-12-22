@@ -15,6 +15,10 @@ The landmines preset banned prose comments, pushing every reason into docs where
 - `landmines-types/no-explicit-return-types` is off (2026-12-22). Return types are inferred by
   default. Where stating one helps, as in a recursive function or a module's public answer, it goes
   after the parameters: `const f = (a: A): R => …`.
+- `process.env` is read only in `env.ts` files, so a runtime's variables have one list and a blank
+  one is always unset.
+- A rule of our own that review keeps repeating becomes a lint rule in
+  `scripts/lint/inteligir-plugin.ts`, not a sentence in `AGENTS.md`.
 - knip is a gate: every file reachable, every export used.
 
 ## Consequences

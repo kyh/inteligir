@@ -1,4 +1,4 @@
-# 0042. AI reading has its own switch
+# 0043. AI reading has its own switch
 
 Status: Accepted, 2026-12-22
 

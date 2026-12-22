@@ -117,7 +117,7 @@ const RAN_OUT = "That sign-in code ran out. Run `inteligir sign-in` again.";
 export const awaitBearer = async (network: Network, site: string, ask: DeviceAsk) => {
   let { expires_in: left, interval } = ask;
 
-  while (left > 0) {
+  while (interval <= left) {
     await network.wait(interval * 1000);
     left -= interval;
     const polled = await pollOnce(network, site, ask.device_code);

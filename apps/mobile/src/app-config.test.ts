@@ -8,6 +8,8 @@ import assert from "node:assert/strict";
 import { before, describe, it } from "node:test";
 import { z } from "zod";
 
+import { expoCliEnv } from "../env.ts";
+
 const APP_ROOT = path.resolve(import.meta.dirname, "..");
 const EXPO_BIN_DIR = path.join(APP_ROOT, "node_modules", "expo", "bin");
 const USAGE_DESCRIPTION = /^NS\w*UsageDescription$/u;
@@ -76,7 +78,7 @@ interface DeclaredReason {
 const readCli = async <T>(script: string, args: string[], schema: z.ZodType<T>) => {
   const { stdout } = await runFile(process.execPath, [path.join(EXPO_BIN_DIR, script), ...args], {
     cwd: APP_ROOT,
-    env: { ...process.env, EXPO_NO_TELEMETRY: "1" },
+    env: expoCliEnv(),
     maxBuffer: 64 * 1024 * 1024,
   });
 

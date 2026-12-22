@@ -1,5 +1,7 @@
 import postgres from "postgres";
 
+import { postgresUrl } from "../src/env.ts";
+
 const report = async (url: string) => {
   const { host, pathname } = new URL(url);
   const sql = postgres(url, { connect_timeout: 2, max: 1 });
@@ -18,9 +20,9 @@ const report = async (url: string) => {
   }
 };
 
-const url = process.env.POSTGRES_URL;
+const url = postgresUrl();
 
-if (url === undefined || url === "") {
+if (url === undefined) {
   console.error("No POSTGRES_URL in the shell, .env.database or .env: run `pnpm bootstrap`.");
   process.exitCode = 1;
 } else {
