@@ -178,9 +178,9 @@ const openDesktop = async ({ baseUrl, clientIp, cookies, route }: OpenOptions) =
   };
 
   try {
-    const page = await app.firstWindow();
+    const page = await app.firstWindow({ timeout: COLD_COMPILE_MS });
 
-    await page.waitForLoadState("load");
+    await page.waitForLoadState("load", { timeout: COLD_COMPILE_MS });
     await app.context().setExtraHTTPHeaders(headersFor(clientIp));
     await prepare(app.context(), cookies);
 
