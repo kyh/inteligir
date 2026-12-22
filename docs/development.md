@@ -34,9 +34,8 @@ pnpm typecheck          # Type check all
 pnpm turbo run //#lint  # Lint all   (oxlint, type-aware), after the generate tasks whose types it reads
 pnpm format:fix         # Format     (oxfmt) — run BEFORE gates, never after
 pnpm verify             # The static gate (CI adds the smoke on next start on top)
-pnpm smoke              # The runtime legs a deployment passes, against the app on :5174 (SMOKE_URL for another)
-pnpm prove <flow>       # Drives the site or the Mac app's window on :5174 and keeps the evidence (--list, --all);
-                        #   PROVE_CHROMIUM names a browser when playwright-core has not installed its own
+pnpm smoke              # The runtime legs a deployment passes, against the app on :5174 (PORT for another port, SMOKE_URL for a deployment)
+pnpm prove <flow>       # Drives a feature on the site or in the Mac app's window against the app on :5174 (PORT for another port); --list, --all
 ```
 
 The databases' commands are `@repo/db`'s (`packages/db/README.md`). Postgres
@@ -99,6 +98,22 @@ CLI comes from `pnpm dlx` at the version `scripts/mcp-conformance.ts` pins. It s
 local database, so with `SMOKE_URL` it checks only that deployment's signed-out
 legs, `VERCEL_AUTOMATION_BYPASS_SECRET` carrying it past the deployment's
 protection. On CI a leg that cannot run fails rather than skips.
+
+`pnpm prove <flow>` (`scripts/prove/`) drives a feature of the site in Chromium, or the
+Mac app's window through Playwright's Electron driver, and leaves `before.png`,
+`after.png`, `a11y.txt` and `result.json` under `.evidence/<flow>/`, gitignored: look at `after.png`. It is evidence for a PR, not a
+gate. It needs the app and its database on this machine: each run makes accounts of
+its own and deletes them and their rows as it ends, passed, failed or interrupted, and a
+`POSTGRES_URL` that isn't loopback is refused. A run killed outright leaves them;
+`pnpm --filter @repo/service prove-account close <run>`, its id from the account's
+`prove-<run>-main@inteligir.local`, deletes them. Chromium is
+`pnpm exec playwright-core install chromium-headless-shell`'s, or the binary
+`PROVE_CHROMIUM` names. `agent-ask` needs `AGENT_MOCK_MODEL`, and Docker running or the
+build on `pnpm --filter @repo/web start`: under `pnpm dev:web` without Docker, eve's
+default sandbox adds `just-bash` to `apps/web/package.json` on the first turn.
+`desktop-shell` builds the shell and opens it with a throwaway profile, on 5174 only.
+As root, which Chromium's sandbox refuses, it runs the shell as `nobody` with the
+sandbox on, through `setpriv`.
 
 `pnpm dev` runs `electron-vite dev --watch`: the Electron shell built and
 launched on `http://localhost:5174/workspace`, as an app of its own ("Inteligir

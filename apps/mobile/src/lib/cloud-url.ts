@@ -1,6 +1,6 @@
 import { PRODUCTION_CLOUD_ORIGIN } from "@repo/contract/origin";
 
-import { cloudUrlSetting } from "../env.ts";
+import { cloudUrlSetting } from "./env.ts";
 
 const isWebOrigin = (url: URL) => url.protocol === "https:" || url.protocol === "http:";
 

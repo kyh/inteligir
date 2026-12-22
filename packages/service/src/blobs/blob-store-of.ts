@@ -1,6 +1,6 @@
 import path from "node:path";
 
-import { env, isOnVercel } from "../env.ts";
+import { env, onVercel } from "../env.ts";
 import { vercelBlobStore } from "./vercel-blob-store.ts";
 import { diskBlobStore } from "./disk-blob-store.ts";
 import type { DiskBlobStore } from "./disk-blob-store.ts";
@@ -15,18 +15,18 @@ type BlobStoreSettings = Pick<typeof env, "BLOB_READ_WRITE_TOKEN" | "FILE_STORE_
 
 export const blobStoreModeOf = (
   { BLOB_READ_WRITE_TOKEN, FILE_STORE_DIR }: BlobStoreSettings,
-  onVercel: boolean,
+  vercel: boolean,
 ) => {
   if (BLOB_READ_WRITE_TOKEN !== undefined) {
     return { kind: "blob", token: BLOB_READ_WRITE_TOKEN } satisfies BlobStoreMode;
   }
 
   return (
-    onVercel ? { kind: "off" } : { dir: path.resolve(FILE_STORE_DIR), kind: "disk" }
+    vercel ? { kind: "off" } : { dir: path.resolve(FILE_STORE_DIR), kind: "disk" }
   ) satisfies BlobStoreMode;
 };
 
-const MODE = blobStoreModeOf(env, isOnVercel());
+const MODE = blobStoreModeOf(env, onVercel());
 
 const NO_STORE =
   "This deployment keeps no files: connect a Blob store, which sets BLOB_READ_WRITE_TOKEN.";

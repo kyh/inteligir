@@ -7,10 +7,10 @@ import path from "node:path";
 import assert from "node:assert/strict";
 import { after, describe, it, mock } from "node:test";
 
+import { suiteBlobToken } from "../test-support/env.ts";
 import { vercelBlobStore } from "./vercel-blob-store.ts";
 import { diskBlobStore } from "./disk-blob-store.ts";
 import type { BlobStore } from "./blob-store.ts";
-import { suiteBlobToken } from "../test-support/env.ts";
 
 const DAY_MS = 86_400_000;
 const HOUR_MS = 3_600_000;

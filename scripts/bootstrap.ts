@@ -6,7 +6,7 @@ import { connect } from "node:net";
 import path from "node:path";
 import { parseEnv } from "node:util";
 
-import { shellPostgresUrl } from "./env.ts";
+import { bootstrapEnv, postgresUrl as shellPostgresUrl } from "./env.ts";
 
 const ROOT_DIR = path.resolve(import.meta.dirname, "..");
 const DRY_RUN = process.argv.includes("--dry-run");
@@ -23,7 +23,7 @@ const exec = (cmd: string) => {
     return;
   }
 
-  execSync(cmd, { cwd: ROOT_DIR, stdio: "inherit" });
+  execSync(cmd, { cwd: ROOT_DIR, env: bootstrapEnv(), stdio: "inherit" });
 };
 
 const envFile = (name: string) => path.resolve(ROOT_DIR, name);
@@ -104,7 +104,13 @@ const nameTestPostgresUrl = () => {
     return;
   }
 
-  appendToEnvDatabase(execSync(TEST_URL_COMMAND, { cwd: ROOT_DIR, encoding: "utf-8" }).trim());
+  const line = execSync(TEST_URL_COMMAND, {
+    cwd: ROOT_DIR,
+    encoding: "utf-8",
+    env: bootstrapEnv(),
+  });
+
+  appendToEnvDatabase(line.trim());
   console.log("  ✓ .env.database names the suites' server");
 };
 
@@ -174,6 +180,15 @@ const runSeed = () => {
   console.log("  ✓ Seeded the dev account and DEV-INVITE");
 };
 
+const checkAgentTooling = () => {
+  console.log("\nAgent tooling...");
+
+  console.log(
+    `  ${DIM}○ Workflow skills and a browser agent install at user level${RESET} ` +
+      "(recommendations: .agents/skills/practices-development/SKILL.md)",
+  );
+};
+
 const main = async () => {
   console.log("\n  Setting up inteligir\n");
   console.log("Configuring environment...");
@@ -181,6 +196,7 @@ const main = async () => {
   await startPostgres();
   pushSchema();
   runSeed();
+  checkAgentTooling();
 
   console.log(`\n  ${GREEN}Setup complete!${RESET}\n`);
   console.log(`  Start:  ${CYAN}pnpm dev:web${RESET}   (→ http://localhost:5174)`);

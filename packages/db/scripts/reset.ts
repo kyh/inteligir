@@ -1,6 +1,6 @@
 import postgres from "postgres";
-import { pushSchema } from "../src/run-databases.ts";
 import { postgresUrl } from "../src/env.ts";
+import { pushSchema } from "../src/run-databases.ts";
 
 const LOOPBACK = new Set(["127.0.0.1", "localhost", "[::1]"]);
 

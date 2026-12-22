@@ -1,5 +1,5 @@
-import { withDatabase } from "../src/run-databases.ts";
 import { postgresUrl } from "../src/env.ts";
+import { withDatabase } from "../src/run-databases.ts";
 
 const url = postgresUrl();
 

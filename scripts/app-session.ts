@@ -1,46 +1,37 @@
 import { execFileSync } from "node:child_process";
 
-/** The account `pnpm db:seed` creates. */
-export const SEEDED_EMAIL = "dev@inteligir.local";
+type HeaderMap = Readonly<Record<string, string>>;
 
-const deadline = () => AbortSignal.timeout(30_000);
+const SIGN_IN_WITHIN_MS = 15_000;
 
-const describeResponse = async (response: Response) => {
+/** What a failed response said, for an error that names the step that broke. */
+export const describeResponse = async (response: Response) => {
   const body = await response.text().catch(() => "<unreadable body>");
   const trimmed = body.replaceAll(/\s+/gu, " ").trim();
 
-  return `HTTP ${response.status}: ${trimmed.slice(0, 400) || "<empty body>"}`;
+  return `HTTP ${String(response.status)} — ${trimmed.slice(0, 400) || "<empty body>"}`;
 };
 
-/** A fresh sign-in code for `email`, minted straight into the database. */
-export const mintSignInCode = (email: string) =>
+/** A fresh sign-in code for `email`, minted in the local database without mail. */
+export const mintedCode = (email: string) =>
   execFileSync("pnpm", ["--silent", "sign-in-code", email], { encoding: "utf-8" }).trim();
 
-/** Signs the seeded account in through the real email-code endpoint, as `clientIp`: the session's cookie header. */
-export const signIn = async (baseUrl: string, clientIp: string) => {
+/** Signs `email` in at the site's own endpoint and returns its cookies as a `cookie` header. */
+export const signIn = async (baseUrl: string, email: string, headers: HeaderMap) => {
   const response = await fetch(`${baseUrl}/api/auth/sign-in/email-otp`, {
-    body: JSON.stringify({ email: SEEDED_EMAIL, otp: mintSignInCode(SEEDED_EMAIL) }),
-    headers: {
-      "content-type": "application/json",
-      origin: baseUrl,
-      "x-forwarded-for": clientIp,
-    },
+    body: JSON.stringify({ email, otp: mintedCode(email) }),
+    headers: { ...headers, "content-type": "application/json" },
     method: "POST",
-    signal: deadline(),
+    redirect: "manual",
+    signal: AbortSignal.timeout(SIGN_IN_WITHIN_MS),
   });
 
-  if (!response.ok) {
-    throw new Error(
-      `sign-in as ${SEEDED_EMAIL} failed: ${await describeResponse(response)}. ` +
-        "Is the database seeded? (pnpm db:seed)",
-    );
+  if (response.status !== 200) {
+    throw new Error(`sign-in as ${email}: expected 200, got ${await describeResponse(response)}`);
   }
 
-  const cookies = response.headers.getSetCookie();
-
-  if (cookies.length === 0) {
-    throw new Error("sign-in succeeded but set no session cookie");
-  }
-
-  return cookies.map((value) => value.split(";")[0]).join("; ");
+  return response.headers
+    .getSetCookie()
+    .map((cookie) => cookie.split(";")[0] ?? "")
+    .join("; ");
 };

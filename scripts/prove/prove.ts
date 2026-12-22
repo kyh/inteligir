@@ -1,50 +1,109 @@
-import { randomBytes } from "node:crypto";
+import { execFileSync } from "node:child_process";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
+import { chromium } from "playwright-core";
+import type { Browser, LaunchOptions, Page } from "playwright-core";
+import { z } from "zod";
 
 import { signIn } from "../app-session.ts";
-import { appUrl } from "../env.ts";
+import { chromiumPath, localAppUrl } from "../env.ts";
 import { FLOWS } from "./flows.ts";
 import type { Flow, FlowName } from "./flows.ts";
-import { surfaces } from "./surfaces.ts";
+import { buildDesktop, openDesktop } from "./surfaces.ts";
 
 const EVIDENCE_DIR = path.resolve(import.meta.dirname, "../../.evidence");
 
-const BASE_URL = appUrl().replace(/\/$/u, "");
+// WARNING: always this machine's app, never SMOKE_URL's: a flow makes accounts, notes and links
+const BASE_URL = localAppUrl();
+
+const VIEWPORT = { height: 900, width: 1280 };
+
+// a dev server compiles a route on its first visit
+const OPENED_WITHIN_MS = 90_000;
 
 const USAGE = `pnpm prove --list          the feature map: every flow, its route and its files
-pnpm prove <flow> [flow...]  drive those flows: the site or the Mac app's shell
+pnpm prove <flow> [flow...]  drive those flows: the site, or the Mac app's shell
 pnpm prove --all            drive every flow
 
 Evidence lands in .evidence/<flow>/: before.png, after.png, a11y.txt, result.json.
-Needs the dev server (pnpm dev:web) and a seeded database (pnpm db:seed).
-Desktop flows build the shell first.`;
+Needs the app on this machine (pnpm dev:web, or another port in PORT) and its local Postgres. Each
+run signs in as an account of its own, deleted when the run ends, passed or failed. A desktop flow
+builds the shell first.`;
 
 const isFlowName = (name: string): name is FlowName => Object.hasOwn(FLOWS, name);
 
 const printMap = () => {
   const rows = Object.entries(FLOWS).map(([name, flow]) =>
     [
-      `${name} — ${flow.summary}`,
+      `${name}: ${flow.summary}`,
       `  on:    ${flow.surface}`,
       `  route: ${flow.route}`,
       ...flow.files.map((file) => `  file:  ${file}`),
     ].join("\n"),
   );
 
-  process.stdout.write(`${rows.join("\n\n")}\n`);
+  console.log(rows.join("\n\n"));
 };
 
-const cookiesFor = (cookie: string) => {
-  const { hostname } = new URL(BASE_URL);
+const accountSchema = z.object({
+  email: z.string(),
+  invite: z.string(),
+  network: z.string(),
+  newEmail: z.string(),
+});
 
-  return cookie.split("; ").map((pair) => {
-    const [name = "", ...rest] = pair.split("=");
+type Account = z.infer<typeof accountSchema>;
 
-    return { domain: hostname, name, path: "/", value: rest.join("=") };
+const proveAccount = (verb: "close" | "open", run: string) =>
+  execFileSync("pnpm", ["--silent", "--filter", "@repo/service", "prove-account", verb, run], {
+    encoding: "utf-8",
   });
+
+const openAccount = (run: string) => accountSchema.parse(JSON.parse(proveAccount("open", run)));
+
+const closeAccount = (run: string) => {
+  try {
+    proveAccount("close", run);
+  } catch (error) {
+    throw new Error(
+      `the run's accounts are left in the database; docs/development.md says how to delete run ${run}`,
+      { cause: error },
+    );
+  }
 };
+
+const launch = async () => {
+  // Playwright exits the process on a signal, before the run's accounts are deleted
+  const options: LaunchOptions = {
+    handleSIGHUP: false,
+    handleSIGINT: false,
+    handleSIGTERM: false,
+  };
+
+  const executablePath = chromiumPath();
+
+  if (executablePath !== undefined) {
+    options.executablePath = executablePath;
+  }
+
+  try {
+    return await chromium.launch(options);
+  } catch (error) {
+    throw new Error(
+      "could not launch Chromium: run `pnpm exec playwright-core install chromium-headless-shell`, " +
+        "or point PROVE_CHROMIUM at a Chromium binary",
+      { cause: error },
+    );
+  }
+};
+
+const cookiesOf = (header: string) =>
+  header.split("; ").map((pair) => {
+    const at = pair.indexOf("=");
+
+    return { name: pair.slice(0, at), url: BASE_URL, value: pair.slice(at + 1) };
+  });
 
 interface Result {
   readonly consoleErrors: readonly string[];
@@ -57,92 +116,103 @@ interface Result {
   readonly url: string | null;
 }
 
-type Surfaces = ReturnType<typeof surfaces>;
-
-const documentationAddress = () =>
-  `2001:db8:${randomBytes(2).toString("hex")}:${randomBytes(2).toString("hex")}::1`;
-
-const proveOne = async (
-  opened: Surfaces,
-  name: FlowName,
-  flow: Flow,
-  cookie: string,
-  clientIp: string,
-) => {
+const proveOne = async (browser: Browser, name: FlowName, account: Account, clientIp: string) => {
+  const flow: Flow = FLOWS[name];
   const dir = path.join(EVIDENCE_DIR, name);
   const consoleErrors: string[] = [];
+  const pages: Page[] = [];
   const startedAt = performance.now();
+  const headers = { "x-forwarded-for": clientIp };
 
   await rm(dir, { force: true, recursive: true });
   await mkdir(dir, { recursive: true });
 
-  const record = async (result: Result) => {
-    await writeFile(path.join(dir, "result.json"), `${JSON.stringify(result, null, 2)}\n`);
+  const closers: (() => Promise<void>)[] = [];
 
-    return result;
-  };
+  const openContext = async (surface: Flow["surface"]) => {
+    if (surface === "desktop") {
+      buildDesktop();
 
-  const opening = async () => {
-    try {
-      const surface = await opened.open(
-        flow.surface,
-        flow.route,
-        flow.signsInItself ? null : cookiesFor(cookie),
-        clientIp,
-      );
-
-      return { error: null, surface };
-    } catch (error) {
-      return { error: error instanceof Error ? error.message : String(error), surface: null };
+      return await openDesktop(BASE_URL, OPENED_WITHIN_MS);
     }
+
+    const context = await browser.newContext({ viewport: VIEWPORT });
+
+    return {
+      close: async () => {
+        await context.close();
+      },
+      page: await context.newPage(),
+    };
   };
 
-  const { error: openError, surface } = await opening();
+  const openPage = async (cookie: string | null, surface: Flow["surface"] = "web") => {
+    const { close, page } = await openContext(surface);
+    pages.push(page);
+    closers.push(close);
+    await page.context().setExtraHTTPHeaders(headers);
 
-  if (surface === null) {
-    return await record({
-      consoleErrors,
-      durationMs: Math.round(performance.now() - startedAt),
-      error: `could not open the ${flow.surface} surface: ${openError}`,
-      flow: name,
-      passed: false,
-      seen: [],
-      surface: flow.surface,
-      url: null,
+    if (cookie !== null) {
+      await page.context().addCookies(cookiesOf(cookie));
+    }
+
+    page.on("console", (message) => {
+      if (message.type() === "error") {
+        consoleErrors.push(`${message.text()} (${message.location().url})`);
+      }
     });
-  }
+    page.on("pageerror", (error) => consoleErrors.push(error.message));
 
-  const { page } = surface;
+    return page;
+  };
 
-  page.on("console", (message) => {
-    if (message.type() === "error") {
-      consoleErrors.push(message.text());
-    }
-  });
-  page.on("pageerror", (error) => consoleErrors.push(error.message));
+  const drive = async () => {
+    const signedIn = async () =>
+      await signIn(BASE_URL, account.email, { ...headers, origin: BASE_URL });
+
+    const page = await openPage(flow.signsInItself ? null : await signedIn(), flow.surface);
+
+    await page.goto(`${BASE_URL}${flow.route}`, { timeout: OPENED_WITHIN_MS });
+    await page.getByRole("heading").first().waitFor({ timeout: OPENED_WITHIN_MS });
+    await page.screenshot({ caret: "initial", path: path.join(dir, "before.png") });
+
+    return await flow.run({
+      baseUrl: BASE_URL,
+      clientIp,
+      email: account.email,
+      inviteCode: account.invite,
+      newEmail: account.newEmail,
+      openDevice: async (who) => {
+        const device = await openPage(who === "account" ? await signedIn() : null);
+
+        if (who === "account") {
+          await device.goto(`${BASE_URL}${flow.route}`);
+        }
+
+        return device;
+      },
+      page,
+    });
+  };
 
   const settle = async () => {
     try {
-      const seen = await flow.run({
-        baseUrl: BASE_URL,
-        page,
-        stamp: Date.now().toString(36),
-      });
-
-      return { error: null, seen };
+      return { error: null, seen: await drive() };
     } catch (error) {
       return { error: error instanceof Error ? error.message : String(error), seen: [] };
     }
   };
 
-  await page.screenshot({ caret: "initial", path: path.join(dir, "before.png") });
-
   const outcome = await settle();
+  const last = pages.at(-1);
 
-  await page.screenshot({ caret: "initial", fullPage: true, path: path.join(dir, "after.png") });
-  await writeFile(path.join(dir, "a11y.txt"), await page.locator("body").ariaSnapshot());
+  // the last browser a flow opened holds what it proved; one the run lost shows nothing
+  if (last !== undefined && browser.isConnected()) {
+    await last.screenshot({ caret: "initial", fullPage: true, path: path.join(dir, "after.png") });
+    await writeFile(path.join(dir, "a11y.txt"), await last.locator("body").ariaSnapshot());
+  }
 
-  const result = await record({
+  const result = {
     consoleErrors,
     durationMs: Math.round(performance.now() - startedAt),
     error: outcome.error,
@@ -150,41 +220,86 @@ const proveOne = async (
     passed: outcome.error === null,
     seen: outcome.seen,
     surface: flow.surface,
-    url: page.url(),
-  });
+    url: last?.url() ?? null,
+  } satisfies Result;
 
-  await surface.close();
+  await writeFile(path.join(dir, "result.json"), `${JSON.stringify(result, null, 2)}\n`);
 
-  return result;
-};
-
-const proveAll = async (
-  opened: Surfaces,
-  names: readonly FlowName[],
-  cookie: string,
-  done: readonly Result[] = [],
-) => {
-  const [name, ...rest] = names;
-
-  if (name === undefined) {
-    return done;
+  for (const close of closers) {
+    await close();
   }
 
-  const result = await proveOne(opened, name, FLOWS[name], cookie, documentationAddress());
+  return result satisfies Result;
+};
 
+const report = (result: Result) => {
   const mark = result.passed ? "✓" : "✗";
+  console.log(
+    `${mark} ${result.flow} (${String(result.durationMs)} ms) → .evidence/${result.flow}/`,
+  );
 
-  process.stdout.write(`${mark} ${name} (${result.durationMs} ms) → .evidence/${name}/\n`);
-
-  if (!result.passed) {
-    process.stdout.write(`  ${String(result.error)}\n`);
+  if (result.error !== null) {
+    console.log(`  ${result.error}`);
   }
 
   if (result.consoleErrors.length > 0) {
-    process.stdout.write(`  console errors: ${result.consoleErrors.length} (see result.json)\n`);
+    console.log(`  console errors: ${String(result.consoleErrors.length)} (see result.json)`);
+  }
+};
+
+const prove = async (names: readonly FlowName[]) => {
+  const run = Date.now().toString(36);
+  const browser = await launch();
+  const results: Result[] = [];
+
+  const stop = () => {
+    void browser.close();
+  };
+
+  process.once("SIGHUP", stop);
+  process.once("SIGINT", stop);
+  process.once("SIGTERM", stop);
+
+  let accountsLeft = true;
+
+  const closeAccounts = () => {
+    if (accountsLeft) {
+      accountsLeft = false;
+      closeAccount(run);
+    }
+  };
+
+  // Playwright's Electron driver exits the process on a signal, past the `finally` below
+  process.once("exit", closeAccounts);
+
+  try {
+    const account = openAccount(run);
+
+    for (const [index, name] of names.entries()) {
+      if (!browser.isConnected()) {
+        break;
+      }
+
+      // sign-ins are counted per address, so each flow comes from its own
+      const result = await proveOne(
+        browser,
+        name,
+        account,
+        `${account.network}${String(index + 1)}`,
+      );
+
+      report(result);
+      results.push(result);
+    }
+  } finally {
+    try {
+      await browser.close();
+    } finally {
+      closeAccounts();
+    }
   }
 
-  return await proveAll(opened, rest, cookie, [...done, result]);
+  return results.length === names.length && results.every(({ passed }) => passed);
 };
 
 const main = async () => {
@@ -204,22 +319,12 @@ const main = async () => {
 
   if (values.help === true || names.length === 0 || unknown.length > 0) {
     const problem = unknown.length > 0 ? `unknown flow: ${unknown.join(", ")}\n\n` : "";
-
-    process.stderr.write(`${problem}${USAGE}\n`);
+    console.error(`${problem}${USAGE}`);
 
     return values.help === true ? 0 : 2;
   }
 
-  const cookie = await signIn(BASE_URL, documentationAddress());
-  const opened = surfaces(BASE_URL);
-
-  try {
-    const results = await proveAll(opened, names.filter(isFlowName), cookie);
-
-    return results.every((result) => result.passed) ? 0 : 1;
-  } finally {
-    await opened.close();
-  }
+  return (await prove(names.filter(isFlowName))) ? 0 : 1;
 };
 
 process.exitCode = await main();

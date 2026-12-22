@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import type { Sql } from "postgres";
 
-import { envPushingTo } from "./env.ts";
+import { pushEnv } from "./env.ts";
 
 export const withDatabase = (url: string, database: string) => {
   const parsed = new URL(url);
@@ -17,7 +17,7 @@ export const pushSchema = (url: string) => {
     execFileSync("pnpm", ["run", "--silent", "push"], {
       cwd: dbRoot,
       encoding: "utf-8",
-      env: envPushingTo(url),
+      env: pushEnv(url),
       stdio: "pipe",
     });
   } catch (error) {

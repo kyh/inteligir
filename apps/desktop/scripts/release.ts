@@ -6,8 +6,8 @@ import path from "node:path";
 import { parseArgs, parseEnv } from "node:util";
 import { build, Platform } from "electron-builder";
 import manifest from "../../../package.json" with { type: "json" };
+import { cleanEnv, giveBuilderSecrets, shellEnv, signingIdentity } from "./env.ts";
 import { releaseNotes } from "./release-notes.ts";
-import { inheritedEnv, replaceEnv } from "./env.ts";
 
 const repoRoot = path.resolve(import.meta.dirname, "../../..");
 const packageRoot = path.resolve(import.meta.dirname, "..");
@@ -51,20 +51,12 @@ const releaseMode = () => {
 
 const mode = releaseMode();
 
-const shellEnv = inheritedEnv();
-
-const isReleaseSecret = (name: string) =>
-  name.startsWith("CSC_") ||
-  name.startsWith("APPLE_") ||
-  name === "GH_TOKEN" ||
-  name === "GITHUB_TOKEN";
-
-const cleanEnv = Object.fromEntries(
-  Object.entries(shellEnv).filter(([name]) => !isReleaseSecret(name)),
-);
+// WARNING: taken before giveBuilderSecrets puts the notary key in this process's env
+const SHELL_ENV = shellEnv();
+const CLEAN_ENV = cleanEnv();
 
 const attempt = (command: string, args: string[]) => {
-  const result = spawnSync(command, args, { cwd: repoRoot, encoding: "utf-8", env: shellEnv });
+  const result = spawnSync(command, args, { cwd: repoRoot, encoding: "utf-8", env: SHELL_ENV });
   const output = `${result.stdout ?? ""}${result.stderr ?? ""}`.trim();
 
   return result.status === 0
@@ -152,7 +144,7 @@ const identities = [
   ),
 ];
 
-const askedIdentity = (shellEnv.APPLE_SIGNING_IDENTITY ?? dotenv.APPLE_SIGNING_IDENTITY ?? "")
+const askedIdentity = (signingIdentity() ?? dotenv.APPLE_SIGNING_IDENTITY ?? "")
   .replace(IDENTITY_PREFIX, "")
   .trim();
 
@@ -262,14 +254,14 @@ if (mode === "check") {
   process.exit(0);
 }
 
-replaceEnv(isReleaseSecret, {
+giveBuilderSecrets({
   APPLE_API_ISSUER: issuer,
   APPLE_API_KEY: keyPath,
   APPLE_API_KEY_ID: keyId,
   CSC_NAME: identity,
 });
 
-step("pnpm", ["--filter", "@repo/desktop", "build"], cleanEnv);
+step("pnpm", ["--filter", "@repo/desktop", "build"], CLEAN_ENV);
 
 await build({
   config: { extraMetadata: { version } },
@@ -278,15 +270,15 @@ await build({
   targets: Platform.MAC.createTarget(),
 });
 
-step("xcrun", ["stapler", "validate", app], cleanEnv);
+step("xcrun", ["stapler", "validate", app], CLEAN_ENV);
 
 step(
   "xcrun",
   ["notarytool", "submit", dmg, "--wait", "--key", keyPath, "--key-id", keyId, "--issuer", issuer],
-  cleanEnv,
+  CLEAN_ENV,
 );
 
-step("xcrun", ["stapler", "staple", dmg], cleanEnv);
+step("xcrun", ["stapler", "staple", dmg], CLEAN_ENV);
 
 const sha512 = createHash("sha512").update(readFileSync(dmg)).digest("base64");
 const { size } = statSync(dmg);
@@ -308,11 +300,11 @@ if (feedAfter === feedBefore) {
 
 writeFileSync(feed, feedAfter);
 
-step("codesign", ["--verify", "--deep", "--strict", "--verbose=2", app], cleanEnv);
+step("codesign", ["--verify", "--deep", "--strict", "--verbose=2", app], CLEAN_ENV);
 
-step("xcrun", ["stapler", "validate", dmg], cleanEnv);
+step("xcrun", ["stapler", "validate", dmg], CLEAN_ENV);
 
-step("spctl", ["--assess", "--type", "execute", "--verbose=4", app], cleanEnv);
+step("spctl", ["--assess", "--type", "execute", "--verbose=4", app], CLEAN_ENV);
 
 for (const asset of assets) {
   statSync(asset);
@@ -339,7 +331,7 @@ try {
       "-",
       ...assets,
     ],
-    shellEnv,
+    SHELL_ENV,
     notes,
   );
 } catch (error) {
@@ -350,6 +342,6 @@ try {
   throw error;
 }
 
-step("gh", ["release", "edit", tag, "--draft=false", "--latest"], shellEnv);
+step("gh", ["release", "edit", tag, "--draft=false", "--latest"], SHELL_ENV);
 
 process.stdout.write(`release: ${tag} is published and latest\n`);

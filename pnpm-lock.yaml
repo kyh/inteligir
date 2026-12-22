@@ -533,9 +533,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      dotenv-cli:
-        specifier: 'catalog:'
-        version: 11.1.0
       knip:
         specifier: ^6.56.2
         version: 6.56.2(@clack/prompts@1.9.0)
@@ -552,7 +549,7 @@ importers:
         specifier: 'catalog:'
         version: 7.1.2000
       playwright-core:
-        specifier: 1.66.1
+        specifier: ^1.66.1
         version: 1.66.1
       turbo:
         specifier: ^2.11.17

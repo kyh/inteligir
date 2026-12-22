@@ -6,9 +6,10 @@ import { dbSuite } from "@repo/db/test-database";
 import { eq } from "drizzle-orm";
 import assert from "node:assert/strict";
 import { it } from "node:test";
-import { setSuiteEnv } from "./test-support/env.ts";
 
-setSuiteEnv({ RATE_LIMIT_DISABLED: "true" });
+import { turnRateLimitOff } from "./test-support/env.ts";
+
+turnRateLimitOff();
 
 const { holderRateKey, RATE_WINDOWS, spendHolderBudget } = await import("./rate-limit.ts");
 

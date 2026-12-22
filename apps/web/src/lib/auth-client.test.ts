@@ -3,14 +3,15 @@ import { setupServer } from "msw/node";
 import assert from "node:assert/strict";
 import { after, afterEach, beforeEach, describe, it, mock } from "node:test";
 import { advanceTimers } from "@repo/contract/test-support/timers.test-utils";
-import { setSuiteEnv } from "../test-support/env.ts";
+
+import { pointAuthClientAt } from "../test-support/env.ts";
 
 const cloud = { getSession: async () => Response.json(null) };
 const network = setupServer(http.all("*", async () => await cloud.getSession()));
 
 network.listen({ onUnhandledRequest: "error" });
 
-setSuiteEnv("BETTER_AUTH_URL", "http://localhost");
+pointAuthClientAt("http://localhost");
 
 const { activeSession, answerOf, authClient, authErrorMessage, keepSession, SESSION_READ_MS } =
   await import("./auth-client.ts");

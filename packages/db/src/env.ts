@@ -7,29 +7,31 @@ const text = (value: string | undefined) => {
 /** The app's database, or undefined when unset or blank. */
 export const postgresUrl = () => text(process.env.POSTGRES_URL);
 
-/** The direct, non-pooling URL drizzle-kit prefers, or the app's database without one. */
+/** The direct URL drizzle-kit takes past a pooler, or the app's database without one. */
 export const directPostgresUrl = () => text(process.env.POSTGRES_URL_NON_POOLING) ?? postgresUrl();
 
-/** Where the suites' databases are made, or undefined when unset or blank. */
+/** The server the suites make their run's databases on. */
 export const testPostgresUrl = () => text(process.env.TEST_POSTGRES_URL);
 
-export const inCi = () => text(process.env.CI) !== undefined;
+/** Whether this run is CI's, where a skipped database suite would hide a failure. */
+export const runsInCi = () => text(process.env.CI) !== undefined;
 
-/** This process's variables, with the app's and drizzle-kit's connection both at `url`. */
-export const envPushingTo = (url: string) => ({
+/** The run's databases as `giveRunDatabases` wrote them, or undefined outside a run. */
+export const runDatabasesJson = () => text(process.env.TEST_DATABASES);
+
+/** Hands the run's databases to every suite file's process, which inherits this one's env. */
+export const giveRunDatabases = (json: string) => {
+  process.env.TEST_DATABASES = json;
+};
+
+/** Has the client, imported after this call, open `url`. */
+export const pointClientAt = (url: string) => {
+  process.env.POSTGRES_URL = url;
+};
+
+/** This process's variables for a schema push into `url` and nowhere else. */
+export const pushEnv = (url: string) => ({
   ...process.env,
   POSTGRES_URL: url,
   POSTGRES_URL_NON_POOLING: url,
 });
-
-/** Points the app's connection, opened after this call, at `url`. */
-export const pointAppAt = (url: string) => {
-  process.env.POSTGRES_URL = url;
-};
-
-/** The run's databases as `handOverDatabases` wrote them, which each suite file's process inherits. */
-export const handedOverDatabases = () => process.env.TEST_DATABASES;
-
-export const handOverDatabases = (databases: string) => {
-  process.env.TEST_DATABASES = databases;
-};

@@ -154,7 +154,7 @@ let gate: Auth | null = null;
 
 export const getAuth = () => {
   if (made === null) {
-    const emailWarning = emailModeWarning(EMAIL_MODE, isProduction);
+    const emailWarning = emailModeWarning(EMAIL_MODE, isProduction());
 
     if (emailWarning !== null) {
       console.warn(`[auth] ${emailWarning}`);

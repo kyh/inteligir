@@ -21,7 +21,7 @@ import type { BlobCachePorts } from "../blobs/blob-cache.ts";
 import type { KvStorage } from "@repo/client/waiting-saves";
 import { excludeFromBackup } from "../lib/backup-exclusion.ts";
 import { getCloudUrl } from "../lib/cloud-url.ts";
-import { cloudUrlSetting } from "../env.ts";
+import { cloudUrlSetting } from "../lib/env.ts";
 import { composeRuntime } from "./compose-runtime.ts";
 import type { AppRuntime } from "./compose-runtime.ts";
 

@@ -1,4 +1,3 @@
-import { execFileSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
 import { styleText } from "node:util";
@@ -16,7 +15,8 @@ import type { V1Client } from "@repo/contract/rpc/v1-contract";
 import { z } from "zod";
 
 import manifest from "../package.json" with { type: "json" };
-import { appUrl, inCi, namesApp, vercelBypassSecret } from "./env.ts";
+import { describeResponse, signIn } from "./app-session.ts";
+import { localAppUrl, runsInCi, smokeUrl, vercelBypassSecret } from "./env.ts";
 import { mcpConformance } from "./mcp-conformance.ts";
 
 type HeaderMap = Readonly<Record<string, string>>;
@@ -25,18 +25,19 @@ type Leg =
   | { readonly label: string; readonly run: () => Promise<void> }
   | { readonly label: string; readonly skip: string };
 
-const BYPASS_SECRET = vercelBypassSecret();
+const SMOKE_URL = smokeUrl();
+const VERCEL_AUTOMATION_BYPASS_SECRET = vercelBypassSecret();
 
-const GATE = inCi();
+const GATE = runsInCi();
 
-const LOCAL = !namesApp();
-
-const BASE_URL = appUrl().replace(/\/$/u, "");
+const BASE_URL = (SMOKE_URL ?? localAppUrl()).replace(/\/$/u, "");
 
 const SEEDED_EMAIL = "dev@inteligir.local";
 
 const BYPASS: HeaderMap =
-  BYPASS_SECRET === undefined ? {} : { "x-vercel-protection-bypass": BYPASS_SECRET };
+  VERCEL_AUTOMATION_BYPASS_SECRET === undefined
+    ? {}
+    : { "x-vercel-protection-bypass": VERCEL_AUTOMATION_BYPASS_SECRET };
 
 const CRON_PATHS = [
   "/api/cron/agent",
@@ -75,13 +76,6 @@ const request = async (
     redirect: "manual",
     signal: deadline(),
   });
-
-const describeResponse = async (response: Response) => {
-  const body = await response.text().catch(() => "<unreadable body>");
-  const trimmed = body.replaceAll(/\s+/gu, " ").trim();
-
-  return `HTTP ${String(response.status)} — ${trimmed.slice(0, 400) || "<empty body>"}`;
-};
 
 const expectStatus = async (response: Response, status: number, what: string) => {
   if (response.status !== status) {
@@ -133,24 +127,6 @@ const v1Client = (headers: HeaderMap) =>
       url: V1_RPC_PATH,
     }),
   );
-
-const mintedCode = (email: string) =>
-  execFileSync("pnpm", ["--silent", "sign-in-code", email], { encoding: "utf-8" }).trim();
-
-const signIn = async (email: string, door: HeaderMap) => {
-  const response = await request("/api/auth/sign-in/email-otp", {
-    body: JSON.stringify({ email, otp: mintedCode(email) }),
-    headers: { ...door, "content-type": "application/json" },
-    method: "POST",
-  });
-
-  await expectStatus(response, 200, `sign-in as ${email}`);
-
-  return response.headers
-    .getSetCookie()
-    .map((cookie) => cookie.split(";")[0] ?? "")
-    .join("; ");
-};
 
 const sessionToken = (cookie: string) =>
   /session_token=(?<token>[^;]+)/u.exec(cookie)?.groups?.token ??
@@ -242,8 +218,8 @@ const callsThroughDoors = async (extensionDoor: HeaderMap, phone: string) => {
 
 const signedInCalls = async () => {
   const site = { origin: BASE_URL };
-  const browser = await signIn(SEEDED_EMAIL, site);
-  const phone = await signIn(SEEDED_EMAIL, PHONE_DOOR);
+  const browser = await signIn(BASE_URL, SEEDED_EMAIL, { ...BYPASS, ...site });
+  const phone = await signIn(BASE_URL, SEEDED_EMAIL, { ...BYPASS, ...PHONE_DOOR });
   await callsThroughDoors({ authorization: `Bearer ${sessionToken(browser)}` }, phone);
   await signOut(phone, PHONE_DOOR);
   await signOut(browser, site);
@@ -254,7 +230,7 @@ const signedInLeg = () => {
     "a signed-in call answers through the extension's door and the phone's, and a file goes up and reads back by range";
 
   return (
-    LOCAL
+    SMOKE_URL === undefined
       ? { label, run: signedInCalls }
       : { label, skip: "its sign-in code is minted in the local database, so it runs locally only" }
   ) satisfies Leg;
@@ -347,7 +323,7 @@ const connectorToken = async (cookie: string) => {
 
 const conformanceCalls = async () => {
   const site = { origin: BASE_URL };
-  const browser = await signIn(SEEDED_EMAIL, site);
+  const browser = await signIn(BASE_URL, SEEDED_EMAIL, { ...BYPASS, ...site });
 
   const failed = await mcpConformance(
     `${BASE_URL}${CONNECTOR_PATH}`,
@@ -365,7 +341,7 @@ const conformanceLeg = () => {
   const label = `a connector's token passes MCPJam conformance on ${CONNECTOR_PATH}, on both protocol eras`;
 
   return (
-    LOCAL
+    SMOKE_URL === undefined
       ? { label, run: conformanceCalls }
       : { label, skip: "its sign-in code is minted in the local database, so it runs locally only" }
   ) satisfies Leg;

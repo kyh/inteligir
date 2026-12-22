@@ -53,7 +53,7 @@ export const emailModeOf = (
   }
 };
 
-export const EMAIL_MODE = emailModeOf(env, isProduction);
+export const EMAIL_MODE = emailModeOf(env, isProduction());
 
 /** for the boot log: what the mode means for whoever runs the deployment, if anything */
 export const emailModeWarning = (mode: EmailMode, production: boolean) => {

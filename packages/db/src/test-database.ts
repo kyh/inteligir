@@ -2,8 +2,8 @@ import { randomUUID } from "node:crypto";
 import { describe } from "node:test";
 import postgres from "postgres";
 import { z } from "zod";
+import { giveRunDatabases, runDatabasesJson, runsInCi, testPostgresUrl } from "./env.ts";
 import { dropDatabases, pushSchema, withDatabase } from "./run-databases.ts";
-import { handedOverDatabases, handOverDatabases, inCi, testPostgresUrl } from "./env.ts";
 
 interface TestDatabases {
   /** the server's own `postgres` database, where the run's are made and dropped */
@@ -25,7 +25,7 @@ const IDENTIFIER_MAX = 63;
 const testUrl = testPostgresUrl();
 const configured = testUrl !== undefined;
 
-if (!configured && inCi()) {
+if (!configured && runsInCi()) {
   throw new Error("CI must run the database suites: set TEST_POSTGRES_URL.");
 }
 
@@ -35,7 +35,7 @@ export const dbSuite = (name: string, suite: () => void) => {
 
 /** The run's databases, which `globalSetup` hands every suite file's process through its env. */
 export const runDatabases = () => {
-  const raw = handedOverDatabases();
+  const raw = runDatabasesJson();
 
   return raw === undefined ? null : testDatabasesSchema.parse(JSON.parse(raw));
 };
@@ -87,7 +87,7 @@ export const globalSetup = async () => {
     throw error;
   }
 
-  handOverDatabases(JSON.stringify(databases));
+  giveRunDatabases(JSON.stringify(databases));
 };
 
 export const globalTeardown = async () => {

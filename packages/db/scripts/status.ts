@@ -1,4 +1,5 @@
 import postgres from "postgres";
+
 import { postgresUrl } from "../src/env.ts";
 
 const report = async (url: string) => {

@@ -80,7 +80,7 @@ const start = async () => {
   app.enableSandbox();
   app.setName(APP_NAME);
 
-  if (development) {
+  if (development && !app.commandLine.hasSwitch("user-data-dir")) {
     app.setPath("userData", path.join(app.getPath("appData"), APP_NAME));
   }
 

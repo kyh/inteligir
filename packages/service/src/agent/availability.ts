@@ -1,11 +1,11 @@
 import { AGENT_UNAVAILABLE_TEXT, AgentUnavailableError } from "@repo/contract/rpc/v1-errors";
 import type { AgentUnavailable } from "@repo/contract/rpc/v1-errors";
 
-import { env, isOnVercel } from "../env.ts";
+import { env, onVercel } from "../env.ts";
 
-export const agentMockModelOn = () => env.AGENT_MOCK_MODEL && !isOnVercel();
+export const agentMockModelOn = () => env.AGENT_MOCK_MODEL && !onVercel();
 
-export const gatewayReachable = () => env.AI_GATEWAY_API_KEY !== undefined || isOnVercel();
+export const gatewayReachable = () => env.AI_GATEWAY_API_KEY !== undefined || onVercel();
 
 export const agentAvailable = () => agentMockModelOn() || gatewayReachable();
 

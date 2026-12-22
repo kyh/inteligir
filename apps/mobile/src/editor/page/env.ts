@@ -1,2 +1,2 @@
-/** Whether this web view runs a shipped build. Written whole: Expo inlines only the literal read. */
+/** True in a released build's web pages; Metro inlines `NODE_ENV`. */
 export const isProduction = process.env.NODE_ENV === "production";

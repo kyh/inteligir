@@ -1,2 +1,2 @@
-/** Whether React's production build ships. */
-export const isProduction = process.env.NODE_ENV === "production";
+/** True when the build runs under `NODE_ENV=production`, which bundles React's production build. */
+export const isProduction = () => process.env.NODE_ENV === "production";
