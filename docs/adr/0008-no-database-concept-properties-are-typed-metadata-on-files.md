@@ -1,6 +1,6 @@
 # 0008. No database concept: properties are typed metadata on files
 
-Status: Accepted, landing in the rebuild, 2026-12-19
+Status: Accepted, 2026-12-19
 
 ## Context
 
@@ -9,7 +9,7 @@ typing properties across the whole workspace is simpler.
 
 ## Decision
 
-- **Properties** are metadata on any file, stored as its frontmatter.
+- **Properties** are metadata on any file, kept in its row and written as frontmatter on export.
 - A property name has one type across the workspace (as `Status` is a select everywhere). Types:
   text, number, select, multi-select, status, date, checkbox, url, email, phone,
   files, relation, created and edited time, and AI autofill (ADR 0018).

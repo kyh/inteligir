@@ -1,7 +1,7 @@
 # CONTEXT.md — the domain glossary
 
-What the words mean. The decision files (the `AGENTS.md` beside each
-workspace's code) record **why a choice was made**; this records **what a term
+What the words mean. The decision records (`docs/adr/`) say **why a choice was
+made**; this records **what a term
 names**, where it lives, and the neighbouring concept it gets confused with.
 
 Every entry points at the module that OWNS the concept, whose header is the
@@ -19,7 +19,7 @@ and the agents that reach it.
 Postgres, every table keyed by the account (`packages/db/src/workspace-schema.ts`),
 written only in a transaction holding the account's `workspace_state` row
 (`packages/service/src/workspace/workspace-store.ts`) and reached only from a
-verified **principal**. It holds the files' fields and bodies, their parents, tags,
+verified **principal**. It holds the files' fields and bodies, their parents,
 links, **jobs** and change sets; every `/v1` workspace call, **connector** call
 and **built-in agent** tool reaches it, and the agent's **threads** sit beside
 it (`packages/db/src/agent-schema.ts`). The **file store** holds the bytes it
@@ -71,7 +71,9 @@ sends what the server lacks through `files.syncBody`
 (`packages/editor/src/file/note-doc.ts`, `packages/service/src/body/sync-body.ts`).
 The server keeps it in `file_body.doc` beside the **blocks**, which stay what
 every server reader sees; a write from elsewhere lays its blocks onto the
-document. Not a history: the workspace keeps no older version to go back to.
+document. Not a history: the older versions a
+note can go back to are rows of `file_version`
+(`packages/service/src/workspace/workspace-versions.ts`).
 
 **head** — the sequence an account's workspace last took: every write takes the
 next and stamps each row it touches with it, so the rows past a head are what
@@ -79,7 +81,8 @@ moved since (`packages/db/src/workspace-schema.ts`).
 
 **what moved** — `workspace.changes`' answer to a device holding a **head**: the
 workspace's head now, and which files moved past the one sent and at which
-sequence, whether the **tree** moved (a folder or note), and which threads, a long list saying "all"
+sequence, whether the **tree** moved (a folder or note),
+and which threads, a long list saying "all"
 (`packages/service/src/workspace/workspace-changes.ts`). A device asks the moment
 a **change notice** says the workspace moved, every minute besides while in
 front, and at once on focus and reconnect, its first ask learning the head alone
@@ -196,9 +199,9 @@ url kinds, the only ones a **fill** reads.
 **note** — a file of kind `md`, what a person writes (New note, the Notes
 chip). A saved page, a picture or a PDF is a file, never a note.
 
-**property** — one of a file's own fields as Info's panel draws it, each
-edit one property op (`apps/web/src/workspace/panel/file-properties.ts`): the
-fields stand where a file's frontmatter would. Not an imported file's
+**property** — a named, typed value a file holds, drawn in Info and as a
+view's columns by `@repo/views`, each edit one property op
+(`packages/views/src/properties/property-op.ts`). Not an imported file's
 frontmatter, which an import reads into the file's fields once
 (`@repo/editor/headless/codec/file-fields`): a file has no frontmatter of
 its own.
@@ -256,18 +259,17 @@ read as the rail opens one. A `parent` scope lists everything filed anywhere
 under that folder.
 
 **sweep** — a verb over every file a scope lists but those left out: what ⌘A
-then Move, Tag, Pin, Delete or Restore asks once the grid read only part of the
+then Move, Pin, Delete or Restore asks once the grid read only part of the
 scope, and what "Empty Deleted…" asks (`workspace.files.sweep`). The workspace
-takes the files the scope lists as it is asked and lands them in the call, a
-change of tags over 1,000 files a lot at a time from its jobs
-(`packages/service/src/workspace/workspace-sweeps.ts`). Not a bulk change, which
+takes the files the scope lists as it is asked and changes them all in that one
+call (`packages/service/src/workspace/workspace-sweeps.ts`). Not a bulk change, which
 names its files by id, a hundred a call.
 
 **job** — work a workspace write asked for, run once it commits: a row of the
 job table, one per subject, which a drain leases and runs
 (`packages/service/src/workspace/job-queue.ts`), after the response of the write
-that asked it and by the cron every minute. A **fill**, a lot of a **sweep** and
-a file's release from the **file store** are jobs. Not a cron: the crons drain
+that asked it and by the cron every minute. A **fill**, an **autofill**, reading a
+file's text, its meaning, and a blob's release from the **file store** are jobs. Not a cron: the crons drain
 jobs and keep house.
 
 **filing rules** — what the person wrote for the agent about their workspace,

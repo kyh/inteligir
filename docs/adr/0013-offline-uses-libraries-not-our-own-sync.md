@@ -1,6 +1,6 @@
 # 0013. Offline uses libraries, not our own sync
 
-Status: Accepted. Landed in the rebuild, 2026-12-19, on the web, Mac and iPhone.
+Status: Accepted, 2026-12-19, on the web, Mac and iPhone.
 
 ## Context
 

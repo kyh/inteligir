@@ -1,6 +1,6 @@
 # 0009. Views and smart folders
 
-Status: Accepted, landing in the rebuild, 2026-12-19
+Status: Accepted, 2026-12-19
 
 ## Context
 

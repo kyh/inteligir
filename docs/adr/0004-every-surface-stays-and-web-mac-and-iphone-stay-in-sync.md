@@ -18,4 +18,4 @@ assistants through the connector. Each has a job no other does.
 ## Consequences
 
 - The iPhone draws new views and blocks with web code inside Expo DOM components (ADR 0015).
-- The Mac app is a shell over the site's `/library` (ADR 0033), so it gets web features at once.
+- The Mac app is a shell over the site's `/workspace` (ADR 0033), so it gets web features at once.

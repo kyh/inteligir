@@ -1,6 +1,6 @@
 # 0006. A folder can have a body
 
-Status: Accepted, landing in the rebuild, 2026-12-19
+Status: Accepted, 2026-12-19
 
 ## Context
 

@@ -1,6 +1,6 @@
 # 0031. Plain vocabulary in code and docs
 
-Status: Accepted, landing in the rebuild, 2026-12-19
+Status: Accepted, 2026-12-19
 
 ## Context
 

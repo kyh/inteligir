@@ -1,6 +1,6 @@
 # 0007. A file can own attachments
 
-Status: Accepted, landing in the rebuild, 2026-12-19
+Status: Accepted, 2026-12-19
 
 ## Context
 

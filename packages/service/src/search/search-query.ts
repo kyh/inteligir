@@ -3,7 +3,7 @@ import { stemmer } from "stemmer";
 const foldDiacritics = (text: string) => text.normalize("NFD").replaceAll(/\p{Mn}+/gu, "");
 
 export const tokenize = (text: string) =>
-  (foldDiacritics(text.toLowerCase()).match(/[\p{L}\p{N}_]+/gu) ?? []) satisfies string[];
+  foldDiacritics(text.toLowerCase()).match(/[\p{L}\p{N}_]+/gu) ?? [];
 
 export const stemToken = (token: string) => stemmer(token);
 
