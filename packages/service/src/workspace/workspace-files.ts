@@ -8,17 +8,15 @@ import { and, eq, isNotNull, isNull, notExists, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
 import { dropFileBlobs, fileOf } from "./file-names.ts";
-import { stampEntryThreads } from "./workspace-change-sets.ts";
+import { recordWrite, stampEntryThreads } from "./workspace-change-sets.ts";
 import { noteBlocksOf } from "./workspace-codec.ts";
 import { fillAsksOf } from "./workspace-fills.ts";
-import { compareText } from "@repo/contract/workspace/order-key";
-
 import { mintWorkspaceId } from "./workspace-ids.ts";
-import { foldersUnder, parentOfTarget } from "./workspace-parents.ts";
+import { parentOfTarget, withContents } from "./workspace-parents.ts";
 import { ownerFor, withAttachments } from "./workspace-attachments.ts";
 import { askFollowUps, writeNewFiles } from "./file-writes.ts";
 import type { LiveFileRow, NewFile } from "./file-writes.ts";
-import { refuse, RefusedWriteError } from "./workspace-refusal.ts";
+import { refuse } from "./workspace-refusal.ts";
 import { readFile, readFileWhole, STORED_FILE_COLUMNS } from "./workspace-rows.ts";
 import type { StoredFile } from "./workspace-rows.ts";
 import type { WriteScope } from "./workspace-store.ts";
@@ -187,69 +185,89 @@ export const createFile = async (scope: WriteScope, input: CreateFileInput) => {
 export const writtenSummaries = (rows: readonly LiveFileRow[]) =>
   rows.map((row) => fileSummary(fileListing(row)));
 
-interface BulkAnswer {
-  readonly changed: string[];
-  readonly missing: string[];
-  readonly addressHeld: string[];
-}
-
-const deletedLastFirst = (a: StoredFile, b: StoredFile) =>
-  (b.fields.deletedAt ?? 0) - (a.fields.deletedAt ?? 0) || compareText(a.id, b.id);
-
 const liveOwner = async (scope: WriteScope, ownerId: string) => {
   const owner = await readFile(scope.tx, scope.accountId, ownerId);
 
   return owner?.fields.deletedAt === null;
 };
 
-export const setDeleted = async (
+const recordDeletion = async (
   scope: WriteScope,
-  input: { readonly ids: readonly string[]; readonly deleted: boolean },
+  files: readonly StoredFile[],
+  deletedAt: number | null,
 ) => {
-  const changed: string[] = [];
-  const addressHeld: string[] = [];
+  const setId = files.length === 0 ? null : await scope.set();
 
-  const asked = await withAttachments(
-    scope.tx,
-    scope.accountId,
-    input.deleted ? await foldersUnder(scope, input.ids) : input.ids,
-  );
-
-  const { missing, read } = await readSelection(scope, asked);
-  const ordered = input.deleted ? read : read.toSorted(deletedLastFirst);
-
-  // Owners first, so an attachment comes back only with an owner that did.
-  const owners = ordered.filter(({ fields }) => fields.ownerId === null);
-  const attached = ordered.filter(({ fields }) => fields.ownerId !== null);
-
-  for (const held of [...owners, ...attached]) {
-    const fileId = held.id;
-    const { ownerId } = held.fields;
-
-    if (!input.deleted && ownerId !== null && !(await liveOwner(scope, ownerId))) {
-      continue;
-    }
-
-    if ((held.fields.deletedAt !== null) === input.deleted) {
-      changed.push(fileId);
-    } else {
-      try {
-        await writeFields(scope, held, {
-          ...held.fields,
-          deletedAt: input.deleted ? scope.now : null,
-        });
-        changed.push(fileId);
-      } catch (error) {
-        if (!(error instanceof RefusedWriteError) || error.refusal.kind !== "url-held") {
-          throw error;
-        }
-
-        addressHeld.push(fileId);
-      }
-    }
+  if (setId === null) {
+    return;
   }
 
-  return { addressHeld, changed, missing } satisfies BulkAnswer;
+  for (const { fields, id } of files) {
+    await recordWrite(scope, setId, {
+      after: { ...fields, deletedAt },
+      before: fields,
+      bodyFiles: [],
+      fileId: id,
+    });
+  }
+};
+
+/** Moves files to Deleted with their attachments. A folder named here goes without what it holds. */
+export const deleteFiles = async (scope: WriteScope, ids: readonly string[]) => {
+  const { accountId, now, tx } = scope;
+  const { missing, read } = await readSelection(scope, await withAttachments(tx, accountId, ids));
+  const live = read.filter(({ fields }) => fields.deletedAt === null);
+
+  if (live.length > 0) {
+    await recordDeletion(scope, live, now);
+    await tx
+      .update(file)
+      .set({ deletedAt: now, seq: await scope.seq(), updatedAt: now })
+      .where(
+        and(
+          eq(file.accountId, accountId),
+          anyOf(
+            file.id,
+            live.map(({ id }) => id),
+          ),
+        ),
+      );
+  }
+
+  return { deleted: read.map(({ id }) => id), missing };
+};
+
+export const deleteWithContents = async (scope: WriteScope, ids: readonly string[]) =>
+  await deleteFiles(scope, await withContents(scope, ids));
+
+export const restoreWithContents = async (scope: WriteScope, ids: readonly string[]) => {
+  const asked = await withAttachments(scope.tx, scope.accountId, await withContents(scope, ids));
+
+  const { missing, read } = await readSelection(scope, asked);
+  const inDeleted = read.filter(({ fields }) => fields.deletedAt !== null);
+
+  const back = await restoreDeleted(
+    scope,
+    inDeleted.map(({ id }) => id),
+  );
+
+  const kept = inDeleted.filter(({ id }) => !back.has(id));
+
+  return {
+    // An attachment still in Deleted waits for its owner, so no address keeps it there.
+    addressHeld: kept.flatMap(({ fields, id }) => (fields.ownerId === null ? [id] : [])),
+    missing,
+    restored: read.flatMap(({ fields, id }) =>
+      fields.deletedAt === null || back.has(id) ? [id] : [],
+    ),
+  };
+};
+
+export const purgeWithContents = async (scope: WriteScope, ids: readonly string[]) => {
+  const purged = await purgeFiles(scope, await withContents(scope, ids));
+  const gone = new Set(purged);
+
+  return { missing: [...new Set(ids)].filter((id) => !gone.has(id)), purged };
 };
 
 export const refreshFile = async (scope: WriteScope, fileId: string) => {
@@ -273,6 +291,7 @@ export const refreshFile = async (scope: WriteScope, fileId: string) => {
   return await writeFields(scope, held, withReading(held.fields, { kind: "asked" }));
 };
 
+/** Brings files back from Deleted, but for one whose address another file holds by now. */
 export const restoreDeleted = async (scope: WriteScope, asked: readonly string[]) => {
   if (asked.length === 0) {
     return new Set() satisfies Set<string>;
@@ -331,24 +350,20 @@ export const restoreDeleted = async (scope: WriteScope, asked: readonly string[]
   }
 
   if (restored.size > 0) {
-    const seq = await scope.seq();
-
-    const back = await tx
+    const { read } = await readSelection(scope, [...restored]);
+    await recordDeletion(scope, read, null);
+    await tx
       .update(file)
-      .set({ deletedAt: null, seq, updatedAt: now })
-      .where(and(eq(file.accountId, accountId), anyOf(file.id, [...restored])))
-      .returning({
-        deletedAt: file.deletedAt,
-        id: file.id,
-        kind: file.kind,
-        originalSha: file.originalSha,
-        reading: file.reading,
-        url: file.url,
-      });
+      .set({ deletedAt: null, seq: await scope.seq(), updatedAt: now })
+      .where(and(eq(file.accountId, accountId), anyOf(file.id, [...restored])));
 
     await askFollowUps(
       scope,
-      back.map(({ id, ...fields }) => ({ before: null, fields, id })),
+      read.map(({ fields, id }) => ({
+        before: fields,
+        fields: { ...fields, deletedAt: null },
+        id,
+      })),
     );
   }
 
@@ -387,8 +402,7 @@ const keepPurged = async (scope: WriteScope, fileIds: readonly string[]) => {
 
 export const purgeFiles = async (scope: WriteScope, ids: readonly string[]) => {
   const { accountId, now, tx } = scope;
-  const asked = [...new Set(ids)];
-  const unique = await withAttachments(tx, accountId, asked);
+  const unique = await withAttachments(tx, accountId, ids);
 
   const inDeleted = and(
     eq(file.accountId, accountId),
@@ -417,8 +431,5 @@ export const purgeFiles = async (scope: WriteScope, ids: readonly string[]) => {
     await tx.delete(file).where(inDeleted);
   }
 
-  return {
-    missing: asked.filter((id) => !held.has(id)),
-    purged: unique.filter((id) => held.has(id)),
-  };
+  return unique.filter((id) => held.has(id));
 };

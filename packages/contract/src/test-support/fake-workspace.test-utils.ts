@@ -606,25 +606,20 @@ export const createFakeWorkspace = ({ docs, notices = false }: FakeWorkspaceOpti
     return target.id;
   };
 
-  const withFoldersUnder = (ids: readonly string[]) => {
-    const found = [...ids];
+  const withContents = (ids: readonly string[]) => {
+    const found = new Set(ids);
 
     for (const id of found) {
-      for (const [childId, child] of files) {
-        const { deletedAt, kind, parentId } = child.fields;
+      const folder = files.get(id);
 
-        if (
-          parentId === id &&
-          deletedAt === null &&
-          kind === "folder" &&
-          !found.includes(childId)
-        ) {
-          found.push(childId);
+      for (const [childId, { fields }] of files) {
+        if (fields.parentId === id && fields.deletedAt === folder?.fields.deletedAt) {
+          found.add(childId);
         }
       }
     }
 
-    return found;
+    return [...found];
   };
 
   const deletedAtOf = (id: string) => files.get(id)?.fields.deletedAt ?? 0;
@@ -670,7 +665,7 @@ export const createFakeWorkspace = ({ docs, notices = false }: FakeWorkspaceOpti
     const at = NOW + head + 1;
     const changed: string[] = [];
     const addressHeld: string[] = [];
-    const unique = withAttachments(deleted ? withFoldersUnder(ids) : ids);
+    const unique = withAttachments(ids);
     const missing = unique.filter((id) => !files.has(id));
     const present = unique.filter((id) => files.has(id));
 
@@ -746,16 +741,11 @@ export const createFakeWorkspace = ({ docs, notices = false }: FakeWorkspaceOpti
     ).addressHeld.toSorted();
 
   const purge = (ids: readonly string[]) => {
-    const asked = [...new Set(ids)];
-    const unique = withAttachments(asked);
-
-    const purged = unique.filter((id) => {
+    const purged = withAttachments(ids).filter((id) => {
       const deletedAt = files.get(id)?.fields.deletedAt;
 
       return deletedAt !== undefined && deletedAt !== null;
     });
-
-    const missing = asked.filter((id) => !purged.includes(id));
 
     if (purged.length > 0) {
       head += 1;
@@ -766,7 +756,7 @@ export const createFakeWorkspace = ({ docs, notices = false }: FakeWorkspaceOpti
       tombstones.set(id, head);
     }
 
-    return { missing, purged };
+    return purged;
   };
 
   const changes = (after: number | undefined) => {
@@ -911,7 +901,7 @@ export const createFakeWorkspace = ({ docs, notices = false }: FakeWorkspaceOpti
         ),
         delete: os.workspace.files.delete.handler(({ input }) =>
           once(input.opId, deletedSchema, () => {
-            const { changed, missing } = setDeleted(input.ids, true);
+            const { changed, missing } = setDeleted(withContents(input.ids), true);
 
             return { deleted: changed, missing };
           }),
@@ -938,7 +928,14 @@ export const createFakeWorkspace = ({ docs, notices = false }: FakeWorkspaceOpti
           })),
         ),
         purge: os.workspace.files.purge.handler(({ input }) =>
-          once(input.opId, purgedSchema, () => purge(input.ids)),
+          once(input.opId, purgedSchema, () => {
+            const purged = purge(withContents(input.ids));
+
+            return {
+              missing: [...new Set(input.ids)].filter((id) => !purged.includes(id)),
+              purged,
+            };
+          }),
         ),
         refresh: os.workspace.files.refresh.handler(({ input }) =>
           once(input.opId, writtenSchema, () => {
@@ -957,7 +954,7 @@ export const createFakeWorkspace = ({ docs, notices = false }: FakeWorkspaceOpti
         ),
         restore: os.workspace.files.restore.handler(({ input }) =>
           once(input.opId, restoredSchema, () => {
-            const { addressHeld, changed, missing } = setDeleted(input.ids, false);
+            const { addressHeld, changed, missing } = setDeleted(withContents(input.ids), false);
 
             return { addressHeld, missing, restored: changed };
           }),

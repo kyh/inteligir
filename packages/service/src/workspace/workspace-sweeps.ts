@@ -5,7 +5,7 @@ import { and, eq, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { sweepParent } from "./workspace-parents.ts";
-import { purgeFiles, restoreDeleted } from "./workspace-files.ts";
+import { deleteFiles, purgeFiles, restoreDeleted } from "./workspace-files.ts";
 import { sweptFiles } from "./workspace-listing.ts";
 import type { WriteScope } from "./workspace-store.ts";
 import { anyOf } from "./set-sql.ts";
@@ -16,24 +16,6 @@ export const sweptAnswerSchema = z.object({
   files: z.number(),
   refused: z.array(z.string()),
 });
-
-const toDeleted = async (scope: WriteScope, ids: readonly string[]) => {
-  if (ids.length === 0) {
-    return;
-  }
-
-  const { accountId, now, tx } = scope;
-  const seq = await scope.seq();
-  await tx
-    .update(file)
-    .set({ deletedAt: now, seq, updatedAt: now })
-    .where(
-      and(
-        eq(file.accountId, accountId),
-        or(anyOf(file.id, ids), and(anyOf(file.ownerId, ids), isNull(file.deletedAt))),
-      ),
-    );
-};
 
 const pinnedAtOf = (pinned: boolean | undefined, now: number) => {
   if (pinned === undefined) {
@@ -108,7 +90,7 @@ export const sweepFiles = async (
 
   switch (verb.kind) {
     case "delete": {
-      await toDeleted(
+      await deleteFiles(
         scope,
         files.flatMap(({ deleted, id }) => (deleted ? [] : [id])),
       );

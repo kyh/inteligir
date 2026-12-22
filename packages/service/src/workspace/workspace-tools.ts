@@ -77,21 +77,21 @@ export const workspaceTools = {
       tagTool(
         "create_note",
         "Create a note",
-        "Creates a note from markdown, optionally titled and filed under a parent: a folder, list or note by its id, or a folder path made when new. A link to another file is written [Title](mention:id), or [[Title]] for the one file so titled.",
+        "Creates a note from markdown, optionally titled and filed under a parent: a folder by its id, or a folder path made when new. A link to another file is written [Title](mention:id), or [[Title]] for the one file so titled.",
       ),
     ),
     delete: files.delete.meta(
       tagTool(
         "delete_files",
         "Move files to Deleted",
-        "Moves files to Deleted, where the person can restore them. The answer names the ids that matched nothing.",
+        "Moves files to Deleted, where the person can restore them. A folder goes with everything in it, and restore_files on it brings back what went with it. The answer names every file that went, and the ids that matched nothing.",
       ),
     ),
     purge: files.purge.meta(
       tagTool(
         "purge_files",
         "Delete files forever",
-        "Deletes files in Deleted forever, with their files: they leave Deleted and stop counting toward storage. Undo this turn brings them back to Deleted for seven days; after that they are gone. Purge only what the person asked to delete forever, such as emptying Deleted.",
+        "Deletes files in Deleted forever, with their files, and a folder with everything deleted with it: they leave Deleted and stop counting toward storage. Undo this turn brings them back to Deleted for seven days; after that they are gone. Purge only what the person asked to delete forever, such as emptying Deleted.",
       ),
     ),
     duplicate: files.duplicate.meta(
@@ -119,7 +119,7 @@ export const workspaceTools = {
       tagTool(
         "restore_files",
         "Restore files",
-        "Brings files back from Deleted to where they were. A saved link whose address a live file now holds stays in Deleted, answered under addressHeld.",
+        "Brings files back from Deleted to where they were, and with a folder what was deleted with it. A saved link whose address a live file now holds stays in Deleted, answered under addressHeld.",
       ),
     ),
     saveLinks: files.saveLinks.meta(
@@ -147,7 +147,7 @@ export const workspaceTools = {
       tagTool(
         "organize_files",
         "Organize files",
-        "Files under a parent (a folder, list or note by its id, or a folder path made when new), pins or unpins, sets list properties such as a status, and renames, for one or more files in one write.",
+        "Files under a parent (a folder by its id, or a folder path made when new), pins or unpins, sets properties such as a status, and renames, for one or more files in one write.",
       ),
     ),
     versions: files.versions.meta(

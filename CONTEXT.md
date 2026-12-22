@@ -249,8 +249,9 @@ a file link to the one file so titled or as the text it is
 **parent** — the folder a file is in, by its `parentId`: never the file itself
 or a folder under it (`parentRefusal`, `@repo/contract/workspace/workspace-rules`).
 A parent that is deleted or gone leaves its children at the root. A folder
-shows in the rail's tree, never as a card in a live listing, and deleting one
-deletes the folders under it. Not a section.
+shows in the rail's tree, never as a card in a live listing. Deleting one
+deletes everything in it, and restoring or purging it takes along what went to
+Deleted with it (`withContents`). Not a section.
 
 **tree** — the workspace's folders and notes by their live parents
 (`@repo/contract/workspace/folder-tree`): `listing.scopes` answers its folders

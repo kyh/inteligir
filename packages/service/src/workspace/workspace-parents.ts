@@ -5,11 +5,12 @@ import { noteFields } from "@repo/contract/workspace/file-makes";
 import type { WorkspaceFileFields } from "@repo/contract/workspace/workspace-file";
 import { FOLDER_NAME_MAX, folderPathNames } from "@repo/contract/workspace/workspace-wire";
 import { file } from "@repo/db/workspace-schema";
-import { and, eq, isNull, or } from "drizzle-orm";
+import { and, eq, ne, or } from "drizzle-orm";
 
 import { mintWorkspaceId } from "./workspace-ids.ts";
 import { writeNewFiles } from "./file-writes.ts";
 import { refuse } from "./workspace-refusal.ts";
+import { anyOf } from "./set-sql.ts";
 import type { WriteScope } from "./workspace-store.ts";
 
 interface HeldParent extends ParentNode {
@@ -149,27 +150,53 @@ export const sweepParent = async (
   return { ids: ids.filter((id) => !above.has(id)), parentId };
 };
 
-export const foldersUnder = async (scope: WriteScope, ids: readonly string[]) => {
-  const folders = await scope.tx
-    .select({ id: file.id, parentId: file.parentId })
+/**
+ * The files named and, with a folder, everything inside it in the same state: what is live in a live
+ * folder, or what the same write deleted with a deleted one. A folder comes before what it holds.
+ */
+export const withContents = async (scope: WriteScope, ids: readonly string[]) => {
+  const rows = await scope.tx
+    .select({ deletedAt: file.deletedAt, id: file.id, parentId: file.parentId })
     .from(file)
-    .where(
-      and(eq(file.accountId, scope.accountId), isNull(file.deletedAt), eq(file.kind, "folder")),
-    );
+    .where(and(eq(file.accountId, scope.accountId), eq(file.kind, "folder")));
 
-  const children = new Map<string | null, string[]>();
+  const folders = new Map(rows.map((row) => [row.id, row]));
+  const inside = new Map<string, string[]>();
 
-  for (const { id, parentId } of folders) {
-    const siblings = children.get(parentId) ?? [];
-    siblings.push(id);
-    children.set(parentId, siblings);
+  for (const { deletedAt, id, parentId } of rows) {
+    if (parentId !== null && folders.get(parentId)?.deletedAt === deletedAt) {
+      inside.set(parentId, [...(inside.get(parentId) ?? []), id]);
+    }
   }
 
   const found = new Set(ids);
 
   for (const id of found) {
-    for (const child of children.get(id) ?? []) {
+    for (const child of inside.get(id) ?? []) {
       found.add(child);
+    }
+  }
+
+  const parents = [...found].filter((id) => folders.has(id));
+
+  if (parents.length === 0) {
+    return [...found];
+  }
+
+  const held = await scope.tx
+    .select({ deletedAt: file.deletedAt, id: file.id, parentId: file.parentId })
+    .from(file)
+    .where(
+      and(
+        eq(file.accountId, scope.accountId),
+        ne(file.kind, "folder"),
+        anyOf(file.parentId, parents),
+      ),
+    );
+
+  for (const { deletedAt, id, parentId } of held) {
+    if (parentId !== null && deletedAt === folders.get(parentId)?.deletedAt) {
+      found.add(id);
     }
   }
 

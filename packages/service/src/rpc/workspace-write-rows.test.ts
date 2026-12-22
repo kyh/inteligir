@@ -431,32 +431,6 @@ dbSuite("the workspace's rows that write", () => {
       );
     });
 
-    it("deletes the folders under a folder it deletes, and lists what they held at the top", async () => {
-      const { accountId, workspace } = await personalWorkspace();
-      const travel = await createFolder(workspace, "Travel");
-      const rome = await createFolder(workspace, "Rome", { parentId: travel });
-      const shelf = await createFolder(workspace, "Shelf", { parentId: travel });
-      const kept = await note(workspace, ["Kept."], { parentId: rome });
-
-      const deleted = await workspace.files.delete({ ids: [travel] });
-      assert.deepStrictEqual(deleted.deleted.toSorted(), [travel, rome, shelf].toSorted());
-      assert.deepStrictEqual(await liveFolders(accountId), []);
-      assert.partialDeepStrictEqual(await workspace.files.row({ id: kept }), {
-        fields: { deletedAt: null, parentId: rome },
-      });
-
-      const top = await workspace.listing.children({ parentId: null });
-      assert.deepStrictEqual(
-        top.children.map(({ id }) => id),
-        [kept],
-      );
-      const binned = await workspace.listing.page({ limit: 10, scope: { kind: "deleted" } });
-      assert.deepStrictEqual(
-        binned.files.map(({ id }) => id).toSorted(),
-        [travel, rome, shelf].toSorted(),
-      );
-    });
-
     it("files files into a folder by its path, making what is missing, and by its id", async () => {
       const { accountId, workspace } = await personalWorkspace();
       const one = await note(workspace, ["One."]);

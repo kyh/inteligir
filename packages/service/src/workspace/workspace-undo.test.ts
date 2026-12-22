@@ -14,7 +14,12 @@ import { agentTurn } from "@repo/db/agent-schema";
 import { eq } from "drizzle-orm";
 
 import { keepTurn, openThread } from "../agent/agent-threads.ts";
-import { workspaceAs, personalWorkspace, seedFile } from "../test-support/workspace.fixture.ts";
+import {
+  createFolder,
+  workspaceAs,
+  personalWorkspace,
+  seedFile,
+} from "../test-support/workspace.fixture.ts";
 import { sealTurnSet } from "./turn-sets.ts";
 import { mintWorkspaceId } from "./workspace-ids.ts";
 
@@ -161,7 +166,7 @@ dbSuite("Undo of the built-in agent's turns", () => {
     assert.deepStrictEqual(await workspace.agent.undoable({ threadId }), { turns: [] });
   });
 
-  it("takes back a turn of more changes than a lot holds a write at a time, in one call", async () => {
+  it("takes back a turn of more changes than a batch holds a write at a time, in one call", async () => {
     const { accountId, workspace } = await personalWorkspace();
     const ids: string[] = [];
 
@@ -352,5 +357,23 @@ dbSuite("Undo of what the agent changes beyond files", () => {
     assert.notStrictEqual(back.fields.deletedAt, null);
     assert.match(back.view.markdown, /Keep me\./u);
     assert.deepStrictEqual(await workspace.agent.undoable({ threadId }), { turns: [] });
+  });
+
+  it("brings back a folder a turn deleted, with what it held", async () => {
+    const { accountId, workspace } = await personalWorkspace();
+    const folder = await createFolder(workspace, "Trips");
+    const made = noteOf(["Pack."], "Rome");
+    await workspace.files.create({ ...made, parentId: folder });
+    const threadId = randomUUID();
+    const turn = turnOf(accountId, threadId, 1);
+    const { deleted } = await turn.workspace.files.delete({ ids: [folder] });
+    assert.deepStrictEqual(deleted, [folder, made.id]);
+    await turn.end();
+
+    const undone = await workspace.agent.undo({ threadId, turn: 1 });
+    assert.deepStrictEqual(undone.reverted.toSorted(), [folder, made.id].toSorted());
+    assert.partialDeepStrictEqual(await workspace.files.row({ id: made.id }), {
+      fields: { deletedAt: null, parentId: folder },
+    });
   });
 });

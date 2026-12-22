@@ -322,6 +322,62 @@ export const workspaceConformance = (withHost: WithHost) => {
       });
     });
 
+    it("deletes, restores and purges a folder with what it holds, but for what was deleted before it", async () => {
+      await withLaptop(async ({ workspace, newId, note, noteOf }) => {
+        const [travel, rome] = [newId(), newId()];
+
+        for (const [id, parentId] of [
+          [travel, null],
+          [rome, travel],
+        ] as const) {
+          await workspace.files.create({
+            blocks: [],
+            id,
+            kind: "folder",
+            parentId,
+            savedAt: SAVED_AT,
+            title: "Folder",
+          });
+        }
+
+        const [plan, before, elsewhere] = await Promise.all([
+          note(["Plan."]),
+          note(["Deleted before."]),
+          note(["Elsewhere."]),
+        ]);
+
+        await workspace.files.organize({ ids: [plan, before], parent: { id: rome } });
+        const attached = noteOf(["Attached."]);
+        await workspace.files.create({ ...attached, ownerId: plan });
+        await workspace.files.delete({ ids: [before] });
+
+        const together = [travel, rome, plan, attached.id].toSorted();
+        const { deleted } = await workspace.files.delete({ ids: [travel] });
+        assert.deepStrictEqual(deleted.toSorted(), together);
+        const left = await workspace.listing.page({ limit: 10, scope: { kind: "all" } });
+        assert.deepStrictEqual(
+          left.files.map(({ id }) => id),
+          [elsewhere],
+        );
+
+        const { restored } = await workspace.files.restore({ ids: [travel] });
+        assert.deepStrictEqual(restored.toSorted(), together);
+        assert.partialDeepStrictEqual(await workspace.files.row({ id: plan }), {
+          fields: { deletedAt: null, parentId: rome },
+        });
+        const stillGone = await workspace.files.row({ id: before });
+        assert.notStrictEqual(stillGone.fields.deletedAt, null);
+
+        await workspace.files.delete({ ids: [travel] });
+        const { missing, purged } = await workspace.files.purge({ ids: [travel] });
+        assert.deepStrictEqual(
+          { missing, purged: purged.toSorted() },
+          { missing: [], purged: together },
+        );
+        assert.partialDeepStrictEqual(await workspace.listing.scopes(), { deleted: 1, total: 1 });
+      });
+    });
+
     it("refuses an attachment filed in a folder, owned by a folder, an attachment or nothing", async () => {
       await withLaptop(async ({ workspace, newId, note, noteOf }) => {
         const owner = await note(["Owner."]);

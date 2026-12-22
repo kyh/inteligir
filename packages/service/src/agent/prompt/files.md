@@ -37,7 +37,8 @@ views (`save_view`): a table, board, list, gallery, calendar, timeline or chart 
 filtered, sorted and grouped by their properties. `organize_files` files into a
 folder by its id or by its path (`Reading/Essays`), making the folders a new path needs; it refuses
 a folder filed under itself, and anything filed under a file that is not a folder. Deleting a
-folder deletes the folders under it, and what they held shows in no folder until they come back.
+folder deletes everything in it, and restoring the folder brings back what went with it. To keep
+what a folder holds, move it out with `organize_files` first.
 
 A folder can have a note of its own, shown with it as its folder note: `read_file` and `edit_file`
 work on a folder by its id, as on any note.

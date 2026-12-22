@@ -419,4 +419,38 @@ describe("a folder's delete", () => {
     screen.answer();
     await Promise.all(writing);
   });
+
+  it("takes what the folder holds off the listing at once, and puts it back when refused", async () => {
+    const fake = createFakeWorkspace();
+    const folder = fake.seed.folder("Trips");
+    const under = fake.seed.file({ kind: "folder", parentId: folder, title: "Rome" });
+    const inside = fake.seed.file({ parentId: under, title: "Plan" });
+    const loose = fake.seed.file({ title: "Loose" });
+
+    const erase = async (screen: Awaited<ReturnType<typeof queuedWrites>>) =>
+      await new MutationObserver(screen.queryClient, screen.writes.folders()).mutate({
+        id: folder,
+        op: "delete",
+      });
+
+    const refused = await queuedWrites(fake, ["refused"]);
+    const listed = refused.listed().map((row) => row.id);
+    await assert.rejects(erase(refused), /The workspace refused it\./u);
+    assert.deepStrictEqual(
+      refused.listed().map((row) => row.id),
+      listed,
+    );
+
+    const held = await queuedWrites(fake, ["held"]);
+    const writing = erase(held);
+    await waitFor(() => {
+      assert.deepStrictEqual(
+        held.listed().map((row) => row.id),
+        [loose],
+      );
+    });
+    held.answer();
+    await writing;
+    assert.notStrictEqual(fake.file(inside)?.fields.deletedAt, null);
+  });
 });

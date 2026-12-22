@@ -1,16 +1,13 @@
 import type { ParentTarget } from "@repo/contract/workspace/workspace-rules";
-import { file } from "@repo/db/workspace-schema";
-import { and, eq, isNull } from "drizzle-orm";
 
 import { withAttachments } from "./workspace-attachments.ts";
 import { mintWorkspaceId } from "./workspace-ids.ts";
 import { writeNewFiles } from "./file-writes.ts";
 import type { NewFile } from "./file-writes.ts";
-import { foldersUnder, parentOfTarget } from "./workspace-parents.ts";
+import { parentOfTarget, withContents } from "./workspace-parents.ts";
 import { refuse } from "./workspace-refusal.ts";
 import { readFileWhole } from "./workspace-rows.ts";
 import type { WriteScope } from "./workspace-store.ts";
-import { anyOf } from "./set-sql.ts";
 
 export interface DuplicateInput {
   readonly id: string;
@@ -18,28 +15,6 @@ export interface DuplicateInput {
   readonly parent?: ParentTarget | undefined;
   readonly title?: string | undefined;
 }
-
-const liveUnder = async (scope: WriteScope, folders: readonly string[]) => {
-  const rows = await scope.tx
-    .select({ id: file.id })
-    .from(file)
-    .where(
-      and(
-        eq(file.accountId, scope.accountId),
-        isNull(file.deletedAt),
-        anyOf(file.parentId, folders),
-      ),
-    );
-
-  return rows.map(({ id }) => id);
-};
-
-const subtreeOf = async (scope: WriteScope, id: string, isFolder: boolean) => {
-  const folders = isFolder ? await foldersUnder(scope, [id]) : [];
-  const inside = isFolder ? await liveUnder(scope, folders) : [];
-
-  return await withAttachments(scope.tx, scope.accountId, [id, ...folders, ...inside]);
-};
 
 type Whole = NonNullable<Awaited<ReturnType<typeof readFileWhole>>>;
 
@@ -88,7 +63,8 @@ export const duplicateFile = async (scope: WriteScope, input: DuplicateInput) =>
   }
 
   const topId = input.newId ?? mintWorkspaceId(scope.now);
-  const ids = await subtreeOf(scope, input.id, top.file.fields.kind === "folder");
+  const inside = await withContents(scope, [input.id]);
+  const ids = await withAttachments(scope.tx, scope.accountId, inside);
 
   const copying: Copying = {
     input,

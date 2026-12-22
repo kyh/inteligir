@@ -50,7 +50,7 @@ dbSuite("bulk file selection", () => {
     assert.deepStrictEqual(await workspace.files.restore({ ids: [...ids, list] }), {
       addressHeld: [],
       missing: [foreign, missing],
-      restored: [root, child, list].toSorted(),
+      restored: [child, root, list],
     });
     const untouched = await other.workspace.files.row({ id: foreign });
     assert.strictEqual(untouched.fields.deletedAt, null);

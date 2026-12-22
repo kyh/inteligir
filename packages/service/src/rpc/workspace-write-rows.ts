@@ -18,11 +18,12 @@ import {
   createFolder,
   createFile,
   createNote,
+  deleteWithContents,
   writtenSummaries,
   organizeFiles,
-  purgeFiles,
+  purgeWithContents,
   refreshFile,
-  setDeleted,
+  restoreWithContents,
 } from "../workspace/workspace-files.ts";
 import { duplicateFile } from "../workspace/workspace-duplicate.ts";
 import { restoreVersion } from "../workspace/workspace-versions.ts";
@@ -42,7 +43,8 @@ import { removeProperty, saveProperty } from "../workspace/workspace-properties.
 import { removeView, saveView } from "../workspace/workspace-views.ts";
 
 const ids = z.array(z.string());
-const changedSchema = z.object({ addressHeld: ids, changed: ids, missing: ids });
+const deletedSchema = z.object({ deleted: ids, missing: ids });
+const restoredSchema = z.object({ addressHeld: ids, missing: ids, restored: ids });
 const purgedSchema = z.object({ missing: ids, purged: ids });
 const seqSchema = z.object({ seq: z.number() });
 const idAndSeqSchema = seqSchema.extend({ id: z.string() });
@@ -108,16 +110,15 @@ export const workspaceWriteRows = {
     edit: writing.files.edit.handler(async ({ context, input }) =>
       answer(await editBody(context.workspace, input)),
     ),
-    delete: writing.files.delete.handler(async ({ context, input }) => {
-      const { changed, missing } = await answerWrite(
-        context.workspace,
-        changedSchema,
-        input.opId,
-        async (scope) => await setDeleted(scope, { deleted: true, ids: input.ids }),
-      );
-
-      return { deleted: changed, missing };
-    }),
+    delete: writing.files.delete.handler(
+      async ({ context, input }) =>
+        await answerWrite(
+          context.workspace,
+          deletedSchema,
+          input.opId,
+          async (scope) => await deleteWithContents(scope, input.ids),
+        ),
+    ),
     organize: writing.files.organize.handler(
       async ({ context, input }) =>
         await answerWrite(context.workspace, organizedSchema, input.opId, async (scope) => ({
@@ -130,7 +131,7 @@ export const workspaceWriteRows = {
           context.workspace,
           purgedSchema,
           input.opId,
-          async (scope) => await purgeFiles(scope, input.ids),
+          async (scope) => await purgeWithContents(scope, input.ids),
         ),
     ),
     duplicate: writing.files.duplicate.handler(
@@ -169,16 +170,15 @@ export const workspaceWriteRows = {
           file: await refreshFile(scope, input.id),
         })),
     ),
-    restore: writing.files.restore.handler(async ({ context, input }) => {
-      const { addressHeld, changed, missing } = await answerWrite(
-        context.workspace,
-        changedSchema,
-        input.opId,
-        async (scope) => await setDeleted(scope, { deleted: false, ids: input.ids }),
-      );
-
-      return { addressHeld, missing, restored: changed };
-    }),
+    restore: writing.files.restore.handler(
+      async ({ context, input }) =>
+        await answerWrite(
+          context.workspace,
+          restoredSchema,
+          input.opId,
+          async (scope) => await restoreWithContents(scope, input.ids),
+        ),
+    ),
     save: writing.files.save.handler(
       async ({ context, input }) =>
         await answerWrite(

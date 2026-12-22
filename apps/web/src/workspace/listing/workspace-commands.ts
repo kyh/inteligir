@@ -71,7 +71,7 @@ export const workspaceCommands = ({ goes, queryClient, verbs, wire, frame }: Com
 
   const purge = async (target: Target) => {
     const sure = await confirm({
-      body: "Their text and files are gone for good. This can't be undone.",
+      body: "Their text and files are gone for good, and so is what was deleted with a folder. This can't be undone.",
       confirmLabel: "Delete forever",
       destructive: true,
       title: `Delete ${plural(targetCount(target), "file")} forever?`,
@@ -121,7 +121,7 @@ export const workspaceCommands = ({ goes, queryClient, verbs, wire, frame }: Com
     },
     deleteFolder: press(async (parentId: string, name: string) => {
       const sure = await confirm({
-        body: "Its files stay in your workspace, in no folder.",
+        body: "Everything in it goes to Deleted with it. Restore the folder to bring it all back.",
         confirmLabel: "Delete folder",
         destructive: true,
         title: `Delete the folder “${name}”?`,

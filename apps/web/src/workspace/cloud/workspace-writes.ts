@@ -110,10 +110,16 @@ const undoneIn = <T extends { readonly id: string }>(
 
 type Rollback = () => void;
 
+interface FolderChange {
+  readonly folders: readonly Change<Folder>[];
+  // Puts back the files a folder's delete took off every listing.
+  readonly showFiles: Rollback | null;
+}
+
 const layOver = async (
   queryClient: QueryClient,
   orpc: V1Queries,
-  ids: ReadonlySet<string>,
+  named: (file: Pick<ListedFile, "fields" | "id">) => boolean,
   overlay: Overlay,
 ) => {
   const listings = { queryKey: orpc.workspace.listing.page.key({ type: "infinite" }) };
@@ -129,7 +135,7 @@ const layOver = async (
 
   notifyManager.batch(() => {
     for (const [key, before] of queryClient.getQueriesData<FileAnswer>(files)) {
-      if (before === undefined || !ids.has(before.id)) {
+      if (before === undefined || !named(before)) {
         continue;
       }
 
@@ -143,13 +149,13 @@ const layOver = async (
     }
 
     for (const [key, before] of queryClient.getQueriesData<ViewRowsAnswer>(viewRows)) {
-      if (before === undefined || !before.files.some((row) => ids.has(row.id))) {
+      if (before === undefined || !before.files.some(named)) {
         continue;
       }
 
       const shown = queryClient.setQueryData<ViewRowsAnswer>(key, {
         ...before,
-        files: before.files.flatMap((row) => (ids.has(row.id) ? (overlay.row(row) ?? []) : row)),
+        files: before.files.flatMap((row) => (named(row) ? (overlay.row(row) ?? []) : row)),
       });
 
       undo.push(() => {
@@ -168,7 +174,7 @@ const layOver = async (
         ...before,
         pages: before.pages.map((page) => ({
           ...page,
-          files: page.files.flatMap((row) => (ids.has(row.id) ? (overlay.row(row) ?? []) : row)),
+          files: page.files.flatMap((row) => (named(row) ? (overlay.row(row) ?? []) : row)),
         })),
       });
 
@@ -327,8 +333,11 @@ export const workspaceWrites = ({
         toast.error(refusalText(cause, failed));
       }
     },
-    onMutate: async (input: I, { client: queryClient }: MutationFunctionContext) =>
-      await layOver(queryClient, orpc, new Set(idsOf(input)), overlayOf(input)),
+    onMutate: async (input: I, { client: queryClient }: MutationFunctionContext) => {
+      const ids = new Set(idsOf(input));
+
+      return await layOver(queryClient, orpc, ({ id }) => ids.has(id), overlayOf(input));
+    },
     ...queued,
   });
 
@@ -350,14 +359,15 @@ export const workspaceWrites = ({
         ...typed,
       }),
     folders: () =>
-      mutationOptions<unknown, Error, FolderOp, readonly Change<Folder>[]>({
+      mutationOptions<unknown, Error, FolderOp, FolderChange>({
         mutationFn: async (op: FolderOp) => await writeFolder(client, op),
         mutationKey: [...FOLDER_WRITE],
-        onError: (cause, _op, changes, { client: queryClient }) => {
+        onError: (cause, _op, change, { client: queryClient }) => {
+          change?.showFiles?.();
           queryClient.setQueryData(orpc.workspace.listing.scopes.queryKey(), (scopes) =>
-            scopes === undefined || changes === undefined
+            scopes === undefined || change === undefined
               ? scopes
-              : { ...scopes, folders: undoneIn(scopes.folders, changes) },
+              : { ...scopes, folders: undoneIn(scopes.folders, change.folders) },
           );
           toast.error(refusalText(cause, "That folder couldn't be changed."));
         },
@@ -367,15 +377,30 @@ export const workspaceWrites = ({
           const before = queryClient.getQueryData(scopesKey);
 
           if (before === undefined) {
-            return [];
+            return { folders: [], showFiles: null };
           }
+
+          const gone = op.op === "delete" ? new FolderTree(before.folders).subtree(op.id) : null;
+
+          const showFiles =
+            gone === null
+              ? null
+              : await layOver(
+                  queryClient,
+                  orpc,
+                  ({ fields }) => fields.parentId !== null && gone.has(fields.parentId),
+                  deletedNow(),
+                );
 
           const after = queryClient.setQueryData(scopesKey, {
             ...before,
             folders: foldersAfter(before.folders, op),
           });
 
-          return changesIn(before.folders, after?.folders ?? before.folders);
+          return {
+            folders: changesIn(before.folders, after?.folders ?? before.folders),
+            showFiles,
+          };
         },
         ...queued,
       }),
