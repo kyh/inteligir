@@ -211,10 +211,12 @@ export const priorAnswer = async <S extends z.ZodType>(
   } | null;
 };
 
+export type WorkspaceWork<S extends z.ZodType> = (scope: WriteScope) => Promise<Built<z.input<S>>>;
+
 export const writeWorkspace = async <S extends z.ZodType>(
   writer: WorkspaceWriter,
   request: WriteRequest<S>,
-  work: (scope: WriteScope) => Promise<Built<z.input<S>>>,
+  work: WorkspaceWork<S>,
 ) => {
   const { accountId } = writer;
   const { answer, opId } = request;
