@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 
 import { APICallError } from "ai";
 
-import { embedApart } from "./embedder.ts";
+import { embedApart, embedWhile } from "./embedder.ts";
 
 const answered = (statusCode: number) =>
   new APICallError({
@@ -69,5 +69,15 @@ describe("an embedding of texts the model may refuse", () => {
       await assert.rejects(embedApart(["a", "b"], failing), APICallError);
       assert.strictEqual(calls, 1);
     }
+  });
+});
+
+describe("an embedding that may be called off", () => {
+  it("sends nothing once it is, even partway through a refused batch", async () => {
+    const { calls, embedBatch } = model((value) => value.startsWith("poison"));
+    const allowed = async () => await Promise.resolve(calls.length < 2);
+
+    assert.strictEqual(await embedWhile(allowed, ["fine", "poison", "last"], embedBatch), null);
+    assert.deepStrictEqual(calls, [["fine", "poison", "last"], ["fine"]]);
   });
 });

@@ -2,7 +2,6 @@ import type { DbExecutor } from "@repo/db/drizzle-client";
 import { file, fileMeaning } from "@repo/db/workspace-schema";
 import { and, asc, cosineDistance, eq, isNull, lt, ne, sql } from "drizzle-orm";
 
-import { aiReadingOn } from "../workspace/ai-reading.ts";
 import { embedTexts } from "./embedder.ts";
 
 const NEAR_DISTANCE_MAX = 0.75;
@@ -63,11 +62,8 @@ export const nearWords = async (
   words: string,
   limit: number,
 ) => {
-  if (!(await aiReadingOn(db, accountId))) {
-    return [];
-  }
-
-  const [embedding = null] = await embedTexts([words]);
+  const embeddings = await embedTexts(db, accountId, [words]);
+  const embedding = embeddings?.[0] ?? null;
 
   return embedding === null
     ? []

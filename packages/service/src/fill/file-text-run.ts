@@ -143,6 +143,9 @@ const readFile = async (kind: TextFileKind, bytes: Uint8Array) => {
   }
 };
 
+const mayRead = async (accountId: string, { file }: Whole) =>
+  !isModelRead(file.fields.kind) || (await aiReadingOn(db, accountId));
+
 const paragraphsOf = async (
   readers: TextReaders,
   accountId: string,
@@ -156,7 +159,12 @@ const paragraphsOf = async (
   const { kind } = whole.file.fields;
   const bytes = await bytesOf(accountId, job.sha);
 
-  return bytes === null || !isTextFileKind(kind) ? [] : await readers.file(kind, bytes);
+  if (bytes === null || !isTextFileKind(kind)) {
+    return [];
+  }
+
+  // The switch may have been turned off while the bytes were fetched.
+  return (await mayRead(accountId, whole)) ? await readers.file(kind, bytes) : [];
 };
 
 export const fileTextRun = (readers: TextReaders) =>
@@ -165,11 +173,7 @@ export const fileTextRun = (readers: TextReaders) =>
     run: async (job, { accountId }) => {
       const whole = await readFileWhole(db, accountId, job.fileId);
 
-      if (!waits(whole, job)) {
-        return "done";
-      }
-
-      if (isModelRead(whole.file.fields.kind) && !(await aiReadingOn(db, accountId))) {
+      if (!waits(whole, job) || !(await mayRead(accountId, whole))) {
         return "done";
       }
 

@@ -1,9 +1,11 @@
+import type { DbExecutor } from "@repo/db/drizzle-client";
 import { MEANING_DIMENSIONS } from "@repo/db/workspace-schema";
 import { embedMany } from "ai";
 import { z } from "zod";
 
 import { gatewayReachable } from "../agent/availability.ts";
 import { isStopword, stemToken, tokenize } from "../search/search-query.ts";
+import { aiReadingOn } from "../workspace/ai-reading.ts";
 
 const GATEWAY_MODEL = "openai/text-embedding-3-small";
 
@@ -106,14 +108,40 @@ const gatewayBatch = async (values: readonly string[]) => {
   return embeddings;
 };
 
-export const embedTexts = async (texts: readonly string[]) => {
-  if (texts.length === 0) {
-    return [];
-  }
+const hashedBatch = async (values: readonly string[]) =>
+  await Promise.resolve(values.map(hashedEmbedding));
 
-  if (!gatewayReachable()) {
-    return texts.map(hashedEmbedding);
-  }
+class NotAllowedError extends Error {
+  override readonly name = "NotAllowedError";
+}
 
-  return await embedApart(texts, gatewayBatch);
+/** Asks before each request, so a refused batch sent again text by text stops once the answer is no. */
+export const embedWhile = async (
+  allowed: () => Promise<boolean>,
+  texts: readonly string[],
+  embedBatch: EmbedBatch,
+) => {
+  try {
+    return await embedApart(texts, async (values) => {
+      if (!(await allowed())) {
+        throw new NotAllowedError();
+      }
+
+      return await embedBatch(values);
+    });
+  } catch (error) {
+    if (error instanceof NotAllowedError) {
+      return null;
+    }
+
+    throw error;
+  }
 };
+
+/** Null while the account's AI reading is off. */
+export const embedTexts = async (db: DbExecutor, accountId: string, texts: readonly string[]) =>
+  await embedWhile(
+    async () => await aiReadingOn(db, accountId),
+    texts,
+    gatewayReachable() ? gatewayBatch : hashedBatch,
+  );

@@ -9,12 +9,13 @@ describe("the Workspace's question to the listing", () => {
     assert.deepStrictEqual(listingPage({ kinds: NONE, scope: { kind: "all" }, words: "" }), {
       kinds: undefined,
       limit: 100,
+      meaning: false,
       scope: { kind: "all" },
       words: undefined,
     });
   });
 
-  it("narrows to the kinds chosen, and searches the words in the scope it lists", () => {
+  it("narrows to the kinds chosen, and searches the scope it lists by words and meaning", () => {
     const filter = {
       kinds: new Set(["url" as const]),
       scope: { kind: "deleted" as const },
@@ -24,6 +25,7 @@ describe("the Workspace's question to the listing", () => {
     assert.deepStrictEqual(listingPage(filter), {
       kinds: ["url"],
       limit: 100,
+      meaning: true,
       scope: { kind: "deleted" },
       words: "draft",
     });
