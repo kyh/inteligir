@@ -5,7 +5,8 @@ const EDITABLE = '[contenteditable]:not([contenteditable="false" i]), [role="tex
 /** Empties every field, choice and box a person can type into, keeping only a button's label. */
 export const dropFormValues = (root: ParentNode) => {
   for (const input of root.querySelectorAll("input")) {
-    if (!LABELLED_INPUT_TYPES.has(input.getAttribute("type")?.trim().toLowerCase() ?? "")) {
+    // Untrimmed, since a browser reads a padded type as no type, which is a text box.
+    if (!LABELLED_INPUT_TYPES.has(input.getAttribute("type")?.toLowerCase() ?? "")) {
       input.removeAttribute("value");
     }
 

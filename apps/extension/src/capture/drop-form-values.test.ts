@@ -23,4 +23,17 @@ describe("emptying a copied page's fields", () => {
     assert.strictEqual(content.querySelector("textarea")?.textContent, "");
     assert.strictEqual(content.querySelector("[contenteditable]")?.textContent, "");
   });
+
+  it("empties a box whose padded type a browser reads as text", () => {
+    const { document } = parseHTML(
+      '<!doctype html><html><body><input type=" submit " value="typed"><input type="Submit" value="Send"></body></html>',
+    );
+
+    dropFormValues(document);
+
+    assert.deepStrictEqual(
+      [...document.querySelectorAll("input")].map((input) => input.getAttribute("value")),
+      [null, "Send"],
+    );
+  });
 });

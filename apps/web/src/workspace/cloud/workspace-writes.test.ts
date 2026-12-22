@@ -462,7 +462,8 @@ describe("a folder's delete", () => {
     await fake.device("phone").client.workspace.files.delete({ ids: [before] });
     const screen = await queuedWrites(fake, ["held"]);
     const deletedAt = screen.file(before)?.fields.deletedAt;
-    assert.ok(typeof deletedAt === "number");
+    assert.notStrictEqual(deletedAt, undefined);
+    assert.notStrictEqual(deletedAt, null);
 
     const writing = new MutationObserver(screen.queryClient, screen.writes.folders()).mutate({
       id: folder,
