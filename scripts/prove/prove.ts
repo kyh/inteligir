@@ -203,33 +203,53 @@ const proveOne = async (browser: Browser, name: FlowName, account: Account, clie
     }
   };
 
-  const outcome = await settle();
-  const last = pages.at(-1);
-
   // the last browser a flow opened holds what it proved; one the run lost shows nothing
-  if (last !== undefined && browser.isConnected()) {
-    await last.screenshot({ caret: "initial", fullPage: true, path: path.join(dir, "after.png") });
-    await writeFile(path.join(dir, "a11y.txt"), await last.locator("body").ariaSnapshot());
+  const capture = async (last: Page | undefined) => {
+    if (last === undefined || last.isClosed()) {
+      return null;
+    }
+
+    try {
+      await last.screenshot({
+        caret: "initial",
+        fullPage: true,
+        path: path.join(dir, "after.png"),
+      });
+      await writeFile(path.join(dir, "a11y.txt"), await last.locator("body").ariaSnapshot());
+
+      return null;
+    } catch (error) {
+      return `could not capture the page: ${error instanceof Error ? error.message : String(error)}`;
+    }
+  };
+
+  try {
+    const outcome = await settle();
+    const last = pages.at(-1);
+    const captureError = await capture(last);
+    const error = outcome.error ?? captureError;
+
+    const result = {
+      consoleErrors,
+      durationMs: Math.round(performance.now() - startedAt),
+      error,
+      flow: name,
+      passed: error === null,
+      seen: outcome.seen,
+      surface: flow.surface,
+      url: last?.url() ?? null,
+    } satisfies Result;
+
+    await writeFile(path.join(dir, "result.json"), `${JSON.stringify(result, null, 2)}\n`);
+
+    return result satisfies Result;
+  } finally {
+    await Promise.allSettled(
+      closers.map(async (close) => {
+        await close();
+      }),
+    );
   }
-
-  const result = {
-    consoleErrors,
-    durationMs: Math.round(performance.now() - startedAt),
-    error: outcome.error,
-    flow: name,
-    passed: outcome.error === null,
-    seen: outcome.seen,
-    surface: flow.surface,
-    url: last?.url() ?? null,
-  } satisfies Result;
-
-  await writeFile(path.join(dir, "result.json"), `${JSON.stringify(result, null, 2)}\n`);
-
-  for (const close of closers) {
-    await close();
-  }
-
-  return result satisfies Result;
 };
 
 const report = (result: Result) => {
