@@ -51,6 +51,7 @@ What changed in Inteligir (the Mac app, the iPhone app, the browser extension an
 
 ### Fixed
 
+- **Search still finds a file by its words when the AI model behind it can't answer.** The whole search failed.
 - **Restoring a file leaves its empty properties alone.** Properties that fill themselves no longer fill again on a file you bring back from Deleted.
 - **Signing out of the iPhone app clears the notes it kept.** The text of notes you had opened stayed on the phone, and reminders from your notes kept showing. Now both go when you sign out, typing that hadn't saved yet included, as on the web and Mac.
 - **Views can filter, sort and group by Site**, its subdomains included.

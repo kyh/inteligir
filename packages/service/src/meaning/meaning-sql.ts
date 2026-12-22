@@ -56,14 +56,26 @@ export const nearFile = async (db: DbExecutor, accountId: string, id: string, li
     : await nearestIds(db, accountId, own.embedding, { except: id, limit });
 };
 
+// A model that can't answer costs a search its near matches, never the ones that hold the words.
+const embeddingOf = async (db: DbExecutor, accountId: string, words: string) => {
+  try {
+    const embeddings = await embedTexts(db, accountId, [words]);
+
+    return embeddings?.[0] ?? null;
+  } catch (error) {
+    console.warn({ error: String(error), event: "meaning-search-failed" });
+
+    return null;
+  }
+};
+
 export const nearWords = async (
   db: DbExecutor,
   accountId: string,
   words: string,
   limit: number,
 ) => {
-  const embeddings = await embedTexts(db, accountId, [words]);
-  const embedding = embeddings?.[0] ?? null;
+  const embedding = await embeddingOf(db, accountId, words);
 
   return embedding === null
     ? []

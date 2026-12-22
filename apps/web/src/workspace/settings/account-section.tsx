@@ -198,7 +198,7 @@ const AiReadingRow = () => {
           description={
             data.enabled
               ? "AI models read what you save, so search matches by meaning and finds words in pictures, recordings and YouTube videos."
-              : "Off: search matches words only, and new pictures and recordings go unread."
+              : "Off: search matches words only, and can't find the words in new pictures, recordings or YouTube videos."
           }
         >
           <span className="-mr-2.5 flex">
@@ -306,7 +306,6 @@ const DeleteAccountSteps = () => {
     mutationFn: async () =>
       await authClient.emailOtp.sendVerificationOtp({
         email: account.email,
-        fetchOptions: { throw: true },
         type: "sign-in",
       }),
     onError: showRefusal("The code couldn't be sent. Try again."),
@@ -418,7 +417,7 @@ export const AccountSection = () => {
 
   const signOut = useMutation({
     mutationFn: async () => {
-      await authClient.signOut({ fetchOptions: { throw: true } });
+      await authClient.signOut();
     },
     onError: showRefusal("Signing out didn't work. Try again."),
     onSuccess: () => {
