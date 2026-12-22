@@ -2,7 +2,6 @@ import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { globSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { devNull } from "node:os";
 import path from "node:path";
 import { text } from "node:stream/consumers";
 
@@ -31,7 +30,7 @@ const hermesc = () => {
 };
 
 const compile = async (compiler: string, bundle: string) => {
-  const child = spawn(compiler, ["-emit-binary", "-out", devNull, bundle, "-O"], {
+  const child = spawn(compiler, ["-emit-binary", "-O", "-w", bundle], {
     cwd: root,
     stdio: ["ignore", "ignore", "pipe"],
   });
@@ -39,10 +38,7 @@ const compile = async (compiler: string, bundle: string) => {
   const [output] = await Promise.all([text(child.stderr), once(child, "close")]);
 
   if (child.exitCode !== 0) {
-    const errors = output.split("\n").filter((line) => line.includes(": error: "));
-    const reason = errors.length > 0 ? errors.join("\n") : output;
-
-    throw new Error(`Hermes can't compile ${bundle}:\n${reason.slice(0, 2000)}`);
+    throw new Error(`Hermes can't compile ${bundle}:\n${output.slice(0, 2000)}`);
   }
 };
 
