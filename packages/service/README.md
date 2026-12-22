@@ -21,6 +21,7 @@ src/auth/oauth.ts       the connector's sign-in: Better Auth's OAuth provider an
 src/mcp/connector-server.ts /connector: the workspace's tools to a connected assistant, its grant read each call
 src/mcp/connector-guidance.ts guidance on each connector tool error: what the assistant should do next
 src/seed.ts             pnpm db:seed: the dev account and DEV-INVITE
+src/prove-account.ts    pnpm prove's own accounts and invite, made and deleted, on a local database only
 src/rpc/v1-rpc.ts       /v1/rpc: admit, then the whole contract's rows, a fault in the protocol
 src/rpc/admit.ts        the build floor, the door and its session, before a call is read
 src/rpc/orpc.ts         the contract's implementer, its context the admitted principal

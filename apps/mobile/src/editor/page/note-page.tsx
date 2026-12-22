@@ -17,6 +17,7 @@ import { TooltipProvider } from "@repo/ui/components/tooltip";
 import { MotionPolicy } from "@repo/ui/lib/motion-policy";
 import { ThemeProvider } from "@repo/ui/lib/theme";
 
+import { isProduction } from "./env.ts";
 import { installPageHost } from "./page-host.ts";
 import { PageViewsProvider, drawView, pageViews } from "./page-views.tsx";
 import type { PageViewProps } from "./page-views.tsx";
@@ -40,7 +41,7 @@ const NotePage = (props: NotePageProps) => {
 
   // oxlint-disable-next-line react/hook-use-state -- a per-mount constant: React's lazy initializer, no setter exists
   const [{ host, views }] = useState(() => {
-    if (process.env.NODE_ENV === "production") {
+    if (isProduction) {
       insertPagePolicy();
     }
 

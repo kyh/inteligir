@@ -191,6 +191,7 @@ export default defineConfig({
   options: { denyWarnings: true, reportUnusedDisableDirectives: "error", typeAware: true },
   ignorePatterns: [...(core.ignorePatterns ?? []), ".agents", ".claude", ".codex", ".wxt"],
   overrides: [
+    { files: ["**/env.ts"], rules: { "node/no-process-env": "off" } },
     { files: ["apps/web/**"], plugins: next.plugins, rules: next.rules },
     {
       files: ["apps/web/src/workspace/**"],
@@ -413,6 +414,7 @@ export default defineConfig({
     "landmines-testing/no-flake-masking": ["error", { allow: SLOW_SUITES }],
     "no-restricted-imports": restrictedImports([]),
     "no-await-in-loop": "off",
+    "node/no-process-env": "error",
     "typescript/consistent-return": "off",
     "typescript/no-floating-promises": [
       "error",

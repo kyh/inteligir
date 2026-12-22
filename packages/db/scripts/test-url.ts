@@ -1,8 +1,9 @@
+import { postgresUrl } from "../src/env.ts";
 import { withDatabase } from "../src/run-databases.ts";
 
-const url = process.env.POSTGRES_URL;
+const url = postgresUrl();
 
-if (url === undefined || url === "") {
+if (url === undefined) {
   throw new Error("No POSTGRES_URL in the shell, .env.database or .env: run `pnpm bootstrap`.");
 }
 
