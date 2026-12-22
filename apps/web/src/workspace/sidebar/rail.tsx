@@ -38,7 +38,7 @@ import { useWorkspaceQueries } from "../cloud/workspace-context.tsx";
 import { CellAnswer } from "../cloud/needs-connection.tsx";
 import { isViewAt, workspaceHref, scopeAddress, viewAddress } from "../workspace-address.ts";
 import { useWorkspaceAddress } from "../workspace-history.ts";
-import { useWorkspaceCommands } from "../workspace/workspace-commands-context.tsx";
+import { useWorkspaceCommands } from "../listing/workspace-commands-context.tsx";
 import { hotkeyFor } from "../shortcuts.ts";
 import { WorkspaceTree, opensElsewhere } from "./workspace-tree.tsx";
 

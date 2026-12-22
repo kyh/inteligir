@@ -18,12 +18,12 @@ import { useWorkspaceQueries, usePageWorkspace } from "./cloud/workspace-context
 import { bindingFor, useWindowShortcuts } from "./shortcuts.ts";
 import { FileView } from "./file/file-view.tsx";
 import { useLeaveFile } from "./file/use-leave-file.ts";
-import { useWindowCapture } from "./workspace/capture/window-capture.ts";
-import { useWorkspaceCommands } from "./workspace/workspace-commands-context.tsx";
-import { createWorkspaceSelection, selectedIn } from "./workspace/workspace-selection.ts";
-import { WorkspaceView } from "./workspace/workspace-view.tsx";
+import { useWindowCapture } from "./listing/capture/window-capture.ts";
+import { useWorkspaceCommands } from "./listing/workspace-commands-context.tsx";
+import { createWorkspaceSelection, selectedIn } from "./listing/workspace-selection.ts";
+import { WorkspaceView } from "./listing/workspace-view.tsx";
 import { ViewPage } from "./views/view-page.tsx";
-import { listingQuery, listingStanding } from "./workspace/listing.ts";
+import { listingQuery, listingStanding } from "./listing/listing.ts";
 import { CommandPalette } from "./palette/command-palette.tsx";
 import { Panel } from "./panel/panel.tsx";
 import { usePref, windowLayout } from "./prefs.ts";

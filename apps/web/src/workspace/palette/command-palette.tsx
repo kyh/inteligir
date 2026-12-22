@@ -20,7 +20,7 @@ import { useStore } from "zustand";
 
 import { useWorkspaceQueries, usePageWorkspace } from "../cloud/workspace-context.tsx";
 import { cellStanding } from "../cloud/cell-standing.ts";
-import { useWorkspaceCommands } from "../workspace/workspace-commands-context.tsx";
+import { useWorkspaceCommands } from "../listing/workspace-commands-context.tsx";
 import type { ListedFile } from "@repo/client/workspace-queries";
 import { hotkeyFor } from "../shortcuts.ts";
 import type { ShortcutIn } from "../shortcuts.ts";

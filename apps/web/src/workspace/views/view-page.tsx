@@ -8,7 +8,7 @@ import { Plus as PlusIcon } from "@untitledui/icons";
 import { Unanswered } from "../cloud/needs-connection.tsx";
 import { cellStanding } from "../cloud/cell-standing.ts";
 import { TopBar } from "../top-bar.tsx";
-import { useWorkspaceCommands } from "../workspace/workspace-commands-context.tsx";
+import { useWorkspaceCommands } from "../listing/workspace-commands-context.tsx";
 import { ViewTabs } from "./view-tabs.tsx";
 import { useViewRows } from "./view-rows.ts";
 

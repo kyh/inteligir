@@ -17,8 +17,8 @@ import {
 } from "../cloud/workspace-context.tsx";
 import { CellAnswer } from "../cloud/needs-connection.tsx";
 import { copyText } from "../copy-text.ts";
-import { isUrlFile, readsFileText } from "../workspace/file-labels.ts";
-import { useWorkspaceCommands } from "../workspace/workspace-commands-context.tsx";
+import { isUrlFile, readsFileText } from "../listing/file-labels.ts";
+import { useWorkspaceCommands } from "../listing/workspace-commands-context.tsx";
 import { folderPaths } from "@repo/client/folder-paths";
 import { PropertiesPanel } from "@repo/views/properties/properties-panel";
 import { RelatedTitlesProvider } from "@repo/views/properties/relation";

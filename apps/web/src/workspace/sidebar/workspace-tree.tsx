@@ -29,7 +29,7 @@ import type { ComponentProps, MouseEvent } from "react";
 
 import { useWorkspaceQueries } from "../cloud/workspace-context.tsx";
 import { workspaceHref, scopeAddress } from "../workspace-address.ts";
-import { useWorkspaceCommands } from "../workspace/workspace-commands-context.tsx";
+import { useWorkspaceCommands } from "../listing/workspace-commands-context.tsx";
 import { usePref, windowLayout } from "../prefs.ts";
 
 const INDENT_PX = 12;
