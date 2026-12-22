@@ -22,9 +22,9 @@ const VIEWPORT = { height: 900, width: 1280 };
 // a dev server compiles a route on its first visit
 const OPENED_WITHIN_MS = 90_000;
 
-const USAGE = `pnpm prove --list          the feature map: every flow, its route and its files
-pnpm prove <flow> [flow...]  drive those flows: the site, or the Mac app's shell
-pnpm prove --all            drive every flow
+const USAGE = `pnpm e2e --list          the feature map: every flow, its route and its files
+pnpm e2e <flow> [flow...]  drive those flows: the site, or the Mac app's shell
+pnpm e2e --all            drive every flow
 
 Evidence lands in .evidence/<flow>/: before.png, after.png, a11y.txt, result.json.
 Needs the app on this machine (pnpm dev:web, or another port in PORT) and its local Postgres. Each
@@ -55,16 +55,16 @@ const accountSchema = z.object({
 
 type Account = z.infer<typeof accountSchema>;
 
-const proveAccount = (verb: "close" | "open", run: string) =>
-  execFileSync("pnpm", ["--silent", "--filter", "@repo/service", "prove-account", verb, run], {
+const e2eAccount = (verb: "close" | "open", run: string) =>
+  execFileSync("pnpm", ["--silent", "--filter", "@repo/service", "e2e-account", verb, run], {
     encoding: "utf-8",
   });
 
-const openAccount = (run: string) => accountSchema.parse(JSON.parse(proveAccount("open", run)));
+const openAccount = (run: string) => accountSchema.parse(JSON.parse(e2eAccount("open", run)));
 
 const closeAccount = (run: string) => {
   try {
-    proveAccount("close", run);
+    e2eAccount("close", run);
   } catch (error) {
     throw new Error(
       `the run's accounts are left in the database; docs/development.md says how to delete run ${run}`,
@@ -92,7 +92,7 @@ const launch = async () => {
   } catch (error) {
     throw new Error(
       "could not launch Chromium: run `pnpm exec playwright-core install chromium-headless-shell`, " +
-        "or point PROVE_CHROMIUM at a Chromium binary",
+        "or point E2E_CHROMIUM at a Chromium binary",
       { cause: error },
     );
   }
@@ -116,7 +116,7 @@ interface Result {
   readonly url: string | null;
 }
 
-const proveOne = async (browser: Browser, name: FlowName, account: Account, clientIp: string) => {
+const runOne = async (browser: Browser, name: FlowName, account: Account, clientIp: string) => {
   const flow: Flow = FLOWS[name];
   const dir = path.join(EVIDENCE_DIR, name);
   const consoleErrors: string[] = [];
@@ -203,7 +203,7 @@ const proveOne = async (browser: Browser, name: FlowName, account: Account, clie
     }
   };
 
-  // the last browser a flow opened holds what it proved; one the run lost shows nothing
+  // the last browser a flow opened holds what it saw; one the run lost shows nothing
   const capture = async (last: Page | undefined) => {
     if (last === undefined || last.isClosed()) {
       return null;
@@ -267,7 +267,7 @@ const report = (result: Result) => {
   }
 };
 
-const prove = async (names: readonly FlowName[]) => {
+const runFlows = async (names: readonly FlowName[]) => {
   const run = Date.now().toString(36);
   const browser = await launch();
   const results: Result[] = [];
@@ -301,12 +301,7 @@ const prove = async (names: readonly FlowName[]) => {
       }
 
       // sign-ins are counted per address, so each flow comes from its own
-      const result = await proveOne(
-        browser,
-        name,
-        account,
-        `${account.network}${String(index + 1)}`,
-      );
+      const result = await runOne(browser, name, account, `${account.network}${String(index + 1)}`);
 
       report(result);
       results.push(result);
@@ -344,7 +339,7 @@ const main = async () => {
     return values.help === true ? 0 : 2;
   }
 
-  return (await prove(names.filter(isFlowName))) ? 0 : 1;
+  return (await runFlows(names.filter(isFlowName))) ? 0 : 1;
 };
 
 process.exitCode = await main();

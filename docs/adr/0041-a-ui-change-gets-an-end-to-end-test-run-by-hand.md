@@ -1,4 +1,4 @@
-# 0041. A UI change is proved by a flow, not gated by one
+# 0041. A UI change gets an end-to-end test, run by hand
 
 Status: Accepted, 2026-12-22
 
@@ -9,10 +9,10 @@ again.
 
 ## Decision
 
-- `pnpm prove <flow>` drives one feature, in Chromium or in the Mac app's own window, and leaves
+- `pnpm e2e <flow>` drives one feature, in Chromium or in the Mac app's own window, and leaves
   screenshots, the accessibility tree and a result under `.evidence/<flow>/`, gitignored. The pull
   request cites them.
-- Flows run by hand, never in CI or `pnpm verify`: 0030's reasons against end-to-end suites stand.
+- They are the end-to-end tests, run by hand, never in CI or `pnpm verify`: 0030 has why.
 - A run has accounts of its own, deleted with their rows however it ends, and takes only this
   machine's app and database.
 - The browser agent is the developer's own, installed at user level; the repo vendors none.

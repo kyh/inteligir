@@ -23,7 +23,7 @@
       "Bash(pnpm exec oxlint:*)",
       "Bash(pnpm exec oxfmt:*)",
       "Bash(pnpm exec vitest:*)",
-      "Bash(pnpm prove:*)",
+      "Bash(pnpm e2e:*)",
       "Bash(pnpm verify:*)",
       "Bash(pnpm dev:*)"
     ],

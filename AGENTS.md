@@ -73,20 +73,20 @@ for scripts that loop. Explore the site with a browser agent of your own (`pract
 pnpm format:fix && pnpm verify                 # typecheck, lint, knip, format, test, build
 TURBO_SCM_BASE=<base> pnpm verify:affected     # only what a change reaches
 pnpm smoke                                     # deployment legs against :5174 (PORT for another)
-pnpm prove --list                              # the UI flows; `pnpm prove <flow>` drives one, evidence in .evidence/
+pnpm e2e --list                                # the UI flows; `pnpm e2e <flow>` drives one, evidence in .evidence/
 ```
 
-A change a user can see is proved with a flow, cited in the PR; add one if none covers it. CI runs
+A change a user can see is tested end to end with a flow, cited in the PR; add one if none covers it. CI runs
 `verify` then `smoke` on `next start`. A push to main deploys production after CI.
 
 | Surface        | Dev command          | Agent can verify at runtime?            |
 | -------------- | -------------------- | --------------------------------------- |
 | Site, server   | `pnpm dev:web`       | Yes: curl, `pnpm smoke`, service suites |
-| Workspace UI   | `pnpm dev:web`       | Yes: `pnpm prove`, node suites          |
+| Workspace UI   | `pnpm dev:web`       | Yes: `pnpm e2e`, node suites            |
 | Connector      | `pnpm dev:web`       | Yes: an MCP client on `/mcp`            |
 | Command line   | `pnpm cli`           | Yes, against `pnpm dev:web`             |
 | Built-in agent | `pnpm dev:web`       | Yes, over eve's mock model              |
-| Mac app        | `pnpm dev`           | Yes: `pnpm prove desktop-shell`, suites |
+| Mac app        | `pnpm dev`           | Yes: `pnpm e2e desktop-shell`, suites   |
 | Extension      | `pnpm dev:extension` | Suites only                             |
 | iPhone         | `pnpm dev:mobile`    | Simulator and suites                    |
 

@@ -62,7 +62,7 @@ export const openDesktop = async (baseUrl: string, timeout: number) => {
     .string()
     .parse(createRequire(path.join(DESKTOP_DIR, "package.json"))("electron"));
 
-  const dir = await mkdtemp(path.join(tmpdir(), "prove-desktop-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "e2e-desktop-"));
   const home = path.join(dir, "home");
 
   await mkdir(home);
@@ -91,7 +91,7 @@ export const openDesktop = async (baseUrl: string, timeout: number) => {
       const reason = error instanceof Error ? error.message.split("\n")[0] : String(error);
 
       const asNobody = root
-        ? ` (as root, prove runs Electron as nobody through setpriv, so setpriv must be installed and uid ${String(NOBODY)} must be able to read ${ROOT})`
+        ? ` (as root, e2e runs Electron as nobody through setpriv, so setpriv must be installed and uid ${String(NOBODY)} must be able to read ${ROOT})`
         : "";
 
       throw new Error(`could not launch the desktop shell${asNobody}: ${reason}`, {

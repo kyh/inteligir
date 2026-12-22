@@ -25,7 +25,7 @@
     "release": "node apps/desktop/scripts/release.ts",
     "package:extension": "turbo run zip --filter=@repo/extension",
     "prepare": "git config core.hooksPath .githooks || true",
-    "prove": "node scripts/prove/prove.ts",
+    "e2e": "node scripts/e2e/run.ts",
     "smoke": "node scripts/smoke.ts",
     "test": "turbo run test --concurrency=${TEST_CONCURRENCY:-4}",
     "testflight:mobile": "pnpm --filter @repo/mobile testflight",

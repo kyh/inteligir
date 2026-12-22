@@ -21,7 +21,7 @@ interface FlowContext {
   readonly openDevice: (who: "account" | "stranger") => Promise<Page>;
 }
 
-/** One feature an agent can reach directly, and the words on screen that prove it worked. */
+/** One feature an agent can reach directly, and the words on screen that show it worked. */
 export interface Flow {
   readonly summary: string;
   /** Where `page` opens; the browsers `openDevice` adds are always Chromium. */
@@ -88,7 +88,7 @@ const writeNote = async (page: Page, title: string, text: string) => {
   await see(noteBody(page), text);
 };
 
-/** Every flow `pnpm prove` can drive, by name. `pnpm prove --list` prints this map. */
+/** Every flow `pnpm e2e` can drive, by name. `pnpm e2e --list` prints this map. */
 export const FLOWS = {
   "agent-ask": {
     files: [

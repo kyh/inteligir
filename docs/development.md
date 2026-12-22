@@ -35,7 +35,7 @@ pnpm turbo run //#lint  # Lint all   (oxlint, type-aware), after the generate ta
 pnpm format:fix         # Format     (oxfmt) — run BEFORE gates, never after
 pnpm verify             # The static gate (CI adds the smoke on next start on top)
 pnpm smoke              # The runtime legs a deployment passes, against the app on :5174 (PORT for another port, SMOKE_URL for a deployment)
-pnpm prove <flow>       # Drives a feature on the site or in the Mac app's window against the app on :5174 (PORT for another port); --list, --all
+pnpm e2e <flow>       # Drives a feature on the site or in the Mac app's window against the app on :5174 (PORT for another port); --list, --all
 ```
 
 The databases' commands are `@repo/db`'s (`packages/db/README.md`). Postgres
@@ -99,16 +99,16 @@ local database, so with `SMOKE_URL` it checks only that deployment's signed-out
 legs, `VERCEL_AUTOMATION_BYPASS_SECRET` carrying it past the deployment's
 protection. On CI a leg that cannot run fails rather than skips.
 
-`pnpm prove <flow>` (`scripts/prove/`) drives a feature of the site in Chromium, or the
+`pnpm e2e <flow>` (`scripts/e2e/`) drives a feature of the site in Chromium, or the
 Mac app's window through Playwright's Electron driver, and leaves `before.png`,
-`after.png`, `a11y.txt` and `result.json` under `.evidence/<flow>/`, gitignored: look at `after.png`. It is evidence for a PR, not a
-gate. It needs the app and its database on this machine: each run makes accounts of
+`after.png`, `a11y.txt` and `result.json` under `.evidence/<flow>/`, gitignored: look at `after.png`. These are the
+end-to-end tests: run locally, not in CI. It needs the app and its database on this machine: each run makes accounts of
 its own and deletes them and their rows as it ends, passed, failed or interrupted, and a
 `POSTGRES_URL` that isn't loopback is refused. A run killed outright leaves them;
-`pnpm --filter @repo/service prove-account close <run>`, its id from the account's
-`prove-<run>-main@inteligir.local`, deletes them. Chromium is
+`pnpm --filter @repo/service e2e-account close <run>`, its id from the account's
+`e2e-<run>-main@inteligir.local`, deletes them. Chromium is
 `pnpm exec playwright-core install chromium-headless-shell`'s, or the binary
-`PROVE_CHROMIUM` names. `agent-ask` needs `AGENT_MOCK_MODEL`, and Docker running or the
+`E2E_CHROMIUM` names. `agent-ask` needs `AGENT_MOCK_MODEL`, and Docker running or the
 build on `pnpm --filter @repo/web start`: under `pnpm dev:web` without Docker, eve's
 default sandbox adds `just-bash` to `apps/web/package.json` on the first turn.
 `desktop-shell` builds the shell and opens it with a throwaway profile, on 5174 only.

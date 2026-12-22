@@ -15,14 +15,14 @@ import { env } from "./env.ts";
 
 const LOOPBACK = new Set(["127.0.0.1", "localhost", "[::1]"]);
 
-const USAGE = "node src/prove-account.ts <open|close> <run: lowercase letters and digits>";
+const USAGE = "node src/e2e-account.ts <open|close> <run: lowercase letters and digits>";
 
 const [verb = "", run = ""] = process.argv.slice(2);
 
-const EMAILS = `prove-${run}-`;
+const EMAILS = `e2e-${run}-`;
 const EMAIL = `${EMAILS}main@inteligir.local`;
 const NEW_EMAIL = `${EMAILS}new@inteligir.local`;
-const INVITE = `PROVE-${run}`;
+const INVITE = `E2E-${run}`;
 
 // the benchmarking range (RFC 2544), so no real caller shares an address with a run
 const NETWORK = `198.18.${String(Number.parseInt(run, 36) % 256)}.`;
@@ -32,7 +32,7 @@ const open = async () => {
   await db.insert(inviteCode).values({ code: INVITE });
 
   await getSignUpAuth().api.signInEmailOTP({
-    body: { email: EMAIL, name: "Prove", otp: await mintSignInCode(EMAIL) },
+    body: { email: EMAIL, name: "E2E", otp: await mintSignInCode(EMAIL) },
   });
 };
 
@@ -73,7 +73,7 @@ const main = async () => {
 
   // WARNING: it makes and deletes accounts, so it takes no database but this machine's
   if (env.POSTGRES_URL === undefined || !LOOPBACK.has(new URL(env.POSTGRES_URL).hostname)) {
-    throw new Error("POSTGRES_URL isn't this machine's: pnpm prove runs on a local Postgres only.");
+    throw new Error("POSTGRES_URL isn't this machine's: pnpm e2e runs on a local Postgres only.");
   }
 
   switch (verb) {

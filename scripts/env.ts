@@ -27,5 +27,5 @@ export const vercelBypassSecret = () => text(process.env.VERCEL_AUTOMATION_BYPAS
 /** Whether this run is CI's, where a leg that cannot run fails rather than skips. */
 export const runsInCi = () => text(process.env.CI) !== undefined;
 
-/** A Chromium for `pnpm prove` other than the one playwright-core installed, such as a system one. */
-export const chromiumPath = () => text(process.env.PROVE_CHROMIUM);
+/** A Chromium for `pnpm e2e` other than the one playwright-core installed, such as a system one. */
+export const chromiumPath = () => text(process.env.E2E_CHROMIUM);
