@@ -10,6 +10,7 @@ that runs it, and the suites' databases. Why each ships as it does is this packa
 
 ```
 src/drizzle-client.ts      the one Postgres client, pooled, over POSTGRES_URL
+src/env.ts                 every variable the client, the scripts and the suites read
 src/*-schema.ts            the Postgres schema, one module per area, each table withRLS
 src/auth-schema.ts         Better Auth's tables, rate_limit and invite_code
 src/workspace-schema.ts      every account's workspace: files, bodies, search, folders, change sets, the op ledger, files, jobs

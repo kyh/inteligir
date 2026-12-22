@@ -21,6 +21,7 @@ import type { BlobCachePorts } from "../blobs/blob-cache.ts";
 import type { KvStorage } from "@repo/client/waiting-saves";
 import { excludeFromBackup } from "../lib/backup-exclusion.ts";
 import { getCloudUrl } from "../lib/cloud-url.ts";
+import { cloudUrlSetting } from "../lib/env.ts";
 import { removeWebDatabases } from "../lib/web-databases.ts";
 import { forgetReminders } from "../reminders/forget-reminders.ts";
 import { composeRuntime } from "./compose-runtime.ts";
@@ -80,7 +81,7 @@ const phoneAuth = (cloudUrl: string) =>
 let runtime: AppRuntime | null = null;
 
 const build = () => {
-  const cloudUrl = getCloudUrl(process.env.EXPO_PUBLIC_CLOUD_URL);
+  const cloudUrl = getCloudUrl(cloudUrlSetting());
 
   const rt = composeRuntime({
     auth: phoneAuth(cloudUrl),

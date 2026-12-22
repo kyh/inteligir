@@ -1,4 +1,4 @@
-# 0041. Deleting a folder deletes what's in it
+# 0042. Deleting a folder deletes what's in it
 
 Status: Accepted, 2026-12-22
 

@@ -1,4 +1,5 @@
 import postgres from "postgres";
+import { postgresUrl } from "../src/env.ts";
 import { pushSchema } from "../src/run-databases.ts";
 
 const LOOPBACK = new Set(["127.0.0.1", "localhost", "[::1]"]);
@@ -18,9 +19,9 @@ const reset = async (url: string) => {
   console.log(`Emptied and pushed ${host}${pathname}`);
 };
 
-const url = process.env.POSTGRES_URL;
+const url = postgresUrl();
 
-if (url === undefined || url === "") {
+if (url === undefined) {
   console.error("No POSTGRES_URL in the shell, .env.database or .env: run `pnpm bootstrap`.");
   process.exitCode = 1;
 } else if (LOOPBACK.has(new URL(url).hostname)) {

@@ -221,6 +221,34 @@ describe("a sign-in's wait", () => {
     assert.strictEqual(held?.bearer, BEARER);
   });
 
+  it("stops at the code's last second, never asking about one that has run out", async () => {
+    const { call, said, waited } = await harness();
+    let polls = 0;
+
+    site.use(
+      http.post(`${SITE}/api/auth/device/code`, () =>
+        HttpResponse.json({
+          device_code: "device-code",
+          expires_in: 12,
+          interval: 5,
+          user_code: "ABCDEFGH",
+          verification_uri: `${SITE}/connect/device`,
+          verification_uri_complete: `${SITE}/connect/device?user_code=ABCDEFGH`,
+        }),
+      ),
+      http.post(`${SITE}/api/auth/device/token`, () => {
+        polls += 1;
+
+        return HttpResponse.json({ error: "authorization_pending" }, { status: 400 });
+      }),
+    );
+
+    assert.strictEqual(await call("sign-in", "--site", SITE), 1);
+    assert.deepStrictEqual(waited, [5000, 5000]);
+    assert.strictEqual(polls, 2);
+    assert.ok(said.join("\n").includes("ran out"));
+  });
+
   it("says a code ran out only when the site says so", async () => {
     const { call, said } = await harness();
 

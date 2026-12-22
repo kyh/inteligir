@@ -12,6 +12,7 @@ import type { CommandTool } from "./command-tools.ts";
 import { credentialsPath, forgetHeld, readHeld, writeHeld } from "./credentials.ts";
 import type { Held } from "./credentials.ts";
 import { askDeviceCode, awaitBearer, checkSession, SignInError } from "./device-sign-in.ts";
+import type { CommandEnv } from "./env.ts";
 import { workspaceLink } from "./workspace-link.ts";
 import { printable } from "./output.ts";
 import type { Answer } from "./output.ts";
@@ -19,7 +20,7 @@ import { VERSION } from "./product.ts";
 import { toolArguments, toolFlags, UsageError } from "./tool-args.ts";
 
 export interface Io {
-  readonly env: NodeJS.ProcessEnv;
+  readonly env: CommandEnv;
   readonly fetch: typeof fetch;
   readonly open: (url: URL) => void;
   readonly out: (text: string) => void;
