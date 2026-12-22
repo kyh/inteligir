@@ -331,6 +331,10 @@ export const workspaceCommands = ({ goes, queryClient, verbs, wire, frame }: Com
         rules.push({ on: { field: "title" }, op: "contains", value: words });
       }
 
+      if (filter.site !== undefined) {
+        rules.push({ on: { field: "site" }, op: "is", value: filter.site });
+      }
+
       if (filter.savedWithin !== undefined) {
         rules.push({
           on: { field: "saved" },

@@ -25,7 +25,7 @@ export const TYPE_LABELS = {
 } satisfies Record<PropertyType, string>;
 
 // Names the workspace keeps for itself: a property can't take them.
-const FILE_NAMES = new Set(["title", "kind", "folder", "pinned", "saved", "edited"]);
+const FILE_NAMES = new Set(["title", "kind", "site", "folder", "pinned", "saved", "edited"]);
 
 const ROW = "flex h-8 items-center gap-2 rounded-md px-1.5 text-left text-body hover:bg-hover";
 

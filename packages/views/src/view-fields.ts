@@ -12,6 +12,7 @@ const BUILT_IN_LABELS = {
   edited: "Last changed",
   kind: "Kind",
   saved: "Date saved",
+  site: "Site",
   title: "Title",
 } satisfies Record<Extract<ViewField, { field: string }>["field"], string>;
 
@@ -52,6 +53,7 @@ export const fieldFromKey = (key: string, defs: readonly PropertyDef[], computed
   switch (builtIn) {
     case "title":
     case "kind":
+    case "site":
     case "saved":
     case "edited": {
       return { field: builtIn } satisfies ViewField;
@@ -68,7 +70,7 @@ export const fieldFromKey = (key: string, defs: readonly PropertyDef[], computed
  * own computed columns.
  */
 export const allFields = (defs: readonly PropertyDef[], computed: Columns = []) => [
-  ...(["title", "kind", "saved", "edited"] as const).map(
+  ...(["title", "kind", "site", "saved", "edited"] as const).map(
     (field) => ({ field }) satisfies ViewField,
   ),
   ...defs.map((def) => ({ property: def.name }) satisfies ViewField),
@@ -87,7 +89,8 @@ export const fieldType = (on: ViewField, defs: readonly PropertyDef[]) => {
   }
 
   switch (on.field) {
-    case "title": {
+    case "title":
+    case "site": {
       return "text" satisfies FieldType;
     }
 

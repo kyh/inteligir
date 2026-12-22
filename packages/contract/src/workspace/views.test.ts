@@ -15,6 +15,7 @@ const rowOf = (id: string, properties: ViewRow["properties"], title = id) =>
     savedAt: new Date(2026, 11, Number(id.at(-1) ?? "1")).getTime(),
     title,
     updatedAt: 0,
+    url: null,
   }) satisfies ViewRow;
 
 const stage = withOptionsOf(withOptionsOf(newDef("Stage", "select"), "Idea"), "Doing");
@@ -34,6 +35,9 @@ const view = (extra: Partial<View>) =>
     source: { kind: "all" },
     ...extra,
   });
+
+const siteView = (op: "is" | "is_not", value: string) =>
+  view({ filter: { match: "all", rules: [{ on: { field: "site" }, op, value }] } });
 
 const ids = (groups: readonly ViewGroup[]) => groups.map((group) => group.rows.map(({ id }) => id));
 
@@ -70,6 +74,26 @@ describe(runView.name, () => {
     });
 
     assert.deepStrictEqual(ids(runView(unfinished, ROWS, DEFS, TODAY)), [["a1", "b2", "c3"]]);
+  });
+
+  it("keeps a site's pages, its subdomains' too, and nothing without an address", () => {
+    const pages = [
+      { ...rowOf("a1", {}), url: "https://www.example.com/a" },
+      { ...rowOf("b2", {}), url: "https://news.example.com/b" },
+      { ...rowOf("c3", {}), url: "https://notexample.com/c" },
+      rowOf("d4", {}),
+    ];
+
+    assert.deepStrictEqual(ids(runView(siteView("is", "example.com"), pages, DEFS, TODAY)), [
+      ["a1", "b2"],
+    ]);
+    assert.deepStrictEqual(
+      ids(runView(siteView("is", "https://Example.com/"), pages, DEFS, TODAY)),
+      [["a1", "b2"]],
+    );
+    assert.deepStrictEqual(ids(runView(siteView("is_not", "example.com"), pages, DEFS, TODAY)), [
+      ["c3", "d4"],
+    ]);
   });
 
   it("sorts by options in their order and numbers by size, empty values last", () => {

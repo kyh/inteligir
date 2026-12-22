@@ -20,7 +20,7 @@ const NOTE = "0199a4c2-0000-7000-8000-0000000000d1";
 const idsOf = (...ids: string[]) => ({ ids, kind: "ids" }) satisfies Target;
 
 const spyVerbs = () => {
-  const heard = { move: deferred(), remove: deferred() };
+  const heard = { move: deferred(), remove: deferred(), saveView: deferred() };
 
   const verbs = {
     addFiles: mock.fn<WorkspaceVerbs["addFiles"]>(),
@@ -43,7 +43,9 @@ const spyVerbs = () => {
     restore: mock.fn<WorkspaceVerbs["restore"]>(),
     removeView: mock.fn<WorkspaceVerbs["removeView"]>(),
     saveLinks: mock.fn<WorkspaceVerbs["saveLinks"]>(),
-    saveView: mock.fn<WorkspaceVerbs["saveView"]>(),
+    saveView: mock.fn<WorkspaceVerbs["saveView"]>(() => {
+      heard.saveView.resolve();
+    }),
     saveProperty: mock.fn<WorkspaceVerbs["saveProperty"]>(),
     removeProperty: mock.fn<WorkspaceVerbs["removeProperty"]>(),
     setProperty: mock.fn<WorkspaceVerbs["setProperty"]>(async () => {
@@ -112,6 +114,34 @@ const folderAsk = () => {
 };
 
 describe("a command", () => {
+  it("saves everything the listing is narrowed by as the view's rules", async () => {
+    const { commands, heard, verbs } = await commandsAt({
+      filter: { savedWithin: "week", site: "example.com" },
+      kind: "url",
+      words: "tax",
+    });
+
+    commands.saveView();
+    const ask = asks.getState().standing;
+
+    if (ask?.kind !== "name") {
+      throw new Error("no ask for a name stands");
+    }
+
+    ask.answer("Tax pages");
+    await heard.saveView.promise;
+
+    assert.deepStrictEqual(verbs.saveView.mock.calls[0]?.arguments[0].filter, {
+      match: "all",
+      rules: [
+        { on: { field: "kind" }, op: "is", value: "url" },
+        { on: { field: "title" }, op: "contains", value: "tax" },
+        { on: { field: "site" }, op: "is", value: "example.com" },
+        { on: { field: "saved" }, op: "on_or_after", value: "one_week_ago" },
+      ],
+    });
+  });
+
   it("asks for a folder before a move, and moves nothing once the ask is let go", async () => {
     const { commands, heard, verbs } = await commandsAt();
 

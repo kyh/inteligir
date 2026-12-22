@@ -6,7 +6,15 @@ import type { Computed, ComputedRow } from "./computed.ts";
 import { newDef } from "./properties.ts";
 
 const row = (id: string, title: string, properties: ComputedRow["properties"]) =>
-  ({ id, kind: "md", properties, savedAt: 0, title, updatedAt: 0 }) satisfies ComputedRow;
+  ({
+    id,
+    kind: "md",
+    properties,
+    savedAt: 0,
+    title,
+    updatedAt: 0,
+    url: null,
+  }) satisfies ComputedRow;
 
 const TASKS = [
   row("t1", "Write", { Done: true, Points: 3 }),

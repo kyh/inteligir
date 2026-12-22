@@ -14,6 +14,7 @@ const viewRowOf = (file: ListedFile) =>
     savedAt: file.fields.savedAt,
     title: file.card.title,
     updatedAt: file.updatedAt,
+    url: file.fields.url,
   }) satisfies ViewRow;
 
 /**

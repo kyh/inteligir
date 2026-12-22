@@ -47,6 +47,8 @@ What changed in Inteligir (the Mac app, the iPhone app, the browser extension an
 
 ### Fixed
 
+- **Save view keeps the site.** Saving a view while the list was narrowed to one site used to drop the site, so the view showed files from everywhere. Views can now filter, sort and group by Site, its subdomains included.
+- **The agent can add formula columns to a view.** Its instructions named the wrong field, so a formula column could be refused.
 - **Renaming an item while deleting a saved view updates both** when the changes finish saving.
 - **Reopening a note loads the latest edits** even when a refresh from the last time it was open is still waiting.
 - **Offline saves survive a failed replacement** when your device runs out of storage.

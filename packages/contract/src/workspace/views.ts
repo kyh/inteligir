@@ -4,6 +4,7 @@ import { FILE_FIELD_CAPS } from "../files/file-field-caps.ts";
 import type { JsonValue } from "./canonical-json.ts";
 import { ROLLUP_CALCS, computeRows } from "./computed.ts";
 import { FORMULA_MAX } from "./formulas.ts";
+import { onSite, siteKeyOf, siteOf } from "./listing-filter.ts";
 import { defNamed } from "./properties.ts";
 import type { PropertyDef } from "./properties.ts";
 import { propertyKeySchema } from "./workspace-file.ts";
@@ -24,7 +25,7 @@ const VIEW_LAYOUTS = [
   "chart",
 ] as const;
 
-const BUILT_INS = ["title", "kind", "saved", "edited"] as const;
+const BUILT_INS = ["title", "kind", "site", "saved", "edited"] as const;
 
 const viewFieldSchema = z.union([
   z.strictObject({ property: propertyKeySchema }),
@@ -175,6 +176,8 @@ export interface ViewRow {
   readonly id: string;
   readonly title: string;
   readonly kind: string;
+  // A saved page's address, for its site; null on every other kind.
+  readonly url: string | null;
   readonly savedAt: number;
   readonly updatedAt: number;
   readonly properties: Readonly<Record<string, JsonValue>>;
@@ -267,6 +270,10 @@ const valueAt = (row: ViewRow, on: ViewField) => {
 
     case "kind": {
       return row.kind;
+    }
+
+    case "site": {
+      return siteOf(row.url);
     }
 
     case "saved": {
@@ -395,22 +402,20 @@ const isDateField = (on: ViewField, defs: readonly PropertyDef[], value: JsonVal
     : on.field === "saved" || on.field === "edited";
 };
 
-const matchesRule = (rule: Rule, row: ViewRow, defs: readonly PropertyDef[], today: string) => {
-  const value = valueAt(row, rule.on);
+// A site holds its subdomains, as it does in the listing's filter.
+const matchesSite = (rule: Rule, url: string | null) => {
+  const site = siteKeyOf(asString(rule.value) ?? "");
+  const held = site !== null && onSite(url, site);
 
-  if (rule.op === "is_empty") {
-    return isEmpty(value);
-  }
+  return rule.op === "is" ? held : !held;
+};
 
-  if (rule.op === "is_not_empty") {
-    return !isEmpty(value);
-  }
-
-  // A rule still being written, with nothing to test against yet, keeps every file.
-  if (rule.value === undefined || rule.value === "") {
-    return true;
-  }
-
+const matchesValue = (
+  rule: Rule & { readonly value: NonNullable<Rule["value"]> },
+  value: JsonValue,
+  defs: readonly PropertyDef[],
+  today: string,
+) => {
   if (isDateField(rule.on, defs, value)) {
     const held = dayIn(value);
     const wanted = ruleDay(rule.value, today);
@@ -432,9 +437,34 @@ const matchesRule = (rule: Rule, row: ViewRow, defs: readonly PropertyDef[], tod
     return compareNumbers(rule.op, number, wantedNumber);
   }
 
-  const [wanted = ""] = scalarsOf(rule.value ?? "");
+  const [wanted = ""] = scalarsOf(rule.value);
 
   return compareTexts(rule.op, textsOf(value), wanted.toLowerCase());
+};
+
+const matchesRule = (rule: Rule, row: ViewRow, defs: readonly PropertyDef[], today: string) => {
+  const value = valueAt(row, rule.on);
+
+  if (rule.op === "is_empty") {
+    return isEmpty(value);
+  }
+
+  if (rule.op === "is_not_empty") {
+    return !isEmpty(value);
+  }
+
+  // A rule still being written, with nothing to test against yet, keeps every file.
+  if (rule.value === undefined || rule.value === "") {
+    return true;
+  }
+
+  const { on, op } = rule;
+
+  if ("field" in on && on.field === "site" && (op === "is" || op === "is_not")) {
+    return matchesSite(rule, row.url);
+  }
+
+  return matchesValue({ ...rule, value: rule.value }, value, defs, today);
 };
 
 const matchesFilter = (view: View, row: ViewRow, defs: readonly PropertyDef[], today: string) => {
