@@ -388,7 +388,11 @@ export const workspaceWrites = ({
               : await layOver(
                   queryClient,
                   orpc,
-                  ({ fields }) => fields.parentId !== null && gone.has(fields.parentId),
+                  // What was already in Deleted keeps its place there, as the server leaves it.
+                  ({ fields }) =>
+                    fields.deletedAt === null &&
+                    fields.parentId !== null &&
+                    gone.has(fields.parentId),
                   deletedNow(),
                 );
 

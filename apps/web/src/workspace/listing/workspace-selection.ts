@@ -63,7 +63,10 @@ export const targetOf = (
 
   const { count, rows } = selectedIn(selected, listing);
 
-  if (selected.kind === "ids" || count === rows.length) {
+  // In Deleted a folder named by id takes what went with it, even a file left out of the selection.
+  const read = count === rows.length && shown.scope.kind !== "deleted";
+
+  if (selected.kind === "ids" || read) {
     return { ids: rows.map((row) => row.id), kind: "ids" } satisfies Target | null;
   }
 

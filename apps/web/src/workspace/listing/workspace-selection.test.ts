@@ -178,6 +178,14 @@ describe("what a verb takes of the selection", () => {
     });
   });
 
+  it("is the scope and those left out in Deleted, however much of it the grid read", () => {
+    const all = run({ kind: "all" }, { id: "c", kind: "toggle" });
+    assert.deepStrictEqual(
+      targetOf(all.selected, WHOLE, { kind: null, scope: { kind: "deleted" } }),
+      { count: 7, kind: "scope", swept: { except: ["c"], scope: { kind: "deleted" } } },
+    );
+  });
+
   it("is nothing while the grid still shows the listing of the scope the tab left", () => {
     assert.strictEqual(targetOf(run({ kind: "all" }).selected, PARTLY_READ, null), null);
     assert.strictEqual(targetOf(run({ id: "b", kind: "click" }).selected, WHOLE, null), null);

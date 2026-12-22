@@ -453,4 +453,27 @@ describe("a folder's delete", () => {
     await writing;
     assert.notStrictEqual(fake.file(inside)?.fields.deletedAt, null);
   });
+
+  it("leaves a file already in Deleted as it was", async () => {
+    const fake = createFakeWorkspace();
+    const folder = fake.seed.folder("Trips");
+    const inside = fake.seed.file({ parentId: folder, title: "Plan" });
+    const before = fake.seed.file({ parentId: folder, title: "Old plan" });
+    await fake.device("phone").client.workspace.files.delete({ ids: [before] });
+    const screen = await queuedWrites(fake, ["held"]);
+    const deletedAt = screen.file(before)?.fields.deletedAt;
+    assert.ok(typeof deletedAt === "number");
+
+    const writing = new MutationObserver(screen.queryClient, screen.writes.folders()).mutate({
+      id: folder,
+      op: "delete",
+    });
+
+    await waitFor(() => {
+      assert.notStrictEqual(screen.file(inside)?.fields.deletedAt, null);
+    });
+    assert.strictEqual(screen.file(before)?.fields.deletedAt, deletedAt);
+    screen.answer();
+    await writing;
+  });
 });

@@ -132,7 +132,9 @@ const FileScreen = () => {
 
     Alert.alert(
       "Move to Deleted?",
-      "It leaves your workspace on every device, and you can restore it from Deleted.",
+      file?.fields.kind === "folder"
+        ? "The folder and everything in it leave your workspace on every device. Restore the folder from Deleted to bring it all back."
+        : "It leaves your workspace on every device, and you can restore it from Deleted.",
       [
         { style: "cancel", text: "Cancel" },
         {
