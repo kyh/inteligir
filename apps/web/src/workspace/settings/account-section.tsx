@@ -262,7 +262,6 @@ const DeleteAccountSteps = () => {
     mutationFn: async () =>
       await authClient.emailOtp.sendVerificationOtp({
         email: account.email,
-        fetchOptions: { throw: true },
         type: "sign-in",
       }),
     onError: showRefusal("The code couldn't be sent. Try again."),
@@ -374,7 +373,7 @@ export const AccountSection = () => {
 
   const signOut = useMutation({
     mutationFn: async () => {
-      await authClient.signOut({ fetchOptions: { throw: true } });
+      await authClient.signOut();
     },
     onError: showRefusal("Signing out didn't work. Try again."),
     onSuccess: () => {

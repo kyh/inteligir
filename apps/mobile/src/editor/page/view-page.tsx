@@ -19,6 +19,7 @@ import { viewRowsOf } from "@repo/views/view-rows";
 import { ViewToolbar } from "@repo/views/view-toolbar";
 import type { DOMProps } from "expo/dom";
 
+import { isProduction } from "./env.ts";
 import { insertPagePolicy } from "./page-policy.ts";
 
 // Expo DOM passes functions only as top-level props, so each of the host's calls is its own.
@@ -43,7 +44,7 @@ interface ViewPageProps {
 }
 
 // this module runs once per web view, inside it, so the policy goes in before anything draws
-if (process.env.NODE_ENV === "production") {
+if (isProduction) {
   insertPagePolicy();
 }
 

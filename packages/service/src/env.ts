@@ -145,3 +145,30 @@ export const parseEnv = (source: NodeJS.ProcessEnv) => {
 };
 
 export const env = parseEnv(process.env);
+
+const text = (value: string | undefined) => {
+  const trimmed = value?.trim();
+
+  return trimmed === "" ? undefined : trimmed;
+};
+
+/** True in a production build or server; Next inlines `NODE_ENV`. */
+export const isProduction = () => process.env.NODE_ENV === "production";
+
+/** Whether this runs on Vercel, whose proxy alone sets the client IP headers we trust. */
+export const onVercel = () => process.env.VERCEL === "1";
+
+/** Vercel's `production`, `preview` or `development`. */
+export const vercelEnv = () => text(process.env.VERCEL_ENV);
+
+/** The project's production host, without a scheme. */
+export const vercelProductionHost = () => text(process.env.VERCEL_PROJECT_PRODUCTION_URL);
+
+/** This deployment's own host, without a scheme. */
+export const vercelHost = () => text(process.env.VERCEL_URL);
+
+/** The secret that carries the app's calls to itself past a protected deployment's wall. */
+export const vercelBypassSecret = () => text(process.env.VERCEL_AUTOMATION_BYPASS_SECRET);
+
+/** The port a server off Vercel answers on. */
+export const localPort = () => text(process.env.PORT) ?? "5174";

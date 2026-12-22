@@ -34,7 +34,8 @@ pnpm typecheck          # Type check all
 pnpm turbo run //#lint  # Lint all   (oxlint, type-aware), after the generate tasks whose types it reads
 pnpm format:fix         # Format     (oxfmt) — run BEFORE gates, never after
 pnpm verify             # The static gate (CI adds the smoke on next start on top)
-pnpm smoke              # The runtime legs a deployment passes, against the app on :5174 (SMOKE_URL for another)
+pnpm smoke              # The runtime legs a deployment passes, against the app on :5174 (PORT for another port, SMOKE_URL for a deployment)
+pnpm e2e <flow>       # Drives a feature on the site or in the Mac app's window against the app on :5174 (PORT for another port); --list, --all
 ```
 
 The databases' commands are `@repo/db`'s (`packages/db/README.md`). Postgres
@@ -97,6 +98,22 @@ CLI comes from `pnpm dlx` at the version `scripts/mcp-conformance.ts` pins. It s
 local database, so with `SMOKE_URL` it checks only that deployment's signed-out
 legs, `VERCEL_AUTOMATION_BYPASS_SECRET` carrying it past the deployment's
 protection. On CI a leg that cannot run fails rather than skips.
+
+`pnpm e2e <flow>` (`scripts/e2e/`) drives a feature of the site in Chromium, or the
+Mac app's window through Playwright's Electron driver, and leaves `before.png`,
+`after.png`, `a11y.txt` and `result.json` under `.evidence/<flow>/`, gitignored: look at `after.png`. These are the
+end-to-end tests: run locally, not in CI. It needs the app and its database on this machine: each run makes accounts of
+its own and deletes them and their rows as it ends, passed, failed or interrupted, and a
+`POSTGRES_URL` that isn't loopback is refused. A run killed outright leaves them;
+`pnpm --filter @repo/service e2e-account close <run>`, its id from the account's
+`e2e-<run>-main@inteligir.local`, deletes them. Chromium is
+`pnpm exec playwright-core install chromium-headless-shell`'s, or the binary
+`E2E_CHROMIUM` names. `agent-ask` needs `AGENT_MOCK_MODEL`, and Docker running or the
+build on `pnpm --filter @repo/web start`: under `pnpm dev:web` without Docker, eve's
+default sandbox adds `just-bash` to `apps/web/package.json` on the first turn.
+`desktop-shell` builds the shell and opens it with a throwaway profile, on 5174 only.
+As root, which Chromium's sandbox refuses, it runs the shell as `nobody` with the
+sandbox on, through `setpriv`.
 
 `pnpm dev` runs `electron-vite dev --watch`: the Electron shell built and
 launched on `http://localhost:5174/workspace`, as an app of its own ("Inteligir
@@ -180,7 +197,8 @@ phone's builds it pushed a 16 GB, four-core machine out of memory and the kernel
 the half minute lint takes, and a red lint still lets the second run go on and fails `verify` after it;
 `verify:affected` does the same. Its `build` bundles the phone too (`expo export --platform
 ios`), its note editor's DOM bundle beside it (`apps/mobile/dist/www.bundle`),
-so JavaScript Metro refuses fails here rather than on EAS. It is check-only on purpose — `format:fix` is a separate first
+so JavaScript Metro refuses fails here rather than on EAS, and so does a bundle whose color
+classes lost their colors (`apps/mobile/scripts/check-bundle.ts`). It is check-only on purpose — `format:fix` is a separate first
 step, never folded in. Format before gates, commit after gates. Turbo carries
 on past a failure to every task whose dependencies passed, so a red format
 cannot hide test regressions behind it, and `TEST_CONCURRENCY` caps how many

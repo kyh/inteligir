@@ -8,6 +8,8 @@ node_modules
 # testing
 coverage
 test-results/
+# pnpm e2e output
+.evidence/
 
 # next.js
 .next/

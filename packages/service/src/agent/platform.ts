@@ -4,6 +4,7 @@ import type { ReconnectOptions, SessionStreamEvent } from "eve/client";
 import { z } from "zod";
 
 import { APP_URL } from "../app-url.ts";
+import { vercelBypassSecret } from "../env.ts";
 import type { EveTokenSubject } from "./eve-token.ts";
 import { eveOperationId, mintEveToken } from "./eve-token.ts";
 
@@ -123,7 +124,7 @@ const calling = async <T>(request: () => Promise<T>) => {
 };
 
 const bypassHeaders = () => {
-  const secret = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
+  const secret = vercelBypassSecret();
 
   const headers: Record<string, string> =
     secret === undefined ? {} : { "x-vercel-protection-bypass": secret };

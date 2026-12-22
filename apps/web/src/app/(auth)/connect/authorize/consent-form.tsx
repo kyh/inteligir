@@ -1,7 +1,6 @@
 "use client";
 
 import { useId } from "react";
-import { z } from "zod";
 
 import type { ConsentRequest } from "@repo/service/auth/consent-request";
 import { Button } from "@repo/ui/components/button";
@@ -9,11 +8,9 @@ import { Checkbox } from "@repo/ui/components/checkbox";
 
 import { AuthError, AuthShell } from "#/components/auth-shell.tsx";
 import { fieldValue, useAuthSubmit } from "#/components/auth-submit.ts";
-import { authClient, authErrorMessage } from "#/lib/auth-client.ts";
+import { answerOf, authClient, authErrorMessage } from "#/lib/auth-client.ts";
 
 type Ask = Extract<ConsentRequest, { readonly kind: "ask" }>;
-
-const describedSchema = z.object({ error_description: z.string().min(1) });
 
 const allowedScope = (ask: Ask, readOnly: boolean) =>
   [
@@ -44,17 +41,15 @@ export const ConsentForm = ({ ask, email }: { ask: Ask; email: string }) => {
   const { busy, error, onSubmit, ready } = useAuthSubmit(async (form) => {
     const accept = fieldValue(form, "decision") === "allow";
 
-    const { error: failure } = await authClient.oauth2.consent(
-      accept
-        ? { accept, scope: allowedScope(ask, fieldValue(form, "access") === "read") }
-        : { accept },
+    const { error: failure } = await answerOf(
+      authClient.oauth2.consent(
+        accept
+          ? { accept, scope: allowedScope(ask, fieldValue(form, "access") === "read") }
+          : { accept },
+      ),
     );
 
-    if (failure === null) {
-      return null;
-    }
-
-    return describedSchema.safeParse(failure).data?.error_description ?? authErrorMessage(failure);
+    return failure === null ? null : (failure.description ?? authErrorMessage(failure));
   });
 
   return (

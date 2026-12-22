@@ -5,6 +5,7 @@ import { setTimeout } from "node:timers/promises";
 import { createConsola } from "consola";
 
 import { run } from "./commands.ts";
+import { commandEnv } from "./env.ts";
 import { userAgentOf } from "./product.ts";
 
 const OPENERS: Readonly<Partial<Record<NodeJS.Platform, readonly string[]>>> = {
@@ -30,7 +31,7 @@ const openInBrowser = (url: URL) => {
 
 process.exitCode = await run(
   {
-    env: process.env,
+    env: commandEnv(),
     fetch: globalThis.fetch,
     open: openInBrowser,
     out: (text) => {

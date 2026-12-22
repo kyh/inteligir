@@ -46,7 +46,7 @@ enabled = false
 [analytics]
 enabled = false
 
-[experimental]
 # The CLI's stack backend: local Supabase as plain processes, no Docker. Experimental (CLI 2.119+),
 # so its flags and output can move between releases: re-run `pnpm db:start` after a bump.
-stack = true
+[experimental.stack]
+enabled = true
