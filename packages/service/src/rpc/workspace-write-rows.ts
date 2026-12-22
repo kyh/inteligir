@@ -38,6 +38,7 @@ import {
 import { sweepFiles, sweptAnswerSchema } from "../workspace/workspace-sweeps.ts";
 import { undoTurns } from "../workspace/workspace-undo.ts";
 import { writtenSchema, writeFields, writePropertyOps } from "../workspace/workspace-writes.ts";
+import { aiReadingSchema, setAiReading } from "../workspace/ai-reading.ts";
 import { removeAutomation, saveAutomation } from "../workspace/workspace-automations.ts";
 import { removeProperty, saveProperty } from "../workspace/workspace-properties.ts";
 import { removeView, saveView } from "../workspace/workspace-views.ts";
@@ -269,6 +270,17 @@ export const workspaceWriteRows = {
           idAndSeqSchema,
           input.opId,
           async (scope) => await saveView(scope, input.view),
+        ),
+    ),
+  },
+  aiReading: {
+    setEnabled: writing.aiReading.setEnabled.handler(
+      async ({ context, input }) =>
+        await answerWrite(
+          context.workspace,
+          aiReadingSchema,
+          input.opId,
+          async (scope) => await setAiReading(scope, input.enabled),
         ),
     ),
   },

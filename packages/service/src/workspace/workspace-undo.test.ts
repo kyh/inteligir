@@ -295,6 +295,18 @@ dbSuite("Undo of what the agent changes beyond files", () => {
     });
   });
 
+  it("turns AI reading back on when the turn had turned it off", async () => {
+    const { accountId, workspace } = await personalWorkspace();
+    const threadId = randomUUID();
+    const turn = turnOf(accountId, threadId, 1);
+    await turn.workspace.aiReading.setEnabled({ enabled: false, opId: randomUUID() });
+    await turn.end();
+    assert.deepStrictEqual(await workspace.aiReading.status(), { enabled: false });
+
+    await workspace.agent.undo({ threadId, turn: 1 });
+    assert.deepStrictEqual(await workspace.aiReading.status(), { enabled: true });
+  });
+
   it("puts back a turn's routines, unless the person changed them since", async () => {
     const { accountId, workspace } = await personalWorkspace();
 

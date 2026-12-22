@@ -173,6 +173,50 @@ const AgentRow = () => {
   );
 };
 
+const AiReadingRow = () => {
+  const { queries, wire } = usePageWorkspace();
+  const { orpc } = wire;
+  const queryClient = useQueryClient();
+  const status = useQuery(queries.aiReading());
+
+  const setEnabled = useMutation(
+    orpc.workspace.aiReading.setEnabled.mutationOptions({
+      onError: showRefusal("AI reading couldn't be switched."),
+      onSuccess: async () => {
+        await queryClient.invalidateQueries({ queryKey: orpc.workspace.aiReading.key() });
+      },
+    }),
+  );
+
+  const asked = setEnabled.isPending ? setEnabled.variables.enabled : null;
+
+  return (
+    <WorkspaceAnswer query={status} failed="Whether AI reading is on couldn't be read.">
+      {(data) => (
+        <Row
+          label="AI reading"
+          description={
+            data.enabled
+              ? "AI models read what you save, so search matches by meaning and finds words in pictures, recordings and YouTube videos."
+              : "Off: search matches words only, and new pictures and recordings go unread."
+          }
+        >
+          <span className="-mr-2.5 flex">
+            <Switch
+              aria-label="AI reading"
+              checked={asked ?? data.enabled}
+              disabled={setEnabled.isPending}
+              onCheckedChange={(enabled) => {
+                setEnabled.mutate({ enabled });
+              }}
+            />
+          </span>
+        </Row>
+      )}
+    </WorkspaceAnswer>
+  );
+};
+
 const RulesEditor = ({ initial, onSaved }: { initial: string; onSaved: () => void }) => {
   const { orpc } = usePageWorkspace().wire;
   const queryClient = useQueryClient();
@@ -406,6 +450,7 @@ export const AccountSection = () => {
       <Section id="agent" title="Agent">
         <AgentRow />
         <FilingRulesRow />
+        <AiReadingRow />
       </Section>
     </>
   );

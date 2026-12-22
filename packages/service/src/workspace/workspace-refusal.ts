@@ -20,6 +20,7 @@ export type WorkspaceRefusal =
       readonly kind: "markdown-refused";
       readonly fault: Extract<EditRefusal["kind"], "too-deep" | "unstorable">;
     }
+  | { readonly kind: "ai-reading-off" }
   | { readonly kind: "turn-ended" }
   | { readonly kind: "busy" };
 

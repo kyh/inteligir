@@ -35,6 +35,12 @@ interface Written {
 
 const TEXT_FILE_KINDS = ["pdf", "image", "audio", "video"] as const;
 
+/** The kinds a model reads; a PDF's words are taken from the file here. */
+export const MODEL_READ_KINDS = ["image", "audio", "video"] as const satisfies TextFileKind[];
+
+export const isModelRead = (kind: WorkspaceFileFields["kind"]) =>
+  MODEL_READ_KINDS.some((known) => known === kind);
+
 export type TextFileKind = (typeof TEXT_FILE_KINDS)[number];
 
 export const isTextFileKind = (kind: WorkspaceFileFields["kind"]): kind is TextFileKind =>

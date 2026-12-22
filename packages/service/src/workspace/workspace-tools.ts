@@ -8,8 +8,19 @@ import type { McpToolMeta } from "@orpc/mcp";
 import { walkProcedureContractsSync } from "@orpc/server";
 import type { AnyProcedure } from "@orpc/server";
 
-const { agent, automations, guide, files, listing, organize, properties, routines, search, views } =
-  workspaceContract;
+const {
+  agent,
+  aiReading,
+  automations,
+  guide,
+  files,
+  listing,
+  organize,
+  properties,
+  routines,
+  search,
+  views,
+} = workspaceContract;
 
 const HINTS = {
   read: { openWorldHint: false, readOnlyHint: true },
@@ -54,6 +65,22 @@ export const workspaceTools = {
         "set_filing_rules",
         "Set the filing rules",
         "Replaces the person's filing rules, their own words on which folder a file belongs in, which the built-in agent follows when it files and the browser extension when it suggests a folder for a save. Write the whole rules, keeping what still holds of the ones there; empty clears them.",
+      ),
+    ),
+  },
+  aiReading: {
+    setEnabled: aiReading.setEnabled.meta(
+      tagTool(
+        "set_ai_reading",
+        "Turn AI reading on or off",
+        "Turns AI reading on or off. On, models read what the person saves and searches for, so search matches by meaning and finds the words in pictures, recordings and YouTube videos. Off, search matches words only and new pictures and recordings go unread; turning it on again reads what was passed over. It decides what is sent to model providers, so change it only when the person asks.",
+      ),
+    ),
+    status: aiReading.status.meta(
+      tagTool(
+        "read_ai_reading",
+        "Check AI reading",
+        "Answers whether AI reading is on: whether models read files and searches, so search matches by meaning and finds the words in pictures, recordings and YouTube videos.",
       ),
     ),
   },

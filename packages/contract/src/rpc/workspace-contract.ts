@@ -962,6 +962,14 @@ const propertiesContract = {
 
 const AUTOMATION_FORM = `An automation: its name; folderId, the folder whose files it watches (null for files anywhere); when {"property", "is"}: it fires when that property gets a new value, or only when the new value is "is" (a list property fires when it holds "is"); set, the properties it then sets, [{"property", "value"}] (omit value to clear one); moveTo, a folder to move the file into, or null; and paused. It needs set or moveTo. What an automation writes never fires another automation.`;
 
+const aiReadingContract = {
+  status: signedBase.output(z.object({ enabled: z.boolean() })),
+
+  setEnabled: signedBase
+    .input(z.strictObject({ enabled: z.boolean(), opId }))
+    .output(z.object({ enabled: z.boolean() })),
+};
+
 const automationsContract = {
   list: signedBase.output(z.object({ automations: automationsSchema })),
 
@@ -1025,6 +1033,7 @@ const viewsContract = {
 
 export const workspaceContract = {
   agent: agentContract,
+  aiReading: aiReadingContract,
   automations: automationsContract,
 
   changes: signedBase

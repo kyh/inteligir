@@ -53,6 +53,7 @@ import { viewsOf } from "@repo/contract/workspace/views";
 import { screenStyle, SPACE, useTheme } from "#/lib/theme.ts";
 import { WorkspaceCardRow } from "#/workspace/workspace-card.tsx";
 import type { ListedFile } from "#/workspace/workspace-card.tsx";
+import { useAiReading } from "#/workspace/use-ai-reading.ts";
 import { listingPage } from "#/workspace/workspace-query.ts";
 import { confirmSignOut } from "#/runtime/confirm-sign-out.ts";
 import { useRuntime } from "#/runtime/runtime-context.ts";
@@ -269,6 +270,7 @@ const WorkspaceScreen = () => {
     }),
   );
 
+  const aiReading = useAiReading();
   const titles = useQuery(reads.titles());
   const templates = titles.data === undefined ? [] : templatesOf(titles.data);
 
@@ -510,6 +512,14 @@ const WorkspaceScreen = () => {
             Ask the agent
           </Stack.Toolbar.MenuAction>
           <Stack.Toolbar.MenuAction onPress={openAutomations}>Automations</Stack.Toolbar.MenuAction>
+          <Stack.Toolbar.MenuAction
+            isOn={aiReading.on}
+            disabled={aiReading.disabled}
+            subtitle="Search by meaning, and inside pictures and recordings"
+            onPress={aiReading.handleToggle}
+          >
+            AI reading
+          </Stack.Toolbar.MenuAction>
           <Stack.Toolbar.MenuAction
             destructive
             onPress={() => {

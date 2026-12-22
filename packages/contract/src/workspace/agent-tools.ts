@@ -20,6 +20,7 @@ export const WORKSPACE_TOOLS = {
   pause_routine: "repeatableChange",
   publish_file: "webWrite",
   purge_files: "repeatableChange",
+  read_ai_reading: "read",
   read_file: "read",
   read_publication: "read",
   refresh_file: "webWrite",
@@ -33,6 +34,7 @@ export const WORKSPACE_TOOLS = {
   save_view: "repeatableChange",
   unpublish_file: "repeatableChange",
   search_workspace: "read",
+  set_ai_reading: "repeatableChange",
   set_filing_rules: "repeatableChange",
 } as const;
 

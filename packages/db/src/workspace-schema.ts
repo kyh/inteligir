@@ -50,6 +50,7 @@ export const workspaceState = pgTable.withRLS("workspace_state", {
   accountId: text("account_id")
     .primaryKey()
     .references(() => user.id, { onDelete: "cascade" }),
+  aiReading: boolean("ai_reading").default(true).notNull(),
   automations: jsonb("automations").$type<Automation[]>().default([]).notNull(),
   head: ms("head").default(0).notNull(),
   properties: jsonb("properties").$type<PropertyDef[]>().default([]).notNull(),
