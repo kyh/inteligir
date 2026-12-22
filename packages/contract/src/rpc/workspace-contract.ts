@@ -599,6 +599,13 @@ const filesContract = {
   restore: signedBase
     .input(
       z.strictObject({
+        except: z
+          .array(idSchema)
+          .max(LISTING_PAGE_MAX)
+          .optional()
+          .describe(
+            "Ids of files to keep in Deleted even though a folder being restored holds them.",
+          ),
         ids: ids.describe(
           `Ids of files in Deleted to bring back where they were, 1 to ${String(BULK_FILES_MAX)}, as list_files with deleted gave them.`,
         ),

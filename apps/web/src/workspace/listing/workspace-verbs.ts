@@ -13,6 +13,7 @@ import type { SaveInto } from "../cloud/workspace-writes.ts";
 import { chunkedCalls, runBulk } from "./bulk-actions.ts";
 import type { BulkCall, BulkJob } from "./bulk-actions.ts";
 import type { CapturedLink } from "./capture/capture-payload.ts";
+import { exceptOf } from "./workspace-selection.ts";
 import type { Target } from "./workspace-selection.ts";
 import { newId } from "../cloud/new-id.ts";
 
@@ -76,13 +77,14 @@ export const useWorkspaceVerbs = () => {
   };
 
   const restoreFiles = async (target: Target) => {
+    const except = exceptOf(target);
     let held = 0;
 
     await bulk(target, {
       done: (count) => `Restored ${plural(count, "file")}.`,
       past: "restored",
       run: async (chunk) => {
-        const { addressHeld, restored } = await restore.mutateAsync({ ids: [...chunk] });
+        const { addressHeld, restored } = await restore.mutateAsync({ except, ids: [...chunk] });
         held += addressHeld.length;
 
         return restored.length;
@@ -156,7 +158,7 @@ export const useWorkspaceVerbs = () => {
       });
     },
     purge: async (target: Target) => {
-      const except = target.kind === "ids" ? [...(target.except ?? [])] : [];
+      const except = exceptOf(target);
 
       await bulk(target, {
         done: (count) => `Deleted ${plural(count, "file")} forever.`,

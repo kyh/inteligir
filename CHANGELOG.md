@@ -50,6 +50,7 @@ What changed in Inteligir (the Mac app, the iPhone app, the browser extension an
 
 ### Fixed
 
+- **Restoring a file leaves its empty properties alone.** Properties that fill themselves no longer fill again on a file you bring back from Deleted.
 - **Signing out of the iPhone app clears the notes it kept.** The text of notes you had opened stayed on the phone. Now it goes when you sign out, typing that hadn't saved yet included, as on the web and Mac.
 - **Views can filter, sort and group by Site**, its subdomains included.
 - **The built-in agent sets properties when you ask.** Its instructions still told it to leave them alone, and that new saves file themselves, which they don't. Ask it for a property that fills itself, or an automation, to sort new saves.

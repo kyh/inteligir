@@ -177,7 +177,7 @@ export const workspaceWriteRows = {
           context.workspace,
           restoredSchema,
           input.opId,
-          async (scope) => await restoreWithContents(scope, input.ids),
+          async (scope) => await restoreWithContents(scope, input),
         ),
     ),
     save: writing.files.save.handler(

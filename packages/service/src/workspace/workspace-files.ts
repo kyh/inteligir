@@ -241,8 +241,15 @@ export const deleteFiles = async (scope: WriteScope, ids: readonly string[]) => 
 export const deleteWithContents = async (scope: WriteScope, ids: readonly string[]) =>
   await deleteFiles(scope, await withContents(scope, ids));
 
-export const restoreWithContents = async (scope: WriteScope, ids: readonly string[]) => {
-  const asked = await withAttachments(scope.tx, scope.accountId, await withContents(scope, ids));
+interface FilesAsked {
+  readonly ids: readonly string[];
+  /** Left out, even when a folder in `ids` holds them. */
+  readonly except?: readonly string[] | undefined;
+}
+
+export const restoreWithContents = async (scope: WriteScope, { except, ids }: FilesAsked) => {
+  const inside = await withContents(scope, ids, except);
+  const asked = await withAttachments(scope.tx, scope.accountId, inside);
 
   const { missing, read } = await readSelection(scope, asked);
   const inDeleted = read.filter(({ fields }) => fields.deletedAt !== null);
@@ -264,13 +271,7 @@ export const restoreWithContents = async (scope: WriteScope, ids: readonly strin
   };
 };
 
-export const purgeWithContents = async (
-  scope: WriteScope,
-  {
-    except,
-    ids,
-  }: { readonly except?: readonly string[] | undefined; readonly ids: readonly string[] },
-) => {
+export const purgeWithContents = async (scope: WriteScope, { except, ids }: FilesAsked) => {
   const purged = await purgeFiles(scope, await withContents(scope, ids, except));
   const gone = new Set(purged);
 
