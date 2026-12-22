@@ -39,7 +39,7 @@ export interface ComposeRuntimeArgs {
   readonly auth: PhoneAuth;
   readonly storage: KvStorage;
   readonly folder: BlobFolder;
-  /** Clears the note documents the editor keeps on this iPhone. */
+  /** Clears what sits outside the app's own storage: the editor's documents and iOS's reminders. */
   readonly forgetNotes: () => Promise<void>;
   readonly fetch: (request: Request) => Promise<Response>;
   readonly newId: () => string;
