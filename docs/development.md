@@ -198,7 +198,7 @@ the half minute lint takes, and a red lint still lets the second run go on and f
 `verify:affected` does the same. Its `build` bundles the phone too (`expo export --platform
 ios`), its note editor's DOM bundle beside it (`apps/mobile/dist/www.bundle`),
 so JavaScript Metro refuses fails here rather than on EAS, and so does a bundle whose color
-classes lost their colors (`apps/mobile/scripts/check-bundle.ts`). It is check-only on purpose — `format:fix` is a separate first
+classes lost their colors or that Hermes can't compile (`apps/mobile/scripts/check-bundle.ts`). It is check-only on purpose — `format:fix` is a separate first
 step, never folded in. Format before gates, commit after gates. Turbo carries
 on past a failure to every task whose dependencies passed, so a red format
 cannot hide test regressions behind it, and `TEST_CONCURRENCY` caps how many
