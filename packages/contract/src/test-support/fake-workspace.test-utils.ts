@@ -1042,6 +1042,7 @@ export const createFakeWorkspace = ({ docs, notices = false }: FakeWorkspaceOpti
         ),
         sweep: os.workspace.files.sweep.handler(({ input: { verb, ...swept } }) => {
           const ids = sweptIds(listing(), swept);
+          const whole = withContents(ids, swept.except);
 
           switch (verb.kind) {
             case "organize": {
@@ -1055,13 +1056,13 @@ export const createFakeWorkspace = ({ docs, notices = false }: FakeWorkspaceOpti
             }
 
             case "restore": {
-              return { files: ids.length, refused: restoreSwept(ids) };
+              return { files: whole.length, refused: restoreSwept(whole) };
             }
 
             case "purge": {
-              purge(ids);
+              purge(whole);
 
-              return { files: ids.length, refused: [] };
+              return { files: whole.length, refused: [] };
             }
 
             default: {
