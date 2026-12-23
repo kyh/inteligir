@@ -15,6 +15,8 @@ import type { StoredFile } from "../workspace/workspace-rows.ts";
 import type { WorkspaceWriter, WriteScope } from "../workspace/workspace-store.ts";
 import { writeWorkspace } from "../workspace/workspace-store.ts";
 import type { FillJob } from "../workspace/fill-job.ts";
+import { holdsLease } from "../workspace/job-queue.ts";
+import type { JobAttempt } from "../workspace/job-queue.ts";
 import { TEXT_NOT_SAVED } from "./fill-sentences.ts";
 
 export type FillResult =
@@ -111,7 +113,16 @@ const readOnto = (
   }
 };
 
-const writeOnce = async (writer: WorkspaceWriter, job: FillJob, result: FillResult) =>
+interface FillAttempt {
+  readonly attempt: JobAttempt;
+  readonly job: FillJob;
+}
+
+const writeOnce = async (
+  writer: WorkspaceWriter,
+  { attempt, job }: FillAttempt,
+  result: FillResult,
+) =>
   await writeWorkspace(
     writer,
     { answer: filledSchema, opId: undefined },
@@ -119,6 +130,11 @@ const writeOnce = async (writer: WorkspaceWriter, job: FillJob, result: FillResu
       const whole = await readFileWhole(scope.tx, scope.accountId, job.fileId);
 
       if (whole === null || !waiting(whole.file, job.url)) {
+        return "stale";
+      }
+
+      // A Refresh pressed while this try was out asked for the page anew, and only that run can say it failed.
+      if (result.kind === "failed" && !(await holdsLease(scope.tx, attempt))) {
         return "stale";
       }
 
@@ -133,8 +149,12 @@ const writeOnce = async (writer: WorkspaceWriter, job: FillJob, result: FillResu
     },
   );
 
-export const writeFill = async (writer: WorkspaceWriter, job: FillJob, result: FillResult) => {
-  const written = await writeOnce(writer, job, result);
+export const writeFill = async (
+  writer: WorkspaceWriter,
+  filling: FillAttempt,
+  result: FillResult,
+) => {
+  const written = await writeOnce(writer, filling, result);
 
   if (written.ok || written.refusal.kind === "gone") {
     return;
@@ -153,5 +173,5 @@ export const writeFill = async (writer: WorkspaceWriter, job: FillJob, result: F
   }
 
   console.warn({ event: "fill-write-refused", refusal: kind });
-  await writeFill(writer, job, { kind: "failed", sentence: TEXT_NOT_SAVED });
+  await writeFill(writer, filling, { kind: "failed", sentence: TEXT_NOT_SAVED });
 };

@@ -178,7 +178,10 @@ dbSuite("the drain", () => {
         { attempts: 2, final: true },
       ],
     );
-    assert.deepStrictEqual(handed, [[{ ids: ["stuck"] }, { accountId, attempts: 3 }]]);
+    assert.strictEqual(handed.length, 1);
+    assert.partialDeepStrictEqual(handed, [
+      [{ ids: ["stuck"] }, { accountId, attempts: 3, id: "sweep:stuck" }],
+    ]);
     assert.deepStrictEqual(await rowsOf(accountId), []);
   });
 

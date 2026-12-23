@@ -69,6 +69,7 @@ What changed in Inteligir (the Mac app, the iPhone app, the browser extension an
 - **A note you open again offline still says its typing isn't saved.** The offline notice went away, and leaving no longer asked, though the typing was only on that device. A note that saved in full opens offline without either.
 - **A list shows a change made elsewhere while it was first loading.** When another device or the agent changed something at that moment, the list could stay old until the next change.
 - **A message to the agent is never lost when a new session fails to start.** After such a failure, the next message could show as sent though the agent never got it.
+- **A Refresh pressed during a link's last try reads the page.** That try's failure could land after the Refresh, so the file said its page could not be read and it was never asked for again.
 
 ## 0.8.0 — 2026-12-09
 

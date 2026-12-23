@@ -106,19 +106,28 @@ type Web = ReturnType<typeof serveWeb>;
 const runOver = (web: Web) =>
   leasedRun(fillRun(pageFetch({ deadlineMs: 20_000, fetch: web.fetch })));
 
+/** Runs the file's job as the drain does: on the lease its row holds. */
 const deliver = async (
   { accountId, job: payload }: Pick<SavedLink, "accountId" | "job">,
   web: Web,
   attempts = 1,
-) =>
-  await runOver(web)({
+) => {
+  const lease = {
     accountId,
     attempts,
     id: `fill:${payload.fileId}`,
     kind: "fill",
     payload,
     runAt: 0,
-  });
+  } as const;
+
+  await db
+    .insert(job)
+    .values({ ...lease, createdAt: 0 })
+    .onConflictDoUpdate({ set: { attempts, runAt: 0 }, target: [job.accountId, job.id] });
+
+  return await runOver(web)(lease);
+};
 
 const fileIn = async (accountId: string, fileId: string) => {
   const whole = await readFileWhole(db, accountId, fileId);
@@ -420,6 +429,36 @@ dbSuite("a reading that did not land a page", () => {
     assert.strictEqual(await deliver(saved, web, 4), "done");
     assert.partialDeepStrictEqual(await fieldsIn(saved.accountId, saved.fileId), {
       reading: { error: "The site answered 503 (service unavailable).", state: "failed" },
+    });
+  });
+
+  it("reads the page a Refresh asked for while the last try was out, and says nothing of that try", async () => {
+    const url = "https://recovering.example/post";
+    const { accountId, workspace } = await personalWorkspace();
+    const { file } = await workspace.files.saveLink({ url });
+    let up = false;
+
+    const web = serveWeb({
+      [url]: async () => {
+        if (up) {
+          return htmlPage(blogPost)();
+        }
+
+        up = true;
+        await workspace.files.refresh({ id: file.id });
+
+        return htmlPage("<p>busy</p>", 503)();
+      },
+    });
+
+    await db
+      .update(job)
+      .set({ attempts: 3, runAt: 0 })
+      .where(and(eq(job.accountId, accountId), eq(job.id, `fill:${file.id}`)));
+
+    await drainJobs({ accountId, budgetMs: 10_000, runs: { ...JOB_RUNS, fill: runOver(web) } });
+    assert.partialDeepStrictEqual(await fieldsIn(accountId, file.id), {
+      reading: { state: "read" },
     });
   });
 

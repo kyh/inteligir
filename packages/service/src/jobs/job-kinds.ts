@@ -8,14 +8,14 @@ import type { JobKind, JobOutcome, JobRun, Lease } from "../workspace/job-queue.
 type LeasedRun = (lease: Lease) => Promise<JobOutcome | "unreadable">;
 
 export const leasedRun = <P>({ payload, run, tries }: JobRun<P>) =>
-  (async ({ accountId, attempts, payload: stored }) => {
+  (async ({ accountId, attempts, id, payload: stored, runAt }) => {
     const read = payload.safeParse(stored);
 
     if (!read.success) {
       return "unreadable";
     }
 
-    const job = { accountId, attempts };
+    const job = { accountId, attempts, id, runAt };
 
     if (tries.kind === "until-done") {
       return await run(read.data, { ...job, final: false });
