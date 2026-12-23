@@ -3,10 +3,10 @@ import type { View } from "@repo/contract/workspace/views";
 import { cn } from "@repo/ui/lib/cn";
 import { useState } from "react";
 
+import { donutPoints, ticksFor, totalOf } from "./chart-marks.ts";
+import type { Point } from "./chart-marks.ts";
 import { optionMarkClass } from "./properties/property-value.tsx";
 import type { ViewRows } from "./view-rows.ts";
-
-type Point = ReturnType<typeof chartPoints>[number];
 
 const NUMBER = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
 
@@ -15,21 +15,6 @@ const PERCENT = new Intl.NumberFormat(undefined, { maximumFractionDigits: 0, sty
 const PLOT_HEIGHT = 240;
 
 const BAR_MAX = 24;
-
-/** Clean ticks from zero to just above the largest value: 0 / 5 / 10, 0 / 250 / 500. */
-const ticksTo = (max: number) => {
-  if (max <= 0) {
-    return [0, 1];
-  }
-
-  const rough = max / 4;
-  const power = 10 ** Math.floor(Math.log10(rough));
-
-  const step =
-    [1, 2, 2.5, 5, 10].map((each) => each * power).find((each) => each >= rough) ?? rough;
-
-  return Array.from({ length: Math.ceil(max / step) + 1 }, (_, index) => index * step);
-};
 
 const valueLabel = (view: View) => {
   const value = view.chart?.value ?? { kind: "count" };
@@ -41,12 +26,20 @@ const valueLabel = (view: View) => {
   return value.kind === "sum" ? `Total ${value.property}` : `Average ${value.property}`;
 };
 
-const Tip = ({ point, total }: { point: Point; total: number }) => (
-  <div className="pointer-events-none absolute -top-2 left-1/2 z-10 -translate-x-1/2 -translate-y-full rounded-lg bg-popover px-2 py-1 text-caption whitespace-nowrap text-popover-foreground shadow-md ring-1 ring-border">
-    <span className="font-semibold">{point.label}</span> · {NUMBER.format(point.value)}
-    {total > 0 ? ` (${PERCENT.format(point.value / total)})` : null}
-  </div>
-);
+/** A value as its part of the whole, or nothing when the values don't add up to one. */
+const shareText = (value: number, total: number | null) =>
+  total === null || total <= 0 ? null : PERCENT.format(value / total);
+
+const Tip = ({ point, total }: { point: Point; total: number | null }) => {
+  const share = shareText(point.value, total);
+
+  return (
+    <div className="pointer-events-none absolute -top-2 left-1/2 z-10 -translate-x-1/2 -translate-y-full rounded-lg bg-popover px-2 py-1 text-caption whitespace-nowrap text-popover-foreground shadow-md ring-1 ring-border">
+      <span className="font-semibold">{point.label}</span> · {NUMBER.format(point.value)}
+      {share === null ? null : ` (${share})`}
+    </div>
+  );
+};
 
 const Axis = ({ ticks }: { ticks: readonly number[] }) => {
   const top = ticks.at(-1) ?? 1;
@@ -65,9 +58,9 @@ const Axis = ({ ticks }: { ticks: readonly number[] }) => {
   ));
 };
 
-const Columns = ({ points, total }: { points: readonly Point[]; total: number }) => {
+const Columns = ({ points, total }: { points: readonly Point[]; total: number | null }) => {
   const [hovered, setHovered] = useState<number | null>(null);
-  const ticks = ticksTo(Math.max(...points.map(({ value }) => value), 0));
+  const ticks = ticksFor(points);
   const top = ticks.at(-1) ?? 1;
 
   return (
@@ -91,7 +84,7 @@ const Columns = ({ points, total }: { points: readonly Point[]; total: number })
                 {NUMBER.format(point.value)}
               </span>
               <div
-                className="w-full rounded-t-[4px] bg-fluid-accent"
+                className="w-full shrink-0 rounded-t-[4px] bg-fluid-accent"
                 style={{ height: (point.value / top) * PLOT_HEIGHT, maxWidth: BAR_MAX }}
               />
             </div>
@@ -112,9 +105,9 @@ const Columns = ({ points, total }: { points: readonly Point[]; total: number })
   );
 };
 
-const Line = ({ points, total }: { points: readonly Point[]; total: number }) => {
+const Line = ({ points, total }: { points: readonly Point[]; total: number | null }) => {
   const [hovered, setHovered] = useState<number | null>(null);
-  const ticks = ticksTo(Math.max(...points.map(({ value }) => value), 0));
+  const ticks = ticksFor(points);
   const top = ticks.at(-1) ?? 1;
   const xOf = (index: number) => ((index + 0.5) / Math.max(points.length, 1)) * 100;
   const yOf = (value: number) => PLOT_HEIGHT - (value / top) * PLOT_HEIGHT;
@@ -172,54 +165,25 @@ const Line = ({ points, total }: { points: readonly Point[]; total: number }) =>
   );
 };
 
-// Groups with no colour of their own take these in order; past eight the rest fold into Other.
-const DONUT_ORDER = [
-  "blue",
-  "orange",
-  "green",
-  "purple",
-  "pink",
-  "yellow",
-  "brown",
-  "red",
-] as const;
-
-const coloured = (points: readonly Point[]) => {
-  const named = points.slice(0, DONUT_ORDER.length).map((point, index) => ({
-    ...point,
-    color: point.color ?? DONUT_ORDER[index] ?? "gray",
-  }));
-
-  const rest = points.slice(DONUT_ORDER.length);
-
-  return rest.length === 0
-    ? named
-    : [
-        ...named,
-        {
-          color: "gray",
-          label: "Other",
-          value: rest.reduce((sum, point) => sum + point.value, 0),
-        },
-      ];
-};
-
 const DONUT_R = 70;
 
 const DONUT_WIDTH = 28;
 
-const Donut = ({ points, total }: { points: readonly Point[]; total: number }) => {
+const Donut = ({ points, total }: { points: readonly Point[]; total: number | null }) => {
   const [hovered, setHovered] = useState<number | null>(null);
   const circumference = 2 * Math.PI * DONUT_R;
   // A 2px gap in the surface colour between segments, in the ring's own length.
   const gap = points.length > 1 ? 2 : 0;
-  const lengths = points.map((point) => (total > 0 ? (point.value / total) * circumference : 0));
+  const whole = points.reduce((sum, point) => sum + point.value, 0);
+  const lengths = points.map((point) => (whole > 0 ? (point.value / whole) * circumference : 0));
 
   const segments = points.map((point, index) => ({
     length: Math.max((lengths[index] ?? 0) - gap, 0),
     offset: lengths.slice(0, index).reduce((sum, each) => sum + each, 0),
     point,
   }));
+
+  const middle = (hovered === null ? null : points[hovered]?.value) ?? total;
 
   return (
     <div className="flex flex-wrap items-center gap-8">
@@ -254,29 +218,33 @@ const Donut = ({ points, total }: { points: readonly Point[]; total: number }) =
           dominantBaseline="middle"
           className="fill-foreground text-title font-semibold"
         >
-          {NUMBER.format(hovered === null ? total : (points[hovered]?.value ?? total))}
+          {middle === null ? null : NUMBER.format(middle)}
         </text>
       </svg>
       <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
-        {points.map((point, index) => (
-          <li
-            key={point.label}
-            className={cn(
-              "flex items-center gap-2 text-body",
-              hovered === index && "font-semibold",
-            )}
-          >
-            <span
-              aria-hidden
-              className={cn("size-2.5 rounded-full bg-current", optionMarkClass(point.color))}
-            />
-            <span>{point.label}</span>
-            <span className="text-muted-foreground tabular-nums">
-              {NUMBER.format(point.value)}
-              {total > 0 ? ` · ${PERCENT.format(point.value / total)}` : null}
-            </span>
-          </li>
-        ))}
+        {points.map((point, index) => {
+          const share = shareText(point.value, total);
+
+          return (
+            <li
+              key={point.label}
+              className={cn(
+                "flex items-center gap-2 text-body",
+                hovered === index && "font-semibold",
+              )}
+            >
+              <span
+                aria-hidden
+                className={cn("size-2.5 rounded-full bg-current", optionMarkClass(point.color))}
+              />
+              <span>{point.label}</span>
+              <span className="text-muted-foreground tabular-nums">
+                {NUMBER.format(point.value)}
+                {share === null ? null : ` · ${share}`}
+              </span>
+            </li>
+          );
+        })}
       </ul>
     </div>
   );
@@ -285,7 +253,7 @@ const Donut = ({ points, total }: { points: readonly Point[]; total: number }) =
 /** A chart of a view's groups: how many files each holds, or a number property added up. */
 export const ViewChart = ({ view, rows }: { view: View; rows: ViewRows }) => {
   const points = chartPoints(view, rows.groups);
-  const total = points.reduce((sum, point) => sum + point.value, 0);
+  const total = totalOf(view, points);
   const kind = view.chart?.kind ?? "bar";
 
   return (
@@ -293,7 +261,7 @@ export const ViewChart = ({ view, rows }: { view: View; rows: ViewRows }) => {
       <p className="m-0 text-body text-muted-foreground">{valueLabel(view)}</p>
       {kind === "bar" ? <Columns points={points} total={total} /> : null}
       {kind === "line" ? <Line points={points} total={total} /> : null}
-      {kind === "donut" ? <Donut points={coloured(points)} total={total} /> : null}
+      {kind === "donut" ? <Donut points={donutPoints(points, total)} total={total} /> : null}
     </div>
   );
 };

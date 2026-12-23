@@ -1,8 +1,9 @@
+import { KIND_LABELS } from "@repo/client/workspace-labels";
 import type { ListedFile } from "@repo/client/workspace-queries";
 import type { JsonValue } from "@repo/contract/workspace/canonical-json";
 import type { PropertyDef } from "@repo/contract/workspace/properties";
 import { runView } from "@repo/contract/workspace/views";
-import type { View, ViewField, ViewRow } from "@repo/contract/workspace/views";
+import type { View, ViewField, ViewGroup, ViewRow } from "@repo/contract/workspace/views";
 
 import { boardField, fieldKey } from "./view-fields.ts";
 
@@ -70,6 +71,17 @@ const groupingFor = (view: View, defs: readonly PropertyDef[]) => {
   }
 };
 
+const KIND_NAMES: ReadonlyMap<string, string> = new Map(Object.entries(KIND_LABELS));
+
+/** Groups by kind under the names people see ("Note", not "md"), in those names' order. */
+const withKindNames = (groups: readonly ViewGroup[]) =>
+  groups
+    .map((group) => ({ ...group, label: KIND_NAMES.get(group.label) ?? group.label }))
+    .toSorted((a, b) => a.label.localeCompare(b.label));
+
+const groupsByKind = ({ groupBy }: Pick<View, "groupBy">) =>
+  groupBy !== null && "field" in groupBy && groupBy.field === "kind";
+
 const NO_VALUES: Readonly<Record<string, JsonValue>> = {};
 
 /** A view's files run through its filter, sorts and groups, on the day it is drawn. */
@@ -89,9 +101,13 @@ export const viewRowsOf = ({
   today: string;
   truncated: boolean;
 }) => {
-  const groups = runView(groupingFor(view, defs), files.map(viewRowOf), defs, today, {
+  const grouping = groupingFor(view, defs);
+
+  const run = runView(grouping, files.map(viewRowOf), defs, today, {
     related: related.map(viewRowOf),
   });
+
+  const groups = groupsByKind(grouping) ? withKindNames(run) : run;
 
   const computed = new Map(
     groups.flatMap((group) =>
@@ -106,6 +122,8 @@ export const viewRowsOf = ({
     fields: shownFields(view, files, defs),
     files,
     groups,
+    // A file in two groups, as a multi-select puts it, still counts once.
+    kept: computed.size,
     titles: new Map([...related, ...files].map((file) => [file.id, file.card.title] as const)),
     truncated,
   };

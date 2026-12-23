@@ -8,6 +8,8 @@ import { retryUnlessRefused } from "@repo/client/workspace-cache";
 import type { FilesMoved } from "@repo/client/workspace-cache";
 import { createWorkspaceChanges } from "@repo/client/workspace-changes";
 import type { KvStorage } from "@repo/client/waiting-saves";
+import { isWorkWaiting, waitingWork } from "@repo/client/waiting-work";
+import type { WaitingWork } from "@repo/client/waiting-work";
 import { clientBuildValue } from "@repo/contract/client-build";
 import type { ClientBuild } from "@repo/contract/client-build";
 import { uploadBlob, v1Client } from "@repo/contract/rpc/call-outcome";
@@ -20,6 +22,8 @@ import { createPhoneSaves } from "../files/phone-saves.ts";
 import type { PhoneSaves } from "../files/phone-saves.ts";
 import { clearStoredShares, createShareOutbox } from "../files/share-outbox.ts";
 import type { ShareOutbox } from "../files/share-outbox.ts";
+import { clearUnsyncedNotes, createUnsyncedNotes } from "../files/unsynced-notes.ts";
+import type { UnsyncedNotes } from "../files/unsynced-notes.ts";
 import { createLoginStore } from "../login/login-store.ts";
 import type { LoginStore } from "../login/login-store.ts";
 import { messageOf } from "../lib/error-message.ts";
@@ -56,6 +60,7 @@ export interface PhoneWorkspace {
   readonly files: BlobCache;
   readonly saves: PhoneSaves;
   readonly shares: ShareOutbox;
+  readonly unsynced: UnsyncedNotes;
   readonly onFiles: (listener: (moved: FilesMoved) => void) => () => void;
   readonly newId: () => string;
 }
@@ -69,7 +74,7 @@ export type PhoneSession =
 
 export type LogoutOutcome =
   | { readonly kind: "signed-out" }
-  | { readonly kind: "waiting"; readonly saves: number }
+  | { readonly kind: "waiting"; readonly work: WaitingWork }
   | { readonly kind: "failed"; readonly message: string };
 
 type State =
@@ -178,6 +183,7 @@ export const composeRuntime = (args: ComposeRuntimeArgs) => {
     queryClient.clear();
     await persister.removeClient();
     await args.forgetNotes();
+    await clearUnsyncedNotes(args.storage);
     await args.storage.removeItem(COPY_TO_CLEAR_KEY);
   };
 
@@ -274,7 +280,8 @@ export const composeRuntime = (args: ComposeRuntimeArgs) => {
 
     const shares = createShareOutbox({ saves, storage: args.storage });
 
-    await shares.load();
+    const unsynced = createUnsyncedNotes(args.storage);
+    await Promise.all([shares.load(), unsynced.load()]);
     const changes = createWorkspaceChanges({ client, queries, queryClient });
 
     const made: PhoneWorkspace = {
@@ -292,6 +299,7 @@ export const composeRuntime = (args: ComposeRuntimeArgs) => {
       reads: workspaceQueries({ client, orpc: queries }),
       saves,
       shares,
+      unsynced,
     };
 
     workspace = made;
@@ -339,10 +347,14 @@ export const composeRuntime = (args: ComposeRuntimeArgs) => {
       }
 
       const { workspace } = state;
-      const waiting = workspace.shares.waiting.get().length;
 
-      if (waiting > 0 && options.discardWaiting !== true) {
-        return { kind: "waiting", saves: waiting };
+      const work = waitingWork(queryClient, workspace.queries, {
+        noteIds: workspace.unsynced.ids(),
+        saves: workspace.shares.waiting.get().length,
+      });
+
+      if (isWorkWaiting(work) && options.discardWaiting !== true) {
+        return { kind: "waiting", work };
       }
 
       return await leaving(workspace, async () => await signOut(workspace));

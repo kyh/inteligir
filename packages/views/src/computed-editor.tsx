@@ -2,7 +2,7 @@ import { ROLLUP_CALCS } from "@repo/contract/workspace/computed";
 import { FORMULA_FUNCTIONS, parseFormula } from "@repo/contract/workspace/formulas";
 import { defNamed } from "@repo/contract/workspace/properties";
 import type { PropertyDef } from "@repo/contract/workspace/properties";
-import type { View, ViewField } from "@repo/contract/workspace/views";
+import type { View } from "@repo/contract/workspace/views";
 import { propertyKeySchema } from "@repo/contract/workspace/workspace-file";
 import { Button } from "@repo/ui/components/button";
 import { Input } from "@repo/ui/components/input";
@@ -32,49 +32,6 @@ const SELECT =
   "h-8 w-full rounded-md border border-border bg-card px-2 text-body focus-visible:ring-1 focus-visible:outline-none";
 
 const TITLE = "";
-
-const renamedIn = (on: ViewField, from: string, to: string) =>
-  "computed" in on && on.computed.toLowerCase() === from.toLowerCase() ? { computed: to } : on;
-
-/** A view with one computed column saved in place of another, every mention of it following. */
-export const withComputed = (view: View, saved: Computed, was: Computed | null) => {
-  if (was === null) {
-    return {
-      ...view,
-      columns: [...view.columns, { computed: saved.name }],
-      computed: [...view.computed, saved],
-    } satisfies View;
-  }
-
-  const follow = (on: ViewField) => renamedIn(on, was.name, saved.name);
-
-  return {
-    ...view,
-    columns: view.columns.map(follow),
-    computed: view.computed.map((each) => (each === was ? saved : each)),
-    filter: {
-      ...view.filter,
-      rules: view.filter.rules.map((rule) => ({ ...rule, on: follow(rule.on) })),
-    },
-    groupBy: view.groupBy === null ? null : follow(view.groupBy),
-    sorts: view.sorts.map((sort) => ({ ...sort, on: follow(sort.on) })),
-  } satisfies View;
-};
-
-/** A view without one computed column, nor any mention of it. */
-export const withoutComputed = (view: View, gone: Computed) => {
-  const kept = (on: ViewField) =>
-    !("computed" in on && on.computed.toLowerCase() === gone.name.toLowerCase());
-
-  return {
-    ...view,
-    columns: view.columns.filter(kept),
-    computed: view.computed.filter((each) => each !== gone),
-    filter: { ...view.filter, rules: view.filter.rules.filter((rule) => kept(rule.on)) },
-    groupBy: view.groupBy !== null && kept(view.groupBy) ? view.groupBy : null,
-    sorts: view.sorts.filter((sort) => kept(sort.on)),
-  } satisfies View;
-};
 
 const nameRefusal = (
   name: string,

@@ -58,7 +58,8 @@ export interface FileWrite {
   // The body's merged document when the body came from a device's sync; any other body write is
   // laid onto the stored document.
   readonly doc?: Uint8Array;
-  // Set when automations wrote this change, or undo puts one back, so no automation fires on it.
+  // Set when automations wrote this change, undo puts one back, or a property's definition
+  // changed, so no automation fires on it.
   readonly automated?: true;
 }
 

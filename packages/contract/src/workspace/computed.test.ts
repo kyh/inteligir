@@ -68,6 +68,20 @@ describe(computeRows.name, () => {
     );
   });
 
+  it("reads words that begin with a date as the words they are", () => {
+    const note = row("n1", "Note", { Agenda: "2026-12-25 gala" });
+
+    const values = computeRows({
+      computed: [{ formula: 'prop("Agenda")', kind: "formula", name: "Copy" }],
+      defs: [newDef("Agenda", "text")],
+      now: 0,
+      related: new Map(),
+      rows: [note],
+    });
+
+    assert.deepEqual(values.get("n1"), { Copy: "2026-12-25 gala" });
+  });
+
   it("leaves a formula that names itself empty", () => {
     assert.deepEqual(
       computed([

@@ -63,6 +63,9 @@ export const useNotePage = (fileId: string, { deep, focus }: NotePageOptions) =>
       offline,
       settle: asked,
       settled: life.answer,
+      unsynced: (holds) => {
+        void workspace.unsynced.mark(fileId, holds);
+      },
     },
     shown: now.kind !== "released",
   } satisfies NotePage;

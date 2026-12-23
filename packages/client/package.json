@@ -23,6 +23,7 @@
     "./workspace-queries": "./src/workspace-queries.ts",
     "./find-files": "./src/find-files.ts",
     "./waiting-saves": "./src/waiting-saves.ts",
+    "./waiting-work": "./src/waiting-work.ts",
     "./offline-writes": "./src/offline-writes.ts"
   },
   "scripts": {

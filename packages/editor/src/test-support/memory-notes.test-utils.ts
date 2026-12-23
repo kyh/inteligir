@@ -17,6 +17,7 @@ export type MemoryNotes = ReturnType<typeof memoryNotes>;
 export const memoryNotes = () => {
   const stored = new Map<string, StoredNote>();
   const followers = new Map<string, Set<() => void>>();
+  const unsynced = new Set<string>();
   let syncs = 0;
 
   const tell = (fileId: string) => {
@@ -77,6 +78,14 @@ export const memoryNotes = () => {
 
         return await Promise.resolve(answer(fileId, update, vector));
       },
+      unsynced: (fileId) => ({
+        saved: () => {
+          unsynced.delete(fileId);
+        },
+        typed: () => {
+          unsynced.add(fileId);
+        },
+      }),
     }) satisfies NoteHost;
 
   return {
@@ -107,5 +116,7 @@ export const memoryNotes = () => {
       }
     },
     syncs: () => syncs,
+    /** The notes a device was told hold typing the server lacks. */
+    unsynced,
   };
 };

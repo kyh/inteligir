@@ -295,6 +295,71 @@ dbSuite("Undo of what the agent changes beyond files", () => {
     });
   });
 
+  it("carries views and automations along with a property a turn renames, and puts them back", async () => {
+    const { accountId, workspace } = await personalWorkspace();
+
+    const stage = {
+      name: "Stage",
+      options: [{ color: "blue" as const, name: "Doing" }],
+      type: "select" as const,
+    };
+
+    await workspace.properties.save({ name: "Stage", property: stage });
+    await workspace.views.save({
+      view: {
+        columns: [{ property: "Stage" }],
+        filter: {
+          match: "all",
+          rules: [{ on: { property: "Stage" }, op: "is", value: "Doing" }],
+        },
+        groupBy: { property: "Stage" },
+        layout: "board",
+        name: "Board",
+        source: { kind: "all" },
+      },
+    });
+    await workspace.automations.save({
+      automation: {
+        folderId: null,
+        moveTo: null,
+        name: "Start",
+        paused: false,
+        set: [{ property: "Waiting on" }],
+        when: { is: "Doing", property: "Stage" },
+      },
+    });
+
+    const mentions = async () => {
+      const { views } = await workspace.listing.scopes();
+      const { automations } = await workspace.automations.list();
+
+      return {
+        automation: automations[0]?.when,
+        group: views[0]?.groupBy,
+        rule: views[0]?.filter.rules[0],
+      };
+    };
+
+    const before = await mentions();
+    const threadId = randomUUID();
+    const turn = turnOf(accountId, threadId, 1);
+    await turn.workspace.properties.save({
+      name: "Stage",
+      property: { ...stage, name: "Status", options: [{ color: "blue", name: "Under way" }] },
+      renamedOptions: [{ from: "Doing", to: "Under way" }],
+    });
+    await turn.end();
+
+    assert.deepStrictEqual(await mentions(), {
+      automation: { is: "Under way", property: "Status" },
+      group: { property: "Status" },
+      rule: { on: { property: "Status" }, op: "is", value: "Under way" },
+    });
+
+    await workspace.agent.undo({ threadId, turn: 1 });
+    assert.deepStrictEqual(await mentions(), before);
+  });
+
   it("turns AI reading back on when the turn had turned it off", async () => {
     const { accountId, workspace } = await personalWorkspace();
     const threadId = randomUUID();

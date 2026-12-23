@@ -1,3 +1,4 @@
+import { FILE_KINDS } from "@repo/contract/files/file-kind";
 import { defNamed } from "@repo/contract/workspace/properties";
 import type { PropertyDef, PropertyType } from "@repo/contract/workspace/properties";
 import type { View, ViewField } from "@repo/contract/workspace/views";
@@ -202,7 +203,8 @@ export const ruleOn = (on: ViewField, defs: readonly PropertyDef[]) => {
     return { on, op, value: "today" } satisfies Rule;
   }
 
-  return { on, op, value: "" } satisfies Rule;
+  // A kind has no blank to start from: the picker shows the first, so the rule names it.
+  return { on, op, value: type === "kind" ? FILE_KINDS[0] : "" } satisfies Rule;
 };
 
 /** Fields a board or a list can group by: one value, or a few, per file. */

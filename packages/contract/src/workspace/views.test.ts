@@ -126,6 +126,110 @@ describe(runView.name, () => {
   });
 });
 
+const labels = (groups: readonly ViewGroup[]) => groups.map(({ label }) => label);
+
+const ruled = (rule: View["filter"]["rules"][number], extra: Partial<View> = {}) =>
+  view({ filter: { match: "all", rules: [rule] }, ...extra });
+
+describe("a view's groups", () => {
+  it("groups by a number's value, smallest first", () => {
+    const rows = [1.5, 10, -5, 1.25, -1, 10].map((points, index) =>
+      rowOf(`r${String(index)}`, { Points: points }),
+    );
+
+    const groups = runView(view({ groupBy: { property: "Points" } }), rows, DEFS, TODAY);
+
+    assert.deepStrictEqual(labels(groups), ["-5", "-1", "1.25", "1.5", "10", "No Points"]);
+    assert.deepStrictEqual(ids(groups)[4], ["r1", "r5"]);
+  });
+
+  it("groups dates and save times by month", () => {
+    const groups = runView(view({ groupBy: { property: "Due" } }), ROWS, DEFS, TODAY);
+    assert.deepStrictEqual(labels(groups), ["2026-12", "No Due"]);
+
+    const saved = runView(view({ groupBy: { field: "saved" } }), ROWS, DEFS, TODAY);
+    assert.deepStrictEqual(labels(saved), ["2026-12"]);
+  });
+
+  it("puts a file under each option it holds, and has no unset group where nothing can be unset", () => {
+    const tags = withOptionsOf(newDef("Tags", "multi_select"), ["Art", "Party"]);
+    const rows = [rowOf("a1", { Tags: ["Party", "Art"] }), rowOf("b2", { Tags: ["Art"] })];
+    const groups = runView(view({ groupBy: { property: "Tags" } }), rows, [tags], TODAY);
+    assert.deepStrictEqual(ids(groups), [["a1", "b2"], ["a1"], []]);
+
+    const checks = runView(view({ groupBy: { property: "Done" } }), ROWS, DEFS, TODAY);
+    assert.deepStrictEqual(labels(checks), ["Checked", "Unchecked"]);
+
+    const kinds = runView(view({ groupBy: { field: "kind" } }), ROWS, DEFS, TODAY);
+    assert.deepStrictEqual(labels(kinds), ["md"]);
+  });
+});
+
+describe("a view's rules", () => {
+  it("tests a multi-select for the whole option, not for part of another's name", () => {
+    const tags = withOptionsOf(newDef("Tags", "multi_select"), ["Art", "Party"]);
+    const rows = [rowOf("a1", { Tags: ["Party"] }), rowOf("b2", { Tags: ["art"] })];
+    const on = { property: "Tags" };
+
+    assert.deepStrictEqual(
+      ids(runView(ruled({ on, op: "contains", value: "Art" }), rows, [tags], TODAY)),
+      [["b2"]],
+    );
+    assert.deepStrictEqual(
+      ids(runView(ruled({ on, op: "not_contains", value: "Art" }), rows, [tags], TODAY)),
+      [["a1"]],
+    );
+  });
+
+  it("compares a computed number with a number typed as text", () => {
+    const doubled = {
+      computed: [{ formula: 'prop("Points") * 2', kind: "formula", name: "Double" } as const],
+    };
+
+    const on = { computed: "Double" };
+
+    const kept = (rule: Omit<View["filter"]["rules"][number], "on">) =>
+      ids(runView(ruled({ on, ...rule }, doubled), ROWS, DEFS, TODAY));
+
+    assert.deepStrictEqual(kept({ op: "greater_than", value: "5" }), [["a1", "b2"]]);
+    assert.deepStrictEqual(kept({ op: "less_than", value: "5" }), [["c3"]]);
+    assert.deepStrictEqual(kept({ op: "is", value: "6.0" }), [["a1"]]);
+    assert.deepStrictEqual(kept({ op: "contains", value: "1" }), [["b2"]]);
+  });
+
+  it("reads a box nobody ticked as unchecked", () => {
+    const on = { property: "Done" };
+    assert.deepStrictEqual(ids(runView(ruled({ on, op: "is", value: false }), ROWS, DEFS, TODAY)), [
+      ["a1", "c3"],
+    ]);
+  });
+});
+
+const sorted = (property: string, rows: readonly ViewRow[]) =>
+  ids(runView(view({ sorts: [{ direction: "asc", on: { property } }] }), rows, DEFS, TODAY)).flat();
+
+const dueAt = (id: string, start: string) => rowOf(id, { Due: { end: null, start } });
+
+describe("a view's sorts", () => {
+  it("orders two times on one day", () => {
+    assert.deepStrictEqual(
+      sorted("Due", [
+        dueAt("a1", "2026-12-20T14:00"),
+        dueAt("b2", "2026-12-20T09:30"),
+        dueAt("c3", "2026-12-20"),
+      ]),
+      ["c3", "b2", "a1"],
+    );
+  });
+
+  it("sorts a box nobody ticked with the unchecked ones", () => {
+    assert.deepStrictEqual(
+      sorted("Done", [rowOf("a1", { Done: true }), rowOf("b2", {}), rowOf("c3", { Done: false })]),
+      ["b2", "c3", "a1"],
+    );
+  });
+});
+
 describe(chartPoints.name, () => {
   it("adds up a number property per group, leaving out an empty unset group", () => {
     const chart = view({
@@ -144,6 +248,29 @@ describe(chartPoints.name, () => {
         ["Doing", 3],
         ["No Stage", 1],
       ],
+    );
+  });
+
+  it("averages the files that have a number, leaving out a group with none", () => {
+    const chart = view({
+      chart: { kind: "bar", value: { kind: "average", property: "Points" } },
+      groupBy: { property: "Stage" },
+      layout: "chart",
+    });
+
+    const rows = [
+      rowOf("a1", { Points: 3, Stage: "Doing" }),
+      rowOf("b2", { Points: 0, Stage: "Doing" }),
+      rowOf("c3", { Stage: "Doing" }),
+      rowOf("d4", {}),
+    ];
+
+    assert.deepStrictEqual(
+      chartPoints(chart, runView(chart, rows, DEFS, TODAY)).map(({ label, value }) => [
+        label,
+        value,
+      ]),
+      [["Doing", 1.5]],
     );
   });
 });

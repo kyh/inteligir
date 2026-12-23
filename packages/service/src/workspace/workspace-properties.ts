@@ -1,3 +1,4 @@
+import { automationsRenamed } from "@repo/contract/workspace/automations";
 import { sameJson } from "@repo/contract/workspace/canonical-json";
 import {
   propertyDefsSchema,
@@ -5,7 +6,13 @@ import {
   propertySaved,
   typeProperties,
 } from "@repo/contract/workspace/properties";
-import type { PropertyDef, PropertySave } from "@repo/contract/workspace/properties";
+import type {
+  PropertyDef,
+  PropertyRename,
+  PropertySave,
+} from "@repo/contract/workspace/properties";
+import { viewsRenamed, viewsWithoutProperty } from "@repo/contract/workspace/view-mentions";
+import type { View } from "@repo/contract/workspace/views";
 import type { WorkspaceFileFields } from "@repo/contract/workspace/workspace-file";
 import type { DbExecutor } from "@repo/db/drizzle-client";
 import { file, workspaceState } from "@repo/db/workspace-schema";
@@ -14,12 +21,14 @@ import { z } from "zod";
 
 import { recordState } from "./change-set-state.ts";
 import type { SetState } from "./change-set-state.ts";
+import { automationsOf, keepRules } from "./workspace-automations.ts";
 import { refuse } from "./workspace-refusal.ts";
 import type { WorkspaceRefusal } from "./workspace-refusal.ts";
 import { STORED_FILE_COLUMNS } from "./workspace-rows.ts";
 import type { StoredFile } from "./workspace-rows.ts";
 import type { LiveFileRow } from "./file-writes.ts";
 import type { WriteScope } from "./workspace-store.ts";
+import { keepViews, savedViews } from "./workspace-views.ts";
 
 export const PROPERTIES_STATE = "properties";
 
@@ -137,7 +146,31 @@ const rewriteFiles = async (
   }
 };
 
-/** Adds or changes a property, carrying every file's value along (`propertySaved`). */
+const carryViews = async (
+  scope: WriteScope,
+  carried: (views: readonly View[]) => readonly View[],
+) => {
+  const { views } = await savedViews(scope.tx, scope.accountId);
+  const next = carried(views);
+
+  if (!sameJson(z.json().parse(views), z.json().parse(next))) {
+    await keepViews(scope, views, next);
+  }
+};
+
+const carryAutomations = async (scope: WriteScope, rename: PropertyRename) => {
+  const rules = await automationsOf(scope.tx, scope.accountId);
+  const next = automationsRenamed(rules, rename);
+
+  if (!sameJson(z.json().parse(rules), z.json().parse(next))) {
+    await keepRules(scope, rules, next);
+  }
+};
+
+/**
+ * Adds or changes a property, carrying every file's value along (`propertySaved`), and every
+ * view and automation that names it.
+ */
 export const saveProperty = async (scope: WriteScope, save: PropertySave, write: WriteFields) => {
   const before = await propertyDefs(scope.tx, scope.accountId);
   const saved = propertySaved(before, save);
@@ -149,13 +182,21 @@ export const saveProperty = async (scope: WriteScope, save: PropertySave, write:
   const { seq } = await keepDefs(scope, before, saved.defs);
 
   if (saved.rewrite !== null) {
+    const rename: PropertyRename = {
+      from: saved.rewrite.name,
+      options: save.renamedOptions ?? [],
+      to: save.property.name,
+    };
+
+    await carryViews(scope, (views) => viewsRenamed(views, rename));
+    await carryAutomations(scope, rename);
     await rewriteFiles(scope, saved.rewrite, write);
   }
 
   return { seq };
 };
 
-/** Removes a property's definition and its value from every file. */
+/** Removes a property's definition, its value from every file, and views' mentions of it. */
 export const removeProperty = async (scope: WriteScope, name: string, write: WriteFields) => {
   const before = await propertyDefs(scope.tx, scope.accountId);
   const removed = propertyRemoved(before, name);
@@ -165,6 +206,7 @@ export const removeProperty = async (scope: WriteScope, name: string, write: Wri
   }
 
   const { seq } = await keepDefs(scope, before, removed.defs);
+  await carryViews(scope, (views) => viewsWithoutProperty(views, removed.rewrite.name));
   await rewriteFiles(scope, removed.rewrite, write);
 
   return { seq };

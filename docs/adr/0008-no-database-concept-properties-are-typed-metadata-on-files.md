@@ -22,8 +22,10 @@ typing properties across the whole workspace is simpler.
   as that type where a person would read it (`"3"` as 3, `"yes"` as checked, one option as a list
   of one) and refused otherwise.
 - Changing a definition carries every file along in the same write: a rename moves the values, a
-  new type converts them and clears the ones it can't read, a renamed option follows. Undo puts
-  the definitions back before the files, so old values land on the types they were written under.
+  new type converts them and clears the ones it can't read, a renamed option follows. A rename
+  also carries every view and automation that names the property or its options, and a deletion
+  takes the property out of every view. Undo puts the definitions back before the files, so old
+  values land on the types they were written under.
 
 ## Consequences
 

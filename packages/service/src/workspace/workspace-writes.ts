@@ -28,14 +28,33 @@ export const liveRowOf = ({ card, fields, id, seq, updatedAt }: StoredFile) =>
     updatedAt,
   }) satisfies LiveFileRow;
 
+const isUnchanged = (file: StoredFile, fields: WorkspaceFileFields) =>
+  canonicalJson(file.fields) === canonicalJson(fields);
+
 export const writeFields = async (
   scope: WriteScope,
   file: StoredFile,
   fields: WorkspaceFileFields,
 ) =>
-  canonicalJson(file.fields) === canonicalJson(fields)
+  isUnchanged(file, fields)
     ? liveRowOf(file)
     : await writeFile(scope, { before: file, body: null, fields, fileId: file.id });
+
+/** Fields rewritten because a property's definition changed, which no automation should answer. */
+export const rewriteFields = async (
+  scope: WriteScope,
+  file: StoredFile,
+  fields: WorkspaceFileFields,
+) =>
+  isUnchanged(file, fields)
+    ? liveRowOf(file)
+    : await writeFile(scope, {
+        automated: true,
+        before: file,
+        body: null,
+        fields,
+        fileId: file.id,
+      });
 
 export const writePropertyOps = async (scope: WriteScope, input: PropertyWrite) => {
   const before = await readFile(scope.tx, scope.accountId, input.fileId);
