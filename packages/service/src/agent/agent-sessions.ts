@@ -39,8 +39,6 @@ type ThreadAnswer = z.infer<typeof threadAnswerSchema>;
 const outlived = (row: ThreadRow, session: HeldSession, now: number) =>
   row.status === "idle" && now - session.startedAt >= EVE_SESSION_IDLE_MS;
 
-const opensThread = (row: ThreadRow, message: AgentMessage) => message.idempotencyKey === row.id;
-
 const titleOf = (text: string) => {
   const line = text.trim().split("\n", 1)[0] ?? "";
 
@@ -101,9 +99,7 @@ const rotate = async (
     const held = heldSession(row);
 
     if (held !== null && held.eveSessionId !== superseded.eveSessionId) {
-      if (!opensThread(row, message)) {
-        await runtime.platform.send(held, held.eveSessionId, message);
-      }
+      await runtime.platform.send(held, held.eveSessionId, message);
 
       return row;
     }
@@ -114,7 +110,10 @@ const rotate = async (
       threadId: row.id,
     };
 
-    const { sessionId } = await runtime.platform.createSession(caller, message);
+    // A create eve already took answers its session and drops whatever message came with it, so the
+    // session is made without one and every message goes the way a later one does.
+    const { sessionId } = await runtime.platform.createSession(caller);
+    await runtime.platform.send(caller, sessionId, message);
 
     const started = await startedSession(tx, row, {
       id: sessionId,
@@ -145,10 +144,6 @@ const deliver = async (
   now: number,
 ) => {
   const held = heldSession(row);
-
-  if (held !== null && opensThread(row, message)) {
-    return row;
-  }
 
   if (held !== null && !outlived(row, held, now)) {
     try {
