@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Effective as of December 22, 2026.
+Effective as of December 23, 2026.
 
 To view previous versions of this Privacy Policy, see its [history on
 GitHub](https://github.com/kyh/inteligir/commits/main/docs/privacy.md).
@@ -537,9 +537,8 @@ alone, so a backup restored onto another phone does not carry it, and the new
 phone signs in again as a device of its own.
 
 - **Signing out** on the phone erases all of it, the reminders handed to iOS
-  included, asking first about any shares waiting, and tells our cloud to end
-  the phone's session. Typing and changes still waiting for a connection are
-  erased too, without asking. A phone that signs out offline forgets its sign-in
+  included, and tells our cloud to end the phone's session. It asks first when
+  shares, typing or changes haven't reached our cloud yet. A phone that signs out offline forgets its sign-in
   all the same; sign it out from Settings › Account on the Mac or at
   inteligir.com/workspace to end that session too.
 - **Signing the phone out from another device**, or **deleting the account**,
@@ -550,7 +549,8 @@ phone signs in again as a device of its own.
 or a closed window, your workspace keeps the text of each note you opened there,
 and each change still waiting for a connection, in that browser's or the app's
 own storage. A change still waiting after 30 days can be dropped. Signing out
-erases both, and so does the next time our cloud refuses that sign-in. Until
+erases both, asking first when typing or changes haven't reached our cloud yet,
+and so does the next time our cloud refuses that sign-in. Until
 then, anyone who can use that browser or Mac as you can read them.
 
 ## How we share your personal information

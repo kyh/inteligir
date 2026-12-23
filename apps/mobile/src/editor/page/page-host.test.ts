@@ -18,6 +18,7 @@ const OTHER = "0190a000-0000-7000-8000-0000000000a2";
 const pageOver = () => {
   const states: NoteState[] = [];
   const answers: Settled[] = [];
+  const unsynced: boolean[] = [];
   const opened: string[] = [];
   let targets = [{ id: NOTE, parentId: null, title: "Plans" }];
   let reads = 0;
@@ -45,6 +46,9 @@ const pageOver = () => {
     readFile: async () => await Promise.resolve([paragraph("p1", "first")]),
     syncNote: async () => await Promise.resolve({ kind: "synced", update: "AAA=", vector: "AA==" }),
     settle: 0,
+    unsynced: (holds) => {
+      unsynced.push(holds);
+    },
     settled: (answer) => {
       answers.push(answer);
     },
@@ -62,6 +66,7 @@ const pageOver = () => {
       targets = next;
     },
     states,
+    unsynced,
   };
 };
 
@@ -116,6 +121,14 @@ describe("the note page's host", () => {
     await nextTask();
     assert.strictEqual(heard.mock.callCount(), 1);
     stop();
+  });
+
+  it("tells native when the note holds typing the workspace lacks, and when it no longer does", () => {
+    const { unsynced } = pageOver();
+    const { notes } = getEditorHostIo();
+    notes.unsynced(NOTE, true);
+    notes.unsynced(NOTE, false);
+    assert.deepStrictEqual(unsynced, [true, false]);
   });
 
   it("reaches the workspace through the actions native handed it last", async () => {

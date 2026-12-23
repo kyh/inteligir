@@ -110,6 +110,11 @@ export interface NoteHost {
   readonly keep: (fileId: string, doc: Doc) => KeptDoc;
   /** Whether this device made the note and the workspace doesn't have it yet. */
   readonly making: (fileId: string) => boolean;
+  /**
+   * Told when a note starts to hold typing the workspace doesn't have, and when it stops, so the
+   * device can say what a sign-out would lose after the note has closed.
+   */
+  readonly unsynced: (fileId: string, holds: boolean) => void;
   readonly reach: Reach;
 }
 

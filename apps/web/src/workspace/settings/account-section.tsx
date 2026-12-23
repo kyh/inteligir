@@ -1,9 +1,17 @@
 import { showRefusal } from "../cloud/show-refusal.ts";
+import { unsyncedNotes } from "../cloud/unsynced-notes.ts";
+import {
+  isWorkWaiting,
+  SIGN_OUT_ASKS,
+  waitingWork,
+  waitingWorkText,
+} from "@repo/client/waiting-work";
 import { SIGN_IN_CODE_LENGTH } from "@repo/contract/account/account-schema";
 import { FILING_RULES_MAX } from "@repo/contract/workspace/workspace-wire";
 import { Button } from "@repo/ui/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@repo/ui/components/dialog";
 import { Input } from "@repo/ui/components/input";
+import { confirm } from "@repo/ui/lib/confirm";
 import { toast } from "@repo/ui/lib/toast";
 import { Switch } from "@repo/ui/components/switch";
 import { Textarea } from "@repo/ui/components/textarea";
@@ -413,7 +421,8 @@ const DeleteAccount = () => {
 };
 
 export const AccountSection = () => {
-  const { account, left } = usePageWorkspace();
+  const { account, left, wire } = usePageWorkspace();
+  const queryClient = useQueryClient();
 
   const signOut = useMutation({
     mutationFn: async () => {
@@ -424,6 +433,22 @@ export const AccountSection = () => {
       left("signed-out");
     },
   });
+
+  const handleSignOut = async () => {
+    const work = waitingWork(queryClient, wire.orpc, { noteIds: unsyncedNotes(), saves: 0 });
+
+    if (
+      !isWorkWaiting(work) ||
+      (await confirm({
+        body: waitingWorkText(work),
+        confirmLabel: "Sign out",
+        destructive: true,
+        title: SIGN_OUT_ASKS,
+      }))
+    ) {
+      signOut.mutate();
+    }
+  };
 
   return (
     <>
@@ -436,7 +461,7 @@ export const AccountSection = () => {
             variant="secondary"
             disabled={signOut.isPending}
             onClick={() => {
-              signOut.mutate();
+              void handleSignOut();
             }}
           >
             Sign out

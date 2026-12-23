@@ -111,6 +111,48 @@ describe("a note's body as a device keeps and syncs it", () => {
     note.close();
   });
 
+  it("tells the device when a note holds typing the server lacks, and when it no longer does", async () => {
+    const { line, note, notes, type } = await opened([para("a", "one")]);
+    assert.deepStrictEqual([...notes.unsynced], []);
+
+    line.set(false);
+    type([para("a", "offline words")]);
+    await advanceTimers(SYNC_PAUSE_MS);
+    note.close();
+    assert.deepStrictEqual([...notes.unsynced], [FILE]);
+
+    line.set(true);
+    const again = new NoteDoc(FILE, notes.host(line.reach));
+    const started = again.start();
+    await advanceTimers(0);
+    await started;
+    assert.deepStrictEqual([...notes.unsynced], []);
+    again.close();
+  });
+
+  it("says everything is saved the moment the server has it", async () => {
+    const { note, type } = await opened([para("a", "one")]);
+    const heard: boolean[] = [];
+    note.subscribe(() => {
+      heard.push(note.unsaved());
+    });
+    type([para("a", "one, typed")]);
+    await advanceTimers(SYNC_PAUSE_MS);
+
+    assert.strictEqual(heard.at(-1), false);
+    note.close();
+  });
+
+  it("still counts typing as unsaved while its file is in Deleted", async () => {
+    const { note, notes, type } = await opened([para("a", "one")]);
+    notes.remove(FILE);
+    type([para("a", "one, typed")]);
+    await advanceTimers(SYNC_PAUSE_MS);
+
+    assert.deepStrictEqual([...notes.unsynced], [FILE]);
+    note.close();
+  });
+
   it("stops taking edits once the file is in Deleted", async () => {
     const { note, notes } = await opened([para("a", "one")]);
     notes.remove(FILE);

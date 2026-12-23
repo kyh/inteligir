@@ -352,6 +352,45 @@ export const FLOWS = {
     summary: "Sign in by mailed code: a wrong one is refused in the page, the right one signs in",
     surface: "web",
   },
+  "sign-out-unsaved": {
+    files: [
+      "apps/web/src/workspace/settings/account-section.tsx",
+      "apps/web/src/workspace/cloud/unsynced-notes.ts",
+      "packages/client/src/waiting-work.ts",
+    ],
+    route: WORKSPACE,
+    run: async ({ page }) => {
+      await writeNote(page, "Morning log", "The kettle whistles at four");
+      await page.context().setOffline(true);
+      await noteBody(page).press("End");
+      await page.keyboard.type(" and again at five");
+      await page.getByRole("link", { name: "All files" }).click();
+      const leaving = await see(page, "Leave before it saves?");
+      await page.getByRole("button", { exact: true, name: "Leave" }).click();
+      await page.context().setOffline(false);
+
+      await page.getByRole("button", { exact: true, name: "Settings" }).click();
+      const signOut = page.getByRole("button", { exact: true, name: "Sign out" }).first();
+      await signOut.click();
+      const asked = await see(page, "Typing in “Morning log” hasn't reached your workspace yet");
+      await page.getByRole("button", { exact: true, name: "Cancel" }).click();
+      await page.getByRole("button", { exact: true, name: "Workspace" }).click();
+      await treeRow(page, "Morning log").click();
+      const kept = await see(noteBody(page), "and again at five");
+      await page.waitForFunction(
+        "!Object.keys(localStorage).some((key) => key.startsWith('inteligir:unsynced-note:'))",
+      );
+
+      await page.getByRole("button", { exact: true, name: "Settings" }).click();
+      await signOut.click();
+      await page.getByRole("button", { name: "Email me a code" }).waitFor();
+
+      return [leaving, asked, `after opening it online: ${kept}`, "signed out without asking"];
+    },
+    signsInItself: false,
+    summary: "Leave typing unsaved, see Sign out ask about it, then save it and sign out",
+    surface: "web",
+  },
   "sign-up": {
     files: [
       "apps/web/src/app/(auth)/app/sign-up/sign-up-form.tsx",

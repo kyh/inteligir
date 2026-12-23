@@ -6,6 +6,7 @@ What changed in Inteligir (the Mac app, the iPhone app, the browser extension an
 
 ### Changed
 
+- **Signing out asks before it loses anything.** If typing or changes on this device haven't reached your workspace yet, Sign out on the web, Mac and iPhone says what they are and lets you cancel. To keep typing in a note, open the note while you're online. On iPhone, leaving a note before it saves now says the typing stays on the phone, which it always did.
 - **The privacy policy and terms describe the app as it is now**: which AI companies read what you save and how to turn that off, full copies of saved pages, publishing, properties that fill themselves, and what each device keeps.
 - **Search on iPhone matches by meaning**, as on the web and Mac: a file close to what you typed shows after the ones that hold the words.
 - **Turn AI reading off.** AI models read what you save, so search matches by meaning and finds the words in pictures, recordings and YouTube videos. Switch it off in Settings › Agent on the web and Mac, or in the workspace menu on iPhone: search then matches words only, and new pictures and recordings go unread. Turn it back on and Inteligir reads what it passed over. The agent has its own switch beside it. The agent and the connector use `read_ai_reading` and `set_ai_reading`. The deployment's database needs the new `workspace_state.ai_reading` column.

@@ -41,6 +41,8 @@ export class NoteDoc {
   // Local changes made, and how many of them the server has taken.
   private edits = 0;
   private taken = 0;
+  // What the host was last told: null until then, since an earlier visit may have left typing here.
+  private toldUnsynced: boolean | null = null;
   private offline = false;
   private running: Promise<void> | null = null;
   private again = false;
@@ -94,6 +96,7 @@ export class NoteDoc {
     const edited = (_update: Uint8Array, origin: symbol | null) => {
       if (origin !== FROM_SERVER) {
         this.edits += 1;
+        this.tellUnsynced(true);
         this.edited();
       }
     };
@@ -237,6 +240,12 @@ export class NoteDoc {
       if (answer.kind === "synced") {
         this.taken = sent;
         this.again ||= this.edits !== sent;
+
+        if (this.edits === sent) {
+          this.tellUnsynced(false);
+        }
+
+        this.emit();
       }
     } while (this.again);
   }
@@ -245,6 +254,8 @@ export class NoteDoc {
     switch (answer.kind) {
       case "missing": {
         if (!this.host.making(this.fileId)) {
+          // The note is gone for good, so there is nothing its typing could save to.
+          this.tellUnsynced(false);
           this.show({ kind: "missing" });
 
           return;
@@ -278,6 +289,13 @@ export class NoteDoc {
     }
 
     this.show({ kind: "open", notice: this.notice() });
+  }
+
+  private tellUnsynced(holds: boolean) {
+    if (this.toldUnsynced !== holds) {
+      this.toldUnsynced = holds;
+      this.host.unsynced(this.fileId, holds);
+    }
   }
 
   private failed() {
