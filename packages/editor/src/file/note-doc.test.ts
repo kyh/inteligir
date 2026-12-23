@@ -166,6 +166,7 @@ describe("a note's body as a device keeps and syncs it", () => {
 
     const again = await openOver(notes, line);
     assert.strictEqual(await again.holds(), false);
+    assert.deepStrictEqual([...notes.unsynced], [FILE]);
     again.close();
   });
 

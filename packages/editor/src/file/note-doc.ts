@@ -101,6 +101,7 @@ export class NoteDoc {
     // An earlier visit left typing the server never took, so it counts as this visit's.
     if (!isSaved(this.doc, saved)) {
       this.edits += 1;
+      this.mark?.typed();
     }
 
     // Listening only once the device's copy has loaded, so loading it is not an edit.

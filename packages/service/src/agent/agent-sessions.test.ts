@@ -511,6 +511,37 @@ dbSuite("the built-in agent's conversations", () => {
     );
   });
 
+  it("moves a thread on when the session made for it ended before any message reached it", async () => {
+    const { accountId } = await personalWorkspace();
+    const opId = randomUUID();
+    const logged = mock.method(console, "error");
+
+    const mute: AgentRuntime = {
+      ...runtime,
+      platform: {
+        ...platform,
+        send: async () => {
+          await Promise.resolve();
+          throw new AgentPlatformError("unavailable", "eve is away");
+        },
+      },
+    };
+
+    await assert.rejects(sendToAgent(mute, accountId, { opId, text: "First" }), {
+      code: "SERVICE_UNAVAILABLE",
+    });
+    logged.mock.restore();
+    await platform.expire(platform.sessionFor(opId, 1) ?? "");
+
+    await sendToAgent(runtime, accountId, { opId, text: "First" });
+    await platform.turnsSettled();
+
+    assert.deepStrictEqual(
+      platform.session(platform.sessionFor(opId, 2) ?? "").sent.map(({ text }) => text),
+      ["First"],
+    );
+  });
+
   it("reaches no other account's thread", async () => {
     const owner = await personalWorkspace();
     const other = await personalWorkspace();
