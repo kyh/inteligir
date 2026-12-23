@@ -159,8 +159,9 @@ which a fill sets from the page it read and an import reads from
 Vercel Blob when `BLOB_READ_WRITE_TOKEN` is set, a folder (`FILE_STORE_DIR`)
 otherwise (`packages/service/src/blobs/blob-store-of.ts`). A device sends the
 bytes straight to it between `workspace.blobs.reserve` and `settle`, and an
-object no settle kept expires a day on. The `file` row names the one object kept
-for its sha.
+object no settle kept expires a day on. A settle that died after keeping its
+object leaves a job that removes it then. The `file` row names the one object
+kept for its sha.
 
 **url key** — the one key two spellings of one link share (`urlKey` in
 `@repo/contract/files/file-url`): a save of a url whose key a live file holds

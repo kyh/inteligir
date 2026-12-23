@@ -108,6 +108,13 @@ export const holdsLease = async (tx: DbExecutor, lease: JobAttempt) => {
   return held.length > 0;
 };
 
+export const dropJob = async (
+  tx: DbExecutor,
+  { accountId, id }: Pick<JobAsk, "accountId" | "id">,
+) => {
+  await tx.delete(job).where(and(eq(job.accountId, accountId), eq(job.id, id)));
+};
+
 export const finishJob = async (tx: DbExecutor, lease: Lease) => {
   await tx.delete(job).where(stillLeased(lease));
 };
