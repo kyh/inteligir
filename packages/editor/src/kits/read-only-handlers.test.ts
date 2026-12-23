@@ -16,14 +16,14 @@ const editOnlyFor = (plugin: AnyEditorPlatePlugin, feature: "handlers" | "render
   const { editOnly } = plugin;
 
   if (editOnly === undefined || editOnly === false) {
-    return false satisfies boolean;
+    return false;
   }
 
-  return (editOnly === true || editOnly[feature] !== false) satisfies boolean;
+  return editOnly === true || editOnly[feature] !== false;
 };
 
 const hasDomHandlers = (plugin: AnyEditorPlatePlugin) =>
-  DOM_HANDLERS.some((key) => (plugin.handlers[key] ?? null) !== null) satisfies boolean;
+  DOM_HANDLERS.some((key) => (plugin.handlers[key] ?? null) !== null);
 
 const KITS = Object.entries(PROFILE_KITS);
 
@@ -161,7 +161,7 @@ const press = (
   const before = editor.children;
   pipeHandler(editor, { handlerKey: "onKeyDown" })?.(event);
 
-  return (editor.children !== before) satisfies boolean;
+  return editor.children !== before;
 };
 
 for (const [profile, kit] of KITS) {

@@ -46,37 +46,37 @@ const tabOver = (answers: SessionState[] = []) => {
     counts.heard += 1;
   });
 
-  return { counts, standing: tab.store.get, tab, went, wentAs };
+  return { counts, session: tab.store.get, tab, went, wentAs };
 };
 
 describe("where a tab's session stands", () => {
   it("goes to sign-in once, to come back here, however many calls hear the session end", () => {
-    const { counts, standing, tab, went, wentAs } = tabOver();
+    const { counts, session, tab, went, wentAs } = tabOver();
     tab.end({ kind: "ended", why: "signed-out" });
     tab.end({ kind: "ended", why: "signed-out" });
     tab.end({ kind: "ended", why: "gone" });
     assert.deepStrictEqual(went, [signInHref(HERE)]);
     assert.deepStrictEqual(wentAs, ["ended"]);
     assert.deepStrictEqual(counts, { forgotten: 1, heard: 1 });
-    assert.deepStrictEqual(standing(), { kind: "ended", why: "signed-out" });
+    assert.deepStrictEqual(session(), { kind: "ended", why: "signed-out" });
   });
 
   it("says a browser the floor refused is too old, and keeps its session and its page", () => {
-    const { counts, standing, tab, went } = tabOver();
+    const { counts, session, tab, went } = tabOver();
 
     tab.end({ kind: "ended", why: "outdated" });
     tab.end({ kind: "ended", why: "signed-out" });
     assert.deepStrictEqual(went, []);
     assert.deepStrictEqual(counts, { forgotten: 0, heard: 1 });
-    assert.deepStrictEqual(standing(), { kind: "ended", why: "outdated" });
+    assert.deepStrictEqual(session(), { kind: "ended", why: "outdated" });
   });
 
   it("goes home once the account is deleted, whatever end is heard after", () => {
-    const { standing, tab, went } = tabOver();
+    const { session, tab, went } = tabOver();
     tab.end({ kind: "left", why: "deleted" });
     tab.end({ kind: "ended", why: "signed-out" });
     assert.deepStrictEqual(went, ["/"]);
-    assert.deepStrictEqual(standing(), { kind: "left" });
+    assert.deepStrictEqual(session(), { kind: "left" });
   });
 
   it("makes a leave do nothing once the session has ended", () => {
@@ -102,14 +102,14 @@ describe("where a tab's session stands", () => {
   });
 
   it("finds out at the keeper's read that the session ended elsewhere, and leaves once", async () => {
-    const { standing, went } = tabOver([
+    const { session, went } = tabOver([
       { kind: "unknown" },
       { kind: "signed-out" },
       { kind: "signed-out" },
     ]);
 
     await advanceTimers(SESSION_READ_MS);
-    assert.deepStrictEqual(standing(), { kind: "live" });
+    assert.deepStrictEqual(session(), { kind: "live" });
 
     await advanceTimers(SESSION_READ_MS);
     assert.deepStrictEqual(went, [signInHref(HERE)]);

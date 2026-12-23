@@ -1,7 +1,7 @@
 import { eventIterator } from "@orpc/contract";
 import { z } from "zod";
 
-import { isContainerKind, FILE_KINDS } from "../files/file-kind.ts";
+import { FILE_KINDS } from "../files/file-kind.ts";
 import { propertyOpSchema } from "../workspace/field-ops.ts";
 import {
   importedFieldsSchema,
@@ -11,7 +11,7 @@ import {
 } from "../workspace/workspace-file.ts";
 import { FILE_FIELD_CAPS } from "../files/file-field-caps.ts";
 import { storableBlockSchema } from "../workspace/workspace-nodes.ts";
-import { siteSchema } from "../workspace/listing-filter.ts";
+import { siteSchema } from "../workspace/site.ts";
 import { listingSortSchema } from "../workspace/listing-sort.ts";
 import { viewSchema, viewSourceSchema, viewsSchema } from "../workspace/views.ts";
 import { automationSaveSchema, automationsSchema } from "../workspace/automations.ts";
@@ -43,13 +43,13 @@ import {
   BULK_FILES_MAX,
   count,
   cursorSchema,
-  containerCountSchema,
+  folderCountSchema,
   folderNameSchema,
   FOLDER_NAME_MAX,
   folderPathNames,
   isoDate,
   idSchema,
-  IMPORT_STANDINGS,
+  IMPORT_STATUSES,
   fileReadSchema,
   fileSummarySchema,
   kindsSchema,
@@ -59,6 +59,7 @@ import {
   liveFileRowSchema,
   FILING_RULES_MAX,
   listedFileSchema,
+  LISTING_PAGE_MAX,
   listingPageInputSchema,
   MARKDOWN_MAX,
   MESSAGE_MAX,
@@ -108,14 +109,14 @@ const nextCursor = cursorSchema.nullable();
 const responseFormat = responseFormatSchema.default("concise");
 const ids = z.array(idSchema).min(1).max(BULK_FILES_MAX);
 
-const landed = z.object({ file: liveFileRowSchema });
+const written = z.object({ file: liveFileRowSchema });
 const openFileRow = liveFileRowSchema.extend({ bodyVersion: bodyVersionSchema });
 const saved = z.object({ created: z.boolean(), file: liveFileRowSchema });
 
 const FILE_ID = "a file's id (a UUID), as list_files, search_workspace or a write's answer gave it";
 
 const PARENT_FILTER =
-  "Keeps files inside this folder, list or note, at any depth: its id (a UUID), as list_folders, list_files or search_workspace gave it. Omit it for the whole workspace.";
+  "Keeps files inside this folder, at any depth: its id (a UUID), as list_folders, list_files or search_workspace gave it. Omit it for the whole workspace.";
 
 const SITE_FILTER =
   'Keeps files saved from this site or its subdomains, as a bare host without www, e.g. "nytimes.com"; omit it for every site.';
@@ -126,7 +127,7 @@ const SAVED_AFTER =
 const SAVED_BEFORE =
   "Keeps files saved on or before this day, as an ISO date (YYYY-MM-DD, read in UTC), the whole day included; omit it for no upper bound.";
 
-const KINDS_FILTER = `File kinds to keep, one or more of ${FILE_KINDS.filter((kind) => !isContainerKind(kind)).join(", ")}; omit for every kind. Folders and lists never appear here: list_folders lists them.`;
+const KINDS_FILTER = `File kinds to keep, one or more of ${FILE_KINDS.filter((kind) => kind !== "folder").join(", ")}; omit for every kind. Folders never appear here: list_folders lists them.`;
 
 const NEW_TITLE = (what: string) =>
   `Title for the new ${what}, up to ${String(FILE_FIELD_CAPS.line)} characters.`;
@@ -231,7 +232,7 @@ const organizeInputSchema = z.strictObject({
     .record(propertyKeySchema, propertyValueSchema.nullable())
     .optional()
     .describe(
-      'Property values to set, by property name, e.g. {"Status": "Done", "Owner": "Ana"}: a select takes one of its option names, as list_files or read_file show the list\'s properties; null clears one. Properties not named stay as they are.',
+      'Property values to set, by property name, e.g. {"Status": "Done", "Owner": "Ana"}: a select takes one of its option names, as list_files or read_file show them; null clears one. Properties not named stay as they are.',
     ),
   title: FIELDS.title
     .min(1)
@@ -384,7 +385,7 @@ const filesContract = {
         ),
       }),
     )
-    .output(landed),
+    .output(written),
 
   publication: signedBase
     .input(z.strictObject({ id: idSchema.describe(`The file or folder: ${FILE_ID}.`) }))
@@ -433,7 +434,7 @@ const filesContract = {
         title: FIELDS.title,
       }),
     )
-    .output(landed),
+    .output(written),
 
   createNote: signedBase
     .errors({
@@ -459,7 +460,7 @@ const filesContract = {
           .describe(`${NEW_TITLE("note")} Omit it and the note shows by its first line.`),
       }),
     )
-    .output(landed),
+    .output(written),
 
   createFolder: quotaChange
     .input(
@@ -471,7 +472,7 @@ const filesContract = {
         title: FIELDS.title.min(1).describe(NEW_TITLE("folder")),
       }),
     )
-    .output(landed),
+    .output(written),
 
   upload: signedBase
     .errors({
@@ -492,7 +493,7 @@ const filesContract = {
         title: FIELDS.title.optional(),
       }),
     )
-    .output(landed),
+    .output(written),
 
   save: signedBase
     .errors({
@@ -598,6 +599,13 @@ const filesContract = {
   restore: signedBase
     .input(
       z.strictObject({
+        except: z
+          .array(idSchema)
+          .max(LISTING_PAGE_MAX)
+          .optional()
+          .describe(
+            "Ids of files to keep in Deleted even though a folder being restored holds them.",
+          ),
         ids: ids.describe(
           `Ids of files in Deleted to bring back where they were, 1 to ${String(BULK_FILES_MAX)}, as list_files with deleted gave them.`,
         ),
@@ -609,6 +617,13 @@ const filesContract = {
   purge: signedBase
     .input(
       z.strictObject({
+        except: z
+          .array(idSchema)
+          .max(LISTING_PAGE_MAX)
+          .optional()
+          .describe(
+            "Ids of files to keep in Deleted even though a folder being deleted forever holds them.",
+          ),
         ids: ids.describe(
           `Ids of files in Deleted to delete forever, 1 to ${String(BULK_FILES_MAX)}, as list_files with deleted gave them. A file not in Deleted is answered under missing and kept.`,
         ),
@@ -628,7 +643,7 @@ const filesContract = {
         opId,
       }),
     )
-    .output(landed),
+    .output(written),
 
   duplicate: quotaChange
     .input(
@@ -644,7 +659,7 @@ const filesContract = {
           .describe("The copy's title. Omit it to keep the original's."),
       }),
     )
-    .output(landed),
+    .output(written),
 };
 
 const placeSchema = z.object({ id: idSchema, parentId: idSchema.nullable(), title: z.string() });
@@ -662,7 +677,7 @@ const listingContract = {
   scopes: signedBase.output(
     z.object({
       deleted: count,
-      containers: z.array(containerCountSchema),
+      folders: z.array(folderCountSchema),
       total: count,
       views: viewsSchema,
     }),
@@ -704,7 +719,7 @@ export const FILING_TEXT_MAX = 6000;
 const organizeContract = {
   outline: signedBase.output(
     z.object({
-      containers: z.array(containerCountSchema),
+      folders: z.array(folderCountSchema),
       views: viewsSchema,
     }),
   ),
@@ -745,7 +760,7 @@ const importsContract = {
     )
     .output(
       z.object({
-        notes: z.array(z.object({ id: idSchema, standing: z.enum(IMPORT_STANDINGS) })),
+        notes: z.array(z.object({ id: idSchema, status: z.enum(IMPORT_STATUSES) })),
       }),
     ),
 
@@ -753,7 +768,7 @@ const importsContract = {
     .input(z.strictObject({ shas: z.array(shaSchema).min(1).max(BULK_FILES_MAX) }))
     .output(z.object({ named: z.array(shaSchema), originals: z.array(shaSchema) })),
 
-  land: signedBase
+  write: signedBase
     .errors({ [QuotaError.code]: QuotaError })
     .input(z.strictObject({ files: z.array(importedFileSchema).min(1).max(BULK_FILES_MAX), opId }))
     .output(z.object({ added: count, alreadySaved: count, unreadable: count })),
@@ -954,6 +969,14 @@ const propertiesContract = {
 
 const AUTOMATION_FORM = `An automation: its name; folderId, the folder whose files it watches (null for files anywhere); when {"property", "is"}: it fires when that property gets a new value, or only when the new value is "is" (a list property fires when it holds "is"); set, the properties it then sets, [{"property", "value"}] (omit value to clear one); moveTo, a folder to move the file into, or null; and paused. It needs set or moveTo. What an automation writes never fires another automation.`;
 
+const aiReadingContract = {
+  status: signedBase.output(z.object({ enabled: z.boolean() })),
+
+  setEnabled: signedBase
+    .input(z.strictObject({ enabled: z.boolean(), opId }))
+    .output(z.object({ enabled: z.boolean() })),
+};
+
 const automationsContract = {
   list: signedBase.output(z.object({ automations: automationsSchema })),
 
@@ -976,7 +999,7 @@ const automationsContract = {
     .output(z.object({ id: idSchema, seq: seqSchema })),
 };
 
-const VIEW_FORM = `A view: its name; source {"kind": "folder", "folderId": ...} for a folder's tab, or {"kind": "all"} for a smart folder over every file; layout (table, board, list, gallery, calendar, timeline or chart); and optionally filter {"match": "all" or "any", "rules": [{"on", "op", "value"}]}, sorts [{"on", "direction": "asc" or "desc"}], groupBy, columns (what shows, in order), dateBy (the date property a calendar or timeline places files by) and chart {"kind": bar, line or donut, "value": {"kind": "count"} or {"kind": "sum" or "average", "property"}} (a chart's bars are its groups), and computed: columns worked out per row, each {"kind": "formula", "name", "expression"} or {"kind": "rollup", "name", "relation": a relation property, "property": a property of the related files or title, "calc": show, count, count_values, unique, sum, average, median, min, max, earliest, latest or percent_checked}. A formula reads prop("Name") (properties, title, kind, saved, edited or another computed column) and calls functions such as if, ifs, and, or, not, empty, length, contains, concat, join, lower, upper, replace, format, toNumber, round, sum, min, max, now, today, dateAdd, dateSubtract, dateBetween, formatDate, at, first, last, unique and sort; x.f(a) is f(x, a). A field ("on", groupBy, a column) is {"property": name}, {"computed": name} or {"field": "title", "kind", "saved" or "edited"}. Ops: is, is_not, contains, not_contains, starts_with, ends_with, greater_than, less_than, before, after, on_or_before, on_or_after, is_empty, is_not_empty; a date's value is a day (YYYY-MM-DD) or today, tomorrow, yesterday, one_week_ago, one_week_from_now, one_month_ago, one_month_from_now, one_year_ago.`;
+const VIEW_FORM = `A view: its name; source {"kind": "folder", "folderId": ...} for a folder's tab, or {"kind": "all"} for a smart folder over every file; layout (table, board, list, gallery, calendar, timeline or chart); and optionally filter {"match": "all" or "any", "rules": [{"on", "op", "value"}]}, sorts [{"on", "direction": "asc" or "desc"}], groupBy, columns (what shows, in order), dateBy (the date property a calendar or timeline places files by) and chart {"kind": bar, line or donut, "value": {"kind": "count"} or {"kind": "sum" or "average", "property"}} (a chart's bars are its groups), and computed: columns worked out per row, each {"kind": "formula", "name", "formula"} or {"kind": "rollup", "name", "relation": a relation property, "property": a property of the related files, or null for their titles, "calc": show, count, count_values, unique, sum, average, median, min, max, earliest, latest or percent_checked}. A formula reads prop("Name") (properties, title, kind, site, saved, edited or another computed column) and calls functions such as if, ifs, and, or, not, empty, length, contains, concat, join, lower, upper, replace, format, toNumber, round, sum, min, max, now, today, dateAdd, dateSubtract, dateBetween, formatDate, at, first, last, unique and sort; x.f(a) is f(x, a). A field ("on", groupBy, a column) is {"property": name}, {"computed": name} or {"field": "title", "kind", "site" (a saved page's, e.g. "example.com"), "saved" or "edited"}. Ops: is, is_not, contains, not_contains, starts_with, ends_with, greater_than, less_than, before, after, on_or_before, on_or_after, is_empty, is_not_empty; a date's value is a day (YYYY-MM-DD) or today, tomorrow, yesterday, one_week_ago, one_week_from_now, one_month_ago, one_month_from_now, one_year_ago.`;
 
 const viewsContract = {
   remove: signedBase
@@ -1017,6 +1040,7 @@ const viewsContract = {
 
 export const workspaceContract = {
   agent: agentContract,
+  aiReading: aiReadingContract,
   automations: automationsContract,
 
   changes: signedBase
@@ -1050,5 +1074,5 @@ export const workspaceContract = {
         ops: z.array(propertyOpSchema).min(1).max(WRITE_OPS_MAX),
       }),
     )
-    .output(landed),
+    .output(written),
 };

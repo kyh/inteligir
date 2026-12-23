@@ -53,11 +53,11 @@ const movedBlocks = (editor: SlateEditor, changes: readonly BodyChange[]) => {
     }
   }
 
-  const standing = new Set([...before].flatMap(([id, node]) => (node === null ? [] : [id])));
+  const present = new Set([...before].flatMap(([id, node]) => (node === null ? [] : [id])));
   const moved = new Set<string>();
 
   const placeAfter = (afterId: string | null) => {
-    if (afterId !== null && !standing.has(afterId)) {
+    if (afterId !== null && !present.has(afterId)) {
       moved.add(afterId);
     }
   };
@@ -66,7 +66,7 @@ const movedBlocks = (editor: SlateEditor, changes: readonly BodyChange[]) => {
     const element = before.get(id);
     const block = element === undefined || element === null ? null : blockOfElement(element);
 
-    return standing.has(id) && block !== null && sameJson(block, base);
+    return present.has(id) && block !== null && sameJson(block, base);
   };
 
   for (const change of changes) {
@@ -79,7 +79,7 @@ const movedBlocks = (editor: SlateEditor, changes: readonly BodyChange[]) => {
         }
 
         if (change.kind === "drop") {
-          standing.delete(change.blockId);
+          present.delete(change.blockId);
         }
 
         if (change.kind === "move" && change.afterId !== change.blockId) {
@@ -92,11 +92,11 @@ const movedBlocks = (editor: SlateEditor, changes: readonly BodyChange[]) => {
       case "insertAfter": {
         placeAfter(change.afterId);
 
-        if (standing.has(change.block.id) || before.has(change.block.id)) {
+        if (present.has(change.block.id) || before.has(change.block.id)) {
           moved.add(change.block.id);
         }
 
-        standing.add(change.block.id);
+        present.add(change.block.id);
         break;
       }
 
@@ -150,11 +150,7 @@ const spelled = (children: readonly Descendant[]) => {
 
 const TEXT_TYPES: ReadonlySet<string> = new Set([KEYS.p, ...KEYS.heading, KEYS.blockquote]);
 
-const fitsInPlace: (current: TElement, next: TElement, retypes: boolean) => boolean = (
-  current: TElement,
-  next: TElement,
-  retypes: boolean,
-) => {
+const fitsInPlace = (current: TElement, next: TElement, retypes: boolean): boolean => {
   const now = spelled(current.children);
   const then = spelled(next.children);
 

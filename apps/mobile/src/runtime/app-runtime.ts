@@ -22,6 +22,8 @@ import type { KvStorage } from "@repo/client/waiting-saves";
 import { excludeFromBackup } from "../lib/backup-exclusion.ts";
 import { getCloudUrl } from "../lib/cloud-url.ts";
 import { cloudUrlSetting } from "../lib/env.ts";
+import { removeWebDatabases } from "../lib/web-databases.ts";
+import { forgetReminders } from "../reminders/forget-reminders.ts";
 import { composeRuntime } from "./compose-runtime.ts";
 import type { AppRuntime } from "./compose-runtime.ts";
 
@@ -87,6 +89,9 @@ const build = () => {
     cloudUrl,
     fetch: async (request) => await globalThis.fetch(request),
     folder: expoBlobFolder,
+    forgetNotes: async () => {
+      await Promise.all([removeWebDatabases(), forgetReminders()]);
+    },
     measurePicture,
     newBlockId,
     newId: () => uuidV7(Date.now(), Crypto.getRandomBytes(16)),

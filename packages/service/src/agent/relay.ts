@@ -86,17 +86,12 @@ interface SessionEvent {
   readonly event: ThreadStreamEvent;
 }
 
-const sessionEvents: (
+const sessionEvents = async function* sessionEvents(
   platform: AgentPlatform,
   session: HeldSession,
   from: { readonly startIndex: number; readonly pollMs: number },
   stop: AbortSignal,
-) => AsyncGenerator<SessionEvent> = async function* sessionEvents(
-  platform: AgentPlatform,
-  session: HeldSession,
-  from: { readonly startIndex: number; readonly pollMs: number },
-  stop: AbortSignal,
-) {
+): AsyncGenerator<SessionEvent> {
   const draftOf = draftReader();
 
   try {
@@ -127,17 +122,12 @@ interface RelayOptions {
   readonly signal?: AbortSignal | undefined;
 }
 
-const relayThread: (
-  platform: AgentPlatform | null,
-  accountId: string,
-  threadId: string,
-  options?: RelayOptions,
-) => AsyncGenerator<ThreadStreamEvent> = async function* relayThread(
+const relayThread = async function* relayThread(
   platform: AgentPlatform | null,
   accountId: string,
   threadId: string,
   { lastEventId, pollMs = NEXT_SESSION_POLL_MS, signal }: RelayOptions = {},
-) {
+): AsyncGenerator<ThreadStreamEvent> {
   const stop = signal ?? new AbortController().signal;
   let sent = parseCursor(lastEventId);
   const unsent = (at: ThreadPosition) => sent === null || comparePositions(at, sent) > 0;
@@ -190,17 +180,12 @@ const relayThread: (
   }
 };
 
-export const followThread: (
+export const followThread = async (
   runtime: AgentRuntime | null,
   accountId: string,
   threadId: string,
   options: RelayOptions,
-) => Promise<AsyncGenerator<ThreadStreamEvent>> = async (
-  runtime: AgentRuntime | null,
-  accountId: string,
-  threadId: string,
-  options: RelayOptions,
-) => {
+): Promise<AsyncGenerator<ThreadStreamEvent>> => {
   if ((await threadOf(accountId, threadId)) === null) {
     throw new NotFoundError();
   }

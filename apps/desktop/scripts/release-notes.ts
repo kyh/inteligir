@@ -1,9 +1,6 @@
 type ReleaseNotes = { ok: true; notes: string } | { ok: false; reason: string };
 
-export const releaseNotes: (changelog: string, version: string) => ReleaseNotes = (
-  changelog,
-  version,
-) => {
+export const releaseNotes = (changelog: string, version: string): ReleaseNotes => {
   const lines = changelog.split("\n");
   const top = lines.findIndex((line) => line.startsWith("## "));
   const topLine = lines[top];

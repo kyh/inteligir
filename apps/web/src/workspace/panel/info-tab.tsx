@@ -15,10 +15,10 @@ import {
   useWorkspaceWrites,
   usePageWorkspace,
 } from "../cloud/workspace-context.tsx";
-import { CellAnswer } from "../cloud/needs-connection.tsx";
+import { WorkspaceAnswer } from "../cloud/needs-connection.tsx";
 import { copyText } from "../copy-text.ts";
-import { isUrlFile, readsFileText } from "../workspace/file-labels.ts";
-import { useWorkspaceCommands } from "../workspace/workspace-commands-context.tsx";
+import { isUrlFile, readsFileText } from "../listing/file-labels.ts";
+import { useWorkspaceCommands } from "../listing/workspace-commands-context.tsx";
 import { folderPaths } from "@repo/client/folder-paths";
 import { PropertiesPanel } from "@repo/views/properties/properties-panel";
 import { RelatedTitlesProvider } from "@repo/views/properties/relation";
@@ -224,8 +224,8 @@ const ReadFailure = ({ reading }: { reading: Reading }) =>
 
 const ParentName = ({ parentId }: { readonly parentId: string | null }) => {
   const queries = useWorkspaceQueries();
-  const containers = useQuery(queries.scopes()).data?.containers ?? [];
-  const paths = new Map(folderPaths(containers).map((row) => [row.id, row.label]));
+  const folders = useQuery(queries.scopes()).data?.folders ?? [];
+  const paths = new Map(folderPaths(folders).map((row) => [row.id, row.label]));
   const held = parentId === null ? undefined : paths.get(parentId);
   const asked = parentId !== null && held === undefined;
 
@@ -281,7 +281,11 @@ export const InfoTab = ({ fileId }: { fileId: string }) => {
   const refreshing = useIsMutating({ mutationKey: orpc.workspace.files.refresh.mutationKey() }) > 0;
 
   return (
-    <CellAnswer query={file} failed="This file couldn't be read." missing="This file isn’t here.">
+    <WorkspaceAnswer
+      query={file}
+      failed="This file couldn't be read."
+      missing="This file isn’t here."
+    >
       {({ id, fields, card }) => (
         <div className="flex flex-col gap-3 p-3" data-info-file={fileId}>
           <dl className="m-0">
@@ -385,6 +389,6 @@ export const InfoTab = ({ fileId }: { fileId: string }) => {
           {fields.deletedAt === null ? <Related id={id} /> : null}
         </div>
       )}
-    </CellAnswer>
+    </WorkspaceAnswer>
   );
 };

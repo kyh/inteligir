@@ -5,8 +5,8 @@ import type { WorkspaceFileFields } from "@repo/contract/workspace/workspace-fil
 import { liveFileRowSchema } from "@repo/contract/workspace/workspace-wire";
 import { z } from "zod";
 
-import { landFile } from "./workspace-landing.ts";
-import type { LiveFileRow } from "./workspace-landing.ts";
+import { writeFile } from "./file-writes.ts";
+import type { LiveFileRow } from "./file-writes.ts";
 import { refuse } from "./workspace-refusal.ts";
 import { readFile } from "./workspace-rows.ts";
 import type { StoredFile } from "./workspace-rows.ts";
@@ -17,7 +17,7 @@ export interface PropertyWrite {
   readonly ops: readonly PropertyOp[];
 }
 
-export const landedSchema = z.object({ file: liveFileRowSchema });
+export const writtenSchema = z.object({ file: liveFileRowSchema });
 
 export const liveRowOf = ({ card, fields, id, seq, updatedAt }: StoredFile) =>
   ({
@@ -28,16 +28,16 @@ export const liveRowOf = ({ card, fields, id, seq, updatedAt }: StoredFile) =>
     updatedAt,
   }) satisfies LiveFileRow;
 
-export const landFields = async (
+export const writeFields = async (
   scope: WriteScope,
   file: StoredFile,
   fields: WorkspaceFileFields,
 ) =>
   canonicalJson(file.fields) === canonicalJson(fields)
     ? liveRowOf(file)
-    : await landFile(scope, { before: file, body: null, fields, fileId: file.id });
+    : await writeFile(scope, { before: file, body: null, fields, fileId: file.id });
 
-export const landPropertyOps = async (scope: WriteScope, input: PropertyWrite) => {
+export const writePropertyOps = async (scope: WriteScope, input: PropertyWrite) => {
   const before = await readFile(scope.tx, scope.accountId, input.fileId);
 
   if (before === null) {
@@ -48,5 +48,5 @@ export const landPropertyOps = async (scope: WriteScope, input: PropertyWrite) =
 
   return outcome.kind === "conflict"
     ? refuse({ kind: "conflict" })
-    : await landFields(scope, before, outcome.fields);
+    : await writeFields(scope, before, outcome.fields);
 };

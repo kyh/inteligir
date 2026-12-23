@@ -43,10 +43,10 @@ const opFilesOf = (ops: readonly InverseOp[]) =>
       : [],
   );
 
-export const recordLanding = async (
+export const recordWrite = async (
   scope: WriteScope,
   setId: string,
-  landing: {
+  write: {
     readonly fileId: string;
     readonly before: WorkspaceFileFields | null;
     readonly after: WorkspaceFileFields;
@@ -54,7 +54,7 @@ export const recordLanding = async (
   },
 ) => {
   const { accountId, now, tx } = scope;
-  const { after, before, bodyFiles, fileId } = landing;
+  const { after, before, bodyFiles, fileId } = write;
 
   const [row] = await tx
     .select(ENTRY_COLUMNS)

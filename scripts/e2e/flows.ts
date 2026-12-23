@@ -49,7 +49,7 @@ const see = async (within: Page | Locator, text: string) => {
 
 const WORKSPACE = "/workspace";
 const TREE = "apps/web/src/workspace/sidebar/workspace-tree.tsx";
-const COMMANDS = "apps/web/src/workspace/workspace/workspace-commands.ts";
+const COMMANDS = "apps/web/src/workspace/listing/workspace-commands.ts";
 const SIGN_IN_CODE = "apps/web/src/components/sign-in-code.tsx";
 const EMPTY_WORKSPACE = "Your workspace is empty";
 
@@ -111,6 +111,33 @@ export const FLOWS = {
     summary: "Ask the built-in agent for a note, then open the one it made (needs the mock model)",
     surface: "web",
   },
+  "ai-reading": {
+    files: [
+      "apps/web/src/workspace/settings/account-section.tsx",
+      "packages/service/src/workspace/ai-reading.ts",
+    ],
+    route: WORKSPACE,
+    run: async ({ openDevice, page }) => {
+      const openSettings = async (at: Page) => {
+        await at.getByRole("button", { exact: true, name: "Settings" }).click();
+        await see(at, "AI models read what you save");
+      };
+
+      const elsewhere = await openDevice("account");
+      await openSettings(elsewhere);
+      await openSettings(page);
+      await page.getByRole("switch", { name: "AI reading" }).click();
+      const off = "Off: search matches words only";
+      await see(page, off);
+      // returning to a window asks what moved; without live notices it would wait out the minute's beat
+      await elsewhere.evaluate("window.dispatchEvent(new Event('visibilitychange'))");
+
+      return [`here: ${off}`, `in a second browser left open: ${await see(elsewhere, off)}`];
+    },
+    signsInItself: false,
+    summary: "Turn AI reading off, and see Settings open in a second browser follow",
+    surface: "web",
+  },
   "device-approve": {
     files: [
       "apps/web/src/app/(auth)/connect/device/device-form.tsx",
@@ -156,6 +183,54 @@ export const FLOWS = {
     signsInItself: false,
     summary: "The Mac app's window shows the workspace, and its shell answers the page",
     surface: "desktop",
+  },
+  "folder-delete": {
+    files: [
+      TREE,
+      "apps/web/src/workspace/listing/file-menu.tsx",
+      "packages/service/src/workspace/workspace-files.ts",
+      COMMANDS,
+    ],
+    route: WORKSPACE,
+    run: async ({ page }) => {
+      const main = page.getByRole("main").first();
+      await page.getByRole("button", { exact: true, name: "New folder" }).click();
+      await page.getByRole("textbox", { name: "Folder name" }).fill("Boat shed");
+      await page.getByRole("button", { name: "Create" }).click();
+      await page.getByRole("button", { name: "More for Boat shed" }).click();
+      await page.getByRole("menuitem", { name: "New note inside" }).click();
+      const field = page.getByRole("textbox", { name: "Title" });
+      await field.fill("Varnish");
+      await field.press("Enter");
+      await page.getByRole("button", { name: "More for Boat shed" }).click();
+      await page.getByRole("menuitem", { name: "Delete folder…" }).click();
+      const warned = await see(page, "Everything in it goes to Deleted with it.");
+      await page.getByRole("button", { exact: true, name: "Delete folder" }).click();
+      await page.getByRole("link", { name: "Deleted" }).click();
+      await main.getByText("Varnish").first().waitFor({ timeout: SEEN_WITHIN_MS });
+      await main.getByText("Boat shed").first().click({ button: "right" });
+      await page.getByRole("menuitem", { exact: true, name: "Restore" }).click();
+      await page.getByRole("link", { name: "Boat shed" }).click();
+      await main.getByText("Varnish").first().waitFor({ timeout: SEEN_WITHIN_MS });
+
+      await page.getByRole("button", { name: "More for Boat shed" }).click();
+      await page.getByRole("menuitem", { name: "Delete folder…" }).click();
+      await page.getByRole("button", { exact: true, name: "Delete folder" }).click();
+      await page.getByRole("link", { name: "Deleted" }).click();
+      await main.getByText("Boat shed").first().click({ button: "right" });
+      await page.getByRole("menuitem", { name: "Delete forever…" }).click();
+      const forever = await see(page, "A folder takes everything deleted with it");
+      await page.getByRole("button", { exact: true, name: "Delete forever" }).click();
+      await main
+        .getByText("Varnish")
+        .first()
+        .waitFor({ state: "detached", timeout: SEEN_WITHIN_MS });
+
+      return [warned, "Varnish", forever];
+    },
+    signsInItself: false,
+    summary: "Delete a folder with a note in it, restore both, then delete both forever",
+    surface: "web",
   },
   "folder-view": {
     files: [TREE, "apps/web/src/workspace/views/view-tabs.tsx", COMMANDS],

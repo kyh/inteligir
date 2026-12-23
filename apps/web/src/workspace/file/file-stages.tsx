@@ -6,8 +6,8 @@ import { LinkExternal01 as ExternalLinkIcon, Paperclip as PaperclipIcon } from "
 
 import { fileUrl } from "../cloud/workspace-files.ts";
 import { useWorkspaceQueries } from "../cloud/workspace-context.tsx";
-import { useWorkspaceCommands } from "../workspace/workspace-commands-context.tsx";
-import { readingNotice } from "../workspace/file-labels.ts";
+import { useWorkspaceCommands } from "../listing/workspace-commands-context.tsx";
+import { readingNotice } from "../listing/file-labels.ts";
 import { PdfStage } from "./pdf/pdf-stage.tsx";
 import { SaveFile } from "./save-file.tsx";
 

@@ -79,7 +79,7 @@ const parseTokens = (tokens: readonly Token[]) => {
 
   const peek = () => tokens[position];
 
-  const parseFactor: () => ExpressionNode | null = () => {
+  const parseFactor = (): ExpressionNode | null => {
     const token = peek();
 
     if (token === undefined) {
@@ -89,22 +89,20 @@ const parseTokens = (tokens: readonly Token[]) => {
     if (token.kind === "number") {
       position += 1;
 
-      return { kind: "number", value: token.value } satisfies ExpressionNode | null;
+      return { kind: "number", value: token.value };
     }
 
     if (token.kind === "ref") {
       position += 1;
 
-      return { kind: "ref", name: token.name } satisfies ExpressionNode | null;
+      return { kind: "ref", name: token.name };
     }
 
     if (token.op === "-") {
       position += 1;
       const operand = parseFactor();
 
-      return (
-        operand === null ? null : { kind: "negate", operand }
-      ) satisfies ExpressionNode | null;
+      return operand === null ? null : { kind: "negate", operand };
     }
 
     if (token.op === "(") {
@@ -124,7 +122,7 @@ const parseTokens = (tokens: readonly Token[]) => {
     return null;
   };
 
-  const parseProduct: () => ExpressionNode | null = () => {
+  const parseProduct = (): ExpressionNode | null => {
     let left = parseFactor();
 
     for (;;) {
@@ -149,7 +147,7 @@ const parseTokens = (tokens: readonly Token[]) => {
     }
   };
 
-  const parseSum: () => ExpressionNode | null = () => {
+  const parseSum = (): ExpressionNode | null => {
     let left = parseProduct();
 
     for (;;) {
@@ -186,14 +184,14 @@ export const parseExpression = (source: string) => {
   return tokens === null ? null : parseTokens(tokens);
 };
 
-export const namesIn: (node: ExpressionNode) => string[] = (node: ExpressionNode) => {
+export const namesIn = (node: ExpressionNode): string[] => {
   switch (node.kind) {
     case "number": {
-      return [] satisfies string[];
+      return [];
     }
 
     case "ref": {
-      return [node.name] satisfies string[];
+      return [node.name];
     }
 
     case "negate": {
@@ -201,7 +199,7 @@ export const namesIn: (node: ExpressionNode) => string[] = (node: ExpressionNode
     }
 
     case "binary": {
-      return [...namesIn(node.left), ...namesIn(node.right)] satisfies string[];
+      return [...namesIn(node.left), ...namesIn(node.right)];
     }
 
     default: {
@@ -232,7 +230,7 @@ export const evaluateExpression = (
   node: ExpressionNode,
   valueOf: (name: string) => number | null,
 ) => {
-  const walk: (current: ExpressionNode) => number | null = (current: ExpressionNode) => {
+  const walk = (current: ExpressionNode): number | null => {
     switch (current.kind) {
       case "number": {
         return current.value;

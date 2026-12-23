@@ -1,8 +1,8 @@
 import { pageData } from "../cloud/page-data.ts";
 import { createORPCClient, DynamicLink } from "@orpc/client";
 import { createTanstackQueryUtils } from "@orpc/tanstack-query";
-import { createFakeCell } from "@repo/contract/test-support/fake-cell.test-utils";
-import type { FakeCell } from "@repo/contract/test-support/fake-cell.test-utils";
+import { createFakeWorkspace } from "@repo/contract/test-support/fake-workspace.test-utils";
+import type { FakeWorkspace } from "@repo/contract/test-support/fake-workspace.test-utils";
 import type { V1Client } from "@repo/contract/rpc/v1-contract";
 import type {
   threadEventRowSchema,
@@ -17,7 +17,7 @@ export type ThreadRow = z.infer<typeof threadRowSchema>;
 
 export type ThreadEventRow = z.infer<typeof threadEventRowSchema>;
 
-export interface CellCall {
+export interface WorkspaceCall {
   readonly path: string;
   readonly input: unknown;
 }
@@ -34,9 +34,9 @@ const LIVE = { kind: "live" } as const;
 
 const eventsInput = z.object({ threadId: z.string() });
 
-interface FakeWorkspace {
+interface FakePageWorkspace {
   readonly workspace: PageWorkspace;
-  readonly calls: CellCall[];
+  readonly calls: WorkspaceCall[];
 }
 
 const streamed = async function* streamed(
@@ -56,27 +56,27 @@ const streamed = async function* streamed(
 };
 
 export const fakePageWorkspace = ({
-  cell = createFakeCell(),
+  fake = createFakeWorkspace(),
   threads = [],
   events = [],
   draft = "",
   answer = () => {},
 }: {
-  cell?: FakeCell;
+  fake?: FakeWorkspace;
   threads?: readonly ThreadRow[];
   events?: readonly ThreadEventRow[];
   draft?: string;
-  answer?: (call: CellCall) => Answer | Promise<Answer>;
+  answer?: (call: WorkspaceCall) => Answer | Promise<Answer>;
 } = {}) => {
-  const calls: CellCall[] = [];
+  const calls: WorkspaceCall[] = [];
 
-  const answered: (call: CellCall, lastEventId: string | undefined) => Answer | Promise<Answer> = (
-    call: CellCall,
+  const answered = (
+    call: WorkspaceCall,
     lastEventId: string | undefined,
-  ) => {
+  ): Answer | Promise<Answer> => {
     switch (call.path) {
       case "workspace.agent.list": {
-        return { cursor: null, threads: [...threads] } satisfies Answer | Promise<Answer>;
+        return { cursor: null, threads: [...threads] };
       }
 
       case "workspace.agent.events": {
@@ -92,7 +92,7 @@ export const fakePageWorkspace = ({
     }
   };
 
-  const cellLink = cell.device("page").link;
+  const fakeLink = fake.device("page").link;
 
   const client = createORPCClient<V1Client>(
     new DynamicLink(async ({ lastEventId }, path, input) => {
@@ -100,7 +100,7 @@ export const fakePageWorkspace = ({
       calls.push(call);
       const held = await answered(call, lastEventId);
 
-      return held === undefined ? cellLink : { call: async () => await Promise.resolve(held) };
+      return held === undefined ? fakeLink : { call: async () => await Promise.resolve(held) };
     }),
   );
 
@@ -117,5 +117,5 @@ export const fakePageWorkspace = ({
       ),
       frame: createFrameStore(),
     },
-  } satisfies FakeWorkspace;
+  } satisfies FakePageWorkspace;
 };

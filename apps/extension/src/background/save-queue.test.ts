@@ -128,7 +128,7 @@ const ROWS: readonly Row[] = [
     accountKept: true,
     answer: async () => savedAs("File over app"),
     kept: null,
-    met: "landed",
+    met: "answered",
     outcome: { created: true, kind: "saved", title: "File over app" },
     passGoesOn: true,
   },

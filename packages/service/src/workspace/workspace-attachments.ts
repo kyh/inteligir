@@ -1,4 +1,4 @@
-import { attachmentRefusal } from "@repo/contract/workspace/cell-rules";
+import { attachmentRefusal } from "@repo/contract/workspace/workspace-rules";
 import type { FileKind } from "@repo/contract/files/file-kind";
 import type { DbExecutor } from "@repo/db/drizzle-client";
 import { file } from "@repo/db/workspace-schema";

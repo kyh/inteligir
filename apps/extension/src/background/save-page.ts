@@ -49,7 +49,7 @@ const refusedByWorkspace = (message: string) =>
 
 const said = (outcome: CallOutcome<Saved>, filingMissed: boolean) => {
   switch (outcome.kind) {
-    case "landed": {
+    case "answered": {
       const { title } = outcome.answer.file.card;
 
       return (
@@ -96,7 +96,7 @@ const readCapture = (deps: SaveDeps, html: string, url: string) => {
 const refusesReading = (outcome: CallOutcome<Saved>) =>
   outcome.kind === "refused" && outcome.code !== QuotaError.code;
 
-const NO_COVER = { answer: null, kind: "landed" } as const;
+const NO_COVER = { answer: null, kind: "answered" } as const;
 
 const keepCover = async (
   deps: SaveDeps,
@@ -177,7 +177,7 @@ const keepCopy = async (
   outcome: CallOutcome<Saved>,
   copy: Promise<string | null>,
 ) => {
-  if (outcome.kind !== "landed" || !outcome.answer.created) {
+  if (outcome.kind !== "answered" || !outcome.answer.created) {
     return;
   }
 
@@ -190,7 +190,7 @@ const keepCopy = async (
 
   const stored = await sendFile(cloud, bytes, "text/html");
 
-  if (stored.kind !== "landed") {
+  if (stored.kind !== "answered") {
     return;
   }
 
@@ -260,7 +260,7 @@ export const saveTab = async (deps: SaveDeps, args: TabSave) => {
 
     const cover = await keepCover(deps, cloud, url, read.facts.images);
 
-    if (cover.kind !== "landed") {
+    if (cover.kind !== "answered") {
       return cover;
     }
 
@@ -361,7 +361,7 @@ export const savePicture = async (deps: SaveDeps, picture: PictureSave) => {
   const stored = await sendFile(cloud, picture.bytes, sniffed.mediaType);
 
   const made =
-    stored.kind === "landed"
+    stored.kind === "answered"
       ? await outcomeOf(
           async () =>
             await cloud.addFile({
@@ -378,7 +378,7 @@ export const savePicture = async (deps: SaveDeps, picture: PictureSave) => {
       : stored;
 
   switch (made.kind) {
-    case "landed": {
+    case "answered": {
       return { created: true, kind: "saved", title: made.answer.file.card.title } satisfies Outcome;
     }
 

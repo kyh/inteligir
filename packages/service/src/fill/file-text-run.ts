@@ -3,15 +3,21 @@ import type { WorkspaceBlock } from "@repo/contract/workspace/workspace-nodes";
 import { db } from "@repo/db/drizzle-client";
 import { z } from "zod";
 
+import { aiReadingOn } from "../workspace/ai-reading.ts";
 import { withArticle } from "../workspace/article-body.ts";
 import { fileOf } from "../workspace/file-names.ts";
 import type { JobRun } from "../workspace/job-queue.ts";
-import { landFile } from "../workspace/workspace-landing.ts";
+import { writeFile } from "../workspace/file-writes.ts";
 import { readFileWhole } from "../workspace/workspace-rows.ts";
 import type { StoredFile } from "../workspace/workspace-rows.ts";
 import type { WorkspaceWriter, WriteScope } from "../workspace/workspace-store.ts";
 import { writeWorkspace } from "../workspace/workspace-store.ts";
-import { fileTextJobSchema, isTextFileKind, transcribedVideo } from "../workspace/file-text-job.ts";
+import {
+  fileTextJobSchema,
+  isModelRead,
+  isTextFileKind,
+  transcribedVideo,
+} from "../workspace/file-text-job.ts";
 import type { FileText, FileTextJob, TextFileKind, VideoText } from "../workspace/file-text-job.ts";
 import { audioParagraphs } from "./audio-text.ts";
 import { FILE_STORE } from "../blobs/blob-store-of.ts";
@@ -19,7 +25,7 @@ import { imageParagraphs } from "./image-text.ts";
 import { pdfParagraphs } from "./pdf-text.ts";
 import { youTubeParagraphs } from "./video-text.ts";
 
-const landedSchema = z.enum(["landed", "stale"]);
+const writtenSchema = z.enum(["written", "stale"]);
 
 /** The id of the heading a video's transcript sits under, closing its article. */
 export const TRANSCRIPT_BLOCK_ID = "transcript";
@@ -93,10 +99,14 @@ const bodyOf = (whole: Whole, job: FileTextJob, paragraphs: readonly string[]) =
     ? withArticle(whole.blocks, paragraphBlocks(paragraphs))
     : withTranscript(whole.blocks, paragraphs);
 
-const landText = async (writer: WorkspaceWriter, job: FileTextJob, paragraphs: readonly string[]) =>
+const writeText = async (
+  writer: WorkspaceWriter,
+  job: FileTextJob,
+  paragraphs: readonly string[],
+) =>
   await writeWorkspace(
     writer,
-    { answer: landedSchema, opId: undefined },
+    { answer: writtenSchema, opId: undefined },
     async (scope: WriteScope) => {
       const whole = await readFileWhole(scope.tx, scope.accountId, job.fileId);
 
@@ -106,9 +116,9 @@ const landText = async (writer: WorkspaceWriter, job: FileTextJob, paragraphs: r
 
       const { fields } = whole.file;
       const body = bodyOf(whole, job, paragraphs);
-      await landFile(scope, { before: whole.file, body, fields, fileId: job.fileId });
+      await writeFile(scope, { before: whole.file, body, fields, fileId: job.fileId });
 
-      return "landed";
+      return "written";
     },
   );
 
@@ -133,6 +143,9 @@ const readFile = async (kind: TextFileKind, bytes: Uint8Array) => {
   }
 };
 
+const mayRead = async (accountId: string, { file }: Whole) =>
+  !isModelRead(file.fields.kind) || (await aiReadingOn(db, accountId));
+
 const paragraphsOf = async (
   readers: TextReaders,
   accountId: string,
@@ -146,7 +159,12 @@ const paragraphsOf = async (
   const { kind } = whole.file.fields;
   const bytes = await bytesOf(accountId, job.sha);
 
-  return bytes === null || !isTextFileKind(kind) ? [] : await readers.file(kind, bytes);
+  if (bytes === null || !isTextFileKind(kind)) {
+    return [];
+  }
+
+  // The switch may have been turned off while the bytes were fetched.
+  return (await mayRead(accountId, whole)) ? await readers.file(kind, bytes) : [];
 };
 
 export const fileTextRun = (readers: TextReaders) =>
@@ -155,7 +173,7 @@ export const fileTextRun = (readers: TextReaders) =>
     run: async (job, { accountId }) => {
       const whole = await readFileWhole(db, accountId, job.fileId);
 
-      if (!waits(whole, job)) {
+      if (!waits(whole, job) || !(await mayRead(accountId, whole))) {
         return "done";
       }
 
@@ -166,14 +184,14 @@ export const fileTextRun = (readers: TextReaders) =>
       }
 
       const writer = { accountId, actor: { kind: "fill" } } satisfies WorkspaceWriter;
-      const landed = await landText(writer, job, paragraphs);
+      const written = await writeText(writer, job, paragraphs);
 
-      if (!landed.ok && landed.refusal.kind === "busy") {
+      if (!written.ok && written.refusal.kind === "busy") {
         return "retry";
       }
 
-      if (!landed.ok && landed.refusal.kind !== "gone") {
-        console.warn({ event: "file-text-refused", refusal: landed.refusal.kind });
+      if (!written.ok && written.refusal.kind !== "gone") {
+        console.warn({ event: "file-text-refused", refusal: written.refusal.kind });
       }
 
       return "done";

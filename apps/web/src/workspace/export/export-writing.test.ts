@@ -6,7 +6,7 @@ import { BlobReader, TextWriter, ZipReader } from "@zip.js/zip.js/lib/zip-core-n
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import type { ExportCell, WholeFile } from "./export-cell.ts";
+import type { ExportWorkspace, WholeFile } from "./export-workspace.ts";
 import type { ExportNews } from "./export-news.ts";
 import { EXPORT_INTERRUPTED, exportWorkspace } from "./export-writing.ts";
 
@@ -79,11 +79,11 @@ const FILES = new Map([
   [NOTES_FILE, new Blob(["plain words"], { type: "text/plain" })],
 ]);
 
-const fakeCell = (options: { readonly failOn?: string } = {}) => {
+const fakeWorkspace = (options: { readonly failOn?: string } = {}) => {
   const reads = new Map<string, number>();
   const pages = [WORKSPACE.slice(0, 2), WORKSPACE.slice(1)];
 
-  const cell: ExportCell = {
+  const workspace: ExportWorkspace = {
     attachments: async () => await Promise.resolve([]),
     blob: async (sha) => {
       reads.set(sha, (reads.get(sha) ?? 0) + 1);
@@ -114,12 +114,12 @@ const fakeCell = (options: { readonly failOn?: string } = {}) => {
       }),
   };
 
-  return { cell, reads };
+  return { workspace, reads };
 };
 
-const run = async (cell: ExportCell) => {
+const run = async (workspace: ExportWorkspace) => {
   const told: ExportNews[] = [];
-  await exportWorkspace({ kind: "download" }, cell, (news) => {
+  await exportWorkspace({ kind: "download" }, workspace, (news) => {
     told.push(news);
   });
 
@@ -141,8 +141,8 @@ const entriesOf = async (zip: Blob) => {
 
 describe(exportWorkspace.name, () => {
   it("writes every live file and the files it holds once, filed under its folders, as it tells", async () => {
-    const { cell, reads } = fakeCell();
-    const told = await run(cell);
+    const { workspace, reads } = fakeWorkspace();
+    const told = await run(workspace);
     const done = told.at(-1);
 
     if (done?.kind !== "done" || done.zip === null) {
@@ -192,7 +192,7 @@ describe(exportWorkspace.name, () => {
       ),
     ];
 
-    const cell: ExportCell = {
+    const workspace: ExportWorkspace = {
       attachments: async (id) => await Promise.resolve(id === trip ? [day] : []),
       blob: async () => await Promise.resolve(null),
       folders: async () =>
@@ -207,7 +207,7 @@ describe(exportWorkspace.name, () => {
         }),
     };
 
-    const told = await run(cell);
+    const told = await run(workspace);
     const done = told.at(-1);
 
     if (done?.kind !== "done" || done.zip === null) {
@@ -224,7 +224,7 @@ describe(exportWorkspace.name, () => {
   });
 
   it("says it stopped short when the workspace can't be read to the end", async () => {
-    const told = await run(fakeCell({ failOn: DECK }).cell);
+    const told = await run(fakeWorkspace({ failOn: DECK }).workspace);
     assert.deepStrictEqual(told.at(-1), {
       counts: { filesMissing: 0, files: 2, propertiesLeftOut: 0 },
       kind: "failed",

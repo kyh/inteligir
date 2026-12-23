@@ -5,7 +5,7 @@ import {
   WORKSPACE_SELECTION_MAX,
   workspaceScopeSchema,
 } from "../workspace-scope.ts";
-import { CONTAINER_KINDS, FILE_KINDS } from "../files/file-kind.ts";
+import { FILE_KINDS } from "../files/file-kind.ts";
 import { utf8ByteLength } from "../bytes.ts";
 import { fileCardSchema } from "./derive-file.ts";
 import { instant, workspaceFileFieldsSchema } from "./workspace-file.ts";
@@ -14,7 +14,6 @@ import {
   workspaceSectionSchema,
   storableBlockSchema,
 } from "./workspace-nodes.ts";
-import { listingFilterSchema } from "./listing-filter.ts";
 import { listingSortSchema } from "./listing-sort.ts";
 
 export const idSchema = z.uuid();
@@ -161,7 +160,6 @@ export const kindsSchema = z.array(fileKindSchema).min(1);
 
 export const listingPageInputSchema = z.strictObject({
   cursor: cursorSchema.default(0),
-  filter: listingFilterSchema.optional(),
   kinds: kindsSchema.optional(),
   limit: z.number().int().min(1).max(LISTING_PAGE_MAX),
   meaning: z.boolean().default(false),
@@ -172,15 +170,13 @@ export const listingPageInputSchema = z.strictObject({
 
 export const sweptSchema = z.strictObject({
   except: z.array(idSchema).max(LISTING_PAGE_MAX),
-  filter: listingFilterSchema.optional(),
   kinds: kindsSchema.optional(),
   scope: workspaceScopeSchema,
 });
 
-export const containerCountSchema = z.object({
+export const folderCountSchema = z.object({
   id: idSchema,
   files: count,
-  kind: z.enum(CONTAINER_KINDS),
   parentId: idSchema.nullable(),
   title: z.string(),
 });
@@ -291,4 +287,4 @@ export const agentViewContextSchema = z.discriminatedUnion("surface", [
   }),
 ]);
 
-export const IMPORT_STANDINGS = ["held", "deleted", "new"] as const;
+export const IMPORT_STATUSES = ["held", "deleted", "new"] as const;

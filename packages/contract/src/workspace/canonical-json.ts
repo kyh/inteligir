@@ -7,7 +7,7 @@ export type JsonValue = string | number | boolean | null | readonly JsonValue[] 
 const isJsonMap = (value: JsonValue): value is JsonMap =>
   value !== null && typeof value === "object" && !Array.isArray(value);
 
-export const canonicalJson: (value: JsonValue) => string = (value: JsonValue) => {
+export const canonicalJson = (value: JsonValue): string => {
   if (Array.isArray(value)) {
     return `[${value.map(canonicalJson).join(",")}]`;
   }

@@ -1,6 +1,6 @@
 # 0031. Plain vocabulary in code and docs
 
-Status: Accepted, landing in the rebuild, 2026-12-19
+Status: Accepted, 2026-12-19
 
 ## Context
 
@@ -16,4 +16,5 @@ The code used house words (cell, landing, standing, attempt) that a newcomer has
 
 ## Consequences
 
-- One mechanical rename commit, right after the cuts.
+- One mechanical rename commit for the model's words with the rebuild, and one for the house words
+  after it (December 22). "Cell" now only means a table's or a canvas's.

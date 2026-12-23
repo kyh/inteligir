@@ -13,8 +13,8 @@ import { OpenFailedPage } from "./cloud/open-failed-page.tsx";
 import { DesktopUpdateBanner } from "./desktop-update-banner.tsx";
 import { useExportUnloadAsk } from "./export/export-run.ts";
 import { useImportUnloadAsk } from "./import/import-run.ts";
-import { AskDialogHost } from "./workspace/ask-dialog-host.tsx";
-import { WorkspaceCommandsProvider } from "./workspace/workspace-commands-context.tsx";
+import { AskDialogHost } from "./listing/ask-dialog-host.tsx";
+import { WorkspaceCommandsProvider } from "./listing/workspace-commands-context.tsx";
 import { shownScope } from "./workspace-address.ts";
 import { useWorkspaceAddress } from "./workspace-history.ts";
 import { pageTab } from "./workspace-tab.ts";
@@ -27,7 +27,7 @@ const TOO_OLD =
   "This browser is too old to open your workspace. Update it, or open the workspace in another browser.";
 
 const FrameLayout = () => {
-  const { filter, kind, openFile, scope, settings, view, words } = useWorkspaceAddress();
+  const { kind, openFile, scope, settings, view, words } = useWorkspaceAddress();
   const listed = useQuery(useWorkspaceQueries().scopes()).data;
   useReminderAlerts();
 
@@ -37,7 +37,6 @@ const FrameLayout = () => {
         scope={shownScope(scope, listed)}
         kind={kind}
         words={words}
-        filter={filter}
         openFile={openFile}
         view={view}
         covered={settings}
@@ -56,9 +55,9 @@ type Opened = Extract<TabOpening, { kind: "open" }>;
 const OpenWorkspace = ({ workspace, queryClient }: Opened) => {
   useImportUnloadAsk(workspace.session);
   useExportUnloadAsk(workspace.session);
-  const standing = useSyncExternalStore(workspace.session.subscribe, workspace.session.get);
+  const session = useSyncExternalStore(workspace.session.subscribe, workspace.session.get);
 
-  if (standing.kind === "ended" && standing.why === "outdated") {
+  if (session.kind === "ended" && session.why === "outdated") {
     return TOO_OLD;
   }
 

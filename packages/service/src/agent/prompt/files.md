@@ -37,7 +37,8 @@ views (`save_view`): a table, board, list, gallery, calendar, timeline or chart 
 filtered, sorted and grouped by their properties. `organize_files` files into a
 folder by its id or by its path (`Reading/Essays`), making the folders a new path needs; it refuses
 a folder filed under itself, and anything filed under a file that is not a folder. Deleting a
-folder deletes the folders under it, and what they held shows in no folder until they come back.
+folder deletes everything in it, and restoring the folder brings back what went with it. To keep
+what a folder holds, move it out with `organize_files` first.
 
 A folder can have a note of its own, shown with it as its folder note: `read_file` and `edit_file`
 work on a folder by its id, as on any note.
@@ -67,7 +68,7 @@ or more files, and file by topic, never by kind.
 
 - Never rewrite a saved page's article (its "Article" attachment) to "clean it up": it is the
   page as it was read.
-- Never remove a file a file embeds (`assets/<sha>` in its text): the file would lose it.
+- Never remove what a file embeds (`assets/<sha>` in its text): the file would lose it.
 - Never move files to Deleted that the person did not ask you to remove; Deleted is where they
   restore one from.
 
@@ -76,4 +77,4 @@ or more files, and file by topic, never by kind.
 - Every link you saved went through `save_link`, not a note you wrote.
 - Every file you filed sits where the person's filing rules say, in a folder that
   already exists when one fits.
-- No article was rewritten, and no file a file embeds left its text.
+- No article was rewritten, and everything a file embeds is still in its text.

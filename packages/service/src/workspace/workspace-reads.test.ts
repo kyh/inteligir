@@ -15,7 +15,7 @@ import { personalWorkspace, seedFile } from "../test-support/workspace.fixture.t
 
 const SAVED_AT = Date.UTC(2026, 9, 1);
 
-const lines: (...texts: string[]) => BodyBlock[] = (...texts: string[]) =>
+const lines = (...texts: string[]): BodyBlock[] =>
   texts.map((text, at) => ({ block: paragraph(`p${String(at)}`, text), section: "note" }));
 
 const linkTo = (id: string, title: string, key: string) => {

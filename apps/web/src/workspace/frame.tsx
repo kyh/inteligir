@@ -2,7 +2,6 @@ import { viewContextOf } from "@repo/client/agent-send";
 import { scopeTitle } from "@repo/client/workspace-labels";
 import { listingView } from "@repo/client/listing-view";
 import type { WorkspaceScope } from "@repo/contract/workspace-scope";
-import type { ListingFilter } from "@repo/contract/workspace/listing-filter";
 import type { FileKind } from "@repo/contract/files/file-kind";
 import type { View } from "@repo/contract/workspace/views";
 import { Sidebar } from "@repo/ui/components/sidebar";
@@ -18,12 +17,12 @@ import { useWorkspaceQueries, usePageWorkspace } from "./cloud/workspace-context
 import { bindingFor, useWindowShortcuts } from "./shortcuts.ts";
 import { FileView } from "./file/file-view.tsx";
 import { useLeaveFile } from "./file/use-leave-file.ts";
-import { useWindowCapture } from "./workspace/capture/window-capture.ts";
-import { useWorkspaceCommands } from "./workspace/workspace-commands-context.tsx";
-import { createWorkspaceSelection, selectedIn } from "./workspace/workspace-selection.ts";
-import { WorkspaceView } from "./workspace/workspace-view.tsx";
+import { useWindowCapture } from "./listing/capture/window-capture.ts";
+import { useWorkspaceCommands } from "./listing/workspace-commands-context.tsx";
+import { createWorkspaceSelection, selectedIn } from "./listing/workspace-selection.ts";
+import { WorkspaceView } from "./listing/workspace-view.tsx";
 import { ViewPage } from "./views/view-page.tsx";
-import { listingQuery, listingStanding } from "./workspace/listing.ts";
+import { listingQuery, listingStatus } from "./listing/listing.ts";
 import { CommandPalette } from "./palette/command-palette.tsx";
 import { Panel } from "./panel/panel.tsx";
 import { usePref, windowLayout } from "./prefs.ts";
@@ -56,21 +55,12 @@ export interface FrameProps {
   readonly scope: WorkspaceScope;
   readonly kind: FileKind | null;
   readonly words: string | null;
-  readonly filter: ListingFilter;
   readonly openFile: string | null;
   readonly view: string | null;
   readonly covered: boolean;
 }
 
-export const Frame = ({
-  scope,
-  kind,
-  words,
-  filter,
-  openFile,
-  view: viewId,
-  covered,
-}: FrameProps) => {
+export const Frame = ({ scope, kind, words, openFile, view: viewId, covered }: FrameProps) => {
   const { frame } = usePageWorkspace();
   const queries = useWorkspaceQueries();
   const commands = useWorkspaceCommands();
@@ -86,25 +76,23 @@ export const Frame = ({
   const railRef = useRef<SidebarActions | null>(null);
 
   const scopes = useQuery(queries.scopes()).data;
-  const folders = scopes?.containers ?? [];
+  const folders = scopes?.folders ?? [];
   const scopeName = scopeTitle(scope, folders, "All files");
   const shownView = scopes?.views.find((each) => each.id === viewId) ?? null;
   const viewTitle = shownView === null ? scopeName : titleOfView(shownView, folders);
 
-  const listing = useInfiniteQuery(
-    queries.listing(listingQuery({ filter, kind, scope, sort, words })),
-  );
+  const listing = useInfiniteQuery(queries.listing(listingQuery({ kind, scope, sort, words })));
 
   const view = listingView(listing.data?.pages ?? []);
 
-  const scopeKey = JSON.stringify({ filter, scope, words });
+  const scopeKey = JSON.stringify({ scope, words });
   const [listedScope, setListedScope] = useState(scopeKey);
 
   if (!listing.isPlaceholderData && listedScope !== scopeKey) {
     setListedScope(scopeKey);
   }
 
-  const standing = listingStanding(
+  const status = listingStatus(
     {
       data: view,
       error: listing.error,
@@ -117,7 +105,7 @@ export const Frame = ({
   const selected = useStore(selection.store, (state) => state.selected);
   const picked = selectedIn(selected, view ?? NOTHING_LISTED);
 
-  const selectionKey = JSON.stringify({ filter, kind, scope, words });
+  const selectionKey = JSON.stringify({ kind, scope, words });
   const selectedUnder = useRef(selectionKey);
   useEffect(() => {
     if (selectedUnder.current !== selectionKey) {
@@ -126,7 +114,7 @@ export const Frame = ({
     }
   }, [selectionKey, selection]);
 
-  const shownKey = JSON.stringify({ covered, filter, kind, openFile, scope, words });
+  const shownKey = JSON.stringify({ covered, kind, openFile, scope, words });
   const railShownAt = useRef(shownKey);
   useEffect(() => {
     if (railShownAt.current !== shownKey) {
@@ -185,7 +173,7 @@ export const Frame = ({
   });
 
   const viewContext = () => {
-    const own = standing.kind === "answered" && standing.from === "own";
+    const own = status.kind === "answered" && status.from === "own";
     const told = own ? picked : selectedIn(selected, NOTHING_LISTED);
 
     return viewContextOf({
@@ -238,11 +226,10 @@ export const Frame = ({
                             void listing.fetchNextPage();
                           }
                         },
-                        standing,
+                        status,
                       }}
                       kind={kind}
                       words={words}
-                      filter={filter}
                       sort={sort}
                       onSortChange={setSort}
                       selection={selection}

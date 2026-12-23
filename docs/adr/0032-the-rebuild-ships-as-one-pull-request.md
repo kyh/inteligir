@@ -1,6 +1,6 @@
 # 0032. The rebuild ships as one pull request
 
-Status: Accepted (temporary), 2026-12-19
+Status: Superseded, 2026-12-20: the rebuild merged, and small commits to main resumed
 
 ## Context
 

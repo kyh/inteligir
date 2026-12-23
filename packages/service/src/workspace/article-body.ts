@@ -6,8 +6,8 @@ import { file } from "@repo/db/workspace-schema";
 import { and, asc, eq, isNull } from "drizzle-orm";
 
 import { mintWorkspaceId } from "./workspace-ids.ts";
-import { landNew } from "./workspace-files.ts";
-import { landFile } from "./workspace-landing.ts";
+import { writeNew } from "./workspace-files.ts";
+import { writeFile } from "./file-writes.ts";
 import { readFileWhole } from "./workspace-rows.ts";
 import type { WriteScope } from "./workspace-store.ts";
 
@@ -59,7 +59,7 @@ export const keepArticle = async (
   const whole = heldId === null ? null : await readFileWhole(scope.tx, scope.accountId, heldId);
 
   if (heldId === null || whole === null) {
-    await landNew(scope, {
+    await writeNew(scope, {
       blocks,
       fields: articleFields({ ownerId, savedAt: scope.now }),
       id: mintWorkspaceId(scope.now),
@@ -68,7 +68,7 @@ export const keepArticle = async (
     return;
   }
 
-  await landFile(scope, {
+  await writeFile(scope, {
     before: whole.file,
     body: blocks,
     fields: whole.file.fields,

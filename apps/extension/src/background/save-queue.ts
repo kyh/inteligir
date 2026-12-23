@@ -77,7 +77,7 @@ export const linkOf = (save: QueuedSave) => {
 };
 
 export const filingMissedOn = async (cloud: Cloud, outcome: CallOutcome<Saved>, filing: Filing) => {
-  if (outcome.kind !== "landed" || outcome.answer.created || filing.parentId === null) {
+  if (outcome.kind !== "answered" || outcome.answer.created || filing.parentId === null) {
     return false;
   }
 
@@ -89,7 +89,7 @@ export const filingMissedOn = async (cloud: Cloud, outcome: CallOutcome<Saved>, 
       }),
   );
 
-  return organized.kind !== "landed";
+  return organized.kind !== "answered";
 };
 
 const trying = new Set<string>();

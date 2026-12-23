@@ -12,22 +12,22 @@ export const useUndoWaits = () =>
   useIsMutating({ predicate: ({ options }) => options.scope?.id === UNDO_SCOPE.id }) > 0;
 
 export const undoToEnd = async (client: V1Client, press: UndoPress) => {
-  const lots: Undone[] = [];
+  const batches: Undone[] = [];
   let ask = press;
 
   for (;;) {
-    const lot = await client.workspace.agent.undo(ask);
-    lots.push(lot);
+    const batch = await client.workspace.agent.undo(ask);
+    batches.push(batch);
 
-    if (lot.next === null) {
+    if (batch.next === null) {
       return {
-        kept: lots.flatMap((one) => one.kept),
+        kept: batches.flatMap((one) => one.kept),
         next: null,
-        refused: lots.flatMap((one) => one.refused),
-        reverted: lots.flatMap((one) => one.reverted),
+        refused: batches.flatMap((one) => one.refused),
+        reverted: batches.flatMap((one) => one.reverted),
       } satisfies Undone;
     }
 
-    ask = { before: lot.next, threadId: press.threadId };
+    ask = { before: batch.next, threadId: press.threadId };
   }
 };

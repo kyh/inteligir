@@ -27,13 +27,19 @@ export type VideoText = z.infer<typeof videoTextSchema>;
 
 type Read = Pick<WorkspaceFileFields, "deletedAt" | "kind" | "originalSha" | "reading" | "url">;
 
-interface Landed {
+interface Written {
   readonly id: string;
   readonly before: Read | null;
   readonly fields: Read;
 }
 
 const TEXT_FILE_KINDS = ["pdf", "image", "audio", "video"] as const;
+
+/** The kinds a model reads; a PDF's words are taken from the file here. */
+export const MODEL_READ_KINDS = ["image", "audio", "video"] as const satisfies TextFileKind[];
+
+export const isModelRead = (kind: WorkspaceFileFields["kind"]) =>
+  MODEL_READ_KINDS.some((known) => known === kind);
 
 export type TextFileKind = (typeof TEXT_FILE_KINDS)[number];
 
@@ -53,14 +59,14 @@ export const transcribedVideo = (fields: Read) =>
     ? youTubeVideoId(fields.url)
     : null;
 
-const asksText = ({ before, fields }: Landed) =>
+const asksText = ({ before, fields }: Written) =>
   readsText(fields) &&
   (before === null ||
     before.deletedAt !== null ||
     before.kind !== fields.kind ||
     before.originalSha !== fields.originalSha);
 
-const asksVideo = ({ before, fields }: Landed) => {
+const asksVideo = ({ before, fields }: Written) => {
   const video = transcribedVideo(fields);
 
   return video !== null && (before === null || transcribedVideo(before) !== video) ? video : null;
@@ -74,16 +80,16 @@ const askOf = (payload: FileTextJob) => ({
   payload,
 });
 
-/** The read a landing owes: a file's words once its file holds a new file, a video's once it is read. */
-export const fileTextAsksOf = (landed: Landed) => {
-  const sha = landed.fields.originalSha;
-  const video = asksVideo(landed);
+/** The read a write owes: a file's words once its file holds a new file, a video's once it is read. */
+export const fileTextAsksOf = (written: Written) => {
+  const sha = written.fields.originalSha;
+  const video = asksVideo(written);
 
-  if (asksText(landed) && sha !== null) {
-    return [askOf({ again: false, fileId: landed.id, sha })];
+  if (asksText(written) && sha !== null) {
+    return [askOf({ again: false, fileId: written.id, sha })];
   }
 
-  return video === null ? [] : [askOf({ again: false, fileId: landed.id, video })];
+  return video === null ? [] : [askOf({ again: false, fileId: written.id, video })];
 };
 
 export const askFileTextAgain = async (scope: WriteScope, fileId: string, sha: string) => {

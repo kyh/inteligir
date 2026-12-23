@@ -157,7 +157,7 @@ const dateText = ({ ms, time }: FormulaDate) => {
   return time ? `${dayText(at)}T${pad(at.getHours())}:${pad(at.getMinutes())}` : dayText(at);
 };
 
-export const toText: (value: FormulaValue) => string = (value) => {
+export const toText = (value: FormulaValue): string => {
   switch (value.kind) {
     case "empty": {
       return "";
@@ -703,7 +703,7 @@ const MAX_STEPS = 20_000;
 const evaluator = (scope: FormulaScope) => {
   let steps = 0;
 
-  const run: (node: Node) => FormulaValue = (node) => {
+  const run = (node: Node): FormulaValue => {
     steps += 1;
 
     if (steps > MAX_STEPS) {
@@ -798,7 +798,7 @@ const evaluator = (scope: FormulaScope) => {
     );
   };
 
-  const call: (callee: Node, args: readonly Node[]) => FormulaValue = (callee, args) => {
+  const call = (callee: Node, args: readonly Node[]): FormulaValue => {
     if (callee.type === "Identifier") {
       return named(callee.name, args);
     }
@@ -836,7 +836,7 @@ export const runFormula = (node: Node, scope: FormulaScope) => {
 };
 
 /** A result as a stored value reads: a date as a date property's value, a list as a list. */
-export const formulaJson: (value: FormulaValue) => JsonValue = (value) => {
+export const formulaJson = (value: FormulaValue): JsonValue => {
   switch (value.kind) {
     case "empty": {
       return null;

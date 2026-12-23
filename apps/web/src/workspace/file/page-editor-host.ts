@@ -78,14 +78,14 @@ export const installPageEditorHost = ({
     readBlob: async (sha) => await readBlob(cloud, sha),
     views: {
       choices: async () => {
-        const { containers, views } = await queryClient.query(queries.scopes());
+        const { folders, views } = await queryClient.query(queries.scopes());
 
         return views.map((view) => ({
           id: view.id,
           name: view.name,
           place:
             view.source.kind === "folder"
-              ? scopeTitle({ kind: "parent", parentId: view.source.folderId }, containers, "")
+              ? scopeTitle({ kind: "parent", parentId: view.source.folderId }, folders, "")
               : "Smart folder",
         }));
       },

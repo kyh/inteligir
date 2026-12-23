@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it, mock } from "node:test";
 import { advanceTimers } from "@repo/contract/test-support/timers.test-utils";
 
-import { createFakeCell } from "@repo/contract/test-support/fake-cell.test-utils";
+import { createFakeWorkspace } from "@repo/contract/test-support/fake-workspace.test-utils";
 
 import { createWorkspaceChanges } from "./workspace-changes.ts";
 import type { FilesMoved } from "./workspace-cache.ts";
@@ -26,29 +26,29 @@ afterEach(() => {
 });
 
 const askingTab = () => {
-  const cell = createFakeCell({ notices: true });
-  const noteId = cell.seed.file({ title: "Note" });
-  const { client } = cell.device("tab");
+  const fake = createFakeWorkspace({ notices: true });
+  const noteId = fake.seed.file({ title: "Note" });
+  const { client } = fake.device("tab");
   const queries = createTanstackQueryUtils(client);
   const queryClient = new QueryClient();
   queryClient.mount();
-  const changes = createWorkspaceChanges({ client, follow: cell.follow, queries, queryClient });
+  const changes = createWorkspaceChanges({ client, follow: fake.follow, queries, queryClient });
   const moved: FilesMoved[] = [];
   changes.onFiles((files) => {
     moved.push(files);
   });
   const row = queries.workspace.files.row.queryKey({ input: { id: noteId } });
   const listing = queries.workspace.listing.titles.queryKey();
-  queryClient.setQueryData(row, cell.held(noteId));
+  queryClient.setQueryData(row, fake.held(noteId));
   queryClient.setQueryData(listing, { folders: [], targets: [] });
 
   const stale = (key: typeof row | typeof listing) =>
     queryClient.getQueryState(key)?.isInvalidated === true;
 
   return {
-    asks: () => cell.calls.filter((call) => call === "tab workspace/changes").length,
+    asks: () => fake.calls.filter((call) => call === "tab workspace/changes").length,
     changes,
-    mac: cell.device("mac").client,
+    mac: fake.device("mac").client,
     moved,
     noteId,
     queryClient,

@@ -125,6 +125,11 @@ export const invalidateMoved = (
     });
   }
 
+  if (moved.tree) {
+    void queryClient.invalidateQueries({ queryKey: workspace.aiReading.key() });
+    void queryClient.invalidateQueries({ queryKey: workspace.automations.key() });
+  }
+
   if (moved.threads === "all" || moved.threads.length > 0) {
     void queryClient.invalidateQueries({ queryKey: workspace.agent.list.key() });
     void queryClient.invalidateQueries({ queryKey: workspace.agent.undoable.key() });

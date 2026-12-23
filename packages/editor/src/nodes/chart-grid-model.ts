@@ -96,9 +96,7 @@ export const chartWithRowRemoved = (chart: ChartPayload, row: number) => {
   return mapPoints(chart, (points) => points.filter((_, i) => i !== row));
 };
 
-export const chartWithSeriesAdded: (chart: ChartPayload) => ChartPayload | null = (
-  chart: ChartPayload,
-) => {
+export const chartWithSeriesAdded = (chart: ChartPayload): ChartPayload | null => {
   if ("data" in chart) {
     return null;
   }
@@ -114,7 +112,7 @@ export const chartWithSeriesAdded: (chart: ChartPayload) => ChartPayload | null 
         name: `Series ${String(chart.series.length + 1)}`,
       },
     ],
-  } satisfies ChartPayload | null;
+  };
 };
 
 export const chartWithSeriesRemoved = (chart: ChartPayload, column: number) => {

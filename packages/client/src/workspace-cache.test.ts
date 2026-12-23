@@ -6,21 +6,22 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { deferred } from "@repo/contract/deferred";
-import { createFakeCell } from "@repo/contract/test-support/fake-cell.test-utils";
+import { createFakeWorkspace } from "@repo/contract/test-support/fake-workspace.test-utils";
 
 import { invalidateMoved, WORKSPACE_WRITES, retryUnlessRefused } from "./workspace-cache.ts";
 
 const THREAD = "0199a4c2-0000-7000-8000-0000000000e1";
 
 const heldReads = () => {
-  const cell = createFakeCell();
-  const note = cell.held(cell.seed.file({ title: "Note" }));
-  const other = cell.held(cell.seed.file({ title: "Other" }));
-  const queries = createTanstackQueryUtils(cell.device("tab").client);
-  const { agent, files, listing } = queries.workspace;
+  const fake = createFakeWorkspace();
+  const note = fake.held(fake.seed.file({ title: "Note" }));
+  const other = fake.held(fake.seed.file({ title: "Other" }));
+  const queries = createTanstackQueryUtils(fake.device("tab").client);
+  const { agent, aiReading, files, listing } = queries.workspace;
   const queryClient = new QueryClient();
 
   const keys = {
+    aiReading: aiReading.status.queryKey(),
     note: files.row.queryKey({ input: { id: note.id } }),
     other: files.get.queryKey({ input: { id: other.id } }),
     page: listing.page.queryKey({ input: { limit: 20, scope: { kind: "all" } } }),
@@ -34,6 +35,7 @@ const heldReads = () => {
   queryClient.setQueryData(keys.other, other);
 
   const held: readonly QueryKey[] = [
+    keys.aiReading,
     keys.page,
     keys.scopes,
     keys.threads,
@@ -77,10 +79,10 @@ describe("what an answer of what moved reads again", () => {
     assert.deepStrictEqual(files, new Set([note.id, other.id]));
   });
 
-  it("reads again the rail's scopes for a folder that moved, and a thread for its turn or its undo", () => {
+  it("reads again the rail's scopes and the workspace's settings for a tree that moved, and a thread for its turn or its undo", () => {
     const { moved, staleOf } = heldReads();
     assert.deepStrictEqual(moved({ tree: true, files: [], threads: [THREAD] }), new Set());
-    assert.deepStrictEqual(staleOf(), ["scopes", "threads", "undoable"]);
+    assert.deepStrictEqual(staleOf(), ["aiReading", "scopes", "threads", "undoable"]);
   });
 
   it("reads every file and every thread again when more moved than an answer names", () => {
@@ -101,7 +103,7 @@ describe("what an answer of what moved reads again", () => {
 const queueWrite = (queryClient: QueryClient) => {
   const answer = deferred();
 
-  const landing = new MutationObserver(queryClient, {
+  const writing = new MutationObserver(queryClient, {
     mutationFn: async () => {
       await answer.promise;
     },
@@ -110,7 +112,7 @@ const queueWrite = (queryClient: QueryClient) => {
 
   return async () => {
     answer.resolve();
-    await landing;
+    await writing;
   };
 };
 
@@ -121,10 +123,17 @@ describe("what moved, while a write waits in the workspace's queue", () => {
     const seq = note.seq + 1;
 
     moved({ files: [{ id: note.id, seq }], threads: [THREAD], tree: true });
-    assert.deepStrictEqual(staleOf(), ["threads", "undoable"]);
+    assert.deepStrictEqual(staleOf(), ["aiReading", "threads", "undoable"]);
     queryClient.setQueryData(keys.note, { ...note, seq });
     await finish();
-    assert.deepStrictEqual(staleOf(), ["page", "scopes", "threads", "titles", "undoable"]);
+    assert.deepStrictEqual(staleOf(), [
+      "aiReading",
+      "page",
+      "scopes",
+      "threads",
+      "titles",
+      "undoable",
+    ]);
   });
 
   it("reads again what the write is laid over only once the queue is empty", async () => {
@@ -139,9 +148,9 @@ describe("what moved, while a write waits in the workspace's queue", () => {
       ],
       threads: [],
     });
-    assert.deepStrictEqual(staleOf(), ["other"]);
+    assert.deepStrictEqual(staleOf(), ["aiReading", "other"]);
     await finish();
-    assert.deepStrictEqual(staleOf(), ["note", "other", "page", "scopes", "titles"]);
+    assert.deepStrictEqual(staleOf(), ["aiReading", "note", "other", "page", "scopes", "titles"]);
   });
 });
 
@@ -149,7 +158,7 @@ const defined = (code: string) =>
   createORPCErrorFromJson({ code, data: undefined, defined: true, message: code });
 
 describe("a read that did not land", () => {
-  it("is asked again when it met no answer or a busy cell, never for a refusal", () => {
+  it("is asked again when it met no answer or a busy workspace, never for a refusal", () => {
     assert.strictEqual(retryUnlessRefused(0, new TypeError("Failed to fetch")), true);
     assert.strictEqual(retryUnlessRefused(0, defined("TOO_MANY_REQUESTS")), true);
     assert.strictEqual(retryUnlessRefused(3, new TypeError("Failed to fetch")), false);

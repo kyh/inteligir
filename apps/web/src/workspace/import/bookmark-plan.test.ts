@@ -110,7 +110,7 @@ describe(planBookmarks.name, () => {
     assert.strictEqual(past?.cover, null);
   });
 
-  it("keeps only a web cover, and leaves an untitled row's title to its landing", () => {
+  it("keeps only a web cover, and leaves an untitled row's title to its write", () => {
     assert.strictEqual(byUrl.get("https://example.com/deep")?.cover, null);
     assert.strictEqual(byUrl.get("https://example.com/untitled")?.title, null);
     assert.deepStrictEqual(byUrl.get("https://cooking.example.com/pasta-al-limone")?.tags, [

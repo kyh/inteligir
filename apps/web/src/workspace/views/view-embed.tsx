@@ -61,7 +61,7 @@ export const ViewEmbed = ({ viewId }: { viewId: string }) => {
     view.source.kind === "folder"
       ? scopeTitle(
           { kind: "parent", parentId: view.source.folderId },
-          scopes.data?.containers ?? [],
+          scopes.data?.folders ?? [],
           view.name,
         )
       : view.name;

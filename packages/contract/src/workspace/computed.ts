@@ -15,6 +15,7 @@ import {
   toText,
 } from "./formulas.ts";
 import type { FormulaValue, ParsedFormula } from "./formulas.ts";
+import { siteOf } from "./site.ts";
 import { defNamed } from "./properties.ts";
 import type { PropertyDef } from "./properties.ts";
 
@@ -45,6 +46,7 @@ export interface ComputedRow {
   readonly id: string;
   readonly title: string;
   readonly kind: string;
+  readonly url: string | null;
   readonly savedAt: number;
   readonly updatedAt: number;
   readonly properties: Readonly<Record<string, JsonValue>>;
@@ -72,7 +74,7 @@ const idsSchema = z.array(z.string());
 const dateSchema = z.object({ start: z.string() });
 
 /** A stored value as a formula reads it. */
-const fromJson: (value: JsonValue) => FormulaValue = (value) => {
+const fromJson = (value: JsonValue): FormulaValue => {
   const written = z.string().safeParse(value);
 
   if (written.success) {
@@ -132,6 +134,7 @@ const readProperty = (
 const BUILT_INS = new Map<string, (row: ComputedRow) => FormulaValue>([
   ["title", (row) => text(row.title)],
   ["kind", (row) => text(row.kind)],
+  ["site", (row) => text(siteOf(row.url) ?? "")],
   ["date saved", (row) => ({ kind: "date", ms: row.savedAt, time: true })],
   ["saved", (row) => ({ kind: "date", ms: row.savedAt, time: true })],
   ["last changed", (row) => ({ kind: "date", ms: row.updatedAt, time: true })],
@@ -253,7 +256,7 @@ export const computeRows = ({
       // Columns that couldn't be worked out, so a formula reading one can't either.
       const refused = new Set<string>();
 
-      const valueOf: (column: Computed) => FormulaValue = (column) => {
+      const valueOf = (column: Computed): FormulaValue => {
         const key = column.name.toLowerCase();
         const held = values.get(key);
 

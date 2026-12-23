@@ -1,6 +1,6 @@
 # 0014. Live updates by Realtime change notices
 
-Status: Accepted, landed in the rebuild, 2026-12-19
+Status: Accepted, 2026-12-19
 
 ## Context
 

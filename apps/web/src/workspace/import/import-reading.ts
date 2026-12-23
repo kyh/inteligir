@@ -1,7 +1,7 @@
 import { refusalText } from "@repo/contract/rpc/refusal-text";
 
-import { ImportStoppedError, importProgress } from "./import-landing.ts";
-import type { ImportCell, ImportReader } from "./import-landing.ts";
+import { ImportStoppedError, importProgress } from "./import-writes.ts";
+import type { ImportWorkspace, ImportReader } from "./import-writes.ts";
 import type { ImportAsk, ImportNews } from "./import-news.ts";
 import type { ImportSource } from "./import-sources.ts";
 import { readNotes } from "./markdown-import.ts";
@@ -17,14 +17,14 @@ const READERS: Readonly<Record<ImportSource, ImportReader>> = {
 
 export const readImport = async (
   ask: ImportAsk,
-  cell: ImportCell,
+  workspace: ImportWorkspace,
   tell: (news: ImportNews) => void,
 ) => {
   const { counts, progress } = importProgress(tell);
   tell({ kind: "reading" });
 
   try {
-    await READERS[ask.source](ask.file, cell, progress);
+    await READERS[ask.source](ask.file, workspace, progress);
     tell({ counts: counts(), kind: "done" });
   } catch (error) {
     tell({

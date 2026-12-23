@@ -4,14 +4,13 @@ import type { z } from "zod";
 
 import type { WorkspaceScope } from "../workspace-scope.ts";
 import { blankFileFields } from "./file-makes.ts";
+import { fileListing } from "./file-listing.ts";
+import type { FileListing, ListingQuery, ListingRow } from "./file-listing.ts";
 import {
-  fileListing,
-  fileSummary,
   WorkspaceIndex,
   listingPageOf,
   sweptIds,
-} from "./workspace-index.ts";
-import type { FileListing, ListingQuery, ListingRow } from "./workspace-index.ts";
+} from "../test-support/workspace-index.test-utils.ts";
 import type { WorkspaceFileFields } from "./workspace-file.ts";
 import { listingPageInputSchema } from "./workspace-wire.ts";
 
@@ -146,10 +145,10 @@ describe(WorkspaceIndex.name, () => {
     index.upsert(row("orphan", { parentId: "no-such-folder" }));
     assert.deepStrictEqual(index.scopes(), {
       deleted: 1,
-      containers: [
-        { id: "home", files: 0, kind: "folder", parentId: null, title: "Home" },
-        { id: "work", files: 2, kind: "folder", parentId: null, title: "Work" },
-        { id: "plans", files: 1, kind: "folder", parentId: "work", title: "Plans" },
+      folders: [
+        { id: "home", files: 0, parentId: null, title: "Home" },
+        { id: "work", files: 2, parentId: null, title: "Work" },
+        { id: "plans", files: 1, parentId: "work", title: "Plans" },
       ],
       total: 5,
     });
@@ -231,7 +230,7 @@ const pageOf = (
   index: WorkspaceIndex<FileListing>,
   input: z.input<typeof listingPageInputSchema>,
   search: Parameters<typeof listingPageOf>[2] = noSearch,
-) => listingPageOf(index, listingPageInputSchema.parse(input), search, whole, 0);
+) => listingPageOf(index, listingPageInputSchema.parse(input), search, whole);
 
 describe(listingPageOf.name, () => {
   it("pages a scope from where the last page ended, counting each kind", () => {
@@ -330,42 +329,15 @@ describe(listingPageOf.name, () => {
 describe(sweptIds.name, () => {
   it("names every file its scope lists, narrowed to its kinds, but those left out", () => {
     const index = filled();
-    assert.deepStrictEqual(sweptIds(index, { except: ["old"], scope: { kind: "all" } }, 0), [
+    assert.deepStrictEqual(sweptIds(index, { except: ["old"], scope: { kind: "all" } }), [
       "pinned",
       "new",
       "link",
     ]);
     assert.deepStrictEqual(
-      sweptIds(
-        index,
-        { except: [], kinds: ["url"], scope: { parentId: "work", kind: "parent" } },
-        0,
-      ),
+      sweptIds(index, { except: [], kinds: ["url"], scope: { parentId: "work", kind: "parent" } }),
       ["link"],
     );
-    assert.deepStrictEqual(sweptIds(index, { except: [], scope: { kind: "deleted" } }, 0), [
-      "binned",
-    ]);
-  });
-});
-
-describe(fileSummary.name, () => {
-  it("names a file by its row, with its saved time as a date", () => {
-    const saved = row("a", {
-      parentId: "work",
-      pinnedAt: 3,
-      savedAt: Date.UTC(2026, 0, 2),
-      url: "https://example.com/a",
-    });
-
-    assert.deepStrictEqual(fileSummary(saved), {
-      parentId: "work",
-      id: "a",
-      kind: "md",
-      pinned: true,
-      savedAt: "2026-01-02T00:00:00.000Z",
-      title: "a",
-      url: "https://example.com/a",
-    });
+    assert.deepStrictEqual(sweptIds(index, { except: [], scope: { kind: "deleted" } }), ["binned"]);
   });
 });

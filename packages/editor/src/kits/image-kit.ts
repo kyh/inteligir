@@ -8,7 +8,7 @@ import { toast } from "@repo/ui/lib/toast";
 import { getEditorHostIo } from "@repo/editor/host-io";
 import type { EditorHostIo } from "@repo/editor/host-io";
 import { insertVoidAndEscape } from "@repo/editor/insert-void";
-import { editsLand } from "@repo/editor/edit-guard";
+import { takesEdits } from "@repo/editor/edit-guard";
 import { getLiveEditor } from "@repo/editor/live-editor";
 import { OpenFilePlugin } from "@repo/editor/open-file";
 
@@ -82,7 +82,7 @@ export const placeFiles = async (
 
       if (
         kept === null ||
-        !editsLand(editor) ||
+        !takesEdits(editor) ||
         fileId === null ||
         getLiveEditor(fileId) !== editor
       ) {

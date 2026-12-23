@@ -39,7 +39,7 @@ const refusalOf = async (call: Promise<unknown>) => {
     throw error;
   }
 
-  throw new Error("the call landed what the test expected it to refuse");
+  throw new Error("the call wrote what the test expected it to refuse");
 };
 
 const pageSave = (url: string, words = "The quick brown fox jumps over the lazy dog.") => ({
@@ -226,7 +226,7 @@ dbSuite("saving a web address", () => {
       assert.deepStrictEqual(await fillJobs(accountId), []);
     });
 
-    it("refuses words nested too deep as that, landing no file", async () => {
+    it("refuses words nested too deep as that, making no file", async () => {
       const { accountId, workspace } = await personalWorkspace();
       const head = await headOf(accountId);
       await assert.rejects(
@@ -240,8 +240,8 @@ dbSuite("saving a web address", () => {
       const { accountId, workspace } = await personalWorkspace();
       const url = "https://example.com/waiting";
       const stub = await workspace.files.saveLink({ note: "For Tuesday.", url });
-      const landed = await workspace.files.save(pageSave(url));
-      assert.partialDeepStrictEqual(landed, {
+      const written = await workspace.files.save(pageSave(url));
+      assert.partialDeepStrictEqual(written, {
         created: false,
         file: { fields: { reading: { state: "read" }, title: "A page" }, id: stub.file.id },
       });
@@ -256,7 +256,7 @@ dbSuite("saving a web address", () => {
       assert.deepStrictEqual(await articleBodyOf(workspace, stub.file.id), fox);
 
       const reread = await workspace.files.save(pageSave(url, "Another article altogether."));
-      assert.deepStrictEqual(reread, { created: false, file: landed.file });
+      assert.deepStrictEqual(reread, { created: false, file: written.file });
       assert.deepStrictEqual(await articleBodyOf(workspace, stub.file.id), fox);
 
       const failed = await seedFile(accountId, {

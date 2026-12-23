@@ -25,8 +25,14 @@ import {
   ImportStoppedError,
   inChunks,
   inPool,
-} from "./import-landing.ts";
-import type { ImportCell, ImportedFile, ImportProgress, ImportReader } from "./import-landing.ts";
+} from "./import-writes.ts";
+import type {
+  ImportWorkspace,
+  ImportedFile,
+  ImportProgress,
+  ImportReader,
+  SettledNote,
+} from "./import-writes.ts";
 import {
   csvRow,
   csvTable,
@@ -123,7 +129,7 @@ const frontmatterOf = (text: string) => {
   return lines.slice(0, frontmatterEnd(lines) ?? 0);
 };
 
-const heldFiles = async (cell: ImportCell, listing: readonly Listed[]) => {
+const heldFiles = async (workspace: ImportWorkspace, listing: readonly Listed[]) => {
   const files = listing.filter(({ path }) => importPathKind(path) === "file");
 
   const hashed = await inPool(files, PATHS_AT_ONCE, async (listed) => {
@@ -137,7 +143,7 @@ const heldFiles = async (cell: ImportCell, listing: readonly Listed[]) => {
 
   const named = new Set(
     await inChunks([...new Set(shas.map(({ sha }) => sha))], async (chunk) => {
-      const answer = await cell.named(chunk);
+      const answer = await workspace.named(chunk);
 
       return answer.named;
     }),
@@ -148,15 +154,11 @@ const heldFiles = async (cell: ImportCell, listing: readonly Listed[]) => {
   ) satisfies ReadonlyMap<string, string>;
 };
 
-const readListed: (
-  cell: ImportCell,
+const readListed = async (
+  workspace: ImportWorkspace,
   held: ReadonlyMap<string, string>,
   listed: Listed,
-) => Promise<ImportEntry | "skipped" | "unreadable"> = async (
-  cell: ImportCell,
-  held: ReadonlyMap<string, string>,
-  listed: Listed,
-) => {
+): Promise<ImportEntry | "skipped" | "unreadable"> => {
   const { path } = listed;
   const kind = importPathKind(path);
 
@@ -178,11 +180,11 @@ const readListed: (
       const heldSha = held.get(path);
 
       if (heldSha !== undefined) {
-        return { kind, path, sha: heldSha } satisfies ImportEntry | "skipped" | "unreadable";
+        return { kind, path, sha: heldSha };
       }
 
       const bytes = await fileBytesOf(listed);
-      const sha = bytes === null ? null : await cell.keep(bytes, fileTypeOf(path));
+      const sha = bytes === null ? null : await workspace.keep(bytes, fileTypeOf(path));
 
       return (sha === null ? "unreadable" : { kind, path, sha }) satisfies
         | ImportEntry
@@ -196,9 +198,9 @@ const readListed: (
   }
 };
 
-const settleDocs = async (cell: ImportCell, docs: readonly PlannedDoc[]) =>
+const settleDocs = async (workspace: ImportWorkspace, docs: readonly PlannedDoc[]) =>
   await inChunks(docs, async (chunk) => {
-    const notes = await cell.settle(chunk.map((doc) => ({ id: doc.fileId, url: doc.url })));
+    const notes = await workspace.settle(chunk.map((doc) => ({ id: doc.fileId, url: doc.url })));
 
     return chunk.map((doc, index) => {
       const note = notes[index];
@@ -207,7 +209,7 @@ const settleDocs = async (cell: ImportCell, docs: readonly PlannedDoc[]) =>
         throw new Error("the workspace answered fewer notes than it was asked about");
       }
 
-      return { doc: { ...doc, fileId: note.id }, standing: note.standing };
+      return { doc: { ...doc, fileId: note.id }, status: note.status };
     });
   });
 
@@ -261,7 +263,7 @@ const placedDepth = ({ folderNote }: { readonly folderNote: string | null }) =>
 
 interface Placed {
   readonly doc: PlannedDoc;
-  readonly standing: string;
+  readonly status: SettledNote["status"];
   readonly folderNote: string | null;
 }
 
@@ -320,13 +322,13 @@ const docFile = async (context: DocContext, { doc, folderNote }: Placed) => {
 };
 
 const readEntries = async (
-  cell: ImportCell,
+  workspace: ImportWorkspace,
   progress: ImportProgress,
   listing: readonly Listed[],
 ) => {
   const entries: ImportEntry[] = [];
   const notes = new Map<string, Listed>();
-  const held = await heldFiles(cell, listing);
+  const held = await heldFiles(workspace, listing);
   const sentUp = ({ path }: Listed) => importPathKind(path) === "file" && !held.has(path);
   const toKeep = listing.filter(sentUp).length;
   let kept = 0;
@@ -336,7 +338,7 @@ const readEntries = async (
   }
 
   const reads = await inPool(listing, PATHS_AT_ONCE, async (listed) => {
-    const read = await readListed(cell, held, listed);
+    const read = await readListed(workspace, held, listed);
 
     if (sentUp(listed)) {
       kept += 1;
@@ -400,15 +402,15 @@ const rowNotes = (tables: readonly Table[], fingerprint: string, now: number) =>
     }),
   );
 
-const landAssets = async (
-  cell: ImportCell,
+const uploadAssets = async (
+  workspace: ImportWorkspace,
   batcher: ReturnType<typeof createBatcher>,
   plan: ReturnType<typeof planImport>,
   ids: PlanIds,
 ) => {
   const named = await inChunks(
     [...new Set(plan.assets.map((planned) => planned.sha))],
-    async (shas) => [await cell.named(shas)],
+    async (shas) => [await workspace.named(shas)],
   );
 
   const assetFiles = planAssetFiles(
@@ -435,7 +437,7 @@ const landAssets = async (
   return assetFiles.length;
 };
 
-export const readNotes: ImportReader = async (file, cell, progress) => {
+export const readNotes: ImportReader = async (file, workspace, progress) => {
   const listing = await listingOf(file);
 
   if (listing === null) {
@@ -465,29 +467,29 @@ export const readNotes: ImportReader = async (file, cell, progress) => {
   const loneRows = rowNotes(lone, fingerprint, Date.now());
 
   const { entries, notes } = await readEntries(
-    cell,
+    workspace,
     progress,
     cleaned.filter(({ path }) => !isCsvPath(path)),
   );
 
   const plan = planImport(entries, ids);
-  const settled = await settleDocs(cell, plan.docs);
+  const settled = await settleDocs(workspace, plan.docs);
   progress.planned(settled.length + loneRows.length);
   const reader = openPlan({ docs: settled.map(({ doc }) => doc), assets: plan.assets });
-  const batcher = createBatcher(cell, progress);
+  const batcher = createBatcher(workspace, progress);
   const context: DocContext = { notes, progress, reader, rowTables };
-  let landedDepth = 0;
+  let writtenDepth = 0;
 
   for (const placed of placedDocs(settled, dirs)) {
     // A folder's note lands as the folder itself, before anything inside it, a level at a time.
-    if (placedDepth(placed) !== landedDepth) {
+    if (placedDepth(placed) !== writtenDepth) {
       await batcher.flush();
-      landedDepth = placedDepth(placed);
+      writtenDepth = placedDepth(placed);
     }
 
-    if (placed.standing === "held") {
+    if (placed.status === "held") {
       progress.counted({ alreadySaved: 1 });
-    } else if (placed.standing === "deleted") {
+    } else if (placed.status === "deleted") {
       await batcher.add({ id: placed.doc.fileId, kind: "restore" });
     } else {
       const made = await docFile(context, placed);
@@ -503,7 +505,7 @@ export const readNotes: ImportReader = async (file, cell, progress) => {
   }
 
   await batcher.flush();
-  const assets = await landAssets(cell, batcher, plan, ids);
+  const assets = await uploadAssets(workspace, batcher, plan, ids);
   progress.planned(settled.length + loneRows.length + assets);
   await batcher.flush();
 };

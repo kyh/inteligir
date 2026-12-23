@@ -1,5 +1,5 @@
-import { fileSummary } from "@repo/contract/workspace/workspace-index";
-import type { FileListing } from "@repo/contract/workspace/workspace-index";
+import { fileSummary } from "@repo/contract/workspace/file-listing";
+import type { FileListing } from "@repo/contract/workspace/file-listing";
 import type {
   fileReadSchema,
   fileSummarySchema,
@@ -286,8 +286,8 @@ export const searchFiles = async (
 };
 
 export const workspaceOutline = async (db: DbExecutor, accountId: string) => {
-  const { containers } = await listingScopes(db, accountId);
+  const { folders } = await listingScopes(db, accountId);
   const { views } = await savedViews(db, accountId);
 
-  return { containers, views };
+  return { folders, views };
 };

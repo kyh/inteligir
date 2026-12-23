@@ -1,5 +1,4 @@
-import { answer, reading, writing } from "../workspace/workspace-access.ts";
-import { writeWorkspace } from "../workspace/workspace-store.ts";
+import { answerWrite, reading, writing } from "../workspace/workspace-access.ts";
 import { readFilingRules, rulesSchema, writeFilingRules } from "./agent-preference.ts";
 import {
   agentStatus,
@@ -52,13 +51,13 @@ export const agentWriteRows = {
     async ({ context, input }) =>
       await setAgentEnabled(deploymentAgentRuntime(), context.workspace, input),
   ),
-  setRules: writing.agent.setRules.handler(async ({ context, input }) =>
-    answer(
-      await writeWorkspace(
+  setRules: writing.agent.setRules.handler(
+    async ({ context, input }) =>
+      await answerWrite(
         context.workspace,
-        { answer: rulesSchema, opId: input.opId },
+        rulesSchema,
+        input.opId,
         async (scope) => await writeFilingRules(scope, input.rules),
       ),
-    ),
   ),
 };

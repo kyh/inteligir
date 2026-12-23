@@ -131,13 +131,10 @@ const faultOf = (reason: BodyRefusal) => {
   }
 };
 
-export const noteBlocksOf: (
+export const noteBlocksOf = async (
   scope: Pick<WriteScope, "accountId" | "tx">,
   markdown: string,
-) => Promise<readonly BodyBlock[]> = async (
-  scope: Pick<WriteScope, "accountId" | "tx">,
-  markdown: string,
-) => {
+): Promise<readonly BodyBlock[]> => {
   const { unanswered, value: read } = await readInOneRound(
     (lookup) => {
       const links = workspaceLinks(lookup);

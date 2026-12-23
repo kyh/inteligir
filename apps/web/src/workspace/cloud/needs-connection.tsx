@@ -5,8 +5,8 @@ import { toast } from "@repo/ui/lib/toast";
 import { onlineManager, useIsMutating } from "@tanstack/react-query";
 import { useEffect, useSyncExternalStore } from "react";
 
-import { cellStanding } from "./cell-standing.ts";
-import type { CellRead, CellStanding } from "./cell-standing.ts";
+import { readStatus } from "./read-status.ts";
+import type { WorkspaceRead, ReadStatus } from "./read-status.ts";
 
 const subscribeOnline = (listener: () => void) => onlineManager.subscribe(listener);
 const readOnline = () => onlineManager.isOnline();
@@ -14,17 +14,17 @@ const readOnline = () => onlineManager.isOnline();
 export const useOnline = () => useSyncExternalStore(subscribeOnline, readOnline);
 
 export const Unanswered = ({
-  standing,
+  status,
   failed,
   missing,
   loading,
 }: {
-  standing: Exclude<CellStanding<unknown>, { readonly kind: "answered" }>;
+  status: Exclude<ReadStatus<unknown>, { readonly kind: "answered" }>;
   failed: string;
   missing?: string;
   loading?: React.JSX.Element;
 }) => {
-  switch (standing.kind) {
+  switch (status.kind) {
     case "needs-connection": {
       return (
         <p className="m-0 px-3 py-2 text-body text-muted-foreground" data-needs-connection>
@@ -40,7 +40,7 @@ export const Unanswered = ({
 
       return (
         <p className="m-0 px-3 py-2 text-body text-destructive">
-          {refusalText(standing.error, failed)}
+          {refusalText(status.error, failed)}
         </p>
       );
     }
@@ -48,7 +48,7 @@ export const Unanswered = ({
     case "unreachable": {
       return (
         <p className="m-0 px-3 py-2 text-body text-destructive">
-          {refusalText(standing.error, failed)}
+          {refusalText(status.error, failed)}
         </p>
       );
     }
@@ -58,28 +58,28 @@ export const Unanswered = ({
     }
 
     default: {
-      throw new Error(`unexpected ${String(standing satisfies never)}`);
+      throw new Error(`unexpected ${String(status satisfies never)}`);
     }
   }
 };
 
-export const CellAnswer = <T,>({
+export const WorkspaceAnswer = <T,>({
   query,
   failed,
   missing,
   children,
 }: {
-  query: CellRead<T>;
+  query: WorkspaceRead<T>;
   failed: string;
   missing?: string;
   children: (data: T) => React.ReactNode;
 }) => {
-  const standing = cellStanding(query);
+  const status = readStatus(query);
 
-  return standing.kind === "answered" ? (
-    <>{children(standing.data)}</>
+  return status.kind === "answered" ? (
+    <>{children(status.data)}</>
   ) : (
-    <Unanswered standing={standing} failed={failed} missing={missing} />
+    <Unanswered status={status} failed={failed} missing={missing} />
   );
 };
 

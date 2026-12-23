@@ -27,10 +27,10 @@ its apps costs nothing, because `/v1` breaks a build only once
 `MIN_CLIENT_BUILD` (`packages/service/src/env.ts`) is raised past it, which
 retires a wire shape on purpose and is never part of a release by default.
 
-**The first outside tester ends the no-users premise** (`AGENTS.md` § Project
-Overview). Before anyone outside the team gets a build, through the `Cohort`
-group or an invite code, strike that premise from `AGENTS.md`:
-from that build on, a format change migrates.
+**The first outside tester ends "the app has no users yet"** (the top of
+`AGENTS.md`). Before anyone outside the team gets a build, through the `Cohort`
+group or an invite code, take that sentence out of `AGENTS.md`: from that build
+on, a format change migrates.
 
 The owner publishes once, when every step up to § 6 and every check in § 5 has
 passed; § 7's checks need the published release.
@@ -294,7 +294,7 @@ spctl --assess --type execute --verbose=4 "$app" && xcrun stapler validate "$app
 - **Export** from Settings › Export: the zip lands in Downloads as
   `Inteligir workspace <date>.zip`, a workspace of several hundred MB exports with
   the window still answering, and Import a zip of notes… in a spare account
-  brings back the same files, files opening in the window.
+  brings back the same files, each opening in the window.
 - **Leave or Stay**: type in a note offline, press ⌘Q: a Leave/Stay sheet shows.
   Stay keeps the app and the red close button then hides the window; ⌘Q and
   Leave quits. With an update downloaded and an import running, Restart shows

@@ -66,7 +66,7 @@ const FileScreen = () => {
   const { newId, queries, reads, refreshFiles } = useWorkspace();
   const read = useFile(fileId);
   const file = read.kind === "held" ? read.file : null;
-  const containers = useQuery(reads.scopes()).data?.containers ?? [];
+  const folders = useQuery(reads.scopes()).data?.folders ?? [];
   const attachments = useQuery(reads.attachments(fileId)).data?.files ?? [];
   const versions = useQuery(reads.versions(fileId)).data?.versions ?? [];
 
@@ -132,7 +132,9 @@ const FileScreen = () => {
 
     Alert.alert(
       "Move to Deleted?",
-      "It leaves your workspace on every device, and you can restore it from Deleted.",
+      file?.fields.kind === "folder"
+        ? "The folder and everything in it leave your workspace on every device. Restore the folder from Deleted to bring it all back."
+        : "It leaves your workspace on every device, and you can restore it from Deleted.",
       [
         { style: "cancel", text: "Cancel" },
         {
@@ -300,7 +302,7 @@ const FileScreen = () => {
       {file === null ? null : (
         <FileInfoSheet
           fields={file.fields}
-          folders={containers}
+          folders={folders}
           visible={showInfo}
           onClose={() => {
             setShowInfo(false);

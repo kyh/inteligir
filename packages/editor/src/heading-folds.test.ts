@@ -24,10 +24,10 @@ describe("folds over a live document", () => {
     toggleFold("fold-live", "a", note);
     assert.deepStrictEqual(hiddenIn("fold-live", note), ["a-body"]);
 
-    const landed = [p("top", "top"), h2("a", "A line"), p("inside", "inside"), ...note.slice(1)];
-    assert.deepStrictEqual(hiddenIn("fold-live", landed), ["inside", "a-body"]);
+    const pasted = [p("top", "top"), h2("a", "A line"), p("inside", "inside"), ...note.slice(1)];
+    assert.deepStrictEqual(hiddenIn("fold-live", pasted), ["inside", "a-body"]);
 
-    const headed = [...landed.slice(0, 3), h2("c", "C"), ...landed.slice(3)];
+    const headed = [...pasted.slice(0, 3), h2("c", "C"), ...pasted.slice(3)];
     assert.deepStrictEqual(hiddenIn("fold-live", headed), ["inside"]);
   });
 

@@ -2,7 +2,7 @@ import { createTanstackQueryUtils } from "@orpc/tanstack-query";
 import { getEditorHostActions, getEditorHostIo, workspaceTitles } from "@repo/editor/host-io";
 import type { BodyBlock } from "@repo/contract/workspace/derive-file";
 import { fileSha } from "@repo/contract/workspace/file-sha";
-import { createFakeCell } from "@repo/contract/test-support/fake-cell.test-utils";
+import { createFakeWorkspace } from "@repo/contract/test-support/fake-workspace.test-utils";
 import { onlineManager } from "@tanstack/react-query";
 import assert from "node:assert/strict";
 import { describe, it, mock } from "node:test";
@@ -28,10 +28,10 @@ const PLANS = "0199a4c2-0000-7000-8000-0000000000c1";
 const GONE = "0199a4c2-0000-7000-8000-0000000000c2";
 const ORIGIN = "https://workspace.test";
 
-const paragraph = { children: [{ text: "Held by the cell." }], id: "p1", type: "p" };
+const paragraph = { children: [{ text: "Held by the workspace." }], id: "p1", type: "p" };
 
-const cell = createFakeCell({ docs: BODY_DOCS });
-const page = cell.device("page");
+const fake = createFakeWorkspace({ docs: BODY_DOCS });
+const page = fake.device("page");
 const { client } = page;
 
 const wire = { client, orpc: createTanstackQueryUtils(client) };
@@ -50,7 +50,6 @@ const install = (
 
   const goes = {
     now: () => ({
-      filter: {},
       find: null,
       kind: null,
       openFile,
@@ -76,7 +75,7 @@ const install = (
 const refused = async () => await Promise.resolve(new Response(null, { status: 500 }));
 
 describe("the page's editor host", () => {
-  it("answers an embedded file's blocks as the cell holds them, and none for a file it lacks", async () => {
+  it("answers an embedded file's blocks as the workspace holds them, and none for a file it lacks", async () => {
     await client.workspace.files.create({
       blocks: [{ block: paragraph, section: "note" }],
       parentId: null,
@@ -92,16 +91,16 @@ describe("the page's editor host", () => {
 
   it("keeps a pasted file by sending it up first, and answers the sha it went under", async () => {
     const bytes = new Uint8Array([1, 2, 3]);
-    install(cell.device("paste").transport.fetch);
+    install(fake.device("paste").transport.fetch);
 
     assert.deepStrictEqual(await getEditorHostIo().keepBlob(bytes, "image/png"), {
       sha: fileSha(bytes),
     });
-    assert.deepStrictEqual(cell.uploads, [fileSha(bytes)]);
+    assert.deepStrictEqual(fake.uploads, [fileSha(bytes)]);
   });
 
-  it("syncs a note's body with the workspace, landing typing, and says a file never held is missing", async () => {
-    const id = cell.seed.file({ title: "Minutes" }, held("Read here."));
+  it("syncs a note's body with the workspace, saving typing, and says a file never held is missing", async () => {
+    const id = fake.seed.file({ title: "Minutes" }, held("Read here."));
     install(refused);
     const { notes } = getEditorHostIo();
     const empty = docOfState(null);
@@ -115,14 +114,14 @@ describe("the page's editor host", () => {
       await notes.sync(id, updateSince(doc, opened.vector), vectorOfDoc(doc)),
       { kind: "synced" },
     );
-    assert.deepStrictEqual(cell.file(id)?.blocks, held("Typed here."));
+    assert.deepStrictEqual(fake.file(id)?.blocks, held("Typed here."));
     assert.deepStrictEqual(await notes.sync(GONE, stateOfDoc(empty), vectorOfDoc(empty)), {
       kind: "missing",
     });
   });
 
   it("tells a note when its row moves, as the workspace's changes read it again", async () => {
-    const id = cell.seed.file({ title: "Minutes" }, held("One."));
+    const id = fake.seed.file({ title: "Minutes" }, held("One."));
     const { queryClient } = install(refused);
     const { notes } = getEditorHostIo();
     const heard = mock.fn();
@@ -177,20 +176,20 @@ describe("the page's editor host", () => {
   });
 
   it("makes a note in the folder of the file open now, as its view read it", async () => {
-    const parentId = cell.seed.folder("Reading");
-    const article = cell.seed.file({ parentId, title: "An article" });
+    const parentId = fake.seed.folder("Reading");
+    const article = fake.seed.file({ parentId, title: "An article" });
     const { queryClient } = install(refused, article);
     await queryClient.query(workspaceQueries(wire).file(article));
 
     const id = await getEditorHostActions().files.createNote({ blocks: [], title: "Cut" });
 
     await waitFor(() => {
-      assert.partialDeepStrictEqual(cell.file(id)?.fields, { parentId, title: "Cut" });
+      assert.partialDeepStrictEqual(fake.file(id)?.fields, { parentId, title: "Cut" });
     });
   });
 
   it("hands the editor the workspace's titles as the page's query of them answers", async () => {
-    const id = cell.seed.file({ title: "Quarterly plan" });
+    const id = fake.seed.file({ title: "Quarterly plan" });
     const { queryClient, stop, watchTitles } = install(refused);
 
     await waitFor(() => {

@@ -1,10 +1,11 @@
 import { keptFileType } from "@repo/contract/files/file-kind";
 
 import { refusalText } from "@repo/contract/rpc/refusal-text";
+import type { FolderNode } from "@repo/contract/workspace/folder-tree";
 import { exportWriter, heldShas } from "@repo/editor/headless/codec/file-export";
 import { BlobReader, TextReader, ZipWriter } from "@zip.js/zip.js/lib/zip-core-native.js";
 
-import type { ContainerNode, ExportCell, WholeFile } from "./export-cell.ts";
+import type { ExportWorkspace, WholeFile } from "./export-workspace.ts";
 import type { ExportAsk, ExportCounts, ExportNews } from "./export-news.ts";
 
 export const EXPORT_INTERRUPTED = "The export stopped before it finished. Try again.";
@@ -60,11 +61,11 @@ const inOrderAhead = async <T, A>(
   }
 };
 
-const listWorkspace = async (cell: ExportCell) => {
+const listWorkspace = async (workspace: ExportWorkspace) => {
   const titles = new Map<string, string>();
 
   for (let cursor: number | null = 0; cursor !== null;) {
-    const page = await cell.listed(cursor);
+    const page = await workspace.listed(cursor);
 
     for (const { fields, id } of page.files) {
       titles.set(id, fields.title);
@@ -76,7 +77,7 @@ const listWorkspace = async (cell: ExportCell) => {
   return titles;
 };
 
-const folderNamesOf = (folders: readonly ContainerNode[]) => {
+const folderNamesOf = (folders: readonly FolderNode[]) => {
   const byId = new Map(folders.map((folder) => [folder.id, folder]));
 
   return ((id) => {
@@ -97,12 +98,12 @@ const folderNamesOf = (folders: readonly ContainerNode[]) => {
 };
 
 const writeZip = async (
-  cell: ExportCell,
+  workspace: ExportWorkspace,
   writable: WritableStream<Uint8Array>,
   counts: ExportCounts,
   tell: (news: ExportNews) => void,
 ) => {
-  const [titles, folders] = await Promise.all([listWorkspace(cell), cell.folders()]);
+  const [titles, folders] = await Promise.all([listWorkspace(workspace), workspace.folders()]);
   const folderNames = folderNamesOf(folders);
   const total = titles.size;
   tell({ kind: "writing", total, written: 0 });
@@ -116,7 +117,7 @@ const writeZip = async (
   });
 
   const readBlob = async (sha: string) => {
-    const bytes = await cell.blob(sha);
+    const bytes = await workspace.blob(sha);
 
     if (bytes === null) {
       missing.add(sha);
@@ -164,13 +165,13 @@ const writeZip = async (
     }
 
     const path = await writeOne(file, folderNames(file.fields.parentId));
-    const attachedIds = await cell.attachments(file.id);
+    const attachedIds = await workspace.attachments(file.id);
 
     if (attachedIds.length > 0) {
       const beside = path.replace(/\.[^./]+$/u, "").split("/");
 
       for (const id of attachedIds) {
-        const attached = await cell.file(id);
+        const attached = await workspace.file(id);
 
         if (attached !== null && attached.fields.deletedAt === null) {
           await writeOne(attached, beside);
@@ -182,11 +183,11 @@ const writeZip = async (
     tell({ kind: "writing", total, written: counts.files });
   };
 
-  await inOrderAhead([...titles.keys()], ITEMS_AHEAD, cell.file, writeFile);
+  await inOrderAhead([...titles.keys()], ITEMS_AHEAD, workspace.file, writeFile);
 
   // A folder's own note lands inside it under its name, Trips/Trips.md, as vault folder notes do.
   for (const folder of folders) {
-    const held = await cell.file(folder.id);
+    const held = await workspace.file(folder.id);
 
     if (held !== null && held.fields.deletedAt === null && held.blocks.length > 0) {
       await writeOne(held, [...folderNames(folder.parentId), folder.title]);
@@ -215,7 +216,7 @@ const zipTarget = async (ask: ExportAsk) => {
 
 export const exportWorkspace = async (
   ask: ExportAsk,
-  cell: ExportCell,
+  workspace: ExportWorkspace,
   tell: (news: ExportNews) => void,
 ) => {
   const counts: ExportCounts = { filesMissing: 0, files: 0, propertiesLeftOut: 0 };
@@ -223,7 +224,7 @@ export const exportWorkspace = async (
 
   try {
     const target = await zipTarget(ask);
-    await writeZip(cell, target.writable, counts, tell);
+    await writeZip(workspace, target.writable, counts, tell);
     tell({ counts, kind: "done", zip: target.zip === null ? null : await target.zip });
   } catch (error) {
     tell({ counts, kind: "failed", message: refusalText(error, EXPORT_INTERRUPTED) });

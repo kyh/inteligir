@@ -93,7 +93,7 @@ through the Service or otherwise includes:
   has been formatted or edited. Metadata also includes information that users
   can add or can have added to their content, such as keywords, geographical or
   location information, and other similar data. Specifically:
-  - Every change a device of yours makes to files, files and folders goes
+  - Every change a device of yours makes to files and folders goes
     to your workspace in our cloud. A note saves a second after you stop typing
     in it, and every 5 seconds while you keep typing, as the whole note; while
     the built-in agent edits a note you have open, the note keeps what you type
@@ -109,7 +109,7 @@ through the Service or otherwise includes:
     for Undo.
   - Your workspace is reachable only with a sign-in to your own account and holds
     about 1 GB of files and notes' text. A full workspace still opens, downloads
-    and lets you edit what it holds, but takes no new files or files, and says
+    and lets you edit what it holds, but takes no new notes or files, and says
     so. A note holds about 1 MB; past that it stops saving until you shorten
     it, and says so. A file over 100 MB is never kept. We can read your workspace
     (see [Security](#security)).
@@ -440,7 +440,7 @@ Specifically, in our cloud:
   under its usage policy it can keep for up to two years.
 
 **Your phone.** Signed in, the phone keeps what it last read of your workspace, so
-that still shows with no connection: the files, lists, folders and
+that still shows with no connection: the files, folders and
 conversations it showed, a small picture for each card, and a picture, PDF or
 other file once you open it. A page or text you share to Inteligir waits on the
 phone until your workspace takes it; one the workspace refuses stays on the phone

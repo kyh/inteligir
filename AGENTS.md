@@ -1,9 +1,22 @@
 # AGENTS.md
 
-**Inteligir** is a single-player workspace: folders and files (notes, saved pages, PDFs, images,
-recordings) with typed properties, views and a built-in agent, on the web, a Mac, an iPhone, a
-Chromium extension, a command line and assistants through a connector. One Next.js app on Vercel
-over Postgres on Supabase. Nobody uses it yet.
+**Inteligir** is a personal workspace for notes, plans and saved pages. Each account is one person's.
+
+- **Folders and files.** A file is a note, saved page, PDF, image, recording or video. Its kind is
+  set when it's made, like a file extension. A folder holds files and other folders.
+- **Properties and views.** Any file can hold typed properties (a status, a date, a relation to
+  other files). A property name has one type across the workspace. A folder shows its files as a
+  table, board, list, gallery, calendar, timeline or chart, and a smart folder does the same over
+  every file.
+- **The agent.** Every action in the UI is also a tool. The built-in agent calls those tools, and so
+  do the person's own Claude or ChatGPT through the connector, and the command line.
+- **Automation.** Rules that run when a property changes, properties that fill themselves, and
+  routines: agent work on a schedule.
+- **Surfaces.** The web, the Mac app and the iPhone app do the same things. The browser extension
+  saves pages.
+
+One Next.js app on Vercel over Postgres on Supabase. The app has no users yet, so change a format
+or a schema outright: no migration, no compatibility code.
 
 Why things are the way they are: [`docs/adr/`](docs/adr/README.md). Words: `CONTEXT.md`. Commands
 in depth: `docs/development.md`. Release steps: `docs/releasing.md`.
@@ -99,8 +112,9 @@ A change a user can see is tested end to end with a flow, cited in the PR; add o
 - **Product copy uses the user's words**: never git, commit, repo, terminal, CLI, MCP, vault or
   markdown engine terms, and never the names of reference products
   (`tools/repo-guards/src/product-words.test.ts`).
-- **No `any`, no non-null `!`, no type assertions.** Parse or narrow. No annotated return types:
-  use `satisfies` or a typed variable. Kebab-case filenames.
+- **No `any`, no non-null `!`, no type assertions.** Parse or narrow. Kebab-case filenames.
+- **Return types are inferred, or annotated after the parameters.** Never write a function's type
+  twice (`const f: (a: A) => R = (a: A) => …`).
 - **Comments say why, not what**, and only where the code is tricky.
 - **Imports name the file**: `#/` aliases from `package.json` `imports`, relative imports with
   `.ts`/`.tsx`, other workspaces through their `exports`. No tsconfig `paths`.

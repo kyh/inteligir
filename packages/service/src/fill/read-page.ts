@@ -15,7 +15,7 @@ import { sniffMedia } from "@repo/contract/files/sniff-media";
 
 import { decodeText } from "./decode-text.ts";
 import type { FillJob } from "../workspace/fill-job.ts";
-import type { FillLanding } from "./fill-landing.ts";
+import type { FillResult } from "./fill-write.ts";
 import { failureOf, fileOnlyLinked, PAGE_UNREACHED, TEXT_NOT_SAVED } from "./fill-sentences.ts";
 import { OEMBED_MAX_BYTES, oembedEndpoint, parseOEmbed, youTubeStills } from "./oembed.ts";
 import type { OEmbed } from "./oembed.ts";
@@ -35,22 +35,22 @@ export interface ReadPorts {
 }
 
 export type PageRead =
-  | { readonly kind: "landing"; readonly landing: FillLanding }
+  | { readonly kind: "done"; readonly result: FillResult }
   | { readonly kind: "retry"; readonly sentence: string };
 
 const failed = (sentence: string) =>
   ({
-    kind: "landing",
-    landing: { kind: "failed", sentence },
+    kind: "done",
+    result: { kind: "failed", sentence },
   }) satisfies PageRead;
 
 const askOEmbed = async (
   ports: ReadPorts,
   saved: string,
-  landed: string,
+  finalUrl: string,
   discovered: string | null,
 ) => {
-  const endpoint = oembedEndpoint(saved, oembedEndpoint(landed, discovered));
+  const endpoint = oembedEndpoint(saved, oembedEndpoint(finalUrl, discovered));
 
   if (endpoint === null) {
     return null;
@@ -103,8 +103,8 @@ const fileRead = async (ports: ReadPorts, job: FillJob, page: FetchedPage) => {
 
   if (sniffed === null) {
     return {
-      kind: "landing",
-      landing: {
+      kind: "done",
+      result: {
         article: [],
         coverSha: null,
         facts: { author: null, description: null, lang: null, published: null, site: null },
@@ -122,8 +122,8 @@ const fileRead = async (ports: ReadPorts, job: FillJob, page: FetchedPage) => {
     sha === null
       ? { kind: "retry", sentence: PAGE_UNREACHED }
       : {
-          kind: "landing",
-          landing: {
+          kind: "done",
+          result: {
             fileKind: sniffed.kind,
             kind: "file",
             originalName: originalFileName(page.url, sniffed.mediaType),
@@ -135,14 +135,14 @@ const fileRead = async (ports: ReadPorts, job: FillJob, page: FetchedPage) => {
 
 const coverCandidates = (
   job: FillJob,
-  landed: string,
+  finalUrl: string,
   images: readonly string[],
   oembed: OEmbed | null,
 ) => [
   ...images,
   ...(oembed?.thumbnail === null || oembed === null ? [] : [oembed.thumbnail]),
   ...youTubeStills(job.url),
-  ...youTubeStills(landed),
+  ...youTubeStills(finalUrl),
   ...(job.coverHint === null ? [] : [job.coverHint]),
 ];
 
@@ -177,10 +177,10 @@ const factsOf = (facts: ExtractedPageBlocks["facts"], oembed: OEmbed | null) =>
 const pageRead = async (ports: ReadPorts, job: FillJob, page: FetchedPage) => {
   const html = decodeText(page.bytes.subarray(0, FILL_LIMITS.htmlBytes), page.charset);
   const readHtml = await loadReader();
-  const landed = finalAddress(job, page);
+  const finalUrl = finalAddress(job, page);
 
   const read = readHtml(
-    { html, prefer: preferredText(job.url, landed), url: page.url },
+    { html, prefer: preferredText(job.url, finalUrl), url: page.url },
     newBlockId,
   );
 
@@ -188,22 +188,25 @@ const pageRead = async (ports: ReadPorts, job: FillJob, page: FetchedPage) => {
     return failed(TEXT_NOT_SAVED);
   }
 
-  const oembed = await askOEmbed(ports, job.url, landed, read.facts.oembed);
+  const oembed = await askOEmbed(ports, job.url, finalUrl, read.facts.oembed);
   const article = articleOf(readHtml, read, oembed, job.url);
 
   if (article.refused > 0) {
     console.warn({ event: "fill-blocks-refused", refused: article.refused });
   }
 
-  const coverSha = await keepCover(ports, coverCandidates(job, landed, read.facts.images, oembed));
+  const coverSha = await keepCover(
+    ports,
+    coverCandidates(job, finalUrl, read.facts.images, oembed),
+  );
 
   return {
-    kind: "landing",
-    landing: {
+    kind: "done",
+    result: {
       article: [...article.blocks],
       coverSha,
       facts: factsOf(read.facts, oembed),
-      finalUrl: landed,
+      finalUrl,
       kind: "read",
       playable: null,
       title: fieldLine(read.facts.title ?? oembed?.title ?? null),

@@ -8,7 +8,7 @@ import type { MouseEvent, ReactNode } from "react";
 import { useWorkspaceQueries } from "../cloud/workspace-context.tsx";
 import { opensElsewhere } from "../sidebar/workspace-tree.tsx";
 import { scopeAddress, viewAddress, workspaceHref } from "../workspace-address.ts";
-import { useWorkspaceCommands } from "../workspace/workspace-commands-context.tsx";
+import { useWorkspaceCommands } from "../listing/workspace-commands-context.tsx";
 
 const Tab = ({
   href,

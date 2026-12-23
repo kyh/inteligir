@@ -98,14 +98,22 @@ export const MEANING_RUN = {
       return "done";
     }
 
-    let embeddings: (number[] | null)[];
+    let embeddings: (number[] | null)[] | null;
 
     try {
-      embeddings = await embedTexts(due.map(({ text }) => text));
+      embeddings = await embedTexts(
+        db,
+        accountId,
+        due.map(({ text }) => text),
+      );
     } catch (error) {
       console.warn({ error: String(error), event: "meaning-unread" });
 
       return "retry";
+    }
+
+    if (embeddings === null) {
+      return "done";
     }
 
     const read = due.flatMap(({ id, sha }, at) => {

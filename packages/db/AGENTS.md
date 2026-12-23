@@ -14,4 +14,4 @@ Postgres: the drizzle schema, the client, local Supabase and test databases. Dec
 - **The client runs `prepare: false`** (Supabase's pooler).
 - **Workspace times are `bigint` unix milliseconds; ids are text.** Every workspace table keys on
   `account_id` first and cascades from Better Auth's `user`.
-- **`item_search`'s GIN indexes run with `fastupdate` off.**
+- **`file_search`'s GIN indexes run with `fastupdate` off.**

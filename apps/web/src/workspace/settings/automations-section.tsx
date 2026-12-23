@@ -29,7 +29,7 @@ import { DotsHorizontal as MoreIcon, Plus as PlusIcon } from "@untitledui/icons"
 import { useState } from "react";
 
 import { showRefusal } from "../cloud/show-refusal.ts";
-import { CellAnswer } from "../cloud/needs-connection.tsx";
+import { WorkspaceAnswer } from "../cloud/needs-connection.tsx";
 import { newId } from "../cloud/new-id.ts";
 import { usePageWorkspace, useWorkspaceQueries } from "../cloud/workspace-context.tsx";
 import { Row, Section } from "./settings-chrome.tsx";
@@ -112,7 +112,7 @@ const FolderPick = ({
   value: string | null;
   onChange: (next: string | null) => void;
 }) => {
-  const containers = useQuery(useWorkspaceQueries().scopes()).data?.containers ?? [];
+  const folders = useQuery(useWorkspaceQueries().scopes()).data?.folders ?? [];
 
   return (
     <select
@@ -125,7 +125,7 @@ const FolderPick = ({
       }}
     >
       <option value={NONE}>{none}</option>
-      {folderPaths(containers).map((folder) => (
+      {folderPaths(folders).map((folder) => (
         <option key={folder.id} value={folder.id}>
           {folder.label}
         </option>
@@ -357,8 +357,8 @@ const AutomationItem = ({
 export const AutomationsSection = () => {
   const queries = useWorkspaceQueries();
   const automations = useQuery(queries.automations());
-  const containers = useQuery(queries.scopes()).data?.containers ?? [];
-  const titles = new Map(folderPaths(containers).map((folder) => [folder.id, folder.label]));
+  const folders = useQuery(queries.scopes()).data?.folders ?? [];
+  const titles = new Map(folderPaths(folders).map((folder) => [folder.id, folder.label]));
   const [draft, setDraft] = useState<{ value: AutomationDraft; editing: boolean } | null>(null);
 
   const folderTitle = (folderId: string) => titles.get(folderId) ?? "a deleted folder";
@@ -379,7 +379,7 @@ export const AutomationsSection = () => {
           New automation
         </Button>
       </Row>
-      <CellAnswer query={automations} failed="Your automations couldn't be read.">
+      <WorkspaceAnswer query={automations} failed="Your automations couldn't be read.">
         {(data) =>
           data.automations.map((rule) => (
             <AutomationItem
@@ -392,7 +392,7 @@ export const AutomationsSection = () => {
             />
           ))
         }
-      </CellAnswer>
+      </WorkspaceAnswer>
       <Dialog
         open={draft !== null}
         onOpenChange={(open) => {

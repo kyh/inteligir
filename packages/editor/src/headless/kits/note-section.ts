@@ -32,10 +32,7 @@ const withoutSection = (node: Descendant) => {
   return rest;
 };
 
-const holdsNothing: (editor: SlateEditor, nodes: readonly Descendant[]) => boolean = (
-  editor: SlateEditor,
-  nodes: readonly Descendant[],
-) =>
+const holdsNothing = (editor: SlateEditor, nodes: readonly Descendant[]): boolean =>
   nodes.every((node) =>
     ElementApi.isElement(node)
       ? !editor.api.isVoid(node) && holdsNothing(editor, node.children)

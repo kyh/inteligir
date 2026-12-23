@@ -11,7 +11,7 @@ const NONCE_BYTES = 16;
 export const mintNonce = () => {
   const bytes = crypto.getRandomValues(new Uint8Array(NONCE_BYTES));
 
-  return btoa(String.fromCodePoint(...bytes)) satisfies string;
+  return btoa(String.fromCodePoint(...bytes));
 };
 
 const DEV_EVAL = isDevelopment ? ["'unsafe-eval'"] : [];
@@ -35,7 +35,7 @@ export const workspacePolicy = (url: URL, nonce: string, liveSocket: string | nu
     ...FIXED_TAIL,
     `frame-src ${url.origin}${V1_BLOBS_PATH}/`,
     "worker-src 'self'",
-  ].join("; ") satisfies string;
+  ].join("; ");
 
 export const SITE_POLICY = [
   ...DRAWING_DIRECTIVES,

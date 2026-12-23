@@ -2,7 +2,7 @@ import type { SessionEnd, V1Transport } from "@repo/contract/rpc/call-outcome";
 import { configure } from "@zip.js/zip.js/lib/zip-core-native.js";
 import { z } from "zod";
 
-import { exportCellOver } from "./export-cell.ts";
+import { exportWorkspaceOver } from "./export-workspace.ts";
 import { exportAskSchema } from "./export-news.ts";
 import type { ExportNews } from "./export-news.ts";
 import { exportWorkspace } from "./export-writing.ts";
@@ -29,7 +29,7 @@ self.addEventListener(
       origin: self.location.origin,
     };
 
-    void exportWorkspace(ask, exportCellOver(transport, sessionEnded), tell);
+    void exportWorkspace(ask, exportWorkspaceOver(transport, sessionEnded), tell);
   },
   { once: true },
 );

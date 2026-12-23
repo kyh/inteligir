@@ -5,11 +5,11 @@ import type { ExportRun } from "../export/export-run.ts";
 export const exportSentence = (run: Exclude<ExportRun, { kind: "idle" }>) => {
   switch (run.kind) {
     case "listing": {
-      return "Reading the workspace…" satisfies string;
+      return "Reading the workspace…";
     }
 
     case "writing": {
-      return `Wrote ${formatCount(run.written)} of ${formatCount(run.total)}…` satisfies string;
+      return `Wrote ${formatCount(run.written)} of ${formatCount(run.total)}…`;
     }
 
     case "done": {
@@ -23,15 +23,15 @@ export const exportSentence = (run: Exclude<ExportRun, { kind: "idle" }>) => {
         parts.push(`${plural(run.counts.filesMissing, "file")} couldn't be read`);
       }
 
-      return `${parts.join(", ")}.` satisfies string;
+      return `${parts.join(", ")}.`;
     }
 
     case "failed": {
-      return run.message satisfies string;
+      return run.message;
     }
 
     case "stopped": {
-      return `Stopped after writing ${plural(run.written, "file")}, before the zip was finished.` satisfies string;
+      return `Stopped after writing ${plural(run.written, "file")}, before the zip was finished.`;
     }
 
     default: {

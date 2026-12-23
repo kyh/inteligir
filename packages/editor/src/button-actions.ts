@@ -40,10 +40,10 @@ export const buttonProps = (action: ButtonAction) => ({
 });
 
 // copied blocks get new ids from the editor, so they never share one with the note they came from
-const withoutIds: (node: Descendant) => Descendant = (node) =>
+const withoutIds = (node: Descendant): Descendant =>
   ElementApi.isElement(node) ? freshCopy(node) : node;
 
-const freshCopy: (element: TElement) => TElement = (element) => {
+const freshCopy = (element: TElement): TElement => {
   const { children, id: _id, ...rest } = element;
 
   return { ...rest, children: children.map(withoutIds) };

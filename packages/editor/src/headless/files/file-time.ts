@@ -63,5 +63,4 @@ export const parseFileTime = (value: string) => {
   return fileInstant(at === null ? null : at - offset * MS_PER_MINUTE);
 };
 
-export const formatFileTime = (ms: number) =>
-  new Date(ms).toISOString().replace(/\.000Z$/u, "Z") satisfies string;
+export const formatFileTime = (ms: number) => new Date(ms).toISOString().replace(/\.000Z$/u, "Z");

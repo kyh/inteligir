@@ -1,7 +1,7 @@
 import { sameJson } from "@repo/contract/workspace/canonical-json";
 import {
   applyGuarded,
-  landPropertyOp,
+  writePropertyOp,
   mergeListField,
   propertyAt,
   propertyOpSchema,
@@ -69,15 +69,11 @@ type SetOp<F extends ScalarField> = {
   [P in F]: { base: WorkspaceFileFields[P]; field: P; op: "set"; value: WorkspaceFileFields[P] };
 }[F];
 
-const setOp: <F extends ScalarField>(
+const setOp = <F extends ScalarField>(
   field: F,
   from: WorkspaceFileFields,
   to: WorkspaceFileFields,
-) => SetOp<F> = <F extends ScalarField>(
-  field: F,
-  from: WorkspaceFileFields,
-  to: WorkspaceFileFields,
-) => ({ base: from[field], field, op: "set", value: to[field] }) satisfies SetOp<F>;
+): SetOp<F> => ({ base: from[field], field, op: "set", value: to[field] });
 
 const verdictOf = (fields: WorkspaceFileFields, op: InverseOp) => {
   switch (op.op) {
@@ -115,7 +111,7 @@ const withField = <F extends ScalarField>(
   value: WorkspaceFileFields[F],
 ) => ({ ...fields, [field]: value }) satisfies WorkspaceFileFields;
 
-const landOp = (fields: WorkspaceFileFields, op: InverseOp) => {
+const writeOp = (fields: WorkspaceFileFields, op: InverseOp) => {
   switch (op.op) {
     case "set": {
       return withField(fields, op.field, op.value);
@@ -129,7 +125,7 @@ const landOp = (fields: WorkspaceFileFields, op: InverseOp) => {
     }
 
     case "property": {
-      return landPropertyOp(fields, op);
+      return writePropertyOp(fields, op);
     }
 
     default: {
@@ -139,7 +135,7 @@ const landOp = (fields: WorkspaceFileFields, op: InverseOp) => {
 };
 
 export const applyInverse = (fields: WorkspaceFileFields, ops: readonly InverseOp[]) =>
-  applyGuarded(fields, ops, verdictOf, landOp);
+  applyGuarded(fields, ops, verdictOf, writeOp);
 
 const slotOf = (op: InverseOp) => {
   switch (op.op) {
@@ -190,17 +186,17 @@ export const composeInverse = (
   before: WorkspaceFileFields,
   after: WorkspaceFileFields,
 ) => {
-  const landed = new Set(opsBetween(before, after).map(slotOf));
+  const changed = new Set(opsBetween(before, after).map(slotOf));
   let target = before;
 
   for (const op of inverse) {
-    if (landed.has(slotOf(op)) && verdictOf(target, op) === "apply") {
-      target = landOp(target, op);
+    if (changed.has(slotOf(op)) && verdictOf(target, op) === "apply") {
+      target = writeOp(target, op);
     }
   }
 
   return [
-    ...inverse.filter((op) => !landed.has(slotOf(op))),
-    ...opsBetween(after, target).filter((op) => landed.has(slotOf(op))),
+    ...inverse.filter((op) => !changed.has(slotOf(op))),
+    ...opsBetween(after, target).filter((op) => changed.has(slotOf(op))),
   ] satisfies InverseOp[];
 };

@@ -61,6 +61,7 @@ const WORKSPACE_READS = new Set([
   "agent.rules",
   "agent.status",
   "agent.undoable",
+  "aiReading.status",
   "automations.list",
   "blobs.reserve",
   "changes",
@@ -333,7 +334,7 @@ describe("/v1's rows", () => {
 });
 
 describe("the workspace's wire", () => {
-  it("drops a field a newer cell adds to a row, rather than refusing the row", () => {
+  it("drops a field a newer workspace adds to a row, rather than refusing the row", () => {
     const row = {
       card: { outline: [], preview: "", title: "Ada", words: 0 },
       fields: {
@@ -416,7 +417,7 @@ describe("the workspace's wire", () => {
     assert.strictEqual(write?.validate({ fileId: UUID_V7, ops: [] }), false);
   });
 
-  it("takes a property's op alone on a write, so no device sets a field the cell's verbs move", () => {
+  it("takes a property's op alone on a write, so no device sets a field the workspace's verbs move", () => {
     const [write] = schemasOf(v1Contract.workspace.write["~orpc"].inputSchemas);
 
     const ops = [

@@ -21,14 +21,14 @@ export const layBody = (editor: SlateEditor, blocks: readonly BodyBlock[]) => {
     return true;
   }
 
-  let landed = false;
+  let applied = false;
   laying.add(editor);
 
   try {
     editor.tf.withoutSaving(() => {
-      landed = applyBodyChanges(editor, changes).kind === "applied";
+      applied = applyBodyChanges(editor, changes).kind === "applied";
 
-      if (!landed) {
+      if (!applied) {
         return;
       }
 
@@ -44,5 +44,5 @@ export const layBody = (editor: SlateEditor, blocks: readonly BodyBlock[]) => {
     laying.delete(editor);
   }
 
-  return landed;
+  return applied;
 };

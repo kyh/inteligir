@@ -188,9 +188,7 @@ const flowOf = (children: readonly Descendant[], options: SerializeMdOptions) =>
 const isLabel = (node: RootContent | undefined): node is Paragraph =>
   node?.type === "paragraph" && node.data?.directiveLabel === true;
 
-const phrasingText: (children: readonly PhrasingContent[]) => string = (
-  children: readonly PhrasingContent[],
-) =>
+const phrasingText = (children: readonly PhrasingContent[]): string =>
   children
     .map((child) => {
       if ("children" in child) {

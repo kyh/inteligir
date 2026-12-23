@@ -4,7 +4,7 @@ import { and, desc, eq } from "drizzle-orm";
 
 import { keepVersion, ofFile } from "./file-versions.ts";
 import { refuse } from "./workspace-refusal.ts";
-import { landFile } from "./workspace-landing.ts";
+import { writeFile } from "./file-writes.ts";
 import { readFile } from "./workspace-rows.ts";
 import type { WriteScope } from "./workspace-store.ts";
 
@@ -40,5 +40,5 @@ export const restoreVersion = async (scope: WriteScope, fileId: string, savedAt:
 
   await keepVersion(scope, before, true);
 
-  return await landFile(scope, { before, body: blocks, fields: before.fields, fileId });
+  return await writeFile(scope, { before, body: blocks, fields: before.fields, fileId });
 };

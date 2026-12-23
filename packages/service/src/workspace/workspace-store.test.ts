@@ -106,10 +106,10 @@ dbSuite("a workspace write", () => {
     it(`lands a second write after ${_first}, and another account's at once`, async () => {
       const mine = await makeAccount();
       const theirs = await makeAccount();
-      const landed: string[] = [];
+      const written: string[] = [];
 
       const stamp = (name: string) => async (scope: WriteScope) => {
-        landed.push(name);
+        written.push(name);
 
         return await scope.seq();
       };
@@ -162,7 +162,7 @@ dbSuite("a workspace write", () => {
         assert.deepStrictEqual(await first, { ok: true, value: head + 1 });
         assert.deepStrictEqual(await second, { ok: true, value: head + 2 });
         assert.deepStrictEqual(
-          landed.filter((name) => name !== "before"),
+          written.filter((name) => name !== "before"),
           ["other", "first", "second"],
         );
       } finally {
@@ -240,7 +240,7 @@ dbSuite("a workspace write", () => {
       { accountId, actor: PERSON },
       { answer: z.number(), opId: NO_OP },
       async (scope) => {
-        const refused = await scope.attempt(async (part) => {
+        const refused = await scope.savepoint(async (part) => {
           await addFolder(part, "refused");
 
           return refuse({ kind: "conflict" });
@@ -248,7 +248,7 @@ dbSuite("a workspace write", () => {
 
         assert.deepStrictEqual(refused, { ok: false, refusal: { kind: "conflict" } });
         await addFolder(scope, "kept");
-        const attempted = await scope.attempt(async (part) => await addFolder(part, "attempted"));
+        const attempted = await scope.savepoint(async (part) => await addFolder(part, "attempted"));
         assert.partialDeepStrictEqual(attempted, { ok: true });
 
         return await scope.seq();
@@ -321,22 +321,22 @@ dbSuite("a workspace write", () => {
     const accountId = await makeAccount();
     const kickJobs = mock.fn();
     const writer = { accountId, actor: PERSON, kickJobs };
-    const lot = { kind: "meaning" as const, payload: { ids: [] } };
+    const batch = { kind: "meaning" as const, payload: { ids: [] } };
 
     const jobsOf = async () =>
       await db.select({ id: job.id }).from(job).where(eq(job.accountId, accountId));
 
-    const landed = await writeWorkspace(
+    const written = await writeWorkspace(
       writer,
       { answer: z.null(), opId: NO_OP },
       async (scope) => {
-        await scope.askJobs([{ ...lot, id: "sweep:kept" }]);
+        await scope.askJobs([{ ...batch, id: "sweep:kept" }]);
 
         return null;
       },
     );
 
-    assert.deepStrictEqual(landed, { ok: true, value: null });
+    assert.deepStrictEqual(written, { ok: true, value: null });
     assert.deepStrictEqual(
       kickJobs.mock.calls.map((call) => call.arguments),
       [[accountId]],
@@ -345,8 +345,8 @@ dbSuite("a workspace write", () => {
     kickJobs.mock.resetCalls();
     await writeWorkspace(writer, { answer: z.null(), opId: NO_OP }, async (scope) => {
       await scope.askJobs([]);
-      await scope.attempt(async (part) => {
-        await part.askJobs([{ ...lot, id: "sweep:taken-back" }]);
+      await scope.savepoint(async (part) => {
+        await part.askJobs([{ ...batch, id: "sweep:taken-back" }]);
 
         return refuse({ kind: "not-found" });
       });
@@ -358,7 +358,7 @@ dbSuite("a workspace write", () => {
       writer,
       { answer: z.null(), opId: NO_OP },
       async (scope) => {
-        await scope.askJobs([{ ...lot, id: "sweep:refused" }]);
+        await scope.askJobs([{ ...batch, id: "sweep:refused" }]);
 
         return refuse({ kind: "not-found" });
       },
@@ -372,7 +372,7 @@ dbSuite("a workspace write", () => {
 
 const WORKSPACE_TABLES = Object.values(workspaceSchema).filter((value) => is(value, PgTable));
 
-const rowsOf: (accountId: string) => Promise<Record<string, number>> = async (accountId: string) =>
+const rowsOf = async (accountId: string): Promise<Record<string, number>> =>
   Object.fromEntries(
     await Promise.all(
       WORKSPACE_TABLES.map(async (table) => {
@@ -438,7 +438,7 @@ const fillWorkspace = async (accountId: string) => {
     });
     await tx
       .insert(opAnswer)
-      .values({ accountId, answer: { landed: true }, at: 1, opId: randomUUID() });
+      .values({ accountId, answer: { written: true }, at: 1, opId: randomUUID() });
     await tx.insert(blob).values({
       accountId,
       bytes: 3,

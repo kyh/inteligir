@@ -81,8 +81,7 @@ export interface BodyDigest {
   readonly lead: string;
   readonly preview: string;
   readonly outline: readonly OutlineEntry[];
-  /** Absent from a digest stored before bodies kept their reminders. */
-  readonly reminders?: readonly ReminderEntry[];
+  readonly reminders: readonly ReminderEntry[];
   readonly words: number;
   readonly headings: string;
   readonly files: readonly string[];
@@ -187,7 +186,7 @@ const joinChildren = (
 
 const ZWSP = /\u200B/gu;
 
-const nodeText: (node: WorkspaceNode) => string = (node: WorkspaceNode) => {
+const nodeText = (node: WorkspaceNode): string => {
   if (isText(node)) {
     return node.text.replaceAll(ZWSP, "");
   }
@@ -363,10 +362,8 @@ export const deriveFile = (fields: WorkspaceFileFields, digest: BodyDigest) => {
     words: digest.words,
   };
 
-  const reminders = digest.reminders ?? [];
-
   // most notes hold none, so their card carries no empty list
-  const card = reminders.length > 0 ? { ...base, reminders: [...reminders] } : base;
+  const card = digest.reminders.length > 0 ? { ...base, reminders: [...digest.reminders] } : base;
 
   return {
     card,

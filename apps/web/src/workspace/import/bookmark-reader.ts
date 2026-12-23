@@ -9,8 +9,8 @@ import {
   planBookmarks,
 } from "./bookmark-plan.ts";
 import type { BookmarkParse } from "./bookmark-plan.ts";
-import { createBatcher, importFolder, importFileId, ImportStoppedError } from "./import-landing.ts";
-import type { ImportReader } from "./import-landing.ts";
+import { createBatcher, importFolder, importFileId, ImportStoppedError } from "./import-writes.ts";
+import type { ImportReader } from "./import-writes.ts";
 
 interface BookmarkFormat<Reason extends string> {
   readonly parse: (file: Blob) => Promise<BookmarkParse<Reason>>;
@@ -30,7 +30,7 @@ export const bookmarkReader = <Reason extends string>({
   parse,
   unreadable,
 }: BookmarkFormat<Reason>) => {
-  const read: ImportReader = async (file, cell, progress) => {
+  const read: ImportReader = async (file, workspace, progress) => {
     const parsed = await parse(file);
 
     if (!parsed.ok) {
@@ -42,7 +42,7 @@ export const bookmarkReader = <Reason extends string>({
     const notes = parsed.notes ?? [];
     progress.counted({ alreadySaved: plan.duplicates });
     progress.planned(parsed.rows.length + notes.length);
-    const batcher = createBatcher(cell, progress);
+    const batcher = createBatcher(workspace, progress);
 
     for (const row of plan.files) {
       const noted = row.note === "" ? [] : webNoteBlocks(row.note, newBlockId);

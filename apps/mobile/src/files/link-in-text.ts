@@ -158,7 +158,7 @@ const restAround = (before: string, after: string) => {
   return left === "" || right === "" ? `${left}${right}` : `${left}${seamOf(head, next)}${right}`;
 };
 
-export const withoutLink: (text: string, url: string) => string = (text: string, url: string) => {
+export const withoutLink = (text: string, url: string): string => {
   const key = urlKey(url);
 
   for (const found of text.matchAll(LINK_IN_TEXT)) {

@@ -1,5 +1,6 @@
+import type { FolderNode } from "@repo/contract/workspace/folder-tree";
 import type { WorkspaceScope } from "@repo/contract/workspace-scope";
-import { containerBranches } from "@repo/client/folder-paths";
+import { foldersByParent } from "@repo/client/folder-paths";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -28,9 +29,8 @@ import type { ComponentProps, MouseEvent } from "react";
 
 import { useWorkspaceQueries } from "../cloud/workspace-context.tsx";
 import { workspaceHref, scopeAddress } from "../workspace-address.ts";
-import { useWorkspaceCommands } from "../workspace/workspace-commands-context.tsx";
+import { useWorkspaceCommands } from "../listing/workspace-commands-context.tsx";
 import { usePref, windowLayout } from "../prefs.ts";
-import type { ContainerNode } from "@repo/client/folder-paths";
 
 const INDENT_PX = 12;
 const ROW_START_PX = 22;
@@ -42,7 +42,7 @@ const indentOf = (depth: number) => ({
 export const opensElsewhere = (event: MouseEvent) =>
   event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
 
-interface Counted extends ContainerNode {
+interface Counted extends FolderNode {
   readonly files: number;
 }
 
@@ -113,7 +113,7 @@ const ScopeRow = ({ target, ...props }: ScopeRowProps) => {
   );
 };
 
-const ContainerRow = ({
+const FolderRow = ({
   node,
   depth,
   tree,
@@ -128,20 +128,18 @@ const ContainerRow = ({
   const lit =
     tree.openFile === null && tree.scope.kind === "parent" && tree.scope.parentId === node.id;
 
-  const open = node.kind === "folder" && tree.isOpen(node.id);
+  const open = tree.isOpen(node.id);
 
   return (
     <SidebarMenuItem>
-      {node.kind === "folder" ? (
-        <Chevron
-          depth={depth}
-          open={open}
-          title={node.title}
-          onToggle={() => {
-            tree.toggle(node.id);
-          }}
-        />
-      ) : null}
+      <Chevron
+        depth={depth}
+        open={open}
+        title={node.title}
+        onToggle={() => {
+          tree.toggle(node.id);
+        }}
+      />
       <ScopeRow
         target={{ kind: "parent", parentId: node.id }}
         isActive={lit}
@@ -169,32 +167,28 @@ const ContainerRow = ({
           side="bottom"
           align="start"
         >
-          {node.kind === "folder" ? (
-            <>
-              <DropdownMenuItem
-                onClick={() => {
-                  commands.openFile(node.id);
-                }}
-              >
-                Open folder note
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onClick={() => {
-                  commands.newNoteIn(node.id);
-                }}
-              >
-                New note inside
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={() => {
-                  commands.newFolder(node.id);
-                }}
-              >
-                New folder inside…
-              </DropdownMenuItem>
-            </>
-          ) : null}
+          <DropdownMenuItem
+            onClick={() => {
+              commands.openFile(node.id);
+            }}
+          >
+            Open folder note
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            onClick={() => {
+              commands.newNoteIn(node.id);
+            }}
+          >
+            New note inside
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onClick={() => {
+              commands.newFolder(node.id);
+            }}
+          >
+            New folder inside…
+          </DropdownMenuItem>
           <DropdownMenuItem
             onClick={() => {
               commands.renameFolder(node.id, node.title);
@@ -310,8 +304,8 @@ const Level = ({
   <>
     {(branches.get(parentId) ?? []).map((node) => (
       <Fragment key={node.id}>
-        <ContainerRow node={node} depth={depth} tree={tree} />
-        {node.kind === "folder" && tree.isOpen(node.id) ? (
+        <FolderRow node={node} depth={depth} tree={tree} />
+        {tree.isOpen(node.id) ? (
           <Level parentId={node.id} depth={depth + 1} tree={tree} branches={branches} />
         ) : null}
       </Fragment>
@@ -324,16 +318,16 @@ const toggled = (ids: readonly string[], id: string) =>
   ids.includes(id) ? ids.filter((held) => held !== id) : [...ids, id];
 
 export const WorkspaceTree = ({
-  containers,
+  folders,
   scope,
   openFile,
 }: {
-  readonly containers: readonly Counted[];
+  readonly folders: readonly Counted[];
   readonly scope: WorkspaceScope;
   readonly openFile: string | null;
 }) => {
   const [closed, setClosed] = usePref(windowLayout, "railClosed");
-  const branches = containerBranches(containers);
+  const branches = foldersByParent(folders);
 
   const tree: TreeState = {
     isOpen: (id) => !closed.includes(id),

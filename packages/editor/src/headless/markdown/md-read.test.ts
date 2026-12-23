@@ -172,11 +172,10 @@ describe(readMarkdown.name, () => {
   });
 });
 
-const paragraph: (value: string) => BlockContent = (value: string) =>
-  ({
-    children: [{ type: "text", value }],
-    type: "paragraph",
-  }) satisfies BlockContent;
+const paragraph = (value: string): BlockContent => ({
+  children: [{ type: "text", value }],
+  type: "paragraph",
+});
 
 const tree = (...children: BlockContent[]) => ({ children, type: "root" }) satisfies Root;
 

@@ -8,8 +8,19 @@ import type { McpToolMeta } from "@orpc/mcp";
 import { walkProcedureContractsSync } from "@orpc/server";
 import type { AnyProcedure } from "@orpc/server";
 
-const { agent, automations, guide, files, listing, organize, properties, routines, search, views } =
-  workspaceContract;
+const {
+  agent,
+  aiReading,
+  automations,
+  guide,
+  files,
+  listing,
+  organize,
+  properties,
+  routines,
+  search,
+  views,
+} = workspaceContract;
 
 const HINTS = {
   read: { openWorldHint: false, readOnlyHint: true },
@@ -46,14 +57,30 @@ export const workspaceTools = {
       tagTool(
         "read_filing_rules",
         "Read the filing rules",
-        "Answers the person's filing rules: their own words on where new saves go, which the workspace follows when it files a save. null when they wrote none.",
+        "Answers the person's filing rules: their own words on which folder a file belongs in. The built-in agent follows them when it files, and the browser extension when it suggests a folder for a save. null when they wrote none.",
       ),
     ),
     setRules: agent.setRules.meta(
       tagTool(
         "set_filing_rules",
         "Set the filing rules",
-        "Replaces the person's filing rules, their own words on where new saves go, which the workspace follows when it files each new save. Write the whole rules, keeping what still holds of the ones there; empty clears them.",
+        "Replaces the person's filing rules, their own words on which folder a file belongs in, which the built-in agent follows when it files and the browser extension when it suggests a folder for a save. Write the whole rules, keeping what still holds of the ones there; empty clears them.",
+      ),
+    ),
+  },
+  aiReading: {
+    setEnabled: aiReading.setEnabled.meta(
+      tagTool(
+        "set_ai_reading",
+        "Turn AI reading on or off",
+        "Turns AI reading on or off. On, models read what the person saves and searches for, so search matches by meaning and finds the words in pictures, recordings and YouTube videos. Off, search matches words only and new pictures and recordings go unread; turning it on again reads what was passed over. It decides what is sent to model providers, so change it only when the person asks.",
+      ),
+    ),
+    status: aiReading.status.meta(
+      tagTool(
+        "read_ai_reading",
+        "Check AI reading",
+        "Answers whether AI reading is on: whether models read files and searches, so search matches by meaning and finds the words in pictures, recordings and YouTube videos.",
       ),
     ),
   },
@@ -61,7 +88,7 @@ export const workspaceTools = {
     tagTool(
       "read_guide",
       "Read the writing guide",
-      "Answers how this workspace's notes are written, as markdown: the exact spelling of each block beyond plain markdown (links between files, dates, formulas, callouts, tabs, toggles, columns, charts, canvases and HTML), how a file's text reads, and how files are saved and filed. A block spelled wrong is kept as literal text with no error, so read this before create_note or edit_file writes one.",
+      "Answers how this workspace's notes are written, as markdown: the exact spelling of each block beyond plain markdown (links between files, dates, formulas, callouts, tabs, toggles, columns, charts, canvases and HTML), how a file's text reads, and how pages are saved and files are filed. A block spelled wrong is kept as literal text with no error, so read this before create_note or edit_file writes one.",
     ),
   ),
   files: {
@@ -70,28 +97,28 @@ export const workspaceTools = {
       tagTool(
         "create_folder",
         "Create a folder",
-        "Creates an empty folder, titled and filed under a parent folder or at the top. A note or save goes into it with organize_files; save_view gives it a table, board or other view of its files.",
+        "Creates an empty folder, titled and filed under a parent folder or at the top. Files go into it with organize_files; save_view gives it a table, board or other view of its files.",
       ),
     ),
     createNote: files.createNote.meta(
       tagTool(
         "create_note",
         "Create a note",
-        "Creates a note from markdown, optionally titled and filed under a parent: a folder, list or note by its id, or a folder path made when new. A link to another file is written [Title](mention:id), or [[Title]] for the one file so titled.",
+        "Creates a note from markdown, optionally titled and filed under a parent: a folder by its id, or a folder path made when new. A link to another file is written [Title](mention:id), or [[Title]] for the one file so titled.",
       ),
     ),
     delete: files.delete.meta(
       tagTool(
         "delete_files",
         "Move files to Deleted",
-        "Moves files to Deleted, where the person can restore them. The answer names the ids that matched nothing.",
+        "Moves files to Deleted, where the person can restore them. A folder goes with everything in it, and restore_files on it brings back what went with it. The answer names every file that went, and the ids that matched nothing.",
       ),
     ),
     purge: files.purge.meta(
       tagTool(
         "purge_files",
         "Delete files forever",
-        "Deletes files in Deleted forever, with their files: they leave Deleted and stop counting toward storage. Undo this turn brings them back to Deleted for seven days; after that they are gone. Purge only what the person asked to delete forever, such as emptying Deleted.",
+        "Deletes files in Deleted forever, with their attachments, and a folder with everything deleted with it: they leave Deleted and stop counting toward storage. Undo this turn brings them back to Deleted for seven days; after that they are gone. Purge only what the person asked to delete forever, such as emptying Deleted.",
       ),
     ),
     duplicate: files.duplicate.meta(
@@ -119,7 +146,7 @@ export const workspaceTools = {
       tagTool(
         "restore_files",
         "Restore files",
-        "Brings files back from Deleted to where they were. A saved link whose address a live file now holds stays in Deleted, answered under addressHeld.",
+        "Brings files back from Deleted to where they were, and with a folder what was deleted with it. A saved link whose address a live file now holds stays in Deleted, answered under addressHeld.",
       ),
     ),
     saveLinks: files.saveLinks.meta(
@@ -147,7 +174,7 @@ export const workspaceTools = {
       tagTool(
         "organize_files",
         "Organize files",
-        "Files under a parent (a folder, list or note by its id, or a folder path made when new), pins or unpins, sets list properties such as a status, and renames, for one or more files in one write.",
+        "Files under a parent (a folder by its id, or a folder path made when new), pins or unpins, sets properties such as a status, and renames, for one or more files in one write.",
       ),
     ),
     versions: files.versions.meta(

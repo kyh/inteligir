@@ -270,7 +270,7 @@ describe(outcomeOf.name, () => {
   it("answers what the call did", async () => {
     assert.deepStrictEqual(await outcomeOf(async () => "the answer"), {
       answer: "the answer",
-      kind: "landed",
+      kind: "answered",
     });
   });
 
@@ -320,7 +320,7 @@ describe(outcomeOf.name, () => {
         return FILE.sha;
       });
 
-    assert.deepStrictEqual(await sent({}), { answer: FILE.sha, kind: "landed" });
+    assert.deepStrictEqual(await sent({}), { answer: FILE.sha, kind: "answered" });
     assert.deepStrictEqual(
       await sent({
         settle: () => {

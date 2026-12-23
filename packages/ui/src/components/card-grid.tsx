@@ -7,7 +7,7 @@ import { Fragment, useEffect, useImperativeHandle, useLayoutEffect, useRef, useS
 import type { KeyboardEventHandler, ReactNode, RefObject } from "react";
 
 import { cn } from "@repo/ui/lib/cn";
-import { landedInside } from "@repo/ui/lib/landed-inside";
+import { startedInside } from "@repo/ui/lib/started-inside";
 
 export interface CardGridHandle {
   scrollToCell: (index: number) => void;
@@ -178,7 +178,7 @@ export const CardGrid = ({
       aria-rowcount={rowCount}
       aria-colcount={columns}
       onKeyDown={(event) => {
-        if (landedInside(event)) {
+        if (startedInside(event)) {
           onKeyDown?.(event);
         }
       }}

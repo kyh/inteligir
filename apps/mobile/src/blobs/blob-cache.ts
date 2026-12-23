@@ -61,13 +61,13 @@ export const createBlobCache = (ports: BlobCachePorts) => {
   const lock = serialLock();
   let generation = 0;
   let downloads = new Map<string, Promise<HeldBlob | null>>();
-  let landings = new Map<string, Promise<string | null>>();
+  let writes = new Map<string, Promise<string | null>>();
 
-  const landed = async <T>(since: number, write: () => Promise<T>) =>
+  const writeSince = async <T>(since: number, write: () => Promise<T>) =>
     await lock(async () => (since === generation ? await write() : null));
 
-  const land = async (since: number, name: string, file: HeldBlob) =>
-    await landed(since, async () => {
+  const store = async (since: number, name: string, file: HeldBlob) =>
+    await writeSince(since, async () => {
       await folder.write(typeName(name), typeBytes(file.mime));
 
       return await folder.write(name, file.bytes);
@@ -83,7 +83,7 @@ export const createBlobCache = (ports: BlobCachePorts) => {
     await once(downloads, sha, async () => await ports.download(sha));
 
   const keptFile = async (since: number, sha: string, file: () => Promise<HeldBlob | null>) =>
-    await once(landings, sha, async () => {
+    await once(writes, sha, async () => {
       const held = await folder.uri(sha);
 
       if (held !== null) {
@@ -92,7 +92,7 @@ export const createBlobCache = (ports: BlobCachePorts) => {
 
       const got = await file();
 
-      return got === null ? null : await land(since, sha, got);
+      return got === null ? null : await store(since, sha, got);
     });
 
   const fileUri = async (sha: string) =>
@@ -139,7 +139,7 @@ export const createBlobCache = (ports: BlobCachePorts) => {
   };
 
   const coverUri = async (sha: string) =>
-    await once(landings, coverName(sha), async () => {
+    await once(writes, coverName(sha), async () => {
       const since = generation;
       const judged = await folder.read(coverName(sha));
 
@@ -156,7 +156,7 @@ export const createBlobCache = (ports: BlobCachePorts) => {
 
       const draws = await drawn(held.file.bytes, uri);
 
-      const kept = await landed(
+      const kept = await writeSince(
         since,
         async () => await folder.write(coverName(sha), Uint8Array.of(draws ? DRAWN : NOT_DRAWN)),
       );
@@ -177,14 +177,14 @@ export const createBlobCache = (ports: BlobCachePorts) => {
   };
 
   const keep = async (sha: string, file: HeldBlob) => {
-    await land(generation, sha, file);
+    await store(generation, sha, file);
   };
 
   const clear = async () => {
     await lock(async () => {
       generation += 1;
       downloads = new Map();
-      landings = new Map();
+      writes = new Map();
       await folder.clear();
     });
   };

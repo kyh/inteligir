@@ -201,10 +201,10 @@ for (const [profile, kit] of Object.entries(PROFILE_KITS)) {
   });
 }
 
-const editorOf: (
+const editorOf = (
   plugins: readonly AnyPluginConfig[],
-  value?: readonly TElement[],
-) => SlateEditor = (plugins: readonly AnyPluginConfig[], value: readonly TElement[] = []) =>
+  value: readonly TElement[] = [],
+): SlateEditor =>
   createSlateEditor({ nodeId: false, plugins: [...plugins], value: structuredClone([...value]) });
 
 const pluginNode = z.object({

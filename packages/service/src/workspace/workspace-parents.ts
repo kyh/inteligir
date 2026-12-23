@@ -1,27 +1,21 @@
-import { CONTAINER_KINDS } from "@repo/contract/files/file-kind";
-import type { FileKind } from "@repo/contract/files/file-kind";
-import { lineOf, parentRefusal } from "@repo/contract/workspace/cell-rules";
-import type { ParentNode, ParentTarget } from "@repo/contract/workspace/cell-rules";
+import { lineOf, parentRefusal } from "@repo/contract/workspace/workspace-rules";
+import type { ParentNode, ParentTarget } from "@repo/contract/workspace/workspace-rules";
 import { titleKey } from "@repo/contract/workspace/derive-file";
 import { noteFields } from "@repo/contract/workspace/file-makes";
 import type { WorkspaceFileFields } from "@repo/contract/workspace/workspace-file";
 import { FOLDER_NAME_MAX, folderPathNames } from "@repo/contract/workspace/workspace-wire";
 import { file } from "@repo/db/workspace-schema";
-import { and, eq, inArray, isNull, or } from "drizzle-orm";
+import { and, eq, ne, or } from "drizzle-orm";
 
 import { mintWorkspaceId } from "./workspace-ids.ts";
-import { landNewFiles } from "./workspace-landing.ts";
+import { writeNewFiles } from "./file-writes.ts";
 import { refuse } from "./workspace-refusal.ts";
+import { anyOf } from "./set-sql.ts";
 import type { WriteScope } from "./workspace-store.ts";
 
 interface HeldParent extends ParentNode {
   readonly id: string;
   readonly title: string;
-}
-
-export interface ParentChild {
-  readonly id: string;
-  readonly kind: FileKind;
 }
 
 const heldParents = async (scope: WriteScope, also: string | null = null) => {
@@ -37,7 +31,7 @@ const heldParents = async (scope: WriteScope, also: string | null = null) => {
     .where(
       and(
         eq(file.accountId, scope.accountId),
-        or(inArray(file.kind, [...CONTAINER_KINDS]), also === null ? undefined : eq(file.id, also)),
+        or(eq(file.kind, "folder"), also === null ? undefined : eq(file.id, also)),
       ),
     );
 
@@ -76,10 +70,10 @@ const folderAtPath = async (scope: WriteScope, held: Map<string, HeldParent>, pa
         kind: "folder",
       };
 
-      const [landed] = await landNewFiles(scope, [{ blocks: [], fields, id }]);
+      const [made] = await writeNewFiles(scope, [{ blocks: [], fields, id }]);
 
-      if (landed === undefined || !landed.ok) {
-        return refuse(landed?.refusal ?? { kind: "conflict" });
+      if (made === undefined || !made.ok) {
+        return refuse(made?.refusal ?? { kind: "conflict" });
       }
 
       held.set(id, { deletedAt: null, id, kind: "folder", parentId, title: name });
@@ -113,7 +107,7 @@ export const heldFolderAt = async (scope: WriteScope, path: string) => {
 export const parentOfTarget = async (
   scope: WriteScope,
   target: ParentTarget | undefined,
-  children: readonly ParentChild[],
+  children: readonly string[],
 ) => {
   if (target === undefined || target === null) {
     return target;
@@ -156,31 +150,59 @@ export const sweepParent = async (
   return { ids: ids.filter((id) => !above.has(id)), parentId };
 };
 
-export const containersUnder = async (scope: WriteScope, ids: readonly string[]) => {
-  const containers = await scope.tx
-    .select({ id: file.id, parentId: file.parentId })
+/**
+ * The files named and, with a folder, everything inside it in the same state: what is live in a live
+ * folder, or what the same write deleted with a deleted one. A folder comes before what it holds, and
+ * one in `except` is passed over with what it holds.
+ */
+export const withContents = async (
+  scope: WriteScope,
+  ids: readonly string[],
+  except: readonly string[] = [],
+) => {
+  const rows = await scope.tx
+    .select({ deletedAt: file.deletedAt, id: file.id, parentId: file.parentId })
     .from(file)
-    .where(
-      and(
-        eq(file.accountId, scope.accountId),
-        isNull(file.deletedAt),
-        inArray(file.kind, [...CONTAINER_KINDS]),
-      ),
-    );
+    .where(and(eq(file.accountId, scope.accountId), eq(file.kind, "folder")));
 
-  const children = new Map<string | null, string[]>();
+  const folders = new Map(rows.map((row) => [row.id, row]));
+  const inside = new Map<string, string[]>();
+  const kept = new Set(except);
 
-  for (const { id, parentId } of containers) {
-    const siblings = children.get(parentId) ?? [];
-    siblings.push(id);
-    children.set(parentId, siblings);
+  for (const { deletedAt, id, parentId } of rows) {
+    if (!kept.has(id) && parentId !== null && folders.get(parentId)?.deletedAt === deletedAt) {
+      inside.set(parentId, [...(inside.get(parentId) ?? []), id]);
+    }
   }
 
   const found = new Set(ids);
 
   for (const id of found) {
-    for (const child of children.get(id) ?? []) {
+    for (const child of inside.get(id) ?? []) {
       found.add(child);
+    }
+  }
+
+  const parents = [...found].filter((id) => folders.has(id));
+
+  if (parents.length === 0) {
+    return [...found];
+  }
+
+  const held = await scope.tx
+    .select({ deletedAt: file.deletedAt, id: file.id, parentId: file.parentId })
+    .from(file)
+    .where(
+      and(
+        eq(file.accountId, scope.accountId),
+        ne(file.kind, "folder"),
+        anyOf(file.parentId, parents),
+      ),
+    );
+
+  for (const { deletedAt, id, parentId } of held) {
+    if (!kept.has(id) && parentId !== null && deletedAt === folders.get(parentId)?.deletedAt) {
+      found.add(id);
     }
   }
 

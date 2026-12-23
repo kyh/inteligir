@@ -20,8 +20,8 @@ import { FILING_RULES_STATE, filingRulesIn, putFilingRules } from "../agent/agen
 import { ROUTINE_STATE, routineState } from "../agent/routines.ts";
 import { undoStates } from "./change-set-state.ts";
 import type { SetState } from "./change-set-state.ts";
-import { landFile, landNewFiles } from "./workspace-landing.ts";
-import type { LiveFileRow } from "./workspace-landing.ts";
+import { writeFile, writeNewFiles } from "./file-writes.ts";
+import type { LiveFileRow } from "./file-writes.ts";
 import { refuse } from "./workspace-refusal.ts";
 import type { WorkspaceRefusal, WorkspaceResult } from "./workspace-refusal.ts";
 import { STORED_FILE_COLUMNS } from "./workspace-rows.ts";
@@ -31,6 +31,7 @@ import type { WorkspaceWriter, WriteScope } from "./workspace-store.ts";
 import { revertChangeSets } from "./revert-change.ts";
 import { savedViews, VIEWS_STATE, writeViews } from "./workspace-views.ts";
 import { PROPERTIES_STATE, propertiesState } from "./workspace-properties.ts";
+import { AI_READING_STATE, aiReadingState } from "./ai-reading.ts";
 import { AUTOMATIONS_STATE, automationsState } from "./workspace-automations.ts";
 import type { BodyEntry, HeldEntry } from "./revert-change.ts";
 import { anyOf } from "./set-sql.ts";
@@ -56,11 +57,11 @@ interface SetWindow {
   readonly after: string | null;
 }
 
-const lotSchema = undoneSchema.extend({
+const batchSchema = undoneSchema.extend({
   more: z.object({ after: z.string(), setId: z.string() }).nullable(),
 });
 
-type Lot = z.output<typeof lotSchema>;
+type Batch = z.output<typeof batchSchema>;
 
 const undoable = (db: DbExecutor, accountId: string, threadId: string) =>
   and(
@@ -280,6 +281,7 @@ const SET_STATES = {
       await putFilingRules(scope, z.string().catch("").parse(value));
     },
   },
+  [AI_READING_STATE]: aiReadingState,
   [PROPERTIES_STATE]: propertiesState,
   [AUTOMATIONS_STATE]: automationsState,
   [ROUTINE_STATE]: routineState,
@@ -335,24 +337,24 @@ const undoPurges = async (scope: WriteScope, setIds: readonly string[]) => {
     ),
   );
 
-  const landed = await landNewFiles(
+  const outcomes = await writeNewFiles(
     scope,
     kept.map(({ blocks, fields, fileId }) => ({ blocks, fields, id: fileId })),
   );
 
   return {
-    refused: landed.flatMap((outcome, index) => {
+    refused: outcomes.flatMap((outcome, index) => {
       const fileId = kept[index]?.fileId;
 
       return outcome.ok || fileId === undefined
         ? []
         : [[fileId, outcome.refusal] satisfies [string, WorkspaceRefusal]];
     }),
-    restored: landed.flatMap((outcome) => (outcome.ok ? [outcome.value] : [])),
+    restored: outcomes.flatMap((outcome) => (outcome.ok ? [outcome.value] : [])),
   };
 };
 
-const undoLot = async (
+const undoFilesIn = async (
   scope: WriteScope,
   target: UndoTarget,
   window: SetWindow | null,
@@ -380,8 +382,8 @@ const undoLot = async (
     const back = verdict.files.get(fileId);
 
     if (back !== undefined) {
-      const landed = await scope.attempt(async (part) => {
-        const row = await landFile(part, {
+      const outcome = await scope.savepoint(async (part) => {
+        const row = await writeFile(part, {
           automated: true,
           before,
           body: back.blocks,
@@ -396,10 +398,10 @@ const undoLot = async (
         return row;
       });
 
-      if (landed.ok) {
-        reverted.push(landed.value);
+      if (outcome.ok) {
+        reverted.push(outcome.value);
       } else {
-        refused.set(fileId, landed.refusal);
+        refused.set(fileId, outcome.refusal);
       }
     }
   }
@@ -442,49 +444,49 @@ const undoLot = async (
     next,
     refused: [...refused.keys()].toSorted(),
     reverted: reverted.map((row) => row.id).toSorted(),
-  } satisfies z.input<typeof lotSchema>;
+  } satisfies z.input<typeof batchSchema>;
 };
 
 export const undoTurns = async (writer: WorkspaceWriter, target: UndoTarget) => {
-  const land = async (window: SetWindow | null, refuseHeldBack: boolean) =>
+  const undoBatch = async (window: SetWindow | null, refuseHeldBack: boolean) =>
     await writeWorkspace(
       writer,
-      { answer: lotSchema, opId: undefined },
-      async (scope) => await undoLot(scope, target, window, refuseHeldBack),
+      { answer: batchSchema, opId: undefined },
+      async (scope) => await undoFilesIn(scope, target, window, refuseHeldBack),
     );
 
-  const first = await land(null, true);
+  const first = await undoBatch(null, true);
 
   if (!first.ok) {
     return first;
   }
 
-  const lots: Lot[] = [first.value];
+  const batches: Batch[] = [first.value];
 
-  for (let lot: Lot = first.value; lot.more !== null;) {
-    const landed = await land(
-      lot.more,
-      lots.every(({ reverted }) => reverted.length === 0),
+  for (let batch: Batch = first.value; batch.more !== null;) {
+    const next = await undoBatch(
+      batch.more,
+      batches.every(({ reverted }) => reverted.length === 0),
     );
 
-    if (!landed.ok) {
-      return landed;
+    if (!next.ok) {
+      return next;
     }
 
-    lot = landed.value;
-    lots.push(lot);
+    batch = next.value;
+    batches.push(batch);
   }
 
-  const all = (pick: (lot: Undone) => readonly string[]) =>
-    [...new Set(lots.flatMap(pick))].toSorted();
+  const all = (pick: (batch: Undone) => readonly string[]) =>
+    [...new Set(batches.flatMap(pick))].toSorted();
 
   return {
     ok: true,
     value: {
-      kept: all((lot) => lot.kept),
+      kept: all((batch) => batch.kept),
       next: first.value.next,
-      refused: all((lot) => lot.refused),
-      reverted: all((lot) => lot.reverted),
+      refused: all((batch) => batch.refused),
+      reverted: all((batch) => batch.reverted),
     },
   } satisfies WorkspaceResult<Undone>;
 };

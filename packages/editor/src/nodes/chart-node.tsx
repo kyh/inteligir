@@ -16,12 +16,12 @@ interface Series {
   name?: string | undefined;
 }
 
-const seriesOf: (chart: ChartPayload) => Series[] = (chart: ChartPayload) => {
+const seriesOf = (chart: ChartPayload): Series[] => {
   if ("series" in chart) {
     return chart.series;
   }
 
-  return [{ data: chart.data }] satisfies Series[];
+  return [{ data: chart.data }];
 };
 
 const themeColor = (index: number, explicit?: string) =>

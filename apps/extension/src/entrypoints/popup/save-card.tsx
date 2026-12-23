@@ -53,7 +53,7 @@ const captureOf = (subject: Subject) => {
 const suggestedFolderOf = (suggestion: Suggestion | null, outline: Outline) => {
   const parentId = suggestion?.parentId ?? null;
 
-  return parentId !== null && outline.containers.some((container) => container.id === parentId)
+  return parentId !== null && outline.folders.some((folder) => folder.id === parentId)
     ? parentId
     : null;
 };
@@ -99,7 +99,7 @@ export interface SaveCardProps {
 
 type Refusal = Extract<Outcome, { kind: "refused" }>;
 
-interface Landed {
+interface Saved {
   readonly outcome: Exclude<Outcome, Refusal>;
   readonly place: string;
 }
@@ -112,7 +112,7 @@ interface FilingStart {
 }
 
 const useFiling = (ask: AskWorker, { first, outline, lastFolderId, draft }: FilingStart) => {
-  const folders = folderPaths(outline.containers);
+  const folders = folderPaths(outline.folders);
 
   const options = [
     { label: NO_FOLDER_LABEL, value: NO_FOLDER },
@@ -189,7 +189,7 @@ export const SaveCard = ({
   const [subject, setSubject] = useState(first);
   const [capture, setCapture] = useOptimistic<CaptureChoice | null>(captureOf(subject));
   const [refusal, setRefusal] = useState<Refusal | null>(null);
-  const [landed, setLanded] = useState<Landed | null>(null);
+  const [saved, setSaved] = useState<Saved | null>(null);
   const [shooting, startShooting] = useTransition();
   const [saving, startSaving] = useTransition();
   const busy = shooting || saving;
@@ -242,13 +242,13 @@ export const SaveCard = ({
         return;
       }
 
-      setLanded({ outcome, place });
+      setSaved({ outcome, place });
       await ask("setPrefs", { folderId: filing.parentId });
     });
   };
 
-  if (landed !== null) {
-    return <Headline outcome={landed.outcome} place={landed.place} status={status} />;
+  if (saved !== null) {
+    return <Headline outcome={saved.outcome} place={saved.place} status={status} />;
   }
 
   return (

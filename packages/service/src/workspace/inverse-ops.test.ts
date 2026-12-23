@@ -11,7 +11,7 @@ const applied = (fields: WorkspaceFileFields, ops: readonly InverseOp[]) => {
   const outcome = applyInverse(fields, ops);
 
   if (outcome.kind !== "applied") {
-    throw new Error(`ops did not land: ${JSON.stringify(outcome)}`);
+    throw new Error(`ops did not apply: ${JSON.stringify(outcome)}`);
   }
 
   return outcome.fields;
@@ -98,7 +98,7 @@ describe("an op of the way back", () => {
   });
 });
 
-const land = (
+const write = (
   inverse: readonly InverseOp[],
   fields: WorkspaceFileFields,
   change: Partial<WorkspaceFileFields>,
@@ -108,7 +108,7 @@ const land = (
   return { after, inverse: composeInverse(inverse, fields, after) };
 };
 
-const randomLanding = (rand: () => number, fields: WorkspaceFileFields) => {
+const randomWrite = (rand: () => number, fields: WorkspaceFileFields) => {
   const change: Partial<WorkspaceFileFields> = {};
 
   if (rand() < 0.5) {
@@ -138,11 +138,11 @@ const randomLanding = (rand: () => number, fields: WorkspaceFileFields) => {
 };
 
 describe(composeInverse.name, () => {
-  it("takes several landings back to the fields before the first, one op a slot", () => {
+  it("takes several writes back to the fields before the first, one op a slot", () => {
     const x = noteFixture({ aliases: ["keep"] });
-    const one = land([], x, { aliases: ["keep", "one"], title: "B" });
+    const one = write([], x, { aliases: ["keep", "one"], title: "B" });
 
-    const two = land(one.inverse, one.after, {
+    const two = write(one.inverse, one.after, {
       properties: { rating: 5 },
       aliases: ["keep", "two"],
       title: "C",
@@ -152,13 +152,13 @@ describe(composeInverse.name, () => {
     assert.deepStrictEqual(applied(two.after, two.inverse), x);
   });
 
-  it("drops a slot a later landing put back as it was", () => {
-    const one = land([], noteFixture(), { pinnedAt: 1 });
-    assert.deepStrictEqual(land(one.inverse, one.after, { pinnedAt: null }).inverse, []);
+  it("drops a slot a later write put back as it was", () => {
+    const one = write([], noteFixture(), { pinnedAt: 1 });
+    assert.deepStrictEqual(write(one.inverse, one.after, { pinnedAt: null }).inverse, []);
   });
 
-  it("never takes back an edit someone made between two landings", () => {
-    const one = land([], noteFixture({ aliases: ["keep"] }), {
+  it("never takes back an edit someone made between two writes", () => {
+    const one = write([], noteFixture({ aliases: ["keep"] }), {
       aliases: ["keep", "first"],
       title: "The writer's",
     });
@@ -170,7 +170,7 @@ describe(composeInverse.name, () => {
       title: "Someone's",
     };
 
-    const two = land(one.inverse, between, {
+    const two = write(one.inverse, between, {
       aliases: ["keep", "first", "theirs", "second"],
       title: "The writer's again",
     });
@@ -181,28 +181,28 @@ describe(composeInverse.name, () => {
     });
   });
 
-  it("meets a slot someone changed after the last landing that wrote it", () => {
-    const one = land([], noteFixture(), { title: "The writer's" });
-    const two = land(one.inverse, one.after, { description: "The writer's" });
+  it("meets a slot someone changed after the last write that wrote it", () => {
+    const one = write([], noteFixture(), { title: "The writer's" });
+    const two = write(one.inverse, one.after, { description: "The writer's" });
     const since = { ...two.after, title: "Someone's" };
     assert.deepStrictEqual(applyInverse(since, two.inverse), { kind: "conflict" });
   });
 
-  it("takes an alias's new spelling back across landings", () => {
-    const one = land([], noteFixture({ aliases: ["Foo"] }), { aliases: ["foo"] });
-    const two = land(one.inverse, one.after, { aliases: ["foo", "bar"] });
+  it("takes an alias's new spelling back across writes", () => {
+    const one = write([], noteFixture({ aliases: ["Foo"] }), { aliases: ["foo"] });
+    const two = write(one.inverse, one.after, { aliases: ["foo", "bar"] });
     assert.deepStrictEqual(applied(two.after, two.inverse).aliases, ["Foo"]);
   });
 
-  it("takes any run of one writer's landings back to where it began (seeded)", () => {
+  it("takes any run of one writer's writes back to where it began (seeded)", () => {
     const rand = mulberry32(0x0c_0e_05);
 
     for (let trial = 0; trial < 300; trial += 1) {
-      const start = { ...noteFixture(), ...randomLanding(rand, noteFixture()) };
-      let { after, inverse } = land([], start, randomLanding(rand, start));
+      const start = { ...noteFixture(), ...randomWrite(rand, noteFixture()) };
+      let { after, inverse } = write([], start, randomWrite(rand, start));
 
       for (let step = 0; step < 3; step += 1) {
-        ({ after, inverse } = land(inverse, after, randomLanding(rand, after)));
+        ({ after, inverse } = write(inverse, after, randomWrite(rand, after)));
       }
 
       assert.deepStrictEqual(applied(after, inverse), start);

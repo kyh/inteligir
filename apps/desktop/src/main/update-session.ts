@@ -38,7 +38,7 @@ const CHECKABLE = new Set<Phase["kind"]>([
 
 type StepOf = (phase: Phase, event: UpdateEvent) => Step | null;
 
-const stay: (phase: Phase) => Step = (phase) => ({ phase, work: null });
+const stay = (phase: Phase): Step => ({ phase, work: null });
 
 const checkStep: StepOf = (phase, event) => {
   if (event.kind === "check-asked") {

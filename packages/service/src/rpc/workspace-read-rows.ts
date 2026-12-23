@@ -1,4 +1,4 @@
-import { answerCard } from "@repo/contract/workspace/workspace-index";
+import { answerCard } from "@repo/contract/workspace/file-listing";
 import { NotFoundError } from "@repo/contract/rpc/v1-errors";
 import { db } from "@repo/db/drizzle-client";
 
@@ -19,6 +19,7 @@ import {
   viewRows,
 } from "../workspace/workspace-listing.ts";
 import { savedViews } from "../workspace/workspace-views.ts";
+import { aiReadingOn } from "../workspace/ai-reading.ts";
 import { automationsOf } from "../workspace/workspace-automations.ts";
 import { publicationOf } from "../publish/publication.ts";
 import { propertyDefs } from "../workspace/workspace-properties.ts";
@@ -163,6 +164,11 @@ export const workspaceReadRows = {
     suggest: reading.organize.suggest.handler(
       async ({ context, input }) => await suggestFiling(context.workspace.accountId, input),
     ),
+  },
+  aiReading: {
+    status: reading.aiReading.status.handler(async ({ context }) => ({
+      enabled: await aiReadingOn(db, context.workspace.accountId),
+    })),
   },
   automations: {
     list: reading.automations.list.handler(async ({ context }) => ({

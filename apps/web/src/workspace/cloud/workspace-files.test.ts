@@ -1,7 +1,7 @@
 import { fileSha } from "@repo/contract/workspace/file-sha";
 import { sharedFailure } from "@repo/contract/rpc/call-outcome";
 import type { SessionEnd, V1Transport } from "@repo/contract/rpc/call-outcome";
-import { createFakeCell } from "@repo/contract/test-support/fake-cell.test-utils";
+import { createFakeWorkspace } from "@repo/contract/test-support/fake-workspace.test-utils";
 import { refusalResponse } from "@repo/contract/test-support/refusal-response.test-utils";
 import {
   AccountGoneError,
@@ -39,11 +39,11 @@ const upload = async (cloud: FileCloud) =>
 
 describe("a file sent up from the page", () => {
   it("goes under the sha every other host spells for its bytes", async () => {
-    const cell = createFakeCell();
-    const { cloud } = pageCloud(cell.device("page").transport);
+    const fake = createFakeWorkspace();
+    const { cloud } = pageCloud(fake.device("page").transport);
     const bytes = Uint8Array.from({ length: 1024 * 1024 + 7 }, (_, at) => (at * 31) % 251);
     assert.strictEqual(await uploadFile(cloud, bytes, "image/png"), fileSha(bytes));
-    assert.deepStrictEqual(cell.uploads, [fileSha(bytes)]);
+    assert.deepStrictEqual(fake.uploads, [fileSha(bytes)]);
   });
 
   for (const [end, refusal] of [

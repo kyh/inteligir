@@ -128,7 +128,7 @@ export const waitingSaves = <P>(args: {
         return false;
       }
 
-      if (outcome.kind === "gone" || outcome.kind === "landed") {
+      if (outcome.kind === "gone" || outcome.kind === "answered") {
         await storage.removeItem(keyOf(opId));
 
         return true;

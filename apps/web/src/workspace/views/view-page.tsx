@@ -6,9 +6,9 @@ import { formatCount } from "@repo/ui/lib/plural";
 import { Plus as PlusIcon } from "@untitledui/icons";
 
 import { Unanswered } from "../cloud/needs-connection.tsx";
-import { cellStanding } from "../cloud/cell-standing.ts";
+import { readStatus } from "../cloud/read-status.ts";
 import { TopBar } from "../top-bar.tsx";
-import { useWorkspaceCommands } from "../workspace/workspace-commands-context.tsx";
+import { useWorkspaceCommands } from "../listing/workspace-commands-context.tsx";
 import { ViewTabs } from "./view-tabs.tsx";
 import { useViewRows } from "./view-rows.ts";
 
@@ -16,7 +16,7 @@ import { useViewRows } from "./view-rows.ts";
 export const ViewPage = ({ view, title }: { view: View; title: string }) => {
   const commands = useWorkspaceCommands();
   const { read, rows } = useViewRows(view);
-  const standing = cellStanding(read);
+  const status = readStatus(read);
   const shown = rows.groups.reduce((total, group) => total + group.rows.length, 0);
   const folderId = view.source.kind === "folder" ? view.source.folderId : null;
 
@@ -53,10 +53,10 @@ export const ViewPage = ({ view, title }: { view: View; title: string }) => {
         </ViewTabs>
       )}
       <ViewTruncated rows={rows} />
-      {standing.kind === "answered" ? (
+      {status.kind === "answered" ? (
         <ViewBody view={view} rows={rows} />
       ) : (
-        <Unanswered standing={standing} failed="This view couldn't be read." />
+        <Unanswered status={status} failed="This view couldn't be read." />
       )}
     </div>
   );

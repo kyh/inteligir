@@ -4,7 +4,7 @@ import { BODY_MAX_BYTES, bodyBytes } from "@repo/contract/workspace/workspace-wi
 import type { bodyWriteSchema } from "@repo/contract/workspace/workspace-wire";
 import type { z } from "zod";
 
-import { landFile } from "../workspace/workspace-landing.ts";
+import { writeFile } from "../workspace/file-writes.ts";
 import { refuse } from "../workspace/workspace-refusal.ts";
 import { readFileRow, readFileWhole } from "../workspace/workspace-rows.ts";
 import type { WriteScope } from "../workspace/workspace-store.ts";
@@ -46,12 +46,12 @@ export const writeBody = async (scope: WriteScope, save: BodySave) => {
     ) satisfies BodyWrite;
   }
 
-  const landed = await landFile(scope, {
+  const written = await writeFile(scope, {
     before: file,
     body: blocks,
     fields: file.fields,
     fileId,
   });
 
-  return { kind: "saved", seq: landed.seq, version: baseVersion + 1 } satisfies BodyWrite;
+  return { kind: "saved", seq: written.seq, version: baseVersion + 1 } satisfies BodyWrite;
 };

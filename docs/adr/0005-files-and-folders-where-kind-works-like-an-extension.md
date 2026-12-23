@@ -1,6 +1,6 @@
 # 0005. Files and folders, where kind works like an extension
 
-Status: Accepted, landing in the rebuild, 2026-12-19
+Status: Accepted, 2026-12-19
 
 ## Context
 

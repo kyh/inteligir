@@ -1,8 +1,7 @@
 import { ROUTINE_RUNS_KEPT, routineRowSchema } from "@repo/contract/workspace/routines";
 import { NotFoundError } from "@repo/contract/rpc/v1-errors";
 
-import { answer, reading, writing } from "../workspace/workspace-access.ts";
-import { writeWorkspace } from "../workspace/workspace-store.ts";
+import { answerWrite, reading, writing } from "../workspace/workspace-access.ts";
 import { runRoutine } from "./routine-runs.ts";
 import {
   listRoutineRuns,
@@ -19,14 +18,14 @@ export const routineRows = {
   list: reading.routines.list.handler(
     async ({ context }) => await listRoutines(context.workspace.accountId),
   ),
-  remove: writing.routines.remove.handler(async ({ context, input }) =>
-    answer(
-      await writeWorkspace(
+  remove: writing.routines.remove.handler(
+    async ({ context, input }) =>
+      await answerWrite(
         context.workspace,
-        { answer: removedSchema, opId: input.opId },
+        removedSchema,
+        input.opId,
         async (scope) => await removeRoutine(scope, input.id),
       ),
-    ),
   ),
   run: writing.routines.run.handler(async ({ context, input }) => {
     const routine = await routineOf(context.workspace.accountId, input.id);
@@ -45,26 +44,21 @@ export const routineRows = {
     async ({ context, input }) =>
       await listRoutineRuns(context.workspace.accountId, input.id, ROUTINE_RUNS_KEPT),
   ),
-  save: writing.routines.save.handler(async ({ context, input }) =>
-    answer(
-      await writeWorkspace(
-        context.workspace,
-        { answer: routineRowSchema, opId: input.opId },
-        async (scope) => {
-          const { opId, ...routine } = input;
+  save: writing.routines.save.handler(
+    async ({ context, input }) =>
+      await answerWrite(context.workspace, routineRowSchema, input.opId, async (scope) => {
+        const { opId, ...routine } = input;
 
-          return await saveRoutine(scope, { ...routine, id: routine.id ?? opId });
-        },
-      ),
-    ),
+        return await saveRoutine(scope, { ...routine, id: routine.id ?? opId });
+      }),
   ),
-  setPaused: writing.routines.setPaused.handler(async ({ context, input }) =>
-    answer(
-      await writeWorkspace(
+  setPaused: writing.routines.setPaused.handler(
+    async ({ context, input }) =>
+      await answerWrite(
         context.workspace,
-        { answer: routineRowSchema, opId: input.opId },
+        routineRowSchema,
+        input.opId,
         async (scope) => await setRoutinePaused(scope, input.id, input.paused),
       ),
-    ),
   ),
 };

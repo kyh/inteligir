@@ -1,4 +1,3 @@
-import { isContainerKind } from "@repo/contract/files/file-kind";
 import { isWebUrl } from "@repo/contract/files/file-url";
 import { WORKSPACE_PAGE_PATH, SIGN_IN_PATH } from "@repo/contract/workspace-page";
 import { browser } from "wxt/browser";
@@ -141,7 +140,7 @@ export interface WorkerBuild {
 
 const NONE_HELD: HeldSaves = { refused: [], waiting: 0 };
 
-const NO_OUTLINE: Outline = { containers: [] };
+const NO_OUTLINE: Outline = { folders: [] };
 
 const heldFor = async (signIn: SignIn) =>
   signIn.kind === "signed-in" ? await heldSaves(signIn.session.email) : NONE_HELD;
@@ -152,21 +151,10 @@ const outlineFor = async (signIn: SignIn) => {
   }
 
   try {
-    const outlined = await cloudFor(signIn.session).outline();
+    const { folders } = await cloudFor(signIn.session).outline();
 
     return {
-      containers: outlined.containers.flatMap((container) =>
-        isContainerKind(container.kind)
-          ? [
-              {
-                id: container.id,
-                kind: container.kind,
-                parentId: container.parentId,
-                title: container.title,
-              },
-            ]
-          : [],
-      ),
+      folders: folders.map(({ id, parentId, title }) => ({ id, parentId, title })),
     } satisfies Outline;
   } catch {
     return NO_OUTLINE;

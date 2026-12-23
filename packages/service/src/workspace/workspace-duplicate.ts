@@ -1,16 +1,13 @@
-import type { ParentTarget } from "@repo/contract/workspace/cell-rules";
-import { file } from "@repo/db/workspace-schema";
-import { and, eq, isNull } from "drizzle-orm";
+import type { ParentTarget } from "@repo/contract/workspace/workspace-rules";
 
 import { withAttachments } from "./workspace-attachments.ts";
 import { mintWorkspaceId } from "./workspace-ids.ts";
-import { landNewFiles } from "./workspace-landing.ts";
-import type { NewFile } from "./workspace-landing.ts";
-import { containersUnder, parentOfTarget } from "./workspace-parents.ts";
+import { writeNewFiles } from "./file-writes.ts";
+import type { NewFile } from "./file-writes.ts";
+import { parentOfTarget, withContents } from "./workspace-parents.ts";
 import { refuse } from "./workspace-refusal.ts";
 import { readFileWhole } from "./workspace-rows.ts";
 import type { WriteScope } from "./workspace-store.ts";
-import { anyOf } from "./set-sql.ts";
 
 export interface DuplicateInput {
   readonly id: string;
@@ -18,28 +15,6 @@ export interface DuplicateInput {
   readonly parent?: ParentTarget | undefined;
   readonly title?: string | undefined;
 }
-
-const liveUnder = async (scope: WriteScope, folders: readonly string[]) => {
-  const rows = await scope.tx
-    .select({ id: file.id })
-    .from(file)
-    .where(
-      and(
-        eq(file.accountId, scope.accountId),
-        isNull(file.deletedAt),
-        anyOf(file.parentId, folders),
-      ),
-    );
-
-  return rows.map(({ id }) => id);
-};
-
-const subtreeOf = async (scope: WriteScope, id: string, isFolder: boolean) => {
-  const folders = isFolder ? await containersUnder(scope, [id]) : [];
-  const inside = isFolder ? await liveUnder(scope, folders) : [];
-
-  return await withAttachments(scope.tx, scope.accountId, [id, ...folders, ...inside]);
-};
 
 type Whole = NonNullable<Awaited<ReturnType<typeof readFileWhole>>>;
 
@@ -74,8 +49,7 @@ const copied = (whole: Whole | null): whole is Whole =>
 const parentFor = async (scope: WriteScope, input: DuplicateInput, top: Whole, topId: string) =>
   input.parent === undefined
     ? top.file.fields.parentId
-    : ((await parentOfTarget(scope, input.parent, [{ id: topId, kind: top.file.fields.kind }])) ??
-      null);
+    : ((await parentOfTarget(scope, input.parent, [topId])) ?? null);
 
 /**
  * Copies a file with its body, properties and attachments, or a folder with everything in it.
@@ -89,7 +63,8 @@ export const duplicateFile = async (scope: WriteScope, input: DuplicateInput) =>
   }
 
   const topId = input.newId ?? mintWorkspaceId(scope.now);
-  const ids = await subtreeOf(scope, input.id, top.file.fields.kind === "folder");
+  const inside = await withContents(scope, [input.id]);
+  const ids = await withAttachments(scope.tx, scope.accountId, inside);
 
   const copying: Copying = {
     input,
@@ -98,22 +73,22 @@ export const duplicateFile = async (scope: WriteScope, input: DuplicateInput) =>
     parentId: await parentFor(scope, input, top, topId),
   };
 
-  const landed = [];
+  const copies = [];
 
   // Parents land before what they hold, and owners before their attachments.
   for (const id of ids) {
     const whole = id === input.id ? top : await readFileWhole(scope.tx, scope.accountId, id);
 
     if (copied(whole)) {
-      const [one] = await landNewFiles(scope, [copyOf(copying, whole)]);
+      const [one] = await writeNewFiles(scope, [copyOf(copying, whole)]);
 
       if (one === undefined || !one.ok) {
         return refuse(one?.refusal ?? { kind: "conflict" });
       }
 
-      landed.push(one.value);
+      copies.push(one.value);
     }
   }
 
-  return landed[0] ?? refuse({ kind: "not-found" });
+  return copies[0] ?? refuse({ kind: "not-found" });
 };

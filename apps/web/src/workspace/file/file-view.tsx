@@ -23,7 +23,7 @@ import {
   useWorkspaceWrites,
   usePageWorkspace,
 } from "../cloud/workspace-context.tsx";
-import { useWorkspaceCommands } from "../workspace/workspace-commands-context.tsx";
+import { useWorkspaceCommands } from "../listing/workspace-commands-context.tsx";
 import { workspaceGoes, useWorkspaceAddress } from "../workspace-history.ts";
 import { shortcutFor } from "../shortcuts.ts";
 import { TopBar } from "../top-bar.tsx";

@@ -63,23 +63,23 @@ export type SessionState =
   | { readonly kind: "signed-out" }
   | { readonly kind: "unknown" };
 
-export const activeSession: () => Promise<SessionState> = async () => {
+export const activeSession = async (): Promise<SessionState> => {
   try {
     const { data, error } = await answerOf(authClient.getSession());
 
     if (error !== null) {
-      return { kind: error.status === 401 ? "signed-out" : "unknown" } satisfies SessionState;
+      return { kind: error.status === 401 ? "signed-out" : "unknown" };
     }
 
     if (data === null) {
-      return { kind: "signed-out" } satisfies SessionState;
+      return { kind: "signed-out" };
     }
 
     const { email, id, name } = data.user;
 
-    return { kind: "signed-in", user: { email, id, name } } satisfies SessionState;
+    return { kind: "signed-in", user: { email, id, name } };
   } catch {
-    return { kind: "unknown" } satisfies SessionState;
+    return { kind: "unknown" };
   }
 };
 

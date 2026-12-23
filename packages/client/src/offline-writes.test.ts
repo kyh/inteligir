@@ -1,5 +1,5 @@
 import { createTanstackQueryUtils } from "@orpc/tanstack-query";
-import { createFakeCell } from "@repo/contract/test-support/fake-cell.test-utils";
+import { createFakeWorkspace } from "@repo/contract/test-support/fake-workspace.test-utils";
 import {
   MutationObserver,
   QueryClient,
@@ -21,8 +21,8 @@ afterEach(() => {
 
 describe("writes kept while offline", () => {
   it("makes a note asked for offline once a later launch is back online", async () => {
-    const cell = createFakeCell();
-    const { client } = cell.device("tab");
+    const fake = createFakeWorkspace();
+    const { client } = fake.device("tab");
     const orpc = createTanstackQueryUtils(client);
 
     onlineManager.setOnline(false);
@@ -52,7 +52,7 @@ describe("writes kept while offline", () => {
     onlineManager.setOnline(true);
     await after.resumePausedMutations();
 
-    assert.strictEqual(cell.files().get(NOTE)?.fields.title, "On the train");
+    assert.strictEqual(fake.files().get(NOTE)?.fields.title, "On the train");
     assert.strictEqual(isMakingNote(after, NOTE), false);
   });
 });

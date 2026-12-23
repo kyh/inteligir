@@ -10,12 +10,14 @@ import {
   TooManyRequestsError,
 } from "@repo/contract/rpc/v1-errors";
 import { implement, ORPCError, os } from "@orpc/server";
+import type { z } from "zod";
 import { wrongTypeMessage } from "@repo/contract/workspace/properties";
 
 import { changesWorkspace, workspaceActorOf } from "./workspace-principal.ts";
 import type { WorkspacePrincipal } from "./workspace-principal.ts";
 import type { WorkspaceRefusal, WorkspaceResult } from "./workspace-refusal.ts";
-import type { JobKick, WorkspaceWriter } from "./workspace-store.ts";
+import { writeWorkspace } from "./workspace-store.ts";
+import type { JobKick, WorkspaceWriter, WorkspaceWork } from "./workspace-store.ts";
 import { workspaceTools } from "./workspace-tools.ts";
 
 export interface WorkspaceContext {
@@ -105,6 +107,12 @@ const refusalError = (refusal: WorkspaceRefusal) => {
       }) satisfies Error;
     }
 
+    case "ai-reading-off": {
+      return new ORPCError("BAD_REQUEST", {
+        message: "AI reading is off. Turn it on in Settings to read this again.",
+      }) satisfies Error;
+    }
+
     case "turn-ended": {
       return new ORPCError("FORBIDDEN", { message: "This turn has ended." }) satisfies Error;
     }
@@ -129,6 +137,14 @@ export const answer = <T>(result: WorkspaceResult<T>) => {
 
   throw refusalError(result.refusal);
 };
+
+/** Makes one change to the workspace for a call: its answer, or its refusal as the wire's error. */
+export const answerWrite = async <S extends z.ZodType>(
+  writer: WorkspaceWriter,
+  schema: S,
+  opId: string | undefined,
+  work: WorkspaceWork<S>,
+) => answer(await writeWorkspace(writer, { answer: schema, opId }, work));
 
 const requireWorkspace = (needs: "read" | "write") =>
   os.$context<WorkspaceContext>().middleware(async ({ context, next }) => {

@@ -7,18 +7,23 @@ import { editBody } from "../body/edit-body.ts";
 import { syncBody } from "../body/sync-body.ts";
 import { reserveBlob, settleBlob } from "../blobs/blob-write.ts";
 import { spendHolderBudget } from "../rate-limit.ts";
-import { answer, writing } from "../workspace/workspace-access.ts";
-import { IMPORT_ACTOR, importLandedSchema, landImported } from "../workspace/workspace-imports.ts";
+import { answer, answerWrite, writing } from "../workspace/workspace-access.ts";
+import {
+  IMPORT_ACTOR,
+  importWrittenSchema,
+  writeImported,
+} from "../workspace/workspace-imports.ts";
 import {
   upload,
   createFolder,
   createFile,
   createNote,
-  landedSummaries,
+  deleteWithContents,
+  writtenSummaries,
   organizeFiles,
-  purgeFiles,
+  purgeWithContents,
   refreshFile,
-  setDeleted,
+  restoreWithContents,
 } from "../workspace/workspace-files.ts";
 import { duplicateFile } from "../workspace/workspace-duplicate.ts";
 import { restoreVersion } from "../workspace/workspace-versions.ts";
@@ -30,19 +35,20 @@ import {
   saveLinks,
   savePage,
 } from "../workspace/workspace-saves.ts";
-import { writeWorkspace } from "../workspace/workspace-store.ts";
 import { sweepFiles, sweptAnswerSchema } from "../workspace/workspace-sweeps.ts";
 import { undoTurns } from "../workspace/workspace-undo.ts";
-import { landedSchema, landFields, landPropertyOps } from "../workspace/workspace-writes.ts";
+import { writtenSchema, writeFields, writePropertyOps } from "../workspace/workspace-writes.ts";
+import { aiReadingSchema, setAiReading } from "../workspace/ai-reading.ts";
 import { removeAutomation, saveAutomation } from "../workspace/workspace-automations.ts";
 import { removeProperty, saveProperty } from "../workspace/workspace-properties.ts";
 import { removeView, saveView } from "../workspace/workspace-views.ts";
 
 const ids = z.array(z.string());
-const changedSchema = z.object({ addressHeld: ids, changed: ids, missing: ids });
+const deletedSchema = z.object({ deleted: ids, missing: ids });
+const restoredSchema = z.object({ addressHeld: ids, missing: ids, restored: ids });
 const purgedSchema = z.object({ missing: ids, purged: ids });
 const seqSchema = z.object({ seq: z.number() });
-const savedViewAnswerSchema = seqSchema.extend({ id: z.string() });
+const idAndSeqSchema = seqSchema.extend({ id: z.string() });
 const publishedAnswerSchema = z.object({ slug: z.string().nullable() });
 
 export const workspaceWriteRows = {
@@ -67,257 +73,235 @@ export const workspaceWriteRows = {
     ),
   },
   imports: {
-    land: writing.imports.land.handler(async ({ context, input }) =>
-      answer(
-        await writeWorkspace(
+    write: writing.imports.write.handler(
+      async ({ context, input }) =>
+        await answerWrite(
           { ...context.workspace, actor: IMPORT_ACTOR },
-          { answer: importLandedSchema, opId: input.opId },
-          async (scope) => await landImported(scope, input.files),
+          importWrittenSchema,
+          input.opId,
+          async (scope) => await writeImported(scope, input.files),
         ),
-      ),
     ),
   },
   files: {
-    create: writing.files.create.handler(async ({ context, input }) =>
-      answer(
-        await writeWorkspace(
-          context.workspace,
-          { answer: landedSchema, opId: input.opId },
-          async (scope) => ({ file: await createFile(scope, input) }),
-        ),
-      ),
+    create: writing.files.create.handler(
+      async ({ context, input }) =>
+        await answerWrite(context.workspace, writtenSchema, input.opId, async (scope) => ({
+          file: await createFile(scope, input),
+        })),
     ),
-    upload: writing.files.upload.handler(async ({ context, input }) =>
-      answer(
-        await writeWorkspace(
-          context.workspace,
-          { answer: landedSchema, opId: input.opId },
-          async (scope) => ({ file: await upload(scope, input) }),
-        ),
-      ),
+    upload: writing.files.upload.handler(
+      async ({ context, input }) =>
+        await answerWrite(context.workspace, writtenSchema, input.opId, async (scope) => ({
+          file: await upload(scope, input),
+        })),
     ),
-    createFolder: writing.files.createFolder.handler(async ({ context, input }) =>
-      answer(
-        await writeWorkspace(
-          context.workspace,
-          { answer: landedSchema, opId: input.opId },
-          async (scope) => ({ file: await createFolder(scope, input) }),
-        ),
-      ),
+    createFolder: writing.files.createFolder.handler(
+      async ({ context, input }) =>
+        await answerWrite(context.workspace, writtenSchema, input.opId, async (scope) => ({
+          file: await createFolder(scope, input),
+        })),
     ),
-    createNote: writing.files.createNote.handler(async ({ context, input }) =>
-      answer(
-        await writeWorkspace(
-          context.workspace,
-          { answer: landedSchema, opId: input.opId },
-          async (scope) => ({ file: await createNote(scope, input) }),
-        ),
-      ),
+    createNote: writing.files.createNote.handler(
+      async ({ context, input }) =>
+        await answerWrite(context.workspace, writtenSchema, input.opId, async (scope) => ({
+          file: await createNote(scope, input),
+        })),
     ),
     edit: writing.files.edit.handler(async ({ context, input }) =>
       answer(await editBody(context.workspace, input)),
     ),
-    delete: writing.files.delete.handler(async ({ context, input }) => {
-      const { changed, missing } = answer(
-        await writeWorkspace(
+    delete: writing.files.delete.handler(
+      async ({ context, input }) =>
+        await answerWrite(
           context.workspace,
-          { answer: changedSchema, opId: input.opId },
-          async (scope) => await setDeleted(scope, { deleted: true, ids: input.ids }),
+          deletedSchema,
+          input.opId,
+          async (scope) => await deleteWithContents(scope, input.ids),
         ),
-      );
-
-      return { deleted: changed, missing };
-    }),
-    organize: writing.files.organize.handler(async ({ context, input }) =>
-      answer(
-        await writeWorkspace(
-          context.workspace,
-          { answer: organizedSchema, opId: input.opId },
-          async (scope) => ({
-            files: landedSummaries(await organizeFiles(scope, input)),
-          }),
-        ),
-      ),
     ),
-    purge: writing.files.purge.handler(async ({ context, input }) =>
-      answer(
-        await writeWorkspace(
-          context.workspace,
-          { answer: purgedSchema, opId: input.opId },
-          async (scope) => await purgeFiles(scope, input.ids),
-        ),
-      ),
+    organize: writing.files.organize.handler(
+      async ({ context, input }) =>
+        await answerWrite(context.workspace, organizedSchema, input.opId, async (scope) => ({
+          files: writtenSummaries(await organizeFiles(scope, input)),
+        })),
     ),
-    duplicate: writing.files.duplicate.handler(async ({ context, input }) =>
-      answer(
-        await writeWorkspace(
+    purge: writing.files.purge.handler(
+      async ({ context, input }) =>
+        await answerWrite(
           context.workspace,
-          { answer: landedSchema, opId: input.opId },
-          async (scope) => ({ file: await duplicateFile(scope, input) }),
+          purgedSchema,
+          input.opId,
+          async (scope) => await purgeWithContents(scope, input),
         ),
-      ),
     ),
-    publish: writing.files.publish.handler(async ({ context, input }) =>
-      answer(
-        await writeWorkspace(
+    duplicate: writing.files.duplicate.handler(
+      async ({ context, input }) =>
+        await answerWrite(context.workspace, writtenSchema, input.opId, async (scope) => ({
+          file: await duplicateFile(scope, input),
+        })),
+    ),
+    publish: writing.files.publish.handler(
+      async ({ context, input }) =>
+        await answerWrite(
           context.workspace,
-          { answer: publishedAnswerSchema, opId: input.opId },
+          publishedAnswerSchema,
+          input.opId,
           async (scope) => await publishFile(scope, input.id),
         ),
-      ),
     ),
-    unpublish: writing.files.unpublish.handler(async ({ context, input }) =>
-      answer(
-        await writeWorkspace(
+    unpublish: writing.files.unpublish.handler(
+      async ({ context, input }) =>
+        await answerWrite(
           context.workspace,
-          { answer: publishedAnswerSchema, opId: input.opId },
+          publishedAnswerSchema,
+          input.opId,
           async (scope) => await unpublishFile(scope, input.id),
         ),
-      ),
     ),
-    restoreVersion: writing.files.restoreVersion.handler(async ({ context, input }) =>
-      answer(
-        await writeWorkspace(
-          context.workspace,
-          { answer: landedSchema, opId: input.opId },
-          async (scope) => ({ file: await restoreVersion(scope, input.id, input.savedAt) }),
-        ),
-      ),
+    restoreVersion: writing.files.restoreVersion.handler(
+      async ({ context, input }) =>
+        await answerWrite(context.workspace, writtenSchema, input.opId, async (scope) => ({
+          file: await restoreVersion(scope, input.id, input.savedAt),
+        })),
     ),
-    refresh: writing.files.refresh.handler(async ({ context, input }) =>
-      answer(
-        await writeWorkspace(
-          context.workspace,
-          { answer: landedSchema, opId: input.opId },
-          async (scope) => ({ file: await refreshFile(scope, input.id) }),
-        ),
-      ),
+    refresh: writing.files.refresh.handler(
+      async ({ context, input }) =>
+        await answerWrite(context.workspace, writtenSchema, input.opId, async (scope) => ({
+          file: await refreshFile(scope, input.id),
+        })),
     ),
-    restore: writing.files.restore.handler(async ({ context, input }) => {
-      const { addressHeld, changed, missing } = answer(
-        await writeWorkspace(
+    restore: writing.files.restore.handler(
+      async ({ context, input }) =>
+        await answerWrite(
           context.workspace,
-          { answer: changedSchema, opId: input.opId },
-          async (scope) => await setDeleted(scope, { deleted: false, ids: input.ids }),
+          restoredSchema,
+          input.opId,
+          async (scope) => await restoreWithContents(scope, input),
         ),
-      );
-
-      return { addressHeld, missing, restored: changed };
-    }),
-    save: writing.files.save.handler(async ({ context, input }) =>
-      answer(
-        await writeWorkspace(
+    ),
+    save: writing.files.save.handler(
+      async ({ context, input }) =>
+        await answerWrite(
           context.workspace,
-          { answer: savedSchema, opId: input.opId },
+          savedSchema,
+          input.opId,
           async (scope) => await savePage(scope, input),
         ),
-      ),
     ),
-    saveLink: writing.files.saveLink.handler(async ({ context, input }) =>
-      answer(
-        await writeWorkspace(
+    saveLink: writing.files.saveLink.handler(
+      async ({ context, input }) =>
+        await answerWrite(
           context.workspace,
-          { answer: savedSchema, opId: input.opId },
+          savedSchema,
+          input.opId,
           async (scope) => await saveLink(scope, input),
         ),
-      ),
     ),
-    saveLinks: writing.files.saveLinks.handler(async ({ context, input }) =>
-      answer(
-        await writeWorkspace(
+    saveLinks: writing.files.saveLinks.handler(
+      async ({ context, input }) =>
+        await answerWrite(
           context.workspace,
-          { answer: savedLinksSchema, opId: input.opId },
+          savedLinksSchema,
+          input.opId,
           async (scope) => await saveLinks(scope, input.links),
         ),
-      ),
     ),
-    syncBody: writing.files.syncBody.handler(async ({ context, input }) =>
-      answer(
-        await writeWorkspace(
+    syncBody: writing.files.syncBody.handler(
+      async ({ context, input }) =>
+        await answerWrite(
           context.workspace,
-          { answer: bodySyncedSchema, opId: undefined },
+          bodySyncedSchema,
+          undefined,
           async (scope) =>
             await syncBody(scope, { fileId: input.id, update: input.update, vector: input.vector }),
         ),
-      ),
     ),
-    sweep: writing.files.sweep.handler(async ({ context, input: { opId, verb, ...swept } }) =>
-      answer(
-        await writeWorkspace(
+    sweep: writing.files.sweep.handler(
+      async ({ context, input: { opId, verb, ...swept } }) =>
+        await answerWrite(
           context.workspace,
-          { answer: sweptAnswerSchema, opId },
+          sweptAnswerSchema,
+          opId,
           async (scope) => await sweepFiles(scope, swept, verb),
         ),
-      ),
     ),
   },
-  write: writing.write.handler(async ({ context, input }) =>
-    answer(
-      await writeWorkspace(
-        context.workspace,
-        { answer: landedSchema, opId: input.opId },
-        async (scope) => ({ file: await landPropertyOps(scope, input) }),
-      ),
-    ),
+  write: writing.write.handler(
+    async ({ context, input }) =>
+      await answerWrite(context.workspace, writtenSchema, input.opId, async (scope) => ({
+        file: await writePropertyOps(scope, input),
+      })),
   ),
   properties: {
-    remove: writing.properties.remove.handler(async ({ context, input }) =>
-      answer(
-        await writeWorkspace(
+    remove: writing.properties.remove.handler(
+      async ({ context, input }) =>
+        await answerWrite(
           context.workspace,
-          { answer: seqSchema, opId: input.opId },
-          async (scope) => await removeProperty(scope, input.name, landFields),
+          seqSchema,
+          input.opId,
+          async (scope) => await removeProperty(scope, input.name, writeFields),
         ),
-      ),
     ),
-    save: writing.properties.save.handler(async ({ context, input }) =>
-      answer(
-        await writeWorkspace(
+    save: writing.properties.save.handler(
+      async ({ context, input }) =>
+        await answerWrite(
           context.workspace,
-          { answer: seqSchema, opId: input.opId },
-          async (scope) => await saveProperty(scope, input, landFields),
+          seqSchema,
+          input.opId,
+          async (scope) => await saveProperty(scope, input, writeFields),
         ),
-      ),
     ),
   },
   views: {
-    remove: writing.views.remove.handler(async ({ context, input }) =>
-      answer(
-        await writeWorkspace(
+    remove: writing.views.remove.handler(
+      async ({ context, input }) =>
+        await answerWrite(
           context.workspace,
-          { answer: seqSchema, opId: input.opId },
+          seqSchema,
+          input.opId,
           async (scope) => await removeView(scope, input.id),
         ),
-      ),
     ),
-    save: writing.views.save.handler(async ({ context, input }) =>
-      answer(
-        await writeWorkspace(
+    save: writing.views.save.handler(
+      async ({ context, input }) =>
+        await answerWrite(
           context.workspace,
-          { answer: savedViewAnswerSchema, opId: input.opId },
+          idAndSeqSchema,
+          input.opId,
           async (scope) => await saveView(scope, input.view),
         ),
-      ),
+    ),
+  },
+  aiReading: {
+    setEnabled: writing.aiReading.setEnabled.handler(
+      async ({ context, input }) =>
+        await answerWrite(
+          context.workspace,
+          aiReadingSchema,
+          input.opId,
+          async (scope) => await setAiReading(scope, input.enabled),
+        ),
     ),
   },
   automations: {
-    remove: writing.automations.remove.handler(async ({ context, input }) =>
-      answer(
-        await writeWorkspace(
+    remove: writing.automations.remove.handler(
+      async ({ context, input }) =>
+        await answerWrite(
           context.workspace,
-          { answer: seqSchema, opId: input.opId },
+          seqSchema,
+          input.opId,
           async (scope) => await removeAutomation(scope, input.id),
         ),
-      ),
     ),
-    save: writing.automations.save.handler(async ({ context, input }) =>
-      answer(
-        await writeWorkspace(
+    save: writing.automations.save.handler(
+      async ({ context, input }) =>
+        await answerWrite(
           context.workspace,
-          { answer: savedViewAnswerSchema, opId: input.opId },
+          idAndSeqSchema,
+          input.opId,
           async (scope) => await saveAutomation(scope, input.automation),
         ),
-      ),
     ),
   },
 };

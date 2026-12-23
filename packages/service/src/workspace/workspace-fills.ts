@@ -4,7 +4,7 @@ import type { FillJob } from "./fill-job.ts";
 
 type Read = Pick<WorkspaceFileFields, "deletedAt" | "reading" | "url">;
 
-interface Landed {
+interface Written {
   readonly id: string;
   readonly before: Read | null;
   readonly fields: Read;
@@ -14,8 +14,8 @@ interface Landed {
 const awaitedUrl = ({ deletedAt, reading, url }: Read) =>
   reading.state === "pending" && deletedAt === null ? url : null;
 
-/** The reading a landing owes: one for a live link it leaves waiting on a page it did not wait on before. */
-export const fillAsksOf = ({ before, cover = null, fields, id }: Landed) => {
+/** The reading a write owes: one for a live link it leaves waiting on a page it did not wait on before. */
+export const fillAsksOf = ({ before, cover = null, fields, id }: Written) => {
   const url = awaitedUrl(fields);
 
   if (url === null || (before !== null && awaitedUrl(before) === url)) {

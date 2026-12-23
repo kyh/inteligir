@@ -1,6 +1,6 @@
 # 0011. Clipping saves a url file that owns its copies
 
-Status: Accepted, landing in the rebuild, 2026-12-19; article as an attachment, 2026-12-20
+Status: Accepted, 2026-12-19; article as an attachment, 2026-12-20
 
 ## Context
 

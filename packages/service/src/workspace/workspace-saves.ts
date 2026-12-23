@@ -1,5 +1,5 @@
 import { urlKey } from "@repo/contract/files/file-url";
-import type { ParentTarget } from "@repo/contract/workspace/cell-rules";
+import type { ParentTarget } from "@repo/contract/workspace/workspace-rules";
 import { keepsArticleApart, pageFields, stubFields } from "@repo/contract/workspace/file-makes";
 import { takesRead, withPage } from "@repo/contract/workspace/file-reading";
 import type { ReadPage } from "@repo/contract/workspace/file-reading";
@@ -14,9 +14,9 @@ import { parentOfTarget } from "./workspace-parents.ts";
 import { refuse } from "./workspace-refusal.ts";
 import type { WorkspaceRefusal } from "./workspace-refusal.ts";
 import { mintWorkspaceId } from "./workspace-ids.ts";
-import { landNew, noteOf } from "./workspace-files.ts";
-import { landFile } from "./workspace-landing.ts";
-import type { LiveFileRow } from "./workspace-landing.ts";
+import { writeNew, noteOf } from "./workspace-files.ts";
+import { writeFile } from "./file-writes.ts";
+import type { LiveFileRow } from "./file-writes.ts";
 import { liveFileAt, readBodyFacts, readFileWhole } from "./workspace-rows.ts";
 import type { WriteScope } from "./workspace-store.ts";
 import { liveRowOf } from "./workspace-writes.ts";
@@ -69,7 +69,7 @@ export const savePage = async (scope: WriteScope, input: SavePageInput) => {
     const note = await noteOf(scope, input.note);
     const fields = pageFields(input, scope.now);
 
-    const made = await landNew(scope, {
+    const made = await writeNew(scope, {
       blocks: bodyWithArticle(note, fields.kind, input.article),
       fields,
       id: input.id,
@@ -95,7 +95,7 @@ export const savePage = async (scope: WriteScope, input: SavePageInput) => {
 
   const { kind } = whole.file.fields;
 
-  const landed = await landFile(scope, {
+  const file = await writeFile(scope, {
     before: whole.file,
     body: keepsArticleApart(kind) ? null : withArticle(whole.blocks, input.article),
     fields: withPage(whole.file.fields, input, scope.now),
@@ -106,7 +106,7 @@ export const savePage = async (scope: WriteScope, input: SavePageInput) => {
     await keepArticle(scope, held.id, input.article);
   }
 
-  return { created: false, file: landed } satisfies SavedFile;
+  return { created: false, file } satisfies SavedFile;
 };
 
 interface SaveLinkInput {
@@ -126,9 +126,9 @@ export const saveLink = async (scope: WriteScope, input: SaveLinkInput) => {
   }
 
   const id = input.id ?? mintWorkspaceId(scope.now);
-  const parentId = await parentOfTarget(scope, input.parent, [{ id, kind: "url" }]);
+  const parentId = await parentOfTarget(scope, input.parent, [id]);
 
-  const stub = await landNew(scope, {
+  const stub = await writeNew(scope, {
     blocks: await noteOf(scope, input.note),
     fields: stubFields({
       parentId: parentId ?? null,
@@ -158,15 +158,15 @@ export const saveLinks = async (scope: WriteScope, links: readonly SaveLinkInput
   const refused: z.input<typeof savedLinksSchema>["refused"] = [];
 
   for (const link of links) {
-    const landed = await scope.attempt(async (part) => await saveLink(part, link));
+    const outcome = await scope.savepoint(async (part) => await saveLink(part, link));
 
-    if (landed.ok) {
-      saved.push({ created: landed.value.created, id: landed.value.file.id, url: link.url });
-    } else if (landed.refusal.kind === "quota") {
-      refuse(landed.refusal);
+    if (outcome.ok) {
+      saved.push({ created: outcome.value.created, id: outcome.value.file.id, url: link.url });
+    } else if (outcome.refusal.kind === "quota") {
+      refuse(outcome.refusal);
     } else {
       refused.push({
-        reason: REFUSED_WORDS[landed.refusal.kind] ?? "could not be saved",
+        reason: REFUSED_WORDS[outcome.refusal.kind] ?? "could not be saved",
         url: link.url,
       });
     }

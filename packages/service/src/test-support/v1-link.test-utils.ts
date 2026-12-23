@@ -85,7 +85,7 @@ export const v1Link = (headers: Record<string, string>) => {
       throw error;
     }
 
-    throw new Error("the call landed what the test expected it to refuse");
+    throw new Error("the call wrote what the test expected it to refuse");
   };
 
   return { account: client.account, workspace: client.workspace, refusalOf };

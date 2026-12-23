@@ -23,10 +23,7 @@ export interface PillEntry {
   readonly at: Path;
 }
 
-export const pillEntries: (nodes: readonly Descendant[], above?: Path) => PillEntry[] = (
-  nodes: readonly Descendant[],
-  above: Path = [],
-) =>
+export const pillEntries = (nodes: readonly Descendant[], above: Path = []): PillEntry[] =>
   nodes.flatMap((node, index) => {
     if (!ElementApi.isElement(node)) {
       return [] satisfies PillEntry[];
@@ -52,22 +49,17 @@ export const unsettledPills = (nodes: readonly Descendant[]) => {
   });
 };
 
-const withDisplays: (node: TElement, displays: ReadonlyMap<TElement, string>) => TElement = (
-  node: TElement,
-  displays: ReadonlyMap<TElement, string>,
-) => {
+const withDisplays = (node: TElement, displays: ReadonlyMap<TElement, string>): TElement => {
   const display = displays.get(node);
 
-  return (
-    display === undefined
-      ? {
-          ...node,
-          children: node.children.map((child) =>
-            ElementApi.isElement(child) ? withDisplays(child, displays) : child,
-          ),
-        }
-      : { ...node, display }
-  ) satisfies TElement;
+  return display === undefined
+    ? {
+        ...node,
+        children: node.children.map((child) =>
+          ElementApi.isElement(child) ? withDisplays(child, displays) : child,
+        ),
+      }
+    : { ...node, display };
 };
 
 const settledByIndex = (blocks: readonly TElement[]) => {

@@ -37,7 +37,7 @@ const stampOf = (opId: string) => ({
 const pageOf = (opId: string) =>
   ({ url: `https://example.test/${opId.at(-1) ?? ""}` }) satisfies Page;
 
-const LANDED = { answer: null, kind: "landed" } as const;
+const ANSWERED = { answer: null, kind: "answered" } as const;
 const FULL = { code: "QUOTA", kind: "refused", message: "Your workspace is full." } as const;
 
 const sending = (answers: Readonly<Record<string, CallOutcome<null> | { kind: "skipped" }>>) => {
@@ -47,7 +47,7 @@ const sending = (answers: Readonly<Record<string, CallOutcome<null> | { kind: "s
     send: async (save: WaitingSave<Page>) => {
       sent.push(save.opId);
 
-      return answers[save.opId] ?? LANDED;
+      return answers[save.opId] ?? ANSWERED;
     },
     sent,
   };
@@ -159,7 +159,7 @@ describe("a waiting save", () => {
     assert.deepStrictEqual(await saves.list(), [first]);
     await saves.settle(FIRST, FULL);
     assert.deepStrictEqual(await saves.list(), [{ ...first, refused: FULL.message }]);
-    await saves.settle(FIRST, LANDED);
+    await saves.settle(FIRST, ANSWERED);
     assert.deepStrictEqual(await saves.list(), []);
   });
 
@@ -189,7 +189,7 @@ describe("a waiting save", () => {
       sent.push(save.opId);
       await saves.clear();
 
-      return LANDED;
+      return ANSWERED;
     });
     assert.deepStrictEqual(sent, [FIRST]);
   });

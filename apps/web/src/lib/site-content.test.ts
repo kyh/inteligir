@@ -24,7 +24,7 @@ const flowing = (text: string) =>
     .replaceAll(/[\s>]+/gu, " ")
     .replaceAll("&#x27;", "'");
 
-const RETIRED_CLAIMS: readonly (readonly [string, RegExp])[] = [
+const UNTRUE_CLAIMS: readonly (readonly [string, RegExp])[] = [
   ["a plan of the person's own", /\bown (?:[\w-]+ ){0,4}plan\b|\bClaude plan\b|\bChatGPT plan\b/iu],
   ["an optional account", /\boptional account\b|\baccount is optional\b/iu],
   ["no cloud behind the workspace", /\bno cloud request\b/iu],
@@ -43,7 +43,7 @@ const RETIRED_CLAIMS: readonly (readonly [string, RegExp])[] = [
 ];
 
 const claimsIn = (text: string) =>
-  RETIRED_CLAIMS.flatMap(([claim, pattern]) => (pattern.test(flowing(text)) ? [claim] : []));
+  UNTRUE_CLAIMS.flatMap(([claim, pattern]) => (pattern.test(flowing(text)) ? [claim] : []));
 
 describe("the site's markdown", () => {
   for (const [_page, markdown] of [
@@ -64,7 +64,7 @@ describe("the site's markdown", () => {
     ["contact", contactMarkdown],
     ["llms.txt", LLMS],
   ] as const) {
-    it(`${_page} makes none of the replaced product's claims`, () => {
+    it(`${_page} claims nothing untrue of the product`, () => {
       assert.deepStrictEqual(claimsIn(markdown), []);
     });
   }

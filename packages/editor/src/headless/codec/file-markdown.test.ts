@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { FILE_FIELD_CAPS } from "@repo/contract/files/file-field-caps";
-import { CONTAINER_KINDS, kindHolds } from "@repo/contract/files/file-kind";
+import { kindHolds } from "@repo/contract/files/file-kind";
 import { BLOCK_MAX_BYTES, LIST_MAX_INDENT } from "@repo/contract/workspace/workspace-nodes";
 import type { WorkspaceBlock, WorkspaceSection } from "@repo/contract/workspace/workspace-nodes";
 
@@ -783,10 +783,10 @@ describe("one file as its file", () => {
     });
   }
 
-  it("keeps a container's name a property, since no file is one", () => {
-    for (const kind of CONTAINER_KINDS) {
-      assert.deepStrictEqual(imported(`---\nkind: ${kind}\n---\n`).fields.properties, { kind });
-    }
+  it("keeps the word folder a property, since no imported note is one", () => {
+    assert.deepStrictEqual(imported("---\nkind: folder\n---\n").fields.properties, {
+      kind: "folder",
+    });
   });
 
   it("keeps what a field's key holds that the field cannot read", () => {

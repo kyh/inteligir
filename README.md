@@ -2,27 +2,27 @@
 
 > Notes, plans and saved pages, in one personal workspace.
 
-Folders, lists and notes nest in one tree, a list groups its notes by status
-and carries properties, and a note is built from rich blocks. Every note is
-markdown underneath, notes link to each other and to what you saved, and the
-whole workspace exports as markdown files in their folders. It's made for one person, not a team: no seats, roles or admin panels.
+Inteligir keeps what you write and what you save in one place, laid out like
+the folders and files on your computer. A file is a note, a saved page, a PDF, a
+picture, a recording or a video, and a folder holds files and other folders.
 Your Mac, your iPhone and a browser tab all show the same workspace.
 
 - **Write**: notes in blocks (to-dos, toggles, tables, callouts, columns,
-  tabs, charts, formulas, diagrams), linked to each other and to what you
-  saved; a note can hold notes.
-- **Plan**: a list is a board, grouped by a select such as Status, with the
-  text, link and select properties you give it.
-- **Save**: links, articles, videos, images, PDFs and files land beside your
-  notes, each a page of its own, read for you without a model.
-- **Ask**: the built-in agent searches, files, summarizes and edits with
-  you, and every change it makes can be undone.
-
-Save from Chrome, Arc, Brave or Edge with the browser extension, by pasting or
-dropping onto the window, or from your iPhone's share sheet. The extension
-reads the page you save from it, and our cloud reads every other link you
-save; no model is asked. Your own Claude or ChatGPT can reach the same
-workspace through the connector, once you connect it.
+  tabs, charts, formulas, diagrams), with markdown underneath, linked to each
+  other and to what you saved.
+- **Save**: links, articles, videos, images, PDFs and files, from the browser
+  extension, your iPhone's share sheet, or by pasting or dropping onto the
+  window. A saved page keeps its readable article.
+- **Organize**: give files properties such as a status, a date or a price, and
+  see a folder as a table, board, list, gallery, calendar, timeline or chart. A
+  smart folder gathers files from the whole workspace by rules you set.
+- **Ask**: the built-in agent searches, files, summarizes and edits with you,
+  and you can undo every change it makes. Your own Claude or ChatGPT can reach
+  the same workspace through the connector, once you connect it.
+- **Automate**: a rule acts when a property changes, a property can fill itself
+  from what a file says, and a routine has the agent work on a schedule.
+- **Take it out**: export the whole workspace as markdown files in their
+  folders, or publish one file or folder as a read-only web page.
 
 ## Get it
 
@@ -38,15 +38,15 @@ What you need:
   browser.
 - Nothing else to install, and no plan of your own for the built-in agent.
 
-Your workspace lives in your account, so it needs a connection to open, edit,
-search and ask the agent, and says so when there is none. The Mac app shows it
-from inteligir.com; the iPhone shows what you last opened with no connection.
-A page you save from the browser extension or the iPhone's share sheet while
-offline waits there and lands once you're back. The iPhone app comes by
+Your workspace lives in your account, and the Mac app shows it from
+inteligir.com. With no connection you can still write in an open note, make
+notes, and move, rename or delete files: each change waits on the device and
+goes once you're back. Searching, adding files and asking the agent need a
+connection. The iPhone also keeps what you last opened. The iPhone app comes by
 TestFlight invite.
 
-Bringing notes or bookmarks with you? Import a zip of markdown notes or a
-Raindrop CSV backup from Settings › Import.
+Bringing notes or bookmarks with you? Settings › Import takes a zip of notes, a
+single Markdown, CSV or web page file, or a Raindrop CSV backup.
 
 What each device sends, and where: [docs/privacy.md](./docs/privacy.md).
 
@@ -60,8 +60,8 @@ write it online over one `/v1` wire. The signed Mac build is on the
 latest GitHub release, the iPhone app ships to TestFlight and the extension to
 the Chrome Web Store ([`docs/releasing.md`](./docs/releasing.md)).
 
-- [`AGENTS.md`](./AGENTS.md): the premises, the quickstart, the map of
-  workspaces and the rules; each workspace's README its own map.
+- [`AGENTS.md`](./AGENTS.md): what the app is, the quickstart, the map
+  of the code and the rules; each folder's README is its own map.
 - [`docs/development.md`](./docs/development.md): every command, port and
   gate.
 - [`CONTEXT.md`](./CONTEXT.md): what the words mean.

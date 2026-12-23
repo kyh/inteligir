@@ -79,6 +79,8 @@ const envSchema = z
 
     WORKSPACE_STORAGE_CAP_BYTES: byteCount(GIB),
 
+    // WARNING: the next release sets this to its own version. Since 0.8.0 the workspace's calls were
+    // renamed and reshaped, so a 0.8.0 phone or extension can't read what they answer.
     MIN_CLIENT_BUILD: buildFloor("0.8.0"),
 
     POSTGRES_URL: postgresUrl,

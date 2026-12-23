@@ -37,7 +37,7 @@ export const createShareOutbox = (args: {
   const shares = sharesIn(args.storage);
   const waiting = createExternalStore<readonly WaitingShare[]>([]);
   shares.onChange(waiting.set);
-  const landedIds = new Map<string, string>();
+  const writtenIds = new Map<string, string>();
   let closed = false;
 
   const send = async (share: WaitingShare) => {
@@ -48,8 +48,8 @@ export const createShareOutbox = (args: {
         ? await args.saves.saveLink(share.payload, target, share)
         : await args.saves.saveText(share.payload.text, target, share);
 
-    if (outcome.kind === "landed") {
-      landedIds.set(share.opId, outcome.answer.id);
+    if (outcome.kind === "answered") {
+      writtenIds.set(share.opId, outcome.answer.id);
     }
 
     return outcome;
@@ -67,7 +67,7 @@ export const createShareOutbox = (args: {
     deliver: async (opId) => {
       await flush();
 
-      return landedIds.get(opId) ?? null;
+      return writtenIds.get(opId) ?? null;
     },
     discard: shares.discard,
     flush,

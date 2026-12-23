@@ -23,7 +23,7 @@ import { useEffect, useRef } from "react";
 import { useStore } from "zustand";
 
 import { useWorkspaceQueries, usePageWorkspace } from "../cloud/workspace-context.tsx";
-import { CellAnswer } from "../cloud/needs-connection.tsx";
+import { WorkspaceAnswer } from "../cloud/needs-connection.tsx";
 import { relativeTimeLabel, useNow } from "../relative-time.ts";
 import { announceUndo } from "./undo-answer.ts";
 import { UNDO_SCOPE, undoToEnd, useUndoWaits } from "./undo-queue.ts";
@@ -150,7 +150,7 @@ const ThreadList = ({ onThread }: { onThread: (threadId: string | null) => void 
   const nowMs = useNow();
 
   return (
-    <CellAnswer query={listed} failed="Your conversations couldn't be read.">
+    <WorkspaceAnswer query={listed} failed="Your conversations couldn't be read.">
       {({ threads }) =>
         threads.length === 0 ? (
           <p className="m-0 px-3 py-2 text-body text-muted-foreground">{EMPTY_WORDS}</p>
@@ -178,7 +178,7 @@ const ThreadList = ({ onThread }: { onThread: (threadId: string | null) => void 
           </ul>
         )
       }
-    </CellAnswer>
+    </WorkspaceAnswer>
   );
 };
 
@@ -278,7 +278,7 @@ const Conversation = ({ threadId }: { threadId: string }) => {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <CellAnswer
+      <WorkspaceAnswer
         query={followed}
         failed="This conversation couldn't be read."
         missing="This conversation isn’t here."
@@ -286,7 +286,7 @@ const Conversation = ({ threadId }: { threadId: string }) => {
         {({ draft, rows }) => (
           <ConversationRows conversation={conversationOf(rows, draft)} threadId={threadId} />
         )}
-      </CellAnswer>
+      </WorkspaceAnswer>
     </div>
   );
 };

@@ -589,9 +589,8 @@ describe("a path in a folder of bytes", () => {
 describe("a folder an export was unpacked to", () => {
   const TOP = "Workspace 2026-11-07";
 
-  const under: <Value>(entries: Iterable<readonly [string, Value]>) => [string, Value][] = <Value>(
-    entries: Iterable<readonly [string, Value]>,
-  ) => [...entries].map(([path, value]) => [`${TOP}/${path}`, value]);
+  const under = <Value>(entries: Iterable<readonly [string, Value]>): [string, Value][] =>
+    [...entries].map(([path, value]) => [`${TOP}/${path}`, value]);
 
   const litter = {
     ".DS_Store": "left by Finder",

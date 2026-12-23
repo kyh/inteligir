@@ -1,6 +1,6 @@
 # 0009. Views and smart folders
 
-Status: Accepted, landing in the rebuild, 2026-12-19
+Status: Accepted, 2026-12-19
 
 ## Context
 
@@ -14,7 +14,7 @@ table, board and calendar views like any workspace.
 - A folder can keep several views, shown as tabs after its plain Files tab. A view looks at the
   folder's own files, not its subfolders'.
 - A view saved over every file instead of a folder is a **smart folder**, shown in the sidebar. Its
-  filter does what a search did: title contains, kind is, saved after.
+  filter does what a search did: title contains, kind is, site is, saved after.
 - Views compute in shared TypeScript over the rows, the same on every surface
   (`@repo/contract/workspace/views`), and draw from one package on web, Mac and iPhone
   (`@repo/views`). The server only sends a view its rows (`views.rows`, up to

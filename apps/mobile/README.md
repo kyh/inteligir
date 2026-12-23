@@ -1,8 +1,8 @@
 # @repo/mobile — the inteligir phone
 
-The account's workspace on the iPhone, online first: it reads the cloud through
-`/v1` with TanStack Query, whose cache it keeps between launches, edits a note
-in `@repo/editor` inside an Expo DOM component and saves it whole, keeps a share
+The account's workspace on the iPhone: it reads the cloud through `/v1` with
+TanStack Query, whose cache it keeps between launches, edits a note in
+`@repo/editor` inside an Expo DOM component, keeps a share
 from another app in its outbox until it lands, and draws the built-in agent from
 `@repo/client`. Expo and expo-router, styled with nativewind. Its decisions are
 this app's [`AGENTS.md`](AGENTS.md).
@@ -23,8 +23,8 @@ src/
              the palette and theme
   auth/      Better Auth's Expo client and its Keychain storage
   login/     signing in, or making an account with an invite code
-  files/     the workspace's files by their hash, cached, and whether a row draws each as a cover
   editor/    a file's note: page/ is the DOM component, beside it its native half
+  blobs/     the bytes of the workspace's files by their hash, cached, and which rows draw a cover
   files/     saves, photos, what a share hands over, the outbox, a file's Info
   workspace/   the Workspace screen: its listing, cards and the saves waiting
   ui/        controls the screens share
@@ -36,7 +36,7 @@ modules/     the native module this app carries (backup exclusion)
 ## Testing
 
 `pnpm --filter @repo/mobile test` covers the composition (restore, sign-in,
-sign-out, revocation) over the contract's fake cell, what moved and the cache,
+sign-out, revocation) over the contract's fake workspace, what moved and the cache,
 the Keychain's accessibility over a stand-in, the transport, the file cache,
 the editor's actions, host and policies, the share outbox and the Workspace's
 query. `src/app-config.test.ts` holds the resolved config to what App Store

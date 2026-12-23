@@ -6,7 +6,7 @@ import { FORMULA_PILL_KEY } from "@repo/editor/headless/dialect-node-keys";
 import { workspaceTitles } from "@repo/editor/host-io";
 import { stringProp } from "@repo/editor/headless/node-props";
 
-export const shownText: (node: Descendant) => string = (node: Descendant) => {
+export const shownText = (node: Descendant): string => {
   if (TextApi.isText(node)) {
     return node.text;
   }

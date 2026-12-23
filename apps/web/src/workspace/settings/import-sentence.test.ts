@@ -18,7 +18,7 @@ describe("what an import says", () => {
     assert.strictEqual(
       importSentence({
         counts: { ...NONE, added: 40 },
-        kind: "landing",
+        kind: "writing",
         source: "raindrop",
         total: 1200,
       }),

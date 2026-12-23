@@ -81,7 +81,7 @@ const BLOCK_FILE_NAMES = {
 
 const PLAIN_EXTENSION = /^\.[A-Za-z0-9]{1,10}$/u;
 
-const bareType = (type: string) => (type.split(";")[0] ?? "").trim().toLowerCase() satisfies string;
+const bareType = (type: string) => (type.split(";")[0] ?? "").trim().toLowerCase();
 
 const bytesName = (name: string, type: string) => {
   const written = extnamePath(name);
@@ -91,20 +91,17 @@ const bytesName = (name: string, type: string) => {
   const [typed] = extensionsOfType(kept);
   const named = `${stem}${extension}`;
 
-  return (
-    typed === undefined || mediaTypeOfName(named) === kept ? named : `${named}.${typed}`
-  ) satisfies string;
+  return typed === undefined || mediaTypeOfName(named) === kept ? named : `${named}.${typed}`;
 };
 
 const folderName = (name: string) => {
   const written = fileNameFromTitle(name) ?? "Folder";
 
-  return (isOsLitterPath(written) ? `${written} (folder)` : written) satisfies string;
+  return isOsLitterPath(written) ? `${written} (folder)` : written;
 };
 
 const fileName = (fields: WorkspaceFileFields) =>
-  (fileNameFromTitle(fields.title) ??
-    (fields.url === null ? UNTITLED : fileNameFromUrl(fields.url))) satisfies string;
+  fileNameFromTitle(fields.title) ?? (fields.url === null ? UNTITLED : fileNameFromUrl(fields.url));
 
 const heldImage = (url: string) =>
   ({
@@ -127,7 +124,7 @@ const writeBody = (file: ExportFile, path: string, ports: ExportPorts) => {
   const named = (sha: string, at: string) => {
     files.set(at, sha);
 
-    return mdLinkUrl(relativePath(from, at)) satisfies string;
+    return mdLinkUrl(relativePath(from, at));
   };
 
   const write: WritePorts = {
@@ -187,7 +184,7 @@ export const exportWriter = (ports: ExportPorts) => {
 
     taken.add(path.toLowerCase());
 
-    return path satisfies string;
+    return path;
   };
 
   return ((file) => {

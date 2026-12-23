@@ -18,7 +18,7 @@ import { refuse } from "./workspace-refusal.ts";
 import type { WorkspaceRefusal } from "./workspace-refusal.ts";
 import { STORED_FILE_COLUMNS } from "./workspace-rows.ts";
 import type { StoredFile } from "./workspace-rows.ts";
-import type { LiveFileRow } from "./workspace-landing.ts";
+import type { LiveFileRow } from "./file-writes.ts";
 import type { WriteScope } from "./workspace-store.ts";
 
 export const PROPERTIES_STATE = "properties";
@@ -107,7 +107,7 @@ export const typeFields = async (scope: WriteScope, written: readonly WorkspaceF
 const holdsName = (name: string) =>
   sql`exists (select 1 from jsonb_object_keys(${file.properties}) as k where lower(k) = lower(${name}))`;
 
-type Land = (
+type WriteFields = (
   scope: WriteScope,
   before: StoredFile,
   fields: WorkspaceFileFields,
@@ -120,7 +120,11 @@ interface Rewrite {
   ) => WorkspaceFileFields["properties"];
 }
 
-const rewriteFiles = async (scope: WriteScope, { name, next: rewritten }: Rewrite, land: Land) => {
+const rewriteFiles = async (
+  scope: WriteScope,
+  { name, next: rewritten }: Rewrite,
+  write: WriteFields,
+) => {
   const holding = await scope.tx
     .select(STORED_FILE_COLUMNS)
     .from(file)
@@ -129,12 +133,12 @@ const rewriteFiles = async (scope: WriteScope, { name, next: rewritten }: Rewrit
   for (const held of holding) {
     const properties = rewritten(held.fields.properties);
 
-    await land(scope, held, { ...held.fields, properties });
+    await write(scope, held, { ...held.fields, properties });
   }
 };
 
 /** Adds or changes a property, carrying every file's value along (`propertySaved`). */
-export const saveProperty = async (scope: WriteScope, save: PropertySave, land: Land) => {
+export const saveProperty = async (scope: WriteScope, save: PropertySave, write: WriteFields) => {
   const before = await propertyDefs(scope.tx, scope.accountId);
   const saved = propertySaved(before, save);
 
@@ -145,14 +149,14 @@ export const saveProperty = async (scope: WriteScope, save: PropertySave, land: 
   const { seq } = await keepDefs(scope, before, saved.defs);
 
   if (saved.rewrite !== null) {
-    await rewriteFiles(scope, saved.rewrite, land);
+    await rewriteFiles(scope, saved.rewrite, write);
   }
 
   return { seq };
 };
 
 /** Removes a property's definition and its value from every file. */
-export const removeProperty = async (scope: WriteScope, name: string, land: Land) => {
+export const removeProperty = async (scope: WriteScope, name: string, write: WriteFields) => {
   const before = await propertyDefs(scope.tx, scope.accountId);
   const removed = propertyRemoved(before, name);
 
@@ -161,7 +165,7 @@ export const removeProperty = async (scope: WriteScope, name: string, land: Land
   }
 
   const { seq } = await keepDefs(scope, before, removed.defs);
-  await rewriteFiles(scope, removed.rewrite, land);
+  await rewriteFiles(scope, removed.rewrite, write);
 
   return { seq };
 };

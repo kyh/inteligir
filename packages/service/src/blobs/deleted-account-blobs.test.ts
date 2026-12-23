@@ -25,9 +25,9 @@ const keptBlobOf = async (accountId: string) => {
 
 dbSuite("emptying deleted accounts' files", () => {
   it("empties the folder of an account that went, one kept after it went too, and keeps a standing account's", async () => {
-    const standing = await makeAccount();
+    const kept = await makeAccount();
     const deleted = await makeAccount();
-    const standingFile = await keptBlobOf(standing);
+    const keptFile = await keptBlobOf(kept);
     const deletedFiles = [await keptBlobOf(deleted), await keptBlobOf(deleted)];
     await db.delete(user).where(eq(user.id, deleted));
     deletedFiles.push(await keptBlobOf(deleted));
@@ -38,7 +38,7 @@ dbSuite("emptying deleted accounts' files", () => {
       assert.strictEqual(await FILE_STORE.head(pathname), null);
     }
 
-    assert.partialDeepStrictEqual(await FILE_STORE.head(standingFile), { expiresAt: null });
+    assert.partialDeepStrictEqual(await FILE_STORE.head(keptFile), { expiresAt: null });
     assert.strictEqual(await emptyDeletedAccounts(Date.now() + MINUTE_MS), 0);
   });
 });

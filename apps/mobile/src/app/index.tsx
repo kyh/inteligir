@@ -53,6 +53,7 @@ import { viewsOf } from "@repo/contract/workspace/views";
 import { screenStyle, SPACE, useTheme } from "#/lib/theme.ts";
 import { WorkspaceCardRow } from "#/workspace/workspace-card.tsx";
 import type { ListedFile } from "#/workspace/workspace-card.tsx";
+import { useAiReading } from "#/workspace/use-ai-reading.ts";
 import { listingPage } from "#/workspace/workspace-query.ts";
 import { confirmSignOut } from "#/runtime/confirm-sign-out.ts";
 import { useRuntime } from "#/runtime/runtime-context.ts";
@@ -72,14 +73,16 @@ const openRow = (row: ListedFile) => {
   openFile(row.id);
 };
 
-const saidIfNotSaved = (saved: SaveOutcome): saved is Extract<SaveOutcome, { kind: "landed" }> => {
+const saidIfNotSaved = (
+  saved: SaveOutcome,
+): saved is Extract<SaveOutcome, { kind: "answered" }> => {
   if (saved.kind === "refused") {
     Alert.alert("Couldn't save", saved.message);
-  } else if (saved.kind !== "landed") {
+  } else if (saved.kind !== "answered") {
     Alert.alert("Couldn't save", NOT_SAVED);
   }
 
-  return saved.kind === "landed";
+  return saved.kind === "answered";
 };
 
 const SaveField = ({ scope }: { scope: WorkspaceScope }) => {
@@ -220,8 +223,8 @@ const WorkspaceScreen = () => {
   const [query, setQuery] = useState("");
   const [refreshing, setRefreshing] = useState(false);
   const scopes = useQuery(reads.scopes());
-  const containers = scopes.data?.containers ?? [];
-  const scope = scopes.data === undefined ? chosenScope : listedScope(chosenScope, containers);
+  const folders = scopes.data?.folders ?? [];
+  const scope = scopes.data === undefined ? chosenScope : listedScope(chosenScope, folders);
   const { addView } = useViewActions();
 
   const viewSource =
@@ -267,6 +270,7 @@ const WorkspaceScreen = () => {
     }),
   );
 
+  const aiReading = useAiReading();
   const titles = useQuery(reads.titles());
   const templates = titles.data === undefined ? [] : templatesOf(titles.data);
 
@@ -400,7 +404,7 @@ const WorkspaceScreen = () => {
             },
             placeholder: "Search your workspace",
           },
-          title: scopeTitle(scope, containers, "Workspace"),
+          title: scopeTitle(scope, folders, "Workspace"),
         }}
       />
       <Stack.Toolbar placement="right">
@@ -414,17 +418,17 @@ const WorkspaceScreen = () => {
             >
               All files
             </Stack.Toolbar.MenuAction>
-            <Stack.Toolbar.Menu title="Folders" hidden={containers.length === 0}>
-              {containers.map((container) => (
+            <Stack.Toolbar.Menu title="Folders" hidden={folders.length === 0}>
+              {folders.map((folder) => (
                 <Stack.Toolbar.MenuAction
-                  key={container.id}
+                  key={folder.id}
                   icon="folder"
-                  isOn={scope.kind === "parent" && scope.parentId === container.id}
+                  isOn={scope.kind === "parent" && scope.parentId === folder.id}
                   onPress={() => {
-                    setChosenScope({ kind: "parent", parentId: container.id });
+                    setChosenScope({ kind: "parent", parentId: folder.id });
                   }}
                 >
-                  {container.title}
+                  {folder.title}
                 </Stack.Toolbar.MenuAction>
               ))}
             </Stack.Toolbar.Menu>
@@ -508,6 +512,14 @@ const WorkspaceScreen = () => {
             Ask the agent
           </Stack.Toolbar.MenuAction>
           <Stack.Toolbar.MenuAction onPress={openAutomations}>Automations</Stack.Toolbar.MenuAction>
+          <Stack.Toolbar.MenuAction
+            isOn={aiReading.on}
+            disabled={aiReading.disabled}
+            subtitle="Search by meaning, and inside pictures and recordings"
+            onPress={aiReading.handleToggle}
+          >
+            AI reading
+          </Stack.Toolbar.MenuAction>
           <Stack.Toolbar.MenuAction
             destructive
             onPress={() => {

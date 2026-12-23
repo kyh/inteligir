@@ -13,8 +13,8 @@ import { z } from "zod";
 
 import { personalWorkspace } from "../test-support/workspace.fixture.ts";
 import { mintWorkspaceId } from "./workspace-ids.ts";
-import { landNewFiles } from "./workspace-landing.ts";
-import type { NewFile } from "./workspace-landing.ts";
+import { writeNewFiles } from "./file-writes.ts";
+import type { NewFile } from "./file-writes.ts";
 import { writeWorkspace } from "./workspace-store.ts";
 
 const codeOf = async (call: Promise<unknown>) => {
@@ -28,7 +28,7 @@ const codeOf = async (call: Promise<unknown>) => {
     throw error;
   }
 
-  throw new Error("the call landed what the test expected it to refuse");
+  throw new Error("the call wrote what the test expected it to refuse");
 };
 
 const PERSON = { kind: "person" } as const;
@@ -45,17 +45,17 @@ const noteOf = (text: string) => {
 };
 
 const seed = async (accountId: string, made: readonly NewFile[]) => {
-  const landed = await writeWorkspace(
+  const written = await writeWorkspace(
     { accountId, actor: PERSON },
     { answer: z.number(), opId: undefined },
     async (scope) => {
-      const outcomes = await landNewFiles(scope, made);
+      const outcomes = await writeNewFiles(scope, made);
 
       return outcomes.filter((outcome) => outcome.ok).length;
     },
   );
 
-  assert.deepStrictEqual(landed, { ok: true, value: made.length });
+  assert.deepStrictEqual(written, { ok: true, value: made.length });
 };
 
 const notesOf = (n: number) => Array.from({ length: n }, (_, at) => noteOf(`Loose ${String(at)}.`));
