@@ -58,7 +58,8 @@ export const workspaceRefresh = ({ workspace }: V1Queries) => {
   };
 };
 
-const onceQueueEmpty = (queryClient: QueryClient, read: () => void) => {
+/** Reads once no write waits in the workspace's queue, so an answer never hides one still to go. */
+export const onceQueueEmpty = (queryClient: QueryClient, read: () => void) => {
   const waits = () => queryClient.isMutating({ predicate: inWorkspaceQueue }) > 0;
 
   if (!waits()) {

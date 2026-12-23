@@ -2,6 +2,7 @@ import type { JsonValue } from "@repo/contract/workspace/canonical-json";
 import { Button } from "@repo/ui/components/button";
 import { Input } from "@repo/ui/components/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/popover";
+import { cn } from "@repo/ui/lib/cn";
 import { isImeComposing } from "@repo/ui/lib/ime";
 import { useId, useState } from "react";
 import type { KeyboardEvent } from "react";
@@ -57,6 +58,7 @@ export const DateEditor = ({
   const hintId = useId();
   const { changed, end, forget, held, next, pick, start } = usePickedDays(value);
   const endsEarly = next !== null && end !== "" && next.end === null;
+  const shown = dateText(value) ?? "Empty";
   const keepsTime = next !== null && (hasTime(next.start) || hasTime(next.end ?? ""));
 
   const close = () => {
@@ -93,14 +95,10 @@ export const DateEditor = ({
       }}
     >
       <PopoverTrigger
-        aria-label={label}
+        aria-label={`${label}: ${shown}`}
         className="flex min-h-7 w-full min-w-0 items-center rounded-md px-1.5 text-left text-body hover:bg-hover"
       >
-        {held === null ? (
-          <span className="text-muted-foreground">Empty</span>
-        ) : (
-          <span className="truncate">{dateText(value)}</span>
-        )}
+        <span className={cn("truncate", held === null && "text-muted-foreground")}>{shown}</span>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-64 gap-2 rounded-2xl p-3">
         <label className="grid grid-cols-[2.5rem_1fr] items-center gap-2 text-body">

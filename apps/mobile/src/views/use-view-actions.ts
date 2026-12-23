@@ -1,6 +1,7 @@
 import { findFiles } from "@repo/client/find-files";
-import { MAKE_NOTE, showMadeNote } from "@repo/client/offline-writes";
+import { MAKE_NOTE, showMadeNote, showProperties } from "@repo/client/offline-writes";
 import type { NoteToMake } from "@repo/client/offline-writes";
+import { onceQueueEmpty } from "@repo/client/workspace-cache";
 import { UNREACHABLE } from "@repo/contract/rpc/call-outcome";
 import { refusalText } from "@repo/contract/rpc/refusal-text";
 import type { PropertyOp } from "@repo/contract/workspace/field-ops";
@@ -68,7 +69,14 @@ export const useViewActions = () => {
   const write = useMutation(
     queries.workspace.write.mutationOptions({
       onError: failed("Couldn't change it"),
-      onSettled: refresh,
+      onMutate: async (input) => {
+        await showProperties(queryClient, queries, input);
+      },
+      onSettled: () => {
+        onceQueueEmpty(queryClient, () => {
+          void refresh();
+        });
+      },
     }),
   );
 

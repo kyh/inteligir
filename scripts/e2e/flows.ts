@@ -156,7 +156,7 @@ export const FLOWS = {
       await message.press("Enter");
       await see(page, "Done: save_property, create_note, save_view");
       await page.getByRole("link", { name: "Trips" }).click();
-      const when = main.getByRole("button", { exact: true, name: "When" });
+      const when = main.getByRole("button", { name: /^When: /u });
       await when.click();
       await page.getByLabel("Start", { exact: true }).fill("2026-12-22");
       const end = page.getByLabel("End", { exact: true });

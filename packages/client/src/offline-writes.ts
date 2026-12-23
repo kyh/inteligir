@@ -1,3 +1,4 @@
+import type { InferClientOutputs } from "@orpc/client";
 import type {
   DehydrateOptions,
   Mutation,
@@ -8,11 +9,15 @@ import type {
 
 import { madeNoteRow } from "@repo/contract/workspace/file-makes";
 import type { V1Client } from "@repo/contract/rpc/v1-contract";
+import { applyPropertyOps } from "@repo/contract/workspace/field-ops";
+import type { PropertyOp } from "@repo/contract/workspace/field-ops";
 import type { WorkspaceBlock } from "@repo/contract/workspace/workspace-nodes";
 
 import { createNote } from "./note-bodies.ts";
 import { WORKSPACE_WRITES } from "./workspace-cache.ts";
 import type { V1Queries } from "./workspace-cache.ts";
+
+type ViewRowsAnswer = InferClientOutputs<V1Client>["workspace"]["views"]["rows"];
 
 /**
  * Writes that wait out a lost connection and a reload. TanStack Query pauses a mutation while the
@@ -156,6 +161,32 @@ export const showMadeNote = (queryClient: QueryClient, orpc: V1Queries, note: No
   if (queryClient.getQueryData(fileKey) === undefined) {
     queryClient.setQueryData(fileKey, { ...row, blocks: [] });
   }
+};
+
+/**
+ * Shows a file's changed properties in every view that lists it before the workspace answers, so
+ * the next edit starts from them; the view's own read replaces them once the write lands.
+ */
+export const showProperties = async (
+  queryClient: QueryClient,
+  orpc: V1Queries,
+  { fileId, ops }: { readonly fileId: string; readonly ops: readonly PropertyOp[] },
+) => {
+  const views = { queryKey: orpc.workspace.views.rows.key() };
+  await queryClient.cancelQueries(views);
+
+  queryClient.setQueriesData<ViewRowsAnswer>(views, (held) =>
+    held === undefined
+      ? held
+      : {
+          ...held,
+          files: held.files.map((file) => {
+            const outcome = file.id === fileId ? applyPropertyOps(file.fields, ops) : null;
+
+            return outcome?.kind === "applied" ? { ...file, fields: outcome.fields } : file;
+          }),
+        },
+  );
 };
 
 /** Keeps only writes waiting on a connection; reads refetch on their own. */
