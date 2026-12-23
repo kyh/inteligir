@@ -97,9 +97,12 @@ export interface Reach {
   readonly subscribe: (listener: () => void) => () => void;
 }
 
-/** A note's document kept on the device: loaded once it has read what it held. */
+/** A note's document kept on the device. */
 export interface KeptDoc {
-  readonly loaded: Promise<void>;
+  /** Lands once the document holds the device's copy, with what `keepSaved` was last given. */
+  readonly loaded: Promise<Uint8Array | null>;
+  /** Keeps a snapshot of the document the server has whole, beside the copy. */
+  readonly keepSaved: (snapshot: Uint8Array) => void;
   readonly stop: () => void;
 }
 

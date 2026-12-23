@@ -3,7 +3,7 @@ import * as Y from "yjs";
 import type { NoteSynced } from "@repo/contract/workspace/held-note";
 
 import { applyToDoc, bodyRootOf, layBlocksOnDoc } from "@repo/editor/headless/body/body-doc";
-import type { NoteHost } from "@repo/editor/host-io";
+import type { KeptDoc, NoteHost } from "@repo/editor/host-io";
 
 export const SYNC_PAUSE_MS = 1000;
 const SYNC_MAX_WAIT_MS = 5000;
@@ -21,6 +21,10 @@ export type NoteView =
 
 // Updates the server sent: applying them is not an edit to send back.
 const FROM_SERVER = Symbol("from the server");
+
+// A snapshot rather than a state vector, which a deletion alone doesn't move.
+const isSaved = (doc: Y.Doc, saved: Uint8Array | null) =>
+  Y.equalSnapshots(saved === null ? Y.emptySnapshot : Y.decodeSnapshot(saved), Y.snapshot(doc));
 
 /**
  * One open note's body: a Yjs document kept on the device and synced with the server. Typing
@@ -41,6 +45,7 @@ export class NoteDoc {
   // Local changes made, and how many of them the server has taken.
   private edits = 0;
   private taken = 0;
+  private kept: KeptDoc | null = null;
   private offline = false;
   private running: Promise<void> | null = null;
   private again = false;
@@ -83,11 +88,17 @@ export class NoteDoc {
     );
 
     const kept = this.host.keep(this.fileId, this.doc);
+    this.kept = kept;
     this.stops.push(kept.stop);
-    await kept.loaded;
+    const saved = await kept.loaded;
 
     if (this.closed || started !== this.starts) {
       return;
+    }
+
+    // An earlier visit left typing the server never took, so it counts as this visit's.
+    if (!isSaved(this.doc, saved)) {
+      this.edits += 1;
     }
 
     // Listening only once the device's copy has loaded, so loading it is not an edit.
@@ -237,6 +248,10 @@ export class NoteDoc {
       if (answer.kind === "synced") {
         this.taken = sent;
         this.again ||= this.edits !== sent;
+
+        if (this.edits === sent) {
+          this.kept?.keepSaved(Y.encodeSnapshot(Y.snapshot(this.doc)));
+        }
       }
     } while (this.again);
   }
@@ -245,6 +260,8 @@ export class NoteDoc {
     switch (answer.kind) {
       case "missing": {
         if (!this.host.making(this.fileId)) {
+          // The note is gone for good, so its typing has nowhere left to save.
+          this.taken = this.edits;
           this.show({ kind: "missing" });
 
           return;
