@@ -43,7 +43,7 @@ const writeRules = async (scope: WriteScope, rules: readonly Automation[]) => {
   return { seq };
 };
 
-const keepRules = async (
+export const keepRules = async (
   scope: WriteScope,
   before: readonly Automation[],
   rules: readonly Automation[],

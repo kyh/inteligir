@@ -277,6 +277,48 @@ export const FLOWS = {
     summary: "Write a note, then read it in a second browser that has only the server's copy",
     surface: "web",
   },
+  "property-rename": {
+    files: [
+      "packages/views/src/view-toolbar.tsx",
+      "packages/service/src/workspace/workspace-properties.ts",
+      "packages/contract/src/workspace/view-mentions.ts",
+    ],
+    route: WORKSPACE,
+    run: async ({ page }) => {
+      const main = page.getByRole("main").first();
+      await page.getByRole("button", { name: "Search" }).click();
+      await page.getByRole("option", { name: "Ask the agent" }).click();
+      const message = page.getByRole("textbox", { name: "Message the agent" });
+      await message.fill(
+        [
+          'call save_property {"name":"Phase","property":{"name":"Phase","type":"select","options":[{"name":"Growing","color":"green"}]}}',
+          'call create_note {"title":"Oil the shears","markdown":"Before frost"}',
+          'call save_view {"view":{"name":"Orchard","layout":"board","source":{"kind":"all"},"groupBy":{"property":"Phase"}}}',
+        ].join("\n"),
+      );
+      await message.press("Enter");
+      await see(page, "Done: save_property, create_note, save_view");
+      await page.getByRole("link", { name: "Orchard" }).click();
+      const loose = main.getByRole("region", { exact: true, name: "No Phase" });
+      const growing = main.getByRole("region", { exact: true, name: "Growing" });
+      await loose.getByText("Oil the shears").dragTo(growing);
+      await see(growing, "Oil the shears");
+
+      await main.getByRole("button", { name: "Properties the view shows" }).click();
+      await page.getByRole("button", { name: "Phase settings" }).click();
+      await page.getByRole("menuitem", { name: "Rename…" }).click();
+      const field = page.getByRole("dialog").getByRole("textbox").last();
+      await field.fill("Stage");
+      await field.press("Enter");
+      const follows = await see(main, "No Stage");
+
+      return [follows, `in Growing: ${await see(growing, "Oil the shears")}`];
+    },
+    signsInItself: false,
+    summary:
+      "Drag a card on a board, rename the property the board groups by, and see it keep its columns (needs the mock model)",
+    surface: "web",
+  },
   publish: {
     files: [
       "apps/web/src/workspace/panel/info-tab.tsx",

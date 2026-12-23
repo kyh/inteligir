@@ -435,7 +435,7 @@ export const wrongTypeMessage = (name: string, type: PropertyType) =>
 
 type Properties = Readonly<Record<string, JsonValue>>;
 
-const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+export const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 export const holdsProperty = (properties: Properties, name: string) =>
   Object.keys(properties).some((key) => sameName(key, name));
@@ -451,10 +451,17 @@ export interface OptionRename {
   readonly to: string;
 }
 
-const renamedOption = (renames: readonly OptionRename[], option: string) =>
+/** A property's old name and its new one (the same when only its options changed names). */
+export interface PropertyRename {
+  readonly from: string;
+  readonly to: string;
+  readonly options: readonly OptionRename[];
+}
+
+export const renamedOption = (renames: readonly OptionRename[], option: string) =>
   renames.find(({ from }) => sameName(from, option))?.to ?? option;
 
-const withRenamedOptions = (value: JsonValue, renames: readonly OptionRename[]) => {
+export const withRenamedOptions = (value: JsonValue, renames: readonly OptionRename[]) => {
   const one = z.string().safeParse(value);
 
   if (one.success) {
