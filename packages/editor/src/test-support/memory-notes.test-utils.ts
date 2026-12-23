@@ -78,13 +78,14 @@ export const memoryNotes = () => {
 
         return await Promise.resolve(answer(fileId, update, vector));
       },
-      unsynced: (fileId, holds) => {
-        if (holds) {
-          unsynced.add(fileId);
-        } else {
+      unsynced: (fileId) => ({
+        saved: () => {
           unsynced.delete(fileId);
-        }
-      },
+        },
+        typed: () => {
+          unsynced.add(fileId);
+        },
+      }),
     }) satisfies NoteHost;
 
   return {

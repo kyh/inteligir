@@ -170,8 +170,26 @@ export const installPageHost = (first: PageProps, views: ViewEmbeds | null = nul
           },
         },
         sync,
-        unsynced: (_fileId, holds) => {
-          props.unsynced(holds);
+        unsynced: () => {
+          // Null until the first word, since an earlier visit may have left typing here.
+          let told: boolean | null = null;
+
+          // Each word crosses to the app, so it goes only when it changes.
+          const tell = (holds: boolean) => {
+            if (told !== holds) {
+              told = holds;
+              props.unsynced(holds);
+            }
+          };
+
+          return {
+            saved: () => {
+              tell(false);
+            },
+            typed: () => {
+              tell(true);
+            },
+          };
         },
       },
       openFile: (fileId) => {

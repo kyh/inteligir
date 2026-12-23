@@ -3,7 +3,7 @@ import * as Y from "yjs";
 import type { NoteSynced } from "@repo/contract/workspace/held-note";
 
 import { applyToDoc, bodyRootOf, layBlocksOnDoc } from "@repo/editor/headless/body/body-doc";
-import type { NoteHost } from "@repo/editor/host-io";
+import type { NoteHost, UnsyncedMark } from "@repo/editor/host-io";
 
 export const SYNC_PAUSE_MS = 1000;
 const SYNC_MAX_WAIT_MS = 5000;
@@ -41,8 +41,7 @@ export class NoteDoc {
   // Local changes made, and how many of them the server has taken.
   private edits = 0;
   private taken = 0;
-  // What the host was last told: null until then, since an earlier visit may have left typing here.
-  private toldUnsynced: boolean | null = null;
+  private mark: UnsyncedMark | null = null;
   private offline = false;
   private running: Promise<void> | null = null;
   private again = false;
@@ -84,6 +83,7 @@ export class NoteDoc {
       }),
     );
 
+    this.mark = this.host.unsynced(this.fileId);
     const kept = this.host.keep(this.fileId, this.doc);
     this.stops.push(kept.stop);
     await kept.loaded;
@@ -96,7 +96,7 @@ export class NoteDoc {
     const edited = (_update: Uint8Array, origin: symbol | null) => {
       if (origin !== FROM_SERVER) {
         this.edits += 1;
-        this.tellUnsynced(true);
+        this.mark?.typed();
         this.edited();
       }
     };
@@ -242,7 +242,7 @@ export class NoteDoc {
         this.again ||= this.edits !== sent;
 
         if (this.edits === sent) {
-          this.tellUnsynced(false);
+          this.mark?.saved();
         }
 
         this.emit();
@@ -255,7 +255,7 @@ export class NoteDoc {
       case "missing": {
         if (!this.host.making(this.fileId)) {
           // The note is gone for good, so there is nothing its typing could save to.
-          this.tellUnsynced(false);
+          this.mark?.saved();
           this.show({ kind: "missing" });
 
           return;
@@ -289,13 +289,6 @@ export class NoteDoc {
     }
 
     this.show({ kind: "open", notice: this.notice() });
-  }
-
-  private tellUnsynced(holds: boolean) {
-    if (this.toldUnsynced !== holds) {
-      this.toldUnsynced = holds;
-      this.host.unsynced(this.fileId, holds);
-    }
   }
 
   private failed() {

@@ -126,8 +126,10 @@ describe("the note page's host", () => {
   it("tells native when the note holds typing the workspace lacks, and when it no longer does", () => {
     const { unsynced } = pageOver();
     const { notes } = getEditorHostIo();
-    notes.unsynced(NOTE, true);
-    notes.unsynced(NOTE, false);
+    const mark = notes.unsynced(NOTE);
+    mark.typed();
+    mark.typed();
+    mark.saved();
     assert.deepStrictEqual(unsynced, [true, false]);
   });
 

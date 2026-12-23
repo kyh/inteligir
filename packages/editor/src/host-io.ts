@@ -103,6 +103,17 @@ export interface KeptDoc {
   readonly stop: () => void;
 }
 
+/**
+ * How a device remembers that a note holds typing the workspace doesn't have, so it can say what
+ * a sign-out would lose after the note has closed.
+ */
+export interface UnsyncedMark {
+  /** Called on every edit. */
+  readonly typed: () => void;
+  /** Called once the workspace has everything this visit's document holds. */
+  readonly saved: () => void;
+}
+
 export interface NoteHost {
   readonly sync: (fileId: string, update: Uint8Array, vector: Uint8Array) => Promise<NoteSynced>;
   /** Calls back whenever the file may have moved on the server. */
@@ -110,11 +121,8 @@ export interface NoteHost {
   readonly keep: (fileId: string, doc: Doc) => KeptDoc;
   /** Whether this device made the note and the workspace doesn't have it yet. */
   readonly making: (fileId: string) => boolean;
-  /**
-   * Told when a note starts to hold typing the workspace doesn't have, and when it stops, so the
-   * device can say what a sign-out would lose after the note has closed.
-   */
-  readonly unsynced: (fileId: string, holds: boolean) => void;
+  /** Asked before the note's kept copy loads, for the mark this visit to the note reports to. */
+  readonly unsynced: (fileId: string) => UnsyncedMark;
   readonly reach: Reach;
 }
 
