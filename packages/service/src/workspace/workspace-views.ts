@@ -39,7 +39,11 @@ export const writeViews = async (scope: WriteScope, views: readonly View[]) => {
   return { seq };
 };
 
-const keepViews = async (scope: WriteScope, before: readonly View[], views: readonly View[]) => {
+export const keepViews = async (
+  scope: WriteScope,
+  before: readonly View[],
+  views: readonly View[],
+) => {
   await recordState(scope, VIEWS_STATE, { after: viewsJson(views), before: viewsJson(before) });
 
   return await writeViews(scope, views);

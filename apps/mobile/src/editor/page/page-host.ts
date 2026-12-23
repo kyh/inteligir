@@ -18,6 +18,8 @@ export interface Settled {
 interface NoteReports {
   readonly noteState: (state: NoteState) => void;
   readonly settled: (answer: Settled) => void;
+  /** Told when this note starts or stops holding typing the workspace doesn't have. */
+  readonly unsynced: (holds: boolean) => void;
 }
 
 export interface MovedFiles {
@@ -168,6 +170,27 @@ export const installPageHost = (first: PageProps, views: ViewEmbeds | null = nul
           },
         },
         sync,
+        unsynced: () => {
+          // Null until the first word, since an earlier visit may have left typing here.
+          let told: boolean | null = null;
+
+          // Each word crosses to the app, so it goes only when it changes.
+          const tell = (holds: boolean) => {
+            if (told !== holds) {
+              told = holds;
+              props.unsynced(holds);
+            }
+          };
+
+          return {
+            saved: () => {
+              tell(false);
+            },
+            typed: () => {
+              tell(true);
+            },
+          };
+        },
       },
       openFile: (fileId) => {
         props.openFile(fileId);

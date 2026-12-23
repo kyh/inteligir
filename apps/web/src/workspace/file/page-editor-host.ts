@@ -10,6 +10,7 @@ import type { QueryClient } from "@tanstack/react-query";
 
 import { scopeTitle } from "@repo/client/workspace-labels";
 import { newId } from "../cloud/new-id.ts";
+import { markUnsyncedNote } from "../cloud/unsynced-notes.ts";
 import { fileUrl, readBlob, uploadFile } from "../cloud/workspace-files.ts";
 import type { pageData } from "../cloud/page-data.ts";
 import type { WorkspaceGoes } from "../workspace-history.ts";
@@ -71,6 +72,7 @@ export const installPageEditorHost = ({
           }),
       },
       sync: async (fileId, update, vector) => await syncNote(client, fileId, update, vector),
+      unsynced: markUnsyncedNote,
     },
     openFile: (fileId) => {
       goes.openFile(fileId);

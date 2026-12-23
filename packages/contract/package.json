@@ -49,6 +49,7 @@
     "./workspace/automations": "./src/workspace/automations.ts",
     "./workspace/properties": "./src/workspace/properties.ts",
     "./workspace/routines": "./src/workspace/routines.ts",
+    "./workspace/view-mentions": "./src/workspace/view-mentions.ts",
     "./workspace/views": "./src/workspace/views.ts",
     "./workspace/computed": "./src/workspace/computed.ts",
     "./workspace/formulas": "./src/workspace/formulas.ts",

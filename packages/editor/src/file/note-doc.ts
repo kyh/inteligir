@@ -3,7 +3,7 @@ import * as Y from "yjs";
 import type { NoteSynced } from "@repo/contract/workspace/held-note";
 
 import { applyToDoc, bodyRootOf, layBlocksOnDoc } from "@repo/editor/headless/body/body-doc";
-import type { KeptDoc, NoteHost } from "@repo/editor/host-io";
+import type { KeptDoc, NoteHost, UnsyncedMark } from "@repo/editor/host-io";
 
 export const SYNC_PAUSE_MS = 1000;
 const SYNC_MAX_WAIT_MS = 5000;
@@ -46,6 +46,7 @@ export class NoteDoc {
   private edits = 0;
   private taken = 0;
   private kept: KeptDoc | null = null;
+  private mark: UnsyncedMark | null = null;
   private offline = false;
   private running: Promise<void> | null = null;
   private again = false;
@@ -87,6 +88,7 @@ export class NoteDoc {
       }),
     );
 
+    this.mark = this.host.unsynced(this.fileId);
     const kept = this.host.keep(this.fileId, this.doc);
     this.kept = kept;
     this.stops.push(kept.stop);
@@ -105,6 +107,7 @@ export class NoteDoc {
     const edited = (_update: Uint8Array, origin: symbol | null) => {
       if (origin !== FROM_SERVER) {
         this.edits += 1;
+        this.mark?.typed();
         this.edited();
       }
     };
@@ -251,7 +254,10 @@ export class NoteDoc {
 
         if (this.edits === sent) {
           this.kept?.keepSaved(Y.encodeSnapshot(Y.snapshot(this.doc)));
+          this.mark?.saved();
         }
+
+        this.emit();
       }
     } while (this.again);
   }
@@ -260,8 +266,9 @@ export class NoteDoc {
     switch (answer.kind) {
       case "missing": {
         if (!this.host.making(this.fileId)) {
-          // The note is gone for good, so its typing has nowhere left to save.
+          // The note is gone for good, so there is nothing its typing could save to.
           this.taken = this.edits;
+          this.mark?.saved();
           this.show({ kind: "missing" });
 
           return;

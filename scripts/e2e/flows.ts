@@ -277,6 +277,48 @@ export const FLOWS = {
     summary: "Write a note, then read it in a second browser that has only the server's copy",
     surface: "web",
   },
+  "property-rename": {
+    files: [
+      "packages/views/src/view-toolbar.tsx",
+      "packages/service/src/workspace/workspace-properties.ts",
+      "packages/contract/src/workspace/view-mentions.ts",
+    ],
+    route: WORKSPACE,
+    run: async ({ page }) => {
+      const main = page.getByRole("main").first();
+      await page.getByRole("button", { name: "Search" }).click();
+      await page.getByRole("option", { name: "Ask the agent" }).click();
+      const message = page.getByRole("textbox", { name: "Message the agent" });
+      await message.fill(
+        [
+          'call save_property {"name":"Phase","property":{"name":"Phase","type":"select","options":[{"name":"Growing","color":"green"}]}}',
+          'call create_note {"title":"Oil the shears","markdown":"Before frost"}',
+          'call save_view {"view":{"name":"Orchard","layout":"board","source":{"kind":"all"},"groupBy":{"property":"Phase"}}}',
+        ].join("\n"),
+      );
+      await message.press("Enter");
+      await see(page, "Done: save_property, create_note, save_view");
+      await page.getByRole("link", { name: "Orchard" }).click();
+      const loose = main.getByRole("region", { exact: true, name: "No Phase" });
+      const growing = main.getByRole("region", { exact: true, name: "Growing" });
+      await loose.getByText("Oil the shears").dragTo(growing);
+      await see(growing, "Oil the shears");
+
+      await main.getByRole("button", { name: "Properties the view shows" }).click();
+      await page.getByRole("button", { name: "Phase settings" }).click();
+      await page.getByRole("menuitem", { name: "Rename…" }).click();
+      const field = page.getByRole("dialog").getByRole("textbox").last();
+      await field.fill("Stage");
+      await field.press("Enter");
+      const follows = await see(main, "No Stage");
+
+      return [follows, `in Growing: ${await see(growing, "Oil the shears")}`];
+    },
+    signsInItself: false,
+    summary:
+      "Drag a card on a board, rename the property the board groups by, and see it keep its columns (needs the mock model)",
+    surface: "web",
+  },
   publish: {
     files: [
       "apps/web/src/workspace/panel/info-tab.tsx",
@@ -350,6 +392,45 @@ export const FLOWS = {
     },
     signsInItself: true,
     summary: "Sign in by mailed code: a wrong one is refused in the page, the right one signs in",
+    surface: "web",
+  },
+  "sign-out-unsaved": {
+    files: [
+      "apps/web/src/workspace/settings/account-section.tsx",
+      "apps/web/src/workspace/cloud/unsynced-notes.ts",
+      "packages/client/src/waiting-work.ts",
+    ],
+    route: WORKSPACE,
+    run: async ({ page }) => {
+      await writeNote(page, "Morning log", "The kettle whistles at four");
+      await page.context().setOffline(true);
+      await noteBody(page).press("End");
+      await page.keyboard.type(" and again at five");
+      await page.getByRole("link", { name: "All files" }).click();
+      const leaving = await see(page, "Leave before it saves?");
+      await page.getByRole("button", { exact: true, name: "Leave" }).click();
+      await page.context().setOffline(false);
+
+      await page.getByRole("button", { exact: true, name: "Settings" }).click();
+      const signOut = page.getByRole("button", { exact: true, name: "Sign out" }).first();
+      await signOut.click();
+      const asked = await see(page, "Typing in “Morning log” hasn't reached your workspace yet");
+      await page.getByRole("button", { exact: true, name: "Cancel" }).click();
+      await page.getByRole("button", { exact: true, name: "Workspace" }).click();
+      await treeRow(page, "Morning log").click();
+      const kept = await see(noteBody(page), "and again at five");
+      await page.waitForFunction(
+        "!Object.keys(localStorage).some((key) => key.startsWith('inteligir:unsynced-note:'))",
+      );
+
+      await page.getByRole("button", { exact: true, name: "Settings" }).click();
+      await signOut.click();
+      await page.getByRole("button", { name: "Email me a code" }).waitFor();
+
+      return [leaving, asked, `after opening it online: ${kept}`, "signed out without asking"];
+    },
+    signsInItself: false,
+    summary: "Leave typing unsaved, see Sign out ask about it, then save it and sign out",
     surface: "web",
   },
   "sign-up": {

@@ -125,6 +125,12 @@ const readProperty = (
   }
 
   if (def?.type === "text" || def?.type === "select" || def?.type === "status") {
+    const written = z.string().safeParse(value);
+
+    if (written.success) {
+      return text(written.data);
+    }
+
     return value === null ? EMPTY : text(toText(fromJson(value)));
   }
 

@@ -30,8 +30,9 @@ type FormulaDate = Extract<FormulaValue, { kind: "date" }>;
 
 export const EMPTY = { kind: "empty" } satisfies FormulaValue;
 
+// Adding zero turns -0, which would read as "-0", into 0.
 export const num = (value: number) =>
-  (Number.isFinite(value) ? { kind: "number", value } : EMPTY) satisfies FormulaValue;
+  (Number.isFinite(value) ? { kind: "number", value: value + 0 } : EMPTY) satisfies FormulaValue;
 
 export const text = (value: string) => ({ kind: "text", value }) satisfies FormulaValue;
 
@@ -271,6 +272,12 @@ const sameValue = (a: FormulaValue, b: FormulaValue) => {
 
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 
+// A missing date is neither before nor after anything, so a file with no due date is never late.
+const ordered = (a: FormulaValue, b: FormulaValue, test: (order: number) => boolean) =>
+  (a.kind === "empty" && b.kind === "date") || (a.kind === "date" && b.kind === "empty")
+    ? false
+    : test(compare(a, b));
+
 const compare = (a: FormulaValue, b: FormulaValue) =>
   a.kind === "text" && b.kind === "text"
     ? collator.compare(a.value, b.value)
@@ -307,14 +314,24 @@ const unitOf = (value: FormulaValue) => {
   return unit ?? refuse(`Use a unit like days, weeks, months or years, not “${word}”.`);
 };
 
+// The 31st moved to a shorter month is that month's last day, not a day in the one after.
+const addMonths = (at: Date, by: number) => {
+  const day = at.getDate();
+
+  at.setDate(1);
+  at.setMonth(at.getMonth() + by);
+
+  return at.setDate(Math.min(day, new Date(at.getFullYear(), at.getMonth() + 1, 0).getDate()));
+};
+
 const SHIFTS = {
   days: (at: Date, by: number) => at.setDate(at.getDate() + by),
   hours: (at: Date, by: number) => at.setHours(at.getHours() + by),
   minutes: (at: Date, by: number) => at.setMinutes(at.getMinutes() + by),
-  months: (at: Date, by: number) => at.setMonth(at.getMonth() + by),
-  quarters: (at: Date, by: number) => at.setMonth(at.getMonth() + by * 3),
+  months: addMonths,
+  quarters: (at: Date, by: number) => addMonths(at, by * 3),
   weeks: (at: Date, by: number) => at.setDate(at.getDate() + by * 7),
-  years: (at: Date, by: number) => at.setFullYear(at.getFullYear() + by),
+  years: (at: Date, by: number) => addMonths(at, by * 12),
 } satisfies Record<Unit, (at: Date, by: number) => number>;
 
 const shifted = (date: FormulaDate, count: number, unit: Unit) => {
@@ -331,14 +348,20 @@ const shifted = (date: FormulaDate, count: number, unit: Unit) => {
 
 const UNIT_MS = { days: 86_400_000, hours: 3_600_000, minutes: 60_000, weeks: 604_800_000 };
 
-const monthsBetween = (a: Date, b: Date) =>
+// The time a clock on the wall would show, so a day is 24 hours even when the clocks change.
+const wallMs = (ms: number) => ms - new Date(ms).getTimezoneOffset() * UNIT_MS.minutes;
+
+// Whole months from b on to a later a.
+const monthsSince = (a: Date, b: Date) =>
   (a.getFullYear() - b.getFullYear()) * 12 +
   a.getMonth() -
   b.getMonth() -
   (a.getDate() < b.getDate() ? 1 : 0);
 
 const between = (a: FormulaDate, b: FormulaDate, unit: Unit) => {
-  const months = monthsBetween(new Date(a.ms), new Date(b.ms));
+  const from = new Date(b.ms);
+  const to = new Date(a.ms);
+  const months = a.ms < b.ms ? -monthsSince(from, to) : monthsSince(to, from);
 
   switch (unit) {
     case "years": {
@@ -354,7 +377,10 @@ const between = (a: FormulaDate, b: FormulaDate, unit: Unit) => {
     }
 
     case "weeks":
-    case "days":
+    case "days": {
+      return Math.trunc((wallMs(a.ms) - wallMs(b.ms)) / UNIT_MS[unit]);
+    }
+
     case "hours":
     case "minutes": {
       return Math.trunc((a.ms - b.ms) / UNIT_MS[unit]);
@@ -526,8 +552,11 @@ const FUNCTIONS = new Map<string, Fn>([
   ["lower", (args) => text(textArg(args, 0).toLowerCase())],
   ["upper", (args) => text(textArg(args, 0).toUpperCase())],
   ["trim", (args) => text(textArg(args, 0).trim())],
-  ["replace", (args) => text(textArg(args, 0).replace(textArg(args, 1), textArg(args, 2)))],
-  ["replaceAll", (args) => text(textArg(args, 0).replaceAll(textArg(args, 1), textArg(args, 2)))],
+  ["replace", (args) => text(textArg(args, 0).replace(textArg(args, 1), () => textArg(args, 2)))],
+  [
+    "replaceAll",
+    (args) => text(textArg(args, 0).replaceAll(textArg(args, 1), () => textArg(args, 2))),
+  ],
   [
     "substring",
     (args) =>
@@ -656,10 +685,10 @@ const COMPARISONS = new Map<string, (a: FormulaValue, b: FormulaValue) => boolea
   ["===", sameValue],
   ["!=", (a, b) => !sameValue(a, b)],
   ["!==", (a, b) => !sameValue(a, b)],
-  ["<", (a, b) => compare(a, b) < 0],
-  [">", (a, b) => compare(a, b) > 0],
-  ["<=", (a, b) => compare(a, b) <= 0],
-  [">=", (a, b) => compare(a, b) >= 0],
+  ["<", (a, b) => ordered(a, b, (order) => order < 0)],
+  [">", (a, b) => ordered(a, b, (order) => order > 0)],
+  ["<=", (a, b) => ordered(a, b, (order) => order <= 0)],
+  [">=", (a, b) => ordered(a, b, (order) => order >= 0)],
 ]);
 
 const binary = (operator: string, a: FormulaValue, b: FormulaValue) => {

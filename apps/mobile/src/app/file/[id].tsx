@@ -30,8 +30,10 @@ const RELEASE_DEPTH = 2;
 
 const WHEN = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
-const LEAVE_TITLE = "Leave without saving?";
-const LEAVE_BODY = "Some of what you typed hasn't saved yet. Leave now and it's lost.";
+const LEAVE_TITLE = "Leave before it saves?";
+
+const LEAVE_BODY =
+  "Some of what you typed hasn't saved to your workspace yet. It stays on this iPhone and saves the next time you open this note here.";
 
 const depthOf = (routes: readonly { key: string }[], key: string) => {
   const index = routes.findIndex((route) => route.key === key);
@@ -119,7 +121,7 @@ const FileScreen = () => {
       (discard) => {
         Alert.alert(LEAVE_TITLE, LEAVE_BODY, [
           { style: "cancel", text: "Stay" },
-          { onPress: discard, style: "destructive", text: "Leave anyway" },
+          { onPress: discard, style: "destructive", text: "Leave" },
         ]);
       },
     );

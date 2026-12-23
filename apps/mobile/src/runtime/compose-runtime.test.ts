@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-import { dehydrate, focusManager, QueryObserver } from "@tanstack/react-query";
+import { dehydrate, focusManager, onlineManager, QueryObserver } from "@tanstack/react-query";
 import type { QueryKey } from "@tanstack/react-query";
 import { createFakeWorkspace } from "@repo/contract/test-support/fake-workspace.test-utils";
 import type {
@@ -301,7 +301,10 @@ describe("the phone's runtime", () => {
     await runtime.start();
     await shareWaiting(signedIn(runtime), network);
 
-    assert.deepStrictEqual(await runtime.logout(), { kind: "waiting", saves: 1 });
+    assert.deepStrictEqual(await runtime.logout(), {
+      kind: "waiting",
+      work: { changes: 0, notes: [], saves: 1 },
+    });
     assert.strictEqual(runtime.session.get().kind, "signed-in");
 
     network.setOffline(false);
@@ -312,6 +315,52 @@ describe("the phone's runtime", () => {
     assert.strictEqual(keys.held(), null);
     assert.deepStrictEqual(sharesKept(storage), []);
     assert.ok(keys.calls.includes("signOut"));
+  });
+
+  it("asks before a sign-out discards typing and changes that haven't saved, after a relaunch too", async () => {
+    const fake = createFakeWorkspace();
+    await noteOnTheMac(fake);
+    const keys = fakePhoneAuth(KEPT_SESSION);
+    const first = runtimeOver(fake, { keys });
+    await first.runtime.start();
+    await signedIn(first.runtime).unsynced.mark(NOTE, true);
+
+    const { runtime, storage } = runtimeOver(fake, { keys, storage: first.storage });
+    await runtime.start();
+    const { queries } = signedIn(runtime);
+    await runtime.queryClient.query(
+      queries.workspace.files.get.queryOptions({ input: { id: NOTE } }),
+    );
+    onlineManager.setOnline(false);
+    void runtime.queryClient
+      .getMutationCache()
+      .build(runtime.queryClient, {
+        mutationFn: async () => await Promise.resolve(null),
+        networkMode: "online",
+      })
+      .execute(undefined);
+    await nextTask();
+
+    assert.deepStrictEqual(await runtime.logout(), {
+      kind: "waiting",
+      work: { changes: 1, notes: ["Plans"], saves: 0 },
+    });
+    assert.deepStrictEqual(await runtime.logout({ discardWaiting: true }), {
+      kind: "signed-out",
+    });
+    assert.deepStrictEqual(
+      [...storage.held.keys()].filter((key) => key.startsWith("unsynced-note:")),
+      [],
+    );
+  });
+
+  it("signs out without asking once a note's typing has saved", async () => {
+    const { runtime } = runtimeOver(createFakeWorkspace(), { keys: fakePhoneAuth(KEPT_SESSION) });
+    await runtime.start();
+    const { unsynced } = signedIn(runtime);
+    await Promise.all([unsynced.mark(NOTE, true), unsynced.mark(NOTE, false)]);
+
+    assert.deepStrictEqual(await runtime.logout(), { kind: "signed-out" });
   });
 
   it("clears the notes the editor kept on a sign-out, and on a sign-in, but not on a launch", async () => {
@@ -543,6 +592,7 @@ describe("the phone's runtime", () => {
 
 afterEach(() => {
   focusManager.setFocused(undefined);
+  onlineManager.setOnline(true);
 });
 
 const askingPhone = async () => {

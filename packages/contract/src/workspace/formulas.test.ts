@@ -11,6 +11,7 @@ const PROPS = new Map<string, FormulaValue>([
   ["Name", text("Plan Q1")],
   ["Due", textDate("2026-12-25") ?? num(0)],
   ["Done", { kind: "boolean", value: true }],
+  ["Someday", { kind: "empty" }],
 ]);
 
 const run = (source: string) => {
@@ -32,6 +33,7 @@ describe("formulas", () => {
     assert.equal(run('prop("Points") * 2 + 1'), 7);
     assert.equal(run('round(prop("Points") / 7, 2)'), 0.43);
     assert.equal(run("2 ** 3"), 8);
+    assert.equal(run("round(-0.4)"), 0);
   });
 
   it("joins text and calls methods on their object", () => {
@@ -51,6 +53,35 @@ describe("formulas", () => {
     assert.equal(run('dateBetween(prop("Due"), today(), "days")'), 6);
     assert.equal(run('formatDate(prop("Due"), "YYYY/MM/DD")'), "2026/12/25");
     assert.equal(run('month(prop("Due"))'), 12);
+  });
+
+  it("never calls a missing date early or late", () => {
+    assert.equal(run('if(prop("Someday") < today(), "Late", "")'), "");
+    assert.equal(run('prop("Someday") > today()'), false);
+    assert.equal(run('prop("Due") > prop("Someday")'), false);
+  });
+
+  it("counts whole days across a clock change, and part months as none", () => {
+    assert.equal(run('dateBetween("2026-03-10", "2026-03-07", "days")'), 3);
+    assert.equal(run('dateBetween("2026-11-03", "2026-10-31", "days")'), 3);
+    assert.equal(run('dateBetween("2026-12-01", "2026-12-19", "months")'), 0);
+    assert.equal(run('dateBetween("2026-10-19", "2026-12-19", "months")'), -2);
+  });
+
+  it("keeps a shift by months in the month it lands on", () => {
+    assert.deepEqual(run('dateAdd("2026-01-31", 1, "months")'), {
+      end: null,
+      start: "2026-02-28",
+    });
+    assert.deepEqual(run('dateSubtract("2028-02-29", 1, "years")'), {
+      end: null,
+      start: "2027-02-28",
+    });
+  });
+
+  it("replaces with the words given, whatever signs they hold", () => {
+    assert.equal(run('replace("cost: x", "x", "$& or $$5")'), "cost: $& or $$5");
+    assert.equal(run('replaceAll("x x", "x", "$&")'), "$& $&");
   });
 
   it("works over lists", () => {

@@ -7,6 +7,8 @@ import { z } from "zod";
 
 // Days are "YYYY-MM-DD" in the device's own time, as the view engine reads them.
 
+const DAY_LENGTH = 10;
+
 const partsOf = (day: string) => {
   const [year = 1970, month = 1, date = 1] = day.split("-").map(Number);
 
@@ -28,6 +30,22 @@ export const addDays = (day: string, days: number) => {
 export const daysBetween = (from: string, to: string) =>
   Math.round((dateOfDay(to).getTime() - dateOfDay(from).getTime()) / 86_400_000);
 
+/** The first day of the month some months from the one holding a day. */
+export const monthFrom = (day: string, months: number) => {
+  const at = dateOfDay(day);
+
+  return dayOf(new Date(at.getFullYear(), at.getMonth() + months, 1).getTime());
+};
+
+const WEEKS_SHOWN = 6;
+
+/** The days a month's page shows: six whole weeks, from the one its first day falls in. */
+export const monthGrid = (month: string) => {
+  const start = addDays(month, -dateOfDay(month).getDay());
+
+  return Array.from({ length: WEEKS_SHOWN * 7 }, (_, index) => addDays(start, index));
+};
+
 /** The date property a calendar or timeline places files by: its own, or the first one typed. */
 export const dateField = (view: View, defs: readonly PropertyDef[]) => {
   const named = view.dateBy === null ? null : defNamed(defs, view.dateBy);
@@ -37,11 +55,13 @@ export const dateField = (view: View, defs: readonly PropertyDef[]) => {
 
 const dateValue = z.object({ end: z.string().nullable(), start: z.string() });
 
+type DateValue = z.infer<typeof dateValue>;
+
 export interface Span {
   readonly start: string;
   readonly end: string;
-  // Whether the value held a time as well as a day, which a move keeps.
-  readonly moment: { readonly start: string; readonly end: string | null } | null;
+  // The date as the file holds it, with any times of day, which a move keeps.
+  readonly held: DateValue;
 }
 
 /** The days a file's date covers, from its start to its end (the start alone without one). */
@@ -53,31 +73,57 @@ export const spanOf = (properties: ListedFile["fields"]["properties"], name: str
     return null;
   }
 
-  const start = held.data.start.slice(0, 10);
-  const end = held.data.end?.slice(0, 10) ?? start;
-  const timed = held.data.start.length > 10;
+  const start = held.data.start.slice(0, DAY_LENGTH);
+  const end = held.data.end?.slice(0, DAY_LENGTH) ?? start;
 
-  return {
-    end: end < start ? start : end,
-    moment: timed ? { end: held.data.end, start: held.data.start } : null,
-    start,
-  } satisfies Span;
+  return { end: end < start ? start : end, held: held.data, start } satisfies Span;
 };
 
-const shiftValue = (value: string, days: number) =>
-  `${addDays(value.slice(0, 10), days)}${value.slice(10)}`;
+const shifted = (value: string, days: number) =>
+  `${addDays(value.slice(0, DAY_LENGTH), days)}${value.slice(DAY_LENGTH)}`;
 
 /** A date moved by whole days, its length and any time of day kept. */
-export const movedDate = (span: Span, days: number) => {
-  if (span.moment !== null) {
-    return {
-      end: span.moment.end === null ? null : shiftValue(span.moment.end, days),
-      start: shiftValue(span.moment.start, days),
-    };
+export const movedDate = ({ held }: Span, days: number) =>
+  ({
+    end: held.end === null ? null : shifted(held.end, days),
+    start: shifted(held.start, days),
+  }) satisfies DateValue;
+
+/** A date with new days picked for it, each keeping the time of day it had; an end before its start goes. */
+export const repickedDate = (held: DateValue | null, start: string, end: string) => {
+  const from = `${start}${held?.start.slice(DAY_LENGTH) ?? ""}`;
+  const to = `${end}${held?.end?.slice(DAY_LENGTH) ?? ""}`;
+
+  return { end: end === "" || to < from ? null : to, start: from } satisfies DateValue;
+};
+
+interface Spanned {
+  readonly span: Span;
+}
+
+const later = (a: string, b: string) => (a > b ? a : b);
+
+const earlier = (a: string, b: string) => (a < b ? a : b);
+
+/** What falls on each of the days from `first` to `last`, however long before it began. */
+export const byDay = <T extends Spanned>(dated: readonly T[], first: string, last: string) => {
+  const days = new Map<string, T[]>();
+
+  for (const each of dated) {
+    const end = earlier(each.span.end, last);
+
+    for (let day = later(each.span.start, first); day <= end; day = addDays(day, 1)) {
+      days.set(day, [...(days.get(day) ?? []), each]);
+    }
   }
 
-  return {
-    end: span.end === span.start ? null : addDays(span.end, days),
-    start: addDays(span.start, days),
-  };
+  return days;
+};
+
+/** Which of a window's days a bar runs from and to, or null when it falls outside them. */
+export const barIn = (span: Span, first: string, days: number) => {
+  const from = daysBetween(first, span.start);
+  const to = daysBetween(first, span.end);
+
+  return to < 0 || from >= days ? null : { from: Math.max(0, from), to: Math.min(days - 1, to) };
 };

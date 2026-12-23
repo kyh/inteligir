@@ -17,7 +17,6 @@ export const ViewPage = ({ view, title }: { view: View; title: string }) => {
   const commands = useWorkspaceCommands();
   const { read, rows } = useViewRows(view);
   const status = readStatus(read);
-  const shown = rows.groups.reduce((total, group) => total + group.rows.length, 0);
   const folderId = view.source.kind === "folder" ? view.source.folderId : null;
 
   const toolbar = <ViewToolbar view={view} defs={rows.defs} shown={rows.fields} />;
@@ -27,7 +26,9 @@ export const ViewPage = ({ view, title }: { view: View; title: string }) => {
       <TopBar className="px-4">
         <h1 className="m-0 truncate text-title font-semibold">{title}</h1>
         {read.data === undefined ? null : (
-          <span className="text-body text-muted-foreground tabular-nums">{formatCount(shown)}</span>
+          <span className="text-body text-muted-foreground tabular-nums">
+            {formatCount(rows.kept)}
+          </span>
         )}
         <div className="ml-auto flex items-center gap-1.5">
           <Button

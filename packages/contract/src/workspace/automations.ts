@@ -2,6 +2,8 @@ import { z } from "zod";
 
 import { sameJson } from "./canonical-json.ts";
 import type { JsonValue } from "./canonical-json.ts";
+import { sameName, withRenamedOptions } from "./properties.ts";
+import type { PropertyRename } from "./properties.ts";
 import { propertyKeySchema } from "./workspace-file.ts";
 import type { WorkspaceFileFields } from "./workspace-file.ts";
 
@@ -151,6 +153,35 @@ export const automationsWith = (rules: readonly Automation[], rule: Automation) 
   rules.some(({ id }) => id === rule.id)
     ? rules.map((held) => (held.id === rule.id ? rule : held))
     : [...rules, rule];
+
+/** The automations after a property is renamed, and its options with it: each names it as it is now. */
+export const automationsRenamed = (
+  rules: readonly Automation[],
+  { from, to, options }: PropertyRename,
+) => {
+  const named = (name: string) => (sameName(name, from) ? to : name);
+
+  const carried = (name: string, value: JsonValue) =>
+    sameName(name, from) ? withRenamedOptions(value, options) : value;
+
+  const changeIn = ({ property, value }: Automation["set"][number]) =>
+    value === undefined
+      ? { property: named(property) }
+      : { property: named(property), value: carried(property, value) };
+
+  const triggerIn = ({ is, property }: Automation["when"]) =>
+    is === undefined
+      ? { property: named(property) }
+      : { is: carried(property, is), property: named(property) };
+
+  return automationsSchema.parse(
+    rules.map((rule) => ({
+      ...rule,
+      set: rule.set.map(changeIn),
+      when: triggerIn(rule.when),
+    })),
+  );
+};
 
 export const automationsWithout = (rules: readonly Automation[], id: string) =>
   rules.filter((rule) => rule.id !== id);

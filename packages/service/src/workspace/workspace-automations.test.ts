@@ -66,6 +66,37 @@ dbSuite("automations", () => {
     assert.strictEqual(other.file.fields.properties.Reviewed, undefined);
   });
 
+  it("leaves files alone when a property it watches, or that property's option, is renamed", async () => {
+    const { workspace } = await personalWorkspace();
+    const archive = await createFolder(workspace, "Archive");
+    const id = await makeNote(workspace, null);
+    await workspace.properties.save({
+      name: "Status",
+      property: { name: "Status", options: [{ color: "blue", name: "Done" }], type: "select" },
+    });
+    await workspace.write({ fileId: id, ops: [{ key: "Status", op: "property", value: "Done" }] });
+    await workspace.automations.save({
+      automation: {
+        folderId: null,
+        moveTo: archive,
+        name: "File done tasks",
+        paused: false,
+        set: [],
+        when: { is: "Done", property: "Status" },
+      },
+    });
+
+    await workspace.properties.save({
+      name: "Status",
+      property: { name: "Stage", options: [{ color: "blue", name: "Shipped" }], type: "select" },
+      renamedOptions: [{ from: "Done", to: "Shipped" }],
+    });
+
+    assert.partialDeepStrictEqual(await workspace.files.get({ id }), {
+      fields: { parentId: null, properties: { Stage: "Shipped" } },
+    });
+  });
+
   it("lists, pauses and deletes automations, and refuses a folder that isn't there", async () => {
     const { workspace } = await personalWorkspace();
 

@@ -4,6 +4,7 @@ import { cn } from "@repo/ui/lib/cn";
 import { Check as CheckIcon } from "@untitledui/icons";
 import { z } from "zod";
 
+import { numberText } from "./number-text.ts";
 import { RelationValue } from "./relation.tsx";
 
 type OptionColor = Extract<PropertyDef, { options: unknown }>["options"][number]["color"];
@@ -77,23 +78,6 @@ const dateText = (value: JsonValue | undefined) => {
   const { start, end } = held.data;
 
   return end === null ? dayText(start) : `${dayText(start)} → ${dayText(end)}`;
-};
-
-const CURRENCIES = { dollar: "USD", euro: "EUR", pound: "GBP", yen: "JPY" } as const;
-
-const numberText = (def: Extract<PropertyDef, { type: "number" }>, value: number) => {
-  if (def.format === "number") {
-    return new Intl.NumberFormat().format(value);
-  }
-
-  if (def.format === "percent") {
-    return new Intl.NumberFormat(undefined, { style: "percent" }).format(value / 100);
-  }
-
-  return new Intl.NumberFormat(undefined, {
-    currency: CURRENCIES[def.format],
-    style: "currency",
-  }).format(value);
 };
 
 const colorOf = (def: PropertyDef, name: string) =>

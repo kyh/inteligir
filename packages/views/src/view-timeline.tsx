@@ -9,7 +9,7 @@ import {
 import { useState } from "react";
 
 import { useNow, useViewHost } from "./view-host.tsx";
-import { addDays, dateOfDay, daysBetween, spanOf } from "./view-dates.ts";
+import { addDays, barIn, dateOfDay, daysBetween, spanOf } from "./view-dates.ts";
 import { TitleCell, fileTitle } from "./view-cells.tsx";
 import type { ViewRows } from "./view-rows.ts";
 
@@ -42,9 +42,13 @@ export const ViewTimeline = ({ rows, def }: { rows: ViewRows; def: PropertyDef }
     }),
   );
 
-  const shown = placed.filter(({ span }) => span.end >= first && span.start <= last);
-  const kept = rows.groups.reduce((total, group) => total + group.rows.length, 0);
-  const undated = kept - placed.length;
+  const shown = placed.flatMap(({ file, span }) => {
+    const bar = barIn(span, first, WINDOW_DAYS);
+
+    return bar === null ? [] : [{ bar, file }];
+  });
+
+  const undated = rows.kept - placed.length;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2 p-4">
@@ -103,43 +107,38 @@ export const ViewTimeline = ({ rows, def }: { rows: ViewRows; def: PropertyDef }
               </span>
             ))}
           </div>
-          {shown.map(({ file, span }) => {
-            const from = Math.max(0, daysBetween(first, span.start));
-            const to = Math.min(WINDOW_DAYS - 1, daysBetween(first, span.end));
-
-            return (
-              <div key={file.id} className="contents" data-view-row={file.id}>
-                <div className="sticky left-0 z-10 flex h-9 items-center border-b border-border/60 bg-background px-3">
-                  <TitleCell file={file} />
-                </div>
-                <div className="relative h-9 border-b border-border/60">
-                  {today >= first && today <= last ? (
-                    <div
-                      aria-hidden
-                      className="absolute inset-y-0 border-l border-fluid-accent/60"
-                      style={{
-                        left: `${String(((daysBetween(first, today) + 0.5) / WINDOW_DAYS) * 100)}%`,
-                      }}
-                    />
-                  ) : null}
-                  <button
-                    type="button"
-                    title={fileTitle(file)}
-                    className="absolute top-1.5 h-6 truncate rounded-md bg-fluid-accent/20 px-2 text-left text-caption text-foreground ring-1 ring-fluid-accent/40 hover:bg-fluid-accent/30"
-                    style={{
-                      left: `calc(${String((from / WINDOW_DAYS) * 100)}% + 2px)`,
-                      width: `calc(${String(((to - from + 1) / WINDOW_DAYS) * 100)}% - 4px)`,
-                    }}
-                    onClick={() => {
-                      host.openFile(file.id);
-                    }}
-                  >
-                    {fileTitle(file)}
-                  </button>
-                </div>
+          {shown.map(({ bar, file }) => (
+            <div key={file.id} className="contents" data-view-row={file.id}>
+              <div className="sticky left-0 z-10 flex h-9 items-center border-b border-border/60 bg-background px-3">
+                <TitleCell file={file} />
               </div>
-            );
-          })}
+              <div className="relative h-9 border-b border-border/60">
+                {today >= first && today <= last ? (
+                  <div
+                    aria-hidden
+                    className="absolute inset-y-0 border-l border-fluid-accent/60"
+                    style={{
+                      left: `${String(((daysBetween(first, today) + 0.5) / WINDOW_DAYS) * 100)}%`,
+                    }}
+                  />
+                ) : null}
+                <button
+                  type="button"
+                  title={fileTitle(file)}
+                  className="absolute top-1.5 h-6 truncate rounded-md bg-fluid-accent/20 px-2 text-left text-caption text-foreground ring-1 ring-fluid-accent/40 hover:bg-fluid-accent/30"
+                  style={{
+                    left: `calc(${String((bar.from / WINDOW_DAYS) * 100)}% + 2px)`,
+                    width: `calc(${String(((bar.to - bar.from + 1) / WINDOW_DAYS) * 100)}% - 4px)`,
+                  }}
+                  onClick={() => {
+                    host.openFile(file.id);
+                  }}
+                >
+                  {fileTitle(file)}
+                </button>
+              </div>
+            </div>
+          ))}
         </div>
         {shown.length === 0 ? (
           <p className="m-0 p-4 text-body text-muted-foreground">Nothing falls in these weeks.</p>

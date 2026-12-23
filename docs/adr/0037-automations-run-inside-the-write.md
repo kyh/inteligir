@@ -18,7 +18,8 @@ board shows the old state, and a second change for undo to find.
 - `writeFile` runs the account's rules right after a change lands, in the same transaction, on the
   file it changed. Every rule that fires applies in order, and the result lands as one more
   write. That write is marked `automated`, as is everything undo puts back, so nothing it writes
-  fires a rule again: two rules can't chase each other.
+  fires a rule again: two rules can't chase each other. Renaming, retyping or deleting a property
+  rewrites files the same way, since nobody changed what a file says.
 - New files and deleted files, attachments and changes with no property change never fire. A
   rule's move to a folder that's gone is skipped; its sets still apply.
 - `automations.list/save/remove`, tools `list_automations`, `save_automation`,

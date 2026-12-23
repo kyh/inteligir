@@ -46,6 +46,8 @@ client and phone, with a conflict prompt and an "agent is editing" pause.
 - Signing out clears the documents a device keeps. The page deletes its own `note:` databases; on
   the iPhone a small native module (`apps/mobile/modules/web-databases`) removes the web views'
   IndexedDB, since no page is open to do it.
+- A closed note can't say whether it holds typing the server lacks, so each device keeps a list of
+  the notes that do, and Sign out asks before it discards their typing or a waiting write.
 - Whether Expo DOM keeps IndexedDB across launches on iOS is unverified.
 - A tab closed within a moment of typing may lose that last keystroke batch before IndexedDB
   writes it.
