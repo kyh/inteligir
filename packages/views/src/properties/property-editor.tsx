@@ -11,6 +11,7 @@ import { useState } from "react";
 import type { KeyboardEvent } from "react";
 import { z } from "zod";
 
+import { repickedDate } from "../view-dates.ts";
 import { OptionChip, PropertyValue } from "./property-value.tsx";
 import { RelationEditor } from "./relation.tsx";
 
@@ -144,7 +145,7 @@ const DateEditor = ({
     if (nextStart === "") {
       onCommit(null);
     } else if (nextStart !== start || nextEnd !== end) {
-      onCommit({ end: nextEnd === "" || nextEnd < nextStart ? null : nextEnd, start: nextStart });
+      onCommit(repickedDate(held, nextStart, nextEnd));
     }
   };
 

@@ -53,6 +53,10 @@ What changed in Inteligir (the Mac app, the iPhone app, the browser extension an
 
 ### Fixed
 
+- **Renaming a property keeps your views and automations working.** Boards, filters, sorts, calendars, charts, formulas and automations kept the old name, so a board emptied and an automation stopped. They now follow the new name, and a renamed option too. Deleting a property takes it out of your views.
+- **Views group, filter and sort the way they read.** Grouping by a number makes a group for each number, in order, where every number used to land in one group named 1970-01. Groups by kind say Note and Link, "contains" on a multi-select matches whole options, a checkbox nobody ticked sorts as unchecked, dates sort by time of day too, and a file in two groups counts once.
+- **Formulas get dates right.** A file with no date is no longer overdue, adding days keeps the time of day across a clock change, and a month after January 31 is the end of February.
+- **Calendars and charts show what's there.** A date longer than two months stays on the calendar to its end, changing a date's day keeps its time, a chart's tallest bar reaches its line, averages leave out groups with no numbers, and percentages keep their decimals.
 - **Search still finds a file by its words when the AI model behind it can't answer.** The whole search failed.
 - **Restoring a file leaves its empty properties alone.** Properties that fill themselves no longer fill again on a file you bring back from Deleted.
 - **Signing out of the iPhone app clears the notes it kept.** The text of notes you had opened stayed on the phone, and reminders from your notes kept showing. Now both go when you sign out, typing that hadn't saved yet included, as on the web and Mac.

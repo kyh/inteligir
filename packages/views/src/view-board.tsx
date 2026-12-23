@@ -1,14 +1,12 @@
 import type { ListedFile } from "@repo/client/workspace-queries";
-import type { JsonValue } from "@repo/contract/workspace/canonical-json";
 import { defNamed } from "@repo/contract/workspace/properties";
-import type { PropertyDef } from "@repo/contract/workspace/properties";
 import type { View, ViewField, ViewGroup } from "@repo/contract/workspace/views";
 import { cn } from "@repo/ui/lib/cn";
 import { Plus as PlusIcon } from "@untitledui/icons";
 import { useState } from "react";
 import { z } from "zod";
 
-import { propertyOp } from "./properties/property-op.ts";
+import { isDroppable, movedCard, newCardIn } from "./board-moves.ts";
 import { useViewHost } from "./view-host.tsx";
 import { FieldCell, GroupLabel, TitleCell, hasValue } from "./view-cells.tsx";
 import { fieldKey } from "./view-fields.ts";
@@ -16,43 +14,6 @@ import type { ViewRows } from "./view-rows.ts";
 import { MoreButton, filesOf, useShown } from "./view-table.tsx";
 
 const DRAGGED = "application/x-inteligir-file";
-
-// The types a drop between columns can set: one value per file, or a few for a multi-select.
-const DROPPABLE = new Set<PropertyDef["type"]>(["select", "status", "multi_select", "checkbox"]);
-
-/** The value a file takes when it lands in a group: null takes the property off. */
-const groupValue = (def: PropertyDef, group: ViewGroup) => {
-  if (def.type === "checkbox") {
-    return group.key === "true";
-  }
-
-  return group.key === null ? null : group.label;
-};
-
-const namesIn = (value: JsonValue | undefined) => z.array(z.string()).safeParse(value).data ?? [];
-
-const movedValue = (
-  def: PropertyDef,
-  held: JsonValue | undefined,
-  from: string | null,
-  to: string | boolean | null,
-) => {
-  if (def.type !== "multi_select") {
-    return to;
-  }
-
-  const kept = namesIn(held).filter((name) => name.toLowerCase() !== from?.toLowerCase());
-
-  const added = z.string().safeParse(to);
-  const next = added.success ? [...kept, added.data] : kept;
-
-  return next.length === 0 ? null : next;
-};
-
-const heldOf = (file: ListedFile, name: string) =>
-  Object.entries(file.fields.properties).find(
-    ([key]) => key.toLowerCase() === name.toLowerCase(),
-  )?.[1];
 
 const BoardCard = ({
   file,
@@ -114,7 +75,7 @@ export const ViewBoard = ({ view, rows, by }: { view: View; rows: ViewRows; by: 
   const { more, shownOf } = useShown();
   const [over, setOver] = useState<string | null | undefined>();
   const held = "property" in by ? defNamed(rows.defs, by.property) : null;
-  const def = held !== null && DROPPABLE.has(held.type) ? held : null;
+  const def = held !== null && isDroppable(held) ? held : null;
   const folderId = view.source.kind === "folder" ? view.source.folderId : null;
 
   const drop = (group: ViewGroup, moved: z.infer<typeof dropped> | null) => {
@@ -124,9 +85,7 @@ export const ViewBoard = ({ view, rows, by }: { view: View; rows: ViewRows; by: 
       return;
     }
 
-    const next = movedValue(def, heldOf(file, def.name), moved.from, groupValue(def, group));
-
-    host.setProperty(file.id, propertyOp(file.fields.properties, def.name, next));
+    host.setProperty(file.id, movedCard(def, file.fields, moved.from, group));
   };
 
   return (
@@ -185,9 +144,7 @@ export const ViewBoard = ({ view, rows, by }: { view: View; rows: ViewRows; by: 
                 type="button"
                 className="flex items-center gap-1.5 rounded-md px-1.5 py-1 text-body text-muted-foreground hover:bg-hover hover:text-foreground"
                 onClick={() => {
-                  const value = groupValue(def, group);
-
-                  host.newNoteIn(folderId, value === null ? null : propertyOp({}, def.name, value));
+                  host.newNoteIn(folderId, newCardIn(def, group));
                 }}
               >
                 <PlusIcon className="size-3.5" />

@@ -1,4 +1,3 @@
-import type { ListedFile } from "@repo/client/workspace-queries";
 import type { PropertyDef } from "@repo/contract/workspace/properties";
 import { dayOf } from "@repo/contract/workspace/views";
 import type { View } from "@repo/contract/workspace/views";
@@ -14,8 +13,15 @@ import { z } from "zod";
 
 import { propertyOp } from "./properties/property-op.ts";
 import { useNow, useViewHost } from "./view-host.tsx";
-import { addDays, dateOfDay, daysBetween, movedDate, spanOf } from "./view-dates.ts";
-import type { Span } from "./view-dates.ts";
+import {
+  byDay,
+  dateOfDay,
+  daysBetween,
+  monthFrom,
+  monthGrid,
+  movedDate,
+  spanOf,
+} from "./view-dates.ts";
 import { fileTitle } from "./view-cells.tsx";
 import type { ViewRows } from "./view-rows.ts";
 
@@ -24,39 +30,6 @@ const DRAGGED = "application/x-inteligir-dated";
 const MONTH = new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" });
 
 const WEEKDAY = new Intl.DateTimeFormat(undefined, { weekday: "short" });
-
-// A date spread over more days than this shows on its first ones only.
-const SPAN_DAYS_MAX = 62;
-
-const WEEKS = 6;
-
-const firstOfMonth = (day: string) => `${day.slice(0, 8)}01`;
-
-const monthsOn = (month: string, months: number) => {
-  const at = dateOfDay(month);
-
-  return dayOf(new Date(at.getFullYear(), at.getMonth() + months, 1).getTime());
-};
-
-interface Dated {
-  readonly file: ListedFile;
-  readonly span: Span;
-}
-
-const byDay = (dated: readonly Dated[]) => {
-  const days = new Map<string, Dated[]>();
-
-  for (const each of dated) {
-    const length = Math.min(daysBetween(each.span.start, each.span.end), SPAN_DAYS_MAX);
-
-    for (let step = 0; step <= length; step += 1) {
-      const day = addDays(each.span.start, step);
-      days.set(day, [...(days.get(day) ?? []), each]);
-    }
-  }
-
-  return days;
-};
 
 const dropped = z.object({ day: z.string(), id: z.string() });
 
@@ -80,7 +53,7 @@ export const ViewCalendar = ({
 }) => {
   const host = useViewHost();
   const today = dayOf(useNow());
-  const [month, setMonth] = useState(() => firstOfMonth(today));
+  const [month, setMonth] = useState(() => monthFrom(today, 0));
   const [over, setOver] = useState<string | null>(null);
   const folderId = view.source.kind === "folder" ? view.source.folderId : null;
 
@@ -93,9 +66,8 @@ export const ViewCalendar = ({
     }),
   );
 
-  const days = byDay(dated);
-  const start = addDays(month, -dateOfDay(month).getDay());
-  const grid = Array.from({ length: WEEKS * 7 }, (_, index) => addDays(start, index));
+  const grid = monthGrid(month);
+  const days = byDay(dated, grid.at(0) ?? month, grid.at(-1) ?? month);
 
   const move = (id: string, from: string, to: string) => {
     const each = dated.find(({ file }) => file.id === id);
@@ -123,7 +95,7 @@ export const ViewCalendar = ({
         <Button
           variant="ghost"
           onClick={() => {
-            setMonth(firstOfMonth(today));
+            setMonth(monthFrom(today, 0));
           }}
         >
           Today
@@ -133,7 +105,7 @@ export const ViewCalendar = ({
           size="icon"
           aria-label="Previous month"
           onClick={() => {
-            setMonth(monthsOn(month, -1));
+            setMonth(monthFrom(month, -1));
           }}
         >
           <ChevronLeftIcon />
@@ -143,7 +115,7 @@ export const ViewCalendar = ({
           size="icon"
           aria-label="Next month"
           onClick={() => {
-            setMonth(monthsOn(month, 1));
+            setMonth(monthFrom(month, 1));
           }}
         >
           <ChevronRightIcon />

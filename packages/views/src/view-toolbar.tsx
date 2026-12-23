@@ -2,6 +2,7 @@ import { KIND_LABELS } from "@repo/client/workspace-labels";
 import { FILE_KINDS } from "@repo/contract/files/file-kind";
 import { PROPERTY_TYPES, defNamed } from "@repo/contract/workspace/properties";
 import type { PropertyDef } from "@repo/contract/workspace/properties";
+import { withComputed, withoutComputed } from "@repo/contract/workspace/view-mentions";
 import type { View, ViewField } from "@repo/contract/workspace/views";
 import { Button } from "@repo/ui/components/button";
 import {
@@ -35,7 +36,7 @@ import type { ReactNode } from "react";
 
 import { AddProperty, TYPE_LABELS } from "./properties/add-property.tsx";
 import { AutofillEditor, fillable } from "./properties/autofill-editor.tsx";
-import { ComputedEditor, withComputed, withoutComputed } from "./computed-editor.tsx";
+import { ComputedEditor } from "./computed-editor.tsx";
 import { useViewHost } from "./view-host.tsx";
 import {
   OP_LABELS,

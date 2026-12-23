@@ -5,7 +5,7 @@ import type { JsonValue } from "./canonical-json.ts";
 import { ROLLUP_CALCS, computeRows } from "./computed.ts";
 import { FORMULA_MAX } from "./formulas.ts";
 import { onSite, siteKeyOf, siteOf } from "./site.ts";
-import { defNamed } from "./properties.ts";
+import { coerceValue, defNamed } from "./properties.ts";
 import type { PropertyDef } from "./properties.ts";
 import { propertyKeySchema } from "./workspace-file.ts";
 
@@ -392,9 +392,16 @@ const compareTexts = (op: RuleOp, held: readonly string[], wanted: string) => {
   }
 };
 
+const typeIn = (on: ViewField, defs: readonly PropertyDef[]) =>
+  "property" in on ? (defNamed(defs, on.property)?.type ?? null) : null;
+
+const CONTAINS_OPS = new Set<RuleOp>(["contains", "not_contains"]);
+
+const NUMBER_OPS = new Set<RuleOp>(["is", "is_not", "greater_than", "less_than"]);
+
 const isDateField = (on: ViewField, defs: readonly PropertyDef[], value: JsonValue) => {
   if ("property" in on) {
-    return defNamed(defs, on.property)?.type === "date";
+    return typeIn(on, defs) === "date";
   }
 
   return "computed" in on
@@ -431,15 +438,22 @@ const matchesValue = (
   }
 
   const number = asNumber(value);
-  const wantedNumber = asNumber(rule.value);
+  // A computed column's rule is typed as text, since its type shows only once it runs.
+  const wantedNumber = asNumber(coerceValue("number", rule.value));
 
-  if (number !== null && wantedNumber !== null) {
+  if (number !== null && wantedNumber !== null && NUMBER_OPS.has(rule.op)) {
     return compareNumbers(rule.op, number, wantedNumber);
   }
 
-  const [wanted = ""] = scalarsOf(rule.value);
+  const held = textsOf(value);
+  const wanted = scalarsOf(rule.value).join("").toLowerCase();
 
-  return compareTexts(rule.op, textsOf(value), wanted.toLowerCase());
+  // A multi-select holds an option or doesn't: "Art" isn't part of "Party".
+  if (typeIn(rule.on, defs) === "multi_select" && CONTAINS_OPS.has(rule.op)) {
+    return held.includes(wanted) === (rule.op === "contains");
+  }
+
+  return compareTexts(rule.op, held, wanted);
 };
 
 const matchesRule = (rule: Rule, row: ViewRow, defs: readonly PropertyDef[], today: string) => {
@@ -482,9 +496,14 @@ const matchesFilter = (view: View, row: ViewRow, defs: readonly PropertyDef[], t
 const optionOrder = (def: PropertyDef | null) =>
   def !== null && "options" in def ? def.options.map(({ name }) => name.toLowerCase()) : null;
 
-// A value's place in a sort: options in their own order, dates by day, empty values last.
+// A value's place in a sort: options in their own order, dates by day and time, empty values last.
 const sortKey = (row: ViewRow, on: ViewField, defs: readonly PropertyDef[]) => {
   const value = valueAt(row, on);
+
+  // A box nobody ticked is unchecked, not empty.
+  if (typeIn(on, defs) === "checkbox") {
+    return Number(value === true);
+  }
 
   if (isEmpty(value)) {
     return null;
@@ -505,7 +524,7 @@ const sortKey = (row: ViewRow, on: ViewField, defs: readonly PropertyDef[]) => {
     return Number(number);
   }
 
-  return dayIn(value) ?? textsOf(value).join(", ");
+  return dateStart.safeParse(value).data?.start ?? textsOf(value).join(", ");
 };
 
 const compareKeys = (a: string | number | null, b: string | number | null) => {
@@ -556,16 +575,30 @@ const nameOf = (on: ViewField) => {
   return "computed" in on ? on.computed : on.field;
 };
 
-const groupKeysOf = (row: ViewRow, on: ViewField) => {
+const groupKeysOf = (row: ViewRow, on: ViewField, defs: readonly PropertyDef[]) => {
   const value = valueAt(row, on);
 
   if (isEmpty(value)) {
     return [null];
   }
 
-  const day = asString(value) === null ? dayIn(value) : null;
+  const day = isDateField(on, defs, value) ? dayIn(value) : null;
 
   return day === null ? scalarsOf(value) : [day.slice(0, 7)];
+};
+
+// Every file has a kind and its times, and a box nobody ticked counts as unchecked.
+const canBeUnset = (on: ViewField, defs: readonly PropertyDef[]) =>
+  "field" in on ? on.field === "title" || on.field === "site" : typeIn(on, defs) !== "checkbox";
+
+const inLabelOrder = (groups: readonly ViewGroup[]) => {
+  const numbers = groups.every(
+    ({ label }) => label.trim() !== "" && Number.isFinite(Number(label)),
+  );
+
+  return groups.toSorted((a, b) =>
+    numbers ? Number(a.label) - Number(b.label) : collator.compare(a.label, b.label),
+  );
 };
 
 const groupRows = (rows: readonly ViewRow[], on: ViewField, defs: readonly PropertyDef[]) => {
@@ -586,7 +619,7 @@ const groupRows = (rows: readonly ViewRow[], on: ViewField, defs: readonly Prope
   const loose: ViewRow[] = [];
 
   for (const row of rows) {
-    for (const raw of groupKeysOf(row, on)) {
+    for (const raw of groupKeysOf(row, on, defs)) {
       const key = raw === null && def?.type === "checkbox" ? "false" : raw;
 
       if (key === null) {
@@ -605,10 +638,11 @@ const groupRows = (rows: readonly ViewRow[], on: ViewField, defs: readonly Prope
 
   const named = [...groups].map(([key, group]) => ({ key, ...group }) satisfies ViewGroup);
 
-  const ordered =
-    def !== null && "options" in def
-      ? named
-      : named.toSorted((a, b) => collator.compare(a.label, b.label));
+  const ordered = def !== null && "options" in def ? named : inLabelOrder(named);
+
+  if (!canBeUnset(on, defs)) {
+    return ordered;
+  }
 
   return [
     ...ordered,
@@ -673,19 +707,25 @@ const pointOf = (view: View, group: ViewGroup) => {
   }
 
   const numbers = group.rows.flatMap((row) => numberIn(row, value.property) ?? []);
+
+  // Files with no number have no average, which isn't an average of zero.
+  if (value.kind === "average" && numbers.length === 0) {
+    return null;
+  }
+
   const sum = numbers.reduce((total, each) => total + each, 0);
 
   return {
     color: group.color,
     label: group.label,
-    value: value.kind === "sum" || numbers.length === 0 ? sum : sum / numbers.length,
+    value: value.kind === "sum" ? sum : sum / numbers.length,
   };
 };
 
 /** A chart's points: one per group, counting its files or adding up a number property. */
 export const chartPoints = (view: View, groups: readonly ViewGroup[]) =>
   groups.flatMap((group) =>
-    group.key === null && group.rows.length === 0 ? [] : [pointOf(view, group)],
+    group.key === null && group.rows.length === 0 ? [] : (pointOf(view, group) ?? []),
   );
 
 /** A new view: every file of its source as a table, named for its layout. */
