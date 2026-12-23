@@ -53,7 +53,8 @@ export const dateField = (view: View, defs: readonly PropertyDef[]) => {
   return named?.type === "date" ? named : (defs.find((def) => def.type === "date") ?? null);
 };
 
-const dateValue = z.object({ end: z.string().nullable(), start: z.string() });
+/** A date property's value: a day or a moment it starts on, and one it ends on or null. */
+export const dateValue = z.object({ end: z.string().nullable(), start: z.string() });
 
 type DateValue = z.infer<typeof dateValue>;
 
@@ -89,12 +90,19 @@ export const movedDate = ({ held }: Span, days: number) =>
     start: shifted(held.start, days),
   }) satisfies DateValue;
 
+// A day with no time of day lasts all day, so it's before a moment only when its day is.
+const isBefore = (a: string, b: string) => {
+  const shared = Math.min(a.length, b.length);
+
+  return a.slice(0, shared) < b.slice(0, shared);
+};
+
 /** A date with new days picked for it, each keeping the time of day it had; an end before its start goes. */
 export const repickedDate = (held: DateValue | null, start: string, end: string) => {
   const from = `${start}${held?.start.slice(DAY_LENGTH) ?? ""}`;
   const to = `${end}${held?.end?.slice(DAY_LENGTH) ?? ""}`;
 
-  return { end: end === "" || to < from ? null : to, start: from } satisfies DateValue;
+  return { end: end === "" || isBefore(to, from) ? null : to, start: from } satisfies DateValue;
 };
 
 interface Spanned {

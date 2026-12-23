@@ -116,6 +116,20 @@ describe("a file's date", () => {
       end: null,
       start: "2026-12-23",
     });
+    assert.deepStrictEqual(repickedDate(null, "2026-12-23", "2026-12-25"), {
+      end: "2026-12-25",
+      start: "2026-12-23",
+    });
+  });
+
+  it("lets a date with a time of day end on the same day", () => {
+    const call = { end: null, start: "2026-12-21T09:30" };
+
+    assert.deepStrictEqual(repickedDate(call, "2026-12-21", "2026-12-21"), {
+      end: "2026-12-21",
+      start: "2026-12-21T09:30",
+    });
+    assert.strictEqual(repickedDate(call, "2026-12-21", "2026-12-20").end, null);
   });
 });
 

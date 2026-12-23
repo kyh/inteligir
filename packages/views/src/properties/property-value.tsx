@@ -4,6 +4,7 @@ import { cn } from "@repo/ui/lib/cn";
 import { Check as CheckIcon } from "@untitledui/icons";
 import { z } from "zod";
 
+import { dateText } from "./date-text.ts";
 import { numberText } from "./number-text.ts";
 import { RelationValue } from "./relation.tsx";
 
@@ -55,30 +56,6 @@ export const OptionChip = ({ name, color }: { name: string; color: string | null
     {name}
   </span>
 );
-
-const DAY = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
-const MOMENT = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
-
-const dateValue = z.strictObject({ end: z.string().nullable(), start: z.string() });
-
-const dayText = (value: string) => {
-  const moment = value.length > 10;
-  const date = new Date(moment ? value : `${value}T00:00`);
-
-  return Number.isNaN(date.getTime()) ? value : (moment ? MOMENT : DAY).format(date);
-};
-
-const dateText = (value: JsonValue | undefined) => {
-  const held = dateValue.safeParse(value);
-
-  if (!held.success) {
-    return null;
-  }
-
-  const { start, end } = held.data;
-
-  return end === null ? dayText(start) : `${dayText(start)} → ${dayText(end)}`;
-};
 
 const colorOf = (def: PropertyDef, name: string) =>
   "options" in def
