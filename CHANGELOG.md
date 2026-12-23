@@ -67,6 +67,7 @@ What changed in Inteligir (the Mac app, the iPhone app, the browser extension an
 - **`inteligir sign-in` stops when its code can no longer be used**, instead of checking once more after the code has run out.
 - **`inteligir sign-out` says when the site didn't end the sign-in**, so you know to sign that device out in Settings › Account › Devices.
 - **A note you open again offline still says its typing isn't saved.** The offline notice went away, and leaving no longer asked, though the typing was only on that device. A note that saved in full opens offline without either.
+- **A list shows a change made elsewhere while it was first loading.** When another device or the agent changed something at that moment, the list could stay old until the next change.
 
 ## 0.8.0 — 2026-12-09
 
