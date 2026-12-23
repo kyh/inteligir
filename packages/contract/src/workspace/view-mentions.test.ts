@@ -78,6 +78,19 @@ describe(viewsRenamed.name, () => {
     );
   });
 
+  it("leaves a name a formula works out from the property's words", () => {
+    assert.partialDeepStrictEqual(formulaAfter(`prop("Points" + " left")`), {
+      formula: `prop("Points" + " left")`,
+    });
+  });
+
+  it("keeps the old name, which says it's missing, when the new one means a view's own column", () => {
+    assert.partialDeepStrictEqual(
+      formulaAfter(`prop("Points")`, [{ formula: "1", kind: "formula", name: 'the "Score"' }]),
+      { formula: `prop("Points")` },
+    );
+  });
+
   it("leaves a formula alone when the name means one of the view's own columns", () => {
     assert.partialDeepStrictEqual(
       formulaAfter(`prop("Points")`, [{ formula: "1", kind: "formula", name: "Points" }]),

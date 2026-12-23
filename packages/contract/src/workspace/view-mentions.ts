@@ -12,18 +12,22 @@ import type { View, ViewField } from "./views.ts";
 
 type Computed = View["computed"][number];
 
-// Each string in a formula, with the prop( before it when it names a property. Matching every
-// string whole keeps the words "prop(" inside one from being read as a call.
-const FORMULA_STRINGS = /(?<call>\bprop\s*\(\s*)?(?<quoted>"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')/gu;
+// Each string in a formula, with the prop( before it and the ) after it when it names a property
+// by itself. Matching every string whole keeps the words "prop(" inside one from being read as a
+// call.
+const FORMULA_STRINGS =
+  /(?<call>\bprop\s*\(\s*)?(?<quoted>"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')(?<end>\s*\))?/gu;
 
 /** A formula with each `prop("from")` naming `to` instead. */
 const renamedInFormula = (formula: string, from: string, to: string) => {
   const renamed = formula.replaceAll(
     FORMULA_STRINGS,
-    (whole, call: string | undefined, quoted: string) => {
+    (whole, call: string | undefined, quoted: string, end: string | undefined) => {
       const name = quoted.slice(1, -1).replaceAll(/\\(?<escaped>.)/gu, "$<escaped>");
 
-      return call !== undefined && sameName(name, from) ? `${call}${JSON.stringify(to)}` : whole;
+      return call !== undefined && end !== undefined && sameName(name, from)
+        ? `${call}${JSON.stringify(to)}${end}`
+        : whole;
     },
   );
 
@@ -106,8 +110,9 @@ export const withoutComputed = (view: View, gone: Computed) =>
 
 const viewRenamed = (view: View, { from, to, options }: PropertyRename) => {
   const named = (name: string) => (sameName(name, from) ? to : name);
-  // A formula's prop() reads a computed column first, so one of that name is what it means.
-  const shadowed = view.computed.some((column) => sameName(column.name, from));
+  // A formula's prop() reads a computed column first. One of the old name is what it means already;
+  // one of the new name would take its place, so the formula says its property is missing instead.
+  const shadowed = view.computed.some(({ name }) => sameName(name, from) || sameName(name, to));
 
   const computed = view.computed.map((column) =>
     column.kind === "rollup"

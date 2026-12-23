@@ -90,11 +90,12 @@ export const movedDate = ({ held }: Span, days: number) =>
   }) satisfies DateValue;
 
 /** A date with new days picked for it, each keeping the time of day it had; an end before its start goes. */
-export const repickedDate = (held: DateValue | null, start: string, end: string) =>
-  ({
-    end: end === "" || end < start ? null : `${end}${held?.end?.slice(DAY_LENGTH) ?? ""}`,
-    start: `${start}${held?.start.slice(DAY_LENGTH) ?? ""}`,
-  }) satisfies DateValue;
+export const repickedDate = (held: DateValue | null, start: string, end: string) => {
+  const from = `${start}${held?.start.slice(DAY_LENGTH) ?? ""}`;
+  const to = `${end}${held?.end?.slice(DAY_LENGTH) ?? ""}`;
+
+  return { end: end === "" || to < from ? null : to, start: from } satisfies DateValue;
+};
 
 interface Spanned {
   readonly span: Span;

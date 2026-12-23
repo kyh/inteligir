@@ -37,7 +37,7 @@ import {
 } from "../workspace/workspace-saves.ts";
 import { sweepFiles, sweptAnswerSchema } from "../workspace/workspace-sweeps.ts";
 import { undoTurns } from "../workspace/workspace-undo.ts";
-import { writtenSchema, writeFields, writePropertyOps } from "../workspace/workspace-writes.ts";
+import { rewriteFields, writtenSchema, writePropertyOps } from "../workspace/workspace-writes.ts";
 import { aiReadingSchema, setAiReading } from "../workspace/ai-reading.ts";
 import { removeAutomation, saveAutomation } from "../workspace/workspace-automations.ts";
 import { removeProperty, saveProperty } from "../workspace/workspace-properties.ts";
@@ -240,7 +240,7 @@ export const workspaceWriteRows = {
           context.workspace,
           seqSchema,
           input.opId,
-          async (scope) => await removeProperty(scope, input.name, writeFields),
+          async (scope) => await removeProperty(scope, input.name, rewriteFields),
         ),
     ),
     save: writing.properties.save.handler(
@@ -249,7 +249,7 @@ export const workspaceWriteRows = {
           context.workspace,
           seqSchema,
           input.opId,
-          async (scope) => await saveProperty(scope, input, writeFields),
+          async (scope) => await saveProperty(scope, input, rewriteFields),
         ),
     ),
   },

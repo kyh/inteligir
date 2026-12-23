@@ -104,6 +104,14 @@ describe("a file's date", () => {
       end: null,
       start: "2026-12-23T09:30",
     });
+    assert.deepStrictEqual(
+      repickedDate(
+        { end: "2026-12-22T09:00", start: "2026-12-21T17:00" },
+        "2026-12-21",
+        "2026-12-21",
+      ),
+      { end: null, start: "2026-12-21T17:00" },
+    );
     assert.deepStrictEqual(repickedDate(null, "2026-12-23", ""), {
       end: null,
       start: "2026-12-23",
