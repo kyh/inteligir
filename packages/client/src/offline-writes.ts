@@ -173,7 +173,13 @@ export const showProperties = async (
   { fileId, ops }: { readonly fileId: string; readonly ops: readonly PropertyOp[] },
 ) => {
   const views = { queryKey: orpc.workspace.views.rows.key() };
-  await queryClient.cancelQueries(views);
+
+  // A read under way would put the old value back. A view's first read has nothing to protect, and
+  // cancelling it would leave the view blank.
+  await queryClient.cancelQueries({
+    ...views,
+    predicate: ({ state }) => state.data !== undefined,
+  });
 
   queryClient.setQueriesData<ViewRowsAnswer>(views, (held) =>
     held === undefined

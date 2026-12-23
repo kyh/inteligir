@@ -98,4 +98,20 @@ describe(showProperties.name, () => {
     assert.deepStrictEqual(held().get(NOTE), { Packed: true, When: when });
     assert.deepStrictEqual(held().get(OTHER), {});
   });
+
+  it("leaves a view's first read running", async () => {
+    const { client } = createFakeWorkspace().device("tab");
+    const orpc = createTanstackQueryUtils(client);
+    const queryClient = new QueryClient();
+    const rows = orpc.workspace.views.rows.queryOptions({ input: { source: { kind: "all" } } });
+    const reading = queryClient.query(rows);
+
+    await showProperties(queryClient, orpc, {
+      fileId: NOTE,
+      ops: [{ key: "Packed", op: "property", value: true }],
+    });
+
+    const read = await reading;
+    assert.deepStrictEqual(read.files, []);
+  });
 });
