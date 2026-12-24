@@ -247,6 +247,10 @@ overrides:
   # 2.0.1 serializes a task's check from the paragraph, not the list item, and reads an empty
   # to-do back as a plain item: the editor's empty-todo round trip breaks until it is ported
   mdast-util-gfm-task-list-item: 2.0.0
+  # linkedom caps htmlparser2 at 10, whose domutils 3 has open advisories fixed only in 4.1.0
+  # (GHSA-42h4-gpjh-8xhf); scoped to it, so the parser that reads a page stays as it is, and dropped
+  # once linkedom takes an htmlparser2 that asks for domutils 4 itself
+  "htmlparser2>domutils": ^4.1.2
 
 patchedDependencies:
   # getPluginType resolves a throwaway plugin (two deep merges) for a key no plugin registers, and
