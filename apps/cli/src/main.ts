@@ -33,6 +33,7 @@ process.exitCode = await run(
   {
     env: commandEnv(),
     fetch: globalThis.fetch,
+    now: Date.now,
     open: openInBrowser,
     out: (text) => {
       process.stdout.write(`${text}\n`);

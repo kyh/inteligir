@@ -70,6 +70,7 @@ What changed in Inteligir (the Mac app, the iPhone app, the browser extension an
 - **On iPhone, moving an item to Deleted or restoring it keeps an open conversation connected** while the library refreshes.
 - **`inteligir sign-in` no longer keeps a sign-in inteligir.com says doesn't work**, which every command then refused, and it checks less often when the site asks it to.
 - **`inteligir sign-in` stops when its code can no longer be used**, instead of checking once more after the code has run out.
+- **`inteligir sign-in` keeps waiting when your connection drops** for a moment while you approve, instead of ending.
 - **`inteligir sign-out` says when the site didn't end the sign-in**, so you know to sign that device out in Settings › Account › Devices.
 - **A note you open again offline still says its typing isn't saved.** The offline notice went away, and leaving no longer asked, though the typing was only on that device. A note that saved in full opens offline without either.
 - **A list shows a change made elsewhere while it was first loading.** When another device or the agent changed something at that moment, the list could stay old until the next change.

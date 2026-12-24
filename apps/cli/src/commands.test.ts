@@ -71,6 +71,11 @@ const harness = async () => {
   const said: string[] = [];
   const opened: string[] = [];
   const waited: number[] = [];
+  let clock = 0;
+
+  const pass = (ms: number) => {
+    clock += ms;
+  };
 
   const say = createConsola({
     level: 5,
@@ -88,6 +93,7 @@ const harness = async () => {
       {
         env,
         fetch: globalThis.fetch,
+        now: () => clock,
         open: (url) => {
           opened.push(url.href);
         },
@@ -98,6 +104,7 @@ const harness = async () => {
         userAgent: USER_AGENT,
         wait: async (ms) => {
           waited.push(ms);
+          pass(ms);
           await Promise.resolve();
         },
       },
@@ -108,7 +115,7 @@ const harness = async () => {
     await writeHeld(credentialsPath(env), { bearer: BEARER, email: EMAIL, site: SITE });
   };
 
-  return { call, env, opened, out, said, signedIn, waited };
+  return { call, env, opened, out, pass, said, signedIn, waited };
 };
 
 describe("signing in", () => {
@@ -241,6 +248,26 @@ describe("a sign-in's wait", () => {
     assert.deepStrictEqual(waited, [5000, 10_000]);
     const held = await readHeld(credentialsPath(env));
     assert.strictEqual(held?.bearer, BEARER);
+  });
+
+  it("counts the time a failed request took, never asking once the code has run out", async () => {
+    const { call, pass, said, waited } = await harness();
+    let polls = 0;
+
+    site.use(
+      askedCode(),
+      http.post(`${SITE}/api/auth/device/token`, () => {
+        polls += 1;
+        pass(300_000);
+
+        return HttpResponse.error();
+      }),
+    );
+
+    assert.strictEqual(await call("sign-in", "--site", SITE), 1);
+    assert.deepStrictEqual(waited, [5000, 10_000]);
+    assert.strictEqual(polls, 2);
+    assert.ok(said.join("\n").includes("ran out"));
   });
 
   it("stops at the code's last second, never asking about one that has run out", async () => {
