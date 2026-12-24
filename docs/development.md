@@ -31,6 +31,7 @@ pnpm package:extension  # The Web Store zip (wxt zip, checked) and the unpacked 
 pnpm testflight:mobile  # The phone: EAS builds it for iOS and submits it to TestFlight (owner; docs/releasing.md)
 pnpm build              # Build all
 pnpm typecheck          # Type check all
+pnpm lint --type-check  # Lint and type errors together, for a quick check while editing (typecheck once on a fresh clone first)
 pnpm turbo run //#lint  # Lint all   (oxlint, type-aware), after the generate tasks whose types it reads
 pnpm format:fix         # Format     (oxfmt) — run BEFORE gates, never after
 pnpm verify             # The static gate (CI adds the smoke on next start on top)
@@ -189,12 +190,13 @@ their storage holds.
 pnpm format:fix && pnpm verify
 ```
 
-`pnpm verify` is `tsc` over the root's own `scripts/`, then a turbo run of `lint` alone, then one
+`pnpm verify` is `tsrs` over the root's own `scripts/`, then a turbo run of `lint` alone, then one
 of `typecheck`, `knip`, `format`, `test` and `build`, the step CI runs: `lint`, `knip` and oxfmt's half of
 `format` are the root package's own tasks in `turbo.json`. Lint runs first and alone because its
-type-aware pass holds every workspace's program at once (about 4 GB): beside the site's and the
-phone's builds it pushed a 16 GB, four-core machine out of memory and the kernel killed it. It costs
-the half minute lint takes, and a red lint still lets the second run go on and fails `verify` after it;
+type-aware pass holds every workspace's program at once (about 1.6 GB on tsrs). At the 4 GB it took
+before tsrs, running beside the site's and the phone's builds pushed a 16 GB, four-core machine out of
+memory and the kernel killed it. It costs the ten seconds lint takes, and a red lint still lets the
+second run go on and fails `verify` after it;
 `verify:affected` does the same. Its `build` bundles the phone too (`expo export --platform
 ios`), its note editor's DOM bundle beside it (`apps/mobile/dist/www.bundle`),
 so JavaScript Metro refuses fails here rather than on EAS, and so does a bundle whose color

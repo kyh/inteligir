@@ -2,6 +2,10 @@
   "$schema": "https://turborepo.dev/schema.json",
   "extends": ["//"],
   "tasks": {
+    // app.config.js takes the app's version from the root manifest
+    "build": {
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/package.json"]
+    },
     // `expo start` takes its keys from the terminal (open the simulator, reload, the debugger), and
     // turbo hands a task the keyboard only when it is interactive, so it refuses this one outside its
     // terminal UI (no terminal, or `CI`), where `pnpm --filter @repo/mobile dev` runs it bare. The

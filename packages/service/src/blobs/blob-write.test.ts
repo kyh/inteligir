@@ -1,13 +1,14 @@
 import { BLOB_MAX_BYTES } from "@repo/contract/workspace/workspace-blobs";
 import { user } from "@repo/db/auth-schema";
 import { db } from "@repo/db/drizzle-client";
-import { blob, workspaceState } from "@repo/db/workspace-schema";
+import { blob, job, workspaceState } from "@repo/db/workspace-schema";
 import { dbSuite } from "@repo/db/test-database";
 import { eq } from "drizzle-orm";
 import assert from "node:assert/strict";
 import { describe, it, mock } from "node:test";
 
 import { env } from "../env.ts";
+import { drainJobs } from "../jobs/drain-jobs.ts";
 import { mintWorkspaceId } from "../workspace/workspace-ids.ts";
 import { buildHeaders, phoneHeaders, v1Link } from "../test-support/v1-link.test-utils.ts";
 import { signInPhone, signUpUser, userIdOf } from "../test-support/auth-requests.test-utils.ts";
@@ -47,6 +48,36 @@ const rowOf = async (accountId: string, sha: string) => {
 const housekeep = async (accountId: string) => {
   await db.insert(workspaceState).values({ accountId }).onConflictDoNothing();
   await db.transaction(async (tx) => await releaseUnnamedBlobs(tx, Date.now()));
+};
+
+/** Settles an upload in a call that dies once its object is kept, before its row lands. */
+const settleCutShort = async (
+  workspace: Workspace,
+  settle: { readonly sha: string; readonly uploadId: string },
+) => {
+  const keep = FILE_STORE.keep.bind(FILE_STORE);
+
+  const cut = mock.method(FILE_STORE, "keep", async (pathname: string) => {
+    await keep(pathname);
+
+    throw new Error("the connection is gone");
+  });
+
+  try {
+    await assert.rejects(workspace.blobs.settle(settle));
+  } finally {
+    cut.mock.restore();
+  }
+};
+
+const drainADayOn = async (accountId: string) => {
+  mock.timers.enable({ apis: ["Date"], now: Date.now() + 25 * 60 * 60_000 });
+
+  try {
+    await drainJobs({ accountId, budgetMs: 10_000 });
+  } finally {
+    mock.timers.reset();
+  }
 };
 
 const signedIn = async (email: string) => {
@@ -204,6 +235,33 @@ dbSuite("settle", () => {
       data: { bytesCap, bytesUsed: bytesCap },
     });
     assert.strictEqual(await FILE_STORE.head(upload.pathname), null);
+  });
+
+  it("lets go, a day on, what a settle that died had kept", async () => {
+    const { accountId, workspace } = await personalWorkspace();
+    const { bytes, sha } = fileOf(TEN);
+    const upload = await reserved(workspace, sha);
+    await putTo(upload.url, bytes, "image/png");
+    await settleCutShort(workspace, { sha, uploadId: upload.uploadId });
+    assert.strictEqual(await rowOf(accountId, sha), null);
+    assert.partialDeepStrictEqual(await FILE_STORE.head(upload.pathname), { expiresAt: null });
+
+    await drainADayOn(accountId);
+    assert.strictEqual(await FILE_STORE.head(upload.pathname), null);
+  });
+
+  it("keeps for good what a settle asked again after one that died", async () => {
+    const { accountId, workspace } = await personalWorkspace();
+    const { bytes, sha } = fileOf(TEN);
+    const upload = await reserved(workspace, sha);
+    const settle = { sha, uploadId: upload.uploadId };
+    await putTo(upload.url, bytes, "image/png");
+    await settleCutShort(workspace, settle);
+    assert.deepStrictEqual(await workspace.blobs.settle(settle), { kind: "kept" });
+    assert.deepStrictEqual(await db.select().from(job).where(eq(job.accountId, accountId)), []);
+
+    await drainADayOn(accountId);
+    assert.partialDeepStrictEqual(await FILE_STORE.head(upload.pathname), { expiresAt: null });
   });
 
   it("refuses an account deleted while its upload was on its way", async () => {

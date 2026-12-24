@@ -14,7 +14,7 @@
   },
   "scripts": {
     "test": "node --test --test-concurrency=2 \"src/**/!(*.heap).test.ts\" && node --test --max-old-space-size=96 --max-semi-space-size=8 \"src/**/*.heap.test.ts\"",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsrs --noEmit"
   },
   "dependencies": {
     "@repo/contract": "workspace:*",

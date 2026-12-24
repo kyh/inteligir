@@ -1,9 +1,10 @@
 import type { BodyBlock } from "@repo/contract/workspace/derive-file";
 import type { NoteSynced } from "@repo/contract/workspace/held-note";
 import { BODY_MAX_BYTES, bodyBytes } from "@repo/contract/workspace/workspace-wire";
+import * as Y from "yjs";
 
 import { BODY_DOCS } from "../headless/body/body-doc.ts";
-import type { NoteHost, Reach } from "../host-io.ts";
+import type { KeptDoc, NoteHost, Reach } from "../host-io.ts";
 
 interface StoredNote {
   readonly blocks: readonly BodyBlock[];
@@ -13,10 +14,38 @@ interface StoredNote {
 
 export type MemoryNotes = ReturnType<typeof memoryNotes>;
 
+/** A device's copies of its notes in memory, which outlive a closed note as IndexedDB's do. */
+const memoryDevice = () => {
+  const copies = new Map<string, { readonly doc: Y.Doc; saved: Uint8Array | null }>();
+
+  return (fileId: string, doc: Y.Doc) => {
+    const copy = copies.get(fileId) ?? { doc: new Y.Doc(), saved: null };
+    copies.set(fileId, copy);
+    Y.applyUpdate(doc, Y.encodeStateAsUpdate(copy.doc));
+
+    const store = (update: Uint8Array) => {
+      Y.applyUpdate(copy.doc, update);
+    };
+
+    doc.on("update", store);
+
+    return {
+      keepSaved: (saved) => {
+        copy.saved = saved;
+      },
+      loaded: Promise.resolve(copy.saved),
+      stop: () => {
+        doc.off("update", store);
+      },
+    } satisfies KeptDoc;
+  };
+};
+
 /** A server of notes in memory, merging bodies the way the real one does. */
 export const memoryNotes = () => {
   const stored = new Map<string, StoredNote>();
   const followers = new Map<string, Set<() => void>>();
+  const keep = memoryDevice();
   const unsynced = new Set<string>();
   let syncs = 0;
 
@@ -66,7 +95,7 @@ export const memoryNotes = () => {
           listeners.delete(listener);
         };
       },
-      keep: () => ({ loaded: Promise.resolve(), stop: Function.prototype.bind(null) }),
+      keep,
       making,
       reach,
       sync: async (fileId, update, vector) => {
@@ -106,6 +135,10 @@ export const memoryNotes = () => {
         });
         tell(fileId);
       }
+    },
+    purge: (fileId: string) => {
+      stored.delete(fileId);
+      tell(fileId);
     },
     remove: (fileId: string) => {
       const note = stored.get(fileId);

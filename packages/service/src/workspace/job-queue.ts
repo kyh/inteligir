@@ -30,7 +30,7 @@ const RETRY_MAX_MS = 60 * 60_000;
 
 export type JobOutcome = "done" | "retry";
 
-type JobAttempt = Pick<Lease, "accountId" | "attempts">;
+export type JobAttempt = Omit<Lease, "kind" | "payload">;
 
 type Tries<P> =
   | { readonly kind: "until-done" }
@@ -93,13 +93,27 @@ export const leaseJobs = async (tx: DbExecutor, { accountId, limit, now }: Lease
     });
 };
 
-const stillLeased = (lease: Lease) =>
+const stillLeased = (lease: JobAttempt) =>
   and(
     eq(job.accountId, lease.accountId),
     eq(job.id, lease.id),
     eq(job.attempts, lease.attempts),
     eq(job.runAt, lease.runAt),
   );
+
+/** Whether the job is still this try's: asking for it again starts it over as another run's. */
+export const holdsLease = async (tx: DbExecutor, lease: JobAttempt) => {
+  const held = await tx.select({ id: job.id }).from(job).where(stillLeased(lease)).limit(1);
+
+  return held.length > 0;
+};
+
+export const dropJob = async (
+  tx: DbExecutor,
+  { accountId, id }: Pick<JobAsk, "accountId" | "id">,
+) => {
+  await tx.delete(job).where(and(eq(job.accountId, accountId), eq(job.id, id)));
+};
 
 export const finishJob = async (tx: DbExecutor, lease: Lease) => {
   await tx.delete(job).where(stillLeased(lease));

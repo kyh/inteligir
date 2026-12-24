@@ -10,7 +10,7 @@
     "build": "electron-vite build",
     "dev": "electron-vite dev --watch",
     "test": "node --test --test-concurrency=2 --max-old-space-size=512 \"src/**/*.test.ts\"",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p scripts"
+    "typecheck": "tsrs --noEmit && tsrs --noEmit -p scripts"
   },
   "devDependencies": {
     "@kyh/tsconfig": "catalog:",

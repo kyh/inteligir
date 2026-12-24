@@ -1,6 +1,13 @@
 import type { RouterUtils } from "@orpc/tanstack-query";
 import { matchQuery } from "@tanstack/query-core";
-import type { Mutation, MutationOptions, QueryClient, QueryKey } from "@tanstack/query-core";
+import type {
+  Mutation,
+  MutationOptions,
+  Query,
+  QueryClient,
+  QueryFilters,
+  QueryKey,
+} from "@tanstack/query-core";
 import type { z } from "zod";
 
 import type { workspaceMovedSchema } from "@repo/contract/workspace/workspace-wire";
@@ -82,6 +89,41 @@ export const retryUnlessRefused = (failures: number, cause: Error) => {
   return failures < QUERY_TRIES && (kind === "unreachable" || kind === "busy");
 };
 
+// TanStack passes over a first read still out when its query is invalidated, though the server may
+// have answered it before the move, so that read is made again once it lands. Starting it over at
+// once instead would keep a screen empty for as long as moves outpace the read.
+const readOnLanding = new WeakSet<Query>();
+
+const readAgain = (queryClient: QueryClient, filters: QueryFilters) => {
+  const cache = queryClient.getQueryCache();
+
+  for (const query of cache.findAll({ ...filters, fetchStatus: "fetching" })) {
+    if (query.state.data !== undefined || readOnLanding.has(query)) {
+      continue;
+    }
+
+    readOnLanding.add(query);
+
+    const stop = cache.subscribe((event) => {
+      const landed = query.state.data !== undefined;
+
+      if (
+        event.query === query &&
+        (landed || event.type === "removed" || query.state.fetchStatus !== "fetching")
+      ) {
+        stop();
+        readOnLanding.delete(query);
+
+        if (landed) {
+          void queryClient.invalidateQueries({ exact: true, queryKey: query.queryKey });
+        }
+      }
+    });
+  }
+
+  void queryClient.invalidateQueries(filters);
+};
+
 export const invalidateMoved = (
   { workspace }: V1Queries,
   queryClient: QueryClient,
@@ -93,7 +135,7 @@ export const invalidateMoved = (
     const procedure = workspace.files[part];
 
     if (files === "all") {
-      void queryClient.invalidateQueries({ queryKey: procedure.key() });
+      readAgain(queryClient, { queryKey: procedure.key() });
 
       return;
     }
@@ -102,7 +144,7 @@ export const invalidateMoved = (
       const key = procedure.queryKey({ input: { id } });
 
       if ((queryClient.getQueryData(key)?.seq ?? -1) < seq) {
-        void queryClient.invalidateQueries({ exact: true, queryKey: key });
+        readAgain(queryClient, { exact: true, queryKey: key });
       }
     }
   };
@@ -111,29 +153,29 @@ export const invalidateMoved = (
     refresh("get");
     onceQueueEmpty(queryClient, () => {
       refresh("row");
-      void queryClient.invalidateQueries({ queryKey: workspace.listing.key() });
-      void queryClient.invalidateQueries({ queryKey: workspace.files.related.key() });
-      void queryClient.invalidateQueries({ queryKey: workspace.files.attachments.key() });
-      void queryClient.invalidateQueries({ queryKey: workspace.views.rows.key() });
-      void queryClient.invalidateQueries({ queryKey: workspace.properties.list.key() });
+      readAgain(queryClient, { queryKey: workspace.listing.key() });
+      readAgain(queryClient, { queryKey: workspace.files.related.key() });
+      readAgain(queryClient, { queryKey: workspace.files.attachments.key() });
+      readAgain(queryClient, { queryKey: workspace.views.rows.key() });
+      readAgain(queryClient, { queryKey: workspace.properties.list.key() });
     });
   } else if (moved.tree) {
     onceQueueEmpty(queryClient, () => {
-      void queryClient.invalidateQueries({ queryKey: workspace.listing.scopes.key() });
-      void queryClient.invalidateQueries({ queryKey: workspace.listing.children.key() });
-      void queryClient.invalidateQueries({ queryKey: workspace.views.rows.key() });
-      void queryClient.invalidateQueries({ queryKey: workspace.properties.list.key() });
+      readAgain(queryClient, { queryKey: workspace.listing.scopes.key() });
+      readAgain(queryClient, { queryKey: workspace.listing.children.key() });
+      readAgain(queryClient, { queryKey: workspace.views.rows.key() });
+      readAgain(queryClient, { queryKey: workspace.properties.list.key() });
     });
   }
 
   if (moved.tree) {
-    void queryClient.invalidateQueries({ queryKey: workspace.aiReading.key() });
-    void queryClient.invalidateQueries({ queryKey: workspace.automations.key() });
+    readAgain(queryClient, { queryKey: workspace.aiReading.key() });
+    readAgain(queryClient, { queryKey: workspace.automations.key() });
   }
 
   if (moved.threads === "all" || moved.threads.length > 0) {
-    void queryClient.invalidateQueries({ queryKey: workspace.agent.list.key() });
-    void queryClient.invalidateQueries({ queryKey: workspace.agent.undoable.key() });
+    readAgain(queryClient, { queryKey: workspace.agent.list.key() });
+    readAgain(queryClient, { queryKey: workspace.agent.undoable.key() });
   }
 
   return files === "all" ? null : new Set(files.map(({ id }) => id));

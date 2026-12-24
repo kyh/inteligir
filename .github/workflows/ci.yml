@@ -43,6 +43,7 @@ jobs:
           persist-credentials: false
 
       - uses: pnpm/setup@v3.2.0
+        id: pnpm
         with:
           cache: true
           install: false
@@ -51,9 +52,9 @@ jobs:
         uses: actions/cache@v6.1.0
         with:
           path: .turbo
-          key: turbo-${{ runner.os }}-${{ github.sha }}
+          key: turbo-${{ runner.os }}-node${{ steps.pnpm.outputs.runtime-version }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
           restore-keys: |
-            turbo-${{ runner.os }}-
+            turbo-${{ runner.os }}-node${{ steps.pnpm.outputs.runtime-version }}-${{ hashFiles('pnpm-lock.yaml') }}-
 
       # `pnpm verify` and every step after it run on an installed tree, and none of them installs it
       - name: Install

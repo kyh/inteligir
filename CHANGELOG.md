@@ -73,6 +73,10 @@ What changed in Inteligir (the Mac app, the iPhone app, the browser extension an
 - **`inteligir sign-in` no longer keeps a sign-in inteligir.com says doesn't work**, which every command then refused, and it checks less often when the site asks it to.
 - **`inteligir sign-in` stops when its code can no longer be used**, instead of checking once more after the code has run out.
 - **`inteligir sign-out` says when the site didn't end the sign-in**, so you know to sign that device out in Settings › Account › Devices.
+- **A note you open again offline still says its typing isn't saved.** The offline notice went away, and leaving no longer asked, though the typing was only on that device. A note that saved in full opens offline without either.
+- **A list shows a change made elsewhere while it was first loading.** When another device or the agent changed something at that moment, the list could stay old until the next change.
+- **A message to the agent is never lost when a new session fails to start.** After such a failure, the next message could show as sent though the agent never got it.
+- **A Refresh pressed during a link's last try reads the page.** That try's failure could land after the Refresh, so the file said its page could not be read and it was never asked for again.
 
 ## 0.8.0 — 2026-12-09
 
