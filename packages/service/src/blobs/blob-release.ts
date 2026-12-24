@@ -67,7 +67,7 @@ const keptByPurge = (tx: Tx) =>
     .where(
       and(
         eq(changeSetPurge.accountId, blob.accountId),
-        sql`${blob.sha256} = any(${changeSetPurge.files})`,
+        sql`${blob.sha256} = any(${changeSetPurge.blobs})`,
       ),
     );
 

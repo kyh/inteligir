@@ -402,10 +402,10 @@ const keepPurged = async (scope: WriteScope, fileIds: readonly string[]) => {
     if (whole !== null) {
       await tx.insert(changeSetPurge).values({
         accountId,
+        blobs: named.flatMap((row) => (row.fileId === fileId ? [row.sha256] : [])),
         blocks: [...whole.blocks],
         changeSetId: setId,
         fields: whole.file.fields,
-        files: named.flatMap((row) => (row.fileId === fileId ? [row.sha256] : [])),
         fileId,
       });
     }
