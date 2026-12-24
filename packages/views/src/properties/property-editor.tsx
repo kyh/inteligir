@@ -11,7 +11,7 @@ import { useState } from "react";
 import type { KeyboardEvent } from "react";
 import { z } from "zod";
 
-import { repickedDate } from "../view-dates.ts";
+import { DateEditor } from "./date-editor.tsx";
 import { OptionChip, PropertyValue } from "./property-value.tsx";
 import { RelationEditor } from "./relation.tsx";
 
@@ -123,64 +123,6 @@ const LineEditor = ({
       className={FIELD_CLASS}
       aria-label={label}
     />
-  );
-};
-
-const dateValue = z.strictObject({ end: z.string().nullable(), start: z.string() });
-
-const DateEditor = ({
-  label,
-  value,
-  onCommit,
-}: {
-  label: string;
-  value: JsonValue | undefined;
-  onCommit: Commit;
-}) => {
-  const held = dateValue.safeParse(value).data ?? null;
-  const start = held?.start.slice(0, 10) ?? "";
-  const end = held?.end?.slice(0, 10) ?? "";
-
-  const commit = (nextStart: string, nextEnd: string) => {
-    if (nextStart === "") {
-      onCommit(null);
-    } else if (nextStart !== start || nextEnd !== end) {
-      onCommit(repickedDate(held, nextStart, nextEnd));
-    }
-  };
-
-  return (
-    <span className="flex items-center gap-1">
-      <Input
-        key={`start ${start}`}
-        type="date"
-        defaultValue={start}
-        onBlur={(event) => {
-          commit(event.target.value, end);
-        }}
-        onKeyDown={(event) => {
-          settles(event, start);
-        }}
-        className={FIELD_CLASS}
-        aria-label={label}
-      />
-      {held === null || held.end === null ? null : (
-        <Input
-          key={`end ${end}`}
-          type="date"
-          defaultValue={end}
-          min={start}
-          onBlur={(event) => {
-            commit(start, event.target.value);
-          }}
-          onKeyDown={(event) => {
-            settles(event, end);
-          }}
-          className={cn(FIELD_CLASS, end === "" && "text-muted-foreground")}
-          aria-label={`${label} end`}
-        />
-      )}
-    </span>
   );
 };
 

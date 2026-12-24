@@ -20,6 +20,9 @@ Reuse the property names and values the workspace already has: `in-progress` nex
 files splits the group in two. A new name is defined by the first value you set, so check
 `list_properties` first.
 
+A date's value is its day, `"2026-12-22"`, or for one that lasts, the days it starts and ends:
+`{"start":"2026-12-22","end":"2026-12-24"}`. Either can carry a time, `"2026-12-22T09:30"`.
+
 ## What Is The Workspace's
 
 `kind`, `url`, `savedAt`, and what the page read wrote (`site`, `author`, `published`,

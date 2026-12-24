@@ -6,6 +6,7 @@ What changed in Inteligir (the Mac app, the iPhone app, the browser extension an
 
 ### Changed
 
+- **Give a date an end.** Press a date in a table or the Info panel, on the web, Mac and iPhone, and set its Start and End: it saves when you press Enter or press away, and Escape leaves it as it was. Calendars and timelines show it across all its days. Remove end takes the end off and Clear date takes the date off. A date that lasts now reads shorter, as "Dec 22 – 24, 2026".
 - **Signing out asks before it loses anything.** If typing or changes on this device haven't reached your workspace yet, Sign out on the web, Mac and iPhone says what they are and lets you cancel. To keep typing in a note, open the note while you're online. On iPhone, leaving a note before it saves now says the typing stays on the phone, which it always did.
 - **The privacy policy and terms describe the app as it is now**: which AI companies read what you save and how to turn that off, full copies of saved pages, publishing, properties that fill themselves, and what each device keeps.
 - **Search on iPhone matches by meaning**, as on the web and Mac: a file close to what you typed shows after the ones that hold the words.
@@ -53,6 +54,7 @@ What changed in Inteligir (the Mac app, the iPhone app, the browser extension an
 
 ### Fixed
 
+- **On iPhone, a property you change in a view shows right away**, offline too. It kept the old value until your workspace answered, so a second quick edit could be refused.
 - **Renaming a property keeps your views and automations working.** Boards, filters, sorts, calendars, charts, formulas and automations kept the old name, so a board emptied and an automation stopped. They now follow the new name, and a renamed option too. Deleting a property takes it out of your views.
 - **Views group, filter and sort the way they read.** Grouping by a number makes a group for each number, in order, where every number used to land in one group named 1970-01. Groups by kind say Note and Link, "contains" on a multi-select matches whole options, a checkbox nobody ticked sorts as unchecked, dates sort by time of day too, and a file in two groups counts once.
 - **Formulas get dates right.** A file with no date is no longer overdue, adding days keeps the time of day across a clock change, and a month after January 31 is the end of February.

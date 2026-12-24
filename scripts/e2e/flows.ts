@@ -138,6 +138,48 @@ export const FLOWS = {
     summary: "Turn AI reading off, and see Settings open in a second browser follow",
     surface: "web",
   },
+  "date-end": {
+    files: ["packages/views/src/properties/date-editor.tsx", "packages/views/src/view-dates.ts"],
+    route: WORKSPACE,
+    run: async ({ page }) => {
+      const main = page.getByRole("main").first();
+      await page.getByRole("button", { name: "Search" }).click();
+      await page.getByRole("option", { name: "Ask the agent" }).click();
+      const message = page.getByRole("textbox", { name: "Message the agent" });
+      await message.fill(
+        [
+          'call save_property {"name":"When","property":{"name":"When","type":"date"}}',
+          'call create_note {"title":"Orchard week","markdown":"Bring boots"}',
+          'call save_view {"view":{"name":"Trips","layout":"table","source":{"kind":"all"},"columns":[{"property":"When"}]}}',
+        ].join("\n"),
+      );
+      await message.press("Enter");
+      await see(page, "Done: save_property, create_note, save_view");
+      await page.getByRole("link", { name: "Trips" }).click();
+      const when = main.getByRole("button", { name: /^When: /u });
+      await when.click();
+      await page.getByLabel("Start", { exact: true }).fill("2026-12-22");
+      const end = page.getByLabel("End", { exact: true });
+      await end.fill("2026-12-20");
+      const refused = await see(page, "The end is before the start");
+      await end.fill("2026-12-24");
+      await end.press("Enter");
+      const lasts = await see(when, "Dec 22 – 24, 2026");
+      await when.click();
+      await page.getByRole("button", { name: "Remove end" }).click();
+      await main.click({ position: { x: 5, y: 5 } });
+      await when.getByText("Dec 22, 2026", { exact: true }).waitFor();
+      await when.click();
+      await page.getByLabel("End", { exact: true }).fill("2026-12-26");
+      await page.keyboard.press("Enter");
+
+      return [refused, lasts, await see(when, "Dec 22 – 26, 2026")];
+    },
+    signsInItself: false,
+    summary:
+      "Give a date in a table an end, take it off by pressing away, and give it another (needs the mock model)",
+    surface: "web",
+  },
   "device-approve": {
     files: [
       "apps/web/src/app/(auth)/connect/device/device-form.tsx",
