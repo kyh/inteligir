@@ -11,7 +11,7 @@
     "dev": "wxt",
     "generate": "wxt prepare",
     "test": "node --test --test-concurrency=2 --conditions=worker --conditions=browser --conditions=module --no-experimental-webstorage --import ./src/background/test-support/fake-browser-global.test-utils.ts \"src/*.test.ts\" \"src/background/**/*.test.ts\" \"src/capture/**/*.test.ts\"",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsrs --noEmit",
     "zip": "NODE_ENV=production wxt zip --mode store"
   },
   "dependencies": {

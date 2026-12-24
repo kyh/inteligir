@@ -123,9 +123,6 @@ catalog:
   # candidates, and peers this react-native-css exactly; lift both when nativewind 5 ships stable
   nativewind: 5.0.0-rc.1
   react-native-css: 3.1.0-rc.1
-  # oxlint's type-aware rules, run over typescript-go: oxlint peers it at >=7.0.2007, and its
-  # major tracks the TypeScript it embeds, the 7 every program here checks under
-  oxlint-tsgolint: ^7.1.2000
   # the editor and the note object, whose headless editor applies the agent's changes, run one Plate;
   # exact, as the @platejs/core override is: the patch below keys its core at this release
   platejs: 53.5.2
@@ -167,6 +164,9 @@ catalog:
   # output move between releases; a bump re-runs `pnpm db:start`
   supabase: 3.7.0
   tailwindcss: ^4.3.5
+  # the Rust port of TypeScript 7 that `typecheck` runs and oxlint's type-aware rules run on; its major
+  # tracks the TypeScript it ports
+  tsrs: ^7.1.0
   typescript: ^7.1.2
   # the fill's fetch on Node: its own `fetch`, matched to the Agent whose lookup refuses private
   # addresses, where Node's global fetch runs an older undici beside it

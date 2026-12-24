@@ -35,7 +35,7 @@
     },
     "typecheck": {
       "dependsOn": ["^topo", "generate"],
-      // tsc runs incremental, so its state is this task's output, or every restore re-checks from
+      // tsrs runs incremental, so its state is this task's output, or every restore re-checks from
       // cold; a glob, because a workspace with several programs writes one file each
       "outputs": [".cache/tsbuildinfo*.json"]
     },

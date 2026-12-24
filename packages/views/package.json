@@ -15,7 +15,7 @@
   },
   "scripts": {
     "test": "node --test --test-concurrency=2 \"src/**/*.test.ts\"",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsrs --noEmit"
   },
   "dependencies": {
     "@repo/client": "workspace:*",
