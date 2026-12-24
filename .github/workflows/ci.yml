@@ -47,13 +47,14 @@ jobs:
           cache: true
           install: false
 
+      # the lockfile is in the key because turbo doesn't hash the Node version it pins
       - name: Turbo cache
         uses: actions/cache@v6.1.0
         with:
           path: .turbo
-          key: turbo-${{ runner.os }}-${{ github.sha }}
+          key: turbo-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
           restore-keys: |
-            turbo-${{ runner.os }}-
+            turbo-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
 
       # `pnpm verify` and every step after it run on an installed tree, and none of them installs it
       - name: Install
