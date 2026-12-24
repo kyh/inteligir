@@ -29,9 +29,9 @@
     "smoke": "node scripts/smoke.ts",
     "test": "turbo run test --concurrency=${TEST_CONCURRENCY:-4}",
     "testflight:mobile": "pnpm --filter @repo/mobile testflight",
-    "typecheck": "tsc --noEmit && turbo run typecheck",
-    "verify": "tsc --noEmit && (turbo run lint; lint=$?; turbo run typecheck knip format test build --continue=dependencies-successful --concurrency=${TEST_CONCURRENCY:-4} && exit $lint)",
-    "verify:affected": "tsc --noEmit && (turbo run lint --affected; lint=$?; turbo run typecheck knip test build --affected --continue=dependencies-successful --concurrency=${TEST_CONCURRENCY:-4} && exit $lint)"
+    "typecheck": "tsrs --noEmit && turbo run typecheck",
+    "verify": "tsrs --noEmit && (turbo run lint; lint=$?; turbo run typecheck knip format test build --continue=dependencies-successful --concurrency=${TEST_CONCURRENCY:-4} && exit $lint)",
+    "verify:affected": "tsrs --noEmit && (turbo run lint --affected; lint=$?; turbo run typecheck knip test build --affected --continue=dependencies-successful --concurrency=${TEST_CONCURRENCY:-4} && exit $lint)"
   },
   "devDependencies": {
     "@interfere/landmines": "^0.1.1",
@@ -43,8 +43,8 @@
     "knip": "^6.56.2",
     "oxfmt": "^0.83.0",
     "oxlint": "^1.98.0",
-    "oxlint-tsgolint": "catalog:",
     "playwright-core": "^1.66.1",
+    "tsrs": "catalog:",
     "turbo": "^2.11.17",
     "typescript": "catalog:",
     "ultracite": "^8.3.2",

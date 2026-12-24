@@ -16,7 +16,7 @@
   "scripts": {
     "build": "vite build",
     "test": "node --test --test-concurrency=2 --no-experimental-webstorage \"src/**/*.test.ts\"",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsrs --noEmit"
   },
   "devDependencies": {
     "@kyh/tsconfig": "catalog:",

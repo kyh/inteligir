@@ -15,7 +15,7 @@ const CLIENT_IMPORTS =
 
 type ImportPattern =
   | { readonly message: string; readonly regex: string; readonly allowTypeImports?: boolean }
-  | { readonly message: string; readonly group: readonly string[] };
+  | { readonly message: string; readonly group: string[] };
 
 const SERVER_ONLY = {
   message: "MCP and OpenAPI meta live in @repo/service alone",
@@ -148,7 +148,9 @@ const PHONE_RUNTIME_BUILT = {
   regex: "(?:^#/runtime|/runtime)/app-runtime(?:\\.ts)?$",
 };
 
-const restrictedImports = (patterns: readonly ImportPattern[]) => [
+const restrictedImports = (
+  patterns: readonly ImportPattern[],
+): ["error", { patterns: ImportPattern[] }] => [
   "error",
   { patterns: [SERVER_ONLY, SUITES_ONLY, DATABASE_ONLY, ...patterns] },
 ];
