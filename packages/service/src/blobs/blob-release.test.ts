@@ -18,6 +18,7 @@ import assert from "node:assert/strict";
 import { it, mock } from "node:test";
 
 import { drainJobs } from "../jobs/drain-jobs.ts";
+import { askJobs } from "../workspace/job-queue.ts";
 import { withAccountLock } from "../workspace/workspace-store.ts";
 import { fileOf } from "../test-support/file-uploads.test-utils.ts";
 import { makeAccount, seedBlob, seedFile } from "../test-support/workspace.fixture.ts";
@@ -165,6 +166,20 @@ dbSuite("housekeeping's blob release", () => {
     });
     assert.strictEqual(await FILE_STORE.head(pathname), null);
     assert.deepStrictEqual(await db.select().from(job).where(eq(job.accountId, accountId)), []);
+  });
+
+  it("removes nothing a row still names", async () => {
+    const accountId = await makeAccount();
+    const { bytes, sha } = fileOf("a cover a late settle asked to let go");
+    await keepBlob({ accountId, actor: { kind: "fill" } }, bytes, "image/png");
+    const pathname = await pathnameOf(accountId, sha);
+    await askJobs(
+      db,
+      [{ accountId, id: `release:${pathname}`, kind: "blob-release", payload: { pathname } }],
+      Date.now(),
+    );
+    assert.partialDeepStrictEqual(await drainJobs({ accountId, budgetMs: 10_000 }), { ran: 1 });
+    assert.notStrictEqual(await FILE_STORE.head(pathname), null);
   });
 
   it("stops asking a removal the store keeps refusing after its tries, logged once", async () => {

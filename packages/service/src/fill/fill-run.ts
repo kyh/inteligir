@@ -28,7 +28,9 @@ const keptSha = async (writer: WorkspaceWriter, file: Parameters<ReadPorts["keep
 export const fillRun = (fetch: PageFetch) =>
   ({
     payload: fillJobSchema,
-    run: async (job, { accountId, final }) => {
+    run: async (job, { final, ...attempt }) => {
+      const { accountId } = attempt;
+
       if (!(await fillWaits(accountId, job))) {
         return "done";
       }
@@ -43,15 +45,19 @@ export const fillRun = (fetch: PageFetch) =>
 
       await writeFill(
         writer,
-        job,
+        { attempt, job },
         read.kind === "retry" ? { kind: "failed", sentence: read.sentence } : read.result,
       );
 
       return "done";
     },
     tries: {
-      exhausted: async (job, { accountId }) => {
-        await writeFill(fillWriter(accountId), job, { kind: "failed", sentence: PAGE_UNREACHED });
+      exhausted: async (job, attempt) => {
+        await writeFill(
+          fillWriter(attempt.accountId),
+          { attempt, job },
+          { kind: "failed", sentence: PAGE_UNREACHED },
+        );
       },
       kind: "at-most",
       max: FILL_TRIES,

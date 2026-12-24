@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { deferred } from "@repo/contract/deferred";
 import { agentEventSchema } from "@repo/contract/workspace/agent-events";
 import { paragraph } from "@repo/contract/test-support/workspace-files.test-utils";
-import { agentThread, agentThreadEvent, agentTurn } from "@repo/db/agent-schema";
+import { agentThread, agentThreadEvent, agentTurn, agentUsage } from "@repo/db/agent-schema";
 import { db } from "@repo/db/drizzle-client";
 import { changeSet } from "@repo/db/workspace-schema";
 import { dbSuite } from "@repo/db/test-database";
@@ -193,11 +193,11 @@ dbSuite("the built-in agent's conversations", () => {
       ...runtime,
       platform: {
         ...platform,
-        createSession: async (caller, message) => {
+        createSession: async (caller) => {
           making.resolve();
           await made.promise;
 
-          return await platform.createSession(caller, message);
+          return await platform.createSession(caller);
         },
       },
     };
@@ -414,6 +414,132 @@ dbSuite("the built-in agent's conversations", () => {
     );
     const events = await keptOf(workspace, threadId);
     assert.partialDeepStrictEqual(events.at(-1)?.event, { reason: "done", turn: 2 });
+  });
+
+  it("hands over every message it answers when eve's answer to a new session is lost", async () => {
+    const { accountId } = await personalWorkspace();
+    const { threadId } = await sendToAgent(runtime, accountId, { text: "Hello" });
+    await platform.turnsSettled();
+    await platform.expire(platform.sessionFor(threadId, 1) ?? "");
+    await db.update(agentUsage).set({ at: 0 }).where(eq(agentUsage.accountId, accountId));
+    const logged = mock.method(console, "error");
+
+    const lossy: AgentRuntime = {
+      ...runtime,
+      platform: {
+        ...platform,
+        createSession: async (...asked) => {
+          await platform.createSession(...asked);
+          throw new AgentPlatformError("unavailable", "the answer never came back");
+        },
+      },
+    };
+
+    const lost = { opId: randomUUID(), text: "First", threadId };
+    await assert.rejects(sendToAgent(lossy, accountId, lost), { code: "SERVICE_UNAVAILABLE" });
+    logged.mock.restore();
+    await platform.turnsSettled();
+
+    await sendToAgent(runtime, accountId, { opId: randomUUID(), text: "Second", threadId });
+    await sendToAgent(runtime, accountId, lost);
+    await platform.turnsSettled();
+
+    assert.deepStrictEqual(
+      platform.session(platform.sessionFor(threadId, 2) ?? "").sent.map(({ text }) => text),
+      ["Second", "First"],
+    );
+    assert.strictEqual(platform.sessionFor(threadId, 3), undefined);
+  });
+
+  it("hands over a thread's first message sent again after another message opened its session", async () => {
+    const { accountId } = await personalWorkspace();
+    const opId = randomUUID();
+    const logged = mock.method(console, "error");
+
+    const away: AgentRuntime = {
+      ...runtime,
+      platform: {
+        ...platform,
+        createSession: async () => {
+          await Promise.resolve();
+          throw new AgentPlatformError("unavailable", "eve is away");
+        },
+      },
+    };
+
+    await assert.rejects(sendToAgent(away, accountId, { opId, text: "First" }), {
+      code: "SERVICE_UNAVAILABLE",
+    });
+    logged.mock.restore();
+
+    await sendToAgent(runtime, accountId, { text: "Second", threadId: opId });
+    await sendToAgent(runtime, accountId, { opId, text: "First" });
+    await platform.turnsSettled();
+
+    assert.deepStrictEqual(
+      platform.session(platform.sessionFor(opId, 1) ?? "").sent.map(({ text }) => text),
+      ["Second", "First"],
+    );
+  });
+
+  it("sends a message once when its session is made but the thread's record of it is lost", async () => {
+    const { accountId } = await personalWorkspace();
+    const opId = randomUUID();
+    const logged = mock.method(console, "error");
+
+    const lossy: AgentRuntime = {
+      ...runtime,
+      platform: {
+        ...platform,
+        send: async (...asked) => {
+          await platform.send(...asked);
+          throw new AgentPlatformError("unavailable", "the answer never came back");
+        },
+      },
+    };
+
+    await assert.rejects(sendToAgent(lossy, accountId, { opId, text: "First" }), {
+      code: "SERVICE_UNAVAILABLE",
+    });
+    logged.mock.restore();
+    await sendToAgent(runtime, accountId, { opId, text: "First" });
+    await platform.turnsSettled();
+
+    assert.deepStrictEqual(
+      platform.session(platform.sessionFor(opId, 1) ?? "").sent.map(({ text }) => text),
+      ["First"],
+    );
+  });
+
+  it("moves a thread on when the session made for it ended before any message reached it", async () => {
+    const { accountId } = await personalWorkspace();
+    const opId = randomUUID();
+    const logged = mock.method(console, "error");
+
+    const mute: AgentRuntime = {
+      ...runtime,
+      platform: {
+        ...platform,
+        send: async () => {
+          await Promise.resolve();
+          throw new AgentPlatformError("unavailable", "eve is away");
+        },
+      },
+    };
+
+    await assert.rejects(sendToAgent(mute, accountId, { opId, text: "First" }), {
+      code: "SERVICE_UNAVAILABLE",
+    });
+    logged.mock.restore();
+    await platform.expire(platform.sessionFor(opId, 1) ?? "");
+
+    await sendToAgent(runtime, accountId, { opId, text: "First" });
+    await platform.turnsSettled();
+
+    assert.deepStrictEqual(
+      platform.session(platform.sessionFor(opId, 2) ?? "").sent.map(({ text }) => text),
+      ["First"],
+    );
   });
 
   it("reaches no other account's thread", async () => {

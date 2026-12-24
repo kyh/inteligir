@@ -347,6 +347,11 @@ export const createFakeAgentPlatform = () => {
       return kept;
     }
 
+    // A session's stream stays empty until its first message.
+    if (state.lines.length === 0) {
+      await record(sessionId, [{ data: {}, type: "session.started" }]);
+    }
+
     state.sent.push(message);
     const deliveryId = nextId("dlv");
 
@@ -408,34 +413,25 @@ export const createFakeAgentPlatform = () => {
       await stopTurn(sessionId);
     },
 
-    createSession: async (caller, message) => {
+    createSession: async (caller) => {
       const operationId = eveOperationId(caller.threadId, caller.eveSessionNumber);
-      const made = byOperation.get(operationId);
+      let created = byOperation.get(operationId);
 
-      if (made !== undefined) {
-        return made;
+      if (created === undefined) {
+        created = { sessionId: nextId("sess") };
+        byOperation.set(operationId, created);
+        sessions.set(created.sessionId, {
+          added: new EventTarget(),
+          caller,
+          ended: false,
+          keys: new Map(),
+          lines: [],
+          sent: [],
+          turn: null,
+        });
       }
 
-      const sessionId = nextId("sess");
-      sessions.set(sessionId, {
-        added: new EventTarget(),
-        caller,
-        ended: false,
-        keys: new Map(),
-        lines: [],
-        sent: [],
-        turn: null,
-      });
-      await record(sessionId, [{ data: {}, type: "session.started" }]);
-
-      const created = {
-        deliveryId: await deliver(sessionId, { ...message, idempotencyKey: undefined }),
-        sessionId,
-      };
-
-      byOperation.set(operationId, created);
-
-      return created;
+      return await Promise.resolve(created);
     },
 
     end: async (_caller, sessionId) => {

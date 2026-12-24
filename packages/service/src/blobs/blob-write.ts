@@ -11,6 +11,8 @@ import type { WorkspaceResult } from "../workspace/workspace-refusal.ts";
 import { writeWorkspace } from "../workspace/workspace-store.ts";
 import type { WorkspaceWriter } from "../workspace/workspace-store.ts";
 import { touchBlob } from "../workspace/file-names.ts";
+import { dropJob } from "../workspace/job-queue.ts";
+import { releaseAsk, releaseJobId, UNNAMED_HOLD_MS } from "./blob-release.ts";
 import { FILE_STORE } from "./blob-store-of.ts";
 import type { UploadTicket } from "./blob-store.ts";
 import { openUpload, sealUpload } from "./upload-seal.ts";
@@ -83,39 +85,60 @@ interface KeptObject {
   readonly mime: string;
 }
 
-export const recordKeptBlob = async (writer: WorkspaceWriter, kept: KeptObject) => {
-  const { bytes, mime, pathname, sha } = kept;
+/** Asks for the object's removal a day on, which the row that names it calls off. Committed before the object is kept:
+ *  one kept by a call that then died has no expiry and no row, so nothing else would let it go. */
+const askReleaseUnlessNamed = async (writer: WorkspaceWriter, pathname: string) =>
+  await writeWorkspace(writer, { answer: z.null(), opId: undefined }, async (scope) => {
+    await scope.askJobs([{ ...releaseAsk(pathname), afterMs: UNNAMED_HOLD_MS }]);
 
-  const written = await writeWorkspace(
-    writer,
-    { answer: settledSchema, opId: undefined },
-    async (scope) => {
-      const held = await touchBlob(scope.tx, scope.accountId, sha, scope.now);
+    return null;
+  });
 
-      if (held !== null) {
-        return { kind: held.pathname === pathname ? "kept" : "held" } satisfies Settled;
-      }
+const nameObject = async (
+  writer: WorkspaceWriter,
+  { bytes, mime, pathname, sha }: KeptObject,
+): Promise<WorkspaceResult<Settled>> => {
+  const asked = await askReleaseUnlessNamed(writer, pathname);
 
-      await holdRoomFor(scope, bytes);
-      await FILE_STORE.keep(pathname);
-      await scope.tx.insert(blob).values({
-        accountId: scope.accountId,
-        bytes,
-        createdAt: scope.now,
-        mime,
-        pathname,
-        sha256: sha,
-        touchedAt: scope.now,
-      });
+  if (!asked.ok) {
+    return asked;
+  }
 
+  return await writeWorkspace(writer, { answer: settledSchema, opId: undefined }, async (scope) => {
+    const held = await touchBlob(scope.tx, scope.accountId, sha, scope.now);
+
+    if (held !== null && held.pathname !== pathname) {
+      return { kind: "held" } satisfies Settled;
+    }
+
+    await dropJob(scope.tx, { accountId: scope.accountId, id: releaseJobId(pathname) });
+
+    if (held !== null) {
       return { kind: "kept" } satisfies Settled;
-    },
-  );
+    }
 
+    await holdRoomFor(scope, bytes);
+    await FILE_STORE.keep(pathname);
+    await scope.tx.insert(blob).values({
+      accountId: scope.accountId,
+      bytes,
+      createdAt: scope.now,
+      mime,
+      pathname,
+      sha256: sha,
+      touchedAt: scope.now,
+    });
+
+    return { kind: "kept" } satisfies Settled;
+  });
+};
+
+export const recordKeptBlob = async (writer: WorkspaceWriter, kept: KeptObject) => {
+  const written = await nameObject(writer, kept);
   const copy = written.ok ? written.value.kind === "held" : written.refusal.kind !== "busy";
 
   if (copy) {
-    await FILE_STORE.remove(pathname);
+    await FILE_STORE.remove(kept.pathname);
   }
 
   return written;

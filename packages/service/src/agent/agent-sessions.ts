@@ -39,8 +39,6 @@ type ThreadAnswer = z.infer<typeof threadAnswerSchema>;
 const outlived = (row: ThreadRow, session: HeldSession, now: number) =>
   row.status === "idle" && now - session.startedAt >= EVE_SESSION_IDLE_MS;
 
-const opensThread = (row: ThreadRow, message: AgentMessage) => message.idempotencyKey === row.id;
-
 const titleOf = (text: string) => {
   const line = text.trim().split("\n", 1)[0] ?? "";
 
@@ -82,6 +80,24 @@ const requireRuntime = (runtime: AgentRuntime | null) => {
   return runtime;
 };
 
+const refusalOf = async (
+  { platform }: AgentRuntime,
+  session: AgentCaller & { eveSessionId: string },
+  message: AgentMessage,
+) => {
+  try {
+    await platform.send(session, session.eveSessionId, message);
+
+    return null;
+  } catch (error) {
+    if (error instanceof Error) {
+      return error;
+    }
+
+    throw error;
+  }
+};
+
 const rotate = async (
   runtime: AgentRuntime,
   superseded: ThreadRow,
@@ -101,11 +117,7 @@ const rotate = async (
     const held = heldSession(row);
 
     if (held !== null && held.eveSessionId !== superseded.eveSessionId) {
-      if (!opensThread(row, message)) {
-        await runtime.platform.send(held, held.eveSessionId, message);
-      }
-
-      return row;
+      return await refusalOf(runtime, held, message);
     }
 
     const caller: AgentCaller = {
@@ -114,7 +126,11 @@ const rotate = async (
       threadId: row.id,
     };
 
-    const { sessionId } = await runtime.platform.createSession(caller, message);
+    // A create eve already took answers its session and drops whatever message came with it, so the
+    // session is made without one. It is recorded even when the message is refused: unrecorded, one
+    // that ended would be answered again by every later create, and the thread could never move on.
+    const { sessionId } = await runtime.platform.createSession(caller);
+    const refusal = await refusalOf(runtime, { ...caller, eveSessionId: sessionId }, message);
 
     const started = await startedSession(tx, row, {
       id: sessionId,
@@ -135,7 +151,7 @@ const rotate = async (
       }, `end the superseded eve session of thread ${row.id}`);
     }
 
-    return started;
+    return refusal;
   });
 
 const deliver = async (
@@ -146,15 +162,11 @@ const deliver = async (
 ) => {
   const held = heldSession(row);
 
-  if (held !== null && opensThread(row, message)) {
-    return row;
-  }
-
   if (held !== null && !outlived(row, held, now)) {
     try {
       await runtime.platform.send(held, held.eveSessionId, message);
 
-      return row;
+      return;
     } catch (error) {
       if (!isSessionEnded(error)) {
         throw error;
@@ -162,7 +174,11 @@ const deliver = async (
     }
   }
 
-  return await rotate(runtime, row, message, now);
+  const refusal = await rotate(runtime, row, message, now);
+
+  if (refusal !== null) {
+    throw refusal;
+  }
 };
 
 interface SendInput {
@@ -219,17 +235,16 @@ export const sendToAgent = async (
     throw new NotFoundError();
   }
 
-  const delivered = await refusingPlatformFailures(
-    async () =>
-      await deliver(
-        live,
-        row,
-        { clientContext: clientContextOf(input), idempotencyKey: opId, text: input.text },
-        now,
-      ),
-  );
+  await refusingPlatformFailures(async () => {
+    await deliver(
+      live,
+      row,
+      { clientContext: clientContextOf(input), idempotencyKey: opId, text: input.text },
+      now,
+    );
+  });
 
-  const sent: ThreadAnswer = { status: "running", threadId: delivered.id };
+  const sent: ThreadAnswer = { status: "running", threadId: row.id };
 
   if (opId !== undefined) {
     await db

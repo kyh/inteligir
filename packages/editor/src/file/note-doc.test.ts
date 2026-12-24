@@ -8,6 +8,7 @@ import { bodyOfDoc, layBlocksOnDoc } from "@repo/editor/headless/body/body-doc";
 import type { Reach } from "@repo/editor/host-io";
 
 import { memoryNotes } from "../test-support/memory-notes.test-utils.ts";
+import type { MemoryNotes } from "../test-support/memory-notes.test-utils.ts";
 import { NoteDoc, SYNC_PAUSE_MS } from "./note-doc.ts";
 
 const FILE = "0190a5d0-0000-7000-8000-000000000001";
@@ -42,14 +43,20 @@ const switchableReach = () => {
   };
 };
 
+const openOver = async (notes: MemoryNotes, { reach }: { readonly reach: Reach }) => {
+  const note = new NoteDoc(FILE, notes.host(reach));
+  const started = note.start();
+  await advanceTimers(0);
+  await started;
+
+  return note;
+};
+
 const opened = async (blocks: readonly BodyBlock[]) => {
   const notes = memoryNotes();
   notes.seed(FILE, blocks);
   const line = switchableReach();
-  const note = new NoteDoc(FILE, notes.host(line.reach));
-  const started = note.start();
-  await advanceTimers(0);
-  await started;
+  const note = await openOver(notes, line);
 
   const type = (next: readonly BodyBlock[]) => {
     layBlocksOnDoc(note.doc, next);
@@ -109,6 +116,72 @@ describe("a note's body as a device keeps and syncs it", () => {
     assert.deepStrictEqual(notes.blocks(FILE), [para("a", "offline words")]);
     assert.deepStrictEqual(note.view(), { kind: "open", notice: null });
     note.close();
+  });
+
+  it("still counts typing the server never took as unsaved when the note opens again offline", async () => {
+    const { line, note, notes, type } = await opened([para("a", "one"), para("b", "two")]);
+    line.set(false);
+    type([para("a", "one")]);
+    assert.strictEqual(await note.holds(), false);
+    note.close();
+
+    const again = await openOver(notes, line);
+    assert.strictEqual(await again.holds(), false);
+    assert.deepStrictEqual(again.view(), { kind: "open", notice: "offline" });
+
+    line.set(true);
+    await advanceTimers(0);
+    assert.strictEqual(await again.holds(), true);
+    assert.deepStrictEqual(notes.blocks(FILE), [para("a", "one")]);
+    again.close();
+  });
+
+  it("opens a note the server has whole as saved, offline too", async () => {
+    const { line, note, notes, type } = await opened([para("a", "one"), para("b", "two")]);
+    type([para("a", "one, typed")]);
+    await advanceTimers(SYNC_PAUSE_MS);
+    notes.write(FILE, [para("a", "one, by the agent")]);
+    await advanceTimers(0);
+    note.close();
+    line.set(false);
+
+    const again = await openOver(notes, line);
+    assert.strictEqual(await again.holds(), true);
+    assert.deepStrictEqual(again.view(), { kind: "open", notice: null });
+    again.close();
+  });
+
+  it("counts typing as unsaved when another open copy of the note saved without it", async () => {
+    const { line, note, notes, type } = await opened([para("a", "one"), para("b", "two")]);
+    const other = await openOver(notes, line);
+    line.set(false);
+    type([para("a", "one, typed"), para("b", "two")]);
+    note.close();
+    line.set(true);
+    layBlocksOnDoc(other.doc, [para("a", "one"), para("b", "two, typed")]);
+    await advanceTimers(SYNC_PAUSE_MS);
+    assert.strictEqual(await other.holds(), true);
+    other.close();
+    line.set(false);
+
+    const again = await openOver(notes, line);
+    assert.strictEqual(await again.holds(), false);
+    assert.deepStrictEqual([...notes.unsynced], [FILE]);
+    again.close();
+  });
+
+  it("asks nothing about typing in a note that is gone for good", async () => {
+    const { line, note, notes, type } = await opened([para("a", "one")]);
+    line.set(false);
+    type([para("a", "one, typed")]);
+    note.close();
+    line.set(true);
+    notes.purge(FILE);
+
+    const again = await openOver(notes, line);
+    assert.deepStrictEqual(again.view(), { kind: "missing" });
+    assert.strictEqual(await again.holds(), true);
+    again.close();
   });
 
   it("tells the device when a note holds typing the server lacks, and when it no longer does", async () => {
