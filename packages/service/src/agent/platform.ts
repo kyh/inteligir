@@ -36,7 +36,6 @@ export const isSessionEnded = (cause: unknown) =>
   cause instanceof AgentPlatformError && cause.failure === "ended";
 
 export interface AgentSessionCreated {
-  readonly deliveryId: string;
   readonly sessionId: string;
 }
 
@@ -48,10 +47,8 @@ interface AgentStreamOptions {
 }
 
 export interface AgentPlatform {
-  readonly createSession: (
-    caller: AgentCaller,
-    message: AgentMessage,
-  ) => Promise<AgentSessionCreated>;
+  /** Makes the session that waits for its first message, or answers the one already made. */
+  readonly createSession: (caller: AgentCaller) => Promise<AgentSessionCreated>;
   readonly send: (caller: AgentCaller, sessionId: string, message: AgentMessage) => Promise<string>;
   readonly cancel: (caller: AgentCaller, sessionId: string) => Promise<void>;
   readonly end: (caller: AgentCaller, sessionId: string) => Promise<"ended" | "gone">;
@@ -141,14 +138,13 @@ const clientFor = (caller: AgentCaller, eveSessionId: string | null) =>
 
 const STREAM_RECONNECT: ReconnectOptions = { retryableStatuses: [425, 500, 502, 503, 504] };
 
-const createdSchema = z.object({ deliveryId: z.string().min(1), sessionId: z.string().min(1) });
+const createdSchema = z.object({ sessionId: z.string().min(1) });
 const deliveredSchema = z.object({ deliveryId: z.string().min(1) });
 
 interface MessageBody {
   message: string;
   clientContext?: ClientContext;
   idempotencyKey?: string;
-  operationId?: string;
 }
 
 const bodyOf = ({ clientContext, text }: AgentMessage) => {
@@ -161,10 +157,10 @@ const bodyOf = ({ clientContext, text }: AgentMessage) => {
   return body;
 };
 
-const postMessage = async <T>(
+const post = async <T>(
   client: Client,
   path: string,
-  body: MessageBody,
+  body: MessageBody | { readonly operationId: string },
   answer: z.ZodType<T>,
 ) => {
   const response = await client.fetch(path, {
@@ -190,16 +186,13 @@ export const deploymentAgentPlatform = () =>
       });
     },
 
-    createSession: async (caller, message) =>
+    createSession: async (caller) =>
       await calling(
         async () =>
-          await postMessage(
+          await post(
             clientFor(caller, null),
             "/eve/v1/session",
-            {
-              ...bodyOf(message),
-              operationId: eveOperationId(caller.threadId, caller.eveSessionNumber),
-            },
+            { operationId: eveOperationId(caller.threadId, caller.eveSessionNumber) },
             createdSchema,
           ),
       ),
@@ -228,7 +221,7 @@ export const deploymentAgentPlatform = () =>
           body.idempotencyKey = message.idempotencyKey;
         }
 
-        const { deliveryId } = await postMessage(
+        const { deliveryId } = await post(
           clientFor(caller, sessionId),
           `/eve/v1/session/${encodeURIComponent(sessionId)}`,
           body,

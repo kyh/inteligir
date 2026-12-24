@@ -1,12 +1,13 @@
 import { createORPCErrorFromJson } from "@orpc/client";
 import { createTanstackQueryUtils } from "@orpc/tanstack-query";
-import { MutationObserver, QueryClient } from "@tanstack/query-core";
+import { MutationObserver, QueryClient, QueryObserver } from "@tanstack/query-core";
 import type { QueryKey } from "@tanstack/query-core";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { deferred } from "@repo/contract/deferred";
 import { createFakeWorkspace } from "@repo/contract/test-support/fake-workspace.test-utils";
+import { waitFor } from "@repo/contract/test-support/timers.test-utils";
 
 import { invalidateMoved, WORKSPACE_WRITES, retryUnlessRefused } from "./workspace-cache.ts";
 
@@ -97,6 +98,42 @@ describe("what an answer of what moved reads again", () => {
       "titles",
       "undoable",
     ]);
+  });
+});
+
+describe("what moved, while a list's first read is out", () => {
+  it("reads the list once more when that read lands, however much moved meanwhile", async () => {
+    const { keys, moved, note, queryClient } = heldReads();
+    queryClient.removeQueries({ queryKey: keys.titles });
+    const first = deferred<string>();
+    const reads = [first.promise, Promise.resolve("current")];
+    let asked = 0;
+
+    const screen = new QueryObserver(queryClient, {
+      queryFn: async () => {
+        asked += 1;
+
+        return await (reads.shift() ?? Promise.reject(new Error("one read too many")));
+      },
+      queryKey: keys.titles,
+      retry: false,
+    });
+
+    const close = screen.subscribe(Function.prototype.bind(null));
+    assert.strictEqual(asked, 1);
+
+    for (const seq of [note.seq + 1, note.seq + 2]) {
+      moved({ files: [{ id: note.id, seq }], threads: [], tree: false });
+    }
+
+    assert.strictEqual(asked, 1);
+    first.resolve("before the move");
+    await waitFor(() => {
+      assert.strictEqual(screen.getCurrentResult().data, "current");
+    });
+    assert.strictEqual(queryClient.isFetching(), 0);
+    assert.strictEqual(asked, 2);
+    close();
   });
 });
 

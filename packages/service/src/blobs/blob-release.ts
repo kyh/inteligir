@@ -1,3 +1,4 @@
+import { db } from "@repo/db/drizzle-client";
 import type { Tx } from "@repo/db/drizzle-client";
 import { changeSetBlob, changeSetPurge, blob, fileBlob } from "@repo/db/workspace-schema";
 import { and, eq, lt, notExists, sql } from "drizzle-orm";
@@ -9,16 +10,37 @@ import { idleAccounts } from "../workspace/idle-accounts.ts";
 import { anyOf } from "../workspace/set-sql.ts";
 import { FILE_STORE } from "./blob-store-of.ts";
 
-const UNNAMED_HOLD_MS = 24 * 60 * 60_000;
+export const UNNAMED_HOLD_MS = 24 * 60 * 60_000;
 
 const releaseSchema = z.object({ pathname: z.string() });
 
 const RELEASE_TRIES = 30;
 
+export const releaseJobId = (pathname: string) => `release:${pathname}`;
+
+export const releaseAsk = (pathname: string) => ({
+  id: releaseJobId(pathname),
+  kind: "blob-release" as const,
+  payload: { pathname } satisfies z.input<typeof releaseSchema>,
+});
+
+const rowNames = async (accountId: string, pathname: string) => {
+  const named = await db
+    .select({ pathname: blob.pathname })
+    .from(blob)
+    .where(and(eq(blob.accountId, accountId), eq(blob.pathname, pathname)))
+    .limit(1);
+
+  return named.length > 0;
+};
+
 export const RELEASE_RUN: JobRun<z.output<typeof releaseSchema>> = {
   payload: releaseSchema,
-  run: async ({ pathname }) => {
-    await FILE_STORE.remove(pathname);
+  run: async ({ pathname }, { accountId }) => {
+    // A settle asks this before it keeps its object, and one that died can leave the ask of another that landed.
+    if (!(await rowNames(accountId, pathname))) {
+      await FILE_STORE.remove(pathname);
+    }
 
     return "done";
   },
@@ -81,12 +103,7 @@ export const releaseUnnamedBlobs = async (tx: Tx, now: number) => {
 
   await askJobs(
     tx,
-    released.map(({ accountId, pathname }) => ({
-      accountId,
-      id: `release:${pathname}`,
-      kind: "blob-release" as const,
-      payload: { pathname },
-    })),
+    released.map(({ accountId, pathname }) => ({ ...releaseAsk(pathname), accountId })),
     now,
   );
 
