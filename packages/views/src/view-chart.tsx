@@ -3,7 +3,7 @@ import type { View } from "@repo/contract/workspace/views";
 import { cn } from "@repo/ui/lib/cn";
 import { useState } from "react";
 
-import { donutPoints, ticksFor, totalOf } from "./chart-marks.ts";
+import { crossesZero, donutPoints, heightOn, ticksFor, totalOf, wholeOf } from "./chart-marks.ts";
 import type { Point } from "./chart-marks.ts";
 import { optionMarkClass } from "./properties/property-value.tsx";
 import type { ViewRows } from "./view-rows.ts";
@@ -26,12 +26,11 @@ const valueLabel = (view: View) => {
   return value.kind === "sum" ? `Total ${value.property}` : `Average ${value.property}`;
 };
 
-/** A value as its part of the whole, or nothing when the values don't add up to one. */
-const shareText = (value: number, total: number | null) =>
-  total === null || total <= 0 ? null : PERCENT.format(value / total);
+const shareText = (value: number, whole: number | null) =>
+  whole === null ? null : PERCENT.format(value / whole);
 
-const Tip = ({ point, total }: { point: Point; total: number | null }) => {
-  const share = shareText(point.value, total);
+const Tip = ({ point, whole }: { point: Point; whole: number | null }) => {
+  const share = shareText(point.value, whole);
 
   return (
     <div className="pointer-events-none absolute -top-2 left-1/2 z-10 -translate-x-1/2 -translate-y-full rounded-lg bg-popover px-2 py-1 text-caption whitespace-nowrap text-popover-foreground shadow-md ring-1 ring-border">
@@ -41,76 +40,98 @@ const Tip = ({ point, total }: { point: Point; total: number | null }) => {
   );
 };
 
-const Axis = ({ ticks }: { ticks: readonly number[] }) => {
-  const top = ticks.at(-1) ?? 1;
-
-  return ticks.map((tick) => (
+const Axis = ({ ticks }: { ticks: readonly number[] }) =>
+  ticks.map((tick) => (
     <div
       key={tick}
       aria-hidden
-      className="absolute inset-x-0 border-t border-border/70"
-      style={{ bottom: (tick / top) * PLOT_HEIGHT }}
+      className={cn(
+        "absolute inset-x-0 border-t",
+        // Bars below zero hang from this line, so it stands out from the rest.
+        tick === 0 ? "border-muted-foreground/50" : "border-border/70",
+      )}
+      style={{ bottom: heightOn(ticks, tick) * PLOT_HEIGHT }}
     >
       <span className="absolute -top-2 -left-10 w-8 text-right text-caption text-muted-foreground tabular-nums">
         {NUMBER.format(tick)}
       </span>
     </div>
   ));
-};
 
-const Columns = ({ points, total }: { points: readonly Point[]; total: number | null }) => {
+const GroupLabels = ({ points }: { points: readonly Point[] }) => (
+  <div
+    className={cn(
+      "flex pt-1",
+      // The lowest bar's number sits under it, in this room.
+      points.some(({ value }) => value < 0) && "mt-6",
+    )}
+  >
+    {points.map((point) => (
+      <span
+        key={point.label}
+        className="flex-1 truncate px-1 text-center text-caption text-muted-foreground"
+      >
+        {point.label}
+      </span>
+    ))}
+  </div>
+);
+
+const Columns = ({ points, whole }: { points: readonly Point[]; whole: number | null }) => {
   const [hovered, setHovered] = useState<number | null>(null);
   const ticks = ticksFor(points);
-  const top = ticks.at(-1) ?? 1;
 
   return (
     <div className="flex flex-col pl-12">
       <div className="relative" style={{ height: PLOT_HEIGHT }}>
         <Axis ticks={ticks} />
-        <div className="absolute inset-0 flex items-end">
-          {points.map((point, index) => (
-            <div
-              key={point.label}
-              className="relative flex h-full flex-1 flex-col items-center justify-end"
-              onPointerEnter={() => {
-                setHovered(index);
-              }}
-              onPointerLeave={() => {
-                setHovered(null);
-              }}
-            >
-              {hovered === index ? <Tip point={point} total={total} /> : null}
-              <span className="mb-1 text-caption text-muted-foreground tabular-nums">
-                {NUMBER.format(point.value)}
-              </span>
+        <div className="absolute inset-0 flex">
+          {points.map((point, index) => {
+            const below = point.value < 0;
+            const from = heightOn(ticks, Math.min(point.value, 0)) * PLOT_HEIGHT;
+            const to = heightOn(ticks, Math.max(point.value, 0)) * PLOT_HEIGHT;
+
+            return (
               <div
-                className="w-full shrink-0 rounded-t-[4px] bg-fluid-accent"
-                style={{ height: (point.value / top) * PLOT_HEIGHT, maxWidth: BAR_MAX }}
-              />
-            </div>
-          ))}
+                key={point.label}
+                className="relative h-full flex-1"
+                onPointerEnter={() => {
+                  setHovered(index);
+                }}
+                onPointerLeave={() => {
+                  setHovered(null);
+                }}
+              >
+                {hovered === index ? <Tip point={point} whole={whole} /> : null}
+                <div
+                  data-chart-bar={point.label}
+                  className={cn(
+                    "absolute left-1/2 w-full -translate-x-1/2 bg-fluid-accent",
+                    below ? "rounded-b-[4px]" : "rounded-t-[4px]",
+                  )}
+                  style={{ bottom: from, height: to - from, maxWidth: BAR_MAX }}
+                />
+                <span
+                  className="absolute inset-x-0 text-center text-caption text-muted-foreground tabular-nums"
+                  style={below ? { top: PLOT_HEIGHT - from + 4 } : { bottom: to + 4 }}
+                >
+                  {NUMBER.format(point.value)}
+                </span>
+              </div>
+            );
+          })}
         </div>
       </div>
-      <div className="flex border-t border-border pt-1">
-        {points.map((point) => (
-          <span
-            key={point.label}
-            className="flex-1 truncate px-1 text-center text-caption text-muted-foreground"
-          >
-            {point.label}
-          </span>
-        ))}
-      </div>
+      <GroupLabels points={points} />
     </div>
   );
 };
 
-const Line = ({ points, total }: { points: readonly Point[]; total: number | null }) => {
+const Line = ({ points, whole }: { points: readonly Point[]; whole: number | null }) => {
   const [hovered, setHovered] = useState<number | null>(null);
   const ticks = ticksFor(points);
-  const top = ticks.at(-1) ?? 1;
   const xOf = (index: number) => ((index + 0.5) / Math.max(points.length, 1)) * 100;
-  const yOf = (value: number) => PLOT_HEIGHT - (value / top) * PLOT_HEIGHT;
+  const yOf = (value: number) => (1 - heightOn(ticks, value)) * PLOT_HEIGHT;
 
   return (
     <div className="flex flex-col pl-12">
@@ -146,21 +167,12 @@ const Line = ({ points, total }: { points: readonly Point[]; total: number | nul
               setHovered(null);
             }}
           >
-            {hovered === index ? <Tip point={point} total={total} /> : null}
+            {hovered === index ? <Tip point={point} whole={whole} /> : null}
             <span className="block size-2.5 rounded-full bg-fluid-accent ring-2 ring-background" />
           </div>
         ))}
       </div>
-      <div className="flex border-t border-border pt-1">
-        {points.map((point) => (
-          <span
-            key={point.label}
-            className="flex-1 truncate px-1 text-center text-caption text-muted-foreground"
-          >
-            {point.label}
-          </span>
-        ))}
-      </div>
+      <GroupLabels points={points} />
     </div>
   );
 };
@@ -169,13 +181,24 @@ const DONUT_R = 70;
 
 const DONUT_WIDTH = 28;
 
-const Donut = ({ points, total }: { points: readonly Point[]; total: number | null }) => {
+const Donut = ({
+  points,
+  total,
+  whole,
+}: {
+  points: readonly Point[];
+  total: number | null;
+  whole: number | null;
+}) => {
   const [hovered, setHovered] = useState<number | null>(null);
   const circumference = 2 * Math.PI * DONUT_R;
   // A 2px gap in the surface colour between segments, in the ring's own length.
   const gap = points.length > 1 ? 2 : 0;
-  const whole = points.reduce((sum, point) => sum + point.value, 0);
-  const lengths = points.map((point) => (whole > 0 ? (point.value / whole) * circumference : 0));
+  const around = points.reduce((sum, point) => sum + point.value, 0);
+
+  const lengths = points.map((point) =>
+    around === 0 ? 0 : (point.value / around) * circumference,
+  );
 
   const segments = points.map((point, index) => ({
     length: Math.max((lengths[index] ?? 0) - gap, 0),
@@ -223,7 +246,7 @@ const Donut = ({ points, total }: { points: readonly Point[]; total: number | nu
       </svg>
       <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
         {points.map((point, index) => {
-          const share = shareText(point.value, total);
+          const share = shareText(point.value, whole);
 
           return (
             <li
@@ -254,14 +277,23 @@ const Donut = ({ points, total }: { points: readonly Point[]; total: number | nu
 export const ViewChart = ({ view, rows }: { view: View; rows: ViewRows }) => {
   const points = chartPoints(view, rows.groups);
   const total = totalOf(view, points);
-  const kind = view.chart?.kind ?? "bar";
+  const whole = wholeOf(points, total);
+  const picked = view.chart?.kind ?? "bar";
+  // A ring shows shares of one whole, and values on both sides of zero have none.
+  const unringed = picked === "donut" && crossesZero(points);
+  const kind = unringed ? "bar" : picked;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto p-6">
-      <p className="m-0 text-body text-muted-foreground">{valueLabel(view)}</p>
-      {kind === "bar" ? <Columns points={points} total={total} /> : null}
-      {kind === "line" ? <Line points={points} total={total} /> : null}
-      {kind === "donut" ? <Donut points={donutPoints(points, total)} total={total} /> : null}
+      <p className="m-0 text-body text-muted-foreground">
+        {valueLabel(view)}
+        {unringed ? " · Shown as bars, since a donut can't mix values above and below zero" : null}
+      </p>
+      {kind === "bar" ? <Columns points={points} whole={whole} /> : null}
+      {kind === "line" ? <Line points={points} whole={whole} /> : null}
+      {kind === "donut" ? (
+        <Donut points={donutPoints(points, total)} total={total} whole={whole} />
+      ) : null}
     </div>
   );
 };

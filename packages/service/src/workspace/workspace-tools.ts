@@ -293,7 +293,7 @@ export const workspaceTools = {
       tagTool(
         "delete_property",
         "Delete a property",
-        "Deletes a property and clears its value from every file that has one.",
+        "Deletes a property and clears its value from every file that has one. Views stop showing it and automations stop setting it; an automation that waits on it, or only sets it, is deleted too.",
       ),
     ),
     save: properties.save.meta(

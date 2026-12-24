@@ -183,5 +183,17 @@ export const automationsRenamed = (
   );
 };
 
+/**
+ * The automations after a property is deleted, none setting it, which would bring it back. One
+ * that waits on it, or has nothing left to do, goes with it.
+ */
+export const automationsWithoutProperty = (rules: readonly Automation[], name: string) =>
+  rules.flatMap((rule) => {
+    const set = rule.set.filter(({ property }) => !sameName(property, name));
+    const kept = { ...rule, set } satisfies Automation;
+
+    return sameName(rule.when.property, name) || !DOES_SOMETHING.check(kept) ? [] : [kept];
+  });
+
 export const automationsWithout = (rules: readonly Automation[], id: string) =>
   rules.filter((rule) => rule.id !== id);

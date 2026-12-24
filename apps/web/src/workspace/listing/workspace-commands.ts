@@ -259,7 +259,7 @@ export const workspaceCommands = ({ goes, queryClient, verbs, wire, frame }: Com
     }),
     removeProperty: press(async (name: string) => {
       const sure = await confirm({
-        body: "Every file loses its value for it.",
+        body: "Every file loses its value for it. Automations stop setting it, and any that wait on it or have nothing left to do are deleted.",
         confirmLabel: "Delete property",
         destructive: true,
         title: `Delete the property “${name}”?`,

@@ -22,6 +22,8 @@ board shows the old state, and a second change for undo to find.
   rewrites files the same way, since nobody changed what a file says.
 - New files and deleted files, attachments and changes with no property change never fire. A
   rule's move to a folder that's gone is skipped; its sets still apply.
+- Deleting a property takes it out of every rule's sets, or the next write would bring it back.
+  A rule that waits on it, or has nothing left to do, is deleted with it.
 - `automations.list/save/remove`, tools `list_automations`, `save_automation`,
   `delete_automation`. Settings › Automations on the web and Mac; Automations in the workspace
   menu on iPhone. Saving the rules is undoable like views and properties.

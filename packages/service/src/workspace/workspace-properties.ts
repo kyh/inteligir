@@ -1,4 +1,8 @@
-import { automationsRenamed } from "@repo/contract/workspace/automations";
+import {
+  automationsRenamed,
+  automationsWithoutProperty,
+} from "@repo/contract/workspace/automations";
+import type { Automation } from "@repo/contract/workspace/automations";
 import { sameJson } from "@repo/contract/workspace/canonical-json";
 import {
   propertyDefsSchema,
@@ -158,9 +162,12 @@ const carryViews = async (
   }
 };
 
-const carryAutomations = async (scope: WriteScope, rename: PropertyRename) => {
+const carryAutomations = async (
+  scope: WriteScope,
+  carried: (rules: readonly Automation[]) => readonly Automation[],
+) => {
   const rules = await automationsOf(scope.tx, scope.accountId);
-  const next = automationsRenamed(rules, rename);
+  const next = carried(rules);
 
   if (!sameJson(z.json().parse(rules), z.json().parse(next))) {
     await keepRules(scope, rules, next);
@@ -189,14 +196,14 @@ export const saveProperty = async (scope: WriteScope, save: PropertySave, write:
     };
 
     await carryViews(scope, (views) => viewsRenamed(views, rename));
-    await carryAutomations(scope, rename);
+    await carryAutomations(scope, (rules) => automationsRenamed(rules, rename));
     await rewriteFiles(scope, saved.rewrite, write);
   }
 
   return { seq };
 };
 
-/** Removes a property's definition, its value from every file, and views' mentions of it. */
+/** Removes a property's definition, its value from every file, and what views and automations say of it. */
 export const removeProperty = async (scope: WriteScope, name: string, write: WriteFields) => {
   const before = await propertyDefs(scope.tx, scope.accountId);
   const removed = propertyRemoved(before, name);
@@ -207,6 +214,7 @@ export const removeProperty = async (scope: WriteScope, name: string, write: Wri
 
   const { seq } = await keepDefs(scope, before, removed.defs);
   await carryViews(scope, (views) => viewsWithoutProperty(views, removed.rewrite.name));
+  await carryAutomations(scope, (rules) => automationsWithoutProperty(rules, removed.rewrite.name));
   await rewriteFiles(scope, removed.rewrite, write);
 
   return { seq };

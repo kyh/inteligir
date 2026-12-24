@@ -97,6 +97,48 @@ dbSuite("automations", () => {
     });
   });
 
+  it("stops setting a deleted property, so the property stays gone", async () => {
+    const { workspace } = await personalWorkspace();
+    const id = await makeNote(workspace, null);
+
+    const automation = { folderId: null, moveTo: null, name: "Finish", paused: false } as const;
+    await workspace.write({ fileId: id, ops: [{ key: "Owner", op: "property", value: "Ana" }] });
+    await workspace.automations.save({
+      automation: {
+        ...automation,
+        set: [
+          { property: "Owner", value: "Ben" },
+          { property: "Reviewed", value: true },
+        ],
+        when: { property: "Status" },
+      },
+    });
+    await workspace.automations.save({
+      automation: {
+        ...automation,
+        set: [{ property: "Reviewed", value: true }],
+        when: { property: "Owner" },
+      },
+    });
+
+    await workspace.properties.remove({ name: "Owner" });
+
+    const { automations } = await workspace.automations.list();
+    assert.deepStrictEqual(
+      automations.map(({ set, when }) => ({ set, when })),
+      [{ set: [{ property: "Reviewed", value: true }], when: { property: "Status" } }],
+    );
+
+    const done = await workspace.write({
+      fileId: id,
+      ops: [{ key: "Status", op: "property", value: "Done" }],
+    });
+
+    assert.deepStrictEqual(done.file.fields.properties, { Reviewed: true, Status: "Done" });
+    const { properties } = await workspace.properties.list();
+    assert.ok(!properties.some(({ name }) => name === "Owner"));
+  });
+
   it("lists, pauses and deletes automations, and refuses a folder that isn't there", async () => {
     const { workspace } = await personalWorkspace();
 

@@ -78,6 +78,7 @@ describe(viewRowsOf.name, () => {
     assert.deepStrictEqual(rowsOf({ columns: [{ property: "Due" }] }, [doing]).fields, [
       { property: "Due" },
     ]);
+    assert.deepStrictEqual(rowsOf({ columns: [] }, [doing]).fields, []);
   });
 
   it("answers what each file's formulas come to, and the titles relations need", () => {

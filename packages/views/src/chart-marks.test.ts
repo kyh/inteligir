@@ -4,7 +4,7 @@ import { describe, it } from "node:test";
 import { viewSchema } from "@repo/contract/workspace/views";
 import type { View } from "@repo/contract/workspace/views";
 
-import { donutPoints, ticksFor, totalOf } from "./chart-marks.ts";
+import { crossesZero, donutPoints, heightOn, ticksFor, totalOf, wholeOf } from "./chart-marks.ts";
 
 const pointsOf = (...values: readonly number[]) =>
   values.map((value, index) => ({ color: null, label: `Group ${String(index)}`, value }));
@@ -32,7 +32,20 @@ describe(ticksFor.name, () => {
 
   it("still draws an axis with nothing above zero", () => {
     assert.deepStrictEqual(ticksFor([]), [0, 1]);
-    assert.deepStrictEqual(ticksFor(pointsOf(0, -4)), [0, 1]);
+    assert.deepStrictEqual(ticksFor(pointsOf(0)), [0, 1]);
+  });
+
+  it("reaches below zero as far as the smallest value, always through zero", () => {
+    assert.deepStrictEqual(ticksFor(pointsOf(0, -4)), [-4, -3, -2, -1, 0]);
+    assert.deepStrictEqual(ticksFor(pointsOf(30, -12)), [-20, 0, 20, 40]);
+  });
+});
+
+describe(heightOn.name, () => {
+  it("places a value between the lowest tick and the highest", () => {
+    assert.strictEqual(heightOn([0, 5, 10], 5), 0.5);
+    assert.strictEqual(heightOn([-20, 0, 20], 0), 0.5);
+    assert.strictEqual(heightOn([-4, -2, 0], -4), 0);
   });
 });
 
@@ -44,6 +57,24 @@ describe(totalOf.name, () => {
       totalOf(chartOf({ kind: "average", property: "Points" }), pointsOf(1, 2)),
       null,
     );
+  });
+});
+
+describe(crossesZero.name, () => {
+  it("is so only with values on both sides", () => {
+    assert.ok(crossesZero(pointsOf(5, 0, -2)));
+    assert.ok(!crossesZero(pointsOf(5, 0)));
+    assert.ok(!crossesZero(pointsOf(0, -2)));
+  });
+});
+
+describe(wholeOf.name, () => {
+  it("is the total, unless values on both sides of zero leave nothing to be a share of", () => {
+    assert.strictEqual(wholeOf(pointsOf(1, 2), 3), 3);
+    assert.strictEqual(wholeOf(pointsOf(-1, -2), -3), -3);
+    assert.strictEqual(wholeOf(pointsOf(5, -2), 3), null);
+    assert.strictEqual(wholeOf(pointsOf(0), 0), null);
+    assert.strictEqual(wholeOf(pointsOf(1, 2), null), null);
   });
 });
 

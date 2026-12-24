@@ -19,11 +19,11 @@ const viewRowOf = (file: ListedFile) =>
   }) satisfies ViewRow;
 
 /**
- * The properties a view shows: its own columns, or when it names none every property a file in
+ * The properties a view shows: its own columns, or until it picks any every property a file in
  * it holds, in the order the workspace types them.
  */
 const shownFields = (view: View, files: readonly ListedFile[], defs: readonly PropertyDef[]) => {
-  if (view.columns.length > 0) {
+  if (view.columns !== null) {
     return view.columns;
   }
 

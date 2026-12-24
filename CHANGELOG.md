@@ -54,6 +54,9 @@ What changed in Inteligir (the Mac app, the iPhone app, the browser extension an
 
 ### Fixed
 
+- **Hide every property in a view.** Hiding the last one a view showed brought them all back. Now the view shows only titles until you tick one again in Properties.
+- **A deleted property stays deleted.** Automations that set it kept going and brought it back. They now stop setting it, and ones that wait on it, or have nothing left to do, are deleted with it. The question you answer before deleting a property says so.
+- **Charts show totals below zero.** Bars hang under the zero line and lines dip below it, where they drew nothing or ran off the chart. A donut with values both above and below zero shows as bars, and says why.
 - **On iPhone, a property you change in a view shows right away**, offline too. It kept the old value until your workspace answered, so a second quick edit could be refused.
 - **Renaming a property keeps your views and automations working.** Boards, filters, sorts, calendars, charts, formulas and automations kept the old name, so a board emptied and an automation stopped. They now follow the new name, and a renamed option too. Deleting a property takes it out of your views.
 - **Views group, filter and sort the way they read.** Grouping by a number makes a group for each number, in order, where every number used to land in one group named 1970-01. Groups by kind say Note and Link, "contains" on a multi-select matches whole options, a checkbox nobody ticked sorts as unchecked, dates sort by time of day too, and a file in two groups counts once.
