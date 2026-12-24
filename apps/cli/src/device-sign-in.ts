@@ -16,6 +16,7 @@ export class SignInError extends Error {
 
 export interface Network {
   readonly fetch: typeof fetch;
+  readonly now: () => number;
   readonly userAgent: string;
   readonly wait: (ms: number) => Promise<void>;
 }
@@ -84,17 +85,19 @@ const polledOfCode = (code: string) =>
   isKnownCode(code) ? BY_CODE[code] : ({ code, kind: "refused" } satisfies Polled);
 
 const pollOnce = async (network: Network, site: string, deviceCode: string) => {
-  const response = await network.fetch(authUrl(site, "/device/token"), {
-    body: JSON.stringify({
-      client_id: COMMAND_CLIENT_ID,
-      device_code: deviceCode,
-      grant_type: DEVICE_GRANT,
-    }),
-    headers: { "content-type": "application/json", "user-agent": network.userAgent },
-    method: "POST",
-  });
+  const response = await network
+    .fetch(authUrl(site, "/device/token"), {
+      body: JSON.stringify({
+        client_id: COMMAND_CLIENT_ID,
+        device_code: deviceCode,
+        grant_type: DEVICE_GRANT,
+      }),
+      headers: { "content-type": "application/json", "user-agent": network.userAgent },
+      method: "POST",
+    })
+    .catch(() => null);
 
-  if (response.status === TOO_MANY) {
+  if (response === null || response.status === TOO_MANY) {
     return { kind: "slow-down" } satisfies Polled;
   }
 
@@ -115,11 +118,11 @@ const pollOnce = async (network: Network, site: string, deviceCode: string) => {
 const RAN_OUT = "That sign-in code ran out. Run `inteligir sign-in` again.";
 
 export const awaitBearer = async (network: Network, site: string, ask: DeviceAsk) => {
-  let { expires_in: left, interval } = ask;
+  let { interval } = ask;
+  const expiresAt = network.now() + ask.expires_in * 1000;
 
-  while (interval <= left) {
+  while (network.now() + interval * 1000 <= expiresAt) {
     await network.wait(interval * 1000);
-    left -= interval;
     const polled = await pollOnce(network, site, ask.device_code);
 
     switch (polled.kind) {

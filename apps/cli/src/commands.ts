@@ -22,6 +22,7 @@ import { toolArguments, toolFlags, UsageError } from "./tool-args.ts";
 export interface Io {
   readonly env: CommandEnv;
   readonly fetch: typeof fetch;
+  readonly now: () => number;
   readonly open: (url: URL) => void;
   readonly out: (text: string) => void;
   readonly say: ConsolaInstance;
