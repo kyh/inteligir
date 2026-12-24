@@ -87,7 +87,7 @@ export const pruneChangeSets = async (tx: Tx, now: number) => {
       sql`(${blob.accountId}, ${blob.sha256}) in ${tx
         .select({
           accountId: changeSetPurge.accountId,
-          sha256: sql<string>`unnest(${changeSetPurge.files})`.as("sha256"),
+          sha256: sql<string>`unnest(${changeSetPurge.blobs})`.as("sha256"),
         })
         .from(changeSetPurge)
         .innerJoin(

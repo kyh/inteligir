@@ -339,10 +339,10 @@ export const changeSetPurge = pgTable.withRLS(
   "change_set_purge",
   {
     accountId: text("account_id").notNull(),
+    blobs: text("blobs").array().notNull(),
     blocks: jsonb("blocks").$type<readonly BodyBlock[]>().notNull(),
     changeSetId: text("change_set_id").notNull(),
     fields: jsonb("fields").$type<WorkspaceFileFields>().notNull(),
-    files: text("files").array().notNull(),
     fileId: text("file_id").notNull(),
   },
   (table) => [
@@ -378,7 +378,7 @@ export const blob = pgTable.withRLS(
   },
   (table) => [
     primaryKey({ columns: [table.accountId, table.sha256] }),
-    check("file_sha256_hex", sql`${table.sha256} ~ '^[0-9a-f]{64}$'`),
+    check("blob_sha256_hex", sql`${table.sha256} ~ '^[0-9a-f]{64}$'`),
   ],
 );
 

@@ -430,10 +430,10 @@ const fillWorkspace = async (accountId: string) => {
       .values({ accountId, after: [], before: [], changeSetId, key: "views" });
     await tx.insert(changeSetPurge).values({
       accountId,
+      blobs: [sha256],
       blocks: [],
       changeSetId,
       fields: noteFixture({ title: "Purged" }),
-      files: [sha256],
       fileId: randomUUID(),
     });
     await tx
