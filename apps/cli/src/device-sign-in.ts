@@ -84,17 +84,19 @@ const polledOfCode = (code: string) =>
   isKnownCode(code) ? BY_CODE[code] : ({ code, kind: "refused" } satisfies Polled);
 
 const pollOnce = async (network: Network, site: string, deviceCode: string) => {
-  const response = await network.fetch(authUrl(site, "/device/token"), {
-    body: JSON.stringify({
-      client_id: COMMAND_CLIENT_ID,
-      device_code: deviceCode,
-      grant_type: DEVICE_GRANT,
-    }),
-    headers: { "content-type": "application/json", "user-agent": network.userAgent },
-    method: "POST",
-  });
+  const response = await network
+    .fetch(authUrl(site, "/device/token"), {
+      body: JSON.stringify({
+        client_id: COMMAND_CLIENT_ID,
+        device_code: deviceCode,
+        grant_type: DEVICE_GRANT,
+      }),
+      headers: { "content-type": "application/json", "user-agent": network.userAgent },
+      method: "POST",
+    })
+    .catch(() => null);
 
-  if (response.status === TOO_MANY) {
+  if (response === null || response.status === TOO_MANY) {
     return { kind: "slow-down" } satisfies Polled;
   }
 

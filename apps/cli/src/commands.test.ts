@@ -221,6 +221,28 @@ describe("a sign-in's wait", () => {
     assert.strictEqual(held?.bearer, BEARER);
   });
 
+  it("keeps waiting, more slowly, when a request never reaches the site", async () => {
+    const { call, env, waited } = await harness();
+    let polls = 0;
+
+    site.use(
+      askedCode(),
+      http.post(`${SITE}/api/auth/device/token`, () => {
+        polls += 1;
+
+        return polls === 1
+          ? HttpResponse.error()
+          : HttpResponse.json({ access_token: BEARER, token_type: "Bearer" });
+      }),
+    );
+    sessionAnswers();
+
+    assert.strictEqual(await call("sign-in", "--site", SITE), 0);
+    assert.deepStrictEqual(waited, [5000, 10_000]);
+    const held = await readHeld(credentialsPath(env));
+    assert.strictEqual(held?.bearer, BEARER);
+  });
+
   it("stops at the code's last second, never asking about one that has run out", async () => {
     const { call, said, waited } = await harness();
     let polls = 0;
