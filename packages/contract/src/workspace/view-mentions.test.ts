@@ -115,6 +115,10 @@ describe(viewsWithoutProperty.name, () => {
     assert.strictEqual(view?.filter.rules.length, 2);
     assert.deepStrictEqual(view.computed, VIEW.computed);
 
+    assert.deepStrictEqual(
+      viewsWithoutProperty([{ ...VIEW, columns: [{ property: "Points" }] }], "Points")[0]?.columns,
+      [],
+    );
     assert.strictEqual(viewsWithoutProperty([VIEW], "Stage")[0]?.groupBy, null);
     assert.strictEqual(viewsWithoutProperty([VIEW], "Due")[0]?.dateBy, null);
   });
@@ -126,8 +130,14 @@ describe("a view's computed column", () => {
   it("shows once added", () => {
     const added = withComputed(VIEW, { formula: "1", kind: "formula", name: "One" }, null);
 
-    assert.deepStrictEqual(added.columns.at(-1), { computed: "One" });
+    assert.deepStrictEqual(added.columns?.at(-1), { computed: "One" });
     assert.strictEqual(added.computed.length, 3);
+  });
+
+  it("leaves a view that shows everything showing everything", () => {
+    const one = { formula: "1", kind: "formula", name: "One" } as const;
+
+    assert.strictEqual(withComputed({ ...VIEW, columns: null }, one, null).columns, null);
   });
 
   it("keeps every mention of it when renamed, in other formulas too", () => {

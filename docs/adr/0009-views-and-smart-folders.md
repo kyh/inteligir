@@ -19,6 +19,8 @@ table, board and calendar views like any workspace.
   (`@repo/contract/workspace/views`), and draw from one package on web, Mac and iPhone
   (`@repo/views`). The server only sends a view its rows (`views.rows`, up to
   10,000 files) and keeps the views beside the property definitions.
+- `columns` lists the properties a view shows, in order. Null, a new view's, shows every property its
+  files hold; an empty list shows only titles.
 - A date rule names a day or one relative to today, read in the device's own time, so a smart
   folder like "saved this week" stays true without being saved again.
 

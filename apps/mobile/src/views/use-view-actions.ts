@@ -169,7 +169,7 @@ export const useViewActions = () => {
     removeProperty: (name: string) => {
       askSure(
         `Delete the property “${name}”?`,
-        "Every file loses its value for it.",
+        "Every file loses its value for it. Automations stop setting it, and any that wait on it or have nothing left to do are deleted.",
         "Delete property",
         () => {
           removeProperty.mutate({ name, opId: newId() });

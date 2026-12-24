@@ -127,8 +127,8 @@ export const viewSchema = z.strictObject({
       { error: "names a computed column twice" },
     )
     .default([]),
-  // Which properties show, in order; none means the layout's own choice.
-  columns: z.array(viewFieldSchema).max(100).default([]),
+  // Which properties show, in order; null shows every property the view's files hold.
+  columns: z.array(viewFieldSchema).max(100).nullable().default(null),
   // The date property a calendar or timeline places files by.
   dateBy: propertyKeySchema.nullable().default(null),
   filter: filterSchema.default({ match: "all", rules: [] }),
@@ -732,7 +732,7 @@ export const chartPoints = (view: View, groups: readonly ViewGroup[]) =>
 export const blankView = (id: string, source: ViewSource) =>
   ({
     chart: null,
-    columns: [],
+    columns: null,
     computed: [],
     dateBy: null,
     filter: { match: "all", rules: [] },

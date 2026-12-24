@@ -46,7 +46,7 @@ const withFormulasRenamed = (computed: readonly Computed[], from: string, to: st
 const withFields = (view: View, follow: (on: ViewField) => ViewField | null) =>
   ({
     ...view,
-    columns: view.columns.flatMap((on) => follow(on) ?? []),
+    columns: view.columns?.flatMap((on) => follow(on) ?? []) ?? null,
     filter: {
       ...view.filter,
       rules: view.filter.rules.flatMap((rule) => {
@@ -86,7 +86,8 @@ export const withComputed = (view: View, saved: Computed, was: Computed | null) 
   if (was === null) {
     return {
       ...view,
-      columns: [...view.columns, { computed: saved.name }],
+      // A view that shows everything shows its computed columns too.
+      columns: view.columns === null ? null : [...view.columns, { computed: saved.name }],
       computed: [...view.computed, saved],
     } satisfies View;
   }

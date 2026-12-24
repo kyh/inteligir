@@ -138,6 +138,53 @@ export const FLOWS = {
     summary: "Turn AI reading off, and see Settings open in a second browser follow",
     surface: "web",
   },
+  "chart-below-zero": {
+    files: ["packages/views/src/view-chart.tsx", "packages/views/src/chart-marks.ts"],
+    route: WORKSPACE,
+    run: async ({ page }) => {
+      const main = page.getByRole("main").first();
+      const chart = '"layout":"chart","groupBy":{"field":"title"},"source":{"kind":"all"}';
+      await page.getByRole("button", { name: "Search" }).click();
+      await page.getByRole("option", { name: "Ask the agent" }).click();
+      const message = page.getByRole("textbox", { name: "Message the agent" });
+      await message.fill(
+        [
+          'call save_property {"name":"Amount","property":{"name":"Amount","type":"number","format":"number"}}',
+          'call create_note {"title":"Market stall","markdown":"Sold out by noon"}',
+          'call create_note {"title":"New shears","markdown":"Worth it"}',
+          'call save_view {"view":{"name":"Ledger","layout":"table","source":{"kind":"all"},"columns":[{"property":"Amount"}]}}',
+          `call save_view {"view":{"name":"Balance",${chart},"chart":{"kind":"bar","value":{"kind":"sum","property":"Amount"}}}}`,
+        ].join("\n"),
+      );
+      await message.press("Enter");
+      await see(page, "Done: save_property, create_note, create_note, save_view, save_view");
+      await page.getByRole("link", { name: "Ledger" }).click();
+
+      for (const [title, amount] of [
+        ["Market stall", "30"],
+        ["New shears", "-12"],
+      ] as const) {
+        const field = main.getByRole("row", { name: title }).getByLabel("Amount");
+        await field.fill(amount);
+        await field.press("Enter");
+      }
+
+      await page.getByRole("link", { name: "Balance" }).click();
+      const measure = await see(main, "Total Amount");
+      const under = main.locator('[data-chart-bar="New shears"]');
+      const over = main.locator('[data-chart-bar="Market stall"]');
+      const [low, high] = [await under.boundingBox(), await over.boundingBox()];
+
+      if (low === null || high === null || low.height < 1 || low.y < high.y + high.height - 1) {
+        throw new Error("the bar for -12 doesn't hang below the bar for 30");
+      }
+
+      return [measure, `-12 hangs ${String(Math.round(low.height))}px below zero`];
+    },
+    signsInItself: false,
+    summary: "Chart a total below zero, and see its bar hang under the line (needs the mock model)",
+    surface: "web",
+  },
   "date-end": {
     files: ["packages/views/src/properties/date-editor.tsx", "packages/views/src/view-dates.ts"],
     route: WORKSPACE,
@@ -317,6 +364,67 @@ export const FLOWS = {
     },
     signsInItself: false,
     summary: "Write a note, then read it in a second browser that has only the server's copy",
+    surface: "web",
+  },
+  "property-delete": {
+    files: [
+      "packages/views/src/view-toolbar.tsx",
+      "packages/views/src/view-rows.ts",
+      "packages/service/src/workspace/workspace-properties.ts",
+      "packages/contract/src/workspace/automations.ts",
+    ],
+    route: WORKSPACE,
+    run: async ({ page }) => {
+      const main = page.getByRole("main").first();
+      await page.getByRole("button", { name: "Search" }).click();
+      await page.getByRole("option", { name: "Ask the agent" }).click();
+      const message = page.getByRole("textbox", { name: "Message the agent" });
+      await message.fill(
+        [
+          'call save_property {"name":"Owner","property":{"name":"Owner","type":"text"}}',
+          'call create_note {"title":"Mend the gate","markdown":"Two hinges"}',
+          'call save_automation {"automation":{"name":"Hand over","folderId":null,"when":{"property":"Phase"},"set":[{"property":"Owner","value":"Ana"}],"moveTo":null,"paused":false}}',
+          'call save_view {"view":{"name":"Chores","layout":"table","source":{"kind":"all"}}}',
+        ].join("\n"),
+      );
+      await message.press("Enter");
+      await see(page, "Done: save_property, create_note, save_automation, save_view");
+      await page.getByRole("link", { name: "Chores" }).click();
+      const owner = main.getByRole("columnheader", { name: "Owner" });
+      const properties = main.getByRole("button", { name: "Properties the view shows" });
+      const shown = page.getByRole("checkbox", { name: "Show Owner" });
+
+      await properties.click();
+      await shown.click();
+      await page.keyboard.press("Escape");
+      const field = main.getByRole("row", { name: "Mend the gate" }).getByLabel("Owner");
+      await field.fill("Ben");
+      await field.press("Enter");
+      await properties.click();
+      await shown.click();
+      await owner.waitFor({ state: "detached" });
+      await page.reload();
+      await see(main, "Mend the gate");
+
+      if ((await owner.count()) > 0) {
+        throw new Error("hiding the view's last property brought it back");
+      }
+
+      await properties.click();
+      await page.getByRole("button", { name: "Owner settings" }).click();
+      await page.getByRole("menuitem", { name: "Delete property…" }).click();
+      const warned = await see(page, "Automations stop setting it");
+      await page.getByRole("button", { exact: true, name: "Delete property" }).click();
+      await shown.waitFor({ state: "detached" });
+      await page.getByRole("button", { exact: true, name: "Settings" }).click();
+      await page.getByRole("button", { name: "Automations" }).click();
+      await page.getByText("Hand over").waitFor({ state: "detached" });
+
+      return ["Owner stays hidden after a reload", warned, "Hand over is gone with Owner"];
+    },
+    signsInItself: false,
+    summary:
+      "Hide a view's last property, then delete it and the automation that sets it (needs the mock model)",
     surface: "web",
   },
   "property-rename": {
