@@ -90,11 +90,12 @@ with fresh secrets, adds the user Postgres runs as (sessions are root) and links
 stores without a real key. It starts no process: carry on from the quickstart. Whatever else a cloud
 session needs goes there, not in a `SessionStart` hook, which project threads never run.
 
-An app with a Vercel Blob store names it in a `vercel-blob.json` beside its `.env.example`: `repo`
-(this repo's name), `projectId`, `orgId` and `storeId`, ids and not secrets. The setup script links
-every one it finds, so a new store needs that file and no change to the environment. It skips a file
-that names another repo, so a new repo made from `kyh/init` never writes to init's store: replace all
-four values, or delete the file. Never add one where this guide's own rules forbid it.
+An app with a Vercel Blob store names it in its `.env.example`: `BLOB_STORE_ID` and, commented out,
+`VERCEL_PROJECT_ID` and `VERCEL_ORG_ID`. They are ids, not secrets. The setup script links every app
+that has all three, so a new store needs those lines and no change to the environment. Cloud sessions
+then read and write the live store. Where a `VERCEL_GIT_REPO_SLUG` line names another repo, the script
+skips the ids: `kyh/init` has one, so a repo made from it never writes to init's store. Never add the
+ids where this guide's own rules forbid it.
 
 ## Verify a change
 
@@ -122,9 +123,9 @@ A change a user can see is tested end to end with a flow, cited in the PR; add o
 ## Hard rules
 
 - **Never run `pnpm db:push-remote`.** It pushes the production database. The owner runs it.
-- **Never add a `vercel-blob.json`** (Cloud sessions). `/api/cron/housekeeping` deletes the files of
-  accounts its database doesn't have, so a cloud session's local database on the production store
-  would delete real people's files. There, files stay in the local folder.
+- **Never add the Blob store's ids to `.env.example`** (Cloud sessions). `/api/cron/housekeeping`
+  deletes the files of accounts its database doesn't have, so a local database on the production
+  store would delete real people's files. Off Vercel, files stay in the local folder.
 - **`pnpm format:fix` before the gates.**
 - **A change a user can notice updates `CHANGELOG.md` `## Unreleased`**, saying what to do about
   anything that changed or went away.
