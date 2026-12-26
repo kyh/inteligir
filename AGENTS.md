@@ -90,6 +90,13 @@ with fresh secrets, adds the user Postgres runs as (sessions are root) and links
 stores without a real key. It starts no process: carry on from the quickstart. Whatever else a cloud
 session needs goes there, not in a `SessionStart` hook, which project threads never run.
 
+An app with a Vercel Blob store names it in its `.env.example`: `BLOB_STORE_ID` and, commented out,
+`VERCEL_PROJECT_ID`, `VERCEL_ORG_ID` and `VERCEL_GIT_REPO_SLUG` (this repo's name). They are ids, not
+secrets. The setup script links every app that has all four, so a new store needs those lines and no
+change to the environment. Cloud sessions then read and write the live store. The script skips ids
+that name another repo, so a new repo made from `kyh/init` never writes to init's store: replace all
+four values, or delete the lines. Never add them where this guide's own rules forbid it.
+
 ## Verify a change
 
 ```sh
@@ -116,6 +123,9 @@ A change a user can see is tested end to end with a flow, cited in the PR; add o
 ## Hard rules
 
 - **Never run `pnpm db:push-remote`.** It pushes the production database. The owner runs it.
+- **Never add the Blob store's ids to `.env.example`** (Cloud sessions). `/api/cron/housekeeping`
+  deletes the files of accounts its database doesn't have, so a local database on the production
+  store would delete real people's files. Off Vercel, files stay in the local folder.
 - **`pnpm format:fix` before the gates.**
 - **A change a user can notice updates `CHANGELOG.md` `## Unreleased`**, saying what to do about
   anything that changed or went away.
