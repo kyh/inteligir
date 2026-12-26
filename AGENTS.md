@@ -80,6 +80,16 @@ curl -s -c jar localhost:5174/api/auth/sign-in/email-otp -H 'content-type: appli
 `DEV-INVITE` opens one more account at `/app/sign-up`. Set `RATE_LIMIT_DISABLED=true` in `.env`
 for scripts that loop. Explore the site with a browser agent of your own (`practices-development`).
 
+## Cloud sessions
+
+The same text in every kyh repo: change it in `kyh/init` first, then copy it out.
+
+Start cloud sessions, on this repo alone or in a project thread, on the "kyh" cloud environment; any
+other sets nothing up. Its setup script installs dependencies, writes `.env` from each `.env.example`
+with fresh secrets, adds the user Postgres runs as (sessions are root) and links the Vercel Blob
+stores without a real key. It starts no process: carry on from the quickstart. Whatever else a cloud
+session needs goes there, not in a `SessionStart` hook, which project threads never run.
+
 ## Verify a change
 
 ```sh
