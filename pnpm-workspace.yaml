@@ -162,7 +162,7 @@ catalog:
   stemmer: ^2.0.1
   # exact: `pnpm db:start` runs local Postgres on its experimental native stack, whose flags and
   # output move between releases; a bump re-runs `pnpm db:start`
-  supabase: 3.7.0
+  supabase: 3.8.0
   tailwindcss: ^4.3.5
   # the Rust port of TypeScript 7 that `typecheck` runs and oxlint's type-aware rules run on; its major
   # tracks the TypeScript it ports
