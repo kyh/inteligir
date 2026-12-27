@@ -57,6 +57,31 @@ tools/repo-guards      cross-workspace fitness tests (product words)
 .agents/skills         practices-*: the upstream guide behind each convention, with its link
 ```
 
+## Surface parity
+
+The same text in every kyh repo with more than one way in, up to the list of surfaces: change it in
+`kyh/init` first, then copy it out.
+
+- **A capability ships on every surface in the same change.** A surface is a way in to the product:
+  an app, a command, a tool, an API, a published package. Adding, renaming or removing something, go
+  through the list below and say in the PR what changed on each.
+- **Define it once, in the contract**: input, output, permission, errors. A command and a tool for
+  the same thing share its name and field names.
+- **The words move too**: docs, skills, tool descriptions, `--help`, `/llms.txt`.
+- **A gap needs its reason in the list.** Fix one your change caused; report any other.
+
+The surfaces here:
+
+- **Tools** (the built-in agent, the connector and the command line): one tag reaches all three
+  (ADR 0016). Tag the procedure in `packages/service/src/workspace/workspace-tools.ts`, name it in
+  `WORKSPACE_TOOLS` (`@repo/contract/workspace/agent-tools`) and give it a line in
+  `packages/service/src/agent/prompt/built-in-agent.md`.
+- **Not tools**: steps that move bytes or belong to one device; the account, its devices and its
+  connected assistants; the built-in agent's own threads; reads only a screen's cache needs.
+- **Web, Mac and iPhone** do the same things (ADR 0004). The Mac app shows the web's workspace; the
+  iPhone app is built separately, so it needs its own change.
+- **The extension** only saves pages.
+
 ## Quickstart
 
 ```sh
@@ -145,6 +170,6 @@ A change a user can see is tested end to end with a flow, cited in the PR; add o
   No Server Actions. Both are lint rules (`scripts/lint/inteligir-plugin.ts`), as a recurring review
   finding should become.
 - **knip is a gate**: every file reachable, every export used.
-- **Every UI action is also a tool** (`mcp.tool` in the contract), with its prompt line.
+- **Every UI action is also a tool** ([Surface parity](#surface-parity)).
 - **Native apps release from the owner's machine.** Agents run `pnpm release --check` only.
 - **A decision someone could make differently gets an ADR** in the same commit.
