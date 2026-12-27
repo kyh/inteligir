@@ -1,4 +1,8 @@
-import { isWorkspaceToolName, WORKSPACE_TOOLS } from "@repo/contract/workspace/agent-tools";
+import {
+  CONNECTOR_TOOLS,
+  isWorkspaceToolName,
+  WORKSPACE_TOOLS,
+} from "@repo/contract/workspace/agent-tools";
 import assert from "node:assert/strict";
 import { it } from "node:test";
 import { z } from "zod";
@@ -38,16 +42,13 @@ it("tags each of the contract's tool names once, read-only as its table says", (
   }
 });
 
-it("tags the guide and the filing rules' read as the tools beyond the table, the connector's alone", () => {
+it("tags the tools beyond the table as the connector's and the command line's alone", () => {
   const beyond = TAGGED_ROWS.filter(
     ({ tool }) => tool.name === undefined || !isWorkspaceToolName(tool.name),
   );
 
   assert.deepStrictEqual(
-    beyond.map(({ path, tool }) => [path.join("."), tool.name]),
-    [
-      ["agent.rules", "read_filing_rules"],
-      ["guide", "read_guide"],
-    ],
+    beyond.map(({ tool }) => tool.name ?? "").toSorted(),
+    Object.keys(CONNECTOR_TOOLS).toSorted(),
   );
 });

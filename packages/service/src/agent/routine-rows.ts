@@ -1,10 +1,9 @@
-import { ROUTINE_RUNS_KEPT, routineRowSchema } from "@repo/contract/workspace/routines";
+import { routineRowSchema } from "@repo/contract/workspace/routines";
 import { NotFoundError } from "@repo/contract/rpc/v1-errors";
 
 import { answerWrite, reading, writing } from "../workspace/workspace-access.ts";
 import { runRoutine } from "./routine-runs.ts";
 import {
-  listRoutineRuns,
   listRoutines,
   removedSchema,
   removeRoutine,
@@ -40,10 +39,6 @@ export const routineRows = {
       trigger: "manual",
     });
   }),
-  runs: reading.routines.runs.handler(
-    async ({ context, input }) =>
-      await listRoutineRuns(context.workspace.accountId, input.id, ROUTINE_RUNS_KEPT),
-  ),
   save: writing.routines.save.handler(
     async ({ context, input }) =>
       await answerWrite(context.workspace, routineRowSchema, input.opId, async (scope) => {

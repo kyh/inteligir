@@ -66,15 +66,15 @@ dbSuite("a note's versions", () => {
     const aged = await versionsOf(workspace, id);
     assert.strictEqual(aged.length, 2);
     const oldest = aged.at(-1)?.savedAt ?? 0;
-    const { blocks } = await workspace.files.version({ id, savedAt: oldest });
-    assert.ok(JSON.stringify(blocks).includes("First draft."));
+    const { view } = await workspace.files.version({ id, savedAt: oldest });
+    assert.strictEqual(view.markdown.trim(), "First draft.");
 
     await workspace.files.restoreVersion({ id, savedAt: oldest });
     const restored = await textOf(workspace, id);
     assert.ok(restored.includes("First draft."));
     const after = await versionsOf(workspace, id);
     assert.strictEqual(after.length, 3);
-    const { blocks: kept } = await workspace.files.version({ id, savedAt: after[0]?.savedAt ?? 0 });
-    assert.ok(JSON.stringify(kept).includes("Fourth draft."));
+    const { view: kept } = await workspace.files.version({ id, savedAt: after[0]?.savedAt ?? 0 });
+    assert.strictEqual(kept.markdown.trim(), "Fourth draft.");
   });
 });

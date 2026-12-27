@@ -70,17 +70,17 @@ The same text in every kyh repo with more than one way in, up to the list of sur
 - **The words move too**: docs, skills, tool descriptions, `--help`, `/llms.txt`.
 - **A gap needs its reason in the list.** Fix one your change caused; report any other.
 
-The surfaces here:
+The surfaces here, each held to `@repo/contract` by its parity test, which lists what it leaves out
+and why (`git ls-files '*parity.test.ts'`, ADR 0044):
 
 - **Tools** (the built-in agent, the connector and the command line): one tag reaches all three
   (ADR 0016). Tag the procedure in `packages/service/src/workspace/workspace-tools.ts`, name it in
   `WORKSPACE_TOOLS` (`@repo/contract/workspace/agent-tools`) and give it a line in
-  `packages/service/src/agent/prompt/built-in-agent.md`.
-- **Not tools**: steps that move bytes or belong to one device; the account, its devices and its
-  connected assistants; the built-in agent's own threads; reads only a screen's cache needs.
-- **Web, Mac and iPhone** do the same things (ADR 0004). The Mac app shows the web's workspace; the
-  iPhone app is built separately, so it needs its own change.
-- **The extension** only saves pages.
+  `packages/service/src/agent/prompt/built-in-agent.md`. `CONNECTOR_TOOLS` there are the few the
+  built-in agent doesn't get.
+- **Web, Mac and iPhone** do the same things (ADR 0004), but the iPhone doesn't import or export. The
+  Mac app shows the web's workspace; the iPhone app is built separately, so it needs its own change.
+- **The extension** only saves pages, so it has no parity test.
 
 ## Quickstart
 

@@ -1,3 +1,4 @@
+import { boardField } from "@repo/contract/workspace/views";
 import type { View } from "@repo/contract/workspace/views";
 
 import { RelatedTitlesProvider } from "./properties/relation.tsx";
@@ -6,7 +7,6 @@ import { ViewCalendar } from "./view-calendar.tsx";
 import { ViewCards } from "./view-cards.tsx";
 import { ViewChart } from "./view-chart.tsx";
 import { dateField } from "./view-dates.ts";
-import { boardField } from "./view-fields.ts";
 import type { ViewRows } from "./view-rows.ts";
 import { ViewTable } from "./view-table.tsx";
 import { ViewTimeline } from "./view-timeline.tsx";

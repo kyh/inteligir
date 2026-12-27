@@ -81,6 +81,10 @@ const Root = () => {
                 <Stack.Screen name="automations/index" />
                 <Stack.Screen name="automations/[id]" />
                 <Stack.Screen name="agent/[thread]" />
+                <Stack.Screen name="routines/index" />
+                <Stack.Screen name="routines/[id]" />
+                <Stack.Screen name="settings" />
+                <Stack.Screen name="filing-rules" />
               </Stack.Protected>
               <Stack.Protected guard={workspace === null}>
                 <Stack.Screen name="sign-in" />

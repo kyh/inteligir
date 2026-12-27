@@ -18,7 +18,12 @@ import { memoryFolder } from "../test-support/memory-folder.test-utils.ts";
 import type { MemoryFolder } from "../test-support/memory-folder.test-utils.ts";
 import { memoryKv } from "@repo/client/test-support/memory-kv.test-utils";
 import type { MemoryKv } from "@repo/client/test-support/memory-kv.test-utils";
-import { composeRuntime, COPY_NOT_CLEARED, SIGNED_OUT_ELSEWHERE } from "./compose-runtime.ts";
+import {
+  ACCOUNT_DELETED,
+  composeRuntime,
+  COPY_NOT_CLEARED,
+  SIGNED_OUT_ELSEWHERE,
+} from "./compose-runtime.ts";
 import type { AppRuntime, PhoneWorkspace } from "./compose-runtime.ts";
 import { nextTask } from "../test-support/async.test-utils.ts";
 
@@ -249,6 +254,25 @@ describe("the phone's runtime", () => {
       assert.deepStrictEqual(runtime.session.get(), {
         kind: "signed-out",
         notice: SIGNED_OUT_ELSEWHERE,
+      });
+    });
+    assert.strictEqual(keys.held(), null);
+    assert.deepStrictEqual(sharesKept(storage), []);
+  });
+
+  it("deletes the account and leaves it with nothing kept, and says so", async () => {
+    const keys = fakePhoneAuth(KEPT_SESSION);
+    const { network, runtime, storage } = runtimeOver(createFakeWorkspace(), { keys });
+    await runtime.start();
+    const workspace = signedIn(runtime);
+    await shareWaiting(workspace, network);
+    network.setOffline(false);
+
+    await workspace.deleteAccount("123456");
+    await waitFor(() => {
+      assert.deepStrictEqual(runtime.session.get(), {
+        kind: "signed-out",
+        notice: ACCOUNT_DELETED,
       });
     });
     assert.strictEqual(keys.held(), null);

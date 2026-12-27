@@ -38,6 +38,7 @@ export const fakePhoneAuth = (kept: string | null = null) => {
 
         return await Promise.resolve(checked);
       },
+      email: async () => await Promise.resolve("person@inteligir.test"),
       cookie: async () => await Promise.resolve(held),
       sendSignInCode: async () => {
         calls.push("sendSignInCode");

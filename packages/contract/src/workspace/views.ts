@@ -672,6 +672,46 @@ const withComputed = (
   return rows.map((row) => ({ ...row, computed: values.get(row.id) ?? {} }) satisfies ViewRow);
 };
 
+/** The field a board groups by when its view names none: its first select or status. */
+export const boardField = (view: View, defs: readonly PropertyDef[]) => {
+  if (view.groupBy !== null) {
+    return view.groupBy;
+  }
+
+  const first = defs.find((def) => def.type === "status" || def.type === "select");
+
+  return first === undefined ? null : ({ property: first.name } satisfies ViewField);
+};
+
+// A board or a chart with no grouping of its own groups by the first select or status (a chart
+// by kind without one); a calendar or a timeline places each file once, ungrouped.
+export const viewGrouping = (view: View, defs: readonly PropertyDef[]) => {
+  switch (view.layout) {
+    case "board": {
+      return { ...view, groupBy: boardField(view, defs) };
+    }
+
+    case "chart": {
+      return { ...view, groupBy: boardField(view, defs) ?? { field: "kind" } };
+    }
+
+    case "calendar":
+    case "timeline": {
+      return { ...view, groupBy: null };
+    }
+
+    case "table":
+    case "list":
+    case "gallery": {
+      return view;
+    }
+
+    default: {
+      throw new Error(`unexpected ${String(view.layout satisfies never)}`);
+    }
+  }
+};
+
 /** A view over rows: those its filter keeps, sorted, in its groups (one when nothing groups). */
 export const runView = (
   view: View,

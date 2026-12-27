@@ -24,7 +24,14 @@
     "./find-files": "./src/find-files.ts",
     "./waiting-saves": "./src/waiting-saves.ts",
     "./waiting-work": "./src/waiting-work.ts",
-    "./offline-writes": "./src/offline-writes.ts"
+    "./offline-writes": "./src/offline-writes.ts",
+    "./agent-undo": "./src/agent-undo.ts",
+    "./filing-rules": "./src/filing-rules.ts",
+    "./relative-time": "./src/relative-time.ts",
+    "./routine-draft": "./src/routine-draft.ts",
+    "./routine-presets": "./src/routine-presets.ts",
+    "./routine-sentence": "./src/routine-sentence.ts",
+    "./test-support/app-calls.test-utils": "./src/test-support/app-calls.test-utils.ts"
   },
   "scripts": {
     "test": "node --test --test-concurrency=2 --no-experimental-webstorage \"src/**/*.test.ts\"",

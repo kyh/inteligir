@@ -51,6 +51,8 @@ import {
   idSchema,
   IMPORT_STATUSES,
   fileReadSchema,
+  textPageSchema,
+  viewReadSchema,
   fileSummarySchema,
   kindsSchema,
   attachmentSchema,
@@ -277,7 +279,7 @@ export const listInputSchema = z.strictObject({
     ),
 });
 
-export const readInputSchema = z.strictObject({
+const textPage = {
   count: z
     .number()
     .int()
@@ -295,10 +297,31 @@ export const readInputSchema = z.strictObject({
     .describe(
       "Position of the first block to answer, counted from 0 (the default, the start). To read on, pass the view.to of the previous answer; view.total is the file's count of blocks.",
     ),
+};
+
+export const readInputSchema = z.strictObject({
+  ...textPage,
   id: idSchema.describe(`The file to read: ${FILE_ID}.`),
   responseFormat: responseFormat.describe(
     "concise (the default) or detailed, which adds the file's aliases and properties to its fields, and view.blockIds: the id of each block answered, in order, for a synced copy.",
   ),
+});
+
+export const readVersionInputSchema = z.strictObject({
+  ...textPage,
+  id: idSchema.describe(`The note: ${FILE_ID}.`),
+  savedAt: FIELDS.savedAt.describe("The version to read, by its savedAt from list_versions."),
+});
+
+export const readViewInputSchema = z.strictObject({
+  cursor,
+  id: idSchema.describe("The view's id, as list_folders gave it."),
+  limit,
+  today: isoDate
+    .optional()
+    .describe(
+      "The day the view's relative dates count from, as an ISO date (YYYY-MM-DD) in the person's time zone; omit it for today in UTC.",
+    ),
 });
 
 export const searchInputSchema = z.strictObject({
@@ -372,8 +395,8 @@ const filesContract = {
     ),
 
   version: existing
-    .input(z.strictObject({ id: idSchema, savedAt: FIELDS.savedAt }))
-    .output(z.object({ blocks: z.array(bodyBlockSchema) })),
+    .input(readVersionInputSchema)
+    .output(z.object({ savedAt: FIELDS.savedAt, view: textPageSchema })),
 
   restoreVersion: fileChange
     .input(
@@ -861,7 +884,12 @@ const agentContract = {
   ),
 
   setEnabled: signedBase
-    .input(z.strictObject({ enabled: z.boolean(), opId }))
+    .input(
+      z.strictObject({
+        enabled: z.boolean().describe("true turns the agent on, false turns it off."),
+        opId,
+      }),
+    )
     .output(z.object({ enabled: z.boolean() })),
 
   rules: signedBase.output(z.object({ rules: z.string().nullable() })),
@@ -915,10 +943,6 @@ const routinesContract = {
     .input(z.strictObject({ id: routineIdSchema, opId }))
     .output(z.object({ removed: z.boolean() })),
 
-  runs: existing
-    .input(z.strictObject({ id: idSchema }))
-    .output(z.object({ runs: z.array(routineRunSchema) })),
-
   save: sizeLimited.input(routineInputSchema.extend({ opId })).output(routineRowSchema),
 
   setPaused: existing
@@ -931,7 +955,7 @@ const routinesContract = {
     )
     .output(routineRowSchema),
 
-  run: existing.input(z.strictObject({ id: idSchema, opId })).output(routineRunSchema),
+  run: existing.input(z.strictObject({ id: routineIdSchema, opId })).output(routineRunSchema),
 };
 
 const PROPERTY_FORM = `A property: {"name", "type"} with type one of text, number (with "format": number, percent, dollar, euro, pound or yen), select or multi_select (with "options": [{"name", "color"}]), status (options also carry "group": todo, doing or done), date, checkbox, url, email, phone, files or relation (with "folderId": the folder its picker searches, or null for every file; its value is a list of file ids). Colors: gray, brown, orange, yellow, green, blue, purple, pink, red. A text, select or multi_select property can fill itself: "autofill": {"prompt": what to write, e.g. "A two-sentence summary" or "The topic", "folderId": only files in that folder, or null for every file}; each new or changed file without a value gets one written from its text (a select picks among its options).`;
@@ -1002,6 +1026,8 @@ const automationsContract = {
 const VIEW_FORM = `A view: its name; source {"kind": "folder", "folderId": ...} for a folder's tab, or {"kind": "all"} for a smart folder over every file; layout (table, board, list, gallery, calendar, timeline or chart); and optionally filter {"match": "all" or "any", "rules": [{"on", "op", "value"}]}, sorts [{"on", "direction": "asc" or "desc"}], groupBy, columns (what shows, in order; [] shows only titles, and null or left out shows every property its files hold), dateBy (the date property a calendar or timeline places files by) and chart {"kind": bar, line or donut, "value": {"kind": "count"} or {"kind": "sum" or "average", "property"}} (a chart's bars are its groups), and computed: columns worked out per row, each {"kind": "formula", "name", "formula"} or {"kind": "rollup", "name", "relation": a relation property, "property": a property of the related files, or null for their titles, "calc": show, count, count_values, unique, sum, average, median, min, max, earliest, latest or percent_checked}. A formula reads prop("Name") (properties, title, kind, site, saved, edited or another computed column) and calls functions such as if, ifs, and, or, not, empty, length, contains, concat, join, lower, upper, replace, format, toNumber, round, sum, min, max, now, today, dateAdd, dateSubtract, dateBetween, formatDate, at, first, last, unique and sort; x.f(a) is f(x, a). A field ("on", groupBy, a column) is {"property": name}, {"computed": name} or {"field": "title", "kind", "site" (a saved page's, e.g. "example.com"), "saved" or "edited"}. Ops: is, is_not, contains, not_contains, starts_with, ends_with, greater_than, less_than, before, after, on_or_before, on_or_after, is_empty, is_not_empty; a date's value is a day (YYYY-MM-DD) or today, tomorrow, yesterday, one_week_ago, one_week_from_now, one_month_ago, one_month_from_now, one_year_ago.`;
 
 const viewsContract = {
+  read: existing.input(readViewInputSchema).output(viewReadSchema),
+
   remove: signedBase
     .input(
       z.strictObject({

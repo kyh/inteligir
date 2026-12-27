@@ -106,18 +106,6 @@ export const listRoutines = async (accountId: string) =>
     { accessMode: "read only", isolationLevel: "repeatable read" },
   );
 
-export const listRoutineRuns = async (accountId: string, id: string, limit: number) => {
-  const runs = await db
-    .select(runWithLiveThread)
-    .from(agentRoutineRun)
-    .leftJoin(agentThread, liveThread)
-    .where(and(eq(agentRoutineRun.accountId, accountId), eq(agentRoutineRun.routineId, id)))
-    .orderBy(desc(agentRoutineRun.at))
-    .limit(limit);
-
-  return { runs: runs.map(runOf) };
-};
-
 const scheduledNext = (
   input: Pick<RoutineInput, "timeZone" | "when">,
   paused: boolean,

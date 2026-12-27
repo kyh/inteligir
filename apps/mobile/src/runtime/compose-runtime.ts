@@ -61,6 +61,10 @@ export interface PhoneWorkspace {
   readonly saves: PhoneSaves;
   readonly shares: ShareOutbox;
   readonly unsynced: UnsyncedNotes;
+  /** Deletes the account by the code mailed to it, and with it this iPhone's copy. */
+  readonly deleteAccount: (code: string) => Promise<void>;
+  readonly email: PhoneAuth["email"];
+  readonly sendCode: PhoneAuth["sendSignInCode"];
   readonly onFiles: (listener: (moved: FilesMoved) => void) => () => void;
   readonly newId: () => string;
 }
@@ -109,7 +113,7 @@ export const SIGNED_OUT_ELSEWHERE = "This iPhone was signed out of your workspac
 export const COPY_NOT_CLEARED =
   "The copy on this iPhone couldn't be removed yet; Inteligir tries again the next time it opens";
 
-const ACCOUNT_DELETED = "Your account was deleted, and its workspace with it.";
+export const ACCOUNT_DELETED = "Your account was deleted, and its workspace with it.";
 
 export const composeRuntime = (args: ComposeRuntimeArgs) => {
   let state: State = { kind: "restoring" };
@@ -286,8 +290,14 @@ export const composeRuntime = (args: ComposeRuntimeArgs) => {
 
     const made: PhoneWorkspace = {
       client,
+      deleteAccount: async (code) => {
+        await client.account.delete({ code });
+        sessionEnded(made, "gone");
+      },
+      email: args.auth.email,
       files,
       newId: args.newId,
+      sendCode: args.auth.sendSignInCode,
       onFiles: changes.onFiles,
       refreshFiles: async () => {
         await Promise.all([

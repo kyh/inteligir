@@ -23,6 +23,8 @@ export interface PhoneAuth {
   readonly signUp: (request: SignUpRequest) => Promise<AuthAnswer>;
   readonly cookie: () => Promise<string | null>;
   readonly check: () => Promise<SessionCheck>;
+  /** The signed-in account's address, or null when the cloud can't be asked. */
+  readonly email: () => Promise<string | null>;
   readonly signOut: () => Promise<void>;
 }
 
@@ -47,7 +49,10 @@ export interface PhoneAuthClient {
   ) => ClientAnswer;
   readonly getCookie: () => Promise<string>;
   readonly getSession: () => Promise<{
-    readonly data: { readonly session: { readonly id: string } } | null;
+    readonly data: {
+      readonly session: { readonly id: string };
+      readonly user: { readonly email: string };
+    } | null;
     readonly error: ClientRefusal | null;
   }>;
   readonly signOut: (options: { fetchOptions: { onRequest: () => void } }) => ClientAnswer;
@@ -93,6 +98,15 @@ export const phoneAuthOver = (client: PhoneAuthClient, cloudUrl: string) =>
       const held = await client.getCookie();
 
       return held === "" ? null : held;
+    },
+    async email() {
+      try {
+        const { data } = await client.getSession();
+
+        return data?.user.email ?? null;
+      } catch {
+        return null;
+      }
     },
     sendSignInCode: async (email) =>
       await answerOf(

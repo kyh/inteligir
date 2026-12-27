@@ -2,12 +2,10 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { PROPERTY_TYPES, newDef } from "@repo/contract/workspace/properties";
-import { blankView } from "@repo/contract/workspace/views";
 import type { View } from "@repo/contract/workspace/views";
 
 import {
   allFields,
-  boardField,
   fieldFromKey,
   fieldKey,
   fieldLabel,
@@ -20,8 +18,6 @@ import {
 const DEFS = PROPERTY_TYPES.map((type) => newDef(`My ${type}`, type));
 
 const COMPUTED: View["computed"] = [{ formula: "1", kind: "formula", name: "Score: total" }];
-
-const VIEW = blankView("0190a000-0000-7000-8000-000000000001", { kind: "all" });
 
 describe("a view's fields", () => {
   it("come back from the picker as the field that went in, whatever its name holds", () => {
@@ -73,15 +69,5 @@ describe(ruleOn.name, () => {
     assert.strictEqual(ruleOn({ property: "My checkbox" }, DEFS).value, true);
     assert.strictEqual(ruleOn({ property: "My date" }, DEFS).value, "today");
     assert.strictEqual(ruleOn({ property: "My select" }, DEFS).value, "");
-  });
-});
-
-describe(boardField.name, () => {
-  it("is what the view groups by, or its first select or status", () => {
-    assert.deepStrictEqual(boardField(VIEW, DEFS), { property: "My select" });
-    assert.deepStrictEqual(boardField({ ...VIEW, groupBy: { field: "kind" } }, DEFS), {
-      field: "kind",
-    });
-    assert.strictEqual(boardField(VIEW, [newDef("Due", "date")]), null);
   });
 });

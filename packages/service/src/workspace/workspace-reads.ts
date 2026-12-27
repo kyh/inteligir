@@ -9,6 +9,7 @@ import { compareText } from "@repo/contract/workspace/order-key";
 import type {
   listInputSchema,
   readInputSchema,
+  readVersionInputSchema,
   searchInputSchema,
 } from "@repo/contract/rpc/workspace-contract";
 import type { DbExecutor } from "@repo/db/drizzle-client";
@@ -21,6 +22,7 @@ import { searchHits } from "../search/search-sql.ts";
 import { listingFiles, listingScopes } from "./workspace-listing.ts";
 import { readFileWhole } from "./workspace-rows.ts";
 import { liveAttachmentsOf } from "./workspace-attachments.ts";
+import { readVersion } from "./workspace-versions.ts";
 import { savedViews } from "./workspace-views.ts";
 import type { StoredFile } from "./workspace-rows.ts";
 
@@ -142,6 +144,35 @@ const readingOf = (reading: StoredFile["fields"]["reading"]) => {
   }
 };
 
+const pageOf = (
+  blocks: Parameters<typeof viewPage>[0],
+  titles: ReadonlyMap<string, string>,
+  { count, from }: { readonly count: number; readonly from: number },
+) =>
+  viewPage(
+    blocks,
+    { title: (id) => titles.get(id) ?? null },
+    { count, from, maxChars: READ_PAGE_MAX_CHARS },
+  );
+
+/** A page of an earlier version's text, links titled as the note's own are now. */
+export const readVersionView = async (
+  db: DbExecutor,
+  accountId: string,
+  input: z.output<typeof readVersionInputSchema>,
+) => {
+  const blocks = await readVersion(db, accountId, input.id, input.savedAt);
+
+  if (blocks === null) {
+    return null;
+  }
+
+  const linked = await linkedFrom(db, accountId, input.id);
+  const titles = new Map(linked.map(({ id, title }) => [id, title]));
+
+  return { savedAt: input.savedAt, view: pageOf(blocks, titles, input) };
+};
+
 export const readFileView = async (
   db: DbExecutor,
   accountId: string,
@@ -157,11 +188,7 @@ export const readFileView = async (
   const out = await linkedFrom(db, accountId, input.id);
   const titles = new Map(out.map(({ id, title }) => [id, title]));
 
-  const page = viewPage(
-    blocks,
-    { title: (id) => titles.get(id) ?? null },
-    { count: input.count, from: input.from, maxChars: READ_PAGE_MAX_CHARS },
-  );
+  const page = pageOf(blocks, titles, input);
 
   const into = await linkingTo(db, accountId, stored);
   const attachments = await liveAttachmentsOf(db, accountId, input.id);

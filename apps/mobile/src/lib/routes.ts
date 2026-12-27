@@ -43,3 +43,25 @@ export const NEW_AUTOMATION = "new";
 export const openConversations = () => {
   router.push({ pathname: "/agent" });
 };
+
+export const NEW_ROUTINE = "new";
+
+export const openRoutines = () => {
+  router.push({ pathname: "/routines" });
+};
+
+export const openRoutine = (from: { readonly id?: string; readonly preset?: string } = {}) => {
+  const id = from.id ?? NEW_ROUTINE;
+  router.push({
+    params: from.preset === undefined ? { id } : { id, preset: from.preset },
+    pathname: "/routines/[id]",
+  });
+};
+
+export const openSettings = () => {
+  router.push({ pathname: "/settings" });
+};
+
+export const openFilingRules = () => {
+  router.push({ pathname: "/filing-rules" });
+};

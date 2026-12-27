@@ -45,7 +45,8 @@ Connect judges, and `src/styles.test.ts` compiles the sheet as Metro does.
 phone and its editor's DOM bundle, then checks the bundle still colors every
 class `src` uses and compiles for Hermes (`scripts/check-bundle.ts`).
 What needs a device or a person is the phone's smoke list in
-`docs/releasing.md` § 5.
+`docs/releasing.md` § 5. `src/surface-parity.test.ts` lists what the phone
+leaves out of the contract, each with its reason.
 
 ## Dev
 

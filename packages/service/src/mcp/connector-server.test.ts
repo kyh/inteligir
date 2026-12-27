@@ -1,4 +1,4 @@
-import { WORKSPACE_TOOLS } from "@repo/contract/workspace/agent-tools";
+import { CONNECTOR_TOOLS, WORKSPACE_TOOLS } from "@repo/contract/workspace/agent-tools";
 import { oauthAccessToken } from "@repo/db/auth-schema";
 import { db } from "@repo/db/drizzle-client";
 import { dbSuite } from "@repo/db/test-database";
@@ -139,7 +139,7 @@ dbSuite("the connector", () => {
     assert.deepStrictEqual(names.toSorted(), ROUTED_TOOLS.map(({ name }) => name).toSorted());
     assert.deepStrictEqual(
       names.toSorted(),
-      [...Object.keys(WORKSPACE_TOOLS), "read_filing_rules", "read_guide"].toSorted(),
+      Object.keys({ ...CONNECTOR_TOOLS, ...WORKSPACE_TOOLS }).toSorted(),
     );
 
     const guide = await callTool(tokens.access_token, "read_guide");

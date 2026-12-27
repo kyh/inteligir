@@ -5,10 +5,12 @@ import { EMPTY_WORDS, statusWords } from "@repo/client/thread-entries";
 import { useThreads } from "#/runtime/workspace-hooks.ts";
 import { openAgent } from "#/lib/routes.ts";
 import { screenStyle, useTheme } from "#/lib/theme.ts";
+import { useDeleteConversation } from "#/ui/use-delete-conversation.ts";
 
 const ConversationsScreen = () => {
   const theme = useTheme();
   const threads = useThreads() ?? [];
+  const askDelete = useDeleteConversation();
 
   return (
     <SafeAreaView style={screenStyle(theme)} edges={["left", "right"]}>
@@ -41,6 +43,9 @@ const ConversationsScreen = () => {
               className="mb-2 gap-0.5 rounded-lg border border-border bg-card px-4 py-3 active:opacity-70"
               onPress={() => {
                 openAgent(thread.id);
+              }}
+              onLongPress={() => {
+                askDelete(thread.id);
               }}
             >
               <Text className="text-16 text-card-foreground" numberOfLines={2}>

@@ -62,6 +62,11 @@ const seeCodeSent = async (page: Page) => await see(page, "We sent a 6-digit cod
 
 const updateStateSchema = z.object({ status: z.string() });
 
+// returning to a window asks what moved; without live notices it would wait out the minute's beat
+const comeBack = async (page: Page) => {
+  await page.evaluate("window.dispatchEvent(new Event('visibilitychange'))");
+};
+
 const treeRow = (page: Page, title: string) =>
   page.getByRole("list", { name: "Folders" }).getByRole("button", { exact: true, name: title });
 
@@ -129,8 +134,7 @@ export const FLOWS = {
       await page.getByRole("switch", { name: "AI reading" }).click();
       const off = "Off: search matches words only";
       await see(page, off);
-      // returning to a window asks what moved; without live notices it would wait out the minute's beat
-      await elsewhere.evaluate("window.dispatchEvent(new Event('visibilitychange'))");
+      await comeBack(elsewhere);
 
       return [`here: ${off}`, `in a second browser left open: ${await see(elsewhere, off)}`];
     },
@@ -183,6 +187,38 @@ export const FLOWS = {
     },
     signsInItself: false,
     summary: "Chart a total below zero, and see its bar hang under the line (needs the mock model)",
+    surface: "web",
+  },
+  "conversation-delete": {
+    files: [
+      "apps/web/src/workspace/agent/agent-panel.tsx",
+      "packages/client/src/agent-undo.ts",
+      "packages/client/src/thread-entries.ts",
+    ],
+    route: WORKSPACE,
+    run: async ({ page }) => {
+      await page.getByRole("button", { name: "Search" }).click();
+      await page.getByRole("option", { name: "Ask the agent" }).click();
+      const message = page.getByRole("textbox", { name: "Message the agent" });
+      await message.fill('call create_note {"title":"Harbour list","markdown":"Two spare oars"}');
+      await message.press("Enter");
+      await see(page, "Done: create_note");
+      await treeRow(page, "Harbour list").waitFor({ timeout: SEEN_WITHIN_MS });
+      await page.getByRole("button", { name: "Undo this conversation" }).click();
+      const undone = await see(page, "Undone.");
+      await treeRow(page, "Harbour list").waitFor({ state: "detached" });
+      await page.getByRole("button", { name: "Delete conversation" }).click();
+      const asked = await see(page, "Delete this conversation?");
+      await page.getByRole("button", { exact: true, name: "Delete" }).click();
+
+      const deleted = await see(page, "Ask the agent to file, find or summarize");
+      await page.locator("textarea:focus").waitFor();
+
+      return [undone, asked, deleted];
+    },
+    signsInItself: false,
+    summary:
+      "Undo what a conversation with the agent did, then delete it for good (needs the mock model)",
     surface: "web",
   },
   "date-end": {
@@ -495,6 +531,36 @@ export const FLOWS = {
     },
     signsInItself: false,
     summary: "Publish a note, read it signed out, then stop and see its link close",
+    surface: "web",
+  },
+  routine: {
+    files: [
+      "apps/web/src/workspace/settings/routines-section.tsx",
+      "packages/client/src/routine-draft.ts",
+      "packages/service/src/agent/routine-runs.ts",
+    ],
+    route: WORKSPACE,
+    run: async ({ page }) => {
+      await page.getByRole("button", { exact: true, name: "Settings" }).click();
+      await page.getByRole("button", { name: "New routine" }).click();
+      const editor = page.getByRole("dialog");
+      await editor.getByRole("textbox", { name: "Name" }).fill("Tide table");
+      await editor
+        .getByRole("textbox", { name: "What the agent does" })
+        .fill('call create_note {"title":"Tides today","markdown":"High water at noon"}');
+      await editor.getByRole("button", { name: "Save routine" }).click();
+      await page.getByRole("button", { name: "Run now" }).click();
+      const started = await see(page, "Started. Its conversation is in the agent panel.");
+      await page.getByRole("button", { name: "More for Tide table" }).click();
+      await page.getByRole("menuitem", { name: "Open last run" }).click();
+      const answered = await see(page, "Done: create_note");
+      await comeBack(page);
+      await treeRow(page, "Tides today").click();
+
+      return [started, answered, await see(noteBody(page), "High water at noon")];
+    },
+    signsInItself: false,
+    summary: "Make a routine, run it now and open the note it wrote (needs the mock model)",
     surface: "web",
   },
   search: {

@@ -49,7 +49,7 @@ const NOT_AN_EMAIL = "Check your email address.";
 const NOT_A_CODE = `Enter the ${String(SIGN_IN_CODE_LENGTH)}-digit code from the email.`;
 const NOT_KEPT = "This iPhone couldn't keep your sign-in.";
 
-const saidOf = (answer: Exclude<AuthAnswer, { kind: "accepted" }>) => {
+export const saidOf = (answer: Exclude<AuthAnswer, { kind: "accepted" }>) => {
   if (answer.kind === "unreachable") {
     return DID_NOT_WORK;
   }

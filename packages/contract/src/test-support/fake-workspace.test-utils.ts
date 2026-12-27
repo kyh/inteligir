@@ -808,6 +808,13 @@ export const createFakeWorkspace = ({ docs, notices = false }: FakeWorkspaceOpti
   const os = implement(v1Contract);
 
   const router = {
+    account: {
+      delete: os.account.delete.handler(() => {
+        signedOut = true;
+
+        return { deleted: true } as const;
+      }),
+    },
     workspace: {
       agent: {
         events: os.workspace.agent.events.handler(async function* events({

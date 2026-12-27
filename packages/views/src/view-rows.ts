@@ -2,10 +2,10 @@ import { KIND_LABELS } from "@repo/client/workspace-labels";
 import type { ListedFile } from "@repo/client/workspace-queries";
 import type { JsonValue } from "@repo/contract/workspace/canonical-json";
 import type { PropertyDef } from "@repo/contract/workspace/properties";
-import { runView } from "@repo/contract/workspace/views";
+import { runView, viewGrouping } from "@repo/contract/workspace/views";
 import type { View, ViewField, ViewGroup, ViewRow } from "@repo/contract/workspace/views";
 
-import { boardField, fieldKey } from "./view-fields.ts";
+import { fieldKey } from "./view-fields.ts";
 
 const viewRowOf = (file: ListedFile) =>
   ({
@@ -42,35 +42,6 @@ const shownFields = (view: View, files: readonly ListedFile[], defs: readonly Pr
 export const sameField = (a: ViewField | null, b: ViewField | null) =>
   a !== null && b !== null && fieldKey(a).toLowerCase() === fieldKey(b).toLowerCase();
 
-// A board or a chart with no grouping of its own groups by the first select or status (a chart
-// by kind without one); a calendar or a timeline places each file once, ungrouped.
-const groupingFor = (view: View, defs: readonly PropertyDef[]) => {
-  switch (view.layout) {
-    case "board": {
-      return { ...view, groupBy: boardField(view, defs) };
-    }
-
-    case "chart": {
-      return { ...view, groupBy: boardField(view, defs) ?? { field: "kind" } };
-    }
-
-    case "calendar":
-    case "timeline": {
-      return { ...view, groupBy: null };
-    }
-
-    case "table":
-    case "list":
-    case "gallery": {
-      return view;
-    }
-
-    default: {
-      throw new Error(`unexpected ${String(view.layout satisfies never)}`);
-    }
-  }
-};
-
 const KIND_NAMES: ReadonlyMap<string, string> = new Map(Object.entries(KIND_LABELS));
 
 /** Groups by kind under the names people see ("Note", not "md"), in those names' order. */
@@ -101,7 +72,7 @@ export const viewRowsOf = ({
   today: string;
   truncated: boolean;
 }) => {
-  const grouping = groupingFor(view, defs);
+  const grouping = viewGrouping(view, defs);
 
   const run = runView(grouping, files.map(viewRowOf), defs, today, {
     related: related.map(viewRowOf),

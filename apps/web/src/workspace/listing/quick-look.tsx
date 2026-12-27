@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@repo/ui/
 import { platformShortcutModifier } from "@repo/ui/lib/hotkey-spelling";
 import type { KeyboardEvent } from "react";
 
-import { useNow } from "../relative-time.ts";
+import { useNow } from "../use-now.ts";
 import { fileUrl } from "../cloud/workspace-files.ts";
 import { cardMeta, coverOf, readingNotice } from "./file-labels.ts";
 import { shortcutFor } from "../shortcuts.ts";

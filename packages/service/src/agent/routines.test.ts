@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { ROUTINE_RUNS_KEPT, ROUTINES_MAX } from "@repo/contract/workspace/routines";
 import type { RoutineInput } from "@repo/contract/workspace/routines";
-import { agentRoutine, agentThread } from "@repo/db/agent-schema";
+import { agentRoutine, agentRoutineRun, agentThread } from "@repo/db/agent-schema";
 import { db } from "@repo/db/drizzle-client";
 import { dbSuite } from "@repo/db/test-database";
 import { and, eq } from "drizzle-orm";
@@ -196,9 +196,6 @@ dbSuite("routines", () => {
 
     const { routines } = await workspace.routines.list();
     assert.partialDeepStrictEqual(routines, [{ lastRun: { status: "started", threadId: null } }]);
-    assert.partialDeepStrictEqual(await workspace.routines.runs({ id }), {
-      runs: [{ status: "started", threadId: null }],
-    });
   });
 
   it("keeps a failed run when the agent is off, and only the latest runs", async () => {
@@ -215,7 +212,9 @@ dbSuite("routines", () => {
       await runRoutine(runtime, record, { at: Date.now() + at, trigger: "manual" });
     }
 
-    const { runs } = await workspace.routines.runs({ id });
-    assert.strictEqual(runs.length, ROUTINE_RUNS_KEPT);
+    assert.strictEqual(
+      await db.$count(agentRoutineRun, eq(agentRoutineRun.routineId, id)),
+      ROUTINE_RUNS_KEPT,
+    );
   });
 });

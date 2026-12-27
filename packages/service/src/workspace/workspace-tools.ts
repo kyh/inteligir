@@ -1,5 +1,4 @@
-import { WORKSPACE_TOOLS, isWorkspaceToolName } from "@repo/contract/workspace/agent-tools";
-import type { WorkspaceToolName } from "@repo/contract/workspace/agent-tools";
+import { CONNECTOR_TOOLS, WORKSPACE_TOOLS } from "@repo/contract/workspace/agent-tools";
 import { workspaceContract } from "@repo/contract/rpc/workspace-contract";
 import { ProcedureContract } from "@orpc/contract";
 import type { AnyProcedureContract } from "@orpc/contract";
@@ -31,16 +30,16 @@ const HINTS = {
   restore: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
 } as const;
 
+const EFFECTS = { ...WORKSPACE_TOOLS, ...CONNECTOR_TOOLS };
+
 const tagTool = (
-  name: WorkspaceToolName | "read_filing_rules" | "read_guide",
+  name: keyof typeof EFFECTS,
   title: string,
   description: string,
   extra?: McpToolMeta["_meta"],
 ) => {
-  const effect = isWorkspaceToolName(name) ? WORKSPACE_TOOLS[name] : "read";
-
   const meta = {
-    annotations: { ...HINTS[effect], title },
+    annotations: { ...HINTS[EFFECTS[name]], title },
     description,
     name,
     title,
@@ -58,6 +57,20 @@ export const workspaceTools = {
         "read_filing_rules",
         "Read the filing rules",
         "Answers the person's filing rules: their own words on which folder a file belongs in. The built-in agent follows them when it files, and the browser extension when it suggests a folder for a save. null when they wrote none.",
+      ),
+    ),
+    setEnabled: agent.setEnabled.meta(
+      tagTool(
+        "set_agent",
+        "Turn the built-in agent on or off",
+        "Turns the workspace's built-in agent on or off. Off, it answers nobody: a turn under way stops, and routines don't run until it is on again. Change it only when the person asks.",
+      ),
+    ),
+    status: agent.status.meta(
+      tagTool(
+        "read_agent",
+        "Check the built-in agent",
+        "Answers whether the workspace's built-in agent is on, how many turns it has left today, routine runs included, and when that count starts over, as ms since 1970.",
       ),
     ),
     setRules: agent.setRules.meta(
@@ -205,6 +218,14 @@ export const workspaceTools = {
         "Answers whether a file or folder is published, and its link's slug if it is.",
       ),
     ),
+    version: files.version.meta(
+      tagTool(
+        "read_version",
+        "Read a note's version",
+        "Reads a page of an earlier version of a note's text as markdown, by its savedAt from list_versions, and changes nothing. Compare it with read_file before restore_version puts it back.",
+        { "anthropic/maxResultSizeChars": 100_000 },
+      ),
+    ),
     restoreVersion: files.restoreVersion.meta(
       tagTool(
         "restore_version",
@@ -263,6 +284,13 @@ export const workspaceTools = {
         "delete_routine",
         "Delete a routine",
         "Deletes a routine for good, with its record of past runs. What its runs already wrote stays in the workspace.",
+      ),
+    ),
+    run: routines.run.meta(
+      tagTool(
+        "run_routine",
+        "Run a routine now",
+        "Runs a routine once now, paused or not, beside its schedule. The run is a conversation of its own that changes the workspace directly and counts toward the day's turns; the answer says whether it started, not what it did. Run one only when the person asks, and never from inside a routine's own run.",
       ),
     ),
     save: routines.save.meta(
@@ -330,6 +358,13 @@ export const workspaceTools = {
         "delete_view",
         "Delete a view",
         "Deletes a view: a folder's tab or a smart folder. The files it showed stay as they are.",
+      ),
+    ),
+    read: views.read.meta(
+      tagTool(
+        "read_view",
+        "Read a view",
+        "Answers the files a saved view shows, as its screen does: filtered, sorted and in its groups, each file with its properties and the view's computed columns, a page at a time. groups counts the files in each; truncated says the view's folder holds more files than one view looks over.",
       ),
     ),
     save: views.save.meta(

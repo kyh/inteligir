@@ -11,7 +11,6 @@ import type { FetchStatus } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import { useEffect, useState } from "react";
 import {
-  ActionSheetIOS,
   ActivityIndicator,
   Alert,
   FlatList,
@@ -37,41 +36,22 @@ import { refusalText } from "@repo/contract/rpc/refusal-text";
 import { listedScope } from "@repo/contract/workspace-scope";
 import type { WorkspaceScope } from "@repo/contract/workspace-scope";
 import type { FileKind } from "@repo/contract/files/file-kind";
-import { shownTitle } from "@repo/contract/files/file-name";
 import { ingestPhoto } from "#/files/photo-ingest.ts";
 import type { SaveOutcome } from "#/files/phone-saves.ts";
-import { useWorkspace, useMoveToDeleted } from "#/runtime/workspace-hooks.ts";
-import {
-  openAutomations,
-  openConversations,
-  openFile,
-  openView,
-  openViewer,
-} from "#/lib/routes.ts";
+import { useFileChanges } from "#/files/use-file-changes.ts";
+import { useWorkspace } from "#/runtime/workspace-hooks.ts";
+import { openConversations, openFile, openSettings, openView, openViewer } from "#/lib/routes.ts";
 import { useViewActions } from "#/views/use-view-actions.ts";
 import { viewsOf } from "@repo/contract/workspace/views";
 import { screenStyle, SPACE, useTheme } from "#/lib/theme.ts";
 import { WorkspaceCardRow } from "#/workspace/workspace-card.tsx";
-import type { ListedFile } from "#/workspace/workspace-card.tsx";
-import { useAiReading } from "#/workspace/use-ai-reading.ts";
+import { openRow, useRowActions } from "#/workspace/use-row-actions.ts";
 import { listingPage } from "#/workspace/workspace-query.ts";
-import { confirmSignOut } from "#/runtime/confirm-sign-out.ts";
-import { useRuntime } from "#/runtime/runtime-context.ts";
 import { online } from "#/ui/needs-connection.ts";
 
 const SEARCH_PAUSE_MS = 300;
 
 const NOT_SAVED = `${UNREACHABLE} Try again once it can.`;
-
-const openRow = (row: ListedFile) => {
-  if (row.fields.kind === "image" || row.fields.kind === "pdf") {
-    openViewer(row.id);
-
-    return;
-  }
-
-  openFile(row.id);
-};
 
 const saidIfNotSaved = (
   saved: SaveOutcome,
@@ -213,8 +193,10 @@ const emptyLabel = (
     : "Nothing saved yet. Share a page to Inteligir, or type a link or a thought above.";
 };
 
+const canEmpty = (scope: WorkspaceScope, counts: { readonly deleted: number } | undefined) =>
+  scope.kind === "deleted" && counts !== undefined && counts.deleted > 0;
+
 const WorkspaceScreen = () => {
-  const runtime = useRuntime();
   const theme = useTheme();
   const { newId, queries, reads, refreshFiles, saves } = useWorkspace();
   const queryClient = useQueryClient();
@@ -242,35 +224,8 @@ const WorkspaceScreen = () => {
 
   const rows = listingView(listing.data?.pages ?? [])?.files ?? [];
 
-  const moveToDeleted = useMoveToDeleted();
-
-  const restore = useMutation(
-    queries.workspace.files.restore.mutationOptions({
-      onSettled: refreshFiles,
-      onError: (error) => {
-        Alert.alert("Couldn't restore", refusalText(error, UNREACHABLE));
-      },
-      onSuccess: ({ addressHeld }) => {
-        if (addressHeld.length > 0) {
-          Alert.alert(
-            "Couldn't restore",
-            "Another file already holds this address. Delete it and try again.",
-          );
-        }
-      },
-    }),
-  );
-
-  const duplicate = useMutation(
-    queries.workspace.files.duplicate.mutationOptions({
-      onSettled: refreshFiles,
-      onError: (error) => {
-        Alert.alert("Couldn't copy", refusalText(error, UNREACHABLE));
-      },
-    }),
-  );
-
-  const aiReading = useAiReading();
+  const changes = useFileChanges();
+  const { duplicate, showRowActions } = useRowActions();
   const titles = useQuery(reads.titles());
   const templates = titles.data === undefined ? [] : templatesOf(titles.data);
 
@@ -356,38 +311,6 @@ const WorkspaceScreen = () => {
     if (!adds && online()) {
       run();
     }
-  };
-
-  const rowActions = (row: ListedFile) => {
-    const deleted = row.fields.deletedAt !== null;
-    const copies = !deleted && row.fields.kind !== "url";
-
-    const options = [
-      "Cancel",
-      "Open",
-      deleted ? "Restore" : "Move to Deleted",
-      ...(copies ? ["Duplicate"] : []),
-    ];
-
-    ActionSheetIOS.showActionSheetWithOptions(
-      {
-        cancelButtonIndex: 0,
-        destructiveButtonIndex: deleted ? undefined : 2,
-        options,
-        title: shownTitle(row.card.title),
-      },
-      (index) => {
-        if (index === 1) {
-          openRow(row);
-        } else if (index === 2 && !deleted) {
-          moveToDeleted(row.id);
-        } else if (index === 2) {
-          restore.mutate({ ids: [row.id], opId: newId() });
-        } else if (index === 3 && copies) {
-          duplicate.mutate({ id: row.id, opId: newId() });
-        }
-      },
-    );
   };
 
   const filtered = scope.kind !== "all" || kinds.size > 0 || query.trim() !== "";
@@ -481,6 +404,14 @@ const WorkspaceScreen = () => {
           >
             New note
           </Stack.Toolbar.MenuAction>
+          <Stack.Toolbar.MenuAction
+            hidden={scope.kind === "deleted"}
+            onPress={() => {
+              changes.askNewFolder(saveFolderOf(scope));
+            }}
+          >
+            New folder…
+          </Stack.Toolbar.MenuAction>
           <Stack.Toolbar.Menu
             title="From a template"
             hidden={scope.kind === "deleted" || templates.length === 0}
@@ -511,22 +442,13 @@ const WorkspaceScreen = () => {
           <Stack.Toolbar.MenuAction onPress={openConversations}>
             Ask the agent
           </Stack.Toolbar.MenuAction>
-          <Stack.Toolbar.MenuAction onPress={openAutomations}>Automations</Stack.Toolbar.MenuAction>
-          <Stack.Toolbar.MenuAction
-            isOn={aiReading.on}
-            disabled={aiReading.disabled}
-            subtitle="Search by meaning, and inside pictures and recordings"
-            onPress={aiReading.handleToggle}
-          >
-            AI reading
-          </Stack.Toolbar.MenuAction>
+          <Stack.Toolbar.MenuAction onPress={openSettings}>Settings</Stack.Toolbar.MenuAction>
           <Stack.Toolbar.MenuAction
             destructive
-            onPress={() => {
-              void confirmSignOut(runtime);
-            }}
+            hidden={!canEmpty(scope, scopes.data)}
+            onPress={changes.handleEmptyDeleted}
           >
-            Sign out
+            Empty Deleted…
           </Stack.Toolbar.MenuAction>
         </Stack.Toolbar.Menu>
       </Stack.Toolbar>
@@ -576,7 +498,7 @@ const WorkspaceScreen = () => {
               openRow(row);
             }}
             onLongPress={() => {
-              rowActions(row);
+              showRowActions(row);
             }}
           />
         )}

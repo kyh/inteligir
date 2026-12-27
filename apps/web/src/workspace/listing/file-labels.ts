@@ -2,7 +2,7 @@ import type { Reading } from "@repo/contract/workspace/file-reading";
 import { KIND_LABELS } from "@repo/client/workspace-labels";
 import { isUrlKind } from "@repo/contract/files/file-kind";
 import { urlHost } from "@repo/contract/files/file-url";
-import { relativeTimeLabel } from "../relative-time.ts";
+import { relativeTimeLabel } from "@repo/client/relative-time";
 import type { ListedFile } from "@repo/client/workspace-queries";
 
 export const coverOf = (row: ListedFile) =>

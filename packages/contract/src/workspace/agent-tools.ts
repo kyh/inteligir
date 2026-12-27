@@ -23,7 +23,10 @@ export const WORKSPACE_TOOLS = {
   read_ai_reading: "read",
   read_file: "read",
   read_publication: "read",
+  read_version: "read",
+  read_view: "read",
   refresh_file: "webWrite",
+  run_routine: "webWrite",
   restore_files: "restore",
   restore_version: "change",
   save_automation: "repeatableChange",
@@ -39,6 +42,18 @@ export const WORKSPACE_TOOLS = {
 } as const;
 
 export type WorkspaceToolName = keyof typeof WORKSPACE_TOOLS;
+
+/**
+ * Tools a connected assistant and the command line have and the built-in agent doesn't: it holds
+ * the guide and the filing rules in its prompt, and its own switch would stop the turn that
+ * presses it, which nothing could undo.
+ */
+export const CONNECTOR_TOOLS = {
+  read_agent: "read",
+  read_filing_rules: "read",
+  read_guide: "read",
+  set_agent: "repeatableChange",
+} as const;
 
 export const isWorkspaceToolName = (name: string): name is WorkspaceToolName =>
   Object.hasOwn(WORKSPACE_TOOLS, name);

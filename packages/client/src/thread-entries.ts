@@ -78,6 +78,9 @@ const TOOL_WORDS = {
   set_ai_reading: "Switched AI reading",
   set_filing_rules: "Changed the filing rules",
   read_file: "Read a file",
+  read_version: "Read a note's earlier version",
+  read_view: "Read a view",
+  run_routine: "Ran a routine",
   save_link: "Saved a link",
   save_links: "Saved links",
   save_routine: "Saved a routine",
@@ -103,6 +106,11 @@ const ENDINGS = {
 } satisfies Record<TurnEndReason, string>;
 
 export const endingWords = (reason: TurnEndReason) => ENDINGS[reason];
+
+export const DELETE_CONVERSATION_ASKS = "Delete this conversation?";
+
+export const DELETE_CONVERSATION_BODY =
+  "It's deleted from all your devices for good. What the agent changed stays, but you can no longer undo those changes from here.";
 
 export const EMPTY_WORDS = "Ask the agent to file, find or summarize what you have saved.";
 

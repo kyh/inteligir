@@ -220,6 +220,89 @@ dbSuite("the agent reaches what the workspace's screens do", () => {
     assert.deepStrictEqual(await viewsOf(), []);
   });
 
+  it("reads the files a view shows, in its groups, a page at a time", async () => {
+    const { run } = await agentTurn();
+    const folderId = idOf(await run("create_folder", { title: "Tasks" }));
+
+    for (const [title, points] of [
+      ["Small", 1],
+      ["Large", 8],
+      ["Middling", 5],
+    ] as const) {
+      const id = idOf(
+        await run("create_note", { markdown: title, parent: { id: folderId }, title }),
+      );
+
+      await run("organize_files", {
+        ids: [id],
+        properties: { Points: points, Stage: points > 5 ? "Later" : "Now" },
+      });
+    }
+
+    const saved = z.object({ id: z.string() }).parse(
+      await run("save_view", {
+        view: {
+          computed: [{ formula: 'prop("Points") * 2', kind: "formula", name: "Double" }],
+          filter: {
+            match: "all",
+            rules: [{ on: { property: "Points" }, op: "greater_than", value: 1 }],
+          },
+          groupBy: { property: "Stage" },
+          layout: "table",
+          name: "Big ones",
+          source: { folderId, kind: "folder" },
+        },
+      }),
+    );
+
+    const first = await run("read_view", { id: saved.id, limit: 1 });
+
+    assert.partialDeepStrictEqual(first, {
+      cursor: 1,
+      files: [{ computed: { Double: 16 }, group: "Later", title: "Large" }],
+      name: "Big ones",
+      truncated: false,
+    });
+    assert.partialDeepStrictEqual(await run("read_view", { cursor: 1, id: saved.id }), {
+      cursor: null,
+      files: [{ computed: { Double: 10 }, group: "Now", title: "Middling" }],
+    });
+  });
+
+  it("reads a note's earlier version without changing the note", async () => {
+    const { run } = await agentTurn();
+    const id = idOf(await run("create_note", { markdown: "First draft." }));
+    await run("edit_file", { edits: [{ newText: "Second.", oldText: "First draft." }], id });
+
+    const { versions } = z
+      .object({ versions: z.array(z.object({ savedAt: z.number() })) })
+      .parse(await run("list_versions", { id }));
+
+    const savedAt = versions[0]?.savedAt ?? 0;
+
+    assert.partialDeepStrictEqual(await run("read_version", { id, savedAt }), {
+      savedAt,
+      view: { total: 1 },
+    });
+    assert.match(JSON.stringify(await run("read_version", { id, savedAt })), /First draft\./u);
+    assert.match(JSON.stringify(await run("read_file", { id })), /Second\./u);
+  });
+
+  it("runs a routine once and hears whether it started", async () => {
+    const { run } = await agentTurn();
+
+    const { id } = z.object({ id: z.string() }).parse(
+      await run("save_routine", {
+        instruction: "Sum up the day.",
+        name: "Daily",
+        timeZone: "UTC",
+        when: { days: [1], kind: "daily", time: "09:00" },
+      }),
+    );
+
+    assert.partialDeepStrictEqual(await run("run_routine", { id }), { trigger: "manual" });
+  });
+
   it("rewrites the filing rules", async () => {
     const { run } = await agentTurn();
     assert.deepStrictEqual(await run("set_filing_rules", { rules: "Recipes go in Cooking." }), {

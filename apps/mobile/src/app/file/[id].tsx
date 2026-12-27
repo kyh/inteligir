@@ -19,6 +19,7 @@ import { EVERY_ORIGIN, loadVerdict, openWindowVerdict } from "#/editor/web-view-
 import type { LoadVerdict } from "#/editor/web-view-policy.ts";
 import { FileInfoSheet } from "#/files/file-info-sheet.tsx";
 import { useFile, useWorkspace, useMoveToDeleted } from "#/runtime/workspace-hooks.ts";
+import { useOpenFileChanges } from "#/files/use-file-changes.ts";
 import { usePublication } from "#/files/use-publication.ts";
 import { FOCUS, firstParam, openAgent, openFile, openViewer } from "#/lib/routes.ts";
 import { screenStyle, useTheme } from "#/lib/theme.ts";
@@ -102,6 +103,7 @@ const FileScreen = () => {
   const moveToDeleted = useMoveToDeleted();
   const { addView: _addView, openFile: _openView, ...viewActions } = useViewActions();
   const embedded = useEmbeddedViews();
+  const changes = useOpenFileChanges(file);
   const [showInfo, setShowInfo] = useState(false);
   const [presents, setPresents] = useState(0);
   const [presenting, setPresenting] = useState(false);
@@ -275,6 +277,35 @@ const FileScreen = () => {
             </Stack.Toolbar.MenuAction>
           </Stack.Toolbar.Menu>
           <Stack.Toolbar.MenuAction
+            hidden={!changes.canChange}
+            icon="folder"
+            onPress={changes.handleMove}
+          >
+            Move to…
+          </Stack.Toolbar.MenuAction>
+          <Stack.Toolbar.MenuAction
+            hidden={!changes.canChange}
+            icon="pencil"
+            onPress={changes.handleRename}
+          >
+            Rename…
+          </Stack.Toolbar.MenuAction>
+          <Stack.Toolbar.MenuAction
+            hidden={!changes.canChange}
+            icon="pin"
+            isOn={changes.pinned}
+            onPress={changes.handlePin}
+          >
+            Pinned
+          </Stack.Toolbar.MenuAction>
+          <Stack.Toolbar.MenuAction
+            hidden={!changes.canReadAgain}
+            icon="arrow.clockwise"
+            onPress={changes.handleReadAgain}
+          >
+            Read the page again
+          </Stack.Toolbar.MenuAction>
+          <Stack.Toolbar.MenuAction
             hidden={file === null}
             onPress={() => {
               setShowInfo(true);
@@ -304,6 +335,7 @@ const FileScreen = () => {
       {file === null ? null : (
         <FileInfoSheet
           fields={file.fields}
+          fileId={fileId}
           folders={folders}
           visible={showInfo}
           onClose={() => {

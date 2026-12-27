@@ -15,55 +15,14 @@ import type { PropertyDef } from "@repo/contract/workspace/properties";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { ActionSheetIOS, Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Alert, ScrollView, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { NEW_AUTOMATION, firstParam } from "#/lib/routes.ts";
 import { screenStyle, useTheme } from "#/lib/theme.ts";
 import { useWorkspace } from "#/runtime/workspace-hooks.ts";
-
-const FIELD_CLASS =
-  "rounded-lg border border-input bg-card px-4 py-3 text-16 text-foreground placeholder:text-muted-foreground";
-
-interface Choice<T> {
-  readonly label: string;
-  readonly value: T;
-}
-
-const pick = <T,>(title: string, choices: readonly Choice<T>[], onPick: (value: T) => void) => {
-  ActionSheetIOS.showActionSheetWithOptions(
-    { cancelButtonIndex: 0, options: ["Cancel", ...choices.map(({ label }) => label)], title },
-    (index) => {
-      const chosen = choices[index - 1];
-
-      if (chosen !== undefined) {
-        onPick(chosen.value);
-      }
-    },
-  );
-};
-
-const PickRow = ({
-  label,
-  shown,
-  onPress,
-}: {
-  label: string;
-  shown: string;
-  onPress: () => void;
-}) => (
-  <Pressable
-    accessibilityRole="button"
-    accessibilityLabel={`${label}: ${shown}`}
-    className="flex-row items-center justify-between rounded-lg border border-input bg-card px-4 py-3 active:opacity-70"
-    onPress={onPress}
-  >
-    <Text className="text-16 text-muted-foreground">{label}</Text>
-    <Text className="shrink text-16 text-foreground" numberOfLines={1}>
-      {shown}
-    </Text>
-  </Pressable>
-);
+import { FIELD_CLASS, pick, PickRow } from "#/ui/pick-row.tsx";
+import type { Choice } from "#/ui/pick-row.tsx";
 
 const valueChoices = (def: PropertyDef | undefined, empty: string) => {
   const none: Choice<JsonValue | undefined> = { label: empty, value: undefined };

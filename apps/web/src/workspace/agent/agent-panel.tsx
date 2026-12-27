@@ -1,9 +1,13 @@
 import { showRefusal } from "../cloud/show-refusal.ts";
 import { composerPlaceholder, deviceTimeZone, sendInput } from "@repo/client/agent-send";
 import type { AgentViewContext } from "@repo/client/agent-send";
+import { undoToEnd } from "@repo/client/agent-undo";
+import { relativeTimeLabel } from "@repo/client/relative-time";
 import {
   callRefusalWords,
   conversationOf,
+  DELETE_CONVERSATION_ASKS,
+  DELETE_CONVERSATION_BODY,
   EMPTY_WORDS,
   endingWords,
   sendRefusalWords,
@@ -15,18 +19,20 @@ import { Thinking, ThinkingReasoning } from "@repo/ui/ai/thinking";
 import { ToolChip, ToolChipList } from "@repo/ui/ai/tool-chips";
 import { Button } from "@repo/ui/components/button";
 import { InputMessage } from "@repo/ui/components/input-message";
+import { confirm } from "@repo/ui/lib/confirm";
 import { toast } from "@repo/ui/lib/toast";
 import { plural } from "@repo/ui/lib/plural";
 import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus as PlusIcon } from "@untitledui/icons";
+import { Plus as PlusIcon, Trash01 as DeleteIcon } from "@untitledui/icons";
 import { useEffect, useRef } from "react";
+import type { RefObject } from "react";
 import { useStore } from "zustand";
 
 import { useWorkspaceQueries, usePageWorkspace } from "../cloud/workspace-context.tsx";
 import { WorkspaceAnswer } from "../cloud/needs-connection.tsx";
-import { relativeTimeLabel, useNow } from "../relative-time.ts";
+import { useNow } from "../use-now.ts";
 import { announceUndo } from "./undo-answer.ts";
-import { UNDO_SCOPE, undoToEnd, useUndoWaits } from "./undo-queue.ts";
+import { UNDO_SCOPE, useUndoWaits } from "./undo-queue.ts";
 
 export interface AgentPanelProps {
   readonly viewContext: () => AgentViewContext | undefined;
@@ -211,7 +217,11 @@ const ConversationRows = ({
         await frame.store.getState().openNote?.holds();
       },
       onSettled: async () => {
-        await queryClient.invalidateQueries({ queryKey: orpc.workspace.agent.undoable.key() });
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: orpc.workspace.agent.undoable.key() }),
+          // shows what came back now, not at the next live notice
+          queryClient.refetchQueries({ queryKey: orpc.workspace.changes.key(), type: "active" }),
+        ]);
       },
       onSuccess: announceUndo,
       scope: UNDO_SCOPE,
@@ -291,19 +301,24 @@ const Conversation = ({ threadId }: { threadId: string }) => {
   );
 };
 
-const Composer = ({ viewContext }: { viewContext: () => AgentViewContext | undefined }) => {
+const Composer = ({
+  field,
+  viewContext,
+}: {
+  field: RefObject<HTMLTextAreaElement | null>;
+  viewContext: () => AgentViewContext | undefined;
+}) => {
   const {
     wire: { orpc },
     frame,
   } = usePageWorkspace();
 
   const { quoted, text, threadId } = useStore(frame.store, (state) => state.composer);
-  const field = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     if (quoted > 0) {
       field.current?.focus();
     }
-  }, [quoted]);
+  }, [field, quoted]);
 
   const send = useMutation(
     orpc.workspace.agent.send.mutationOptions({
@@ -353,8 +368,57 @@ const Composer = ({ viewContext }: { viewContext: () => AgentViewContext | undef
   );
 };
 
+const DeleteConversation = ({
+  threadId,
+  onDeleted,
+}: {
+  threadId: string;
+  onDeleted: () => void;
+}) => {
+  const { orpc } = usePageWorkspace().wire;
+  const queryClient = useQueryClient();
+
+  const remove = useMutation(
+    orpc.workspace.agent.delete.mutationOptions({
+      onError: showRefusal("The conversation couldn't be deleted."),
+      onSuccess: async () => {
+        onDeleted();
+        await queryClient.invalidateQueries({ queryKey: orpc.workspace.agent.list.key() });
+      },
+    }),
+  );
+
+  const askRemove = async () => {
+    const sure = await confirm({
+      body: DELETE_CONVERSATION_BODY,
+      confirmLabel: "Delete",
+      destructive: true,
+      title: DELETE_CONVERSATION_ASKS,
+    });
+
+    if (sure) {
+      remove.mutate({ threadId });
+    }
+  };
+
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      aria-label="Delete conversation"
+      disabled={remove.isPending}
+      onClick={() => {
+        void askRemove();
+      }}
+    >
+      <DeleteIcon />
+    </Button>
+  );
+};
+
 export const AgentPanel = ({ viewContext }: AgentPanelProps) => {
   const { frame } = usePageWorkspace();
+  const field = useRef<HTMLTextAreaElement>(null);
 
   const threadId = useStore(frame.store, ({ composer }) => composer.threadId);
 
@@ -364,12 +428,23 @@ export const AgentPanel = ({ viewContext }: AgentPanelProps) => {
 
   return (
     <div className="flex h-full min-h-0 flex-col" data-agent-panel>
-      <div className="flex h-10 shrink-0 items-center gap-1 px-2">
+      <div className="flex h-10 shrink-0 items-center gap-2 px-2">
         {threadId === null && <span className="px-1 text-body font-semibold">Conversations</span>}
+        <span className="ml-auto" />
+        {threadId === null ? null : (
+          <DeleteConversation
+            key={threadId}
+            threadId={threadId}
+            onDeleted={() => {
+              onThread(null);
+              // the button that had the focus goes with the conversation
+              field.current?.focus();
+            }}
+          />
+        )}
         <Button
           variant="ghost"
           size="icon"
-          className="ml-auto"
           aria-label="New conversation"
           onClick={() => {
             onThread(null);
@@ -383,7 +458,7 @@ export const AgentPanel = ({ viewContext }: AgentPanelProps) => {
       ) : (
         <Conversation threadId={threadId} />
       )}
-      <Composer viewContext={viewContext} />
+      <Composer field={field} viewContext={viewContext} />
     </div>
   );
 };

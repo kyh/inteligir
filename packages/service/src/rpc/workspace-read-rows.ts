@@ -18,6 +18,7 @@ import {
   relatedFiles,
   viewRows,
 } from "../workspace/workspace-listing.ts";
+import { readView } from "../workspace/view-read.ts";
 import { savedViews } from "../workspace/workspace-views.ts";
 import { aiReadingOn } from "../workspace/ai-reading.ts";
 import { automationsOf } from "../workspace/workspace-automations.ts";
@@ -27,11 +28,12 @@ import {
   workspaceOutline,
   listFiles,
   readFileView,
+  readVersionView,
   searchFiles,
 } from "../workspace/workspace-reads.ts";
 import { readFileRow, readFileWhole } from "../workspace/workspace-rows.ts";
 import { liveAttachmentsOf } from "../workspace/workspace-attachments.ts";
-import { listVersions, readVersion } from "../workspace/workspace-versions.ts";
+import { listVersions } from "../workspace/workspace-versions.ts";
 import type { StoredFile } from "../workspace/workspace-rows.ts";
 import { undoableTurns } from "../workspace/workspace-undo.ts";
 
@@ -79,13 +81,15 @@ export const workspaceReadRows = {
         ),
     ),
     version: reading.files.version.handler(async ({ context, input }) => {
-      const blocks = await readVersion(db, context.workspace.accountId, input.id, input.savedAt);
+      const version = await readWorkspace(
+        async (tx) => await readVersionView(tx, context.workspace.accountId, input),
+      );
 
-      if (blocks === null) {
+      if (version === null) {
         throw new NotFoundError();
       }
 
-      return { blocks: [...blocks] };
+      return version;
     }),
     get: reading.files.get.handler(async ({ context, input }) => {
       const whole = await readFileWhole(db, context.workspace.accountId, input.id);
@@ -185,6 +189,17 @@ export const workspaceReadRows = {
     })),
   },
   views: {
+    read: reading.views.read.handler(async ({ context, input }) => {
+      const view = await readWorkspace(
+        async (tx) => await readView(tx, context.workspace.accountId, input),
+      );
+
+      if (view === null) {
+        throw new NotFoundError();
+      }
+
+      return view;
+    }),
     rows: reading.views.rows.handler(
       async ({ context, input }) =>
         await readWorkspace(

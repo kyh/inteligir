@@ -15,6 +15,7 @@ import {
   storableBlockSchema,
 } from "./workspace-nodes.ts";
 import { listingSortSchema } from "./listing-sort.ts";
+import { viewSchema } from "./views.ts";
 
 export const idSchema = z.uuid();
 export const newIdSchema = z.uuidv7();
@@ -236,6 +237,13 @@ export const attachmentSchema = z.object({
   title: z.string(),
 });
 
+export const textPageSchema = z.object({
+  from: count,
+  markdown: z.string(),
+  to: count,
+  total: count,
+});
+
 export const fileReadSchema = z.object({
   attachments: z.array(attachmentSchema),
   fields: z.object({
@@ -262,13 +270,23 @@ export const fileReadSchema = z.object({
   }),
   id: idSchema,
   links: z.object({ in: z.array(linkedFileSchema), out: z.array(linkedFileSchema) }),
-  view: z.object({
-    blockIds: z.array(z.string()).optional(),
-    from: z.number().int().nonnegative(),
-    markdown: z.string(),
-    to: z.number().int().nonnegative(),
-    total: z.number().int().nonnegative(),
-  }),
+  view: textPageSchema.extend({ blockIds: z.array(z.string()).optional() }),
+});
+
+export const viewReadSchema = z.object({
+  cursor: cursorSchema.nullable(),
+  files: z.array(
+    fileSummarySchema.extend({
+      computed: z.record(z.string(), z.json()).optional(),
+      // The label of the group it stands in; a file in two groups is answered once in each.
+      group: z.string().optional(),
+      properties: z.record(z.string(), z.json()),
+    }),
+  ),
+  groups: z.array(z.object({ files: count, label: z.string() })),
+  layout: viewSchema.shape.layout,
+  name: viewSchema.shape.name,
+  truncated: z.boolean(),
 });
 
 export const agentViewContextSchema = z.discriminatedUnion("surface", [

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { newDef, withOptionsOf } from "./properties.ts";
-import { chartPoints, dayOf, runView, viewSchema } from "./views.ts";
+import { boardField, chartPoints, dayOf, runView, viewGrouping, viewSchema } from "./views.ts";
 import type { View, ViewGroup, ViewRow } from "./views.ts";
 
 const TODAY = "2026-12-19";
@@ -278,5 +278,26 @@ describe(chartPoints.name, () => {
 describe(dayOf.name, () => {
   it("names an instant's day in the device's time", () => {
     assert.strictEqual(dayOf(new Date(2026, 0, 2, 23, 59).getTime()), "2026-01-02");
+  });
+});
+
+describe(boardField.name, () => {
+  it("is what the view groups by, or its first select or status", () => {
+    assert.deepStrictEqual(boardField(view({}), DEFS), { property: "Stage" });
+    assert.deepStrictEqual(boardField(view({ groupBy: { field: "kind" } }), DEFS), {
+      field: "kind",
+    });
+    assert.strictEqual(boardField(view({}), [newDef("Due", "date")]), null);
+  });
+});
+
+const grouped = (extra: Partial<View>, defs = DEFS) => viewGrouping(view(extra), defs).groupBy;
+
+describe(viewGrouping.name, () => {
+  it("groups a board and a chart that name no field, and never a calendar", () => {
+    assert.deepStrictEqual(grouped({ layout: "board" }), { property: "Stage" });
+    assert.deepStrictEqual(grouped({ layout: "chart" }, []), { field: "kind" });
+    assert.strictEqual(grouped({ groupBy: { field: "kind" }, layout: "calendar" }), null);
+    assert.strictEqual(grouped({ layout: "table" }), null);
   });
 });

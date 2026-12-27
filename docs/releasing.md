@@ -416,7 +416,15 @@ The unpacked store build, against production, with no dev build loaded.
 - **Locked blocks**: a table or embed inside columns or tabs shows no Add row,
   Edit URL or Delete; a link there opens Safari on tap.
 - **A deleted conversation**: delete one on the Mac or web, foreground the
-  phone: it is gone from the list.
+  phone: it is gone from the list. Delete one on the phone from the list and
+  from its own screen, and undo a turn and a whole conversation there.
+- **Settings**: the agent's switch and AI reading rest where they are let go;
+  filing rules save; a routine is made from a suggestion, run, opened at its
+  last run, paused, edited and deleted; another device is signed out; Delete
+  account asks for the mailed code and a wrong one is refused in place.
+- **A file's menu**: Move to…, Rename…, Pinned and Read the page again show on
+  the Mac; Delete forever and Empty Deleted ask first. Offline, Read the page
+  again and Empty Deleted say they need a connection and the rest wait.
 
 ### The iPhone app, in the simulator or a development build
 

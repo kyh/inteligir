@@ -7,7 +7,7 @@ import { useRef, useState } from "react";
 import type { KeyboardEvent, MouseEvent } from "react";
 import { useStore } from "zustand";
 
-import { useNow } from "../relative-time.ts";
+import { useNow } from "../use-now.ts";
 import { FileCard } from "./file-card.tsx";
 import { FileMenu } from "./file-menu.tsx";
 import type { FileMenuState, MenuOpener } from "./file-menu.tsx";

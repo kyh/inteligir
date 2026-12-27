@@ -157,6 +157,19 @@ describe("the phone's sign-in over Better Auth's client", () => {
     });
   }
 
+  it("reads the account's address, and none when the cloud can't say", async () => {
+    const user = { email: "ada@example.com", id: "u1" };
+
+    const asked = phoneOver({
+      "/api/auth/get-session": json(200, { session: { id: "s1" }, user }),
+    });
+
+    assert.strictEqual(await asked.auth.email(), "ada@example.com");
+
+    const offline = phoneOver({ "/api/auth/get-session": unreachable });
+    assert.strictEqual(await offline.auth.email(), null);
+  });
+
   it("signs out once the kept session is gone, though the cloud never answers", async () => {
     const never = deferred<Response>();
     const phone = phoneOver({ "/api/auth/sign-out": async () => await never.promise });

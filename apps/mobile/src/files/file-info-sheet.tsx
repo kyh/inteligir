@@ -1,7 +1,11 @@
 import { Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { KIND_LABELS } from "@repo/client/workspace-labels";
 import type { WorkspaceFileFields } from "@repo/contract/workspace/workspace-file";
+import { shownTitle } from "@repo/contract/files/file-name";
+import { useQuery } from "@tanstack/react-query";
+import { openFile } from "#/lib/routes.ts";
 import { SPACE } from "#/lib/theme.ts";
+import { useWorkspace } from "#/runtime/workspace-hooks.ts";
 
 export interface InfoFolder {
   readonly id: string;
@@ -35,13 +39,45 @@ const rowsOf = (fields: WorkspaceFileFields, folders: readonly InfoFolder[]) =>
     { label: "Folder", value: folderPath(folders, fields.parentId) },
   ].flatMap((row) => (row.value === null ? [] : [{ label: row.label, value: row.value }]));
 
+const LABEL_CLASS = "text-12 font-semibold tracking-[0.5px] uppercase text-muted-foreground";
+
+const Related = ({ fileId, onClose }: { fileId: string; onClose: () => void }) => {
+  const { reads } = useWorkspace();
+  const near = useQuery(reads.related(fileId)).data?.files ?? [];
+
+  if (near.length === 0) {
+    return null;
+  }
+
+  return (
+    <View className="gap-1">
+      <Text className={LABEL_CLASS}>Related</Text>
+      {near.map((row) => (
+        <Pressable
+          key={row.id}
+          accessibilityRole="button"
+          className="py-1 active:opacity-70"
+          onPress={() => {
+            onClose();
+            openFile(row.id);
+          }}
+        >
+          <Text className="text-16 text-foreground">{shownTitle(row.card.title)}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+};
+
 export const FileInfoSheet = ({
   fields,
+  fileId,
   folders,
   onClose,
   visible,
 }: {
   fields: WorkspaceFileFields;
+  fileId: string;
   folders: readonly InfoFolder[];
   onClose: () => void;
   visible: boolean;
@@ -61,14 +97,13 @@ export const FileInfoSheet = ({
       <ScrollView contentContainerClassName="gap-4 px-4 pt-6 pb-12">
         {rowsOf(fields, folders).map((row) => (
           <View key={row.label} className="gap-1">
-            <Text className="text-12 font-semibold tracking-[0.5px] uppercase text-muted-foreground">
-              {row.label}
-            </Text>
+            <Text className={LABEL_CLASS}>{row.label}</Text>
             <Text selectable className="text-16 text-foreground">
               {row.value}
             </Text>
           </View>
         ))}
+        {visible ? <Related fileId={fileId} onClose={onClose} /> : null}
       </ScrollView>
     </View>
   </Modal>

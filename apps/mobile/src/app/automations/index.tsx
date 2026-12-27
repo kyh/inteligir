@@ -4,17 +4,13 @@ import { UNREACHABLE } from "@repo/contract/rpc/call-outcome";
 import type { Automation } from "@repo/contract/workspace/automations";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Stack } from "expo-router";
-import { ActionSheetIOS, Alert, FlatList, Pressable, Switch, Text, View } from "react-native";
+import { ActionSheetIOS, FlatList, Pressable, Switch, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { refusalText } from "@repo/contract/rpc/refusal-text";
 import { openAutomation } from "#/lib/routes.ts";
 import { screenStyle, useTheme } from "#/lib/theme.ts";
 import { useWorkspace } from "#/runtime/workspace-hooks.ts";
-
-const failed = (title: string) => (error: Error) => {
-  Alert.alert(title, refusalText(error, UNREACHABLE));
-};
+import { saidRefusal } from "#/ui/said-refusal.ts";
 
 const AutomationsScreen = () => {
   const theme = useTheme();
@@ -26,14 +22,14 @@ const AutomationsScreen = () => {
 
   const save = useMutation(
     queries.workspace.automations.save.mutationOptions({
-      onError: failed("Couldn't switch it"),
+      onError: saidRefusal("Couldn't switch it"),
       onSettled: refreshFiles,
     }),
   );
 
   const remove = useMutation(
     queries.workspace.automations.remove.mutationOptions({
-      onError: failed("Couldn't delete it"),
+      onError: saidRefusal("Couldn't delete it"),
       onSettled: refreshFiles,
     }),
   );

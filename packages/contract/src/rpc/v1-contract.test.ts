@@ -86,9 +86,9 @@ const WORKSPACE_READS = new Set([
   "organize.outline",
   "organize.suggest",
   "properties.list",
+  "views.read",
   "views.rows",
   "routines.list",
-  "routines.runs",
   "search",
 ]);
 

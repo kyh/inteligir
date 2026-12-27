@@ -1,7 +1,15 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import {
+  Alert,
+  KeyboardAvoidingView,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
@@ -10,6 +18,7 @@ import {
   sendInput,
   viewContextOf,
 } from "@repo/client/agent-send";
+import { undoSentence, undoToEnd } from "@repo/client/agent-undo";
 import {
   callRefusalWords,
   conversationOf,
@@ -24,7 +33,9 @@ import { firstParam, NEW_THREAD } from "#/lib/routes.ts";
 import { screenStyle, SPACE, useTheme } from "#/lib/theme.ts";
 import { useFollowEnd } from "#/ui/follow-end.ts";
 import { online } from "#/ui/needs-connection.ts";
+import { saidRefusal } from "#/ui/said-refusal.ts";
 import { TextButton } from "#/ui/text-button.tsx";
+import { useDeleteConversation } from "#/ui/use-delete-conversation.ts";
 
 const contextOf = (fromFile: string | null) =>
   viewContextOf({
@@ -34,7 +45,15 @@ const contextOf = (fromFile: string | null) =>
     selected: { count: 0, ids: [] },
   });
 
-const Block = ({ block, live }: { block: ThreadBlock; live: boolean }) => {
+const Block = ({
+  block,
+  live,
+  undo,
+}: {
+  block: ThreadBlock;
+  live: boolean;
+  undo: (turn: number) => (() => void) | null;
+}) => {
   if (block.kind === "draft") {
     return (
       <Text selectable className="text-16 text-foreground leading-[22px]">
@@ -91,8 +110,14 @@ const Block = ({ block, live }: { block: ThreadBlock; live: boolean }) => {
 
     case "turn.ended": {
       const words = endingWords(event.reason);
+      const run = undo(event.turn);
 
-      return words === "" ? null : <Text className="text-13 text-muted-foreground">{words}</Text>;
+      return words === "" && run === null ? null : (
+        <View className="flex-row flex-wrap items-center gap-4">
+          {words === "" ? null : <Text className="text-13 text-muted-foreground">{words}</Text>}
+          {run === null ? null : <TextButton fontSize={14} label="Undo this turn" onPress={run} />}
+        </View>
+      );
     }
 
     case "agent.progress":
@@ -108,18 +133,52 @@ const Block = ({ block, live }: { block: ThreadBlock; live: boolean }) => {
 };
 
 const Conversation = ({ threadId }: { threadId: string }) => {
-  const { queries } = useWorkspace();
+  const { client, queries, reads, refreshFiles } = useWorkspace();
+  const queryClient = useQueryClient();
   const followed = useThreadEvents(threadId);
   const { blocks, status } = conversationOf(followed?.rows ?? [], followed?.draft ?? "");
   const underWay = status === "running";
   const cancel = useMutation(queries.workspace.agent.cancel.mutationOptions());
   const state = statusWords(status);
   const failure = cancel.error;
+  const undoable = useQuery(reads.undoable(threadId)).data?.turns ?? [];
+
+  const undo = useMutation({
+    mutationFn: async (press: Parameters<typeof undoToEnd>[1]) => await undoToEnd(client, press),
+    onError: saidRefusal("Couldn't undo it"),
+    onSettled: async () => {
+      await Promise.all([
+        refreshFiles(),
+        queryClient.invalidateQueries({ queryKey: queries.workspace.agent.undoable.key() }),
+      ]);
+    },
+    onSuccess: (answer) => {
+      Alert.alert(undoSentence(answer));
+    },
+  });
+
+  const press = (asked: Parameters<typeof undoToEnd>[1]) => {
+    if (!undo.isPending && online()) {
+      undo.mutate(asked);
+    }
+  };
+
+  const undoTurn = (turn: number) =>
+    (undoable.includes(turn)
+      ? () => {
+          press({ threadId, turn });
+        }
+      : null) satisfies (() => void) | null;
 
   return (
     <View className="gap-3">
       {blocks.map((block, index) => (
-        <Block key={block.key} block={block} live={underWay && index === blocks.length - 1} />
+        <Block
+          key={block.key}
+          block={block}
+          live={underWay && index === blocks.length - 1}
+          undo={undoTurn}
+        />
       ))}
       <View className="flex-row flex-wrap items-center gap-4">
         {state === "" ? null : <Text className="text-13 text-muted-foreground">{state}</Text>}
@@ -134,6 +193,15 @@ const Conversation = ({ threadId }: { threadId: string }) => {
             }}
           />
         ) : null}
+        {undoable.length === 0 || underWay ? null : (
+          <TextButton
+            fontSize={14}
+            label="Undo this conversation"
+            onPress={() => {
+              press({ threadId });
+            }}
+          />
+        )}
         {failure === null ? null : (
           <Text className="text-13 text-destructive">{callRefusalWords(failure)}</Text>
         )}
@@ -213,10 +281,25 @@ const ConversationScreen = () => {
   const fromFile = firstParam(params.file);
   const title = useThreads()?.find((row) => row.id === threadId)?.title ?? "New conversation";
   const end = useFollowEnd();
+  const askDelete = useDeleteConversation();
 
   return (
     <SafeAreaView style={screenStyle(theme)} edges={["left", "right"]}>
       <Stack.Screen options={{ title }} />
+      <Stack.Toolbar placement="right">
+        <Stack.Toolbar.Button
+          accessibilityLabel="Delete conversation"
+          hidden={threadId === null}
+          icon="trash"
+          onPress={() => {
+            if (threadId !== null) {
+              askDelete(threadId, () => {
+                router.back();
+              });
+            }
+          }}
+        />
+      </Stack.Toolbar>
       <KeyboardAvoidingView
         className="grow basis-0"
         behavior="padding"

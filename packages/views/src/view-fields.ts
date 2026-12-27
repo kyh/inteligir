@@ -214,14 +214,3 @@ export const groupableFields = (defs: readonly PropertyDef[], computed: Columns 
 
     return type !== "files" && type !== "relation" && !("field" in on && on.field === "title");
   });
-
-/** The field a board groups by when its view names none: its first select or status. */
-export const boardField = (view: View, defs: readonly PropertyDef[]) => {
-  if (view.groupBy !== null) {
-    return view.groupBy;
-  }
-
-  const first = defs.find((def) => def.type === "status" || def.type === "select");
-
-  return first === undefined ? null : ({ property: first.name } satisfies ViewField);
-};

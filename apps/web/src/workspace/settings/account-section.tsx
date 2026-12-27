@@ -1,5 +1,7 @@
 import { showRefusal } from "../cloud/show-refusal.ts";
 import { unsyncedNotes } from "../cloud/unsynced-notes.ts";
+import { FILING_RULES_TEXT } from "@repo/client/filing-rules";
+import { relativeTimeLabel } from "@repo/client/relative-time";
 import {
   isWorkWaiting,
   SIGN_OUT_ASKS,
@@ -21,8 +23,7 @@ import { useState } from "react";
 import { authClient } from "#/lib/auth-client.ts";
 import { usePageWorkspace } from "../cloud/workspace-context.tsx";
 import { WorkspaceAnswer } from "../cloud/needs-connection.tsx";
-import { relativeTimeLabel, useNow } from "../relative-time.ts";
-import { FILING_RULES_TEXT } from "./filing-rules.ts";
+import { useNow } from "../use-now.ts";
 import { Row, Section } from "./settings-chrome.tsx";
 
 const ACCOUNT_FRESH_MS = 30_000;

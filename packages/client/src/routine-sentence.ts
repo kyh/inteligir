@@ -1,6 +1,6 @@
 import type { RoutineRow, RoutineWhen } from "@repo/contract/workspace/routines";
 
-import { relativeTimeLabel } from "../relative-time.ts";
+import { relativeTimeLabel } from "./relative-time.ts";
 
 const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
 const WEEKDAYS = [1, 2, 3, 4, 5];
@@ -19,7 +19,7 @@ export const DAY_NAMES = [
 const sameDays = (days: readonly number[], set: readonly number[]) =>
   days.length === set.length && set.every((day) => days.includes(day));
 
-const clockLabel = (time: string) => {
+export const clockLabel = (time: string) => {
   const [hours = 0, minutes = 0] = time.split(":").map(Number);
   const half = hours < 12 ? "AM" : "PM";
   const hour = hours % 12 === 0 ? 12 : hours % 12;

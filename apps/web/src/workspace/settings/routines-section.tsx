@@ -1,11 +1,22 @@
 import { showRefusal } from "../cloud/show-refusal.ts";
 import { deviceTimeZone } from "@repo/client/agent-send";
 import {
+  BLANK_ROUTINE,
+  routineDraftOf,
+  routineReady,
+  WHEN_KINDS,
+  whenOf,
+} from "@repo/client/routine-draft";
+import type { RoutineDraft } from "@repo/client/routine-draft";
+import { ROUTINE_PRESETS } from "@repo/client/routine-presets";
+import type { RoutinePreset } from "@repo/client/routine-presets";
+import { DAY_NAMES, routineSentence } from "@repo/client/routine-sentence";
+import {
   ROUTINE_EVERY_HOURS_MAX,
   ROUTINE_INSTRUCTION_MAX,
   ROUTINE_NAME_MAX,
 } from "@repo/contract/workspace/routines";
-import type { RoutineRow, RoutineWhen } from "@repo/contract/workspace/routines";
+import type { RoutineRow } from "@repo/contract/workspace/routines";
 import { Button } from "@repo/ui/components/button";
 import { confirm } from "@repo/ui/lib/confirm";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@repo/ui/components/dialog";
@@ -29,58 +40,10 @@ import { usePageWorkspace } from "../cloud/workspace-context.tsx";
 import { WorkspaceAnswer } from "../cloud/needs-connection.tsx";
 import { newId } from "../cloud/new-id.ts";
 import { workspaceGoes } from "../workspace-history.ts";
-import { useNow } from "../relative-time.ts";
+import { useNow } from "../use-now.ts";
 import { ChoiceRow, Row, Section } from "./settings-chrome.tsx";
-import { ROUTINE_PRESETS } from "./routine-presets.ts";
-import type { RoutinePreset } from "./routine-presets.ts";
-import { DAY_NAMES, routineSentence } from "./routine-sentence.ts";
 
 const ROUTINES_FRESH_MS = 30_000;
-
-const WHEN_KINDS = [
-  { label: "On a schedule", value: "daily" },
-  { label: "Every few hours", value: "every" },
-] as const;
-
-type WhenKind = (typeof WHEN_KINDS)[number]["value"];
-
-interface Draft {
-  readonly id: string;
-  readonly name: string;
-  readonly instruction: string;
-  readonly kind: WhenKind;
-  readonly days: readonly string[];
-  readonly time: string;
-  readonly hours: number;
-}
-
-const draftOf = (from: Pick<RoutineRow, "instruction" | "name" | "when"> & { id?: string }) =>
-  ({
-    days:
-      from.when.kind === "daily" ? from.when.days.map(String) : ["0", "1", "2", "3", "4", "5", "6"],
-    hours: from.when.kind === "every" ? from.when.hours : 6,
-    id: from.id ?? newId(),
-    instruction: from.instruction,
-    kind: from.when.kind,
-    name: from.name,
-    time: from.when.kind === "daily" ? from.when.time : "09:00",
-  }) satisfies Draft;
-
-const BLANK: RoutinePreset = {
-  instruction: "",
-  name: "",
-  when: { days: [1], kind: "daily", time: "09:00" },
-};
-
-const whenOf = (draft: Draft) =>
-  (draft.kind === "daily"
-    ? { days: draft.days.map(Number), kind: draft.kind, time: draft.time }
-    : { hours: draft.hours, kind: draft.kind }) satisfies RoutineWhen;
-
-const ready = (draft: Draft) =>
-  draft.name.trim() !== "" &&
-  draft.instruction.trim() !== "" &&
-  (draft.kind !== "daily" || (draft.days.length > 0 && draft.time !== ""));
 
 const useRoutineWrites = () => {
   const { orpc } = usePageWorkspace().wire;
@@ -93,7 +56,13 @@ const useRoutineWrites = () => {
   return { orpc, refreshed };
 };
 
-const WhenFields = ({ draft, onChange }: { draft: Draft; onChange: (next: Draft) => void }) => {
+const WhenFields = ({
+  draft,
+  onChange,
+}: {
+  draft: RoutineDraft;
+  onChange: (next: RoutineDraft) => void;
+}) => {
   if (draft.kind === "daily") {
     return (
       <div className="flex flex-wrap items-center gap-3">
@@ -144,7 +113,7 @@ const WhenFields = ({ draft, onChange }: { draft: Draft; onChange: (next: Draft)
   );
 };
 
-const RoutineEditor = ({ initial, onSaved }: { initial: Draft; onSaved: () => void }) => {
+const RoutineEditor = ({ initial, onSaved }: { initial: RoutineDraft; onSaved: () => void }) => {
   const { orpc, refreshed } = useRoutineWrites();
   const [draft, setDraft] = useState(initial);
 
@@ -210,7 +179,7 @@ const RoutineEditor = ({ initial, onSaved }: { initial: Draft; onSaved: () => vo
         />
         <WhenFields draft={draft} onChange={setDraft} />
       </div>
-      <Button type="submit" className="self-end" disabled={!ready(draft) || save.isPending}>
+      <Button type="submit" className="self-end" disabled={!routineReady(draft) || save.isPending}>
         Save routine
       </Button>
     </form>
@@ -221,7 +190,7 @@ const RoutineDialog = ({
   draft,
   onClose,
 }: {
-  draft: { readonly value: Draft; readonly editing: boolean } | null;
+  draft: { readonly value: RoutineDraft; readonly editing: boolean } | null;
   onClose: () => void;
 }) => (
   <Dialog
@@ -391,10 +360,10 @@ export const RoutinesSection = () => {
     orpc.workspace.routines.list.queryOptions({ staleTime: ROUTINES_FRESH_MS }),
   );
 
-  const [draft, setDraft] = useState<{ value: Draft; editing: boolean } | null>(null);
+  const [draft, setDraft] = useState<{ value: RoutineDraft; editing: boolean } | null>(null);
 
   const startFrom = (preset: RoutinePreset) => {
-    setDraft({ editing: false, value: draftOf(preset) });
+    setDraft({ editing: false, value: routineDraftOf(preset, newId()) });
   };
 
   return (
@@ -406,7 +375,7 @@ export const RoutinesSection = () => {
         <Button
           variant="secondary"
           onClick={() => {
-            startFrom(BLANK);
+            startFrom(BLANK_ROUTINE);
           }}
         >
           <PlusIcon />
@@ -424,7 +393,7 @@ export const RoutinesSection = () => {
                 routine={routine}
                 nowMs={nowMs}
                 onEdit={() => {
-                  setDraft({ editing: true, value: draftOf(routine) });
+                  setDraft({ editing: true, value: routineDraftOf(routine, routine.id) });
                 }}
               />
             ))
