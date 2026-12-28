@@ -4,7 +4,7 @@ import { setTimeout as wait } from "node:timers/promises";
 import { VaultUnavailableError } from "@repo/contract/rpc/vault-contract";
 
 import { createEngineClient, engineToken } from "./engine-client.ts";
-import type { EngineCaller, FetchEngine } from "./engine-client.ts";
+import type { FetchEngine } from "./engine-client.ts";
 
 export const ENGINE_PORT = 8080;
 
@@ -12,7 +12,7 @@ const HEALTH_MAX_MS = 5000;
 const POLL_MS = 200;
 const START_MAX_MS = 30_000;
 
-/** Its sync gets time to end, and its history to be backed up. */
+/** Its sync gets time to end. */
 const STOP_MAX_MS = 45_000;
 
 /** With no call for this long the engine rests, well inside the time its machine is given. */
@@ -27,13 +27,11 @@ export const engineBundle = async () => {
 };
 
 /** The engine reads these and nothing of the site's own. */
-export const engineEnv = ({
-  accountId,
+export const engineEnv = async ({
   build,
   dataDir,
   port,
 }: {
-  accountId: string;
   build: string;
   dataDir: string;
   port: number;
@@ -42,7 +40,7 @@ export const engineEnv = ({
   VAULT_DATA_DIR: dataDir,
   VAULT_IDLE_MS: String(IDLE_MS),
   VAULT_PORT: String(port),
-  VAULT_TOKEN: engineToken(accountId),
+  VAULT_TOKEN: await engineToken(),
 });
 
 /**
@@ -50,26 +48,22 @@ export const engineEnv = ({
  * disk, so two calls that both start one leave one running.
  */
 export const ensureEngine = async ({
-  accountId,
   build,
   fetch: fetchEngine,
   origin,
   start,
 }: {
-  accountId: string;
   build: string;
   fetch?: FetchEngine;
   origin: string;
   start: () => Promise<void>;
 }) => {
   const client = createEngineClient({ fetch: fetchEngine, originOf: () => origin });
-  const caller = { accountId, by: "" } satisfies EngineCaller;
 
   /** The build that answers, or null when nothing does. */
   const answering = async () => {
     try {
       const health = await client.engine.health(undefined, {
-        context: caller,
         signal: AbortSignal.timeout(HEALTH_MAX_MS),
       });
 
@@ -100,7 +94,7 @@ export const ensureEngine = async ({
   }
 
   if (running !== null) {
-    await client.engine.stop(undefined, { context: caller });
+    await client.engine.stop();
     await until(null, STOP_MAX_MS);
   }
 

@@ -16,12 +16,11 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    # a backstop: verify and the smoke run about 15 minutes on a four-core runner
     timeout-minutes: 30
-    # the major production runs: the schema's push and the database suites need a real Postgres
+    # the database suites and the migrations need a real Postgres
     services:
       postgres:
-        image: pgvector/pgvector:pg17
+        image: postgres:17
         env:
           POSTGRES_PASSWORD: postgres
         options: >-
@@ -35,7 +34,7 @@ jobs:
       TURBO_TELEMETRY_DISABLED: 1
       # the server the database suites make their run's databases on (@repo/db/test-database)
       TEST_POSTGRES_URL: postgresql://postgres:postgres@127.0.0.1:5432/suites
-      # the schema's push, and the build, whose route modules open @repo/db's client on import
+      # the site's own, for the build and the browser run
       POSTGRES_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
     steps:
       - uses: actions/checkout@v7.0.1
@@ -56,52 +55,28 @@ jobs:
           restore-keys: |
             turbo-${{ runner.os }}-node${{ steps.pnpm.outputs.runtime-version }}-${{ hashFiles('pnpm-lock.yaml') }}-
 
-      # `pnpm verify` and every step after it run on an installed tree, and none of them installs it
       - name: Install
-        id: install
         run: pnpm install --frozen-lockfile
 
-      # a second push must plan nothing: drizzle-kit can misread what it created and fail halfway
-      # through the next push (packages/db/scripts/check-push.ts)
-      - name: Schema push
-        run: pnpm --filter @repo/db push && pnpm --filter @repo/db push:check
-
-      # `pnpm bootstrap`'s last step, every fresh clone's first sign-in, which the smoke signs in as.
-      # It leans on Better Auth's internals, and run again it must find the
-      # account signing in and the invite there, making neither
-      - name: Seed
-        run: |
-          pnpm db:seed
-          again=$(pnpm db:seed)
-          echo "$again"
-          grep -qx "dev@inteligir.local: already there" <<< "$again"
-          grep -qx "invite DEV-INVITE: already there" <<< "$again"
-
-      # the static gate a developer runs, so a local green predicts this step; turbo continues past
-      # a failure, so one run reports every red task. Every step after it is what verify cannot do
+      # the gate a developer runs, so a local green predicts this step
       - name: Verify
-        id: verify
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm verify
 
-      # outside verify on purpose: every unit can pass while the composition fails. The build verify
-      # made, on next start, which serves eve's agent (here on the mock model), and the seeded login
-      # through every door (`pnpm smoke`, which waits for the app's health)
-      - name: Smoke
-        if: ${{ !cancelled() && steps.verify.outcome == 'success' }}
+      # the site as a first deployment finds it: an empty database, then the build verify made
+      - name: Set up in a browser
         env:
-          AGENT_MOCK_MODEL: "true"
-          APP_URL: http://localhost:5174
-          BETTER_AUTH_SECRET: ci-better-auth-secret-000000000000000
-          EMAIL_MODE: log
-          RATE_LIMIT_DISABLED: "true"
+          OWNER_PASSWORD: ci-only-password
+          VAULT_CLIENT_COMMAND: ${{ github.workspace }}/packages/vault-engine/src/test-support/fake-ob.fixture.ts
+          E2E_CHROMIUM: /usr/bin/google-chrome
         run: |
-          pnpm --filter @repo/web start > "$RUNNER_TEMP/app.log" 2>&1 &
-          pnpm smoke
+          VERCEL_ENV=production pnpm --filter @repo/web prepare-deployment
+          pnpm --filter @repo/web start > "$RUNNER_TEMP/site.log" 2>&1 &
+          curl --silent --fail --output /dev/null --retry 30 --retry-delay 1 --retry-connrefused http://localhost:5174/sign-in
+          pnpm e2e
 
-      - name: Server logs
+      - name: Site logs
         if: failure()
-        run: tail -n 200 "$RUNNER_TEMP/app.log"
+        run: tail -n 200 "$RUNNER_TEMP/site.log"
 
   # Without Dependabot, this is what catches an actions.lock out of step with the workflows.
   lockfile:

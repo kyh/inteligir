@@ -1,64 +1,36 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
-# dependencies
 node_modules
-.pnp
-.pnp.js
-
-# testing
-coverage
-test-results/
-# pnpm e2e output
-.evidence/
 
 # next.js
 .next/
 next-env.d.ts
-# the licences page and the vendored texts beside it, written at prebuild (apps/web/scripts/write-licenses.ts)
-apps/web/public/licenses.md
-apps/web/public/licenses/
 
 # vercel
 .vercel
 
-# the files a server off Vercel keeps (FILE_STORE_DIR)
+# the vault a server off Vercel keeps
 .data/
 
 # build output
 dist/
 .output/
-# eve's build swaps its output through a backup beside it, which lint must not read mid-swap
-*.eve-backup-*
-# eve's build and its local runs' workflow data (apps/web/agent)
-.eve/
-# wxt's generated types and tsconfig (apps/extension), written by `wxt prepare`
-.wxt/
+
+# pnpm e2e's screenshots
+.evidence/
 
 # misc
 .DS_Store
 *.pem
-*.p8
-# the owner's release material kept off git (docs/releasing.md); the notary key lives in ~/.appstoreconnect
-.release/
-
-# debug
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-.pnpm-debug.log*
+*.log
 
 # local env files
 .env
 .env*.local
 .env.database
 
-# typescript
+# caches
 *.tsbuildinfo
 .cache
-
-# turbo
 .turbo
 
 .claude/scheduled_tasks.lock
 .claude/worktrees
-.playwright-mcp

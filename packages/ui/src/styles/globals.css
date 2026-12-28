@@ -1,8 +1,5 @@
 @import "tailwindcss";
-@import "tw-animate-css";
-@import "shadcn/tailwind.css";
 @import "./inter.css";
-@import "./typeset.css";
 
 /* Tailwind cannot auto-detect this package through the node_modules symlink; scanning apps/** from
    here would make every app ship every other app's classes */
@@ -116,11 +113,6 @@
   --input: oklch(0.922 0 0);
   --ring: var(--fluid-accent);
 
-  --chart-1: oklch(0.871 0.006 286.286);
-  --chart-2: oklch(0.552 0.016 285.938);
-  --chart-3: oklch(0.442 0.017 285.786);
-  --chart-4: oklch(0.37 0.013 285.805);
-  --chart-5: oklch(0.274 0.006 286.033);
   --radius: 0.625rem;
   --focus-radius: 8px;
 
@@ -175,7 +167,6 @@
   /* every rung derives one step toward the ink, so these live in :root alone and .dark restates
      none of them: .dark lands on the same element, and re-declaring --background there moves them all */
   --ink-3: color-mix(in oklab, var(--muted-foreground), var(--background) 30%);
-  --line-strong: color-mix(in oklab, var(--border), var(--foreground) 6%);
 }
 
 @media not print {
@@ -195,12 +186,6 @@
     --destructive-foreground: #f5f5f5;
     --border: oklch(1 0 0 / 10%);
     --input: oklch(1 0 0 / 15%);
-
-    --chart-1: oklch(0.871 0.006 286.286);
-    --chart-2: oklch(0.552 0.016 285.938);
-    --chart-3: oklch(0.442 0.017 285.786);
-    --chart-4: oklch(0.37 0.013 285.805);
-    --chart-5: oklch(0.274 0.006 286.033);
 
     --surface-1: #171717;
     --surface-2: #1e1e1e;
@@ -368,118 +353,5 @@
     background-image: none;
     color: var(--foreground);
     animation: none;
-  }
-}
-
-/* Popup motion ported from joshpuckett/bloom (MIT). Base UI holds the popup mounted through
-   data-closed until these animations end.
-   spring and fade are separate animations: the spring's linear() overshoots past 1, which a
-   transform can carry and an opacity cannot. */
-@keyframes bloom-shell-in {
-  from {
-    transform: translate3d(var(--bloom-in-x, 0), var(--bloom-in-y, 0), 0) scale(0.95);
-  }
-  to {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-}
-
-@keyframes bloom-shell-out {
-  from {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  to {
-    transform: translate3d(var(--bloom-out-x, 0), var(--bloom-out-y, 0), 0) scale(0.9);
-  }
-}
-
-@keyframes bloom-fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes bloom-fade-out {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
-}
-
-.bloom-popup {
-  --bloom-spring: linear(
-    0,
-    0.2388,
-    0.5954,
-    0.843,
-    0.9667,
-    1.011,
-    1.0179,
-    1.0127,
-    1.0064,
-    1.0023,
-    1.0004,
-    1,
-    1
-  );
-  --bloom-in-dist: 8px;
-  --bloom-out-dist: 30px;
-}
-
-/* the popup enters from its anchor and exits back toward it, so the offset sign inverts per side */
-.bloom-popup[data-side="bottom"] {
-  --bloom-in-y: calc(var(--bloom-in-dist) * -1);
-  --bloom-out-y: calc(var(--bloom-out-dist) * -1);
-}
-
-.bloom-popup[data-side="top"] {
-  --bloom-in-y: var(--bloom-in-dist);
-  --bloom-out-y: var(--bloom-out-dist);
-}
-
-.bloom-popup:is([data-side="right"], [data-side="inline-end"]) {
-  --bloom-in-x: calc(var(--bloom-in-dist) * -1);
-  --bloom-out-x: calc(var(--bloom-out-dist) * -1);
-}
-
-.bloom-popup:is([data-side="left"], [data-side="inline-start"]) {
-  --bloom-in-x: var(--bloom-in-dist);
-  --bloom-out-x: var(--bloom-out-dist);
-}
-
-.bloom-popup[data-open] {
-  animation:
-    bloom-shell-in 400ms var(--bloom-spring) backwards,
-    bloom-fade-in 160ms ease-out backwards;
-}
-
-.bloom-popup[data-closed] {
-  animation:
-    bloom-shell-out 200ms cubic-bezier(0.4, 0, 1, 1) forwards,
-    bloom-fade-out 200ms cubic-bezier(0.4, 0, 1, 1) forwards;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .bloom-popup[data-open],
-  .bloom-popup[data-closed] {
-    animation-duration: 1ms;
-    animation-delay: 0ms;
-  }
-}
-
-/* tw-animate's animate-in and animate-out read their timing from these two, so one rule reaches
-   every use, variant-prefixed ones like `data-open:animate-in` included. 1ms rather than none:
-   Base UI still sees a closing popup's animation end, and unmounts on it. */
-@media (prefers-reduced-motion: reduce) {
-  *,
-  ::before,
-  ::after {
-    --tw-animation-duration: 1ms;
-    --tw-animation-delay: 0s;
   }
 }

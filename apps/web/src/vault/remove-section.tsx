@@ -1,34 +1,23 @@
 import { Button } from "@repo/ui/components/button";
 import { confirm } from "@repo/ui/lib/confirm";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 
-import { showRefusal } from "#/workspace/cloud/show-refusal.ts";
+import { Row, Section } from "#/components/section.tsx";
 import { siteConfig } from "#/lib/site-config.ts";
-import { Row, Section } from "#/workspace/settings/settings-chrome.tsx";
 
-import { useVaultCalls } from "./vault-calls.ts";
+import { useChange, useVaultCalls } from "./vault-calls.ts";
 
 export const RemoveSection = () => {
   const calls = useVaultCalls();
 
-  const queryClient = useQueryClient();
-
   const remove = useMutation(
-    calls.remove.mutationOptions({
-      onError: showRefusal("The vault couldn't be removed. Try again."),
-      onSuccess: async () => {
-        // The rest of the page's answers are of a vault that is gone.
-        await queryClient.invalidateQueries({ queryKey: calls.overview.key() });
-        queryClient.removeQueries({ queryKey: calls.status.key() });
-        queryClient.removeQueries({ queryKey: calls.obsidian.key() });
-      },
-    }),
+    calls.remove.mutationOptions(useChange("The vault couldn't be removed. Try again.")),
   );
 
   const handleRemove = async () => {
     if (
       await confirm({
-        body: "Our copy, its earlier versions, the Obsidian sign-in and the save keys are deleted for good. Your vault in Obsidian stays as it is.",
+        body: "This server's copy and its Obsidian sign-in are deleted for good. Your vault in Obsidian stays as it is.",
         confirmLabel: "Remove",
         destructive: true,
         title: `Remove the vault from ${siteConfig.name}?`,
@@ -42,7 +31,7 @@ export const RemoveSection = () => {
     <Section id="remove" title="Remove">
       <Row
         label={`Remove the vault from ${siteConfig.name}`}
-        description="Deletes our copy and its earlier versions. Obsidian keeps yours."
+        description="Deletes this server's copy and signs it out of Obsidian. Obsidian keeps yours."
       >
         <Button
           variant="destructive"

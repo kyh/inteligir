@@ -1,9 +1,10 @@
-import { PRODUCTION_CLOUD_ORIGIN } from "@repo/contract/origin";
 import type { Implementation } from "@modelcontextprotocol/server";
 
-const favicon = (file: string) => `${PRODUCTION_CLOUD_ORIGIN}/favicon/${file}`;
+import { APP_URL } from "../app-url.ts";
 
-/** How a connector introduces itself. */
+const favicon = (file: string) => `${APP_URL}/favicon/${file}`;
+
+/** How the connector introduces itself. */
 export const SERVER_INFO = {
   icons: [
     { mimeType: "image/svg+xml", sizes: ["any"], src: favicon("favicon.svg") },
@@ -11,7 +12,7 @@ export const SERVER_INFO = {
     { mimeType: "image/png", sizes: ["180x180"], src: favicon("apple-touch-icon.png") },
   ],
   name: "inteligir",
-  title: "Inteligir",
+  title: "Obsidian vault",
   version: "1.0.0",
-  websiteUrl: PRODUCTION_CLOUD_ORIGIN,
+  websiteUrl: APP_URL,
 } satisfies Implementation;

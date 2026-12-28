@@ -1,3 +1,4 @@
+/** The signed request an assistant's connect carries from page to page, or null where there is none. */
 export const oauthQueryOf = (search: Record<string, string | string[] | undefined>) => {
   const params = new URLSearchParams();
 

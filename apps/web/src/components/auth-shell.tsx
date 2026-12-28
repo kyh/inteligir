@@ -1,5 +1,3 @@
-import Link from "next/link";
-
 import { Input } from "@repo/ui/components/input";
 
 import { siteConfig } from "#/lib/site-config.ts";
@@ -12,18 +10,18 @@ export const AuthShell = ({
 }: {
   title: string;
   subtitle: string;
-  children: React.ReactNode;
-  footer: React.ReactNode;
+  children?: React.ReactNode;
+  footer?: React.ReactNode;
 }) => (
   <main className="flex min-h-dvh w-full items-start justify-center px-6 pt-[18svh] pb-16">
     <div className="w-full max-w-sm">
-      <Link href="/" className="mb-10 block text-center text-subtitle font-semibold">
-        {siteConfig.name}
-      </Link>
+      <p className="mb-10 text-center text-subtitle font-semibold">{siteConfig.name}</p>
       <h1 className="text-center text-title font-semibold">{title}</h1>
       <p className="mt-1 mb-6 text-center text-body text-muted-foreground">{subtitle}</p>
       {children}
-      <div className="mt-6 text-center text-body text-muted-foreground">{footer}</div>
+      {footer === undefined ? null : (
+        <p className="mt-6 text-center text-body text-muted-foreground">{footer}</p>
+      )}
     </div>
   </main>
 );

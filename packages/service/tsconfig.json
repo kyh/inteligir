@@ -1,12 +1,7 @@
 {
   "extends": "@kyh/tsconfig/node.json",
   "compilerOptions": {
-    // not node.json's NodeNext: the program reaches @repo/editor's headless sources, whose Plate
-    // declarations import their chunks with no extension, so it resolves as the bundler that serves it
-    "module": "Preserve",
-    "moduleResolution": "Bundler",
     "types": ["node"]
   },
-  "include": ["src", "*.ts"],
-  "exclude": ["node_modules"]
+  "include": ["src"]
 }

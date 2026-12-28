@@ -6,10 +6,8 @@
     "pnpm-lock.yaml",
     "*.tsbuildinfo",
     ".output",
-    ".wxt",
     ".next",
     "next-env.d.ts",
-    "packages/editor/src/test-support/fixtures",
-    "__snapshots__"
+    "packages/db/migrations"
   ]
 }

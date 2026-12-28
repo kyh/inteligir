@@ -1,14 +1,11 @@
 import { createHash, generateKeyPairSync, randomBytes, randomUUID, sign } from "node:crypto";
 
-import { CONNECTOR_CONSENT_PATH } from "@repo/contract/connector";
-import { SIGN_IN_PATH } from "@repo/contract/workspace-page";
+import { CONNECTOR_CONSENT_PATH, SIGN_IN_PATH } from "@repo/contract/paths";
 import assert from "node:assert/strict";
 import { z } from "zod";
 
-import { OAUTH_ISSUER, VAULT_RESOURCE, WORKSPACE_RESOURCE } from "../auth/oauth-auth.ts";
-import type { ConnectorResource } from "../auth/oauth-auth.ts";
-import { handleConnectorRequest } from "../mcp/connector-server.ts";
-import { handleVaultConnectorRequest } from "../mcp/vault-connector.ts";
+import { CONNECTOR, OAUTH_ISSUER } from "../auth/oauth-auth.ts";
+import { handleConnectorRequest } from "../mcp/vault-connector.ts";
 import { authFetch, ORIGIN } from "./auth-requests.test-utils.ts";
 
 const registeredSchema = z.object({ client_id: z.string() });
@@ -107,7 +104,6 @@ interface Connecting {
   readonly allowed: string;
   readonly dpop?: DpopKey;
   readonly registered?: string;
-  readonly resource?: ConnectorResource;
 }
 
 export const connectSignedOut = async (name: string) => {
@@ -119,9 +115,9 @@ export const connectSignedOut = async (name: string) => {
     code_challenge: createHash("sha256").update(randomBytes(32)).digest("base64url"),
     code_challenge_method: "S256",
     redirect_uri: redirectUri,
-    resource: WORKSPACE_RESOURCE.url,
+    resource: CONNECTOR.url,
     response_type: "code",
-    scope: "workspace:read",
+    scope: "vault:read",
     state: randomBytes(8).toString("hex"),
   });
 
@@ -134,7 +130,7 @@ export const connectSignedOut = async (name: string) => {
 
 export const connectAssistant = async (
   name: string,
-  { allowed, cookie, dpop, registered, resource = WORKSPACE_RESOURCE, scope }: Connecting,
+  { allowed, cookie, dpop, registered, scope }: Connecting,
 ) => {
   const redirectUri = `https://${name.toLowerCase()}.example/callback`;
   const clientId = registered ?? (await registerAssistant(name, redirectUri));
@@ -146,7 +142,7 @@ export const connectAssistant = async (
     code_challenge: createHash("sha256").update(verifier).digest("base64url"),
     code_challenge_method: "S256",
     redirect_uri: redirectUri,
-    resource: resource.url,
+    resource: CONNECTOR.url,
     response_type: "code",
     scope,
     state,
@@ -179,7 +175,7 @@ export const connectAssistant = async (
     code_verifier: verifier,
     grant_type: "authorization_code",
     redirect_uri: redirectUri,
-    resource: resource.url,
+    resource: CONNECTOR.url,
   });
 
   const traded = await authFetch(
@@ -197,22 +193,16 @@ export const connectAssistant = async (
   };
 };
 
-export const refreshTokens = async (
-  clientId: string,
-  refreshToken: string,
-  resource: ConnectorResource = WORKSPACE_RESOURCE,
-) =>
+export const refreshTokens = async (clientId: string, refreshToken: string) =>
   await authFetch(
     "/oauth2/token",
     form({
       client_id: clientId,
       grant_type: "refresh_token",
       refresh_token: refreshToken,
-      resource: resource.url,
+      resource: CONNECTOR.url,
     }),
   );
-
-export const tokensOf = async (response: Response) => tokensSchema.parse(await response.json());
 
 interface ConnectorInit {
   readonly bearer?: string;
@@ -220,7 +210,6 @@ interface ConnectorInit {
   readonly headers?: Readonly<Record<string, string>>;
   readonly method?: "DELETE" | "GET" | "POST";
   readonly proof?: string;
-  readonly resource?: ConnectorResource;
 }
 
 type JsonRpcBody = z.infer<ReturnType<typeof z.json>>;
@@ -231,7 +220,6 @@ export const connectorFetch = async ({
   headers = {},
   method = "POST",
   proof,
-  resource = WORKSPACE_RESOURCE,
 }: ConnectorInit) => {
   const sent = new Headers({
     accept: "application/json, text/event-stream",
@@ -251,10 +239,8 @@ export const connectorFetch = async ({
     sent.set(name, value);
   }
 
-  const door = resource === VAULT_RESOURCE ? handleVaultConnectorRequest : handleConnectorRequest;
-
-  return await door(
-    new Request(resource.url, {
+  return await handleConnectorRequest(
+    new Request(CONNECTOR.url, {
       body: body === undefined ? undefined : JSON.stringify(body),
       headers: sent,
       method,

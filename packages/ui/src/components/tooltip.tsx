@@ -14,11 +14,6 @@ import { radius } from "@repo/ui/lib/radius";
 import { spring } from "@repo/ui/lib/springs";
 
 const OPEN_DELAY = 200;
-const SKIP_DELAY_TIMEOUT = 300;
-
-const TooltipProvider = ({ children }: { children: React.ReactNode }) => (
-  <TooltipPrimitive.Provider timeout={SKIP_DELAY_TIMEOUT}>{children}</TooltipPrimitive.Provider>
-);
 
 type TooltipSide = "top" | "right" | "bottom" | "left";
 
@@ -120,4 +115,4 @@ const Tooltip = ({
   );
 };
 
-export { Tooltip, TooltipProvider };
+export { Tooltip };

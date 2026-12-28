@@ -15,16 +15,17 @@ const PORTS = 10_000;
 const portOf = (folder: string) =>
   PORTS_FROM + (createHash("sha256").update(folder).digest().readUInt32BE() % PORTS);
 
-/** Each account's engine as a process beside this server, on a folder of `dir`. */
+/** The engine as a process beside this server, on a folder of its own. */
 export const localVaultHost = ({ clientCommand, dir }: { clientCommand?: string; dir: string }) => {
   /** Every engine this server started that hasn't ended: one giving way can overlap the next. */
-  const engines = new Map<ReturnType<typeof spawn>, string>();
+  const engines = new Set<ReturnType<typeof spawn>>();
+  const port = portOf(dir);
+  const origin = `http://127.0.0.1:${String(port)}`;
 
-  const stop = async (accountId: string) => {
-    const running = [...engines].flatMap(([engine, id]) => (id === accountId ? [engine] : []));
-
+  /** Stops every engine this process started. */
+  const stop = async () => {
     await Promise.all(
-      running.map(async (engine) => {
+      [...engines].map(async (engine) => {
         const exited = once(engine, "exit");
         engine.kill("SIGTERM");
         await exited;
@@ -33,19 +34,15 @@ export const localVaultHost = ({ clientCommand, dir }: { clientCommand?: string;
   };
 
   return {
-    async open(accountId) {
-      const folder = path.join(dir, accountId);
-      const port = portOf(folder);
-      const origin = `http://127.0.0.1:${String(port)}`;
+    async open() {
       const { build, source } = await engineBundle();
 
       await ensureEngine({
-        accountId,
         build,
         origin,
         start: async () => {
-          await fs.promises.mkdir(folder, { recursive: true });
-          const file = path.join(folder, `engine-${build}.mjs`);
+          await fs.promises.mkdir(dir, { recursive: true });
+          const file = path.join(dir, `engine-${build}.mjs`);
           await fs.promises.writeFile(file, source);
 
           const engine = spawn(process.execPath, [file], {
@@ -54,14 +51,13 @@ export const localVaultHost = ({ clientCommand, dir }: { clientCommand?: string;
               PATH: commandPath(),
               // Unset where there is none: a spawned process gets no key whose value is undefined.
               VAULT_OBSIDIAN_COMMAND: clientCommand,
-              ...engineEnv({ accountId, build, dataDir: path.join(folder, "data"), port }),
+              ...(await engineEnv({ build, dataDir: path.join(dir, "data"), port })),
             },
             stdio: ["ignore", "inherit", "inherit"],
           });
 
           engine.unref();
-
-          engines.set(engine, accountId);
+          engines.add(engine);
           engine.once("exit", () => {
             engines.delete(engine);
           });
@@ -71,14 +67,11 @@ export const localVaultHost = ({ clientCommand, dir }: { clientCommand?: string;
       return origin;
     },
 
-    async remove(accountId) {
-      await stop(accountId);
-      await fs.promises.rm(path.join(dir, accountId), { force: true, recursive: true });
+    async remove() {
+      await stop();
+      await fs.promises.rm(dir, { force: true, recursive: true });
     },
 
-    /** Stops every engine this process started. */
-    async stopAll() {
-      await Promise.all([...new Set(engines.values())].map(stop));
-    },
-  } satisfies VaultHost & { stopAll: () => Promise<void> };
+    stop,
+  } satisfies VaultHost & { stop: () => Promise<void> };
 };

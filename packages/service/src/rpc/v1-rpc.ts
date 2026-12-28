@@ -1,87 +1,50 @@
-import { V1_RPC_PATH } from "@repo/contract/rpc/v1-contract";
-import { V1_ERROR_STATUS_MAP } from "@repo/contract/rpc/v1-errors";
-import { onError } from "@orpc/server";
+import { COMMON_ERROR_STATUSES } from "@orpc/client";
+import { V1_RPC_PATH } from "@repo/contract/paths";
+import { UnauthorizedError } from "@repo/contract/rpc/v1-errors";
+import { onError, ORPCError, RPCSerializer } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
-import type { RPCHandlerOptions } from "@orpc/server/fetch";
-import {
-  RequestLimitHandlerPlugin,
-  ResponseHeadersHandlerPlugin,
-  SignalSyncHandlerPlugin,
-  TimeoutHandlerPlugin,
-} from "@orpc/server/plugins";
+import { RequestLimitHandlerPlugin } from "@orpc/server/plugins";
 
-import { FUNCTION_MAX_BODY_BYTES } from "../function-limits.ts";
-import { kickJobs } from "../jobs/drain-jobs.ts";
+import { readSession } from "../auth/auth.ts";
 import { logUnhandled } from "../log.ts";
-import { accountRouter } from "./account-router.ts";
-import { admit } from "./admit.ts";
-import { vaultRouter } from "./vault-router.ts";
-import { workspaceRouter } from "./workspace-router.ts";
+import { FUNCTION_MAX_BODY_BYTES } from "../request-body.ts";
 import { os } from "./orpc.ts";
-import type { RpcContext } from "./orpc.ts";
 import { logRpcFailure } from "./rpc-log.ts";
-import { retryAfterOf, rpcFault, rpcRefusal } from "./rpc-refusal.ts";
+import { vaultRouter } from "./vault-router.ts";
 
-const v1Router = os.router({
-  account: accountRouter,
-  vault: vaultRouter,
-  workspace: workspaceRouter,
+const handler = new RPCHandler(os.router({ vault: vaultRouter }), {
+  interceptors: [
+    onError((cause, { path }) => {
+      logRpcFailure("v1-rpc-failed", path, cause);
+    }),
+  ],
+  plugins: [new RequestLimitHandlerPlugin({ maxBodySize: FUNCTION_MAX_BODY_BYTES })],
 });
 
-type HandlerPlugins = NonNullable<RPCHandlerOptions<RpcContext>["plugins"]>;
+const serializer = new RPCSerializer();
 
-const handlerOf = (plugins: HandlerPlugins) =>
-  new RPCHandler(v1Router, {
-    clientInterceptors: [
-      onError((cause, { context }) => {
-        const retryAfter = retryAfterOf(cause);
+const refusal = (error: ORPCError<string, unknown>, status: number, defined: boolean) =>
+  Response.json(serializer.serialize({ ...error.toJSON(), defined }), { status });
 
-        if (retryAfter !== null) {
-          context.resHeaders?.set("retry-after", String(retryAfter));
-        }
-      }),
-    ],
-    errorStatuses: V1_ERROR_STATUS_MAP,
-    interceptors: [
-      onError((cause, { path }) => {
-        logRpcFailure("v1-rpc-failed", path, cause);
-      }),
-    ],
-    plugins: [
-      new RequestLimitHandlerPlugin({ maxBodySize: FUNCTION_MAX_BODY_BYTES }),
-      new ResponseHeadersHandlerPlugin(),
-      ...plugins,
-    ],
-  });
-
-const STREAM_MS = 280_000;
-
-const serving = (handler: ReturnType<typeof handlerOf>) => async (request: Request) => {
+/** The page's calls. Only the site's own page, with its owner signed in, gets past here. */
+export const handleV1Rpc = async (request: Request) => {
   try {
-    const admission = await admit(request, "rpcCall");
+    const samePage = request.headers.get("sec-fetch-site") === "same-origin";
 
-    if (admission.kind === "refused") {
-      return rpcRefusal(admission.refusal);
+    if (!samePage || (await readSession(request.headers)) === null) {
+      return refusal(new UnauthorizedError(), COMMON_ERROR_STATUSES.UNAUTHORIZED, true);
     }
 
-    const { matched, response } = await handler.handle(request, {
-      context: { headers: request.headers, kickJobs, principal: admission.principal },
-      prefix: V1_RPC_PATH,
-    });
+    const { matched, response } = await handler.handle(request, { prefix: V1_RPC_PATH });
 
     return matched ? response : new Response("not found", { status: 404 });
   } catch (error) {
     logUnhandled(request, error);
 
-    return rpcFault();
+    return refusal(
+      new ORPCError("INTERNAL_SERVER_ERROR"),
+      COMMON_ERROR_STATUSES.INTERNAL_SERVER_ERROR,
+      false,
+    );
   }
 };
-
-export const handleV1Rpc = serving(handlerOf([]));
-
-export const handleV1Stream = serving(
-  handlerOf([
-    new TimeoutHandlerPlugin({ streamingTimeout: STREAM_MS, timeout: null }),
-    new SignalSyncHandlerPlugin(),
-  ]),
-);

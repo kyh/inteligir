@@ -1,20 +1,21 @@
-import { isOrpcError, V1_ERROR_STATUS_MAP } from "@repo/contract/rpc/v1-errors";
+import { COMMON_ERROR_STATUSES } from "@orpc/client";
+import { isOrpcError } from "@repo/contract/rpc/v1-errors";
 
 import { errorFields } from "../log.ts";
 
-const statusOf = (code: string) =>
-  Object.entries(V1_ERROR_STATUS_MAP).find(([mapped]) => mapped === code)?.[1];
+const STATUSES: ReadonlyMap<string, number> = new Map(Object.entries(COMMON_ERROR_STATUSES));
 
+/** Logs a call that broke. One refused in the contract's own words is no failure. */
 export const logRpcFailure = (event: string, path: readonly string[], cause: unknown) => {
   if (isOrpcError(cause) && cause.defined) {
     return;
   }
 
   const fields = { event, path: path.join("."), ...errorFields(cause) };
-  const status = isOrpcError(cause) ? statusOf(cause.code) : undefined;
+  const status = isOrpcError(cause) ? STATUSES.get(cause.code) : undefined;
 
-  if (isOrpcError(cause) && status !== undefined && status < 500) {
-    console.warn({ ...fields, code: cause.code, status });
+  if (status !== undefined && status < 500) {
+    console.warn({ ...fields, status });
 
     return;
   }

@@ -14,18 +14,17 @@ const PATIENT = { interval: 10, timeout: 10_000 };
 
 let running: SyncSupervisor | null = null;
 
-const supervise = (
-  dirs: VaultDirs,
-  { blocked = [], timings = {} }: { blocked?: string[]; timings?: Partial<SyncTimings> } = {},
-) => {
+const supervise = (dirs: VaultDirs, timings: Partial<SyncTimings> = {}) => {
   const client = clientOf(dirs);
 
   running = createSyncSupervisor({
     onLevel: () => {
-      // Recording a version is the vault server's, and its suite's.
+      // What the vault does then is its own suite's.
     },
     pauseNote: diskFile(path.join(dirs.dataDir, "paused")),
-    prepare: async () => blocked.shift() ?? null,
+    prepare: async () => {
+      // The check for missing files is the vault's, and its suite's.
+    },
     ready: () => true,
     startClient: () => client.startSync(),
     timings: { ...FAST, ...timings },
@@ -77,7 +76,7 @@ describe("keeping the sync client running", () => {
   it("restarts it when it goes quiet", async () => {
     const dirs = vaultDirs();
     dirs.script([{ print: "Connecting..." }]);
-    const sync = supervise(dirs, { timings: { quietMs: 400 } });
+    const sync = supervise(dirs, { quietMs: 400 });
     await sync.restart();
     await waitFor(() => {
       assert.ok(dirs.starts() >= 2);
@@ -113,25 +112,10 @@ describe("keeping the sync client running", () => {
     assert.strictEqual(dirs.starts(), starts);
   });
 
-  it("doesn't start it while the check before it finds something", async () => {
-    const dirs = vaultDirs();
-    dirs.script(LEVEL);
-    const sync = supervise(dirs, { blocked: ["Files are missing."] });
-    await sync.restart();
-
-    assert.deepStrictEqual(sync.status(), { kind: "paused", reason: "Files are missing." });
-    assert.strictEqual(dirs.starts(), 0);
-
-    await sync.resume();
-    await waitFor(() => {
-      assert.strictEqual(sync.status().kind, "synced");
-    }, PATIENT);
-  });
-
   it("no longer counts as synced once the last time is long ago", async () => {
     const dirs = vaultDirs();
     dirs.script(LEVEL);
-    const sync = supervise(dirs, { timings: { staleMs: 200 } });
+    const sync = supervise(dirs, { staleMs: 200 });
     await sync.restart();
     await waitFor(() => {
       assert.ok(sync.lastSyncedAt() !== null);

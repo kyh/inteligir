@@ -1,7 +1,7 @@
 import { Button } from "@repo/ui/components/button";
 
-import { copyText } from "#/workspace/copy-text.ts";
-import { Row } from "#/workspace/settings/settings-chrome.tsx";
+import { Row } from "#/components/section.tsx";
+import { copyText } from "#/lib/copy-text.ts";
 
 /** Something to paste elsewhere, whole. */
 export const AddressRow = ({

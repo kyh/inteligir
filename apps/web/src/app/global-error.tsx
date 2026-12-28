@@ -1,8 +1,7 @@
 "use client";
 
 import { SiteCrash } from "#/components/site-crash.tsx";
-import { SiteProviders } from "#/components/site-providers.tsx";
-import { noFlashThemeScript } from "#/workspace/no-flash-theme.ts";
+import { noFlashThemeScript } from "#/lib/no-flash-theme.ts";
 
 import "#/styles/globals.css";
 
@@ -17,9 +16,7 @@ const GlobalError = ({ error, retry }: GlobalErrorProps) => (
       <script>{noFlashThemeScript}</script>
     </head>
     <body className="bg-background text-foreground font-sans antialiased">
-      <SiteProviders>
-        <SiteCrash error={error} retry={retry} />
-      </SiteProviders>
+      <SiteCrash error={error} retry={retry} />
     </body>
   </html>
 );

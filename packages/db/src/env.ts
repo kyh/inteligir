@@ -4,11 +4,14 @@ const text = (value: string | undefined) => {
   return trimmed === "" ? undefined : trimmed;
 };
 
-/** The app's database, or undefined when unset or blank. */
-export const postgresUrl = () => text(process.env.POSTGRES_URL);
+/** The site's database, under either name a host's Postgres gives it. */
+export const postgresUrl = () => text(process.env.POSTGRES_URL) ?? text(process.env.DATABASE_URL);
 
-/** The direct URL drizzle-kit takes past a pooler, or the app's database without one. */
-export const directPostgresUrl = () => text(process.env.POSTGRES_URL_NON_POOLING) ?? postgresUrl();
+/** The same database past its pooler, which a migration needs, or as it is without one. */
+export const directPostgresUrl = () =>
+  text(process.env.POSTGRES_URL_NON_POOLING) ??
+  text(process.env.DATABASE_URL_UNPOOLED) ??
+  postgresUrl();
 
 /** The server the suites make their run's databases on. */
 export const testPostgresUrl = () => text(process.env.TEST_POSTGRES_URL);
@@ -28,10 +31,3 @@ export const giveRunDatabases = (json: string) => {
 export const pointClientAt = (url: string) => {
   process.env.POSTGRES_URL = url;
 };
-
-/** This process's variables for a schema push into `url` and nowhere else. */
-export const pushEnv = (url: string) => ({
-  ...process.env,
-  POSTGRES_URL: url,
-  POSTGRES_URL_NON_POOLING: url,
-});

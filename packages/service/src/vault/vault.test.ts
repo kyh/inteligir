@@ -1,43 +1,35 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { access, readFile } from "node:fs/promises";
 import path from "node:path";
-import { after, it } from "node:test";
+import { after, before, it } from "node:test";
 
-import { user } from "@repo/db/auth-schema";
-import { db } from "@repo/db/drizzle-client";
-import { dbSuite } from "@repo/db/test-database";
-import { FAKE_CLIENT } from "@repo/vault-engine/test-support/vault-dirs.test-utils";
+import { createORPCClient } from "@orpc/client";
+import { RPCLink } from "@orpc/client/fetch";
+import { V1_RPC_PATH, VAULT_SAVE_PATH } from "@repo/contract/paths";
+import type { V1Client } from "@repo/contract/rpc/v1-contract";
 import { waitFor } from "@repo/contract/test-support/timers.test-utils";
-import { eq } from "drizzle-orm";
+import { dbSuite } from "@repo/db/test-database";
 import { z } from "zod";
 
-import { turnVaultOn } from "../test-support/env.ts";
-
-const dir = await mkdtemp(path.join(tmpdir(), "vaults-"));
-
-turnVaultOn(dir, FAKE_CLIENT);
-
-const { listAssistants, revokeAssistant } = await import("../auth/connected-assistants.ts");
-const { VAULT_RESOURCE } = await import("../auth/oauth-auth.ts");
-const { signUpUser, userIdOf } = await import("../test-support/auth-requests.test-utils.ts");
-
-const { connectAssistant, connectorFetch, rpc } =
-  await import("../test-support/connector-grants.test-utils.ts");
-
-const { pageHeaders, v1Link } = await import("../test-support/v1-link.test-utils.ts");
-const { handleVaultSave } = await import("./save-route.ts");
-const { refreshVaults, removeOrphanVaults, stopLocalVaults } = await import("./vault.ts");
-
-after(async () => {
-  await stopLocalVaults();
-  await rm(dir, { force: true, recursive: true });
-});
+import { CONNECTOR } from "../auth/oauth-auth.ts";
+import { env } from "../env.ts";
+import { handleV1Rpc } from "../rpc/v1-rpc.ts";
+import { ORIGIN, ownerCookie } from "../test-support/auth-requests.test-utils.ts";
+import {
+  connectAssistant,
+  connectorFetch,
+  dpopKey,
+  refreshTokens,
+  rpc,
+} from "../test-support/connector-grants.test-utils.ts";
+import { handleVaultSave } from "./save-route.ts";
+import { stopLocalVault } from "./vault.ts";
 
 const PATIENT = { interval: 50, timeout: 20_000 };
 
-const WORKSPACE = "workspace:read workspace offline_access";
-const VAULT = "vault:read vault offline_access";
+const FULL = "vault:read vault offline_access";
+const READING = ["list_notes", "read_note", "read_sync_status", "search_notes"];
+const CHANGING = ["create_note", "delete_note", "edit_note", "move_note"];
 
 const answeredSchema = z.object({
   result: z.object({
@@ -55,7 +47,6 @@ const callTool = async (bearer: string, name: string, args: Record<string, strin
   const response = await connectorFetch({
     bearer,
     body: rpc("tools/call", { arguments: args, name }),
-    resource: VAULT_RESOURCE,
   });
 
   assert.strictEqual(response.status, 200);
@@ -64,18 +55,21 @@ const callTool = async (bearer: string, name: string, args: Record<string, strin
 };
 
 const toolNames = async (bearer: string) => {
-  const response = await connectorFetch({
-    bearer,
-    body: rpc("tools/list"),
-    resource: VAULT_RESOURCE,
-  });
+  const response = await connectorFetch({ bearer, body: rpc("tools/list") });
+  const { result } = listedSchema.parse(await response.json());
 
-  return listedSchema.parse(await response.json()).result.tools.map(({ name }) => name);
+  return result.tools.map(({ name }) => name).toSorted();
+};
+
+const connectorStatus = async (init: Parameters<typeof connectorFetch>[0]) => {
+  const { status } = await connectorFetch({ body: rpc("tools/list"), ...init });
+
+  return status;
 };
 
 const save = async (key: string, body: string) =>
   await handleVaultSave(
-    new Request("https://site.example/v1/vault/save", {
+    new Request(`${ORIGIN}${VAULT_SAVE_PATH}`, {
       body,
       headers: { authorization: `Bearer ${key}` },
       method: "POST",
@@ -88,184 +82,170 @@ const saveStatus = async (key: string, body: string) => {
   return status;
 };
 
-const owner = async (email: string) => {
-  const { cookie } = await signUpUser(email);
+/** The page's calls, as a browser on this site with these headers makes them. */
+const pageOf = (headers: Record<string, string>) =>
+  createORPCClient<V1Client>(
+    new RPCLink({
+      fetch: async (url, init) => await handleV1Rpc(new Request(url, init)),
+      headers,
+      origin: ORIGIN,
+      url: V1_RPC_PATH,
+    }),
+  ).vault;
 
-  return { cookie, link: v1Link(pageHeaders(cookie)), userId: await userIdOf(cookie) };
-};
+const ownersPage = async () =>
+  pageOf({ cookie: await ownerCookie(), "sec-fetch-site": "same-origin" });
 
-/** An owner whose vault is on, signed in to Obsidian and up to date. */
-const withVault = async (email: string) => {
-  const made = await owner(email);
-  const { vault } = made.link;
-  await vault.turnOn();
-  await vault.obsidian.signIn({ code: "", email: "me@example.com", password: "right password" });
-  const { vaults } = await vault.obsidian.listVaults();
-  await vault.obsidian.chooseVault({ encryptionPassword: "", vaultId: vaults[0]?.id ?? "" });
+const synced = async () => {
+  const page = await ownersPage();
 
   await waitFor(async () => {
-    assert.partialDeepStrictEqual(await vault.status(), { sync: { kind: "synced" } });
+    assert.partialDeepStrictEqual(await page.status(), { sync: { kind: "synced" } });
   }, PATIENT);
 
-  return made;
+  return page;
 };
 
-const noteOf = async (userId: string, note: string) =>
-  await readFile(path.join(dir, userId, "data/vault", note), "utf-8");
+const noteOf = async (note: string) =>
+  await readFile(path.join(env.VAULT_DIR, "data/vault", note), "utf-8");
 
-dbSuite("an account's vault", () => {
-  it("is off until its owner turns it on, and starts read-only", async () => {
-    const { link } = await owner("vault-off@example.test");
-    assert.deepStrictEqual(await link.vault.overview(), { kind: "off" });
-    assert.partialDeepStrictEqual(await link.refusalOf(link.vault.status()), {
-      code: "SERVICE_UNAVAILABLE",
-    });
+const SIGNED_OUT = { code: "UNAUTHORIZED", defined: true };
 
-    const { link: on } = await withVault("vault-on@example.test");
-    assert.partialDeepStrictEqual(await on.vault.overview(), {
-      connectorUrl: VAULT_RESOURCE.url,
-      kind: "on",
-      saveKeys: [],
-    });
-    assert.partialDeepStrictEqual(await on.vault.status(), {
+dbSuite("the vault", () => {
+  before(async () => {
+    const page = await ownersPage();
+    assert.partialDeepStrictEqual(await page.status(), { signedIn: false });
+    await page.obsidian.signIn({ code: "", email: "me@example.com", password: "right password" });
+    const { vaults } = await page.obsidian.listVaults();
+    await page.obsidian.chooseVault({ encryptionPassword: "", vaultId: vaults[0]?.id ?? "" });
+    await synced();
+    assert.partialDeepStrictEqual(await page.status(), {
       mode: "read-only",
-      signedIn: true,
       vaultName: "Notes",
     });
   });
 
-  it("is an assistant's to read and change, in its own name, under a consent of its own", async () => {
-    const { cookie, link, userId } = await withVault("vault-claude@example.test");
-    await link.vault.sync.setMode({ mode: "two-way" });
+  after(async () => {
+    await stopLocalVault();
+  });
 
-    // One assistant registered once, as claude.ai is, connected to both.
-    const { clientId, tokens: workspace } = await connectAssistant("Claude", {
-      allowed: WORKSPACE,
-      cookie,
-      scope: WORKSPACE,
-    });
+  it("answers its page to its owner alone, and to no other site", async () => {
+    const cookie = await ownerCookie();
 
-    const { tokens } = await connectAssistant("Claude", {
-      allowed: VAULT,
-      cookie,
-      registered: clientId,
-      resource: VAULT_RESOURCE,
-      scope: VAULT,
+    await assert.rejects(pageOf({ "sec-fetch-site": "same-origin" }).overview(), SIGNED_OUT);
+    await assert.rejects(pageOf({ cookie }).overview(), SIGNED_OUT);
+    await assert.rejects(pageOf({ cookie, "sec-fetch-site": "cross-site" }).overview(), SIGNED_OUT);
+  });
+
+  it("takes a page only from a save key, only while it syncs both ways, and once", async () => {
+    const page = await synced();
+    const { key } = await page.keys.create({ kind: "save", name: "Phone" });
+    const { key: whole } = await page.keys.create({ kind: "vault", name: "Script" });
+    const body = JSON.stringify({ article: "Words.", title: "A page", url: "https://a.example/" });
+
+    assert.strictEqual(await saveStatus("save_wrong", body), 401);
+    assert.strictEqual(await saveStatus(whole, body), 401);
+    assert.strictEqual(await saveStatus(key, "not json"), 400);
+    assert.strictEqual(await saveStatus(key, JSON.stringify({ title: "No link" })), 400);
+    assert.strictEqual(await saveStatus(key, body), 503);
+
+    await page.sync.setMode({ mode: "two-way" });
+    await synced();
+
+    const saved = await save(key, body);
+    assert.strictEqual(saved.status, 201);
+    assert.deepStrictEqual(await saved.json(), { created: true, path: "Bookmarks/A page.md" });
+    assert.match(await noteOf("Bookmarks/A page.md"), /Words\./u);
+    assert.strictEqual(await saveStatus(key, body), 200);
+
+    const { keys } = await page.overview();
+    const used = keys.find(({ kind }) => kind === "save");
+    assert.ok(Date.now() - (used?.usedAt ?? 0) < 60_000);
+    await page.keys.delete({ id: used?.id ?? "" });
+    assert.strictEqual(await saveStatus(key, body), 401);
+  });
+
+  it("is an assistant's to read and change once its owner lets it, until it is disconnected", async () => {
+    const page = await synced();
+
+    const { clientId, tokens } = await connectAssistant("Claude", {
+      allowed: FULL,
+      cookie: await ownerCookie(),
+      scope: FULL,
     });
 
     const bearer = tokens.access_token;
-    const names = await toolNames(bearer);
-    assert.strictEqual(names.length, 12);
+    assert.deepStrictEqual(await toolNames(bearer), [...READING, ...CHANGING].toSorted());
 
     const created = await callTool(bearer, "create_note", { path: "Garden", text: "soil" });
     assert.partialDeepStrictEqual(created.structuredContent, { path: "Garden.md" });
-    assert.strictEqual(await noteOf(userId, "Garden.md"), "soil");
-    const { structuredContent } = await callTool(bearer, "list_versions", { path: "Garden.md" });
-    assert.partialDeepStrictEqual(structuredContent, { versions: [{ by: "Claude" }] });
+    assert.strictEqual(await noteOf("Garden.md"), "soil");
 
     const refused = await callTool(bearer, "create_note", { path: "Garden", text: "again" });
     assert.strictEqual(refused.isError, true);
     assert.match(refused.content[0]?.text ?? "", /call read_note/u);
 
-    // Each token opens its own door alone.
-    const wrongDoor = await connectorFetch({ bearer, body: rpc("tools/list") });
-    assert.strictEqual(wrongDoor.status, 401);
-
-    const wrongToken = await connectorFetch({
-      bearer: workspace.access_token,
-      body: rpc("tools/list"),
-      resource: VAULT_RESOURCE,
-    });
-
-    assert.strictEqual(wrongToken.status, 401);
-
-    const assistants = await listAssistants(userId);
-    assert.deepStrictEqual(
-      assistants
-        .map(({ mayChange, reaches }) => ({ mayChange, reaches }))
-        .toSorted((a, b) => a.reaches.localeCompare(b.reaches)),
-      [
-        { mayChange: true, reaches: "vault" },
-        { mayChange: true, reaches: "workspace" },
-      ],
-    );
-
-    const vaultGrant = assistants.find(({ reaches }) => reaches === "vault");
-    assert.ok(await revokeAssistant(userId, vaultGrant?.grantId ?? ""));
-
-    const revoked = await connectorFetch({
-      bearer,
-      body: rpc("tools/list"),
-      resource: VAULT_RESOURCE,
-    });
-
-    assert.strictEqual(revoked.status, 401);
-    const kept = await connectorFetch({ bearer: workspace.access_token, body: rpc("tools/list") });
-    assert.strictEqual(kept.status, 200);
+    const { assistants } = await page.overview();
+    const claude = assistants.find(({ name }) => name === "Claude");
+    assert.strictEqual(claude?.canChange, true);
+    await page.assistants.disconnect({ id: claude.id });
+    assert.strictEqual(await connectorStatus({ bearer }), 401);
+    const refreshed = await refreshTokens(clientId, tokens.refresh_token);
+    assert.notStrictEqual(refreshed.status, 200);
   });
 
   it("gives an assistant that may only read the tools that read", async () => {
-    const { cookie } = await withVault("vault-reader@example.test");
-
     const { tokens } = await connectAssistant("ChatGPT", {
       allowed: "vault:read offline_access",
-      cookie,
-      resource: VAULT_RESOURCE,
-      scope: VAULT,
+      cookie: await ownerCookie(),
+      scope: FULL,
     });
 
-    const names = await toolNames(tokens.access_token);
-
-    assert.deepStrictEqual(names.toSorted(), [
-      "list_notes",
-      "list_versions",
-      "read_note",
-      "read_sync_status",
-      "read_version",
-      "search_notes",
-    ]);
+    assert.deepStrictEqual(await toolNames(tokens.access_token), READING);
   });
 
-  it("takes pages from whatever holds a save key, once each", async () => {
-    const { link, userId } = await withVault("vault-save@example.test");
-    const { key } = await link.vault.saveKeys.create({ name: "Extension" });
-    const page = JSON.stringify({ article: "Words.", title: "A page", url: "https://a.example/" });
+  it("opens to an agent that holds a vault key, until the key is deleted", async () => {
+    const page = await synced();
+    const { key } = await page.keys.create({ kind: "vault", name: "Nightly" });
+    const { key: saving } = await page.keys.create({ kind: "save", name: "Shortcut" });
 
-    assert.strictEqual(await saveStatus("save_wrong", page), 401);
-    assert.strictEqual(await saveStatus(key, "not json"), 400);
-    assert.strictEqual(await saveStatus(key, JSON.stringify({ title: "No link" })), 400);
-    assert.strictEqual(await saveStatus(key, page), 503);
+    const found = await callTool(key, "search_notes", { query: "soil" });
+    assert.partialDeepStrictEqual(found.structuredContent, { hits: [{ path: "Garden.md" }] });
+    assert.strictEqual(await connectorStatus({ bearer: saving }), 401);
+    assert.strictEqual(await connectorStatus({ bearer: "vault_wrong" }), 401);
+    assert.strictEqual(await connectorStatus({}), 401);
 
-    await link.vault.sync.setMode({ mode: "two-way" });
-    await waitFor(async () => {
-      assert.partialDeepStrictEqual(await link.vault.status(), { sync: { kind: "synced" } });
-    }, PATIENT);
-
-    const saved = await save(key, page);
-    assert.strictEqual(saved.status, 201);
-    assert.deepStrictEqual(await saved.json(), { created: true, path: "Bookmarks/A page.md" });
-    assert.match(await noteOf(userId, "Bookmarks/A page.md"), /Words\./u);
-    assert.strictEqual(await saveStatus(key, page), 200);
-
-    const overview = await link.vault.overview();
-    assert.ok(overview.kind === "on");
-    assert.notStrictEqual(overview.saveKeys[0]?.usedAt, null);
-    await link.vault.saveKeys.delete({ id: overview.saveKeys[0]?.id ?? "" });
-    assert.strictEqual(await saveStatus(key, page), 401);
+    const { keys } = await page.overview();
+    await page.keys.delete({ id: keys.find(({ name }) => name === "Nightly")?.id ?? "" });
+    assert.strictEqual(await connectorStatus({ bearer: key }), 401);
   });
 
-  it("is woken by the daily job, and deleted when its owner removes it or their account", async () => {
-    const removed = await withVault("vault-removed@example.test");
-    const deleted = await withVault("vault-deleted@example.test");
-    assert.ok((await refreshVaults()) >= 2);
+  it("takes a token bound to a key only with that key's proof", async () => {
+    const dpop = dpopKey();
 
-    await removed.link.vault.remove();
-    assert.deepStrictEqual(await removed.link.vault.overview(), { kind: "off" });
-    await db.delete(user).where(eq(user.id, deleted.userId));
-    assert.strictEqual(await removeOrphanVaults(), 1);
+    const { tokens } = await connectAssistant("Bound", {
+      allowed: FULL,
+      cookie: await ownerCookie(),
+      dpop,
+      scope: FULL,
+    });
 
-    const left = await readdir(dir);
-    assert.ok(!left.includes(removed.userId));
-    assert.ok(!left.includes(deleted.userId));
+    const bearer = tokens.access_token;
+    assert.strictEqual(await connectorStatus({ bearer }), 401);
+
+    const proven = (key: typeof dpop) => ({
+      headers: { authorization: `DPoP ${bearer}` },
+      proof: key.proof("POST", CONNECTOR.url, bearer),
+    });
+
+    assert.strictEqual(await connectorStatus(proven(dpopKey())), 401);
+    assert.strictEqual(await connectorStatus(proven(dpop)), 200);
+  });
+
+  it("is deleted here once removed, and set up again from nothing", async () => {
+    const page = await synced();
+    await page.remove();
+    await assert.rejects(access(env.VAULT_DIR));
+    assert.partialDeepStrictEqual(await page.status(), { signedIn: false, vaultName: null });
   });
 });

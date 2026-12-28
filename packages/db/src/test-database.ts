@@ -3,14 +3,15 @@ import { describe } from "node:test";
 import postgres from "postgres";
 import { z } from "zod";
 import { giveRunDatabases, runDatabasesJson, runsInCi, testPostgresUrl } from "./env.ts";
-import { dropDatabases, pushSchema, withDatabase } from "./run-databases.ts";
+import { migrateDatabase } from "./migrate-database.ts";
+import { dropDatabases, withDatabase } from "./run-databases.ts";
 
 interface TestDatabases {
   /** the server's own `postgres` database, where the run's are made and dropped */
   readonly adminUrl: string;
   /** every database of this run starts with it */
   readonly prefix: string;
-  /** pushed once, then only cloned: nothing connects to it after the push */
+  /** migrated once, then only cloned: nothing connects to it after that */
   readonly template: string;
 }
 
@@ -65,6 +66,7 @@ const testDatabasesOf = (url: string) => {
 
 let dropRun: (() => Promise<void>) | undefined;
 
+/** @public */
 export const globalSetup = async () => {
   if (!configured) {
     return;
@@ -81,7 +83,7 @@ export const globalSetup = async () => {
   await admin`create database ${admin(databases.template)}`;
 
   try {
-    pushSchema(withDatabase(databases.adminUrl, databases.template));
+    await migrateDatabase(withDatabase(databases.adminUrl, databases.template));
   } catch (error) {
     await dropRun?.();
     throw error;
@@ -90,6 +92,7 @@ export const globalSetup = async () => {
   giveRunDatabases(JSON.stringify(databases));
 };
 
+/** @public */
 export const globalTeardown = async () => {
   await dropRun?.();
 };

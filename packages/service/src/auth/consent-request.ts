@@ -4,8 +4,8 @@ import { db } from "@repo/db/drizzle-client";
 import { eq } from "drizzle-orm";
 
 import { getAuth } from "./auth.ts";
-import { assistantIdentity, resourceOfScopes } from "./oauth-auth.ts";
-import type { AssistantIdentity, ConnectorResource } from "./oauth-auth.ts";
+import { assistantIdentity, CHANGE_SCOPE, READ_SCOPE } from "./oauth-auth.ts";
+import type { AssistantIdentity } from "./oauth-auth.ts";
 
 export type ConsentRequest =
   | {
@@ -13,8 +13,6 @@ export type ConsentRequest =
       readonly assistant: AssistantIdentity;
       readonly loopback: boolean;
       readonly offlineAccess: boolean;
-      /** What it asks to reach. The scopes are that one's alone. */
-      readonly reaches: ConnectorResource["noun"];
       readonly redirectTo: string;
       readonly scopes: readonly string[];
     }
@@ -40,7 +38,8 @@ const redirectOf = (redirectUri: string) => {
 };
 
 export const readConsentRequest = async (query: string) => {
-  const { secret } = await getAuth().$context;
+  const auth = await getAuth();
+  const { secret } = await auth.$context;
 
   if (!(await verifyOAuthQueryParams(query, secret))) {
     return { kind: "refused", sentence: START_AGAIN } satisfies ConsentRequest;
@@ -70,16 +69,12 @@ export const readConsentRequest = async (query: string) => {
   }
 
   const requested = (params.get("scope") ?? "").split(" ");
-  const resource = resourceOfScopes(requested);
-
-  const scopes = requested.filter(
-    (scope) => scope !== "offline_access" && resource.scopes.includes(scope),
-  );
+  const scopes = [READ_SCOPE, CHANGE_SCOPE].filter((scope) => requested.includes(scope));
 
   if (scopes.length === 0) {
     return {
       kind: "refused",
-      sentence: "This assistant asked for nothing in your workspace, so there is nothing to allow.",
+      sentence: "This assistant asked for nothing in your vault, so there is nothing to allow.",
     } satisfies ConsentRequest;
   }
 
@@ -87,7 +82,6 @@ export const readConsentRequest = async (query: string) => {
     assistant: assistantIdentity(client),
     kind: "ask",
     offlineAccess: requested.includes("offline_access"),
-    reaches: resource.noun,
     scopes,
     ...redirectOf(redirectUri),
   } satisfies ConsentRequest;

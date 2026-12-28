@@ -4,19 +4,12 @@ import { afterEach, describe, it } from "node:test";
 import { createORPCClient } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
 import type { ContractRouterClient } from "@orpc/contract";
-import { VAULT_BY_HEADER } from "@repo/contract/rpc/vault-contract";
 import type { vaultEngineContract } from "@repo/contract/rpc/vault-contract";
 import { waitFor } from "@repo/contract/test-support/timers.test-utils";
 
 import { serveEngine } from "./engine-server.ts";
 import { openSyncedVault } from "./synced-vault.ts";
-import {
-  clientOf,
-  COMMAND_PATH,
-  FAST,
-  LEVEL,
-  vaultDirs,
-} from "./test-support/vault-dirs.test-utils.ts";
+import { clientOf, FAST, LEVEL, vaultDirs } from "./test-support/vault-dirs.test-utils.ts";
 import type { VaultDirs } from "./test-support/vault-dirs.test-utils.ts";
 
 const TOKEN = "a token no shorter than thirty-two characters";
@@ -49,7 +42,6 @@ const engineOn = async (dirs: VaultDirs, { idleMs = 60_000, port = FREE_PORT } =
 
       return await openSyncedVault({
         client: clientOf(dirs),
-        commandPath: COMMAND_PATH,
         dataDir: dirs.dataDir,
         levelWaitMs: 2000,
         syncTimings: FAST,
@@ -61,10 +53,10 @@ const engineOn = async (dirs: VaultDirs, { idleMs = 60_000, port = FREE_PORT } =
 
   stops.push(engine.stop);
 
-  const clientFor = (token: string, by = ""): ContractRouterClient<typeof vaultEngineContract> =>
+  const clientFor = (token: string): ContractRouterClient<typeof vaultEngineContract> =>
     createORPCClient(
       new RPCLink({
-        headers: { [VAULT_BY_HEADER]: encodeURIComponent(by), authorization: `Bearer ${token}` },
+        headers: { authorization: `Bearer ${token}` },
         origin: `http://127.0.0.1:${String(engine.port)}`,
         url: "/",
       }),
@@ -107,10 +99,10 @@ describe("the engine's door", () => {
     assert.strictEqual(opened(), 0);
   });
 
-  it("does what it is asked in the asker's name, and says why it won't", async () => {
+  it("does what it is asked, and says why it won't", async () => {
     const dirs = vaultDirs();
     const { clientFor } = await engineOn(dirs);
-    const client = clientFor(TOKEN, "Clôde");
+    const client = clientFor(TOKEN);
     await connect(dirs, client);
 
     await assert.rejects(client.tools.notes.create({ path: "A", text: "a" }), {
@@ -124,9 +116,6 @@ describe("the engine's door", () => {
     await assert.rejects(client.tools.notes.create({ path: "A", text: "b" }), {
       code: "UNPROCESSABLE_CONTENT",
     });
-
-    const { versions } = await client.tools.versions.list({});
-    assert.strictEqual(versions[0]?.by, "Clôde");
   });
 
   it("rests when nothing is asked, and wakes for the next call", async () => {

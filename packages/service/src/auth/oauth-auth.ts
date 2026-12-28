@@ -1,72 +1,25 @@
 import { createHash } from "node:crypto";
 
-import { CONNECTOR_PATH, VAULT_CONNECTOR_PATH } from "@repo/contract/connector";
+import { CONNECTOR_PATH } from "@repo/contract/paths";
 import { oauthAccessToken, oauthClient, oauthConsent } from "@repo/db/auth-schema";
 import { db } from "@repo/db/drizzle-client";
 import { getConfirmationJkt } from "better-auth/oauth2";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 import { APP_URL } from "../app-url.ts";
-import { env } from "../env.ts";
-import type { WorkspaceScope } from "../workspace/workspace-principal.ts";
 
 export const OAUTH_ISSUER = `${APP_URL}/api/auth`;
 
-/** One thing an assistant connects to: an address, the scopes that open it and a consent of its own. */
-export interface ConnectorResource {
-  readonly metadataUrl: string;
-  /** What it is in a sentence to the person. */
-  readonly noun: "vault" | "workspace";
-  /**
-   * Kept on each consent and token. An assistant can be one client to every connector here, and
-   * without it the consent for one would overwrite the other's.
-   */
-  readonly reference: string | null;
-  readonly scopes: readonly string[];
-  readonly title: string;
-  readonly url: string;
-}
+export const READ_SCOPE = "vault:read";
+export const CHANGE_SCOPE = "vault";
 
-const resourceAt = (path: string) => ({
-  metadataUrl: `${APP_URL}/.well-known/oauth-protected-resource${path}`,
-  url: `${APP_URL}${path}`,
-});
-
-const WORKSPACE_SCOPES: readonly WorkspaceScope[] = ["workspace:read", "workspace"];
-
-type VaultScope = "vault" | "vault:read";
-
-const VAULT_SCOPES: readonly VaultScope[] = ["vault:read", "vault"];
-
-export const WORKSPACE_RESOURCE: ConnectorResource = {
-  ...resourceAt(CONNECTOR_PATH),
-  noun: "workspace",
-  reference: null,
-  scopes: [...WORKSPACE_SCOPES, "offline_access"],
-  title: "Inteligir",
-};
-
-export const VAULT_RESOURCE: ConnectorResource = {
-  ...resourceAt(VAULT_CONNECTOR_PATH),
-  noun: "vault",
-  reference: "vault",
-  scopes: [...VAULT_SCOPES, "offline_access"],
+/** The one thing an assistant connects to. */
+export const CONNECTOR = {
+  metadataUrl: `${APP_URL}/.well-known/oauth-protected-resource${CONNECTOR_PATH}`,
+  scopes: [READ_SCOPE, CHANGE_SCOPE, "offline_access"],
   title: "Obsidian vault",
-};
-
-export const CONNECTOR_RESOURCES: readonly ConnectorResource[] = env.VAULT_ENABLED
-  ? [WORKSPACE_RESOURCE, VAULT_RESOURCE]
-  : [WORKSPACE_RESOURCE];
-
-export const workspaceScopesOf = (granted: readonly string[]) =>
-  WORKSPACE_SCOPES.filter((scope) => granted.includes(scope));
-
-const vaultScopesOf = (granted: readonly string[]) =>
-  VAULT_SCOPES.filter((scope) => granted.includes(scope));
-
-/** The connector a set of scopes is for. */
-export const resourceOfScopes = (scopes: readonly string[]) =>
-  vaultScopesOf(scopes).length > 0 ? VAULT_RESOURCE : WORKSPACE_RESOURCE;
+  url: `${APP_URL}${CONNECTOR_PATH}`,
+} as const;
 
 export const OAUTH_TOKEN_PREFIX = "ito_";
 
@@ -99,39 +52,28 @@ export const assistantIdentity = (client: {
   } satisfies AssistantIdentity;
 };
 
-/** What an assistant was let into, and by whom. */
-export interface ConnectorGrant {
-  readonly accountId: string;
-  readonly clientId: string;
-  readonly clientName: string;
-  readonly grantId: string;
-  readonly scopes: readonly string[];
-}
-
 type ConnectorAuth =
   | {
       readonly ok: true;
-      readonly grant: ConnectorGrant;
+      readonly canChange: boolean;
+      /** The key its token is bound to, when it asked for that. */
       readonly dpopKey: string | null;
     }
   | { readonly ok: false; readonly message: string };
 
 const refuse = (message: string) => ({ message, ok: false }) satisfies ConnectorAuth;
 
-export const authenticateConnectorToken = async (token: string, resource: ConnectorResource) => {
+export const authenticateConnectorToken = async (token: string) => {
   if (!token.startsWith(OAUTH_TOKEN_PREFIX)) {
-    return refuse(`That isn't an access token for this ${resource.noun}.`);
+    return refuse("That isn't an access token for this vault.");
   }
 
   const [found] = await db
     .select({
       client: {
-        clientDiscoveryId: oauthClient.clientDiscoveryId,
-        clientId: oauthClient.clientId,
         disabled: oauthClient.disabled,
-        name: oauthClient.name,
       },
-      consent: { id: oauthConsent.id, scopes: oauthConsent.scopes },
+      consent: { scopes: oauthConsent.scopes },
       token: {
         confirmation: oauthAccessToken.confirmation,
         expiresAt: oauthAccessToken.expiresAt,
@@ -148,14 +90,13 @@ export const authenticateConnectorToken = async (token: string, resource: Connec
       and(
         eq(oauthConsent.clientId, oauthAccessToken.clientId),
         eq(oauthConsent.userId, oauthAccessToken.userId),
-        sql`${oauthConsent.referenceId} is not distinct from ${oauthAccessToken.referenceId}`,
       ),
     )
     .where(eq(oauthAccessToken.token, hashOAuthToken(token.slice(OAUTH_TOKEN_PREFIX.length))))
     .limit(1);
 
   if (found === undefined) {
-    return refuse(`That isn't an access token for this ${resource.noun}.`);
+    return refuse("That isn't an access token for this vault.");
   }
 
   const { client, consent, token: presented } = found;
@@ -168,8 +109,8 @@ export const authenticateConnectorToken = async (token: string, resource: Connec
     return refuse("This access token has expired or was revoked.");
   }
 
-  if (presented.resources?.includes(resource.url) !== true) {
-    return refuse(`This access token isn't for this ${resource.noun}.`);
+  if (presented.resources?.includes(CONNECTOR.url) !== true) {
+    return refuse("This access token isn't for this vault.");
   }
 
   if (consent === null || presented.userId === null) {
@@ -180,25 +121,16 @@ export const authenticateConnectorToken = async (token: string, resource: Connec
     return refuse("This assistant has been turned off.");
   }
 
-  const scopes = presented.scopes.filter(
-    (scope) => consent.scopes.includes(scope) && resource.scopes.includes(scope),
-  );
+  const allows = (scope: string) =>
+    presented.scopes.includes(scope) && consent.scopes.includes(scope);
 
-  if (!scopes.some((scope) => scope !== "offline_access")) {
-    return refuse(
-      `This assistant's connection reaches nothing in the ${resource.noun}. Connect it again.`,
-    );
+  if (!allows(READ_SCOPE) && !allows(CHANGE_SCOPE)) {
+    return refuse("This assistant was allowed nothing here. Connect it again.");
   }
 
   return {
+    canChange: allows(CHANGE_SCOPE),
     dpopKey: getConfirmationJkt(presented.confirmation) ?? null,
-    grant: {
-      accountId: presented.userId,
-      clientId: client.clientId,
-      clientName: assistantIdentity(client).name,
-      grantId: consent.id,
-      scopes,
-    },
     ok: true,
   } satisfies ConnectorAuth;
 };

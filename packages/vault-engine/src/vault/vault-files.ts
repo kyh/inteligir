@@ -230,11 +230,6 @@ export const createVaultFiles = ({ root, scratch }: { root: string; scratch: str
       return to;
     },
 
-    /** Puts bytes at a path whatever is there: how an older version comes back. */
-    put(vaultPath: string, bytes: Buffer) {
-      place(vaultPath, bytes, null);
-    },
-
     readText,
 
     remove(vaultPath: string) {

@@ -5,13 +5,12 @@ import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 
 import { commandPath } from "../env.ts";
-import { createHistory } from "../history/history.ts";
 import { createObsidianClient } from "../sync/obsidian-client.ts";
 import type { ServerFile } from "../sync/obsidian-client.ts";
 import type { SyncTimings } from "../sync/sync-supervisor.ts";
 import { createVaultFiles } from "../vault/vault-files.ts";
 
-export const COMMAND_PATH = commandPath();
+const COMMAND_PATH = commandPath();
 
 export const FAKE_CLIENT = fileURLToPath(new URL("fake-ob.fixture.ts", import.meta.url));
 
@@ -105,14 +104,6 @@ export const vaultDirs = () => {
 };
 
 export type VaultDirs = ReturnType<typeof vaultDirs>;
-
-export const historyOf = async ({ dataDir, files, root }: VaultDirs) =>
-  await createHistory({
-    commandPath: COMMAND_PATH,
-    files,
-    gitDir: path.join(dataDir, "history.git"),
-    root,
-  });
 
 export const clientOf = ({ clientHome, root }: VaultDirs) =>
   createObsidianClient({

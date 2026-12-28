@@ -6,8 +6,6 @@ import { RefusalError } from "./refusal-error.ts";
 import type { SyncedVault } from "./synced-vault.ts";
 
 interface EngineContext {
-  /** Who asked, as the history names them. */
-  readonly by: string;
   /** The vault, awake. */
   readonly open: () => Promise<SyncedVault>;
 }
@@ -35,18 +33,6 @@ const os = implement(vaultEngineContract)
 
 export const engineRouter = {
   owner: {
-    backup: {
-      clear: os.owner.backup.clear.handler(async ({ context }) => {
-        await context.vault.setBackup(null);
-
-        return DONE;
-      }),
-      set: os.owner.backup.set.handler(async ({ context, input }) => {
-        await context.vault.setBackup(input);
-
-        return DONE;
-      }),
-    },
     obsidian: {
       chooseVault: os.owner.obsidian.chooseVault.handler(async ({ context, input }) => {
         await context.vault.chooseVault(input.vaultId, input.encryptionPassword);
@@ -68,11 +54,6 @@ export const engineRouter = {
 
         return DONE;
       }),
-      resume: os.owner.sync.resume.handler(async ({ context }) => {
-        await context.vault.resume();
-
-        return DONE;
-      }),
       setMode: os.owner.sync.setMode.handler(async ({ context, input }) => {
         await context.vault.setMode(input.mode);
 
@@ -80,27 +61,24 @@ export const engineRouter = {
       }),
     },
   },
-  savePage: os.savePage.handler(
-    async ({ context, input }) => await context.vault.save(context.by, input),
-  ),
+  savePage: os.savePage.handler(async ({ context, input }) => await context.vault.save(input)),
   tools: {
     notes: {
       create: os.tools.notes.create.handler(
-        async ({ context, input }) =>
-          await context.vault.create(context.by, input.path, input.text),
+        async ({ context, input }) => await context.vault.create(input.path, input.text),
       ),
       delete: os.tools.notes.delete.handler(
-        async ({ context, input }) => await context.vault.delete(context.by, input.path),
+        async ({ context, input }) => await context.vault.delete(input.path),
       ),
       edit: os.tools.notes.edit.handler(
         async ({ context, input }) =>
-          await context.vault.edit(context.by, input.path, input.version, input.edits),
+          await context.vault.edit(input.path, input.version, input.edits),
       ),
       list: os.tools.notes.list.handler(
         async ({ context, input }) => await context.vault.list(input.folder, input.limit),
       ),
       move: os.tools.notes.move.handler(
-        async ({ context, input }) => await context.vault.move(context.by, input.from, input.to),
+        async ({ context, input }) => await context.vault.move(input.from, input.to),
       ),
       read: os.tools.notes.read.handler(
         async ({ context, input }) => await context.vault.read(input.path, input.from),
@@ -112,20 +90,5 @@ export const engineRouter = {
     syncStatus: os.tools.syncStatus.handler(
       async ({ context }) => await context.vault.syncStatus(),
     ),
-    versions: {
-      list: os.tools.versions.list.handler(async ({ context, input }) => ({
-        versions: await context.vault.versions(input.path ?? null, input.limit),
-      })),
-      read: os.tools.versions.read.handler(
-        async ({ context, input }) => await context.vault.readVersion(input.path, input.version),
-      ),
-      restore: os.tools.versions.restore.handler(
-        async ({ context, input }) =>
-          await context.vault.restore(context.by, input.path, input.version),
-      ),
-      restoreVault: os.tools.versions.restoreVault.handler(
-        async ({ context, input }) => await context.vault.restoreVault(context.by, input.version),
-      ),
-    },
   },
 };

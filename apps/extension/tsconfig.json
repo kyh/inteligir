@@ -1,8 +1,0 @@
-{
-  "extends": "@kyh/tsconfig/dom.json",
-  "compilerOptions": {
-    "allowImportingTsExtensions": true,
-    "jsx": "react-jsx"
-  },
-  "include": ["src", ".wxt/wxt.d.ts", "wxt.config.ts", "env.ts", "worker-conditions.ts"]
-}

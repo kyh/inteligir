@@ -10,7 +10,7 @@ const HINTS = {
 const tagTool = (effect: keyof typeof HINTS, name: string, title: string, description: string) =>
   mcp.tool({ annotations: { ...HINTS[effect], title }, description, name, title });
 
-const { notes, syncStatus, versions } = vaultToolsContract;
+const { notes, syncStatus } = vaultToolsContract;
 
 /** The vault's calls as an assistant's tools. */
 export const vaultTools = {
@@ -28,7 +28,7 @@ export const vaultTools = {
         "destroy",
         "delete_note",
         "Delete note",
-        "Delete one file from every device. Only when the person asked for it. restore_version brings it back.",
+        "Delete one file from every device. Only when the person asked for it. They can bring it back in Obsidian, under Settings, Sync, Deleted files.",
       ),
     ),
     edit: notes.edit.meta(
@@ -80,33 +80,4 @@ export const vaultTools = {
       "Whether this copy is level with the person's devices, and whether it takes changes.",
     ),
   ),
-  versions: {
-    list: versions.list.meta(
-      tagTool(
-        "read",
-        "list_versions",
-        "List versions",
-        "The recorded versions of one file, deleted ones included, or of the whole vault when no path is given. Newest first, each with who changed it.",
-      ),
-    ),
-    read: versions.read.meta(
-      tagTool("read", "read_version", "Read version", "Read a file as it was in a version."),
-    ),
-    restore: versions.restore.meta(
-      tagTool(
-        "destroy",
-        "restore_version",
-        "Restore version",
-        "Put one file back as it was in a version, over what is there now. The version a file was deleted in doesn't hold it: use the one before.",
-      ),
-    ),
-    restoreVault: versions.restoreVault.meta(
-      tagTool(
-        "destroy",
-        "restore_vault",
-        "Restore the whole vault",
-        "Take every file back to a version of the whole vault, removing files made since. Only when the person asked for exactly that.",
-      ),
-    ),
-  },
 };

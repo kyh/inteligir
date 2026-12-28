@@ -1,7 +1,7 @@
 import { error } from "@orpc/contract";
 import { z } from "zod";
 
-import { NotFoundError, signedBase } from "./v1-errors.ts";
+import { signedBase } from "./v1-errors.ts";
 
 /** The call itself can't be done; the message says why, in words for whoever asked. */
 const VaultRefusedError = error("UNPROCESSABLE_CONTENT", {
@@ -32,23 +32,11 @@ const syncStateSchema = z.discriminatedUnion("kind", [
   /** Not yet level with Obsidian's servers since it last woke. */
   z.object({ kind: z.literal("catching-up"), problem: z.string().nullable() }),
   z.object({ kind: z.literal("synced") }),
-  /** Stopped until the person says to go on. */
+  /** Stopped until the person has the vault downloaded again. */
   z.object({ kind: z.literal("paused"), reason: z.string() }),
 ]);
 
 export type SyncState = z.infer<typeof syncStateSchema>;
-
-const backupStateSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("off") }),
-  z.object({
-    kind: z.literal("on"),
-    lastPushedAt: isoTime.nullable(),
-    problem: z.string().nullable(),
-    repository: z.string(),
-  }),
-]);
-
-export type BackupState = z.infer<typeof backupStateSchema>;
 
 const syncStatusSchema = z.object({
   lastSyncedAt: isoTime.nullable(),
@@ -57,7 +45,6 @@ const syncStatusSchema = z.object({
 });
 
 const vaultStatusSchema = syncStatusSchema.extend({
-  backup: backupStateSchema,
   signedIn: z.boolean(),
   vaultName: z.string().nullable(),
 });
@@ -72,21 +59,8 @@ const obsidianSignInSchema = z.discriminatedUnion("kind", [
 
 export type ObsidianSignIn = z.infer<typeof obsidianSignInSchema>;
 
-const REPOSITORY = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/u;
-
 /** What the vault's owner does on its page, and the engine that keeps the vault carries out. */
 const ownerContract = {
-  backup: {
-    clear: vaultBase.output(done),
-    set: vaultBase
-      .input(
-        z.strictObject({
-          repository: z.string().trim().regex(REPOSITORY, "Use https://github.com/you/repository."),
-          token: z.string().trim().min(1).max(500),
-        }),
-      )
-      .output(done),
-  },
   obsidian: {
     chooseVault: vaultBase
       .input(
@@ -109,7 +83,6 @@ const ownerContract = {
   status: vaultBase.output(vaultStatusSchema),
   sync: {
     downloadAgain: vaultBase.output(done),
-    resume: vaultBase.output(done),
     setMode: vaultBase.input(z.strictObject({ mode: syncModeSchema })).output(done),
   },
 };
@@ -125,8 +98,6 @@ const folder = z.string().default("").describe("Only this folder. Leave out for 
 
 const limitOf = (fallback: number, max: number) =>
   z.int().min(1).max(max).default(fallback).describe("How many to answer.");
-
-const version = z.string().describe("A version from list_versions.");
 
 const pathAnswer = z.object({ path: z.string() });
 const textAnswer = z.object({ path: z.string(), version: z.string() });
@@ -184,30 +155,9 @@ export const vaultToolsContract = {
       ),
   },
   syncStatus: vaultBase.output(syncStatusSchema),
-  versions: {
-    list: vaultBase.input(z.object({ limit: limitOf(20, 200), path: vaultPath.optional() })).output(
-      z.object({
-        versions: z.array(
-          z.object({
-            at: z.string(),
-            by: z.string(),
-            change: z.string(),
-            version: z.string(),
-          }),
-        ),
-      }),
-    ),
-    read: vaultBase
-      .input(z.object({ path: vaultPath, version }))
-      .output(textAnswer.extend({ text: z.string() })),
-    restore: vaultBase.input(z.object({ path: vaultPath, version })).output(pathAnswer),
-    restoreVault: vaultBase
-      .input(z.object({ version }))
-      .output(z.object({ removed: z.int().min(0), restored: z.int().min(0) })),
-  },
 };
 
-/** A page saved from outside: the extension, an import, a phone shortcut. */
+/** A page saved from outside, such as by a phone shortcut or a browser extension. */
 export const savedPageSchema = z.strictObject({
   /** The readable article, as Markdown. */
   article: z.string().max(TEXT_MAX).default(""),
@@ -237,40 +187,51 @@ export const vaultEngineContract = {
   tools: vaultToolsContract,
 };
 
-const saveKeySchema = z.object({
+/** What a key opens: the whole vault, for an assistant, or only the saving of a page. */
+const accessKeyKindSchema = z.enum(["save", "vault"]);
+
+export type AccessKeyKind = z.infer<typeof accessKeyKindSchema>;
+
+const accessKeySchema = z.object({
   createdAt: z.number().int(),
   id: z.string(),
+  kind: accessKeyKindSchema,
   name: z.string(),
   usedAt: z.number().int().nullable(),
 });
 
-const vaultOverviewSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("off") }),
-  z.object({
-    connectorUrl: z.string(),
-    kind: z.literal("on"),
-    saveKeys: z.array(saveKeySchema),
-    saveUrl: z.string(),
-  }),
-]);
+export type AccessKey = z.infer<typeof accessKeySchema>;
+
+/** An assistant the owner signed in to the connector. */
+const assistantSchema = z.object({
+  canChange: z.boolean(),
+  connectedAt: z.number().int(),
+  id: z.string(),
+  name: z.string(),
+});
+
+/** What the site knows by itself, without waking the engine. */
+const overviewSchema = z.object({
+  assistants: z.array(assistantSchema),
+  connectorUrl: z.string(),
+  keys: z.array(accessKeySchema),
+  saveUrl: z.string(),
+});
+
+export type VaultOverview = z.infer<typeof overviewSchema>;
+
+const byId = z.strictObject({ id: z.string().min(1) });
 
 export const vaultContract = {
   ...ownerContract,
-  /** What the site knows by itself, without waking the engine. */
-  overview: vaultBase.output(vaultOverviewSchema),
-  /** Deletes the server's copy, its history and the Obsidian sign-in. Obsidian keeps its own. */
-  remove: vaultBase.output(done),
-  saveKeys: {
+  assistants: { disconnect: vaultBase.input(byId).output(done) },
+  keys: {
     create: vaultBase
-      .input(z.strictObject({ name: z.string().trim().min(1).max(60) }))
+      .input(z.strictObject({ kind: accessKeyKindSchema, name: z.string().trim().min(1).max(60) }))
       .output(z.object({ key: z.string() })),
-    delete: vaultBase
-      .errors({ [NotFoundError.code]: NotFoundError })
-      .input(z.strictObject({ id: z.string().min(1) }))
-      .output(done),
+    delete: vaultBase.input(byId).output(done),
   },
-  turnOn: vaultBase.output(done),
+  overview: vaultBase.output(overviewSchema),
+  /** Deletes the server's copy and its Obsidian sign-in. Obsidian keeps its own. */
+  remove: vaultBase.output(done),
 };
-
-/** Whom the engine records a change under, percent-encoded. */
-export const VAULT_BY_HEADER = "x-vault-by";

@@ -7,13 +7,7 @@ import { afterEach, describe, it } from "node:test";
 import type { SyncMode } from "@repo/contract/rpc/vault-contract";
 import { waitFor } from "@repo/contract/test-support/timers.test-utils";
 
-import {
-  clientOf,
-  COMMAND_PATH,
-  FAST,
-  LEVEL,
-  vaultDirs,
-} from "./test-support/vault-dirs.test-utils.ts";
+import { clientOf, FAST, LEVEL, vaultDirs } from "./test-support/vault-dirs.test-utils.ts";
 import type { VaultDirs } from "./test-support/vault-dirs.test-utils.ts";
 import { openSyncedVault } from "./synced-vault.ts";
 import type { SyncedVault } from "./synced-vault.ts";
@@ -26,7 +20,6 @@ const opened: SyncedVault[] = [];
 const openOn = async (dirs: VaultDirs) => {
   const vault = await openSyncedVault({
     client: clientOf(dirs),
-    commandPath: COMMAND_PATH,
     dataDir: dirs.dataDir,
     levelWaitMs: 500,
     syncTimings: FAST,
@@ -70,73 +63,12 @@ describe("changing the vault", () => {
     dirs.script(LEVEL);
     const readOnly = await open(dirs, "read-only");
     await synced(readOnly);
-    await assert.rejects(readOnly.create("Claude", "A", "x"), /read-only/u);
+    await assert.rejects(readOnly.create("A", "x"), /read-only/u);
 
     dirs.script([{ print: "Connecting..." }]);
     await readOnly.setMode("two-way");
-    await assert.rejects(readOnly.create("Claude", "A", "x"), /catching up/u);
+    await assert.rejects(readOnly.create("A", "x"), /catching up/u);
     assert.ok(!dirs.has("A.md"));
-  });
-
-  it("records what the person did apart from what the assistant did, and undoes either", async () => {
-    const dirs = vaultDirs();
-    dirs.script(LEVEL);
-    const vault = await open(dirs);
-    await synced(vault);
-
-    await vault.create("Claude", "Garden", "soil\n");
-    dirs.write("Garden.md", "soil\nmine\n");
-
-    const { version } = await vault.read("Garden.md");
-    await vault.edit("Claude", "Garden.md", version, [{ newText: "clay", oldText: "soil" }]);
-
-    const versions = await vault.versions("Garden.md", 10);
-
-    assert.deepStrictEqual(
-      versions.map(({ by, change }) => `${by}: ${change}`),
-      ["Claude: Edit Garden.md", "Obsidian: Changes from Obsidian", "Claude: Create Garden.md"],
-    );
-
-    await vault.restore("Claude", "Garden.md", versions[1]?.version ?? "");
-    assert.strictEqual(dirs.read("Garden.md"), "soil\nmine\n");
-  });
-
-  it("records what the first sync brought at once", async () => {
-    const dirs = vaultDirs();
-    dirs.script([{ text: "soil\n", write: "Garden.md" }, ...LEVEL]);
-    const vault = await open(dirs, "read-only");
-
-    await waitFor(async () => {
-      const versions = await vault.versions("Garden.md", 10);
-      assert.deepStrictEqual(
-        versions.map(({ by }) => by),
-        ["Obsidian"],
-      );
-    }, PATIENT);
-  });
-
-  it("brings back a deleted note, and the whole vault", async () => {
-    const dirs = vaultDirs();
-    dirs.script(LEVEL);
-    const vault = await open(dirs);
-    await synced(vault);
-    await vault.create("Claude", "A", "a");
-    await vault.create("Claude", "B", "b");
-    const [whole] = await vault.versions(null, 1);
-
-    await vault.delete("Claude", "A.md");
-    await vault.move("Claude", "B.md", "Folder/C.md");
-    const [, before] = await vault.versions("A.md", 2);
-    await vault.restore("Claude", "A.md", before?.version ?? "");
-    assert.strictEqual(dirs.read("A.md"), "a");
-
-    await vault.create("Claude", "New", "n");
-    const did = await vault.restoreVault("Claude", whole?.version ?? "");
-
-    assert.deepStrictEqual(did, { removed: 2, restored: 1 });
-    assert.strictEqual(dirs.read("B.md"), "b");
-    assert.ok(!dirs.has("New.md"));
-    assert.ok(!dirs.has("Folder/C.md"));
   });
 
   it("lets one of two edits made from the same read through", async () => {
@@ -144,11 +76,11 @@ describe("changing the vault", () => {
     dirs.script(LEVEL);
     const vault = await open(dirs);
     await synced(vault);
-    const { version } = await vault.create("Claude", "A", "one\ntwo\n");
+    const { version } = await vault.create("A", "one\ntwo\n");
 
     const answers = await Promise.allSettled([
-      vault.edit("Claude", "A.md", version, [{ newText: "1", oldText: "one" }]),
-      vault.edit("ChatGPT", "A.md", version, [{ newText: "2", oldText: "two" }]),
+      vault.edit("A.md", version, [{ newText: "1", oldText: "one" }]),
+      vault.edit("A.md", version, [{ newText: "2", oldText: "two" }]),
     ]);
 
     assert.deepStrictEqual(
@@ -167,16 +99,14 @@ const vaultWithTwoNotes = async (mode: SyncMode) => {
   await synced(vault);
   dirs.write("Kept.md", "kept");
   dirs.write("Deleted by Claude.md", "x");
-  await vault.record();
 
   return { dirs, vault };
 };
 
 describe("files missing from the server's copy", () => {
-  it("come back from the history before the sync could delete them everywhere", async () => {
+  it("that Claude deleted stay deleted, and the copy is kept", async () => {
     const { dirs, vault } = await vaultWithTwoNotes("two-way");
-    await vault.delete("Claude", "Deleted by Claude.md");
-    dirs.files.remove("Kept.md");
+    await vault.delete("Deleted by Claude.md");
 
     dirs.serverHolds([
       { path: "Kept.md" },
@@ -185,33 +115,84 @@ describe("files missing from the server's copy", () => {
       { folder: true, path: "Empty folder" },
     ]);
 
-    await vault.resume();
+    await vault.rest();
+    await vault.wake();
     await synced(vault);
 
     assert.strictEqual(dirs.read("Kept.md"), "kept");
     assert.ok(!dirs.has("Deleted by Claude.md"));
     assert.ok(!dirs.has("Deleted on the phone.md"));
     assert.ok(dirs.has("Empty folder"));
+    assert.ok(dirs.remembersServer());
   });
 
-  it("stop the sync when the history never held them, until the vault is downloaded again", async () => {
+  it("that nobody deleted have the whole vault downloaded again before anything syncs", async () => {
     const { dirs, vault } = await vaultWithTwoNotes("two-way");
-    dirs.serverHolds([{ path: "Never seen.md" }, { path: "Kept.md" }]);
-    const starts = dirs.starts();
-    await vault.resume();
+    await vault.rest();
+    dirs.files.remove("Kept.md");
+    dirs.serverHolds([{ path: "Kept.md" }, { path: "Deleted by Claude.md" }]);
+    dirs.script([{ list: "seen.json" }, { text: "kept", write: "Kept.md" }, ...LEVEL]);
+    await vault.wake();
+    await synced(vault);
 
-    assert.match(JSON.stringify(vault.status()), /Never seen\.md/u);
-    assert.strictEqual(dirs.starts(), starts);
-    await assert.rejects(vault.create("Claude", "A", "x"), /paused/u);
+    assert.deepStrictEqual(dirs.seen(), { files: [], remembers: false });
+    assert.strictEqual(dirs.read("Kept.md"), "kept");
+  });
 
-    dirs.script([{ text: "from Obsidian", write: "Never seen.md" }, ...LEVEL]);
+  it("still count as missing when Claude tried to delete them and was refused", async () => {
+    const { dirs, vault } = await vaultWithTwoNotes("two-way");
+    dirs.files.remove("Kept.md");
+    await assert.rejects(vault.delete("Kept.md"));
+    await assert.rejects(vault.move("Kept.md", "Elsewhere.md"));
+    await vault.rest();
+
+    dirs.serverHolds([{ path: "Kept.md" }]);
+    dirs.script([{ list: "seen.json" }, ...LEVEL]);
+    await vault.wake();
+    await synced(vault);
+
+    assert.deepStrictEqual(dirs.seen(), { files: [], remembers: false });
+  });
+});
+
+const TOO_MANY_DELETIONS = Array.from({ length: 21 }, (_, index) => ({
+  print: `Deleting remote file Note ${String(index)}.md`,
+}));
+
+const paused = async (dirs: VaultDirs, vault: SyncedVault) => {
+  dirs.script(TOO_MANY_DELETIONS);
+  await vault.rest();
+  await vault.wake();
+  await waitFor(() => {
+    assert.strictEqual(vault.status().sync.kind, "paused");
+  }, PATIENT);
+};
+
+describe("a vault paused for deleting too much", () => {
+  it("takes no change until it is downloaded again", async () => {
+    const { dirs, vault } = await vaultWithTwoNotes("two-way");
+    await paused(dirs, vault);
+    await assert.rejects(vault.create("A", "x"), /paused/u);
+
+    dirs.script([{ list: "seen.json" }, { text: "from Obsidian", write: "Kept.md" }, ...LEVEL]);
     await vault.downloadAgain();
     await synced(vault);
 
-    assert.strictEqual(dirs.read("Never seen.md"), "from Obsidian");
-    assert.ok(!dirs.has("Kept.md"));
-    const [version] = await vault.versions("Kept.md", 1);
-    assert.ok(version !== undefined);
+    assert.deepStrictEqual(dirs.seen(), { files: [], remembers: false });
+    assert.strictEqual(dirs.read("Kept.md"), "from Obsidian");
+    await vault.create("A", "x");
+  });
+
+  it("stays paused when the machine starts again", async () => {
+    const { dirs, vault } = await vaultWithTwoNotes("two-way");
+    await paused(dirs, vault);
+    await vault.rest();
+    const starts = dirs.starts();
+    const again = await openOn(dirs);
+    await again.wake();
+
+    assert.strictEqual(again.status().sync.kind, "paused");
+    assert.strictEqual(dirs.starts(), starts);
   });
 });
 
@@ -275,8 +256,6 @@ describe("a machine that starts again", () => {
       assert.deepStrictEqual(dirs.seen(), { files: [], remembers: false });
       assert.strictEqual(dirs.starts(), starts + 1);
       assert.strictEqual(dirs.read("Kept.md"), "kept");
-      const versions = await vault.versions("Kept.md", 10);
-      assert.strictEqual(versions.length, 1);
     });
   }
 
@@ -313,19 +292,6 @@ describe("a machine that starts again", () => {
     assert.deepStrictEqual(dirs.seen(), { files: [], remembers: false });
   });
 
-  it("stays paused", async () => {
-    const { dirs, vault } = await vaultWithTwoNotes("two-way");
-    dirs.serverHolds([{ path: "Never seen.md" }]);
-    await vault.resume();
-    await vault.rest();
-    const starts = dirs.starts();
-    const again = await openOn(dirs);
-    await again.wake();
-
-    assert.strictEqual(again.status().sync.kind, "paused");
-    assert.strictEqual(dirs.starts(), starts);
-  });
-
   it("ends a client its last engine left running", async () => {
     const dirs = vaultDirs();
     dirs.script(LEVEL);
@@ -354,7 +320,7 @@ describe("saving a page", () => {
       url: "https://example.com/soil?utm_source=x&page=1",
     };
 
-    const saved = await vault.save("Extension", page);
+    const saved = await vault.save(page);
     assert.deepStrictEqual(saved, {
       created: true,
       path: "Bookmarks/Soil a guide 2026 part 1.md",
@@ -377,15 +343,11 @@ Text.
     );
 
     assert.deepStrictEqual(
-      await vault.save("Extension", {
-        ...page,
-        title: "Other",
-        url: "https://example.com/soil?page=1",
-      }),
+      await vault.save({ ...page, title: "Other", url: "https://example.com/soil?page=1" }),
       { created: false, path: saved.path },
     );
 
-    const other = await vault.save("Extension", { ...page, url: "https://example.com/other" });
+    const other = await vault.save({ ...page, url: "https://example.com/other" });
     assert.strictEqual(other.path, "Bookmarks/Soil a guide 2026 part 1 2.md");
   });
 });
