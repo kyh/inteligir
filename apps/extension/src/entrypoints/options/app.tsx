@@ -196,7 +196,7 @@ export const Options = ({ connection, held: first }: OptionsProps) => {
         <Connect connection={connection} />
         {held.length > 0 ? (
           <section>
-            <h2 className="font-medium">Waiting to be saved</h2>
+            <h2 className="text-base font-medium">Waiting to be saved</h2>
             <ul className="divide-border divide-y">
               {held.map((save) => (
                 <HeldSave key={save.id} save={save} />

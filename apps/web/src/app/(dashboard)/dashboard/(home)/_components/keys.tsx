@@ -20,11 +20,12 @@ interface MadeKey {
 
 interface NewKeyProps {
   kind: AccessKeyKind;
+  nameLabel: string;
   onMade: (made: MadeKey) => void;
   placeholder: string;
 }
 
-const NewKey = ({ kind, onMade, placeholder }: NewKeyProps) => {
+const NewKey = ({ kind, nameLabel, onMade, placeholder }: NewKeyProps) => {
   const refresh = useVaultRefresh();
 
   const create = useMutation(
@@ -47,7 +48,7 @@ const NewKey = ({ kind, onMade, placeholder }: NewKeyProps) => {
 
   return (
     <form
-      className="flex items-start gap-2"
+      className="flex flex-col gap-2 sm:flex-row sm:items-end"
       onSubmit={(event) => {
         event.preventDefault();
         void form.handleSubmit();
@@ -56,8 +57,7 @@ const NewKey = ({ kind, onMade, placeholder }: NewKeyProps) => {
       <form.AppField name="name">
         {(field) => (
           <field.TextField
-            label="What the key is for"
-            labelClassName="sr-only"
+            label={nameLabel}
             placeholder={placeholder}
             maxLength={60}
             autoComplete="off"
@@ -111,11 +111,12 @@ interface KeysProps {
   keys: readonly AccessKey[];
   kind: AccessKeyKind;
   label: string;
+  nameLabel: string;
   placeholder: string;
 }
 
 /** One kind of key: those there are, and making another. */
-export const Keys = ({ description, keys, kind, label, placeholder }: KeysProps) => {
+export const Keys = ({ description, keys, kind, label, nameLabel, placeholder }: KeysProps) => {
   const [made, setMade] = useState<MadeKey | null>(null);
   const ofKind = keys.filter((key) => key.kind === kind);
 
@@ -127,7 +128,7 @@ export const Keys = ({ description, keys, kind, label, placeholder }: KeysProps)
         <KeyList keys={ofKind} label={label} />
       )}
       {made === null ? (
-        <NewKey kind={kind} onMade={setMade} placeholder={placeholder} />
+        <NewKey kind={kind} nameLabel={nameLabel} onMade={setMade} placeholder={placeholder} />
       ) : (
         <output className="block space-y-4 rounded-md border p-4">
           <CopyField

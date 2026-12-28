@@ -127,7 +127,7 @@ interface SyncSectionProps {
 }
 
 export const SyncSection = ({ status, vaultName }: SyncSectionProps) => (
-  <Section title="Sync" description={<p>Keeps this server&apos;s copy level with Obsidian.</p>}>
+  <Section title="Sync" description={<p>Keeps this server&apos;s copy in sync with Obsidian.</p>}>
     <div aria-live="polite" className="space-y-1 text-sm">
       <p className="font-medium">
         {vaultName}: {STATES[status.sync.kind]}

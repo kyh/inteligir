@@ -44,7 +44,8 @@ export const BookmarksSection = ({ mode, overview }: BookmarksSectionProps) => (
       keys={overview.keys}
       kind="save"
       label="Save keys"
-      placeholder="What it's for, such as Browser extension"
+      nameLabel="App or shortcut"
+      placeholder="Browser extension"
     />
   </Section>
 );

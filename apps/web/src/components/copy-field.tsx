@@ -28,12 +28,12 @@ export const CopyField = ({ description, label, value }: CopyFieldProps) => {
   return (
     <Field className="gap-1.5">
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <div className="flex gap-2">
+      <div className="flex flex-col gap-2 sm:flex-row">
         <Input
           id={id}
           readOnly
           value={value}
-          className="font-mono"
+          className="font-mono text-sm"
           onFocus={(event) => {
             event.target.select();
           }}

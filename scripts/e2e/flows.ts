@@ -80,7 +80,7 @@ const signInHeading = (page: Page) => heading(page, "Sign in to Obsidian");
 
 const removeVault = async (page: Page) => {
   await page.getByRole("button", { name: "Remove the vault" }).click();
-  await page.getByRole("button", { exact: true, name: "Remove" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Remove the vault" }).click();
   await signInHeading(page).waitFor({ timeout: SEEN_WITHIN_MS });
 };
 
@@ -129,8 +129,8 @@ const turnOnTwoWay = async (page: Page) => {
   return on;
 };
 
-const makeKey = async (page: Page, placeholder: string, name: string) => {
-  const field = page.getByPlaceholder(placeholder);
+const makeKey = async (page: Page, label: string, name: string) => {
+  const field = page.getByLabel(label, { exact: true });
   const form = page.locator("form").filter({ has: field });
 
   await field.fill(name);
@@ -148,9 +148,9 @@ const deleteKey = async (page: Page, name: string) => {
   await page.getByText(name, { exact: true }).waitFor({ state: "detached" });
 };
 
-const AGENT_KEY = "Which agent";
+const AGENT_KEY = "Agent";
 
-const SAVE_KEY = "What it's for";
+const SAVE_KEY = "App or shortcut";
 
 const toolAnswerSchema = z.object({
   result: z.object({
