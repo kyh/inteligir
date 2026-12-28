@@ -16,8 +16,8 @@ export const BookmarksSection = ({ mode, overview }: BookmarksSectionProps) => (
     description={
       <>
         <p>
-          Save a web page and its text and images become a note in your vault&apos;s Bookmarks
-          folder.
+          A web page you save becomes a note in your vault&apos;s Bookmarks folder, with its text
+          and images.
           {mode === "two-way" ? null : " Saving starts once two-way sync is on."}
         </p>
         <p>

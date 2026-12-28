@@ -12,7 +12,7 @@ Each entry is a convention, where it lives, and the upstream page it follows. Re
 - One reader, on the server, turns HTML into the note. The extension sends the HTML it sees and interprets none of it, so a better reader needs no new extension. `packages/page-reader`, `packages/service/src/pages/web-page.ts` · [Defuddle](https://github.com/kepano/defuddle)
 - Defuddle is pinned exactly: its output moves between patches, and the reader's tests pin it. `pnpm-workspace.yaml` · [Defuddle](https://github.com/kepano/defuddle)
 - What a page wrote is escaped wherever Obsidian would run or load it: raw HTML, embeds, code blocks a plugin runs, templates. `packages/page-reader/src/note-article.ts` · [Obsidian Flavored Markdown](https://obsidian.md/help/obsidian-flavored-markdown)
-- A page that can't be read is saved as its link, and a later save that brings the text fills that note. `packages/vault-engine/src/save/saved-page.ts` · no upstream: a bookmark is worth keeping even when its page is behind a sign-in.
+- A page that can't be read is saved as its link, and a later save that brings the text fills that note. `packages/vault-engine/src/save/saved-page.ts` · [Obsidian: properties](https://obsidian.md/help/properties), which say nothing of this: it rests on a bookmark being worth keeping even when its page is behind a sign-in
 
 ## Fetching
 

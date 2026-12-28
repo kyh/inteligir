@@ -52,9 +52,9 @@ export const SaveLink = ({ url }: { url: string }) => {
       >
         Save
       </Button>
-      <output className="text-muted-foreground block text-center text-sm">
-        {save.isPending ? "This can take a minute. Keep it open until it's done." : null}
-      </output>
+      <p className="text-muted-foreground text-center text-sm">
+        Saving can take a minute. Keep this open until it&apos;s done.
+      </p>
     </>
   );
 };

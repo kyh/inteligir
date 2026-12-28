@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
-import { afterEach, beforeEach, describe, it, mock } from "node:test";
+import { once } from "node:events";
+import { createServer } from "node:http";
+import { json } from "node:stream/consumers";
+import { after, before, beforeEach, describe, it } from "node:test";
 
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { z } from "zod";
@@ -15,30 +18,44 @@ const sentSchema = z.object({
   url: z.string(),
 });
 
-const siteAnswering = (...answers: readonly (() => Response)[]) => {
-  const sent: z.infer<typeof sentSchema>[] = [];
-  const waiting = [...answers];
+type Answer = { readonly body: unknown; readonly status: number } | "none";
 
-  mock.method(globalThis, "fetch", async (url: URL, init: RequestInit) => {
-    await Promise.resolve();
-    assert.strictEqual(url.href, "https://my.example/api/save");
-    assert.strictEqual(new Headers(init.headers).get("authorization"), "Bearer save_1");
-    sent.push(sentSchema.parse(JSON.parse(z.string().parse(init.body))));
+let waiting: Answer[] = [];
+const sent: z.infer<typeof sentSchema>[] = [];
+
+const server = createServer((request, response) => {
+  void (async () => {
+    const page = sentSchema.parse(await json(request));
+    const known = request.url === "/api/save" && request.headers.authorization === "Bearer save_1";
     const answer = waiting.shift();
-    assert.ok(answer, "the site was asked once too often");
+    sent.push(page);
 
-    return answer();
-  });
+    if (answer === "none") {
+      request.socket.destroy();
 
-  return sent;
+      return;
+    }
+
+    response.writeHead(known ? (answer?.status ?? 404) : 404, {
+      "content-type": "application/json",
+    });
+    response.end(JSON.stringify(answer?.body ?? {}));
+  })();
+});
+
+const boundSchema = z.object({ port: z.number() });
+
+const connect = async () => {
+  const { port } = boundSchema.parse(server.address());
+  await keepConnection({ key: "save_1", site: `http://127.0.0.1:${port}` });
 };
 
-const saved = () => Response.json({ created: true, path: "Bookmarks/Soil.md" }, { status: 201 });
-const asleep = () => Response.json({ error: "Still catching up." }, { status: 503 });
-
-const offline = () => {
-  throw new TypeError("Failed to fetch");
+const siteAnswering = (...answers: readonly Answer[]) => {
+  waiting = [...answers];
 };
+
+const saved = { body: { created: true, path: "Bookmarks/Soil.md" }, status: 201 };
+const asleep = { body: { error: "Still catching up." }, status: 503 };
 
 const alarmIn = async () => {
   const alarm = await fakeBrowser.alarms.get(SEND_ALARM);
@@ -46,18 +63,25 @@ const alarmIn = async () => {
   return alarm === undefined ? null : alarm.scheduledTime - Date.now();
 };
 
-beforeEach(async () => {
-  fakeBrowser.reset();
-  await keepConnection({ key: "save_1", site: "https://my.example" });
+before(async () => {
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
 });
 
-afterEach(() => {
-  mock.restoreAll();
+after(() => {
+  server.close();
+  server.closeAllConnections();
+});
+
+beforeEach(async () => {
+  fakeBrowser.reset();
+  sent.length = 0;
+  await connect();
 });
 
 describe("a save", () => {
   it("sends the page as it was read, and is kept no longer", async () => {
-    const sent = siteAnswering(saved);
+    siteAnswering(saved);
     assert.deepStrictEqual(await save(PAGE), { created: true, kind: "saved" });
     assert.deepStrictEqual(sent, [{ html: PAGE.html, url: PAGE.url }]);
     assert.deepStrictEqual(await heldSaves(), []);
@@ -66,10 +90,10 @@ describe("a save", () => {
 
   for (const [when, answer, why] of [
     ["the site is catching up", asleep, "Still catching up."],
-    ["there is no connection", offline, "Your site can't be reached."],
+    ["there is no connection", "none", "Your site can't be reached."],
   ] as const) {
     it(`waits while ${when}, and goes when it can`, async () => {
-      const sent = siteAnswering(answer, saved);
+      siteAnswering(answer, saved);
       assert.deepStrictEqual(await save(PAGE), { kind: "waiting", why });
       const wait = await alarmIn();
       assert.ok(wait !== null && wait > 50_000 && wait <= 60_000);
@@ -82,13 +106,13 @@ describe("a save", () => {
   }
 
   it("goes as its link when the page is too large to send", async () => {
-    const sent = siteAnswering(() => new Response("too large", { status: 413 }), saved);
+    siteAnswering({ body: "too large", status: 413 }, saved);
     assert.deepStrictEqual(await save(PAGE), { created: true, kind: "saved" });
     assert.deepStrictEqual(sent[1], { title: PAGE.title, url: PAGE.url });
   });
 
   it("the site won't take stays, and isn't sent again by itself", async () => {
-    siteAnswering(() => Response.json({ error: "Not that." }, { status: 400 }));
+    siteAnswering({ body: { error: "Not that." }, status: 400 });
     assert.deepStrictEqual(await save(PAGE), { kind: "refused", why: "Not that." });
     await sendHeld();
     assert.partialDeepStrictEqual(await heldSaves(), [{ problem: "Not that.", refused: true }]);
@@ -96,7 +120,7 @@ describe("a save", () => {
   });
 
   it("is kept when the key no longer works", async () => {
-    siteAnswering(() => Response.json({ error: "No." }, { status: 401 }));
+    siteAnswering({ body: { error: "No." }, status: 401 });
     assert.deepStrictEqual(await save(PAGE), { kind: "not-connected" });
     const held = await heldSaves();
     assert.strictEqual(held.length, 1);
@@ -104,15 +128,15 @@ describe("a save", () => {
 
   it("is kept until there is a site to send it to", async () => {
     await fakeBrowser.storage.local.clear();
-    const sent = siteAnswering(saved);
+    siteAnswering(saved);
     assert.deepStrictEqual(await save(PAGE), { kind: "not-connected" });
-    await keepConnection({ key: "save_1", site: "https://my.example" });
+    await connect();
     await sendHeld();
     assert.strictEqual(sent.length, 1);
   });
 
   it("holds the ones behind it back while the site is off", async () => {
-    const sent = siteAnswering(asleep, asleep, asleep);
+    siteAnswering(asleep, asleep, asleep);
     await save(PAGE);
     await save({ ...PAGE, url: "https://garden.example/worms" });
     await sendHeld();
