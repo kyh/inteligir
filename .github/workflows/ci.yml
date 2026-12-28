@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 jobs:
-  ci:
+  check:
     runs-on: ubuntu-latest
     env:
       TURBO_CACHE_MAX_SIZE: 500MB
