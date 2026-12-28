@@ -45,6 +45,7 @@ type Said =
 const Connect = ({ connection }: { connection: Connection | null }) => {
   const siteId = useId();
   const keyId = useId();
+  const hintId = useId();
   const [site, setSite] = useState(connection?.site ?? "");
   const [key, setKey] = useState(connection?.key ?? "");
 
@@ -89,6 +90,7 @@ const Connect = ({ connection }: { connection: Connection | null }) => {
       <label className="flex flex-col gap-1.5 text-body" htmlFor={keyId}>
         Save key
         <Input
+          aria-describedby={hintId}
           autoComplete="off"
           id={keyId}
           name="key"
@@ -101,12 +103,15 @@ const Connect = ({ connection }: { connection: Connection | null }) => {
           value={key}
         />
       </label>
+      <p className="-mt-1.5 text-caption text-muted-foreground" id={hintId}>
+        Make one on your site, under Saving bookmarks.
+      </p>
       <div className="flex items-center gap-3">
         <Button disabled={pending} type="submit">
           {pending ? "Connecting…" : "Connect"}
         </Button>
         <p aria-live="polite" className="min-w-0 flex-1 text-body text-muted-foreground">
-          {!pending && said.kind === "connected" && `Saving to ${new URL(said.site).host}`}
+          {!pending && said.kind === "connected" && `Connected to ${new URL(said.site).host}`}
           {!pending && said.kind === "problem" && (
             <span className="text-foreground">{said.text}</span>
           )}
@@ -147,7 +152,7 @@ const HeldSave = ({ save }: { save: Save }) => {
   return (
     <li className="flex items-center gap-2 py-2">
       <div className="min-w-0 flex-1">
-        <p className="truncate text-body">{name}</p>
+        <p className="line-clamp-2 text-body [overflow-wrap:anywhere]">{name}</p>
         <p className="text-caption text-muted-foreground">{save.problem ?? "Sending"}</p>
       </div>
       <Button
@@ -195,7 +200,7 @@ export const Options = ({
       <Connect connection={connection} />
       {held.length > 0 && (
         <section className="flex flex-col gap-1">
-          <h2 className="text-subtitle">Not on your site yet</h2>
+          <h2 className="text-subtitle">Waiting to be saved</h2>
           <ul className="divide-y divide-border">
             {held.map((save) => (
               <HeldSave key={save.id} save={save} />

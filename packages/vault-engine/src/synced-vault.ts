@@ -156,7 +156,7 @@ export const openSyncedVault = async ({
   const refuseUnlessWritable = () => {
     if (mode() === "read-only") {
       throw new NotNowError(
-        "The vault is read-only here. Its owner can turn on two-way sync on the vault page.",
+        "The vault is read-only until its owner turns on two-way sync, on the vault page.",
       );
     }
 

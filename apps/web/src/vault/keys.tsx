@@ -61,6 +61,11 @@ const NewKey = ({
   );
 };
 
+const KIND_LABELS = {
+  save: { many: "Save keys", one: "Save key" },
+  vault: { many: "Agent keys", one: "Agent key" },
+} as const satisfies Record<AccessKeyKind, { many: string; one: string }>;
+
 /** One kind of key: those there are, and making another. */
 export const Keys = ({
   keys,
@@ -83,32 +88,8 @@ export const Keys = ({
 
   return (
     <>
-      {keys
-        .filter((key) => key.kind === kind)
-        .map((key) => (
-          <Row
-            key={key.id}
-            label={key.name}
-            description={
-              key.usedAt === null
-                ? "Key, never used"
-                : `Key, last used ${relativeTimeLabel(key.usedAt, nowMs, { inSentence: true })}`
-            }
-          >
-            <Button
-              variant="ghost"
-              aria-label={`Delete ${key.name}`}
-              disabled={remove.isPending && remove.variables.id === key.id}
-              onClick={() => {
-                remove.mutate({ id: key.id });
-              }}
-            >
-              Delete
-            </Button>
-          </Row>
-        ))}
       {made === null ? (
-        <Row label="Keys" description={what} stacked>
+        <Row label={KIND_LABELS[kind].many} description={what} stacked>
           <NewKey kind={kind} onMade={setMade} placeholder={placeholder} />
         </Row>
       ) : (
@@ -133,6 +114,30 @@ export const Keys = ({
           </Button>
         </div>
       )}
+      {keys
+        .filter((key) => key.kind === kind)
+        .map((key) => (
+          <Row
+            key={key.id}
+            label={key.name}
+            description={
+              key.usedAt === null
+                ? `${KIND_LABELS[kind].one}, never used`
+                : `${KIND_LABELS[kind].one}, last used ${relativeTimeLabel(key.usedAt, nowMs, { inSentence: true })}`
+            }
+          >
+            <Button
+              variant="ghost"
+              aria-label={`Delete ${key.name}`}
+              disabled={remove.isPending && remove.variables.id === key.id}
+              onClick={() => {
+                remove.mutate({ id: key.id });
+              }}
+            >
+              Delete
+            </Button>
+          </Row>
+        ))}
     </>
   );
 };

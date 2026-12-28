@@ -28,7 +28,7 @@ export const SavingSection = ({
             extension
           </a>{" "}
           saves the page you&apos;re on into your vault&apos;s Bookmarks folder, with its images. It
-          asks for this site&apos;s address and a key.
+          asks for this site&apos;s address and a save key.
           {mode === "two-way" ? null : " Saving starts once two-way sync is on."}
         </>
       }
@@ -39,7 +39,7 @@ export const SavingSection = ({
     />
     <AddressRow
       label="From anything else"
-      description="An app or shortcut can send a link here with a key."
+      description="An app or shortcut can send a link here with a save key."
       value={overview.saveUrl}
     />
     <Keys

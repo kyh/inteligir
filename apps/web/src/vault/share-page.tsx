@@ -22,9 +22,12 @@ const Share = ({ url }: { url: string }) => {
   const { data, error, isPending, mutate } = useMutation(calls.savePage.mutationOptions());
 
   return (
-    <AuthShell title={titleOf(data)} subtitle={data?.path ?? new URL(url).hostname}>
+    <AuthShell
+      title={titleOf(data)}
+      subtitle={data?.path ?? "It goes in your vault's Bookmarks folder."}
+    >
       <div aria-live="polite" className="grid gap-4">
-        <p className="line-clamp-3 rounded-lg bg-hover px-3 py-2 text-caption [overflow-wrap:anywhere]">
+        <p className="line-clamp-3 text-center text-caption text-muted-foreground [overflow-wrap:anywhere]">
           {url}
         </p>
         <AuthError
@@ -41,7 +44,9 @@ const Share = ({ url }: { url: string }) => {
           >
             {isPending ? "Saving…" : "Save"}
           </Button>
-        ) : null}
+        ) : (
+          <p className="text-center text-caption text-muted-foreground">You can close this now.</p>
+        )}
         {isPending ? (
           <p className="text-center text-caption text-muted-foreground">
             This can take a minute. Keep it open until it&apos;s done.

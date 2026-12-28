@@ -6,8 +6,8 @@ Status: Accepted, 2026-12-28
 
 A bookmark is worth keeping as the page's text and images, because pages change and go away. Pages
 come from a browser on a computer, a phone's Share menu, an agent, or a script. Only the browser on
-a computer can see a page behind a sign-in. Obsidian Sync's Standard plan holds 1 GB, and a page's
-images as published average more than everything else in it.
+a computer can see a page behind a sign-in. Obsidian Sync's Standard plan holds 1 GB, and pages
+with their images as published averaged 0.7 MB over the eleven we measured.
 
 ## Decision
 

@@ -31,7 +31,7 @@ const step = async (name: string, run: () => Promise<void>) => {
   console.log(`✓ ${name}`);
 };
 
-const seen = async (page: Page, words: string) => {
+const seen = async (page: Page, words: RegExp | string) => {
   await page.getByText(words).first().waitFor();
 };
 
@@ -76,7 +76,7 @@ const makeKey = async (page: Page, placeholder: RegExp, name: string) => {
   await seen(page, "It isn't shown again");
   const key = await page.getByText(/^(?:save|vault)_\w/u).textContent();
   await page.getByRole("button", { name: "Done" }).click();
-  await seen(page, "Key, never used");
+  await seen(page, /^(?:Save|Agent) key, never used$/u);
   assert.ok(key !== null);
 
   return key;
@@ -202,6 +202,32 @@ try {
     });
 
     assert.strictEqual(stranger.status, 401);
+  });
+
+  await step("a link shared from a phone waits for sign-in, then for a yes", async () => {
+    const phone = await browser.newContext({
+      deviceScaleFactor: 2,
+      viewport: { height: 844, width: 390 },
+    });
+
+    const shared = await phone.newPage();
+    // An address on the site's own machine, which it never reads: what is saved is the link.
+    const text = "Worth a look http://localhost/loam-and-clay";
+    await shared.goto(`${site}/share?${new URLSearchParams({ text }).toString()}`);
+    await shared.getByLabel("Password").fill(password);
+    await shared.getByRole("button", { name: "Sign in" }).click();
+    await shared.getByRole("heading", { name: "Save this page?" }).waitFor();
+    await picture(shared, "share");
+    await shared.getByRole("button", { name: "Save" }).click();
+    await shared.getByRole("heading", { exact: true, name: "Saved" }).waitFor();
+    await picture(shared, "share-saved");
+    await phone.close();
+
+    const note = await callTool(vaultKey, "read_note", {
+      path: "Bookmarks/localhost loam-and-clay.md",
+    });
+
+    assert.match(note.text, /loam-and-clay/u);
   });
 
   await step("an assistant connects through sign-in and is let in to read", async () => {

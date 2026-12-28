@@ -61,8 +61,8 @@ export const findSaved = (files: VaultFiles, link: string) => {
   return null;
 };
 
-const nameFor = ({ title, url }: SavedPage) => {
-  const cleaned = title
+const fileNameOf = (text: string) =>
+  text
     .normalize("NFC")
     // What a file name can't hold, and what would break a [[wikilink]] to it.
     .replaceAll(/[\\/:*?"<>|#^[\]\p{Cc}]/gu, " ")
@@ -72,7 +72,11 @@ const nameFor = ({ title, url }: SavedPage) => {
     .replace(/[\uD800-\uDBFF]$/u, "")
     .replace(/[. ]+$/u, "");
 
-  return cleaned === "" ? new URL(url).hostname : cleaned;
+/** A page without a title is named by its address, so two from one site can be told apart. */
+const nameFor = ({ title, url }: SavedPage) => {
+  const { hostname, pathname } = new URL(url);
+
+  return fileNameOf(title) || fileNameOf(`${hostname} ${pathname}`) || hostname;
 };
 
 /** A name nothing in the folder has yet: `Title.md`, then `Title 2.md`. */

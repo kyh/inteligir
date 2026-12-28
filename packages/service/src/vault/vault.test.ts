@@ -193,7 +193,7 @@ dbSuite("the vault", () => {
     const saved = await callTool(bearer, "save_page", { url: "http://localhost/plans" });
     assert.deepStrictEqual(saved.structuredContent, {
       created: true,
-      path: "Bookmarks/localhost.md",
+      path: "Bookmarks/localhost plans.md",
     });
 
     const { assistants } = await page.overview();
