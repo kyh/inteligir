@@ -15,13 +15,18 @@ import { kickJobs } from "../jobs/drain-jobs.ts";
 import { logUnhandled } from "../log.ts";
 import { accountRouter } from "./account-router.ts";
 import { admit } from "./admit.ts";
+import { vaultRouter } from "./vault-router.ts";
 import { workspaceRouter } from "./workspace-router.ts";
 import { os } from "./orpc.ts";
 import type { RpcContext } from "./orpc.ts";
 import { logRpcFailure } from "./rpc-log.ts";
 import { retryAfterOf, rpcFault, rpcRefusal } from "./rpc-refusal.ts";
 
-const v1Router = os.router({ account: accountRouter, workspace: workspaceRouter });
+const v1Router = os.router({
+  account: accountRouter,
+  vault: vaultRouter,
+  workspace: workspaceRouter,
+});
 
 type HandlerPlugins = NonNullable<RPCHandlerOptions<RpcContext>["plugins"]>;
 

@@ -59,6 +59,7 @@
     "./rpc/call-outcome": "./src/rpc/call-outcome.ts",
     "./rpc/workspace-contract": "./src/rpc/workspace-contract.ts",
     "./rpc/refusal-text": "./src/rpc/refusal-text.ts",
+    "./rpc/vault-contract": "./src/rpc/vault-contract.ts",
     "./rpc/v1-contract": "./src/rpc/v1-contract.ts",
     "./rpc/v1-errors": "./src/rpc/v1-errors.ts",
     "./test-support/workspace-conformance.test-utils": "./src/test-support/workspace-conformance.test-utils.ts",

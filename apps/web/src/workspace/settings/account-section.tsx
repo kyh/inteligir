@@ -77,6 +77,20 @@ const DevicesRow = () => {
   );
 };
 
+const accessOf = ({
+  mayChange,
+  reaches,
+}: {
+  mayChange: boolean;
+  reaches: "vault" | "workspace";
+}) => {
+  if (reaches === "vault") {
+    return mayChange ? "Reads and changes your Obsidian vault" : "Only reads your Obsidian vault";
+  }
+
+  return mayChange ? "Reads and changes" : "Reads only";
+};
+
 const AssistantsRow = () => {
   const { orpc } = usePageWorkspace().wire;
   const queryClient = useQueryClient();
@@ -89,7 +103,7 @@ const AssistantsRow = () => {
     orpc.account.assistants.revoke.mutationOptions({
       onError: showRefusal("That assistant couldn't be disconnected."),
       onSuccess: async () => {
-        toast.success("Disconnected. It can't reach your workspace anymore.");
+        toast.success("Disconnected. Its access has ended.");
         await queryClient.invalidateQueries({ queryKey: orpc.account.assistants.key() });
       },
     }),
@@ -109,9 +123,7 @@ const AssistantsRow = () => {
               {data.assistants.map((assistant) => (
                 <li key={assistant.grantId} className="flex h-9 items-center gap-2">
                   <span className="truncate">{assistant.clientName}</span>
-                  <span className="text-caption text-muted-foreground">
-                    {assistant.scopes.includes("workspace") ? "Reads and changes" : "Reads only"}
-                  </span>
+                  <span className="text-caption text-muted-foreground">{accessOf(assistant)}</span>
                   <Button
                     variant="ghost"
                     className="ml-auto"

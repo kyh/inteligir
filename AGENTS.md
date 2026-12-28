@@ -47,6 +47,7 @@ apps/cli               the `inteligir` command: the tagged tools over /v1, signe
 apps/extension         the Chromium extension: capture to /v1 on the browser's sign-in
 packages/contract      the client-safe oRPC contract and the workspace model every surface parses
 packages/service       the server: accounts, /v1, the workspace store, files, jobs, fills, connector, agent tools
+packages/vault-engine  keeps a synced copy of an Obsidian vault for Claude, on a disk of its own; `@repo/service` runs it
 packages/db            Postgres schema (drizzle), client, local Supabase, test databases
 packages/editor        the Plate editor and the markdown dialect
 packages/views         views and property editors, drawn the same on web, Mac and iPhone
@@ -80,6 +81,9 @@ The surfaces here:
   connected assistants; the built-in agent's own threads; reads only a screen's cache needs.
 - **Web, Mac and iPhone** do the same things (ADR 0004). The Mac app shows the web's workspace; the
   iPhone app is built separately, so it needs its own change.
+- **The vault** (`/vault`, its connector and its save address) is on the web alone: it connects
+  Obsidian to Claude, holds nothing of the workspace, and is off unless `VAULT_ENABLED` is set
+  (ADR 0044).
 - **The extension** only saves pages.
 
 ## Quickstart

@@ -3,7 +3,7 @@ import { withEve } from "eve/next";
 import { createRequire } from "node:module";
 import path from "node:path";
 
-import { WORKSPACE_PAGE_PATH } from "@repo/contract/workspace-page";
+import { VAULT_PAGE_PATH, WORKSPACE_PAGE_PATH } from "@repo/contract/workspace-page";
 
 import { SITE_POLICY } from "./src/lib/document-policy.ts";
 
@@ -37,6 +37,7 @@ export const nextConfig: NextConfig = {
     await Promise.resolve([
       { headers: SITE_HEADERS, source: "/((?!v1/blobs/|p/[^/]+/blobs/).*)" },
       { headers: PRIVATE_DOCUMENT_HEADERS, source: `${WORKSPACE_PAGE_PATH}/:path*` },
+      { headers: PRIVATE_DOCUMENT_HEADERS, source: `${VAULT_PAGE_PATH}/:path*` },
       { headers: PRIVATE_DOCUMENT_HEADERS, source: "/app/:path*" },
       { headers: PRIVATE_DOCUMENT_HEADERS, source: "/connect/:path*" },
       // A published link is a secret: it never leaves in a Referer or lands in a search index.

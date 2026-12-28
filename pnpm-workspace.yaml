@@ -49,6 +49,9 @@ catalog:
   "@types/react": 19.2.17
   "@types/react-dom": ^19.3.0
   "@vitejs/plugin-react": ^6.3.1
+  # an account's vault: a machine that sleeps between uses, and the disk that outlives it
+  "@vercel/drives": ^1.3.3
+  "@vercel/sandbox": ^5.4.1
   # exact, the build sp-presigned-put and sp-ranged-stream proved: a ranged read of a private blob
   # is passed through `get`'s headers, which its docs do not promise
   "@vercel/blob": 2.9.0

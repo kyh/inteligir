@@ -22,6 +22,7 @@ const HOLDER_RATE_KEY_PREFIXES = {
   fileRead: "file-read:",
   fileReserve: "file-reserve:",
   rpcCall: "rpc-call:",
+  vaultSave: "vault-save:",
 } as const;
 
 type CallerRateFamily = keyof typeof CALLER_RATE_KEY_PREFIXES;
@@ -35,6 +36,7 @@ export const RATE_WINDOWS = {
   fileReserve: { max: 3000, windowMs: 60_000 },
   inviteSignUp: { max: 10, windowMs: 60_000 },
   rpcCall: { max: 1200, windowMs: 60_000 },
+  vaultSave: { max: 120, windowMs: 60_000 },
 } as const satisfies Record<CallerRateFamily | HolderRateFamily, RateWindow>;
 
 export const callerRateKey = (family: CallerRateFamily, request: Request) =>

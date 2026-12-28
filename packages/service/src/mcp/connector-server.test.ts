@@ -9,12 +9,7 @@ import { describe, it } from "node:test";
 import { z } from "zod";
 
 import { listAssistants, revokeAssistant } from "../auth/connected-assistants.ts";
-import {
-  CONNECTOR_RESOURCE,
-  CONNECTOR_RESOURCE_METADATA_URL,
-  hashOAuthToken,
-  OAUTH_TOKEN_PREFIX,
-} from "../auth/oauth-auth.ts";
+import { hashOAuthToken, OAUTH_TOKEN_PREFIX, WORKSPACE_RESOURCE } from "../auth/oauth-auth.ts";
 import { TAGGED_ROWS } from "../workspace/workspace-tools.ts";
 import { workspaceRouter } from "../rpc/workspace-router.ts";
 import { CONNECTOR_SKILLS, connectorSkillCatalog } from "./connector-skills.ts";
@@ -106,7 +101,7 @@ dbSuite("the connector", () => {
       assert.strictEqual(response.status, 401);
       const challenge = response.headers.get("www-authenticate") ?? "";
       assert.match(challenge, /^Bearer /u);
-      assert.ok(challenge.includes(`resource_metadata="${CONNECTOR_RESOURCE_METADATA_URL}"`));
+      assert.ok(challenge.includes(`resource_metadata="${WORKSPACE_RESOURCE.metadataUrl}"`));
       assert.ok(challenge.includes('scope="workspace:read workspace offline_access"'));
       assert.ok(!challenge.includes("error="));
       errorSchema.parse(await response.json());
@@ -172,7 +167,7 @@ dbSuite("the connector", () => {
     const assistants = await listAssistants(userId);
     assert.strictEqual(assistants.length, 1);
     assert.partialDeepStrictEqual(assistants, [
-      { clientName: "Claude", scopes: ["workspace:read", "workspace"] },
+      { clientName: "Claude", mayChange: true, reaches: "workspace" },
     ]);
   });
 
@@ -302,7 +297,7 @@ dbSuite("the connector", () => {
       return await connectorFetch({ body: rpc("tools/list"), headers, proof });
     };
 
-    const proof = key.proof("POST", CONNECTOR_RESOURCE, token);
+    const proof = key.proof("POST", WORKSPACE_RESOURCE.url, token);
     const served = await sent("DPoP", proof);
     assert.strictEqual(served.status, 200);
 
@@ -311,17 +306,27 @@ dbSuite("the connector", () => {
       [
         "another key",
         "DPoP",
-        dpopKey().proof("POST", CONNECTOR_RESOURCE, token),
+        dpopKey().proof("POST", WORKSPACE_RESOURCE.url, token),
         "invalid_dpop_proof",
       ],
       [
         "another URL",
         "DPoP",
-        key.proof("POST", `${CONNECTOR_RESOURCE}/x`, token),
+        key.proof("POST", `${WORKSPACE_RESOURCE.url}/x`, token),
         "invalid_dpop_proof",
       ],
-      ["another method", "DPoP", key.proof("GET", CONNECTOR_RESOURCE, token), "invalid_dpop_proof"],
-      ["no token presented", "DPoP", key.proof("POST", CONNECTOR_RESOURCE), "invalid_dpop_proof"],
+      [
+        "another method",
+        "DPoP",
+        key.proof("GET", WORKSPACE_RESOURCE.url, token),
+        "invalid_dpop_proof",
+      ],
+      [
+        "no token presented",
+        "DPoP",
+        key.proof("POST", WORKSPACE_RESOURCE.url),
+        "invalid_dpop_proof",
+      ],
       ["no proof", "DPoP", undefined, "invalid_dpop_proof"],
       ["as a bearer token", "Bearer", undefined, "invalid_token"],
     ];
@@ -342,7 +347,7 @@ dbSuite("the connector", () => {
     const asDpop = await connectorFetch({
       body: rpc("tools/list"),
       headers: { authorization: `DPoP ${plain.tokens.access_token}` },
-      proof: key.proof("POST", CONNECTOR_RESOURCE, plain.tokens.access_token),
+      proof: key.proof("POST", WORKSPACE_RESOURCE.url, plain.tokens.access_token),
     });
 
     assert.strictEqual(asDpop.status, 401);

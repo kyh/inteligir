@@ -109,7 +109,7 @@ its own and deletes them and their rows as it ends, passed, failed or interrupte
 `pnpm --filter @repo/service e2e-account close <run>`, its id from the account's
 `e2e-<run>-main@inteligir.local`, deletes them. Chromium is
 `pnpm exec playwright-core install chromium-headless-shell`'s, or the binary
-`E2E_CHROMIUM` names. `agent-ask` needs `AGENT_MOCK_MODEL`, and Docker running or the
+`E2E_CHROMIUM` names. `vault-set-up` needs `VAULT_ENABLED` and `VAULT_CLIENT_COMMAND` (`packages/vault-engine/README.md`). `agent-ask` needs `AGENT_MOCK_MODEL`, and Docker running or the
 build on `pnpm --filter @repo/web start`: under `pnpm dev:web` without Docker, eve's
 default sandbox adds `just-bash` to `apps/web/package.json` on the first turn.
 `desktop-shell` builds the shell and opens it with a throwaway profile, on 5174 only.

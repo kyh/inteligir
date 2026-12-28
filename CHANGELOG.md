@@ -4,6 +4,10 @@ What changed in Inteligir (the Mac app, the iPhone app, the browser extension an
 
 ## Unreleased
 
+### Added
+
+- **Claude can read and change your Obsidian vault.** Where the deployment sets `VAULT_ENABLED`, open `/vault` on the web, sign in to Obsidian there and choose a vault: Inteligir keeps a synced copy, and Claude reaches it through its own connector from the web or a phone, with your computers off. It starts read-only until you turn on two-way sync. Earlier versions are kept, and copied to a private GitHub repository if you set one. It needs an Obsidian Sync subscription, and the deployment's database needs the new `vault` and `vault_save_key` tables.
+
 ### Changed
 
 - **Give a date an end.** Press a date in a table or the Info panel, on the web, Mac and iPhone, and set its Start and End: it saves when you press Enter or press away, and Escape leaves it as it was. Calendars and timelines show it across all its days. Remove end takes the end off and Clear date takes the date off. A date that lasts now reads shorter, as "Dec 22 – 24, 2026".

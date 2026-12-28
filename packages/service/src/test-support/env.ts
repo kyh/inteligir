@@ -22,3 +22,10 @@ export const deployAt = (host: string) => {
 export const turnRateLimitOff = () => {
   process.env.RATE_LIMIT_DISABLED = "true";
 };
+
+/** Has the service, imported after this call, keep vaults in `dir`, on a stand-in for Obsidian's client. */
+export const turnVaultOn = (dir: string, clientCommand: string) => {
+  process.env.VAULT_ENABLED = "true";
+  process.env.VAULT_DIR = dir;
+  process.env.VAULT_CLIENT_COMMAND = clientCommand;
+};

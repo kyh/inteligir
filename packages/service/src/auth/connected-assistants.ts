@@ -6,9 +6,9 @@ import {
 } from "@repo/db/auth-schema";
 import { db } from "@repo/db/drizzle-client";
 import type { Tx } from "@repo/db/drizzle-client";
-import { and, desc, eq, lt, notExists } from "drizzle-orm";
+import { and, desc, eq, lt, notExists, sql } from "drizzle-orm";
 
-import { assistantIdentity, workspaceScopesOf } from "./oauth-auth.ts";
+import { assistantIdentity, VAULT_RESOURCE } from "./oauth-auth.ts";
 
 export const listAssistants = async (userId: string) => {
   const rows = await db
@@ -18,6 +18,7 @@ export const listAssistants = async (userId: string) => {
       createdAt: oauthConsent.createdAt,
       grantId: oauthConsent.id,
       name: oauthClient.name,
+      reference: oauthConsent.referenceId,
       scopes: oauthConsent.scopes,
     })
     .from(oauthConsent)
@@ -25,24 +26,39 @@ export const listAssistants = async (userId: string) => {
     .where(eq(oauthConsent.userId, userId))
     .orderBy(desc(oauthConsent.createdAt), desc(oauthConsent.id));
 
-  return rows.map((row) => ({
-    clientName: assistantIdentity(row).name,
-    createdAt: row.createdAt?.getTime() ?? 0,
-    grantId: row.grantId,
-    scopes: workspaceScopesOf(row.scopes),
-  }));
+  return rows.map((row) => {
+    const reaches =
+      row.reference === VAULT_RESOURCE.reference ? ("vault" as const) : ("workspace" as const);
+
+    return {
+      clientName: assistantIdentity(row).name,
+      createdAt: row.createdAt?.getTime() ?? 0,
+      grantId: row.grantId,
+      // Each connector's scope to change is named as the thing it changes.
+      mayChange: row.scopes.includes(reaches),
+      reaches,
+    };
+  });
 };
 
 const revokeGrants = async (tx: Tx, userId: string, grantId: string) => {
   const grants = await tx
-    .select({ clientId: oauthConsent.clientId, id: oauthConsent.id })
+    .select({
+      clientId: oauthConsent.clientId,
+      id: oauthConsent.id,
+      reference: oauthConsent.referenceId,
+    })
     .from(oauthConsent)
     .where(and(eq(oauthConsent.userId, userId), eq(oauthConsent.id, grantId)))
     .for("update");
 
   for (const grant of grants) {
     const minted = (table: typeof oauthAccessToken | typeof oauthRefreshToken) =>
-      and(eq(table.clientId, grant.clientId), eq(table.userId, userId));
+      and(
+        eq(table.clientId, grant.clientId),
+        eq(table.userId, userId),
+        sql`${table.referenceId} is not distinct from ${grant.reference}`,
+      );
 
     await tx.delete(oauthAccessToken).where(minted(oauthAccessToken));
     await tx.delete(oauthRefreshToken).where(minted(oauthRefreshToken));
