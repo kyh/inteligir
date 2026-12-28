@@ -1,0 +1,45 @@
+"use client";
+
+import { alertDialog } from "@repo/ui/components/alert-dialog";
+import { Button } from "@repo/ui/components/button";
+import { useMutation } from "@tanstack/react-query";
+
+import { Section } from "#/components/section.tsx";
+import { siteConfig } from "#/lib/site-config.ts";
+import { orpc } from "#/orpc/browser.ts";
+import { useVaultChange } from "./use-vault-change.ts";
+
+export const RemoveSection = () => {
+  const remove = useMutation(
+    orpc.vault.remove.mutationOptions(useVaultChange("The vault couldn't be removed. Try again.")),
+  );
+
+  return (
+    <Section
+      title="Remove"
+      description={
+        <p>
+          Deletes this server&apos;s copy and signs it out of Obsidian. Your vault in Obsidian stays
+          as it is.
+        </p>
+      }
+    >
+      <Button
+        variant="destructive"
+        onClick={() => {
+          alertDialog.confirm({
+            confirmLabel: "Remove",
+            description:
+              "This server's copy and its Obsidian sign-in are deleted for good. Your vault in Obsidian stays as it is.",
+            onConfirm: async () => {
+              await remove.mutateAsync(undefined);
+            },
+            title: `Remove the vault from ${siteConfig.name}?`,
+          });
+        }}
+      >
+        Remove the vault
+      </Button>
+    </Section>
+  );
+};

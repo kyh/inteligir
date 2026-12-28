@@ -3,7 +3,6 @@ import type { VaultFiles } from "./vault-files.ts";
 
 interface SearchHit {
   readonly path: string;
-  /** Up to three lines that hold a searched word, each cut around it. */
   readonly lines: readonly string[];
 }
 
@@ -49,6 +48,18 @@ const scoreOf = (vaultPath: string, text: string, words: readonly string[]) => {
   return score;
 };
 
+const textOf = (files: VaultFiles, vaultPath: string) => {
+  if (!isTextPath(vaultPath)) {
+    return "";
+  }
+
+  try {
+    return files.readText(vaultPath).text;
+  } catch {
+    return "";
+  }
+};
+
 /** Files whose name and text together hold every word, the best match first. */
 export const searchVault = (
   files: VaultFiles,
@@ -65,16 +76,7 @@ export const searchVault = (
     .filter((file) => folder === "" || file.path.startsWith(`${folder}/`));
 
   const scored = inFolder.flatMap((file) => {
-    let text = "";
-
-    if (isTextPath(file.path) && file.bytes <= FILE_MAX_BYTES) {
-      try {
-        ({ text } = files.readText(file.path));
-      } catch {
-        // Gone or unreadable since it was listed: its name still counts.
-      }
-    }
-
+    const text = file.bytes <= FILE_MAX_BYTES ? textOf(files, file.path) : "";
     const score = scoreOf(file.path, text, words);
 
     if (score === 0) {

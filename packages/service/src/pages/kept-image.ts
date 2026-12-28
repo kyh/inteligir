@@ -2,10 +2,8 @@ import { createHash } from "node:crypto";
 
 import sharp from "sharp";
 
-/** A note's column on a large screen, twice over; a page's own images are often far wider. */
 const MAX_EDGE = 1600;
 
-/** Under this it is an icon, a tracker or a spacer. */
 const MIN_EDGE = 32;
 
 const MAX_PIXELS = 50_000_000;
@@ -48,7 +46,6 @@ export const keptImage = async (bytes: Uint8Array) => {
 
     return { bytes: shrunk, name } satisfies KeptImage;
   } catch {
-    // Not a picture, or one the decoder doesn't know: the note reads it from the web.
     return null;
   }
 };

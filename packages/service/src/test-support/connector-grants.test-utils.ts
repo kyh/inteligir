@@ -1,10 +1,10 @@
 import { createHash, generateKeyPairSync, randomBytes, randomUUID, sign } from "node:crypto";
 
-import { CONNECTOR_CONSENT_PATH, SIGN_IN_PATH } from "@repo/contract/paths";
+import { CONNECT_PATH, LOGIN_PATH } from "@repo/contract/paths";
 import assert from "node:assert/strict";
 import { z } from "zod";
 
-import { CONNECTOR, OAUTH_ISSUER } from "../auth/oauth-auth.ts";
+import { CONNECTOR, OAUTH_ISSUER } from "../auth/connector-token.ts";
 import { handleConnectorRequest } from "../mcp/vault-connector.ts";
 import { authFetch, ORIGIN } from "./auth-requests.test-utils.ts";
 
@@ -46,16 +46,14 @@ interface ProofClaims {
   readonly jti: string;
 }
 
-export interface DpopKey {
-  readonly proof: (method: string, url: string, accessToken?: string) => string;
-}
+type DpopKey = ReturnType<typeof dpopKey>;
 
-export const dpopKey = (): DpopKey => {
+export const dpopKey = () => {
   const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
   const jwk = ecPublicJwkSchema.parse(publicKey.export({ format: "jwk" }));
 
   return {
-    proof: (method, url, accessToken) => {
+    proof: (method: string, url: string, accessToken?: string) => {
       const claims: ProofClaims = {
         ath:
           accessToken === undefined
@@ -123,7 +121,7 @@ export const connectSignedOut = async (name: string) => {
 
   const asked = await authFetch(`/oauth2/authorize?${authorize.toString()}`);
   const signInPage = new URL(asked.headers.get("location") ?? "", ORIGIN);
-  assert.strictEqual(signInPage.pathname, SIGN_IN_PATH);
+  assert.strictEqual(signInPage.pathname, LOGIN_PATH);
 
   return signInPage.search.slice(1);
 };
@@ -153,7 +151,7 @@ export const connectAssistant = async (
   });
 
   const consentPage = new URL(asked.headers.get("location") ?? "", ORIGIN);
-  assert.strictEqual(consentPage.pathname, CONNECTOR_CONSENT_PATH);
+  assert.strictEqual(consentPage.pathname, CONNECT_PATH);
 
   const answered = await authFetch("/oauth2/consent", {
     body: JSON.stringify({
@@ -239,13 +237,15 @@ export const connectorFetch = async ({
     sent.set(name, value);
   }
 
-  return await handleConnectorRequest(
+  const response: Response = await handleConnectorRequest(
     new Request(CONNECTOR.url, {
       body: body === undefined ? undefined : JSON.stringify(body),
       headers: sent,
       method,
     }),
   );
+
+  return response;
 };
 
 let rpcId = 0;

@@ -1,19 +1,17 @@
-import type { savePageAskSchema } from "@repo/contract/rpc/vault-contract";
+import { SAVE_PATH } from "@repo/contract/paths";
+import { savedNoteSchema } from "@repo/contract/vault/vault-schema";
+import type { savePageInput } from "@repo/contract/vault/vault-schema";
 import { z } from "zod";
 
 import type { Connection } from "./connection.ts";
 
-/** The site reads the page and fetches its images before it answers, and may first have to wake. */
 const DEADLINE_MS = 280_000;
-
-const savedSchema = z.object({ created: z.boolean(), path: z.string() });
 
 const refusalSchema = z.object({ error: z.string() });
 
-/** Statuses a site gives while it can't take a save it may take later. */
 const LATER: ReadonlySet<number> = new Set([408, 429, 500, 502, 503, 504]);
 
-export type SiteAnswer =
+type SiteAnswer =
   | { readonly kind: "saved"; readonly created: boolean }
   | { readonly kind: "later"; readonly why: string }
   | { readonly kind: "wrong-key" }
@@ -21,7 +19,7 @@ export type SiteAnswer =
   | { readonly kind: "refused"; readonly why: string };
 
 const post = async ({ key, site }: Connection, body: string) =>
-  await fetch(new URL("/v1/vault/save", site), {
+  await fetch(new URL(SAVE_PATH, site), {
     body,
     credentials: "omit",
     headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
@@ -35,39 +33,35 @@ const jsonOf = async (response: Response) => {
 
     return json;
   } catch {
-    // A page from whatever stands in front of the site.
     return null;
   }
 };
 
-export const sendPage = async (
-  connection: Connection,
-  page: z.input<typeof savePageAskSchema>,
-): Promise<SiteAnswer> => {
+export const sendPage = async (connection: Connection, page: z.input<typeof savePageInput>) => {
   let response: Response;
 
   try {
     response = await post(connection, JSON.stringify(page));
   } catch {
-    return { kind: "later", why: "Your site can't be reached." };
+    return { kind: "later", why: "Your site can't be reached." } satisfies SiteAnswer;
   }
 
   const json = await jsonOf(response);
 
   if (response.ok) {
-    const saved = savedSchema.safeParse(json);
+    const saved = savedNoteSchema.safeParse(json);
 
     return saved.success
-      ? { created: saved.data.created, kind: "saved" }
-      : { kind: "refused", why: "That address isn't an Inteligir site." };
+      ? ({ created: saved.data.created, kind: "saved" } satisfies SiteAnswer)
+      : ({ kind: "refused", why: "That address isn't an Inteligir site." } satisfies SiteAnswer);
   }
 
   if (response.status === 401) {
-    return { kind: "wrong-key" };
+    return { kind: "wrong-key" } satisfies SiteAnswer;
   }
 
   if (response.status === 413) {
-    return { kind: "too-large" };
+    return { kind: "too-large" } satisfies SiteAnswer;
   }
 
   const refusal = refusalSchema.safeParse(json);
@@ -76,7 +70,9 @@ export const sendPage = async (
     ? refusal.data.error
     : `Your site answered ${String(response.status)}.`;
 
-  return { kind: LATER.has(response.status) ? "later" : "refused", why };
+  return LATER.has(response.status)
+    ? ({ kind: "later", why } satisfies SiteAnswer)
+    : ({ kind: "refused", why } satisfies SiteAnswer);
 };
 
 /** What is wrong with a connection, or null. */
@@ -84,7 +80,7 @@ export const problemWith = async (connection: Connection) => {
   let status: number;
 
   try {
-    // A save of nothing: a good key gets as far as being told that there is no page.
+    // WARNING: a save of nothing, so a good key gets as far as being told that there is no page.
     ({ status } = await post(connection, "{}"));
   } catch {
     return "That address can't be reached.";

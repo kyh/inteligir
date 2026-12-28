@@ -15,7 +15,7 @@ const SAVE_LINK = "save-link";
 
 const isWebUrl = (url: string | undefined) => url !== undefined && /^https?:\/\//u.test(url);
 
-/** The browser ends a worker after 30 idle seconds, and waiting for an answer counts as idle. */
+// WARNING: the browser ends a worker after 30 idle seconds, and waiting for an answer counts as idle.
 const awake = async <T>(run: () => Promise<T>) => {
   const beat = setInterval(() => {
     void browser.runtime.getPlatformInfo();

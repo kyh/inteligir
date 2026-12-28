@@ -1,4 +1,5 @@
 import { Button } from "@repo/ui/components/button";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@repo/ui/components/field";
 import { Input } from "@repo/ui/components/input";
 import { useActionState, useEffect, useId, useState } from "react";
 import { browser } from "wxt/browser";
@@ -12,7 +13,6 @@ import { problemWith } from "#/lib/site.ts";
 
 const formSchema = z.object({ key: z.string().trim(), site: z.string().trim() });
 
-/** The site's origin, whichever of its addresses was pasted. */
 const originOf = (address: string) => {
   const url = URL.parse(/^https?:\/\//u.test(address) ? address : `https://${address}`);
 
@@ -20,7 +20,7 @@ const originOf = (address: string) => {
 };
 
 const connect = async (site: string, key: string) => {
-  // First, while the browser still counts this as the person's click.
+  // WARNING: asked before anything is awaited, while the browser still counts this as the person's click.
   const allowed = await browser.permissions.request({ origins: [`${site}/*`] });
 
   if (!allowed) {
@@ -72,9 +72,9 @@ const Connect = ({ connection }: { connection: Connection | null }) => {
   );
 
   return (
-    <form action={submit} className="flex flex-col gap-3">
-      <label className="flex flex-col gap-1.5 text-body" htmlFor={siteId}>
-        Your site
+    <form action={submit} className="space-y-6">
+      <Field>
+        <FieldLabel htmlFor={siteId}>Your site</FieldLabel>
         <Input
           id={siteId}
           name="site"
@@ -86,9 +86,9 @@ const Connect = ({ connection }: { connection: Connection | null }) => {
           spellCheck={false}
           value={site}
         />
-      </label>
-      <label className="flex flex-col gap-1.5 text-body" htmlFor={keyId}>
-        Save key
+      </Field>
+      <Field>
+        <FieldLabel htmlFor={keyId}>Save key</FieldLabel>
         <Input
           aria-describedby={hintId}
           autoComplete="off"
@@ -102,21 +102,17 @@ const Connect = ({ connection }: { connection: Connection | null }) => {
           type="password"
           value={key}
         />
-      </label>
-      <p className="-mt-1.5 text-caption text-muted-foreground" id={hintId}>
-        Make one on your site, under Saving bookmarks.
-      </p>
-      <div className="flex items-center gap-3">
-        <Button disabled={pending} type="submit">
-          {pending ? "Connecting…" : "Connect"}
-        </Button>
-        <p aria-live="polite" className="min-w-0 flex-1 text-body text-muted-foreground">
-          {!pending && said.kind === "connected" && `Connected to ${new URL(said.site).host}`}
-          {!pending && said.kind === "problem" && (
-            <span className="text-foreground">{said.text}</span>
-          )}
-        </p>
-      </div>
+        <FieldDescription id={hintId}>
+          Make one on your site&apos;s dashboard, under Bookmarks.
+        </FieldDescription>
+      </Field>
+      <Button loading={pending} type="submit">
+        Connect
+      </Button>
+      {!pending && said.kind === "problem" ? <FieldError>{said.text}</FieldError> : null}
+      <output className="text-muted-foreground block text-sm">
+        {!pending && said.kind === "connected" ? `Connected to ${new URL(said.site).host}` : null}
+      </output>
     </form>
   );
 };
@@ -150,18 +146,18 @@ const HeldSave = ({ save }: { save: Save }) => {
   const name = save.title === "" ? save.url : save.title;
 
   return (
-    <li className="flex items-center gap-2 py-2">
+    <li className="flex items-center gap-2 py-3">
       <div className="min-w-0 flex-1">
-        <p className="line-clamp-2 text-body [overflow-wrap:anywhere]">{name}</p>
-        <p className="text-caption text-muted-foreground">{save.problem ?? "Sending"}</p>
+        <p className="line-clamp-2 text-sm font-medium wrap-anywhere">{name}</p>
+        <p className="text-muted-foreground text-sm">{save.problem ?? "Sending"}</p>
       </div>
       <Button
         aria-label={`Try again: ${name}`}
         onClick={() => {
           void retry(save);
         }}
-        size="compact"
-        variant="tertiary"
+        size="sm"
+        variant="outline"
       >
         Try again
       </Button>
@@ -170,7 +166,7 @@ const HeldSave = ({ save }: { save: Save }) => {
         onClick={() => {
           void discardSave(save.id);
         }}
-        size="compact"
+        size="sm"
         variant="ghost"
       >
         Discard
@@ -179,35 +175,36 @@ const HeldSave = ({ save }: { save: Save }) => {
   );
 };
 
-export const Options = ({
-  connection,
-  held: first,
-}: {
+interface OptionsProps {
   connection: Connection | null;
   held: readonly Save[];
-}) => {
+}
+
+export const Options = ({ connection, held: first }: OptionsProps) => {
   const held = useHeld(first);
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col gap-6 bg-background px-6 py-16 text-foreground">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-display">Save pages</h1>
-        <p className="text-body text-muted-foreground">
-          Click the toolbar button to save the page you&rsquo;re on, as you see it, signed in or
-          not. Right-click a link to save it without opening it.
-        </p>
-      </header>
-      <Connect connection={connection} />
-      {held.length > 0 && (
-        <section className="flex flex-col gap-1">
-          <h2 className="text-subtitle">Waiting to be saved</h2>
-          <ul className="divide-y divide-border">
-            {held.map((save) => (
-              <HeldSave key={save.id} save={save} />
-            ))}
-          </ul>
-        </section>
-      )}
-    </main>
+    <div className="bg-background min-h-screen p-8">
+      <main className="mx-auto max-w-lg space-y-8">
+        <header>
+          <h1 className="text-xl font-medium">Save pages to your vault</h1>
+          <p className="text-muted-foreground text-sm">
+            Click the toolbar button to save the page you&apos;re on, as you see it, signed in or
+            not. Right-click a link to save it without opening it.
+          </p>
+        </header>
+        <Connect connection={connection} />
+        {held.length > 0 ? (
+          <section>
+            <h2 className="font-medium">Waiting to be saved</h2>
+            <ul className="divide-border divide-y">
+              {held.map((save) => (
+                <HeldSave key={save.id} save={save} />
+              ))}
+            </ul>
+          </section>
+        ) : null}
+      </main>
+    </div>
   );
 };

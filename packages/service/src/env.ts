@@ -9,57 +9,54 @@ const optionalText = z
     return trimmed === "" ? undefined : trimmed;
   });
 
-/** Short enough to type, long enough that nobody guesses it at ten tries a minute. */
+const origin = optionalText.pipe(
+  z
+    .url({ protocol: /^https?$/u })
+    .transform((url) => new URL(url).origin)
+    .optional(),
+);
+
+const port = optionalText.pipe(
+  z
+    .string()
+    .regex(/^\d{1,5}$/u, "PORT must be a port number")
+    .optional(),
+);
+
 const PASSWORD_MIN = 12;
 
-const envSchema = z.object({
-  /** The site's own address, where Vercel's variables don't say it. */
-  APP_URL: optionalText.pipe(
-    z
-      .url({ protocol: /^https?$/u })
-      .transform((url) => new URL(url).origin)
-      .optional(),
-  ),
+const configSchema = z.object({
+  BETTER_AUTH_URL: origin,
 
-  /** What signs the owner in. */
   OWNER_PASSWORD: optionalText.pipe(
     z
       .string()
-      .min(PASSWORD_MIN, `OWNER_PASSWORD needs ${String(PASSWORD_MIN)} characters or more.`)
+      .min(PASSWORD_MIN, `OWNER_PASSWORD needs ${PASSWORD_MIN} characters or more`)
       .optional(),
   ),
 
-  /** Off Vercel, a command that stands in for Obsidian's client. */
-  VAULT_CLIENT_COMMAND: optionalText,
+  PORT: port,
 
-  /** Off Vercel, the folder the vault is kept in. */
+  VAULT_CLIENT: optionalText,
+
   VAULT_DIR: optionalText.transform((dir) => dir ?? ".data/vault"),
 });
+
+const platformSchema = z.object({
+  NODE_ENV: optionalText,
+  PATH: optionalText,
+  VERCEL: optionalText,
+  VERCEL_ENV: optionalText,
+  VERCEL_PROJECT_PRODUCTION_URL: optionalText,
+  VERCEL_URL: optionalText,
+});
+
+const envSchema = z.object({ ...configSchema.shape, ...platformSchema.shape });
+
+export const ENV_KEYS = configSchema.keyof().options;
+
+export const PLATFORM_ENV_KEYS = platformSchema.keyof().options;
 
 export const parseEnv = (source: NodeJS.ProcessEnv) => envSchema.parse(source);
 
 export const env = parseEnv(process.env);
-
-const text = (value: string | undefined) => {
-  const trimmed = value?.trim();
-
-  return trimmed === "" ? undefined : trimmed;
-};
-
-/** Whether this runs on Vercel, whose proxy alone sets the client IP headers we trust. */
-export const onVercel = () => process.env.VERCEL === "1";
-
-/** Vercel's `production`, `preview` or `development`. */
-export const vercelEnv = () => text(process.env.VERCEL_ENV);
-
-/** The project's production host, without a scheme. */
-export const vercelProductionHost = () => text(process.env.VERCEL_PROJECT_PRODUCTION_URL);
-
-/** This deployment's own host, without a scheme. */
-export const vercelHost = () => text(process.env.VERCEL_URL);
-
-/** The port a server off Vercel answers on. */
-export const localPort = () => text(process.env.PORT) ?? "5174";
-
-/** Where a process this server starts finds its commands. */
-export const commandPath = () => text(process.env.PATH);

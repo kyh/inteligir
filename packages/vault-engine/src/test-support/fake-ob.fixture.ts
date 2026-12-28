@@ -1,7 +1,3 @@
-// Stands where Obsidian's `ob` command does: the same arguments, the same files in the same places
-// and the same words printed, with nothing sent anywhere. Read off obsidian-headless 0.0.14.
-// What it does on `sync` is a list of steps the suite leaves in `steps.json`, or being level at once.
-
 import fs from "node:fs";
 import path from "node:path";
 import { text } from "node:stream/consumers";
@@ -57,7 +53,6 @@ const login = async () => {
     console.error("    at async Command.<anonymous> (cli.js:1:1)");
     process.exitCode = 2;
   } else if (values.email === "two-factor@example.com" && values.mfa === undefined) {
-    // The command asks for the code on an input that already ended, and so just ends.
     process.exitCode = 13;
   } else {
     fs.mkdirSync(home, { recursive: true });
@@ -103,6 +98,7 @@ const sync = async () => {
     } else if ("complain" in step) {
       console.error(step.complain);
     } else if ("waitMs" in step) {
+      // oxlint-disable-next-line no-await-in-loop -- the steps run in order
       await wait(step.waitMs);
     } else if ("exit" in step) {
       process.exit(step.exit);
@@ -118,7 +114,6 @@ const sync = async () => {
     }
   }
 
-  // Up until it is stopped, as `--continuous` is.
   setInterval(() => {
     process.uptime();
   }, 60_000);

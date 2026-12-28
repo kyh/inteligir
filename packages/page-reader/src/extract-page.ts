@@ -14,7 +14,7 @@ type Readable =
 
 const NO_FACTS: PageFacts = { author: null, description: null, published: null, title: null };
 
-/** Past this the extractor, which walks a page by calling itself, runs out of stack. */
+// WARNING: past this the extractor, which walks a page by calling itself, runs out of stack.
 const EXTRACTOR_DEPTH_MAX = 256;
 
 const deeperThan = (root: Element, limit: number) => {
@@ -58,7 +58,7 @@ const extracted = (document: Document, url: string) => {
 /** What a page says of itself, its readable part, and the address its links start from. */
 export const extractPage = ({ html, url }: { readonly html: string; readonly url: string }) => {
   const document = parsePage(html);
-  // Read first: the extractor changes the document it is given.
+  // WARNING: read before extracting, which changes the document it is given.
   const head = headFacts(document);
   const base = resolveWebUrl(document.querySelector("base")?.getAttribute("href") ?? "", url);
   const { facts, readable } = extracted(document, url);

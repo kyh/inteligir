@@ -4,11 +4,26 @@ const text = (value: string | undefined) => {
   return trimmed === "" ? undefined : trimmed;
 };
 
-/** The site `pnpm e2e` drives: 5174 on this machine, or the port PORT names. */
-export const siteUrl = () => `http://localhost:${text(process.env.PORT) ?? "5174"}`;
+/** The app a script drives: SMOKE_URL, else the local dev server on PORT. */
+export const appUrl = () =>
+  text(process.env.SMOKE_URL) ?? `http://localhost:${text(process.env.PORT) ?? "3000"}`;
 
-/** What signs in there. */
-export const ownerPassword = () => text(process.env.OWNER_PASSWORD);
+/** The database this process was pointed at, or undefined when unset or blank. */
+export const databaseUrl = () => text(process.env.POSTGRES_URL);
 
-/** A Chromium other than the one playwright-core installed, such as a system one. */
+/** What signs the owner in to the app a script drives. */
+export const ownerPassword = () => {
+  const password = text(process.env.OWNER_PASSWORD);
+
+  if (password === undefined) {
+    throw new Error("Set OWNER_PASSWORD, as the server has it (pnpm bootstrap writes .env)");
+  }
+
+  return password;
+};
+
+/** The stand-in for Obsidian's client, or undefined when the server runs the real one. */
+export const vaultClient = () => text(process.env.VAULT_CLIENT);
+
+/** A Chromium for `pnpm e2e` other than the one playwright-core installed, such as a system one. */
 export const chromiumPath = () => text(process.env.E2E_CHROMIUM);

@@ -1,5 +1,5 @@
-import { IMAGES_FOLDER } from "@repo/contract/rpc/vault-contract";
-import type { SavePageAsk, SavedPage } from "@repo/contract/rpc/vault-contract";
+import { IMAGES_FOLDER } from "@repo/contract/vault/vault-schema";
+import type { SavePageInput, SavedPage } from "@repo/contract/vault/vault-schema";
 import { readPage } from "@repo/page-reader/read-page";
 
 import { decodeText } from "./decode-text.ts";
@@ -39,14 +39,15 @@ const filled = (given: string | undefined, read: string | null) =>
  * page as its browser showed it, or only the link, which is then read here. A page that can't be read
  * is still saved, as its link.
  */
-export const webPage = async (fetch: PageFetch, ask: SavePageAsk) => {
-  const { html, ...page } = ask;
+export const webPage = async (fetch: PageFetch, asked: SavePageInput) => {
+  const { html, ...page } = asked;
 
   if (page.article !== "") {
     return { ...page, images: [] } satisfies SavedPage;
   }
 
-  const source = html === undefined ? await fetchedHtml(fetch, ask.url) : { html, url: ask.url };
+  const source =
+    html === undefined ? await fetchedHtml(fetch, asked.url) : { html, url: asked.url };
 
   if (source === null) {
     return { ...page, images: [] } satisfies SavedPage;

@@ -8,12 +8,13 @@
     "./read-page": "./src/read-page.ts"
   },
   "scripts": {
+    "clean": "git clean -xdf .cache .turbo node_modules",
     "test": "node --test --test-concurrency=2 \"src/**/*.test.ts\"",
     "typecheck": "tsrs --noEmit"
   },
   "dependencies": {
     "defuddle": "catalog:",
-    "linkedom": "0.18.15",
+    "linkedom": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

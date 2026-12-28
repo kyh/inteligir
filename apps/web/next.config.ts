@@ -1,24 +1,29 @@
 import type { NextConfig } from "next";
 
-import { SITE_POLICY } from "./src/lib/document-policy.ts";
-
-const HEADERS = [
-  { key: "Content-Security-Policy", value: SITE_POLICY },
+// WARNING: frame-ancestors stays the only CSP directive: a strict script-src needs per-request nonces, which cacheComponents' prerendered shells cannot carry.
+const SECURITY_HEADERS = [
+  { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
   {
     key: "Permissions-Policy",
     value: "camera=(), microphone=(), geolocation=(), browsing-topics=()",
   },
-  { key: "Referrer-Policy", value: "no-referrer" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
-  { key: "X-Robots-Tag", value: "noindex, nofollow" },
 ];
 
-export const nextConfig: NextConfig = {
+const config: NextConfig = {
   agentRules: false,
   cacheComponents: true,
-  headers: async () => await Promise.resolve([{ headers: HEADERS, source: "/:path*" }]),
-  reactCompiler: true,
+  experimental: {
+    staleTimes: { dynamic: Infinity, static: Infinity },
+  },
+  headers: () => [
+    { headers: SECURITY_HEADERS, source: "/:path*" },
+    { headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }], source: "/:path+" },
+  ],
+  partialPrefetching: true,
+  transpilePackages: ["@repo/contract", "@repo/db", "@repo/service", "@repo/ui"],
 };
 
-export default nextConfig;
+export default config;

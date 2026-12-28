@@ -3,8 +3,8 @@ import { once } from "node:events";
 import { createServer } from "node:http";
 import type { IncomingMessage, ServerResponse } from "node:http";
 
-import { isOrpcError } from "@repo/contract/rpc/v1-errors";
-import { vaultEngineContract } from "@repo/contract/rpc/vault-contract";
+import { isORPCError } from "@repo/contract/client/orpc-error";
+import { vaultEngineContract } from "@repo/contract/vault/engine-contract";
 import { implement } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/node";
 import { RequestLimitHandlerPlugin } from "@orpc/server/plugins";
@@ -13,7 +13,6 @@ import { z } from "zod";
 import { engineRouter } from "./engine-router.ts";
 import type { SyncedVault } from "./synced-vault.ts";
 
-/** A saved page with its images, in base64. */
 const BODY_MAX_BYTES = 16 * 1024 * 1024;
 
 const boundSchema = z.object({ port: z.number() });
@@ -50,7 +49,6 @@ export const serveEngine = async ({
   let active = 0;
   let usedAt = Date.now();
 
-  /** Waking and resting never overlap, whoever asks. */
   const turn = async (to: "awake" | "resting") => {
     const before = turning;
     const { promise, resolve } = Promise.withResolvers<null>();
@@ -72,7 +70,6 @@ export const serveEngine = async ({
         awake = false;
       }
     } catch (error) {
-      // An open that failed is tried again by the next call.
       if (!awake) {
         opening = null;
       }
@@ -118,7 +115,7 @@ export const serveEngine = async ({
       engine: {
         health: os.engine.health.handler(() => ({ build })),
         stop: os.engine.stop.handler(async () => {
-          // Answered first: stopping ends every connection, this one included.
+          // WARNING: answer first: stopping ends every connection, this one included.
           setImmediate(() => {
             void stop();
           });
@@ -133,9 +130,8 @@ export const serveEngine = async ({
           try {
             return await options.next();
           } catch (error) {
-            // A refusal in the contract's own words is no failure. A message may quote a note or its
-            // name, so the log gets only the class.
-            if (!isOrpcError(error) || !error.defined) {
+            // WARNING: a message may quote a note or its name, so the log gets only the class.
+            if (!isORPCError(error) || !error.defined) {
               console.error("[engine] a call failed", {
                 name: error instanceof Error ? error.name : "",
               });

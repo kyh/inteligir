@@ -1,4 +1,4 @@
-import type { SavedPage } from "@repo/contract/rpc/vault-contract";
+import type { SavedPage } from "@repo/contract/vault/vault-schema";
 import { parse, stringify } from "yaml";
 import { z } from "zod";
 
@@ -39,7 +39,14 @@ const linkIn = (text: string) => {
 
     return link.success && URL.canParse(link.data.url) ? normalLink(link.data.url) : null;
   } catch {
-    // Frontmatter somebody is halfway through typing.
+    return null;
+  }
+};
+
+const linkOf = (files: VaultFiles, notePath: string) => {
+  try {
+    return linkIn(files.readText(notePath).text);
+  } catch {
     return null;
   }
 };
@@ -47,14 +54,10 @@ const linkIn = (text: string) => {
 /** The note in the bookmarks folder that already holds a link. */
 export const findSaved = (files: VaultFiles, link: string) => {
   for (const file of files.list()) {
-    if (file.path.startsWith(`${BOOKMARKS_FOLDER}/`) && file.path.endsWith(".md")) {
-      try {
-        if (linkIn(files.readText(file.path).text) === link) {
-          return file.path;
-        }
-      } catch {
-        // Not text, or gone since it was listed.
-      }
+    const bookmark = file.path.startsWith(`${BOOKMARKS_FOLDER}/`) && file.path.endsWith(".md");
+
+    if (bookmark && linkOf(files, file.path) === link) {
+      return file.path;
     }
   }
 
@@ -64,7 +67,6 @@ export const findSaved = (files: VaultFiles, link: string) => {
 const fileNameOf = (text: string) =>
   text
     .normalize("NFC")
-    // What a file name can't hold, and what would break a [[wikilink]] to it.
     .replaceAll(/[\\/:*?"<>|#^[\]\p{Cc}]/gu, " ")
     .replaceAll(/\s+/gu, " ")
     .replace(/^[. ]+/u, "")
@@ -72,7 +74,6 @@ const fileNameOf = (text: string) =>
     .replace(/[\uD800-\uDBFF]$/u, "")
     .replace(/[. ]+$/u, "");
 
-/** A page without a title is named by its address, so two from one site can be told apart. */
 const nameFor = ({ title, url }: SavedPage) => {
   const { hostname, pathname } = new URL(url);
 
@@ -110,7 +111,6 @@ export const filledNote = (text: string, page: SavedPage) => {
 };
 
 export const noteOf = (page: SavedPage, link: string) => {
-  // The YAML leaves out what is undefined.
   const properties = {
     url: link,
     title: page.title === "" ? undefined : page.title,

@@ -4,9 +4,7 @@ import { z } from "zod";
 const CONNECTION_KEY = "connection";
 
 const connectionSchema = z.object({
-  /** Made on the site, and good for saving alone. */
   key: z.string().min(1),
-  /** The person's own site, as an origin. */
   site: z.url(),
 });
 

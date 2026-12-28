@@ -8,12 +8,7 @@ const latin1 = (text: string) =>
 
 const utf8 = (text: string) => new TextEncoder().encode(text);
 
-const utf16le = (text: string) =>
-  [...text].flatMap((character) => {
-    const unit = character.codePointAt(0) ?? 0;
-
-    return [unit % 256, Math.floor(unit / 256)];
-  });
+const utf16le = (text: string) => [...Buffer.from(text, "utf16le")];
 
 describe(decodeText.name, () => {
   it("reads UTF-8 when nothing names a charset", () => {

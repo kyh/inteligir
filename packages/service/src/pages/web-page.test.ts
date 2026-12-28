@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { savePageAskSchema } from "@repo/contract/rpc/vault-contract";
+import { savePageInput } from "@repo/contract/vault/vault-schema";
 import sharp from "sharp";
 
 import { filePage, htmlPage, serveWeb } from "../test-support/web.test-utils.ts";
@@ -18,15 +18,12 @@ const pageOf = (heading: string) => `<html><head><title>${heading}</title>
 <body><article><h1>${heading}</h1><p>${WORDS}</p><img src="/worm.png" alt="A worm"><p>${WORDS}</p></article></body></html>`;
 
 const saving = async (
-  ask: Parameters<typeof savePageAskSchema.parse>[0],
+  ask: Parameters<typeof savePageInput.parse>[0],
   routes: Parameters<typeof serveWeb>[0],
 ) => {
   const { asked, fetch } = serveWeb(routes);
 
-  const page = await webPage(
-    pageFetch({ deadlineMs: 20_000, fetch }),
-    savePageAskSchema.parse(ask),
-  );
+  const page = await webPage(pageFetch({ deadlineMs: 20_000, fetch }), savePageInput.parse(ask));
 
   return { asked: asked.map(({ url }) => url), page };
 };

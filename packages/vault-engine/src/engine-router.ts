@@ -1,4 +1,4 @@
-import { vaultEngineContract } from "@repo/contract/rpc/vault-contract";
+import { vaultEngineContract } from "@repo/contract/vault/engine-contract";
 import { implement } from "@orpc/server";
 
 import { NotNowError } from "./not-now-error.ts";
@@ -6,13 +6,11 @@ import { RefusalError } from "./refusal-error.ts";
 import type { SyncedVault } from "./synced-vault.ts";
 
 interface EngineContext {
-  /** The vault, awake. */
   readonly open: () => Promise<SyncedVault>;
 }
 
 const DONE = { done: true } as const;
 
-/** The vault's own refusals, as the contract spells them. */
 const os = implement(vaultEngineContract)
   .$context<EngineContext>()
   .use(async ({ context, errors, next }) => {

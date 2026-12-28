@@ -8,6 +8,10 @@
     },
     "generate": {
       "outputs": [".wxt/**"]
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true
     }
   }
 }

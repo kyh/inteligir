@@ -2,12 +2,13 @@
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
   "ignorePatterns": [
     "dist",
+    ".data",
     "node_modules",
     "pnpm-lock.yaml",
     "*.tsbuildinfo",
-    ".output",
     ".next",
-    "next-env.d.ts",
-    "packages/db/migrations"
-  ]
+    ".output",
+    "out"
+  ],
+  "experimentalSortPackageJson": {}
 }

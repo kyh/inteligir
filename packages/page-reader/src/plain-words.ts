@@ -56,7 +56,7 @@ export const plainWords = (root: Element) => {
     }
   };
 
-  // A stack of its own: such a page can be deeper than a recursive walk's.
+  // WARNING: such a page can be deeper than a recursive walk's stack.
   const pending: (Node | typeof END)[] = [...root.childNodes].toReversed();
 
   for (let node = pending.pop(); node !== undefined; node = pending.pop()) {

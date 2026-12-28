@@ -1,7 +1,6 @@
 import { defineConfig } from "vite";
 import type { Plugin } from "vite";
 
-/** Wraps the bundle as a module that exports its own text, which any bundler can carry. */
 const asText: Plugin = {
   generateBundle(_options, bundle) {
     for (const file of Object.values(bundle)) {

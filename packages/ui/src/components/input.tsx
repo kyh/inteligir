@@ -1,19 +1,14 @@
-// @license MIT, vendored from Fluid Functionalism (github.com/mickadesign/fluid-functionalism).
 import * as React from "react";
 import { Input as InputPrimitive } from "@base-ui/react/input";
 
-import { cn } from "@repo/ui/lib/cn";
-
-export const fieldClasses =
-  "w-full min-w-0 rounded-lg border border-border bg-transparent px-3 text-body text-foreground outline-none pointer-coarse:text-[16px] transition-[background-color,border-color] duration-80 placeholder:text-muted-foreground hover:bg-hover aria-invalid:border-destructive/50 focus:border-foreground/40 aria-invalid:focus:border-foreground/40 focus:hover:bg-transparent disabled:pointer-events-none disabled:opacity-50";
+import { cn } from "cn";
 
 const Input = ({ className, type, ...props }: React.ComponentProps<"input">) => (
   <InputPrimitive
     type={type}
     data-slot="input"
     className={cn(
-      fieldClasses,
-      "h-9 file:mr-2 file:cursor-pointer file:border-0 file:bg-transparent file:p-0 file:font-[inherit] file:text-[length:inherit] file:text-foreground",
+      "h-9 w-full min-w-0 rounded-md border border-input bg-transparent px-2.5 py-1 text-base shadow-xs transition-[color,box-shadow] outline-none file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40",
       className,
     )}
     {...props}

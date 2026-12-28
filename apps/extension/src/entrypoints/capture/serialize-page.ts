@@ -12,7 +12,6 @@ const dropScripts = (clone: Element) => {
   }
 };
 
-/** Lazy pages name a placeholder until an image is near; the browser knows the one it showed. */
 const pinImages = (source: Document, clone: Element) => {
   const live = [...source.querySelectorAll("img")];
   const cloned = [...clone.querySelectorAll("img")];

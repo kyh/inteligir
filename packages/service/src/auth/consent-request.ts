@@ -1,11 +1,11 @@
 import { verifyOAuthQueryParams } from "@better-auth/oauth-provider";
-import { oauthClient } from "@repo/db/auth-schema";
+import { oauthClient } from "@repo/db/drizzle-schema-auth";
 import { db } from "@repo/db/drizzle-client";
 import { eq } from "drizzle-orm";
 
 import { getAuth } from "./auth.ts";
-import { assistantIdentity, CHANGE_SCOPE, READ_SCOPE } from "./oauth-auth.ts";
-import type { AssistantIdentity } from "./oauth-auth.ts";
+import { assistantIdentity, CHANGE_SCOPE, READ_SCOPE } from "./connector-token.ts";
+import type { AssistantIdentity } from "./connector-token.ts";
 
 export type ConsentRequest =
   | {

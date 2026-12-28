@@ -1,16 +1,16 @@
 import assert from "node:assert/strict";
-import { it } from "node:test";
+import { describe, it } from "node:test";
 
-import { SIGN_IN_PATH } from "@repo/contract/paths";
-import { user } from "@repo/db/auth-schema";
+import { LOGIN_PATH } from "@repo/contract/paths";
+import { user } from "@repo/db/drizzle-schema-auth";
 import { db } from "@repo/db/drizzle-client";
-import { dbSuite } from "@repo/db/test-database";
 import { z } from "zod";
 
 import { CALLER_IP_HEADER, ownerCookie, signIn } from "../test-support/auth-requests.test-utils.ts";
 import { connectSignedOut } from "../test-support/connector-grants.test-utils.ts";
 import { OWNER_PASSWORD } from "../test-support/env.ts";
 import { readSession } from "./auth.ts";
+import { dbSuiteSkip, startFromEmptyDatabase } from "../test-support/db-suite.test-utils.ts";
 
 const TRIES = 10;
 
@@ -20,7 +20,9 @@ const guess = async () => {
   return response.status;
 };
 
-dbSuite("the owner's sign-in", () => {
+describe("the owner's sign-in", { skip: dbSuiteSkip }, () => {
+  startFromEmptyDatabase();
+
   it("takes the site's password alone, and is one person however often", async () => {
     const wrong = await signIn({ password: "not the password" });
     assert.strictEqual(wrong.status, 401);
@@ -45,6 +47,7 @@ dbSuite("the owner's sign-in", () => {
 
   it("holds one address to ten tries a minute", async () => {
     for (let attempt = 0; attempt < TRIES; attempt += 1) {
+      // oxlint-disable-next-line no-await-in-loop -- the tenth try is counted after the ninth
       assert.strictEqual(await guess(), 401);
     }
 
@@ -59,7 +62,7 @@ dbSuite("the owner's sign-in", () => {
 
     assert.strictEqual(response.status, 200);
     const { url } = z.object({ url: z.string() }).parse(await response.json());
-    assert.doesNotMatch(url, new RegExp(SIGN_IN_PATH, "u"));
+    assert.doesNotMatch(url, new RegExp(LOGIN_PATH, "u"));
     assert.match(url, /\/connect\?/u);
   });
 });

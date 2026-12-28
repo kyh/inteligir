@@ -1,10 +1,10 @@
-import * as authSchema from "@repo/db/auth-schema";
-import { dbSuite } from "@repo/db/test-database";
+import * as authSchema from "@repo/db/drizzle-schema-auth";
 import { getAuthTables } from "better-auth/db";
 import { getColumns, is, Table } from "drizzle-orm";
 import assert from "node:assert/strict";
-import { it } from "node:test";
+import { describe, it } from "node:test";
 
+import { dbSuiteSkip, startFromEmptyDatabase } from "../test-support/db-suite.test-utils.ts";
 import { getAuth } from "./auth.ts";
 
 const drizzleTables = new Map<string, Table>(
@@ -26,7 +26,9 @@ const tableOf = (authTable: AuthTable) => {
   return table;
 };
 
-dbSuite("the auth tables", () => {
+describe("the auth tables", { skip: dbSuiteSkip }, () => {
+  startFromEmptyDatabase();
+
   it("hold every table and column Better Auth writes", async () => {
     const auth = await getAuth();
     const { explicitSchemaCheck } = await auth.$context;

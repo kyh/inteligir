@@ -8,6 +8,7 @@
   },
   "scripts": {
     "build": "wxt build",
+    "clean": "git clean -xdf .cache .turbo .output .wxt node_modules",
     "dev": "wxt",
     "generate": "wxt prepare",
     "test": "node --test --test-concurrency=2 --import ./src/test-support/fake-browser-global.test-utils.ts \"src/**/*.test.ts\"",
@@ -28,7 +29,7 @@
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "catalog:",
-    "linkedom": "0.18.15",
+    "linkedom": "catalog:",
     "tailwindcss": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",

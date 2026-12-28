@@ -9,18 +9,14 @@ export const SEND_ALARM = "send";
 const RETRY_MIN_MS = 60_000;
 const RETRY_MAX_MS = 60 * 60_000;
 
-/** Longer than one save may take, for a worker the browser ended halfway. */
 const LOST_MS = 5 * 60_000;
 
 const PREFIX = "save:";
 
 const saveSchema = z.object({
-  /** The page as the browser shows it, or null for a link that wasn't open. */
   html: z.string().nullable(),
   id: z.string(),
-  /** What the site said last, while the save is still here. */
   problem: z.string().nullable(),
-  /** The site won't take it as it is, so it waits for the person. */
   refused: z.boolean(),
   savedAt: z.iso.datetime(),
   title: z.string(),
@@ -81,7 +77,7 @@ const deliver = async (id: string): Promise<Outcome | null> => {
 
   const { html, savedAt, title, url } = save;
 
-  // The page's own title is in its HTML, where the site reads it better than a tab shows it.
+  // WARNING: the title is left out beside the HTML, where the site reads it better than a tab shows it.
   const answer = await sendPage(
     connection,
     html === null ? { savedAt, title, url } : { html, savedAt, url },
@@ -132,7 +128,6 @@ const deliver = async (id: string): Promise<Outcome | null> => {
 
 let last: Promise<unknown> = Promise.resolve();
 
-/** One save at a time: the site takes them in turn anyway. */
 const inTurn = async <T>(job: () => Promise<T>) => {
   const before = last;
 
@@ -147,7 +142,6 @@ const inTurn = async <T>(job: () => Promise<T>) => {
   return await turn;
 };
 
-/** Waits again as long as the newest save has waited, so a site that is off isn't asked all day. */
 const sendLater = async () => {
   const held = await heldSaves();
   const newest = held.findLast(({ refused }) => !refused);
@@ -164,6 +158,7 @@ export const sendHeld = async () => {
 
   await inTurn(async () => {
     for (const { id, refused } of await heldSaves()) {
+      // oxlint-disable-next-line no-await-in-loop -- one that waits stops the rest
       const outcome = refused ? null : await deliver(id);
 
       if (outcome?.kind === "waiting" || outcome?.kind === "not-connected") {
@@ -189,12 +184,11 @@ export const save = async (page: Pick<Save, "html" | "title" | "url">): Promise<
 
   await sendIn(LOST_MS);
 
-  // Gone from here means that another pass has sent it.
+  // WARNING: a save gone from here was sent by another pass.
   const outcome = (await inTurn(async () => await deliver(id))) ?? { created: true, kind: "saved" };
 
   const held = await heldSaves();
 
-  // The site takes saves again, so what waited goes too.
   await (outcome.kind === "saved" && held.some(({ refused }) => !refused)
     ? sendSoon()
     : sendLater());

@@ -12,8 +12,10 @@ export const waitFor = async <T>(
 ) => {
   const deadline = performance.now() + timeout;
 
+  // oxlint-disable-next-line landmines/no-unsignaled-poll -- `check` reads another process, which signals nothing
   for (;;) {
     try {
+      // oxlint-disable-next-line no-await-in-loop -- each try waits for the last
       return await check();
     } catch (error) {
       if (performance.now() >= deadline) {
@@ -21,6 +23,7 @@ export const waitFor = async <T>(
       }
     }
 
+    // oxlint-disable-next-line no-await-in-loop -- each try waits for the last
     await setTimeout(interval);
   }
 };

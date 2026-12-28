@@ -1,6 +1,5 @@
 import { resolveWebUrl } from "./web-url.ts";
 
-/** Wide enough for a note on any screen; past it a page's largest copy is only weight. */
 const WIDE_ENOUGH = 1600;
 
 const CANDIDATE = /(?<url>\S*[^\s,])(?:\s+(?<size>[\d.]+)(?<unit>[wx]))?\s*(?:,|$)/gu;
@@ -15,7 +14,6 @@ const candidatesOf = (srcset: string) =>
 
     const size = Number(groups?.size ?? 1);
 
-    // A density says nothing of a width; twice a phone's column is a fair guess at one.
     return [{ url, width: groups?.unit === "w" ? size : size * 800 }];
   });
 

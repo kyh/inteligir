@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { afterEach, describe, it } from "node:test";
 
-import type { SyncMode } from "@repo/contract/rpc/vault-contract";
+import type { SyncMode } from "@repo/contract/vault/vault-schema";
 import { waitFor } from "@repo/contract/test-support/timers.test-utils";
 
 import { clientOf, FAST, LEVEL, vaultDirs } from "./test-support/vault-dirs.test-utils.ts";
@@ -16,7 +16,6 @@ const PATIENT = { interval: 10, timeout: 10_000 };
 
 const opened: SyncedVault[] = [];
 
-/** The vault on a disk, as the engine opens it: a second one stands for a machine started again. */
 const openOn = async (dirs: VaultDirs) => {
   const vault = await openSyncedVault({
     client: clientOf(dirs),
@@ -196,7 +195,6 @@ describe("a vault paused for deleting too much", () => {
   });
 });
 
-/** The disk as a machine that stopped short leaves it: the folder as it says, and the marker still there. */
 const crashed = async (damage: (dirs: VaultDirs) => void) => {
   const { dirs, vault } = await vaultWithTwoNotes("two-way");
   await vault.rest();
@@ -251,8 +249,6 @@ describe("a machine that starts again", () => {
       await vault.wake();
       await synced(vault);
 
-      // What the client found when it started: no file it could call changed, and no memory of the
-      // server's list, without which it can call none deleted.
       assert.deepStrictEqual(dirs.seen(), { files: [], remembers: false });
       assert.strictEqual(dirs.starts(), starts + 1);
       assert.strictEqual(dirs.read("Kept.md"), "kept");
@@ -272,9 +268,7 @@ describe("a machine that starts again", () => {
   });
 
   it("drops the copy again when it stopped before the new download was whole", async () => {
-    const { dirs } = await crashed(() => {
-      // Stopped short with nothing lost: the copy can't be told from a damaged one.
-    });
+    const { dirs } = await crashed(() => {});
 
     dirs.script([{ text: "half", write: "Half.md" }]);
     const first = await openOn(dirs);

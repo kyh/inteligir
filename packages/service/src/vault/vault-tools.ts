@@ -1,10 +1,11 @@
-import { savePageContract, vaultToolsContract } from "@repo/contract/rpc/vault-contract";
+import { vaultToolsContract } from "@repo/contract/vault/engine-contract";
+import { savePageContract } from "@repo/contract/vault/owner-contract";
 import { mcp } from "@orpc/mcp";
 
 const HINTS = {
-  add: { destructiveHint: false, idempotentHint: true, openWorldHint: true },
   read: { idempotentHint: true, openWorldHint: false, readOnlyHint: true },
   change: { destructiveHint: false, openWorldHint: false },
+  fetch: { destructiveHint: false, openWorldHint: true },
   destroy: { destructiveHint: true, openWorldHint: false },
 } as const;
 
@@ -83,10 +84,10 @@ export const vaultTools = {
   ),
 };
 
-/** The one tool the site answers by itself: the page is read before the vault hears of it. */
+/** The one tool the site answers by itself: it reads the page before the vault hears of it. */
 export const savePageTool = savePageContract.meta(
   tagTool(
-    "add",
+    "fetch",
     "save_page",
     "Save page",
     "Save a web page into the Bookmarks folder by its link: its text as Markdown, with its images. A link saved before answers the note it has. A page that can't be read, such as one behind a sign-in, is saved as its link alone.",

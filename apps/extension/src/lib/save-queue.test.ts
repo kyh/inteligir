@@ -15,14 +15,13 @@ const sentSchema = z.object({
   url: z.string(),
 });
 
-/** A site that gives these answers in turn, and what it was sent. */
 const siteAnswering = (...answers: readonly (() => Response)[]) => {
   const sent: z.infer<typeof sentSchema>[] = [];
   const waiting = [...answers];
 
   mock.method(globalThis, "fetch", async (url: URL, init: RequestInit) => {
     await Promise.resolve();
-    assert.strictEqual(url.href, "https://my.example/v1/vault/save");
+    assert.strictEqual(url.href, "https://my.example/api/save");
     assert.strictEqual(new Headers(init.headers).get("authorization"), "Bearer save_1");
     sent.push(sentSchema.parse(JSON.parse(z.string().parse(init.body))));
     const answer = waiting.shift();

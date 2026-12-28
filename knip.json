@@ -1,0 +1,22 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "includeEntryExports": true,
+  "treatConfigHintsAsErrors": true,
+  "workspaces": {
+    "apps/extension": {
+      "entry": ["src/entrypoints/*/index.ts", "src/entrypoints/*/main.tsx"],
+      "ignoreDependencies": ["tailwindcss"],
+      "includeEntryExports": false
+    },
+    "apps/web": {
+      "ignoreDependencies": ["@tailwindcss/postcss", "postcss", "tailwindcss"],
+      "entry": ["scripts/*.ts"]
+    },
+    "packages/ui": {
+      "includeEntryExports": false
+    },
+    "packages/vault-engine": {
+      "entry": ["src/main.ts", "src/test-support/*.fixture.ts"]
+    }
+  }
+}

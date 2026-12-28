@@ -3,7 +3,6 @@ import path from "node:path";
 
 import { RefusalError } from "../refusal-error.ts";
 
-/** What Obsidian refuses in a file name on at least one of the systems it runs on. */
 const FORBIDDEN = /[\\:*?"<>|\p{Cc}]/u;
 
 const NAME_MAX_BYTES = 255;
@@ -25,8 +24,7 @@ const TEXT_EXTENSIONS: ReadonlySet<string> = new Set([
 const NOTE_EXTENSIONS: ReadonlySet<string> = new Set([".base", ".canvas", ".md"]);
 
 const checkSegment = (segment: string) => {
-  // Obsidian's settings and every other hidden folder start with a dot, and so
-  // does a climb out of the vault.
+  // WARNING: a leading dot names Obsidian's settings, a hidden folder or a climb out of the vault.
   if (segment.startsWith(".")) {
     throw new RefusalError(
       `"${segment}" can't be reached: names that start with a dot are off limits.`,

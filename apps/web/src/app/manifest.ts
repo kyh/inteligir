@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-import { SHARE_PAGE_PATH, VAULT_PAGE_PATH } from "@repo/contract/paths";
+import { DASHBOARD_PATH, SHARE_PATH } from "@repo/contract/paths";
 
 import { siteConfig } from "#/lib/site-config.ts";
 
@@ -13,20 +13,21 @@ const iconOf = (size: number) =>
   }) as const;
 
 /** Makes the site installable, which is what puts it in Android's share menu. */
-const manifest = (): MetadataRoute.Manifest => ({
-  background_color: "#ffffff",
-  display: "standalone",
-  icons: [iconOf(192), iconOf(512)],
-  id: VAULT_PAGE_PATH,
-  name: siteConfig.name,
-  share_target: {
-    action: SHARE_PAGE_PATH,
-    method: "get",
-    params: { text: "text", title: "title", url: "url" },
-  },
-  short_name: siteConfig.name,
-  start_url: VAULT_PAGE_PATH,
-  theme_color: "#ffffff",
-});
+const manifest = () =>
+  ({
+    background_color: "#000000",
+    display: "standalone",
+    icons: [iconOf(192), iconOf(512)],
+    id: DASHBOARD_PATH,
+    name: siteConfig.name,
+    share_target: {
+      action: SHARE_PATH,
+      method: "get",
+      params: { text: "text", title: "title", url: "url" },
+    },
+    short_name: siteConfig.name,
+    start_url: DASHBOARD_PATH,
+    theme_color: "#000000",
+  }) satisfies MetadataRoute.Manifest;
 
 export default manifest;

@@ -3,42 +3,39 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "imports": {
+    "#/*": "./src/*"
+  },
   "exports": {
-    "./ai/*": "./src/ai/*.tsx",
-    "./components/*": "./src/components/*.tsx",
     "./globals.css": "./src/styles/globals.css",
+    "./postcss.config": "./postcss.config.mjs",
     "./lib/*": "./src/lib/*.ts",
-    "./lib/elevated": "./src/lib/elevated.tsx",
-    "./lib/motion-policy": "./src/lib/motion-policy.tsx",
-    "./lib/popup-presence": "./src/lib/popup-presence.tsx",
-    "./lib/surface-context": "./src/lib/surface-context.tsx",
-    "./lib/theme": "./src/lib/theme.tsx",
-    "./postcss.config": "./postcss.config.mjs"
+    "./components/*": "./src/components/*.tsx"
   },
   "scripts": {
-    "test": "node --test --test-concurrency=2 \"src/**/*.test.ts\"",
+    "clean": "git clean -xdf .cache .turbo dist node_modules",
+    "test": "node --test \"src/**/*.test.ts\"",
     "typecheck": "tsrs --noEmit"
   },
   "dependencies": {
     "@base-ui/react": "catalog:",
-    "@fontsource-variable/inter": "catalog:",
-    "@tailwindcss/postcss": "catalog:",
-    "@untitledui/icons": "catalog:",
     "class-variance-authority": "^0.7.1",
     "cn": "catalog:",
-    "motion": "catalog:",
-    "sonner": "^2.0.8"
+    "lucide-react": "catalog:",
+    "next-themes": "catalog:",
+    "sonner": "^2.0.8",
+    "tw-animate-css": "catalog:"
   },
   "devDependencies": {
     "@kyh/tsconfig": "catalog:",
+    "@tailwindcss/postcss": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
-    "@types/react-dom": "catalog:",
+    "shadcn": "^4.24.1",
     "tailwindcss": "catalog:",
     "typescript": "catalog:"
   },
   "peerDependencies": {
-    "react": "catalog:",
-    "react-dom": "catalog:"
+    "react": "catalog:"
   }
 }

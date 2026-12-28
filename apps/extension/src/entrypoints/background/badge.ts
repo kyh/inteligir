@@ -5,7 +5,6 @@ import type { Outcome } from "#/lib/save-queue.ts";
 const DONE_SHOWN_MS = 3000;
 
 const show = async (tabId: number, text: string, title: string) => {
-  // The tab may have closed since.
   await Promise.allSettled([
     browser.action.setBadgeText({ tabId, text }),
     browser.action.setTitle({ tabId, title }),

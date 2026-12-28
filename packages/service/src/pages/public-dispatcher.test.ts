@@ -81,9 +81,11 @@ describe("the vetted lookup", () => {
 describe("the dispatcher", () => {
   const closing: (() => Promise<void>)[] = [];
   afterEach(async () => {
-    for (const close of closing.splice(0)) {
-      await close();
-    }
+    await Promise.all(
+      closing.splice(0).map(async (close) => {
+        await close();
+      }),
+    );
   });
 
   const loopbackServer = async () => {

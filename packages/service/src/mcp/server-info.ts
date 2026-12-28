@@ -1,6 +1,6 @@
 import type { Implementation } from "@modelcontextprotocol/server";
 
-import { APP_URL } from "../app-url.ts";
+import { APP_URL } from "../auth/app-url.ts";
 
 const favicon = (file: string) => `${APP_URL}/favicon/${file}`;
 

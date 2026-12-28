@@ -1,0 +1,50 @@
+import type { SyncMode, VaultOverview } from "@repo/contract/vault/vault-schema";
+
+import { CopyField } from "#/components/copy-field.tsx";
+import { Section } from "#/components/section.tsx";
+import { siteConfig } from "#/lib/site-config.ts";
+import { Keys } from "./keys.tsx";
+
+interface BookmarksSectionProps {
+  mode: SyncMode;
+  overview: Pick<VaultOverview, "keys" | "saveUrl">;
+}
+
+export const BookmarksSection = ({ mode, overview }: BookmarksSectionProps) => (
+  <Section
+    title="Bookmarks"
+    description={
+      <>
+        <p>
+          Save a web page and its text and images become a note in your vault&apos;s Bookmarks
+          folder.
+          {mode === "two-way" ? null : " Saving starts once two-way sync is on."}
+        </p>
+        <p>
+          <strong className="text-foreground font-medium">In your browser:</strong> add the{" "}
+          <a className="underline underline-offset-4" href={siteConfig.extensionUrl}>
+            extension
+          </a>{" "}
+          and connect it with a save key.
+        </p>
+        <p>
+          <strong className="text-foreground font-medium">On Android:</strong> open this site in
+          Chrome and install it from the menu. It then shows up when you share a link.
+        </p>
+        <p>
+          <strong className="text-foreground font-medium">Anywhere else:</strong> ask Claude to save
+          a link, or send it to the save address.
+        </p>
+      </>
+    }
+  >
+    <CopyField label="Save address" value={overview.saveUrl} />
+    <Keys
+      description="Each app sends a key as its bearer token. The key only saves pages, and can't read anything."
+      keys={overview.keys}
+      kind="save"
+      label="Save keys"
+      placeholder="What it's for, such as Browser extension"
+    />
+  </Section>
+);

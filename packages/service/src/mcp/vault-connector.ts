@@ -3,9 +3,9 @@ import { ProcedureContract } from "@orpc/contract";
 import { getMcpToolMeta, McpRegistrar } from "@orpc/mcp";
 import { createRouterFromClient, implement, onError } from "@orpc/server";
 
-import { logRpcFailure } from "../rpc/rpc-log.ts";
-import { saveLink } from "../vault/save-page.ts";
+import { logORPCError } from "../log-orpc-errors.ts";
 import { savePageTool, vaultTools } from "../vault/vault-tools.ts";
+import { saveLink } from "../pages/save-web-page.ts";
 import { vaultEngine } from "../vault/vault.ts";
 import { connectorDoor } from "./connector-door.ts";
 import { guideErrors } from "./connector-guidance.ts";
@@ -27,7 +27,7 @@ const registrarOf = (canChange: boolean) =>
     clientInterceptors: [
       guideErrors,
       onError((cause, { path }) => {
-        logRpcFailure("vault-tool-failed", path, cause);
+        logORPCError("vault-tool-failed", path, cause);
       }),
     ],
     filter: (row) => {

@@ -68,7 +68,6 @@ const HEADERS = {
 
 const failed = (failure: FetchFailure) => ({ failure, ok: false }) satisfies PageFetchResult;
 
-/** Where a request may go next, or null when that is off the public web. */
 const hopOf = (raw: string, from?: string) => {
   const url = URL.parse(raw, from);
 
@@ -121,7 +120,6 @@ const cancelled = async (body: HopAnswer["body"]) => {
   await Promise.allSettled([body?.cancel()]);
 };
 
-/** The body up to the request's cap, or null when it is longer and was to be refused. */
 const readCapped = async ({ body }: HopAnswer, { maxBytes, overflow }: PageRequest) => {
   if (body === null) {
     return new Uint8Array();
@@ -131,8 +129,13 @@ const readCapped = async ({ body }: HopAnswer, { maxBytes, overflow }: PageReque
   const chunks: Uint8Array[] = [];
   let length = 0;
 
-  for (let read = await reader.read(); !read.done; read = await reader.read()) {
-    const chunk: unknown = read.value;
+  for (;;) {
+    // oxlint-disable-next-line no-await-in-loop -- a stream is read in order
+    const { done, value: chunk } = await reader.read();
+
+    if (done) {
+      return joined(chunks, length);
+    }
 
     if (!(chunk instanceof Uint8Array)) {
       throw new TypeError("a response body read something other than bytes");
@@ -143,13 +146,12 @@ const readCapped = async ({ body }: HopAnswer, { maxBytes, overflow }: PageReque
 
     if (length > maxBytes) {
       reader.releaseLock();
+      // oxlint-disable-next-line no-await-in-loop -- the last thing it does
       await cancelled(body);
 
       return overflow === "refuse" ? null : joined(chunks, maxBytes);
     }
   }
-
-  return joined(chunks, length);
 };
 
 const answered = async (response: HopAnswer, url: string, request: PageRequest) => {
@@ -203,6 +205,7 @@ const followed = async (
   let url = first;
 
   for (let redirects = 0; ; redirects += 1) {
+    // oxlint-disable-next-line no-await-in-loop -- each redirect names the next address
     const response = await fetch(url, init);
 
     const location = REDIRECT_STATUSES.has(response.status)
@@ -210,9 +213,11 @@ const followed = async (
       : null;
 
     if (location === null) {
+      // oxlint-disable-next-line no-await-in-loop -- the last thing it does
       return await answered(response, url, request);
     }
 
+    // oxlint-disable-next-line no-await-in-loop -- each redirect names the next address
     await cancelled(response.body);
 
     if (redirects >= MAX_REDIRECTS) {

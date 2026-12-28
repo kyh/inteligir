@@ -4,8 +4,8 @@ import path from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import { promisify } from "node:util";
 
-import { IMAGES_FOLDER } from "@repo/contract/rpc/vault-contract";
-import type { SavedPage, SyncMode, VaultStatus } from "@repo/contract/rpc/vault-contract";
+import { IMAGES_FOLDER } from "@repo/contract/vault/vault-schema";
+import type { SavedPage, SyncMode, VaultStatus } from "@repo/contract/vault/vault-schema";
 
 import { diskFile } from "./disk-file.ts";
 import { NotNowError } from "./not-now-error.ts";
@@ -20,7 +20,6 @@ import { searchVault } from "./vault/search.ts";
 import { createVaultFiles } from "./vault/vault-files.ts";
 import type { Replacement } from "./vault/vault-files.ts";
 
-/** One answer's text: what an assistant can take in at once. */
 const TEXT_MAX = 200_000;
 
 const LEVEL_POLL_MS = 100;
@@ -28,7 +27,6 @@ const LEVEL_POLL_MS = 100;
 // oxlint-disable-next-line typescript/strict-void-return -- execFile answers the child it started, which promisify drops
 const execute = promisify(execFile);
 
-/** One job at a time, in the order asked. */
 const createQueue = () => {
   let last: Promise<null> = Promise.resolve(null);
 
@@ -84,9 +82,13 @@ export const openSyncedVault = async ({
 
   const inTurn = createQueue();
 
-  /** Two-way takes the person's word, kept here, and the client's own setting: either lost, it reads. */
-  const mode = (): SyncMode =>
-    twoWay.read() !== null && client.vault()?.mode === "two-way" ? "two-way" : "read-only";
+  // WARNING: two-way needs this marker and the client's own setting: with either lost, the vault only reads.
+  const mode = () => {
+    const both = twoWay.read() !== null && client.vault()?.mode === "two-way";
+    const current: SyncMode = both ? "two-way" : "read-only";
+
+    return current;
+  };
 
   const emptyCopy = () => {
     refilling = true;
@@ -108,7 +110,7 @@ export const openSyncedVault = async ({
         await client.setMode(mode());
       }
 
-      // The client would delete from every device what went missing here by itself.
+      // WARNING: the client would delete from every device what went missing here by itself.
       if (mode() === "two-way" && guard.damaged(client.serverFiles())) {
         emptyCopy();
       }
@@ -132,13 +134,13 @@ export const openSyncedVault = async ({
     const deadline = performance.now() + levelWaitMs;
 
     while (sync.status().kind === "catching-up" && performance.now() < deadline) {
+      // oxlint-disable-next-line no-await-in-loop -- each look waits for the last
       await wait(LEVEL_POLL_MS);
     }
 
     return sync.status();
   };
 
-  /** A copy still catching up may miss notes the person has, so it answers nothing yet. */
   const readable = async () => {
     const { kind } = await level();
 
@@ -185,7 +187,6 @@ export const openSyncedVault = async ({
     for (const { data, name } of page.images) {
       const imagePath = path.posix.join(path.posix.dirname(notePath), IMAGES_FOLDER, name);
 
-      // Named by what it holds, so one that is there is the same one.
       if (!files.exists(imagePath)) {
         files.create(imagePath, Buffer.from(data, "base64"));
       }
@@ -200,7 +201,7 @@ export const openSyncedVault = async ({
 
   return {
     async chooseVault(vaultId: string, encryptionPassword: string) {
-      // A second vault on this disk would be merged into the first.
+      // WARNING: a second vault on this disk would be merged into the first.
       if (client.vault() !== null) {
         throw new RefusalError("A vault is connected already.");
       }
@@ -227,12 +228,11 @@ export const openSyncedVault = async ({
       });
     },
 
-    /** Drops this copy and takes Obsidian's again, which also ends a pause. */
     async downloadAgain() {
       await sync.stop();
 
       await inTurn(() => {
-        // Until it is whole again, a stop halfway leaves a copy to drop.
+        // WARNING: until it is whole again, a stop halfway must leave a copy that gets dropped.
         running.write("");
         emptyCopy();
       });
@@ -249,7 +249,6 @@ export const openSyncedVault = async ({
       }));
     },
 
-    /** Whether it can rest without leaving a download half done. */
     idle: () => sync.status().kind !== "catching-up",
 
     async list(spelledFolder: string, limit: number) {
@@ -301,13 +300,11 @@ export const openSyncedVault = async ({
       };
     },
 
-    /** Stops syncing with everything written down, so the machine can stop under it. */
     async rest() {
       await sync.stop();
 
       await inTurn(async () => {
-        // Still marked: a copy not yet dropped, or one emptied and not yet whole again, whose gaps the
-        // client would take for deletions. Read-only it deletes nothing, and picks up where it was.
+        // WARNING: keep the marker on a copy that isn't whole: the client would take its gaps for deletions.
         if (trusted && !(refilling && mode() === "two-way")) {
           await execute("sync");
           running.remove();
@@ -315,10 +312,6 @@ export const openSyncedVault = async ({
       });
     },
 
-    /**
-     * Writes a page into the bookmarks folder, or answers the note that already holds its link. A
-     * note that holds nothing but the link gets the article.
-     */
     async save(page: SavedPage) {
       const link = normalLink(page.url);
 
@@ -356,7 +349,7 @@ export const openSyncedVault = async ({
         throw new RefusalError("Connect a vault first.");
       }
 
-      // What a download hasn't brought yet would count as deleted here.
+      // WARNING: what a download hasn't brought yet would count as deleted here.
       if (next === "two-way" && sync.status().kind !== "synced") {
         throw new NotNowError("Wait until the vault is up to date, then turn on two-way sync.");
       }

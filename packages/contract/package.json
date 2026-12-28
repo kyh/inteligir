@@ -2,17 +2,22 @@
   "name": "@repo/contract",
   "version": "0.1.0",
   "private": true,
-  "description": "What the page, the site and the vault's engine say to each other: the calls, their errors and the paths they are at.",
   "type": "module",
   "exports": {
+    ".": "./src/index.ts",
+    "./base": "./src/base.ts",
+    "./client/log-errors": "./src/client/log-errors.ts",
+    "./client/query-retry": "./src/client/query-retry.ts",
+    "./client/orpc-error": "./src/client/orpc-error.ts",
     "./paths": "./src/paths.ts",
-    "./rpc/refusal-text": "./src/rpc/refusal-text.ts",
-    "./rpc/v1-contract": "./src/rpc/v1-contract.ts",
-    "./rpc/v1-errors": "./src/rpc/v1-errors.ts",
-    "./rpc/vault-contract": "./src/rpc/vault-contract.ts",
-    "./test-support/timers.test-utils": "./src/test-support/timers.test-utils.ts"
+    "./test-support/timers.test-utils": "./src/test-support/timers.test-utils.ts",
+    "./vault/engine-contract": "./src/vault/engine-contract.ts",
+    "./vault/owner-contract": "./src/vault/owner-contract.ts",
+    "./vault/vault-schema": "./src/vault/vault-schema.ts"
   },
   "scripts": {
+    "clean": "git clean -xdf .cache .turbo dist node_modules",
+    "test": "node --test \"src/**/*.test.ts\"",
     "typecheck": "tsrs --noEmit"
   },
   "dependencies": {

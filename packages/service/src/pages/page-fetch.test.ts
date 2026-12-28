@@ -291,11 +291,9 @@ describe("a name that resolves into private space", () => {
       "https://a.example/start": redirect("https://intranet.example/admin"),
     });
 
-    for (const url of ["https://intranet.example/", "https://a.example/start"]) {
-      assert.deepStrictEqual(await readerOver(fetch)(asking(url)), {
-        failure: "refused",
-        ok: false,
-      });
-    }
+    const refused = { failure: "refused", ok: false };
+    const read = readerOver(fetch);
+    assert.deepStrictEqual(await read(asking("https://intranet.example/")), refused);
+    assert.deepStrictEqual(await read(asking("https://a.example/start")), refused);
   });
 });

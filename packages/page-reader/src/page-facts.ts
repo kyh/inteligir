@@ -28,7 +28,6 @@ const oneLine = (raw: string | null, max: number) => {
 
 const DAY = /^(?<day>\d{4}-\d{2}-\d{2})(?:$|[T ])/u;
 
-/** The day as the page wrote it, not UTC's; anything that isn't a date stays as its words. */
 const publishedOn = (raw: string | null) => {
   const text = oneLine(raw, PUBLISHED_MAX);
   const day = DAY.exec(text ?? "")?.groups?.day;

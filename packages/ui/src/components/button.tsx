@@ -1,222 +1,85 @@
-"use client";
-// @license MIT, vendored from Fluid Functionalism (github.com/mickadesign/fluid-functionalism).
-
-import type { CSSProperties, ReactNode, RefAttributes } from "react";
 import { Button as ButtonPrimitive } from "@base-ui/react/button";
 import { cva } from "class-variance-authority";
+import type { VariantProps } from "class-variance-authority";
 
-import { Tooltip } from "@repo/ui/components/tooltip";
-import type { IconComponent } from "@repo/ui/lib/icon";
-import { radius } from "@repo/ui/lib/radius";
-import { childList, isTextChild } from "@repo/ui/lib/text-children";
-import { cn } from "@repo/ui/lib/cn";
+import { Spinner } from "#/components/spinner.tsx";
+import { cn } from "cn";
 
-const buttonStructure = cva(
-  [
-    "group relative isolate inline-flex shrink-0 cursor-pointer items-center justify-center outline-none select-none whitespace-nowrap",
-    "transition-colors duration-80",
-    "disabled:pointer-events-none disabled:opacity-50",
-    "focus-visible:ring-1 focus-visible:ring-focus-ring",
-    "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-  ],
+const buttonVariants = cva(
+  "group/button relative inline-flex shrink-0 items-center justify-center rounded-md border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     compoundVariants: [
-      { className: "pl-2", iconLeft: true, size: "compact" },
-      { className: "pl-3", iconLeft: true, size: "default" },
+      { className: "[&>:first-child]:bg-primary", loading: true, variant: "default" },
+      { className: "[&>:first-child]:bg-destructive/10", loading: true, variant: "destructive" },
+      { className: "[&>:first-child]:bg-background", loading: true, variant: "outline" },
+      { className: "[&>:first-child]:bg-secondary", loading: true, variant: "secondary" },
+      { className: "[&>:first-child]:bg-background", loading: true, variant: "ghost" },
+      { className: "[&>:first-child]:bg-background", loading: true, variant: "link" },
     ],
     defaultVariants: {
       size: "default",
-      variant: "primary",
+      variant: "default",
     },
     variants: {
-      iconLeft: { true: "" },
+      loading: {
+        true: "disabled:opacity-100",
+      },
       size: {
-        compact: "h-7 gap-1 px-3 text-caption [&_svg:not([class*='size-'])]:size-3.5",
-        default: "h-9 gap-1.5 px-4 text-body",
-        icon: "h-9 w-9 p-0",
-        "icon-compact": "h-7 w-7 p-0 [&_svg:not([class*='size-'])]:size-3.5",
+        default:
+          "h-9 gap-1.5 px-2.5 in-data-[slot=button-group]:rounded-md has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
+        icon: "size-9",
+        "icon-lg": "size-10",
+        "icon-sm":
+          "size-8 rounded-[min(var(--radius-md),10px)] in-data-[slot=button-group]:rounded-md",
+        "icon-xs":
+          "size-6 rounded-[min(var(--radius-md),8px)] in-data-[slot=button-group]:rounded-md [&_svg:not([class*='size-'])]:size-3",
+        lg: "h-10 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
+        sm: "h-8 gap-1 rounded-[min(var(--radius-md),10px)] px-2.5 in-data-[slot=button-group]:rounded-md has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5",
+        xs: "h-6 gap-1 rounded-[min(var(--radius-md),8px)] px-2 text-xs in-data-[slot=button-group]:rounded-md has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3",
       },
       variant: {
-        destructive: "text-red-700 dark:text-red-400",
-        ghost: "text-muted-foreground hover:text-foreground",
-        primary: "text-background",
-        secondary: "text-foreground",
-        tertiary: "text-foreground",
+        default: "bg-primary text-primary-foreground hover:bg-primary/80",
+        destructive:
+          "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
+        ghost:
+          "hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50",
+        link: "text-primary underline-offset-4 hover:underline",
+        outline:
+          "border-border bg-background shadow-xs hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
+        secondary:
+          "bg-secondary text-secondary-foreground hover:bg-secondary/80 aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
       },
     },
   },
 );
 
-type ButtonVariant = "primary" | "secondary" | "tertiary" | "ghost" | "destructive";
-
-type ButtonSize = "default" | "compact" | "icon" | "icon-compact";
-
-const bgVariants = {
-  destructive:
-    "[--btn-bg:color-mix(in_oklab,var(--color-red-500)_15%,transparent)] group-hover:[--btn-bg:color-mix(in_oklab,var(--color-red-500)_25%,transparent)] group-active:[--btn-bg:color-mix(in_oklab,var(--color-red-500)_15%,transparent)] dark:[--btn-bg:color-mix(in_oklab,var(--color-red-500)_20%,transparent)] dark:group-hover:[--btn-bg:color-mix(in_oklab,var(--color-red-500)_30%,transparent)] dark:group-active:[--btn-bg:color-mix(in_oklab,var(--color-red-500)_20%,transparent)] bg-[var(--btn-bg)] shadow-[0_0_0_1px_var(--btn-bg)] group-active:shadow-[0_0_0_0px_var(--btn-bg)]",
-  ghost:
-    "bg-transparent shadow-[0_0_0_1px_transparent] group-hover:bg-hover group-hover:shadow-[0_0_0_1px_var(--hover)] group-active:bg-active group-active:shadow-[0_0_0_0px_var(--active)]",
-  primary:
-    "[--btn-bg:var(--foreground)] group-hover:[--btn-bg:color-mix(in_oklab,var(--foreground)_90%,var(--background))] group-active:[--btn-bg:color-mix(in_oklab,var(--foreground)_80%,var(--background))] bg-[var(--btn-bg)] shadow-[0_0_0_1px_var(--btn-bg)] group-active:shadow-[0_0_0_0px_var(--btn-bg)]",
-  secondary:
-    "[--btn-bg:var(--tint)] group-hover:[--btn-bg:var(--tint-hover)] group-active:[--btn-bg:var(--tint)] bg-[var(--btn-bg)] shadow-[0_0_0_1px_var(--btn-bg)] group-active:shadow-[0_0_0_0px_var(--btn-bg)]",
-  tertiary:
-    "bg-transparent shadow-[0_0_0_1px_var(--border),inset_0_0_0_0px_var(--border)] group-hover:bg-hover group-active:bg-active group-active:shadow-[0_0_0_0px_var(--border),inset_0_0_0_1px_var(--border)]",
-} satisfies Record<ButtonVariant, string>;
-
-const activeBgVariants = {
-  destructive:
-    "[--btn-bg:color-mix(in_oklab,var(--color-red-500)_25%,transparent)] dark:[--btn-bg:color-mix(in_oklab,var(--color-red-500)_30%,transparent)] bg-[var(--btn-bg)] shadow-[0_0_0_1px_var(--btn-bg)] group-active:shadow-[0_0_0_0px_var(--btn-bg)]",
-  ghost: "bg-active shadow-[0_0_0_1px_var(--active)] group-active:shadow-[0_0_0_0px_var(--active)]",
-  primary:
-    "[--btn-bg:color-mix(in_oklab,var(--foreground)_80%,var(--background))] bg-[var(--btn-bg)] shadow-[0_0_0_1px_var(--btn-bg)] group-active:shadow-[0_0_0_0px_var(--btn-bg)]",
-  secondary:
-    "[--btn-bg:var(--tint)] bg-[var(--btn-bg)] shadow-[0_0_0_1px_var(--btn-bg)] group-active:shadow-[0_0_0_0px_var(--btn-bg)]",
-  tertiary:
-    "bg-active shadow-[0_0_0_1px_var(--border),inset_0_0_0_0px_var(--border)] group-active:shadow-[0_0_0_0px_var(--border),inset_0_0_0_1px_var(--border)]",
-} satisfies Record<ButtonVariant, string>;
-
-interface ButtonProps extends Omit<ButtonPrimitive.Props, "className" | "style"> {
-  className?: string;
-  style?: CSSProperties;
-  variant?: ButtonVariant;
-  size?: ButtonSize;
-  leadingIcon?: IconComponent;
-  active?: boolean;
-}
-
-const labelTrimClass = "[text-box:trim-both_cap_alphabetic]";
-
-const labelChildren = (children: ReactNode) => {
-  const nodes = childList(children);
-  const out: ReactNode[] = [];
-  let run: ReactNode[] = [];
-
-  const flush = (key: number) => {
-    if (run.length > 0) {
-      out.push(
-        <span key={`text-${String(key)}`} className={labelTrimClass}>
-          {run}
-        </span>,
-      );
-      run = [];
-    }
+type ButtonProps = ButtonPrimitive.Props &
+  VariantProps<typeof buttonVariants> & {
+    loading?: boolean;
   };
-
-  for (const [index, node] of nodes.entries()) {
-    if (isTextChild(node)) {
-      run.push(node);
-    } else {
-      flush(index);
-      out.push(node);
-    }
-  }
-
-  flush(nodes.length);
-
-  return out;
-};
-
-interface ButtonLabelProps {
-  children: ReactNode;
-  iconSize: number;
-  isIconOnly: boolean;
-  leadingIcon: IconComponent | undefined;
-}
-
-const ButtonLabel = ({
-  children,
-  iconSize,
-  isIconOnly,
-  leadingIcon: LeadingIcon,
-}: ButtonLabelProps) => {
-  if (isIconOnly) {
-    return (
-      <span className="inline-flex items-center gap-[inherit] [&_svg]:transition-[stroke-width] [&_svg]:duration-80 [&_svg]:stroke-[1.5] group-hover:[&_svg]:stroke-[2]">
-        {labelChildren(children)}
-      </span>
-    );
-  }
-
-  return (
-    <>
-      {LeadingIcon && (
-        <LeadingIcon
-          size={iconSize}
-          strokeWidth={1.5}
-          className="transition-[stroke-width] duration-80 group-hover:stroke-[2]"
-        />
-      )}
-      {labelChildren(children)}
-    </>
-  );
-};
 
 const Button = ({
   className,
-  variant,
-  size,
-  leadingIcon: LeadingIcon,
-  active = false,
+  variant = "default",
+  size = "default",
+  loading,
   disabled,
   children,
-  style,
-  "aria-label": ariaLabel,
-  title,
-  ref,
   ...props
-}: ButtonProps & RefAttributes<HTMLButtonElement>) => {
-  const resolvedSize: ButtonSize = size ?? "default";
-  const resolvedVariant = variant ?? "primary";
-  const isIconOnly = resolvedSize === "icon" || resolvedSize === "icon-compact";
-  const isCompact = resolvedSize === "compact" || resolvedSize === "icon-compact";
-  const iconSize = isCompact ? 14 : 16;
-  const bgClass = active ? activeBgVariants[resolvedVariant] : bgVariants[resolvedVariant];
-
-  const internals = (
-    <>
-      <span
-        aria-hidden
-        className={cn(
-          "absolute inset-px rounded-[inherit] transition-[box-shadow,background-color] [transition-duration:180ms,80ms] [transition-timing-function:cubic-bezier(0.23,1,0.32,1),ease] group-active:[transition-duration:80ms,80ms]",
-          bgClass,
-        )}
-      />
-      <span className="relative inline-flex items-center justify-center gap-[inherit]">
-        <ButtonLabel iconSize={iconSize} isIconOnly={isIconOnly} leadingIcon={LeadingIcon}>
-          {children}
-        </ButtonLabel>
+}: ButtonProps) => (
+  <ButtonPrimitive
+    data-slot="button"
+    className={cn(buttonVariants({ className, loading, size, variant }))}
+    disabled={loading === true || disabled === true}
+    {...props}
+  >
+    {loading === true && (
+      <span className="pointer-events-none absolute inset-0 grid place-items-center rounded-md">
+        <Spinner className="size-4" />
       </span>
-    </>
-  );
+    )}
+    {children}
+  </ButtonPrimitive>
+);
 
-  const rootClassName = cn(
-    buttonStructure({
-      iconLeft: !isIconOnly && !!LeadingIcon,
-      size: resolvedSize,
-      variant: resolvedVariant,
-    }),
-    radius.button,
-    className,
-  );
-
-  const iconLabel = isIconOnly ? (ariaLabel ?? title) : undefined;
-
-  const element = (
-    <ButtonPrimitive
-      ref={ref}
-      className={rootClassName}
-      disabled={disabled}
-      style={style}
-      aria-label={ariaLabel ?? iconLabel}
-      title={isIconOnly ? undefined : title}
-      {...props}
-    >
-      {internals}
-    </ButtonPrimitive>
-  );
-
-  return iconLabel === undefined ? element : <Tooltip content={iconLabel}>{element}</Tooltip>;
-};
-
-export { Button };
+export { Button, buttonVariants };

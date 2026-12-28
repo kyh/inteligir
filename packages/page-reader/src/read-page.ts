@@ -1,4 +1,3 @@
-// The DOM's types, for linkedom's documents, in whichever program imports this.
 /// <reference lib="dom" />
 /// <reference lib="dom.iterable" />
 
@@ -9,7 +8,6 @@ import type { NoteArticle } from "./note-article.ts";
 import type { PageFacts } from "./page-facts.ts";
 import { plainWords } from "./plain-words.ts";
 
-/** Fewer words than this and the page is a player, a gallery or a wall: its description says more. */
 const ARTICLE_WORDS_MIN = 25;
 
 const escaped = (text: string) =>
@@ -47,7 +45,6 @@ export const readPage = async (page: { readonly html: string; readonly url: stri
   try {
     return { facts, ...(await noteArticle(`${lead}${html}`, base)) } satisfies ReadPage;
   } catch {
-    // Nested past what the converter can walk; the words are still there to keep.
     return { facts, ...(await noteArticle(words(), base)) } satisfies ReadPage;
   }
 };

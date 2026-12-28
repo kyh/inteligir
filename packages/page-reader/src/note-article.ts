@@ -11,7 +11,6 @@ const DROPPED = "script, style, template, noscript, object, embed, form, input, 
 const EMBEDS =
   /^https:\/\/(?:www\.)?(?:youtube(?:-nocookie)?\.com|youtu\.be|player\.vimeo\.com|platform\.twitter\.com|x\.com)\//u;
 
-/** Defuddle's own footnotes, which its Markdown turns into the note's. */
 const FOOTNOTE = /^#fn(?:ref)?:/u;
 
 const LANG_ATTRIBUTES = ["data-lang", "data-language"] as const;
@@ -24,7 +23,7 @@ const cleanLinks = (body: Element, baseUrl: string) => {
       continue;
     }
 
-    // `obsidian://` and its like act on the reader's own machine, so only the web's addresses stay.
+    // WARNING: `obsidian://` and its like act on the reader's own machine, so only the web's addresses stay.
     const url = href.startsWith("#") ? new URL(href, baseUrl).href : resolveWebUrl(href, baseUrl);
 
     if (url === null) {
@@ -57,7 +56,7 @@ const cleanCode = (body: Element) => {
   for (const code of body.querySelectorAll("code")) {
     const text = code.textContent ?? "";
 
-    // Dataview runs inline code that opens with `$=`; a zero-width space in front keeps it words.
+    // WARNING: Dataview runs inline code that opens with `$=`; a zero-width space in front keeps it words.
     if (code.closest("pre") === null && /^\s*\$=/u.test(text)) {
       code.textContent = `\u200B${text}`;
     }
@@ -76,10 +75,10 @@ const cleanEmbeds = (body: Element, baseUrl: string) => {
   }
 };
 
-/** Stands for the backslash while the text is still HTML, where a real one would be escaped itself. */
+// WARNING: stands for the backslash while the text is still HTML, where a real one would be escaped itself.
 const ESCAPE = "\uE000";
 
-/** What a note reads in plain words that a page only wrote: a #tag, a %%comment%%, a ==highlight==. */
+// WARNING: a note reads these in plain words that a page only wrote: a #tag, a %%comment%%, a ==highlight==.
 const READ_BY_NOTES = /(?<=^|\s)#(?=[\p{L}\p{N}_/-]*[\p{L}_])|%%|==/gu;
 
 const TEXT_NODE = 3;
@@ -122,7 +121,6 @@ const placeImages = (body: Element, baseUrl: string) => {
   return urls;
 };
 
-/** An address inside `![](…)`, where a bracket or a space would end it. */
 const inBrackets = (address: string) =>
   address.replaceAll(
     /[()\s<>]/gu,
@@ -136,10 +134,6 @@ export interface NoteArticle {
   readonly markdown: (kept: ReadonlyMap<string, string>) => string;
 }
 
-/**
- * The article is already found and cleaned, so Defuddle is asked for its Markdown alone: it exports no
- * converter by itself that runs in Node.
- */
 const AS_IT_IS = {
   contentSelector: "main",
   markdown: true,
@@ -154,7 +148,7 @@ const AS_IT_IS = {
   useAsync: false,
 } satisfies DefuddleOptions;
 
-/** No site's own address, so none of Defuddle's readers for one site takes the article up again. */
+// WARNING: a real site's address here would have Defuddle's reader for that site take the article up again.
 const NOWHERE = "https://article.invalid/";
 
 const markdownOf = async (html: string) => {

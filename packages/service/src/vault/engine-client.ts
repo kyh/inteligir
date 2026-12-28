@@ -1,9 +1,9 @@
-import type { vaultEngineContract } from "@repo/contract/rpc/vault-contract";
+import type { vaultEngineContract } from "@repo/contract/vault/engine-contract";
 import { createORPCClient } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
 import type { RouterContractClient } from "@orpc/contract";
 
-import { deriveSecret } from "../site-secret.ts";
+import { deriveSecret } from "../auth/site-secret.ts";
 
 export type FetchEngine = (url: string, init: RequestInit) => Promise<Response>;
 
@@ -18,8 +18,8 @@ export const createEngineClient = ({
 }: {
   fetch?: FetchEngine;
   originOf: () => Promise<string> | string;
-}): EngineClient =>
-  createORPCClient(
+}) =>
+  createORPCClient<EngineClient>(
     new RPCLink({
       fetch: async (url, init) => await fetchEngine(url, init),
       headers: async () => ({ authorization: `Bearer ${await engineToken()}` }),
