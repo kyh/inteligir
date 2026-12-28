@@ -1,7 +1,5 @@
 import { z } from "zod";
 
-import { isIsoDate } from "@repo/contract/iso-date";
-
 import type { PageFacts } from "./page-facts.ts";
 import { resolveWebUrl } from "./web-url.ts";
 
@@ -58,7 +56,7 @@ const publishedOf = (raw: string | null) => {
 
   const date = DATE_PREFIX.exec(text)?.groups?.date;
 
-  if (date !== undefined && isIsoDate(date)) {
+  if (date !== undefined && z.iso.date().safeParse(date).success) {
     return date;
   }
 
@@ -166,7 +164,6 @@ export interface HeadReading {
   description: string | null;
   title: string | null;
   images: (string | null)[];
-  oembed: string | null;
   lang: string | null;
 }
 
@@ -187,12 +184,6 @@ export const readHead = (document: Document, pageUrl: string) => {
       ...jsonLdNodes(document).flatMap(ldImages),
     ],
     lang: document.documentElement.getAttribute("lang"),
-    oembed: resolveWebUrl(
-      document
-        .querySelector('link[rel~="alternate"][type="application/json+oembed"]')
-        ?.getAttribute("href") ?? "",
-      base,
-    ),
     title:
       metaContent(document, property("og:title")) ??
       document.querySelector("head > title")?.textContent ??
@@ -215,7 +206,6 @@ export const pageFactsOf = (head: HeadReading, extracted: ExtractedMeta) => {
       oneLine(extracted.description, DESCRIPTION_MAX) ?? oneLine(head.description, DESCRIPTION_MAX),
     images: [...new Set(images)].slice(0, IMAGES_MAX),
     lang: oneLine(head.lang, 35),
-    oembed: head.oembed,
     published: publishedOf(extracted.published),
     site: oneLine(extractedSite, SITE_MAX),
     title: oneLine(extracted.title, TITLE_MAX) ?? oneLine(head.title, TITLE_MAX),

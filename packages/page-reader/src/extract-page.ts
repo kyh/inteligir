@@ -1,7 +1,7 @@
 import Defuddle from "defuddle";
 
 import { parsePage } from "./linkedom-page.ts";
-import type { PageArgs, PageFacts } from "./page-facts.ts";
+import type { PageFacts } from "./page-facts.ts";
 import { pageFactsOf, readHead } from "./page-meta.ts";
 import type { ExtractedMeta } from "./page-meta.ts";
 
@@ -69,7 +69,7 @@ const extracted = (document: Document, url: string) => {
   }
 };
 
-export const extractPage = (args: PageArgs) => {
+export const extractPage = (args: { readonly html: string; readonly url: string }) => {
   const document = parsePage(args.html);
   const head = readHead(document, args.url);
   const { meta, readable } = extracted(document, args.url);
