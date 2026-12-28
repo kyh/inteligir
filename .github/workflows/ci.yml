@@ -1,41 +1,38 @@
 name: CI
 
 on:
-  pull_request:
   push:
     branches: [main]
+  pull_request:
 
-# the push-to-main leg would otherwise inherit the repo's write-scoped token
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# No step writes to the repo, so a wider default token set on the repo or org stops here.
 permissions:
   contents: read
 
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
 jobs:
-  check:
+  ci:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    # the database suites and the migrations need a real Postgres
+    env:
+      TURBO_CACHE_MAX_SIZE: 500MB
+      TURBO_TELEMETRY_DISABLED: 1
+      TEST_POSTGRES_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
     services:
+      # Same major as local Supabase (packages/db/supabase/config.toml).
       postgres:
-        image: postgres:17
+        image: postgres:17-alpine
         env:
           POSTGRES_PASSWORD: postgres
         options: >-
-          --health-cmd pg_isready
+          --health-cmd "pg_isready -h 127.0.0.1"
           --health-interval 2s
           --health-timeout 5s
-          --health-retries 15
+          --health-retries 30
         ports:
           - 5432:5432
-    env:
-      TURBO_TELEMETRY_DISABLED: 1
-      # the server the database suites make their run's databases on (@repo/db/test-database)
-      TEST_POSTGRES_URL: postgresql://postgres:postgres@127.0.0.1:5432/suites
-      # the site's own, for the build and the browser run
-      POSTGRES_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -45,38 +42,43 @@ jobs:
         id: pnpm
         with:
           cache: true
-          install: false
 
+      # Replays a build or type-check whose inputs didn't change. Turborepo doesn't hash the Node
+      # version, so the key names it.
       - name: Turbo cache
         uses: actions/cache@v6.1.0
         with:
-          path: .turbo
-          key: turbo-${{ runner.os }}-node${{ steps.pnpm.outputs.runtime-version }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
-          restore-keys: |
-            turbo-${{ runner.os }}-node${{ steps.pnpm.outputs.runtime-version }}-${{ hashFiles('pnpm-lock.yaml') }}-
+          path: .turbo/cache
+          key: turbo-${{ github.job }}-node${{ steps.pnpm.outputs.runtime-version }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          restore-keys: turbo-${{ github.job }}-node${{ steps.pnpm.outputs.runtime-version }}-${{ hashFiles('pnpm-lock.yaml') }}-
 
-      - name: Install
-        run: pnpm install --frozen-lockfile
+      - name: Typecheck
+        run: pnpm typecheck
 
-      # the gate a developer runs, so a local green predicts this step
-      - name: Verify
-        run: pnpm verify
+      - name: Lint
+        run: pnpm lint
 
-      # the site as a first deployment finds it: an empty database, then the build verify made
-      - name: Set up in a browser
-        env:
-          OWNER_PASSWORD: ci-only-password
-          VAULT_CLIENT_COMMAND: ${{ github.workspace }}/packages/vault-engine/src/test-support/fake-ob.fixture.ts
-          E2E_CHROMIUM: /usr/bin/google-chrome
+      - name: Format
+        run: pnpm format
+
+      - name: Knip
+        run: pnpm knip
+
+      # The database suites run against TEST_POSTGRES_URL; unset, they throw here instead of skipping.
+      - name: Migrate the test database
+        run: pnpm -F @repo/db migrate:test
+
+      # Writes a migration when the schema has changed without one.
+      - name: Check that the migrations match the schema
         run: |
-          VERCEL_ENV=production pnpm --filter @repo/web prepare-deployment
-          pnpm --filter @repo/web start > "$RUNNER_TEMP/site.log" 2>&1 &
-          curl --silent --fail --output /dev/null --retry 30 --retry-delay 1 --retry-connrefused http://localhost:5174/sign-in
-          pnpm e2e
+          pnpm db:make-migration
+          test -z "$(git status --porcelain packages/db/migrations)"
 
-      - name: Site logs
-        if: failure()
-        run: tail -n 200 "$RUNNER_TEMP/site.log"
+      - name: Test
+        run: pnpm test
+
+      - name: Build
+        run: pnpm build
 
   # Without Dependabot, this is what catches an actions.lock out of step with the workflows.
   lockfile:
@@ -87,3 +89,74 @@ jobs:
           persist-credentials: false
 
       - uses: github/gh-actions-lock@verify/v0.5.1
+
+  # The runtime gate. `ci` proves the code compiles and units behave; this proves
+  # the app actually boots, that sign-in works, that a write reaches the database and that an MCP
+  # client can connect — the breakage a typecheck-only pipeline waves through. Runs in
+  # parallel with `ci`, at the cost of building web a second time when its inputs change.
+  smoke:
+    runs-on: ubuntu-latest
+    env:
+      TURBO_CACHE_MAX_SIZE: 500MB
+      TURBO_TELEMETRY_DISABLED: 1
+      # Matches the port the web server is started on below, and drives
+      # better-auth's baseUrl (see packages/service/src/auth/app-url.ts).
+      PORT: 3000
+    services:
+      # Same major as local Supabase (packages/db/supabase/config.toml).
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+        ports:
+          - 5432:5432
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/setup@v3.2.0
+        id: pnpm
+        with:
+          cache: true
+
+      - name: Turbo cache
+        uses: actions/cache@v6.1.0
+        with:
+          path: .turbo/cache
+          key: turbo-${{ github.job }}-node${{ steps.pnpm.outputs.runtime-version }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          restore-keys: turbo-${{ github.job }}-node${{ steps.pnpm.outputs.runtime-version }}-${{ hashFiles('pnpm-lock.yaml') }}-
+
+      # Not `pnpm bootstrap`: the services container above already provides Postgres.
+      - name: Write environment
+        run: |
+          cat > .env <<'EOF'
+          POSTGRES_URL="postgresql://postgres:postgres@127.0.0.1:5432/postgres"
+          OWNER_PASSWORD="ci-only-password-never-leaves-this-job"
+          VAULT_CLIENT="../../packages/vault-engine/src/test-support/fake-ob.fixture.ts"
+          PORT=3000
+          EOF
+
+      - name: Migrate the database
+        run: pnpm db:migrate
+
+      - name: Build web
+        run: pnpm turbo run build -F @repo/web
+
+      - name: Start web
+        run: pnpm -F @repo/web start > /tmp/web.log 2>&1 &
+
+      # Polls /api/health until the server answers, then drives sign-in, a key's
+      # lifecycle through oRPC, the connector with that key, and the dashboard render.
+      - name: Smoke test
+        run: pnpm smoke
+
+      # The server's own output makes a failure readable without a rerun.
+      - name: Server logs
+        if: failure()
+        run: cat /tmp/web.log || true

@@ -1,9 +1,9 @@
 import { cimd } from "@better-auth/cimd";
 import { fetchClientMetadataResource } from "@better-auth/cimd/node";
 import { oauthProvider } from "@better-auth/oauth-provider";
-import { CONNECTOR_CONSENT_PATH, SIGN_IN_PATH } from "@repo/contract/paths";
+import { CONNECT_PATH, LOGIN_PATH } from "@repo/contract/paths";
 
-import { CONNECTOR, hashOAuthToken, OAUTH_TOKEN_PREFIX } from "./oauth-auth.ts";
+import { CONNECTOR, hashOAuthToken, OAUTH_TOKEN_PREFIX } from "./connector-token.ts";
 
 const DAY_SECONDS = 86_400;
 
@@ -18,10 +18,10 @@ export const oauthPlugins = () =>
       clientRegistrationDefaultApplicationType: "infer",
       clientRegistrationDefaultResources: [CONNECTOR.url],
       clientRegistrationRequirePKCE: true,
-      consentPage: CONNECTOR_CONSENT_PATH,
+      consentPage: CONNECT_PATH,
       disableJwtPlugin: true,
       grantTypes: ["authorization_code", "refresh_token"],
-      loginPage: SIGN_IN_PATH,
+      loginPage: LOGIN_PATH,
       prefix: { opaqueAccessToken: OAUTH_TOKEN_PREFIX },
       rateLimit: {
         register: { max: 10, window: HOUR_SECONDS },

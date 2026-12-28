@@ -29,7 +29,6 @@ export const installClient = async ({
   const installed = path.join(clients, version);
 
   if (!fs.existsSync(installed)) {
-    // Drafts of an install that was cut short, and versions no longer used.
     fs.rmSync(clients, { force: true, recursive: true });
     const draft = `${installed}.draft`;
     fs.mkdirSync(draft, { recursive: true });

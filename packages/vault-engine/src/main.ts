@@ -11,7 +11,6 @@ import { openSyncedVault } from "./synced-vault.ts";
 const env = readEnv();
 const { PATH, VAULT_DATA_DIR } = env;
 
-/** Under the minute a client commonly waits for a tool. */
 const LEVEL_WAIT_MS = 45_000;
 
 const serve = async () =>
@@ -34,7 +33,7 @@ const serve = async () =>
           commandPath: PATH,
           configHome,
           obPath:
-            env.VAULT_OBSIDIAN_COMMAND ??
+            env.VAULT_CLIENT ??
             (await installClient({ commandPath: PATH, dataDir: VAULT_DATA_DIR })),
           vaultRoot,
         }),

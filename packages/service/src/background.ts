@@ -29,7 +29,6 @@ export const startBackground = (task: () => Promise<void>, label: string) => {
       await running;
     });
   } catch {
-    // Outside a request there is no response to outlive.
     void running;
   }
 };

@@ -1,16 +1,20 @@
 import path from "node:path";
 
-import { env, onVercel, vercelEnv } from "../env.ts";
+import { env } from "../env.ts";
 import { createEngineClient } from "./engine-client.ts";
 import { localVaultHost } from "./local-vault-host.ts";
 import type { VaultHost } from "./vault-host.ts";
 import { vercelVaultHost } from "./vercel-vault-host.ts";
 
-const LOCAL = onVercel()
-  ? null
-  : localVaultHost({ clientCommand: env.VAULT_CLIENT_COMMAND, dir: path.resolve(env.VAULT_DIR) });
+const LOCAL =
+  env.VERCEL === undefined
+    ? localVaultHost({
+        client: env.VAULT_CLIENT === undefined ? undefined : path.resolve(env.VAULT_CLIENT),
+        dir: path.resolve(env.VAULT_DIR),
+      })
+    : null;
 
-const HOST: VaultHost = LOCAL ?? vercelVaultHost({ space: vercelEnv() ?? "production" });
+const HOST: VaultHost = LOCAL ?? vercelVaultHost({ space: env.VERCEL_ENV ?? "production" });
 
 /** Stops the engine this server started beside it. */
 export const stopLocalVault = async () => {

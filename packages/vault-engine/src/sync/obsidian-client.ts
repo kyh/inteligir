@@ -5,14 +5,14 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { text as read } from "node:stream/consumers";
 
-import type { ObsidianSignIn, SyncMode } from "@repo/contract/rpc/vault-contract";
+import type { ObsidianSignIn, SyncMode } from "@repo/contract/vault/vault-schema";
 import { z } from "zod";
 
 import { RefusalError } from "../refusal-error.ts";
 
 const COMMAND_MAX_MS = 120_000;
 
-/** Every kind of attachment, so what the client holds is the whole vault and a missing file means one thing. */
+// WARNING: sync every kind of attachment: a kind the client skips would look like files gone missing.
 const EVERY_FILE_TYPE = "image,audio,video,pdf,unsupported";
 
 const configSchema = z.object({
@@ -34,16 +34,6 @@ const serverFileSchema = z.object({
 });
 
 export type ServerFile = z.infer<typeof serverFileSchema>;
-
-interface Finished {
-  readonly code: number | null;
-  readonly stderr: string;
-  readonly stdout: string;
-}
-
-const ignore = () => {
-  // Nothing to do.
-};
 
 /** The sentence in what the command printed, without its own prefix, the error's class or the stack. */
 export const reasonOf = (stderr: string) => {
@@ -84,8 +74,8 @@ export const createObsidianClient = ({
       stdio: ["pipe", "pipe", "pipe"],
     });
 
-  /** The command reads one hidden answer from its input to the end, so a password never sits in a process list. */
-  const run = async (args: readonly string[], input = ""): Promise<Finished> => {
+  // WARNING: a password goes in through standard input: an argument would show in the process list.
+  const run = async (args: readonly string[], input = "") => {
     const child = start(args);
 
     const tooLong = setTimeout(() => {
@@ -93,8 +83,9 @@ export const createObsidianClient = ({
     }, COMMAND_MAX_MS);
 
     const closed = once(child, "close");
-    // The command may end without reading its input.
-    child.stdin.on("error", ignore);
+    child.stdin.on("error", () => {
+      child.stdin.destroy();
+    });
     child.stdin.end(input);
 
     try {
@@ -131,7 +122,6 @@ export const createObsidianClient = ({
         if (path.resolve(config.vaultPath) === path.resolve(vaultRoot)) {
           return {
             id: config.vaultId,
-            // The client writes no mode when it syncs both ways.
             mode:
               (config.syncMode ?? "bidirectional") === "bidirectional" ? "two-way" : "read-only",
             name: config.vaultName,
@@ -146,7 +136,6 @@ export const createObsidianClient = ({
   const statePath = (id: string) => path.join(syncHome, id, "state.db");
 
   return {
-    /** Forgets what was synced, so the next start downloads the whole vault again. */
     forgetSynced() {
       const chosen = vault();
 
@@ -163,7 +152,7 @@ export const createObsidianClient = ({
       return [...listed.vaults, ...listed.shared];
     },
 
-    /** What the client believes Obsidian's servers hold. Read only while it isn't running. */
+    // WARNING: read this only while the client isn't running.
     serverFiles() {
       const chosen = vault();
 
@@ -204,26 +193,23 @@ export const createObsidianClient = ({
       );
     },
 
-    async signIn(email: string, password: string, code: string): Promise<ObsidianSignIn> {
+    async signIn(email: string, password: string, code: string) {
       const finished = await run(
         ["login", "--email", email, ...(code === "" ? [] : ["--mfa", code])],
         password,
       );
 
       if (finished.stdout.includes("Logged in as")) {
-        return { kind: "signed-in" };
+        return { kind: "signed-in" } satisfies ObsidianSignIn;
       }
 
-      // Asked for a second factor, the command waits for an input that already ended, and exits.
-      return finished.stderr.includes("Login failed")
-        ? { kind: "refused", message: reasonOf(finished.stderr) }
-        : { kind: "needs-code" };
+      return (
+        finished.stderr.includes("Login failed")
+          ? { kind: "refused", message: reasonOf(finished.stderr) }
+          : { kind: "needs-code" }
+      ) satisfies ObsidianSignIn;
     },
 
-    /**
-     * Ends a client whose engine died without it. Two over one folder would take each other's
-     * changes for the person's.
-     */
     async endStrays() {
       const child = spawn("ps", ["-eo", "pid=,args="], { env: { PATH: commandPath } });
       const closed = once(child, "close");

@@ -1,15 +1,12 @@
-/** The owner's page. */
-export const VAULT_PAGE_PATH = "/";
-
-export const SIGN_IN_PATH = "/sign-in";
-
-/** Where an assistant connects, as an MCP server. */
-export const CONNECTOR_PATH = "/mcp";
+export const LOGIN_PATH = "/auth/login";
 
 /** Where the owner lets an assistant in. */
-export const CONNECTOR_CONSENT_PATH = "/connect";
+export const CONNECT_PATH = "/auth/connect";
 
-export const V1_RPC_PATH = "/v1/rpc";
+export const DASHBOARD_PATH = "/dashboard";
+
+/** Where an agent connects, as an MCP server. */
+export const MCP_PATH = "/mcp";
 
 /** Where a page is saved into the vault with a key. */
-export const VAULT_SAVE_PATH = "/v1/vault/save";
+export const SAVE_PATH = "/api/save";

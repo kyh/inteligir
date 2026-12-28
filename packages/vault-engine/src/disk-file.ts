@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-/** Waits until the disk itself holds what was written, so a machine that stops short keeps it. */
+// WARNING: sync to the disk itself: a machine that stops short loses what was only written.
 const settle = (at: string) => {
   const handle = fs.openSync(at, "r");
 

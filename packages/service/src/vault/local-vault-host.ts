@@ -4,25 +4,22 @@ import { once } from "node:events";
 import fs from "node:fs";
 import path from "node:path";
 
-import { commandPath } from "../env.ts";
+import { env } from "../env.ts";
 import { engineBundle, engineEnv, ensureEngine } from "./engine-start.ts";
 import type { VaultHost } from "./vault-host.ts";
 
 const PORTS_FROM = 21_000;
 const PORTS = 10_000;
 
-/** The same port each time, so a server started again finds the engine the last one left. */
 const portOf = (folder: string) =>
   PORTS_FROM + (createHash("sha256").update(folder).digest().readUInt32BE() % PORTS);
 
 /** The engine as a process beside this server, on a folder of its own. */
-export const localVaultHost = ({ clientCommand, dir }: { clientCommand?: string; dir: string }) => {
-  /** Every engine this server started that hasn't ended: one giving way can overlap the next. */
+export const localVaultHost = ({ client, dir }: { client?: string; dir: string }) => {
   const engines = new Set<ReturnType<typeof spawn>>();
   const port = portOf(dir);
   const origin = `http://127.0.0.1:${String(port)}`;
 
-  /** Stops every engine this process started. */
   const stop = async () => {
     await Promise.all(
       [...engines].map(async (engine) => {
@@ -48,9 +45,8 @@ export const localVaultHost = ({ clientCommand, dir }: { clientCommand?: string;
           const engine = spawn(process.execPath, [file], {
             env: {
               NODE_ENV: "production",
-              PATH: commandPath(),
-              // Unset where there is none: a spawned process gets no key whose value is undefined.
-              VAULT_OBSIDIAN_COMMAND: clientCommand,
+              PATH: env.PATH,
+              VAULT_CLIENT: client,
               ...(await engineEnv({ build, dataDir: path.join(dir, "data"), port })),
             },
             stdio: ["ignore", "inherit", "inherit"],

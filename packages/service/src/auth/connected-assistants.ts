@@ -3,11 +3,11 @@ import {
   oauthClient,
   oauthConsent,
   oauthRefreshToken,
-} from "@repo/db/auth-schema";
+} from "@repo/db/drizzle-schema-auth";
 import { db } from "@repo/db/drizzle-client";
 import { and, desc, eq, lt, notExists } from "drizzle-orm";
 
-import { assistantIdentity, CHANGE_SCOPE } from "./oauth-auth.ts";
+import { assistantIdentity, CHANGE_SCOPE } from "./connector-token.ts";
 
 export const listAssistants = async () => {
   const rows = await db
@@ -25,7 +25,7 @@ export const listAssistants = async () => {
 
   return rows.map((row) => ({
     canChange: row.scopes.includes(CHANGE_SCOPE),
-    connectedAt: row.createdAt?.getTime() ?? 0,
+    connectedAt: row.createdAt ?? new Date(0),
     id: row.id,
     name: assistantIdentity(row).name,
   }));
@@ -46,7 +46,6 @@ export const disconnectAssistant = async (id: string) => {
     const { clientId } = consent;
     await tx.delete(oauthAccessToken).where(eq(oauthAccessToken.clientId, clientId));
     await tx.delete(oauthRefreshToken).where(eq(oauthRefreshToken.clientId, clientId));
-    // Kept a day more, so an assistant that remembers its registration can connect again.
     await tx
       .update(oauthClient)
       .set({ updatedAt: new Date() })

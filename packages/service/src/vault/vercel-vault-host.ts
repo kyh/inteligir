@@ -6,15 +6,13 @@ import { APIError, Sandbox } from "@vercel/sandbox";
 import { errorFields } from "../log.ts";
 import type { FetchEngine } from "./engine-client.ts";
 import { ENGINE_PORT, engineBundle, engineEnv, ensureEngine } from "./engine-start.ts";
-import type { VaultHost } from "./vault-host.ts";
 
 const DATA_DIR = "/data";
 const IMAGE = "vercel/sandbox/node:26";
 
-/** The disk and the functions that call it are in one region, which vercel.json names too. */
+// WARNING: vercel.json names this region too, so the disk and the functions that call it stay together.
 const REGION = "iad1";
 
-/** Obsidian, npm for its client, and GitHub for the client's native part. */
 const NETWORK = {
   allow: [
     "obsidian.md",
@@ -25,25 +23,25 @@ const NETWORK = {
   ],
 };
 
-/** A machine left alone stops by itself after this, and is billed until then. */
 const TIMEOUT_MS = 360_000;
 
-/** Longer than a function runs, so a machine never stops under a call. */
+// WARNING: keep this longer than a function may run, or the machine stops under a call.
 const LEFT_AT_LEAST_MS = 300_000;
 
 const TAKEN_TRIES = 20;
 const TAKEN_WAIT_MS = 500;
 
-/** Of two calls that both make the sandbox, one holds the Drive, and the other then finds it made. */
 const onceMade = async <T>(find: () => Promise<T>) => {
   for (let tries = 1; ; tries += 1) {
     try {
+      // oxlint-disable-next-line no-await-in-loop -- each try waits for the last
       return await find();
     } catch (error) {
       if (!(error instanceof APIError && error.response.status === 409) || tries === TAKEN_TRIES) {
         throw error;
       }
 
+      // oxlint-disable-next-line no-await-in-loop -- each try waits for the last
       await wait(TAKEN_WAIT_MS);
     }
   }
@@ -70,8 +68,7 @@ export const vercelVaultHost = ({
   fetch?: FetchEngine;
   /** Keeps a preview's vault apart from production's. */
   space: string;
-}): VaultHost => {
-  // Names are the project's own, so two sites on one Vercel account never meet.
+}) => {
   const name = `vault-${space}`;
 
   return {
@@ -121,7 +118,6 @@ export const vercelVaultHost = ({
         try {
           await sandbox.extendTimeout(TIMEOUT_MS - Math.max(left, 0));
         } catch (error) {
-          // Refused once a sandbox has run for its plan's longest. It then stops, and starts afresh.
           console.warn({ event: "vault-extend-failed", ...errorFields(error) });
         }
       }

@@ -4,7 +4,7 @@ import { afterEach, describe, it } from "node:test";
 import { createORPCClient } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
 import type { ContractRouterClient } from "@orpc/contract";
-import type { vaultEngineContract } from "@repo/contract/rpc/vault-contract";
+import type { vaultEngineContract } from "@repo/contract/vault/engine-contract";
 import { waitFor } from "@repo/contract/test-support/timers.test-utils";
 
 import { serveEngine } from "./engine-server.ts";
@@ -53,8 +53,8 @@ const engineOn = async (dirs: VaultDirs, { idleMs = 60_000, port = FREE_PORT } =
 
   stops.push(engine.stop);
 
-  const clientFor = (token: string): ContractRouterClient<typeof vaultEngineContract> =>
-    createORPCClient(
+  const clientFor = (token: string) =>
+    createORPCClient<ContractRouterClient<typeof vaultEngineContract>>(
       new RPCLink({
         headers: { authorization: `Bearer ${token}` },
         origin: `http://127.0.0.1:${String(engine.port)}`,

@@ -27,9 +27,7 @@ export const createDeletionGuard = ({
   const expected = () => pathsSchema.parse(JSON.parse(note.read() ?? "[]"));
 
   return {
-    /** Whether a file is missing that nobody deleted here. Puts back empty folders, which hold nothing to lose. */
     damaged(serverFiles: readonly ServerFile[]) {
-      // The client syncs no hidden file, so a row for one deletes nothing.
       const live = serverFiles.filter(
         (file) => file.deleted !== true && !file.path.startsWith("."),
       );
@@ -46,7 +44,6 @@ export const createDeletionGuard = ({
       return pending.length < missing.length;
     },
 
-    /** Called once a file is deleted or moved away here. */
     expect(vaultPath: string) {
       note.write(JSON.stringify([...new Set([...expected(), vaultPath])]));
     },

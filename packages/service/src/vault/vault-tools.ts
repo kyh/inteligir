@@ -1,4 +1,4 @@
-import { vaultToolsContract } from "@repo/contract/rpc/vault-contract";
+import { vaultToolsContract } from "@repo/contract/vault/engine-contract";
 import { mcp } from "@orpc/mcp";
 
 const HINTS = {

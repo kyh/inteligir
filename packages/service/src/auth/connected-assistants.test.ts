@@ -1,9 +1,8 @@
-import { oauthClient } from "@repo/db/auth-schema";
+import { oauthClient } from "@repo/db/drizzle-schema-auth";
 import { db } from "@repo/db/drizzle-client";
-import { dbSuite } from "@repo/db/test-database";
 import { inArray } from "drizzle-orm";
 import assert from "node:assert/strict";
-import { it } from "node:test";
+import { describe, it } from "node:test";
 
 import { ownerCookie } from "../test-support/auth-requests.test-utils.ts";
 import {
@@ -15,6 +14,7 @@ import {
   listAssistants,
   pruneUnnamedRegistrations,
 } from "./connected-assistants.ts";
+import { dbSuiteSkip, startFromEmptyDatabase } from "../test-support/db-suite.test-utils.ts";
 
 const FULL = "vault:read vault offline_access";
 
@@ -43,7 +43,9 @@ const disconnect = async (assistant: string) => {
   await disconnectAssistant(assistants.find(({ name }) => name === assistant)?.id ?? "");
 };
 
-dbSuite("the assistants that registered", () => {
+describe("the assistants that registered", { skip: dbSuiteSkip }, () => {
+  startFromEmptyDatabase();
+
   it("removes a registration nothing names a day on, and keeps one a grant names or a newer one", async () => {
     const cookie = await ownerCookie();
     const stale = await registerAssistant("Stale", "https://stale.example/callback");

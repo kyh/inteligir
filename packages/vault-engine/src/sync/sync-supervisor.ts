@@ -1,7 +1,7 @@
 import type { ChildProcessWithoutNullStreams } from "node:child_process";
 import { createInterface } from "node:readline";
 
-import type { SyncState } from "@repo/contract/rpc/vault-contract";
+import type { SyncState } from "@repo/contract/vault/vault-schema";
 
 import type { DiskFile } from "../disk-file.ts";
 
@@ -25,7 +25,6 @@ export const SYNC_TIMINGS: SyncTimings = {
   staleMs: 300_000,
 };
 
-/** More deletions than this in an hour stop the sync before the rest go out. */
 const DELETIONS_AN_HOUR = 20;
 
 const HOUR_MS = 3_600_000;
@@ -92,7 +91,7 @@ export const createSyncSupervisor = ({
     clearTimeout(retry);
     status = { kind: "paused", reason };
     pauseNote.write(reason);
-    // No grace: whatever it would do next is what the pause is for.
+    // WARNING: no grace period: whatever the client would do next is what the pause is for.
     child?.kill("SIGKILL");
   };
 
@@ -202,7 +201,6 @@ export const createSyncSupervisor = ({
       return;
     }
 
-    // Stopped or started again while it prepared.
     if (wanted && child === null) {
       run();
     }
@@ -220,10 +218,8 @@ export const createSyncSupervisor = ({
   return {
     lastSyncedAt: () => lastSyncedAt,
 
-    /** Starts it afresh, unless it is paused. */
     restart,
 
-    /** Starts it afresh, paused or not. */
     async resume() {
       pauseNote.remove();
       await restart();

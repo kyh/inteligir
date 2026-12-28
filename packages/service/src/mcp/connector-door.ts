@@ -19,20 +19,16 @@ import {
   parseAccessTokenAuthorization,
 } from "better-auth/oauth2";
 
-import { APP_URL } from "../app-url.ts";
+import { APP_URL } from "../auth/app-url.ts";
 import { getAuth } from "../auth/auth.ts";
-import { spendAccessKey } from "../access-keys.ts";
-import { authenticateConnectorToken, CONNECTOR } from "../auth/oauth-auth.ts";
+import { spendAccessKey } from "../vault/access-keys.ts";
+import { authenticateConnectorToken, CONNECTOR } from "../auth/connector-token.ts";
 import { errorFields } from "../log.ts";
-import { FUNCTION_MAX_BODY_BYTES } from "../request-body.ts";
+import { REQUEST_MAX_BYTES } from "../request-limit.ts";
 
 const REALM = "inteligir";
 
-const serveModern = async (
-  request: Request,
-  body: JsonBody,
-  server: McpServer,
-): Promise<Response> => {
+const serveModern = async (request: Request, body: JsonBody, server: McpServer) => {
   const reported: Error[] = [];
 
   const entry = createMcpHandler(() => server, {
@@ -55,11 +51,7 @@ const serveModern = async (
   return response;
 };
 
-const serveLegacy = async (
-  request: Request,
-  body: JsonBody,
-  server: McpServer,
-): Promise<Response> => {
+const serveLegacy = async (request: Request, body: JsonBody, server: McpServer) => {
   const transport = new WebStandardStreamableHTTPServerTransport({
     enableJsonResponse: true,
     sessionIdGenerator: undefined,
@@ -175,24 +167,21 @@ type JsonBody = z.infer<typeof jsonBodySchema>;
 
 type JsonRpcBody = { readonly body: JsonBody } | { readonly refusal: Response };
 
-const readJsonRpcBody = async (request: Request): Promise<JsonRpcBody> => {
+const readJsonRpcBody = async (request: Request) => {
   try {
-    const read = await readRequestBody(request, FUNCTION_MAX_BODY_BYTES);
+    const read = await readRequestBody(request, REQUEST_MAX_BYTES);
 
     if (read.tooLarge) {
       return {
-        refusal: jsonRpcError(
-          413,
-          `A request is ${String(FUNCTION_MAX_BODY_BYTES)} bytes at most.`,
-        ),
-      };
+        refusal: jsonRpcError(413, `A request is ${String(REQUEST_MAX_BYTES)} bytes at most.`),
+      } satisfies JsonRpcBody;
     }
 
-    return { body: jsonBodySchema.parse(JSON.parse(read.text)) };
+    return { body: jsonBodySchema.parse(JSON.parse(read.text)) } satisfies JsonRpcBody;
   } catch {
     return {
       refusal: jsonRpcError(400, "Parse error: Invalid JSON", { code: PARSE_ERROR }),
-    };
+    } satisfies JsonRpcBody;
   }
 };
 
@@ -201,8 +190,7 @@ const readJsonRpcBody = async (request: Request): Promise<JsonRpcBody> => {
  * or key. `serverFor` makes the server that answers it.
  */
 export const connectorDoor =
-  (serverFor: (canChange: boolean) => Promise<McpServer>) =>
-  async (request: Request): Promise<Response> => {
+  (serverFor: (canChange: boolean) => Promise<McpServer>) => async (request: Request) => {
     const foreign = originValidationResponse(request, [new URL(APP_URL).hostname]);
 
     if (foreign !== undefined) {
@@ -234,7 +222,7 @@ export const connectorDoor =
       return jsonRpcError(415, "Unsupported Media Type: Content-Type must be application/json");
     }
 
-    const read = await readJsonRpcBody(request);
+    const read: JsonRpcBody = await readJsonRpcBody(request);
 
     if ("refusal" in read) {
       return read.refusal;

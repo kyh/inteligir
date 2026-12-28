@@ -1,3 +1,4 @@
+import { z } from "zod";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -11,6 +12,8 @@ import type { SyncTimings } from "../sync/sync-supervisor.ts";
 import { createVaultFiles } from "../vault/vault-files.ts";
 
 const COMMAND_PATH = commandPath();
+
+const seenSchema = z.object({ files: z.array(z.string()), remembers: z.boolean() });
 
 export const FAKE_CLIENT = fileURLToPath(new URL("fake-ob.fixture.ts", import.meta.url));
 
@@ -42,7 +45,7 @@ export const vaultDirs = () => {
   fs.mkdirSync(root);
   fs.mkdirSync(clientHome);
 
-  // On the way out, not in an `after`, which would run before the suite's own that still use them.
+  // WARNING: clean up on exit: an `after` here would run before the suite's own, which still use the folders.
   process.once("exit", () => {
     fs.rmSync(dataDir, { force: true, recursive: true });
   });
@@ -56,23 +59,19 @@ export const vaultDirs = () => {
 
     read: (vaultPath: string) => fs.readFileSync(path.join(root, vaultPath), "utf-8"),
 
-    /** Whether the client still knows what Obsidian's servers held. */
     remembersServer: () => fs.existsSync(stateFile),
 
     root,
 
-    /** Whether the disk says its sync hasn't stopped cleanly. */
     running: () => fs.existsSync(path.join(dataDir, "running")),
 
-    /** What the client found when it last came to a `list` step. */
-    seen: () => JSON.parse(fs.readFileSync(path.join(clientHome, "seen.json"), "utf-8")),
+    seen: () =>
+      seenSchema.parse(JSON.parse(fs.readFileSync(path.join(clientHome, "seen.json"), "utf-8"))),
 
-    /** What `ob sync` does each time it starts. */
     script: (steps: readonly Step[]) => {
       fs.writeFileSync(path.join(clientHome, "steps.json"), JSON.stringify(steps));
     },
 
-    /** Leaves the state the client keeps of what Obsidian's servers hold. */
     serverHolds: (held: readonly ServerFile[]) => {
       fs.mkdirSync(path.dirname(stateFile), { recursive: true });
       const state = new DatabaseSync(stateFile);

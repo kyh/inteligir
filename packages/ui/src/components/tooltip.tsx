@@ -1,118 +1,52 @@
 "use client";
-// @license MIT, vendored from Fluid Functionalism (github.com/mickadesign/fluid-functionalism).
 
-import * as React from "react";
 import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip";
-import { motion, useMotionValue } from "motion/react";
-import type { MotionStyle } from "motion/react";
 
-import { cn } from "@repo/ui/lib/cn";
-import { motionProps, motionStyle } from "@repo/ui/lib/motion-style";
-import { PopupOpen, PopupPresence } from "@repo/ui/lib/popup-presence";
-import { fontWeights } from "@repo/ui/lib/font-weight";
-import { radius } from "@repo/ui/lib/radius";
-import { spring } from "@repo/ui/lib/springs";
+import { cn } from "cn";
 
-const OPEN_DELAY = 200;
+const TooltipProvider = ({ delay = 0, ...props }: TooltipPrimitive.Provider.Props) => (
+  <TooltipPrimitive.Provider data-slot="tooltip-provider" delay={delay} {...props} />
+);
 
-type TooltipSide = "top" | "right" | "bottom" | "left";
+const Tooltip = ({ ...props }: TooltipPrimitive.Root.Props) => (
+  <TooltipPrimitive.Root data-slot="tooltip" {...props} />
+);
 
-interface TooltipProps {
-  content: React.ReactNode;
-  children: React.ReactElement;
-  side?: TooltipSide;
-  sideOffset?: number;
-  disabled?: boolean;
-  followCursor?: "x" | "y";
-}
+const TooltipTrigger = ({ ...props }: TooltipPrimitive.Trigger.Props) => (
+  <TooltipPrimitive.Trigger data-slot="tooltip-trigger" {...props} />
+);
 
-const slideOffsets: Record<TooltipSide, { x: number } | { y: number }> = {
-  bottom: { y: -4 },
-  left: { x: 4 },
-  right: { x: -4 },
-  top: { y: 4 },
-};
-
-const Tooltip = ({
-  content,
-  children,
+const TooltipContent = ({
+  className,
   side = "top",
-  sideOffset = 8,
-  disabled = false,
-  followCursor,
-}: TooltipProps) => {
-  const [open, setOpen] = React.useState(false);
+  sideOffset = 4,
+  align = "center",
+  alignOffset = 0,
+  children,
+  ...props
+}: TooltipPrimitive.Popup.Props &
+  Pick<TooltipPrimitive.Positioner.Props, "align" | "alignOffset" | "side" | "sideOffset">) => (
+  <TooltipPrimitive.Portal>
+    <TooltipPrimitive.Positioner
+      align={align}
+      alignOffset={alignOffset}
+      side={side}
+      sideOffset={sideOffset}
+      className="isolate z-50"
+    >
+      <TooltipPrimitive.Popup
+        data-slot="tooltip-content"
+        className={cn(
+          "z-50 inline-flex w-fit max-w-xs origin-(--transform-origin) items-center gap-1.5 rounded-md bg-foreground px-3 py-1.5 text-xs text-background has-data-[slot=kbd]:pr-1.5 data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 **:data-[slot=kbd]:relative **:data-[slot=kbd]:isolate **:data-[slot=kbd]:z-50 **:data-[slot=kbd]:rounded-sm data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0 data-[state=delayed-open]:zoom-in-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+          className,
+        )}
+        {...props}
+      >
+        {children}
+        <TooltipPrimitive.Arrow className="z-50 size-2.5 translate-y-[calc(-50%-2px)] rotate-45 rounded-[2px] bg-foreground fill-foreground data-[side=bottom]:top-1 data-[side=inline-end]:top-1/2! data-[side=inline-end]:-left-1 data-[side=inline-end]:-translate-y-1/2 data-[side=inline-start]:top-1/2! data-[side=inline-start]:-right-1 data-[side=inline-start]:-translate-y-1/2 data-[side=left]:top-1/2! data-[side=left]:-right-1 data-[side=left]:-translate-y-1/2 data-[side=right]:top-1/2! data-[side=right]:-left-1 data-[side=right]:-translate-y-1/2 data-[side=top]:-bottom-2.5" />
+      </TooltipPrimitive.Popup>
+    </TooltipPrimitive.Positioner>
+  </TooltipPrimitive.Portal>
+);
 
-  const slideOffset = slideOffsets[side];
-
-  const followOffset = useMotionValue(0);
-
-  const handleFollowMove = (event: React.PointerEvent) => {
-    if (!followCursor) {
-      return;
-    }
-
-    const rect = event.currentTarget.getBoundingClientRect();
-    followOffset.set(
-      followCursor === "y"
-        ? event.clientY - (rect.top + rect.height / 2)
-        : event.clientX - (rect.left + rect.width / 2),
-    );
-  };
-
-  return (
-    <TooltipPrimitive.Root open={open} onOpenChange={setOpen} disabled={disabled}>
-      <TooltipPrimitive.Trigger
-        render={children}
-        delay={OPEN_DELAY}
-        onPointerMove={followCursor ? handleFollowMove : undefined}
-      />
-      <PopupOpen open={open && !disabled}>
-        <PopupPresence>
-          <TooltipPrimitive.Portal keepMounted>
-            <TooltipPrimitive.Positioner side={side} sideOffset={sideOffset} className="z-50">
-              <TooltipPrimitive.Popup
-                render={(props) => {
-                  const { style: baseStyle, ...rest } = motionProps(props);
-                  let followStyle: MotionStyle | undefined;
-
-                  if (followCursor === "y") {
-                    followStyle = { y: followOffset };
-                  } else if (followCursor === "x") {
-                    followStyle = { x: followOffset };
-                  }
-
-                  return (
-                    <motion.div
-                      {...rest}
-                      style={motionStyle(baseStyle)}
-                      initial={{ opacity: 0, ...slideOffset }}
-                      animate={{ opacity: 1, transition: spring.fast, x: 0, y: 0 }}
-                      exit={{ opacity: 0, ...slideOffset, transition: spring.fast.exit }}
-                    >
-                      <motion.div
-                        className={cn(
-                          "bg-foreground text-background text-body px-2 py-1",
-                          "[text-box:trim-both_cap_alphabetic] supports-[text-box:trim-both]:py-2",
-                          radius.bg,
-                        )}
-                        style={motionStyle(
-                          { fontVariationSettings: fontWeights.medium },
-                          followStyle,
-                        )}
-                      >
-                        {content}
-                      </motion.div>
-                    </motion.div>
-                  );
-                }}
-              />
-            </TooltipPrimitive.Positioner>
-          </TooltipPrimitive.Portal>
-        </PopupPresence>
-      </PopupOpen>
-    </TooltipPrimitive.Root>
-  );
-};
-
-export { Tooltip };
+export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider };

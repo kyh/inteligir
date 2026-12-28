@@ -1,11 +1,11 @@
 import type { Config } from "drizzle-kit";
 
-import { SCHEMA } from "./src/own-schema.ts";
+import { directPostgresUrl } from "./src/env.ts";
 
-/** @public */
 export default {
+  dbCredentials: { url: directPostgresUrl() ?? "" },
   dialect: "postgresql",
   out: "./migrations",
-  schema: ["./src/auth-schema.ts", "./src/own-schema.ts", "./src/site-schema.ts"],
-  schemaFilter: [SCHEMA],
+  schema: ["./src/drizzle-schema-auth.ts", "./src/drizzle-schema.ts"],
+  schemaFilter: ["public"],
 } satisfies Config;

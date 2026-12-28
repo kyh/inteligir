@@ -1,59 +1,27 @@
-import {
-  getRedirectUrl,
-  unstable_doesMiddlewareMatch,
-  unstable_getResponseFromNextConfig,
-} from "next/experimental/testing/server.js";
-import { NextRequest } from "next/server.js";
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { test } from "node:test";
+import { NextRequest } from "next/server.js";
 
-import { nextConfig } from "../next.config.ts";
-import { SITE_POLICY } from "./lib/document-policy.ts";
-import { config, proxy } from "./proxy.ts";
+import { proxy } from "./proxy.ts";
 
-const ORIGIN = "http://localhost:5174";
-const SIGNED_IN = { cookie: "better-auth.session_token=token.signature" };
+const APP_ORIGIN = "http://localhost:3000";
 
-const sees = (url: string) => unstable_doesMiddlewareMatch({ config, nextConfig, url });
+test("sends a signed-out dashboard request to login, keeping its destination", () => {
+  const response = proxy(new NextRequest(`${APP_ORIGIN}/dashboard?tab=a`));
 
-const asked = (path: string, headers: Record<string, string> = {}) =>
-  proxy(new NextRequest(`${ORIGIN}${path}`, { headers }));
-
-describe("which requests the proxy sees", () => {
-  for (const path of ["/", "/sign-in", "/connect"]) {
-    it(`${path}, a page`, () => {
-      assert.strictEqual(sees(path), true);
-    });
-  }
-
-  for (const path of ["/mcp", "/v1/rpc/status", "/v1/vault/save", "/api/auth/oauth2/token"]) {
-    it(`not ${path}, which answers for itself`, () => {
-      assert.strictEqual(sees(path), false);
-    });
-  }
+  assert.equal(response.status, 307);
+  assert.equal(
+    response.headers.get("location"),
+    `${APP_ORIGIN}/auth/login?nextPath=%2Fdashboard%3Ftab%3Da`,
+  );
 });
 
-describe("a page", () => {
-  it("sends the owner to sign in where there is no session cookie", () => {
-    assert.strictEqual(getRedirectUrl(asked("/")), `${ORIGIN}/sign-in`);
-    assert.strictEqual(getRedirectUrl(asked("/", SIGNED_IN)), null);
-    assert.strictEqual(getRedirectUrl(asked("/sign-in")), null);
-  });
+test("lets a request with a session cookie through", () => {
+  const response = proxy(
+    new NextRequest(`${APP_ORIGIN}/dashboard`, {
+      headers: { cookie: "better-auth.session_token=any" },
+    }),
+  );
 
-  it("renders under a nonce of its own each request", () => {
-    const [first, second] = [asked("/sign-in"), asked("/sign-in")].map((response) =>
-      response.headers.get("content-security-policy"),
-    );
-
-    assert.match(first ?? "", /'nonce-[^']+'/u);
-    assert.notStrictEqual(first, second);
-  });
-});
-
-it("every response has the site's policy, stays out of frames and out of search", async () => {
-  const { headers } = await unstable_getResponseFromNextConfig({ nextConfig, url: `${ORIGIN}/no` });
-
-  assert.strictEqual(headers.get("content-security-policy"), SITE_POLICY);
-  assert.strictEqual(headers.get("x-frame-options"), "DENY");
-  assert.strictEqual(headers.get("x-robots-tag"), "noindex, nofollow");
+  assert.equal(response.headers.get("x-middleware-next"), "1");
 });

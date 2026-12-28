@@ -18,13 +18,9 @@ const supervise = (dirs: VaultDirs, timings: Partial<SyncTimings> = {}) => {
   const client = clientOf(dirs);
 
   running = createSyncSupervisor({
-    onLevel: () => {
-      // What the vault does then is its own suite's.
-    },
+    onLevel: () => {},
     pauseNote: diskFile(path.join(dirs.dataDir, "paused")),
-    prepare: async () => {
-      // The check for missing files is the vault's, and its suite's.
-    },
+    prepare: async () => {},
     ready: () => true,
     startClient: () => client.startSync(),
     timings: { ...FAST, ...timings },

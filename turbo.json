@@ -7,55 +7,51 @@
       "dependsOn": ["^topo"]
     },
     "build": {
-      "dependsOn": ["^build"],
-      // tsbuildinfo is typecheck's output: declared here, it would cache the wrong artifact
-      "outputs": ["dist/**", ".next/**", "!.next/cache/**", "!.next/dev/**"]
+      "dependsOn": ["^build", "^topo"],
+      "outputs": [".next/**", "!.next/cache/**", "dist/**"]
     },
-    // ^build, here and on test: the service starts the vault's engine from its built bundle
     "dev": {
-      "dependsOn": ["^build"],
+      "dependsOn": ["^build", "^dev"],
       "cache": false,
-      "persistent": true
+      "persistent": false
     },
-    // the site's route types and next-env.d.ts, which its typecheck and the lint read
     "generate": {
-      "dependsOn": ["^topo"],
-      "outputs": [".next/types/**", "next-env.d.ts"]
+      "dependsOn": ["^topo"]
     },
     "typecheck": {
-      "dependsOn": ["^topo", "^build", "generate"],
-      "outputs": [".cache/tsbuildinfo*.json"]
-    },
-    // the root's own checks: the root package's hash is every file in the tree, so any edit
-    // anywhere misses, and an entry stored per run would never be read back
-    "//#format": {
-      "cache": false
-    },
-    "//#knip": {
-      "cache": false
-    },
-    "//#lint": {
-      "cache": false,
-      "dependsOn": ["@repo/web#generate"]
+      "dependsOn": ["^build", "^topo", "generate"],
+      "outputs": [".cache/tsbuildinfo.json"]
     },
     "test": {
-      "dependsOn": ["^topo", "^build", "generate"],
-      "cache": false,
-      // the Postgres the database suites clone theirs on (@repo/db/test-database), when a shell
-      // names one: the test scripts load .env.database's themselves
-      "passThroughEnv": ["TEST_POSTGRES_URL"]
+      "dependsOn": ["^build", "^topo"],
+      "passThroughEnv": ["TEST_POSTGRES_URL"],
+      "cache": false
+    },
+    "clean": {
+      "cache": false
+    },
+    "//#clean": {
+      "cache": false
     }
   },
-  // each key packages/service/src/env.ts parses and the database's, since turbo hands a task only
-  // what is listed
   "globalEnv": [
-    "APP_URL",
+    "BETTER_AUTH_URL",
     "DATABASE_URL",
-    "NODE_ENV",
     "OWNER_PASSWORD",
+    "PORT",
     "POSTGRES_URL",
-    "VAULT_CLIENT_COMMAND",
+    "VAULT_CLIENT",
     "VAULT_DIR"
   ],
-  "globalPassThroughEnv": ["CI"]
+  "globalPassThroughEnv": [
+    "CI",
+    "DATABASE_URL_UNPOOLED",
+    "NODE_ENV",
+    "PATH",
+    "POSTGRES_URL_NON_POOLING",
+    "VERCEL",
+    "VERCEL_ENV",
+    "VERCEL_PROJECT_PRODUCTION_URL",
+    "VERCEL_URL"
+  ]
 }

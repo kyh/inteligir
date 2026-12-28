@@ -3,7 +3,7 @@ import { randomInt } from "node:crypto";
 
 import { applySetCookies } from "better-auth/cookies";
 
-import { APP_URL } from "../app-url.ts";
+import { APP_URL } from "../auth/app-url.ts";
 import { handleAuthRequest } from "../auth/auth-route.ts";
 import { OWNER_PASSWORD } from "./env.ts";
 
@@ -11,7 +11,6 @@ export const ORIGIN = APP_URL;
 
 export const CALLER_IP_HEADER = "x-forwarded-for";
 
-/** A caller nobody else in the suite is, so its limits are its own. */
 const freshAddress = () =>
   `10.${String(randomInt(256))}.${String(randomInt(256))}.${String(randomInt(1, 255))}`;
 

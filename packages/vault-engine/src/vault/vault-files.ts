@@ -13,7 +13,6 @@ interface VaultFile {
 
 interface TextRead {
   readonly text: string;
-  /** Names exactly this content: an edit hands it back, and is refused once the file moved on. */
   readonly version: string;
 }
 
@@ -26,7 +25,7 @@ const versionOf = (bytes: Buffer) => createHash("sha256").update(bytes).digest("
 
 const decode = (vaultPath: string, bytes: Buffer) => {
   try {
-    // ignoreBOM keeps a byte order mark in the text, so an edit writes it back.
+    // WARNING: ignoreBOM keeps a byte order mark in the text, so an edit writes it back.
     return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
   } catch {
     throw new RefusalError(`"${vaultPath}" isn't text.`);
@@ -67,7 +66,7 @@ const replaceOnce = (text: string, { newText, oldText }: Replacement) => {
  */
 export const createVaultFiles = ({ root, scratch }: { root: string; scratch: string }) => {
   fs.mkdirSync(root, { recursive: true });
-  // Beside the vault, never in it: the sync client would upload a half-written file.
+  // WARNING: the draft goes beside the vault: inside it, the client would upload a half-written file.
   fs.mkdirSync(scratch, { recursive: true });
 
   const exists = (vaultPath: string) => fs.existsSync(resolveInVault(root, vaultPath));
@@ -134,7 +133,7 @@ export const createVaultFiles = ({ root, scratch }: { root: string; scratch: str
     return found;
   };
 
-  /** Two names that differ only in case are one file on a Mac, an iPhone and Windows. */
+  // WARNING: two names that differ only in case are one file on a Mac, an iPhone and Windows.
   const refuseTaken = (vaultPath: string, moving: string | null) => {
     const folded = vaultPath.toLowerCase();
 
@@ -151,7 +150,6 @@ export const createVaultFiles = ({ root, scratch }: { root: string; scratch: str
     }
   };
 
-  /** The path with each folder spelled as the vault already spells it, for the same reason. */
   const adoptFolders = (vaultPath: string) => {
     const segments = vaultPath.split("/");
     const name = segments.pop() ?? "";

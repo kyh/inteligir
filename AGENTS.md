@@ -1,16 +1,10 @@
 # AGENTS.md
 
-**Inteligir** is a server a person deploys to their own Vercel account. It keeps a synced copy of
-their Obsidian vault, so an agent in the cloud can read and edit it, and web pages can be saved into
-it. One deployment has one owner and one vault.
-
-One Next.js app over Postgres. Beside it, in a Vercel Sandbox with a disk, the engine runs Obsidian's
-own sync client. Why: [`docs/adr/`](docs/adr). Setting one up: [README](README.md).
+**Inteligir**: a server a person deploys to their own Vercel account. It keeps a synced copy of their Obsidian vault, so Claude or any other agent in the cloud can work in it, and web pages can be saved into it. One deployment has one owner and one vault. One typed stack (oRPC · better-auth · Drizzle · Postgres) shipping to web (Next.js), and beside it the engine, which runs Obsidian's own sync client on a machine with a disk. Setting one up: [README](README.md). This is the one instruction file for every coding agent; a workspace with rules of its own has a nested `AGENTS.md`. Don't add a `CLAUDE.md` or `CLAUDE.local.md`: Claude Code then reads that file instead of this one.
 
 ## How we work
 
-The same text in every kyh repo: change it in `kyh/init` first, then copy it out. A stricter rule
-elsewhere in this repo wins.
+A stricter rule elsewhere in this repo wins.
 
 - **Test what you changed, once, as you go.** Run the full `pnpm verify` once, before you push, not
   before each commit. Re-run a passing check only when a later change could affect it. Don't
@@ -23,25 +17,62 @@ elsewhere in this repo wins.
 - **Visual work gets a fresh reviewer.** Before you call it done, have a subagent that hasn't seen
   the work critique screenshots of it. Fix what it finds, in two rounds at most.
 
-## Map
+## Quickstart (headless)
 
-```
-apps/web               the Next.js app: the owner's page, sign-in, consent, and every route
-packages/contract      the client-safe oRPC contract the page, the site and the engine parse
-packages/service       the server: sign-in, the connector, keys, saving, and starting the engine
-packages/vault-engine  the engine: the vault's files, Obsidian's client and the guards around it
-packages/db            Postgres schema (drizzle), migrations, client, local Supabase, test databases
-packages/ui            shared components on Base UI, Fluid Functionalism
-scripts                `pnpm e2e` and the lint rules of our own
+```sh
+pnpm install && pnpm bootstrap --yes  # writes .env, starts Postgres, makes its tables
+pnpm dev:web                          # http://localhost:3000 (/api/health answers {"status":"ok"})
 ```
 
-In `apps/web`, `scripts/prepare-deployment.ts` runs before the live site's build: it checks for
-`OWNER_PASSWORD` and applies the migrations. A preview skips it, so it needs a database of its own.
+`pnpm bootstrap --yes` is idempotent: re-run it any time.
+
+- **Each checkout and git branch has its own local database**, on its own port. A new branch starts with an empty one: re-run `pnpm bootstrap --yes` there. Never pin a port in `packages/db/supabase/config.toml`, or a second branch's stack fails to bind.
+- **`pnpm db:start` writes `.env.database`**, which wins over `.env`; delete it to use a `POSTGRES_URL` of your own. `pnpm db:stop` leaves it in place, so the database suites then fail to connect rather than skip.
+- **The test suites use a second database** (`TEST_POSTGRES_URL`) and empty it before each test. The dev database keeps its rows.
+- **Postgres refuses to run as root**, as cloud sessions do. Their environment names an unprivileged user in `SUPABASE_NATIVE_POSTGRES_USER`; anywhere else that runs as root, do the same.
+
+### Signing in
+
+There is one owner and no accounts: `OWNER_PASSWORD`, which `pnpm bootstrap` writes into `.env`, signs in. Without a browser, exchange it for a session cookie:
+
+```sh
+curl -s -i -X POST localhost:3000/api/auth/sign-in/owner \
+  -H 'content-type: application/json' \
+  -d "{\"password\":\"$(sed -n 's/^OWNER_PASSWORD="\(.*\)"/\1/p' .env)\"}" | grep -i set-cookie
+```
+
+From your own Node `fetch`, send an `Origin` header matching the app: without one, better-auth answers 403 and logs nothing.
+
+### The vault
+
+`VAULT_CLIENT` in `.env` names a stand-in for Obsidian's client. It starts with an empty vault, any email signs in with `right password`, and `two-factor@example.com` is asked for a code (any will do). Delete the line to install Obsidian's own client and sign in to a real account.
+
+The engine is a process of its own and outlives the web server; the vault is in `apps/web/.data/vault`. To start over, remove the vault on the dashboard.
+
+## Cloud sessions
+
+Start cloud sessions, on this repo alone or in a project thread, on the "kyh" cloud environment; any
+other sets nothing up. Its setup script installs dependencies, writes `.env` from each `.env.example`
+with fresh secrets and adds the user Postgres runs as (sessions are root). It starts no process: carry on from the quickstart. Whatever else a cloud
+session needs goes there, not in a `SessionStart` hook, which project threads never run.
+
+## Verify a change end-to-end
+
+Don't stop at typecheck and tests: exercise the actual flow and observe the result. What each check proves, and which a PR needs, is in the `practices-development` skill.
+
+- **While you edit**: `pnpm lint --type-check` checks lint and types together, fast. It misses the generated route types, so run `pnpm typecheck` once on a fresh clone first.
+- **Before every push**: `pnpm verify`, the static CI gate.
+- **After touching a page or layout**: `pnpm build` too. `verify` doesn't catch request data read outside `<Suspense>`.
+- **Against a running server**: `pnpm smoke`, the runtime CI gate, over HTTP. It never touches the vault, so it is safe on a deployment: set `SMOKE_URL` and `OWNER_PASSWORD`.
+- **For anything a user can see**: `pnpm e2e <flow>` against `pnpm dev:web`. `--list` is the feature map. It writes `.evidence/<flow>/`: cite it in the PR. No flow covers the change: add one to `scripts/e2e/flows.ts`. Flows write to the vault and remove it, so they run only with the stand-in.
+
+A 429 on sign-in is the auth rate limit (`rateLimit` in `auth.ts`): wait out the window. Where playwright-core's own Chromium is missing, set `E2E_CHROMIUM` to a Chromium binary.
+
+## Platforms
+
+- **Web** (Next.js): `pnpm dev:web`.
 
 ## Surface parity
-
-The same text in every kyh repo with more than one way in, up to the list of surfaces: change it in
-`kyh/init` first, then copy it out.
 
 - **A capability ships on every surface in the same change.** A surface is a way in to the product:
   an app, a command, a tool, an API, a published package. Adding, renaming or removing something, go
@@ -53,80 +84,61 @@ The same text in every kyh repo with more than one way in, up to the list of sur
 
 The surfaces here:
 
-- **The connector** (`/mcp`): what an agent does in the vault. One tag in
-  `packages/service/src/vault/vault-tools.ts` makes a call a tool, for a signed-in agent and one with
-  a key alike.
-- **The page** (`/`): what only the owner does. Obsidian's sign-in, the vault, two-way sync, keys and
-  removal are no tools.
-- **The save address** (`/v1/vault/save`): adds a page with a key that opens nothing else.
+- `/mcp`, the connector: what an agent does in the vault. A tag on a call in `packages/service/src/vault/vault-tools.ts` makes it a tool, for a signed-in agent and one with a key alike.
+- `/dashboard`: what only the owner does. Signing in to Obsidian, choosing the vault, two-way sync, keys and removal are never tools: an agent let into the vault must not widen its own access.
+- `/api/save`: adds a web page, with a key that opens nothing else.
 
-## Quickstart
+## Structure
 
-```sh
-pnpm install && pnpm bootstrap   # .env, local Postgres and its tables; safe to rerun
-pnpm dev                         # http://localhost:5174 (pinned)
+```
+apps/
+  web/          # Next.js: the home page, the dashboard, sign-in and every route
+packages/
+  contract/     # oRPC contract: zod inputs, outputs, errors, tool meta
+  service/      # Implements the contract; better-auth (src/auth/auth.ts), the connector, keys, env
+  vault-engine/ # The vault's files, Obsidian's client and the guards around it; one bundled file
+  db/           # Drizzle schema (src/drizzle-schema.ts), migrations and client, local Supabase config
+  ui/           # Shared React components (shadcn layout); own AGENTS.md
+.agents/skills/ # practices-*: the upstream practice behind each convention
 ```
 
-pnpm 12 downloads Node 26. No Docker: local Postgres is Supabase's native runtime. Edit the root
-`.env` only, and restart `pnpm dev` after. `pnpm db:start` writes `.env.database` with `POSTGRES_URL`
-and `TEST_POSTGRES_URL`, so `pnpm test` runs the database suites.
+- **The contract is the source of truth.** `@repo/contract` declares each procedure and `@repo/service` implements it. Clients import the contract, never the service; only the service imports `@repo/db`. Lint holds these walls. Adding a procedure: the `practices-orpc` skill.
+- **Mutations go through oRPC or the better-auth client**, never Next Server Actions. Each one invalidates the queries it affects in its `onSuccess`; nothing else does.
+- **Request data is read under `<Suspense>`** (`getSession()`, `params`, `searchParams`), so the rest of the route prerenders. Never plain-`"use cache"` per-user data. Pages, prefetching and the proxy: the `practices-nextjs` skill.
+- **The service reaches the engine over HTTP** with a secret of its own: a Vercel Sandbox with a Drive on Vercel, a local process anywhere else (`packages/service/src/vault/`). It carries the engine as text (`@repo/vault-engine/bundle`), so `pnpm build` or `pnpm dev` builds the engine first.
+- **A production deployment prepares itself**: `apps/web/scripts/prepare-deployment.ts` runs before its build, checks for `OWNER_PASSWORD` and applies the migrations. A preview leaves the database alone, so it needs one of its own.
 
-Set `VAULT_CLIENT_COMMAND` in `.env` to the full path of
-`packages/vault-engine/src/test-support/fake-ob.fixture.ts` to work with a stand-in for Obsidian: any
-email signs in with `right password`. Without it the engine installs Obsidian's client and signs in
-for real.
+## Rules that matter
 
-## Cloud sessions
-
-The same text in every kyh repo: change it in `kyh/init` first, then copy it out.
-
-Start cloud sessions, on this repo alone or in a project thread, on the "kyh" cloud environment; any
-other sets nothing up. Its setup script installs dependencies, writes `.env` from each `.env.example`
-with fresh secrets, adds the user Postgres runs as (sessions are root) and links the Vercel Blob
-stores without a real key. It starts no process: carry on from the quickstart. Whatever else a cloud
-session needs goes there, not in a `SessionStart` hook, which project threads never run.
-
-An app with a Vercel Blob store names it in its `.env.example`: `BLOB_STORE_ID` and, commented out,
-`VERCEL_PROJECT_ID`, `VERCEL_ORG_ID` and `VERCEL_GIT_REPO_SLUG` (this repo's name). They are ids, not
-secrets. The setup script links every app that has all four, so a new store needs those lines and no
-change to the environment. Cloud sessions then read and write the live store. The script skips ids
-that name another repo, so a new repo made from `kyh/init` never writes to init's store: replace all
-four values, or delete the lines. Never add them where this guide's own rules forbid it.
-
-## Verify a change
-
-```sh
-pnpm format:fix && pnpm verify   # typecheck, lint, knip, format, test, build
-pnpm e2e                         # the whole set-up in a browser, pictures in .evidence/
-```
-
-`pnpm e2e` drives a site already running with the stand-in and no vault set up, on `PORT` or 5174,
-and needs its `OWNER_PASSWORD`. A change a user can see gets a step there. CI runs both. A push to
-main deploys inteligir.com after CI.
-
-After a schema change, `pnpm db:generate` writes its migration. Every deployed site applies it to
-real data, so a migration only adds, or moves what it takes away.
-
-## Hard rules
-
-- **Never publish Obsidian's client**, in a bundle, an image or this repository: its licence forbids
-  it. The engine installs it from npm on its own disk, at the versions `client/` pins.
-- **A copy that may be incomplete is never synced.** The client reads a missing file as deleted and
-  deletes it everywhere. Any change to `synced-vault.ts` or `sync/` keeps the tests for that.
+- **A copy that may be incomplete is never synced.** Obsidian's client reads a missing file as deleted and deletes it on every device. A change to `synced-vault.ts` or `sync/` in the engine keeps the tests for that.
+- **Never publish Obsidian's client**, in a bundle, an image or this repository: its licence forbids it. The engine installs it from npm on its own disk, at the versions `packages/vault-engine/client/` pins.
 - **Never log or answer with a note's text, a path or a password** outside the call that asked.
-- **Never write to the production database.** A deployment does that.
-- **`pnpm format:fix` before the gates.**
-- **No `any`, no non-null `!`, no type assertions.** Parse or narrow. Kebab-case filenames.
-- **Return types are inferred, or annotated after the parameters.** Never write a function's type
-  twice (`const f: (a: A) => R = (a: A) => …`).
-- **Comments say why, not what**, and only where the code is tricky.
-- **Imports name the file**: `#/` aliases from `package.json` `imports`, relative imports with
-  `.ts`/`.tsx`, other workspaces through their `exports`. No tsconfig `paths`.
-- **`@repo/contract` is client-safe**: no node, react, server or drizzle imports.
-- **Env is read only in `env.ts` files** (lint), one per runtime; each turns a blank value into
-  unset. The server's keys go in `packages/service/src/env.ts`'s schema and `turbo.json`.
-- **`authClient` throws every refusal**; a form reads it with `answerOf` (`apps/web/src/lib/auth-client.ts`).
-  No Server Actions. Both are lint rules (`scripts/lint-plugin.ts`), as a recurring review finding
-  should become.
-- **knip is a gate**: every file reachable, every export used.
-- **A decision someone could make differently gets an ADR** in the same commit.
+- **Follow the upstream guide, and record it.** The `practices-*` skills, one per area, say how this repo does each thing and link the public page it follows. Read the linked page before building: it is the source of truth. Adding or changing a convention means adding or changing its entry in the same commit. No entry without a link; where upstream is silent, the entry says what the choice rests on.
+- **Lint is the rulebook.** Fix the code, not `oxlint.config.ts`. A `// oxlint-disable-next-line rule -- why` needs its reason, and an unused one fails. A recurring review finding becomes a rule in `scripts/lint/repo-plugin.ts`, not a sentence here. Every TypeScript file belongs to a tsconfig, or it lints with `error` types.
+- **Make illegal states unrepresentable.** No `any`, `!` or `as`. A switch that names every case ends `default: return x satisfies never`.
+- **Env is read only in `env.ts` files**, one per runtime. A new server key goes in the schema in `packages/service/src/env.ts`, `turbo.json` `globalEnv` and `.env.example` together, or `env.test.ts` fails. A server without its password or database still boots and says what is missing.
+- **The schema is migrated.** `packages/db/src/drizzle-schema*.ts` is the source of truth. After changing it, `pnpm db:make-migration` writes the migration and `pnpm db:migrate` applies it here. Every deployed site applies it to real data, so a migration only adds, or moves what it takes away. Only a deployment writes to a production database.
+- **Tests use real implementations**, database included: no mocks, no component tests. A test sits beside its subject as `*.test.ts`. The `practices-testing` skill has the helpers.
+- **Node runs the TypeScript**: no tsx, loader or build step. Syntax must be erasable (no enums, no parameter properties), a test or script imports no JSX, and imports name the file (`.ts`/`.tsx`).
+- **`#/` subpath imports, never tsconfig `paths`.** Code in another workspace goes through that package's `exports` (`@repo/ui/components/button`).
+- **knip is a gate.** An export meant for code yet to be written carries `@public` in its TSDoc.
+- **New releases wait a day.** To take one sooner, list its exact version under `minimumReleaseAgeExclude` in `pnpm-workspace.yaml`.
+- **Actions are locked.** After changing a `uses:`, run `gh actions-lock` and commit `.github/workflows/actions.lock`.
+
+## Commands
+
+`pnpm run` lists every script. The ones to know:
+
+```bash
+pnpm bootstrap --yes    # Provision DB + .env + tables
+pnpm verify             # typecheck · lint · format · knip · test (static CI gate)
+pnpm lint:fix           # Autofix lint; pnpm format:fix does formatting
+pnpm test               # node:test; without pnpm db:start the database suites skip
+pnpm smoke              # Drive a running app over HTTP (runtime CI gate)
+pnpm e2e <flow>         # Drive a feature on its real surface (--list, --all)
+pnpm db:start           # Start local Postgres; db:stop keeps the data
+pnpm db:make-migration  # Write the migration for a schema change
+pnpm db:migrate         # Apply migrations to the local dev and test databases
+pnpm db:reset           # Empty the dev database and migrate it
+cd packages/ui && pnpm dlx shadcn@latest add <component>
+```

@@ -1,0 +1,74 @@
+{
+  "agentId": "web",
+  "agentRoot": "/root/inteligir/apps/web/agent",
+  "appRoot": "/root/inteligir/apps/web",
+  "diagnosticsSummary": {
+    "errors": 0,
+    "warnings": 0
+  },
+  "extensions": [],
+  "resolvedExtensions": [],
+  "lib": [
+    {
+      "sourceKind": "module",
+      "logicalPath": "lib/mock-model.ts",
+      "sourceId": "lib/mock-model.ts"
+    }
+  ],
+  "kind": "eve-agent-discovery-manifest",
+  "sandboxWorkspaces": [],
+  "sources": [
+    {
+      "sourceKind": "module",
+      "logicalPath": "channels/eve.ts",
+      "sourceId": "channels/eve.ts"
+    },
+    {
+      "sourceKind": "module",
+      "logicalPath": "hooks/limits.ts",
+      "sourceId": "hooks/limits.ts"
+    },
+    {
+      "sourceKind": "module",
+      "logicalPath": "hooks/record.ts",
+      "sourceId": "hooks/record.ts"
+    },
+    {
+      "sourceKind": "module",
+      "logicalPath": "sandbox.ts",
+      "sourceId": "sandbox.ts"
+    },
+    {
+      "sourceKind": "module",
+      "logicalPath": "tools/web_fetch.ts",
+      "sourceId": "tools/web_fetch.ts"
+    },
+    {
+      "sourceKind": "module",
+      "logicalPath": "tools/web_search.ts",
+      "sourceId": "tools/web_search.ts"
+    },
+    {
+      "sourceKind": "module",
+      "logicalPath": "tools/workspace.ts",
+      "sourceId": "tools/workspace.ts"
+    },
+    {
+      "sourceKind": "module",
+      "logicalPath": "instructions.ts",
+      "sourceId": "instructions.ts"
+    },
+    {
+      "sourceKind": "module",
+      "logicalPath": "instructions/filing-rules.ts",
+      "sourceId": "instructions/filing-rules.ts"
+    }
+  ],
+  "version": 16,
+  "subagents": [],
+  "configModule": {
+    "sourceKind": "module",
+    "logicalPath": "agent.ts",
+    "sourceId": "agent.ts"
+  }
+}

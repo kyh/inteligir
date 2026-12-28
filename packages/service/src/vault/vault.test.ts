@@ -1,19 +1,17 @@
 import assert from "node:assert/strict";
 import { access, readFile } from "node:fs/promises";
 import path from "node:path";
-import { after, before, it } from "node:test";
+import { after, before, describe, it } from "node:test";
 
-import { createORPCClient } from "@orpc/client";
-import { RPCLink } from "@orpc/client/fetch";
-import { V1_RPC_PATH, VAULT_SAVE_PATH } from "@repo/contract/paths";
-import type { V1Client } from "@repo/contract/rpc/v1-contract";
+import { SAVE_PATH } from "@repo/contract/paths";
 import { waitFor } from "@repo/contract/test-support/timers.test-utils";
-import { dbSuite } from "@repo/db/test-database";
+import { createRouterClient } from "@orpc/server";
 import { z } from "zod";
 
-import { CONNECTOR } from "../auth/oauth-auth.ts";
+import { CONNECTOR } from "../auth/connector-token.ts";
 import { env } from "../env.ts";
-import { handleV1Rpc } from "../rpc/v1-rpc.ts";
+import { createORPCContext } from "../orpc.ts";
+import { appRouter } from "../root-router.ts";
 import { ORIGIN, ownerCookie } from "../test-support/auth-requests.test-utils.ts";
 import {
   connectAssistant,
@@ -22,8 +20,9 @@ import {
   refreshTokens,
   rpc,
 } from "../test-support/connector-grants.test-utils.ts";
-import { handleVaultSave } from "./save-route.ts";
+import { handleSavePage } from "./save-page.ts";
 import { stopLocalVault } from "./vault.ts";
+import { dbSuiteSkip, startFromEmptyDatabase } from "../test-support/db-suite.test-utils.ts";
 
 const PATIENT = { interval: 50, timeout: 20_000 };
 
@@ -62,14 +61,14 @@ const toolNames = async (bearer: string) => {
 };
 
 const connectorStatus = async (init: Parameters<typeof connectorFetch>[0]) => {
-  const { status } = await connectorFetch({ body: rpc("tools/list"), ...init });
+  const response = await connectorFetch({ body: rpc("tools/list"), ...init });
 
-  return status;
+  return response.status;
 };
 
 const save = async (key: string, body: string) =>
-  await handleVaultSave(
-    new Request(`${ORIGIN}${VAULT_SAVE_PATH}`, {
+  await handleSavePage(
+    new Request(`${ORIGIN}${SAVE_PATH}`, {
       body,
       headers: { authorization: `Bearer ${key}` },
       method: "POST",
@@ -82,22 +81,15 @@ const saveStatus = async (key: string, body: string) => {
   return status;
 };
 
-/** The page's calls, as a browser on this site with these headers makes them. */
-const pageOf = (headers: Record<string, string>) =>
-  createORPCClient<V1Client>(
-    new RPCLink({
-      fetch: async (url, init) => await handleV1Rpc(new Request(url, init)),
-      headers,
-      origin: ORIGIN,
-      url: V1_RPC_PATH,
-    }),
-  ).vault;
+const dashboardOf = (headers: Record<string, string>) =>
+  createRouterClient(appRouter, {
+    context: async () => await createORPCContext({ headers: new Headers(headers) }),
+  }).vault;
 
-const ownersPage = async () =>
-  pageOf({ cookie: await ownerCookie(), "sec-fetch-site": "same-origin" });
+const ownersDashboard = async () => dashboardOf({ cookie: await ownerCookie() });
 
 const synced = async () => {
-  const page = await ownersPage();
+  const page = await ownersDashboard();
 
   await waitFor(async () => {
     assert.partialDeepStrictEqual(await page.status(), { sync: { kind: "synced" } });
@@ -111,9 +103,11 @@ const noteOf = async (note: string) =>
 
 const SIGNED_OUT = { code: "UNAUTHORIZED", defined: true };
 
-dbSuite("the vault", () => {
+describe("the vault", { skip: dbSuiteSkip }, () => {
+  startFromEmptyDatabase();
+
   before(async () => {
-    const page = await ownersPage();
+    const page = await ownersDashboard();
     assert.partialDeepStrictEqual(await page.status(), { signedIn: false });
     await page.obsidian.signIn({ code: "", email: "me@example.com", password: "right password" });
     const { vaults } = await page.obsidian.listVaults();
@@ -129,12 +123,8 @@ dbSuite("the vault", () => {
     await stopLocalVault();
   });
 
-  it("answers its page to its owner alone, and to no other site", async () => {
-    const cookie = await ownerCookie();
-
-    await assert.rejects(pageOf({ "sec-fetch-site": "same-origin" }).overview(), SIGNED_OUT);
-    await assert.rejects(pageOf({ cookie }).overview(), SIGNED_OUT);
-    await assert.rejects(pageOf({ cookie, "sec-fetch-site": "cross-site" }).overview(), SIGNED_OUT);
+  it("answers its dashboard to its owner alone", async () => {
+    await assert.rejects(dashboardOf({}).overview(), SIGNED_OUT);
   });
 
   it("takes a page only from a save key, only while it syncs both ways, and once", async () => {
@@ -160,7 +150,7 @@ dbSuite("the vault", () => {
 
     const { keys } = await page.overview();
     const used = keys.find(({ kind }) => kind === "save");
-    assert.ok(Date.now() - (used?.usedAt ?? 0) < 60_000);
+    assert.ok(Date.now() - (used?.usedAt?.getTime() ?? 0) < 60_000);
     await page.keys.delete({ id: used?.id ?? "" });
     assert.strictEqual(await saveStatus(key, body), 401);
   });

@@ -2,18 +2,18 @@ import assert from "node:assert/strict";
 import { access, mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { after, it } from "node:test";
+import { after, describe, it } from "node:test";
 
-import { VaultUnavailableError } from "@repo/contract/rpc/vault-contract";
-import { dbSuite } from "@repo/db/test-database";
+import { VaultUnavailableError } from "@repo/contract/vault/owner-contract";
 import { FAKE_CLIENT } from "@repo/vault-engine/test-support/vault-dirs.test-utils";
 
 import { createEngineClient } from "./engine-client.ts";
 import { ensureEngine } from "./engine-start.ts";
 import { localVaultHost } from "./local-vault-host.ts";
+import { dbSuiteSkip, startFromEmptyDatabase } from "../test-support/db-suite.test-utils.ts";
 
 const dir = await mkdtemp(path.join(tmpdir(), "vault-host-"));
-const host = localVaultHost({ clientCommand: FAKE_CLIENT, dir });
+const host = localVaultHost({ client: FAKE_CLIENT, dir });
 
 after(async () => {
   await host.remove();
@@ -22,7 +22,9 @@ after(async () => {
 const health = async () =>
   await createEngineClient({ originOf: async () => await host.open() }).engine.health();
 
-dbSuite("the engine beside the server", () => {
+describe("the engine beside the server", { skip: dbSuiteSkip }, () => {
+  startFromEmptyDatabase();
+
   it("is started once however many ask at once, and answers the site alone", async () => {
     const [origin, ...others] = await Promise.all([host.open(), host.open(), host.open()]);
     assert.deepStrictEqual(others, [origin, origin]);
@@ -37,7 +39,6 @@ dbSuite("the engine beside the server", () => {
     const { build } = await health();
     let asked = 0;
 
-    // The newer engine's start finds the port free, so the older one has ended.
     await assert.rejects(
       ensureEngine({
         build: "newer",

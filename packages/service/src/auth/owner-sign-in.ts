@@ -11,7 +11,6 @@ import { pruneUnnamedRegistrations } from "./connected-assistants.ts";
 
 const PATH = "/sign-in/owner";
 
-/** Better Auth's users have an address. Nothing is ever sent to this one. */
 const OWNER_EMAIL = "owner@inteligir.invalid";
 
 const digest = (text: string) => createHash("sha256").update(text).digest();
@@ -60,7 +59,6 @@ export const ownerSignIn = () =>
                 { method: "email-password" },
               );
             } catch (error) {
-              // Two first sign-ins at once: the other one made it.
               const made = await findOwner();
 
               if (made === null) {

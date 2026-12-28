@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { setTimeout as wait } from "node:timers/promises";
 
-import { VaultUnavailableError } from "@repo/contract/rpc/vault-contract";
+import { VaultUnavailableError } from "@repo/contract/vault/owner-contract";
 
 import { createEngineClient, engineToken } from "./engine-client.ts";
 import type { FetchEngine } from "./engine-client.ts";
@@ -12,15 +12,12 @@ const HEALTH_MAX_MS = 5000;
 const POLL_MS = 200;
 const START_MAX_MS = 30_000;
 
-/** Its sync gets time to end. */
 const STOP_MAX_MS = 45_000;
 
-/** With no call for this long the engine rests, well inside the time its machine is given. */
 const IDLE_MS = 240_000;
 
 /** The engine's source, and its hash, which tells an engine another deployment started. */
 export const engineBundle = async () => {
-  // Read only when a vault is opened: nothing else on the site needs it.
   const { default: source } = await import("@repo/vault-engine/bundle");
 
   return { build: createHash("sha256").update(source).digest("hex").slice(0, 16), source };
@@ -60,7 +57,6 @@ export const ensureEngine = async ({
 }) => {
   const client = createEngineClient({ fetch: fetchEngine, originOf: () => origin });
 
-  /** The build that answers, or null when nothing does. */
   const answering = async () => {
     try {
       const health = await client.engine.health(undefined, {
@@ -77,10 +73,12 @@ export const ensureEngine = async ({
     const deadline = performance.now() + maxMs;
 
     while (performance.now() < deadline) {
+      // oxlint-disable-next-line no-await-in-loop -- each try waits for the last
       if ((await answering()) === wanted) {
         return;
       }
 
+      // oxlint-disable-next-line no-await-in-loop -- each try waits for the last
       await wait(POLL_MS);
     }
 

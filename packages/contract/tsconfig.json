@@ -1,9 +1,8 @@
 {
   "extends": "@kyh/tsconfig/node.json",
   "compilerOptions": {
-    // no DOM: the page, the site and the engine all load it
-    "lib": ["ESNext", "WebWorker"],
     "types": ["node"]
   },
-  "include": ["src"]
+  "include": ["src"],
+  "exclude": ["node_modules"]
 }

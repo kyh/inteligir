@@ -1,36 +1,63 @@
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# dependencies
 node_modules
+.pnp
+.pnp.js
+
+# testing
+coverage
+
+# pnpm e2e output
+.evidence/
 
 # next.js
 .next/
+out/
 next-env.d.ts
 
-# vercel
-.vercel
-
-# the vault a server off Vercel keeps
+# the local copy of the vault, and the engine beside it
 .data/
 
 # build output
 dist/
-.output/
-
-# pnpm e2e's screenshots
-.evidence/
 
 # misc
 .DS_Store
 *.pem
-*.log
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
 
 # local env files
 .env
 .env*.local
 .env.database
 
-# caches
+# vercel
+.vercel
+
+# typescript
 *.tsbuildinfo
 .cache
+
+# turbo
 .turbo
 
+# supabase CLI state
+packages/db/supabase/.temp
+packages/db/supabase/.branches
+
+# cloud runners
+.superset
+
+# claude
 .claude/scheduled_tasks.lock
 .claude/worktrees
+.playwright-mcp
+
+# next dev writes this for coding agents (agentRules: false turns it off); the guide is the root AGENTS.md
+apps/web/AGENTS.md

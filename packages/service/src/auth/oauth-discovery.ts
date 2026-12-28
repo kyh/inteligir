@@ -2,7 +2,7 @@ import { oauthProviderAuthServerMetadata } from "@better-auth/oauth-provider";
 import { oauthProviderResourceClient } from "@better-auth/oauth-provider/resource-client";
 
 import { getAuth } from "./auth.ts";
-import { CONNECTOR, OAUTH_ISSUER } from "./oauth-auth.ts";
+import { CONNECTOR, OAUTH_ISSUER } from "./connector-token.ts";
 
 const DISCOVERY_HEADERS = {
   "access-control-allow-origin": "*",

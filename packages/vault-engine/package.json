@@ -2,7 +2,6 @@
   "name": "@repo/vault-engine",
   "version": "0.1.0",
   "private": true,
-  "description": "Keeps one synced copy of an Obsidian vault: Obsidian's own client and the notes as files. It runs on a disk of its own and answers only @repo/service.",
   "type": "module",
   "exports": {
     "./bundle": {
@@ -12,6 +11,7 @@
     "./test-support/*": "./src/test-support/*.ts"
   },
   "scripts": {
+    "clean": "git clean -xdf .cache .turbo dist node_modules",
     "build": "vite build",
     "test": "node --test --test-concurrency=2 \"src/**/*.test.ts\"",
     "typecheck": "tsrs --noEmit"
@@ -19,7 +19,7 @@
   "dependencies": {
     "@orpc/server": "catalog:",
     "@repo/contract": "workspace:*",
-    "yaml": "catalog:",
+    "yaml": "^2.9.1",
     "zod": "catalog:"
   },
   "devDependencies": {
@@ -28,6 +28,6 @@
     "@orpc/contract": "catalog:",
     "@types/node": "catalog:",
     "typescript": "catalog:",
-    "vite": "catalog:"
+    "vite": "^8.3.8"
   }
 }

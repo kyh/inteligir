@@ -1,0 +1,380 @@
+import { createHash, randomBytes } from "node:crypto";
+import { DASHBOARD_PATH, LOGIN_PATH, MCP_PATH, SAVE_PATH } from "@repo/contract/paths";
+import type { Page } from "playwright-core";
+import { z } from "zod";
+
+import { ownerPassword } from "../env.ts";
+import type { PageSurfaceName } from "./surfaces.ts";
+
+/** What a flow in a browser page gets: the page, signed in unless the flow does that itself. */
+interface PageFlowContext {
+  readonly page: Page;
+  readonly baseUrl: string;
+  readonly origin: string;
+  readonly stamp: string;
+}
+
+interface FlowBase {
+  readonly summary: string;
+  readonly route: string;
+  readonly files: readonly string[];
+}
+
+interface PageFlow extends FlowBase {
+  readonly surface: PageSurfaceName;
+  readonly signsInItself: boolean;
+  readonly run: (context: PageFlowContext) => Promise<readonly string[]>;
+}
+
+/** One feature an agent can reach directly, and the words on screen that show it worked. */
+export type Flow = PageFlow;
+
+const SEEN_WITHIN_MS = 15_000;
+
+const see = async (page: Page, text: string) => {
+  await page.getByText(text, { exact: false }).first().waitFor({ timeout: SEEN_WITHIN_MS });
+
+  return text;
+};
+
+const NOT_DEVTOOLS = ":not(.tsqd-parent-container *)";
+
+const CONTROLS_HYDRATED = `(() => {
+  const controls = [...document.querySelectorAll("button${NOT_DEVTOOLS}, input${NOT_DEVTOOLS}")];
+
+  return controls.length > 0 && controls.every((control) =>
+    Object.keys(control).some((key) => key.startsWith("__reactProps$")));
+})()`;
+
+const openHydrated = async (page: Page, url: string) => {
+  await page.goto(url);
+  await page.waitForFunction(CONTROLS_HYDRATED, undefined, { timeout: SEEN_WITHIN_MS });
+};
+
+const HOME = "apps/web/src/app/(dashboard)/dashboard/(home)/_components";
+
+const AUTH = "apps/web/src/app/(auth)/_components";
+
+const UP_TO_DATE = "up to date with Obsidian";
+
+const check = (holds: boolean, broken: string) => {
+  if (!holds) {
+    throw new Error(broken);
+  }
+};
+
+const enterPassword = async (page: Page, password: string) => {
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+};
+
+const signInToObsidian = async (page: Page, password: string) => {
+  await page.getByLabel("Obsidian email").fill("two-factor@example.com");
+  await page.getByLabel("Obsidian password").fill(password);
+  await page.getByRole("button", { name: "Sign in to Obsidian" }).click();
+};
+
+const heading = (page: Page, name: string) => page.getByRole("heading", { exact: true, name });
+
+const signInHeading = (page: Page) => heading(page, "Sign in to Obsidian");
+
+const removeVault = async (page: Page) => {
+  await page.getByRole("button", { name: "Remove the vault" }).click();
+  await page.getByRole("button", { exact: true, name: "Remove" }).click();
+  await signInHeading(page).waitFor({ timeout: SEEN_WITHIN_MS });
+};
+
+const setUpVault = async (page: Page) => {
+  await signInToObsidian(page, "right password");
+  const asked = await see(page, "Obsidian asks for the code");
+  await page.getByLabel("Two-factor code").fill("123456");
+  await page.getByRole("button", { name: "Sign in to Obsidian" }).click();
+  await page.getByRole("button", { name: "Use this vault" }).click();
+
+  return [asked, await see(page, UP_TO_DATE)];
+};
+
+const openDashboard = async (page: Page, baseUrl: string) => {
+  await openHydrated(page, `${baseUrl}${DASHBOARD_PATH}`);
+  await signInHeading(page)
+    .or(heading(page, "Choose a vault"))
+    .or(page.getByText(UP_TO_DATE))
+    .first()
+    .waitFor({ timeout: SEEN_WITHIN_MS });
+};
+
+const openWithVault = async (page: Page, baseUrl: string) => {
+  await openDashboard(page, baseUrl);
+
+  if (await heading(page, "Choose a vault").isVisible()) {
+    await removeVault(page);
+  }
+
+  if (await signInHeading(page).isVisible()) {
+    await setUpVault(page);
+  }
+};
+
+const turnOnTwoWay = async (page: Page) => {
+  const twoWay = page.getByRole("switch", { name: "Two-way sync" });
+
+  if (!(await twoWay.isChecked())) {
+    await twoWay.click();
+    await page.getByRole("button", { name: "Turn on" }).click();
+  }
+
+  const on = await see(page, "reach all your devices");
+  await see(page, UP_TO_DATE);
+
+  return on;
+};
+
+const makeKey = async (page: Page, placeholder: string, name: string) => {
+  const field = page.getByPlaceholder(placeholder);
+  const form = page.locator("form").filter({ has: field });
+
+  await field.fill(name);
+  await form.getByRole("button", { name: "Make a key" }).click();
+  await see(page, "It isn't shown again");
+  const key = await page.getByRole("textbox", { name: `Key for ${name}` }).inputValue();
+  await page.getByRole("button", { name: "Done" }).click();
+  await see(page, name);
+
+  return key;
+};
+
+const deleteKey = async (page: Page, name: string) => {
+  await page.getByRole("button", { name: `Delete ${name}` }).click();
+  await page.getByText(name, { exact: true }).waitFor({ state: "detached" });
+};
+
+const AGENT_KEY = "Which agent";
+
+const SAVE_KEY = "What it's for";
+
+const toolAnswerSchema = z.object({
+  result: z.object({
+    content: z.array(z.object({ text: z.string() })),
+    isError: z.boolean().optional(),
+  }),
+});
+
+const callTool = async (
+  baseUrl: string,
+  key: string,
+  name: string,
+  args: Record<string, string>,
+) => {
+  const response = await fetch(`${baseUrl}${MCP_PATH}`, {
+    body: JSON.stringify({
+      id: 1,
+      jsonrpc: "2.0",
+      method: "tools/call",
+      params: { arguments: args, name },
+    }),
+    headers: {
+      accept: "application/json, text/event-stream",
+      authorization: `Bearer ${key}`,
+      "content-type": "application/json",
+      "mcp-protocol-version": "2025-06-18",
+    },
+    method: "POST",
+  });
+
+  check(response.ok, `${name} answered ${response.status}`);
+  const { result } = toolAnswerSchema.parse(await response.json());
+
+  return {
+    refused: result.isError === true,
+    text: result.content.map(({ text }) => text).join("\n"),
+  };
+};
+
+const statusOf = async (baseUrl: string, key: string) => {
+  const { status } = await fetch(`${baseUrl}${MCP_PATH}`, {
+    headers: { authorization: `Bearer ${key}` },
+    method: "POST",
+  });
+
+  return status;
+};
+
+const ASSISTANT_CALLBACK = "https://assistant.example/callback";
+
+const registerAssistant = async (baseUrl: string, name: string) => {
+  const response = await fetch(`${baseUrl}/api/auth/oauth2/register`, {
+    body: JSON.stringify({
+      client_name: name,
+      grant_types: ["authorization_code", "refresh_token"],
+      redirect_uris: [ASSISTANT_CALLBACK],
+      response_types: ["code"],
+      token_endpoint_auth_method: "none",
+    }),
+    headers: { "content-type": "application/json" },
+    method: "POST",
+  });
+
+  return z.object({ client_id: z.string() }).parse(await response.json()).client_id;
+};
+
+const authorizeUrl = (baseUrl: string, clientId: string) => {
+  const query = new URLSearchParams({
+    client_id: clientId,
+    code_challenge: createHash("sha256").update(randomBytes(32)).digest("base64url"),
+    code_challenge_method: "S256",
+    redirect_uri: ASSISTANT_CALLBACK,
+    resource: `${baseUrl}${MCP_PATH}`,
+    response_type: "code",
+    scope: "vault:read vault offline_access",
+    state: "a-state",
+  });
+
+  return `${baseUrl}/api/auth/oauth2/authorize?${query.toString()}`;
+};
+
+/** Every flow `pnpm e2e` can drive, by name. `pnpm e2e --list` prints this map. */
+export const FLOWS = {
+  connect: {
+    files: [`${AUTH}/consent-form.tsx`, `${AUTH}/auth-form.tsx`, `${HOME}/agents-section.tsx`],
+    route: LOGIN_PATH,
+    run: async ({ baseUrl, page, stamp }) => {
+      const name = `Assistant ${stamp}`;
+
+      await page.route("https://assistant.example/**", async (route) => {
+        await route.fulfill({ body: "Connected" });
+      });
+      await openHydrated(page, authorizeUrl(baseUrl, await registerAssistant(baseUrl, name)));
+      await enterPassword(page, ownerPassword());
+      const asked = await see(page, `Allow ${name} to read and change your vault?`);
+      await page.getByRole("checkbox", { name: "Only let it read" }).check();
+      await page.getByRole("button", { exact: true, name: "Allow" }).click();
+      await page.waitForURL(/^https:\/\/assistant\.example/u, { timeout: SEEN_WITHIN_MS });
+      const back = new URL(page.url()).searchParams;
+      check(back.has("code") && back.get("state") === "a-state", `Sent back with ${page.url()}`);
+
+      await openWithVault(page, baseUrl);
+      const listed = await see(page, name);
+      const scope = await see(page, "Only reads");
+      await page.getByRole("button", { name: `Disconnect ${name}` }).click();
+      await page.getByText(name).waitFor({ state: "detached" });
+
+      return [asked, listed, scope, "disconnected"];
+    },
+    signsInItself: true,
+    surface: "web",
+    summary: "Let an assistant in to read through sign-in, find it listed, disconnect it",
+  },
+  keys: {
+    files: [`${HOME}/keys.tsx`, `${HOME}/bookmarks-section.tsx`, `${HOME}/agents-section.tsx`],
+    route: DASHBOARD_PATH,
+    run: async ({ baseUrl, page, stamp }) => {
+      await openWithVault(page, baseUrl);
+      await turnOnTwoWay(page);
+      const vaultKey = await makeKey(page, AGENT_KEY, `Agent ${stamp}`);
+      const saveKey = await makeKey(page, SAVE_KEY, `Shortcut ${stamp}`);
+
+      const saved = await fetch(`${baseUrl}${SAVE_PATH}`, {
+        body: JSON.stringify({
+          article: "Loam holds water.",
+          title: `Soil ${stamp}`,
+          url: `https://example.com/${stamp}`,
+        }),
+        headers: { authorization: `Bearer ${saveKey}`, "content-type": "application/json" },
+        method: "POST",
+      });
+
+      check(saved.status === 201, `Saving answered ${saved.status}`);
+
+      const note = await callTool(baseUrl, vaultKey, "read_note", {
+        path: `Bookmarks/Soil ${stamp}.md`,
+      });
+
+      check(note.text.includes("Loam holds water"), note.text);
+      check((await statusOf(baseUrl, saveKey)) === 401, "A save key opened the vault");
+
+      await deleteKey(page, `Agent ${stamp}`);
+      await deleteKey(page, `Shortcut ${stamp}`);
+      check((await statusOf(baseUrl, vaultKey)) === 401, "A deleted key still opens the vault");
+
+      return ["a page saved and read back", "a deleted key refused"];
+    },
+    signsInItself: false,
+    surface: "web",
+    summary: "Make an agent's key and a save key, save a page, read it back, delete both",
+  },
+  remove: {
+    files: [`${HOME}/remove-section.tsx`],
+    route: DASHBOARD_PATH,
+    run: async ({ baseUrl, page }) => {
+      await openWithVault(page, baseUrl);
+      await removeVault(page);
+
+      return [await see(page, "You need an Obsidian Sync subscription")];
+    },
+    signsInItself: false,
+    surface: "web",
+    summary: "Remove the vault and land back on Obsidian's sign-in",
+  },
+  "set-up": {
+    files: [
+      `${HOME}/obsidian-sign-in-section.tsx`,
+      `${HOME}/choose-vault-section.tsx`,
+      `${HOME}/sync-section.tsx`,
+    ],
+    route: DASHBOARD_PATH,
+    run: async ({ baseUrl, page, stamp }) => {
+      await openDashboard(page, baseUrl);
+
+      if (!(await signInHeading(page).isVisible())) {
+        await removeVault(page);
+      }
+
+      await signInToObsidian(page, "wrong password");
+      const refused = await see(page, "double check your email and password");
+      const seen = await setUpVault(page);
+
+      const key = await makeKey(page, AGENT_KEY, `Agent ${stamp}`);
+      const plan = { path: `Plan ${stamp}.md`, text: "# Plan" };
+      const early = await callTool(baseUrl, key, "create_note", plan);
+      check(early.refused, "An agent wrote to a read-only vault");
+
+      const on = await turnOnTwoWay(page);
+      const made = await callTool(baseUrl, key, "create_note", plan);
+      check(!made.refused, made.text);
+      const read = await callTool(baseUrl, key, "read_note", { path: plan.path });
+      check(read.text.includes(plan.text), read.text);
+
+      return [refused, ...seen, on, "a note written and read back"];
+    },
+    signsInItself: false,
+    surface: "web",
+    summary: "Sign in to Obsidian with a code, choose a vault, turn on two-way sync, write a note",
+  },
+  "sign-in": {
+    files: [
+      "apps/web/src/app/(marketing)/page.tsx",
+      `${AUTH}/auth-form.tsx`,
+      "apps/web/src/app/(dashboard)/_components/sidebar.tsx",
+    ],
+    route: "/",
+    run: async ({ baseUrl, page }) => {
+      await openHydrated(page, baseUrl);
+      await page.getByRole("link", { name: "Open your vault" }).click();
+      await page.waitForURL(/\/auth\/login/u, { timeout: SEEN_WITHIN_MS });
+      await enterPassword(page, "not the password");
+      const refused = await see(page, "That isn't the password.");
+      await enterPassword(page, ownerPassword());
+      await page.waitForURL(/\/dashboard$/u, { timeout: SEEN_WITHIN_MS });
+      await page.getByRole("button", { name: "Sign out" }).click();
+      await page.waitForURL(/\/auth\/login/u, { timeout: SEEN_WITHIN_MS });
+      await page.getByLabel("Password").waitFor({ timeout: SEEN_WITHIN_MS });
+
+      return [refused, "signed out to an empty sign-in form"];
+    },
+    signsInItself: true,
+    surface: "web",
+    summary: "From the home page, get the password wrong, sign in, then sign out",
+  },
+} satisfies Record<string, Flow>;
+
+export type FlowName = keyof typeof FLOWS;

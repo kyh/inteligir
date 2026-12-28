@@ -3,65 +3,37 @@ packages:
   - packages/*
 
 catalog:
-  "@base-ui/react": ^1.9.0
-  # exact: the v2 beta breaks between patches, and @orpc/mcp pins its siblings exactly, so every
-  # oRPC package must resolve to one build
+  "@base-ui/react": ^1.10.0
+  "@better-auth/drizzle-adapter": ^1.7.31
+  "@better-auth/oauth-provider": ^1.7.31
+  "@kyh/tsconfig": ^1.4.1
+  "@modelcontextprotocol/server": ^2.6.0
   "@orpc/client": 2.0.0-beta.55
   "@orpc/contract": 2.0.0-beta.55
   "@orpc/mcp": 2.0.0-beta.55
   "@orpc/server": 2.0.0-beta.55
   "@orpc/tanstack-query": 2.0.0-beta.55
-  # exact: @orpc/mcp's peer, whose tool annotations the vault's tools carry
-  "@modelcontextprotocol/server": 2.4.0
-  babel-plugin-react-compiler: ^1.0.0
-  # the body face
-  "@fontsource-variable/inter": ^5.3.2
-  # every workspace's tsconfig extends its base.json, dom.json or node.json, as kyh/init's do
-  "@kyh/tsconfig": ^1.4.0
   "@tailwindcss/postcss": ^4.3.5
-  "@tanstack/react-query": ^5.108.8
-  # tracks engines.node
+  "@tanstack/react-form": ^1.33.6
+  "@tanstack/react-query": ^5.108.9
   "@types/node": ^26.6.12
-  "@types/react": 19.2.17
+  "@types/react": ^19.3.4
   "@types/react-dom": ^19.3.0
-  # the vault's engine: a machine that sleeps between uses, and the disk that outlives it
-  "@vercel/drives": ^1.3.3
-  "@vercel/sandbox": ^5.4.1
-  # exact, and the same as the @better-auth/core override: they are released in lockstep, and a
-  # pair one patch apart resolves a second core
-  "@better-auth/cimd": 1.7.30
-  "@better-auth/drizzle-adapter": 1.7.30
-  "@better-auth/oauth-provider": 1.7.30
-  better-auth: 1.7.30
+  better-auth: ^1.7.31
   cn: ^0.5.2
-  dotenv-cli: ^11.1.0
-  drizzle-kit: 1.0.0-rc.6
   drizzle-orm: 1.0.0-rc.6
-  "@untitledui/icons": ^0.0.23
-  # the popups' and controls' motion, imported from `motion/react` (motion.dev/docs/react-upgrade-guide)
-  motion: ^15.0.3
-  next: 16.5.3
-  # exact: the patch below keys this release
-  postgres: 3.4.9
-  react: 19.2.8
-  react-dom: 19.2.8
-  # exact: `pnpm db:start` runs local Postgres on its experimental native stack, whose flags and
-  # output move between releases; a bump re-runs `pnpm db:start`
-  supabase: 3.8.0
+  lucide-react: ^1.96.0
+  next-themes: ^0.4.6
+  next: ^16.5.3
+  playwright-core: 1.66.1
+  react-dom: ^19.3.1
+  react: ^19.3.1
   tailwindcss: ^4.3.5
-  # the Rust port of TypeScript 7 that `typecheck` runs and oxlint's type-aware rules run on; its major
-  # tracks the TypeScript it ports
-  tsrs: ^7.1.0
+  tw-animate-css: ^1.5.0
   typescript: ^7.1.2
-  vite: ^8.3.8
-  yaml: ^2.9.1
   zod: ^4.6.7
 
-# 24h supply-chain cooldown
-minimumReleaseAge: 1440
-# an exclusion admits one version still inside the cooldown and is deleted once that version is a
-# day old; an install drops by itself one the lockfile no longer resolves
-minimumReleaseAgeExcludePrune: true
+linkWorkspacePackages: true
 
 # package.json says `warn` so npm and npx keep working on another Node; pnpm downloads the pinned one.
 runtimeOnFail: download
@@ -69,23 +41,17 @@ runtimeOnFail: download
 # A script installs first when node_modules is missing or behind the lockfile.
 verifyDepsBeforeRun: install
 
-blockExoticSubdeps: true
-
 allowBuilds:
+  "@tailwindcss/oxide": true
   esbuild: true
+  sharp: true
+  spawn-sync: true
 
 overrides:
-  # the adapter's auto-installed peer would otherwise resolve a second, newer core beside better-auth's
-  "@better-auth/core": 1.7.30
-  "@types/react": "catalog:"
-  # the catalog alone does not bind importers that don't spell `catalog:`, such as better-auth's
-  # optional drizzle peers, and a second drizzle-orm fails every instanceof across the two
-  drizzle-kit: "catalog:"
-  drizzle-orm: "catalog:"
+  lightningcss: "1.30.1"
 
-patchedDependencies:
-  # a pooled client on a lost or closed socket: postgres.js writes a query to the missing socket and
-  # waits forever, sends a transaction's late COMMIT down a connection already serving another
-  # caller, and reconnects a pool already ended; the patch fails each instead, dropped once a
-  # release does
-  postgres@3.4.9: patches/postgres@3.4.9.patch
+# Stated although 1440 is pnpm's default: only an explicit value is strict. The
+# built-in one falls back to a version inside the cooldown when no older one
+# satisfies the range, which a pinned or freshly bumped range always hits.
+minimumReleaseAge: 1440
+minimumReleaseAgeExcludePrune: true
