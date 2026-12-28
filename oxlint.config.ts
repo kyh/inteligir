@@ -18,7 +18,7 @@ type ImportPattern =
   | { readonly message: string; readonly group: string[] };
 
 const SERVER_ONLY = {
-  message: "MCP and OpenAPI meta live in @repo/service alone",
+  message: "MCP and OpenAPI meta live in @repo/service and apps/vault's connector alone",
   regex: "^(?:@orpc/(?:openapi|mcp)|@modelcontextprotocol/server)(?:/|$)",
 };
 
@@ -372,6 +372,21 @@ export default defineConfig({
           HEADLESS_ALONE,
         ]),
       },
+    },
+    {
+      // served to the browser unbundled, so no schema library reads the server's answers there
+      files: ["apps/vault/src/page/**"],
+      rules: {
+        "anti-slop/no-object-parameters": "off",
+        "anti-slop/no-reflect-get": "off",
+        "anti-slop/no-runtime-typeof": "off",
+        "anti-slop/no-unknown-parameters": "off",
+      },
+    },
+    {
+      excludeFiles: tests,
+      files: ["apps/vault/src/mcp/**"],
+      rules: { "no-restricted-imports": ["error", { patterns: [SUITES_ONLY, DATABASE_ONLY] }] },
     },
     {
       excludeFiles: tests,

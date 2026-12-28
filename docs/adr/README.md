@@ -46,3 +46,4 @@ Add one in the same commit as the code it explains. Supersede, don't edit histor
 - [0041. A UI change gets an end-to-end test, run by hand](0041-a-ui-change-gets-an-end-to-end-test-run-by-hand.md): Accepted
 - [0042. Deleting a folder deletes what's in it](0042-deleting-a-folder-deletes-what-s-in-it.md): Accepted
 - [0043. AI reading has its own switch](0043-ai-reading-has-its-own-switch.md): Accepted
+- [0044. A server of our own keeps an Obsidian vault for Claude](0044-a-server-of-our-own-keeps-an-obsidian-vault-for-claude.md): Accepted

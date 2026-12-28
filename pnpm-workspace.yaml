@@ -61,6 +61,7 @@ catalog:
   "@better-auth/drizzle-adapter": 1.7.30
   "@better-auth/expo": 1.7.30
   "@better-auth/oauth-provider": 1.7.30
+  "@better-auth/passkey": 1.7.30
   better-auth: 1.7.30
   cn: ^0.5.2
   # the inteligir command's commands, flags and help, as the vibedgames command's
@@ -215,6 +216,8 @@ verifyDepsBeforeRun: install
 blockExoticSubdeps: true
 
 allowBuilds:
+  # obsidian-headless keeps its sync state in SQLite: the install fetches the native build for this Node
+  better-sqlite3: true
   # a postinstall that only prints a funding notice
   core-js: false
   # eas-cli's bunyan: an optional DTrace probe it runs without

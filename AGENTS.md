@@ -45,6 +45,7 @@ apps/desktop           the Mac app: Electron window on the site's /workspace, or
 apps/mobile            the iPhone app: native navigation and lists, share sheet, editor and views in Expo DOM
 apps/cli               the `inteligir` command: the tagged tools over /v1, signed in by device code
 apps/extension         the Chromium extension: capture to /v1 on the browser's sign-in
+apps/vault             the vault server: keeps a synced copy of an Obsidian vault for Claude, in a container of its own
 packages/contract      the client-safe oRPC contract and the workspace model every surface parses
 packages/service       the server: accounts, /v1, the workspace store, files, jobs, fills, connector, agent tools
 packages/db            Postgres schema (drizzle), client, local Supabase, test databases
