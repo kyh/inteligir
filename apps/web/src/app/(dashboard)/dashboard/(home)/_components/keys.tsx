@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { AccessKey, AccessKeyKind } from "@repo/contract/vault/vault-schema";
 import { createKeyInput } from "@repo/contract/vault/vault-schema";
-import { Button } from "@repo/ui/components/button";
+import { Button } from "@repo/ui/components/ui/button";
 import { useMutation } from "@tanstack/react-query";
 
 import { CopyField } from "#/components/copy-field.tsx";
@@ -66,7 +66,7 @@ const NewKey = ({ kind, nameLabel, onMade, placeholder }: NewKeyProps) => {
         )}
       </form.AppField>
       <form.AppForm>
-        <form.SubmitButton variant="outline" loading={create.isPending}>
+        <form.SubmitButton variant="tertiary" loading={create.isPending}>
           Make a key
         </form.SubmitButton>
       </form.AppForm>
@@ -91,7 +91,7 @@ const KeyList = ({ keys, label }: { keys: readonly AccessKey[]; label: string })
         >
           <Button
             variant="ghost"
-            size="sm"
+            size="compact"
             aria-label={`Delete ${key.name}`}
             loading={remove.isPending && remove.variables.id === key.id}
             onClick={() => {
@@ -123,21 +123,21 @@ export const Keys = ({ description, keys, kind, label, nameLabel, placeholder }:
   return (
     <div className="space-y-3">
       {ofKind.length === 0 ? (
-        <h3 className="text-sm font-medium">{label}</h3>
+        <h3 className="text-subtitle text-strong">{label}</h3>
       ) : (
         <KeyList keys={ofKind} label={label} />
       )}
       {made === null ? (
         <NewKey kind={kind} nameLabel={nameLabel} onMade={setMade} placeholder={placeholder} />
       ) : (
-        <output className="block space-y-4 rounded-md border p-4">
+        <output className="block space-y-4 rounded-xl border p-4">
           <CopyField
             label={`Key for ${made.name}`}
             description="Copy it now. It isn't shown again."
             value={made.key}
           />
           <Button
-            variant="outline"
+            variant="tertiary"
             onClick={() => {
               setMade(null);
             }}
@@ -146,7 +146,7 @@ export const Keys = ({ description, keys, kind, label, nameLabel, placeholder }:
           </Button>
         </output>
       )}
-      <p className="text-muted-foreground text-sm">{description}</p>
+      <p className="text-caption text-muted-foreground">{description}</p>
     </div>
   );
 };

@@ -2,7 +2,7 @@
 
 import { refusalText } from "@repo/contract/client/orpc-error";
 import { chooseVaultInput } from "@repo/contract/vault/vault-schema";
-import { FieldError, FieldGroup } from "@repo/ui/components/field";
+import { FieldError, FieldGroup } from "@repo/ui/components/ui/field";
 import { useMutation, useQuery } from "@tanstack/react-query";
 
 import { Section } from "#/components/section.tsx";
@@ -39,7 +39,7 @@ const ChooseVaultForm = ({ vaults }: ChooseVaultFormProps) => {
         void form.handleSubmit();
       }}
     >
-      <FieldGroup className="gap-4">
+      <FieldGroup>
         <form.AppField name="vaultId">
           {(field) => (
             <field.SelectField
@@ -86,9 +86,7 @@ const Vaults = () => {
   }
 
   return vaults.data.vaults.length === 0 ? (
-    <p className="text-sm">
-      This Obsidian account has no synced vault. Turn on Sync for one in Obsidian, then reload.
-    </p>
+    <p>This Obsidian account has no synced vault. Turn on Sync for one in Obsidian, then reload.</p>
   ) : (
     <ChooseVaultForm vaults={vaults.data.vaults} />
   );

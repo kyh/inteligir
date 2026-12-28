@@ -5,9 +5,9 @@ interface AuthHeaderProps {
 
 export const AuthHeader = ({ title, description }: AuthHeaderProps) => (
   <div className="flex flex-col gap-1 text-center">
-    <h1 className="text-xl font-medium text-balance">{title}</h1>
+    <h1 className="text-title text-strong text-balance">{title}</h1>
     {description === undefined ? null : (
-      <p className="text-muted-foreground text-sm text-balance">{description}</p>
+      <p className="text-muted-foreground text-balance">{description}</p>
     )}
   </div>
 );

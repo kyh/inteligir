@@ -19,9 +19,11 @@
   },
   "dependencies": {
     "@base-ui/react": "catalog:",
+    "@untitledui/icons": "catalog:",
     "class-variance-authority": "^0.7.1",
     "cn": "catalog:",
-    "lucide-react": "catalog:",
+    "lucide-react": "^1.96.0",
+    "motion": "^15.0.3",
     "next-themes": "catalog:",
     "sonner": "^2.0.8",
     "tw-animate-css": "catalog:"
@@ -31,11 +33,13 @@
     "@tailwindcss/postcss": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
     "shadcn": "^4.24.1",
     "tailwindcss": "catalog:",
     "typescript": "catalog:"
   },
   "peerDependencies": {
-    "react": "catalog:"
+    "react": "catalog:",
+    "react-dom": "catalog:"
   }
 }

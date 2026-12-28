@@ -2,8 +2,8 @@
 
 import { refusalText } from "@repo/contract/client/orpc-error";
 import { DASHBOARD_PATH } from "@repo/contract/paths";
-import { Button } from "@repo/ui/components/button";
-import { FieldError } from "@repo/ui/components/field";
+import { Button } from "@repo/ui/components/ui/button";
+import { FieldError } from "@repo/ui/components/ui/field";
 import { useMutation } from "@tanstack/react-query";
 import Link from "next/link";
 
@@ -23,7 +23,7 @@ export const SaveLink = ({ url }: { url: string }) => {
           title={save.data.created ? "Saved" : "Saved already"}
           description={<span className="wrap-anywhere">{save.data.path}</span>}
         />
-        <p className="text-muted-foreground text-center text-sm">
+        <p className="text-muted-foreground text-center">
           You can close this, or{" "}
           <Link className="underline underline-offset-4" href={DASHBOARD_PATH}>
             open your vault&apos;s page
@@ -40,9 +40,9 @@ export const SaveLink = ({ url }: { url: string }) => {
         title={save.isPending ? "Saving…" : "Save this page?"}
         description="It goes in your vault's Bookmarks folder."
       />
-      <p className="line-clamp-3 text-center text-sm wrap-anywhere">{url}</p>
+      <p className="line-clamp-3 text-center wrap-anywhere">{url}</p>
       {save.isError ? (
-        <FieldError className="text-center">
+        <FieldError className="justify-center">
           {refusalText(save.error, "The page couldn't be saved. Try again.")}
         </FieldError>
       ) : null}
@@ -55,7 +55,7 @@ export const SaveLink = ({ url }: { url: string }) => {
       >
         Save
       </Button>
-      <p className="text-muted-foreground text-center text-sm">
+      <p className="text-muted-foreground text-center">
         Saving can take a minute. Keep this open until it&apos;s done.
       </p>
     </>

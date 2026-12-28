@@ -1,7 +1,7 @@
 "use client";
 
 import { alertDialog } from "@repo/ui/components/alert-dialog";
-import { Button } from "@repo/ui/components/button";
+import { Button } from "@repo/ui/components/ui/button";
 import { useMutation } from "@tanstack/react-query";
 
 import { Section } from "#/components/section.tsx";

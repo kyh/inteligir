@@ -20,11 +20,18 @@ const noNode = {
   message: "@repo/contract ships inside every client. Node built-ins belong in @repo/service.",
 };
 
+const fluidRegistryFiles = [
+  "packages/ui/src/components/ui/**",
+  "packages/ui/src/components/fluid-hover-highlight.tsx",
+  "packages/ui/src/hooks/**",
+  "packages/ui/src/lib/**",
+];
+
 export default defineConfig({
   extends: [core, react, antiSlop, landmines],
   jsPlugins: [...landmines.jsPlugins, "./scripts/lint/repo-plugin.ts"],
   options: { denyWarnings: true, reportUnusedDisableDirectives: "error", typeAware: true },
-  ignorePatterns: [...core.ignorePatterns, ".claude", ".codex", "**/.data"],
+  ignorePatterns: [...core.ignorePatterns, ...fluidRegistryFiles, ".claude", ".codex", "**/.data"],
   overrides: [
     {
       files: ["**/env.ts"],

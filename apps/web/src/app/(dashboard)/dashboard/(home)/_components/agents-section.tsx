@@ -1,7 +1,7 @@
 "use client";
 
 import type { SyncMode, VaultOverview } from "@repo/contract/vault/vault-schema";
-import { Button } from "@repo/ui/components/button";
+import { Button } from "@repo/ui/components/ui/button";
 import { useMutation } from "@tanstack/react-query";
 
 import { CopyField } from "#/components/copy-field.tsx";
@@ -29,7 +29,7 @@ const Assistants = ({ assistants }: Pick<VaultOverview, "assistants">) => {
         >
           <Button
             variant="ghost"
-            size="sm"
+            size="compact"
             aria-label={`Disconnect ${assistant.name}`}
             loading={disconnect.isPending && disconnect.variables.id === assistant.id}
             onClick={() => {

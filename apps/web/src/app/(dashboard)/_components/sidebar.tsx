@@ -4,20 +4,20 @@ import { DASHBOARD_PATH, LOGIN_PATH } from "@repo/contract/paths";
 import { Logo } from "@repo/ui/components/logo";
 import { toast } from "@repo/ui/components/sonner";
 import { useMutation } from "@tanstack/react-query";
-import { LogOutIcon, VaultIcon } from "lucide-react";
+import { LogOut01, Safe } from "@untitledui/icons";
 
 import { NavLink } from "#/components/nav.tsx";
 import { authClient } from "#/lib/auth-client.ts";
 import { authFailureOf } from "#/lib/auth-failure.ts";
 import { siteConfig } from "#/lib/site-config.ts";
 
-const PAGES = [{ exact: true, href: DASHBOARD_PATH, icon: VaultIcon, label: "Vault" }];
+const PAGES = [{ exact: true, href: DASHBOARD_PATH, icon: Safe, label: "Vault" }];
 
 const ITEM_CLASS_NAME =
-  "group text-muted-foreground hover:text-foreground data-[state=active]:text-foreground flex flex-col items-center gap-1 p-2 text-xs transition";
+  "group text-muted-foreground hover:text-foreground data-[state=active]:text-foreground flex flex-col items-center text-caption gap-1 rounded-lg p-2 transition-colors duration-80";
 
 const ICON_CLASS_NAME =
-  "group-hover:bg-secondary group-data-[state=active]:bg-secondary flex size-9 items-center justify-center rounded-lg transition";
+  "group-hover:bg-hover group-data-[state=active]:bg-active flex size-9 items-center justify-center rounded-lg transition-colors duration-80";
 
 const SignOut = () => {
   const signOut = useMutation({
@@ -41,7 +41,7 @@ const SignOut = () => {
       }}
     >
       <span className={ICON_CLASS_NAME}>
-        <LogOutIcon className="size-4" />
+        <LogOut01 className="size-4" />
       </span>
       <span className="whitespace-nowrap">Sign out</span>
     </button>

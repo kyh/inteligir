@@ -2,7 +2,7 @@
 
 import type { ConnectionsOverview } from "@repo/contract/connections/connections-schema";
 import type { SyncMode, VaultOverview } from "@repo/contract/vault/vault-schema";
-import { Button } from "@repo/ui/components/button";
+import { Button } from "@repo/ui/components/ui/button";
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 
 import { CopyField } from "#/components/copy-field.tsx";
@@ -39,11 +39,11 @@ const Progress = ({ overview }: { overview: ConnectionsOverview }) => {
   );
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-4 text-sm">
+    <div className="flex flex-wrap items-center justify-between gap-4">
       <output>{progressOf(overview)}</output>
       <Button
-        variant="outline"
-        size="sm"
+        variant="tertiary"
+        size="compact"
         loading={sync.isPending || overview.running}
         onClick={() => {
           sync.mutate(undefined);

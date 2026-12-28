@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { Button } from "@repo/ui/components/button";
+import { Button } from "@repo/ui/components/ui/button";
 
 interface ErrorBoundaryProps {
   error: unknown;
@@ -16,8 +16,8 @@ const ErrorBoundary = ({ error, retry }: ErrorBoundaryProps) => {
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center gap-6 p-8 text-center">
       <div className="space-y-2">
-        <h1 className="text-xl font-medium">Something went wrong</h1>
-        <p className="text-muted-foreground text-sm">
+        <h1 className="text-title text-strong">Something went wrong</h1>
+        <p className="text-muted-foreground">
           An unexpected error occurred. Try again — if it keeps happening, the details are in the
           console.
         </p>

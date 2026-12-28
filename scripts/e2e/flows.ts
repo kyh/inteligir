@@ -137,7 +137,16 @@ const makeKey = async (page: Page, label: string, name: string) => {
   await field.fill(name);
   await form.getByRole("button", { name: "Make a key" }).click();
   await see(page, "It isn't shown again");
-  const key = await page.getByRole("textbox", { name: `Key for ${name}` }).inputValue();
+
+  const key = await page
+    .getByRole("button", { name: `Copy Key for ${name}` })
+    .locator("mark")
+    .textContent();
+
+  if (key === null) {
+    throw new Error(`No key shown for ${name}`);
+  }
+
   await page.getByRole("button", { name: "Done" }).click();
   await see(page, name);
 

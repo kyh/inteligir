@@ -1,6 +1,6 @@
 "use client";
 
-import { FieldError } from "@repo/ui/components/field";
+import { FieldError } from "@repo/ui/components/ui/field";
 import { useMutation } from "@tanstack/react-query";
 import { z } from "zod";
 

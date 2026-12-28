@@ -1,6 +1,6 @@
-import { Button } from "@repo/ui/components/button";
-import { Field, FieldDescription, FieldError, FieldLabel } from "@repo/ui/components/field";
-import { Input } from "@repo/ui/components/input";
+import { Button } from "@repo/ui/components/ui/button";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@repo/ui/components/ui/field";
+import { Input } from "@repo/ui/components/ui/input";
 import { useActionState, useEffect, useId, useState } from "react";
 import { browser } from "wxt/browser";
 import { z } from "zod";
@@ -45,7 +45,6 @@ type Said =
 const Connect = ({ connection }: { connection: Connection | null }) => {
   const siteId = useId();
   const keyId = useId();
-  const hintId = useId();
   const [site, setSite] = useState(connection?.site ?? "");
   const [key, setKey] = useState(connection?.key ?? "");
 
@@ -90,7 +89,6 @@ const Connect = ({ connection }: { connection: Connection | null }) => {
       <Field>
         <FieldLabel htmlFor={keyId}>Save key</FieldLabel>
         <Input
-          aria-describedby={hintId}
           autoComplete="off"
           id={keyId}
           name="key"
@@ -102,7 +100,7 @@ const Connect = ({ connection }: { connection: Connection | null }) => {
           type="password"
           value={key}
         />
-        <FieldDescription id={hintId}>
+        <FieldDescription>
           Make one on your site&apos;s dashboard, under Bookmarks.
         </FieldDescription>
       </Field>
@@ -110,7 +108,7 @@ const Connect = ({ connection }: { connection: Connection | null }) => {
         Connect
       </Button>
       {!pending && said.kind === "problem" ? <FieldError>{said.text}</FieldError> : null}
-      <output className="text-muted-foreground block text-sm">
+      <output className="text-muted-foreground block">
         {!pending && said.kind === "connected" ? `Connected to ${new URL(said.site).host}` : null}
       </output>
     </form>
@@ -148,16 +146,16 @@ const HeldSave = ({ save }: { save: Save }) => {
   return (
     <li className="flex items-center gap-2 py-3">
       <div className="min-w-0 flex-1">
-        <p className="line-clamp-2 text-sm font-medium wrap-anywhere">{name}</p>
-        <p className="text-muted-foreground text-sm">{save.problem ?? "Not sent yet"}</p>
+        <p className="line-clamp-2 wrap-anywhere">{name}</p>
+        <p className="text-muted-foreground">{save.problem ?? "Not sent yet"}</p>
       </div>
       <Button
         aria-label={`Try again: ${name}`}
         onClick={() => {
           void retry(save);
         }}
-        size="sm"
-        variant="outline"
+        size="compact"
+        variant="tertiary"
       >
         Try again
       </Button>
@@ -166,7 +164,7 @@ const HeldSave = ({ save }: { save: Save }) => {
         onClick={() => {
           void discardSave(save.id);
         }}
-        size="sm"
+        size="compact"
         variant="ghost"
       >
         Discard
@@ -184,11 +182,11 @@ export const Options = ({ connection, held: first }: OptionsProps) => {
   const held = useHeld(first);
 
   return (
-    <div className="bg-background min-h-screen p-8">
+    <div className="text-body min-h-screen p-8 font-sans">
       <main className="mx-auto max-w-lg space-y-8">
-        <header>
-          <h1 className="text-xl font-medium">Save pages to your vault</h1>
-          <p className="text-muted-foreground text-sm">
+        <header className="space-y-1">
+          <h1 className="text-display text-strong">Save pages to your vault</h1>
+          <p className="text-muted-foreground">
             Click the toolbar button to save the page you&apos;re on, as you see it, signed in or
             not. Right-click a link to save it without opening it.
           </p>
@@ -196,7 +194,7 @@ export const Options = ({ connection, held: first }: OptionsProps) => {
         <Connect connection={connection} />
         {held.length > 0 ? (
           <section>
-            <h2 className="text-base font-medium">Waiting to be saved</h2>
+            <h2 className="text-title text-strong">Waiting to be saved</h2>
             <ul className="divide-border divide-y">
               {held.map((save) => (
                 <HeldSave key={save.id} save={save} />

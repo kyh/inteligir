@@ -1,11 +1,9 @@
 "use client";
 
-import { useId } from "react";
 import type { SyncMode, SyncState, VaultStatus } from "@repo/contract/vault/vault-schema";
 import { alertDialog } from "@repo/ui/components/alert-dialog";
-import { Button } from "@repo/ui/components/button";
-import { Field, FieldContent, FieldDescription, FieldLabel } from "@repo/ui/components/field";
-import { Switch } from "@repo/ui/components/switch";
+import { Button } from "@repo/ui/components/ui/button";
+import { Switch } from "@repo/ui/components/ui/switch";
 import { useMutation } from "@tanstack/react-query";
 
 import { Section } from "#/components/section.tsx";
@@ -35,7 +33,7 @@ const DownloadAgain = () => {
       >
         Download again
       </Button>
-      <p className="text-muted-foreground text-sm">
+      <p className="text-caption text-muted-foreground">
         Takes what Obsidian has now, in place of this server&apos;s copy. It deletes nothing in
         Obsidian. Changes made here that Obsidian doesn&apos;t have yet are lost.
       </p>
@@ -44,8 +42,6 @@ const DownloadAgain = () => {
 };
 
 const TwoWaySwitch = ({ mode }: { mode: SyncMode }) => {
-  const id = useId();
-
   const setMode = useMutation(
     orpc.vault.sync.setMode.mutationOptions(
       useVaultChange("Two-way sync couldn't be switched. Try again."),
@@ -73,22 +69,22 @@ const TwoWaySwitch = ({ mode }: { mode: SyncMode }) => {
   };
 
   return (
-    <Field orientation="horizontal">
-      <FieldContent>
-        <FieldLabel htmlFor={id}>Two-way sync</FieldLabel>
-        <FieldDescription>
-          {mode === "two-way"
-            ? "Changes and deletions made here reach all your devices."
-            : "Off: your agents can read your notes, and nothing here is sent to Obsidian."}
-        </FieldDescription>
-      </FieldContent>
+    <div className="space-y-1">
       <Switch
-        id={id}
+        className="-ml-3 w-fit"
+        label="Two-way sync"
         checked={asked === "two-way"}
         disabled={setMode.isPending}
-        onCheckedChange={handleChange}
+        onToggle={() => {
+          handleChange(asked !== "two-way");
+        }}
       />
-    </Field>
+      <p className="text-caption text-muted-foreground">
+        {mode === "two-way"
+          ? "Changes and deletions made here reach all your devices."
+          : "Off: your agents can read your notes, and nothing here is sent to Obsidian."}
+      </p>
+    </div>
   );
 };
 
@@ -128,8 +124,8 @@ interface SyncSectionProps {
 
 export const SyncSection = ({ status, vaultName }: SyncSectionProps) => (
   <Section title="Sync" description={<p>Keeps this server&apos;s copy in sync with Obsidian.</p>}>
-    <div aria-live="polite" className="space-y-1 text-sm">
-      <p className="font-medium">
+    <div aria-live="polite" className="space-y-1">
+      <p className="text-subtitle text-strong">
         {vaultName}: {STATES[status.sync.kind]}
       </p>
       <Detail lastSyncedAt={status.lastSyncedAt} sync={status.sync} />

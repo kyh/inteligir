@@ -18,19 +18,19 @@ const GlobalError = ({ error, retry }: GlobalErrorProps) => {
 
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className="bg-background text-foreground font-sans antialiased">
+      <body>
         <ThemeProvider>
           <main className="flex min-h-dvh flex-col items-center justify-center gap-6 p-8 text-center">
             <div className="space-y-2">
-              <h1 className="text-xl font-medium">Something went wrong</h1>
-              <p className="text-muted-foreground text-sm">The application failed to load.</p>
+              <h1 className="text-title text-strong">Something went wrong</h1>
+              <p className="text-muted-foreground">The application failed to load.</p>
             </div>
             <button
               type="button"
               onClick={() => {
                 retry();
               }}
-              className="bg-primary text-primary-foreground hover:bg-primary/80 inline-flex h-9 items-center rounded-md px-4 text-sm font-medium transition-colors"
+              className="bg-foreground text-background inline-flex h-9 cursor-pointer items-center rounded-lg px-4"
             >
               Try again
             </button>

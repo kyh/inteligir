@@ -1,15 +1,8 @@
 "use client";
 
 import { useId } from "react";
-import { Field, FieldContent, FieldError, FieldLabel } from "@repo/ui/components/field";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@repo/ui/components/select";
-import { cn } from "cn";
+import { Field, FieldContent, FieldError, FieldLabel } from "@repo/ui/components/ui/field";
+import { Select, SelectContent, SelectItem, SelectTrigger } from "@repo/ui/components/ui/select";
 
 import { useFieldContext } from "#/lib/form-context.ts";
 import { toFieldErrors } from "./field-errors.ts";
@@ -37,7 +30,7 @@ export const SelectField = ({
   const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
 
   return (
-    <Field data-invalid={isInvalid} className={cn("gap-1", className)}>
+    <Field data-invalid={isInvalid} className={className}>
       <FieldLabel htmlFor={id} className={labelClassName}>
         {label}
       </FieldLabel>
@@ -45,20 +38,24 @@ export const SelectField = ({
         <Select
           value={field.state.value}
           onValueChange={(value) => {
-            if (value === null) {
-              return;
-            }
-
             field.handleChange(value);
             field.handleBlur();
           }}
         >
-          <SelectTrigger id={id} aria-invalid={isInvalid}>
-            <SelectValue placeholder={placeholder} />
-          </SelectTrigger>
+          <SelectTrigger
+            id={id}
+            aria-invalid={isInvalid}
+            className="w-full"
+            placeholder={placeholder}
+          />
           <SelectContent>
-            {options.map((option) => (
-              <SelectItem key={option.value} value={option.value} className={itemClassName}>
+            {options.map((option, index) => (
+              <SelectItem
+                key={option.value}
+                index={index}
+                value={option.value}
+                className={itemClassName}
+              >
                 {option.label}
               </SelectItem>
             ))}

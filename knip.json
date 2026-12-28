@@ -2,6 +2,9 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "includeEntryExports": true,
   "treatConfigHintsAsErrors": true,
+  "ignoreIssues": {
+    "packages/ui/src/{hooks,lib}/**": ["exports", "types"]
+  },
   "workspaces": {
     "apps/extension": {
       "entry": ["src/entrypoints/*/index.ts", "src/entrypoints/*/main.tsx"],

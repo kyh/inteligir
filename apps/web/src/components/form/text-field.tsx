@@ -7,9 +7,8 @@ import {
   FieldDescription,
   FieldError,
   FieldLabel,
-} from "@repo/ui/components/field";
-import { Input } from "@repo/ui/components/input";
-import { cn } from "cn";
+} from "@repo/ui/components/ui/field";
+import { Input } from "@repo/ui/components/ui/input";
 
 import { useFieldContext } from "#/lib/form-context.ts";
 import { toFieldErrors } from "./field-errors.ts";
@@ -59,13 +58,13 @@ export const TextField = ({
   );
 
   return (
-    <Field data-invalid={isInvalid} className={cn("gap-1", className)}>
+    <Field data-invalid={isInvalid} className={className}>
       <FieldLabel htmlFor={id} className={labelClassName}>
         {label}
       </FieldLabel>
       <FieldContent>
         {startAdornment !== undefined && startAdornment !== null ? (
-          <div className="flex rounded-lg shadow-sm shadow-black/[.04]">
+          <div className="flex">
             {startAdornment}
             {input}
           </div>

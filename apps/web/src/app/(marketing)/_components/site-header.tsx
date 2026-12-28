@@ -2,10 +2,9 @@
 
 import Link from "next/link";
 import { DASHBOARD_PATH } from "@repo/contract/paths";
-import { Button, buttonVariants } from "@repo/ui/components/button";
-import { cn } from "cn";
+import { Button } from "@repo/ui/components/ui/button";
 import { useTheme } from "next-themes";
-import { MoonIcon, SunIcon } from "lucide-react";
+import { Moon01, Sun } from "@untitledui/icons";
 
 import { siteConfig } from "#/lib/site-config.ts";
 import { useIsHydrated } from "#/lib/use-is-hydrated.ts";
@@ -37,37 +36,26 @@ const ThemeToggle = () => {
         setTheme(isDark ? "light" : "dark");
       }}
     >
-      {isHydrated && (isDark ? <SunIcon /> : <MoonIcon />)}
+      {isHydrated && (isDark ? <Sun /> : <Moon01 />)}
     </Button>
   );
 };
 
 export const SiteHeader = () => (
   <header className="fixed top-4 right-4 z-50 flex items-center gap-1">
-    <Link
-      href={DASHBOARD_PATH}
-      className={cn(buttonVariants({ variant: "secondary" }), "rounded-full px-4")}
-    >
+    <Button className="rounded-full" render={<Link href={DASHBOARD_PATH} />} variant="secondary">
       Open your vault
-    </Link>
+    </Button>
     <ThemeToggle />
-    <a
-      href={siteConfig.repository}
-      target="_blank"
-      rel="noreferrer"
-      aria-label="GitHub"
-      className={cn(buttonVariants({ size: "icon", variant: "secondary" }), "rounded-full")}
-    >
-      <GitHubIcon />
-    </a>
-    <a
-      href={siteConfig.x}
-      target="_blank"
-      rel="noreferrer"
-      aria-label="X"
-      className={cn(buttonVariants({ size: "icon", variant: "secondary" }), "rounded-full")}
-    >
-      <XIcon />
-    </a>
+    <Button asChild className="rounded-full" size="icon" variant="secondary">
+      <a href={siteConfig.repository} target="_blank" rel="noreferrer" aria-label="GitHub">
+        <GitHubIcon />
+      </a>
+    </Button>
+    <Button asChild className="rounded-full" size="icon" variant="secondary">
+      <a href={siteConfig.x} target="_blank" rel="noreferrer" aria-label="X">
+        <XIcon />
+      </a>
+    </Button>
   </header>
 );

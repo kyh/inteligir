@@ -16,6 +16,7 @@
     "zip": "wxt zip"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^6.0.1",
     "@repo/contract": "workspace:*",
     "@repo/ui": "workspace:*",
     "react": "catalog:",

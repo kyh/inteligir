@@ -2,9 +2,9 @@
 
 import { useId, useState } from "react";
 import type { ConsentRequest } from "@repo/service/auth/consent-request";
-import { Button } from "@repo/ui/components/button";
-import { Checkbox } from "@repo/ui/components/checkbox";
-import { Field, FieldError, FieldLabel } from "@repo/ui/components/field";
+import { Button } from "@repo/ui/components/ui/button";
+import { Checkbox } from "@repo/ui/components/ui/checkbox";
+import { Field, FieldError, FieldLabel } from "@repo/ui/components/ui/field";
 import { useMutation } from "@tanstack/react-query";
 
 import { AuthHeader } from "#/app/(auth)/_components/auth-header.tsx";
@@ -24,7 +24,7 @@ const allowedScope = (ask: Ask, readOnly: boolean) =>
   ].join(" ");
 
 const Strong = (props: { children: React.ReactNode }) => (
-  <strong className="text-foreground font-medium wrap-anywhere">{props.children}</strong>
+  <strong className="text-foreground text-strong wrap-anywhere">{props.children}</strong>
 );
 
 const Publisher = ({ ask }: { ask: Ask }) => (
@@ -63,7 +63,7 @@ export const ConsentForm = ({ ask }: { ask: Ask }) => {
         title={`Allow ${name} to ${changes ? "read and change" : "read"} your vault?`}
         description="It asked to connect to your Obsidian vault."
       />
-      <div className="grid gap-4 text-sm">
+      <div className="grid gap-4">
         <p>
           {changes
             ? `${name} will be able to search, read, change, move and delete your notes. Once two-way sync is on, that reaches every device that syncs the vault.`
@@ -71,8 +71,8 @@ export const ConsentForm = ({ ask }: { ask: Ask }) => {
         </p>
         <Publisher ask={ask} />
         {ask.loopback ? (
-          <p role="note" className="rounded-md border p-3">
-            <strong className="font-medium">This sends access to an app on this computer.</strong>{" "}
+          <p role="note" className="rounded-xl border p-3">
+            <strong className="text-strong">This sends access to an app on this computer.</strong>{" "}
             Allow it only if you just started connecting from that app.
           </p>
         ) : null}
@@ -86,7 +86,7 @@ export const ConsentForm = ({ ask }: { ask: Ask }) => {
         <div className="flex gap-2">
           <Button
             className="flex-1"
-            variant="outline"
+            variant="tertiary"
             disabled={busy}
             onClick={() => {
               answer.mutate(false);

@@ -20,18 +20,18 @@ export const BookmarksSection = ({ mode, overview }: BookmarksSectionProps) => (
           {mode === "two-way" ? null : " Saving starts once two-way sync is on."}
         </p>
         <p>
-          <strong className="text-foreground font-medium">In your browser:</strong> add the{" "}
+          <strong className="text-foreground text-strong">In your browser:</strong> add the{" "}
           <a className="underline underline-offset-4" href={siteConfig.extensionUrl}>
             extension
           </a>{" "}
           and connect it with a save key.
         </p>
         <p>
-          <strong className="text-foreground font-medium">On Android:</strong> open this site in
+          <strong className="text-foreground text-strong">On Android:</strong> open this site in
           Chrome and install it from the menu. It then shows up when you share a link.
         </p>
         <p>
-          <strong className="text-foreground font-medium">Anywhere else:</strong> ask Claude to save
+          <strong className="text-foreground text-strong">Anywhere else:</strong> ask Claude to save
           a link.
         </p>
       </>

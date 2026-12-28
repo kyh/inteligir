@@ -15,6 +15,9 @@
     "utils": "#/lib/utils",
     "hooks": "#/hooks",
     "lib": "#/lib",
-    "ui": "#/components"
+    "ui": "#/components/ui"
+  },
+  "registries": {
+    "@fluid": "https://www.fluidfunctionalism.com/r/{name}.json"
   }
 }

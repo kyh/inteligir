@@ -3,8 +3,8 @@
 import { useId } from "react";
 import { refusalText } from "@repo/contract/client/orpc-error";
 import { IMPORT_MAX } from "@repo/contract/connections/connections-schema";
-import { Field, FieldDescription, FieldError, FieldLabel } from "@repo/ui/components/field";
-import { Input } from "@repo/ui/components/input";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@repo/ui/components/ui/field";
+import { Input } from "@repo/ui/components/ui/input";
 import { useMutation } from "@tanstack/react-query";
 
 import { tiktokFavorites } from "#/lib/tiktok-favorites.ts";
@@ -66,7 +66,7 @@ export const TikTokImport = () => {
         </p>
       }
     >
-      <Field data-invalid={bring.isError} className="gap-1.5">
+      <Field data-invalid={bring.isError}>
         <FieldLabel htmlFor={id}>Your TikTok data</FieldLabel>
         <Input
           id={id}
@@ -89,7 +89,7 @@ export const TikTokImport = () => {
         </FieldDescription>
         {bring.isError ? <FieldError>{failureOf(bring.error)}</FieldError> : null}
         {bring.isSuccess ? (
-          <output className="text-sm">
+          <output>
             {bring.data === 0
               ? "Every video in that file was brought in before."
               : `${videos(bring.data)} added. They're saved over the next hours.`}

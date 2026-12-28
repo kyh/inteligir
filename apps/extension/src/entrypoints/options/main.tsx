@@ -1,3 +1,4 @@
+import { UiProvider } from "@repo/ui/components/ui-provider";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
@@ -16,6 +17,8 @@ const [connection, held] = await Promise.all([readConnection(), heldSaves()]);
 
 createRoot(container).render(
   <StrictMode>
-    <Options connection={connection} held={held} />
+    <UiProvider>
+      <Options connection={connection} held={held} />
+    </UiProvider>
   </StrictMode>,
 );

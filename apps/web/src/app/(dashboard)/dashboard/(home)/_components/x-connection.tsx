@@ -8,8 +8,8 @@ import type {
 } from "@repo/contract/connections/connections-schema";
 import { xAppInput } from "@repo/contract/connections/connections-schema";
 import { alertDialog } from "@repo/ui/components/alert-dialog";
-import { Button } from "@repo/ui/components/button";
-import { FieldError, FieldGroup } from "@repo/ui/components/field";
+import { Button } from "@repo/ui/components/ui/button";
+import { FieldError, FieldGroup } from "@repo/ui/components/ui/field";
 import { useMutation } from "@tanstack/react-query";
 
 import { CopyField } from "#/components/copy-field.tsx";
@@ -43,7 +43,7 @@ const SetUpX = ({ callbackUrl }: { callbackUrl: string }) => {
 
   return (
     <div className="space-y-6">
-      <ol className="ml-4 list-decimal space-y-2 text-sm">
+      <ol className="ml-4 list-decimal space-y-2">
         <li>
           Open{" "}
           <a
@@ -70,7 +70,7 @@ const SetUpX = ({ callbackUrl }: { callbackUrl: string }) => {
           void form.handleSubmit();
         }}
       >
-        <FieldGroup className="gap-4">
+        <FieldGroup>
           <form.AppField name="clientId">
             {(field) => <field.TextField label="Client ID" autoComplete="off" required />}
           </form.AppField>
@@ -107,8 +107,8 @@ const NewX = ({ callbackUrl }: { callbackUrl: string }) => {
       }
       action={
         <Button
-          variant="outline"
-          size="sm"
+          variant="tertiary"
+          size="compact"
           aria-expanded={open}
           onClick={() => {
             setOpen(!open);
@@ -167,7 +167,7 @@ const KnownX = ({ x }: { x: XConnection }) => {
       action={
         <Button
           variant="ghost"
-          size="sm"
+          size="compact"
           aria-label={`${leaving.confirmLabel} X`}
           onClick={() => {
             alertDialog.confirm({
@@ -183,13 +183,13 @@ const KnownX = ({ x }: { x: XConnection }) => {
       }
     >
       {failure === null ? null : (
-        <p role="alert" className="text-destructive text-sm">
+        <p role="alert" className="text-destructive">
           {failure}
         </p>
       )}
       {x.account === null ? (
         <Button
-          variant="outline"
+          variant="tertiary"
           loading={connect.isPending}
           onClick={() => {
             connect.mutate({ app: null });

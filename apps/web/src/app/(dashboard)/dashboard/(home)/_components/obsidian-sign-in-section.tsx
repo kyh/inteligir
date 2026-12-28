@@ -2,7 +2,7 @@
 
 import { refusalText } from "@repo/contract/client/orpc-error";
 import { signInToObsidianInput } from "@repo/contract/vault/vault-schema";
-import { FieldError, FieldGroup } from "@repo/ui/components/field";
+import { FieldError, FieldGroup } from "@repo/ui/components/ui/field";
 import { useMutation } from "@tanstack/react-query";
 
 import { Section } from "#/components/section.tsx";
@@ -64,7 +64,7 @@ export const ObsidianSignInSection = () => {
           void form.handleSubmit();
         }}
       >
-        <FieldGroup className="gap-4">
+        <FieldGroup>
           <form.AppField name="email">
             {(field) => (
               <field.TextField label="Obsidian email" type="email" autoComplete="off" required />

@@ -1,13 +1,16 @@
 import type { Metadata, Viewport } from "next";
+import { Inter } from "next/font/google";
 import { GlobalAlertDialog } from "@repo/ui/components/alert-dialog";
 import { Toaster } from "@repo/ui/components/sonner";
-import { TooltipProvider } from "@repo/ui/components/tooltip";
+import { UiProvider } from "@repo/ui/components/ui-provider";
 
 import { ThemeProvider } from "#/components/theme-provider.tsx";
 import { siteConfig } from "#/lib/site-config.ts";
 import { ORPCReactProvider } from "#/orpc/react.tsx";
 
 import "./styles/globals.css";
+
+const inter = Inter({ axes: ["opsz"], subsets: ["latin"], variable: "--font-sans" });
 
 export const metadata: Metadata = {
   applicationName: siteConfig.name,
@@ -52,14 +55,14 @@ export const viewport: Viewport = {
 };
 
 const RootLayout = (props: LayoutProps<"/">) => (
-  <html lang="en" suppressHydrationWarning>
-    <body className="bg-background text-foreground font-sans antialiased">
+  <html lang="en" className={inter.variable} suppressHydrationWarning>
+    <body>
       <ThemeProvider>
-        <TooltipProvider>
+        <UiProvider>
           <ORPCReactProvider>{props.children}</ORPCReactProvider>
           <Toaster />
           <GlobalAlertDialog />
-        </TooltipProvider>
+        </UiProvider>
       </ThemeProvider>
     </body>
   </html>

@@ -1,7 +1,7 @@
 "use client";
 
 import { refusalText } from "@repo/contract/client/orpc-error";
-import { Button } from "@repo/ui/components/button";
+import { Button } from "@repo/ui/components/ui/button";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 
 import { orpc } from "#/orpc/browser.ts";
@@ -33,11 +33,11 @@ export const VaultSections = () => {
   if (status.data === undefined) {
     return status.isError ? (
       <div className="space-y-4">
-        <p role="alert" className="text-destructive text-sm">
+        <p role="alert" className="text-destructive">
           {refusalText(status.error, "Your vault's server didn't answer.")}
         </p>
         <Button
-          variant="outline"
+          variant="tertiary"
           loading={status.isFetching}
           onClick={() => {
             void status.refetch();

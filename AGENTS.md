@@ -110,7 +110,7 @@ packages/
   page-reader/  # A web page's HTML in, Markdown and its images' addresses out; no network
   vault-engine/ # The vault's files, Obsidian's client and the guards around it; one bundled file
   db/           # Drizzle schema (src/drizzle-schema.ts), migrations and client, local Supabase config
-  ui/           # Shared React components (shadcn layout); own AGENTS.md
+  ui/           # Shared React components (Fluid Functionalism, shadcn layout); own AGENTS.md
 .agents/skills/ # practices-*: the upstream practice behind each convention
 ```
 
@@ -135,7 +135,7 @@ packages/
 - **The schema is migrated.** `packages/db/src/drizzle-schema*.ts` is the source of truth. After changing it, `pnpm db:make-migration` writes the migration and `pnpm db:migrate` applies it here. Every deployed site applies it to real data, so a migration only adds, or moves what it takes away. Only a deployment writes to a production database.
 - **Tests use real implementations**, database included: no mocks, no component tests. A test sits beside its subject as `*.test.ts`. The `practices-testing` skill has the helpers.
 - **Node runs the TypeScript**: no tsx, loader or build step. Syntax must be erasable (no enums, no parameter properties), a test or script imports no JSX, and imports name the file (`.ts`/`.tsx`).
-- **`#/` subpath imports, never tsconfig `paths`.** Code in another workspace goes through that package's `exports` (`@repo/ui/components/button`).
+- **`#/` subpath imports, never tsconfig `paths`.** Code in another workspace goes through that package's `exports` (`@repo/ui/components/ui/button`).
 - **knip is a gate.** An export meant for code yet to be written carries `@public` in its TSDoc.
 - **New releases wait a day.** To take one sooner, list its exact version under `minimumReleaseAgeExclude` in `pnpm-workspace.yaml`.
 - **Actions are locked.** After changing a `uses:`, run `gh actions-lock` and commit `.github/workflows/actions.lock`.
@@ -155,5 +155,5 @@ pnpm db:start           # Start local Postgres; db:stop keeps the data
 pnpm db:make-migration  # Write the migration for a schema change
 pnpm db:migrate         # Apply migrations to the local dev and test databases
 pnpm db:reset           # Empty the dev database and migrate it
-cd packages/ui && pnpm dlx shadcn@latest add <component>
+cd packages/ui && pnpm dlx shadcn@latest add @fluid/base/<component>
 ```
