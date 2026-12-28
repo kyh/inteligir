@@ -13,8 +13,8 @@ off. Web pages can be saved into the vault too.
 - **Your devices get the changes.** Obsidian's own sync client does the syncing.
 - **Careful with your notes.** It starts read-only. An edit is refused when the note changed since
   the agent read it, and a copy with files missing is never synced back.
-- **Bookmarks.** Save a page from your browser, your phone or an agent. Its text and images become a
-  note in `Bookmarks`.
+- **Bookmarks.** Save a page from your browser, your phone or an agent, and have your X bookmarks
+  come in by themselves. Their text and images become notes in `Bookmarks`.
 
 ## Set it up
 
@@ -59,8 +59,8 @@ in every app's Share menu.
 
 ### Anywhere else
 
-Ask Claude, or any connected agent, to save a link. An app or script can send one with a save key,
-which adds pages and nothing else:
+Ask Claude, or any connected agent, to save a link. An app or script can send one as a webhook, with
+a save key, which adds pages and nothing else:
 
 ```sh
 curl https://your-site.vercel.app/api/save \
@@ -72,6 +72,38 @@ Your server reads the page at `url`. To send the page yourself, add `html`, or `
 `title`, `description` and `savedAt` are taken too. `201` is a new note and `200` a page saved
 already. `503` means the vault takes no changes just now, so send it again later.
 
+## Connect other apps
+
+Once your vault is connected, the dashboard has a Connections section. Your server looks for new
+bookmarks every hour, and at once when you press Sync now.
+
+### X
+
+X lets an app read bookmarks for money, and cheaply only when the app belongs to the account itself.
+So you make your own:
+
+1. Sign in to [X's developer console](https://console.x.com) with the account whose bookmarks you
+   want, buy credits and make an app.
+2. In its user authentication settings, choose Web App and Read, and paste the callback address the
+   dashboard shows.
+3. Paste the app's OAuth 2.0 client ID and client secret on the dashboard, and let it in at X.
+
+[Reading a bookmark costs $0.001](https://docs.x.com/x-api/getting-started/pricing), once a day for
+each one read. Your server reads the newest 20 again each day, so expect about $1 a month, and up to
+$0.80 once for the bookmarks you have. X shows an app the newest 800 only.
+
+### TikTok
+
+TikTok [only lets apps read favorites in Europe](https://developers.tiktok.com/products/data-portability-api),
+so new ones don't come in by themselves. Share a video to your site to save its caption and cover.
+For the favorites you have, download your data from TikTok as JSON and choose the file on the
+dashboard. A long list takes some hours.
+
+### Anything that sends webhooks
+
+IFTTT, Zapier, Make and the like can call the save address above whenever something happens in an app
+they know.
+
 ## Good to know
 
 - **Undo is Obsidian's.** Its [version history](https://obsidian.md/help/sync/version-history) keeps
@@ -82,6 +114,8 @@ already. `503` means the vault takes no changes just now, so send it again later
   Obsidian's sign-in token are on a disk in your Vercel account. Removing the vault on the page
   deletes both.
 - **When syncing pauses**, the page says why. More than 20 deletions arriving in an hour pause it.
+- **Copy bookmarks for yourself only.** X's and TikTok's terms limit what may be done with what is on
+  them, and X asks that a copy goes when its post does. Your notes are yours to delete.
 - **The first call after a rest takes a few seconds.** The server sleeps when nothing uses it.
 - **Costs.** Hobby includes 5 hours of active sandbox time a month and never bills you. If you run
   out, the vault stops answering until 30 days are up, or until you upgrade.

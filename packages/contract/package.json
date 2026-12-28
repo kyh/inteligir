@@ -9,6 +9,7 @@
     "./client/log-errors": "./src/client/log-errors.ts",
     "./client/query-retry": "./src/client/query-retry.ts",
     "./client/orpc-error": "./src/client/orpc-error.ts",
+    "./connections/connections-schema": "./src/connections/connections-schema.ts",
     "./paths": "./src/paths.ts",
     "./test-support/timers.test-utils": "./src/test-support/timers.test-utils.ts",
     "./vault/engine-contract": "./src/vault/engine-contract.ts",

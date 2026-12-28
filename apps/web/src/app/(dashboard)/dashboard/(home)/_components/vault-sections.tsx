@@ -9,6 +9,7 @@ import { throwPermanentError } from "#/orpc/throw-permanent-error.ts";
 import { AgentsSection } from "./agents-section.tsx";
 import { BookmarksSection } from "./bookmarks-section.tsx";
 import { ChooseVaultSection } from "./choose-vault-section.tsx";
+import { ConnectionsSection } from "./connections-section.tsx";
 import { ObsidianSignInSection } from "./obsidian-sign-in-section.tsx";
 import { RemoveSection } from "./remove-section.tsx";
 import { SyncSection } from "./sync-section.tsx";
@@ -65,6 +66,7 @@ export const VaultSections = () => {
           <SyncSection status={data} vaultName={data.vaultName} />
           <AgentsSection mode={data.mode} overview={overview} />
           <BookmarksSection mode={data.mode} overview={overview} />
+          <ConnectionsSection mode={data.mode} overview={overview} />
         </>
       )}
       <RemoveSection />

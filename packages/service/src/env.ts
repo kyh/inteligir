@@ -40,6 +40,8 @@ const configSchema = z.object({
   VAULT_CLIENT: optionalText,
 
   VAULT_DIR: optionalText.transform((dir) => dir ?? ".data/vault"),
+
+  X_STAND_IN: origin,
 });
 
 const platformSchema = z.object({

@@ -2,5 +2,11 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "installCommand": "cd ../.. && pnpm install --frozen-lockfile",
   "regions": ["iad1"],
-  "buildCommand": "cd ../.. && pnpm --filter @repo/web prepare-deployment && pnpm turbo run build --filter=@repo/web"
+  "buildCommand": "cd ../.. && pnpm --filter @repo/web prepare-deployment && pnpm turbo run build --filter=@repo/web",
+  "schedules": {
+    "sync-bookmarks": {
+      "schedule": "0 * * * *",
+      "path": "/api/connections/sync"
+    }
+  }
 }

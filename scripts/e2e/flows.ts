@@ -1,9 +1,10 @@
 import { createHash, randomBytes } from "node:crypto";
 import { DASHBOARD_PATH, LOGIN_PATH, MCP_PATH, SAVE_PATH, SHARE_PATH } from "@repo/contract/paths";
+import { FAKE_X_APP, startFakeX } from "@repo/service/test-support/fake-x.test-utils";
 import type { Page } from "playwright-core";
 import { z } from "zod";
 
-import { ownerPassword } from "../env.ts";
+import { ownerPassword, xStandIn } from "../env.ts";
 import type { PageSurfaceName } from "./surfaces.ts";
 
 /** What a flow in a browser page gets: the page, signed in unless the flow does that itself. */
@@ -146,6 +147,12 @@ const makeKey = async (page: Page, label: string, name: string) => {
 const deleteKey = async (page: Page, name: string) => {
   await page.getByRole("button", { name: `Delete ${name}` }).click();
   await page.getByText(name, { exact: true }).waitFor({ state: "detached" });
+};
+
+const disconnectX = async (page: Page) => {
+  await page.getByRole("button", { name: "Disconnect X" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Disconnect" }).click();
+  await page.getByRole("button", { name: "Set up X" }).waitFor({ timeout: SEEN_WITHIN_MS });
 };
 
 const AGENT_KEY = "Agent";
@@ -291,6 +298,76 @@ export const FLOWS = {
     signsInItself: true,
     surface: "web",
     summary: "Let an assistant in to read through sign-in, find it listed, disconnect it",
+  },
+  connections: {
+    files: [
+      `${HOME}/connections-section.tsx`,
+      `${HOME}/x-connection.tsx`,
+      `${HOME}/tiktok-import.tsx`,
+      "packages/service/src/connections/sync-bookmarks.ts",
+    ],
+    route: DASHBOARD_PATH,
+    run: async ({ baseUrl, page, stamp }) => {
+      const standIn = xStandIn();
+
+      if (standIn === undefined) {
+        throw new Error("Set X_STAND_IN, as .env.example does: this flow never asks X itself");
+      }
+
+      const x = await startFakeX({ port: Number(new URL(standIn).port) });
+
+      try {
+        await openWithVault(page, baseUrl);
+        await turnOnTwoWay(page);
+
+        if (await page.getByRole("button", { name: "Disconnect X" }).isVisible()) {
+          await disconnectX(page);
+        }
+
+        x.setBookmarks([{ id: String(Date.now()), text: `Worms ${stamp}\nDig` }]);
+        await page.getByRole("button", { name: "Set up X" }).click();
+        await page.getByLabel("Client ID").fill(FAKE_X_APP.clientId);
+        await page.getByLabel("Client secret").fill(FAKE_X_APP.clientSecret);
+        await page.getByRole("button", { name: "Continue to X" }).click();
+        const connected = await see(page, "Connected as @ada");
+        const saved = await see(page, "Everything found is saved");
+
+        const key = await makeKey(page, AGENT_KEY, `Agent ${stamp}`);
+        const path = `Bookmarks/Worms ${stamp}.md`;
+        const note = await callTool(baseUrl, key, "read_note", { path });
+        check(note.text.includes("Dig"), note.text);
+
+        await page.getByLabel("Your TikTok data").setInputFiles({
+          buffer: Buffer.from(JSON.stringify({ "Like List": [] })),
+          mimeType: "application/json",
+          name: "user_data_tiktok.json",
+        });
+        const none = await see(page, "There are no favorite videos in that file");
+        await page.getByLabel("Your TikTok data").setInputFiles({
+          buffer: Buffer.from(
+            JSON.stringify({
+              "Favorite Videos": {
+                FavoriteVideoList: [
+                  { Date: "", Link: `https://www.tiktokv.com/share/video/${String(Date.now())}/` },
+                ],
+              },
+            }),
+          ),
+          mimeType: "application/json",
+          name: "user_data_tiktok.json",
+        });
+        const added = await see(page, "1 video added");
+
+        await disconnectX(page);
+
+        return [connected, saved, "a post read back as a note", none, added, "disconnected"];
+      } finally {
+        await x.close();
+      }
+    },
+    signsInItself: false,
+    surface: "web",
+    summary: "Connect X, find a bookmark in the vault, bring in TikTok favorites, disconnect X",
   },
   extension: {
     files: [

@@ -49,6 +49,10 @@ From your own Node `fetch`, send an `Origin` header matching the app: without on
 
 The engine is a process of its own and outlives the web server; the vault is in `apps/web/.data/vault`. To start over, remove the vault on the dashboard.
 
+### X
+
+`X_STAND_IN` in `.env` names where a stand-in for X answers, which `pnpm e2e connections` starts itself. Delete the line to connect a real account. X takes `http://127.0.0.1:3000` for a local callback and not `localhost`, so set `BETTER_AUTH_URL` to that.
+
 ## Cloud sessions
 
 Start cloud sessions, on this repo alone or in a project thread, on the "kyh" cloud environment; any
@@ -86,8 +90,9 @@ A 429 on sign-in is the auth rate limit (`rateLimit` in `auth.ts`): wait out the
 The surfaces here:
 
 - `/mcp`, the connector: what an agent does in the vault. A tag on a call in `packages/service/src/vault/vault-tools.ts` makes it a tool, for a signed-in agent and one with a key alike.
-- `/dashboard`: what only the owner does. Signing in to Obsidian, choosing the vault, two-way sync, keys and removal are never tools: an agent let into the vault must not widen its own access.
-- `/api/save`: adds a web page, with a key that opens nothing else.
+- `/dashboard`: what only the owner does. Signing in to Obsidian, choosing the vault, two-way sync, keys, connections and removal are never tools: an agent let into the vault must not widen its own access.
+- `/api/save`: adds a web page, with a key that opens nothing else. It is also the webhook other apps send links to.
+- `/api/connections/sync`: brings in new bookmarks from the accounts the owner connected. A schedule calls it. Anyone may, because it does nothing until a run is due.
 - `apps/extension`: saves the page in the tab, through `/api/save`.
 - `/share`: saves a link Android's Share menu brings, as the signed-in owner. It asks first, because any page can link to it.
 
@@ -101,7 +106,7 @@ apps/
   extension/    # WXT browser extension; own AGENTS.md
 packages/
   contract/     # oRPC contract: zod inputs, outputs, errors, tool meta
-  service/      # Implements the contract; better-auth (src/auth/auth.ts), the connector, keys, env
+  service/      # Implements the contract; better-auth (src/auth/auth.ts), the connector, keys, connections, env
   page-reader/  # A web page's HTML in, Markdown and its images' addresses out; no network
   vault-engine/ # The vault's files, Obsidian's client and the guards around it; one bundled file
   db/           # Drizzle schema (src/drizzle-schema.ts), migrations and client, local Supabase config
@@ -121,6 +126,7 @@ packages/
 - **Never publish Obsidian's client**, in a bundle, an image or this repository: its licence forbids it. The engine installs it from npm on its own disk, at the versions `packages/vault-engine/client/` pins.
 - **The server fetches a stranger's address only through `packages/service/src/pages/page-fetch.ts`**, which refuses this machine and private networks at every redirect.
 - **A saved page is a stranger's text.** Nothing in it may run or load in Obsidian: `packages/page-reader/src/note-article.ts` keeps its tests for that. More in the `practices-pages` skill.
+- **What opens an account elsewhere is encrypted in the database** with a key the site derives (`packages/service/src/connections/x-connection.ts`), and never answered to a client.
 - **Never log or answer with a note's text, a path or a password** outside the call that asked.
 - **Follow the upstream guide, and record it.** The `practices-*` skills, one per area, say how this repo does each thing and link the public page it follows. Read the linked page before building: it is the source of truth. Adding or changing a convention means adding or changing its entry in the same commit. No entry without a link; where upstream is silent, the entry says what the choice rests on.
 - **Lint is the rulebook.** Fix the code, not `oxlint.config.ts`. A `// oxlint-disable-next-line rule -- why` needs its reason, and an unused one fails. A recurring review finding becomes a rule in `scripts/lint/repo-plugin.ts`, not a sentence here. Every TypeScript file belongs to a tsconfig, or it lints with `error` types.

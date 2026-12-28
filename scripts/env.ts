@@ -25,5 +25,8 @@ export const ownerPassword = () => {
 /** The stand-in for Obsidian's client, or undefined when the server runs the real one. */
 export const vaultClient = () => text(process.env.VAULT_CLIENT);
 
+/** Where the server asks a stand-in for X, or undefined when it asks X itself. */
+export const xStandIn = () => text(process.env.X_STAND_IN);
+
 /** A Chromium for `pnpm e2e` other than the one playwright-core installed, such as a system one. */
 export const chromiumPath = () => text(process.env.E2E_CHROMIUM);

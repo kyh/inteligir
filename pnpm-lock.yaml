@@ -315,6 +315,9 @@ importers:
       '@repo/contract':
         specifier: workspace:*
         version: link:packages/contract
+      '@repo/service':
+        specifier: workspace:*
+        version: link:packages/service
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12

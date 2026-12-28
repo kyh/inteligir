@@ -41,7 +41,8 @@
     "PORT",
     "POSTGRES_URL",
     "VAULT_CLIENT",
-    "VAULT_DIR"
+    "VAULT_DIR",
+    "X_STAND_IN"
   ],
   "globalPassThroughEnv": [
     "CI",

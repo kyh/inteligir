@@ -1,13 +1,12 @@
 import type { SyncMode, VaultOverview } from "@repo/contract/vault/vault-schema";
 
-import { CopyField } from "#/components/copy-field.tsx";
 import { Section } from "#/components/section.tsx";
 import { siteConfig } from "#/lib/site-config.ts";
 import { Keys } from "./keys.tsx";
 
 interface BookmarksSectionProps {
   mode: SyncMode;
-  overview: Pick<VaultOverview, "keys" | "saveUrl">;
+  overview: Pick<VaultOverview, "keys">;
 }
 
 export const BookmarksSection = ({ mode, overview }: BookmarksSectionProps) => (
@@ -33,7 +32,7 @@ export const BookmarksSection = ({ mode, overview }: BookmarksSectionProps) => (
         </p>
         <p>
           <strong className="text-foreground font-medium">Anywhere else:</strong> ask Claude to save
-          a link, or send it to the save address.
+          a link.
         </p>
       </>
     }
@@ -45,11 +44,6 @@ export const BookmarksSection = ({ mode, overview }: BookmarksSectionProps) => (
       label="Save keys"
       nameLabel="App or shortcut"
       placeholder="Browser extension"
-    />
-    <CopyField
-      label="Save address"
-      value={overview.saveUrl}
-      description="For apps and shortcuts of your own, which send a save key as the bearer token. The extension takes this site's own address instead."
     />
   </Section>
 );

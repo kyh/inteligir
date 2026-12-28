@@ -5,6 +5,9 @@
   "description": "A web page read into a note: what it says of itself, and its article as Markdown, over linkedom. It reaches no network.",
   "type": "module",
   "exports": {
+    "./headline": "./src/headline.ts",
+    "./html-text": "./src/html-text.ts",
+    "./note-article": "./src/note-article.ts",
     "./read-page": "./src/read-page.ts"
   },
   "scripts": {

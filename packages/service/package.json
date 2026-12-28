@@ -10,9 +10,11 @@
     "./auth/consent-request": "./src/auth/consent-request.ts",
     "./auth/oauth-discovery": "./src/auth/oauth-discovery.ts",
     "./background": "./src/background.ts",
+    "./connections/connection-routes": "./src/connections/connection-routes.ts",
     "./env": "./src/env.ts",
     "./log-orpc-errors": "./src/log-orpc-errors.ts",
     "./mcp/vault-connector": "./src/mcp/vault-connector.ts",
+    "./test-support/fake-x.test-utils": "./src/test-support/fake-x.test-utils.ts",
     "./vault/save-page": "./src/vault/save-page.ts"
   },
   "scripts": {

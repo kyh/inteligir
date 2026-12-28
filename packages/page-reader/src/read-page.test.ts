@@ -18,8 +18,15 @@ const PROSE =
 const articlePage = (markup: string) =>
   `<html><head><title>A page</title></head><body><article><h1>A page</h1><p>${PROSE}</p>${markup}<p>${PROSE}</p></article></body></html>`;
 
+const reading = async (html: string, url = PAGE_URL) => {
+  const read = await readPage({ html, url });
+  assert.ok(read);
+
+  return read;
+};
+
 const markdownOf = async (html: string, kept: ReadonlyMap<string, string> = NONE_KEPT) => {
-  const read = await readPage({ html, url: PAGE_URL });
+  const read = await reading(html);
 
   return read.markdown(kept);
 };
@@ -91,13 +98,12 @@ describe("what a note would run", () => {
 
 describe("a page's links", () => {
   it("start from the base it names", async () => {
-    const read = await readPage({
-      html: articlePage('<p>Read <a href="next">the next one</a> too.</p>').replace(
+    const read = await reading(
+      articlePage('<p>Read <a href="next">the next one</a> too.</p>').replace(
         "<head>",
         '<head><base href="https://elsewhere.example/docs/">',
       ),
-      url: PAGE_URL,
-    });
+    );
 
     assert.ok(
       read.markdown(NONE_KEPT).includes("[the next one](https://elsewhere.example/docs/next)"),
@@ -124,7 +130,7 @@ describe("images", () => {
   const PICTURES = `<img alt="Shed" src="/small.png" srcset="/small.png 400w, /wide.png 1700w, /huge.png 5000w"><p>${PROSE}</p><img alt="Shed again" src="/wide.png"><p>${PROSE}</p><img alt="Odd" src="/a (1).png"><p>${PROSE}</p><img src="data:image/png;base64,AAAA">`;
 
   it("are each named once, the smallest copy that is wide enough", async () => {
-    const { images } = await readPage({ html: articlePage(PICTURES), url: PAGE_URL });
+    const { images } = await reading(articlePage(PICTURES));
     assert.deepStrictEqual(images, [
       "https://pages.example/wide.png",
       "https://pages.example/a%20(1).png",
@@ -167,6 +173,74 @@ describe("a page that is hard to read", () => {
 
       assert.ok(markdown.includes("deep words"));
       assert.ok(markdown.includes(PROSE));
+    });
+  }
+});
+
+interface VideoItem {
+  readonly author: { readonly nickname: string; readonly uniqueId: string };
+  readonly createTime: string;
+  readonly desc: string;
+  readonly id: string;
+  readonly imagePost?: { readonly images: { imageURL: { urlList: string[] } }[] };
+  readonly video: { readonly cover: string };
+}
+
+const videoPage = (item: VideoItem) =>
+  `<html><body><p>Log in to TikTok</p><script id="__UNIVERSAL_DATA_FOR_REHYDRATION__" type="application/json">${JSON.stringify(
+    { __DEFAULT_SCOPE__: { "webapp.video-detail": { itemInfo: { itemStruct: item } } } },
+  )}</script></body></html>`;
+
+describe("a TikTok video", () => {
+  const ID = "6718335390845095173";
+  const LINK = `https://www.tiktokv.com/share/video/${ID}/`;
+
+  const ITEM = {
+    author: { nickname: "Ada", uniqueId: "ada.reed" },
+    createTime: "1564234358",
+    desc: "Turn the <b>heap</b> #compost\nTwice a week",
+    id: ID,
+    video: { cover: "https://covers.example/a.jpeg?x=1&y=2" },
+  };
+
+  it("is its caption and its cover, at the address of its author", async () => {
+    const read = await reading(videoPage(ITEM), LINK);
+
+    assert.strictEqual(read.url, `https://www.tiktok.com/@ada.reed/video/${ID}`);
+    assert.deepStrictEqual(read.facts, {
+      author: "Ada",
+      description: null,
+      published: "2019-07-27",
+      title: "Turn the <b>heap</b> #compost",
+    });
+    assert.deepStrictEqual(read.images, ["https://covers.example/a.jpeg?x=1&y=2"]);
+    assert.strictEqual(
+      read.markdown(new Map([["https://covers.example/a.jpeg?x=1&y=2", "images/a.webp"]])),
+      "Turn the \\<b>heap\\</b> \\#compost\n\nTwice a week\n\n![](images/a.webp)",
+    );
+  });
+
+  it("is every picture of a photo post", async () => {
+    const urls = ["https://covers.example/1.jpeg", "https://covers.example/2.jpeg"];
+
+    const { images, url } = await reading(
+      videoPage({
+        ...ITEM,
+        imagePost: { images: urls.map((address) => ({ imageURL: { urlList: [address] } })) },
+      }),
+      `https://www.tiktok.com/@ada.reed/photo/${ID}`,
+    );
+
+    assert.deepStrictEqual(images, urls);
+    assert.strictEqual(url, `https://www.tiktok.com/@ada.reed/photo/${ID}`);
+  });
+
+  for (const [what, html] of [
+    ["tells of another", videoPage({ ...ITEM, id: "1" })],
+    ["tells of none", "<html><body><p>Log in to TikTok</p></body></html>"],
+  ] as const) {
+    it(`isn't read from a page that ${what}`, async () => {
+      assert.strictEqual(await readPage({ html, url: LINK }), null);
     });
   }
 });

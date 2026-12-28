@@ -32,6 +32,7 @@
     "@orpc/client": "catalog:",
     "@oxlint/plugins": "^1.99.0",
     "@repo/contract": "workspace:*",
+    "@repo/service": "workspace:*",
     "@types/node": "catalog:",
     "dotenv-cli": "^11.1.0",
     "knip": "^6.57.0",

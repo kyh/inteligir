@@ -13,3 +13,6 @@ export const SAVE_PATH = "/api/save";
 
 /** Where a phone's share menu brings a link. */
 export const SHARE_PATH = "/share";
+
+/** Where X sends the owner back to, once they have let this site read their bookmarks. */
+export const X_CALLBACK_PATH = "/api/connections/x";

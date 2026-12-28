@@ -3,6 +3,7 @@ import { SAVE_PATH } from "@repo/contract/paths";
 import { APP_URL } from "../auth/app-url.ts";
 import { disconnectAssistant, listAssistants } from "../auth/connected-assistants.ts";
 import { CONNECTOR } from "../auth/connector-token.ts";
+import { startBookmarkSync } from "../connections/sync-bookmarks.ts";
 import { os, requireSession } from "../orpc.ts";
 import { saveLink } from "../pages/save-web-page.ts";
 import { createAccessKey, deleteAccessKey, listAccessKeys } from "./access-keys.ts";
@@ -55,6 +56,14 @@ export const vaultRouter = {
   status: status.handler(async () => await owner.status()),
   sync: {
     downloadAgain: sync.downloadAgain.handler(async () => await owner.sync.downloadAgain()),
-    setMode: sync.setMode.handler(async ({ input }) => await owner.sync.setMode(input)),
+    setMode: sync.setMode.handler(async ({ input }) => {
+      const done = await owner.sync.setMode(input);
+
+      if (input.mode === "two-way") {
+        startBookmarkSync();
+      }
+
+      return done;
+    }),
   },
 };

@@ -8,7 +8,10 @@ export const useVaultRefresh = () => {
   const queryClient = useQueryClient();
 
   return async () => {
-    await queryClient.invalidateQueries({ queryKey: orpc.vault.key() });
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: orpc.vault.key() }),
+      queryClient.invalidateQueries({ queryKey: orpc.connections.key() }),
+    ]);
   };
 };
 

@@ -31,7 +31,7 @@ export const RemoveSection = () => {
             confirmLabel: "Remove the vault",
             destructive: true,
             description:
-              "This server's copy and its Obsidian sign-in are deleted for good. Your vault in Obsidian stays as it is. Keys and connected agents stay too, and will reach the next vault you connect here.",
+              "This server's copy and its Obsidian sign-in are deleted for good. Your vault in Obsidian stays as it is. Keys, agents and other connections stay too, and will reach the next vault you connect here.",
             onConfirm: async () => {
               await remove.mutateAsync(undefined);
             },

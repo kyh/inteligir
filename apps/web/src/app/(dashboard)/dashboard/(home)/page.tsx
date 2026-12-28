@@ -14,6 +14,7 @@ const Vault = async () => {
   }
 
   prefetch(orpc.vault.overview.queryOptions());
+  prefetch(orpc.connections.overview.queryOptions());
 
   return (
     <HydrateClient>
