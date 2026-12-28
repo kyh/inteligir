@@ -38,7 +38,6 @@ const serve = async () =>
             (await installClient({ commandPath: PATH, dataDir: VAULT_DATA_DIR })),
           vaultRoot,
         }),
-        commandPath: PATH,
         dataDir: VAULT_DATA_DIR,
         levelWaitMs: LEVEL_WAIT_MS,
         syncTimings: SYNC_TIMINGS,

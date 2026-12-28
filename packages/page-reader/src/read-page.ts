@@ -1,3 +1,7 @@
+// The DOM's types, for linkedom's documents, in whichever program imports this.
+/// <reference lib="dom" />
+/// <reference lib="dom.iterable" />
+
 import { extractPage } from "./extract-page.ts";
 import { parsePage } from "./linkedom-page.ts";
 import { noteArticle } from "./note-article.ts";
@@ -20,7 +24,7 @@ const wordCount = (html: string) =>
     .split(/\s+/u)
     .filter((word) => word !== "").length;
 
-export interface ReadPage extends NoteArticle {
+interface ReadPage extends NoteArticle {
   readonly facts: PageFacts;
 }
 

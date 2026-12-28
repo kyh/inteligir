@@ -51,8 +51,8 @@ export const createSyncSupervisor = ({
   onLevel: () => void;
   /** Why it is paused, kept on the disk: only the person ends a pause, never a restart. */
   pauseNote: DiskFile;
-  /** Runs before each start, while the client is down. Answers why it must not start, or null. */
-  prepare: () => Promise<string | null>;
+  /** Runs before each start, while the client is down. */
+  prepare: () => Promise<void>;
   ready: () => boolean;
   startClient: () => ChildProcessWithoutNullStreams;
   timings: SyncTimings;
@@ -128,7 +128,7 @@ export const createSyncSupervisor = ({
 
       if (deletions.length > DELETIONS_AN_HOUR) {
         pause(
-          `Our copy deleted more than ${String(DELETIONS_AN_HOUR)} files from Obsidian within an hour, so it was stopped before the rest. Those files are kept in the earlier versions.`,
+          `Our copy deleted more than ${String(DELETIONS_AN_HOUR)} files from Obsidian within an hour, so it was stopped before the rest. Obsidian keeps those under Settings, Sync, Deleted files.`,
         );
       }
     }
@@ -194,13 +194,7 @@ export const createSyncSupervisor = ({
     status = { kind: "catching-up", problem };
 
     try {
-      const blocked = await prepare();
-
-      if (blocked !== null) {
-        pause(blocked);
-
-        return;
-      }
+      await prepare();
     } catch (error) {
       problem = error instanceof Error ? error.message : "The check before syncing failed.";
       startLater();
@@ -229,7 +223,7 @@ export const createSyncSupervisor = ({
     /** Starts it afresh, unless it is paused. */
     restart,
 
-    /** The person's word to go on after a pause. */
+    /** Starts it afresh, paused or not. */
     async resume() {
       pauseNote.remove();
       await restart();

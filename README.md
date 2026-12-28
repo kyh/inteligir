@@ -1,71 +1,99 @@
 # Inteligir
 
-> Notes, plans and saved pages, in one personal workspace.
+> Let Claude, or any other agent, work in your Obsidian vault from anywhere.
 
-Inteligir keeps what you write and what you save in one place, laid out like
-the folders and files on your computer. A file is a note, a saved page, a PDF, a
-picture, a recording or a video, and a folder holds files and other folders.
-Your Mac, your iPhone and a browser tab all show the same workspace.
+Inteligir is a small server you deploy to your own Vercel account. It keeps a synced copy of one
+Obsidian vault, so an agent in the cloud can search, read and edit your notes while your computer is
+off. Web pages can be saved into the vault too.
 
-- **Write**: notes in blocks (to-dos, toggles, tables, callouts, columns,
-  tabs, charts, formulas, diagrams), with markdown underneath, linked to each
-  other and to what you saved.
-- **Save**: links, articles, videos, images, PDFs and files, from the browser
-  extension, your iPhone's share sheet, or by pasting or dropping onto the
-  window. A saved page keeps its readable article.
-- **Organize**: give files properties such as a status, a date or a price, and
-  see a folder as a table, board, list, gallery, calendar, timeline or chart. A
-  smart folder gathers files from the whole workspace by rules you set.
-- **Ask**: the built-in agent searches, files, summarizes and edits with you,
-  and you can undo every change it makes. Your own Claude or ChatGPT can reach
-  the same workspace through the connector, once you connect it.
-- **Automate**: a rule acts when a property changes, a property can fill itself
-  from what a file says, and a routine has the agent work on a schedule.
-- **Take it out**: export the whole workspace as markdown files in their
-  folders, or publish one file or folder as a read-only web page.
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fkyh%2Finteligir&root-directory=apps%2Fweb&project-name=inteligir&repository-name=inteligir&env=OWNER_PASSWORD&envDescription=The%20password%20you%27ll%20sign%20in%20with.%2012%20characters%20or%20more.&envLink=https%3A%2F%2Fgithub.com%2Fkyh%2Finteligir%23set-it-up&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%2C%22protocol%22%3A%22storage%22%7D%5D)
 
-## Get it
+- **Any agent.** Claude on the web and your phone, or anything else that speaks MCP. An agent signs
+  in through your browser, or uses a key when it can't.
+- **Your devices get the changes.** Obsidian's own sync client does the syncing.
+- **Careful with your notes.** It starts read-only. An edit is refused when the note changed since
+  the agent read it, and a copy with files missing is never synced back.
+- **Bookmarks.** Save a page from your browser, your phone or an agent. Its text and images become a
+  note in `Bookmarks`.
 
-**[Download for Mac (Apple silicon)](https://www.inteligir.com)**
+## Set it up
 
-What you need:
+You need [Obsidian Sync](https://obsidian.md/sync) and a [Vercel](https://vercel.com) account. The
+free Hobby plan is enough to start.
 
-- An account, which needs an invite while it's early; its first 1 GB is free.
-- A Mac with Apple silicon, or a browser for your workspace at
-  inteligir.com/workspace.
-- To save from your browser, Chrome, Arc, Brave or Edge with the Inteligir
-  extension, which saves as whoever is signed in to inteligir.com in that
-  browser.
-- Nothing else to install, and no plan of your own for the built-in agent.
+1. **Copy your vault's folder somewhere safe.** Obsidian's sync client is in beta.
+2. **Deploy** with the button. Vercel copies this repository to your GitHub, makes a Postgres database
+   and asks for one thing: `OWNER_PASSWORD`, the password you'll sign in with, 12 characters or more.
+3. **Open your site and sign in.** Then sign in to Obsidian on the page and choose the vault.
+4. **Connect Claude.** In Claude, open Settings › Connectors, add a custom connector and paste the
+   address the page shows.
+5. **Turn on two-way sync** on the page once reading works. Until then agents only read.
 
-Your workspace lives in your account, and the Mac app shows it from
-inteligir.com. With no connection you can still write in an open note, make
-notes, and move, rename or delete files: each change waits on the device and
-goes once you're back. Searching, adding files and asking the agent need a
-connection. The iPhone also keeps what you last opened. The iPhone app comes by
-TestFlight invite.
+### Other agents
 
-Bringing notes or bookmarks with you? Settings › Import takes a zip of notes, a
-single Markdown, CSV or web page file, or a Raindrop CSV backup.
+An agent that can sign in through a browser takes the same address as a remote MCP server. For one
+that can't, make a key on the page and send it as `Authorization: Bearer vault_…`. That key can read
+and change the whole vault, so treat it like a password.
 
-What each device sends, and where: [docs/privacy.md](./docs/privacy.md).
+## Save pages
 
-## For developers
+A saved page is a note in `Bookmarks`, with its images beside it, shrunk so a small Sync plan lasts.
+Saving a link twice keeps the first note. A page your server can't read, such as one behind a
+sign-in, is saved as its link, and saving it again from your browser fills it in.
 
-One Next.js app on Vercel ([`apps/web`](./apps/web/README.md)) serves the
-site, the accounts, the cloud and the built-in agent, each account's workspace
-its rows in Postgres on Supabase and its files in Vercel Blob; the Mac app's
-window, the browser tab, the iPhone app and the browser extension read and
-write it online over one `/v1` wire. The signed Mac build is on the
-latest GitHub release, the iPhone app ships to TestFlight and the extension to
-the Chrome Web Store ([`docs/releasing.md`](./docs/releasing.md)).
+- **In Chrome, Edge, Brave or Arc**, the extension saves the page you're on as you see it, signed in
+  or not. It isn't in a store yet, so build it: `pnpm install`, then
+  `pnpm --filter @repo/extension build`. On `chrome://extensions`, turn on Developer mode, press Load
+  unpacked and pick `apps/extension/.output/chrome-mv3`. Give it your site's address and a save key.
+- **On Android**, open your site in Chrome and choose Add to Home screen, then Install. The site is
+  then in every app's Share menu.
+- **An agent** has a tool for it: ask it to save a link.
+- **Anything else** can send a page with a save key, which adds pages and nothing else:
 
-- [`AGENTS.md`](./AGENTS.md): what the app is, the quickstart, the map
-  of the code and the rules; each folder's README is its own map.
-- [`docs/development.md`](./docs/development.md): every command, port and
-  gate.
-- [`CONTEXT.md`](./CONTEXT.md): what the words mean.
+```sh
+curl https://your-site.vercel.app/v1/vault/save \
+  -H 'authorization: Bearer save_…' -H 'content-type: application/json' \
+  -d '{"url": "https://example.com/soil", "tags": ["garden"]}'
+```
 
-## License
+Your server reads the page at `url`. To send the page yourself, add `html`, or `article` as Markdown.
+`title`, `description` and `savedAt` are taken too. `201` is a new note and `200` a
+page saved already. `503` means the vault takes no changes just now, so send it again later.
 
-Licensed under the [MIT license](./LICENSE).
+## Good to know
+
+- **Undo is Obsidian's.** Its [version history](https://obsidian.md/help/sync/version-history) keeps
+  old versions and deleted files, for a month on Sync Standard and a year on Plus.
+- **Your server can read the vault**, even if it's end-to-end encrypted in Obsidian. The copy and
+  Obsidian's sign-in token are on a disk in your Vercel account. Removing the vault on the page
+  deletes both.
+- **When syncing pauses**, the page says why. More than 20 deletions arriving in an hour pause it.
+- **The first call after a rest takes a few seconds.** The server sleeps when nothing uses it.
+- **Costs.** Hobby includes 5 hours of active sandbox time a month and never bills you. If you run
+  out, the vault stops answering until 30 days are up, or until you upgrade.
+- **To change the password**, change `OWNER_PASSWORD` on Vercel and redeploy. Every browser is
+  signed out.
+
+## Update
+
+Your copy doesn't update by itself. This replaces its files with the latest, so keep changes of your
+own on a branch:
+
+```sh
+git fetch https://github.com/kyh/inteligir main
+git read-tree -u --reset FETCH_HEAD
+git commit -m "Update Inteligir" && git push
+```
+
+Vercel then deploys it and updates the database's tables.
+
+## Work on it
+
+```sh
+pnpm install && pnpm bootstrap   # .env and a local Postgres, no Docker
+pnpm dev                         # http://localhost:5174, password in .env
+```
+
+[AGENTS.md](AGENTS.md) has the map, the checks and the rules.
+
+[MIT](LICENSE). Not made by or connected to Obsidian.

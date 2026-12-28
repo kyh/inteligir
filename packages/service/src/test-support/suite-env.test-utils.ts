@@ -3,12 +3,14 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { after } from "node:test";
 
+import { FAKE_CLIENT } from "@repo/vault-engine/test-support/vault-dirs.test-utils";
+
 import { setSuiteEnv } from "./env.ts";
 
-const folder = await mkdtemp(path.join(tmpdir(), "inteligir-files-"));
+const dir = await mkdtemp(path.join(tmpdir(), "vault-"));
 
-setSuiteEnv(folder);
+setSuiteEnv(dir, FAKE_CLIENT);
 
 after(async () => {
-  await rm(folder, { force: true, recursive: true });
+  await rm(dir, { force: true, recursive: true });
 });

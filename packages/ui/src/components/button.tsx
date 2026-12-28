@@ -76,25 +76,6 @@ const activeBgVariants = {
     "bg-active shadow-[0_0_0_1px_var(--border),inset_0_0_0_0px_var(--border)] group-active:shadow-[0_0_0_0px_var(--border),inset_0_0_0_1px_var(--border)]",
 } satisfies Record<ButtonVariant, string>;
 
-const flatBgVariants = {
-  destructive: "bg-red-500/15 hover:bg-red-500/25 dark:bg-red-500/20 dark:hover:bg-red-500/30",
-  ghost: "bg-transparent hover:bg-hover active:bg-active",
-  primary: "bg-foreground hover:bg-foreground/90 active:bg-foreground/80",
-  secondary: "bg-tint hover:bg-[var(--tint-hover)]",
-  tertiary: "bg-transparent shadow-[inset_0_0_0_1px_var(--border)] hover:bg-hover active:bg-active",
-} satisfies Record<ButtonVariant, string>;
-
-const buttonVariants = (props?: {
-  variant?: ButtonVariant | null;
-  size?: ButtonSize | null;
-  className?: string;
-}) => {
-  const variant = props?.variant ?? "primary";
-  const size = props?.size ?? "default";
-
-  return cn(buttonStructure({ size, variant }), flatBgVariants[variant], props?.className);
-};
-
 interface ButtonProps extends Omit<ButtonPrimitive.Props, "className" | "style"> {
   className?: string;
   style?: CSSProperties;
@@ -238,4 +219,4 @@ const Button = ({
   return iconLabel === undefined ? element : <Tooltip content={iconLabel}>{element}</Tooltip>;
 };
 
-export { Button, buttonVariants };
+export { Button };

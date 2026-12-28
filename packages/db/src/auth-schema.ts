@@ -1,18 +1,17 @@
-import { sql } from "drizzle-orm";
 import {
   bigint,
   boolean,
-  check,
   index,
   integer,
   jsonb,
-  pgTable,
   text,
   timestamp,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 
-export const user = pgTable.withRLS("user", {
+import { ownSchema } from "./own-schema.ts";
+
+export const user = ownSchema.table("user", {
   createdAt: timestamp("created_at")
     .$defaultFn(() => new Date())
     .notNull(),
@@ -28,7 +27,7 @@ export const user = pgTable.withRLS("user", {
     .notNull(),
 });
 
-export const session = pgTable.withRLS(
+export const session = ownSchema.table(
   "session",
   {
     createdAt: timestamp("created_at").notNull(),
@@ -45,7 +44,7 @@ export const session = pgTable.withRLS(
   (table) => [index("session_userId_idx").on(table.userId)],
 );
 
-export const account = pgTable.withRLS(
+export const account = ownSchema.table(
   "account",
   {
     accessToken: text("access_token"),
@@ -67,7 +66,7 @@ export const account = pgTable.withRLS(
   (table) => [index("account_userId_idx").on(table.userId)],
 );
 
-export const verification = pgTable.withRLS(
+export const verification = ownSchema.table(
   "verification",
   {
     createdAt: timestamp("created_at")
@@ -84,29 +83,14 @@ export const verification = pgTable.withRLS(
   (table) => [index("verification_identifier_idx").on(table.identifier)],
 );
 
-export const rateLimit = pgTable.withRLS("rate_limit", {
+export const rateLimit = ownSchema.table("rate_limit", {
   count: integer("count").notNull(),
   id: text("id").primaryKey(),
   key: text("key").notNull().unique(),
   lastRequest: bigint("last_request", { mode: "number" }).notNull(),
 });
 
-export const inviteCode = pgTable.withRLS(
-  "invite_code",
-  {
-    code: text("code").primaryKey(),
-    redeemedAt: timestamp("redeemed_at"),
-    redeemedBy: text("redeemed_by"),
-  },
-  (table) => [
-    check(
-      "invite_code_redeemer_check",
-      sql`${table.redeemedBy} is null or ${table.redeemedAt} is not null`,
-    ),
-  ],
-);
-
-export const oauthClient = pgTable.withRLS(
+export const oauthClient = ownSchema.table(
   "oauth_client",
   {
     applicationType: text("application_type"),
@@ -149,7 +133,7 @@ export const oauthClient = pgTable.withRLS(
   (table) => [index("oauth_client_userId_idx").on(table.userId)],
 );
 
-export const oauthResource = pgTable.withRLS("oauth_resource", {
+export const oauthResource = ownSchema.table("oauth_resource", {
   accessTokenTtl: integer("access_token_ttl"),
   allowedScopes: text("allowed_scopes").array(),
   createdAt: timestamp("created_at"),
@@ -167,7 +151,7 @@ export const oauthResource = pgTable.withRLS("oauth_resource", {
   updatedAt: timestamp("updated_at"),
 });
 
-export const oauthClientResource = pgTable.withRLS(
+export const oauthClientResource = ownSchema.table(
   "oauth_client_resource",
   {
     clientId: text("client_id")
@@ -186,7 +170,7 @@ export const oauthClientResource = pgTable.withRLS(
   ],
 );
 
-export const oauthConsent = pgTable.withRLS(
+export const oauthConsent = ownSchema.table(
   "oauth_consent",
   {
     clientId: text("client_id")
@@ -207,7 +191,7 @@ export const oauthConsent = pgTable.withRLS(
   ],
 );
 
-export const oauthRefreshToken = pgTable.withRLS(
+export const oauthRefreshToken = ownSchema.table(
   "oauth_refresh_token",
   {
     authTime: timestamp("auth_time"),
@@ -241,7 +225,7 @@ export const oauthRefreshToken = pgTable.withRLS(
   ],
 );
 
-export const oauthAccessToken = pgTable.withRLS(
+export const oauthAccessToken = ownSchema.table(
   "oauth_access_token",
   {
     authorizationCodeId: text("authorization_code_id"),
@@ -271,24 +255,7 @@ export const oauthAccessToken = pgTable.withRLS(
   ],
 );
 
-export const oauthClientAssertion = pgTable.withRLS("oauth_client_assertion", {
+export const oauthClientAssertion = ownSchema.table("oauth_client_assertion", {
   expiresAt: timestamp("expires_at").notNull(),
   id: text("id").primaryKey(),
 });
-
-export const deviceCode = pgTable.withRLS(
-  "device_code",
-  {
-    clientId: text("client_id"),
-    deviceCode: text("device_code").notNull().unique(),
-    expiresAt: timestamp("expires_at").notNull(),
-    id: text("id").primaryKey(),
-    lastPolledAt: timestamp("last_polled_at"),
-    pollingInterval: integer("polling_interval"),
-    scope: text("scope"),
-    status: text("status").notNull(),
-    userCode: text("user_code").notNull().unique(),
-    userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
-  },
-  (table) => [index("device_code_userId_idx").on(table.userId)],
-);

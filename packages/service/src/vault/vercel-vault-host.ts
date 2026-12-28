@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { setTimeout as wait } from "node:timers/promises";
 
 import { Drive } from "@vercel/drives";
@@ -15,7 +14,7 @@ const IMAGE = "vercel/sandbox/node:26";
 /** The disk and the functions that call it are in one region, which vercel.json names too. */
 const REGION = "iad1";
 
-/** Obsidian, npm for its client, and GitHub for the client's native part and the backup. */
+/** Obsidian, npm for its client, and GitHub for the client's native part. */
 const NETWORK = {
   allow: [
     "obsidian.md",
@@ -58,7 +57,7 @@ interface VercelAccess {
 }
 
 /**
- * Each account's vault in a Vercel Sandbox of its own, with its files on a Drive. The sandbox sleeps
+ * The vault in a Vercel Sandbox, with its files on a Drive. The sandbox sleeps
  * between uses and may be replaced; the Drive stays. Inside a deployment the SDK signs itself in, so
  * `access` is only for a run from elsewhere.
  */
@@ -69,15 +68,14 @@ export const vercelVaultHost = ({
 }: {
   access?: VercelAccess;
   fetch?: FetchEngine;
-  /** Keeps a preview's vaults apart from production's. */
+  /** Keeps a preview's vault apart from production's. */
   space: string;
 }): VaultHost => {
-  const nameOf = (accountId: string) =>
-    `vault-${space}-${createHash("sha256").update(accountId).digest("hex").slice(0, 24)}`;
+  // Names are the project's own, so two sites on one Vercel account never meet.
+  const name = `vault-${space}`;
 
   return {
-    async open(accountId) {
-      const name = nameOf(accountId);
+    async open() {
       const { build, source } = await engineBundle();
       const drive = await Drive.getOrCreate({ ...access, name, region: REGION });
 
@@ -101,7 +99,6 @@ export const vercelVaultHost = ({
       const origin = sandbox.domain(ENGINE_PORT);
 
       await ensureEngine({
-        accountId,
         build,
         fetch: fetchEngine,
         origin,
@@ -113,7 +110,7 @@ export const vercelVaultHost = ({
             args: [file],
             cmd: "node",
             detached: true,
-            env: engineEnv({ accountId, build, dataDir: DATA_DIR, port: ENGINE_PORT }),
+            env: await engineEnv({ build, dataDir: DATA_DIR, port: ENGINE_PORT }),
           });
         },
       });
@@ -132,9 +129,7 @@ export const vercelVaultHost = ({
       return origin;
     },
 
-    async remove(accountId) {
-      const name = nameOf(accountId);
-
+    async remove() {
       for await (const sandbox of await Sandbox.list({
         ...access,
         namePrefix: name,

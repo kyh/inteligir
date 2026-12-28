@@ -4,8 +4,8 @@ import { Switch } from "@repo/ui/components/switch";
 import { confirm } from "@repo/ui/lib/confirm";
 import { useMutation } from "@tanstack/react-query";
 
-import { relativeTimeLabel, useNow } from "#/workspace/relative-time.ts";
-import { Row, Section } from "#/workspace/settings/settings-chrome.tsx";
+import { Row, Section } from "#/components/section.tsx";
+import { relativeTimeLabel, useNow } from "#/lib/relative-time.ts";
 
 import { useChange, useVaultCalls } from "./vault-calls.ts";
 
@@ -16,69 +16,31 @@ const TITLES = {
   synced: "Up to date with Obsidian",
 } as const satisfies Record<SyncState["kind"], string>;
 
-const Paused = ({ mode }: Pick<VaultStatus, "mode">) => {
+const Paused = () => {
   const calls = useVaultCalls();
-  const twoWay = mode === "two-way";
-  const resume = useMutation(calls.sync.resume.mutationOptions(useChange("It's still paused.")));
 
   const downloadAgain = useMutation(
     calls.sync.downloadAgain.mutationOptions(useChange("The download didn't start.")),
   );
 
-  const busy = resume.isPending || downloadAgain.isPending;
-
-  const handleResume = async () => {
-    if (
-      !twoWay ||
-      (await confirm({
-        body: "Deletions made here that are still waiting then reach every device that syncs this vault.",
-        confirmLabel: "Resume",
-        destructive: true,
-        title: "Resume with our copy as it is?",
-      }))
-    ) {
-      resume.mutate(undefined);
-    }
-  };
-
   return (
-    <>
-      <Row
-        label="Take what Obsidian has now"
-        description="Replaces our copy and deletes nothing in Obsidian. Changes made here that it doesn't have yet stay only in the earlier versions."
+    <Row
+      label="Take what Obsidian has now"
+      description="Replaces this server's copy and deletes nothing in Obsidian. Changes made here that it doesn't have yet are lost."
+    >
+      <Button
+        disabled={downloadAgain.isPending}
+        onClick={() => {
+          downloadAgain.mutate(undefined);
+        }}
       >
-        <Button
-          disabled={busy}
-          onClick={() => {
-            downloadAgain.mutate(undefined);
-          }}
-        >
-          Download again
-        </Button>
-      </Row>
-      <Row
-        label="Go on with our copy as it is"
-        description={
-          twoWay
-            ? "Deletions made here that are still waiting reach every device."
-            : "Nothing is sent to Obsidian while two-way sync is off."
-        }
-      >
-        <Button
-          variant={twoWay ? "destructive" : "secondary"}
-          disabled={busy}
-          onClick={() => {
-            void handleResume();
-          }}
-        >
-          {twoWay ? "Resume…" : "Resume"}
-        </Button>
-      </Row>
-    </>
+        Download again
+      </Button>
+    </Row>
   );
 };
 
-const TwoWay = ({ backedUp, mode }: { backedUp: boolean } & Pick<VaultStatus, "mode">) => {
+const TwoWay = ({ mode }: Pick<VaultStatus, "mode">) => {
   const calls = useVaultCalls();
 
   const setMode = useMutation(
@@ -91,7 +53,7 @@ const TwoWay = ({ backedUp, mode }: { backedUp: boolean } & Pick<VaultStatus, "m
     if (
       !on ||
       (await confirm({
-        body: `Claude can then change, move and delete your notes. Changes and deletions reach every device that syncs this vault. Our server keeps earlier versions, which Claude can restore.${backedUp ? "" : " They aren't backed up yet."}`,
+        body: "Your agents can then change, move and delete notes, on every device that syncs this vault. Obsidian keeps earlier versions and deleted files, for a month on Sync Standard. Copy the vault folder somewhere safe first.",
         confirmLabel: "Turn on",
         title: "Turn on two-way sync?",
       }))
@@ -106,7 +68,7 @@ const TwoWay = ({ backedUp, mode }: { backedUp: boolean } & Pick<VaultStatus, "m
       description={
         mode === "two-way"
           ? "Changes and deletions made here reach all your devices."
-          : "Off: Claude can read your notes, and nothing here is sent to Obsidian."
+          : "Off: your agents can read your notes, and nothing here is sent to Obsidian."
       }
     >
       <span className="-mr-2.5 flex">
@@ -162,11 +124,7 @@ export const SyncSection = ({ status, vaultName }: { status: VaultStatus; vaultN
       <div aria-live="polite">
         <Row label={TITLES[sync.kind]} description={detail()} />
       </div>
-      {sync.kind === "paused" ? (
-        <Paused mode={mode} />
-      ) : (
-        <TwoWay backedUp={status.backup.kind === "on"} mode={mode} />
-      )}
+      {sync.kind === "paused" ? <Paused /> : <TwoWay mode={mode} />}
     </Section>
   );
 };

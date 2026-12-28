@@ -17,5 +17,5 @@ const envSchema = z.object({
 /** Read when the engine starts, so a suite can take `commandPath` alone. */
 export const readEnv = () => envSchema.parse(process.env);
 
-/** Where `git`, `npm` and `ps` are. */
+/** Where `npm` and `ps` are. */
 export const commandPath = () => z.string().parse(process.env.PATH);

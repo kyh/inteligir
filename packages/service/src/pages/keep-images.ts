@@ -12,7 +12,9 @@ const IMAGE_BYTES_MAX = 15 * MiB;
 const PAGE_BYTES_MAX = 6 * MiB;
 
 const AT_ONCE = 6;
-const DEADLINE_MS = 60_000;
+
+/** A save also waits for the vault to wake, and an assistant gives a call about a minute. */
+const DEADLINE_MS = 25_000;
 
 /** A site that says "too many requests" to a page's worth of images soon takes the rest. */
 const RETRY_AFTER_MS = [1000, 4000];

@@ -1,14 +1,48 @@
-import type { V1Queries } from "@repo/client/workspace-cache";
-import { useQueryClient } from "@tanstack/react-query";
+import { createORPCClient, onError } from "@orpc/client";
+import { RPCLink } from "@orpc/client/fetch";
+import { createTanstackQueryUtils } from "@orpc/tanstack-query";
+import { SIGN_IN_PATH, V1_RPC_PATH } from "@repo/contract/paths";
+import { refusalText } from "@repo/contract/rpc/refusal-text";
+import type { V1Client } from "@repo/contract/rpc/v1-contract";
+import { isOrpcError, UnauthorizedError } from "@repo/contract/rpc/v1-errors";
+import { toast } from "@repo/ui/lib/toast";
+import { QueryClient, useQueryClient } from "@tanstack/react-query";
 import { createContext, use } from "react";
 
-import { signInHref } from "#/lib/next-path.ts";
-import { showRefusal } from "#/workspace/cloud/show-refusal.ts";
-import { createCloudWire } from "#/workspace/cloud/v1.ts";
+const READ_TRIES = 2;
 
-type VaultCalls = V1Queries["vault"];
+const isRefusal = (cause: Error) => isOrpcError(cause) && cause.defined;
 
-const VaultCallsContext = createContext<VaultCalls | null>(null);
+export const createVaultCalls = () => {
+  const client = createORPCClient<V1Client>(
+    new RPCLink({
+      interceptors: [
+        onError((cause: unknown) => {
+          if (isOrpcError(cause) && cause.code === UnauthorizedError.code) {
+            window.location.assign(SIGN_IN_PATH);
+          }
+        }),
+      ],
+      origin: window.location.origin,
+      url: V1_RPC_PATH,
+    }),
+  );
+
+  return createTanstackQueryUtils(client.vault);
+};
+
+export const createPageQueryClient = () =>
+  new QueryClient({
+    defaultOptions: {
+      queries: {
+        refetchOnWindowFocus: false,
+        // One refused in the vault's own words would be refused again.
+        retry: (failures, error) => failures < READ_TRIES && !isRefusal(error),
+      },
+    },
+  });
+
+const VaultCallsContext = createContext<ReturnType<typeof createVaultCalls> | null>(null);
 
 export const VaultCallsProvider = VaultCallsContext.Provider;
 
@@ -21,16 +55,6 @@ export const useVaultCalls = () => {
 
   return calls;
 };
-
-export const createVaultCalls = () =>
-  createCloudWire(
-    { fetch: async (request) => await fetch(request), origin: window.location.origin },
-    (end) => {
-      if (end !== "outdated") {
-        window.location.assign(signInHref(window.location));
-      }
-    },
-  ).orpc.vault;
 
 /** Reads the page's answers again once a change lands. */
 export const useRefresh = () => {
@@ -47,7 +71,9 @@ export const useChange = (fallback: string) => {
   const refresh = useRefresh();
 
   return {
-    onError: showRefusal(fallback),
+    onError: (cause: Error) => {
+      toast.error(refusalText(cause, fallback));
+    },
     // Refused too: what refused it is on the page once it reads again.
     onSettled: refresh,
   };

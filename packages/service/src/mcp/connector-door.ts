@@ -21,11 +21,10 @@ import {
 
 import { APP_URL } from "../app-url.ts";
 import { getAuth } from "../auth/auth.ts";
-import { authenticateConnectorToken } from "../auth/oauth-auth.ts";
-import type { ConnectorGrant, ConnectorResource } from "../auth/oauth-auth.ts";
-import { FUNCTION_MAX_BODY_BYTES } from "../function-limits.ts";
+import { spendAccessKey } from "../access-keys.ts";
+import { authenticateConnectorToken, CONNECTOR } from "../auth/oauth-auth.ts";
 import { errorFields } from "../log.ts";
-import { spendHolderBudget } from "../rate-limit.ts";
+import { FUNCTION_MAX_BODY_BYTES } from "../request-body.ts";
 
 const REALM = "inteligir";
 
@@ -96,7 +95,7 @@ interface Refusal {
   readonly scheme: "Bearer" | "DPoP";
 }
 
-const unauthorized = (resource: ConnectorResource, message: string, refusal: Refusal | null) => {
+const unauthorized = (message: string, refusal: Refusal | null) => {
   const error =
     refusal === null
       ? []
@@ -107,8 +106,8 @@ const unauthorized = (resource: ConnectorResource, message: string, refusal: Ref
       ? `DPoP ${[`algs="${DPOP_SIGNING_ALGORITHMS.join(" ")}"`, ...error].join(", ")}`
       : `Bearer ${[
           `realm="${REALM}"`,
-          `resource_metadata="${resource.metadataUrl}"`,
-          `scope="${resource.scopes.join(" ")}"`,
+          `resource_metadata="${CONNECTOR.metadataUrl}"`,
+          `scope="${CONNECTOR.scopes.join(" ")}"`,
           ...error,
         ].join(", ")}`;
 
@@ -116,16 +115,16 @@ const unauthorized = (resource: ConnectorResource, message: string, refusal: Ref
 };
 
 type Authenticated =
-  | { readonly ok: true; readonly grant: ConnectorGrant }
+  | { readonly ok: true; readonly canChange: boolean }
   | ({ readonly ok: false } & Refusal);
 
 const dpopRefusal = async (
   request: Request,
-  resource: ConnectorResource,
   authorization: AccessTokenAuthorization,
   dpopKey: string | null,
 ) => {
-  const { internalAdapter } = await getAuth().$context;
+  const auth = await getAuth();
+  const { internalAdapter } = await auth.$context;
 
   try {
     await enforceDpopBinding({
@@ -134,7 +133,7 @@ const dpopRefusal = async (
       payload: dpopKey === null ? {} : { cnf: { jkt: dpopKey } },
       proofJwt: request.headers.get("dpop"),
       replayStore: createDpopReplayStore(internalAdapter),
-      url: resource.url,
+      url: CONNECTOR.url,
     });
 
     return null;
@@ -147,12 +146,12 @@ const dpopRefusal = async (
   }
 };
 
-const authenticate = async (
-  request: Request,
-  resource: ConnectorResource,
-  authorization: AccessTokenAuthorization,
-) => {
-  const authenticated = await authenticateConnectorToken(authorization.token, resource);
+const authenticate = async (request: Request, authorization: AccessTokenAuthorization) => {
+  if (await spendAccessKey("vault", authorization.token)) {
+    return { canChange: true, ok: true } satisfies Authenticated;
+  }
+
+  const authenticated = await authenticateConnectorToken(authorization.token);
 
   if (!authenticated.ok) {
     return {
@@ -163,10 +162,10 @@ const authenticate = async (
     } satisfies Authenticated;
   }
 
-  const refusal = await dpopRefusal(request, resource, authorization, authenticated.dpopKey);
+  const refusal = await dpopRefusal(request, authorization, authenticated.dpopKey);
 
   return (
-    refusal === null ? { grant: authenticated.grant, ok: true } : { ok: false, ...refusal }
+    refusal === null ? { canChange: authenticated.canChange, ok: true } : { ok: false, ...refusal }
   ) satisfies Authenticated;
 };
 
@@ -198,17 +197,11 @@ const readJsonRpcBody = async (request: Request): Promise<JsonRpcBody> => {
 };
 
 /**
- * One connector's door: MCP over HTTP, with no session, each request let in by its own access token
- * for `resource`. `serverFor` makes the server that answers it.
+ * The connector's door: MCP over HTTP, with no session, each request let in by its own access token
+ * or key. `serverFor` makes the server that answers it.
  */
 export const connectorDoor =
-  ({
-    resource,
-    serverFor,
-  }: {
-    resource: ConnectorResource;
-    serverFor: (grant: ConnectorGrant) => Promise<McpServer>;
-  }) =>
+  (serverFor: (canChange: boolean) => Promise<McpServer>) =>
   async (request: Request): Promise<Response> => {
     const foreign = originValidationResponse(request, [new URL(APP_URL).hostname]);
 
@@ -220,30 +213,20 @@ export const connectorDoor =
 
     if (authorization === undefined || authorization.scheme === "Unknown") {
       return unauthorized(
-        resource,
-        `Connect this ${resource.noun} in your assistant first: add ${resource.url} as a connector and sign in.`,
+        `Connect this vault in your assistant first: add ${CONNECTOR.url} as a connector and sign in.`,
         null,
       );
     }
 
-    const authenticated = await authenticate(request, resource, authorization);
+    const authenticated = await authenticate(request, authorization);
 
     if (!authenticated.ok) {
-      return unauthorized(resource, authenticated.message, authenticated);
+      return unauthorized(authenticated.message, authenticated);
     }
 
     if (request.method !== "POST") {
       return jsonRpcError(405, "Send each request with POST: this connector holds no session.", {
         headers: { allow: "POST" },
-      });
-    }
-
-    const { grant } = authenticated;
-    const spent = await spendHolderBudget("connectorCall", grant.grantId);
-
-    if (spent.kind === "refused") {
-      return jsonRpcError(429, "Too many requests. Try again in a minute.", {
-        headers: { "retry-after": String(spent.retryAfterSeconds) },
       });
     }
 
@@ -263,7 +246,7 @@ export const connectorDoor =
       return jsonRpcError(400, "Send one JSON-RPC message a request.", { code: INVALID_REQUEST });
     }
 
-    const server = await serverFor(grant);
+    const server = await serverFor(authenticated.canChange);
 
     return (await isLegacyRequest(request, body))
       ? await serveLegacy(request, body, server)

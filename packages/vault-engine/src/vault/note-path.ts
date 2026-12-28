@@ -25,7 +25,7 @@ const TEXT_EXTENSIONS: ReadonlySet<string> = new Set([
 const NOTE_EXTENSIONS: ReadonlySet<string> = new Set([".base", ".canvas", ".md"]);
 
 const checkSegment = (segment: string) => {
-  // Obsidian's settings, our own history and every other hidden folder start with a dot, and so
+  // Obsidian's settings and every other hidden folder start with a dot, and so
   // does a climb out of the vault.
   if (segment.startsWith(".")) {
     throw new RefusalError(

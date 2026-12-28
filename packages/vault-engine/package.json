@@ -2,7 +2,7 @@
   "name": "@repo/vault-engine",
   "version": "0.1.0",
   "private": true,
-  "description": "What keeps one synced copy of an Obsidian vault: Obsidian's own client, the notes as files, their history and its backup. It runs on a disk of the account's own and answers only @repo/service.",
+  "description": "Keeps one synced copy of an Obsidian vault: Obsidian's own client and the notes as files. It runs on a disk of its own and answers only @repo/service.",
   "type": "module",
   "exports": {
     "./bundle": {

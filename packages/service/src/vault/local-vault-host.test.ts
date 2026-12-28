@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
+import { access, mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { after, describe, it } from "node:test";
+import { after, it } from "node:test";
 
 import { VaultUnavailableError } from "@repo/contract/rpc/vault-contract";
+import { dbSuite } from "@repo/db/test-database";
 import { FAKE_CLIENT } from "@repo/vault-engine/test-support/vault-dirs.test-utils";
 
 import { createEngineClient } from "./engine-client.ts";
@@ -15,37 +16,30 @@ const dir = await mkdtemp(path.join(tmpdir(), "vault-host-"));
 const host = localVaultHost({ clientCommand: FAKE_CLIENT, dir });
 
 after(async () => {
-  await host.stopAll();
-  await rm(dir, { force: true, recursive: true });
+  await host.remove();
 });
 
-const healthOf = async (accountId: string, asAccount = accountId) =>
-  await createEngineClient({ originOf: async () => await host.open(accountId) }).engine.health(
-    undefined,
-    {
-      context: { accountId: asAccount, by: "" },
-    },
-  );
+const health = async () =>
+  await createEngineClient({ originOf: async () => await host.open() }).engine.health();
 
-describe("an account's engine", () => {
-  it("is started once however many ask at once, and answers its own account alone", async () => {
-    const origins = await Promise.all([host.open("one"), host.open("one"), host.open("one")]);
-    assert.strictEqual(new Set(origins).size, 1);
-    assert.notStrictEqual(await host.open("two"), origins[0]);
+dbSuite("the engine beside the server", () => {
+  it("is started once however many ask at once, and answers the site alone", async () => {
+    const [origin, ...others] = await Promise.all([host.open(), host.open(), host.open()]);
+    assert.deepStrictEqual(others, [origin, origin]);
+    await health();
 
-    await healthOf("one");
-    await assert.rejects(healthOf("one", "two"));
+    const stranger = await fetch(`${origin}/engine/health`, { method: "POST" });
+    assert.strictEqual(stranger.status, 401);
   });
 
   it("gives way to the engine of a newer deployment", async () => {
-    const origin = await host.open("three");
-    const { build } = await healthOf("three");
+    const origin = await host.open();
+    const { build } = await health();
     let asked = 0;
 
     // The newer engine's start finds the port free, so the older one has ended.
     await assert.rejects(
       ensureEngine({
-        accountId: "three",
         build: "newer",
         origin,
         start: async () => {
@@ -58,6 +52,13 @@ describe("an account's engine", () => {
     );
 
     assert.strictEqual(asked, 1);
-    assert.deepStrictEqual(await healthOf("three"), { build });
+    assert.deepStrictEqual(await health(), { build });
+  });
+
+  it("is gone with its folder once removed", async () => {
+    const origin = await host.open();
+    await host.remove();
+    await assert.rejects(fetch(origin));
+    await assert.rejects(access(dir));
   });
 });

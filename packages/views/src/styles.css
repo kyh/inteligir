@@ -1,3 +1,0 @@
-/* What a host imports. This package sits outside every host's scan root, so its classes generate
-   only when named here. */
-@source "./**/*.{ts,tsx}";

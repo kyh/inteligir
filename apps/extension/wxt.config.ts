@@ -2,9 +2,8 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readdirSync, rmSync } from "node:fs";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import babel from "@rolldown/plugin-babel";
 import tailwindcss from "@tailwindcss/vite";
-import viteReact, { reactCompilerPreset } from "@vitejs/plugin-react";
+import viteReact from "@vitejs/plugin-react";
 import { defineConfig } from "wxt";
 import { z } from "zod";
 
@@ -92,10 +91,11 @@ export default defineConfig({
       const intended = extensionManifest(version, { store: wxt.config.mode === STORE_MODE });
 
       // As the file holds it, without the keys WXT leaves undefined.
-      const written: unknown = JSON.parse(JSON.stringify(generated));
+      const file = JSON.stringify(generated);
+      const written: unknown = JSON.parse(file);
 
       if (!isDeepStrictEqual(written, intended)) {
-        fail(`the build's manifest is not src/manifest.ts's: ${JSON.stringify(written)}`);
+        fail(`the build's manifest is not src/manifest.ts's: ${file}`);
       }
     },
     "zip:extension:done": (wxt, zipPath) => {
@@ -121,17 +121,7 @@ export default defineConfig({
   },
   srcDir: "src",
   vite: () => ({
-    plugins: [
-      viteReact(),
-      babel({
-        presets: [
-          reactCompilerPreset({
-            environment: { validateNoDynamicallyCreatedComponentsOrHooks: true },
-          }),
-        ],
-      }),
-      tailwindcss(),
-    ],
+    plugins: [viteReact(), tailwindcss()],
   }),
   zip: { artifactTemplate: "inteligir-extension-{{version}}.zip" },
 });

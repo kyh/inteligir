@@ -15,11 +15,11 @@ import { cssVars } from "@repo/ui/lib/css-vars";
 import { useTheme } from "@repo/ui/lib/theme";
 
 export const Toaster = (props: ToasterProps) => {
-  const { resolved } = useTheme();
+  const theme = useTheme();
 
   return (
     <Sonner
-      theme={resolved}
+      theme={theme}
       className="toaster group"
       icons={{
         error: <OctagonXIcon className="size-4" />,

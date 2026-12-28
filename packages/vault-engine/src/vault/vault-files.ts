@@ -187,12 +187,12 @@ export const createVaultFiles = ({ root, scratch }: { root: string; scratch: str
   };
 
   return {
-    create(spelled: string, text: string) {
+    create(spelled: string, content: Buffer | string) {
       const vaultPath = adoptFolders(spelled);
       refuseTaken(vaultPath, null);
-      place(vaultPath, text, null);
+      place(vaultPath, content, null);
 
-      return { path: vaultPath, version: versionOf(Buffer.from(text)) };
+      return { path: vaultPath, version: versionOf(Buffer.from(content)) };
     },
 
     edit(vaultPath: string, version: string, replacements: readonly Replacement[]) {
@@ -228,11 +228,6 @@ export const createVaultFiles = ({ root, scratch }: { root: string; scratch: str
       fs.renameSync(resolveInVault(root, from), target);
 
       return to;
-    },
-
-    /** Puts bytes at a path whatever is there: how an older version comes back. */
-    put(vaultPath: string, bytes: Buffer) {
-      place(vaultPath, bytes, null);
     },
 
     readText,

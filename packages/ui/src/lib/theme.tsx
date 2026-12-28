@@ -1,61 +1,39 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useSyncExternalStore } from "react";
 
-import type { Theme } from "@repo/ui/lib/theme-choice";
+const PREFERS_DARK = "(prefers-color-scheme: dark)";
 
-type ResolvedTheme = "light" | "dark";
+const subscribe = (listener: () => void) => {
+  const query = window.matchMedia(PREFERS_DARK);
+  query.addEventListener("change", listener);
 
-const systemPrefersDark = () =>
-  typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  return () => {
+    query.removeEventListener("change", listener);
+  };
+};
 
-interface ThemeContextValue {
-  theme: Theme;
-  setTheme: (theme: Theme) => void;
-  resolved: ResolvedTheme;
-}
+const ThemeContext = createContext<"dark" | "light" | null>(null);
 
-const ThemeContext = createContext<ThemeContextValue | null>(null);
-
-export const ThemeProvider = ({
-  theme,
-  setTheme,
-  children,
-}: {
-  theme: Theme;
-  setTheme: (theme: Theme) => void;
-  children: React.ReactNode;
-}) => {
-  const [systemDark, setSystemDark] = useState(systemPrefersDark);
+/** Keeps the page as dark or light as the device is. */
+export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
+  const dark = useSyncExternalStore(
+    subscribe,
+    () => window.matchMedia(PREFERS_DARK).matches,
+    () => false,
+  );
 
   useEffect(() => {
-    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    document.documentElement.classList.toggle("dark", dark);
+  }, [dark]);
 
-    const handler = (e: MediaQueryListEvent) => {
-      setSystemDark(e.matches);
-    };
-
-    mq.addEventListener("change", handler);
-
-    return () => {
-      mq.removeEventListener("change", handler);
-    };
-  }, []);
-
-  const systemTheme: ResolvedTheme = systemDark ? "dark" : "light";
-  const resolved: ResolvedTheme = theme === "system" ? systemTheme : theme;
-
-  useEffect(() => {
-    document.documentElement.classList.toggle("dark", resolved === "dark");
-  }, [resolved]);
-
-  return <ThemeContext value={{ resolved, setTheme, theme }}>{children}</ThemeContext>;
+  return <ThemeContext value={dark ? "dark" : "light"}>{children}</ThemeContext>;
 };
 
 export const useTheme = () => {
-  const ctx = useContext(ThemeContext);
+  const theme = useContext(ThemeContext);
 
-  if (!ctx) {
+  if (theme === null) {
     throw new Error("useTheme must be used within a <ThemeProvider>");
   }
 
-  return ctx;
+  return theme;
 };

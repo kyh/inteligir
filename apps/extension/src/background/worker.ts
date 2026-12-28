@@ -37,7 +37,7 @@ const saving = async (tabId: number, run: () => Promise<Outcome>) => {
   }
 };
 
-export const saveTab = async ({ id, title = "", url = "" }: Browser.tabs.Tab) => {
+const saveTab = async ({ id, title = "", url = "" }: Browser.tabs.Tab) => {
   if (id === undefined) {
     return;
   }
@@ -51,7 +51,7 @@ export const saveTab = async ({ id, title = "", url = "" }: Browser.tabs.Tab) =>
   await saving(id, async () => await save((await captureTab(id)) ?? { html: null, title, url }));
 };
 
-export const menuClicked = async (
+const menuClicked = async (
   { linkUrl = "", menuItemId }: Pick<Browser.contextMenus.OnClickData, "linkUrl" | "menuItemId">,
   tab: Browser.tabs.Tab,
 ) => {

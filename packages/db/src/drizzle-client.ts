@@ -17,7 +17,3 @@ const client = postgres(connectionString, {
 });
 
 export const db = drizzle({ client, relations });
-
-export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
-
-export type DbExecutor = typeof db | Tx;

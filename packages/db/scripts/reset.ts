@@ -1,6 +1,7 @@
 import postgres from "postgres";
 import { postgresUrl } from "../src/env.ts";
-import { pushSchema } from "../src/run-databases.ts";
+import { migrateDatabase } from "../src/migrate-database.ts";
+import { SCHEMA } from "../src/own-schema.ts";
 
 const LOOPBACK = new Set(["127.0.0.1", "localhost", "[::1]"]);
 
@@ -8,15 +9,14 @@ const reset = async (url: string) => {
   const sql = postgres(url, { connection: { client_min_messages: "warning" }, max: 1 });
 
   try {
-    await sql`drop schema if exists public cascade`;
-    await sql`create schema public`;
+    await sql`drop schema if exists ${sql(SCHEMA)} cascade`;
   } finally {
     await sql.end();
   }
 
-  pushSchema(url);
+  await migrateDatabase(url);
   const { host, pathname } = new URL(url);
-  console.log(`Emptied and pushed ${host}${pathname}`);
+  console.log(`Emptied and migrated ${host}${pathname}`);
 };
 
 const url = postgresUrl();

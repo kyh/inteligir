@@ -3,7 +3,8 @@ import { once } from "node:events";
 import { createServer } from "node:http";
 import type { IncomingMessage, ServerResponse } from "node:http";
 
-import { VAULT_BY_HEADER, vaultEngineContract } from "@repo/contract/rpc/vault-contract";
+import { isOrpcError } from "@repo/contract/rpc/v1-errors";
+import { vaultEngineContract } from "@repo/contract/rpc/vault-contract";
 import { implement } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/node";
 import { RequestLimitHandlerPlugin } from "@orpc/server/plugins";
@@ -18,10 +19,6 @@ const BODY_MAX_BYTES = 16 * 1024 * 1024;
 const boundSchema = z.object({ port: z.number() });
 
 const digest = (text: string) => createHash("sha256").update(text).digest();
-
-/** A header sent once, or nothing. */
-const headerOf = (request: IncomingMessage, name: string) =>
-  request.headersDistinct[name]?.[0] ?? "";
 
 /**
  * The engine's one door. It listens before the vault is opened, so of two engines started for one
@@ -136,10 +133,13 @@ export const serveEngine = async ({
           try {
             return await options.next();
           } catch (error) {
-            // A message may quote a note or its name, so the log gets only the class.
-            console.error("[engine] a call failed", {
-              name: error instanceof Error ? error.name : "",
-            });
+            // A refusal in the contract's own words is no failure. A message may quote a note or its
+            // name, so the log gets only the class.
+            if (!isOrpcError(error) || !error.defined) {
+              console.error("[engine] a call failed", {
+                name: error instanceof Error ? error.name : "",
+              });
+            }
 
             throw error;
           }
@@ -150,7 +150,7 @@ export const serveEngine = async ({
   );
 
   const answer = async (request: IncomingMessage, response: ServerResponse) => {
-    if (!timingSafeEqual(digest(headerOf(request, "authorization")), expected)) {
+    if (!timingSafeEqual(digest(request.headers.authorization ?? ""), expected)) {
       response.writeHead(401).end();
 
       return;
@@ -160,7 +160,7 @@ export const serveEngine = async ({
 
     try {
       const { matched } = await handler.handle(request, response, {
-        context: { by: decodeURIComponent(headerOf(request, VAULT_BY_HEADER)), open: wakeVault },
+        context: { open: wakeVault },
       });
 
       if (!matched) {

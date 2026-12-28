@@ -2,17 +2,6 @@
   "$schema": "https://turborepo.dev/schema.json",
   "agentGuidance": false,
   "ui": "tui",
-  // worktrees share one cache dir and turbo never evicts by default; eviction runs in the
-  // background at the start of `turbo run`
-  "cacheMaxSize": "10GB",
-  "cacheMaxAge": "14d",
-  // Without this flag a changed file counts only for the package that holds it, and a file in no
-  // workspace is the root's, which nothing depends on. With it, a file counts for every task whose
-  // `inputs` name it, and the root's inputs are every file in the tree, so `verify:affected` lints
-  // and knips a change in any workspace, which only the root's tasks do.
-  "futureFlags": {
-    "affectedUsingTaskInputs": true
-  },
   "tasks": {
     "topo": {
       "dependsOn": ["^topo"]
@@ -20,25 +9,22 @@
     "build": {
       "dependsOn": ["^build"],
       // tsbuildinfo is typecheck's output: declared here, it would cache the wrong artifact
-      "outputs": ["dist/**"]
+      "outputs": ["dist/**", ".next/**", "!.next/cache/**", "!.next/dev/**"]
     },
-    // `dev` never exits, so persistent: a task that depends on it is an error rather than a hang.
-    // ^build, here and on test: the service starts the vault engine from its built bundle
+    // ^build, here and on test: the service starts the vault's engine from its built bundle
     "dev": {
       "dependsOn": ["^build"],
       "cache": false,
       "persistent": true
     },
-    // a workspace's generated sources (the extension's `.wxt/` types and tsconfig), which its
-    // typecheck and its suites both read. ^topo: wxt loads the entrypoints, which import other
-    // workspaces
+    // the site's route types and next-env.d.ts, and the extension's own, which their typecheck and
+    // the lint read
     "generate": {
-      "dependsOn": ["^topo"]
+      "dependsOn": ["^topo"],
+      "outputs": [".next/types/**", "next-env.d.ts"]
     },
     "typecheck": {
-      "dependsOn": ["^topo", "generate"],
-      // tsrs runs incremental, so its state is this task's output, or every restore re-checks from
-      // cold; a glob, because a workspace with several programs writes one file each
+      "dependsOn": ["^topo", "^build", "generate"],
       "outputs": [".cache/tsbuildinfo*.json"]
     },
     // the root's own checks: the root package's hash is every file in the tree, so any edit
@@ -49,53 +35,28 @@
     "//#knip": {
       "cache": false
     },
-    // the type-aware pass reads each workspace's program: the extension's includes the types its
-    // `generate` writes (`.wxt/wxt.d.ts`), and the site's takes its route types from its own
     "//#lint": {
       "cache": false,
       "dependsOn": ["@repo/extension#generate", "@repo/web#generate"]
     },
     "test": {
       "dependsOn": ["^topo", "^build", "generate"],
-      // the suites run in parallel (four at once, or TEST_CONCURRENCY), so every workspace caps its
-      // own workers (node's --test-concurrency): uncapped pools
-      // exhaust the machine and kill workers mid-run
       "cache": false,
       // the Postgres the database suites clone theirs on (@repo/db/test-database), when a shell
-      // names one: the test scripts load .env.database's themselves. Unset, they skip, and fail
-      // under CI
+      // names one: the test scripts load .env.database's themselves
       "passThroughEnv": ["TEST_POSTGRES_URL"]
     }
   },
-  // each key packages/service/src/env.ts parses, since turbo hands a task only what is listed
-  // (its suite holds the two lists equal), and NODE_ENV, hashed rather than passed through: next
-  // and vite emit React's dev build under an ambient `development`, so a build run from a shell
-  // that sets it would otherwise store a dev bundle under the production key in the cache every
-  // worktree shares
+  // each key packages/service/src/env.ts parses and the database's, since turbo hands a task only
+  // what is listed
   "globalEnv": [
-    "AGENT_MOCK_MODEL",
-    "AI_GATEWAY_API_KEY",
     "APP_URL",
-    "BETTER_AUTH_SECRET",
-    "BLOB_READ_WRITE_TOKEN",
-    "CLAUDE_CLIENT_ID",
-    "CLAUDE_CLIENT_SECRET",
-    "CRON_SECRET",
-    "EMAIL_FROM",
-    "EMAIL_MODE",
-    "FILE_STORE_DIR",
-    "WORKSPACE_STORAGE_CAP_BYTES",
-    "MIN_CLIENT_BUILD",
+    "DATABASE_URL",
     "NODE_ENV",
+    "OWNER_PASSWORD",
     "POSTGRES_URL",
-    "RATE_LIMIT_DISABLED",
-    "RESEND_API_KEY",
-    "SUPABASE_PUBLISHABLE_KEY",
-    "SUPABASE_SECRET_KEY",
-    "SUPABASE_URL",
     "VAULT_CLIENT_COMMAND",
-    "VAULT_DIR",
-    "VAULT_ENABLED"
+    "VAULT_DIR"
   ],
   "globalPassThroughEnv": ["CI"]
 }

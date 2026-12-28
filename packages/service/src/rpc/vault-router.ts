@@ -1,91 +1,58 @@
-import { VAULT_SAVE_PATH } from "@repo/contract/rpc/v1-contract";
-import { VaultUnavailableError } from "@repo/contract/rpc/vault-contract";
+import { VAULT_SAVE_PATH } from "@repo/contract/paths";
 
+import { createAccessKey, deleteAccessKey, listAccessKeys } from "../access-keys.ts";
 import { APP_URL } from "../app-url.ts";
-import { VAULT_RESOURCE } from "../auth/oauth-auth.ts";
-import { env } from "../env.ts";
-import { createSaveKey, deleteSaveKey, listSaveKeys } from "../vault/save-keys.ts";
-import { keepsVault, removeVault, turnOnVault, vaultEngine } from "../vault/vault.ts";
+import { disconnectAssistant, listAssistants } from "../auth/connected-assistants.ts";
+import { CONNECTOR } from "../auth/oauth-auth.ts";
+import { saveLink } from "../vault/save-page.ts";
+import { removeVault, vaultEngine } from "../vault/vault.ts";
 import { os } from "./orpc.ts";
 
 const { owner } = vaultEngine;
+const { assistants, keys, obsidian, overview, remove, status, sync } = os.vault;
 
 const DONE = { done: true } as const;
 
-const vaultOs = os.vault.use(async ({ context, next }) => {
-  if (!env.VAULT_ENABLED) {
-    throw new VaultUnavailableError({ message: "This site keeps no vaults." });
-  }
-
-  const { accountId } = context.principal;
-
-  return await next({ context: { accountId, engine: { context: { accountId, by: "" } } } });
-});
-
 export const vaultRouter = {
-  backup: {
-    clear: vaultOs.backup.clear.handler(
-      async ({ context }) => await owner.backup.clear(undefined, context.engine),
-    ),
-    set: vaultOs.backup.set.handler(
-      async ({ context, input }) => await owner.backup.set(input, context.engine),
-    ),
-  },
-  obsidian: {
-    chooseVault: vaultOs.obsidian.chooseVault.handler(
-      async ({ context, input }) => await owner.obsidian.chooseVault(input, context.engine),
-    ),
-    listVaults: vaultOs.obsidian.listVaults.handler(
-      async ({ context }) => await owner.obsidian.listVaults(undefined, context.engine),
-    ),
-    signIn: vaultOs.obsidian.signIn.handler(
-      async ({ context, input }) => await owner.obsidian.signIn(input, context.engine),
-    ),
-  },
-  overview: vaultOs.overview.handler(async ({ context }) =>
-    (await keepsVault(context.accountId))
-      ? {
-          connectorUrl: VAULT_RESOURCE.url,
-          kind: "on" as const,
-          saveKeys: await listSaveKeys(context.accountId),
-          saveUrl: `${APP_URL}${VAULT_SAVE_PATH}`,
-        }
-      : { kind: "off" as const },
-  ),
-  remove: vaultOs.remove.handler(async ({ context }) => {
-    await removeVault(context.accountId);
-
-    return DONE;
-  }),
-  saveKeys: {
-    create: vaultOs.saveKeys.create.handler(async ({ context, input }) => ({
-      key: await createSaveKey(context.accountId, input.name),
-    })),
-    delete: vaultOs.saveKeys.delete.handler(async ({ context, errors, input }) => {
-      if (!(await deleteSaveKey(context.accountId, input.id))) {
-        throw errors.NOT_FOUND();
-      }
+  assistants: {
+    disconnect: assistants.disconnect.handler(async ({ input }) => {
+      await disconnectAssistant(input.id);
 
       return DONE;
     }),
   },
-  status: vaultOs.status.handler(
-    async ({ context }) => await owner.status(undefined, context.engine),
-  ),
-  sync: {
-    downloadAgain: vaultOs.sync.downloadAgain.handler(
-      async ({ context }) => await owner.sync.downloadAgain(undefined, context.engine),
-    ),
-    resume: vaultOs.sync.resume.handler(
-      async ({ context }) => await owner.sync.resume(undefined, context.engine),
-    ),
-    setMode: vaultOs.sync.setMode.handler(
-      async ({ context, input }) => await owner.sync.setMode(input, context.engine),
-    ),
+  keys: {
+    create: keys.create.handler(async ({ input }) => ({
+      key: await createAccessKey(input.kind, input.name),
+    })),
+    delete: keys.delete.handler(async ({ input }) => {
+      await deleteAccessKey(input.id);
+
+      return DONE;
+    }),
   },
-  turnOn: vaultOs.turnOn.handler(async ({ context }) => {
-    await turnOnVault(context.accountId);
+  obsidian: {
+    chooseVault: obsidian.chooseVault.handler(
+      async ({ input }) => await owner.obsidian.chooseVault(input),
+    ),
+    listVaults: obsidian.listVaults.handler(async () => await owner.obsidian.listVaults()),
+    signIn: obsidian.signIn.handler(async ({ input }) => await owner.obsidian.signIn(input)),
+  },
+  overview: overview.handler(async () => ({
+    assistants: await listAssistants(),
+    connectorUrl: CONNECTOR.url,
+    keys: await listAccessKeys(),
+    saveUrl: `${APP_URL}${VAULT_SAVE_PATH}`,
+  })),
+  remove: remove.handler(async () => {
+    await removeVault();
 
     return DONE;
   }),
+  savePage: os.vault.savePage.handler(async ({ input }) => await saveLink(input)),
+  status: status.handler(async () => await owner.status()),
+  sync: {
+    downloadAgain: sync.downloadAgain.handler(async () => await owner.sync.downloadAgain()),
+    setMode: sync.setMode.handler(async ({ input }) => await owner.sync.setMode(input)),
+  },
 };

@@ -8,7 +8,7 @@ import { PrivateAddressError, publicDispatcher } from "./public-dispatcher.ts";
 
 type FetchRefusal = "off-web" | "address-literal" | "private-from-public" | "private-network";
 
-export type FetchFailure =
+type FetchFailure =
   | { readonly kind: "refused"; readonly refusal: FetchRefusal }
   | {
       readonly kind: "status";
@@ -38,7 +38,7 @@ export interface PageRequest {
   readonly overflow: "truncate" | "refuse";
 }
 
-export interface FetchedPage {
+interface FetchedPage {
   readonly url: string;
   readonly mediaType: string | null;
   readonly charset: string | null;

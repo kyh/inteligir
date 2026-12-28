@@ -1,15 +1,14 @@
 import { refusalText } from "@repo/contract/rpc/refusal-text";
-import { LoadingState } from "@repo/ui/ai/loading-state";
 import { Button } from "@repo/ui/components/button";
 import { fieldClasses } from "@repo/ui/components/input";
 import { cn } from "@repo/ui/lib/cn";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useId } from "react";
 
+import { Answer } from "#/components/answer.tsx";
 import { AuthError, AuthField } from "#/components/auth-shell.tsx";
 import { fieldValue } from "#/components/auth-submit.ts";
-import { WorkspaceAnswer } from "#/workspace/cloud/needs-connection.tsx";
-import { Section } from "#/workspace/settings/settings-chrome.tsx";
+import { Section } from "#/components/section.tsx";
 
 import { useRefresh, useVaultCalls } from "./vault-calls.ts";
 
@@ -53,8 +52,8 @@ export const SignInToObsidian = () => {
   return (
     <Section id="obsidian" title="Sign in to Obsidian">
       <p className="mt-0 mb-4 text-body text-muted-foreground">
-        Your password goes to Obsidian&apos;s own sync app, which runs on our server, and isn&apos;t
-        kept. The app keeps a sign-in token.
+        You need an Obsidian Sync subscription. Your password goes to Obsidian&apos;s own sync app,
+        which runs on this server, and isn&apos;t kept. The app keeps a sign-in token.
       </p>
       <form
         className="grid max-w-sm gap-4"
@@ -113,12 +112,13 @@ export const ChooseVault = () => {
   return (
     <Section id="obsidian" title="Choose a vault">
       <p className="mt-0 mb-4 text-body text-muted-foreground">
-        It downloads here, and nothing is sent back to Obsidian until you turn on two-way sync.
+        This server keeps a copy it can read, even if your vault is encrypted in Obsidian. Nothing
+        is sent back until you turn on two-way sync.
       </p>
-      <WorkspaceAnswer
+      <Answer
         query={vaults}
         failed="Your vaults couldn't be listed. Reload to try again."
-        loading={<LoadingState label="Asking Obsidian for your vaults" />}
+        loading="Asking Obsidian for your vaults"
       >
         {(data) =>
           data.vaults.length === 0 ? (
@@ -175,7 +175,7 @@ export const ChooseVault = () => {
             </form>
           )
         }
-      </WorkspaceAnswer>
+      </Answer>
     </Section>
   );
 };

@@ -1,17 +1,6 @@
-import { getIP } from "better-auth/api";
-
 import { onVercel } from "./env.ts";
 
-interface ClientIpOptions {
-  readonly ipAddressHeaders?: string[];
-}
-
-const VERCEL_IP_HEADERS = ["x-vercel-forwarded-for", "x-forwarded-for"];
-
-export const clientIpOptions = (vercel: boolean) =>
-  (vercel ? { ipAddressHeaders: [...VERCEL_IP_HEADERS] } : {}) satisfies ClientIpOptions;
-
-export const CLIENT_IP = clientIpOptions(onVercel());
-
-export const clientAddressOf = (request: Request) =>
-  getIP(request, { advanced: { ipAddress: { ...CLIENT_IP } } });
+/** Where a caller's address is read. Vercel sets both itself, whatever the caller sent. */
+export const CLIENT_IP = onVercel()
+  ? { ipAddressHeaders: ["x-vercel-forwarded-for", "x-forwarded-for"] }
+  : {};

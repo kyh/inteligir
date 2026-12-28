@@ -1,25 +1,11 @@
 # AGENTS.md
 
-**Inteligir** is a personal workspace for notes, plans and saved pages. Each account is one person's.
+**Inteligir** is a server a person deploys to their own Vercel account. It keeps a synced copy of
+their Obsidian vault, so an agent in the cloud can read and edit it, and web pages can be saved into
+it. One deployment has one owner and one vault.
 
-- **Folders and files.** A file is a note, saved page, PDF, image, recording or video. Its kind is
-  set when it's made, like a file extension. A folder holds files and other folders.
-- **Properties and views.** Any file can hold typed properties (a status, a date, a relation to
-  other files). A property name has one type across the workspace. A folder shows its files as a
-  table, board, list, gallery, calendar, timeline or chart, and a smart folder does the same over
-  every file.
-- **The agent.** Every action in the UI is also a tool. The built-in agent calls those tools, and so
-  do the person's own Claude or ChatGPT through the connector, and the command line.
-- **Automation.** Rules that run when a property changes, properties that fill themselves, and
-  routines: agent work on a schedule.
-- **Surfaces.** The web, the Mac app and the iPhone app do the same things. The browser extension
-  saves pages.
-
-One Next.js app on Vercel over Postgres on Supabase. The app has no users yet, so change a format
-or a schema outright: no migration, no compatibility code.
-
-Why things are the way they are: [`docs/adr/`](docs/adr/README.md). Words: `CONTEXT.md`. Commands
-in depth: `docs/development.md`. Release steps: `docs/releasing.md`.
+One Next.js app over Postgres. Beside it, in a Vercel Sandbox with a disk, the engine runs Obsidian's
+own sync client. Why: [`docs/adr/`](docs/adr). Setting one up: [README](README.md).
 
 ## How we work
 
@@ -40,23 +26,20 @@ elsewhere in this repo wins.
 ## Map
 
 ```
-apps/web               the Next.js app: site, API routes, crons, the built-in agent (agent/), the workspace UI (src/workspace)
-apps/desktop           the Mac app: Electron window on the site's /workspace, origin pin, menu, updater
-apps/mobile            the iPhone app: native navigation and lists, share sheet, editor and views in Expo DOM
-apps/cli               the `inteligir` command: the tagged tools over /v1, signed in by device code
-apps/extension         the Chromium extension: capture to /v1 on the browser's sign-in
-packages/contract      the client-safe oRPC contract and the workspace model every surface parses
-packages/service       the server: accounts, /v1, the workspace store, files, jobs, fills, connector, agent tools
-packages/vault-engine  keeps a synced copy of an Obsidian vault for Claude, on a disk of its own; `@repo/service` runs it
-packages/db            Postgres schema (drizzle), client, local Supabase, test databases
-packages/editor        the Plate editor and the markdown dialect
-packages/views         views and property editors, drawn the same on web, Mac and iPhone
-packages/page-reader   reads a web page into an article, over linkedom
-packages/client        shared device logic above the contract: caches, save queue, agent threads
+apps/web               the Next.js app: the owner's page, sign-in, consent, and every route
+apps/extension         the browser extension: sends the page you're on to the save address
+packages/contract      the client-safe oRPC contract the page, the site and the engine parse
+packages/service       the server: sign-in, the connector, keys, saving (`src/pages` reads
+                       the web), and starting the engine
+packages/vault-engine  the engine: the vault's files, Obsidian's client and the guards around it
+packages/page-reader   a web page's HTML in, Markdown and the list of its images out; no network
+packages/db            Postgres schema (drizzle), migrations, client, local Supabase, test databases
 packages/ui            shared components on Base UI, Fluid Functionalism
-tools/repo-guards      cross-workspace fitness tests (product words)
-.agents/skills         practices-*: the upstream guide behind each convention, with its link
+scripts                `pnpm e2e` and the lint rules of our own
 ```
+
+In `apps/web`, `scripts/prepare-deployment.ts` runs before the live site's build: it checks for
+`OWNER_PASSWORD` and applies the migrations. A preview skips it, so it needs a database of its own.
 
 ## Surface parity
 
@@ -73,41 +56,31 @@ The same text in every kyh repo with more than one way in, up to the list of sur
 
 The surfaces here:
 
-- **Tools** (the built-in agent, the connector and the command line): one tag reaches all three
-  (ADR 0016). Tag the procedure in `packages/service/src/workspace/workspace-tools.ts`, name it in
-  `WORKSPACE_TOOLS` (`@repo/contract/workspace/agent-tools`) and give it a line in
-  `packages/service/src/agent/prompt/built-in-agent.md`.
-- **Not tools**: steps that move bytes or belong to one device; the account, its devices and its
-  connected assistants; the built-in agent's own threads; reads only a screen's cache needs.
-- **Web, Mac and iPhone** do the same things (ADR 0004). The Mac app shows the web's workspace; the
-  iPhone app is built separately, so it needs its own change.
-- **The vault** (`/vault`, its connector and its save address) is on the web alone: it connects
-  Obsidian to Claude, holds nothing of the workspace, and is off unless `VAULT_ENABLED` is set
-  (ADR 0044).
-- **The extension** only saves pages.
+- **The connector** (`/mcp`): what an agent does in the vault. One tag in
+  `packages/service/src/vault/vault-tools.ts` makes a call a tool, for a signed-in agent and one with
+  a key alike.
+- **The page** (`/`): what only the owner does. Obsidian's sign-in, the vault, two-way sync, keys and
+  removal are no tools.
+- **The save address** (`/v1/vault/save`): adds a page with a key that opens nothing else. The
+  extension calls it. Agents save with the connector's `save_page`.
+- **The share page** (`/share`): where Android's Share menu brings a link. It asks before it saves,
+  because any page can link to it.
 
 ## Quickstart
 
 ```sh
-pnpm install && pnpm bootstrap --yes   # .env, local Postgres, schema, seeded login; safe to rerun
-pnpm dev:web                           # http://localhost:5174 (pinned)
-pnpm dev                               # the Mac app's window on it
+pnpm install && pnpm bootstrap   # .env, local Postgres and its tables; safe to rerun
+pnpm dev                         # http://localhost:5174 (pinned)
 ```
 
 pnpm 12 downloads Node 26. No Docker: local Postgres is Supabase's native runtime. Edit the root
-`.env` only (restart `pnpm dev:web` after). `pnpm db:start` writes `.env.database` with
-`POSTGRES_URL` and `TEST_POSTGRES_URL`, so `pnpm test` runs the database suites.
+`.env` only, and restart `pnpm dev` after. `pnpm db:start` writes `.env.database` with `POSTGRES_URL`
+and `TEST_POSTGRES_URL`, so `pnpm test` runs the database suites.
 
-Seeded login `dev@inteligir.local`. Sign-in is a mailed six-digit code; `pnpm sign-in-code` prints
-one. Headless session:
-
-```sh
-curl -s -c jar localhost:5174/api/auth/sign-in/email-otp -H 'content-type: application/json' \
-  -d "{\"email\":\"dev@inteligir.local\",\"otp\":\"$(pnpm --silent sign-in-code)\"}"
-```
-
-`DEV-INVITE` opens one more account at `/app/sign-up`. Set `RATE_LIMIT_DISABLED=true` in `.env`
-for scripts that loop. Explore the site with a browser agent of your own (`practices-development`).
+Set `VAULT_CLIENT_COMMAND` in `.env` to the full path of
+`packages/vault-engine/src/test-support/fake-ob.fixture.ts` to work with a stand-in for Obsidian: any
+email signs in with `right password`. Without it the engine installs Obsidian's client and signs in
+for real.
 
 ## Cloud sessions
 
@@ -129,38 +102,30 @@ four values, or delete the lines. Never add them where this guide's own rules fo
 ## Verify a change
 
 ```sh
-pnpm format:fix && pnpm verify                 # typecheck, lint, knip, format, test, build
-TURBO_SCM_BASE=<base> pnpm verify:affected     # only what a change reaches
-pnpm smoke                                     # deployment legs against :5174 (PORT for another)
-pnpm e2e --list                                # the UI flows; `pnpm e2e <flow>` drives one, evidence in .evidence/
+pnpm format:fix && pnpm verify   # typecheck, lint, knip, format, test, build
+pnpm e2e                         # the whole set-up in a browser, pictures in .evidence/
 ```
 
-A change a user can see is tested end to end with a flow, cited in the PR; add one if none covers it. CI runs
-`verify` then `smoke` on `next start`. A push to main deploys production after CI.
+`pnpm e2e` drives a site already running with the stand-in and no vault set up, on `PORT` or 5174,
+and needs its `OWNER_PASSWORD`. A change a user can see gets a step there. CI runs both. A push to
+main deploys inteligir.com after CI.
 
-| Surface        | Dev command          | Agent can verify at runtime?            |
-| -------------- | -------------------- | --------------------------------------- |
-| Site, server   | `pnpm dev:web`       | Yes: curl, `pnpm smoke`, service suites |
-| Workspace UI   | `pnpm dev:web`       | Yes: `pnpm e2e`, node suites            |
-| Connector      | `pnpm dev:web`       | Yes: an MCP client on `/mcp`            |
-| Command line   | `pnpm cli`           | Yes, against `pnpm dev:web`             |
-| Built-in agent | `pnpm dev:web`       | Yes, over eve's mock model              |
-| Mac app        | `pnpm dev`           | Yes: `pnpm e2e desktop-shell`, suites   |
-| Extension      | `pnpm dev:extension` | Suites only                             |
-| iPhone         | `pnpm dev:mobile`    | Simulator and suites                    |
+After a schema change, `pnpm db:generate` writes its migration. Every deployed site applies it to
+real data, so a migration only adds, or moves what it takes away.
 
 ## Hard rules
 
-- **Never run `pnpm db:push-remote`.** It pushes the production database. The owner runs it.
-- **Never add the Blob store's ids to `.env.example`** (Cloud sessions). `/api/cron/housekeeping`
-  deletes the files of accounts its database doesn't have, so a local database on the production
-  store would delete real people's files. Off Vercel, files stay in the local folder.
+- **Never publish Obsidian's client**, in a bundle, an image or this repository: its licence forbids
+  it. The engine installs it from npm on its own disk, at the versions `client/` pins.
+- **A copy that may be incomplete is never synced.** The client reads a missing file as deleted and
+  deletes it everywhere. Any change to `synced-vault.ts` or `sync/` keeps the tests for that.
+- **The site fetches a stranger's address only through `packages/service/src/pages/page-fetch.ts`**,
+  which refuses private networks at every redirect.
+- **A saved page is a stranger's text.** Nothing in it may run in Obsidian: `note-article.ts` keeps
+  its tests for that.
+- **Never log or answer with a note's text, a path or a password** outside the call that asked.
+- **Never write to the production database.** A deployment does that.
 - **`pnpm format:fix` before the gates.**
-- **A change a user can notice updates `CHANGELOG.md` `## Unreleased`**, saying what to do about
-  anything that changed or went away.
-- **Product copy uses the user's words**: never git, commit, repo, terminal, CLI, MCP, vault or
-  markdown engine terms, and never the names of reference products
-  (`tools/repo-guards/src/product-words.test.ts`).
 - **No `any`, no non-null `!`, no type assertions.** Parse or narrow. Kebab-case filenames.
 - **Return types are inferred, or annotated after the parameters.** Never write a function's type
   twice (`const f: (a: A) => R = (a: A) => …`).
@@ -169,11 +134,9 @@ A change a user can see is tested end to end with a flow, cited in the PR; add o
   `.ts`/`.tsx`, other workspaces through their `exports`. No tsconfig `paths`.
 - **`@repo/contract` is client-safe**: no node, react, server or drizzle imports.
 - **Env is read only in `env.ts` files** (lint), one per runtime; each turns a blank value into
-  unset. The server's keys go in `packages/service/src/env.ts`'s schema.
+  unset. The server's keys go in `packages/service/src/env.ts`'s schema and `turbo.json`.
 - **`authClient` throws every refusal**; a form reads it with `answerOf` (`apps/web/src/lib/auth-client.ts`).
-  No Server Actions. Both are lint rules (`scripts/lint/inteligir-plugin.ts`), as a recurring review
-  finding should become.
+  No Server Actions. Both are lint rules (`scripts/lint-plugin.ts`), as a recurring review finding
+  should become.
 - **knip is a gate**: every file reachable, every export used.
-- **Every UI action is also a tool** ([Surface parity](#surface-parity)).
-- **Native apps release from the owner's machine.** Agents run `pnpm release --check` only.
 - **A decision someone could make differently gets an ADR** in the same commit.

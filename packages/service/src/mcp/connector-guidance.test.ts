@@ -3,27 +3,19 @@ import { describe, it } from "node:test";
 import { call, ORPCError, os } from "@orpc/server";
 import { z } from "zod";
 
-import { guideErrors, toolError } from "./connector-guidance.ts";
+import { guideErrors } from "./connector-guidance.ts";
 
 const find = os.input(z.object({ id: z.string().min(3) })).handler(({ input }) => {
-  if (input.id === "full") {
-    throw new ORPCError("QUOTA", { data: { bytesCap: 10, bytesUsed: 10 } });
-  }
-
-  if (input.id === "held") {
-    throw toolError("CONFLICT", "Item held is locked.", "Call unlock_file first.");
-  }
-
   if (input.id === "boom") {
     throw new Error("connection string postgres://secret@db");
   }
 
-  throw new ORPCError("NOT_FOUND", { message: "That isn't in the workspace." });
+  throw new ORPCError("UNPROCESSABLE_CONTENT", { message: "The note changed." });
 });
 
 const refusal = z.object({
   code: z.string(),
-  data: z.looseObject({ bytesCap: z.number().optional(), guidance: z.string() }),
+  data: z.looseObject({ guidance: z.string() }),
   message: z.string(),
 });
 
@@ -40,25 +32,11 @@ const refusalOf = async (id: string) => {
 };
 
 describe("guideErrors", () => {
-  it("keeps the guidance a handler gave", async () => {
-    const refused = await refusalOf("held");
-
-    assert.equal(refused.code, "CONFLICT");
-    assert.equal(refused.data.guidance, "Call unlock_file first.");
-  });
-
-  it("gives a workspace refusal its code's guidance and keeps its data", async () => {
-    const refused = await refusalOf("full");
-
-    assert.match(refused.data.guidance, /workspace is full/u);
-    assert.equal(refused.data.bytesCap, 10);
-  });
-
-  it("points a missing file at search_workspace", async () => {
+  it("keeps what the vault said, and adds what to do about it", async () => {
     const refused = await refusalOf("gone");
 
-    assert.equal(refused.message, "That isn't in the workspace.");
-    assert.match(refused.data.guidance, /search_workspace or list_files/u);
+    assert.equal(refused.message, "The note changed.");
+    assert.match(refused.data.guidance, /call read_note/u);
   });
 
   it("names each field a validation failure rejected", async () => {

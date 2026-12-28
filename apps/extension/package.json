@@ -1,7 +1,6 @@
 {
   "name": "@repo/extension",
   "private": true,
-  "license": "AGPL-3.0-or-later",
   "type": "module",
   "imports": {
     "#/*": "./src/*"
@@ -22,16 +21,12 @@
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@babel/core": "catalog:",
     "@kyh/tsconfig": "catalog:",
-    "@rolldown/plugin-babel": "catalog:",
     "@tailwindcss/vite": "catalog:",
-    "@types/babel__core": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "catalog:",
-    "babel-plugin-react-compiler": "catalog:",
     "linkedom": "0.18.15",
     "tailwindcss": "catalog:",
     "typescript": "catalog:",
