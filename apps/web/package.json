@@ -47,7 +47,7 @@
     "rehype-slug": "^6.0.0",
     "remark-directive": "catalog:",
     "remark-gfm": "catalog:",
-    "three": "^0.187.0",
+    "three": "^0.188.0",
     "zod": "catalog:",
     "zustand": "catalog:"
   },
@@ -59,7 +59,7 @@
     "@types/papaparse": "^5.5.3",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
-    "@types/three": "^0.187.0",
+    "@types/three": "^0.188.0",
     "babel-plugin-react-compiler": "catalog:",
     "dotenv-cli": "catalog:",
     "msw": "catalog:",
