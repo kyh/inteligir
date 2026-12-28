@@ -447,6 +447,9 @@ catalogs:
     resend:
       specifier: 6.48.0
       version: 6.48.0
+    sharp:
+      specifier: ^0.35.6
+      version: 0.35.6
     single-file-core:
       specifier: 1.33.0
       version: 1.33.0
@@ -1388,6 +1391,9 @@ importers:
       resend:
         specifier: 'catalog:'
         version: 6.48.0
+      sharp:
+        specifier: 'catalog:'
+        version: 0.35.6(@types/node@26.6.12)
       stemmer:
         specifier: 'catalog:'
         version: 2.0.1
@@ -13484,8 +13490,7 @@ snapshots:
     dependencies:
       '@hapi/hoek': 9.3.0
 
-  '@img/colour@1.1.0':
-    optional: true
+  '@img/colour@1.1.0': {}
 
   '@img/sharp-darwin-arm64@0.35.6':
     optionalDependencies:
@@ -21891,7 +21896,6 @@ snapshots:
       '@img/sharp-win32-ia32': 0.35.6
       '@img/sharp-win32-x64': 0.35.6
       '@types/node': 26.6.12
-    optional: true
 
   shebang-command@2.0.0:
     dependencies:

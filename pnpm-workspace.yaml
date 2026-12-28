@@ -53,6 +53,8 @@ catalog:
   # is passed through `get`'s headers, which its docs do not promise
   "@vercel/blob": 2.9.0
   "@zip.js/zip.js": ^2.27.0
+  # shrinks a saved page's images; the version Next brings, so one build of libvips is installed
+  sharp: ^0.35.6
   # the built-in agent's SDK, eve's peer: the agent's tools and hooks type against its model output
   ai: ^7.1.14
   # exact, and the same as the @better-auth/core override: they are released in lockstep, and a
@@ -168,7 +170,7 @@ catalog:
   # tracks the TypeScript it ports
   tsrs: ^7.1.0
   typescript: ^7.1.2
-  # the fill's fetch on Node: its own `fetch`, matched to the Agent whose lookup refuses private
+  # the page fetch on Node: its own `fetch`, matched to the Agent whose lookup refuses private
   # addresses, where Node's global fetch runs an older undici beside it
   undici: ^8.14.1
   unified: ^11.0.5

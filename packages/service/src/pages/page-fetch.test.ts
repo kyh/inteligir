@@ -3,11 +3,10 @@ import { setTimeout } from "node:timers/promises";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { htmlPage, redirect, serveWeb } from "../test-support/fill-web.test-utils.ts";
+import { htmlPage, redirect, serveWeb } from "../test-support/web.test-utils.ts";
 import { pageFetch } from "./page-fetch.ts";
 import type { HopFetch, PageRequest } from "./page-fetch.ts";
 import { PrivateAddressError } from "./public-dispatcher.ts";
-import { readPage } from "./read-page.ts";
 
 const readerOver = (fetch: HopFetch) => pageFetch({ deadlineMs: 20_000, fetch });
 
@@ -271,19 +270,12 @@ describe("a page that did not answer", () => {
     });
   });
 
-  it("stops a read past its deadline, which the reading asks again later", async () => {
+  it("stops a read past its deadline, which is worth a later try", async () => {
     const patient = pageFetch({ deadlineMs: 20, fetch: slow });
     assert.deepStrictEqual(await patient(asking("https://slow.example/")), {
       failure: { kind: "timeout" },
       ok: false,
     });
-
-    const read = await readPage(
-      { fetch: patient, keep: async () => await Promise.resolve(null) },
-      { coverHint: null, fileId: "i", url: "https://slow.example/" },
-    );
-
-    assert.deepStrictEqual(read, { kind: "retry", sentence: "The page took too long to answer." });
   });
 
   it("says a connection that failed as worth a later try", async () => {

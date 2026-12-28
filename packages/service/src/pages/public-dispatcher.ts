@@ -60,7 +60,7 @@ export class PrivateAddressError extends Error {
   readonly host: string;
 
   constructor(host: string) {
-    super(`${host} resolves to an address the fill does not reach`);
+    super(`${host} resolves to an address on a private network`);
     this.name = "PrivateAddressError";
     this.host = host;
   }

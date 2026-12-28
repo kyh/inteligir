@@ -1,15 +1,35 @@
-import {
-  isAddressLiteral,
-  isLoopbackName,
-  isPrivateUseName,
-} from "@repo/contract/files/host-names";
+import { STATUS_CODES } from "node:http";
 
 import { fetch as undiciFetch } from "undici";
 import type { Dispatcher } from "undici";
 
-import { statusFailure } from "./fill-sentences.ts";
-import type { FetchFailure, FetchRefusal } from "./fill-sentences.ts";
+import { isAddressLiteral, isPrivateName } from "./private-name.ts";
 import { PrivateAddressError, publicDispatcher } from "./public-dispatcher.ts";
+
+type FetchRefusal = "off-web" | "address-literal" | "private-from-public" | "private-network";
+
+export type FetchFailure =
+  | { readonly kind: "refused"; readonly refusal: FetchRefusal }
+  | {
+      readonly kind: "status";
+      readonly status: number;
+      readonly reason: string;
+      readonly transient: boolean;
+    }
+  | { readonly kind: "timeout" }
+  | { readonly kind: "unreachable" }
+  | { readonly kind: "redirects" }
+  | { readonly kind: "too-large"; readonly bytes: number };
+
+const TRANSIENT_STATUSES: ReadonlySet<number> = new Set([429, 503]);
+
+const statusFailure = (status: number) =>
+  ({
+    kind: "status",
+    reason: STATUS_CODES[status]?.toLowerCase() ?? "an error",
+    status,
+    transient: TRANSIENT_STATUSES.has(status),
+  }) satisfies FetchFailure;
 
 export interface PageRequest {
   readonly url: string;
@@ -92,7 +112,7 @@ const hopOf = (raw: string, from: string | null) => {
     return refused("address-literal");
   }
 
-  if (isLoopbackName(url.hostname) || isPrivateUseName(url.hostname)) {
+  if (isPrivateName(url.hostname)) {
     return refused(from === null ? "private-network" : "private-from-public");
   }
 
