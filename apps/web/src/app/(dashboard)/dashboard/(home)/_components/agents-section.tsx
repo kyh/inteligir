@@ -59,7 +59,7 @@ export const AgentsSection = ({ mode, overview }: AgentsSectionProps) => (
           then works in every Claude app you&apos;re signed in to.
         </p>
         <p>
-          Other agents take it as a remote MCP server.
+          For other agents, add the address as a remote MCP server.
           {mode === "two-way" ? null : " They only read until two-way sync is on."}
         </p>
       </>
@@ -72,7 +72,8 @@ export const AgentsSection = ({ mode, overview }: AgentsSectionProps) => (
       keys={overview.keys}
       kind="vault"
       label="Agent keys"
-      placeholder="Which agent, such as Nightly script"
+      nameLabel="Agent"
+      placeholder="Nightly script"
     />
   </Section>
 );

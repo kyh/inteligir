@@ -147,6 +147,8 @@ export interface ConfirmOptions {
   description?: React.ReactNode;
   /** The confirm button's label. Defaults to "Confirm". */
   confirmLabel?: React.ReactNode;
+  /** Confirming deletes something for good, so its button is red. */
+  destructive?: boolean;
   /** Runs on confirm. Resolving closes the dialog; throwing keeps it open for another try. */
   onConfirm: () => void | Promise<void>;
 }
@@ -246,16 +248,17 @@ export const GlobalAlertDialog = () => {
           <AlertDialogDescription>{content.description}</AlertDialogDescription>
         )}
         <AlertDialogFooter>
+          <Button variant="secondary" onClick={dismiss} disabled={confirming}>
+            Cancel
+          </Button>
           <Button
+            variant={content?.destructive === true ? "destructive" : "default"}
             onClick={() => {
               void confirm();
             }}
             loading={confirming}
           >
             {content?.confirmLabel ?? "Confirm"}
-          </Button>
-          <Button variant="secondary" onClick={dismiss} disabled={confirming}>
-            Cancel
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

@@ -105,8 +105,8 @@ export const ConsentForm = ({ ask }: { ask: Ask }) => {
             Allow
           </Button>
         </div>
-        <p className="text-muted-foreground text-center">
-          You can disconnect it from your dashboard at any time.
+        <p className="text-muted-foreground text-center text-balance">
+          You can disconnect it on the Vault page at any time.
         </p>
       </div>
     </>
