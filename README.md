@@ -75,7 +75,7 @@ already. `503` means the vault takes no changes just now, so send it again later
 ## Connect other apps
 
 Once your vault is connected, the dashboard has a Connections section. Your server looks for new
-bookmarks every hour, and at once when you press Sync now.
+bookmarks every hour, and at once when you press Check now.
 
 ### X
 

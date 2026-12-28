@@ -68,12 +68,12 @@ export const AgentsSection = ({ mode, overview }: AgentsSectionProps) => (
     <CopyField label="Connector address" value={overview.connectorUrl} />
     {overview.assistants.length === 0 ? null : <Assistants assistants={overview.assistants} />}
     <Keys
-      description="An agent that can't open a sign-in page connects with a key instead, sent as a bearer token. It can read and change everything in the vault."
+      description="An agent that can't open a sign-in page connects with a key instead, sent as a bearer token. It can read everything in the vault, and change it while two-way sync is on."
       keys={overview.keys}
       kind="vault"
       label="Agent keys"
-      nameLabel="Agent"
-      placeholder="Nightly script"
+      nameLabel="Name of the agent"
+      placeholder="e.g. Nightly script"
     />
   </Section>
 );

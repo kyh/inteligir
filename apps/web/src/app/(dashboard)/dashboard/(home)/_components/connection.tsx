@@ -13,14 +13,14 @@ export const Connection = ({ action, children, detail, name }: ConnectionProps) 
 
   return (
     <section aria-labelledby={id} className="space-y-4 rounded-xl border p-4">
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0 space-y-1">
+      <div className="space-y-1">
+        <div className="flex min-h-7 items-center justify-between gap-4">
           <h3 id={id} className="text-subtitle text-strong">
             {name}
           </h3>
-          <div className="text-muted-foreground space-y-2 text-pretty">{detail}</div>
+          {action}
         </div>
-        {action}
+        <div className="text-muted-foreground space-y-2 text-pretty">{detail}</div>
       </div>
       {children}
     </section>

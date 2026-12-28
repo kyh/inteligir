@@ -105,10 +105,10 @@ const Connect = ({ connection }: { connection: Connection | null }) => {
         </FieldDescription>
       </Field>
       <Button loading={pending} type="submit">
-        Connect
+        {said.kind === "connected" ? "Reconnect" : "Connect"}
       </Button>
       {!pending && said.kind === "problem" ? <FieldError>{said.text}</FieldError> : null}
-      <output className="text-muted-foreground block">
+      <output className="block">
         {!pending && said.kind === "connected" ? `Connected to ${new URL(said.site).host}` : null}
       </output>
     </form>

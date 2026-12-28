@@ -164,9 +164,9 @@ const disconnectX = async (page: Page) => {
   await page.getByRole("button", { name: "Set up X" }).waitFor({ timeout: SEEN_WITHIN_MS });
 };
 
-const AGENT_KEY = "Agent";
+const AGENT_KEY = "Name of the agent";
 
-const SAVE_KEY = "App or shortcut";
+const SAVE_KEY = "Name of the app";
 
 const toolAnswerSchema = z.object({
   result: z.object({

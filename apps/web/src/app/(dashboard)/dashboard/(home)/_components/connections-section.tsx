@@ -24,10 +24,10 @@ const progressOf = ({
   waiting,
 }: Pick<ConnectionsOverview, "failed" | "running" | "waiting">) => {
   if (running) {
-    return waiting === 0 ? "Syncing." : `Syncing. ${bookmarks(waiting)} to save.`;
+    return waiting === 0 ? "Looking for new bookmarks." : `Saving. ${bookmarks(waiting)} to go.`;
   }
 
-  const left = waiting === 0 ? "" : `${bookmarks(waiting)} to save at the next sync.`;
+  const left = waiting === 0 ? "" : `${bookmarks(waiting)} waiting to be saved.`;
   const lost = failed === 0 ? "" : `${bookmarks(failed)} couldn't be saved.`;
 
   return [left, lost].filter((text) => text !== "").join(" ") || "Everything found is saved.";
@@ -35,7 +35,7 @@ const progressOf = ({
 
 const Progress = ({ overview }: { overview: ConnectionsOverview }) => {
   const sync = useMutation(
-    orpc.connections.sync.mutationOptions(useVaultChange("The sync didn't start. Try again.")),
+    orpc.connections.sync.mutationOptions(useVaultChange("That didn't start. Try again.")),
   );
 
   return (
@@ -49,7 +49,7 @@ const Progress = ({ overview }: { overview: ConnectionsOverview }) => {
           sync.mutate(undefined);
         }}
       >
-        Sync now
+        Check now
       </Button>
     </div>
   );

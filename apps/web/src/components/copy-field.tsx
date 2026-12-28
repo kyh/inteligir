@@ -9,7 +9,12 @@ interface CopyFieldProps {
 /** Something to paste elsewhere, whole. */
 export const CopyField = ({ description, label, value }: CopyFieldProps) => (
   <div className="space-y-1">
-    <InputCopy label={label} value={value} variant="button" />
+    <InputCopy
+      className="max-sm:[&_.truncate]:wrap-anywhere max-sm:[&_.truncate]:whitespace-normal"
+      label={label}
+      value={value}
+      variant="button"
+    />
     {description === undefined ? null : (
       <p className="text-caption text-muted-foreground">{description}</p>
     )}
