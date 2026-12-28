@@ -1,5 +1,6 @@
 {
   "name": "@repo/extension",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "imports": {
@@ -11,7 +12,7 @@
     "generate": "wxt prepare",
     "test": "node --test --test-concurrency=2 --import ./src/test-support/fake-browser-global.test-utils.ts \"src/**/*.test.ts\"",
     "typecheck": "tsrs --noEmit",
-    "zip": "NODE_ENV=production wxt zip --mode store"
+    "zip": "wxt zip"
   },
   "dependencies": {
     "@repo/contract": "workspace:*",

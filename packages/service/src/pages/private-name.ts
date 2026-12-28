@@ -10,7 +10,7 @@ const PRIVATE_SUFFIXES = [
   "localdomain",
 ];
 
-/** A name kept for a machine's own network, which the cloud never asks. */
+/** A name that means something only on a private network. */
 export const isPrivateName = (host: string) => {
   const name = host.toLowerCase().replace(/\.$/u, "");
 

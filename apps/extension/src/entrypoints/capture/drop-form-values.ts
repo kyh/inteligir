@@ -24,9 +24,4 @@ export const dropFormValues = (root: ParentNode) => {
   for (const editable of root.querySelectorAll(EDITABLE)) {
     editable.replaceChildren();
   }
-
-  // A saved copy writes each shadow root as a template, whose content no query above reaches.
-  for (const template of root.querySelectorAll("template")) {
-    dropFormValues(template.content);
-  }
 };

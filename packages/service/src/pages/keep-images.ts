@@ -26,7 +26,7 @@ const fetchedImage = async (fetch: PageFetch, url: string, retryAfterMs: readonl
   let fetched = await fetch(ask);
 
   for (const pause of retryAfterMs) {
-    if (fetched.ok || fetched.failure.kind !== "status" || !fetched.failure.transient) {
+    if (fetched.ok || fetched.failure !== "busy") {
       break;
     }
 

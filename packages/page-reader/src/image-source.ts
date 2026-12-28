@@ -20,16 +20,16 @@ const candidatesOf = (srcset: string) =>
   });
 
 /** The one address an image is read from: the smallest copy that is wide enough, else the widest. */
-export const imageSource = (image: Element, pageUrl: string) => {
+export const imageSource = (image: Element, baseUrl: string) => {
   const sized = candidatesOf(image.getAttribute("srcset") ?? "")
     .toSorted((a, b) => a.width - b.width)
     .flatMap(({ url, width }) => {
-      const resolved = resolveWebUrl(url, pageUrl);
+      const resolved = resolveWebUrl(url, baseUrl);
 
       return resolved === null ? [] : [{ url: resolved, width }];
     });
 
   const best = sized.find(({ width }) => width >= WIDE_ENOUGH) ?? sized.at(-1);
 
-  return best?.url ?? resolveWebUrl(image.getAttribute("src") ?? "", pageUrl);
+  return best?.url ?? resolveWebUrl(image.getAttribute("src") ?? "", baseUrl);
 };

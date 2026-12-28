@@ -1,7 +1,7 @@
 import { browser } from "wxt/browser";
 import type { PublicPath } from "wxt/browser";
 
-import { capturedPageSchema } from "#/capture/captured-page.ts";
+import { capturedPageSchema } from "#/lib/captured-page.ts";
 
 const CAPTURE_SCRIPT = "/capture.js" satisfies PublicPath;
 

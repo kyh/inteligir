@@ -2,14 +2,14 @@ import { parseHTML } from "linkedom";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { CAPTURE_HTML_MAX_CHARS, capturedPageSchema } from "./captured-page.ts";
+import { CAPTURE_HTML_MAX_CHARS } from "#/lib/captured-page.ts";
 import { serializePage } from "./serialize-page.ts";
 
 const PAGE_URL = "https://example.test/articles/rendered";
 
-const pageOf = (body: string, head = "", title = "A rendered page") => {
+const pageOf = (body: string) => {
   const { document } = parseHTML(
-    `<!doctype html><html><head><title>${title}</title>${head}</head><body>${body}</body></html>`,
+    `<!doctype html><html><head><title>A rendered page</title></head><body>${body}</body></html>`,
     { location: new URL(PAGE_URL) },
   );
 
@@ -127,29 +127,10 @@ describe("the captured page", () => {
     assert.strictEqual(out.querySelectorAll("source").length, 0);
   });
 
-  it("names its base once, as the page resolved it, so relative links still resolve", () => {
-    const doc = pageOf('<a href="next">next</a>', '<base href="https://old.test/">');
-    const out = parsed(serializePage(doc).html);
-    const bases = [...out.querySelectorAll("base")];
-    assert.ok(doc.baseURI.startsWith("https://"));
-    assert.deepStrictEqual(
-      bases.map((base) => base.getAttribute("href")),
-      [doc.baseURI],
-    );
-    assert.strictEqual(out.head.firstElementChild?.tagName, "BASE");
-  });
-
-  it("answers no html past the cap, so the cloud reads the page from its address", () => {
+  it("answers no html past the cap, so the site reads the page from its link", () => {
     const doc = pageOf(`<p>${"x".repeat(CAPTURE_HTML_MAX_CHARS)}</p>`);
     const page = serializePage(doc);
     assert.strictEqual(page.html, null);
     assert.strictEqual(page.title, "A rendered page");
-  });
-
-  it("answers its title as long as the page wrote it, which the worker reads and the save clips", () => {
-    const doc = pageOf("<p>text</p>", "", "t".repeat(5000));
-    const page = serializePage(doc);
-    assert.strictEqual(page.title.length, 5000);
-    assert.strictEqual(capturedPageSchema.safeParse(page).success, true);
   });
 });

@@ -4,11 +4,11 @@ import { useActionState, useEffect, useId, useState } from "react";
 import { browser } from "wxt/browser";
 import { z } from "zod";
 
-import { keepConnection } from "#/connection.ts";
-import type { Connection } from "#/connection.ts";
-import { discardSave, heldSaves, keepSave, sendSoon } from "#/save-queue.ts";
-import type { Save } from "#/save-queue.ts";
-import { problemWith } from "#/site.ts";
+import { keepConnection } from "#/lib/connection.ts";
+import type { Connection } from "#/lib/connection.ts";
+import { discardSave, heldSaves, keepSave, sendSoon } from "#/lib/save-queue.ts";
+import type { Save } from "#/lib/save-queue.ts";
+import { problemWith } from "#/lib/site.ts";
 
 const formSchema = z.object({ key: z.string().trim(), site: z.string().trim() });
 

@@ -1,9 +1,9 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
-import { readConnection } from "#/connection.ts";
-import { heldSaves } from "#/save-queue.ts";
-import "#/styles/globals.css";
+import { readConnection } from "#/lib/connection.ts";
+import { heldSaves } from "#/lib/save-queue.ts";
+import "#/assets/globals.css";
 import { Options } from "./app.tsx";
 
 const container = document.querySelector("#root");

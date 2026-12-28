@@ -1,5 +1,5 @@
-import { CAPTURE_HTML_MAX_CHARS } from "./captured-page.ts";
-import type { CapturedPage } from "./captured-page.ts";
+import { CAPTURE_HTML_MAX_CHARS } from "#/lib/captured-page.ts";
+import type { CapturedPage } from "#/lib/captured-page.ts";
 import { dropFormValues } from "./drop-form-values.ts";
 
 const KEPT_SCRIPT_TYPE = "application/ld+json";
@@ -12,6 +12,7 @@ const dropScripts = (clone: Element) => {
   }
 };
 
+/** Lazy pages name a placeholder until an image is near; the browser knows the one it showed. */
 const pinImages = (source: Document, clone: Element) => {
   const live = [...source.querySelectorAll("img")];
   const cloned = [...clone.querySelectorAll("img")];
@@ -31,22 +32,7 @@ const pinImages = (source: Document, clone: Element) => {
   }
 };
 
-const setBase = (clone: Element, baseUri: string) => {
-  for (const base of clone.querySelectorAll("base")) {
-    base.remove();
-  }
-
-  const base = clone.ownerDocument.createElement("base");
-  base.setAttribute("href", baseUri);
-  const head = clone.querySelector("head");
-
-  if (head === null) {
-    clone.prepend(base);
-  } else {
-    head.prepend(base);
-  }
-};
-
+/** The page as the tab shows it now, without its scripts or anything typed into it. */
 export const serializePage = (source: Document) => {
   const cloneNode = source.documentElement.cloneNode(true);
   const realm = source.defaultView;
@@ -57,7 +43,6 @@ export const serializePage = (source: Document) => {
     pinImages(source, clone);
     dropScripts(clone);
     dropFormValues(clone);
-    setBase(clone, source.baseURI);
     const serialized = `<!doctype html>\n${clone.outerHTML}`;
     html = serialized.length > CAPTURE_HTML_MAX_CHARS ? null : serialized;
   }

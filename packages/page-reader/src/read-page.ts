@@ -30,7 +30,7 @@ interface ReadPage extends NoteArticle {
 
 /** A web page as a note: what it says of itself, and its article in Markdown. */
 export const readPage = async (page: { readonly html: string; readonly url: string }) => {
-  const { facts, readable } = extractPage(page);
+  const { base, facts, readable } = extractPage(page);
 
   const words = () =>
     paragraphs(
@@ -45,9 +45,9 @@ export const readPage = async (page: { readonly html: string; readonly url: stri
       : "";
 
   try {
-    return { facts, ...(await noteArticle(`${lead}${html}`, page.url)) } satisfies ReadPage;
+    return { facts, ...(await noteArticle(`${lead}${html}`, base)) } satisfies ReadPage;
   } catch {
     // Nested past what the converter can walk; the words are still there to keep.
-    return { facts, ...(await noteArticle(words(), page.url)) } satisfies ReadPage;
+    return { facts, ...(await noteArticle(words(), base)) } satisfies ReadPage;
   }
 };

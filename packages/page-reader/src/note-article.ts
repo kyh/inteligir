@@ -16,7 +16,7 @@ const FOOTNOTE = /^#fn(?:ref)?:/u;
 
 const LANG_ATTRIBUTES = ["data-lang", "data-language"] as const;
 
-const cleanLinks = (body: Element, pageUrl: string) => {
+const cleanLinks = (body: Element, baseUrl: string) => {
   for (const link of body.querySelectorAll("a[href]")) {
     const href = (link.getAttribute("href") ?? "").trim();
 
@@ -25,7 +25,7 @@ const cleanLinks = (body: Element, pageUrl: string) => {
     }
 
     // `obsidian://` and its like act on the reader's own machine, so only the web's addresses stay.
-    const url = href.startsWith("#") ? new URL(href, pageUrl).href : resolveWebUrl(href, pageUrl);
+    const url = href.startsWith("#") ? new URL(href, baseUrl).href : resolveWebUrl(href, baseUrl);
 
     if (url === null) {
       link.removeAttribute("href");
@@ -64,13 +64,13 @@ const cleanCode = (body: Element) => {
   }
 };
 
-const cleanEmbeds = (body: Element, pageUrl: string) => {
+const cleanEmbeds = (body: Element, baseUrl: string) => {
   for (const node of body.querySelectorAll(DROPPED)) {
     node.remove();
   }
 
   for (const frame of body.querySelectorAll("iframe")) {
-    if (!EMBEDS.test(resolveWebUrl(frame.getAttribute("src") ?? "", pageUrl) ?? "")) {
+    if (!EMBEDS.test(resolveWebUrl(frame.getAttribute("src") ?? "", baseUrl) ?? "")) {
       frame.remove();
     }
   }
@@ -102,11 +102,11 @@ const IMAGE_AT = (index: number) => `https://image.invalid/${String(index)}/`;
 
 const IMAGE_PLACE = /https:\/\/image\.invalid\/(?<index>\d+)\//gu;
 
-const placeImages = (body: Element, pageUrl: string) => {
+const placeImages = (body: Element, baseUrl: string) => {
   const urls: string[] = [];
 
   for (const image of body.querySelectorAll("img")) {
-    const url = imageSource(image, pageUrl);
+    const url = imageSource(image, baseUrl);
 
     if (url === null) {
       image.remove();
@@ -164,13 +164,13 @@ const markdownOf = async (html: string) => {
 };
 
 /** A page's readable HTML as a note's text, with nothing in it that a note would run. */
-export const noteArticle = async (html: string, pageUrl: string) => {
+export const noteArticle = async (html: string, baseUrl: string) => {
   const { body } = parsePage(html);
-  cleanEmbeds(body, pageUrl);
-  cleanLinks(body, pageUrl);
+  cleanEmbeds(body, baseUrl);
+  cleanLinks(body, baseUrl);
   cleanCode(body);
   escapeWords(body);
-  const images = placeImages(body, pageUrl);
+  const images = placeImages(body, baseUrl);
   const markdown = await markdownOf(body.innerHTML);
   const written = markdown.replaceAll(ESCAPE, "\\").trim();
 

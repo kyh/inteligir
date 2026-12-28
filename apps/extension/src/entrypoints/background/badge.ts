@@ -1,7 +1,6 @@
 import { browser } from "wxt/browser";
 
-import { ACTION_TITLE } from "#/manifest.ts";
-import type { Outcome } from "#/save-queue.ts";
+import type { Outcome } from "#/lib/save-queue.ts";
 
 const DONE_SHOWN_MS = 3000;
 
@@ -47,7 +46,7 @@ export const showOutcome = async (tabId: number, outcome: Outcome) => {
 
   if (outcome.kind === "saved") {
     setTimeout(() => {
-      void show(tabId, "", ACTION_TITLE);
+      void show(tabId, "", "Save page");
     }, DONE_SHOWN_MS);
   }
 };

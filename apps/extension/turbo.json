@@ -2,23 +2,12 @@
   "$schema": "https://turborepo.dev/schema.json",
   "extends": ["//"],
   "tasks": {
-    // the types `wxt prepare` writes from wxt.config.ts, which the program includes: typecheck and
-    // test depend on it through the root's `generate`
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": [".output/**"]
+    },
     "generate": {
       "outputs": [".wxt/**"]
-    },
-    // the unpacked dev build, loaded by hand. Its manifest carries the product's
-    // version, the root package.json's, outside this workspace, so turbo hashes it only where it is
-    // named
-    "build": {
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/package.json"],
-      "outputs": [".output/chrome-mv3/**"]
-    },
-    // the Web Store zip (wxt.config.ts)
-    "zip": {
-      "dependsOn": ["^build"],
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/package.json"],
-      "outputs": [".output/chrome-mv3-store/**", ".output/inteligir-extension-*.zip"]
     }
   }
 }

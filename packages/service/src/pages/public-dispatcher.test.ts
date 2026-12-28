@@ -127,7 +127,7 @@ describe("the dispatcher", () => {
     assert.strictEqual(server.connections(), 1);
   });
 
-  it("is said by the read as a private network, with no try again", async () => {
+  it("has the page refused when any of its addresses is private", async () => {
     const dispatcher = publicDispatcher(answering("93.184.216.34", "127.0.0.1"));
     closing.push(async () => {
       await dispatcher.close();
@@ -141,7 +141,7 @@ describe("the dispatcher", () => {
         url: "https://pages.example/",
       }),
       {
-        failure: { kind: "refused", refusal: "private-network" },
+        failure: "refused",
         ok: false,
       },
     );

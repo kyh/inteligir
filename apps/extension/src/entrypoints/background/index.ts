@@ -1,9 +1,10 @@
 import { browser } from "wxt/browser";
 import type { Browser } from "wxt/browser";
+import { defineBackground } from "wxt/utils/define-background";
 
-import { readConnection } from "#/connection.ts";
-import type { Outcome } from "#/save-queue.ts";
-import { save, SEND_ALARM, sendHeld } from "#/save-queue.ts";
+import { readConnection } from "#/lib/connection.ts";
+import type { Outcome } from "#/lib/save-queue.ts";
+import { save, SEND_ALARM, sendHeld } from "#/lib/save-queue.ts";
 import { showOutcome, showSaving } from "./badge.ts";
 import { captureTab } from "./capture-tab.ts";
 
@@ -83,7 +84,7 @@ const installed = async () => {
   }
 };
 
-export const startWorker = () => {
+const start = () => {
   browser.action.onClicked.addListener((tab) => {
     void saveTab(tab);
   });
@@ -104,3 +105,5 @@ export const startWorker = () => {
     void installed();
   });
 };
+
+export default defineBackground({ main: start, type: "module" });

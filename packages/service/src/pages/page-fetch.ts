@@ -1,40 +1,22 @@
-import { STATUS_CODES } from "node:http";
-
 import { fetch as undiciFetch } from "undici";
 import type { Dispatcher } from "undici";
 
 import { isAddressLiteral, isPrivateName } from "./private-name.ts";
 import { PrivateAddressError, publicDispatcher } from "./public-dispatcher.ts";
 
-type FetchRefusal = "off-web" | "address-literal" | "private-from-public" | "private-network";
+/**
+ * Why there is no page. `refused`: its address is off the public web, so it wasn't asked. `busy`: the
+ * site may answer soon. `unavailable`: anything else.
+ */
+type FetchFailure = "refused" | "busy" | "unavailable";
 
-type FetchFailure =
-  | { readonly kind: "refused"; readonly refusal: FetchRefusal }
-  | {
-      readonly kind: "status";
-      readonly status: number;
-      readonly reason: string;
-      readonly transient: boolean;
-    }
-  | { readonly kind: "timeout" }
-  | { readonly kind: "unreachable" }
-  | { readonly kind: "redirects" }
-  | { readonly kind: "too-large"; readonly bytes: number };
-
-const TRANSIENT_STATUSES: ReadonlySet<number> = new Set([429, 503]);
-
-const statusFailure = (status: number) =>
-  ({
-    kind: "status",
-    reason: STATUS_CODES[status]?.toLowerCase() ?? "an error",
-    status,
-    transient: TRANSIENT_STATUSES.has(status),
-  }) satisfies FetchFailure;
+const BUSY_STATUSES: ReadonlySet<number> = new Set([429, 503]);
 
 export interface PageRequest {
   readonly url: string;
   readonly accept: string;
   readonly maxBytes: number;
+  /** What becomes of a longer body: a page's start is still worth reading, an image's isn't. */
   readonly overflow: "truncate" | "refuse";
 }
 
@@ -43,8 +25,6 @@ interface FetchedPage {
   readonly mediaType: string | null;
   readonly charset: string | null;
   readonly bytes: Uint8Array;
-  readonly truncated: boolean;
-  readonly declaredBytes: number | null;
 }
 
 type PageFetchResult =
@@ -86,40 +66,26 @@ const HEADERS = {
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15 inteligir",
 };
 
-interface Refused {
-  readonly refused: FetchFailure;
-}
+const failed = (failure: FetchFailure) => ({ failure, ok: false }) satisfies PageFetchResult;
 
-const refused = (refusal: FetchRefusal) =>
-  ({ refused: { kind: "refused", refusal } }) satisfies Refused;
+/** Where a request may go next, or null when that is off the public web. */
+const hopOf = (raw: string, from?: string) => {
+  const url = URL.parse(raw, from);
 
-type PageHop = { readonly url: string } | Refused;
-
-const hopOf = (raw: string, from: string | null) => {
-  let url: URL;
-
-  try {
-    url = from === null ? new URL(raw) : new URL(raw, from);
-  } catch {
-    return refused("off-web");
-  }
-
-  if ((url.protocol !== "http:" && url.protocol !== "https:") || !WEB_PORTS.has(url.port)) {
-    return refused("off-web");
-  }
-
-  if (isAddressLiteral(url.hostname)) {
-    return refused("address-literal");
-  }
-
-  if (isPrivateName(url.hostname)) {
-    return refused(from === null ? "private-network" : "private-from-public");
+  if (
+    url === null ||
+    (url.protocol !== "http:" && url.protocol !== "https:") ||
+    !WEB_PORTS.has(url.port) ||
+    isAddressLiteral(url.hostname) ||
+    isPrivateName(url.hostname)
+  ) {
+    return null;
   }
 
   url.username = "";
   url.password = "";
 
-  return { url: url.href } satisfies PageHop;
+  return url.href;
 };
 
 const contentType = (header: string | null) => {
@@ -139,16 +105,6 @@ const contentType = (header: string | null) => {
   return { charset, mediaType: mediaType === "" ? null : mediaType };
 };
 
-const declaredOf = (header: string | null) => {
-  const declared = header === null ? Number.NaN : Number(header);
-
-  return Number.isInteger(declared) && declared >= 0 ? declared : null;
-};
-
-type BodyRead =
-  | { readonly kind: "read"; readonly bytes: Uint8Array; readonly truncated: boolean }
-  | { readonly kind: "too-large"; readonly bytes: number };
-
 const joined = (chunks: readonly Uint8Array[], length: number) => {
   const bytes = new Uint8Array(length);
   let at = 0;
@@ -165,11 +121,10 @@ const cancelled = async (body: HopAnswer["body"]) => {
   await Promise.allSettled([body?.cancel()]);
 };
 
-const readCapped = async (response: HopAnswer, request: PageRequest) => {
-  const { body } = response;
-
+/** The body up to the request's cap, or null when it is longer and was to be refused. */
+const readCapped = async ({ body }: HopAnswer, { maxBytes, overflow }: PageRequest) => {
   if (body === null) {
-    return { bytes: new Uint8Array(), kind: "read", truncated: false } satisfies BodyRead;
+    return new Uint8Array();
   }
 
   const reader = body.getReader();
@@ -186,58 +141,41 @@ const readCapped = async (response: HopAnswer, request: PageRequest) => {
     chunks.push(chunk);
     length += chunk.length;
 
-    if (length > request.maxBytes) {
+    if (length > maxBytes) {
       reader.releaseLock();
       await cancelled(body);
 
-      return (
-        request.overflow === "refuse"
-          ? { bytes: length, kind: "too-large" }
-          : { bytes: joined(chunks, request.maxBytes), kind: "read", truncated: true }
-      ) satisfies BodyRead;
+      return overflow === "refuse" ? null : joined(chunks, maxBytes);
     }
   }
 
-  return { bytes: joined(chunks, length), kind: "read", truncated: false } satisfies BodyRead;
+  return joined(chunks, length);
 };
 
 const answered = async (response: HopAnswer, url: string, request: PageRequest) => {
   if (response.status < 200 || response.status >= 300) {
     await cancelled(response.body);
 
-    return { failure: statusFailure(response.status), ok: false } satisfies PageFetchResult;
+    return failed(BUSY_STATUSES.has(response.status) ? "busy" : "unavailable");
   }
 
-  const declaredBytes = declaredOf(response.headers.get("content-length"));
-
-  if (request.overflow === "refuse" && declaredBytes !== null && declaredBytes > request.maxBytes) {
+  if (
+    request.overflow === "refuse" &&
+    Number(response.headers.get("content-length")) > request.maxBytes
+  ) {
     await cancelled(response.body);
 
-    return {
-      failure: { bytes: declaredBytes, kind: "too-large" },
-      ok: false,
-    } satisfies PageFetchResult;
+    return failed("unavailable");
   }
 
-  const body = await readCapped(response, request);
+  const bytes = await readCapped(response, request);
 
-  if (body.kind === "too-large") {
-    return {
-      failure: { bytes: body.bytes, kind: "too-large" },
-      ok: false,
-    } satisfies PageFetchResult;
-  }
-
-  return {
-    ok: true,
-    page: {
-      ...contentType(response.headers.get("content-type")),
-      bytes: body.bytes,
-      declaredBytes,
-      truncated: body.truncated,
-      url,
-    },
-  } satisfies PageFetchResult;
+  return bytes === null
+    ? failed("unavailable")
+    : ({
+        ok: true,
+        page: { ...contentType(response.headers.get("content-type")), bytes, url },
+      } satisfies PageFetchResult);
 };
 
 const resolvedPrivate = (cause: unknown) => {
@@ -248,20 +186,6 @@ const resolvedPrivate = (cause: unknown) => {
   }
 
   return false;
-};
-
-type HopAsked = { readonly answer: HopAnswer } | Refused;
-
-const askHop = async (fetch: HopFetch, url: string, init: HopInit, redirected: boolean) => {
-  try {
-    return { answer: await fetch(url, init) } satisfies HopAsked;
-  } catch (error) {
-    if (resolvedPrivate(error)) {
-      return refused(redirected ? "private-from-public" : "private-network");
-    }
-
-    throw error;
-  }
 };
 
 const followed = async (
@@ -279,13 +203,7 @@ const followed = async (
   let url = first;
 
   for (let redirects = 0; ; redirects += 1) {
-    const asked = await askHop(fetch, url, init, redirects > 0);
-
-    if ("refused" in asked) {
-      return { failure: asked.refused, ok: false } satisfies PageFetchResult;
-    }
-
-    const response = asked.answer;
+    const response = await fetch(url, init);
 
     const location = REDIRECT_STATUSES.has(response.status)
       ? response.headers.get("location")
@@ -298,33 +216,31 @@ const followed = async (
     await cancelled(response.body);
 
     if (redirects >= MAX_REDIRECTS) {
-      return { failure: { kind: "redirects" }, ok: false } satisfies PageFetchResult;
+      return failed("unavailable");
     }
 
     const next = hopOf(location, url);
 
-    if ("refused" in next) {
-      return { failure: next.refused, ok: false } satisfies PageFetchResult;
+    if (next === null) {
+      return failed("refused");
     }
 
-    ({ url } = next);
+    url = next;
   }
 };
 
 export const pageFetch = (options: { readonly deadlineMs: number; readonly fetch: HopFetch }) =>
   (async (request) => {
-    const first = hopOf(request.url, null);
+    const first = hopOf(request.url);
 
-    if ("refused" in first) {
-      return { failure: first.refused, ok: false };
+    if (first === null) {
+      return failed("refused");
     }
 
-    const signal = AbortSignal.timeout(options.deadlineMs);
-
     try {
-      return await followed(options.fetch, first.url, request, signal);
-    } catch {
-      return { failure: signal.aborted ? { kind: "timeout" } : { kind: "unreachable" }, ok: false };
+      return await followed(options.fetch, first, request, AbortSignal.timeout(options.deadlineMs));
+    } catch (error) {
+      return failed(resolvedPrivate(error) ? "refused" : "unavailable");
     }
   }) satisfies PageFetch;
 

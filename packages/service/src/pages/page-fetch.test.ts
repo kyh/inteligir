@@ -40,7 +40,7 @@ const asking = (url: string, overrides: Partial<PageRequest> = {}) =>
     ...overrides,
   }) satisfies PageRequest;
 
-describe("what the cloud never asks", () => {
+describe("what is never asked", () => {
   for (const [url] of [
     ["ftp://files.example/report.pdf"],
     ["file:///etc/passwd"],
@@ -52,7 +52,7 @@ describe("what the cloud never asks", () => {
     it(`refuses ${url}, off the web or off its ports`, async () => {
       const web = serveWeb({});
       assert.deepStrictEqual(await readerOver(web.fetch)(asking(url)), {
-        failure: { kind: "refused", refusal: "off-web" },
+        failure: "refused",
         ok: false,
       });
       assert.deepStrictEqual(web.asked, []);
@@ -66,10 +66,10 @@ describe("what the cloud never asks", () => {
     ["http://printer.local/"],
     ["http://metadata.google.internal/"],
   ] as const) {
-    it(`refuses ${url}, a name for private space, as the saved address's own place`, async () => {
+    it(`refuses ${url}, a name for private space`, async () => {
       const web = serveWeb({});
       assert.deepStrictEqual(await readerOver(web.fetch)(asking(url)), {
-        failure: { kind: "refused", refusal: "private-network" },
+        failure: "refused",
         ok: false,
       });
       assert.deepStrictEqual(web.asked, []);
@@ -96,7 +96,7 @@ describe("what the cloud never asks", () => {
     it(`refuses ${url}, an address written as numbers, wherever it points`, async () => {
       const web = serveWeb({});
       assert.deepStrictEqual(await readerOver(web.fetch)(asking(url)), {
-        failure: { kind: "refused", refusal: "address-literal" },
+        failure: "refused",
         ok: false,
       });
       assert.deepStrictEqual(web.asked, []);
@@ -149,20 +149,20 @@ describe("a redirect", () => {
     );
   });
 
-  for (const [location, refusal] of [
-    ["http://localhost/", "private-from-public"],
-    ["http://router.lan/", "private-from-public"],
-    ["http://nas/", "private-from-public"],
-    ["http://127.0.0.1/", "address-literal"],
-    ["http://10.0.0.5/", "address-literal"],
-    ["http://0x7f.1/", "address-literal"],
-    ["http://[::ffff:a00:5]/", "address-literal"],
-    ["http://93.184.216.34/", "address-literal"],
-  ] as const) {
-    it(`to ${location} is refused as ${refusal}, and not asked`, async () => {
+  for (const location of [
+    "http://localhost/",
+    "http://router.lan/",
+    "http://nas/",
+    "http://127.0.0.1/",
+    "http://10.0.0.5/",
+    "http://0x7f.1/",
+    "http://[::ffff:a00:5]/",
+    "http://93.184.216.34/",
+  ]) {
+    it(`to ${location} is refused, and not asked`, async () => {
       const web = serveWeb({ "https://a.example/start": redirect(location) });
       assert.deepStrictEqual(await readerOver(web.fetch)(asking("https://a.example/start")), {
-        failure: { kind: "refused", refusal },
+        failure: "refused",
         ok: false,
       });
       assert.deepStrictEqual(
@@ -175,7 +175,7 @@ describe("a redirect", () => {
   it("off the web is refused too", async () => {
     const web = serveWeb({ "https://a.example/start": redirect("ftp://a.example/file") });
     assert.deepStrictEqual(await readerOver(web.fetch)(asking("https://a.example/start")), {
-      failure: { kind: "refused", refusal: "off-web" },
+      failure: "refused",
       ok: false,
     });
   });
@@ -190,7 +190,7 @@ describe("a redirect", () => {
 
     const web = serveWeb(routes);
     assert.deepStrictEqual(await readerOver(web.fetch)(asking("https://loop.example/0")), {
-      failure: { kind: "redirects" },
+      failure: "unavailable",
       ok: false,
     });
     assert.strictEqual(web.asked.length, 6);
@@ -198,14 +198,13 @@ describe("a redirect", () => {
 });
 
 describe("the caps", () => {
-  it("keep a page's head when it runs past its cap, and say it was cut", async () => {
+  it("keep a page's start when it runs past its cap", async () => {
     const web = serveWeb({ "https://big.example/": () => new Response("x".repeat(5000)) });
     const fetched = await readerOver(web.fetch)(asking("https://big.example/", { maxBytes: 1000 }));
-    assert.partialDeepStrictEqual(fetched, { ok: true, page: { truncated: true } });
     assert.strictEqual(fetched.ok && fetched.page.bytes.length, 1000);
   });
 
-  it("refuse a cover past its cap, by the size declared or by the bytes counted", async () => {
+  it("refuse an image past its cap, by the size declared or by the bytes counted", async () => {
     const web = serveWeb({
       "https://big.example/counted": () =>
         new Response(
@@ -225,14 +224,14 @@ describe("the caps", () => {
     assert.deepStrictEqual(
       await readerOver(web.fetch)(asking("https://big.example/declared", refuse)),
       {
-        failure: { bytes: 999_999, kind: "too-large" },
+        failure: "unavailable",
         ok: false,
       },
     );
     assert.deepStrictEqual(
       await readerOver(web.fetch)(asking("https://big.example/counted", refuse)),
       {
-        failure: { bytes: 1400, kind: "too-large" },
+        failure: "unavailable",
         ok: false,
       },
     );
@@ -248,63 +247,55 @@ describe("the caps", () => {
 
     assert.partialDeepStrictEqual(await readerOver(web.fetch)(asking("https://pages.example/")), {
       ok: true,
-      page: { charset: "ISO-8859-1", mediaType: "text/html", truncated: false },
+      page: { charset: "ISO-8859-1", mediaType: "text/html" },
     });
   });
 });
 
 describe("a page that did not answer", () => {
-  it("says a status outside 2xx in the standard's words, a busy one as worth a later try", async () => {
+  it("is unavailable, or busy when the site says to come back", async () => {
     const web = serveWeb({
       "https://busy.example/": htmlPage("", 429),
       "https://gone.example/": htmlPage("", 410),
     });
 
     assert.deepStrictEqual(await readerOver(web.fetch)(asking("https://gone.example/")), {
-      failure: { kind: "status", reason: "gone", status: 410, transient: false },
+      failure: "unavailable",
       ok: false,
     });
     assert.deepStrictEqual(await readerOver(web.fetch)(asking("https://busy.example/")), {
-      failure: { kind: "status", reason: "too many requests", status: 429, transient: true },
+      failure: "busy",
       ok: false,
     });
   });
 
-  it("stops a read past its deadline, which is worth a later try", async () => {
+  it("is given up at the deadline", async () => {
     const patient = pageFetch({ deadlineMs: 20, fetch: slow });
     assert.deepStrictEqual(await patient(asking("https://slow.example/")), {
-      failure: { kind: "timeout" },
+      failure: "unavailable",
       ok: false,
     });
   });
 
-  it("says a connection that failed as worth a later try", async () => {
+  it("is unavailable when nothing answers", async () => {
     assert.deepStrictEqual(await readerOver(down)(asking("https://down.example/")), {
-      failure: { kind: "unreachable" },
+      failure: "unavailable",
       ok: false,
     });
   });
 });
 
-describe("a name that resolved into private space", () => {
-  it("is said as the saved address's own place, with no try again", async () => {
-    assert.deepStrictEqual(
-      await readerOver(resolvingPrivately("intranet.example"))(asking("https://intranet.example/")),
-      {
-        failure: { kind: "refused", refusal: "private-network" },
-        ok: false,
-      },
-    );
-  });
-
-  it("is said as a public page pointing there when a redirect led to it", async () => {
+describe("a name that resolves into private space", () => {
+  it("is refused, whether it was saved or a redirect led to it", async () => {
     const fetch = resolvingPrivately("intranet.example", {
       "https://a.example/start": redirect("https://intranet.example/admin"),
     });
 
-    assert.deepStrictEqual(await readerOver(fetch)(asking("https://a.example/start")), {
-      failure: { kind: "refused", refusal: "private-from-public" },
-      ok: false,
-    });
+    for (const url of ["https://intranet.example/", "https://a.example/start"]) {
+      assert.deepStrictEqual(await readerOver(fetch)(asking(url)), {
+        failure: "refused",
+        ok: false,
+      });
+    }
   });
 });

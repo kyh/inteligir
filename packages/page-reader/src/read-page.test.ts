@@ -89,6 +89,22 @@ describe("what a note would run", () => {
   });
 });
 
+describe("a page's links", () => {
+  it("start from the base it names", async () => {
+    const read = await readPage({
+      html: articlePage('<p>Read <a href="next">the next one</a> too.</p>').replace(
+        "<head>",
+        '<head><base href="https://elsewhere.example/docs/">',
+      ),
+      url: PAGE_URL,
+    });
+
+    assert.ok(
+      read.markdown(NONE_KEPT).includes("[the next one](https://elsewhere.example/docs/next)"),
+    );
+  });
+});
+
 describe("words a note would read as its own", () => {
   it("stay words", async () => {
     const markdown = await markdownOf(
