@@ -17,7 +17,12 @@ const Shared = async ({ searchParams }: Pick<PageProps<"/share">, "searchParams"
   const url = sharedLink(await searchParams);
 
   if (url === null) {
-    return <AuthHeader title="No link in that" description="Share a web page to save it." />;
+    return (
+      <AuthHeader
+        title="No link found"
+        description="What you shared has no web address in it. Share a web page to save it."
+      />
+    );
   }
 
   if ((await getSession()) === null) {

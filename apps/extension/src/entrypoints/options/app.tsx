@@ -149,7 +149,7 @@ const HeldSave = ({ save }: { save: Save }) => {
     <li className="flex items-center gap-2 py-3">
       <div className="min-w-0 flex-1">
         <p className="line-clamp-2 text-sm font-medium wrap-anywhere">{name}</p>
-        <p className="text-muted-foreground text-sm">{save.problem ?? "Sending"}</p>
+        <p className="text-muted-foreground text-sm">{save.problem ?? "Not sent yet"}</p>
       </div>
       <Button
         aria-label={`Try again: ${name}`}

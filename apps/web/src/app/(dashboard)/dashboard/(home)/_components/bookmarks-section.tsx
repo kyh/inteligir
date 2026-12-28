@@ -38,14 +38,18 @@ export const BookmarksSection = ({ mode, overview }: BookmarksSectionProps) => (
       </>
     }
   >
-    <CopyField label="Save address" value={overview.saveUrl} />
     <Keys
-      description="Each app sends a key as its bearer token. The key only saves pages, and can't read anything."
+      description="Make one for each app. It only saves pages, and can't read anything."
       keys={overview.keys}
       kind="save"
       label="Save keys"
       nameLabel="App or shortcut"
       placeholder="Browser extension"
+    />
+    <CopyField
+      label="Save address"
+      value={overview.saveUrl}
+      description="For apps and shortcuts of your own, which send a save key as the bearer token. The extension takes this site's own address instead."
     />
   </Section>
 );

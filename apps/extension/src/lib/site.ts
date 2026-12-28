@@ -92,7 +92,7 @@ export const problemWith = async (connection: Connection) => {
     }
 
     case 401: {
-      return "That key isn't one of this site's. Make a new one on the site.";
+      return "Your site doesn't know that key. Check that you copied all of it, or make a new one.";
     }
 
     default: {
