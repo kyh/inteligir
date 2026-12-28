@@ -20,11 +20,10 @@ const keeping = async (
 ) => {
   const { asked, fetch } = serveWeb(routes);
 
-  const kept = await keepImages(
-    pageFetch({ deadlineMs: 20_000, fetch }),
-    Object.keys(routes),
+  const kept = await keepImages(pageFetch({ deadlineMs: 20_000, fetch }), Object.keys(routes), {
     deadlineMs,
-  );
+    retryAfterMs: [1, 1],
+  });
 
   return { asked, kept };
 };
@@ -74,6 +73,21 @@ describe("a page's images", () => {
     });
 
     assert.strictEqual(kept.size, 0);
+  });
+
+  it("are asked for again when the site says there were too many requests", async () => {
+    const image = filePage(await picture(100, 100, "green"), "image/png");
+    let asks = 0;
+
+    const { kept } = await keeping({
+      "https://a.example/1.png": () => {
+        asks += 1;
+
+        return asks < 3 ? new Response("slow down", { status: 429 }) : image();
+      },
+    });
+
+    assert.strictEqual(kept.size, 1);
   });
 
   it("stop being fetched when the time is up", async () => {

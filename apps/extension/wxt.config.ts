@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { cpSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, rmSync } from "node:fs";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import babel from "@rolldown/plugin-babel";
@@ -10,20 +10,13 @@ import { z } from "zod";
 
 import product from "../../package.json" with { type: "json" };
 import { isProduction } from "./env.ts";
-import { DEV_CLOUD_ORIGIN, extensionManifest, flavorOfMode } from "./src/manifest.ts";
-import { WORKER_CONDITIONS } from "./worker-conditions.ts";
+import { extensionManifest } from "./src/manifest.ts";
 
 const { version } = product;
 
-const NAMED_FILES = [
-  "background.js",
-  "capture.js",
-  "full-page.js",
-  "manifest.json",
-  "popup.html",
-  "select-area.js",
-  "welcome.html",
-];
+const NAMED_FILES = ["background.js", "capture.js", "manifest.json", "options.html"];
+
+const STORE_MODE = "store";
 
 const fail = (message: string): never => {
   throw new Error(`@repo/extension: ${message}`);
@@ -65,12 +58,6 @@ const checkStoreZip = (outDir: string, zipPath: string) => {
     fail(`the store build has no ${file}`);
   }
 
-  for (const file of files) {
-    if (readFileSync(path.join(outDir, file), "latin1").includes(DEV_CLOUD_ORIGIN)) {
-      fail(`the store build's ${file} names ${DEV_CLOUD_ORIGIN}, a checkout's cloud`);
-    }
-  }
-
   const listed = spawnSync("/usr/bin/unzip", ["-Z1", zipPath], { encoding: "utf-8" });
 
   const zipped = listed.stdout
@@ -86,7 +73,7 @@ const checkStoreZip = (outDir: string, zipPath: string) => {
 export default defineConfig({
   hooks: {
     "build:before": (wxt) => {
-      if (flavorOfMode(wxt.config.mode) === "store" && !isProduction()) {
+      if (wxt.config.mode === STORE_MODE && !isProduction()) {
         fail("a store build ships React's production build: run it with NODE_ENV=production");
       }
     },
@@ -102,21 +89,18 @@ export default defineConfig({
         return;
       }
 
-      const flavor = flavorOfMode(wxt.config.mode);
+      const intended = extensionManifest(version, { store: wxt.config.mode === STORE_MODE });
 
-      const written = Object.fromEntries(
-        Object.entries(generated).filter(([, value]) => value !== undefined),
-      );
+      // As the file holds it, without the keys WXT leaves undefined.
+      const written: unknown = JSON.parse(JSON.stringify(generated));
 
-      if (!isDeepStrictEqual(written, extensionManifest(flavor, version))) {
-        fail(
-          `the ${flavor} build's manifest is not extensionManifest("${flavor}") (src/manifest.ts): ${JSON.stringify(written)}`,
-        );
+      if (!isDeepStrictEqual(written, intended)) {
+        fail(`the build's manifest is not src/manifest.ts's: ${JSON.stringify(written)}`);
       }
     },
     "zip:extension:done": (wxt, zipPath) => {
       try {
-        if (flavorOfMode(wxt.config.mode) !== "store") {
+        if (wxt.config.mode !== STORE_MODE) {
           fail("a zip is the Web Store's: `wxt zip --mode store` (pnpm package:extension)");
         }
 
@@ -125,23 +109,13 @@ export default defineConfig({
         rmSync(zipPath, { force: true });
         throw error;
       }
-
-      const unpacked = `${wxt.config.outDir}-unpacked`;
-      rmSync(unpacked, { force: true, recursive: true });
-      cpSync(wxt.config.outDir, unpacked, { recursive: true });
-      writeFileSync(
-        path.join(unpacked, "manifest.json"),
-        `${JSON.stringify(extensionManifest("store-unpacked", version), null, 2)}\n`,
-      );
-      wxt.logger.success(`the unpacked store build: ${path.relative(wxt.config.root, unpacked)}`);
     },
   },
   imports: false,
   manifest: ({ mode }) => {
-    const { manifest_version: _written, ...manifest } = extensionManifest(
-      flavorOfMode(mode),
-      version,
-    );
+    const { manifest_version: _written, ...manifest } = extensionManifest(version, {
+      store: mode === STORE_MODE,
+    });
 
     return manifest;
   },
@@ -158,7 +132,6 @@ export default defineConfig({
       }),
       tailwindcss(),
     ],
-    resolve: { conditions: WORKER_CONDITIONS },
   }),
   zip: { artifactTemplate: "inteligir-extension-{{version}}.zip" },
 });

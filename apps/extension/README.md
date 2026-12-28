@@ -1,34 +1,30 @@
-# @repo/extension — the browser's Save
+# @repo/extension: save the page you're on
 
-The Chromium extension (Chrome, Arc, Brave, Edge, Vivaldi): a toolbar button
-and a right-click Save that read the page you're on with `@repo/page-reader`,
-save a picture, or take a screenshot of what shows, the whole page or an area
-(Alt+Shift+S), after a card for its folder and note you can turn off, and save
-it to your workspace over `/v1`, under the browser's own sign-in to the
-site, keeping a save the cloud did not answer until it lands and one the workspace
-refused until you try it again or let it go (`@repo/client`'s waiting saves).
-Its decisions are this app's [`AGENTS.md`](AGENTS.md).
+The Chromium extension (Chrome, Arc, Brave, Edge, Vivaldi). Its toolbar button saves the page you're
+on, as you see it, to your own Inteligir site; right-click a page or a link to do the same. The site
+turns the page into a note with its images (`packages/service/src/pages`). A save is kept in the
+browser until the site has it. Its rules are in [`AGENTS.md`](AGENTS.md).
+
+## Connect it
+
+Its options page opens when it is installed. Enter your site's address and a save key made on the
+site. The browser then asks whether the extension may reach that one address.
 
 ## Layout
 
 ```
 wxt.config.ts        the build: the manifest, the bundled packages' licences, the store zip's checks
-src/manifest.ts      the MV3 manifest, one function of the build's flavor
-src/entrypoints/     the service worker, the injected capture and area scripts, the popup and the welcome page
-src/background/      the worker's half: whose sign-in it rides, the /v1 calls, the save queue, the menus
-src/capture/         the capture's clone of the rendered page
+src/manifest.ts      the manifest
+src/entrypoints/     the worker, the script that reads a page, and the options page
+src/background/      the button, the menus and the badge
+src/capture/         the page as the tab shows it, without scripts or anything typed into it
+src/save-queue.ts    saves waiting for the site
+src/site.ts          the call that saves
+src/connection.ts    the site's address and key
 ```
 
-The pages ask the worker, and the worker asks the cloud.
+## On this machine
 
-## Testing and the dev loop
-
-`pnpm dev:extension` runs WXT's dev loop, `.output/chrome-mv3-dev`, which
-saves to `pnpm dev:web`'s app (`docs/development.md` § Browser extension).
-`wxt build` writes the dev build to `.output/chrome-mv3`; `pnpm package:extension`
-(`--mode store`) writes the Web Store zip and the unpacked store build, which
-ride www.inteligir.com's sign-in alone. `pnpm --filter @repo/extension test` runs
-the worker's logic and the page capture on `node --test`, with WXT's fake
-`browser` as the global, the bundle's resolve conditions, and linkedom as the
-captured page's DOM. The pages' components have no suite. The worker takes its
-build (`startWorker({ storeBuild })`), so no suite needs Vite's `import.meta.env`.
+`pnpm --filter @repo/extension build` writes `.output/chrome-mv3`. Load it on `chrome://extensions`
+with Developer mode on. That build can also save to `http://localhost`. `pnpm --filter
+@repo/extension zip` writes the Web Store's zip, which can't.

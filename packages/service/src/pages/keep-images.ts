@@ -1,3 +1,5 @@
+import { setTimeout as wait } from "node:timers/promises";
+
 import { keptImage } from "./kept-image.ts";
 import type { KeptImage } from "./kept-image.ts";
 import type { PageFetch } from "./page-fetch.ts";
@@ -12,7 +14,26 @@ const PAGE_BYTES_MAX = 6 * MiB;
 const AT_ONCE = 6;
 const DEADLINE_MS = 60_000;
 
+/** A site that says "too many requests" to a page's worth of images soon takes the rest. */
+const RETRY_AFTER_MS = [1000, 4000];
+
 const ACCEPT = "image/avif,image/webp,image/png,image/jpeg,image/gif,image/svg+xml;q=0.8,*/*;q=0.5";
+
+const fetchedImage = async (fetch: PageFetch, url: string, retryAfterMs: readonly number[]) => {
+  const ask = { accept: ACCEPT, maxBytes: IMAGE_BYTES_MAX, overflow: "refuse", url } as const;
+  let fetched = await fetch(ask);
+
+  for (const pause of retryAfterMs) {
+    if (fetched.ok || fetched.failure.kind !== "status" || !fetched.failure.transient) {
+      break;
+    }
+
+    await wait(pause);
+    fetched = await fetch(ask);
+  }
+
+  return fetched.ok ? fetched.page.bytes : null;
+};
 
 /**
  * A page's images, fetched and shrunk, by their address on the web. One that can't be had is left
@@ -21,7 +42,7 @@ const ACCEPT = "image/avif,image/webp,image/png,image/jpeg,image/gif,image/svg+x
 export const keepImages = async (
   fetch: PageFetch,
   urls: readonly string[],
-  deadlineMs = DEADLINE_MS,
+  { deadlineMs = DEADLINE_MS, retryAfterMs = RETRY_AFTER_MS } = {},
 ) => {
   const deadline = performance.now() + deadlineMs;
   const waiting = urls.slice(0, IMAGES_MAX);
@@ -35,14 +56,8 @@ export const keepImages = async (
         return;
       }
 
-      const fetched = await fetch({
-        accept: ACCEPT,
-        maxBytes: IMAGE_BYTES_MAX,
-        overflow: "refuse",
-        url,
-      });
-
-      const image = fetched.ok ? await keptImage(fetched.page.bytes) : null;
+      const bytes = await fetchedImage(fetch, url, retryAfterMs);
+      const image = bytes === null ? null : await keptImage(bytes);
 
       if (image === null) {
         continue;

@@ -1,0 +1,21 @@
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+
+import { readConnection } from "#/connection.ts";
+import { heldSaves } from "#/save-queue.ts";
+import "#/styles/globals.css";
+import { Options } from "./app.tsx";
+
+const container = document.querySelector("#root");
+
+if (container === null) {
+  throw new Error("the options page has no #root to mount into");
+}
+
+const [connection, held] = await Promise.all([readConnection(), heldSaves()]);
+
+createRoot(container).render(
+  <StrictMode>
+    <Options connection={connection} held={held} />
+  </StrictMode>,
+);
