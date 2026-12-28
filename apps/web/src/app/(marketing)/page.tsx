@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { buttonVariants } from "@repo/ui/components/button";
+import { cn } from "cn";
 
 import { siteConfig } from "#/lib/site-config.ts";
 import { HeroOrb } from "./_components/hero-orb.tsx";
@@ -21,9 +23,12 @@ const Page = () => (
       <div className="flex flex-col items-center gap-3 px-6 pb-10">
         <a
           href={siteConfig.deployUrl}
-          className="bg-primary text-primary-foreground focus-visible:ring-ring focus-visible:ring-offset-background inline-flex items-center gap-2 rounded-full px-6 py-3 shadow-lg transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+          className={cn(
+            buttonVariants({ size: "lg" }),
+            "h-12 rounded-full px-6 text-base shadow-lg",
+          )}
         >
-          <svg className="size-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden>
             <path d="M12 2 24 22H0z" />
           </svg>
           Deploy to Vercel
