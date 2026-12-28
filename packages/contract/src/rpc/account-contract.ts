@@ -13,7 +13,8 @@ const assistantSchema = z.object({
   clientName: z.string(),
   createdAt: z.number().int().nonnegative(),
   grantId: z.string().min(1),
-  scopes: z.array(z.string()),
+  mayChange: z.boolean(),
+  reaches: z.enum(["vault", "workspace"]),
 });
 
 export const accountContract = {

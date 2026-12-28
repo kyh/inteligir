@@ -1,6 +1,0 @@
-{
-  // the one file a browser runs: served with its types stripped, so it has the DOM and no node
-  "extends": "@kyh/tsconfig/dom.json",
-  "compilerOptions": { "types": [] },
-  "include": ["."]
-}

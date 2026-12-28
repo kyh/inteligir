@@ -8,6 +8,7 @@
     "./agent-schema": "./src/agent-schema.ts",
     "./auth-schema": "./src/auth-schema.ts",
     "./drizzle-client": "./src/drizzle-client.ts",
+    "./vault-schema": "./src/vault-schema.ts",
     "./workspace-schema": "./src/workspace-schema.ts",
     "./run-databases": "./src/run-databases.ts",
     "./test-database": "./src/test-database.ts",

@@ -12,9 +12,18 @@ import { answerOf, authClient, authErrorMessage } from "#/lib/auth-client.ts";
 
 type Ask = Extract<ConsentRequest, { readonly kind: "ask" }>;
 
+const READING = { vault: "vault:read", workspace: "workspace:read" } as const;
+
+const CHANGES = {
+  vault:
+    "search, read, change, move and delete the notes in your vault, on every device that syncs it",
+  workspace:
+    "search and read everything in your workspace, save links, write notes and change your files",
+} as const;
+
 const allowedScope = (ask: Ask, readOnly: boolean) =>
   [
-    ...(readOnly ? ["workspace:read"] : ask.scopes),
+    ...(readOnly ? [READING[ask.reaches]] : ask.scopes),
     ...(ask.offlineAccess ? ["offline_access"] : []),
   ].join(" ");
 
@@ -33,8 +42,9 @@ const Publisher = ({ ask }: { ask: Ask }) =>
   );
 
 export const ConsentForm = ({ ask, email }: { ask: Ask; email: string }) => {
-  const changes = ask.scopes.includes("workspace");
-  const offersReadOnly = changes && ask.scopes.includes("workspace:read");
+  const { reaches } = ask;
+  const changes = ask.scopes.includes(reaches);
+  const offersReadOnly = changes && ask.scopes.includes(READING[reaches]);
   const { name } = ask.assistant;
   const readOnlyId = useId();
 
@@ -56,8 +66,8 @@ export const ConsentForm = ({ ask, email }: { ask: Ask; email: string }) => {
     <AuthShell
       title={
         changes
-          ? `Allow ${name} to read and change your workspace?`
-          : `Allow ${name} to read your workspace?`
+          ? `Allow ${name} to read and change your ${reaches}?`
+          : `Allow ${name} to read your ${reaches}?`
       }
       subtitle={`You're signed in as ${email}.`}
       footer="To stop it, Disconnect it in Settings › Account › Connected assistants: its access ends at once."
@@ -65,8 +75,8 @@ export const ConsentForm = ({ ask, email }: { ask: Ask; email: string }) => {
       <form onSubmit={onSubmit} className="grid gap-4 text-body">
         <p>
           {changes
-            ? `${name} will be able to search and read everything in your workspace, save links, write notes and change your files.`
-            : `${name} will be able to search and read everything in your workspace.`}
+            ? `${name} will be able to ${CHANGES[reaches]}.`
+            : `${name} will be able to search and read everything in your ${reaches}.`}
         </p>
         <p className="text-muted-foreground">
           <Publisher ask={ask} />
@@ -81,7 +91,7 @@ export const ConsentForm = ({ ask, email }: { ask: Ask; email: string }) => {
           <div className="flex items-center gap-2">
             <Checkbox id={readOnlyId} name="access" value="read" />
             <label htmlFor={readOnlyId} className="select-none">
-              Only let it read the workspace
+              Only let it read the {reaches}
             </label>
           </div>
         ) : null}

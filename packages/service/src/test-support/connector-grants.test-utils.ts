@@ -5,8 +5,10 @@ import { SIGN_IN_PATH } from "@repo/contract/workspace-page";
 import assert from "node:assert/strict";
 import { z } from "zod";
 
-import { CONNECTOR_RESOURCE, OAUTH_ISSUER } from "../auth/oauth-auth.ts";
+import { OAUTH_ISSUER, VAULT_RESOURCE, WORKSPACE_RESOURCE } from "../auth/oauth-auth.ts";
+import type { ConnectorResource } from "../auth/oauth-auth.ts";
 import { handleConnectorRequest } from "../mcp/connector-server.ts";
+import { handleVaultConnectorRequest } from "../mcp/vault-connector.ts";
 import { authFetch, ORIGIN } from "./auth-requests.test-utils.ts";
 
 const registeredSchema = z.object({ client_id: z.string() });
@@ -105,6 +107,7 @@ interface Connecting {
   readonly allowed: string;
   readonly dpop?: DpopKey;
   readonly registered?: string;
+  readonly resource?: ConnectorResource;
 }
 
 export const connectSignedOut = async (name: string) => {
@@ -116,7 +119,7 @@ export const connectSignedOut = async (name: string) => {
     code_challenge: createHash("sha256").update(randomBytes(32)).digest("base64url"),
     code_challenge_method: "S256",
     redirect_uri: redirectUri,
-    resource: CONNECTOR_RESOURCE,
+    resource: WORKSPACE_RESOURCE.url,
     response_type: "code",
     scope: "workspace:read",
     state: randomBytes(8).toString("hex"),
@@ -131,7 +134,7 @@ export const connectSignedOut = async (name: string) => {
 
 export const connectAssistant = async (
   name: string,
-  { allowed, cookie, dpop, registered, scope }: Connecting,
+  { allowed, cookie, dpop, registered, resource = WORKSPACE_RESOURCE, scope }: Connecting,
 ) => {
   const redirectUri = `https://${name.toLowerCase()}.example/callback`;
   const clientId = registered ?? (await registerAssistant(name, redirectUri));
@@ -143,7 +146,7 @@ export const connectAssistant = async (
     code_challenge: createHash("sha256").update(verifier).digest("base64url"),
     code_challenge_method: "S256",
     redirect_uri: redirectUri,
-    resource: CONNECTOR_RESOURCE,
+    resource: resource.url,
     response_type: "code",
     scope,
     state,
@@ -176,7 +179,7 @@ export const connectAssistant = async (
     code_verifier: verifier,
     grant_type: "authorization_code",
     redirect_uri: redirectUri,
-    resource: CONNECTOR_RESOURCE,
+    resource: resource.url,
   });
 
   const traded = await authFetch(
@@ -194,14 +197,18 @@ export const connectAssistant = async (
   };
 };
 
-export const refreshTokens = async (clientId: string, refreshToken: string) =>
+export const refreshTokens = async (
+  clientId: string,
+  refreshToken: string,
+  resource: ConnectorResource = WORKSPACE_RESOURCE,
+) =>
   await authFetch(
     "/oauth2/token",
     form({
       client_id: clientId,
       grant_type: "refresh_token",
       refresh_token: refreshToken,
-      resource: CONNECTOR_RESOURCE,
+      resource: resource.url,
     }),
   );
 
@@ -213,6 +220,7 @@ interface ConnectorInit {
   readonly headers?: Readonly<Record<string, string>>;
   readonly method?: "DELETE" | "GET" | "POST";
   readonly proof?: string;
+  readonly resource?: ConnectorResource;
 }
 
 type JsonRpcBody = z.infer<ReturnType<typeof z.json>>;
@@ -223,6 +231,7 @@ export const connectorFetch = async ({
   headers = {},
   method = "POST",
   proof,
+  resource = WORKSPACE_RESOURCE,
 }: ConnectorInit) => {
   const sent = new Headers({
     accept: "application/json, text/event-stream",
@@ -242,8 +251,10 @@ export const connectorFetch = async ({
     sent.set(name, value);
   }
 
-  return await handleConnectorRequest(
-    new Request(CONNECTOR_RESOURCE, {
+  const door = resource === VAULT_RESOURCE ? handleVaultConnectorRequest : handleConnectorRequest;
+
+  return await door(
+    new Request(resource.url, {
       body: body === undefined ? undefined : JSON.stringify(body),
       headers: sent,
       method,

@@ -95,6 +95,14 @@ const envSchema = z
 
     SUPABASE_SECRET_KEY: optionalText,
 
+    /** Off Vercel, a command that stands in for Obsidian's client. */
+    VAULT_CLIENT_COMMAND: optionalText,
+
+    VAULT_DIR: optionalText.transform((dir) => dir ?? ".data/vaults"),
+
+    // Off, the site has no vault page and no vault connector, and needs none of the vault's tables.
+    VAULT_ENABLED: flag,
+
     SUPABASE_URL: optionalText
       .pipe(z.url().optional())
       .transform((url) => (url === undefined ? undefined : new URL(url).origin)),
@@ -174,3 +182,6 @@ export const vercelBypassSecret = () => text(process.env.VERCEL_AUTOMATION_BYPAS
 
 /** The port a server off Vercel answers on. */
 export const localPort = () => text(process.env.PORT) ?? "5174";
+
+/** Where a process this server starts finds its commands. */
+export const commandPath = () => text(process.env.PATH);

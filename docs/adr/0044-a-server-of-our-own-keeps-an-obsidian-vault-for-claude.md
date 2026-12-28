@@ -10,16 +10,25 @@ the web or a phone can reach neither. Obsidian publishes a sync client that runs
 person's project, and whatever holds the copy can read and delete the whole vault.
 
 The client is in beta. People report files deleted by mistake and connections that hang without an
-error. Its licence doesn't let anyone pass it on.
+error. Its licence doesn't let anyone pass it on. It needs a process and a disk, which a function
+doesn't have.
 
 ## Decision
 
-- `apps/vault` is one container with a disk, for one person and one vault. It shares no code or data
-  with the workspace, and is deployed on its own. A process that stays up and a disk that lasts are
-  what the client needs and Vercel's functions don't have.
-- Obsidian's own client does the syncing, pinned to one version, as a child process. Nothing here
-  speaks its protocol.
-- The server starts read-only. The owner turns two-way sync on, and changes are taken only while the
+- The vault is part of the site: its page, sign-in, connector and tables are the site's own. Only
+  what must sit beside the files is apart: `@repo/vault-engine`, one bundled file that runs
+  Obsidian's client and answers `@repo/service` alone, over the contract, with a token per account.
+- On Vercel each account's engine runs in a Sandbox of its own with its files on a Drive. A Drive
+  outlives the sandbox, where a Cloudflare container starts from an empty disk each time. The first
+  call starts the engine, it rests after four minutes without one, and a daily cron wakes it to
+  record and back up what changed in Obsidian. Off Vercel it is a process beside the server.
+- The machine can stop at any moment, so a mark is on the disk from before the client starts until
+  it has stopped and all is written. An engine that finds the mark drops its copy and the client's
+  memory of it, and downloads the vault again. A copy that is empty, stale or cut short is never
+  synced, since the client would send the gaps as deletions.
+- Obsidian's own client does the syncing, installed on the Drive from npm at the versions and hashes
+  a lockfile pins. Nothing here speaks its protocol.
+- A vault starts read-only. The owner turns two-way sync on, and changes are taken only while the
   copy is level with Obsidian.
 - An edit names the version of the note it read and the exact text it replaces. A note that changed
   since is refused, so Claude reads it again rather than writing over it.
@@ -27,16 +36,22 @@ error. Its licence doesn't let anyone pass it on.
   to a private GitHub repository when one is set. Undo is a restore from it.
 - Before each start, files the client believes are synced but which are missing on disk are put back
   from the history. If the history lacks one, syncing pauses. More than 20 deletions from Obsidian in
-  an hour pause it too, and a client that goes quiet for ten minutes is restarted.
-- The owner signs in with a passkey. Assistants connect over OAuth, to read or to read and change.
-  Apps that save pages use keys that can do nothing else.
+  an hour pause it too, and a client that goes quiet for ten minutes is restarted. Only the person
+  ends a pause.
+- `/vault/mcp` is a second connector with scopes of its own (`vault:read`, `vault`), allowed apart
+  from the workspace's: a token for one opens nothing of the other. Its tools are the vault's alone,
+  and the built-in agent and the command line don't have them.
+- Apps that save pages use keys that can do nothing else.
+- `VAULT_ENABLED` turns all of it on. Off, the site has no vault page, route or query.
 
 ## Consequences
 
-- The host can read the vault, though Obsidian's sync is encrypted end to end.
+- Vercel can read the vault, though Obsidian's sync is encrypted end to end, and Obsidian's sign-in
+  token is on the Drive. The privacy policy has to say so before anyone but the owner uses it.
+- The first call after a rest waits for the machine and for the copy to be level, a few seconds.
 - A change in the client's output or its files can break the guards, so a new version of it is read
-  and tried before the pin moves. The image is never published.
+  and tried before the pin moves.
 - Two edits to the same words, here and on a device within one sync, are merged by the client, and
   one of them can be lost from the note. The history holds the version from here.
 - The history grows with attachments. Files over 95 MB, GitHub's limit, sync but have no undo.
-- A second vault is a second server.
+- An account has one vault.

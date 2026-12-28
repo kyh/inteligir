@@ -22,8 +22,10 @@
       // tsbuildinfo is typecheck's output: declared here, it would cache the wrong artifact
       "outputs": ["dist/**"]
     },
-    // `dev` never exits, so persistent: a task that depends on it is an error rather than a hang
+    // `dev` never exits, so persistent: a task that depends on it is an error rather than a hang.
+    // ^build, here and on test: the service starts the vault engine from its built bundle
     "dev": {
+      "dependsOn": ["^build"],
       "cache": false,
       "persistent": true
     },
@@ -54,7 +56,7 @@
       "dependsOn": ["@repo/extension#generate", "@repo/web#generate"]
     },
     "test": {
-      "dependsOn": ["^topo", "generate"],
+      "dependsOn": ["^topo", "^build", "generate"],
       // the suites run in parallel (four at once, or TEST_CONCURRENCY), so every workspace caps its
       // own workers (node's --test-concurrency): uncapped pools
       // exhaust the machine and kill workers mid-run
@@ -90,7 +92,10 @@
     "RESEND_API_KEY",
     "SUPABASE_PUBLISHABLE_KEY",
     "SUPABASE_SECRET_KEY",
-    "SUPABASE_URL"
+    "SUPABASE_URL",
+    "VAULT_CLIENT_COMMAND",
+    "VAULT_DIR",
+    "VAULT_ENABLED"
   ],
   "globalPassThroughEnv": ["CI"]
 }

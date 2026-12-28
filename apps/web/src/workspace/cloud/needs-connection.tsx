@@ -67,11 +67,13 @@ export const WorkspaceAnswer = <T,>({
   query,
   failed,
   missing,
+  loading,
   children,
 }: {
   query: WorkspaceRead<T>;
   failed: string;
   missing?: string;
+  loading?: React.JSX.Element;
   children: (data: T) => React.ReactNode;
 }) => {
   const status = readStatus(query);
@@ -79,7 +81,7 @@ export const WorkspaceAnswer = <T,>({
   return status.kind === "answered" ? (
     <>{children(status.data)}</>
   ) : (
-    <Unanswered status={status} failed={failed} missing={missing} />
+    <Unanswered status={status} failed={failed} missing={missing} loading={loading} />
   );
 };
 

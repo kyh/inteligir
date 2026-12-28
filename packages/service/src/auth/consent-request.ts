@@ -3,10 +3,9 @@ import { oauthClient } from "@repo/db/auth-schema";
 import { db } from "@repo/db/drizzle-client";
 import { eq } from "drizzle-orm";
 
-import type { WorkspaceScope } from "../workspace/workspace-principal.ts";
 import { getAuth } from "./auth.ts";
-import { assistantIdentity, workspaceScopesOf } from "./oauth-auth.ts";
-import type { AssistantIdentity } from "./oauth-auth.ts";
+import { assistantIdentity, resourceOfScopes } from "./oauth-auth.ts";
+import type { AssistantIdentity, ConnectorResource } from "./oauth-auth.ts";
 
 export type ConsentRequest =
   | {
@@ -14,8 +13,10 @@ export type ConsentRequest =
       readonly assistant: AssistantIdentity;
       readonly loopback: boolean;
       readonly offlineAccess: boolean;
+      /** What it asks to reach. The scopes are that one's alone. */
+      readonly reaches: ConnectorResource["noun"];
       readonly redirectTo: string;
-      readonly scopes: readonly WorkspaceScope[];
+      readonly scopes: readonly string[];
     }
   | { readonly kind: "refused"; readonly sentence: string };
 
@@ -69,7 +70,11 @@ export const readConsentRequest = async (query: string) => {
   }
 
   const requested = (params.get("scope") ?? "").split(" ");
-  const scopes = workspaceScopesOf(requested);
+  const resource = resourceOfScopes(requested);
+
+  const scopes = requested.filter(
+    (scope) => scope !== "offline_access" && resource.scopes.includes(scope),
+  );
 
   if (scopes.length === 0) {
     return {
@@ -82,6 +87,7 @@ export const readConsentRequest = async (query: string) => {
     assistant: assistantIdentity(client),
     kind: "ask",
     offlineAccess: requested.includes("offline_access"),
+    reaches: resource.noun,
     scopes,
     ...redirectOf(redirectUri),
   } satisfies ConsentRequest;

@@ -1,0 +1,33 @@
+{
+  "name": "@repo/vault-engine",
+  "version": "0.1.0",
+  "private": true,
+  "description": "What keeps one synced copy of an Obsidian vault: Obsidian's own client, the notes as files, their history and its backup. It runs on a disk of the account's own and answers only @repo/service.",
+  "type": "module",
+  "exports": {
+    "./bundle": {
+      "types": "./src/bundle.d.ts",
+      "default": "./dist/bundle.js"
+    },
+    "./test-support/*": "./src/test-support/*.ts"
+  },
+  "scripts": {
+    "build": "vite build",
+    "test": "node --test --test-concurrency=2 \"src/**/*.test.ts\"",
+    "typecheck": "tsrs --noEmit"
+  },
+  "dependencies": {
+    "@orpc/server": "catalog:",
+    "@repo/contract": "workspace:*",
+    "yaml": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@kyh/tsconfig": "catalog:",
+    "@orpc/client": "catalog:",
+    "@orpc/contract": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:"
+  }
+}

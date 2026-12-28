@@ -16,7 +16,30 @@ const SURFACES = [
 
 const LEGAL_PAGES = ["docs/privacy.md", "docs/terms.md"] as const;
 
-const ALLOWED: ReadonlyMap<string, string> = new Map<string, string>();
+/** The person's own word here: what Obsidian calls their notes. Its backup is a GitHub repository. */
+const ABOUT_AN_OBSIDIAN_VAULT = "it is about the person's Obsidian vault";
+
+const ALLOWED: ReadonlyMap<string, string> = new Map(
+  [
+    "apps/web/src/app/(auth)/connect/authorize/consent-form.tsx",
+    "apps/web/src/app/(vault)/vault/page.tsx",
+    "apps/web/src/vault/backup-section.tsx",
+    "apps/web/src/vault/remove-section.tsx",
+    "apps/web/src/vault/save-keys-section.tsx",
+    "apps/web/src/vault/setup-steps.tsx",
+    "apps/web/src/vault/sync-section.tsx",
+    "apps/web/src/vault/vault-page.tsx",
+    "apps/web/src/workspace/settings/account-section.tsx",
+    "packages/contract/src/rpc/vault-contract.ts",
+    "packages/service/src/auth/oauth-auth.ts",
+    "packages/service/src/mcp/vault-connector.ts",
+    "packages/service/src/rpc/vault-router.ts",
+    "packages/service/src/vault/save-route.ts",
+    "packages/service/src/vault/vault-tools.ts",
+    "packages/service/src/vault/vault.ts",
+    "packages/service/src/vault/vercel-vault-host.ts",
+  ].map((file) => [file, ABOUT_AN_OBSIDIAN_VAULT] as const),
+);
 
 interface Word {
   name: string;

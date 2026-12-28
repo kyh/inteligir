@@ -604,6 +604,39 @@ export const FLOWS = {
     summary: "Create an account with an invite code and land in its empty workspace",
     surface: "web",
   },
+  "vault-set-up": {
+    files: ["apps/web/src/vault/vault-page.tsx", "packages/service/src/rpc/vault-router.ts"],
+    route: "/vault",
+    run: async ({ page }) => {
+      await page.getByRole("button", { name: "Set up my vault" }).click();
+      const password = page.getByLabel("Obsidian password");
+      await page.getByLabel("Obsidian email").fill("two-factor@example.com");
+      await password.fill("wrong password");
+      await page.getByLabel("Two-factor code, if you use one").fill("123456");
+      await page.getByRole("button", { exact: true, name: "Sign in" }).click();
+      const refused = await see(page, "please double check your email and password");
+      await password.fill("right password");
+      await page.getByRole("button", { exact: true, name: "Sign in" }).click();
+      await page.getByRole("button", { name: "Use this vault" }).click();
+      const synced = await see(page, "Up to date with Obsidian");
+      const readOnly = await see(page, "Off: Claude can read your notes");
+      await page.getByRole("switch", { name: "Two-way sync" }).click();
+      await page.getByRole("button", { exact: true, name: "Turn on" }).click();
+      const twoWay = await see(page, "Changes and deletions made here reach all your devices.");
+      await page.getByLabel("What the key is for").fill("Phone shortcut");
+      await page.getByRole("button", { name: "Make a key" }).click();
+      const key = await see(page, "Copy it now. It isn't shown again.");
+      await page.getByRole("button", { name: "Remove…" }).click();
+      await page.getByRole("button", { exact: true, name: "Remove" }).click();
+      await page.getByRole("button", { name: "Set up my vault" }).waitFor();
+
+      return [refused, synced, readOnly, twoWay, key, "removed again"];
+    },
+    signsInItself: false,
+    summary:
+      "Set up a vault, turn on two-way sync, make a save key and remove it all (needs VAULT_ENABLED and the stand-in for Obsidian's client)",
+    surface: "web",
+  },
 } satisfies Record<string, Flow>;
 
 export type FlowName = keyof typeof FLOWS;

@@ -6,6 +6,11 @@
     "apps/cli": { "entry": ["src/main.ts"] },
     // knip's drizzle plugin runs drizzle.config.ts, which throws without POSTGRES_URL; read statically
     "packages/db": { "drizzle": false, "entry": ["drizzle.config.ts"] },
+    // the types of the bundle its build writes
+    "packages/vault-engine": {
+      "entry": ["src/main.ts", "src/test-support/*.fixture.ts"],
+      "ignore": ["src/bundle.d.ts"],
+    },
     "apps/desktop": { "entry": ["scripts/*.ts", "src/main/index.ts", "src/preload/index.ts"] },
     // linked natively; knip's expo plugin counts it only while app.config.js turns `updates` on
     "apps/mobile": { "ignoreDependencies": ["expo-updates"] },

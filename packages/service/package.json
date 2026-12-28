@@ -29,6 +29,10 @@
     "./mcp/connector-server": "./src/mcp/connector-server.ts",
     "./publish/publication": "./src/publish/publication.ts",
     "./rpc/file-read-route": "./src/rpc/file-read-route.ts",
+    "./mcp/vault-connector": "./src/mcp/vault-connector.ts",
+    "./vault/save-route": "./src/vault/save-route.ts",
+    "./vault/vaults-on": "./src/vault/vaults-on.ts",
+    "./vault/vault-cron": "./src/vault/vault-cron.ts",
     "./rpc/v1-rpc": "./src/rpc/v1-rpc.ts"
   },
   "scripts": {
@@ -45,6 +49,7 @@
     "@better-auth/oauth-provider": "catalog:",
     "@date-fns/tz": "catalog:",
     "@modelcontextprotocol/server": "catalog:",
+    "@orpc/client": "catalog:",
     "@orpc/contract": "catalog:",
     "@orpc/mcp": "catalog:",
     "@orpc/server": "catalog:",
@@ -52,7 +57,10 @@
     "@repo/db": "workspace:*",
     "@repo/editor": "workspace:*",
     "@repo/page-reader": "workspace:*",
+    "@repo/vault-engine": "workspace:*",
     "@vercel/blob": "catalog:",
+    "@vercel/drives": "catalog:",
+    "@vercel/sandbox": "catalog:",
     "ai": "catalog:",
     "better-auth": "catalog:",
     "drizzle-orm": "catalog:",
@@ -66,7 +74,6 @@
   },
   "devDependencies": {
     "@kyh/tsconfig": "catalog:",
-    "@orpc/client": "catalog:",
     "@types/node": "catalog:",
     "dotenv-cli": "catalog:",
     "typescript": "catalog:"

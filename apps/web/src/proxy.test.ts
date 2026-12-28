@@ -19,6 +19,7 @@ const SIGNED_IN = { cookie: "better-auth.session_token=token.signature" };
 const NONCE_DOCUMENTS = [
   "/workspace",
   "/workspace/settings",
+  "/vault",
   "/app/sign-in",
   "/app/sign-up",
   "/connect/authorize",
@@ -65,6 +66,7 @@ describe("which requests the proxy sees", () => {
     "/api/health",
     "/v1/rpc/account/devices/list",
     "/mcp",
+    "/vault/mcp",
     "/llms.txt",
     "/licenses.md",
     "/og.jpg",

@@ -4,7 +4,7 @@ import type { NextRequest } from "next/server.js";
 
 import { COMMAND_DEVICE_PATH } from "@repo/contract/command-sign-in";
 import { CONNECTOR_CONSENT_PATH } from "@repo/contract/connector";
-import { WORKSPACE_PAGE_PATH } from "@repo/contract/workspace-page";
+import { VAULT_PAGE_PATH, WORKSPACE_PAGE_PATH } from "@repo/contract/workspace-page";
 import { liveSocketOrigin } from "@repo/service/live/live-notices";
 
 import { prefersMarkdown } from "#/lib/content-negotiation.ts";
@@ -14,6 +14,7 @@ import { signInHref } from "#/lib/next-path.ts";
 const NONCE_DOCUMENTS: ReadonlySet<string> = new Set([
   WORKSPACE_PAGE_PATH,
   `${WORKSPACE_PAGE_PATH}/settings`,
+  VAULT_PAGE_PATH,
   "/app/sign-in",
   "/app/sign-up",
   CONNECTOR_CONSENT_PATH,
@@ -21,7 +22,9 @@ const NONCE_DOCUMENTS: ReadonlySet<string> = new Set([
 ]);
 
 const SIGNED_IN_ONLY = (pathname: string) =>
-  pathname === WORKSPACE_PAGE_PATH || pathname.startsWith(`${WORKSPACE_PAGE_PATH}/`);
+  pathname === WORKSPACE_PAGE_PATH ||
+  pathname === VAULT_PAGE_PATH ||
+  pathname.startsWith(`${WORKSPACE_PAGE_PATH}/`);
 
 const MARKDOWN_ROUTE = "/api/markdown";
 
@@ -73,6 +76,7 @@ export const config = {
   matcher: [
     "/workspace",
     "/workspace/settings",
+    "/vault",
     "/app/sign-in",
     "/app/sign-up",
     "/connect/authorize",
@@ -80,7 +84,7 @@ export const config = {
     {
       has: [{ key: "accept", type: "header", value: ".*[Mm][Aa][Rr][Kk][Dd][Oo][Ww][Nn].*" }],
       source:
-        "/((?!api/|v1/|eve/|mcp$|connect/|\\.well-known/|_next/|_vercel/|favicon/|og/|og\\.jpg$|licenses|robots\\.txt$|sitemap\\.xml$|llms\\.txt$).*)",
+        "/((?!api/|v1/|eve/|mcp$|vault/mcp$|connect/|\\.well-known/|_next/|_vercel/|favicon/|og/|og\\.jpg$|licenses|robots\\.txt$|sitemap\\.xml$|llms\\.txt$).*)",
     },
   ],
 };
