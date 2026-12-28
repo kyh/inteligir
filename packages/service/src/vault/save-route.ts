@@ -1,4 +1,4 @@
-import { savedPageSchema } from "@repo/contract/rpc/vault-contract";
+import { savePageAskSchema } from "@repo/contract/rpc/vault-contract";
 import { isOrpcError, V1_ERROR_STATUS_MAP } from "@repo/contract/rpc/v1-errors";
 import { z } from "zod";
 
@@ -6,6 +6,8 @@ import { env } from "../env.ts";
 import { FUNCTION_MAX_BODY_BYTES } from "../function-limits.ts";
 import { errorFields } from "../log.ts";
 import { spendHolderBudget } from "../rate-limit.ts";
+import { fetchPage } from "../pages/page-fetch.ts";
+import { webPage } from "../pages/web-page.ts";
 import { spendSaveKey } from "./save-keys.ts";
 import { vaultEngine } from "./vault.ts";
 
@@ -14,7 +16,7 @@ const refusal = (status: number, error: string, headers: Record<string, string> 
 
 const pageOf = (text: string) => {
   try {
-    return savedPageSchema.safeParse(JSON.parse(text));
+    return savePageAskSchema.safeParse(JSON.parse(text));
   } catch {
     return null;
   }
@@ -59,7 +61,7 @@ export const handleVaultSave = async (request: Request) => {
   }
 
   try {
-    const saved = await vaultEngine.savePage(page.data, {
+    const saved = await vaultEngine.savePage(await webPage(fetchPage, page.data), {
       context: { accountId: holder.accountId, by: holder.name },
     });
 

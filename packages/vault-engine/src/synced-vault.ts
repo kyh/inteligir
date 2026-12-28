@@ -4,6 +4,7 @@ import path from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import { promisify } from "node:util";
 
+import { IMAGES_FOLDER } from "@repo/contract/rpc/vault-contract";
 import type { SavedPage, SyncMode, VaultStatus } from "@repo/contract/rpc/vault-contract";
 import { z } from "zod";
 
@@ -13,7 +14,7 @@ import type { BackupTarget } from "./history/backup.ts";
 import { createHistory } from "./history/history.ts";
 import { NotNowError } from "./not-now-error.ts";
 import { RefusalError } from "./refusal-error.ts";
-import { findSaved, freeName, normalLink, noteOf } from "./save/saved-page.ts";
+import { filledNote, findSaved, freeName, normalLink, noteOf } from "./save/saved-page.ts";
 import { putBackMissing } from "./sync/deletion-guard.ts";
 import type { ObsidianClient } from "./sync/obsidian-client.ts";
 import { createSyncSupervisor } from "./sync/sync-supervisor.ts";
@@ -246,6 +247,17 @@ export const openSyncedVault = async ({
     });
   };
 
+  const putImagesBeside = (notePath: string, page: SavedPage) => {
+    for (const { data, name } of page.images) {
+      const imagePath = path.posix.join(path.posix.dirname(notePath), IMAGES_FOLDER, name);
+
+      // Named by what it holds, so one that is there is the same one.
+      if (!files.exists(imagePath)) {
+        files.put(imagePath, Buffer.from(data, "base64"));
+      }
+    }
+  };
+
   const syncStatus = () => ({
     lastSyncedAt: sync.lastSyncedAt()?.toISOString() ?? null,
     mode: mode(),
@@ -420,7 +432,10 @@ export const openSyncedVault = async ({
       await sync.resume();
     },
 
-    /** Writes a page into the bookmarks folder, or answers the note that already holds its link. */
+    /**
+     * Writes a page into the bookmarks folder, or answers the note that already holds its link. A
+     * note that holds nothing but the link gets the article.
+     */
     async save(by: string, page: SavedPage) {
       const link = normalLink(page.url);
 
@@ -428,10 +443,19 @@ export const openSyncedVault = async ({
         const held = findSaved(files, link);
 
         if (held !== null) {
+          const { text, version } = files.readText(held);
+          const filled = filledNote(text, page);
+
+          if (filled !== null) {
+            putImagesBeside(held, page);
+            files.edit(held, version, [{ newText: filled, oldText: "" }]);
+          }
+
           return { created: false, path: held };
         }
 
         const { path: saved } = files.create(freeName(files, page), noteOf(page, link));
+        putImagesBeside(saved, page);
 
         return { created: true, path: saved };
       });

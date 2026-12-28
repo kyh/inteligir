@@ -12,7 +12,8 @@ import { z } from "zod";
 import { engineRouter } from "./engine-router.ts";
 import type { SyncedVault } from "./synced-vault.ts";
 
-const BODY_MAX_BYTES = 8 * 1024 * 1024;
+/** A saved page with its images, in base64. */
+const BODY_MAX_BYTES = 16 * 1024 * 1024;
 
 const boundSchema = z.object({ port: z.number() });
 

@@ -348,6 +348,7 @@ describe("saving a page", () => {
 
     const page = {
       article: "# Soil\n\nText.",
+      images: [],
       savedAt: "2026-12-28T10:00:00Z",
       tags: ["garden"],
       title: 'Soil: a "guide" [2026] / part #1',
@@ -387,5 +388,50 @@ Text.
 
     const other = await vault.save("Extension", { ...page, url: "https://example.com/other" });
     assert.strictEqual(other.path, "Bookmarks/Soil a guide 2026 part 1 2.md");
+  });
+
+  it("puts a page's images beside its note, once each", async () => {
+    const dirs = vaultDirs();
+    dirs.script(LEVEL);
+    const vault = await open(dirs);
+    await synced(vault);
+
+    const image = {
+      data: Buffer.from("a picture").toString("base64"),
+      name: "0123456789abcdef.webp",
+    };
+
+    const page = { article: "![](images/0123456789abcdef.webp)", images: [image], tags: [] };
+    await vault.save("Extension", { ...page, title: "One", url: "https://example.com/1" });
+    await vault.save("Extension", { ...page, title: "Two", url: "https://example.com/2" });
+
+    assert.strictEqual(dirs.read("Bookmarks/images/0123456789abcdef.webp"), "a picture");
+  });
+
+  it("fills a note that holds only its link, and leaves one that holds more", async () => {
+    const dirs = vaultDirs();
+    dirs.script(LEVEL);
+    const vault = await open(dirs);
+    await synced(vault);
+
+    const link = {
+      article: "",
+      images: [],
+      tags: [],
+      title: "Soil",
+      url: "https://example.com/soil",
+    };
+
+    const { path: saved } = await vault.save("Phone", link);
+    const alone = dirs.read(saved);
+
+    assert.deepStrictEqual(await vault.save("Extension", { ...link, article: "Text." }), {
+      created: false,
+      path: saved,
+    });
+    assert.strictEqual(dirs.read(saved), `${alone}\nText.\n`);
+
+    await vault.save("Extension", { ...link, article: "Other text." });
+    assert.strictEqual(dirs.read(saved), `${alone}\nText.\n`);
   });
 });

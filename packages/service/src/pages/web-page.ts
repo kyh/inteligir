@@ -1,3 +1,4 @@
+import { IMAGES_FOLDER } from "@repo/contract/rpc/vault-contract";
 import type { SavePageAsk, SavedPage } from "@repo/contract/rpc/vault-contract";
 import { readPage } from "@repo/page-reader/read-page";
 
@@ -8,14 +9,12 @@ import type { PageFetch } from "./page-fetch.ts";
 const MiB = 1024 * 1024;
 const HTML_BYTES_MAX = 5 * MiB;
 const ACCEPT = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8";
+
 const HTML_TYPES: ReadonlySet<string | null> = new Set([
   null,
   "text/html",
   "application/xhtml+xml",
 ]);
-
-/** Beside the note, so the vault can move the folder whole. */
-const IMAGES_FOLDER = "images";
 
 const fetchedHtml = async (fetch: PageFetch, url: string) => {
   const fetched = await fetch({

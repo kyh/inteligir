@@ -89,17 +89,33 @@ export const freeName = (files: VaultFiles, page: SavedPage) => {
   }
 };
 
+const bodyOf = ({ article }: SavedPage) => {
+  const text = article.trim();
+
+  return text === "" ? "" : `\n${text}\n`;
+};
+
+/**
+ * What a note that holds only its properties takes from the page: one saved when the page couldn't
+ * be read. Null when it holds more, or the page brings nothing.
+ */
+export const filledNote = (text: string, page: SavedPage) => {
+  const body = bodyOf(page);
+
+  return body === "" || text.replace(FRONTMATTER, "").trim() !== "" ? null : body;
+};
+
 export const noteOf = (page: SavedPage, link: string) => {
   // The YAML leaves out what is undefined.
   const properties = {
     url: link,
     title: page.title === "" ? undefined : page.title,
+    author: page.author,
+    published: page.published,
     description: page.description,
     saved: (page.savedAt ?? new Date().toISOString()).slice(0, 10),
     tags: page.tags.length === 0 ? undefined : page.tags,
   };
 
-  const article = page.article.trim();
-
-  return `---\n${stringify(properties, { keepUndefined: false, lineWidth: 0 })}---\n${article === "" ? "" : `\n${article}\n`}`;
+  return `---\n${stringify(properties, { keepUndefined: false, lineWidth: 0 })}---\n${bodyOf(page)}`;
 };

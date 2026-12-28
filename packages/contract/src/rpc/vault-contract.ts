@@ -207,8 +207,7 @@ export const vaultToolsContract = {
   },
 };
 
-/** A page saved from outside: the extension, an import, a phone shortcut. */
-export const savedPageSchema = z.strictObject({
+const pageSchema = z.strictObject({
   /** The readable article, as Markdown. */
   article: z.string().max(TEXT_MAX).default(""),
   description: z.string().max(2000).optional(),
@@ -216,6 +215,37 @@ export const savedPageSchema = z.strictObject({
   tags: z.array(z.string().min(1).max(100)).max(100).default([]),
   title: z.string().max(1000).default(""),
   url: z.url({ protocol: /^https?$/u }).max(4000),
+});
+
+/**
+ * A page somebody asks to save: the extension, an import, a phone. With neither `article` nor `html`,
+ * the server reads the page at `url`.
+ */
+export const savePageAskSchema = pageSchema.extend({
+  /** The page as its browser showed it, signed in where they are. */
+  html: z.string().max(TEXT_MAX).optional(),
+});
+
+export type SavePageAsk = z.infer<typeof savePageAskSchema>;
+
+const PAGE_IMAGES_MAX = 80;
+
+/** Beside the note, which names an image `images/<name>`. */
+export const IMAGES_FOLDER = "images";
+
+/** The page as the vault keeps it. */
+const savedPageSchema = pageSchema.extend({
+  author: z.string().max(1000).optional(),
+  images: z
+    .array(
+      z.object({
+        data: z.base64(),
+        name: z.string().regex(/^[a-f0-9]{16}\.webp$/u),
+      }),
+    )
+    .max(PAGE_IMAGES_MAX)
+    .default([]),
+  published: z.iso.date().optional(),
 });
 
 export type SavedPage = z.infer<typeof savedPageSchema>;
