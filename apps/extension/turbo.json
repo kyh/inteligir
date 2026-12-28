@@ -14,15 +14,11 @@
       "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/package.json"],
       "outputs": [".output/chrome-mv3/**"]
     },
-    // the Web Store zip and the unpacked store build beside it (wxt.config.ts)
+    // the Web Store zip (wxt.config.ts)
     "zip": {
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/package.json"],
-      "outputs": [
-        ".output/chrome-mv3-store/**",
-        ".output/chrome-mv3-store-unpacked/**",
-        ".output/inteligir-extension-*.zip"
-      ]
+      "outputs": [".output/chrome-mv3-store/**", ".output/inteligir-extension-*.zip"]
     }
   }
 }
