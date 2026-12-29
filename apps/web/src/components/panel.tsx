@@ -4,7 +4,9 @@ interface PanelProps {
 
 /** The filled block a section's controls sit in, with a line between its parts. */
 export const Panel = ({ children }: PanelProps) => (
-  <div className="bg-panel divide-border/60 divide-y rounded-xl px-4 *:py-4">{children}</div>
+  <div className="bg-card shadow-surface-2 divide-border/60 divide-y rounded-xl px-4 *:py-4">
+    {children}
+  </div>
 );
 
 interface RowProps {
