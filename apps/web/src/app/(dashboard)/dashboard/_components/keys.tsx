@@ -6,7 +6,7 @@ import { createKeyInput } from "@repo/contract/vault/vault-schema";
 import { Button } from "@repo/ui/components/ui/button";
 import { useMutation } from "@tanstack/react-query";
 
-import { CopyField } from "#/components/copy-field.tsx";
+import { CopyField } from "@repo/ui/components/copy-field";
 import { Panel, Row } from "#/components/panel.tsx";
 import { Section } from "#/components/section.tsx";
 import { useAppForm } from "#/lib/form.ts";
@@ -172,7 +172,7 @@ export const Keys = ({
             {children === undefined ? (
               <CopyField
                 label={`Key for ${made.name}`}
-                description="Copy it now. It isn't shown again."
+                description="Copy it now. It isn’t shown again."
                 value={made.key}
               />
             ) : (

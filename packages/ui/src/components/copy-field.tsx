@@ -1,4 +1,4 @@
-import { InputCopy } from "@repo/ui/components/ui/input-copy";
+import { InputCopy } from "#/components/ui/input-copy.tsx";
 
 interface CopyFieldProps {
   description?: React.ReactNode;

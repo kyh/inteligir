@@ -35,7 +35,7 @@ const Shared = async ({ searchParams }: Pick<PageProps<"/share">, "searchParams"
 };
 
 const Page = ({ searchParams }: PageProps<"/share">) => (
-  <main className="mx-auto flex w-full flex-col justify-center space-y-6 py-10 sm:w-[350px]">
+  <main className="mx-auto flex w-full flex-col justify-center space-y-6 py-10 sm:w-87.5">
     <Suspense fallback={<Skeleton className="h-40 w-full" />}>
       <Shared searchParams={searchParams} />
     </Suspense>

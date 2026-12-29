@@ -40,7 +40,7 @@ export const Bookmarks = () => {
       <ConnectionsSection overview={overview} />
       <SavingSection />
       <Keys
-        description="An app saves pages with a key. Make one for each: it can't read anything."
+        description="An app saves pages with a key. Make one for each: it can’t read anything."
         keys={overview.keys}
         kind="save"
         title="Save keys"

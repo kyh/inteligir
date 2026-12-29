@@ -38,7 +38,7 @@ export const SaveLink = ({ url }: { url: string }) => {
     <>
       <AuthHeader
         title={save.isPending ? "Saving…" : "Save this page?"}
-        description="It goes in your vault's Bookmarks folder."
+        description="It goes in your vault’s Bookmarks folder."
       />
       <p className="line-clamp-3 text-center wrap-anywhere">{url}</p>
       {save.isError ? (

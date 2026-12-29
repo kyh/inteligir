@@ -32,7 +32,7 @@ export const RemoveSection = ({ files }: Pick<VaultOverview, "files">) => {
   };
 
   return (
-    <Section title="This site's copy">
+    <Section title="This site’s copy">
       <Panel>
         <Row
           label={filesOf(files)}

@@ -91,7 +91,7 @@ const removeVault = async (page: Page) => {
   if (await remove.isVisible()) {
     await remove.click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Delete this copy" }).click();
-    await heading(page, "This site's copy").waitFor({
+    await heading(page, "This site’s copy").waitFor({
       state: "detached",
       timeout: SEEN_WITHIN_MS,
     });
@@ -150,7 +150,7 @@ const makeKey = async (page: Page, kind: keyof typeof KEYS, name: string) => {
 
   await field.fill(name);
   await form.getByRole("button", { name: "Make a key" }).click();
-  await see(page, "It isn't shown again");
+  await see(page, "It isn’t shown again");
 
   const key = await page
     .getByRole("button", { name: `Copy Key for ${name}` })

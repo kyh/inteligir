@@ -291,6 +291,17 @@
   body {
     @apply bg-background font-sans text-body text-foreground antialiased;
   }
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
 
   ::selection {
     background-color: color-mix(in oklab, var(--fluid-accent, #6b97ff) 25%, transparent);
