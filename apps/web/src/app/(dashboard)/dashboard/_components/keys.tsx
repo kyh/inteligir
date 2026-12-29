@@ -15,6 +15,7 @@ import { orpc } from "#/orpc/browser.ts";
 import { useVaultChange, useVaultRefresh } from "./use-vault-change.ts";
 
 interface KeyWords {
+  hide: string;
   make: string;
   remove: string;
   unused: string;
@@ -22,6 +23,7 @@ interface KeyWords {
 }
 
 const KEY_WORDS = {
+  hide: "Done",
   make: "Make a key",
   remove: "Delete",
   unused: "Never used",
@@ -31,6 +33,7 @@ const KEY_WORDS = {
 const WORDS = {
   save: KEY_WORDS,
   sync: {
+    hide: "Hide the key",
     make: "Connect",
     remove: "Disconnect",
     unused: "Waiting for Obsidian",
@@ -183,7 +186,7 @@ export const Keys = ({
                 setMade(null);
               }}
             >
-              Done
+              {WORDS[kind].hide}
             </Button>
           </output>
         )}

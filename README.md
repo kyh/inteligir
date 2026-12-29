@@ -134,8 +134,8 @@ they know.
   elsewhere goes to the trash you chose in Obsidian's settings.
 - **Your notes stay between you, your Vercel account and the agents you let in.** Nothing is sent to
   the makers of Inteligir.
-- **Your server can read your notes.** They are in your site's database, as text. Removing the vault
-  on the dashboard deletes them there and leaves the ones on your devices.
+- **Your server can read your notes.** They are in your site's database, as text. Deleting the
+  copy on the dashboard deletes them there and leaves the ones on your devices.
 - **Deletions are checked.** The plugin asks before it passes on notes that vanished while Obsidian was
   closed, or more than 20 deleted at once.
 - **A phone syncs while Obsidian is open.** Phones stop apps in the background.

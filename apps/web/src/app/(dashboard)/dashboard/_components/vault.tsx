@@ -30,11 +30,11 @@ const OpenObsidian = ({ madeKey, siteUrl }: OpenObsidianProps) => (
       }
     />
     <p className="text-caption text-muted-foreground text-pretty">
-      If it doesn&apos;t open, paste these two in the plugin&apos;s settings. The key isn&apos;t
-      shown again.
+      Nothing happened? Check that the plugin is installed and turned on, or paste these two into
+      its settings.
     </p>
     <CopyField label="Site" value={siteUrl} />
-    <CopyField label="Device key" value={madeKey} />
+    <CopyField label="Device key" description="It isn't shown again." value={madeKey} />
   </>
 );
 
@@ -66,7 +66,9 @@ export const Vault = () => {
       >
         {(key) => <OpenObsidian madeKey={key} siteUrl={overview.siteUrl} />}
       </Keys>
-      <RemoveSection files={overview.files} />
+      {overview.files === 0 && !overview.keys.some(({ kind }) => kind === "sync") ? null : (
+        <RemoveSection files={overview.files} />
+      )}
     </>
   );
 };

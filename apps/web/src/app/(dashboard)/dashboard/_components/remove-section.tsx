@@ -15,31 +15,31 @@ const filesOf = (count: number) => (count === 1 ? "1 file" : `${count.toLocaleSt
 
 export const RemoveSection = ({ files }: Pick<VaultOverview, "files">) => {
   const remove = useMutation(
-    orpc.vault.remove.mutationOptions(useVaultChange("The vault couldn't be removed. Try again.")),
+    orpc.vault.remove.mutationOptions(useVaultChange("The copy couldn't be deleted. Try again.")),
   );
 
   const ask = () => {
     alertDialog.confirm({
-      confirmLabel: "Remove the vault",
+      confirmLabel: "Delete this copy",
       destructive: true,
       description:
-        "The copy here is deleted for good, with anything that hasn't reached a device yet, and every device is disconnected. The notes on your devices stay. So do agents, their keys and your other connections, which will reach the next vault you connect here.",
+        "It is deleted for good, with anything that hasn't reached a device yet, and every device is disconnected. The notes on your devices stay. So do agents, their keys and your other connections, which will reach the next vault you connect here.",
       onConfirm: async () => {
         await remove.mutateAsync(undefined);
       },
-      title: `Remove the vault from ${siteConfig.name}?`,
+      title: `Delete the copy on ${siteConfig.name}?`,
     });
   };
 
   return (
-    <Section title="Remove">
+    <Section title="This site's copy">
       <Panel>
         <Row
-          label={`The copy here: ${filesOf(files)}`}
-          hint="Deletes it and disconnects your devices. The notes on them stay."
+          label={filesOf(files)}
+          hint="Deleting this copy also disconnects your devices. The notes on them stay."
           action={
             <Button size="compact" variant="destructive" onClick={ask}>
-              Remove the vault
+              Delete this copy
             </Button>
           }
         />

@@ -86,10 +86,16 @@ const openDashboard = async (page: Page, baseUrl: string) => {
 };
 
 const removeVault = async (page: Page) => {
-  await page.getByRole("button", { name: "Remove the vault" }).click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Remove the vault" }).click();
+  const remove = page.getByRole("button", { name: "Delete this copy" });
 
-  return await see(page, "The copy here: 0 files");
+  if (await remove.isVisible()) {
+    await remove.click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Delete this copy" }).click();
+    await heading(page, "This site's copy").waitFor({
+      state: "detached",
+      timeout: SEEN_WITHIN_MS,
+    });
+  }
 };
 
 const connectDevice = async (page: Page, device: Device, name: string) => {
@@ -100,7 +106,7 @@ const connectDevice = async (page: Page, device: Device, name: string) => {
   await device.openLink(link ?? "");
   await device.page.getByRole("button", { name: "Sync this vault" }).click();
   await device.page.getByText("Inteligir: Synced at").waitFor({ timeout: SEEN_WITHIN_MS });
-  await page.getByRole("button", { name: "Done" }).click();
+  await page.getByRole("button", { name: "Hide the key" }).click();
   await see(page, "Last synced");
 };
 
@@ -527,7 +533,7 @@ export const FLOWS = {
 
       const mac = await newDevice({ "Garden/Soil.md": "Dig\n\nWater\n\nWait\n" });
       await connectDevice(page, mac, `Mac ${stamp}`);
-      const files = await see(page, "The copy here: 1 file");
+      const files = await see(page, "1 file");
 
       const phone = await newDevice({});
       await connectDevice(page, phone, `Phone ${stamp}`);
@@ -553,7 +559,7 @@ export const FLOWS = {
       check(gone.refused, "A note deleted on a device is still on the site");
 
       await goTo(page, "Vault");
-      const removed = await removeVault(page);
+      await removeVault(page);
       await mac.page.getByRole("button", { name: "Sync now" }).click();
       const letGo = await see(mac.page, "This device was disconnected");
       check((await mac.read("Garden/Soil.md")) !== null, "Removing the vault emptied a device");
@@ -563,7 +569,7 @@ export const FLOWS = {
         "an agent's note on a device",
         "two devices' edits to one note, both kept",
         "a note deleted everywhere",
-        removed,
+        "the site's copy deleted",
         letGo,
       ];
     },

@@ -11,7 +11,7 @@ export const NoDevice = ({ keys }: Pick<VaultOverview, "keys">) =>
     <Panel>
       <Row
         label="Obsidian isn't connected"
-        hint="Your notes come here, and new ones reach you, once a device is."
+        hint="Connect a device so agents can see your notes, and what they change reaches you."
         action={
           <Button render={<Link href={DASHBOARD_PATH} />} size="compact" variant="tertiary">
             Connect a device
