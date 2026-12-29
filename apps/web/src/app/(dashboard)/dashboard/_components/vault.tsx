@@ -3,7 +3,7 @@
 import type { VaultOverview } from "@repo/contract/vault/vault-schema";
 import { Button } from "@repo/ui/components/ui/button";
 
-import { CopyField } from "#/components/copy-field.tsx";
+import { CopyField } from "@repo/ui/components/copy-field";
 import { Panel, Row } from "#/components/panel.tsx";
 import { Section } from "#/components/section.tsx";
 import { siteConfig } from "#/lib/site-config.ts";
@@ -34,7 +34,7 @@ const OpenObsidian = ({ madeKey, siteUrl }: OpenObsidianProps) => (
       its settings.
     </p>
     <CopyField label="Site" value={siteUrl} />
-    <CopyField label="Device key" description="It isn't shown again." value={madeKey} />
+    <CopyField label="Device key" description="It isn’t shown again." value={madeKey} />
   </>
 );
 

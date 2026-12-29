@@ -4,7 +4,7 @@ import type { VaultOverview } from "@repo/contract/vault/vault-schema";
 import { Button } from "@repo/ui/components/ui/button";
 import { useMutation } from "@tanstack/react-query";
 
-import { CopyField } from "#/components/copy-field.tsx";
+import { CopyField } from "@repo/ui/components/copy-field";
 import { Panel, Row } from "#/components/panel.tsx";
 import { Section } from "#/components/section.tsx";
 import { timeAgo } from "#/lib/time-ago.ts";
@@ -74,7 +74,7 @@ export const Agents = () => {
       </Section>
       {assistants.length === 0 ? null : <Connected assistants={assistants} />}
       <Keys
-        description="An agent that can't open a sign-in page connects with a key instead, sent as a bearer token. It can read and change everything in the vault."
+        description="An agent that can’t open a sign-in page connects with a key instead, sent as a bearer token. It can read and change everything in the vault."
         keys={keys}
         kind="vault"
         title="Agent keys"

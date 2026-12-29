@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Bookmarks" };
 const Page = () => (
   <DashboardPage
     title="Bookmarks"
-    description="A page you save becomes a note in your vault's Bookmarks folder, with its text and images."
+    description="A page you save becomes a note in your vault’s Bookmarks folder, with its text and images."
     path={BOOKMARKS_PATH}
   >
     <Bookmarks />

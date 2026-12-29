@@ -5,7 +5,7 @@ import type { VaultOverview } from "@repo/contract/vault/vault-schema";
 import { Button } from "@repo/ui/components/ui/button";
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 
-import { CopyField } from "#/components/copy-field.tsx";
+import { CopyField } from "@repo/ui/components/copy-field";
 import { Section } from "#/components/section.tsx";
 import { orpc } from "#/orpc/browser.ts";
 import { throwPermanentError } from "#/orpc/throw-permanent-error.ts";

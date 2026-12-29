@@ -10,7 +10,7 @@ export const NoDevice = ({ keys }: Pick<VaultOverview, "keys">) =>
   keys.some(({ kind, usedAt }) => kind === "sync" && usedAt !== null) ? null : (
     <Panel>
       <Row
-        label="Obsidian isn't connected"
+        label="Obsidian isn’t connected"
         hint="Connect a device so agents can see your notes, and what they change reaches you."
         action={
           <Button render={<Link href={DASHBOARD_PATH} />} size="compact" variant="tertiary">
