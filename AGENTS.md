@@ -86,7 +86,7 @@ A 429 on sign-in is the auth rate limit (`rateLimit` in `auth.ts`): wait out the
 - **The words move too**: docs, skills, tool descriptions, `--help`, `/llms.txt`.
 - **A gap needs its reason in the list.** Fix one your change caused; report any other.
 
-The surfaces here:
+The surfaces here. `/mcp`, `/dashboard` and the plugin's sync are each held to the contract by a test, which fails on a difference without a written reason (`git grep -l parityProblems`):
 
 - `/mcp`, the connector: what an agent does in the vault. A tag on a call in `packages/service/src/vault/vault-tools.ts` makes it a tool, for a signed-in agent and one with a key alike.
 - `/dashboard`: what only the owner does. Connecting devices, keys, connections and removal are never tools: an agent let into the vault must not widen its own access.
