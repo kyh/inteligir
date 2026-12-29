@@ -100,7 +100,7 @@ const vaultTools = {
       "read",
       "read_sync_status",
       "Read sync status",
-      "The person's devices with Obsidian connected, and when each last synced. A change made on a device reaches here while Obsidian is open on it.",
+      "The person's devices with Obsidian connected, and when each last synced. A device takes changes from here only while Obsidian's window is showing on it, so an old time can mean the window is covered. A change made on a device reaches here while Obsidian is open on it.",
     ),
   ),
 };
