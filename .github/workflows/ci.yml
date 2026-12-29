@@ -138,7 +138,6 @@ jobs:
           cat > .env <<'EOF'
           POSTGRES_URL="postgresql://postgres:postgres@127.0.0.1:5432/postgres"
           OWNER_PASSWORD="ci-only-password-never-leaves-this-job"
-          VAULT_CLIENT="../../packages/vault-engine/src/test-support/fake-ob.fixture.ts"
           PORT=3000
           EOF
 
@@ -160,3 +159,40 @@ jobs:
       - name: Server logs
         if: failure()
         run: cat /tmp/web.log || true
+
+  # A version in manifest.json that has no tag yet is a release of the Obsidian plugin. Only here:
+  # a copy made by the Deploy button publishes nothing.
+  release-plugin:
+    if: github.event_name == 'push' && github.repository == 'kyh/inteligir'
+    needs: [check, lockfile, smoke]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TURBO_TELEMETRY_DISABLED: 1
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Look for the version's release
+        id: plugin
+        run: |
+          version="$(jq -r .version manifest.json)"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          gh release view "$version" > /dev/null 2>&1 || echo "new=true" >> "$GITHUB_OUTPUT"
+
+      - uses: pnpm/setup@v3.2.0
+        if: steps.plugin.outputs.new == 'true'
+        with:
+          cache: true
+
+      - name: Build and publish
+        if: steps.plugin.outputs.new == 'true'
+        env:
+          VERSION: ${{ steps.plugin.outputs.version }}
+        run: |
+          pnpm turbo run build -F @repo/obsidian
+          gh release create "$VERSION" --target "$GITHUB_SHA" --title "$VERSION" --notes "The Obsidian plugin." \
+            apps/obsidian/dist/main.js apps/obsidian/dist/manifest.json

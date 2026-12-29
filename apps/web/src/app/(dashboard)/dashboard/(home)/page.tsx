@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Vault" };
 const Page = () => (
   <DashboardPage
     title="Vault"
-    description="This server keeps a copy of your Obsidian vault, for your agents to work in."
+    description="Your notes, kept here for your agents to work in and in step with Obsidian."
     path={DASHBOARD_PATH}
   >
     <Vault />

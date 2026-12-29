@@ -21,7 +21,7 @@ const Page = () => (
         <h1 className="text-display text-strong text-balance">{siteConfig.tagline}</h1>
         <p className="text-muted-foreground text-pretty">
           Any agent can read and edit your notes, and your bookmarks are saved into them. It runs on
-          your own Vercel account and needs Obsidian Sync.
+          your own Vercel account, and a plugin keeps it in step with Obsidian.
         </p>
       </div>
       <div className="flex flex-wrap justify-center gap-2">

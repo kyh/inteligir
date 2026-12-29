@@ -1,29 +1,14 @@
 "use client";
 
-import { DASHBOARD_PATH } from "@repo/contract/paths";
 import { Button } from "@repo/ui/components/ui/button";
-import Link from "next/link";
 
 import { Panel, Row } from "#/components/panel.tsx";
 import { Section } from "#/components/section.tsx";
 import { siteConfig } from "#/lib/site-config.ts";
 import { ConnectionsSection } from "./connections-section.tsx";
 import { Keys } from "./keys.tsx";
-import { WithVault } from "./with-vault.tsx";
-
-const SavingWaits = () => (
-  <Panel>
-    <Row
-      label="Two-way sync is off"
-      hint="Nothing is saved into your vault until it's on."
-      action={
-        <Button render={<Link href={DASHBOARD_PATH} />} size="compact" variant="tertiary">
-          Go to Vault
-        </Button>
-      }
-    />
-  </Panel>
-);
+import { NoDevice } from "./no-device.tsx";
+import { useOverview } from "./use-overview.ts";
 
 const SavingSection = () => (
   <Section title="Save a page">
@@ -46,22 +31,22 @@ const SavingSection = () => (
   </Section>
 );
 
-export const Bookmarks = () => (
-  <WithVault>
-    {({ overview, status: { mode } }) => (
-      <>
-        {mode === "two-way" ? null : <SavingWaits />}
-        <ConnectionsSection overview={overview} />
-        <SavingSection />
-        <Keys
-          description="An app saves pages with a key. Make one for each: it can't read anything."
-          keys={overview.keys}
-          kind="save"
-          title="Save keys"
-          nameLabel="Name of the app"
-          placeholder="e.g. Browser extension"
-        />
-      </>
-    )}
-  </WithVault>
-);
+export const Bookmarks = () => {
+  const overview = useOverview();
+
+  return (
+    <>
+      <NoDevice keys={overview.keys} />
+      <ConnectionsSection overview={overview} />
+      <SavingSection />
+      <Keys
+        description="An app saves pages with a key. Make one for each: it can't read anything."
+        keys={overview.keys}
+        kind="save"
+        title="Save keys"
+        nameLabel="Name of the app"
+        placeholder="e.g. Browser extension"
+      />
+    </>
+  );
+};

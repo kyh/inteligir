@@ -23,5 +23,6 @@ Drizzle publishes no testing guide, so what its pages don't cover rests on the N
 
 ## The vault
 
-- A test never reaches Obsidian. A stand-in program takes the same commands as Obsidian's client, run as the same separate process, so the engine's code is the real one. What the stand-in does on a sync, a test writes as steps. `packages/vault-engine/src/test-support/fake-ob.fixture.ts` · [Node.js: child process](https://nodejs.org/api/child_process.html)
-- A guard against losing notes gets a test that would delete them without it: a restart with an empty folder, a half-restored one, a burst of deletions. `packages/vault-engine/src/synced-vault.test.ts` · [Obsidian Headless Sync](https://obsidian.md/help/sync/headless)
+- The sync is tested whole: devices with a disk in memory call the real router over the real database, so what is proved is that they agree. One test plays hundreds of random turns by two devices and an agent. `packages/service/src/vault/device-sync.test.ts`, `packages/vault-sync/src/test-support/memory-device.test-utils.ts` · [Node.js test runner](https://nodejs.org/api/test.html)
+- A guard against losing notes gets a test that would lose them without it: an emptied folder, a burst of deletions, an edit made while a file is written. `packages/service/src/vault/device-sync.test.ts` · [Obsidian: Vault](https://docs.obsidian.md/Plugins/Vault), whose `process` writes only over what was read
+- The plugin's built file runs in Chromium for `pnpm e2e sync`, with the browser's own IndexedDB and a stand-in for Obsidian's interface. The stand-in imports nothing, so Node's type stripping alone makes it a script. `scripts/e2e/obsidian-device.ts` · [stripTypeScriptTypes](https://nodejs.org/api/module.html#modulestriptypescripttypescode-options)

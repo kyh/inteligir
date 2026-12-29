@@ -26,10 +26,10 @@ const TRACKING = /^(?:utm_\w+|fbclid|gclid|igshid|mc_cid|mc_eid)$/u;
 export const normalLink = (url: string) => {
   const parsed = new URL(url);
 
-  for (const name of parsed.searchParams.keys().toArray()) {
-    if (TRACKING.test(name)) {
-      parsed.searchParams.delete(name);
-    }
+  const tracking = [...parsed.searchParams.keys()].filter((name) => TRACKING.test(name));
+
+  for (const name of tracking) {
+    parsed.searchParams.delete(name);
   }
 
   return parsed.href;

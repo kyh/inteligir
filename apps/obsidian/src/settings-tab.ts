@@ -55,7 +55,7 @@ export class SettingsTab extends PluginSettingTab {
     new Setting(this.containerEl)
       .setName("Connect this vault")
       .setDesc(
-        "Open your Inteligir site on this device and press Connect Obsidian there. Or make a device key on the site and paste both here.",
+        "On this device, open your Inteligir site, name the device and press Connect. Or paste the site and the key it shows here.",
       );
 
     new Setting(this.containerEl).setName("Site").addText((text) =>

@@ -114,9 +114,6 @@ const provision = () => {
     `  Verify: ${CYAN}pnpm verify${RESET}    (the static CI gate; AGENTS.md lists the rest)`,
   );
   console.log(`  Login:  the OWNER_PASSWORD in ${CYAN}.env${RESET}`);
-  console.log(
-    `  Obsidian: any email with ${CYAN}right password${RESET}  (a stand-in; see VAULT_CLIENT in .env)`,
-  );
   console.log(`  Agents: read ${CYAN}AGENTS.md${RESET}\n`);
 };
 

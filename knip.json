@@ -15,11 +15,11 @@
       "ignoreDependencies": ["@tailwindcss/postcss", "postcss", "tailwindcss"],
       "entry": ["scripts/*.ts"]
     },
+    "apps/obsidian": {
+      "entry": ["src/main.ts", "src/test-support/*.fixture.ts"]
+    },
     "packages/ui": {
       "includeEntryExports": false
-    },
-    "packages/vault-engine": {
-      "entry": ["src/main.ts", "src/test-support/*.fixture.ts"]
     }
   }
 }

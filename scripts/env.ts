@@ -22,9 +22,6 @@ export const ownerPassword = () => {
   return password;
 };
 
-/** The stand-in for Obsidian's client, or undefined when the server runs the real one. */
-export const vaultClient = () => text(process.env.VAULT_CLIENT);
-
 /** Where the server asks a stand-in for X, or undefined when it asks X itself. */
 export const xStandIn = () => text(process.env.X_STAND_IN);
 

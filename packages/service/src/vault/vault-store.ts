@@ -14,7 +14,7 @@ export const hashOf = (content: Buffer | string) =>
   createHash("sha256").update(content).digest("hex");
 
 // WARNING: Postgres refuses text that holds a NUL, and a file as UTF-8 can't hold half a character.
-const isKeepable = (text: string) => !text.includes("\0") && text.isWellFormed();
+const isKeepable = (text: string) => !text.includes("\0") && !/\p{Surrogate}/u.test(text);
 
 export const canKeep = (text: string) =>
   isKeepable(text) && Buffer.byteLength(text) <= FILE_MAX_BYTES;

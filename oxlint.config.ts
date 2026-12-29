@@ -43,11 +43,7 @@ export default defineConfig({
       rules: { "no-restricted-imports": ["error", { patterns: [noDatabase] }] },
     },
     {
-      files: ["packages/vault-engine/**/*.test.ts"],
-      rules: { "landmines/no-cold-start-in-test": "off" },
-    },
-    {
-      files: ["apps/extension/**", "packages/ui/**"],
+      files: ["apps/extension/**", "apps/obsidian/**", "packages/ui/**", "packages/vault-sync/**"],
       rules: { "no-restricted-imports": ["error", { patterns: [noDatabase, noService] }] },
     },
     {

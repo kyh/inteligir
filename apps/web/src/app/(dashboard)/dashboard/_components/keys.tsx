@@ -14,6 +14,31 @@ import { timeAgo } from "#/lib/time-ago.ts";
 import { orpc } from "#/orpc/browser.ts";
 import { useVaultChange, useVaultRefresh } from "./use-vault-change.ts";
 
+interface KeyWords {
+  make: string;
+  remove: string;
+  unused: string;
+  used: string;
+}
+
+const KEY_WORDS = {
+  make: "Make a key",
+  remove: "Delete",
+  unused: "Never used",
+  used: "Last used",
+} as const satisfies KeyWords;
+
+const WORDS = {
+  save: KEY_WORDS,
+  sync: {
+    make: "Connect",
+    remove: "Disconnect",
+    unused: "Waiting for Obsidian",
+    used: "Last synced",
+  },
+  vault: KEY_WORDS,
+} as const satisfies Record<AccessKeyKind, KeyWords>;
+
 interface MadeKey {
   key: string;
   name: string;
@@ -68,7 +93,7 @@ const NewKey = ({ kind, nameLabel, onMade, placeholder }: NewKeyProps) => {
       </form.AppField>
       <form.AppForm>
         <form.SubmitButton variant="tertiary" loading={create.isPending}>
-          Make a key
+          {WORDS[kind].make}
         </form.SubmitButton>
       </form.AppForm>
     </form>
@@ -76,28 +101,30 @@ const NewKey = ({ kind, nameLabel, onMade, placeholder }: NewKeyProps) => {
 };
 
 const KeyRow = ({ made }: { made: AccessKey }) => {
+  const words = WORDS[made.kind];
+
   const remove = useMutation(
     orpc.vault.keys.delete.mutationOptions(
-      useVaultChange("The key couldn't be deleted. Try again."),
+      useVaultChange(`${made.name} couldn't be removed. Try again.`),
     ),
   );
 
   return (
     <Row
       label={made.name}
-      hint={made.usedAt === null ? "Never used" : `Last used ${timeAgo(made.usedAt)}`}
+      hint={made.usedAt === null ? words.unused : `${words.used} ${timeAgo(made.usedAt)}`}
       action={
         <Button
           className="-mr-3"
           variant="ghost"
           size="compact"
-          aria-label={`Delete ${made.name}`}
+          aria-label={`${words.remove} ${made.name}`}
           loading={remove.isPending}
           onClick={() => {
             remove.mutate({ id: made.id });
           }}
         >
-          Delete
+          {words.remove}
         </Button>
       }
     />
@@ -105,6 +132,8 @@ const KeyRow = ({ made }: { made: AccessKey }) => {
 };
 
 interface KeysProps {
+  /** What to do with a key just made, in place of the key itself. */
+  children?: (key: string) => React.ReactNode;
   description: string;
   keys: readonly AccessKey[];
   kind: AccessKeyKind;
@@ -114,7 +143,15 @@ interface KeysProps {
 }
 
 /** One kind of key: those there are, and making another. */
-export const Keys = ({ description, keys, kind, nameLabel, placeholder, title }: KeysProps) => {
+export const Keys = ({
+  children,
+  description,
+  keys,
+  kind,
+  nameLabel,
+  placeholder,
+  title,
+}: KeysProps) => {
   const [made, setMade] = useState<MadeKey | null>(null);
 
   return (
@@ -129,11 +166,15 @@ export const Keys = ({ description, keys, kind, nameLabel, placeholder, title }:
           <NewKey kind={kind} nameLabel={nameLabel} onMade={setMade} placeholder={placeholder} />
         ) : (
           <output className="flex flex-col gap-4">
-            <CopyField
-              label={`Key for ${made.name}`}
-              description="Copy it now. It isn't shown again."
-              value={made.key}
-            />
+            {children === undefined ? (
+              <CopyField
+                label={`Key for ${made.name}`}
+                description="Copy it now. It isn't shown again."
+                value={made.key}
+              />
+            ) : (
+              children(made.key)
+            )}
             <Button
               className="self-start"
               size="compact"
