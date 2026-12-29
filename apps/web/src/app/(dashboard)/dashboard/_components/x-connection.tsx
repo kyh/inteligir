@@ -12,7 +12,7 @@ import { Button } from "@repo/ui/components/ui/button";
 import { FieldError, FieldGroup } from "@repo/ui/components/ui/field";
 import { useMutation } from "@tanstack/react-query";
 
-import { CopyField } from "#/components/copy-field.tsx";
+import { CopyField } from "@repo/ui/components/copy-field";
 import { useAppForm } from "#/lib/form.ts";
 import { timeAgo } from "#/lib/time-ago.ts";
 import { orpc } from "#/orpc/browser.ts";

@@ -58,7 +58,7 @@ const EmailStep = ({ onSent }: EmailStepProps) => {
     <>
       <AuthHeader
         title="Sign in or sign up"
-        description="We'll email you a code. If you're new, it also makes your account."
+        description="We’ll email you a code. If you’re new, it also makes your account."
       />
       <form
         className="grid gap-4"

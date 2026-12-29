@@ -25,7 +25,7 @@ const Consent = async ({ searchParams }: Pick<PageProps<"/auth/connect">, "searc
   const request = query === null ? NOT_A_REQUEST : await readConsentRequest(query);
 
   if (request.kind === "refused") {
-    return <AuthHeader title="This didn't connect" description={request.sentence} />;
+    return <AuthHeader title="This didn’t connect" description={request.sentence} />;
   }
 
   if ((await getSession()) === null) {
@@ -36,7 +36,7 @@ const Consent = async ({ searchParams }: Pick<PageProps<"/auth/connect">, "searc
 };
 
 const Page = ({ searchParams }: PageProps<"/auth/connect">) => (
-  <main className="mx-auto flex w-full flex-col justify-center space-y-6 py-10 sm:w-[400px]">
+  <main className="mx-auto flex w-full flex-col justify-center space-y-6 py-10 sm:w-100">
     <Suspense fallback={<Skeleton className="h-64 w-full" />}>
       <Consent searchParams={searchParams} />
     </Suspense>

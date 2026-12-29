@@ -182,7 +182,7 @@ export const Options = ({ connection, held: first }: OptionsProps) => {
   const held = useHeld(first);
 
   return (
-    <div className="text-body min-h-screen p-8 font-sans">
+    <div className="text-body min-h-dvh p-8 font-sans">
       <main className="mx-auto max-w-lg space-y-8">
         <header className="space-y-1">
           <h1 className="text-display text-strong">Save pages to your vault</h1>

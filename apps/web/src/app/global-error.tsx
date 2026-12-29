@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@repo/ui/components/ui/button";
 import { useEffect } from "react";
 
 import { ThemeProvider } from "#/components/theme-provider.tsx";
@@ -25,15 +26,13 @@ const GlobalError = ({ error, retry }: GlobalErrorProps) => {
               <h1 className="text-title text-strong">Something went wrong</h1>
               <p className="text-muted-foreground">The application failed to load.</p>
             </div>
-            <button
-              type="button"
+            <Button
               onClick={() => {
                 retry();
               }}
-              className="bg-foreground text-background inline-flex h-9 cursor-pointer items-center rounded-lg px-4"
             >
               Try again
-            </button>
+            </Button>
           </main>
         </ThemeProvider>
       </body>

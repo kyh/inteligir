@@ -14,7 +14,7 @@ const Page = ({ searchParams }: PageProps<"/auth/login">) => {
   const nextPath = searchParams.then((query) => safeNextPath(query.nextPath));
 
   return (
-    <main className="mx-auto flex w-full flex-col justify-center space-y-6 sm:w-[350px]">
+    <main className="mx-auto flex w-full flex-col justify-center space-y-6 sm:w-87.5">
       {HAS_ACCOUNTS ? (
         <EmailForm nextPath={nextPath} />
       ) : (
