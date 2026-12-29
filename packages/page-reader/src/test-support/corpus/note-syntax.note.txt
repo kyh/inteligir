@@ -1,0 +1,13 @@
+Templates write {{x}} and {{ user.name }}, and this sentence means them literally.
+
+A comment in a note is \%% hidden \%%, a tag is \#garden, and a highlight is \==this\==.
+
+A link is \[\[x\]\], an embed is!\[\[x\]\], and a block is named ^like-this.
+
+It costs $$5 or $5, maybe $10 with tax; $x$ is not math here.
+
+The tag \<div> and the entity &copy; should appear as written.
+
+\* not a bullet, # not a heading, > not a quote, 1. not a list, | not | a | table |
+
+Backslashes \\ and \\\\ and back\`ticks\` in prose stay as they are.

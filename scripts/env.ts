@@ -4,28 +4,26 @@ const text = (value: string | undefined) => {
   return trimmed === "" ? undefined : trimmed;
 };
 
-/** The Postgres the shell names, or undefined when unset or blank. */
-export const postgresUrl = () => text(process.env.POSTGRES_URL);
+/** The app a script drives: SMOKE_URL, else the local dev server on PORT. */
+export const appUrl = () =>
+  text(process.env.SMOKE_URL) ?? `http://localhost:${text(process.env.PORT) ?? "3000"}`;
 
-/** This process's variables for bootstrap's commands: a blank URL would hide the env files' one. */
-export const bootstrapEnv = () => {
-  const { POSTGRES_URL: _, ...rest } = process.env;
-  const url = postgresUrl();
+/** The database this process was pointed at, or undefined when unset or blank. */
+export const databaseUrl = () => text(process.env.POSTGRES_URL);
 
-  return url === undefined ? rest : { ...rest, POSTGRES_URL: url };
+/** What signs the owner in to the app a script drives. */
+export const ownerPassword = () => {
+  const password = text(process.env.OWNER_PASSWORD);
+
+  if (password === undefined) {
+    throw new Error("Set OWNER_PASSWORD, as the server has it (pnpm bootstrap writes .env)");
+  }
+
+  return password;
 };
 
-/** The deployment `pnpm smoke` checks, or undefined for the local app. */
-export const smokeUrl = () => text(process.env.SMOKE_URL);
-
-/** The app this machine serves: 5174, or the port PORT names. */
-export const localAppUrl = () => `http://localhost:${text(process.env.PORT) ?? "5174"}`;
-
-/** The secret that carries the smoke past a deployment's protection. */
-export const vercelBypassSecret = () => text(process.env.VERCEL_AUTOMATION_BYPASS_SECRET);
-
-/** Whether this run is CI's, where a leg that cannot run fails rather than skips. */
-export const runsInCi = () => text(process.env.CI) !== undefined;
+/** Where the server asks a stand-in for X, or undefined when it asks X itself. */
+export const xStandIn = () => text(process.env.X_STAND_IN);
 
 /** A Chromium for `pnpm e2e` other than the one playwright-core installed, such as a system one. */
 export const chromiumPath = () => text(process.env.E2E_CHROMIUM);

@@ -1,0 +1,9 @@
+{
+  // it runs in Obsidian, a browser of its own; Node runs only its tests
+  "extends": "@kyh/tsconfig/dom.json",
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "types": ["node"]
+  },
+  "include": ["src"]
+}

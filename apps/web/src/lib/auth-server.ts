@@ -1,25 +1,8 @@
-import { readSession } from "@repo/service/auth/auth";
-import { headers } from "next/headers";
-import { redirect } from "next/navigation";
+import "server-only";
+
 import { cache } from "react";
+import { headers } from "next/headers";
+import { readSession } from "@repo/service/auth/auth";
 
-import { afterSignIn } from "#/lib/next-path.ts";
-import type { AuthReturn } from "#/lib/next-path.ts";
-
+/** RSC-only: cache the session lookup within a request. */
 export const getSession = cache(async () => await readSession(await headers()));
-
-const signedIn = async () => {
-  try {
-    return (await getSession()) !== null;
-  } catch (error) {
-    console.error("[auth] the signed-in skip could not read the session", error);
-
-    return false;
-  }
-};
-
-export const skipWhenSignedIn = async (back: AuthReturn) => {
-  if (back.kind === "next" && (await signedIn())) {
-    redirect(afterSignIn(back));
-  }
-};

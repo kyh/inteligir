@@ -1,37 +1,36 @@
-import { execFileSync } from "node:child_process";
+import { ownerPassword } from "./env.ts";
 
-type HeaderMap = Readonly<Record<string, string>>;
-
-const SIGN_IN_WITHIN_MS = 15_000;
+const deadline = () => AbortSignal.timeout(15_000);
 
 /** What a failed response said, for an error that names the step that broke. */
 export const describeResponse = async (response: Response) => {
   const body = await response.text().catch(() => "<unreadable body>");
   const trimmed = body.replaceAll(/\s+/gu, " ").trim();
 
-  return `HTTP ${String(response.status)} — ${trimmed.slice(0, 400) || "<empty body>"}`;
+  return `HTTP ${response.status} — ${trimmed.slice(0, 400) || "<empty body>"}`;
 };
 
-/** A fresh sign-in code for `email`, minted in the local database without mail. */
-export const mintedCode = (email: string) =>
-  execFileSync("pnpm", ["--silent", "sign-in-code", email], { encoding: "utf-8" }).trim();
-
-/** Signs `email` in at the site's own endpoint and returns its cookies as a `cookie` header. */
-export const signIn = async (baseUrl: string, email: string, headers: HeaderMap) => {
-  const response = await fetch(`${baseUrl}/api/auth/sign-in/email-otp`, {
-    body: JSON.stringify({ email, otp: mintedCode(email) }),
-    headers: { ...headers, "content-type": "application/json" },
+/** Signs the owner in through the real endpoint and returns the session cookie header. */
+export const signIn = async (baseUrl: string) => {
+  const response = await fetch(`${baseUrl}/api/auth/sign-in/owner`, {
+    body: JSON.stringify({ password: ownerPassword() }),
+    headers: { "content-type": "application/json", origin: baseUrl },
     method: "POST",
-    redirect: "manual",
-    signal: AbortSignal.timeout(SIGN_IN_WITHIN_MS),
+    signal: deadline(),
   });
 
-  if (response.status !== 200) {
-    throw new Error(`sign-in as ${email}: expected 200, got ${await describeResponse(response)}`);
+  if (!response.ok) {
+    throw new Error(
+      `sign-in failed: ${await describeResponse(response)}. ` +
+        "Does this shell's OWNER_PASSWORD match the server's?",
+    );
   }
 
-  return response.headers
-    .getSetCookie()
-    .map((cookie) => cookie.split(";")[0] ?? "")
-    .join("; ");
+  const cookies = response.headers.getSetCookie();
+
+  if (cookies.length === 0) {
+    throw new Error("sign-in succeeded but set no session cookie");
+  }
+
+  return cookies.map((value) => value.split(";")[0]).join("; ");
 };

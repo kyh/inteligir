@@ -7,19 +7,12 @@ declare global {
   var deferServiceBackground: Defer | undefined;
 }
 
+/** Has work past a response keep its function alive: Next's `after`, which only the site has. */
 export const deferBackgroundWith = (after: Defer) => {
   globalThis.deferServiceBackground = after;
 };
 
-const defer: Defer = (task) => {
-  if (globalThis.deferServiceBackground === undefined) {
-    void task();
-  } else {
-    globalThis.deferServiceBackground(task);
-  }
-};
-
-const guarded = (task: () => Promise<void>, label: string) => async () => {
+const guarded = async (task: () => Promise<void>, label: string) => {
   try {
     await task();
   } catch (error) {
@@ -27,21 +20,12 @@ const guarded = (task: () => Promise<void>, label: string) => async () => {
   }
 };
 
-export const scheduleBackground = (task: () => Promise<void>, label: string) => {
-  const run = guarded(task, label);
-
-  try {
-    defer(run);
-  } catch {
-    void run();
-  }
-};
-
+/** Starts `task` now and answers without waiting for it. */
 export const startBackground = (task: () => Promise<void>, label: string) => {
-  const running = guarded(task, label)();
+  const running = guarded(task, label);
 
   try {
-    defer(async () => {
+    globalThis.deferServiceBackground?.(async () => {
       await running;
     });
   } catch {

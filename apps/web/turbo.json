@@ -3,25 +3,15 @@
   "extends": ["//"],
   "tasks": {
     "build": {
-      // the licences page and the vendored texts are gitignored, so a cache hit that left them out
-      // would serve a 404
-      // eve's build is the agent `next start` serves
-      // /privacy and /terms bundle docs/privacy.md and docs/terms.md, which sit in no workspace, so
-      // turbo hashes them only where named
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/docs/privacy.md", "$TURBO_ROOT$/docs/terms.md"],
-      "outputs": [
-        ".next/**",
-        ".output/**",
-        "!.next/cache/**",
-        "!.next/dev/**",
-        "next-env.d.ts",
-        "public/licenses.md",
-        "public/licenses/**"
-      ]
+      "dependsOn": ["^build", "^topo"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/.env", "$TURBO_ROOT$/.env.database"],
+      "outputs": [".next/**", "!.next/cache/**", "next-env.d.ts"]
     },
-    // next typegen writes the route types and next-env.d.ts the program includes
     "generate": {
       "outputs": [".next/types/**", "next-env.d.ts"]
+    },
+    "dev": {
+      "persistent": true
     }
   }
 }

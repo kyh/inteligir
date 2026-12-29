@@ -1,11 +1,11 @@
-import * as authSchema from "@repo/db/auth-schema";
-import { dbSuite } from "@repo/db/test-database";
+import * as authSchema from "@repo/db/drizzle-schema-auth";
 import { getAuthTables } from "better-auth/db";
 import { getColumns, is, Table } from "drizzle-orm";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { getAuth, getSignUpAuth } from "./auth.ts";
+import { dbSuiteSkip, startFromEmptyDatabase } from "../test-support/db-suite.test-utils.ts";
+import { getAuth } from "./auth.ts";
 
 const drizzleTables = new Map<string, Table>(
   Object.entries(authSchema).flatMap(([key, value]) => (is(value, Table) ? [[key, value]] : [])),
@@ -26,46 +26,37 @@ const tableOf = (authTable: AuthTable) => {
   return table;
 };
 
-dbSuite("the auth tables", () => {
-  for (const [name, instance] of Object.entries({ signIn: getAuth(), signUp: getSignUpAuth() })) {
-    it(`hold every table and column ${name}'s instance writes`, async () => {
-      const { explicitSchemaCheck } = await instance.$context;
-      assert.notStrictEqual(
-        explicitSchemaCheck,
-        undefined,
-        "the drizzle adapter registers a schema check",
+describe("the auth tables", { skip: dbSuiteSkip }, () => {
+  startFromEmptyDatabase();
+
+  it("hold every table and column Better Auth writes", async () => {
+    const auth = await getAuth();
+    const { explicitSchemaCheck } = await auth.$context;
+    assert.notStrictEqual(explicitSchemaCheck, undefined, "the adapter registers a schema check");
+    await explicitSchemaCheck?.();
+  });
+
+  it("declare no column Better Auth doesn't know, and agree on which are NOT NULL", async () => {
+    const { options } = await getAuth();
+
+    for (const [key, authTable] of Object.entries(getAuthTables(options))) {
+      const columns = getColumns(tableOf(authTable));
+      const known = new Set([...fieldNamesOf(authTable), "id"]);
+
+      assert.deepStrictEqual(
+        Object.keys(columns).filter((property) => !known.has(property)),
+        [],
+        key,
       );
-      await explicitSchemaCheck?.();
-    });
-  }
 
-  for (const [key, authTable] of Object.entries(getAuthTables(getAuth().options))) {
-    describe(key, () => {
-      it("declares no column Better Auth does not know", () => {
-        const known = new Set([...fieldNamesOf(authTable), "id"]);
-
-        const extra = Object.keys(getColumns(tableOf(authTable))).filter(
-          (property) => !known.has(property),
+      for (const [fieldKey, field] of Object.entries(authTable.fields)) {
+        const fieldName = field.fieldName ?? fieldKey;
+        assert.strictEqual(
+          columns[fieldName]?.notNull,
+          field.required === true,
+          `${key}.${fieldName}`,
         );
-
-        assert.deepStrictEqual(extra, []);
-      });
-
-      it("matches Better Auth on which columns are NOT NULL", () => {
-        const columns = getColumns(tableOf(authTable));
-
-        const mismatched = Object.entries(authTable.fields).flatMap(([fieldKey, field]) => {
-          const fieldName = field.fieldName ?? fieldKey;
-          const required = field.required === true;
-          const column = columns[fieldName];
-
-          return column !== undefined && column.notNull !== required
-            ? [`${fieldName}: expected notNull=${String(required)}`]
-            : [];
-        });
-
-        assert.deepStrictEqual(mismatched, []);
-      });
-    });
-  }
+      }
+    }
+  });
 });

@@ -1,50 +1,41 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "./inter.css";
-@import "./typeset.css";
 
-/* Tailwind cannot auto-detect this package through the node_modules symlink; scanning apps/** from
-   here would make every app ship every other app's classes */
+@custom-variant dark (&:where(.dark, .dark *));
+/* This package's own components only. Tailwind cannot auto-detect them through
+   the node_modules symlink, but each app's sources are auto-detected from its
+   own build root — scanning apps/** from here would make every app ship every
+   other app's classes. */
 @source "../**/*.{ts,tsx}";
 
-/* dark is the screen's: a printer skips backgrounds, so dark's light ink would land on white paper */
-@custom-variant dark {
-  @media not print {
-    &:where(.dark, .dark *) {
-      @slot;
-    }
-  }
-}
-
 @theme inline {
-  /* Fluid's type scale at its default step, the one the chrome draws. `TYPE_ROLES` in
-     lib/cn.ts names the roles, which `type-scale.test.ts` keeps in step. */
-  --text-display: 28px;
-  --text-display--line-height: 34px;
-  --text-title: 16px;
-  --text-title--line-height: 22px;
-  --text-subtitle: 14px;
-  --text-subtitle--line-height: 20px;
-  --text-body: 13px;
-  --text-body--line-height: 20px;
-  --text-caption: 12px;
-  --text-caption--line-height: 16px;
-  /* Fluid's three weights: normal 400 for text, semibold 550 for headings and what is selected,
-     bold 700 for the display role alone */
-  --font-weight-semibold: 550;
-  --font-heading: var(--font-sans);
-  --font-sans: var(--font-body);
-  --font-mono: var(--font-code);
+  /* --font-sans is Tailwind's default stack; redefining it here would be a
+     cycle. Each app sets it on <html> to Inter with its opsz axis, which the
+     components need to change weight without changing width. */
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
-  --color-destructive-foreground: var(--destructive-foreground);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
   --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
   --color-popover-foreground: var(--popover-foreground);
@@ -53,14 +44,32 @@
   --color-card: var(--card);
   --color-foreground: var(--foreground);
   --color-background: var(--background);
-  --radius-sm: calc(var(--radius) * 0.7);
-  --radius-md: calc(var(--radius) * 0.9);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) * 1.4);
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
-
+  --color-hover: var(--hover);
+  --color-active: var(--active);
+  --color-selected: var(--selected);
+  --color-destructive-light: var(--destructive-light);
+  --text-display: var(--fs-display);
+  --text-display--line-height: var(--lh-display);
+  --text-title: var(--fs-title);
+  --text-title--line-height: var(--lh-title);
+  --text-subtitle: var(--fs-subtitle);
+  --text-subtitle--line-height: var(--lh-subtitle);
+  --text-body: var(--fs-body);
+  --text-body--line-height: var(--lh-body);
+  --text-caption: var(--fs-caption);
+  --text-caption--line-height: var(--lh-caption);
+  --text-micro: var(--fs-micro);
+  --text-micro--line-height: var(--lh-micro);
+  --color-tint-hover: var(--tint-hover);
+  --color-tint: var(--tint);
+  --color-fluid-accent: var(--fluid-accent);
   --color-surface-1: var(--surface-1);
   --color-surface-2: var(--surface-2);
   --color-surface-3: var(--surface-3);
@@ -69,7 +78,6 @@
   --color-surface-6: var(--surface-6);
   --color-surface-7: var(--surface-7);
   --color-surface-8: var(--surface-8);
-
   --shadow-surface-1: var(--shadow-1);
   --shadow-surface-2: var(--shadow-2);
   --shadow-surface-3: var(--shadow-3);
@@ -78,52 +86,139 @@
   --shadow-surface-6: var(--shadow-6);
   --shadow-surface-7: var(--shadow-7);
   --shadow-surface-8: var(--shadow-8);
-
-  --color-hover: var(--hover);
-  --color-active: var(--active);
-  --color-selected: var(--selected);
-  --color-tint: var(--tint);
-  --color-fluid-accent: var(--fluid-accent);
-  --color-focus-ring: var(--focus-ring);
-
-  --color-ink-3: var(--ink-3);
+  --color-dm-drop: var(--dm-drop);
+  --color-dm-ring-high: var(--dm-ring-high);
+  --color-dm-ring-mid: var(--dm-ring-mid);
+  --color-dm-ring-base: var(--dm-ring-base);
+  --color-dm-hi-peak: var(--dm-hi-peak);
+  --color-dm-hi-high: var(--dm-hi-high);
+  --color-dm-hi-mid: var(--dm-hi-mid);
+  --color-dm-hi-base: var(--dm-hi-base);
+  --color-shadow-color: var(--shadow-color);
+  @keyframes sf-reveal-start {
+    from {
+      --sf-start: 1;
+    }
+    0.01%,
+    to {
+      --sf-start: 0;
+    }
+  }
+  @keyframes sf-reveal-end {
+    from {
+      --sf-end: 0;
+    }
+    to {
+      --sf-end: 1;
+    }
+  }
+  @keyframes sf-divider-start {
+    from {
+      opacity: 0;
+    }
+    0.01%,
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes sf-divider-end {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes spinner-turn {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @keyframes spinner-breathe {
+    0%,
+    100% {
+      stroke-dasharray: 0.01 49.99;
+      stroke-dashoffset: -25;
+    }
+    50% {
+      stroke-dasharray: 26 24;
+      stroke-dashoffset: -12;
+    }
+  }
 }
 
 :root {
-  /* named by role, not by face: a token named after a font outlives the font */
-  --font-body: "Inter Variable", "Inter Variable Fallback", system-ui, sans-serif;
-  --font-code:
-    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New",
-    monospace;
-
+  color-scheme: light;
   --background: oklch(1 0 0);
-  --foreground: oklch(0.205 0 0);
+  --foreground: oklch(0.141 0.005 285.823);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.205 0 0);
-  /* the rung an Elevated menu sits on, so a `bg-popover` surface and a menu are one level; .dark
-     restates the rung, never this */
-  --popover: var(--surface-3);
-  --popover-foreground: oklch(0.205 0 0);
-  --primary: oklch(0.205 0 0);
+  --card-foreground: oklch(0.141 0.005 285.823);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.141 0.005 285.823);
+  --primary: oklch(0.21 0.006 285.885);
   --primary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.955 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.967 0.001 286.375);
+  --secondary-foreground: oklch(0.21 0.006 285.885);
+  --muted: oklch(0.967 0.001 286.375);
+  --muted-foreground: oklch(0.552 0.016 285.938);
+  --accent: oklch(0.967 0.001 286.375);
+  --accent-foreground: oklch(0.21 0.006 285.885);
   --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: #ffffff;
-  --border: oklch(0.945 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: var(--fluid-accent);
-
+  --border: oklch(0.92 0.004 286.32);
+  --input: oklch(0.92 0.004 286.32);
+  --ring: oklch(0.705 0.015 286.067);
   --chart-1: oklch(0.871 0.006 286.286);
   --chart-2: oklch(0.552 0.016 285.938);
   --chart-3: oklch(0.442 0.017 285.786);
   --chart-4: oklch(0.37 0.013 285.805);
   --chart-5: oklch(0.274 0.006 286.033);
   --radius: 0.625rem;
-  --focus-radius: 8px;
-
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.141 0.005 285.823);
+  --sidebar-primary: oklch(0.21 0.006 285.885);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.967 0.001 286.375);
+  --sidebar-accent-foreground: oklch(0.21 0.006 285.885);
+  --sidebar-border: oklch(0.92 0.004 286.32);
+  --sidebar-ring: oklch(0.705 0.015 286.067);
+  --hover: rgb(0 0 0 / 0.04);
+  --active: rgb(0 0 0 / 0.07);
+  --selected: #d4d4d4;
+  --destructive-light: #fef2f2;
+  --overlay: 0 0 0;
+  --fluid-accent: #6b97ff;
+  --focus-ring: var(--fluid-accent);
+  --tint: rgb(0 0 0 / 0.08);
+  --tint-hover: rgb(0 0 0 / 0.065);
+  --z-sticky: 30;
+  --z-overlay: 40;
+  --z-modal: 50;
+  --z-popover: 60;
+  --z-tooltip: 70;
+  --fs-display: 28px;
+  --lh-display: 34px;
+  --fs-display-compact: 24px;
+  --lh-display-compact: 30px;
+  --fs-title: 16px;
+  --lh-title: 22px;
+  --fs-title-compact: 15px;
+  --lh-title-compact: 20px;
+  --fs-subtitle: 14px;
+  --lh-subtitle: 20px;
+  --fs-subtitle-compact: 13px;
+  --lh-subtitle-compact: 18px;
+  --fs-body: 13px;
+  --lh-body: 20px;
+  --fs-body-compact: 12px;
+  --lh-body-compact: 18px;
+  --fs-caption: 12px;
+  --lh-caption: 16px;
+  --fs-caption-compact: 11px;
+  --lh-caption-compact: 14px;
+  --fs-micro: 11px;
+  --lh-micro: 14px;
+  --fs-micro-compact: 10px;
+  --lh-micro-compact: 12px;
   --surface-1: #fafafa;
   --surface-2: #fcfcfc;
   --surface-3: #ffffff;
@@ -132,7 +227,6 @@
   --surface-6: #ffffff;
   --surface-7: #ffffff;
   --surface-8: #ffffff;
-
   --shadow-color: rgb(0 0 0 / 0.06);
   --shadow-1: 0 0 0 1px var(--shadow-color);
   --shadow-2: 0 0 0 1px var(--shadow-color), 0 1px 1px -0.5px var(--shadow-color);
@@ -160,107 +254,94 @@
     0 3px 3px -1.5px var(--shadow-color), 0 6px 6px -3px var(--shadow-color),
     0 12px 12px -6px var(--shadow-color), 0 24px 24px -12px var(--shadow-color),
     0 48px 48px -24px var(--shadow-color), 0 96px 96px -48px var(--shadow-color);
-
-  /* --overlay is the tint direction: black on light surfaces, white on dark */
-  --overlay: 0 0 0;
-  --hover: rgb(var(--overlay) / 0.04);
-  --active: rgb(var(--overlay) / 0.07);
-  --selected: #d4d4d4;
-  --tint: rgb(var(--overlay) / 0.08);
-  --tint-hover: rgb(var(--overlay) / 0.065);
-  /* Fluid's accent: focus rings, the switch track, the selection and every accented detail read it */
-  --fluid-accent: #6b97ff;
-  --focus-ring: var(--fluid-accent);
-
-  /* every rung derives one step toward the ink, so these live in :root alone and .dark restates
-     none of them: .dark lands on the same element, and re-declaring --background there moves them all */
-  --ink-3: color-mix(in oklab, var(--muted-foreground), var(--background) 30%);
-  --line-strong: color-mix(in oklab, var(--border), var(--foreground) 6%);
 }
 
-@media not print {
-  .dark {
-    --background: oklch(0.205 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.239 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --destructive-foreground: #f5f5f5;
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-
-    --chart-1: oklch(0.871 0.006 286.286);
-    --chart-2: oklch(0.552 0.016 285.938);
-    --chart-3: oklch(0.442 0.017 285.786);
-    --chart-4: oklch(0.37 0.013 285.805);
-    --chart-5: oklch(0.274 0.006 286.033);
-
-    --surface-1: #171717;
-    --surface-2: #1e1e1e;
-    --surface-3: #252525;
-    --surface-4: #2c2c2c;
-    --surface-5: #333333;
-    --surface-6: #3a3a3a;
-    --surface-7: #414141;
-    --surface-8: #484848;
-
-    --dm-hi-base: rgba(255, 255, 255, 0.01);
-    --dm-hi-mid: rgba(255, 255, 255, 0.02);
-    --dm-hi-high: rgba(255, 255, 255, 0.04);
-    --dm-hi-peak: rgba(255, 255, 255, 0.06);
-    --dm-ring-base: rgba(255, 255, 255, 0.02);
-    --dm-ring-mid: rgba(255, 255, 255, 0.04);
-    --dm-ring-high: rgba(255, 255, 255, 0.06);
-    --dm-drop: rgba(0, 0, 0, 0.18);
-    --shadow-1: inset 0 0 0 1px var(--dm-ring-base);
-    --shadow-2:
-      inset 0 1px 0 0 var(--dm-hi-base), inset 0 0 0 1px var(--dm-ring-base),
-      0 1px 1px -0.5px var(--dm-drop);
-    --shadow-3:
-      inset 0 1px 0 0 var(--dm-hi-mid), inset 0 0 0 1px var(--dm-ring-base),
-      0 0 0 1px rgba(0, 0, 0, 0.12), 0 1px 1px -0.5px var(--dm-drop),
-      0 3px 3px -1.5px var(--dm-drop);
-    --shadow-4:
-      inset 0 1px 0 0 var(--dm-hi-mid), inset 0 0 0 1px var(--dm-ring-mid),
-      0 0 0 1px rgba(0, 0, 0, 0.14), 0 1px 1px -0.5px var(--dm-drop),
-      0 3px 3px -1.5px var(--dm-drop), 0 6px 6px -3px var(--dm-drop);
-    --shadow-5:
-      inset 0 1px 0 0 var(--dm-hi-high), inset 0 0 0 1px var(--dm-ring-mid),
-      0 0 0 1px rgba(0, 0, 0, 0.16), 0 1px 1px -0.5px var(--dm-drop),
-      0 3px 3px -1.5px var(--dm-drop), 0 6px 6px -3px var(--dm-drop),
-      0 12px 12px -6px var(--dm-drop);
-    --shadow-6:
-      inset 0 1px 0 0 var(--dm-hi-high), inset 0 0 0 1px var(--dm-ring-high),
-      0 0 0 1px rgba(0, 0, 0, 0.18), 0 1px 1px -0.5px var(--dm-drop),
-      0 3px 3px -1.5px var(--dm-drop), 0 6px 6px -3px var(--dm-drop),
-      0 12px 12px -6px var(--dm-drop), 0 24px 24px -12px var(--dm-drop);
-    --shadow-7:
-      inset 0 1px 0 0 var(--dm-hi-peak), inset 0 0 0 1px var(--dm-ring-high),
-      0 0 0 1px rgba(0, 0, 0, 0.2), 0 1px 1px -0.5px var(--dm-drop),
-      0 3px 3px -1.5px var(--dm-drop), 0 6px 6px -3px var(--dm-drop),
-      0 12px 12px -6px var(--dm-drop), 0 24px 24px -12px var(--dm-drop),
-      0 48px 48px -24px var(--dm-drop);
-    --shadow-8:
-      inset 0 1px 0 0 var(--dm-hi-peak), inset 0 0 0 1px var(--dm-ring-high),
-      0 0 0 1px rgba(0, 0, 0, 0.22), 0 1px 1px -0.5px var(--dm-drop),
-      0 3px 3px -1.5px var(--dm-drop), 0 6px 6px -3px var(--dm-drop),
-      0 12px 12px -6px var(--dm-drop), 0 24px 24px -12px var(--dm-drop),
-      0 48px 48px -24px var(--dm-drop), 0 96px 96px -48px var(--dm-drop);
-
-    --overlay: 255 255 255;
-    --hover: rgb(var(--overlay) / 0.06);
-    --active: rgb(var(--overlay) / 0.1);
-    --selected: #525252;
-    --tint: rgb(var(--overlay) / 0.25);
-    --tint-hover: rgb(var(--overlay) / 0.2);
-  }
+.dark {
+  color-scheme: dark;
+  --background: oklch(0.141 0.005 285.823);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.21 0.006 285.885);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.21 0.006 285.885);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.92 0.004 286.32);
+  --primary-foreground: oklch(0.21 0.006 285.885);
+  --secondary: oklch(0.274 0.006 286.033);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.274 0.006 286.033);
+  --muted-foreground: oklch(0.705 0.015 286.067);
+  --accent: oklch(0.274 0.006 286.033);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.552 0.016 285.938);
+  --chart-1: oklch(0.871 0.006 286.286);
+  --chart-2: oklch(0.552 0.016 285.938);
+  --chart-3: oklch(0.442 0.017 285.786);
+  --chart-4: oklch(0.37 0.013 285.805);
+  --chart-5: oklch(0.274 0.006 286.033);
+  --sidebar: oklch(0.21 0.006 285.885);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.274 0.006 286.033);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.552 0.016 285.938);
+  --hover: rgb(255 255 255 / 0.06);
+  --active: rgb(255 255 255 / 0.1);
+  --selected: #525252;
+  --destructive-light: #450a0a;
+  --overlay: 255 255 255;
+  --tint: rgb(255 255 255 / 0.25);
+  --tint-hover: rgb(255 255 255 / 0.2);
+  --surface-1: #171717;
+  --surface-2: #1e1e1e;
+  --surface-3: #252525;
+  --surface-4: #2c2c2c;
+  --surface-5: #333333;
+  --surface-6: #3a3a3a;
+  --surface-7: #414141;
+  --surface-8: #484848;
+  --dm-hi-base: rgba(255, 255, 255, 0.01);
+  --dm-hi-mid: rgba(255, 255, 255, 0.02);
+  --dm-hi-high: rgba(255, 255, 255, 0.04);
+  --dm-hi-peak: rgba(255, 255, 255, 0.06);
+  --dm-ring-base: rgba(255, 255, 255, 0.02);
+  --dm-ring-mid: rgba(255, 255, 255, 0.04);
+  --dm-ring-high: rgba(255, 255, 255, 0.06);
+  --dm-drop: rgba(0, 0, 0, 0.18);
+  --shadow-1: inset 0 0 0 1px var(--dm-ring-base);
+  --shadow-2:
+    inset 0 1px 0 0 var(--dm-hi-base), inset 0 0 0 1px var(--dm-ring-base),
+    0 1px 1px -0.5px var(--dm-drop);
+  --shadow-3:
+    inset 0 1px 0 0 var(--dm-hi-mid), inset 0 0 0 1px var(--dm-ring-base),
+    0 0 0 1px rgba(0, 0, 0, 0.12), 0 1px 1px -0.5px var(--dm-drop), 0 3px 3px -1.5px var(--dm-drop);
+  --shadow-4:
+    inset 0 1px 0 0 var(--dm-hi-mid), inset 0 0 0 1px var(--dm-ring-mid),
+    0 0 0 1px rgba(0, 0, 0, 0.14), 0 1px 1px -0.5px var(--dm-drop), 0 3px 3px -1.5px var(--dm-drop),
+    0 6px 6px -3px var(--dm-drop);
+  --shadow-5:
+    inset 0 1px 0 0 var(--dm-hi-high), inset 0 0 0 1px var(--dm-ring-mid),
+    0 0 0 1px rgba(0, 0, 0, 0.16), 0 1px 1px -0.5px var(--dm-drop), 0 3px 3px -1.5px var(--dm-drop),
+    0 6px 6px -3px var(--dm-drop), 0 12px 12px -6px var(--dm-drop);
+  --shadow-6:
+    inset 0 1px 0 0 var(--dm-hi-high), inset 0 0 0 1px var(--dm-ring-high),
+    0 0 0 1px rgba(0, 0, 0, 0.18), 0 1px 1px -0.5px var(--dm-drop), 0 3px 3px -1.5px var(--dm-drop),
+    0 6px 6px -3px var(--dm-drop), 0 12px 12px -6px var(--dm-drop), 0 24px 24px -12px var(--dm-drop);
+  --shadow-7:
+    inset 0 1px 0 0 var(--dm-hi-peak), inset 0 0 0 1px var(--dm-ring-high),
+    0 0 0 1px rgba(0, 0, 0, 0.2), 0 1px 1px -0.5px var(--dm-drop), 0 3px 3px -1.5px var(--dm-drop),
+    0 6px 6px -3px var(--dm-drop), 0 12px 12px -6px var(--dm-drop),
+    0 24px 24px -12px var(--dm-drop), 0 48px 48px -24px var(--dm-drop);
+  --shadow-8:
+    inset 0 1px 0 0 var(--dm-hi-peak), inset 0 0 0 1px var(--dm-ring-high),
+    0 0 0 1px rgba(0, 0, 0, 0.22), 0 1px 1px -0.5px var(--dm-drop), 0 3px 3px -1.5px var(--dm-drop),
+    0 6px 6px -3px var(--dm-drop), 0 12px 12px -6px var(--dm-drop),
+    0 24px 24px -12px var(--dm-drop), 0 48px 48px -24px var(--dm-drop),
+    0 96px 96px -48px var(--dm-drop);
 }
 
 @layer base {
@@ -268,15 +349,165 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-    /* the containing block of a dialog's backdrop where iOS WebKit draws it absolute, so it
-       covers the visual viewport after a scroll (https://base-ui.com/react/overview/quick-start);
-       each page's root element carries `isolate`, so a popup portalled into body stays above it */
-    position: relative;
+    @apply bg-background font-sans text-body text-foreground antialiased;
   }
 
+  ::selection {
+    background-color: color-mix(in oklab, var(--fluid-accent, #6b97ff) 25%, transparent);
+  }
+  .dark ::selection {
+    background-color: color-mix(in oklab, var(--fluid-accent, #6b97ff) 40%, transparent);
+  }
+  :focus-visible {
+    outline: 1px solid var(--focus-ring, #6b97ff);
+    outline-offset: 2px;
+    border-radius: var(--shape-input-radius, 8px);
+  }
+  a:focus-visible {
+    border-radius: 2px;
+  }
+}
+
+/* Durations collapse instead of `animation: none`, so animationend and
+   transitionend still fire for code that waits on them. A spinner is progress
+   feedback rather than decoration, so it keeps turning, slower. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  [class*="spinner-"] {
+    animation-duration: 2s !important;
+    animation-iteration-count: infinite !important;
+  }
+}
+html.transitioning *,
+html.transitioning *::before,
+html.transitioning *::after {
+  transition:
+    border-radius 180ms ease-in-out,
+    background-color 180ms ease-in-out,
+    color 180ms ease-in-out,
+    border-color 180ms ease-in-out,
+    fill 180ms ease-in-out,
+    stroke 180ms ease-in-out !important;
+}
+
+@property --sf-start {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+@property --sf-end {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+.scroll-fade,
+.scroll-fade-x {
+  --scroll-fade-size: 48px;
+}
+
+@supports (timeline-scope: --sf) {
+  .scroll-divider {
+    position: relative;
+    timeline-scope: --sf-scroller;
+    --scroll-divider-size: 48px;
+  }
+  .scroll-divider .scroll-fade {
+    scroll-timeline-name: --sf-scroller;
+  }
+  .scroll-divider::before,
+  .scroll-divider::after {
+    content: "";
+    position: absolute;
+    left: var(--scroll-divider-inset, 0px);
+    right: var(--scroll-divider-inset, 0px);
+    height: 1px;
+    background-color: var(--border);
+    pointer-events: none;
+    z-index: 1;
+    opacity: 0;
+  }
+  .scroll-divider::before {
+    top: 0;
+    animation: sf-divider-start both linear;
+    animation-timeline: --sf-scroller;
+    animation-range: 0 calc(var(--scroll-divider-size) * 10000);
+  }
+  .scroll-divider:first-child::before {
+    content: none;
+  }
+  .scroll-divider::after {
+    bottom: 0;
+    animation: sf-divider-end both linear;
+    animation-timeline: --sf-scroller;
+    animation-range: calc(100% - var(--scroll-divider-size)) 100%;
+  }
+  .scroll-divider:last-child::after {
+    content: none;
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  .scroll-fade {
+    mask-image: linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, var(--sf-start)) 0,
+      #000 var(--scroll-fade-size),
+      #000 calc(100% - var(--scroll-fade-size)),
+      rgba(0, 0, 0, var(--sf-end)) 100%
+    );
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, var(--sf-start)) 0,
+      #000 var(--scroll-fade-size),
+      #000 calc(100% - var(--scroll-fade-size)),
+      rgba(0, 0, 0, var(--sf-end)) 100%
+    );
+    scroll-padding-block: var(--scroll-fade-size);
+    animation:
+      sf-reveal-start both linear,
+      sf-reveal-end both linear;
+    animation-timeline: scroll(self), scroll(self);
+    animation-range-start: 0, calc(100% - var(--scroll-fade-size));
+    animation-range-end: calc(var(--scroll-fade-size) * 10000), 100%;
+  }
+  .scroll-fade-x {
+    mask-image: linear-gradient(
+      to right,
+      rgba(0, 0, 0, var(--sf-start)) 0,
+      #000 var(--scroll-fade-size),
+      #000 calc(100% - var(--scroll-fade-size)),
+      rgba(0, 0, 0, var(--sf-end)) 100%
+    );
+    -webkit-mask-image: linear-gradient(
+      to right,
+      rgba(0, 0, 0, var(--sf-start)) 0,
+      #000 var(--scroll-fade-size),
+      #000 calc(100% - var(--scroll-fade-size)),
+      rgba(0, 0, 0, var(--sf-end)) 100%
+    );
+    scroll-padding-inline: var(--scroll-fade-size);
+    animation:
+      sf-reveal-start both linear,
+      sf-reveal-end both linear;
+    animation-timeline: scroll(self inline), scroll(self inline);
+    animation-range-start: 0, calc(100% - var(--scroll-fade-size));
+    animation-range-end: calc(var(--scroll-fade-size) * 10000), 100%;
+  }
+}
+
+@media (pointer: fine) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(var(--overlay) / 0.08) transparent;
+  }
   ::-webkit-scrollbar {
     width: 10px;
     height: 10px;
@@ -286,200 +517,40 @@
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background-color: color-mix(in oklab, var(--foreground), transparent 75%);
+    background-color: rgb(var(--overlay) / 0.08);
     border: 3px solid transparent;
     background-clip: content-box;
     border-radius: 9999px;
   }
+  ::-webkit-scrollbar-thumb:vertical {
+    border-left-width: 1px;
+    border-right-width: 5px;
+  }
+  ::-webkit-scrollbar-thumb:horizontal {
+    border-top-width: 1px;
+    border-bottom-width: 5px;
+  }
   ::-webkit-scrollbar-thumb:hover {
-    background-color: color-mix(in oklab, var(--foreground), transparent 55%);
+    background-color: rgb(var(--overlay) / 0.12);
   }
-
-  * {
-    scrollbar-width: thin;
-    scrollbar-color: color-mix(in oklab, var(--foreground), transparent 75%) transparent;
-  }
-  html {
-    @apply font-sans;
-  }
-
-  /* a focused element with no corner of its own takes this small one */
-  :focus-visible {
-    outline: 1px solid var(--focus-ring);
-    outline-offset: 2px;
-    border-radius: var(--focus-radius);
-  }
-  a:focus-visible {
-    border-radius: 2px;
-  }
-
-  ::selection {
-    background-color: color-mix(in oklab, var(--fluid-accent) 25%, transparent);
-  }
-  .dark ::selection {
-    background-color: color-mix(in oklab, var(--fluid-accent) 40%, transparent);
+  ::-webkit-scrollbar-thumb:active {
+    background-color: rgb(var(--overlay) / 0.16);
   }
 }
 
-/* the animation lives in the class, not inline: an inline `animation` shorthand could only be
-   switched off for reduced-motion with !important */
-@keyframes pixel-on {
-  0%,
-  100% {
-    opacity: 0.15;
-  }
-  50% {
-    opacity: 1;
-  }
+/* A filled block and the tokens for what sits on it: on the page's own ones, a
+   switch that is off, a field's edge and small grey text fade into the fill. */
+@utility bg-panel {
+  background-color: var(--muted);
+  --accent: var(--selected);
+  --border: var(--selected);
+  --muted-foreground: light-dark(oklch(0.5 0.016 285.938), oklch(0.75 0.015 286.067));
 }
 
-@keyframes shimmer-text {
-  to {
-    background-position: -200% 0;
-  }
-}
-
-.bui-pixel {
-  animation-name: pixel-on;
-  animation-duration: 650ms;
-  animation-timing-function: ease-in-out;
-  animation-iteration-count: infinite;
-}
-
-.bui-shimmer-text {
-  background-image: linear-gradient(
-    90deg,
-    var(--ink-3) 35%,
-    var(--foreground) 50%,
-    var(--ink-3) 65%
-  );
-  background-size: 200% 100%;
-  background-clip: text;
-  color: transparent;
-  animation: shimmer-text 1.4s linear infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .bui-pixel {
-    animation: none;
-  }
-
-  .bui-shimmer-text {
-    background-image: none;
-    color: var(--foreground);
-    animation: none;
-  }
-}
-
-/* Popup motion ported from joshpuckett/bloom (MIT). Base UI holds the popup mounted through
-   data-closed until these animations end.
-   spring and fade are separate animations: the spring's linear() overshoots past 1, which a
-   transform can carry and an opacity cannot. */
-@keyframes bloom-shell-in {
-  from {
-    transform: translate3d(var(--bloom-in-x, 0), var(--bloom-in-y, 0), 0) scale(0.95);
-  }
-  to {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-}
-
-@keyframes bloom-shell-out {
-  from {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  to {
-    transform: translate3d(var(--bloom-out-x, 0), var(--bloom-out-y, 0), 0) scale(0.9);
-  }
-}
-
-@keyframes bloom-fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes bloom-fade-out {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
-}
-
-.bloom-popup {
-  --bloom-spring: linear(
-    0,
-    0.2388,
-    0.5954,
-    0.843,
-    0.9667,
-    1.011,
-    1.0179,
-    1.0127,
-    1.0064,
-    1.0023,
-    1.0004,
-    1,
-    1
-  );
-  --bloom-in-dist: 8px;
-  --bloom-out-dist: 30px;
-}
-
-/* the popup enters from its anchor and exits back toward it, so the offset sign inverts per side */
-.bloom-popup[data-side="bottom"] {
-  --bloom-in-y: calc(var(--bloom-in-dist) * -1);
-  --bloom-out-y: calc(var(--bloom-out-dist) * -1);
-}
-
-.bloom-popup[data-side="top"] {
-  --bloom-in-y: var(--bloom-in-dist);
-  --bloom-out-y: var(--bloom-out-dist);
-}
-
-.bloom-popup:is([data-side="right"], [data-side="inline-end"]) {
-  --bloom-in-x: calc(var(--bloom-in-dist) * -1);
-  --bloom-out-x: calc(var(--bloom-out-dist) * -1);
-}
-
-.bloom-popup:is([data-side="left"], [data-side="inline-start"]) {
-  --bloom-in-x: var(--bloom-in-dist);
-  --bloom-out-x: var(--bloom-out-dist);
-}
-
-.bloom-popup[data-open] {
-  animation:
-    bloom-shell-in 400ms var(--bloom-spring) backwards,
-    bloom-fade-in 160ms ease-out backwards;
-}
-
-.bloom-popup[data-closed] {
-  animation:
-    bloom-shell-out 200ms cubic-bezier(0.4, 0, 1, 1) forwards,
-    bloom-fade-out 200ms cubic-bezier(0.4, 0, 1, 1) forwards;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .bloom-popup[data-open],
-  .bloom-popup[data-closed] {
-    animation-duration: 1ms;
-    animation-delay: 0ms;
-  }
-}
-
-/* tw-animate's animate-in and animate-out read their timing from these two, so one rule reaches
-   every use, variant-prefixed ones like `data-open:animate-in` included. 1ms rather than none:
-   Base UI still sees a closing popup's animation end, and unmounts on it. */
-@media (prefers-reduced-motion: reduce) {
-  *,
-  ::before,
-  ::after {
-    --tw-animation-duration: 1ms;
-    --tw-animation-delay: 0s;
-  }
+/* The components' middle weight, `fontWeights.semibold`, for headings and words
+   that stand out in text. */
+@utility text-strong {
+  font-variation-settings:
+    "wght" 550,
+    "opsz" 18;
 }

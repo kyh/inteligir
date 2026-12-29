@@ -1,14 +1,9 @@
 # apps/extension
 
-The Chromium extension: capture only (`docs/adr/0034`, `0011`).
+The browser extension: saves the page you're on to your own site.
 
-## Gotchas
-
-- **It rides the browser's sign-in** to the site and has no sign-out of its own.
-- **A build knows its site, and no page messages the extension.**
-- **Permissions are `activeTab` and the site's host, never `<all_urls>`.**
-- **It reads the page itself, over the DOM the person sees.**
-- **A save is queued before its first call** (`@repo/client`'s save queue) and sent when it can be.
-- **The pages' messages and the worker's answers are one map of schemas** (`messages.ts`).
-- **The id comes from the committed key; the store zip strips it.**
-- **WXT builds it.** Run `wxt prepare` (the `generate` task) before lint.
+- **Permissions are `activeTab` and, once the person names it, their own site. Never `<all_urls>`.**
+- **It sends the page's HTML and reads none of it.** The site turns a page into a note.
+- **A save is kept before it is sent** and leaves when the site has it. What the site may take later
+  waits; what it refuses is left to the person on the options page.
+- **Nothing typed into a page is sent** (`src/entrypoints/capture/drop-form-values.ts`).

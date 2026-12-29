@@ -40,12 +40,3 @@ export const errorFields = (cause: unknown) => {
     causes,
   } satisfies ErrorFields;
 };
-
-export const logUnhandled = (request: Request, cause: unknown) => {
-  console.error({
-    event: "unhandled-error",
-    method: request.method,
-    path: new URL(request.url).pathname,
-    ...errorFields(cause),
-  });
-};

@@ -1,0 +1,25 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "includeEntryExports": true,
+  "treatConfigHintsAsErrors": true,
+  "ignoreIssues": {
+    "packages/ui/src/{hooks,lib}/**": ["exports", "types"]
+  },
+  "workspaces": {
+    "apps/extension": {
+      "entry": ["src/entrypoints/*/index.ts", "src/entrypoints/*/main.tsx"],
+      "ignoreDependencies": ["tailwindcss"],
+      "includeEntryExports": false
+    },
+    "apps/web": {
+      "ignoreDependencies": ["@tailwindcss/postcss", "postcss", "tailwindcss"],
+      "entry": ["scripts/*.ts"]
+    },
+    "apps/obsidian": {
+      "entry": ["src/main.ts", "src/test-support/*.fixture.ts"]
+    },
+    "packages/ui": {
+      "includeEntryExports": false
+    }
+  }
+}

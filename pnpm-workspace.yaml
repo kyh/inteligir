@@ -1,210 +1,46 @@
 packages:
   - apps/*
   - packages/*
-  - tools/*
 
 catalog:
-  "@base-ui/react": ^1.9.0
-  # exact: the v2 beta breaks between patches, and @orpc/mcp pins its siblings exactly, so every
-  # oRPC package must resolve to one build
+  "@base-ui/react": ^1.10.0
+  "@better-auth/drizzle-adapter": ^1.7.31
+  "@better-auth/oauth-provider": ^1.7.31
+  "@kyh/tsconfig": ^1.4.1
+  "@modelcontextprotocol/server": ^2.6.0
   "@orpc/client": 2.0.0-beta.55
   "@orpc/contract": 2.0.0-beta.55
   "@orpc/mcp": 2.0.0-beta.55
   "@orpc/server": 2.0.0-beta.55
   "@orpc/tanstack-query": 2.0.0-beta.55
-  # exact: @orpc/mcp's peer, whose tool annotations the workspace's tools carry
-  "@modelcontextprotocol/server": 2.4.0
-  # the React Compiler, react.dev's Vite path: @vitejs/plugin-react's `reactCompilerPreset` run by
-  # @rolldown/plugin-babel over Babel's core. The plugin's caret stays under 0.4, its
-  # next 0.x minor and so a breaking one; the core stays on 7, the major the compiler's
-  # Babel plugin is built against (its @babel/types ^7)
-  "@babel/core": ^7.29.17
-  "@rolldown/plugin-babel": ^0.3.2
-  "@types/babel__core": ^7.20.5
-  babel-plugin-react-compiler: ^1.0.0
-  # a routine's next run: a wall-clock time in the person's time zone as an instant, across DST
-  "@date-fns/tz": ^1.5.0
-  "@expo/metro-runtime": ~57.0.19
-  "@expo/plist": ~0.8.1
-  # the body face: @repo/ui declares it, and the site preloads its Latin file
-  "@fontsource-variable/inter": ^5.3.2
-  # every workspace's tsconfig extends its base.json, dom.json or node.json, as kyh/init's do
-  "@kyh/tsconfig": ^1.4.0
-  # sha256 for a block's hash: pure and synchronous, so the server's transaction, the page and the
-  # phone compute one hash with no platform crypto
-  "@noble/hashes": ^2.5.1
-  # the phone's and the site's stylesheets compile through PostCSS, the extension's through the vite
-  # plugin
   "@tailwindcss/postcss": ^4.3.5
   "@tailwindcss/vite": ^4.3.5
-  "@tanstack/react-query": ^5.108.8
-  # exact, the react-query build the lockfile resolves: each persister peers react-query at its own
-  # version, and the phone's persisted cache is read back in the shape that build dehydrates
-  "@tanstack/query-async-storage-persister": 5.108.8
-  "@tanstack/react-query-persist-client": 5.108.8
-  "@types/mdast": ^4.0.4
-  # tracks engines.node; newer types let a 25+-only API typecheck and throw at runtime. apps/cli
-  # spells its own ^24, the floor its engines.node promises a person's shell
+  "@tanstack/react-form": ^1.33.6
+  "@tanstack/react-query": ^5.108.9
   "@types/node": ^26.6.12
-  "@types/react": 19.2.17
+  "@types/react": ^19.3.4
   "@types/react-dom": ^19.3.0
-  "@vitejs/plugin-react": ^6.3.1
-  # exact, the build sp-presigned-put and sp-ranged-stream proved: a ranged read of a private blob
-  # is passed through `get`'s headers, which its docs do not promise
-  "@vercel/blob": 2.9.0
-  "@zip.js/zip.js": ^2.27.0
-  # the built-in agent's SDK, eve's peer: the agent's tools and hooks type against its model output
-  ai: ^7.1.14
-  # exact, and the same as the @better-auth/core override: they are released in lockstep, and a
-  # pair one patch apart resolves a second core
-  "@better-auth/cimd": 1.7.30
-  "@better-auth/drizzle-adapter": 1.7.30
-  "@better-auth/expo": 1.7.30
-  "@better-auth/oauth-provider": 1.7.30
-  better-auth: 1.7.30
-  cn: ^0.5.2
-  # the inteligir command's commands, flags and help, as the vibedgames command's
-  citty: ^0.2.2
-  # the inteligir command's messages to a person: prompts, spinners and errors on stderr
-  consola: ^3.4.2
-  # what the shared packages call that the phone's Hermes lacks (Array.prototype.toSorted)
-  core-js: ^3.51.0
-  # exact: 0.x output moves between patches; the fill corpus pins it (0.19.13 keeps a short
-  # metadata list the reader drops, and moves two corpus snapshots)
-  defuddle: 0.19.5
-  dotenv-cli: ^11.1.0
-  drizzle-kit: 1.0.0-rc.6
-  drizzle-orm: 1.0.0-rc.6
-  # exact: `pnpm testflight:mobile` uploads the build through it, and apps/mobile/eas.json floors
-  # cli.version at this release; a bump moves both
-  eas-cli: 28.2.0
-  # exact: the built-in agent's framework (apps/web/agent), whose session store strands a session on
-  # any upgrade off Vercel Workflow, and whose docs the agent's code is written against
-  eve: 1.10.0
-  # a block's order key, between two neighbours, with no renumbering
-  fractional-indexing: ^4.0.0
-  # the range `expo` itself pins: the phone's babel.config.js names the preset, and Babel resolves
-  # it from the phone's own node_modules
-  babel-preset-expo: ~57.0.17
-  expo: ~57.0.34
-  expo-constants: ~57.0.25
-  expo-crypto: ~57.0.4
-  expo-file-system: ~57.0.7
-  expo-image-manipulator: ~57.0.23
-  expo-image-picker: ~57.0.22
-  expo-linking: ~57.0.14
-  expo-network: ~57.0.3
-  expo-notifications: ~57.0.22
-  expo-router: ~57.0.32
-  expo-secure-store: ~57.0.4
-  # third-party (achorein/expo-share-intent), so `npx expo install --fix` does not manage it; its
-  # major tracks the Expo SDK (8.x peers expo ^57), and the `expo-*` ignore below skips it, so an
-  # SDK upgrade bumps it by hand
-  expo-share-intent: ~8.0.1
-  expo-splash-screen: ~57.0.12
-  expo-sqlite: ~57.0.7
-  expo-status-bar: ~57.0.1
-  expo-updates: ~57.0.29
-  # only `image-size/types/heif` is imported, an AVIF's or a HEIC's size from its header: the root
-  # entry reads twenty formats, and `sniffMedia` alone says what a file is
-  image-size: ^2.4.0
-  lucide-react: ^1.94.0
   "@untitledui/icons": ^0.0.23
-  mdast-util-to-markdown: ^2.2.6
-  # the popups' and controls' motion, imported from `motion/react` (motion.dev/docs/react-upgrade-guide)
-  motion: ^15.0.3
-  # the suites' network: a test answers a request it names, and an unnamed one fails it
-  # 2.x: 3 intercepts at the socket, so a request's init (credentials) no longer reaches a handler,
-  # and its exports refuse `msw/node` under the browser conditions the extension's suites run with
-  msw: ^2.15.0
-  # exact: the patch below keys this release
-  next: 16.5.3
-  # exact: nativewind's one Tailwind 4 line is a release candidate, which moves between
-  # candidates, and peers this react-native-css exactly; lift both when nativewind 5 ships stable
-  nativewind: 5.0.0-rc.1
-  react-native-css: 3.1.0-rc.1
-  # the editor and the note object, whose headless editor applies the agent's changes, run one Plate;
-  # exact, as the @platejs/core override is: the patch below keys its core at this release
-  platejs: 53.5.2
-  # the PostCSS Expo runs the phone's sheet through, which the sheet's suite runs it through too
-  postcss: ^8.5.35
-  # exact: the patch below keys this release
-  postgres: 3.4.9
-  # exact: the react-dom patch below keys this release, so a resolution without the lockfile would
-  # take the next patch and leave it unused; and the Expo SDK names React 19.2, the minor
-  # react-native's renderer is built on
-  react: 19.2.8
-  react-dom: 19.2.8
-  # the workspace tab's PDF viewer: pdf.js's pages and text layer as components
-  react-pdf: ^11.1.0
-  react-native: ~0.86.3
-  # the web runtime the phone's DOM component renders on, which Expo's DOM components need outside
-  # Expo Web
-  react-native-web: ~0.21.0
-  react-native-safe-area-context: ~5.7.0
-  react-native-screens: ~4.26.2
-  # exact: the SDK's bundledNativeModules pins it, and `npx expo install --check` holds it there
-  react-native-webview: 13.16.1
-  # exact, as react-native-webview is: the phone draws no animation, but react-native-css's runtime
-  # requires reanimated for a transition class and Metro resolves that require at bundle time, and
-  # worklets is reanimated 4's own peer
-  react-native-reanimated: 4.5.1
-  react-native-worklets: 0.10.1
-  remark-directive: ^4.0.0
-  remark-frontmatter: ^5.0.0
-  remark-gfm: ^4.0.1
-  remark-parse: ^11.0.0
-  # exact: the one transport for sign-in codes
-  resend: 6.48.0
-  # AGPL-3.0: only the browser extension bundles it, and the extension is AGPL for it
-  single-file-core: 1.33.0
-  # a word's stem, so a search for "plans" finds "plan"
-  stemmer: ^2.0.1
-  # exact: `pnpm db:start` runs local Postgres on its experimental native stack, whose flags and
-  # output move between releases; a bump re-runs `pnpm db:start`
-  supabase: 3.8.0
+  "@vitejs/plugin-react": ^6.3.1
+  better-auth: ^1.7.31
+  cn: ^0.5.2
+  defuddle: 0.19.5
+  drizzle-orm: 1.0.0-rc.6
+  linkedom: 0.18.15
+  next-themes: ^0.4.6
+  next: ^16.5.3
+  playwright-core: 1.66.1
+  react-dom: ^19.3.1
+  react: ^19.3.1
+  sharp: ^0.35.6
   tailwindcss: ^4.3.5
-  # the Rust port of TypeScript 7 that `typecheck` runs and oxlint's type-aware rules run on; its major
-  # tracks the TypeScript it ports
-  tsrs: ^7.1.0
+  tw-animate-css: ^1.5.0
   typescript: ^7.1.2
-  # the fill's fetch on Node: its own `fetch`, matched to the Agent whose lookup refuses private
-  # addresses, where Node's global fetch runs an older undici beside it
   undici: ^8.14.1
-  unified: ^11.0.5
-  # the workspace tab's PDF viewer's worker and types, pinned to the version react-pdf draws with
-  pdfjs-dist: 6.5.438
-  # a PDF's text for search and the agent: pdf.js's serverless build, no canvas or worker
-  unpdf: ^3.1.0
   vite: ^8.3.8
-  yaml: ^2.9.1
   zod: ^4.6.7
-  zustand: ^5.1.0
 
-catalogs:
-  # the SDK-blessed typescript; bump only with an Expo SDK upgrade
-  expo:
-    typescript: ~6.0.3
-
-# Expo-SDK-versioned names: `pnpm up --latest` must not move them past the SDK. Matched by name,
-# so typescript (shared with web) cannot be listed; its `expo:` row is reverted by hand.
-# nativewind too: its `latest` is the Tailwind 3 line, so a sweep would move the phone off Tailwind 4
-update:
-  ignoreDeps:
-    - babel-preset-expo
-    - expo
-    - expo-*
-    - "@expo/*"
-    - react-native
-    - react-native-*
-    - "@react-native/*"
-    - nativewind
-
-# 24h supply-chain cooldown
-minimumReleaseAge: 1440
-# an exclusion admits one version still inside the cooldown and is deleted once that version is a
-# day old; an install drops by itself one the lockfile no longer resolves
-minimumReleaseAgeExcludePrune: true
+linkWorkspacePackages: true
 
 # package.json says `warn` so npm and npx keep working on another Node; pnpm downloads the pinned one.
 runtimeOnFail: download
@@ -212,72 +48,19 @@ runtimeOnFail: download
 # A script installs first when node_modules is missing or behind the lockfile.
 verifyDepsBeforeRun: install
 
-blockExoticSubdeps: true
-
 allowBuilds:
-  # a postinstall that only prints a funding notice
-  core-js: false
-  # eas-cli's bunyan: an optional DTrace probe it runs without
-  dtrace-provider: false
-  # electron-builder's Squirrel.Windows installer: Windows packs with NSIS
-  electron-winstaller: false
+  "@tailwindcss/oxide": true
   esbuild: true
-  # a postinstall that copies the browser's service worker, which the suites, on node, never load
-  msw: false
-  # eas-cli's centrifuge: a postinstall that only prints a version notice
-  protobufjs: false
+  sharp: true
+  spawn-sync: true
 
 overrides:
-  # the adapter's auto-installed peer would otherwise resolve a second, newer core beside better-auth's
-  "@better-auth/core": 1.7.30
-  # NativeWind 5's install pins lightningcss at 1.30.1, since past it react-native-css "may encounter
-  # deserialization errors" on the phone's sheet (nativewind.dev/v5/getting-started/installation);
-  # scoped to the two that compile that sheet, since Tailwind pins its own, exactly
-  "@expo/metro-config>lightningcss": 1.30.1
-  "react-native-css>lightningcss": 1.30.1
-  "@types/react": "catalog:"
-  # exact, the release each patch below keys, for the patched packages no manifest names: a
-  # resolution without the lockfile would take the next patch and fail on the unused patch
-  "@platejs/core": 53.5.2
-  micromark: 4.0.3
-  slate-react: 0.145.1
-  # the catalog alone does not bind importers that don't spell `catalog:` (wxt's vite, and
-  # better-auth's optional drizzle peers under the workspaces that never name drizzle), and a second
-  # drizzle-orm fails every instanceof across the two
-  drizzle-kit: "catalog:"
-  drizzle-orm: "catalog:"
-  vite: "catalog:"
-  # 2.0.1 serializes a task's check from the paragraph, not the list item, and reads an empty
-  # to-do back as a plain item: the editor's empty-todo round trip breaks until it is ported
-  mdast-util-gfm-task-list-item: 2.0.0
-  # linkedom caps htmlparser2 at 10, whose domutils 3 has open advisories fixed only in 4.1.0
-  # (GHSA-42h4-gpjh-8xhf); scoped to it, so the parser that reads a page stays as it is, and dropped
-  # once linkedom takes an htmlparser2 that asks for domutils 4 itself
+  lightningcss: "1.30.1"
+  # linkedom caps htmlparser2 at 10, whose domutils has open advisories fixed in 4.1.0.
   "htmlparser2>domutils": ^4.1.2
 
-patchedDependencies:
-  # getPluginType resolves a throwaway plugin (two deep merges) for a key no plugin registers, and
-  # the markdown serializer asks that of every mark rule on every text node: four fifths of a long
-  # note's save. The patch answers from `editor.plugins` (udecode/plate#5341), dropped once a release does
-  "@platejs/core@53.5.2": patches/@platejs__core@53.5.2.patch
-  # micromark merges a paragraph's text with one splice per line, so a long paragraph parses in time
-  # quadratic in its lines; the patch is upstream's open fix (micromark/micromark#233), dropped once a
-  # release carries it
-  micromark@4.0.3: patches/micromark@4.0.3.patch
-  # the react-dom patch's change, in the react-dom Next bundles into every page it serves, which the
-  # npm package's patch never reaches
-  next@16.5.3: patches/next@16.5.3.patch
-  # a pooled client on a lost or closed socket: postgres.js writes a query to the missing socket and
-  # waits forever, sends a transaction's late COMMIT down a connection already serving another
-  # caller, and reconnects a pool already ended; the patch fails each instead, as dataembed's does,
-  # dropped once a release does
-  postgres@3.4.9: patches/postgres@3.4.9.patch
-  # before every commit React reads the focused element's selection as text offsets, which for a
-  # contenteditable walks every node of the open note; the editor keeps its own selection, so the
-  # patch reads none there, dropped once a release stops walking it
-  react-dom@19.2.8: patches/react-dom@19.2.8.patch
-  # on a selectionchange with the caret outside Slate's text, slate-react puts the page's selection
-  # back on the editor's, though an input inside a void holds the focus, so a picker's query or a
-  # rich block's field stops taking typing a moment after it opens; the patch restores only while
-  # the editor itself is focused (ianstormtaylor/slate#6360), dropped once a release does
-  slate-react@0.145.1: patches/slate-react@0.145.1.patch
+# Stated although 1440 is pnpm's default: only an explicit value is strict. The
+# built-in one falls back to a version inside the cooldown when no older one
+# satisfies the range, which a pinned or freshly bumped range always hits.
+minimumReleaseAge: 1440
+minimumReleaseAgeExcludePrune: true

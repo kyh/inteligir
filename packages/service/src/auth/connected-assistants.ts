@@ -3,12 +3,11 @@ import {
   oauthClient,
   oauthConsent,
   oauthRefreshToken,
-} from "@repo/db/auth-schema";
+} from "@repo/db/drizzle-schema-auth";
 import { db } from "@repo/db/drizzle-client";
-import type { Tx } from "@repo/db/drizzle-client";
 import { and, desc, eq, lt, notExists } from "drizzle-orm";
 
-import { assistantIdentity, workspaceScopesOf } from "./oauth-auth.ts";
+import { assistantIdentity, CHANGE_SCOPE } from "./connector-token.ts";
 
 export const listAssistants = async (userId: string) => {
   const rows = await db
@@ -16,7 +15,7 @@ export const listAssistants = async (userId: string) => {
       clientDiscoveryId: oauthClient.clientDiscoveryId,
       clientId: oauthClient.clientId,
       createdAt: oauthConsent.createdAt,
-      grantId: oauthConsent.id,
+      id: oauthConsent.id,
       name: oauthClient.name,
       scopes: oauthConsent.scopes,
     })
@@ -26,38 +25,38 @@ export const listAssistants = async (userId: string) => {
     .orderBy(desc(oauthConsent.createdAt), desc(oauthConsent.id));
 
   return rows.map((row) => ({
-    clientName: assistantIdentity(row).name,
-    createdAt: row.createdAt?.getTime() ?? 0,
-    grantId: row.grantId,
-    scopes: workspaceScopesOf(row.scopes),
+    canChange: row.scopes.includes(CHANGE_SCOPE),
+    connectedAt: row.createdAt ?? new Date(0),
+    id: row.id,
+    name: assistantIdentity(row).name,
   }));
 };
 
-const revokeGrants = async (tx: Tx, userId: string, grantId: string) => {
-  const grants = await tx
-    .select({ clientId: oauthConsent.clientId, id: oauthConsent.id })
-    .from(oauthConsent)
-    .where(and(eq(oauthConsent.userId, userId), eq(oauthConsent.id, grantId)))
-    .for("update");
+/** Ends an assistant's access at once, with every token it holds. */
+export const disconnectAssistant = async (userId: string, id: string) => {
+  await db.transaction(async (tx) => {
+    const [consent] = await tx
+      .delete(oauthConsent)
+      .where(and(eq(oauthConsent.id, id), eq(oauthConsent.userId, userId)))
+      .returning({ clientId: oauthConsent.clientId });
 
-  for (const grant of grants) {
-    const minted = (table: typeof oauthAccessToken | typeof oauthRefreshToken) =>
-      and(eq(table.clientId, grant.clientId), eq(table.userId, userId));
+    if (consent === undefined) {
+      return;
+    }
 
-    await tx.delete(oauthAccessToken).where(minted(oauthAccessToken));
-    await tx.delete(oauthRefreshToken).where(minted(oauthRefreshToken));
-    await tx.delete(oauthConsent).where(eq(oauthConsent.id, grant.id));
+    const { clientId } = consent;
+    await tx
+      .delete(oauthAccessToken)
+      .where(and(eq(oauthAccessToken.clientId, clientId), eq(oauthAccessToken.userId, userId)));
+    await tx
+      .delete(oauthRefreshToken)
+      .where(and(eq(oauthRefreshToken.clientId, clientId), eq(oauthRefreshToken.userId, userId)));
     await tx
       .update(oauthClient)
       .set({ updatedAt: new Date() })
-      .where(eq(oauthClient.clientId, grant.clientId));
-  }
-
-  return grants.length;
+      .where(eq(oauthClient.clientId, clientId));
+  });
 };
-
-export const revokeAssistant = async (userId: string, grantId: string) =>
-  (await db.transaction(async (tx) => await revokeGrants(tx, userId, grantId))) > 0;
 
 const UNNAMED_REGISTRATION_MS = 24 * 60 * 60 * 1000;
 
@@ -71,8 +70,9 @@ const unnamedBy = (
       .where(eq(table.clientId, oauthClient.clientId)),
   );
 
+/** Anyone can register as an assistant. One that nobody let in is forgotten after a day. */
 export const pruneUnnamedRegistrations = async (now: number) => {
-  const pruned = await db
+  await db
     .delete(oauthClient)
     .where(
       and(
@@ -81,8 +81,5 @@ export const pruneUnnamedRegistrations = async (now: number) => {
         unnamedBy(oauthAccessToken),
         unnamedBy(oauthRefreshToken),
       ),
-    )
-    .returning({ clientId: oauthClient.clientId });
-
-  return pruned.length;
+    );
 };

@@ -1,13 +1,18 @@
-import { connection } from "next/server";
+import type { Metadata } from "next";
 
-import "#/styles/globals.css";
+import { Brand } from "#/components/brand.tsx";
 
-export const instant = false;
-
-const AuthLayout = async ({ children }: LayoutProps<"/">) => {
-  await connection();
-
-  return await children;
+export const metadata: Metadata = {
+  title: "Sign in",
 };
 
-export default AuthLayout;
+const Layout = (props: LayoutProps<"/">) => (
+  <div className="flex min-h-dvh flex-col p-2">
+    <header>
+      <Brand href="/" />
+    </header>
+    <div className="flex flex-1 flex-col items-center justify-center p-6">{props.children}</div>
+  </div>
+);
+
+export default Layout;
