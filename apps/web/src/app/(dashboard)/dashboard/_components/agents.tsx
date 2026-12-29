@@ -10,8 +10,9 @@ import { Section } from "#/components/section.tsx";
 import { timeAgo } from "#/lib/time-ago.ts";
 import { orpc } from "#/orpc/browser.ts";
 import { Keys } from "./keys.tsx";
+import { NoDevice } from "./no-device.tsx";
+import { useOverview } from "./use-overview.ts";
 import { useVaultChange } from "./use-vault-change.ts";
-import { WithVault } from "./with-vault.tsx";
 
 const Connected = ({ assistants }: Pick<VaultOverview, "assistants">) => {
   const disconnect = useMutation(
@@ -49,37 +50,37 @@ const Connected = ({ assistants }: Pick<VaultOverview, "assistants">) => {
   );
 };
 
-export const Agents = () => (
-  <WithVault>
-    {({ overview, status: { mode } }) => (
-      <>
-        <Section
-          title="Connect an agent"
-          description={
-            <>
-              <p>
-                In Claude, open Settings › Connectors, add a custom connector and paste the address.
-                It then works in every Claude app you&apos;re signed in to.
-              </p>
-              <p>For other agents, add the address as a remote MCP server.</p>
-              {mode === "two-way" ? null : <p>Every agent only reads until two-way sync is on.</p>}
-            </>
-          }
-        >
-          <Panel>
-            <CopyField label="Connector address" value={overview.connectorUrl} />
-          </Panel>
-        </Section>
-        {overview.assistants.length === 0 ? null : <Connected assistants={overview.assistants} />}
-        <Keys
-          description="An agent that can't open a sign-in page connects with a key instead, sent as a bearer token. It can read everything in the vault, and change it while two-way sync is on."
-          keys={overview.keys}
-          kind="vault"
-          title="Agent keys"
-          nameLabel="Name of the agent"
-          placeholder="e.g. Nightly script"
-        />
-      </>
-    )}
-  </WithVault>
-);
+export const Agents = () => {
+  const { assistants, connectorUrl, keys } = useOverview();
+
+  return (
+    <>
+      <NoDevice keys={keys} />
+      <Section
+        title="Connect an agent"
+        description={
+          <>
+            <p>
+              In Claude, open Settings › Connectors, add a custom connector and paste the address.
+              It then works in every Claude app you&apos;re signed in to.
+            </p>
+            <p>For other agents, add the address as a remote MCP server.</p>
+          </>
+        }
+      >
+        <Panel>
+          <CopyField label="Connector address" value={connectorUrl} />
+        </Panel>
+      </Section>
+      {assistants.length === 0 ? null : <Connected assistants={assistants} />}
+      <Keys
+        description="An agent that can't open a sign-in page connects with a key instead, sent as a bearer token. It can read and change everything in the vault."
+        keys={keys}
+        kind="vault"
+        title="Agent keys"
+        nameLabel="Name of the agent"
+        placeholder="e.g. Nightly script"
+      />
+    </>
+  );
+};

@@ -1,14 +1,11 @@
-import { COMMON_ERROR_STATUSES } from "@orpc/client";
 import { savePageInput } from "@repo/contract/vault/vault-schema";
-import { isORPCError } from "@repo/contract/client/orpc-error";
 import { z } from "zod";
 
 import { spendAccessKey } from "./access-keys.ts";
 import { errorFields } from "../log.ts";
 import { saveWebPage } from "../pages/save-web-page.ts";
 import { REQUEST_MAX_BYTES } from "../request-limit.ts";
-
-const STATUSES: ReadonlyMap<string, number> = new Map(Object.entries(COMMON_ERROR_STATUSES));
+import { RefusalError } from "./refusal-error.ts";
 
 const refusal = (status: number, error: string) =>
   Response.json({ error }, { headers: { "cache-control": "no-store" }, status });
@@ -25,7 +22,9 @@ const pageOf = (text: string) => {
 export const handleSavePage = async (request: Request) => {
   const bearer = /^Bearer (?<key>\S+)$/u.exec(request.headers.get("authorization") ?? "");
 
-  if (!(await spendAccessKey("save", bearer?.groups?.key ?? ""))) {
+  const holder = await spendAccessKey("save", bearer?.groups?.key ?? "");
+
+  if (holder === null) {
     return refusal(401, "Send a save key from the dashboard as a bearer token.");
   }
 
@@ -46,15 +45,15 @@ export const handleSavePage = async (request: Request) => {
   }
 
   try {
-    const saved = await saveWebPage(page.data);
+    const saved = await saveWebPage(holder.userId, page.data);
 
     return Response.json(saved, {
       headers: { "cache-control": "no-store" },
       status: saved.created ? 201 : 200,
     });
   } catch (error) {
-    if (isORPCError(error) && error.defined) {
-      return refusal(STATUSES.get(error.code) ?? 500, error.message);
+    if (error instanceof RefusalError) {
+      return refusal(422, error.message);
     }
 
     console.error({ event: "vault-save-failed", ...errorFields(error) });

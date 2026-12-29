@@ -1,0 +1,26 @@
+{
+  "name": "@repo/vault-sync",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Keeps the vault on a device level with the site's copy. The device's files, its memory and the site are handed to it, so it runs in Obsidian and in a test alike.",
+  "type": "module",
+  "exports": {
+    "./device-sync": "./src/device-sync.ts",
+    "./device-ports": "./src/device-ports.ts",
+    "./test-support/memory-device.test-utils": "./src/test-support/memory-device.test-utils.ts"
+  },
+  "scripts": {
+    "clean": "git clean -xdf .cache .turbo node_modules",
+    "test": "node --test \"src/**/*.test.ts\"",
+    "typecheck": "tsrs --noEmit"
+  },
+  "dependencies": {
+    "@repo/contract": "workspace:*",
+    "node-diff3": "^4.0.0"
+  },
+  "devDependencies": {
+    "@kyh/tsconfig": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

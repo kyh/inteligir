@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import { setTimeout as sleep } from "node:timers/promises";
 import {
   AGENTS_PATH,
   BOOKMARKS_PATH,
@@ -13,6 +14,7 @@ import type { Page } from "playwright-core";
 import { z } from "zod";
 
 import { ownerPassword, xStandIn } from "../env.ts";
+import type { Device } from "./obsidian-device.ts";
 import type { PageSurfaceName } from "./surfaces.ts";
 
 /** What a flow in a browser page gets: the page, signed in unless the flow does that itself. */
@@ -21,6 +23,7 @@ interface PageFlowContext {
   readonly baseUrl: string;
   readonly origin: string;
   readonly stamp: string;
+  readonly newDevice: (notes: Record<string, string>) => Promise<Device>;
 }
 
 interface FlowBase {
@@ -64,8 +67,6 @@ const DASHBOARD = "apps/web/src/app/(dashboard)/dashboard/_components";
 
 const AUTH = "apps/web/src/app/(auth)/_components";
 
-const UP_TO_DATE = "Up to date with Obsidian";
-
 const check = (holds: boolean, broken: string) => {
   if (!holds) {
     throw new Error(broken);
@@ -77,76 +78,55 @@ const enterPassword = async (page: Page, password: string) => {
   await page.getByRole("button", { name: "Sign in" }).click();
 };
 
-const signInToObsidian = async (page: Page, password: string) => {
-  await page.getByLabel("Obsidian email").fill("two-factor@example.com");
-  await page.getByLabel("Obsidian password").fill(password);
-  await page.getByRole("button", { name: "Sign in to Obsidian" }).click();
-};
-
 const heading = (page: Page, name: string) => page.getByRole("heading", { exact: true, name });
-
-const signInHeading = (page: Page) => heading(page, "Sign in to Obsidian");
-
-const removeVault = async (page: Page) => {
-  await page.getByRole("button", { name: "Remove the vault" }).click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Remove the vault" }).click();
-  await signInHeading(page).waitFor({ timeout: SEEN_WITHIN_MS });
-};
-
-const leaveObsidian = async (page: Page) => {
-  const stillChoosing = await heading(page, "Choose a vault").isVisible();
-
-  if (stillChoosing) {
-    await page.getByRole("button", { name: "Sign out of Obsidian" }).click();
-    await signInHeading(page).waitFor({ timeout: SEEN_WITHIN_MS });
-  } else {
-    await removeVault(page);
-  }
-};
-
-const setUpVault = async (page: Page) => {
-  await signInToObsidian(page, "right password");
-  const asked = await see(page, "Obsidian asks for the code");
-  await page.getByLabel("Two-factor code").fill("123456");
-  await page.getByRole("button", { name: "Sign in to Obsidian" }).click();
-  await page.getByRole("button", { name: "Use this vault" }).click();
-
-  return [asked, await see(page, UP_TO_DATE)];
-};
 
 const openDashboard = async (page: Page, baseUrl: string) => {
   await openHydrated(page, `${baseUrl}${DASHBOARD_PATH}`);
-  await signInHeading(page)
-    .or(heading(page, "Choose a vault"))
-    .or(page.getByText(UP_TO_DATE))
-    .first()
-    .waitFor({ timeout: SEEN_WITHIN_MS });
+  await heading(page, "Devices").waitFor({ timeout: SEEN_WITHIN_MS });
 };
 
-const openWithVault = async (page: Page, baseUrl: string) => {
-  await openDashboard(page, baseUrl);
+const removeVault = async (page: Page) => {
+  const remove = page.getByRole("button", { name: "Delete this copy" });
 
-  if (await heading(page, "Choose a vault").isVisible()) {
-    await leaveObsidian(page);
-  }
-
-  if (await signInHeading(page).isVisible()) {
-    await setUpVault(page);
+  if (await remove.isVisible()) {
+    await remove.click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Delete this copy" }).click();
+    await heading(page, "This site's copy").waitFor({
+      state: "detached",
+      timeout: SEEN_WITHIN_MS,
+    });
   }
 };
 
-const turnOnTwoWay = async (page: Page) => {
-  const twoWay = page.getByRole("switch", { name: "Two-way sync" });
+const connectDevice = async (page: Page, device: Device, name: string) => {
+  const field = page.getByLabel("Name of this device");
+  await field.fill(name);
+  await page.getByRole("button", { exact: true, name: "Connect" }).click();
+  const link = await page.getByRole("link", { name: "Open Obsidian" }).getAttribute("href");
+  await device.openLink(link ?? "");
+  await device.page.getByRole("button", { name: "Sync this vault" }).click();
+  await device.page.getByText("Inteligir: Synced at").waitFor({ timeout: SEEN_WITHIN_MS });
+  await page.getByRole("button", { name: "Hide the key" }).click();
+  await see(page, "Last synced");
+};
 
-  if (!(await twoWay.isChecked())) {
-    await twoWay.click();
-    await page.getByRole("button", { name: "Turn on" }).click();
+const onDevice = async (
+  device: Device,
+  path: string,
+  holds: (text: string | null) => boolean,
+  startedAt = performance.now(),
+): Promise<string | null> => {
+  const text = await device.read(path);
+
+  if (holds(text)) {
+    return text;
   }
 
-  const on = await see(page, "reach all your devices");
-  await see(page, UP_TO_DATE);
+  check(performance.now() - startedAt < SEEN_WITHIN_MS, `${path} on the device: ${String(text)}`);
+  await device.page.getByRole("button", { name: "Sync now" }).click();
+  await sleep(250);
 
-  return on;
+  return await onDevice(device, path, holds, startedAt);
 };
 
 const goTo = async (page: Page, name: "Agents" | "Bookmarks" | "Vault") => {
@@ -306,6 +286,8 @@ const authorizeUrl = (baseUrl: string, clientId: string) => {
   return `${baseUrl}/api/auth/oauth2/authorize?${query.toString()}`;
 };
 
+const hasBothEdits = (text: string | null) => text === "Dig deep\n\nWater\n\nWait a week\n";
+
 /** Every flow `pnpm e2e` can drive, by name. `pnpm e2e --list` prints this map. */
 export const FLOWS = {
   connect: {
@@ -326,7 +308,7 @@ export const FLOWS = {
       const back = new URL(page.url()).searchParams;
       check(back.has("code") && back.get("state") === "a-state", `Sent back with ${page.url()}`);
 
-      await openWithVault(page, baseUrl);
+      await openDashboard(page, baseUrl);
       await goTo(page, "Agents");
       const listed = await see(page, name);
       const scope = await see(page, "Only reads");
@@ -357,8 +339,7 @@ export const FLOWS = {
       const x = await startFakeX({ port: Number(new URL(standIn).port) });
 
       try {
-        await openWithVault(page, baseUrl);
-        await turnOnTwoWay(page);
+        await openDashboard(page, baseUrl);
         await goTo(page, "Bookmarks");
         await heading(page, "Connections").waitFor({ timeout: SEEN_WITHIN_MS });
 
@@ -372,7 +353,9 @@ export const FLOWS = {
         await page.getByLabel("Client secret").fill(FAKE_X_APP.clientSecret);
         await page.getByRole("button", { name: "Continue to X" }).click();
         const connected = await see(page, "Connected as @ada");
-        const saved = await see(page, "Everything found is saved");
+        await page
+          .getByText(/Everything found is saved|waiting to be saved|couldn't be saved/u)
+          .waitFor({ timeout: SEEN_WITHIN_MS });
 
         const key = await makeKey(page, "agent", `Agent ${stamp}`);
         const path = `Bookmarks/Worms ${stamp}.md`;
@@ -403,7 +386,7 @@ export const FLOWS = {
 
         await disconnectX(page);
 
-        return [connected, saved, "a post read back as a note", none, added, "disconnected"];
+        return [connected, "a post read back as a note", none, added, "disconnected"];
       } finally {
         await x.close();
       }
@@ -422,8 +405,7 @@ export const FLOWS = {
     route: "/options.html",
     run: async ({ baseUrl, page, stamp }) => {
       const site = await page.context().newPage();
-      await openWithVault(site, baseUrl);
-      await turnOnTwoWay(site);
+      await openDashboard(site, baseUrl);
       const vaultKey = await makeKey(site, "agent", `Agent ${stamp}`);
       const saveKey = await makeKey(site, "save", `Extension ${stamp}`);
 
@@ -451,8 +433,7 @@ export const FLOWS = {
     files: [`${DASHBOARD}/keys.tsx`, `${DASHBOARD}/bookmarks.tsx`, `${DASHBOARD}/agents.tsx`],
     route: AGENTS_PATH,
     run: async ({ baseUrl, page, stamp }) => {
-      await openWithVault(page, baseUrl);
-      await turnOnTwoWay(page);
+      await openDashboard(page, baseUrl);
       const vaultKey = await makeKey(page, "agent", `Agent ${stamp}`);
       const saveKey = await makeKey(page, "save", `Shortcut ${stamp}`);
 
@@ -486,55 +467,6 @@ export const FLOWS = {
     surface: "web",
     summary: "Make an agent's key and a save key, save a page, read it back, delete both",
   },
-  remove: {
-    files: [`${DASHBOARD}/remove-section.tsx`],
-    route: DASHBOARD_PATH,
-    run: async ({ baseUrl, page }) => {
-      await openWithVault(page, baseUrl);
-      await removeVault(page);
-
-      return [await see(page, "You need an Obsidian Sync subscription")];
-    },
-    signsInItself: false,
-    surface: "web",
-    summary: "Remove the vault and land back on Obsidian's sign-in",
-  },
-  "set-up": {
-    files: [
-      `${DASHBOARD}/obsidian-sign-in-section.tsx`,
-      `${DASHBOARD}/choose-vault-section.tsx`,
-      `${DASHBOARD}/sync-section.tsx`,
-    ],
-    route: DASHBOARD_PATH,
-    run: async ({ baseUrl, page, stamp }) => {
-      await openDashboard(page, baseUrl);
-
-      if (!(await signInHeading(page).isVisible())) {
-        await leaveObsidian(page);
-      }
-
-      await signInToObsidian(page, "wrong password");
-      const refused = await see(page, "double check your email and password");
-      const seen = await setUpVault(page);
-
-      const key = await makeKey(page, "agent", `Agent ${stamp}`);
-      const plan = { path: `Plan ${stamp}.md`, text: "# Plan" };
-      const early = await callTool(baseUrl, key, "create_note", plan);
-      check(early.refused, "An agent wrote to a read-only vault");
-
-      await goTo(page, "Vault");
-      const on = await turnOnTwoWay(page);
-      const made = await callTool(baseUrl, key, "create_note", plan);
-      check(!made.refused, made.text);
-      const read = await callTool(baseUrl, key, "read_note", { path: plan.path });
-      check(read.text.includes(plan.text), read.text);
-
-      return [refused, ...seen, on, "a note written and read back"];
-    },
-    signsInItself: false,
-    surface: "web",
-    summary: "Sign in to Obsidian with a code, choose a vault, turn on two-way sync, write a note",
-  },
   share: {
     files: [
       "apps/web/src/app/(auth)/share/page.tsx",
@@ -550,11 +482,6 @@ export const FLOWS = {
       await enterPassword(page, ownerPassword());
       const asked = await see(page, "Save this page?");
       const link = await see(page, `http://localhost/${stamp}`);
-
-      const owner = await page.context().newPage();
-      await openWithVault(owner, baseUrl);
-      await turnOnTwoWay(owner);
-      await owner.close();
 
       await page.getByRole("button", { exact: true, name: "Save" }).click();
       const saved = await see(page, `Bookmarks/localhost ${stamp}.md`);
@@ -589,6 +516,66 @@ export const FLOWS = {
     signsInItself: true,
     surface: "web",
     summary: "From the home page, get the password wrong, sign in, then sign out",
+  },
+  sync: {
+    files: [
+      `${DASHBOARD}/vault.tsx`,
+      `${DASHBOARD}/remove-section.tsx`,
+      "apps/obsidian/src/main.ts",
+      "apps/obsidian/src/sync-runner.ts",
+      "packages/vault-sync/src/device-sync.ts",
+      "packages/service/src/vault/device-sync.ts",
+    ],
+    route: DASHBOARD_PATH,
+    run: async ({ baseUrl, newDevice, page, stamp }) => {
+      await openDashboard(page, baseUrl);
+      await removeVault(page);
+
+      const mac = await newDevice({ "Garden/Soil.md": "Dig\n\nWater\n\nWait\n" });
+      await connectDevice(page, mac, `Mac ${stamp}`);
+      const files = await see(page, "1 file");
+
+      const phone = await newDevice({});
+      await connectDevice(page, phone, `Phone ${stamp}`);
+      check(
+        (await phone.read("Garden/Soil.md")) === "Dig\n\nWater\n\nWait\n",
+        "The phone is empty",
+      );
+
+      const key = await makeKey(page, "agent", `Agent ${stamp}`);
+      const plan = { path: "Plan.md", text: "# Plan" };
+      const made = await callTool(baseUrl, key, "create_note", plan);
+      check(!made.refused, made.text);
+      await onDevice(mac, plan.path, (text) => text === plan.text);
+
+      await phone.write("Garden/Soil.md", "Dig deep\n\nWater\n\nWait\n");
+      await mac.write("Garden/Soil.md", "Dig\n\nWater\n\nWait a week\n");
+      await onDevice(mac, "Garden/Soil.md", hasBothEdits);
+      await onDevice(phone, "Garden/Soil.md", hasBothEdits);
+
+      await mac.remove(plan.path);
+      await onDevice(phone, plan.path, (text) => text === null);
+      const gone = await callTool(baseUrl, key, "read_note", { path: plan.path });
+      check(gone.refused, "A note deleted on a device is still on the site");
+
+      await goTo(page, "Vault");
+      await removeVault(page);
+      await mac.page.getByRole("button", { name: "Sync now" }).click();
+      const letGo = await see(mac.page, "This device was disconnected");
+      check((await mac.read("Garden/Soil.md")) !== null, "Removing the vault emptied a device");
+
+      return [
+        files,
+        "an agent's note on a device",
+        "two devices' edits to one note, both kept",
+        "a note deleted everywhere",
+        "the site's copy deleted",
+        letGo,
+      ];
+    },
+    signsInItself: false,
+    surface: "web",
+    summary: "Connect two devices, sync edits and a deletion with an agent, remove the vault",
   },
 } satisfies Record<string, Flow>;
 

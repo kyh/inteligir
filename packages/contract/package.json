@@ -11,9 +11,9 @@
     "./client/orpc-error": "./src/client/orpc-error.ts",
     "./connections/connections-schema": "./src/connections/connections-schema.ts",
     "./paths": "./src/paths.ts",
-    "./test-support/timers.test-utils": "./src/test-support/timers.test-utils.ts",
-    "./vault/engine-contract": "./src/vault/engine-contract.ts",
-    "./vault/owner-contract": "./src/vault/owner-contract.ts",
+    "./vault/device-contract": "./src/vault/device-contract.ts",
+    "./vault/tools-contract": "./src/vault/tools-contract.ts",
+    "./vault/vault-path": "./src/vault/vault-path.ts",
     "./vault/vault-schema": "./src/vault/vault-schema.ts"
   },
   "scripts": {

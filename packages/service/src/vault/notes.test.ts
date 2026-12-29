@@ -1,0 +1,234 @@
+import assert from "node:assert/strict";
+import { before, describe, it } from "node:test";
+
+import { ownerId } from "../test-support/auth-requests.test-utils.ts";
+import { dbSuiteSkip, startFromEmptyDatabase } from "../test-support/db-suite.test-utils.ts";
+import {
+  createNote,
+  deleteNote,
+  editNote,
+  keepPage,
+  listNotes,
+  moveNote,
+  readNote,
+  searchNotes,
+} from "./notes.ts";
+import { changeVault, removeVault } from "./vault-store.ts";
+
+describe("notes", { skip: dbSuiteSkip }, () => {
+  startFromEmptyDatabase();
+
+  let owner = "";
+
+  before(async () => {
+    owner = await ownerId();
+  });
+
+  const vaultOf = async (files: Readonly<Record<string, string>>) => {
+    await removeVault(owner);
+
+    for (const [path, text] of Object.entries(files)) {
+      // oxlint-disable-next-line no-await-in-loop -- the order they are written in is the test's
+      await changeVault(owner, async (vault) => await vault.putText(path, text));
+    }
+  };
+
+  const read = async (path: string) => {
+    const { text } = await readNote(owner, path, 0);
+
+    return text;
+  };
+
+  const versionOf = async (path: string) => {
+    const { version } = await readNote(owner, path, 0);
+
+    return version;
+  };
+
+  const paths = async () => {
+    const { files } = await listNotes(owner, "", 1000);
+
+    return files.map(({ path }) => path).toSorted();
+  };
+
+  const search = async (query: string, folder = "") =>
+    await searchNotes(owner, { folder, limit: 10, query });
+
+  const countHits = async (query: string, folder = "") => {
+    const hits = await search(query, folder);
+
+    return hits.length;
+  };
+
+  it("replace the passages an edit names and nothing else", async () => {
+    await vaultOf({ "Costs.md": "Total: X\n", "Garden.md": "# Garden\n\n- soil\n- seeds\n" });
+
+    const { version } = await editNote(owner, "Garden.md", {
+      edits: [
+        { newText: "- good soil", oldText: "- soil" },
+        { newText: "- water\n", oldText: "" },
+      ],
+      version: await versionOf("Garden.md"),
+    });
+
+    assert.strictEqual(await read("Garden.md"), "# Garden\n\n- good soil\n- seeds\n- water\n");
+    assert.strictEqual(await versionOf("Garden.md"), version);
+
+    await editNote(owner, "Costs.md", {
+      edits: [{ newText: "$& $1", oldText: "X" }],
+      version: await versionOf("Costs.md"),
+    });
+
+    assert.strictEqual(await read("Costs.md"), "Total: $& $1\n");
+  });
+
+  it("refuse an edit once the note changed, and leave that change alone", async () => {
+    await vaultOf({ "Garden.md": "soil\n" });
+    const version = await versionOf("Garden.md");
+    await changeVault(owner, async (vault) => await vault.putText("Garden.md", "soil and sand\n"));
+
+    await assert.rejects(
+      editNote(owner, "Garden.md", { edits: [{ newText: "clay", oldText: "soil" }], version }),
+      /changed since you read it/u,
+    );
+
+    assert.strictEqual(await read("Garden.md"), "soil and sand\n");
+  });
+
+  it("take one of two edits made at once from the same version", async () => {
+    await vaultOf({ "Garden.md": "soil\n" });
+    const version = await versionOf("Garden.md");
+
+    const results = await Promise.allSettled(
+      ["clay", "sand"].map(
+        async (newText) =>
+          await editNote(owner, "Garden.md", { edits: [{ newText, oldText: "soil" }], version }),
+      ),
+    );
+
+    assert.deepStrictEqual(results.map(({ status }) => status).toSorted(), [
+      "fulfilled",
+      "rejected",
+    ]);
+  });
+
+  it("refuse an edit whose passage is gone or is there twice, and change nothing", async () => {
+    await vaultOf({ "List.md": "one\ntwo\ntwo\n" });
+    const version = await versionOf("List.md");
+
+    for (const [oldText, why] of [
+      ["three", /doesn't hold/u],
+      ["two", /2 times/u],
+    ] as const) {
+      // oxlint-disable-next-line no-await-in-loop -- each must leave the note as the last found it
+      await assert.rejects(
+        editNote(owner, "List.md", {
+          edits: [
+            { newText: "1", oldText: "one" },
+            { newText: "x", oldText },
+          ],
+          version,
+        }),
+        why,
+      );
+    }
+
+    assert.strictEqual(await read("List.md"), "one\ntwo\ntwo\n");
+  });
+
+  it("refuse a name that is taken, whatever its case, by a file or a folder", async () => {
+    await vaultOf({ "Projects/Garden.md": "soil", "Projects/Shed.md": "wood" });
+
+    await assert.rejects(createNote(owner, "Projects/garden.md", ""), /already exists/u);
+    await assert.rejects(moveNote(owner, "Projects/Shed.md", "Projects/GARDEN.md"), /exists/u);
+    await assert.rejects(createNote(owner, "Projects/Garden.md/Soil.md", ""), /is a file/u);
+    await assert.rejects(moveNote(owner, "Projects/Shed.md", "Projects/Shed.png"), /text file/u);
+  });
+
+  it("go into the folder that differs only in case, as on a Mac", async () => {
+    await vaultOf({ "Projects/Garden.md": "soil" });
+
+    const { path } = await createNote(owner, "projects/Shed", "");
+    assert.strictEqual(path, "Projects/Shed.md");
+  });
+
+  it("can change the case of their name", async () => {
+    await vaultOf({ "garden.md": "soil" });
+    await moveNote(owner, "garden.md", "Garden.md");
+
+    assert.deepStrictEqual(await paths(), ["Garden.md"]);
+    assert.strictEqual(await read("Garden.md"), "soil");
+  });
+
+  it("are gone once deleted, and their name is free again", async () => {
+    await vaultOf({ "Garden.md": "soil" });
+    await deleteNote(owner, "Garden.md");
+
+    assert.deepStrictEqual(await paths(), []);
+    await assert.rejects(readNote(owner, "Garden.md", 0), /no "Garden.md"/u);
+    await assert.rejects(deleteNote(owner, "Garden.md"), /no "Garden.md"/u);
+    await createNote(owner, "garden.md", "clay");
+    assert.deepStrictEqual(await paths(), ["garden.md"]);
+  });
+
+  it("are read in parts when long, and refused when too long to sync", async () => {
+    await vaultOf({ "Long.md": "a".repeat(250_000) });
+    const first = await readNote(owner, "Long.md", 0);
+    assert.strictEqual(first.next, 200_000);
+    const rest = await readNote(owner, "Long.md", first.next);
+    assert.strictEqual(rest.next, null);
+    assert.strictEqual(rest.text.length, 50_000);
+
+    await assert.rejects(createNote(owner, "Huge.md", "é".repeat(1_000_001)), /at most/u);
+    await assert.rejects(createNote(owner, "Nul.md", "a\0b"), /can't/u);
+  });
+
+  it("are found when their name and text together hold every word, the best first", async () => {
+    await vaultOf({
+      "Diary/Monday.md": "Worked on the garden.\nNo plans yet.",
+      "Diary/Tuesday.md": "Only the garden.",
+      "Garden plans.md": "soil",
+      "Long.md": `${"a ".repeat(500)}needle${" b".repeat(500)}`,
+      "Percent.md": "100% sure_thing",
+    });
+
+    assert.deepStrictEqual(await search("GARDEN plans"), [
+      { lines: [], path: "Garden plans.md" },
+      { lines: ["Worked on the garden.", "No plans yet."], path: "Diary/Monday.md" },
+    ]);
+
+    assert.strictEqual(await countHits("garden", "Diary"), 2);
+    assert.strictEqual(await countHits("garden", "Dia"), 0);
+    assert.strictEqual(await countHits("0% sure_"), 1);
+    assert.deepStrictEqual(await search(" "), []);
+
+    const [hit] = await search("needle");
+    assert.match(hit?.lines[0] ?? "", /needle/u);
+    assert.ok((hit?.lines[0]?.length ?? 0) <= 200);
+  });
+
+  it("keep a page once, its images beside it, and fill one saved as its link alone", async () => {
+    await vaultOf({ "bookmarks/A page.md": "mine" });
+    const url = "https://a.example/plans?utm_source=x";
+    const page = { article: "", images: [], tags: ["soil"], title: "A page", url };
+    const image = { bytes: Buffer.from("webp"), name: "0123456789abcdef.webp" };
+
+    const saved = await keepPage(owner, page);
+    assert.deepStrictEqual(saved, { created: true, path: "bookmarks/A page 2.md" });
+    assert.match(
+      await read(saved.path),
+      /^---\nurl: https:\/\/a\.example\/plans\ntitle: A page\n/u,
+    );
+
+    const full = { ...page, article: "![](images/0123456789abcdef.webp)", images: [image] };
+    assert.deepStrictEqual(await keepPage(owner, full), { created: false, path: saved.path });
+    assert.match(await read(saved.path), /---\n\n!\[\]\(images\//u);
+    const held = await paths();
+    assert.ok(held.includes("bookmarks/images/0123456789abcdef.webp"));
+
+    const kept = await versionOf(saved.path);
+    await keepPage(owner, { ...full, article: "Other words." });
+    assert.strictEqual(await versionOf(saved.path), kept);
+    await assert.rejects(readNote(owner, "bookmarks/images/0123456789abcdef.webp", 0), /image/u);
+  });
+});

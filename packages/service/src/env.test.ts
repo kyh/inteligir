@@ -26,11 +26,10 @@ const authUrl = (value: string) => parseEnv({ BETTER_AUTH_URL: value }).BETTER_A
 
 describe("env", () => {
   test("runs with nothing set, and reads a blank value as unset", () => {
-    const blank = parseEnv({ OWNER_PASSWORD: "  ", VAULT_DIR: "", VERCEL_URL: "" });
+    const blank = parseEnv({ OWNER_PASSWORD: "  ", VERCEL_URL: "" });
 
     assert.equal(blank.OWNER_PASSWORD, undefined);
     assert.equal(blank.VERCEL_URL, undefined);
-    assert.equal(blank.VAULT_DIR, ".data/vault");
     assert.deepEqual({ ...blank }, { ...blank, ...parseEnv({}) });
   });
 

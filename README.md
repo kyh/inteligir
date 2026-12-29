@@ -2,33 +2,56 @@
 
 > Your Obsidian vault, open to Claude and other agents.
 
-Inteligir is a small server you deploy to your own Vercel account. It keeps a synced copy of one
-Obsidian vault, so an agent in the cloud can search, read and edit your notes while your computer is
-off. Web pages can be saved into the vault too.
+Inteligir is a small site you deploy to your own Vercel account, and a plugin for Obsidian. The
+plugin keeps your vault and the site's copy the same, so an agent in the cloud can search, read and
+edit your notes while your computer is off. Web pages can be saved into the vault too.
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fkyh%2Finteligir&root-directory=apps%2Fweb&project-name=inteligir&repository-name=inteligir&env=OWNER_PASSWORD&envDescription=The%20password%20you%27ll%20sign%20in%20with.%2012%20characters%20or%20more.&envLink=https%3A%2F%2Fgithub.com%2Fkyh%2Finteligir%23set-it-up&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%2C%22protocol%22%3A%22storage%22%7D%5D)
 
 - **Any agent.** Claude on the web and your phone, or anything else that speaks MCP. An agent signs
   in through your browser, or uses a key when it can't.
-- **Your devices get the changes.** Obsidian's own sync client does the syncing.
-- **Careful with your notes.** It starts read-only. An edit is refused when the note changed since
-  the agent read it, and a copy with files missing is never synced back.
+- **Your devices stay in step.** The plugin works on computers, phones and tablets. A change reaches
+  a device within half a minute while Obsidian is open on it, or when you next open it.
+- **Careful with your notes.** Edits to different lines of one note are merged. When two change the
+  same lines, both versions are kept. A burst of deletions waits until you confirm it.
 - **Bookmarks.** Save a page from your browser, your phone or an agent, and have your X bookmarks
   come in by themselves. Their text and images become notes in `Bookmarks`.
 
 ## Set it up
 
-You need [Obsidian Sync](https://obsidian.md/sync) and a [Vercel](https://vercel.com) account. The
-free Hobby plan is enough to start.
+You need a [Vercel](https://vercel.com) account, where the free Hobby plan is enough to start, and
+Obsidian 1.11.4 or later.
 
-1. **Copy your vault's folder somewhere safe.** Obsidian's sync client is in beta.
+1. **Copy your vault's folder somewhere safe.** The plugin is new.
 2. **Deploy** with the button. Vercel copies this repository to your GitHub, makes a Postgres database
    and asks for one thing: `OWNER_PASSWORD`, the password you'll sign in with, 12 characters or more.
-3. **Open your site, choose Open your vault and sign in.** Then sign in to Obsidian there and choose
-   the vault.
-4. **Connect Claude.** In Claude, open Settings › Connectors, add a custom connector and paste the
-   address the page shows.
-5. **Turn on two-way sync** once reading works. Until then agents only read.
+3. **[Install the plugin](#in-obsidian)** in Obsidian, on each device you want to sync.
+4. **Connect each device.** On the device, open your site and choose Open your vault. Sign in, name
+   the device under Devices and press Connect, then Open Obsidian. Obsidian asks before it sends
+   anything.
+5. **Connect Claude.** In Claude, open Settings › Connectors, add a custom connector and paste the
+   address from your site's Agents page.
+
+### In Obsidian
+
+The plugin isn't in Obsidian's own directory yet, so another plugin, BRAT, installs it and keeps it up
+to date:
+
+1. In Obsidian, open Settings › Community plugins, then find and install
+   [BRAT](https://github.com/TfTHacker/obsidian42-brat).
+2. Run its command "Add a beta plugin for testing", give it `kyh/inteligir` and choose the latest
+   version.
+3. Turn on Inteligir under Community plugins.
+
+It needs an Inteligir site, yours or one you trust, and a device key from that site. It sends the
+names and text of your notes there and nowhere else, and reports nothing to anyone. Its status bar and
+settings say when it last synced.
+
+**What syncs:** notes, canvases, bases and other text files up to 2 MB each. Pictures, PDFs and other
+attachments stay on your devices, as do Obsidian's settings and hidden files. The images of pages you
+save do reach your devices.
+
+**With another sync:** Obsidian Sync or iCloud can keep running. It still carries your attachments.
 
 ### Other agents
 
@@ -38,7 +61,7 @@ and change the whole vault, so treat it like a password.
 
 ## Save pages
 
-A saved page is a note in `Bookmarks`, with its images beside it, shrunk so a small Sync plan lasts.
+A saved page is a note in `Bookmarks`, with its images beside it, shrunk to save space.
 Saving a link twice keeps the first note. A page your server can't read, such as one behind a
 sign-in, is saved as its link, and saving it again from your browser fills it in.
 
@@ -70,12 +93,12 @@ curl https://your-site.vercel.app/api/save \
 
 Your server reads the page at `url`. To send the page yourself, add `html`, or `article` as Markdown.
 `title`, `description` and `savedAt` are taken too. `201` is a new note and `200` a page saved
-already. `503` means the vault takes no changes just now, so send it again later.
+already.
 
 ## Connect other apps
 
-Once your vault is connected, open Bookmarks on the dashboard and find Connections. Your server looks for new
-bookmarks every hour, and at once when you press Check now.
+Open Bookmarks on the dashboard and find Connections. Your server looks for new bookmarks every hour,
+and at once when you press Check now.
 
 ### X
 
@@ -106,19 +129,21 @@ they know.
 
 ## Good to know
 
-- **Undo is Obsidian's.** Its [version history](https://obsidian.md/help/sync/version-history) keeps
-  old versions and deleted files, for a month on Sync Standard and a year on Plus.
-- **Your notes stay between you, Obsidian, your Vercel account and the agents you let in.** Nothing
-  is sent to the makers of Inteligir.
-- **Your server can read the vault**, even if it's end-to-end encrypted in Obsidian. The copy and
-  Obsidian's sign-in token are on a disk in your Vercel account. Removing the vault on the page
-  deletes both.
-- **When syncing pauses**, the page says why. More than 20 deletions arriving in an hour pause it.
+- **Undo is Obsidian's.** Its [file recovery](https://obsidian.md/help/plugins/file-recovery) keeps
+  earlier versions of a note on each device, for a week unless you change that. A note deleted
+  elsewhere goes to the trash you chose in Obsidian's settings.
+- **Your notes stay between you, your Vercel account and the agents you let in.** Nothing is sent to
+  the makers of Inteligir.
+- **Your server can read your notes.** They are in your site's database, as text. Deleting the
+  copy on the dashboard deletes them there and leaves the ones on your devices.
+- **Deletions are checked.** The plugin asks before it passes on notes that vanished while Obsidian was
+  closed, or more than 20 deleted at once.
+- **A phone syncs while Obsidian is open.** Phones stop apps in the background.
 - **Copy bookmarks for yourself only.** X's and TikTok's terms limit what may be done with what is on
   them, and X asks that a copy goes when its post does. Your notes are yours to delete.
-- **The first call after a rest takes a few seconds.** The server sleeps when nothing uses it.
-- **Costs.** Hobby includes 5 hours of active sandbox time a month and never bills you. If you run
-  out, the vault stops answering until 30 days are up, or until you upgrade.
+- **Costs.** The free plans of Vercel and Neon cover a vault of ordinary size.
+  [Neon's](https://neon.com/pricing) holds 1 GB, saved images included, and about 400 hours a month
+  awake. It's awake while Obsidian is on your screen or an agent works.
 - **To change the password**, change `OWNER_PASSWORD` on Vercel and redeploy. Every browser is
   signed out.
 
@@ -144,12 +169,13 @@ pnpm install && pnpm bootstrap --yes # writes .env, starts Postgres and makes it
 pnpm dev:web                         # http://localhost:3000
 ```
 
-Sign in with the `OWNER_PASSWORD` in `.env`. A stand-in plays Obsidian: any email signs in with
-`right password`.
+Sign in with the `OWNER_PASSWORD` in `.env`. To try the plugin, run `pnpm -F @repo/obsidian build` and
+copy the two files in `apps/obsidian/dist` to `.obsidian/plugins/inteligir` in a test vault.
 
 - `apps/web`: the Next.js app, with the home page, the dashboard and every route (`pnpm dev:web`)
 - `apps/extension`: the browser extension (`pnpm dev:extension`)
-- `packages`: the API contract and its implementation, the engine that syncs the vault, the reader that turns a web page into Markdown, the database schema, and the shared UI
+- `apps/obsidian`: the Obsidian plugin
+- `packages`: the API contract and its implementation, the sync that runs on a device, the reader that turns a web page into Markdown, the database schema, and the shared UI
 
 [`AGENTS.md`](./AGENTS.md) has the rest: the commands, how the code is laid out, and how to check a change. It is written for coding agents, and people can read it too.
 

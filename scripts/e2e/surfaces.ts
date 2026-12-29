@@ -8,6 +8,8 @@ import type { Browser, BrowserContext, Page } from "playwright-core";
 import { z } from "zod";
 
 import { chromiumPath } from "../env.ts";
+import { openDevice } from "./obsidian-device.ts";
+import type { Device } from "./obsidian-device.ts";
 
 const EXTENSION_DIR = path.resolve(import.meta.dirname, "../../apps/extension/.output/chrome-mv3");
 
@@ -20,6 +22,7 @@ interface Surface {
   readonly page: Page;
   readonly origin: string;
   readonly close: () => Promise<void>;
+  readonly newDevice: (notes: Record<string, string>) => Promise<Device>;
 }
 
 interface Cookie {
@@ -85,9 +88,25 @@ const openWeb = async (browser: Browser, { baseUrl, clientIp, cookies, route }: 
 
   await visit(page, `${baseUrl}${route}`);
 
+  const devices: BrowserContext[] = [];
+
   return {
     close: async () => {
-      await context.close();
+      await Promise.all(
+        [context, ...devices].map(async (opened) => {
+          await opened.close();
+        }),
+      );
+    },
+    newDevice: async (notes) => {
+      if (devices.length === 0) {
+        build("@repo/obsidian");
+      }
+
+      const device = await browser.newContext();
+      devices.push(device);
+
+      return await openDevice(device, notes);
     },
     origin: baseUrl,
     page,
@@ -110,6 +129,8 @@ const allowedExtension = async () => {
 
   return dir;
 };
+
+const noDevice = async () => await Promise.reject(new Error("Only the web surface opens devices"));
 
 const openExtension = async ({ clientIp, cookies, route }: OpenOptions) => {
   const dir = await allowedExtension();
@@ -139,7 +160,7 @@ const openExtension = async ({ clientIp, cookies, route }: OpenOptions) => {
 
     await visit(page, `${origin}${route}`);
 
-    return { close, origin, page } satisfies Surface;
+    return { close, newDevice: noDevice, origin, page } satisfies Surface;
   } catch (error) {
     await close();
 

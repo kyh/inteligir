@@ -1,0 +1,266 @@
+import {
+  isTextPath,
+  parseFolderPath,
+  parseNotePath,
+  parseVaultPath,
+} from "@repo/contract/vault/vault-path";
+
+import type { SavedPage } from "../pages/saved-page.ts";
+import {
+  BOOKMARKS_FOLDER,
+  filledNote,
+  IMAGES_FOLDER,
+  linkIn,
+  normalLink,
+  noteNameOf,
+  noteOf,
+} from "../pages/saved-page.ts";
+import { replaceIn } from "./note-text.ts";
+import type { Replacement } from "./note-text.ts";
+import { RefusalError } from "./refusal-error.ts";
+import { searchVault } from "./search.ts";
+import { changeVault, findFile, listFiles } from "./vault-store.ts";
+import type { VaultChanges } from "./vault-store.ts";
+
+const TEXT_MAX = 200_000;
+
+const versionOf = (hash: string) => hash.slice(0, 16);
+
+const foldersOf = (path: string) => {
+  const segments = path.split("/").slice(0, -1);
+
+  return segments.map((_, index) => segments.slice(0, index + 1).join("/"));
+};
+
+const freePath = (spelled: string, taken: readonly string[]) => {
+  const files = new Map(taken.map((path) => [path.toLowerCase(), path]));
+
+  const folders = new Map(taken.flatMap(foldersOf).map((folder) => [folder.toLowerCase(), folder]));
+
+  let folder = "";
+
+  for (const segment of spelled.split("/").slice(0, -1)) {
+    const next = folder === "" ? segment : `${folder}/${segment}`;
+    const file = files.get(next.toLowerCase());
+
+    if (file !== undefined) {
+      throw new RefusalError(`"${file}" is a file, so nothing can go inside it.`);
+    }
+
+    folder = folders.get(next.toLowerCase()) ?? next;
+  }
+
+  const name = spelled.slice(spelled.lastIndexOf("/") + 1);
+  const path = folder === "" ? name : `${folder}/${name}`;
+  const file = files.get(path.toLowerCase());
+
+  if (file !== undefined) {
+    throw new RefusalError(`"${file}" already exists.`);
+  }
+
+  if (folders.has(path.toLowerCase())) {
+    throw new RefusalError(`"${path}" already exists, as a folder.`);
+  }
+
+  return path;
+};
+
+const pathsIn = async (files: VaultChanges) => {
+  const held = await files.list();
+
+  return held.map(({ path }) => path);
+};
+
+const noSuchFile = (path: string) => new RefusalError(`There is no "${path}" in the vault.`);
+
+const textOf = (path: string, file: Awaited<ReturnType<typeof findFile>>) => {
+  if (file === null || file.hash === null) {
+    throw noSuchFile(path);
+  }
+
+  if (file.text === null) {
+    throw new RefusalError(`"${path}" is an image, so it can't be read as a note.`);
+  }
+
+  return { hash: file.hash, text: file.text };
+};
+
+export const createNote = async (userId: string, spelled: string, text: string) => {
+  const asked = parseNotePath(spelled);
+
+  return await changeVault(userId, async (files) => {
+    const path = freePath(asked, await pathsIn(files));
+
+    return { path, version: versionOf(await files.putText(path, text)) };
+  });
+};
+
+export const deleteNote = async (userId: string, spelled: string) => {
+  const path = parseVaultPath(spelled);
+
+  return await changeVault(userId, async (files) => {
+    if ((await files.find(path)) === null) {
+      throw noSuchFile(path);
+    }
+
+    await files.remove(path);
+
+    return { path };
+  });
+};
+
+export const editNote = async (
+  userId: string,
+  spelled: string,
+  { edits, version }: { edits: readonly Replacement[]; version: string },
+) => {
+  const path = parseVaultPath(spelled);
+
+  return await changeVault(userId, async (files) => {
+    const { hash, text } = textOf(path, await files.find(path));
+
+    if (versionOf(hash) !== version) {
+      throw new RefusalError(
+        `"${path}" changed since you read it. Read it again, then make your edit.`,
+      );
+    }
+
+    return { path, version: versionOf(await files.putText(path, replaceIn(text, edits))) };
+  });
+};
+
+export const listNotes = async (userId: string, spelledFolder: string, limit: number) => {
+  const folder = parseFolderPath(spelledFolder);
+  const files = await listFiles(userId);
+
+  const held = files
+    .filter(({ path }) => folder === "" || path.startsWith(`${folder}/`))
+    .toSorted((a, b) => b.modifiedAt.getTime() - a.modifiedAt.getTime());
+
+  return {
+    files: held.slice(0, limit).map(({ bytes, modifiedAt, path }) => ({
+      bytes,
+      modified: modifiedAt.toISOString(),
+      path,
+    })),
+    total: held.length,
+  };
+};
+
+export const moveNote = async (userId: string, from: string, to: string) => {
+  const source = parseVaultPath(from);
+  const target = parseVaultPath(to);
+
+  return await changeVault(userId, async (files) => {
+    const file = await files.find(source);
+
+    if (file === null) {
+      throw noSuchFile(source);
+    }
+
+    // WARNING: a device takes text files alone, so a note renamed to another kind would be stuck here.
+    if (file.text !== null && !isTextPath(target)) {
+      throw new RefusalError(`"${target}" isn't the name of a text file. Keep the extension.`);
+    }
+
+    const paths = await pathsIn(files);
+
+    const path = freePath(
+      target,
+      paths.filter((held) => held !== source),
+    );
+
+    if (path !== source) {
+      await files.remove(source);
+
+      await (file.data === null
+        ? files.putText(path, file.text ?? "")
+        : files.putImage(path, file.data));
+    }
+
+    return { path };
+  });
+};
+
+export const readNote = async (userId: string, spelled: string, from: number) => {
+  const path = parseVaultPath(spelled);
+  const { hash, text } = textOf(path, await findFile(userId, path));
+  const end = from + TEXT_MAX;
+
+  return {
+    next: end < text.length ? end : null,
+    path,
+    text: text.slice(from, end),
+    version: versionOf(hash),
+  };
+};
+
+export const searchNotes = async (
+  userId: string,
+  { folder, limit, query }: { folder: string; limit: number; query: string },
+) => await searchVault(userId, { folder: parseFolderPath(folder), limit, query });
+
+const savedFrom = async (files: VaultChanges, link: string) => {
+  const { host, pathname } = new URL(link);
+  const part = `${host}${pathname.replace(/\/$/u, "")}`;
+
+  for (const { path, text } of await files.notesHolding(`${BOOKMARKS_FOLDER}/`, part)) {
+    if (linkIn(text) === link) {
+      return { path, text };
+    }
+  }
+
+  return null;
+};
+
+const freeNoteName = (paths: readonly string[], page: SavedPage) => {
+  const name = noteNameOf(page);
+  const taken = new Set(paths.map((path) => path.toLowerCase()));
+
+  for (let count = 1; ; count += 1) {
+    const path = `${BOOKMARKS_FOLDER}/${name}${count === 1 ? "" : ` ${String(count)}`}.md`;
+
+    if (!taken.has(path.toLowerCase())) {
+      return path;
+    }
+  }
+};
+
+const putImagesBeside = async (files: VaultChanges, note: string, page: SavedPage) => {
+  const folder = `${note.slice(0, note.lastIndexOf("/"))}/${IMAGES_FOLDER}`;
+  const held = new Set(await pathsIn(files));
+
+  for (const { bytes, name } of page.images) {
+    if (!held.has(`${folder}/${name}`)) {
+      // oxlint-disable-next-line no-await-in-loop -- one transaction does one thing at a time
+      await files.putImage(`${folder}/${name}`, bytes);
+    }
+  }
+};
+
+/** Keeps a page as a note in the bookmarks folder. A link that has its note already answers that. */
+export const keepPage = async (userId: string, page: SavedPage) => {
+  const link = normalLink(page.url);
+
+  return await changeVault(userId, async (files) => {
+    const saved = await savedFrom(files, link);
+
+    if (saved !== null) {
+      const filled = filledNote(saved.text, page);
+
+      if (filled !== null) {
+        await putImagesBeside(files, saved.path, page);
+        await files.putText(saved.path, replaceIn(saved.text, [{ newText: filled, oldText: "" }]));
+      }
+
+      return { created: false, path: saved.path };
+    }
+
+    const paths = await pathsIn(files);
+    const path = freePath(freeNoteName(paths, page), paths);
+    await putImagesBeside(files, path, page);
+    await files.putText(path, noteOf(page, link));
+
+    return { created: true, path };
+  });
+};

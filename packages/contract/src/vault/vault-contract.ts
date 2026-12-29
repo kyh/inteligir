@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-import { doneSchema, ownerContract, savePageContract, vaultBase } from "./owner-contract.ts";
+import { savePageContract } from "./tools-contract.ts";
+import { doneSchema, vaultBase } from "./vault-base.ts";
 import {
   createKeyInput,
   deleteKeyInput,
@@ -10,14 +11,13 @@ import {
 
 /** What the dashboard calls. */
 export const vaultContract = {
-  ...ownerContract,
   assistants: { disconnect: vaultBase.input(disconnectAssistantInput).output(doneSchema) },
   keys: {
     create: vaultBase.input(createKeyInput).output(z.object({ key: z.string() })),
     delete: vaultBase.input(deleteKeyInput).output(doneSchema),
   },
   overview: vaultBase.output(vaultOverviewSchema),
-  /** Deletes the server's copy and its Obsidian sign-in. Obsidian keeps its own. */
+  /** Deletes the site's copy and disconnects every device. The vault on them stays. */
   remove: vaultBase.output(doneSchema),
   savePage: savePageContract,
 };

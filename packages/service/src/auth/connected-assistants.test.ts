@@ -4,7 +4,7 @@ import { inArray } from "drizzle-orm";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { ownerCookie } from "../test-support/auth-requests.test-utils.ts";
+import { ownerCookie, ownerId } from "../test-support/auth-requests.test-utils.ts";
 import {
   connectAssistant,
   registerAssistant,
@@ -39,8 +39,9 @@ const registeredDayAgo = async (clientIds: readonly string[]) => {
 };
 
 const disconnect = async (assistant: string) => {
-  const assistants = await listAssistants();
-  await disconnectAssistant(assistants.find(({ name }) => name === assistant)?.id ?? "");
+  const owner = await ownerId();
+  const assistants = await listAssistants(owner);
+  await disconnectAssistant(owner, assistants.find(({ name }) => name === assistant)?.id ?? "");
 };
 
 describe("the assistants that registered", { skip: dbSuiteSkip }, () => {
@@ -106,7 +107,7 @@ describe("the assistants that registered", { skip: dbSuiteSkip }, () => {
     });
 
     assert.strictEqual(again.clientId, clientId);
-    const assistants = await listAssistants();
+    const assistants = await listAssistants(await ownerId());
     assert.strictEqual(assistants.filter(({ name }) => name === "Reconnected").length, 1);
   });
 });

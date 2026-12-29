@@ -1,6 +1,20 @@
-import { vaultToolsContract } from "@repo/contract/vault/engine-contract";
-import { savePageContract } from "@repo/contract/vault/owner-contract";
+import { vaultToolsContract } from "@repo/contract/vault/tools-contract";
 import { mcp } from "@orpc/mcp";
+import { implement } from "@orpc/server";
+
+import { saveLink } from "../pages/save-web-page.ts";
+import { listAccessKeys } from "./access-keys.ts";
+import {
+  createNote,
+  deleteNote,
+  editNote,
+  listNotes,
+  moveNote,
+  readNote,
+  searchNotes,
+} from "./notes.ts";
+import { sayRefusals } from "./say-refusals.ts";
+import { countFiles } from "./vault-store.ts";
 
 const HINTS = {
   read: { idempotentHint: true, openWorldHint: false, readOnlyHint: true },
@@ -12,10 +26,9 @@ const HINTS = {
 const tagTool = (effect: keyof typeof HINTS, name: string, title: string, description: string) =>
   mcp.tool({ annotations: { ...HINTS[effect], title }, description, name, title });
 
-const { notes, syncStatus } = vaultToolsContract;
+const { notes, savePage, syncStatus } = vaultToolsContract;
 
-/** The vault's calls as an assistant's tools. */
-export const vaultTools = {
+const vaultTools = {
   notes: {
     create: notes.create.meta(
       tagTool(
@@ -30,7 +43,7 @@ export const vaultTools = {
         "destroy",
         "delete_note",
         "Delete note",
-        "Delete one file from every device. Only when the person asked for it. They can bring it back in Obsidian, under Settings, Sync, Deleted files.",
+        "Delete one file from every device. Only when the person asked for it. They can bring it back in Obsidian, from its trash or under Settings, File recovery.",
       ),
     ),
     edit: notes.edit.meta(
@@ -46,7 +59,7 @@ export const vaultTools = {
         "read",
         "list_notes",
         "List notes",
-        "List files, attachments included, the last changed first.",
+        "List files, the last changed first. Attachments stay on the person's devices, except the images of saved pages.",
       ),
     ),
     move: notes.move.meta(
@@ -74,22 +87,66 @@ export const vaultTools = {
       ),
     ),
   },
+  savePage: savePage.meta(
+    tagTool(
+      "fetch",
+      "save_page",
+      "Save page",
+      "Save a web page into the Bookmarks folder by its link: its text as Markdown, with its images. A link saved before answers the note it has. A page that can't be read, such as one behind a sign-in, is saved as its link alone.",
+    ),
+  ),
   syncStatus: syncStatus.meta(
     tagTool(
       "read",
       "read_sync_status",
       "Read sync status",
-      "Whether this copy is level with the person's devices, and whether it takes changes.",
+      "The person's devices with Obsidian connected, and when each last synced. A change made on a device reaches here while Obsidian is open on it.",
     ),
   ),
 };
 
-/** The one tool the site answers by itself: it reads the page before the vault hears of it. */
-export const savePageTool = savePageContract.meta(
-  tagTool(
-    "fetch",
-    "save_page",
-    "Save page",
-    "Save a web page into the Bookmarks folder by its link: its text as Markdown, with its images. A link saved before answers the note it has. A page that can't be read, such as one behind a sign-in, is saved as its link alone.",
+interface ToolContext {
+  readonly userId: string;
+}
+
+const os = implement(vaultTools).$context<ToolContext>().use(sayRefusals);
+
+/** The vault's calls as an assistant's tools. */
+export const vaultToolsRouter = {
+  notes: {
+    create: os.notes.create.handler(
+      async ({ context, input }) => await createNote(context.userId, input.path, input.text),
+    ),
+    delete: os.notes.delete.handler(
+      async ({ context, input }) => await deleteNote(context.userId, input.path),
+    ),
+    edit: os.notes.edit.handler(
+      async ({ context, input }) => await editNote(context.userId, input.path, input),
+    ),
+    list: os.notes.list.handler(
+      async ({ context, input }) => await listNotes(context.userId, input.folder, input.limit),
+    ),
+    move: os.notes.move.handler(
+      async ({ context, input }) => await moveNote(context.userId, input.from, input.to),
+    ),
+    read: os.notes.read.handler(
+      async ({ context, input }) => await readNote(context.userId, input.path, input.from),
+    ),
+    search: os.notes.search.handler(async ({ context, input }) => ({
+      hits: await searchNotes(context.userId, input),
+    })),
+  },
+  savePage: os.savePage.handler(
+    async ({ context, input }) => await saveLink(context.userId, input),
   ),
-);
+  syncStatus: os.syncStatus.handler(async ({ context }) => {
+    const keys = await listAccessKeys(context.userId);
+
+    return {
+      devices: keys
+        .filter(({ kind }) => kind === "sync")
+        .map(({ name, usedAt }) => ({ lastSyncedAt: usedAt?.toISOString() ?? null, name })),
+      files: await countFiles(context.userId),
+    };
+  }),
+};

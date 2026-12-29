@@ -1,11 +1,12 @@
-import { IMAGES_FOLDER } from "@repo/contract/vault/vault-schema";
-import type { SavePageInput, SavedPage } from "@repo/contract/vault/vault-schema";
+import type { SavePageInput } from "@repo/contract/vault/vault-schema";
 import type { NoteArticle } from "@repo/page-reader/note-article";
 import { readPage } from "@repo/page-reader/read-page";
 
 import { decodeText } from "./decode-text.ts";
 import { keepImages } from "./keep-images.ts";
 import type { PageFetch } from "./page-fetch.ts";
+import { IMAGES_FOLDER } from "./saved-page.ts";
+import type { SavedPage } from "./saved-page.ts";
 import { readXPost, xPostId } from "./x-post.ts";
 
 const MiB = 1024 * 1024;
@@ -45,7 +46,7 @@ export const keptArticle = async (fetch: PageFetch, { images, markdown }: NoteAr
     article: markdown(
       new Map([...kept].map(([url, { name }]) => [url, `${IMAGES_FOLDER}/${name}`])),
     ),
-    images: [...files].map(([name, bytes]) => ({ data: bytes.toString("base64"), name })),
+    images: [...files].map(([name, bytes]) => ({ bytes, name })),
   } satisfies Partial<SavedPage>;
 };
 

@@ -106,9 +106,13 @@ const unauthorized = (message: string, refusal: Refusal | null) => {
   return jsonRpcError(401, message, { headers: { "www-authenticate": challenge } });
 };
 
-type Authenticated =
-  | { readonly ok: true; readonly canChange: boolean }
-  | ({ readonly ok: false } & Refusal);
+/** Whose vault a request is let into, and whether it may change it. */
+export interface Admitted {
+  readonly canChange: boolean;
+  readonly userId: string;
+}
+
+type Authenticated = ({ readonly ok: true } & Admitted) | ({ readonly ok: false } & Refusal);
 
 const dpopRefusal = async (
   request: Request,
@@ -139,8 +143,10 @@ const dpopRefusal = async (
 };
 
 const authenticate = async (request: Request, authorization: AccessTokenAuthorization) => {
-  if (await spendAccessKey("vault", authorization.token)) {
-    return { canChange: true, ok: true } satisfies Authenticated;
+  const keyHolder = await spendAccessKey("vault", authorization.token);
+
+  if (keyHolder !== null) {
+    return { canChange: true, ok: true, userId: keyHolder.userId } satisfies Authenticated;
   }
 
   const authenticated = await authenticateConnectorToken(authorization.token);
@@ -156,9 +162,13 @@ const authenticate = async (request: Request, authorization: AccessTokenAuthoriz
 
   const refusal = await dpopRefusal(request, authorization, authenticated.dpopKey);
 
-  return (
-    refusal === null ? { canChange: authenticated.canChange, ok: true } : { ok: false, ...refusal }
-  ) satisfies Authenticated;
+  if (refusal !== null) {
+    return { ok: false, ...refusal } satisfies Authenticated;
+  }
+
+  const { canChange, userId } = authenticated;
+
+  return { canChange, ok: true, userId } satisfies Authenticated;
 };
 
 const jsonBodySchema = z.json();
@@ -190,7 +200,7 @@ const readJsonRpcBody = async (request: Request) => {
  * or key. `serverFor` makes the server that answers it.
  */
 export const connectorDoor =
-  (serverFor: (canChange: boolean) => Promise<McpServer>) => async (request: Request) => {
+  (serverFor: (admitted: Admitted) => Promise<McpServer>) => async (request: Request) => {
     const foreign = originValidationResponse(request, [new URL(APP_URL).hostname]);
 
     if (foreign !== undefined) {
@@ -234,7 +244,7 @@ export const connectorDoor =
       return jsonRpcError(400, "Send one JSON-RPC message a request.", { code: INVALID_REQUEST });
     }
 
-    const server = await serverFor(authenticated.canChange);
+    const server = await serverFor(authenticated);
 
     return (await isLegacyRequest(request, body))
       ? await serveLegacy(request, body, server)

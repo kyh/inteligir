@@ -37,10 +37,6 @@ const configSchema = z.object({
 
   PORT: port,
 
-  VAULT_CLIENT: optionalText,
-
-  VAULT_DIR: optionalText.transform((dir) => dir ?? ".data/vault"),
-
   X_STAND_IN: origin,
 });
 

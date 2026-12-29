@@ -66,7 +66,7 @@ export const ConsentForm = ({ ask }: { ask: Ask }) => {
       <div className="grid gap-4">
         <p>
           {changes
-            ? `${name} will be able to search and read your notes. While two-way sync is on, it can also change, move and delete them, on every device that syncs the vault.`
+            ? `${name} will be able to search, read, change, move and delete your notes, on every device that syncs the vault.`
             : `${name} will be able to search and read everything in your vault.`}
         </p>
         <Publisher ask={ask} />
@@ -106,7 +106,7 @@ export const ConsentForm = ({ ask }: { ask: Ask }) => {
           </Button>
         </div>
         <p className="text-muted-foreground text-center text-balance">
-          You can disconnect it on the Vault page at any time.
+          You can disconnect it on the Agents page at any time.
         </p>
       </div>
     </>

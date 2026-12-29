@@ -17,7 +17,6 @@ Each entry is a convention, where it lives, and the upstream page it follows. Re
 
 - Code generation is its own cached task, `generate`, that `typecheck` depends on (`next typegen`). `turbo.json`, per-app `turbo.json` · [Package configurations](https://turborepo.dev/docs/reference/package-configurations)
 - The web build's cache key includes the root `.env` and `.env.database`, since the build loads them. `apps/web/turbo.json` · [Configuration](https://turborepo.dev/docs/reference/configuration)
-- The engine is bundled to one file of text by its own `build`, which `build`, `dev`, `typecheck` and `test` depend on through `^build`. `packages/vault-engine/vite.config.ts`, `turbo.json` · [dependsOn](https://turborepo.dev/docs/reference/configuration)
 - Server env keys are declared in `globalEnv`; `env.test.ts` holds the list equal to the env schema and `.env.example`. `turbo.json` · [Configuration](https://turborepo.dev/docs/reference/configuration)
 
 ## TypeScript
@@ -59,6 +58,12 @@ All in `.github/workflows/`.
 - Actions are referenced by full semver tag and locked to their commits, transitive ones included. After changing a `uses:`, run `gh actions-lock` (extension `github/gh-actions-lock`) and commit the lockfile; CI's `lockfile` job fails when it is out of step. Bumps are by hand: there is no Dependabot. `actions.lock` · [Workflow dependency lockfiles](https://docs.github.com/en/actions/concepts/security/workflow-dependency-lockfiles), [Lock workflow dependencies](https://docs.github.com/en/actions/how-tos/secure-your-work/lock-workflow-dependencies), [gh-actions-lock](https://github.com/github/gh-actions-lock)
 - `pnpm/setup` gets no `runtime` input: it installs the Node `devEngines.runtime` names. A job that needs no workspace packages sets `install: false`. `ci.yml` · [pnpm/setup](https://github.com/pnpm/setup)
 - Turborepo's cache lasts between runs through `actions/cache`, one entry per job and commit. Its key includes the Node version, which Turborepo doesn't hash, and `TURBO_CACHE_MAX_SIZE` keeps an entry from growing without end. Tests are never cached. `ci.yml` · [Turborepo: GitHub Actions](https://turborepo.dev/docs/guides/ci-vendors/github-actions), [cacheMaxSize](https://turborepo.dev/docs/reference/configuration)
+
+- CI publishes the plugin: when `main` has a version in `manifest.json` with no tag, a job that waits for every check builds it and makes the release. The tag is the bare version, and `main.js` and `manifest.json` are attached, as Obsidian and BRAT read them. BRAT takes the highest version among all the repo's releases. `ci.yml` · [Obsidian: submit your plugin](https://docs.obsidian.md/Plugins/Releasing/Submit+your+plugin), [BRAT for developers](https://github.com/TfTHacker/obsidian42-brat/blob/main/BRAT-DEVELOPER-GUIDE.md)
+
+## Obsidian plugin
+
+- Vite builds one CommonJS file that leaves `obsidian` out, with the plugin at `exports.default`. `apps/obsidian/vite.config.ts` · [Obsidian: sample plugin](https://github.com/obsidianmd/obsidian-sample-plugin), [Vite: library mode](https://vite.dev/guide/build#library-mode)
 
 ## Agent instructions
 

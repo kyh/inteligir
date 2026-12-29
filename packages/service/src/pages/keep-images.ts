@@ -1,6 +1,6 @@
 import { setTimeout as wait } from "node:timers/promises";
 
-import { PAGE_IMAGES_MAX } from "@repo/contract/vault/vault-schema";
+import { FILE_MAX_BYTES } from "@repo/contract/vault/vault-schema";
 
 import { keptImage } from "./kept-image.ts";
 import type { KeptImage } from "./kept-image.ts";
@@ -11,9 +11,11 @@ const IMAGE_BYTES_MAX = 15 * MiB;
 
 const PAGE_BYTES_MAX = 6 * MiB;
 
+const PAGE_IMAGES_MAX = 80;
+
 const AT_ONCE = 6;
 
-// WARNING: a save also waits for the vault to wake, and an assistant gives a call about a minute.
+// WARNING: an assistant gives a call about a minute, and reading the page is part of it.
 const DEADLINE_MS = 25_000;
 
 const RETRY_AFTER_MS = [1000, 4000];
@@ -64,7 +66,7 @@ export const keepImages = async (
       // oxlint-disable-next-line no-await-in-loop -- each worker takes one at a time
       const image = bytes === null ? null : await keptImage(bytes);
 
-      if (image === null) {
+      if (image === null || image.bytes.length > FILE_MAX_BYTES) {
         continue;
       }
 

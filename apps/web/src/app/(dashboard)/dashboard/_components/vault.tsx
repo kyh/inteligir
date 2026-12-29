@@ -1,23 +1,74 @@
 "use client";
 
-import type { VaultStatus } from "@repo/contract/vault/vault-schema";
+import type { VaultOverview } from "@repo/contract/vault/vault-schema";
+import { Button } from "@repo/ui/components/ui/button";
 
-import { ChooseVaultSection } from "./choose-vault-section.tsx";
-import { ObsidianSignInSection } from "./obsidian-sign-in-section.tsx";
+import { CopyField } from "#/components/copy-field.tsx";
+import { Panel, Row } from "#/components/panel.tsx";
+import { Section } from "#/components/section.tsx";
+import { siteConfig } from "#/lib/site-config.ts";
+import { Keys } from "./keys.tsx";
 import { RemoveSection } from "./remove-section.tsx";
-import { SyncSection } from "./sync-section.tsx";
-import { WithVault } from "./with-vault.tsx";
+import { useOverview } from "./use-overview.ts";
 
-const SetUp = ({ signedIn }: Pick<VaultStatus, "signedIn">) =>
-  signedIn ? <ChooseVaultSection /> : <ObsidianSignInSection />;
+const connectLink = (siteUrl: string, key: string) =>
+  `obsidian://inteligir?${new URLSearchParams({ key, site: siteUrl }).toString()}`;
 
-export const Vault = () => (
-  <WithVault otherwise={SetUp}>
-    {({ status, vaultName }) => (
-      <>
-        <SyncSection status={status} vaultName={vaultName} />
-        <RemoveSection />
-      </>
-    )}
-  </WithVault>
+interface OpenObsidianProps extends Pick<VaultOverview, "siteUrl"> {
+  madeKey: string;
+}
+
+const OpenObsidian = ({ madeKey, siteUrl }: OpenObsidianProps) => (
+  <>
+    <Row
+      label="Now open Obsidian"
+      hint="It asks before anything syncs."
+      action={
+        <Button asChild size="compact">
+          <a href={connectLink(siteUrl, madeKey)}>Open Obsidian</a>
+        </Button>
+      }
+    />
+    <p className="text-caption text-muted-foreground text-pretty">
+      Nothing happened? Check that the plugin is installed and turned on, or paste these two into
+      its settings.
+    </p>
+    <CopyField label="Site" value={siteUrl} />
+    <CopyField label="Device key" description="It isn't shown again." value={madeKey} />
+  </>
 );
+
+export const Vault = () => {
+  const overview = useOverview();
+
+  return (
+    <>
+      <Section title="Obsidian">
+        <Panel>
+          <Row
+            label="Get the plugin"
+            hint="It keeps the notes on your devices and the copy here the same. Install it on each device you want to sync."
+            action={
+              <Button asChild size="compact" variant="tertiary">
+                <a href={siteConfig.pluginUrl}>How to install it</a>
+              </Button>
+            }
+          />
+        </Panel>
+      </Section>
+      <Keys
+        description="Open this page on the device, name it and connect. A disconnected device keeps its notes."
+        keys={overview.keys}
+        kind="sync"
+        title="Devices"
+        nameLabel="Name of this device"
+        placeholder="e.g. MacBook"
+      >
+        {(key) => <OpenObsidian madeKey={key} siteUrl={overview.siteUrl} />}
+      </Keys>
+      {overview.files === 0 && !overview.keys.some(({ kind }) => kind === "sync") ? null : (
+        <RemoveSection files={overview.files} />
+      )}
+    </>
+  );
+};

@@ -38,7 +38,7 @@ const addNew = async (rows: readonly NewBookmark[]) =>
 const oldestFirst = (a: TikTokLink, b: TikTokLink) =>
   (a.bookmarkedAt ?? "").localeCompare(b.bookmarkedAt ?? "");
 
-export const addTikTokLinks = async (links: readonly TikTokLink[]) =>
+export const addTikTokLinks = async (userId: string, links: readonly TikTokLink[]) =>
   await addNew(
     links.toSorted(oldestFirst).flatMap(({ bookmarkedAt, url }) => {
       const externalId = VIDEO_LINK.exec(url)?.groups?.id;
@@ -51,38 +51,42 @@ export const addTikTokLinks = async (links: readonly TikTokLink[]) =>
               externalId,
               source: "tiktok",
               url,
+              userId,
             } satisfies NewBookmark,
           ];
     }),
   );
 
-interface FoundPost {
+export interface FoundPost {
   readonly id: string;
   readonly post: WaitingPost;
   readonly url: string;
 }
 
 /** Takes posts the last bookmarked first, as X answers them. */
-export const addXPosts = async (posts: readonly FoundPost[]) =>
+export const addXPosts = async (userId: string, posts: readonly FoundPost[]) =>
   await addNew(
     posts
       .toReversed()
       .map(
-        ({ id, post, url }) => ({ externalId: id, post, source: "x", url }) satisfies NewBookmark,
+        ({ id, post, url }) =>
+          ({ externalId: id, post, source: "x", url, userId }) satisfies NewBookmark,
       ),
   );
 
+const isX = (userId: string) => and(eq(bookmark.userId, userId), eq(bookmark.source, "x"));
+
 /** Which of these X posts were found before. */
-export const knownXPosts = async (ids: readonly string[]) => {
+export const knownXPosts = async (userId: string, ids: readonly string[]) => {
   const rows = await db
     .select({ id: bookmark.externalId })
     .from(bookmark)
-    .where(and(eq(bookmark.source, "x"), inArray(bookmark.externalId, [...ids])));
+    .where(and(isX(userId), inArray(bookmark.externalId, [...ids])));
 
   return new Set(rows.map(({ id }) => id));
 };
 
-export const hasXPosts = async () => (await db.$count(bookmark, eq(bookmark.source, "x"))) > 0;
+export const hasXPosts = async (userId: string) => (await db.$count(bookmark, isX(userId))) > 0;
 
 const SELECTED = {
   attempts: bookmark.attempts,
@@ -91,21 +95,26 @@ const SELECTED = {
   post: bookmark.post,
   source: bookmark.source,
   url: bookmark.url,
+  userId: bookmark.userId,
 };
 
 /** The next to save: those that never failed first, and of those the last bookmarked. */
-export const waitingBookmarks = async (limit: number) =>
+export const waitingBookmarks = async (userId: string, limit: number) =>
   await db
     .select(SELECTED)
     .from(bookmark)
-    .where(WAITING)
+    .where(and(eq(bookmark.userId, userId), WAITING))
     .orderBy(asc(bookmark.attempts), desc(bookmark.position))
     .limit(limit);
 
 export type WaitingBookmark = Awaited<ReturnType<typeof waitingBookmarks>>[number];
 
-const itself = ({ externalId, source }: WaitingBookmark) =>
-  and(eq(bookmark.source, source), eq(bookmark.externalId, externalId));
+const itself = ({ externalId, source, userId }: WaitingBookmark) =>
+  and(
+    eq(bookmark.userId, userId),
+    eq(bookmark.source, source),
+    eq(bookmark.externalId, externalId),
+  );
 
 export const markSaved = async (item: WaitingBookmark) => {
   await db.update(bookmark).set({ post: null, savedAt: new Date() }).where(itself(item));
@@ -119,14 +128,14 @@ export const markFailed = async (item: WaitingBookmark) => {
 };
 
 /** Gives what was given up on another chance. */
-export const retryFailed = async () => {
+export const retryFailed = async (userId: string) => {
   await db
     .update(bookmark)
     .set({ attempts: 0 })
-    .where(and(UNSAVED, gte(bookmark.attempts, 1)));
+    .where(and(eq(bookmark.userId, userId), UNSAVED, gte(bookmark.attempts, 1)));
 };
 
-export const countUnsaved = async () => {
+export const countUnsaved = async (userId: string) => {
   const [row] = await db
     .select({
       all: count(),
@@ -135,7 +144,7 @@ export const countUnsaved = async () => {
       ),
     })
     .from(bookmark)
-    .where(UNSAVED);
+    .where(and(eq(bookmark.userId, userId), UNSAVED));
 
   const { all = 0, waiting = 0 } = row ?? {};
 

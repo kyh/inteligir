@@ -1,8 +1,7 @@
-import { isORPCError } from "@repo/contract/client/orpc-error";
 import { db } from "@repo/db/drizzle-client";
 import { bookmarkRun, connection } from "@repo/db/drizzle-schema";
 import { noteArticle } from "@repo/page-reader/note-article";
-import { and, eq, isNull, lte, or } from "drizzle-orm";
+import { and, asc, eq, isNull, lte, or } from "drizzle-orm";
 
 import { startBackground } from "../background.ts";
 import { errorFields } from "../log.ts";
@@ -10,11 +9,10 @@ import { fetchPage } from "../pages/page-fetch.ts";
 import type { PageFetch } from "../pages/page-fetch.ts";
 import { keptArticle, webPage } from "../pages/web-page.ts";
 import { fetchXEmbed, xPostUrl } from "../pages/x-post.ts";
-import { vaultEngine } from "../vault/vault.ts";
+import { keepPage } from "../vault/notes.ts";
 import {
   addXPosts,
   ATTEMPTS_MAX,
-  countUnsaved,
   hasXPosts,
   knownXPosts,
   markFailed,
@@ -22,7 +20,7 @@ import {
   retryFailed,
   waitingBookmarks,
 } from "./bookmark-queue.ts";
-import type { WaitingBookmark } from "./bookmark-queue.ts";
+import type { FoundPost, WaitingBookmark } from "./bookmark-queue.ts";
 import { readXBookmarks } from "./x-api.ts";
 import type { XBookmarksPage } from "./x-api.ts";
 import { waitingPost, waitingPostSchema } from "./x-bookmark.ts";
@@ -30,7 +28,6 @@ import { keepXRefusal, xSignIn } from "./x-connection.ts";
 import { XRefusalError } from "./x-refusal-error.ts";
 
 const MINUTE_MS = 60_000;
-const HOUR_MS = 60 * MINUTE_MS;
 
 // WARNING: longer than Vercel lets a function run, so a run cut short never overlaps the next.
 const LEASE_MS = 6 * MINUTE_MS;
@@ -39,8 +36,6 @@ const SAVING_MS = 3 * MINUTE_MS;
 
 // WARNING: less than the schedule's hour, which Vercel moves by up to 15 minutes each time.
 const NEXT_MS = 30 * MINUTE_MS;
-
-const HELD_MS = 24 * HOUR_MS;
 
 const X_PAGES_MAX = 10;
 
@@ -53,44 +48,54 @@ const RUN_MAX = 500;
 
 const AT_ONCE = 3;
 
-const claimRun = async (asked: boolean) => {
+const claimRun = async (userId: string, asked: boolean) => {
   const now = new Date();
   const claimed = { dueAt: now, runningUntil: new Date(now.getTime() + LEASE_MS) };
   const idle = or(isNull(bookmarkRun.runningUntil), lte(bookmarkRun.runningUntil, now));
 
   const rows = await db
     .insert(bookmarkRun)
-    .values(claimed)
+    .values({ ...claimed, userId })
     .onConflictDoUpdate({
       set: claimed,
       setWhere: asked ? idle : and(idle, lte(bookmarkRun.dueAt, now)),
-      target: bookmarkRun.only,
+      target: bookmarkRun.userId,
     })
-    .returning({ only: bookmarkRun.only });
+    .returning({ userId: bookmarkRun.userId });
 
   return rows.length > 0;
 };
 
-const endRun = async (nextInMs: number) => {
-  await db.update(bookmarkRun).set({ dueAt: new Date(Date.now() + nextInMs), runningUntil: null });
+const endRun = async (userId: string) => {
+  await db
+    .update(bookmarkRun)
+    .set({ dueAt: new Date(Date.now() + NEXT_MS), runningUntil: null })
+    .where(eq(bookmarkRun.userId, userId));
 };
 
-export const isSyncing = async () => {
-  const [run] = await db.select({ until: bookmarkRun.runningUntil }).from(bookmarkRun);
+export const isSyncing = async (userId: string) => {
+  const [run] = await db
+    .select({ until: bookmarkRun.runningUntil })
+    .from(bookmarkRun)
+    .where(eq(bookmarkRun.userId, userId));
 
   return run !== undefined && run.until !== null && run.until > new Date();
 };
 
-const newXPosts = async (signIn: { accessToken: string; userId: string }) => {
-  const count = (await hasXPosts()) ? X_PAGE : FIRST_X_PAGE;
-  const found: Parameters<typeof addXPosts>[0][number][] = [];
+const newXPosts = async (userId: string, signIn: { accessToken: string; userId: string }) => {
+  const count = (await hasXPosts(userId)) ? X_PAGE : FIRST_X_PAGE;
+  const found: FoundPost[] = [];
   let next: string | undefined;
 
   for (let pages = 0; pages < X_PAGES_MAX; pages += 1) {
     // oxlint-disable-next-line no-await-in-loop -- each page names the next
     const page: XBookmarksPage = await readXBookmarks({ ...signIn, count, next });
+
     // oxlint-disable-next-line no-await-in-loop -- each page names the next
-    const known = await knownXPosts(page.data.map(({ id }) => id));
+    const known = await knownXPosts(
+      userId,
+      page.data.map(({ id }) => id),
+    );
 
     found.push(
       ...page.data
@@ -112,26 +117,26 @@ const newXPosts = async (signIn: { accessToken: string; userId: string }) => {
   return found;
 };
 
-const collectFromX = async () => {
+const collectFromX = async (userId: string) => {
   try {
-    const signIn = await xSignIn();
+    const signIn = await xSignIn(userId);
 
     if (signIn === null) {
       return;
     }
 
-    await addXPosts(await newXPosts(signIn));
+    await addXPosts(userId, await newXPosts(userId, signIn));
     await db
       .update(connection)
       .set({ checkedAt: new Date(), problem: null })
-      .where(eq(connection.source, "x"));
+      .where(and(eq(connection.userId, userId), eq(connection.source, "x")));
   } catch (error) {
     if (!(error instanceof XRefusalError)) {
       throw error;
     }
 
     console.error({ event: "x-bookmarks-refused", ...errorFields(error) });
-    await keepXRefusal(error);
+    await keepXRefusal(userId, error);
   }
 };
 
@@ -182,32 +187,22 @@ const savedPage = async (fetch: PageFetch, item: WaitingBookmark) => {
   }
 };
 
-const isVaultAway = (cause: unknown) =>
-  isORPCError(cause) && cause.defined && cause.code === "SERVICE_UNAVAILABLE";
-
-const saveWaiting = async (fetch: PageFetch) => {
+const saveWaiting = async (userId: string, fetch: PageFetch) => {
   const until = performance.now() + SAVING_MS;
-  const waiting = await waitingBookmarks(RUN_MAX);
-  let away = false;
+  const waiting = await waitingBookmarks(userId, RUN_MAX);
 
   const work = async () => {
     for (let item = waiting.shift(); item !== undefined; item = waiting.shift()) {
-      if (away || performance.now() > until) {
+      if (performance.now() > until) {
         return;
       }
 
       try {
         // oxlint-disable-next-line no-await-in-loop -- each worker takes one at a time
-        await vaultEngine.savePage(await savedPage(fetch, item));
+        await keepPage(userId, await savedPage(fetch, item));
         // oxlint-disable-next-line no-await-in-loop -- each worker takes one at a time
         await markSaved(item);
       } catch (error) {
-        if (isVaultAway(error)) {
-          away = true;
-
-          return;
-        }
-
         console.error({ event: "bookmark-failed", source: item.source, ...errorFields(error) });
         // oxlint-disable-next-line no-await-in-loop -- each worker takes one at a time
         await markFailed(item);
@@ -218,66 +213,47 @@ const saveWaiting = async (fetch: PageFetch) => {
   await Promise.all(Array.from({ length: AT_ONCE }, work));
 };
 
-const vaultState = async () => {
-  const { mode, sync, vaultName } = await vaultEngine.owner.status();
-
-  if (vaultName === null || mode === "read-only" || sync.kind === "paused") {
-    return "held";
-  }
-
-  return sync.kind === "synced" ? "ready" : "later";
-};
-
-const run = async (fetch: PageFetch) => {
-  await collectFromX();
-
-  // WARNING: asking the vault wakes its machine, so it is asked only when there is something to save.
-  const { waiting } = await countUnsaved();
-
-  if (waiting === 0) {
-    return NEXT_MS;
-  }
-
-  const state = await vaultState();
-
-  if (state === "ready") {
-    await saveWaiting(fetch);
-  }
-
-  return state === "held" ? HELD_MS : NEXT_MS;
-};
-
 /**
- * Brings new bookmarks into the vault. Does nothing while another run is on, nor before the next is
- * due unless the owner asked.
+ * Brings a person's new bookmarks into their vault. Does nothing while another run of theirs is on,
+ * nor before the next is due unless they asked.
  */
-export const syncBookmarks = async ({
-  asked,
-  fetch = fetchPage,
-}: {
-  asked: boolean;
-  fetch?: PageFetch;
-}) => {
-  if (!(await claimRun(asked))) {
+export const syncBookmarks = async (
+  userId: string,
+  { asked, fetch = fetchPage }: { asked: boolean; fetch?: PageFetch },
+) => {
+  if (!(await claimRun(userId, asked))) {
     return;
   }
 
-  let next = NEXT_MS;
-
   try {
     if (asked) {
-      await retryFailed();
+      await retryFailed(userId);
     }
 
-    next = await run(fetch);
+    await collectFromX(userId);
+    await saveWaiting(userId, fetch);
   } finally {
-    await endRun(next);
+    await endRun(userId);
   }
 };
 
-/** Starts a run the owner asked for, and answers without waiting for it. */
-export const startBookmarkSync = () => {
+/** Brings in the bookmarks of everyone whose next run is due, who waited longest first. */
+export const syncDueBookmarks = async () => {
+  const due = await db
+    .select({ userId: bookmarkRun.userId })
+    .from(bookmarkRun)
+    .where(lte(bookmarkRun.dueAt, new Date()))
+    .orderBy(asc(bookmarkRun.dueAt));
+
+  for (const { userId } of due) {
+    // oxlint-disable-next-line no-await-in-loop -- one person's run at a time, as one function has to do them all
+    await syncBookmarks(userId, { asked: false });
+  }
+};
+
+/** Starts a run its owner asked for, and answers without waiting for it. */
+export const startBookmarkSync = (userId: string) => {
   startBackground(async () => {
-    await syncBookmarks({ asked: true });
+    await syncBookmarks(userId, { asked: true });
   }, "sync-bookmarks");
 };

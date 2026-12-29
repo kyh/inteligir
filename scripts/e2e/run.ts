@@ -3,7 +3,7 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 
 import { signIn } from "../app-session.ts";
-import { appUrl, databaseUrl, vaultClient } from "../env.ts";
+import { appUrl, databaseUrl } from "../env.ts";
 import { FLOWS } from "./flows.ts";
 import type { Flow, FlowName } from "./flows.ts";
 import { surfaces } from "./surfaces.ts";
@@ -19,7 +19,7 @@ pnpm e2e <flow> [flow...]  drive those flows, each on the surface --list names
 pnpm e2e --all            drive every flow
 
 Evidence lands in .evidence/<flow>/: before.png, after.png, a11y.txt, result.json.
-Needs the dev server (pnpm dev:web) with the stand-in for Obsidian (VAULT_CLIENT in .env).`;
+Needs the dev server (pnpm dev:web).`;
 
 const isFlowName = (name: string): name is FlowName => Object.hasOwn(FLOWS, name);
 
@@ -71,7 +71,7 @@ interface Stage {
 }
 
 const stageOf = async (opened: Surfaces, flow: Flow, cookie: string, clientIp: string) => {
-  const { close, origin, page } = await opened.open(
+  const { close, newDevice, origin, page } = await opened.open(
     flow.surface,
     flow.route.replace(/\?.*$/u, ""),
     flow.signsInItself ? null : cookiesFor(cookie),
@@ -94,6 +94,7 @@ const stageOf = async (opened: Surfaces, flow: Flow, cookie: string, clientIp: s
     run: async () =>
       await flow.run({
         baseUrl: BASE_URL,
+        newDevice,
         origin,
         page,
         stamp: Date.now().toString(36),
@@ -223,10 +224,6 @@ const refusalOfTarget = () => {
 
   if (!LOCAL_HOSTS.has(databaseHost)) {
     return "POSTGRES_URL is not this machine's: flows write to the database, so e2e uses only a local one";
-  }
-
-  if (vaultClient() === undefined) {
-    return "VAULT_CLIENT is unset, so the server runs Obsidian's own client: flows write to the vault and remove it, so e2e uses only the stand-in";
   }
 
   return null;
