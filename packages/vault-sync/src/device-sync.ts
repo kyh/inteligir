@@ -68,11 +68,12 @@ const chunksOf = (found: readonly Found[]) => {
 };
 
 const conflictName = (path: string, device: string, count: number) => {
+  const from = device.replaceAll(/[\\/:*?"<>|#^[\]\p{Cc}]/gu, " ").trim();
   const dot = path.lastIndexOf(".");
   const day = new Date().toISOString().slice(0, 10);
   const more = count === 1 ? "" : ` ${String(count)}`;
 
-  return `${path.slice(0, dot)} (conflict from ${device} ${day}${more})${path.slice(dot)}`;
+  return `${path.slice(0, dot)} (conflict from ${from} ${day}${more})${path.slice(dot)}`;
 };
 
 /**
@@ -503,10 +504,11 @@ export const createDeviceSync = async ({
 
     sawDeleted: async (path: string) => {
       await inTurn(async () => {
-        const known = agreed.get(path);
-
-        if (known !== undefined && known.gone === undefined) {
-          await keep(path, { ...known, gone: "seen" });
+        for (const [held, known] of agreed) {
+          if ((held === path || held.startsWith(`${path}/`)) && known.gone === undefined) {
+            // oxlint-disable-next-line no-await-in-loop -- the memory is one store
+            await keep(held, { ...known, gone: "seen" });
+          }
         }
       });
     },
@@ -517,7 +519,7 @@ export const createDeviceSync = async ({
 
 /**
  * One device's syncing. `sync` takes what changed on the site, then sends what changed here.
- * `sawDeleted` tells it of a file deleted or renamed away while it ran. Notes it answers as `missing`
+ * `sawDeleted` tells it of a file or folder deleted or renamed away while it ran. Notes it answers as `missing`
  * wait for the person: `deleteEverywhere` has the next `sync` delete them, and `bringBack` puts the
  * site's copy on this device.
  */

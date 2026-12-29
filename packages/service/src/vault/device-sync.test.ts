@@ -324,7 +324,7 @@ describe("a device's vault", { skip: dbSuiteSkip }, () => {
     const refused = { code: "UNAUTHORIZED", defined: true };
     await assert.rejects(siteFor("sync_wrong").about(), refused);
     await assert.rejects(siteFor(await createAccessKey(owner, "vault", "Agent")).about(), refused);
-    assert.deepStrictEqual(await siteFor(laptop.key).about(), { files: 1 });
+    assert.deepStrictEqual(await siteFor(laptop.key).about(), { device: "Laptop", files: 1 });
 
     const keys = await listAccessKeys(owner);
     await deleteAccessKey(owner, keys.find(({ name }) => name === "Laptop")?.id ?? "");

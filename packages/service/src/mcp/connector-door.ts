@@ -146,7 +146,7 @@ const authenticate = async (request: Request, authorization: AccessTokenAuthoriz
   const keyHolder = await spendAccessKey("vault", authorization.token);
 
   if (keyHolder !== null) {
-    return { canChange: true, ok: true, userId: keyHolder } satisfies Authenticated;
+    return { canChange: true, ok: true, userId: keyHolder.userId } satisfies Authenticated;
   }
 
   const authenticated = await authenticateConnectorToken(authorization.token);

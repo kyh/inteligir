@@ -1,0 +1,10 @@
+{
+  "id": "inteligir",
+  "name": "Inteligir",
+  "version": "0.1.0",
+  "minAppVersion": "1.11.4",
+  "description": "Sync your vault with your Inteligir site, where Claude and other cloud agents read and edit your notes.",
+  "author": "Kaiyu Hsu",
+  "authorUrl": "https://kyh.io",
+  "isDesktopOnly": false
+}

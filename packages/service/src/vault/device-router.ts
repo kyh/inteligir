@@ -14,21 +14,24 @@ const os = implement(deviceContract)
   .$context<DeviceContext>()
   .use(async ({ context, next }) => {
     const bearer = /^Bearer (?<key>\S+)$/u.exec(context.headers.get("authorization") ?? "");
-    const userId = await spendAccessKey("sync", bearer?.groups?.key ?? "");
+    const holder = await spendAccessKey("sync", bearer?.groups?.key ?? "");
 
-    if (userId === null) {
+    if (holder === null) {
       throw new ORPCError("UNAUTHORIZED", {
         message: "This device was disconnected. Connect it again from the dashboard.",
       });
     }
 
-    return await next({ context: { userId } });
+    return await next({ context: { device: holder.name, userId: holder.userId } });
   })
   .use(sayRefusals);
 
 /** What a device with the Obsidian plugin asks. */
 export const deviceRouter = {
-  about: os.about.handler(async ({ context }) => ({ files: await countFiles(context.userId) })),
+  about: os.about.handler(async ({ context }) => ({
+    device: context.device,
+    files: await countFiles(context.userId),
+  })),
   changes: os.changes.handler(
     async ({ context, input }) => await changesSince(context.userId, input.after),
   ),

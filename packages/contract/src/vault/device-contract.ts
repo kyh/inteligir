@@ -40,7 +40,8 @@ const sentSchema = z.object({
 
 /** What the Obsidian plugin asks, with its device's own key. */
 export const deviceContract = {
-  about: vaultBase.output(z.object({ files: z.int().min(0) })),
+  /** `device` is what its key was named. */
+  about: vaultBase.output(z.object({ device: z.string(), files: z.int().min(0) })),
   /** What changed since `after`, oldest first. Ask again from `last` while there is `more`. */
   changes: vaultBase.input(z.object({ after: z.int().min(0) })).output(
     z.object({

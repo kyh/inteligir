@@ -22,9 +22,9 @@ const pageOf = (text: string) => {
 export const handleSavePage = async (request: Request) => {
   const bearer = /^Bearer (?<key>\S+)$/u.exec(request.headers.get("authorization") ?? "");
 
-  const userId = await spendAccessKey("save", bearer?.groups?.key ?? "");
+  const holder = await spendAccessKey("save", bearer?.groups?.key ?? "");
 
-  if (userId === null) {
+  if (holder === null) {
     return refusal(401, "Send a save key from the dashboard as a bearer token.");
   }
 
@@ -45,7 +45,7 @@ export const handleSavePage = async (request: Request) => {
   }
 
   try {
-    const saved = await saveWebPage(userId, page.data);
+    const saved = await saveWebPage(holder.userId, page.data);
 
     return Response.json(saved, {
       headers: { "cache-control": "no-store" },
