@@ -29,7 +29,7 @@ const PARTS = [
     paragraphs: [
       "An agent you let in can read your notes, and change them unless you let it only read. What it reads goes to whoever runs that agent, under their terms. You can disconnect it at any time.",
       "Your notes are not end-to-end encrypted, because agents could not work in them if they were. Whoever runs this site is able to read them, and does so only when you ask for help with something that needs it, or when the law requires it.",
-      "Three companies handle data for this site: Vercel runs it, Neon keeps its database, and Resend emails the sign-in codes.",
+      "Three companies handle data for this site: Vercel runs it, Supabase keeps its database, and Resend emails the sign-in codes.",
       "When this site saves a page or checks a link for you, the site it asks sees a request from this server, not from you.",
     ],
   },
