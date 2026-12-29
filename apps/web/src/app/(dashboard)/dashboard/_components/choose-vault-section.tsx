@@ -2,13 +2,15 @@
 
 import { refusalText } from "@repo/contract/client/orpc-error";
 import { chooseVaultInput } from "@repo/contract/vault/vault-schema";
+import { Button } from "@repo/ui/components/ui/button";
 import { FieldError, FieldGroup } from "@repo/ui/components/ui/field";
 import { useMutation, useQuery } from "@tanstack/react-query";
 
+import { Panel, Row } from "#/components/panel.tsx";
 import { Section } from "#/components/section.tsx";
 import { useAppForm } from "#/lib/form.ts";
 import { orpc } from "#/orpc/browser.ts";
-import { useVaultRefresh } from "./use-vault-change.ts";
+import { useVaultChange, useVaultRefresh } from "./use-vault-change.ts";
 import { Waiting } from "./waiting.tsx";
 
 interface ChooseVaultFormProps {
@@ -32,7 +34,6 @@ const ChooseVaultForm = ({ vaults }: ChooseVaultFormProps) => {
 
   return (
     <form
-      className="max-w-sm"
       method="post"
       onSubmit={(event) => {
         event.preventDefault();
@@ -92,6 +93,30 @@ const Vaults = () => {
   );
 };
 
+const OtherAccount = () => {
+  const signOut = useMutation(
+    orpc.vault.remove.mutationOptions(useVaultChange("Signing out didn't work. Try again.")),
+  );
+
+  return (
+    <Row
+      label="Not the account you meant?"
+      action={
+        <Button
+          size="compact"
+          variant="tertiary"
+          loading={signOut.isPending}
+          onClick={() => {
+            signOut.mutate(undefined);
+          }}
+        >
+          Sign out of Obsidian
+        </Button>
+      }
+    />
+  );
+};
+
 export const ChooseVaultSection = () => (
   <Section
     title="Choose a vault"
@@ -102,6 +127,11 @@ export const ChooseVaultSection = () => (
       </p>
     }
   >
-    <Vaults />
+    <Panel>
+      <div>
+        <Vaults />
+      </div>
+      <OtherAccount />
+    </Panel>
   </Section>
 );

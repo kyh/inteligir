@@ -5,6 +5,12 @@ export const CONNECT_PATH = "/auth/connect";
 
 export const DASHBOARD_PATH = "/dashboard";
 
+/** Where the owner lets agents in, and sees which are. */
+export const AGENTS_PATH = "/dashboard/agents";
+
+/** Where the owner sets up what saves pages: connected accounts and save keys. */
+export const BOOKMARKS_PATH = "/dashboard/bookmarks";
+
 /** Where an agent connects, as an MCP server. */
 export const MCP_PATH = "/mcp";
 

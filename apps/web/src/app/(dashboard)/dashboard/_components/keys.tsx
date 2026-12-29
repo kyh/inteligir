@@ -7,10 +7,11 @@ import { Button } from "@repo/ui/components/ui/button";
 import { useMutation } from "@tanstack/react-query";
 
 import { CopyField } from "#/components/copy-field.tsx";
+import { Panel, Row } from "#/components/panel.tsx";
+import { Section } from "#/components/section.tsx";
 import { useAppForm } from "#/lib/form.ts";
 import { timeAgo } from "#/lib/time-ago.ts";
 import { orpc } from "#/orpc/browser.ts";
-import { AccessList, AccessRow } from "./access-list.tsx";
 import { useVaultChange, useVaultRefresh } from "./use-vault-change.ts";
 
 interface MadeKey {
@@ -74,7 +75,7 @@ const NewKey = ({ kind, nameLabel, onMade, placeholder }: NewKeyProps) => {
   );
 };
 
-const KeyList = ({ keys, label }: { keys: readonly AccessKey[]; label: string }) => {
+const KeyRow = ({ made }: { made: AccessKey }) => {
   const remove = useMutation(
     orpc.vault.keys.delete.mutationOptions(
       useVaultChange("The key couldn't be deleted. Try again."),
@@ -82,27 +83,24 @@ const KeyList = ({ keys, label }: { keys: readonly AccessKey[]; label: string })
   );
 
   return (
-    <AccessList label={label}>
-      {keys.map((key) => (
-        <AccessRow
-          key={key.id}
-          name={key.name}
-          detail={key.usedAt === null ? "Never used" : `Last used ${timeAgo(key.usedAt)}`}
+    <Row
+      label={made.name}
+      hint={made.usedAt === null ? "Never used" : `Last used ${timeAgo(made.usedAt)}`}
+      action={
+        <Button
+          className="-mr-3"
+          variant="ghost"
+          size="compact"
+          aria-label={`Delete ${made.name}`}
+          loading={remove.isPending}
+          onClick={() => {
+            remove.mutate({ id: made.id });
+          }}
         >
-          <Button
-            variant="ghost"
-            size="compact"
-            aria-label={`Delete ${key.name}`}
-            loading={remove.isPending && remove.variables.id === key.id}
-            onClick={() => {
-              remove.mutate({ id: key.id });
-            }}
-          >
-            Delete
-          </Button>
-        </AccessRow>
-      ))}
-    </AccessList>
+          Delete
+        </Button>
+      }
+    />
   );
 };
 
@@ -110,43 +108,45 @@ interface KeysProps {
   description: string;
   keys: readonly AccessKey[];
   kind: AccessKeyKind;
-  label: string;
   nameLabel: string;
   placeholder: string;
+  title: string;
 }
 
 /** One kind of key: those there are, and making another. */
-export const Keys = ({ description, keys, kind, label, nameLabel, placeholder }: KeysProps) => {
+export const Keys = ({ description, keys, kind, nameLabel, placeholder, title }: KeysProps) => {
   const [made, setMade] = useState<MadeKey | null>(null);
-  const ofKind = keys.filter((key) => key.kind === kind);
 
   return (
-    <div className="space-y-3">
-      {ofKind.length === 0 ? (
-        <h3 className="text-subtitle text-strong">{label}</h3>
-      ) : (
-        <KeyList keys={ofKind} label={label} />
-      )}
-      {made === null ? (
-        <NewKey kind={kind} nameLabel={nameLabel} onMade={setMade} placeholder={placeholder} />
-      ) : (
-        <output className="block space-y-4 rounded-xl border p-4">
-          <CopyField
-            label={`Key for ${made.name}`}
-            description="Copy it now. It isn't shown again."
-            value={made.key}
-          />
-          <Button
-            variant="tertiary"
-            onClick={() => {
-              setMade(null);
-            }}
-          >
-            Done
-          </Button>
-        </output>
-      )}
-      <p className="text-caption text-muted-foreground">{description}</p>
-    </div>
+    <Section title={title} description={<p>{description}</p>}>
+      <Panel>
+        {keys
+          .filter((key) => key.kind === kind)
+          .map((key) => (
+            <KeyRow key={key.id} made={key} />
+          ))}
+        {made === null ? (
+          <NewKey kind={kind} nameLabel={nameLabel} onMade={setMade} placeholder={placeholder} />
+        ) : (
+          <output className="flex flex-col gap-4">
+            <CopyField
+              label={`Key for ${made.name}`}
+              description="Copy it now. It isn't shown again."
+              value={made.key}
+            />
+            <Button
+              className="self-start"
+              size="compact"
+              variant="tertiary"
+              onClick={() => {
+                setMade(null);
+              }}
+            >
+              Done
+            </Button>
+          </output>
+        )}
+      </Panel>
+    </Section>
   );
 };

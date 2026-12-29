@@ -1,23 +1,47 @@
 "use client";
 
 import { refusalText } from "@repo/contract/client/orpc-error";
+import { DASHBOARD_PATH } from "@repo/contract/paths";
+import type { VaultOverview, VaultStatus } from "@repo/contract/vault/vault-schema";
 import { Button } from "@repo/ui/components/ui/button";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import Link from "next/link";
 
+import { Panel, Row } from "#/components/panel.tsx";
 import { orpc } from "#/orpc/browser.ts";
 import { throwPermanentError } from "#/orpc/throw-permanent-error.ts";
-import { AgentsSection } from "./agents-section.tsx";
-import { BookmarksSection } from "./bookmarks-section.tsx";
-import { ChooseVaultSection } from "./choose-vault-section.tsx";
-import { ConnectionsSection } from "./connections-section.tsx";
-import { ObsidianSignInSection } from "./obsidian-sign-in-section.tsx";
-import { RemoveSection } from "./remove-section.tsx";
-import { SyncSection } from "./sync-section.tsx";
 import { Waiting } from "./waiting.tsx";
 
 const CATCHING_UP_READ_MS = 3000;
 
-export const VaultSections = () => {
+const ConnectFirst = () => (
+  <Panel>
+    <Row
+      label="No vault yet"
+      hint="Connect your Obsidian vault first."
+      action={
+        <Button render={<Link href={DASHBOARD_PATH} />} size="compact" variant="tertiary">
+          Connect your vault
+        </Button>
+      }
+    />
+  </Panel>
+);
+
+interface OpenVault {
+  overview: VaultOverview;
+  status: VaultStatus;
+  vaultName: string;
+}
+
+interface WithVaultProps {
+  children: (vault: OpenVault) => React.ReactElement;
+  /** What to show until a vault is chosen. */
+  otherwise?: React.ComponentType<Pick<VaultStatus, "signedIn">>;
+}
+
+/** Wakes the vault, and draws what needs one once there is one. */
+export const WithVault = ({ children, otherwise: Otherwise = ConnectFirst }: WithVaultProps) => {
   const { data: overview } = throwPermanentError(
     useSuspenseQuery(orpc.vault.overview.queryOptions()),
   );
@@ -51,25 +75,11 @@ export const VaultSections = () => {
     );
   }
 
-  const { data } = status;
+  const { vaultName } = status.data;
 
-  if (!data.signedIn) {
-    return <ObsidianSignInSection />;
+  if (!status.data.signedIn || vaultName === null) {
+    return <Otherwise signedIn={status.data.signedIn} />;
   }
 
-  return (
-    <div>
-      {data.vaultName === null ? (
-        <ChooseVaultSection />
-      ) : (
-        <>
-          <SyncSection status={data} vaultName={data.vaultName} />
-          <AgentsSection mode={data.mode} overview={overview} />
-          <BookmarksSection mode={data.mode} overview={overview} />
-          <ConnectionsSection mode={data.mode} overview={overview} />
-        </>
-      )}
-      <RemoveSection />
-    </div>
-  );
+  return children({ overview, status: status.data, vaultName });
 };

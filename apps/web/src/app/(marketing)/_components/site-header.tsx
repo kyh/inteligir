@@ -1,13 +1,10 @@
 "use client";
 
-import Link from "next/link";
-import { DASHBOARD_PATH } from "@repo/contract/paths";
 import { Button } from "@repo/ui/components/ui/button";
-import { useTheme } from "next-themes";
-import { Moon01, Sun } from "@untitledui/icons";
 
+import { Brand } from "#/components/brand.tsx";
+import { ThemeToggle } from "#/components/theme-toggle.tsx";
 import { siteConfig } from "#/lib/site-config.ts";
-import { useIsHydrated } from "#/lib/use-is-hydrated.ts";
 
 const GitHubIcon = () => (
   <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden>
@@ -21,41 +18,21 @@ const XIcon = () => (
   </svg>
 );
 
-const ThemeToggle = () => {
-  const { resolvedTheme, setTheme } = useTheme();
-  const isHydrated = useIsHydrated();
-  const isDark = resolvedTheme === "dark";
-
-  return (
-    <Button
-      variant="secondary"
-      size="icon"
-      className="rounded-full"
-      aria-label="Toggle theme"
-      onClick={() => {
-        setTheme(isDark ? "light" : "dark");
-      }}
-    >
-      {isHydrated && (isDark ? <Sun /> : <Moon01 />)}
-    </Button>
-  );
-};
-
 export const SiteHeader = () => (
-  <header className="fixed top-4 right-4 z-50 flex items-center gap-1">
-    <Button className="rounded-full" render={<Link href={DASHBOARD_PATH} />} variant="secondary">
-      Open your vault
-    </Button>
-    <ThemeToggle />
-    <Button asChild className="rounded-full" size="icon" variant="secondary">
-      <a href={siteConfig.repository} target="_blank" rel="noreferrer" aria-label="GitHub">
-        <GitHubIcon />
-      </a>
-    </Button>
-    <Button asChild className="rounded-full" size="icon" variant="secondary">
-      <a href={siteConfig.x} target="_blank" rel="noreferrer" aria-label="X">
-        <XIcon />
-      </a>
-    </Button>
+  <header className="flex items-center justify-between">
+    <Brand href="/" />
+    <div className="flex items-center gap-1">
+      <ThemeToggle />
+      <Button asChild size="icon" variant="ghost">
+        <a href={siteConfig.repository} target="_blank" rel="noreferrer" aria-label="GitHub">
+          <GitHubIcon />
+        </a>
+      </Button>
+      <Button asChild size="icon" variant="ghost">
+        <a href={siteConfig.x} target="_blank" rel="noreferrer" aria-label="X">
+          <XIcon />
+        </a>
+      </Button>
+    </div>
   </header>
 );

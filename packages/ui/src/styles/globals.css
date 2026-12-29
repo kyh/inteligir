@@ -538,6 +538,15 @@ html.transitioning *::after {
   }
 }
 
+/* A filled block and the tokens for what sits on it: on the page's own ones, a
+   switch that is off, a field's edge and small grey text fade into the fill. */
+@utility bg-panel {
+  background-color: var(--muted);
+  --accent: var(--selected);
+  --border: var(--selected);
+  --muted-foreground: light-dark(oklch(0.5 0.016 285.938), oklch(0.75 0.015 286.067));
+}
+
 /* The components' middle weight, `fontWeights.semibold`, for headings and words
    that stand out in text. */
 @utility text-strong {

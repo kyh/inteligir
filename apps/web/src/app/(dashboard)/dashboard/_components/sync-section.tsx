@@ -6,16 +6,17 @@ import { Button } from "@repo/ui/components/ui/button";
 import { Switch } from "@repo/ui/components/ui/switch";
 import { useMutation } from "@tanstack/react-query";
 
+import { Panel, Row } from "#/components/panel.tsx";
 import { Section } from "#/components/section.tsx";
 import { timeAgo } from "#/lib/time-ago.ts";
 import { orpc } from "#/orpc/browser.ts";
 import { useVaultChange } from "./use-vault-change.ts";
 
 const STATES = {
-  "catching-up": "catching up with Obsidian",
-  "not-set-up": "not syncing",
-  paused: "syncing is paused",
-  synced: "up to date with Obsidian",
+  "catching-up": "Catching up with Obsidian",
+  "not-set-up": "Not syncing",
+  paused: "Syncing is paused",
+  synced: "Up to date with Obsidian",
 } as const satisfies Record<SyncState["kind"], string>;
 
 const DownloadAgain = () => {
@@ -24,20 +25,21 @@ const DownloadAgain = () => {
   );
 
   return (
-    <div className="space-y-3">
-      <Button
-        loading={downloadAgain.isPending}
-        onClick={() => {
-          downloadAgain.mutate(undefined);
-        }}
-      >
-        Download again
-      </Button>
-      <p className="text-caption text-muted-foreground">
-        Takes what Obsidian has now, in place of this server&apos;s copy. It deletes nothing in
-        Obsidian. Changes made here that Obsidian doesn&apos;t have yet are lost.
-      </p>
-    </div>
+    <Row
+      label="Start from Obsidian's copy"
+      hint="Takes what Obsidian has now, in place of this server's copy. It deletes nothing in Obsidian. Changes made here that Obsidian doesn't have yet are lost."
+      action={
+        <Button
+          size="compact"
+          loading={downloadAgain.isPending}
+          onClick={() => {
+            downloadAgain.mutate(undefined);
+          }}
+        >
+          Download again
+        </Button>
+      }
+    />
   );
 };
 
@@ -60,7 +62,7 @@ const TwoWaySwitch = ({ mode }: { mode: SyncMode }) => {
     alertDialog.confirm({
       confirmLabel: "Turn on",
       description:
-        "Your agents can then change, move and delete notes, on every device that syncs this vault. Obsidian keeps earlier versions and deleted files, for a month on Sync Standard. Copy the vault folder somewhere safe first.",
+        "Your agents can then change, move and delete notes on every device that syncs this vault. Copy the vault folder somewhere safe first. Obsidian can bring back older versions and deleted notes, for a month on its Standard plan.",
       onConfirm: async () => {
         await setMode.mutateAsync({ mode: "two-way" });
       },
@@ -69,22 +71,25 @@ const TwoWaySwitch = ({ mode }: { mode: SyncMode }) => {
   };
 
   return (
-    <div className="space-y-1">
-      <Switch
-        className="-ml-3 w-fit"
-        label="Two-way sync"
-        checked={asked === "two-way"}
-        disabled={setMode.isPending}
-        onToggle={() => {
-          handleChange(asked !== "two-way");
-        }}
-      />
-      <p className="text-caption text-muted-foreground">
-        {mode === "two-way"
+    <Row
+      label={<span aria-hidden>Two-way sync</span>}
+      hint={
+        mode === "two-way"
           ? "Changes and deletions made here reach all your devices."
-          : "Off: your agents can read your notes, and nothing here is sent to Obsidian."}
-      </p>
-    </div>
+          : "Off: your agents can read your notes, and nothing here is sent to Obsidian."
+      }
+      action={
+        <Switch
+          className="-mr-3 [&>span:last-child]:sr-only"
+          label="Two-way sync"
+          checked={asked === "two-way"}
+          disabled={setMode.isPending}
+          onToggle={() => {
+            handleChange(asked !== "two-way");
+          }}
+        />
+      }
+    />
   );
 };
 
@@ -96,9 +101,7 @@ const Detail = ({ lastSyncedAt, sync }: Pick<VaultStatus, "lastSyncedAt" | "sync
 
     case "catching-up": {
       return sync.problem === null ? (
-        <p className="text-muted-foreground">
-          You can close this page. A large vault takes a while the first time.
-        </p>
+        <p>You can close this page. A large vault takes a while the first time.</p>
       ) : (
         <p className="text-destructive">{sync.problem}</p>
       );
@@ -106,9 +109,7 @@ const Detail = ({ lastSyncedAt, sync }: Pick<VaultStatus, "lastSyncedAt" | "sync
 
     case "not-set-up":
     case "synced": {
-      return lastSyncedAt === null ? null : (
-        <p className="text-muted-foreground">Last synced {timeAgo(new Date(lastSyncedAt))}.</p>
-      );
+      return lastSyncedAt === null ? null : <p>Last synced {timeAgo(new Date(lastSyncedAt))}.</p>;
     }
 
     default: {
@@ -123,13 +124,20 @@ interface SyncSectionProps {
 }
 
 export const SyncSection = ({ status, vaultName }: SyncSectionProps) => (
-  <Section title="Sync" description={<p>Keeps this server&apos;s copy in sync with Obsidian.</p>}>
-    <div aria-live="polite" className="space-y-1">
-      <p className="text-subtitle text-strong">
-        {vaultName}: {STATES[status.sync.kind]}
-      </p>
-      <Detail lastSyncedAt={status.lastSyncedAt} sync={status.sync} />
-    </div>
-    {status.sync.kind === "paused" ? <DownloadAgain /> : <TwoWaySwitch mode={status.mode} />}
+  <Section title="Sync">
+    <Panel>
+      <div aria-live="polite">
+        <Row
+          label={`Vault: ${vaultName}`}
+          hint={
+            <>
+              <p>{STATES[status.sync.kind]}</p>
+              <Detail lastSyncedAt={status.lastSyncedAt} sync={status.sync} />
+            </>
+          }
+        />
+      </div>
+      {status.sync.kind === "paused" ? <DownloadAgain /> : <TwoWaySwitch mode={status.mode} />}
+    </Panel>
   </Section>
 );

@@ -1,5 +1,7 @@
 import { useId } from "react";
 
+import { Panel, Row } from "#/components/panel.tsx";
+
 interface ConnectionProps {
   action?: React.ReactNode;
   children?: React.ReactNode;
@@ -12,17 +14,13 @@ export const Connection = ({ action, children, detail, name }: ConnectionProps) 
   const id = useId();
 
   return (
-    <section aria-labelledby={id} className="space-y-4 rounded-xl border p-4">
-      <div className="space-y-1">
-        <div className="flex min-h-7 items-center justify-between gap-4">
-          <h3 id={id} className="text-subtitle text-strong">
-            {name}
-          </h3>
-          {action}
+    <section aria-labelledby={id}>
+      <Panel>
+        <div className="flex flex-col gap-4">
+          <Row label={<h3 id={id}>{name}</h3>} hint={detail} action={action} />
+          {children}
         </div>
-        <div className="text-muted-foreground space-y-2 text-pretty">{detail}</div>
-      </div>
-      {children}
+      </Panel>
     </section>
   );
 };

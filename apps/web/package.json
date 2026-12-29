@@ -31,7 +31,6 @@
     "@tanstack/react-query-devtools": "^5.108.9",
     "@untitledui/icons": "catalog:",
     "better-auth": "catalog:",
-    "cn": "catalog:",
     "next": "catalog:",
     "next-themes": "catalog:",
     "react": "catalog:",

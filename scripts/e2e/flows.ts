@@ -1,5 +1,13 @@
 import { createHash, randomBytes } from "node:crypto";
-import { DASHBOARD_PATH, LOGIN_PATH, MCP_PATH, SAVE_PATH, SHARE_PATH } from "@repo/contract/paths";
+import {
+  AGENTS_PATH,
+  BOOKMARKS_PATH,
+  DASHBOARD_PATH,
+  LOGIN_PATH,
+  MCP_PATH,
+  SAVE_PATH,
+  SHARE_PATH,
+} from "@repo/contract/paths";
 import { FAKE_X_APP, startFakeX } from "@repo/service/test-support/fake-x.test-utils";
 import type { Page } from "playwright-core";
 import { z } from "zod";
@@ -52,11 +60,11 @@ const openHydrated = async (page: Page, url: string) => {
   await page.waitForFunction(CONTROLS_HYDRATED, undefined, { timeout: SEEN_WITHIN_MS });
 };
 
-const HOME = "apps/web/src/app/(dashboard)/dashboard/(home)/_components";
+const DASHBOARD = "apps/web/src/app/(dashboard)/dashboard/_components";
 
 const AUTH = "apps/web/src/app/(auth)/_components";
 
-const UP_TO_DATE = "up to date with Obsidian";
+const UP_TO_DATE = "Up to date with Obsidian";
 
 const check = (holds: boolean, broken: string) => {
   if (!holds) {
@@ -85,6 +93,17 @@ const removeVault = async (page: Page) => {
   await signInHeading(page).waitFor({ timeout: SEEN_WITHIN_MS });
 };
 
+const leaveObsidian = async (page: Page) => {
+  const stillChoosing = await heading(page, "Choose a vault").isVisible();
+
+  if (stillChoosing) {
+    await page.getByRole("button", { name: "Sign out of Obsidian" }).click();
+    await signInHeading(page).waitFor({ timeout: SEEN_WITHIN_MS });
+  } else {
+    await removeVault(page);
+  }
+};
+
 const setUpVault = async (page: Page) => {
   await signInToObsidian(page, "right password");
   const asked = await see(page, "Obsidian asks for the code");
@@ -108,7 +127,7 @@ const openWithVault = async (page: Page, baseUrl: string) => {
   await openDashboard(page, baseUrl);
 
   if (await heading(page, "Choose a vault").isVisible()) {
-    await removeVault(page);
+    await leaveObsidian(page);
   }
 
   if (await signInHeading(page).isVisible()) {
@@ -130,7 +149,22 @@ const turnOnTwoWay = async (page: Page) => {
   return on;
 };
 
-const makeKey = async (page: Page, label: string, name: string) => {
+const goTo = async (page: Page, name: "Agents" | "Bookmarks" | "Vault") => {
+  await page.getByRole("link", { exact: true, name }).click();
+  await page
+    .getByRole("heading", { exact: true, level: 1, name })
+    .waitFor({ timeout: SEEN_WITHIN_MS });
+};
+
+const KEYS = {
+  agent: { field: "Name of the agent", page: "Agents" },
+  save: { field: "Name of the app", page: "Bookmarks" },
+} as const;
+
+const makeKey = async (page: Page, kind: keyof typeof KEYS, name: string) => {
+  const { field: label, page: where } = KEYS[kind];
+  await goTo(page, where);
+
   const field = page.getByLabel(label, { exact: true });
   const form = page.locator("form").filter({ has: field });
 
@@ -163,10 +197,6 @@ const disconnectX = async (page: Page) => {
   await page.getByRole("alertdialog").getByRole("button", { name: "Disconnect" }).click();
   await page.getByRole("button", { name: "Set up X" }).waitFor({ timeout: SEEN_WITHIN_MS });
 };
-
-const AGENT_KEY = "Name of the agent";
-
-const SAVE_KEY = "Name of the app";
 
 const toolAnswerSchema = z.object({
   result: z.object({
@@ -279,7 +309,7 @@ const authorizeUrl = (baseUrl: string, clientId: string) => {
 /** Every flow `pnpm e2e` can drive, by name. `pnpm e2e --list` prints this map. */
 export const FLOWS = {
   connect: {
-    files: [`${AUTH}/consent-form.tsx`, `${AUTH}/auth-form.tsx`, `${HOME}/agents-section.tsx`],
+    files: [`${AUTH}/consent-form.tsx`, `${AUTH}/auth-form.tsx`, `${DASHBOARD}/agents.tsx`],
     route: LOGIN_PATH,
     run: async ({ baseUrl, page, stamp }) => {
       const name = `Assistant ${stamp}`;
@@ -297,6 +327,7 @@ export const FLOWS = {
       check(back.has("code") && back.get("state") === "a-state", `Sent back with ${page.url()}`);
 
       await openWithVault(page, baseUrl);
+      await goTo(page, "Agents");
       const listed = await see(page, name);
       const scope = await see(page, "Only reads");
       await page.getByRole("button", { name: `Disconnect ${name}` }).click();
@@ -310,12 +341,12 @@ export const FLOWS = {
   },
   connections: {
     files: [
-      `${HOME}/connections-section.tsx`,
-      `${HOME}/x-connection.tsx`,
-      `${HOME}/tiktok-import.tsx`,
+      `${DASHBOARD}/connections-section.tsx`,
+      `${DASHBOARD}/x-connection.tsx`,
+      `${DASHBOARD}/tiktok-import.tsx`,
       "packages/service/src/connections/sync-bookmarks.ts",
     ],
-    route: DASHBOARD_PATH,
+    route: BOOKMARKS_PATH,
     run: async ({ baseUrl, page, stamp }) => {
       const standIn = xStandIn();
 
@@ -328,6 +359,8 @@ export const FLOWS = {
       try {
         await openWithVault(page, baseUrl);
         await turnOnTwoWay(page);
+        await goTo(page, "Bookmarks");
+        await heading(page, "Connections").waitFor({ timeout: SEEN_WITHIN_MS });
 
         if (await page.getByRole("button", { name: "Disconnect X" }).isVisible()) {
           await disconnectX(page);
@@ -341,10 +374,11 @@ export const FLOWS = {
         const connected = await see(page, "Connected as @ada");
         const saved = await see(page, "Everything found is saved");
 
-        const key = await makeKey(page, AGENT_KEY, `Agent ${stamp}`);
+        const key = await makeKey(page, "agent", `Agent ${stamp}`);
         const path = `Bookmarks/Worms ${stamp}.md`;
         const note = await callTool(baseUrl, key, "read_note", { path });
         check(note.text.includes("Dig"), note.text);
+        await goTo(page, "Bookmarks");
 
         await page.getByLabel("Your TikTok data").setInputFiles({
           buffer: Buffer.from(JSON.stringify({ "Like List": [] })),
@@ -390,8 +424,8 @@ export const FLOWS = {
       const site = await page.context().newPage();
       await openWithVault(site, baseUrl);
       await turnOnTwoWay(site);
-      const vaultKey = await makeKey(site, AGENT_KEY, `Agent ${stamp}`);
-      const saveKey = await makeKey(site, SAVE_KEY, `Extension ${stamp}`);
+      const vaultKey = await makeKey(site, "agent", `Agent ${stamp}`);
+      const saveKey = await makeKey(site, "save", `Extension ${stamp}`);
 
       await page.bringToFront();
       await page.getByLabel("Your site").fill(baseUrl);
@@ -414,13 +448,13 @@ export const FLOWS = {
     summary: "Connect the extension with a save key, save the page in the tab, find its note",
   },
   keys: {
-    files: [`${HOME}/keys.tsx`, `${HOME}/bookmarks-section.tsx`, `${HOME}/agents-section.tsx`],
-    route: DASHBOARD_PATH,
+    files: [`${DASHBOARD}/keys.tsx`, `${DASHBOARD}/bookmarks.tsx`, `${DASHBOARD}/agents.tsx`],
+    route: AGENTS_PATH,
     run: async ({ baseUrl, page, stamp }) => {
       await openWithVault(page, baseUrl);
       await turnOnTwoWay(page);
-      const vaultKey = await makeKey(page, AGENT_KEY, `Agent ${stamp}`);
-      const saveKey = await makeKey(page, SAVE_KEY, `Shortcut ${stamp}`);
+      const vaultKey = await makeKey(page, "agent", `Agent ${stamp}`);
+      const saveKey = await makeKey(page, "save", `Shortcut ${stamp}`);
 
       const saved = await fetch(`${baseUrl}${SAVE_PATH}`, {
         body: JSON.stringify({
@@ -441,8 +475,9 @@ export const FLOWS = {
       check(note.text.includes("Loam holds water"), note.text);
       check((await statusOf(baseUrl, saveKey)) === 401, "A save key opened the vault");
 
-      await deleteKey(page, `Agent ${stamp}`);
       await deleteKey(page, `Shortcut ${stamp}`);
+      await goTo(page, "Agents");
+      await deleteKey(page, `Agent ${stamp}`);
       check((await statusOf(baseUrl, vaultKey)) === 401, "A deleted key still opens the vault");
 
       return ["a page saved and read back", "a deleted key refused"];
@@ -452,7 +487,7 @@ export const FLOWS = {
     summary: "Make an agent's key and a save key, save a page, read it back, delete both",
   },
   remove: {
-    files: [`${HOME}/remove-section.tsx`],
+    files: [`${DASHBOARD}/remove-section.tsx`],
     route: DASHBOARD_PATH,
     run: async ({ baseUrl, page }) => {
       await openWithVault(page, baseUrl);
@@ -466,27 +501,28 @@ export const FLOWS = {
   },
   "set-up": {
     files: [
-      `${HOME}/obsidian-sign-in-section.tsx`,
-      `${HOME}/choose-vault-section.tsx`,
-      `${HOME}/sync-section.tsx`,
+      `${DASHBOARD}/obsidian-sign-in-section.tsx`,
+      `${DASHBOARD}/choose-vault-section.tsx`,
+      `${DASHBOARD}/sync-section.tsx`,
     ],
     route: DASHBOARD_PATH,
     run: async ({ baseUrl, page, stamp }) => {
       await openDashboard(page, baseUrl);
 
       if (!(await signInHeading(page).isVisible())) {
-        await removeVault(page);
+        await leaveObsidian(page);
       }
 
       await signInToObsidian(page, "wrong password");
       const refused = await see(page, "double check your email and password");
       const seen = await setUpVault(page);
 
-      const key = await makeKey(page, AGENT_KEY, `Agent ${stamp}`);
+      const key = await makeKey(page, "agent", `Agent ${stamp}`);
       const plan = { path: `Plan ${stamp}.md`, text: "# Plan" };
       const early = await callTool(baseUrl, key, "create_note", plan);
       check(early.refused, "An agent wrote to a read-only vault");
 
+      await goTo(page, "Vault");
       const on = await turnOnTwoWay(page);
       const made = await callTool(baseUrl, key, "create_note", plan);
       check(!made.refused, made.text);
@@ -533,7 +569,7 @@ export const FLOWS = {
     files: [
       "apps/web/src/app/(marketing)/page.tsx",
       `${AUTH}/auth-form.tsx`,
-      "apps/web/src/app/(dashboard)/_components/sidebar.tsx",
+      "apps/web/src/app/(dashboard)/_components/app-sidebar.tsx",
     ],
     route: "/",
     run: async ({ baseUrl, page }) => {

@@ -17,7 +17,7 @@ const DashboardError = ({ error, retry }: ErrorBoundaryProps) => {
   }, [error]);
 
   return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-6 p-8 text-center">
+    <div className="flex flex-1 flex-col items-center justify-center gap-6 p-8 text-center">
       <div className="space-y-2">
         <h1 className="text-title text-strong">Couldn&apos;t load this page</h1>
         <p className="text-muted-foreground">Something went wrong fetching your data.</p>
@@ -30,7 +30,7 @@ const DashboardError = ({ error, retry }: ErrorBoundaryProps) => {
       >
         Try again
       </Button>
-    </main>
+    </div>
   );
 };
 

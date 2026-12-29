@@ -1,7 +1,7 @@
 "use client";
 
 import type { ConnectionsOverview } from "@repo/contract/connections/connections-schema";
-import type { SyncMode, VaultOverview } from "@repo/contract/vault/vault-schema";
+import type { VaultOverview } from "@repo/contract/vault/vault-schema";
 import { Button } from "@repo/ui/components/ui/button";
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 
@@ -39,7 +39,7 @@ const Progress = ({ overview }: { overview: ConnectionsOverview }) => {
   );
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="flex items-center justify-between gap-4">
       <output>{progressOf(overview)}</output>
       <Button
         variant="tertiary"
@@ -56,11 +56,10 @@ const Progress = ({ overview }: { overview: ConnectionsOverview }) => {
 };
 
 interface ConnectionsSectionProps {
-  mode: SyncMode;
   overview: Pick<VaultOverview, "saveUrl">;
 }
 
-export const ConnectionsSection = ({ mode, overview }: ConnectionsSectionProps) => {
+export const ConnectionsSection = ({ overview }: ConnectionsSectionProps) => {
   const { data: connections } = throwPermanentError(
     useSuspenseQuery(
       orpc.connections.overview.queryOptions({
@@ -72,33 +71,22 @@ export const ConnectionsSection = ({ mode, overview }: ConnectionsSectionProps) 
   const { failed, waiting, x, xCallbackUrl } = connections;
 
   return (
-    <Section
-      title="Connections"
-      description={
-        <p>
-          What you bookmark in other apps lands in the Bookmarks folder too.
-          {mode === "two-way" ? null : " Saving starts once two-way sync is on."}
-        </p>
-      }
-    >
-      <div className="space-y-4">
-        {x === null && waiting + failed === 0 ? null : <Progress overview={connections} />}
-        <XAccount x={x} xCallbackUrl={xCallbackUrl} />
-        <TikTokImport />
-        <Connection
-          name="Any other app"
-          detail={
-            <p>
-              IFTTT, Zapier, Make or a script of yours can send links here as a webhook. Make a save
-              key under Bookmarks above, then have the app POST{" "}
-              <code>{'{"url": "https://…"}'}</code> as JSON, with the header{" "}
-              <code>Authorization: Bearer YOUR_SAVE_KEY</code>.
-            </p>
-          }
-        >
-          <CopyField label="Webhook address" value={overview.saveUrl} />
-        </Connection>
-      </div>
+    <Section title="Connections" description={<p>Bring in what you bookmark in other apps.</p>}>
+      {x === null && waiting + failed === 0 ? null : <Progress overview={connections} />}
+      <XAccount x={x} xCallbackUrl={xCallbackUrl} />
+      <TikTokImport />
+      <Connection
+        name="Any other app"
+        detail={
+          <p>
+            IFTTT, Zapier, Make or a script of yours can send links here as a webhook. Make a save
+            key below, then have the app POST <code>{'{"url": "https://…"}'}</code> as JSON, with
+            the header <code>Authorization: Bearer YOUR_SAVE_KEY</code>.
+          </p>
+        }
+      >
+        <CopyField label="Webhook address" value={overview.saveUrl} />
+      </Connection>
     </Section>
   );
 };

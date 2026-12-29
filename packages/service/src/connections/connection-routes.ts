@@ -1,4 +1,4 @@
-import { DASHBOARD_PATH, LOGIN_PATH } from "@repo/contract/paths";
+import { BOOKMARKS_PATH, LOGIN_PATH } from "@repo/contract/paths";
 
 import { APP_URL } from "../auth/app-url.ts";
 import { readSession } from "../auth/auth.ts";
@@ -28,7 +28,7 @@ const sentTo = (path: string) =>
     status: 303,
   });
 
-/** Where X sends the owner back to. The dashboard then says how it went. */
+/** Where X sends the owner back to. The page they left then says how it went. */
 export const handleXCallback = async (request: Request) => {
   if ((await readSession(request.headers)) === null) {
     return sentTo(LOGIN_PATH);
@@ -38,5 +38,5 @@ export const handleXCallback = async (request: Request) => {
     startBookmarkSync();
   }
 
-  return sentTo(DASHBOARD_PATH);
+  return sentTo(BOOKMARKS_PATH);
 };

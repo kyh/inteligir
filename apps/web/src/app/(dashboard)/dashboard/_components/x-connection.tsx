@@ -166,6 +166,7 @@ const KnownX = ({ x }: { x: XConnection }) => {
       detail={<p>{accountDetail(x)}</p>}
       action={
         <Button
+          className="-mr-3"
           variant="ghost"
           size="compact"
           aria-label={`${leaving.confirmLabel} X`}
