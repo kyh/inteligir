@@ -16,5 +16,5 @@ Each entry is a convention, where it lives, and the upstream page it follows. Re
 
 ## Connections
 
-- The runtime client is postgres.js with `prepare: false`, because production sits behind a transaction-mode pooler, and a capped pool. `packages/db/src/drizzle-client.ts` · [postgres.js](https://github.com/porsager/postgres)
+- The runtime client is postgres.js with `prepare: false`, because production sits behind a transaction-mode pooler, and a capped pool. Each connection carries one query at a time (`max_pipeline: 1`), because Supabase's pooler can leave queries sent together unanswered, and `query_timeout`, in seconds, ends a query that gets no answer, so the asker can try again. `packages/db/src/drizzle-client.ts` · [postgres.js](https://github.com/porsager/postgres), [Supabase: transaction mode limitations](https://supabase.com/docs/guides/database/connecting-to-postgres#transaction-mode-limitations)
 - A migration connects with a 5s `lock_timeout`, so it fails fast instead of queueing behind a lock. `packages/db/src/migrate-database.ts` · [Postgres: lock_timeout](https://www.postgresql.org/docs/current/runtime-config-client.html#GUC-LOCK-TIMEOUT)
