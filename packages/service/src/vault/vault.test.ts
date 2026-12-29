@@ -1,18 +1,16 @@
 import assert from "node:assert/strict";
-import { access, readFile } from "node:fs/promises";
-import path from "node:path";
-import { after, before, describe, it } from "node:test";
+import { before, describe, it } from "node:test";
 
 import { SAVE_PATH } from "@repo/contract/paths";
-import { waitFor } from "@repo/contract/test-support/timers.test-utils";
+import { user } from "@repo/db/drizzle-schema-auth";
+import { db } from "@repo/db/drizzle-client";
 import { createRouterClient } from "@orpc/server";
 import { z } from "zod";
 
 import { CONNECTOR } from "../auth/connector-token.ts";
-import { env } from "../env.ts";
 import { createORPCContext } from "../orpc.ts";
 import { appRouter } from "../root-router.ts";
-import { ORIGIN, ownerCookie } from "../test-support/auth-requests.test-utils.ts";
+import { ORIGIN, ownerCookie, ownerId } from "../test-support/auth-requests.test-utils.ts";
 import {
   connectAssistant,
   connectorFetch,
@@ -21,10 +19,9 @@ import {
   rpc,
 } from "../test-support/connector-grants.test-utils.ts";
 import { handleSavePage } from "./save-page.ts";
-import { stopLocalVault } from "./vault.ts";
+import { createAccessKey } from "./access-keys.ts";
+import { createNote, listNotes, readNote } from "./notes.ts";
 import { dbSuiteSkip, startFromEmptyDatabase } from "../test-support/db-suite.test-utils.ts";
-
-const PATIENT = { interval: 50, timeout: 20_000 };
 
 const FULL = "vault:read vault offline_access";
 const READING = ["list_notes", "read_note", "read_sync_status", "search_notes"];
@@ -88,47 +85,29 @@ const dashboardOf = (headers: Record<string, string>) =>
 
 const ownersDashboard = async () => dashboardOf({ cookie: await ownerCookie() });
 
-const synced = async () => {
-  const page = await ownersDashboard();
-
-  await waitFor(async () => {
-    assert.partialDeepStrictEqual(await page.status(), { sync: { kind: "synced" } });
-  }, PATIENT);
-
-  return page;
-};
-
-const noteOf = async (note: string) =>
-  await readFile(path.join(env.VAULT_DIR, "data/vault", note), "utf-8");
-
 const SIGNED_OUT = { code: "UNAUTHORIZED", defined: true };
 
 describe("the vault", { skip: dbSuiteSkip }, () => {
   startFromEmptyDatabase();
 
+  let owner = "";
+
   before(async () => {
-    const page = await ownersDashboard();
-    assert.partialDeepStrictEqual(await page.status(), { signedIn: false });
-    await page.obsidian.signIn({ code: "", email: "me@example.com", password: "right password" });
-    const { vaults } = await page.obsidian.listVaults();
-    await page.obsidian.chooseVault({ encryptionPassword: "", vaultId: vaults[0]?.id ?? "" });
-    await synced();
-    assert.partialDeepStrictEqual(await page.status(), {
-      mode: "read-only",
-      vaultName: "Notes",
-    });
+    owner = await ownerId();
   });
 
-  after(async () => {
-    await stopLocalVault();
-  });
+  const textOf = async (path: string) => {
+    const { text } = await readNote(owner, path, 0);
+
+    return text;
+  };
 
   it("answers its dashboard to its owner alone", async () => {
     await assert.rejects(dashboardOf({}).overview(), SIGNED_OUT);
   });
 
-  it("takes a page only from a save key, only while it syncs both ways, and once", async () => {
-    const page = await synced();
+  it("takes a page only from a save key, and once", async () => {
+    const page = await ownersDashboard();
     const { key } = await page.keys.create({ kind: "save", name: "Phone" });
     const { key: whole } = await page.keys.create({ kind: "vault", name: "Script" });
     const body = JSON.stringify({ article: "Words.", title: "A page", url: "https://a.example/" });
@@ -137,20 +116,16 @@ describe("the vault", { skip: dbSuiteSkip }, () => {
     assert.strictEqual(await saveStatus(whole, body), 401);
     assert.strictEqual(await saveStatus(key, "not json"), 400);
     assert.strictEqual(await saveStatus(key, JSON.stringify({ title: "No link" })), 400);
-    assert.strictEqual(await saveStatus(key, body), 503);
-
-    await page.sync.setMode({ mode: "two-way" });
-    await synced();
 
     const saved = await save(key, body);
     assert.strictEqual(saved.status, 201);
     assert.deepStrictEqual(await saved.json(), { created: true, path: "Bookmarks/A page.md" });
-    assert.match(await noteOf("Bookmarks/A page.md"), /Words\./u);
+    assert.match(await textOf("Bookmarks/A page.md"), /Words\./u);
     assert.strictEqual(await saveStatus(key, body), 200);
 
     const html = "<title>Loam</title><article><h1>Loam</h1><p>It holds water.</p></article>";
     await save(key, JSON.stringify({ html, url: "https://a.example/loam" }));
-    assert.match(await noteOf("Bookmarks/Loam.md"), /\n---\n\nIt holds water\.\n$/u);
+    assert.match(await textOf("Bookmarks/Loam.md"), /\n---\n\nIt holds water\.\n$/u);
 
     const { keys } = await page.overview();
     const used = keys.find(({ kind }) => kind === "save");
@@ -160,7 +135,7 @@ describe("the vault", { skip: dbSuiteSkip }, () => {
   });
 
   it("is an assistant's to read and change once its owner lets it, until it is disconnected", async () => {
-    const page = await synced();
+    const page = await ownersDashboard();
 
     const { clientId, tokens } = await connectAssistant("Claude", {
       allowed: FULL,
@@ -173,7 +148,7 @@ describe("the vault", { skip: dbSuiteSkip }, () => {
 
     const created = await callTool(bearer, "create_note", { path: "Garden", text: "soil" });
     assert.partialDeepStrictEqual(created.structuredContent, { path: "Garden.md" });
-    assert.strictEqual(await noteOf("Garden.md"), "soil");
+    assert.strictEqual(await textOf("Garden.md"), "soil");
 
     const refused = await callTool(bearer, "create_note", { path: "Garden", text: "again" });
     assert.strictEqual(refused.isError, true);
@@ -205,7 +180,7 @@ describe("the vault", { skip: dbSuiteSkip }, () => {
   });
 
   it("opens to an agent that holds a vault key, until the key is deleted", async () => {
-    const page = await synced();
+    const page = await ownersDashboard();
     const { key } = await page.keys.create({ kind: "vault", name: "Nightly" });
     const { key: saving } = await page.keys.create({ kind: "save", name: "Shortcut" });
 
@@ -242,10 +217,39 @@ describe("the vault", { skip: dbSuiteSkip }, () => {
     assert.strictEqual(await connectorStatus(proven(dpop)), 200);
   });
 
-  it("is deleted here once removed, and set up again from nothing", async () => {
-    const page = await synced();
+  it("is each person's own", async () => {
+    const [other] = await db
+      .insert(user)
+      .values({ email: "other@example.com", id: "other", name: "Other" })
+      .returning({ id: user.id });
+
+    assert.ok(other);
+    await createNote(other.id, "Secret", "theirs");
+    const theirs = await createAccessKey(other.id, "vault", "Theirs");
+    const page = await ownersDashboard();
+    const { keys } = await page.overview();
+    assert.ok(keys.every(({ name }) => name !== "Theirs"));
+
+    const found = await callTool(theirs, "list_notes");
+    assert.partialDeepStrictEqual(found.structuredContent, {
+      files: [{ path: "Secret.md" }],
+      total: 1,
+    });
+
+    const { key: mine } = await page.keys.create({ kind: "vault", name: "Mine" });
+    const missing = await callTool(mine, "read_note", { path: "Secret.md" });
+    assert.strictEqual(missing.isError, true);
+  });
+
+  it("is deleted here once removed, with the keys of the devices that kept it level", async () => {
+    const page = await ownersDashboard();
+    await page.keys.create({ kind: "sync", name: "Laptop" });
     await page.remove();
-    await assert.rejects(access(env.VAULT_DIR));
-    assert.partialDeepStrictEqual(await page.status(), { signedIn: false, vaultName: null });
+
+    const { files, keys } = await page.overview();
+    assert.strictEqual(files, 0);
+    assert.ok(keys.length > 0 && keys.every(({ kind }) => kind !== "sync"));
+    const { total } = await listNotes("other", "", 10);
+    assert.strictEqual(total, 1);
   });
 });

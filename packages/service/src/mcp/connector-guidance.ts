@@ -26,10 +26,6 @@ const ADVICE: ReadonlyMap<string, string> = new Map([
     "UNPROCESSABLE_CONTENT",
     "The message says what to change. If the note moved on or a passage didn't match, call read_note and copy from what it answers.",
   ],
-  [
-    "SERVICE_UNAVAILABLE",
-    "The message says why. If it says to try again, wait a minute and retry once; otherwise tell the person what it says.",
-  ],
 ]);
 
 const fieldOf = ({ path }: Issue) =>

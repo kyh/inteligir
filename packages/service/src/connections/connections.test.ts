@@ -1,9 +1,6 @@
 import assert from "node:assert/strict";
-import { readdir, readFile } from "node:fs/promises";
-import path from "node:path";
 import { after, before, describe, it } from "node:test";
 
-import { waitFor } from "@repo/contract/test-support/timers.test-utils";
 import { db } from "@repo/db/drizzle-client";
 import { bookmark, bookmarkRun, connection } from "@repo/db/drizzle-schema";
 import { createRouterClient } from "@orpc/server";
@@ -12,15 +9,13 @@ import { env } from "../env.ts";
 import { createORPCContext } from "../orpc.ts";
 import { pageFetch } from "../pages/page-fetch.ts";
 import { appRouter } from "../root-router.ts";
-import { ORIGIN, ownerCookie } from "../test-support/auth-requests.test-utils.ts";
+import { ORIGIN, ownerCookie, ownerId } from "../test-support/auth-requests.test-utils.ts";
 import { dbSuiteSkip, startFromEmptyDatabase } from "../test-support/db-suite.test-utils.ts";
 import { FAKE_X_APP, startFakeX } from "../test-support/fake-x.test-utils.ts";
 import { serveWeb } from "../test-support/web.test-utils.ts";
-import { stopLocalVault } from "../vault/vault.ts";
+import { listNotes, readNote } from "../vault/notes.ts";
 import { handleSyncBookmarks, handleXCallback } from "./connection-routes.ts";
 import { syncBookmarks } from "./sync-bookmarks.ts";
-
-const PATIENT = { interval: 50, timeout: 20_000 };
 
 const OFFLINE = pageFetch({ deadlineMs: 1000, fetch: serveWeb({}).fetch });
 
@@ -34,72 +29,64 @@ const post = (id: number) => ({ id: String(id), text: `Post number ${String(id)}
 const postsDownTo = (from: number, to: number) =>
   Array.from({ length: from - to + 1 }, (_, index) => post(from - index));
 
-const notes = async () => {
-  try {
-    const names = await readdir(path.join(env.VAULT_DIR, "data/vault/Bookmarks"));
-
-    return names.filter((name) => name.endsWith(".md")).toSorted();
-  } catch {
-    return [];
-  }
-};
-
 describe("connections", { skip: dbSuiteSkip }, () => {
   startFromEmptyDatabase();
 
   let x: Awaited<ReturnType<typeof startFakeX>>;
   let cookie = "";
+  let owner = "";
 
   const site = () => siteOf(cookie);
 
-  const idle = async () => {
-    await waitFor(async () => {
-      const { running } = await site().connections.overview();
-      assert.strictEqual(running, false);
-    }, PATIENT);
+  const notes = async () => {
+    const { files } = await listNotes(owner, "Bookmarks", 1000);
+
+    return files.map(({ path }) => path).toSorted();
+  };
+
+  const hold = async (until: Date | null) => {
+    await db
+      .insert(bookmarkRun)
+      .values({ dueAt: new Date(), runningUntil: until, userId: owner })
+      .onConflictDoUpdate({ set: { runningUntil: until }, target: bookmarkRun.userId });
+  };
+
+  const sync = async () => {
+    await syncBookmarks(owner, { asked: true, fetch: OFFLINE });
+  };
+
+  // WARNING: a sync the site starts by itself reads the web, so what starts one is wrapped in this.
+  const withoutSync = async <T>(change: () => Promise<T>) => {
+    await hold(new Date(Date.now() + 60_000));
+    const changed = await change();
+    await sync();
+    await hold(null);
+
+    return changed;
   };
 
   const letIn = async (app: typeof FAKE_X_APP | null) => {
     const { url } = await site().connections.x.connect({ app });
     const { headers } = await fetch(url, { redirect: "manual" });
     const back = headers.get("location") ?? "";
-    const response = await handleXCallback(new Request(back, { headers: { cookie } }));
-    await idle();
+
+    const response = await withoutSync(
+      async () => await handleXCallback(new Request(back, { headers: { cookie } })),
+    );
+
+    await sync();
 
     return { back, response };
-  };
-
-  const sync = async () => {
-    await idle();
-    await syncBookmarks({ asked: true, fetch: OFFLINE });
-  };
-
-  // WARNING: a sync the site starts by itself reads the web, so what starts one is wrapped in this.
-  const withoutSync = async <T>(change: () => Promise<T>) => {
-    await idle();
-    await db.update(bookmarkRun).set({ runningUntil: new Date(Date.now() + 60_000) });
-    const changed = await change();
-    await syncBookmarks({ asked: true, fetch: OFFLINE });
-    await db.update(bookmarkRun).set({ runningUntil: null });
-
-    return changed;
   };
 
   before(async () => {
     const { port } = new URL(env.X_STAND_IN ?? "");
     x = await startFakeX({ port: Number(port) });
     cookie = await ownerCookie();
-    const { vault } = site();
-    await vault.obsidian.signIn({ code: "", email: "me@example.com", password: "right password" });
-    const { vaults } = await vault.obsidian.listVaults();
-    await vault.obsidian.chooseVault({ encryptionPassword: "", vaultId: vaults[0]?.id ?? "" });
-    await waitFor(async () => {
-      assert.partialDeepStrictEqual(await vault.status(), { sync: { kind: "synced" } });
-    }, PATIENT);
+    owner = await ownerId();
   });
 
   after(async () => {
-    await stopLocalVault();
     await x.close();
   });
 
@@ -128,7 +115,7 @@ describe("connections", { skip: dbSuiteSkip }, () => {
     assert.ok(url.includes("an-app"));
   });
 
-  it("find every bookmark the first time, and leave a read-only vault asleep", async () => {
+  it("find every bookmark the first time, and save each as a note", async () => {
     x.setBookmarks(postsDownTo(130, 1));
     const { back } = await letIn(FAKE_X_APP);
 
@@ -142,12 +129,15 @@ describe("connections", { skip: dbSuiteSkip }, () => {
     };
 
     assert.strictEqual(problem, null);
-    assert.strictEqual(waiting, 130);
+    assert.strictEqual(waiting, 0);
     assert.partialDeepStrictEqual(account, { account: "@ada", problem: null });
-    assert.deepStrictEqual(await notes(), []);
 
-    const [run] = await db.select().from(bookmarkRun);
-    assert.ok(run && run.dueAt.getTime() > Date.now() + 23 * 60 * 60 * 1000);
+    const saved = await notes();
+    assert.strictEqual(saved.length, 130);
+
+    const { text } = await readNote(owner, "Bookmarks/Post number 7.md", 0);
+    assert.match(text, /url: https:\/\/x\.com\/i\/status\/7\n/u);
+    assert.match(text, /\nPost number 7\n$/u);
 
     const again = await handleXCallback(new Request(back, { headers: { cookie } }));
     assert.strictEqual(again.status, 303);
@@ -161,27 +151,6 @@ describe("connections", { skip: dbSuiteSkip }, () => {
     assert.ok(row);
     assert.ok(!row.sealed.includes(FAKE_X_APP.clientSecret));
     assert.ok(!Buffer.from(row.sealed, "hex").toString().includes(FAKE_X_APP.clientId));
-  });
-
-  it("save what was waiting once the vault takes notes", async () => {
-    await withoutSync(async () => await site().vault.sync.setMode({ mode: "two-way" }));
-    await waitFor(async () => {
-      assert.partialDeepStrictEqual(await site().vault.status(), { sync: { kind: "synced" } });
-    }, PATIENT);
-
-    await sync();
-    assert.partialDeepStrictEqual(await site().connections.overview(), { failed: 0, waiting: 0 });
-
-    const saved = await notes();
-    assert.strictEqual(saved.length, 130);
-
-    const note = await readFile(
-      path.join(env.VAULT_DIR, "data/vault/Bookmarks/Post number 7.md"),
-      "utf-8",
-    );
-
-    assert.match(note, /url: https:\/\/x\.com\/i\/status\/7\n/u);
-    assert.match(note, /\nPost number 7\n$/u);
   });
 
   it("then ask X for a short page only, and stop at a post they know", async () => {
@@ -230,7 +199,7 @@ describe("connections", { skip: dbSuiteSkip }, () => {
       dueAt: new Date(0),
       runningUntil: new Date(Date.now() + 60_000),
     });
-    await syncBookmarks({ asked: true, fetch: OFFLINE });
+    await syncBookmarks(owner, { asked: true, fetch: OFFLINE });
     assert.strictEqual(x.asked.length, 1);
     await db.update(bookmarkRun).set({ runningUntil: null });
   });
@@ -251,11 +220,11 @@ describe("connections", { skip: dbSuiteSkip }, () => {
 
     await db.update(bookmark).set({ attempts: 3 });
     await db.update(bookmarkRun).set({ dueAt: new Date(0) });
-    await syncBookmarks({ asked: false, fetch: OFFLINE });
+    await syncBookmarks(owner, { asked: false, fetch: OFFLINE });
     assert.partialDeepStrictEqual(await site().connections.overview(), { failed: 0, waiting: 0 });
 
     const saved = await notes();
-    assert.ok(saved.includes("www.tiktokv.com share video 7000000000000000001.md"));
+    assert.ok(saved.includes("Bookmarks/www.tiktokv.com share video 7000000000000000001.md"));
 
     await assert.rejects(
       site().connections.tiktok.import({

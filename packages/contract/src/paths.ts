@@ -17,6 +17,9 @@ export const MCP_PATH = "/mcp";
 /** Where a page is saved into the vault with a key. */
 export const SAVE_PATH = "/api/save";
 
+/** Where the Obsidian plugin keeps a device level with the vault here. */
+export const SYNC_PATH = "/api/sync";
+
 /** Where a phone's share menu brings a link. */
 export const SHARE_PATH = "/share";
 

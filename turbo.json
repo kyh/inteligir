@@ -40,8 +40,6 @@
     "OWNER_PASSWORD",
     "PORT",
     "POSTGRES_URL",
-    "VAULT_CLIENT",
-    "VAULT_DIR",
     "X_STAND_IN"
   ],
   "globalPassThroughEnv": [

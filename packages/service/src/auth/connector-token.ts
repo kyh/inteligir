@@ -57,6 +57,7 @@ type ConnectorAuth =
       readonly ok: true;
       readonly canChange: boolean;
       readonly dpopKey: string | null;
+      readonly userId: string;
     }
   | { readonly ok: false; readonly message: string };
 
@@ -131,5 +132,6 @@ export const authenticateConnectorToken = async (token: string) => {
     canChange: allows(CHANGE_SCOPE),
     dpopKey: getConfirmationJkt(presented.confirmation) ?? null,
     ok: true,
+    userId: presented.userId,
   } satisfies ConnectorAuth;
 };

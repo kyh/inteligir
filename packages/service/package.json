@@ -15,6 +15,7 @@
     "./log-orpc-errors": "./src/log-orpc-errors.ts",
     "./mcp/vault-connector": "./src/mcp/vault-connector.ts",
     "./test-support/fake-x.test-utils": "./src/test-support/fake-x.test-utils.ts",
+    "./vault/device-router": "./src/vault/device-router.ts",
     "./vault/save-page": "./src/vault/save-page.ts"
   },
   "scripts": {
@@ -35,17 +36,16 @@
     "@repo/contract": "workspace:*",
     "@repo/db": "workspace:*",
     "@repo/page-reader": "workspace:*",
-    "@repo/vault-engine": "workspace:*",
-    "@vercel/drives": "^1.3.3",
-    "@vercel/sandbox": "^5.4.1",
     "better-auth": "catalog:",
     "drizzle-orm": "catalog:",
     "sharp": "catalog:",
     "undici": "catalog:",
+    "yaml": "^2.9.1",
     "zod": "catalog:"
   },
   "devDependencies": {
     "@kyh/tsconfig": "catalog:",
+    "@repo/vault-sync": "workspace:*",
     "@types/node": "catalog:",
     "drizzle-seed": "1.0.0-rc.5",
     "typescript": "catalog:"

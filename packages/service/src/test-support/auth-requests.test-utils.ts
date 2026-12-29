@@ -4,6 +4,7 @@ import { randomInt } from "node:crypto";
 import { applySetCookies } from "better-auth/cookies";
 
 import { APP_URL } from "../auth/app-url.ts";
+import { readSession } from "../auth/auth.ts";
 import { handleAuthRequest } from "../auth/auth-route.ts";
 import { OWNER_PASSWORD } from "./env.ts";
 
@@ -47,4 +48,12 @@ export const ownerCookie = async () => {
   applySetCookies(headers, response.headers.getSetCookie());
 
   return headers.get("cookie") ?? "";
+};
+
+/** The owner's user, as the tables name them. */
+export const ownerId = async () => {
+  const session = await readSession(new Headers({ cookie: await ownerCookie() }));
+  assert.ok(session);
+
+  return session.user.id;
 };

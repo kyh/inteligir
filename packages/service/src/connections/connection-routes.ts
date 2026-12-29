@@ -3,7 +3,7 @@ import { BOOKMARKS_PATH, LOGIN_PATH } from "@repo/contract/paths";
 import { APP_URL } from "../auth/app-url.ts";
 import { readSession } from "../auth/auth.ts";
 import { env } from "../env.ts";
-import { startBookmarkSync, syncBookmarks } from "./sync-bookmarks.ts";
+import { startBookmarkSync, syncDueBookmarks } from "./sync-bookmarks.ts";
 import { letInByX } from "./x-connection.ts";
 
 /**
@@ -12,7 +12,7 @@ import { letInByX } from "./x-connection.ts";
  */
 export const handleSyncBookmarks = async () => {
   if (env.VERCEL_ENV !== "preview") {
-    await syncBookmarks({ asked: false });
+    await syncDueBookmarks();
   }
 
   return new Response(null, { headers: { "cache-control": "no-store" }, status: 204 });
@@ -30,12 +30,16 @@ const sentTo = (path: string) =>
 
 /** Where X sends the owner back to. The page they left then says how it went. */
 export const handleXCallback = async (request: Request) => {
-  if ((await readSession(request.headers)) === null) {
+  const session = await readSession(request.headers);
+
+  if (session === null) {
     return sentTo(LOGIN_PATH);
   }
 
-  if (await letInByX(new URL(request.url).searchParams)) {
-    startBookmarkSync();
+  const { id } = session.user;
+
+  if (await letInByX(id, new URL(request.url).searchParams)) {
+    startBookmarkSync(id);
   }
 
   return sentTo(BOOKMARKS_PATH);

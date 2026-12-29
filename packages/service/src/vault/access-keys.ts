@@ -9,14 +9,14 @@ const prefixOf = (kind: AccessKeyKind) => `${kind}_`;
 const hashOf = (key: string) => createHash("sha256").update(key).digest("base64url");
 
 /** The key itself is answered this once: only its hash is kept. */
-export const createAccessKey = async (kind: AccessKeyKind, name: string) => {
+export const createAccessKey = async (userId: string, kind: AccessKeyKind, name: string) => {
   const key = `${prefixOf(kind)}${randomBytes(32).toString("base64url")}`;
-  await db.insert(accessKey).values({ hash: hashOf(key), kind, name });
+  await db.insert(accessKey).values({ hash: hashOf(key), kind, name, userId });
 
   return key;
 };
 
-export const listAccessKeys = async () =>
+export const listAccessKeys = async (userId: string) =>
   await db
     .select({
       createdAt: accessKey.createdAt,
@@ -26,23 +26,24 @@ export const listAccessKeys = async () =>
       usedAt: accessKey.usedAt,
     })
     .from(accessKey)
+    .where(eq(accessKey.userId, userId))
     .orderBy(desc(accessKey.createdAt), desc(accessKey.id));
 
-export const deleteAccessKey = async (id: string) => {
-  await db.delete(accessKey).where(eq(accessKey.id, id));
+export const deleteAccessKey = async (userId: string, id: string) => {
+  await db.delete(accessKey).where(and(eq(accessKey.userId, userId), eq(accessKey.id, id)));
 };
 
-/** Whether it is a key of this kind. Says that it was used now. */
+/** Whose key of this kind it is, or null. Says that it was used now. */
 export const spendAccessKey = async (kind: AccessKeyKind, key: string) => {
   if (!key.startsWith(prefixOf(kind))) {
-    return false;
+    return null;
   }
 
-  const used = await db
+  const [used] = await db
     .update(accessKey)
     .set({ usedAt: new Date() })
     .where(and(eq(accessKey.hash, hashOf(key)), eq(accessKey.kind, kind)))
-    .returning({ id: accessKey.id });
+    .returning({ userId: accessKey.userId });
 
-  return used.length > 0;
+  return used?.userId ?? null;
 };
