@@ -15,7 +15,7 @@ const iconOf = (size: number) =>
 /** Makes the site installable, which is what puts it in Android's share menu. */
 const manifest = () =>
   ({
-    background_color: "#000000",
+    background_color: "#171717",
     display: "standalone",
     icons: [iconOf(192), iconOf(512)],
     id: DASHBOARD_PATH,
@@ -27,7 +27,7 @@ const manifest = () =>
     },
     short_name: siteConfig.name,
     start_url: DASHBOARD_PATH,
-    theme_color: "#000000",
+    theme_color: "#171717",
   }) satisfies MetadataRoute.Manifest;
 
 export default manifest;
