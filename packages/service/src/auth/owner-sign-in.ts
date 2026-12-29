@@ -5,9 +5,7 @@ import { setSessionCookie } from "better-auth/cookies";
 import type { BetterAuthPlugin } from "better-auth/types";
 import { z } from "zod";
 
-import { startBackground } from "../background.ts";
 import { env } from "../env.ts";
-import { pruneUnnamedRegistrations } from "./connected-assistants.ts";
 
 const PATH = "/sign-in/owner";
 
@@ -72,9 +70,6 @@ export const ownerSignIn = () =>
           const user = (await findOwner()) ?? (await makeOwner());
           const session = await internalAdapter.createSession(user.id);
           await setSessionCookie(endpoint, { session, user });
-          startBackground(async () => {
-            await pruneUnnamedRegistrations(Date.now());
-          }, "registrations");
 
           return await endpoint.json({ signedIn: true });
         },

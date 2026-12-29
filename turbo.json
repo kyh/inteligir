@@ -35,11 +35,14 @@
     }
   },
   "globalEnv": [
+    "ACCOUNTS_EMAIL_FROM",
     "BETTER_AUTH_URL",
     "DATABASE_URL",
     "OWNER_PASSWORD",
     "PORT",
     "POSTGRES_URL",
+    "RESEND_API_KEY",
+    "RESEND_STAND_IN",
     "X_STAND_IN"
   ],
   "globalPassThroughEnv": [

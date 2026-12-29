@@ -147,6 +147,21 @@ they know.
 - **To change the password**, change `OWNER_PASSWORD` on Vercel and redeploy. Every browser is
   signed out.
 
+## Host it for others
+
+One site can give everyone an account of their own, with a vault, keys and connections nobody else on
+it sees. Deploy it as above, then in the Vercel project's settings:
+
+1. Set `RESEND_API_KEY` to a key from [Resend](https://resend.com), and `ACCOUNTS_EMAIL_FROM` to a
+   sender on a domain you verified there, such as `Inteligir <hello@example.com>`.
+2. Remove `OWNER_PASSWORD` and redeploy. While it is set, the site has one owner. That owner can't sign
+   in after this, so first delete the site's copy, the keys and the connections on the dashboard.
+
+People then sign in with a code sent to their email, and a new address gets a new account. Each holds
+1 GB, and its owner can delete it on the Vault page. **You can read their notes**, so put your own
+name, contact and promises in `apps/web/src/lib/site-config.ts` and in the pages at `/privacy` and
+`/terms`.
+
 ## Update
 
 Your copy doesn't update by itself. This replaces its files with the latest, so keep changes of your

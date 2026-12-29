@@ -1,16 +1,22 @@
 import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2";
 import { db } from "@repo/db/drizzle-client";
 import { betterAuth } from "better-auth";
+import { emailOTP } from "better-auth/plugins";
 
 import { startBackground } from "../background.ts";
 import { env } from "../env.ts";
 import { APP_URL, DEPLOYMENT_URL } from "./app-url.ts";
 import { clientIpOptionsOf } from "./client-ip.ts";
+import { pruneUnnamedRegistrations } from "./connected-assistants.ts";
+import { CODE_MINUTES, sendCode } from "./email-code.ts";
 import { oauthPlugins } from "./oauth.ts";
 import { ownerSignIn } from "./owner-sign-in.ts";
 import { deriveSecret } from "./site-secret.ts";
 
 const SESSION_DAYS = 60;
+
+// WARNING: a code is guessed three times and then void, but anyone can ask for another. Eight digits keep that hopeless.
+const CODE_LENGTH = 8;
 
 const trustedOrigins = DEPLOYMENT_URL === null ? [APP_URL] : [APP_URL, DEPLOYMENT_URL];
 
@@ -36,7 +42,31 @@ const createAuth = (secret: string) =>
     database: drizzleAdapter(db, {
       provider: "pg",
     }),
-    plugins: [ownerSignIn(), ...oauthPlugins()],
+    databaseHooks: {
+      session: {
+        create: {
+          after: async () => {
+            startBackground(async () => {
+              await pruneUnnamedRegistrations(Date.now());
+            }, "registrations");
+
+            await Promise.resolve();
+          },
+        },
+      },
+    },
+    plugins: [
+      ownerSignIn(),
+      emailOTP({
+        expiresIn: CODE_MINUTES * 60,
+        otpLength: CODE_LENGTH,
+        sendVerificationOTP: async ({ email, otp }) => {
+          await sendCode(email, otp);
+        },
+        storeOTP: "hashed",
+      }),
+      ...oauthPlugins(),
+    ],
     rateLimit: {
       customRules: { "/sign-in/owner": { max: 10, window: 60 } },
       enabled: true,
@@ -47,6 +77,7 @@ const createAuth = (secret: string) =>
     secret,
     session: { expiresIn: SESSION_DAYS * 24 * 60 * 60 },
     trustedOrigins,
+    user: { deleteUser: { enabled: true } },
   });
 
 type Auth = ReturnType<typeof createAuth>;
@@ -57,7 +88,8 @@ let instance: Auth | undefined;
 
 /**
  * better-auth, built on first use, so importing this module (a build, a prerender) constructs
- * nothing. Its secret comes from the owner's password too, so changing that signs every browser out.
+ * nothing. Its secret comes from the owner's password too, where there is one, so changing that signs
+ * every browser out.
  */
 export const getAuth = async () => {
   instance ??= createAuth(await deriveSecret("auth", env.OWNER_PASSWORD));
@@ -65,7 +97,7 @@ export const getAuth = async () => {
   return instance;
 };
 
-/** The owner's session, or null. A request with no cookie is answered without the database. */
+/** The session of whoever is signed in, or null. A request with no cookie is answered without the database. */
 export const readSession = async (headers: Pick<Headers, "get">) => {
   const cookie = headers.get("cookie");
 

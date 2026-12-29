@@ -1,6 +1,6 @@
 # AGENTS.md
 
-**Inteligir**: a site a person deploys to their own Vercel account, and a plugin for Obsidian. The site keeps a copy of their vault in its database, which the plugin holds level with their devices, so Claude or any other agent in the cloud can work in it, and web pages can be saved into it. One deployment has one owner and one vault. One typed stack (oRPC · better-auth · Drizzle · Postgres) shipping to web (Next.js), an Obsidian plugin (Vite) and a browser extension (WXT). Setting one up: [README](README.md). This is the one instruction file for every coding agent; a workspace with rules of its own has a nested `AGENTS.md`. Don't add a `CLAUDE.md` or `CLAUDE.local.md`: Claude Code then reads that file instead of this one.
+**Inteligir**: a site a person deploys to their own Vercel account, and a plugin for Obsidian. The site keeps a copy of their vault in its database, which the plugin holds level with their devices, so Claude or any other agent in the cloud can work in it, and web pages can be saved into it. A deployment has one owner with a password or, once it can send email, an account and a vault for everyone who signs up. One typed stack (oRPC · better-auth · Drizzle · Postgres) shipping to web (Next.js), an Obsidian plugin (Vite) and a browser extension (WXT). Setting one up: [README](README.md). This is the one instruction file for every coding agent; a workspace with rules of its own has a nested `AGENTS.md`. Don't add a `CLAUDE.md` or `CLAUDE.local.md`: Claude Code then reads that file instead of this one.
 
 ## How we work
 
@@ -33,12 +33,18 @@ pnpm dev:web                          # http://localhost:3000 (/api/health answe
 
 ### Signing in
 
-There is one owner and no accounts: `OWNER_PASSWORD`, which `pnpm bootstrap` writes into `.env`, signs in. Without a browser, exchange it for a session cookie:
+`OWNER_PASSWORD`, which `pnpm bootstrap` writes into `.env`, signs the one owner in. Without a browser, exchange it for a session cookie:
 
 ```sh
 curl -s -i -X POST localhost:3000/api/auth/sign-in/owner \
   -H 'content-type: application/json' \
   -d "{\"password\":\"$(sed -n 's/^OWNER_PASSWORD="\(.*\)"/\1/p' .env)\"}" | grep -i set-cookie
+```
+
+A site with accounts has no such password: `EMAIL_SENDER` in `packages/service/src/auth/sign-in-method.ts` decides. Pages are prerendered for one or the other, so build with the same settings you start with. To run one here, which `pnpm e2e accounts` then drives:
+
+```sh
+OWNER_PASSWORD= ACCOUNTS_EMAIL_FROM=Inteligir RESEND_API_KEY=any pnpm dev:web
 ```
 
 From your own Node `fetch`, send an `Origin` header matching the app: without one, better-auth answers 403 and logs nothing.
@@ -89,7 +95,7 @@ A 429 on sign-in is the auth rate limit (`rateLimit` in `auth.ts`): wait out the
 The surfaces here:
 
 - `/mcp`, the connector: what an agent does in the vault. A tag on a call in `packages/service/src/vault/vault-tools.ts` makes it a tool, for a signed-in agent and one with a key alike.
-- `/dashboard`: what only the owner does. Connecting devices, keys, connections and removal are never tools: an agent let into the vault must not widen its own access.
+- `/dashboard`: what only the vault's owner does. Connecting devices, keys, connections, removal and deleting the account are never tools: an agent let into the vault must not widen its own access.
 - `/api/sync`: what a device with the plugin asks, with a key of its own. `packages/contract/src/vault/device-contract.ts`
 - `apps/obsidian`: keeps a vault level with the site, through `/api/sync`. It has no tools of its own: an agent works on the site's copy.
 - `/api/save`: adds a web page, with a key that opens nothing else. It is also the webhook other apps send links to.
@@ -120,13 +126,14 @@ packages/
 - **Mutations go through oRPC or the better-auth client**, never Next Server Actions. Each one invalidates the queries it affects in its `onSuccess`; nothing else does.
 - **Request data is read under `<Suspense>`** (`getSession()`, `params`, `searchParams`), so the rest of the route prerenders. Never plain-`"use cache"` per-user data. Pages, prefetching and the proxy: the `practices-nextjs` skill.
 - **The site compares and the device merges.** The site takes a file only over the version the device last had (`packages/service/src/vault/device-sync.ts`). What both changed is settled on the device (`packages/vault-sync/src/device-sync.ts`).
-- **A production deployment prepares itself**: `apps/web/scripts/prepare-deployment.ts` runs before its build, checks for `OWNER_PASSWORD` and applies the migrations. A preview leaves the database alone, so it needs one of its own.
+- **A production deployment prepares itself**: `apps/web/scripts/prepare-deployment.ts` runs before its build, checks for `OWNER_PASSWORD` or an email sender and applies the migrations. A preview leaves the database alone, so it needs one of its own.
 
 ## Rules that matter
 
 - **A device's missing files are not deletions.** A device may be half restored, or emptied by another sync. Only a deletion the plugin saw is passed on, and more than 20 at once are asked about. A change to `packages/vault-sync` keeps the tests for that (`packages/service/src/vault/device-sync.test.ts`).
 - **What a device remembers never goes in the vault or the plugin's own files.** Another sync would carry it to a device with fewer files.
 - **The plugin runs on old browsers.** Its bundle targets ES2022, and no newer built-in is polyfilled: phones run whatever their system has.
+- **Every row belongs to somebody.** A site can hold many people's vaults: a query for one names their `userId`, which comes from the session or key that asked, never from the input.
 - **The server fetches a stranger's address only through `packages/service/src/pages/page-fetch.ts`**, which refuses this machine and private networks at every redirect.
 - **A saved page is a stranger's text.** Nothing in it may run or load in Obsidian: `packages/page-reader/src/note-article.ts` keeps its tests for that. More in the `practices-pages` skill.
 - **What opens an account elsewhere is encrypted in the database** with a key the site derives (`packages/service/src/connections/x-connection.ts`), and never answered to a client.

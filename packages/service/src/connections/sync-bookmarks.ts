@@ -34,6 +34,9 @@ const LEASE_MS = 6 * MINUTE_MS;
 
 const SAVING_MS = 3 * MINUTE_MS;
 
+// WARNING: with one person's saving after it, this stays within the 5 minutes Vercel lets a function run.
+const STARTING_MS = MINUTE_MS;
+
 // WARNING: less than the schedule's hour, which Vercel moves by up to 15 minutes each time.
 const NEXT_MS = 30 * MINUTE_MS;
 
@@ -237,8 +240,13 @@ export const syncBookmarks = async (
   }
 };
 
-/** Brings in the bookmarks of everyone whose next run is due, who waited longest first. */
+/**
+ * Brings in the bookmarks of everyone whose next run is due, who waited longest first. Whoever it has
+ * no time for is first in line at the next.
+ */
 export const syncDueBookmarks = async () => {
+  const until = performance.now() + STARTING_MS;
+
   const due = await db
     .select({ userId: bookmarkRun.userId })
     .from(bookmarkRun)
@@ -246,6 +254,10 @@ export const syncDueBookmarks = async () => {
     .orderBy(asc(bookmarkRun.dueAt));
 
   for (const { userId } of due) {
+    if (performance.now() > until) {
+      return;
+    }
+
     // oxlint-disable-next-line no-await-in-loop -- one person's run at a time, as one function has to do them all
     await syncBookmarks(userId, { asked: false });
   }

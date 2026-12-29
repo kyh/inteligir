@@ -6,9 +6,15 @@ import { db } from "@repo/db/drizzle-client";
 import { accessKey, vault, vaultFile } from "@repo/db/drizzle-schema";
 import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
 
+import { HAS_ACCOUNTS } from "../auth/sign-in-method.ts";
 import { RefusalError } from "./refusal-error.ts";
 
 const HELD = isNotNull(vaultFile.hash);
+
+const ACCOUNT_MAX_BYTES = 1_000_000_000;
+
+// WARNING: each row counts for this much at least, deleted files too, or a vault of empty notes never fills.
+const ROW_MIN_BYTES = 1000;
 
 export const hashOf = (content: Buffer | string) =>
   createHash("sha256").update(content).digest("hex");
@@ -145,6 +151,21 @@ const changesIn = (userId: string, first: number, tx: DbTransaction) => {
  */
 export type VaultChanges = ReturnType<typeof changesIn>;
 
+const refuseOverfull = async (userId: string, tx: DbTransaction) => {
+  const [held] = await tx
+    .select({
+      bytes: sql`coalesce(sum(greatest(${vaultFile.bytes}, ${ROW_MIN_BYTES})), 0)`.mapWith(Number),
+    })
+    .from(vaultFile)
+    .where(eq(vaultFile.userId, userId));
+
+  if (held !== undefined && held.bytes > ACCOUNT_MAX_BYTES) {
+    throw new RefusalError(
+      "Your vault is full here: this site keeps 1 GB for each account. Delete some notes or saved images first.",
+    );
+  }
+};
+
 /**
  * Changes a person's files, all of `change` or none of it. One change goes at a time, so nothing
  * comes between what it reads and what it writes.
@@ -159,6 +180,10 @@ export const changeVault = async <T>(userId: string, change: (files: VaultChange
 
     const files = changesIn(userId, held?.revision ?? 0, tx);
     const answer = await change(files);
+
+    if (HAS_ACCOUNTS && files.revision() !== held?.revision) {
+      await refuseOverfull(userId, tx);
+    }
 
     await tx.update(vault).set({ revision: files.revision() }).where(eq(vault.userId, userId));
 
