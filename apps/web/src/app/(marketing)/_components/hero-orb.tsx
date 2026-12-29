@@ -15,5 +15,5 @@ const GeometricOrb = dynamic(
 export const HeroOrb = () => {
   const { resolvedTheme } = useTheme();
 
-  return <GeometricOrb baseColor={resolvedTheme === "dark" ? "#eeeeee" : "#0a0a0a"} />;
+  return <GeometricOrb baseColor={resolvedTheme === "dark" ? "#f5f5f5" : "#171717"} />;
 };
