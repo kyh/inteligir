@@ -2,14 +2,17 @@
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
   "ignorePatterns": [
     "dist",
+    ".data",
     "node_modules",
     "pnpm-lock.yaml",
     "*.tsbuildinfo",
-    ".output",
-    ".wxt",
     ".next",
-    "next-env.d.ts",
-    "packages/editor/src/test-support/fixtures",
-    "__snapshots__"
-  ]
+    ".output",
+    "out",
+    "packages/ui/src/components/ui",
+    "packages/ui/src/components/fluid-hover-highlight.tsx",
+    "packages/ui/src/hooks",
+    "packages/ui/src/lib"
+  ],
+  "experimentalSortPackageJson": {}
 }

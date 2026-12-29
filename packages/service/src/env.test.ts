@@ -1,16 +1,16 @@
-import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { readFileSync } from "node:fs";
+import { describe, test } from "node:test";
 import { z } from "zod";
 
-import { ENV_KEYS, parseEnv } from "./env.ts";
+import { ENV_KEYS, PLATFORM_ENV_KEYS, parseEnv } from "./env.ts";
 
-const TURBO_ONLY = ["NODE_ENV"];
-const EXAMPLE_ONLY = ["POSTGRES_URL_NON_POOLING"];
+const DATABASE_KEYS = ["DATABASE_URL", "POSTGRES_URL"];
 
-const turboSchema = z.object({ globalEnv: z.array(z.string()) });
-
-const withoutComments = (jsonc: string) => jsonc.replaceAll(/^\s*\/\/.*$/gmu, "");
+const turboSchema = z.object({
+  globalEnv: z.array(z.string()),
+  globalPassThroughEnv: z.array(z.string()),
+});
 
 const repoFile = (name: string) =>
   readFileSync(new URL(`../../../${name}`, import.meta.url), "utf-8");
@@ -22,102 +22,51 @@ const exampleKeys = (text: string) =>
     return key === undefined ? [] : [key];
   });
 
+const authUrl = (value: string) => parseEnv({ BETTER_AUTH_URL: value }).BETTER_AUTH_URL;
+
 describe("env", () => {
-  it("defaults what it may and leaves the rest unset", () => {
-    const env = parseEnv({});
-    assert.deepStrictEqual(env.MIN_CLIENT_BUILD, {
-      major: 0,
-      minor: 8,
-      patch: 0,
-      prerelease: false,
-    });
-    assert.strictEqual(env.WORKSPACE_STORAGE_CAP_BYTES, 1_073_741_824);
-    assert.strictEqual(env.EMAIL_MODE, undefined);
-    assert.strictEqual(env.RATE_LIMIT_DISABLED, false);
-    assert.strictEqual(env.APP_URL, undefined);
-    assert.strictEqual(env.POSTGRES_URL, undefined);
+  test("runs with nothing set, and reads a blank value as unset", () => {
+    const blank = parseEnv({ OWNER_PASSWORD: "  ", VERCEL_URL: "" });
+
+    assert.equal(blank.OWNER_PASSWORD, undefined);
+    assert.equal(blank.VERCEL_URL, undefined);
+    assert.deepEqual({ ...blank }, { ...blank, ...parseEnv({}) });
   });
 
-  it("reads a blank secret as unset, so its feature stays off", () => {
-    const blank = parseEnv({ BETTER_AUTH_SECRET: "", CRON_SECRET: "  ", RESEND_API_KEY: " " });
-    assert.strictEqual(blank.CRON_SECRET, undefined);
-    assert.strictEqual(blank.BETTER_AUTH_SECRET, undefined);
-    assert.strictEqual(blank.RESEND_API_KEY, undefined);
-    assert.strictEqual(parseEnv({ CRON_SECRET: "s3cret" }).CRON_SECRET, "s3cret");
+  test("OWNER_PASSWORD: refused when short enough to guess", () => {
+    assert.throws(() => parseEnv({ OWNER_PASSWORD: "hunter2" }), /12 characters/u);
+    assert.equal(parseEnv({ OWNER_PASSWORD: " twelve chars " }).OWNER_PASSWORD, "twelve chars");
   });
 
-  it("runs the agent's mock model only off Vercel", () => {
-    assert.strictEqual(parseEnv({ AGENT_MOCK_MODEL: "true" }).AGENT_MOCK_MODEL, true);
-    assert.throws(() => parseEnv({ AGENT_MOCK_MODEL: "true", VERCEL: "1" }), /local runs/u);
-    assert.strictEqual(parseEnv({ VERCEL: "1" }).AGENT_MOCK_MODEL, false);
+  test("BETTER_AUTH_URL: blank is unset, a URL is its origin, anything else is refused", () => {
+    assert.equal(parseEnv({}).BETTER_AUTH_URL, undefined);
+    assert.equal(authUrl("  "), undefined);
+    assert.equal(authUrl("http://localhost:3300/"), "http://localhost:3300");
+    assert.equal(authUrl(" https://App.example.com:443/api/auth "), "https://app.example.com");
+    assert.throws(() => authUrl("ftp://app.example.com"));
+    assert.throws(() => authUrl("app.example.com"));
   });
 
-  it("keeps APP_URL to its origin", () => {
-    assert.strictEqual(
-      parseEnv({ APP_URL: "https://inteligir.vercel.app/workspace/" }).APP_URL,
-      "https://inteligir.vercel.app",
-    );
-    assert.throws(() => parseEnv({ APP_URL: "ftp://inteligir.com" }));
+  test("PORT: digits only", () => {
+    assert.equal(parseEnv({}).PORT, undefined);
+    assert.equal(parseEnv({ PORT: " 3001 " }).PORT, "3001");
+    assert.throws(() => parseEnv({ PORT: "http" }), /port number/u);
   });
 
-  it("takes a Postgres URL alone", () => {
-    const url = "postgresql://postgres:postgres@127.0.0.1:54622/postgres";
-    assert.strictEqual(parseEnv({ POSTGRES_URL: url }).POSTGRES_URL, url);
-    assert.throws(() => parseEnv({ POSTGRES_URL: "mysql://127.0.0.1/db" }));
+  test("turbo.json's globalEnv and .env.example name every key the schema reads, and nothing else", () => {
+    const { globalEnv } = turboSchema.parse(JSON.parse(repoFile("turbo.json")));
+
+    assert.deepEqual(globalEnv.toSorted(), [...ENV_KEYS, ...DATABASE_KEYS].toSorted());
+    assert.deepEqual(exampleKeys(repoFile(".env.example")).toSorted(), [...ENV_KEYS].toSorted());
   });
 
-  it("reads the build floor as a release version, and refuses anything else", () => {
-    assert.deepStrictEqual(parseEnv({ MIN_CLIENT_BUILD: "0.9.1" }).MIN_CLIENT_BUILD, {
-      major: 0,
-      minor: 9,
-      patch: 1,
-      prerelease: false,
-    });
-    assert.throws(() => parseEnv({ MIN_CLIENT_BUILD: "0.9" }), /release version/u);
-    assert.throws(() => parseEnv({ MIN_CLIENT_BUILD: "0.9.1-beta" }), /release version/u);
-  });
+  test("turbo.json lets every platform key through to a task", () => {
+    const turbo = turboSchema.parse(JSON.parse(repoFile("turbo.json")));
+    const declared = new Set([...turbo.globalEnv, ...turbo.globalPassThroughEnv]);
 
-  it("reads the storage cap as whole bytes past zero", () => {
-    assert.strictEqual(
-      parseEnv({ WORKSPACE_STORAGE_CAP_BYTES: "1048576" }).WORKSPACE_STORAGE_CAP_BYTES,
-      1_048_576,
-    );
-
-    for (const spelled of ["0", "-1", "1GB", "1.5", "99999999999999999999"]) {
-      assert.throws(() => parseEnv({ WORKSPACE_STORAGE_CAP_BYTES: spelled }));
-    }
-  });
-
-  it("takes only the exact words for a flag", () => {
-    assert.strictEqual(parseEnv({ RATE_LIMIT_DISABLED: "true" }).RATE_LIMIT_DISABLED, true);
-    assert.strictEqual(parseEnv({ RATE_LIMIT_DISABLED: "false" }).RATE_LIMIT_DISABLED, false);
-
-    for (const spelled of ["TRUE", "1", "yes"]) {
-      assert.throws(() => parseEnv({ RATE_LIMIT_DISABLED: spelled }));
-    }
-  });
-
-  it("sends through Resend only with its key and a sender, and knows no other mode", () => {
-    assert.strictEqual(parseEnv({ EMAIL_MODE: "log" }).EMAIL_MODE, "log");
-    assert.strictEqual(
-      parseEnv({ EMAIL_FROM: "a <a@example.test>", EMAIL_MODE: "resend", RESEND_API_KEY: "re_1" })
-        .EMAIL_MODE,
-      "resend",
-    );
-    assert.throws(
-      () => parseEnv({ EMAIL_FROM: "a <a@example.test>", EMAIL_MODE: "resend" }),
-      /RESEND_API_KEY/u,
-    );
-    assert.throws(() => parseEnv({ EMAIL_MODE: "resend", RESEND_API_KEY: "re_1" }), /EMAIL_FROM/u);
-    assert.throws(() => parseEnv({ EMAIL_MODE: "smtp" }));
-  });
-
-  it("is held to turbo.json's globalEnv and .env.example, key for key", () => {
-    const { globalEnv } = turboSchema.parse(JSON.parse(withoutComments(repoFile("turbo.json"))));
-    assert.deepStrictEqual(globalEnv.toSorted(), [...ENV_KEYS, ...TURBO_ONLY].toSorted());
-    assert.deepStrictEqual(
-      exampleKeys(repoFile(".env.example")).toSorted(),
-      [...ENV_KEYS, ...EXAMPLE_ONLY].toSorted(),
+    assert.deepEqual(
+      PLATFORM_ENV_KEYS.filter((key) => !declared.has(key)),
+      [],
     );
   });
 });

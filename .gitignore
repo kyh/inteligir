@@ -7,39 +7,28 @@ node_modules
 
 # testing
 coverage
-test-results/
+
 # pnpm e2e output
 .evidence/
 
 # next.js
 .next/
+out/
 next-env.d.ts
-# the licences page and the vendored texts beside it, written at prebuild (apps/web/scripts/write-licenses.ts)
-apps/web/public/licenses.md
-apps/web/public/licenses/
 
-# vercel
-.vercel
-
-# the files a server off Vercel keeps (FILE_STORE_DIR)
+# the local copy of the vault, and the engine beside it
 .data/
 
 # build output
 dist/
 .output/
-# eve's build swaps its output through a backup beside it, which lint must not read mid-swap
-*.eve-backup-*
-# eve's build and its local runs' workflow data (apps/web/agent)
-.eve/
-# wxt's generated types and tsconfig (apps/extension), written by `wxt prepare`
+
+# wxt
 .wxt/
 
 # misc
 .DS_Store
 *.pem
-*.p8
-# the owner's release material kept off git (docs/releasing.md); the notary key lives in ~/.appstoreconnect
-.release/
 
 # debug
 npm-debug.log*
@@ -52,6 +41,9 @@ yarn-error.log*
 .env*.local
 .env.database
 
+# vercel
+.vercel
+
 # typescript
 *.tsbuildinfo
 .cache
@@ -59,6 +51,17 @@ yarn-error.log*
 # turbo
 .turbo
 
+# supabase CLI state
+packages/db/supabase/.temp
+packages/db/supabase/.branches
+
+# cloud runners
+.superset
+
+# claude
 .claude/scheduled_tasks.lock
 .claude/worktrees
 .playwright-mcp
+
+# next dev writes this for coding agents (agentRules: false turns it off); the guide is the root AGENTS.md
+apps/web/AGENTS.md

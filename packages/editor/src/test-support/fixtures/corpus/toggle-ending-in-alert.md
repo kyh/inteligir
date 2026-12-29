@@ -1,7 +1,0 @@
-:::toggle
-summary
-
-> [!NOTE]
-> body
-
-:::

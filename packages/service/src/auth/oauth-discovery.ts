@@ -2,7 +2,7 @@ import { oauthProviderAuthServerMetadata } from "@better-auth/oauth-provider";
 import { oauthProviderResourceClient } from "@better-auth/oauth-provider/resource-client";
 
 import { getAuth } from "./auth.ts";
-import { CONNECTOR_RESOURCE, CONNECTOR_SCOPES, OAUTH_ISSUER } from "./oauth-auth.ts";
+import { CONNECTOR, OAUTH_ISSUER } from "./connector-token.ts";
 
 const DISCOVERY_HEADERS = {
   "access-control-allow-origin": "*",
@@ -22,17 +22,17 @@ export const discoveryPreflightResponse = () =>
 
 export const protectedResourceMetadataResponse = async () =>
   Response.json(
-    await oauthProviderResourceClient(getAuth())
+    await oauthProviderResourceClient(await getAuth())
       .getActions()
       .getProtectedResourceMetadata({
         authorization_servers: [OAUTH_ISSUER],
         bearer_methods_supported: ["header"],
-        resource: CONNECTOR_RESOURCE,
-        resource_name: "Inteligir",
-        scopes_supported: [...CONNECTOR_SCOPES],
+        resource: CONNECTOR.url,
+        resource_name: CONNECTOR.title,
+        scopes_supported: [...CONNECTOR.scopes],
       }),
     { headers: DISCOVERY_HEADERS },
   );
 
 export const authorizationServerMetadataResponse = async (request: Request) =>
-  await oauthProviderAuthServerMetadata(getAuth(), { headers: DISCOVERY_HEADERS })(request);
+  await oauthProviderAuthServerMetadata(await getAuth(), { headers: DISCOVERY_HEADERS })(request);

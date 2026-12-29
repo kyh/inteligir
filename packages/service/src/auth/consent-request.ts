@@ -1,12 +1,11 @@
 import { verifyOAuthQueryParams } from "@better-auth/oauth-provider";
-import { oauthClient } from "@repo/db/auth-schema";
+import { oauthClient } from "@repo/db/drizzle-schema-auth";
 import { db } from "@repo/db/drizzle-client";
 import { eq } from "drizzle-orm";
 
-import type { WorkspaceScope } from "../workspace/workspace-principal.ts";
 import { getAuth } from "./auth.ts";
-import { assistantIdentity, workspaceScopesOf } from "./oauth-auth.ts";
-import type { AssistantIdentity } from "./oauth-auth.ts";
+import { assistantIdentity, CHANGE_SCOPE, READ_SCOPE } from "./connector-token.ts";
+import type { AssistantIdentity } from "./connector-token.ts";
 
 export type ConsentRequest =
   | {
@@ -15,7 +14,7 @@ export type ConsentRequest =
       readonly loopback: boolean;
       readonly offlineAccess: boolean;
       readonly redirectTo: string;
-      readonly scopes: readonly WorkspaceScope[];
+      readonly scopes: readonly string[];
     }
   | { readonly kind: "refused"; readonly sentence: string };
 
@@ -39,7 +38,8 @@ const redirectOf = (redirectUri: string) => {
 };
 
 export const readConsentRequest = async (query: string) => {
-  const { secret } = await getAuth().$context;
+  const auth = await getAuth();
+  const { secret } = await auth.$context;
 
   if (!(await verifyOAuthQueryParams(query, secret))) {
     return { kind: "refused", sentence: START_AGAIN } satisfies ConsentRequest;
@@ -69,12 +69,12 @@ export const readConsentRequest = async (query: string) => {
   }
 
   const requested = (params.get("scope") ?? "").split(" ");
-  const scopes = workspaceScopesOf(requested);
+  const scopes = [READ_SCOPE, CHANGE_SCOPE].filter((scope) => requested.includes(scope));
 
   if (scopes.length === 0) {
     return {
       kind: "refused",
-      sentence: "This assistant asked for nothing in your workspace, so there is nothing to allow.",
+      sentence: "This assistant asked for nothing in your vault, so there is nothing to allow.",
     } satisfies ConsentRequest;
   }
 

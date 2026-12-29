@@ -1,6 +1,6 @@
 {
   "$schema": "https://ui.shadcn.com/schema.json",
-  "style": "base-rhea",
+  "style": "base-vega",
   "rsc": true,
   "tsx": true,
   "tailwind": {
@@ -11,15 +11,12 @@
   },
   "iconLibrary": "lucide",
   "aliases": {
-    "components": "@repo/ui/components",
-    "utils": "@repo/ui/lib/cn",
-    "hooks": "@repo/ui/hooks",
-    "lib": "@repo/ui/lib",
-    "ui": "@repo/ui/components"
+    "components": "#/components",
+    "utils": "#/lib/utils",
+    "hooks": "#/hooks",
+    "lib": "#/lib",
+    "ui": "#/components/ui"
   },
-  "rtl": false,
-  "menuColor": "default-translucent",
-  "menuAccent": "subtle",
   "registries": {
     "@fluid": "https://www.fluidfunctionalism.com/r/{name}.json"
   }

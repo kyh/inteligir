@@ -1,42 +1,38 @@
 name: CI
 
 on:
-  pull_request:
   push:
     branches: [main]
-
-# the push-to-main leg would otherwise inherit the repo's write-scoped token
-permissions:
-  contents: read
+  pull_request:
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# No step writes to the repo, so a wider default token set on the repo or org stops here.
+permissions:
+  contents: read
 
 jobs:
   check:
     runs-on: ubuntu-latest
-    # a backstop: verify and the smoke run about 15 minutes on a four-core runner
-    timeout-minutes: 30
-    # the major production runs: the schema's push and the database suites need a real Postgres
+    env:
+      TURBO_CACHE_MAX_SIZE: 500MB
+      TURBO_TELEMETRY_DISABLED: 1
+      TEST_POSTGRES_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
     services:
+      # Same major as local Supabase (packages/db/supabase/config.toml).
       postgres:
-        image: pgvector/pgvector:pg17
+        image: postgres:17-alpine
         env:
           POSTGRES_PASSWORD: postgres
         options: >-
-          --health-cmd pg_isready
+          --health-cmd "pg_isready -h 127.0.0.1"
           --health-interval 2s
           --health-timeout 5s
-          --health-retries 15
+          --health-retries 30
         ports:
           - 5432:5432
-    env:
-      TURBO_TELEMETRY_DISABLED: 1
-      # the server the database suites make their run's databases on (@repo/db/test-database)
-      TEST_POSTGRES_URL: postgresql://postgres:postgres@127.0.0.1:5432/suites
-      # the schema's push, and the build, whose route modules open @repo/db's client on import
-      POSTGRES_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -46,62 +42,43 @@ jobs:
         id: pnpm
         with:
           cache: true
-          install: false
 
+      # Replays a build or type-check whose inputs didn't change. Turborepo doesn't hash the Node
+      # version, so the key names it.
       - name: Turbo cache
         uses: actions/cache@v6.1.0
         with:
-          path: .turbo
-          key: turbo-${{ runner.os }}-node${{ steps.pnpm.outputs.runtime-version }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
-          restore-keys: |
-            turbo-${{ runner.os }}-node${{ steps.pnpm.outputs.runtime-version }}-${{ hashFiles('pnpm-lock.yaml') }}-
+          path: .turbo/cache
+          key: turbo-${{ github.job }}-node${{ steps.pnpm.outputs.runtime-version }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          restore-keys: turbo-${{ github.job }}-node${{ steps.pnpm.outputs.runtime-version }}-${{ hashFiles('pnpm-lock.yaml') }}-
 
-      # `pnpm verify` and every step after it run on an installed tree, and none of them installs it
-      - name: Install
-        id: install
-        run: pnpm install --frozen-lockfile
+      - name: Typecheck
+        run: pnpm typecheck
 
-      # a second push must plan nothing: drizzle-kit can misread what it created and fail halfway
-      # through the next push (packages/db/scripts/check-push.ts)
-      - name: Schema push
-        run: pnpm --filter @repo/db push && pnpm --filter @repo/db push:check
+      - name: Lint
+        run: pnpm lint
 
-      # `pnpm bootstrap`'s last step, every fresh clone's first sign-in, which the smoke signs in as.
-      # It leans on Better Auth's internals, and run again it must find the
-      # account signing in and the invite there, making neither
-      - name: Seed
+      - name: Format
+        run: pnpm format
+
+      - name: Knip
+        run: pnpm knip
+
+      # The database suites run against TEST_POSTGRES_URL; unset, they throw here instead of skipping.
+      - name: Migrate the test database
+        run: pnpm -F @repo/db migrate:test
+
+      # Writes a migration when the schema has changed without one.
+      - name: Check that the migrations match the schema
         run: |
-          pnpm db:seed
-          again=$(pnpm db:seed)
-          echo "$again"
-          grep -qx "dev@inteligir.local: already there" <<< "$again"
-          grep -qx "invite DEV-INVITE: already there" <<< "$again"
+          pnpm db:make-migration
+          test -z "$(git status --porcelain packages/db/migrations)"
 
-      # the static gate a developer runs, so a local green predicts this step; turbo continues past
-      # a failure, so one run reports every red task. Every step after it is what verify cannot do
-      - name: Verify
-        id: verify
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: pnpm verify
+      - name: Test
+        run: pnpm test
 
-      # outside verify on purpose: every unit can pass while the composition fails. The build verify
-      # made, on next start, which serves eve's agent (here on the mock model), and the seeded login
-      # through every door (`pnpm smoke`, which waits for the app's health)
-      - name: Smoke
-        if: ${{ !cancelled() && steps.verify.outcome == 'success' }}
-        env:
-          AGENT_MOCK_MODEL: "true"
-          APP_URL: http://localhost:5174
-          BETTER_AUTH_SECRET: ci-better-auth-secret-000000000000000
-          EMAIL_MODE: log
-          RATE_LIMIT_DISABLED: "true"
-        run: |
-          pnpm --filter @repo/web start > "$RUNNER_TEMP/app.log" 2>&1 &
-          pnpm smoke
-
-      - name: Server logs
-        if: failure()
-        run: tail -n 200 "$RUNNER_TEMP/app.log"
+      - name: Build
+        run: pnpm build
 
   # Without Dependabot, this is what catches an actions.lock out of step with the workflows.
   lockfile:
@@ -112,3 +89,110 @@ jobs:
           persist-credentials: false
 
       - uses: github/gh-actions-lock@verify/v0.5.1
+
+  # The runtime gate. `ci` proves the code compiles and units behave; this proves
+  # the app actually boots, that sign-in works, that a write reaches the database and that an MCP
+  # client can connect — the breakage a typecheck-only pipeline waves through. Runs in
+  # parallel with `ci`, at the cost of building web a second time when its inputs change.
+  smoke:
+    runs-on: ubuntu-latest
+    env:
+      TURBO_CACHE_MAX_SIZE: 500MB
+      TURBO_TELEMETRY_DISABLED: 1
+      # Matches the port the web server is started on below, and drives
+      # better-auth's baseUrl (see packages/service/src/auth/app-url.ts).
+      PORT: 3000
+    services:
+      # Same major as local Supabase (packages/db/supabase/config.toml).
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+        ports:
+          - 5432:5432
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/setup@v3.2.0
+        id: pnpm
+        with:
+          cache: true
+
+      - name: Turbo cache
+        uses: actions/cache@v6.1.0
+        with:
+          path: .turbo/cache
+          key: turbo-${{ github.job }}-node${{ steps.pnpm.outputs.runtime-version }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          restore-keys: turbo-${{ github.job }}-node${{ steps.pnpm.outputs.runtime-version }}-${{ hashFiles('pnpm-lock.yaml') }}-
+
+      # Not `pnpm bootstrap`: the services container above already provides Postgres.
+      - name: Write environment
+        run: |
+          cat > .env <<'EOF'
+          POSTGRES_URL="postgresql://postgres:postgres@127.0.0.1:5432/postgres"
+          OWNER_PASSWORD="ci-only-password-never-leaves-this-job"
+          PORT=3000
+          EOF
+
+      - name: Migrate the database
+        run: pnpm db:migrate
+
+      - name: Build web
+        run: pnpm turbo run build -F @repo/web
+
+      - name: Start web
+        run: pnpm -F @repo/web start > /tmp/web.log 2>&1 &
+
+      # Polls /api/health until the server answers, then drives sign-in, a key's
+      # lifecycle through oRPC, the connector with that key, and the dashboard render.
+      - name: Smoke test
+        run: pnpm smoke
+
+      # The server's own output makes a failure readable without a rerun.
+      - name: Server logs
+        if: failure()
+        run: cat /tmp/web.log || true
+
+  # A version in manifest.json that has no tag yet is a release of the Obsidian plugin. Only here:
+  # a copy made by the Deploy button publishes nothing.
+  release-plugin:
+    if: github.event_name == 'push' && github.repository == 'kyh/inteligir'
+    needs: [check, lockfile, smoke]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TURBO_TELEMETRY_DISABLED: 1
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Look for the version's release
+        id: plugin
+        run: |
+          version="$(jq -r .version manifest.json)"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          gh release view "$version" > /dev/null 2>&1 || echo "new=true" >> "$GITHUB_OUTPUT"
+
+      - uses: pnpm/setup@v3.2.0
+        if: steps.plugin.outputs.new == 'true'
+        with:
+          cache: true
+
+      - name: Build and publish
+        if: steps.plugin.outputs.new == 'true'
+        env:
+          VERSION: ${{ steps.plugin.outputs.version }}
+        run: |
+          pnpm turbo run build -F @repo/obsidian
+          gh release create "$VERSION" --target "$GITHUB_SHA" --title "$VERSION" --notes "The Obsidian plugin." \
+            apps/obsidian/dist/main.js apps/obsidian/dist/manifest.json

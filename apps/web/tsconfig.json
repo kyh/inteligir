@@ -1,12 +1,14 @@
 {
-  // the Mac app's WebKit 16.6 stdlib: the build lowers syntax, never stdlib
   "extends": "@kyh/tsconfig/dom.json",
   "compilerOptions": {
-    "allowImportingTsExtensions": true,
-    "jsx": "react-jsx",
+    "jsx": "preserve",
     "types": ["node"],
-    "plugins": [{ "name": "next" }]
+    "plugins": [{ "name": "next" }],
+    "module": "esnext",
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true
   },
-  "include": ["src", "agent", "*.ts", "next-env.d.ts", ".next/types/**/*.ts"],
+  "include": [".", "src/app/.well-known/**/*", ".next/types/**/*.ts"],
   "exclude": ["node_modules"]
 }

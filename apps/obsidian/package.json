@@ -1,0 +1,23 @@
+{
+  "name": "@repo/obsidian",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "clean": "git clean -xdf .cache .turbo dist node_modules",
+    "typecheck": "tsrs --noEmit"
+  },
+  "dependencies": {
+    "@orpc/client": "catalog:",
+    "@repo/contract": "workspace:*",
+    "@repo/vault-sync": "workspace:*",
+    "idb": "^8.0.4",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@kyh/tsconfig": "catalog:",
+    "obsidian": "^1.16.0",
+    "typescript": "catalog:",
+    "vite": "catalog:"
+  }
+}

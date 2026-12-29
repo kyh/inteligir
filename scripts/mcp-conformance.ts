@@ -8,6 +8,8 @@ const MCPJAM = "@mcpjam/cli@6.5.0";
 
 const PROTOCOL_VERSIONS = ["2026-07-28", "2025-11-25"];
 
+const TIMEOUT_MS = 180_000;
+
 const checkCase = z.object({
   error: z
     .union([z.string(), z.object({ message: z.string() }).transform(({ message }) => message)])
@@ -36,19 +38,63 @@ const parseReport = (stdout: string) => {
   }
 };
 
+const runningGroups = new Set<number>();
+
+const goneGroup = z.object({ code: z.literal("ESRCH") });
+
+const killGroup = (pid: number) => {
+  try {
+    process.kill(-pid, "SIGKILL");
+  } catch (error) {
+    if (!goneGroup.safeParse(error).success) {
+      throw error;
+    }
+  }
+};
+
+const stopGroups = () => {
+  for (const pid of runningGroups) {
+    killGroup(pid);
+  }
+
+  runningGroups.clear();
+};
+
+const interrupted = () => {
+  stopGroups();
+  process.exit(130);
+};
+
 const runMcpjam = async (args: readonly string[]) => {
-  const child = spawn("pnpm", ["--silent", "dlx", MCPJAM, ...args]);
+  const child = spawn("pnpm", ["--silent", "dlx", MCPJAM, ...args], { detached: true });
+  const { pid } = child;
+
+  if (pid !== undefined) {
+    runningGroups.add(pid);
+  }
+
+  const deadline = setTimeout(stopGroups, TIMEOUT_MS);
 
   const [stdout, stderr] = await Promise.all([
     text(child.stdout),
     text(child.stderr),
     once(child, "close"),
-  ]);
+  ]).finally(() => {
+    clearTimeout(deadline);
 
-  return { status: child.exitCode, stderr, stdout };
+    if (pid !== undefined) {
+      runningGroups.delete(pid);
+    }
+  });
+
+  return { status: child.exitCode ?? child.signalCode, stderr, stdout };
 };
 
-const runConformance = async (url: string, accessToken: string, protocolVersion: string) => {
+const runConformance = async (
+  url: string,
+  accessToken: string | undefined,
+  protocolVersion: string,
+) => {
   const run = await runMcpjam([
     "--no-telemetry",
     "--quiet",
@@ -58,8 +104,7 @@ const runConformance = async (url: string, accessToken: string, protocolVersion:
     "run",
     "--url",
     url,
-    "--access-token",
-    accessToken,
+    ...(accessToken === undefined ? [] : ["--access-token", accessToken]),
     "--protocol-version",
     protocolVersion,
   ]);
@@ -69,6 +114,7 @@ const runConformance = async (url: string, accessToken: string, protocolVersion:
   if (!parsed.success) {
     console.error(run.stderr);
     console.error(run.stdout.slice(0, 2000));
+    console.error(parsed.error.message);
     throw new Error(`MCPJam exited ${String(run.status)} on ${protocolVersion} without a report`);
   }
 
@@ -95,14 +141,21 @@ const printReport = (report: z.infer<typeof runReport>) => {
 
 /**
  * Runs MCPJam's protocol, MCP Apps and Tasks suites against `url` on each protocol era hosts
- * speak, and returns the eras whose run did not pass.
+ * speak, as `accessToken` when the server needs one, and returns the eras whose run did not pass.
  */
-export const mcpConformance = async (url: string, accessToken: string) => {
+export const mcpConformance = async (url: string, accessToken?: string) => {
+  process.once("SIGINT", interrupted);
+  process.once("SIGTERM", interrupted);
+
   const runs = await Promise.all(
     PROTOCOL_VERSIONS.map(
       async (protocolVersion) => await runConformance(url, accessToken, protocolVersion),
     ),
-  );
+  ).finally(() => {
+    stopGroups();
+    process.off("SIGINT", interrupted);
+    process.off("SIGTERM", interrupted);
+  });
 
   for (const { protocolVersion, report } of runs) {
     console.log(

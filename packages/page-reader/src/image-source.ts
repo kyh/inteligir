@@ -1,0 +1,33 @@
+import { resolveWebUrl } from "./web-url.ts";
+
+const WIDE_ENOUGH = 1600;
+
+const CANDIDATE = /(?<url>\S*[^\s,])(?:\s+(?<size>[\d.]+)(?<unit>[wx]))?\s*(?:,|$)/gu;
+
+const candidatesOf = (srcset: string) =>
+  [...srcset.matchAll(CANDIDATE)].flatMap(({ groups }) => {
+    const url = groups?.url;
+
+    if (url === undefined) {
+      return [];
+    }
+
+    const size = Number(groups?.size ?? 1);
+
+    return [{ url, width: groups?.unit === "w" ? size : size * 800 }];
+  });
+
+/** The one address an image is read from: the smallest copy that is wide enough, else the widest. */
+export const imageSource = (image: Element, baseUrl: string) => {
+  const sized = candidatesOf(image.getAttribute("srcset") ?? "")
+    .toSorted((a, b) => a.width - b.width)
+    .flatMap(({ url, width }) => {
+      const resolved = resolveWebUrl(url, baseUrl);
+
+      return resolved === null ? [] : [{ url: resolved, width }];
+    });
+
+  const best = sized.find(({ width }) => width >= WIDE_ENOUGH) ?? sized.at(-1);
+
+  return best?.url ?? resolveWebUrl(image.getAttribute("src") ?? "", baseUrl);
+};

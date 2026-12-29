@@ -1,12 +1,11 @@
 import { createHash, generateKeyPairSync, randomBytes, randomUUID, sign } from "node:crypto";
 
-import { CONNECTOR_CONSENT_PATH } from "@repo/contract/connector";
-import { SIGN_IN_PATH } from "@repo/contract/workspace-page";
+import { CONNECT_PATH, LOGIN_PATH } from "@repo/contract/paths";
 import assert from "node:assert/strict";
 import { z } from "zod";
 
-import { CONNECTOR_RESOURCE, OAUTH_ISSUER } from "../auth/oauth-auth.ts";
-import { handleConnectorRequest } from "../mcp/connector-server.ts";
+import { CONNECTOR, OAUTH_ISSUER } from "../auth/connector-token.ts";
+import { handleConnectorRequest } from "../mcp/vault-connector.ts";
 import { authFetch, ORIGIN } from "./auth-requests.test-utils.ts";
 
 const registeredSchema = z.object({ client_id: z.string() });
@@ -47,16 +46,14 @@ interface ProofClaims {
   readonly jti: string;
 }
 
-export interface DpopKey {
-  readonly proof: (method: string, url: string, accessToken?: string) => string;
-}
+type DpopKey = ReturnType<typeof dpopKey>;
 
-export const dpopKey = (): DpopKey => {
+export const dpopKey = () => {
   const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
   const jwk = ecPublicJwkSchema.parse(publicKey.export({ format: "jwk" }));
 
   return {
-    proof: (method, url, accessToken) => {
+    proof: (method: string, url: string, accessToken?: string) => {
       const claims: ProofClaims = {
         ath:
           accessToken === undefined
@@ -116,15 +113,15 @@ export const connectSignedOut = async (name: string) => {
     code_challenge: createHash("sha256").update(randomBytes(32)).digest("base64url"),
     code_challenge_method: "S256",
     redirect_uri: redirectUri,
-    resource: CONNECTOR_RESOURCE,
+    resource: CONNECTOR.url,
     response_type: "code",
-    scope: "workspace:read",
+    scope: "vault:read",
     state: randomBytes(8).toString("hex"),
   });
 
   const asked = await authFetch(`/oauth2/authorize?${authorize.toString()}`);
   const signInPage = new URL(asked.headers.get("location") ?? "", ORIGIN);
-  assert.strictEqual(signInPage.pathname, SIGN_IN_PATH);
+  assert.strictEqual(signInPage.pathname, LOGIN_PATH);
 
   return signInPage.search.slice(1);
 };
@@ -143,7 +140,7 @@ export const connectAssistant = async (
     code_challenge: createHash("sha256").update(verifier).digest("base64url"),
     code_challenge_method: "S256",
     redirect_uri: redirectUri,
-    resource: CONNECTOR_RESOURCE,
+    resource: CONNECTOR.url,
     response_type: "code",
     scope,
     state,
@@ -154,7 +151,7 @@ export const connectAssistant = async (
   });
 
   const consentPage = new URL(asked.headers.get("location") ?? "", ORIGIN);
-  assert.strictEqual(consentPage.pathname, CONNECTOR_CONSENT_PATH);
+  assert.strictEqual(consentPage.pathname, CONNECT_PATH);
 
   const answered = await authFetch("/oauth2/consent", {
     body: JSON.stringify({
@@ -176,7 +173,7 @@ export const connectAssistant = async (
     code_verifier: verifier,
     grant_type: "authorization_code",
     redirect_uri: redirectUri,
-    resource: CONNECTOR_RESOURCE,
+    resource: CONNECTOR.url,
   });
 
   const traded = await authFetch(
@@ -201,11 +198,9 @@ export const refreshTokens = async (clientId: string, refreshToken: string) =>
       client_id: clientId,
       grant_type: "refresh_token",
       refresh_token: refreshToken,
-      resource: CONNECTOR_RESOURCE,
+      resource: CONNECTOR.url,
     }),
   );
-
-export const tokensOf = async (response: Response) => tokensSchema.parse(await response.json());
 
 interface ConnectorInit {
   readonly bearer?: string;
@@ -242,13 +237,15 @@ export const connectorFetch = async ({
     sent.set(name, value);
   }
 
-  return await handleConnectorRequest(
-    new Request(CONNECTOR_RESOURCE, {
+  const response: Response = await handleConnectorRequest(
+    new Request(CONNECTOR.url, {
       body: body === undefined ? undefined : JSON.stringify(body),
       headers: sent,
       method,
     }),
   );
+
+  return response;
 };
 
 let rpcId = 0;

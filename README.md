@@ -1,71 +1,182 @@
 # Inteligir
 
-> Notes, plans and saved pages, in one personal workspace.
+> Your Obsidian vault, open to Claude and other agents.
 
-Inteligir keeps what you write and what you save in one place, laid out like
-the folders and files on your computer. A file is a note, a saved page, a PDF, a
-picture, a recording or a video, and a folder holds files and other folders.
-Your Mac, your iPhone and a browser tab all show the same workspace.
+Inteligir is a small site you deploy to your own Vercel account, and a plugin for Obsidian. The
+plugin keeps your vault and the site's copy the same, so an agent in the cloud can search, read and
+edit your notes while your computer is off. Web pages can be saved into the vault too.
 
-- **Write**: notes in blocks (to-dos, toggles, tables, callouts, columns,
-  tabs, charts, formulas, diagrams), with markdown underneath, linked to each
-  other and to what you saved.
-- **Save**: links, articles, videos, images, PDFs and files, from the browser
-  extension, your iPhone's share sheet, or by pasting or dropping onto the
-  window. A saved page keeps its readable article.
-- **Organize**: give files properties such as a status, a date or a price, and
-  see a folder as a table, board, list, gallery, calendar, timeline or chart. A
-  smart folder gathers files from the whole workspace by rules you set.
-- **Ask**: the built-in agent searches, files, summarizes and edits with you,
-  and you can undo every change it makes. Your own Claude or ChatGPT can reach
-  the same workspace through the connector, once you connect it.
-- **Automate**: a rule acts when a property changes, a property can fill itself
-  from what a file says, and a routine has the agent work on a schedule.
-- **Take it out**: export the whole workspace as markdown files in their
-  folders, or publish one file or folder as a read-only web page.
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fkyh%2Finteligir&root-directory=apps%2Fweb&project-name=inteligir&repository-name=inteligir&env=OWNER_PASSWORD&envDescription=The%20password%20you%27ll%20sign%20in%20with.%2012%20characters%20or%20more.&envLink=https%3A%2F%2Fgithub.com%2Fkyh%2Finteligir%23set-it-up&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%2C%22protocol%22%3A%22storage%22%7D%5D)
 
-## Get it
+- **Any agent.** Claude on the web and your phone, or anything else that speaks MCP. An agent signs
+  in through your browser, or uses a key when it can't.
+- **Your devices stay in step.** The plugin works on computers, phones and tablets. A change reaches
+  a device within half a minute while Obsidian is open on it, or when you next open it.
+- **Careful with your notes.** Edits to different lines of one note are merged. When two change the
+  same lines, both versions are kept. A burst of deletions waits until you confirm it.
+- **Bookmarks.** Save a page from your browser, your phone or an agent, and have your X bookmarks
+  come in by themselves. Their text and images become notes in `Bookmarks`.
 
-**[Download for Mac (Apple silicon)](https://www.inteligir.com)**
+## Set it up
 
-What you need:
+You need a [Vercel](https://vercel.com) account, where the free Hobby plan is enough to start, and
+Obsidian 1.11.4 or later.
 
-- An account, which needs an invite while it's early; its first 1 GB is free.
-- A Mac with Apple silicon, or a browser for your workspace at
-  inteligir.com/workspace.
-- To save from your browser, Chrome, Arc, Brave or Edge with the Inteligir
-  extension, which saves as whoever is signed in to inteligir.com in that
-  browser.
-- Nothing else to install, and no plan of your own for the built-in agent.
+1. **Copy your vault's folder somewhere safe.** The plugin is new.
+2. **Deploy** with the button. Vercel copies this repository to your GitHub, makes a Postgres database
+   and asks for one thing: `OWNER_PASSWORD`, the password you'll sign in with, 12 characters or more.
+3. **[Install the plugin](#in-obsidian)** in Obsidian, on each device you want to sync.
+4. **Connect each device.** On the device, open your site and choose Open your vault. Sign in, name
+   the device under Devices and press Connect, then Open Obsidian. Obsidian asks before it sends
+   anything.
+5. **Connect Claude.** In Claude, open Settings › Connectors, add a custom connector and paste the
+   address from your site's Agents page.
 
-Your workspace lives in your account, and the Mac app shows it from
-inteligir.com. With no connection you can still write in an open note, make
-notes, and move, rename or delete files: each change waits on the device and
-goes once you're back. Searching, adding files and asking the agent need a
-connection. The iPhone also keeps what you last opened. The iPhone app comes by
-TestFlight invite.
+### In Obsidian
 
-Bringing notes or bookmarks with you? Settings › Import takes a zip of notes, a
-single Markdown, CSV or web page file, or a Raindrop CSV backup.
+The plugin isn't in Obsidian's own directory yet, so another plugin, BRAT, installs it and keeps it up
+to date:
 
-What each device sends, and where: [docs/privacy.md](./docs/privacy.md).
+1. In Obsidian, open Settings › Community plugins, then find and install
+   [BRAT](https://github.com/TfTHacker/obsidian42-brat).
+2. Run its command "Add a beta plugin for testing", give it `kyh/inteligir` and choose the latest
+   version.
+3. Turn on Inteligir under Community plugins.
 
-## For developers
+It needs an Inteligir site, yours or one you trust, and a device key from that site. It sends the
+names and text of your notes there and nowhere else, and reports nothing to anyone. Its status bar and
+settings say when it last synced.
 
-One Next.js app on Vercel ([`apps/web`](./apps/web/README.md)) serves the
-site, the accounts, the cloud and the built-in agent, each account's workspace
-its rows in Postgres on Supabase and its files in Vercel Blob; the Mac app's
-window, the browser tab, the iPhone app and the browser extension read and
-write it online over one `/v1` wire. The signed Mac build is on the
-latest GitHub release, the iPhone app ships to TestFlight and the extension to
-the Chrome Web Store ([`docs/releasing.md`](./docs/releasing.md)).
+**What syncs:** notes, canvases, bases and other text files up to 2 MB each. Pictures, PDFs and other
+attachments stay on your devices, as do Obsidian's settings and hidden files. The images of pages you
+save do reach your devices.
 
-- [`AGENTS.md`](./AGENTS.md): what the app is, the quickstart, the map
-  of the code and the rules; each folder's README is its own map.
-- [`docs/development.md`](./docs/development.md): every command, port and
-  gate.
-- [`CONTEXT.md`](./CONTEXT.md): what the words mean.
+**With another sync:** Obsidian Sync or iCloud can keep running. It still carries your attachments.
 
-## License
+### Other agents
 
-Licensed under the [MIT license](./LICENSE).
+An agent that can sign in through a browser takes the same address as a remote MCP server. For one
+that can't, make a key on the page and send it as `Authorization: Bearer vault_…`. That key can read
+and change the whole vault, so treat it like a password.
+
+## Save pages
+
+A saved page is a note in `Bookmarks`, with its images beside it, shrunk to save space.
+Saving a link twice keeps the first note. A page your server can't read, such as one behind a
+sign-in, is saved as its link, and saving it again from your browser fills it in.
+
+### In your browser
+
+The extension saves the page you're on as you see it, signed in or not. It works in Chrome, Edge,
+Brave and Arc. It isn't in a store yet, so build it:
+
+1. Run `pnpm install`, then `pnpm -F @repo/extension build`.
+2. On `chrome://extensions`, turn on Developer mode, press Load unpacked and pick
+   `apps/extension/.output/chrome-mv3`.
+3. Give it your site's address and a save key, which you make on the dashboard under Bookmarks.
+
+### On Android
+
+Open your site in Chrome, then choose Add to Home screen and Install from the menu. The site is then
+in every app's Share menu.
+
+### Anywhere else
+
+Ask Claude, or any connected agent, to save a link. An app or script can send one as a webhook, with
+a save key, which adds pages and nothing else:
+
+```sh
+curl https://your-site.vercel.app/api/save \
+  -H 'authorization: Bearer save_…' -H 'content-type: application/json' \
+  -d '{"url": "https://example.com/soil", "tags": ["garden"]}'
+```
+
+Your server reads the page at `url`. To send the page yourself, add `html`, or `article` as Markdown.
+`title`, `description` and `savedAt` are taken too. `201` is a new note and `200` a page saved
+already.
+
+## Connect other apps
+
+Open Bookmarks on the dashboard and find Connections. Your server looks for new bookmarks every hour,
+and at once when you press Check now.
+
+### X
+
+X lets an app read bookmarks for money, and cheaply only when the app belongs to the account itself.
+So you make your own:
+
+1. Sign in to [X's developer console](https://console.x.com) with the account whose bookmarks you
+   want, buy credits and make an app.
+2. In its user authentication settings, choose Web App and Read, and paste the callback address the
+   dashboard shows.
+3. Paste the app's OAuth 2.0 client ID and client secret on the dashboard, and let it in at X.
+
+[Reading a bookmark costs $0.001](https://docs.x.com/x-api/getting-started/pricing), once a day for
+each one read. Your server reads the newest 20 again each day, so expect about $1 a month, and up to
+$0.80 once for the bookmarks you have. X shows an app the newest 800 only.
+
+### TikTok
+
+TikTok [only lets apps read favorites in Europe](https://developers.tiktok.com/products/data-portability-api),
+so new ones don't come in by themselves. Share a video to your site to save its caption and cover.
+For the favorites you have, download your data from TikTok as JSON and choose the file on the
+dashboard. A long list takes some hours.
+
+### Anything that sends webhooks
+
+IFTTT, Zapier, Make and the like can call the save address above whenever something happens in an app
+they know.
+
+## Good to know
+
+- **Undo is Obsidian's.** Its [file recovery](https://obsidian.md/help/plugins/file-recovery) keeps
+  earlier versions of a note on each device, for a week unless you change that. A note deleted
+  elsewhere goes to the trash you chose in Obsidian's settings.
+- **Your notes stay between you, your Vercel account and the agents you let in.** Nothing is sent to
+  the makers of Inteligir.
+- **Your server can read your notes.** They are in your site's database, as text. Deleting the
+  copy on the dashboard deletes them there and leaves the ones on your devices.
+- **Deletions are checked.** The plugin asks before it passes on notes that vanished while Obsidian was
+  closed, or more than 20 deleted at once.
+- **A phone syncs while Obsidian is open.** Phones stop apps in the background.
+- **Copy bookmarks for yourself only.** X's and TikTok's terms limit what may be done with what is on
+  them, and X asks that a copy goes when its post does. Your notes are yours to delete.
+- **Costs.** The free plans of Vercel and Neon cover a vault of ordinary size.
+  [Neon's](https://neon.com/pricing) holds 1 GB, saved images included, and about 400 hours a month
+  awake. It's awake while Obsidian is on your screen or an agent works.
+- **To change the password**, change `OWNER_PASSWORD` on Vercel and redeploy. Every browser is
+  signed out.
+
+## Update
+
+Your copy doesn't update by itself. This replaces its files with the latest, so keep changes of your
+own on a branch:
+
+```sh
+git fetch https://github.com/kyh/inteligir main
+git read-tree -u --reset FETCH_HEAD
+git commit -m "Update Inteligir" && git push
+```
+
+Vercel then deploys it and updates the database's tables.
+
+## Work on it
+
+You need [pnpm](https://pnpm.io/installation), at the version `packageManager` names in `package.json`, and a platform the Supabase CLI's [native runtime](https://supabase.com/docs/guides/local-development/docker-and-native-runtimes) supports, for the local database.
+
+```sh
+pnpm install && pnpm bootstrap --yes # writes .env, starts Postgres and makes its tables
+pnpm dev:web                         # http://localhost:3000
+```
+
+Sign in with the `OWNER_PASSWORD` in `.env`. To try the plugin, run `pnpm -F @repo/obsidian build` and
+copy the two files in `apps/obsidian/dist` to `.obsidian/plugins/inteligir` in a test vault.
+
+- `apps/web`: the Next.js app, with the home page, the dashboard and every route (`pnpm dev:web`)
+- `apps/extension`: the browser extension (`pnpm dev:extension`)
+- `apps/obsidian`: the Obsidian plugin
+- `packages`: the API contract and its implementation, the sync that runs on a device, the reader that turns a web page into Markdown, the database schema, and the shared UI
+
+[`AGENTS.md`](./AGENTS.md) has the rest: the commands, how the code is laid out, and how to check a change. It is written for coding agents, and people can read it too.
+
+[MIT](LICENSE). Not made by or connected to Obsidian.

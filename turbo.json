@@ -2,95 +2,55 @@
   "$schema": "https://turborepo.dev/schema.json",
   "agentGuidance": false,
   "ui": "tui",
-  // worktrees share one cache dir and turbo never evicts by default; eviction runs in the
-  // background at the start of `turbo run`
-  "cacheMaxSize": "10GB",
-  "cacheMaxAge": "14d",
-  // Without this flag a changed file counts only for the package that holds it, and a file in no
-  // workspace is the root's, which nothing depends on. With it, a file counts for every task whose
-  // `inputs` name it, and the root's inputs are every file in the tree, so `verify:affected` lints
-  // and knips a change in any workspace, which only the root's tasks do.
-  "futureFlags": {
-    "affectedUsingTaskInputs": true
-  },
   "tasks": {
     "topo": {
       "dependsOn": ["^topo"]
     },
     "build": {
-      "dependsOn": ["^build"],
-      // tsbuildinfo is typecheck's output: declared here, it would cache the wrong artifact
-      "outputs": ["dist/**"]
+      "dependsOn": ["^build", "^topo"],
+      "outputs": [".next/**", "!.next/cache/**", "dist/**"]
     },
-    // `dev` never exits, so persistent: a task that depends on it is an error rather than a hang
     "dev": {
+      "dependsOn": ["^build", "^dev"],
       "cache": false,
-      "persistent": true
+      "persistent": false
     },
-    // a workspace's generated sources (the extension's `.wxt/` types and tsconfig), which its
-    // typecheck and its suites both read. ^topo: wxt loads the entrypoints, which import other
-    // workspaces
     "generate": {
       "dependsOn": ["^topo"]
     },
     "typecheck": {
-      "dependsOn": ["^topo", "generate"],
-      // tsrs runs incremental, so its state is this task's output, or every restore re-checks from
-      // cold; a glob, because a workspace with several programs writes one file each
-      "outputs": [".cache/tsbuildinfo*.json"]
-    },
-    // the root's own checks: the root package's hash is every file in the tree, so any edit
-    // anywhere misses, and an entry stored per run would never be read back
-    "//#format": {
-      "cache": false
-    },
-    "//#knip": {
-      "cache": false
-    },
-    // the type-aware pass reads each workspace's program: the extension's includes the types its
-    // `generate` writes (`.wxt/wxt.d.ts`), and the site's takes its route types from its own
-    "//#lint": {
-      "cache": false,
-      "dependsOn": ["@repo/extension#generate", "@repo/web#generate"]
+      "dependsOn": ["^build", "^topo", "generate"],
+      "outputs": [".cache/tsbuildinfo.json"]
     },
     "test": {
-      "dependsOn": ["^topo", "generate"],
-      // the suites run in parallel (four at once, or TEST_CONCURRENCY), so every workspace caps its
-      // own workers (node's --test-concurrency): uncapped pools
-      // exhaust the machine and kill workers mid-run
-      "cache": false,
-      // the Postgres the database suites clone theirs on (@repo/db/test-database), when a shell
-      // names one: the test scripts load .env.database's themselves. Unset, they skip, and fail
-      // under CI
-      "passThroughEnv": ["TEST_POSTGRES_URL"]
+      "dependsOn": ["^build", "^topo"],
+      "passThroughEnv": ["TEST_POSTGRES_URL"],
+      "cache": false
+    },
+    "clean": {
+      "cache": false
+    },
+    "//#clean": {
+      "cache": false
     }
   },
-  // each key packages/service/src/env.ts parses, since turbo hands a task only what is listed
-  // (its suite holds the two lists equal), and NODE_ENV, hashed rather than passed through: next
-  // and vite emit React's dev build under an ambient `development`, so a build run from a shell
-  // that sets it would otherwise store a dev bundle under the production key in the cache every
-  // worktree shares
   "globalEnv": [
-    "AGENT_MOCK_MODEL",
-    "AI_GATEWAY_API_KEY",
-    "APP_URL",
-    "BETTER_AUTH_SECRET",
-    "BLOB_READ_WRITE_TOKEN",
-    "CLAUDE_CLIENT_ID",
-    "CLAUDE_CLIENT_SECRET",
-    "CRON_SECRET",
-    "EMAIL_FROM",
-    "EMAIL_MODE",
-    "FILE_STORE_DIR",
-    "WORKSPACE_STORAGE_CAP_BYTES",
-    "MIN_CLIENT_BUILD",
-    "NODE_ENV",
+    "BETTER_AUTH_URL",
+    "DATABASE_URL",
+    "OWNER_PASSWORD",
+    "PORT",
     "POSTGRES_URL",
-    "RATE_LIMIT_DISABLED",
-    "RESEND_API_KEY",
-    "SUPABASE_PUBLISHABLE_KEY",
-    "SUPABASE_SECRET_KEY",
-    "SUPABASE_URL"
+    "X_STAND_IN"
   ],
-  "globalPassThroughEnv": ["CI"]
+  "globalPassThroughEnv": [
+    "CI",
+    "DATABASE_URL_UNPOOLED",
+    "NODE_ENV",
+    "PATH",
+    "POSTGRES_URL_NON_POOLING",
+    "VERCEL",
+    "VERCEL_ENV",
+    "VERCEL_PROJECT_PRODUCTION_URL",
+    "VERCEL_URL"
+  ]
 }
