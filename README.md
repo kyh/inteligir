@@ -11,7 +11,7 @@ edit your notes while your computer is off. Web pages can be saved into the vaul
 - **Any agent.** Claude on the web and your phone, or anything else that speaks MCP. An agent signs
   in through your browser, or uses a key when it can't.
 - **Your devices stay in step.** The plugin works on computers, phones and tablets. A change reaches
-  a device within half a minute while Obsidian is open on it, or when you next open it.
+  a device within half a minute while Obsidian's window is showing there, or when it next is.
 - **Careful with your notes.** Edits to different lines of one note are merged. When two change the
   same lines, both versions are kept. A burst of deletions waits until you confirm it.
 - **Bookmarks.** Save a page from your browser, your phone or an agent, and have your X bookmarks

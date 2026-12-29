@@ -10,7 +10,7 @@ import type { Admitted } from "./connector-door.ts";
 import { guideErrors } from "./connector-guidance.ts";
 import { SERVER_INFO } from "./server-info.ts";
 
-const INSTRUCTIONS = `This is the person's own Obsidian vault: their notes as Markdown files in folders. A change here reaches a device of theirs within half a minute while Obsidian is open on it, or when they next open it, and a change they make reaches here the same way. Attachments stay on their devices. An empty vault means no device is connected yet: the person does that on their dashboard here.
+const INSTRUCTIONS = `This is the person's own Obsidian vault: their notes as Markdown files in folders. A change here reaches a device of theirs within half a minute while Obsidian's window is showing there, or when it next is. A change they make reaches here within seconds while Obsidian is open. Attachments stay on their devices. An empty vault means no device is connected yet: the person does that on their dashboard here.
 
 Find notes with search_notes or list_notes, and read a note before you change it. Keep to how the vault is already organised: its folders, its frontmatter properties, its [[wikilinks]] and #tags. Edit the passage that needs it and leave the rest of the note as it is. To keep a web page, call save_page with its link rather than writing it out.
 
