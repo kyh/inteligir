@@ -2,43 +2,39 @@
   "name": "@repo/db",
   "version": "0.1.0",
   "private": true,
-  "description": "Postgres: Better Auth's tables, the invite codes, every account's workspace and the built-in agent's threads, the client over POSTGRES_URL, the drizzle-kit push of its schema and the extensions it leans on, local Supabase, and the throwaway databases the suites run on.",
   "type": "module",
   "exports": {
-    "./agent-schema": "./src/agent-schema.ts",
-    "./auth-schema": "./src/auth-schema.ts",
     "./drizzle-client": "./src/drizzle-client.ts",
-    "./workspace-schema": "./src/workspace-schema.ts",
-    "./run-databases": "./src/run-databases.ts",
-    "./test-database": "./src/test-database.ts",
-    "./test-database-file": "./src/test-database-file.ts"
+    "./drizzle-schema": "./src/drizzle-schema.ts",
+    "./drizzle-schema-auth": "./src/drizzle-schema-auth.ts",
+    "./env": "./src/env.ts",
+    "./migrate-database": "./src/migrate-database.ts"
   },
   "scripts": {
-    "push": "pnpm with-env node scripts/push.ts",
-    "push:check": "pnpm with-env node scripts/check-push.ts",
-    "push:remote": "dotenv -e ../../.env.production.local -- sh -c 'node scripts/push.ts --explain && printf \"Apply the plan above to PRODUCTION? Type yes: \" && read answer && [ \"$answer\" = yes ] && node scripts/push.ts'",
-    "reset": "(pnpm --silent status || pnpm start) && pnpm with-env node scripts/reset.ts",
-    "start": "supabase start --runtime native && supabase status --env --output-format text --override-name DB_URL=POSTGRES_URL > ../../.env.database && pnpm --silent test-url >> ../../.env.database",
-    "status": "pnpm with-env node scripts/status.ts",
-    "stop": "supabase stop",
-    "studio": "pnpm with-env drizzle-kit studio",
-    "test": "dotenv -e ../../.env.database -- node --test --test-concurrency=2 --test-global-setup=./src/test-database.ts --import ./src/test-database-file.ts \"src/**/*.test.ts\"",
-    "test-url": "dotenv -e ../../.env.database -e ../../.env -- node scripts/test-url.ts",
+    "clean": "git clean -xdf .cache .turbo dist node_modules",
     "typecheck": "tsrs --noEmit",
+    "drizzle:kit": "pnpm with-env drizzle-kit",
+    "supabase": "pnpm with-env supabase",
+    "start": "supabase start --runtime native --preparation on-demand && supabase status --env --output-format text --override-name DB_URL=POSTGRES_URL > ../../.env.database && dotenv -e ../../.env.database -- node src/test-url.ts >> ../../.env.database",
+    "stop": "supabase stop",
+    "download": "supabase stack install --runtime native --frozen",
+    "reset": "pnpm start && supabase db reset && pnpm migrate",
+    "status": "supabase status",
+    "make-migration": "drizzle-kit generate",
+    "migrate": "pnpm with-env node src/migrate.ts && pnpm migrate:test",
+    "migrate:test": "pnpm with-env node src/migrate-test.ts",
+    "studio": "pnpm with-env drizzle-kit studio",
     "with-env": "dotenv -e ../../.env.database -e ../../.env --"
   },
   "dependencies": {
-    "@repo/contract": "workspace:*",
     "drizzle-orm": "catalog:",
-    "postgres": "catalog:",
-    "zod": "catalog:"
+    "postgres": "^4.4.0"
   },
   "devDependencies": {
     "@kyh/tsconfig": "catalog:",
     "@types/node": "catalog:",
-    "dotenv-cli": "catalog:",
-    "drizzle-kit": "catalog:",
-    "supabase": "catalog:",
+    "drizzle-kit": "1.0.0-rc.6",
+    "supabase": "^3.8.0",
     "typescript": "catalog:"
   }
 }

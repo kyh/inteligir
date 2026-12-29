@@ -1,13 +1,11 @@
-import { ThemeProvider as UiThemeProvider } from "@repo/ui/lib/theme";
+"use client";
 
-import { devicePrefs, usePref } from "#/workspace/prefs.ts";
+import { ThemeProvider as NextThemesProvider } from "next-themes";
 
-export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
-  const [theme, setTheme] = usePref(devicePrefs, "theme");
+const ThemeProvider = ({ children, ...props }: React.ComponentProps<typeof NextThemesProvider>) => (
+  <NextThemesProvider attribute="class" defaultTheme="system" enableSystem {...props}>
+    {children}
+  </NextThemesProvider>
+);
 
-  return (
-    <UiThemeProvider theme={theme} setTheme={setTheme}>
-      {children}
-    </UiThemeProvider>
-  );
-};
+export { ThemeProvider };

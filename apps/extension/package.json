@@ -1,46 +1,36 @@
 {
   "name": "@repo/extension",
+  "version": "0.1.0",
   "private": true,
-  "license": "AGPL-3.0-or-later",
   "type": "module",
   "imports": {
     "#/*": "./src/*"
   },
   "scripts": {
     "build": "wxt build",
+    "clean": "git clean -xdf .cache .turbo .output .wxt node_modules",
     "dev": "wxt",
     "generate": "wxt prepare",
-    "test": "node --test --test-concurrency=2 --conditions=worker --conditions=browser --conditions=module --no-experimental-webstorage --import ./src/background/test-support/fake-browser-global.test-utils.ts \"src/*.test.ts\" \"src/background/**/*.test.ts\" \"src/capture/**/*.test.ts\"",
+    "test": "node --test --test-concurrency=2 --import ./src/test-support/fake-browser-global.test-utils.ts \"src/**/*.test.ts\"",
     "typecheck": "tsrs --noEmit",
-    "zip": "NODE_ENV=production wxt zip --mode store"
+    "zip": "wxt zip"
   },
   "dependencies": {
-    "@noble/hashes": "catalog:",
-    "@orpc/client": "catalog:",
-    "@repo/client": "workspace:*",
+    "@fontsource-variable/inter": "^6.0.1",
     "@repo/contract": "workspace:*",
-    "@repo/page-reader": "workspace:*",
     "@repo/ui": "workspace:*",
-    "@untitledui/icons": "catalog:",
-    "better-auth": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
-    "single-file-core": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@babel/core": "catalog:",
     "@kyh/tsconfig": "catalog:",
-    "@rolldown/plugin-babel": "catalog:",
     "@tailwindcss/vite": "catalog:",
-    "@types/babel__core": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "catalog:",
-    "babel-plugin-react-compiler": "catalog:",
-    "linkedom": "0.18.15",
-    "msw": "catalog:",
+    "linkedom": "catalog:",
     "tailwindcss": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",

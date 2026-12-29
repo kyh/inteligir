@@ -2,33 +2,26 @@
   "name": "@repo/page-reader",
   "version": "0.1.0",
   "private": true,
-  "description": "A saved page read into a file: its facts, and its article read as a tree into the workspace's article blocks, over linkedom. One reading for everything that fills a link: the cloud's fill and the extension's worker.",
+  "description": "A web page read into a note: what it says of itself, and its article as Markdown, over linkedom. It reaches no network.",
   "type": "module",
   "exports": {
-    "./page-facts": "./src/page-facts.ts",
-    "./read-html": {
-      "types": "./src/read-html-api.ts",
-      "default": "./src/read-html.ts"
-    },
-    "./test-support/corpus/*": "./src/test-support/corpus/*"
+    "./headline": "./src/headline.ts",
+    "./html-text": "./src/html-text.ts",
+    "./note-article": "./src/note-article.ts",
+    "./read-page": "./src/read-page.ts"
   },
   "scripts": {
-    "test": "node --test --test-concurrency=2 \"src/**/!(*.heap).test.ts\" && node --test --max-old-space-size=96 --max-semi-space-size=8 \"src/**/*.heap.test.ts\"",
+    "clean": "git clean -xdf .cache .turbo node_modules",
+    "test": "node --test --test-concurrency=2 \"src/**/*.test.ts\"",
     "typecheck": "tsrs --noEmit"
   },
   "dependencies": {
-    "@repo/contract": "workspace:*",
-    "@repo/editor": "workspace:*",
     "defuddle": "catalog:",
-    "hast-util-from-html": "^2.1.0",
-    "hast-util-to-mdast": "^10.1.4",
-    "linkedom": "0.18.15",
+    "linkedom": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
     "@kyh/tsconfig": "catalog:",
-    "@types/hast": "^3.0.5",
-    "@types/mdast": "catalog:",
     "@types/node": "catalog:",
     "typescript": "catalog:"
   }

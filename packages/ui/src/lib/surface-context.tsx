@@ -1,27 +1,35 @@
-// @license MIT, vendored from Fluid Functionalism (github.com/mickadesign/fluid-functionalism).
-import { createContext, useContext } from "react";
-import type { ReactNode } from "react";
+"use client";
 
-export type SurfaceLevel = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+import { createContext, useContext, type ReactNode } from "react";
 
-const isSurfaceLevel = (level: number): level is SurfaceLevel =>
-  Number.isInteger(level) && level >= 1 && level <= 8;
+// ---------------------------------------------------------------------------
+// The surface level the children sit on, on an 8-step ladder (1 is the page).
+// Raised components (menus, popovers, dialogs) read it and pick their own
+// level relative to it instead of hard-coding one, then provide their new
+// level to what they contain. A menu that hard-codes its background ends up
+// the same color as the dialog it opens in and melts into it; reading the
+// substrate lands it one step up wherever it opens, with no prop passed down.
+// ---------------------------------------------------------------------------
 
-const clampSurfaceLevel = (level: number) => {
-  const clamped = Math.round(Math.max(1, Math.min(8, level)));
+// No provider means the page itself.
+const SurfaceContext = createContext<number>(1);
 
-  return (isSurfaceLevel(clamped) ? clamped : 1) satisfies SurfaceLevel;
-};
+export function useSurface(): number {
+  return useContext(SurfaceContext);
+}
 
-const SurfaceContext = createContext<SurfaceLevel>(1);
-
-export const useRaisedSurface = (offset: number) =>
-  clampSurfaceLevel(useContext(SurfaceContext) + offset);
-
-export const SurfaceProvider = ({
+export function SurfaceProvider({
   value,
   children,
 }: {
-  value: SurfaceLevel;
+  value: number;
   children: ReactNode;
-}) => <SurfaceContext value={value}>{children}</SurfaceContext>;
+}) {
+  // Clamped to the ladder: a deep stack keeps resolving to a real surface
+  // token instead of a level with no background or shadow defined.
+  return (
+    <SurfaceContext.Provider value={Math.max(1, Math.min(8, value))}>
+      {children}
+    </SurfaceContext.Provider>
+  );
+}

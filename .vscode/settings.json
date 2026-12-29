@@ -2,7 +2,11 @@
   "files.associations": {
     "*.css": "tailwindcss"
   },
-  "tailwindCSS.classFunctions": ["cva", "cx", "cn"],
   "js/ts.experimental.useTsgo": true,
-  "js/ts.tsdk.path": "node_modules/typescript"
+  "js/ts.preferences.autoImportFileExcludePatterns": [
+    "next/router.d.ts",
+    "next/dist/client/router.d.ts"
+  ],
+  "js/ts.tsdk.path": "node_modules/typescript",
+  "tailwindCSS.classFunctions": ["cva", "cx", "cn"]
 }

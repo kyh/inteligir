@@ -1,14 +1,8 @@
 import type { NextConfig } from "next";
-import { withEve } from "eve/next";
-import { createRequire } from "node:module";
-import path from "node:path";
 
-import { WORKSPACE_PAGE_PATH } from "@repo/contract/workspace-page";
-
-import { SITE_POLICY } from "./src/lib/document-policy.ts";
-
-const SITE_HEADERS = [
-  { key: "Content-Security-Policy", value: SITE_POLICY },
+// WARNING: frame-ancestors stays the only CSP directive: a strict script-src needs per-request nonces, which cacheComponents' prerendered shells cannot carry.
+const SECURITY_HEADERS = [
+  { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
   {
     key: "Permissions-Policy",
     value: "camera=(), microphone=(), geolocation=(), browsing-topics=()",
@@ -18,42 +12,18 @@ const SITE_HEADERS = [
   { key: "X-Frame-Options", value: "DENY" },
 ];
 
-const PRIVATE_DOCUMENT_HEADERS = [
-  { key: "Referrer-Policy", value: "no-referrer" },
-  { key: "X-Robots-Tag", value: "noindex, nofollow" },
-];
-
-const require = createRequire(import.meta.url);
-
-const NAMED_REFERENCES_TABLE = `./${path.relative(
-  import.meta.dirname,
-  require.resolve("decode-named-character-reference"),
-)}`;
-
-export const nextConfig: NextConfig = {
+const config: NextConfig = {
   agentRules: false,
   cacheComponents: true,
-  headers: async () =>
-    await Promise.resolve([
-      { headers: SITE_HEADERS, source: "/((?!v1/blobs/|p/[^/]+/blobs/).*)" },
-      { headers: PRIVATE_DOCUMENT_HEADERS, source: `${WORKSPACE_PAGE_PATH}/:path*` },
-      { headers: PRIVATE_DOCUMENT_HEADERS, source: "/app/:path*" },
-      { headers: PRIVATE_DOCUMENT_HEADERS, source: "/connect/:path*" },
-      // A published link is a secret: it never leaves in a Referer or lands in a search index.
-      { headers: PRIVATE_DOCUMENT_HEADERS, source: "/p/:path*" },
-    ]),
-  partialPrefetching: true,
-  reactCompiler: true,
-  redirects: async () =>
-    await Promise.resolve([
-      { destination: WORKSPACE_PAGE_PATH, permanent: false, source: "/app" },
-      // Mac app builds from before the rename still open /library.
-      { destination: "/workspace/:path*", permanent: false, source: "/library/:path*" },
-    ]),
-  turbopack: {
-    resolveAlias: { "decode-named-character-reference": { browser: NAMED_REFERENCES_TABLE } },
-    rules: { "*": { condition: { query: "?raw" }, type: "text" } },
+  experimental: {
+    staleTimes: { dynamic: Infinity, static: Infinity },
   },
+  headers: () => [
+    { headers: SECURITY_HEADERS, source: "/:path*" },
+    { headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }], source: "/:path+" },
+  ],
+  partialPrefetching: true,
+  transpilePackages: ["@repo/contract", "@repo/db", "@repo/service", "@repo/ui"],
 };
 
-export default withEve(nextConfig);
+export default config;

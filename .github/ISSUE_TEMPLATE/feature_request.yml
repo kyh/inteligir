@@ -1,25 +1,28 @@
+# This template is heavily inspired by the Next.js's template:
+# See here: https://github.com/vercel/next.js/tree/canary/.github/ISSUE_TEMPLATE
+
 name: 🛠 Feature Request
-description: Suggest something Inteligir could do for saving, reading or writing
+description: Create a feature request for the core packages
 title: "feat: "
-labels: ["enhancement"]
+labels: ["✨ enhancement"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thank you for taking the time to suggest it. Please fill out this form as completely as you can.
+        Thank you for taking the time to file a feature request. Please fill out this form as completely as possible.
   - type: textarea
     attributes:
-      label: What you'd like Inteligir to do
-      description: What you are trying to save, read or write, and what gets in the way today.
+      label: Describe the feature you'd like to request
+      description: Please describe the feature as clear and concise as possible. Remember to add context as to why you believe this feature is needed.
     validations:
       required: true
   - type: textarea
     attributes:
-      label: How you picture it
-      description: How you would like it to work, on the Mac, the iPhone or in the browser. A sketch or a screenshot of another app helps.
+      label: Describe the solution you'd like to see
+      description: Please describe the solution you would like to see. Adding example usage is a good way to provide context.
     validations:
       required: true
   - type: textarea
     attributes:
-      label: Anything else
-      description: Anything else about it, such as other issues or discussions it is related to.
+      label: Additional information
+      description: Add any other information related to the feature here. If your feature request is related to any issues or discussions, link them here.

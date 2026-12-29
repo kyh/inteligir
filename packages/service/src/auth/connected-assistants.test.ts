@@ -1,22 +1,22 @@
-import { oauthClient } from "@repo/db/auth-schema";
+import { oauthClient } from "@repo/db/drizzle-schema-auth";
 import { db } from "@repo/db/drizzle-client";
-import { dbSuite } from "@repo/db/test-database";
 import { inArray } from "drizzle-orm";
 import assert from "node:assert/strict";
-import { it } from "node:test";
+import { describe, it } from "node:test";
 
-import { signUpUser, userIdOf } from "../test-support/auth-requests.test-utils.ts";
+import { ownerCookie, ownerId } from "../test-support/auth-requests.test-utils.ts";
 import {
   connectAssistant,
   registerAssistant,
 } from "../test-support/connector-grants.test-utils.ts";
 import {
+  disconnectAssistant,
   listAssistants,
   pruneUnnamedRegistrations,
-  revokeAssistant,
 } from "./connected-assistants.ts";
+import { dbSuiteSkip, startFromEmptyDatabase } from "../test-support/db-suite.test-utils.ts";
 
-const FULL = "workspace:read workspace offline_access";
+const FULL = "vault:read vault offline_access";
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -38,9 +38,17 @@ const registeredDayAgo = async (clientIds: readonly string[]) => {
     .where(inArray(oauthClient.clientId, [...clientIds]));
 };
 
-dbSuite("what housekeeping forgets of the assistants that registered", () => {
+const disconnect = async (assistant: string) => {
+  const owner = await ownerId();
+  const assistants = await listAssistants(owner);
+  await disconnectAssistant(owner, assistants.find(({ name }) => name === assistant)?.id ?? "");
+};
+
+describe("the assistants that registered", { skip: dbSuiteSkip }, () => {
+  startFromEmptyDatabase();
+
   it("removes a registration nothing names a day on, and keeps one a grant names or a newer one", async () => {
-    const { cookie } = await signUpUser("registrations-kept@example.test");
+    const cookie = await ownerCookie();
     const stale = await registerAssistant("Stale", "https://stale.example/callback");
 
     const { clientId: connected } = await connectAssistant("Connected", {
@@ -52,7 +60,7 @@ dbSuite("what housekeeping forgets of the assistants that registered", () => {
     const fresh = await registerAssistant("Fresh", "https://fresh.example/callback");
     await registeredDayAgo([stale, connected]);
 
-    assert.strictEqual(await pruneUnnamedRegistrations(Date.now()), 1);
+    await pruneUnnamedRegistrations(Date.now());
     assert.deepStrictEqual(
       await registered([stale, connected, fresh]),
       new Set([connected, fresh]),
@@ -60,8 +68,7 @@ dbSuite("what housekeeping forgets of the assistants that registered", () => {
   });
 
   it("removes a disconnected assistant's registration a day after the disconnect", async () => {
-    const { cookie } = await signUpUser("registrations-disconnected@example.test");
-    const userId = await userIdOf(cookie);
+    const cookie = await ownerCookie();
 
     const { clientId } = await connectAssistant("Disconnected", {
       allowed: FULL,
@@ -70,8 +77,7 @@ dbSuite("what housekeeping forgets of the assistants that registered", () => {
     });
 
     await registeredDayAgo([clientId]);
-    const [grant] = await listAssistants(userId);
-    assert.strictEqual(await revokeAssistant(userId, grant?.grantId ?? ""), true);
+    await disconnect("Disconnected");
 
     await pruneUnnamedRegistrations(Date.now());
     assert.deepStrictEqual(await registered([clientId]), new Set([clientId]));
@@ -80,8 +86,7 @@ dbSuite("what housekeeping forgets of the assistants that registered", () => {
   });
 
   it("connects an assistant disconnected an hour ago again on the registration it kept", async () => {
-    const { cookie } = await signUpUser("registrations-reconnected@example.test");
-    const userId = await userIdOf(cookie);
+    const cookie = await ownerCookie();
 
     const { clientId } = await connectAssistant("Reconnected", {
       allowed: FULL,
@@ -90,8 +95,7 @@ dbSuite("what housekeeping forgets of the assistants that registered", () => {
     });
 
     await registeredDayAgo([clientId]);
-    const [grant] = await listAssistants(userId);
-    assert.strictEqual(await revokeAssistant(userId, grant?.grantId ?? ""), true);
+    await disconnect("Reconnected");
 
     await pruneUnnamedRegistrations(Date.now() + HOUR_MS);
 
@@ -103,8 +107,7 @@ dbSuite("what housekeeping forgets of the assistants that registered", () => {
     });
 
     assert.strictEqual(again.clientId, clientId);
-    const assistants = await listAssistants(userId);
-    assert.strictEqual(assistants.length, 1);
-    assert.partialDeepStrictEqual(assistants, [{ clientName: "Reconnected" }]);
+    const assistants = await listAssistants(await ownerId());
+    assert.strictEqual(assistants.filter(({ name }) => name === "Reconnected").length, 1);
   });
 });

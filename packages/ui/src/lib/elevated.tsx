@@ -1,35 +1,56 @@
-// @license MIT, vendored from Fluid Functionalism (github.com/mickadesign/fluid-functionalism).
-import type { ReactNode, RefAttributes } from "react";
-import { motion } from "motion/react";
-import type { HTMLMotionProps } from "motion/react";
+"use client";
 
-import { cn } from "@repo/ui/lib/cn";
-import { surfaceClasses } from "@repo/ui/lib/surface-classes";
-import { SurfaceProvider, useRaisedSurface } from "@repo/ui/lib/surface-context";
-import type { SurfaceLevel } from "@repo/ui/lib/surface-context";
+import {
+  forwardRef,
+  type ComponentPropsWithoutRef,
+  type ReactNode,
+} from "react";
+import { cn } from "#/lib/utils.ts";
+import { useSurface, SurfaceProvider } from "#/lib/surface-context.tsx";
+import { surfaceClasses } from "#/lib/surface-classes.ts";
 
-interface ElevatedProps extends Omit<HTMLMotionProps<"div">, "children"> {
+interface ElevatedProps extends ComponentPropsWithoutRef<"div"> {
+  /**
+   * Steps above the current substrate.
+   *
+   * The component's own surface level becomes `min(substrate + offset, 8)`
+   * and is re-provided to descendants via SurfaceProvider, so further
+   * nesting walks up the ladder automatically.
+   *
+   * Conventional offsets:
+   *   2 — dropdown / popover / select menu
+   *   4 — dialog / modal
+   */
   offset: number;
-  shadowLevel?: SurfaceLevel;
+  /**
+   * Override for the shadow level. Defaults to the computed surface level.
+   *
+   * Pass a fixed value when the component should keep a constant shadow
+   * weight regardless of how deeply it's nested — e.g. a dropdown always
+   * reads `shadow-surface-3` whether it opens on the page or inside a
+   * dialog, even though its background tracks the substrate.
+   */
+  shadowLevel?: number;
   children?: ReactNode;
 }
 
-const Elevated = ({
-  offset,
-  shadowLevel,
-  className,
-  children,
-  ...props
-}: ElevatedProps & RefAttributes<HTMLDivElement>) => {
-  const level = useRaisedSurface(offset);
-
-  return (
-    <SurfaceProvider value={level}>
-      <motion.div className={cn(surfaceClasses(level, shadowLevel ?? level), className)} {...props}>
-        {children}
-      </motion.div>
-    </SurfaceProvider>
-  );
-};
+const Elevated = forwardRef<HTMLDivElement, ElevatedProps>(
+  ({ offset, shadowLevel, className, children, ...props }, ref) => {
+    const substrate = useSurface();
+    const level = Math.min(substrate + offset, 8);
+    return (
+      <SurfaceProvider value={level}>
+        <div
+          ref={ref}
+          className={cn(surfaceClasses(level, shadowLevel ?? level), className)}
+          {...props}
+        >
+          {children}
+        </div>
+      </SurfaceProvider>
+    );
+  }
+);
+Elevated.displayName = "Elevated";
 
 export { Elevated };

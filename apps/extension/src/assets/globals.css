@@ -1,0 +1,6 @@
+@import "@fontsource-variable/inter/opsz.css";
+@import "@repo/ui/globals.css";
+
+:root {
+  --font-sans: "Inter Variable", sans-serif;
+}
