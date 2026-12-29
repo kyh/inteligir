@@ -573,7 +573,7 @@ export const FLOWS = {
     ],
     route: "/",
     run: async ({ baseUrl, page }) => {
-      await openHydrated(page, baseUrl);
+      await page.goto(baseUrl);
       await page.getByRole("link", { name: "Open your vault" }).click();
       await page.waitForURL(/\/auth\/login/u, { timeout: SEEN_WITHIN_MS });
       await enterPassword(page, "not the password");

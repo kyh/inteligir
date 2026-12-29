@@ -59,7 +59,7 @@ export const AppSidebar = () => {
   const { setOpenMobile } = useSidebar();
 
   return (
-    <Sidebar variant="inset">
+    <Sidebar variant="floating">
       <SidebarHeader>
         <Brand href={DASHBOARD_PATH} />
       </SidebarHeader>

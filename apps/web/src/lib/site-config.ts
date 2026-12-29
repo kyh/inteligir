@@ -6,7 +6,5 @@ export const siteConfig = {
   description: "Your Obsidian vault, open to Claude and other agents.",
   name: "Inteligir",
   tagline: "Your Obsidian vault, open to agents",
-  repository: "https://github.com/kyh/inteligir",
   url: "https://www.inteligir.com",
-  x: "https://x.com/kaiyuhsu",
 };

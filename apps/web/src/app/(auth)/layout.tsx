@@ -11,9 +11,7 @@ const Layout = (props: LayoutProps<"/">) => (
     <header>
       <Brand href="/" />
     </header>
-    <div className="bg-surface-2 shadow-surface-2 mt-2 flex flex-1 flex-col items-center justify-center rounded-xl p-6">
-      {props.children}
-    </div>
+    <div className="flex flex-1 flex-col items-center justify-center p-6">{props.children}</div>
   </div>
 );
 
