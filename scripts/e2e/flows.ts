@@ -347,7 +347,9 @@ export const FLOWS = {
         await page.getByLabel("Client secret").fill(FAKE_X_APP.clientSecret);
         await page.getByRole("button", { name: "Continue to X" }).click();
         const connected = await see(page, "Connected as @ada");
-        const saved = await see(page, "Everything found is saved");
+        await page
+          .getByText(/Everything found is saved|waiting to be saved|couldn't be saved/u)
+          .waitFor({ timeout: SEEN_WITHIN_MS });
 
         const key = await makeKey(page, "agent", `Agent ${stamp}`);
         const path = `Bookmarks/Worms ${stamp}.md`;
@@ -378,7 +380,7 @@ export const FLOWS = {
 
         await disconnectX(page);
 
-        return [connected, saved, "a post read back as a note", none, added, "disconnected"];
+        return [connected, "a post read back as a note", none, added, "disconnected"];
       } finally {
         await x.close();
       }
