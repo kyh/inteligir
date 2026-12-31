@@ -134,7 +134,7 @@ export default class InteligirPlugin extends Plugin {
   }
 
   async considerOffer(given: Offer) {
-    if (this.connection !== null) {
+    if (this.connection !== null && this.runner?.status.kind !== "let-go") {
       say(
         `This vault is connected to ${new URL(this.connection.site).host} already. Disconnect it in the plugin's settings first.`,
       );
@@ -157,8 +157,7 @@ export default class InteligirPlugin extends Plugin {
         device,
         files,
         onConnect: () => {
-          this.connection = saveConnection(this.app, offer.data, device);
-          this.#run();
+          void this.#connect(offer.data, device);
         },
         site: offer.data.site,
       }).open();
@@ -166,6 +165,12 @@ export default class InteligirPlugin extends Plugin {
       const why = error instanceof Error ? refusalText(error, "") : "";
       say(why === "" ? `Couldn't reach ${new URL(offer.data.site).host}.` : why);
     }
+  }
+
+  async #connect(offer: Offer, device: string) {
+    await this.disconnect();
+    this.connection = saveConnection(this.app, offer, device);
+    this.#run();
   }
 
   async disconnect() {
