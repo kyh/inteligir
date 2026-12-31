@@ -1,5 +1,5 @@
 import { oauthClient } from "@repo/db/drizzle-schema-auth";
-import { db } from "@repo/db/drizzle-client";
+import { getDb } from "@repo/db/drizzle-client";
 import { inArray } from "drizzle-orm";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
@@ -14,7 +14,7 @@ import {
   listAssistants,
   pruneUnnamedRegistrations,
 } from "./connected-assistants.ts";
-import { dbSuiteSkip, startFromEmptyDatabase } from "../test-support/db-suite.test-utils.ts";
+import { startFromEmptyDatabase } from "../test-support/db-suite.test-utils.ts";
 
 const FULL = "vault:read vault offline_access";
 
@@ -23,7 +23,7 @@ const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 
 const registered = async (clientIds: readonly string[]) => {
-  const rows = await db
+  const rows = await getDb()
     .select({ clientId: oauthClient.clientId })
     .from(oauthClient)
     .where(inArray(oauthClient.clientId, [...clientIds]));
@@ -32,7 +32,7 @@ const registered = async (clientIds: readonly string[]) => {
 };
 
 const registeredDayAgo = async (clientIds: readonly string[]) => {
-  await db
+  await getDb()
     .update(oauthClient)
     .set({ updatedAt: new Date(Date.now() - DAY_MS - 60_000) })
     .where(inArray(oauthClient.clientId, [...clientIds]));
@@ -44,7 +44,7 @@ const disconnect = async (assistant: string) => {
   await disconnectAssistant(owner, assistants.find(({ name }) => name === assistant)?.id ?? "");
 };
 
-describe("the assistants that registered", { skip: dbSuiteSkip }, () => {
+describe("the assistants that registered", () => {
   startFromEmptyDatabase();
 
   it("removes a registration nothing names a day on, and keeps one a grant names or a newer one", async () => {

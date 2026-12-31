@@ -4,13 +4,13 @@ import {
   oauthConsent,
   oauthRefreshToken,
 } from "@repo/db/drizzle-schema-auth";
-import { db } from "@repo/db/drizzle-client";
+import { getDb } from "@repo/db/drizzle-client";
 import { and, desc, eq, lt, notExists } from "drizzle-orm";
 
 import { assistantIdentity, CHANGE_SCOPE } from "./connector-token.ts";
 
 export const listAssistants = async (userId: string) => {
-  const rows = await db
+  const rows = await getDb()
     .select({
       clientDiscoveryId: oauthClient.clientDiscoveryId,
       clientId: oauthClient.clientId,
@@ -34,28 +34,30 @@ export const listAssistants = async (userId: string) => {
 
 /** Ends an assistant's access at once, with every token it holds. */
 export const disconnectAssistant = async (userId: string, id: string) => {
-  await db.transaction(async (tx) => {
-    const [consent] = await tx
-      .delete(oauthConsent)
-      .where(and(eq(oauthConsent.id, id), eq(oauthConsent.userId, userId)))
-      .returning({ clientId: oauthConsent.clientId });
+  const db = getDb();
+  const isIt = and(eq(oauthConsent.id, id), eq(oauthConsent.userId, userId));
 
-    if (consent === undefined) {
-      return;
-    }
+  const [consent] = await db
+    .select({ clientId: oauthConsent.clientId })
+    .from(oauthConsent)
+    .where(isIt);
 
-    const { clientId } = consent;
-    await tx
+  if (consent === undefined) {
+    return;
+  }
+
+  const { clientId } = consent;
+
+  await db.batch([
+    db.delete(oauthConsent).where(isIt),
+    db
       .delete(oauthAccessToken)
-      .where(and(eq(oauthAccessToken.clientId, clientId), eq(oauthAccessToken.userId, userId)));
-    await tx
+      .where(and(eq(oauthAccessToken.clientId, clientId), eq(oauthAccessToken.userId, userId))),
+    db
       .delete(oauthRefreshToken)
-      .where(and(eq(oauthRefreshToken.clientId, clientId), eq(oauthRefreshToken.userId, userId)));
-    await tx
-      .update(oauthClient)
-      .set({ updatedAt: new Date() })
-      .where(eq(oauthClient.clientId, clientId));
-  });
+      .where(and(eq(oauthRefreshToken.clientId, clientId), eq(oauthRefreshToken.userId, userId))),
+    db.update(oauthClient).set({ updatedAt: new Date() }).where(eq(oauthClient.clientId, clientId)),
+  ]);
 };
 
 const UNNAMED_REGISTRATION_MS = 24 * 60 * 60 * 1000;
@@ -64,7 +66,7 @@ const unnamedBy = (
   table: typeof oauthConsent | typeof oauthAccessToken | typeof oauthRefreshToken,
 ) =>
   notExists(
-    db
+    getDb()
       .select({ clientId: table.clientId })
       .from(table)
       .where(eq(table.clientId, oauthClient.clientId)),
@@ -72,7 +74,7 @@ const unnamedBy = (
 
 /** Anyone can register as an assistant. One that nobody let in is forgotten after a day. */
 export const pruneUnnamedRegistrations = async (now: number) => {
-  await db
+  await getDb()
     .delete(oauthClient)
     .where(
       and(

@@ -1,18 +1,6 @@
-import { db } from "@repo/db/drizzle-client";
-import { meaning, notePassage, noteReading, vaultFile } from "@repo/db/drizzle-schema";
-import {
-  and,
-  count,
-  desc,
-  eq,
-  inArray,
-  isNotNull,
-  isNull,
-  lte,
-  notExists,
-  or,
-  sql,
-} from "drizzle-orm";
+import { getVaultDb, isFirstRefused } from "@repo/db/drizzle-client";
+import { meaning, notePassage, noteReading, vaultFile } from "@repo/db/drizzle-schema-vault";
+import { and, count, desc, eq, isNotNull, isNull, lte, notInArray, or, sql } from "drizzle-orm";
 
 import { startBackground } from "../background.ts";
 import { errorFields } from "../log.ts";
@@ -34,56 +22,63 @@ const NOTES_AT_ONCE = 25;
 // WARNING: the model takes 300,000 tokens in one call.
 const PASSAGES_AT_ONCE = 100;
 
-const IS_NOTE = and(isNotNull(vaultFile.text), sql`lower(${vaultFile.path}) like '%.md'`);
+const PASSAGES_KEPT_AT_ONCE = 50;
 
-const SAME_NOTE = and(
-  eq(noteReading.userId, vaultFile.userId),
-  eq(noteReading.path, vaultFile.path),
+const IS_NOTE = and(
+  isNotNull(vaultFile.hash),
+  isNotNull(vaultFile.text),
+  sql`${vaultFile.name} like '%.md'`,
 );
 
 const claim = async (userId: string) => {
   const now = new Date();
 
-  const rows = await db
+  const rows = await getVaultDb(userId)
     .update(meaning)
     .set({ runningUntil: new Date(now.getTime() + LEASE_MS) })
-    .where(
-      and(
-        eq(meaning.userId, userId),
-        or(isNull(meaning.runningUntil), lte(meaning.runningUntil, now)),
-      ),
-    )
-    .returning({ userId: meaning.userId });
+    .where(or(isNull(meaning.runningUntil), lte(meaning.runningUntil, now)))
+    .returning({ only: meaning.only });
 
   return rows.length > 0;
 };
 
 const release = async (userId: string, problem: string | null) => {
-  await db.update(meaning).set({ problem, runningUntil: null }).where(eq(meaning.userId, userId));
+  await getVaultDb(userId).update(meaning).set({ problem, runningUntil: null });
 };
 
 const forgetGone = async (userId: string) => {
-  const held = db.select({ path: vaultFile.path }).from(vaultFile).where(and(SAME_NOTE, IS_NOTE));
+  const db = getVaultDb(userId);
+  const held = db.select({ path: vaultFile.path }).from(vaultFile).where(IS_NOTE);
 
-  await db.delete(noteReading).where(and(eq(noteReading.userId, userId), notExists(held)));
+  await db.batch([
+    db.delete(noteReading).where(notInArray(noteReading.path, held)),
+    db.delete(notePassage).where(notInArray(notePassage.path, held)),
+  ]);
 };
 
-const unreadNotes = async (userId: string) =>
-  await db
-    .select({ hash: vaultFile.hash, path: vaultFile.path, text: vaultFile.text })
+const noteAt = async (userId: string, path: string) => {
+  const [note] = await getVaultDb(userId)
+    .select({ hash: vaultFile.hash, text: vaultFile.text })
     .from(vaultFile)
-    .leftJoin(noteReading, SAME_NOTE)
-    .where(
-      and(
-        eq(vaultFile.userId, userId),
-        IS_NOTE,
-        sql`${noteReading.hash} is distinct from ${vaultFile.hash}`,
-      ),
-    )
+    .where(eq(vaultFile.path, path));
+
+  return { hash: note?.hash ?? null, path, text: note?.text ?? "" };
+};
+
+const unreadNotes = async (userId: string) => {
+  const unread = await getVaultDb(userId)
+    .select({ path: vaultFile.path })
+    .from(vaultFile)
+    .leftJoin(noteReading, eq(noteReading.path, vaultFile.path))
+    .where(and(IS_NOTE, sql`${noteReading.hash} is not ${vaultFile.hash}`))
     .orderBy(desc(vaultFile.modifiedAt))
     .limit(NOTES_AT_ONCE);
 
-type NewPassage = Omit<typeof notePassage.$inferInsert, "userId">;
+  // WARNING: each text is read on its own: Turso's server answers 10 MB at most.
+  return await Promise.all(unread.map(async ({ path }) => await noteAt(userId, path)));
+};
+
+type NewPassage = typeof notePassage.$inferInsert;
 
 const embedded = async (parts: readonly Omit<NewPassage, "embedding">[]) => {
   const passages: NewPassage[] = [];
@@ -111,40 +106,78 @@ const embedded = async (parts: readonly Omit<NewPassage, "embedding">[]) => {
   return passages;
 };
 
-const keepUnlessOff = async (
+const middleOf = (passages: readonly NewPassage[]) => {
+  const [first, ...rest] = passages.map(({ embedding }) => embedding);
+
+  if (first === undefined) {
+    return null;
+  }
+
+  const sums = [...first];
+
+  for (const embedding of rest) {
+    for (const [index, value] of embedding.entries()) {
+      sums[index] = (sums[index] ?? 0) + value;
+    }
+  }
+
+  return sums.map((value) => value / passages.length);
+};
+
+const keepReading = async (
+  userId: string,
+  { hash, path }: { hash: string; path: string },
+  passages: readonly NewPassage[],
+) => {
+  const db = getVaultDb(userId);
+
+  const readAt = (at: string, middle: readonly number[] | null) => {
+    // WARNING: this goes first in its batch and gives NULL, which the column refuses, once this was turned off.
+    const row = { hash: sql`(select ${at} from ${meaning})`, middle };
+
+    return db
+      .insert(noteReading)
+      .values({ ...row, path })
+      .onConflictDoUpdate({ set: row, target: noteReading.path });
+  };
+
+  await db.batch([readAt("", null), db.delete(notePassage).where(eq(notePassage.path, path))]);
+
+  for (let at = 0; at < passages.length; at += PASSAGES_KEPT_AT_ONCE) {
+    // oxlint-disable-next-line no-await-in-loop -- a request holds only so much
+    await db.batch([
+      readAt("", null),
+      db.insert(notePassage).values(passages.slice(at, at + PASSAGES_KEPT_AT_ONCE)),
+    ]);
+  }
+
+  await db.batch([readAt(hash, middleOf(passages))]);
+};
+
+const keepReadings = async (
   userId: string,
   notes: readonly { hash: string; path: string }[],
   passages: readonly NewPassage[],
-) =>
-  await db.transaction(async (tx) => {
-    const [on] = await tx
-      .select({ userId: meaning.userId })
-      .from(meaning)
-      .where(eq(meaning.userId, userId))
-      .for("key share");
-
-    if (on === undefined) {
-      return false;
-    }
-
-    const paths = notes.map(({ path }) => path);
-
-    await tx
-      .delete(noteReading)
-      .where(and(eq(noteReading.userId, userId), inArray(noteReading.path, paths)));
-    await tx.insert(noteReading).values(notes.map(({ hash, path }) => ({ hash, path, userId })));
-
-    for (let at = 0; at < passages.length; at += PASSAGES_AT_ONCE) {
-      // oxlint-disable-next-line no-await-in-loop -- one transaction does one thing at a time
-      await tx
-        .insert(notePassage)
-        .values(
-          passages.slice(at, at + PASSAGES_AT_ONCE).map((passage) => ({ ...passage, userId })),
-        );
+) => {
+  try {
+    for (const note of notes) {
+      // oxlint-disable-next-line no-await-in-loop -- one after another leaves the database to the person
+      await keepReading(
+        userId,
+        note,
+        passages.filter(({ path }) => path === note.path),
+      );
     }
 
     return true;
-  });
+  } catch (error) {
+    if (isFirstRefused(error)) {
+      return false;
+    }
+
+    throw error;
+  }
+};
 
 const readUnread = async (userId: string) => {
   const until = performance.now() + READING_MS;
@@ -154,11 +187,9 @@ const readUnread = async (userId: string) => {
     // oxlint-disable-next-line no-await-in-loop -- what is still unread follows from what was kept
     const unread = await unreadNotes(userId);
 
-    const notes = unread.map(({ hash, path, text }) => ({
-      hash: hash ?? "",
-      path,
-      text: text ?? "",
-    }));
+    const notes = unread.flatMap(({ hash, path, text }) =>
+      hash === null ? [] : [{ hash, path, text }],
+    );
 
     const parts = notes.flatMap(({ path, text }) =>
       passagesOf(text).map((passage, position) => ({ path, position, text: passage })),
@@ -166,7 +197,7 @@ const readUnread = async (userId: string) => {
 
     goesOn =
       // oxlint-disable-next-line no-await-in-loop -- the same
-      notes.length > 0 && (await keepUnlessOff(userId, notes, await embedded(parts)));
+      unread.length > 0 && (await keepReadings(userId, notes, await embedded(parts)));
   }
 };
 
@@ -210,10 +241,8 @@ const OFF = { notes: 0, on: false, problem: null, read: 0 } as const;
  * Goes on with those that aren't.
  */
 export const readingOverview = async (userId: string) => {
-  const [on] = await db
-    .select({ problem: meaning.problem })
-    .from(meaning)
-    .where(eq(meaning.userId, userId));
+  const db = getVaultDb(userId);
+  const [on] = await db.select({ problem: meaning.problem }).from(meaning);
 
   if (on === undefined) {
     return OFF;
@@ -222,8 +251,11 @@ export const readingOverview = async (userId: string) => {
   const [counted] = await db
     .select({ notes: count(), read: count(noteReading.path) })
     .from(vaultFile)
-    .leftJoin(noteReading, and(SAME_NOTE, eq(noteReading.hash, vaultFile.hash)))
-    .where(and(eq(vaultFile.userId, userId), IS_NOTE));
+    .leftJoin(
+      noteReading,
+      and(eq(noteReading.path, vaultFile.path), eq(noteReading.hash, vaultFile.hash)),
+    )
+    .where(IS_NOTE);
 
   const { notes, read } = counted ?? OFF;
 
@@ -236,10 +268,12 @@ export const readingOverview = async (userId: string) => {
 
 /** Off forgets everything that was read. */
 export const turnMeaning = async (userId: string, on: boolean) => {
+  const db = getVaultDb(userId);
+
   if (on) {
-    await db.insert(meaning).values({ userId }).onConflictDoNothing();
+    await db.insert(meaning).values({}).onConflictDoNothing();
     startReading(userId);
   } else {
-    await db.delete(meaning).where(eq(meaning.userId, userId));
+    await db.batch([db.delete(meaning), db.delete(noteReading), db.delete(notePassage)]);
   }
 };

@@ -1,4 +1,4 @@
-import { EMBEDDING_DIMENSIONS } from "@repo/db/drizzle-schema";
+import { EMBEDDING_DIMENSIONS } from "@repo/db/drizzle-schema-vault";
 import { createGateway, embedMany, RetryError } from "ai";
 import { z } from "zod";
 

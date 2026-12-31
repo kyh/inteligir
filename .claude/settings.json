@@ -4,7 +4,6 @@
     "allow": [
       "Bash(pnpm bootstrap --yes)",
       "Bash(pnpm dev*)",
-      "Bash(pnpm db:start *)",
       "Bash(pnpm verify *)",
       "Bash(pnpm smoke *)",
       "Bash(pnpm e2e *)"

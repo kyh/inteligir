@@ -1,14 +1,15 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 
-import { db } from "@repo/db/drizzle-client";
-import { meaning, notePassage } from "@repo/db/drizzle-schema";
+import { getVaultDb } from "@repo/db/drizzle-client";
+import { meaning, notePassage } from "@repo/db/drizzle-schema-vault";
 import { createRouterClient } from "@orpc/server";
+import { eq } from "drizzle-orm";
 
 import { deferBackgroundWith } from "../background.ts";
 import { env } from "../env.ts";
 import { ownerId } from "../test-support/auth-requests.test-utils.ts";
-import { dbSuiteSkip, startFromEmptyDatabase } from "../test-support/db-suite.test-utils.ts";
+import { startFromEmptyDatabase } from "../test-support/db-suite.test-utils.ts";
 import { startFakeModel } from "../test-support/fake-model.test-utils.ts";
 import { createAccessKey } from "../vault/access-keys.ts";
 import { deviceRouter } from "../vault/device-router.ts";
@@ -18,7 +19,7 @@ import { readNotes } from "./read-notes.ts";
 
 const pathsOf = (found: readonly { readonly path: string }[]) => found.map(({ path }) => path);
 
-describe("search by meaning", { skip: dbSuiteSkip }, () => {
+describe("search by meaning", () => {
   startFromEmptyDatabase();
 
   let model: Awaited<ReturnType<typeof startFakeModel>>;
@@ -122,7 +123,7 @@ describe("search by meaning", { skip: dbSuiteSkip }, () => {
     await deleteNote(owner, "Dogs.md");
     assert.deepStrictEqual(pathsOf(await search("puppy")), []);
     await finishReading();
-    assert.strictEqual(await db.$count(notePassage), 4);
+    assert.strictEqual(await getVaultDb(owner).$count(notePassage), 4);
   });
 
   it("says why it stopped, searches by words meanwhile, and goes on after", async () => {
@@ -141,16 +142,41 @@ describe("search by meaning", { skip: dbSuiteSkip }, () => {
     assert.deepStrictEqual(pathsOf(await search("hound")), ["Pets.md"]);
   });
 
+  it("reads a note of many passages whole, and keeps none once turned off meanwhile", async () => {
+    const parts = Array.from(
+      { length: 120 },
+      (_, part) => `Compost ${String(part)} ${"x".repeat(1900)}`,
+    );
+
+    await createNote(owner, "Long", parts.join("\n\n"));
+    await finishReading();
+
+    const db = getVaultDb(owner);
+    assert.strictEqual(await db.$count(notePassage, eq(notePassage.path, "Long.md")), 120);
+    const { read: done } = await device().meaning.overview();
+    assert.strictEqual(done, 6);
+
+    await createNote(owner, "Late", "Mulch");
+    await device().meaning.turn({ on: false });
+    await finishReading();
+    assert.strictEqual(await db.$count(notePassage), 0);
+
+    await device().meaning.turn({ on: true });
+    await deleteNote(owner, "Long.md");
+    await deleteNote(owner, "Late.md");
+    await finishReading();
+  });
+
   it("forgets all of it once turned off, or once the site's copy is deleted", async () => {
     await device().meaning.turn({ on: false });
-    assert.strictEqual(await db.$count(notePassage), 0);
+    assert.strictEqual(await getVaultDb(owner).$count(notePassage), 0);
     await finishReading();
     assert.deepStrictEqual(pathsOf(await search("hound")), []);
 
     await device().meaning.turn({ on: true });
     await finishReading();
-    assert.strictEqual(await db.$count(notePassage), 5);
+    assert.strictEqual(await getVaultDb(owner).$count(notePassage), 5);
     await removeVault(owner);
-    assert.strictEqual(await db.$count(meaning), 0);
+    assert.strictEqual(await getVaultDb(owner).$count(meaning), 0);
   });
 });

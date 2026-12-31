@@ -39,7 +39,6 @@ yarn-error.log*
 # local env files
 .env
 .env*.local
-.env.database
 
 # vercel
 .vercel
@@ -51,9 +50,9 @@ yarn-error.log*
 # turbo
 .turbo
 
-# supabase CLI state
-packages/db/supabase/.temp
-packages/db/supabase/.branches
+# local databases
+*.db
+*.db-*
 
 # cloud runners
 .superset

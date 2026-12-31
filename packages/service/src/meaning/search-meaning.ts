@@ -1,6 +1,6 @@
-import { db } from "@repo/db/drizzle-client";
-import { meaning, notePassage, noteReading, vaultFile } from "@repo/db/drizzle-schema";
-import { and, asc, avg, cosineDistance, eq, isNotNull, lt, ne, sql } from "drizzle-orm";
+import { getVaultDb } from "@repo/db/drizzle-client";
+import { meaning, notePassage, noteReading, vaultFile } from "@repo/db/drizzle-schema-vault";
+import { and, asc, eq, isNotNull, lt, ne, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 
 import { errorFields } from "../log.ts";
@@ -33,31 +33,33 @@ const shown = (passage: string) => {
 interface Near {
   readonly farthest: number;
   readonly limit: number;
-  readonly to: Parameters<typeof cosineDistance>[1];
+  readonly to: SQL;
   readonly where: SQL | undefined;
 }
 
 const notesNear = async (userId: string, { farthest, limit, to, where }: Near) => {
-  const distance = cosineDistance(notePassage.embedding, to).mapWith(Number).as("distance");
+  const db = getVaultDb(userId);
 
+  const distance = sql<number>`min(vector_distance_cos(${notePassage.embedding}, ${to}))`.as(
+    "distance",
+  );
+
+  // WARNING: beside a `min`, SQLite answers the other columns from the row that has it.
   const nearest = db
-    .selectDistinctOn([notePassage.path], {
-      distance,
-      passage: notePassage.text,
-      path: notePassage.path,
-    })
+    .select({ distance, path: notePassage.path, position: notePassage.position })
     .from(notePassage)
-    .innerJoin(
-      vaultFile,
-      and(eq(vaultFile.userId, notePassage.userId), eq(vaultFile.path, notePassage.path)),
-    )
-    .where(and(eq(notePassage.userId, userId), isNotNull(vaultFile.hash), where))
-    .orderBy(asc(notePassage.path), asc(distance))
+    .innerJoin(vaultFile, eq(vaultFile.path, notePassage.path))
+    .where(and(isNotNull(vaultFile.hash), where))
+    .groupBy(notePassage.path)
     .as("nearest");
 
   const rows = await db
-    .select({ passage: nearest.passage, path: nearest.path })
+    .select({ passage: notePassage.text, path: nearest.path })
     .from(nearest)
+    .innerJoin(
+      notePassage,
+      and(eq(notePassage.path, nearest.path), eq(notePassage.position, nearest.position)),
+    )
     .where(lt(nearest.distance, farthest))
     .orderBy(asc(nearest.distance))
     .limit(limit);
@@ -65,8 +67,7 @@ const notesNear = async (userId: string, { farthest, limit, to, where }: Near) =
   return rows.map(({ passage, path }) => ({ passage: shown(passage), path })) satisfies NoteNear[];
 };
 
-export const hasMeaning = async (userId: string) =>
-  (await db.$count(meaning, eq(meaning.userId, userId))) > 0;
+export const hasMeaning = async (userId: string) => (await getVaultDb(userId).$count(meaning)) > 0;
 
 /**
  * Notes that mean what `query` asks, the nearest first. None when the person has this off or the
@@ -88,8 +89,11 @@ export const searchMeaning = async (
       : await notesNear(userId, {
           farthest: FARTHEST_ANSWER,
           limit,
-          to,
-          where: folder === "" ? undefined : sql`starts_with(${notePassage.path}, ${`${folder}/`})`,
+          to: sql`${sql.param(to, notePassage.embedding)}`,
+          where:
+            folder === ""
+              ? undefined
+              : sql`substr(${notePassage.path}, 1, ${folder.length + 1}) = ${`${folder}/`}`,
         });
   } catch (error) {
     if (!(error instanceof ModelRefusalError)) {
@@ -104,26 +108,19 @@ export const searchMeaning = async (
 
 /** Notes on what the note at `path` is about, the nearest first, or null while it is still unread. */
 export const notesRelatedTo = async (userId: string, path: string, limit: number) => {
-  const isThis = and(eq(notePassage.userId, userId), eq(notePassage.path, path));
+  const [reading] = await getVaultDb(userId)
+    .select({ hash: noteReading.hash })
+    .from(noteReading)
+    .where(eq(noteReading.path, path));
 
-  if (
-    (await db.$count(
-      noteReading,
-      and(eq(noteReading.userId, userId), eq(noteReading.path, path)),
-    )) === 0
-  ) {
+  if (reading === undefined || reading.hash === "") {
     return null;
   }
-
-  const middle = db
-    .select({ of: avg(notePassage.embedding) })
-    .from(notePassage)
-    .where(isThis);
 
   return await notesNear(userId, {
     farthest: FARTHEST_RELATED,
     limit,
-    to: middle,
+    to: sql`(select ${noteReading.middle} from ${noteReading} where ${eq(noteReading.path, path)})`,
     where: ne(notePassage.path, path),
   });
 };

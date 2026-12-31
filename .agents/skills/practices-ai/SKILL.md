@@ -1,6 +1,6 @@
 ---
 name: practices-ai
-description: This repo's conventions for calling AI models, each with the upstream page it follows: Vercel's AI Gateway, embeddings, storing and comparing them in Postgres, the stand-in for tests. Use before changing packages/service/src/meaning or adding a call to a model.
+description: This repo's conventions for calling AI models, each with the upstream page it follows: Vercel's AI Gateway, embeddings, storing and comparing them in Turso, the stand-in for tests. Use before changing packages/service/src/meaning or adding a call to a model.
 ---
 
 # AI practices
@@ -16,7 +16,8 @@ Each entry is a convention, where it lives, and the upstream page it follows. Re
 ## Embeddings
 
 - A note is embedded in passages, each with the note's name before it, by `embedMany`. `packages/service/src/meaning/passages.ts` · [AI SDK: embeddings](https://ai-sdk.dev/docs/ai-sdk-core/embeddings)
-- They are `halfvec` columns of pgvector, compared by cosine distance, and scanned whole without an index: one person's few thousand passages take about 50 ms, and an exact scan misses none. `packages/db/src/drizzle-schema.ts` · [pgvector: half-precision vectors](https://github.com/pgvector/pgvector#half-precision-vectors), [Drizzle: vector similarity search](https://orm.drizzle.team/docs/guides/vector-similarity-search)
+- They are `F32_BLOB` columns, sent as the bytes of 32-bit floats, compared by `vector_distance_cos` and scanned whole without an index: 6,000 passages take about 30 ms, and an exact scan misses none. `packages/db/src/drizzle-schema-vault.ts` · [Turso: AI and embeddings](https://docs.turso.tech/features/ai-and-embeddings), [Drizzle: custom types](https://orm.drizzle.team/docs/custom-types)
+- The nearest passage of each note comes from `min` beside `group by`, where SQLite answers the other columns from the row that has the least. `packages/service/src/meaning/search-meaning.ts` · [SQLite: bare columns](https://www.sqlite.org/lang_select.html#bare_columns_in_an_aggregate_query)
 - Results by words and by meaning are merged by rank, because their scores can't be compared. `packages/service/src/vault/best-of-both.ts` · [Reciprocal rank fusion](https://supabase.com/docs/guides/ai/hybrid-search#reciprocal-ranked-fusion-rrf)
 
 ## Tests

@@ -1,4 +1,4 @@
-import { directPostgresUrl } from "@repo/db/env";
+import { databaseUrl } from "@repo/db/env";
 import { migrateDatabase } from "@repo/db/migrate-database";
 import { env } from "@repo/service/env";
 
@@ -10,11 +10,11 @@ if (env.VERCEL_ENV === "production") {
     );
   }
 
-  const url = directPostgresUrl();
+  const url = databaseUrl();
 
   if (url === undefined) {
     throw new Error(
-      "Connect a Postgres database under Storage in this Vercel project, then redeploy.",
+      "Connect a Turso database under Storage in this Vercel project, then redeploy.",
     );
   }
 

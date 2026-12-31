@@ -1,10 +1,10 @@
-import { directPostgresUrl } from "./env.ts";
+import { databaseUrl } from "./env.ts";
 import { migrateDatabase } from "./migrate-database.ts";
 
-const url = directPostgresUrl();
+const url = databaseUrl();
 
 if (url === undefined) {
-  throw new Error("Missing POSTGRES_URL");
+  throw new Error("Missing TURSO_DATABASE_URL: copy its line from .env.example into .env");
 }
 
 await migrateDatabase(url);

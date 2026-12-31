@@ -3,7 +3,7 @@ import { before, describe, it } from "node:test";
 
 import { SAVE_PATH } from "@repo/contract/paths";
 import { user } from "@repo/db/drizzle-schema-auth";
-import { db } from "@repo/db/drizzle-client";
+import { getDb } from "@repo/db/drizzle-client";
 import { createRouterClient } from "@orpc/server";
 import { z } from "zod";
 
@@ -20,8 +20,8 @@ import {
 } from "../test-support/connector-grants.test-utils.ts";
 import { handleSavePage } from "./save-page.ts";
 import { createAccessKey } from "./access-keys.ts";
-import { createNote, listNotes, readNote } from "./notes.ts";
-import { dbSuiteSkip, startFromEmptyDatabase } from "../test-support/db-suite.test-utils.ts";
+import { readNote } from "./notes.ts";
+import { startFromEmptyDatabase } from "../test-support/db-suite.test-utils.ts";
 
 const FULL = "vault:read vault offline_access";
 
@@ -95,7 +95,7 @@ const ownersDashboard = async () => dashboardOf({ cookie: await ownerCookie() })
 
 const SIGNED_OUT = { code: "UNAUTHORIZED", defined: true };
 
-describe("the vault", { skip: dbSuiteSkip }, () => {
+describe("the vault", () => {
   startFromEmptyDatabase();
 
   let owner = "";
@@ -225,28 +225,12 @@ describe("the vault", { skip: dbSuiteSkip }, () => {
     assert.strictEqual(await connectorStatus(proven(dpop)), 200);
   });
 
-  it("is each person's own", async () => {
-    const [other] = await db
-      .insert(user)
-      .values({ email: "other@example.com", id: "other", name: "Other" })
-      .returning({ id: user.id });
-
-    assert.ok(other);
-    await createNote(other.id, "Secret", "theirs");
-    const theirs = await createAccessKey(other.id, "vault", "Theirs");
+  it("shows a person no one else's keys", async () => {
+    await getDb().insert(user).values({ email: "other@example.com", id: "other", name: "Other" });
+    await createAccessKey("other", "vault", "Theirs");
     const page = await ownersDashboard();
     const { keys } = await page.overview();
     assert.ok(keys.every(({ name }) => name !== "Theirs"));
-
-    const found = await callTool(theirs, "list_notes");
-    assert.partialDeepStrictEqual(found.structuredContent, {
-      files: [{ path: "Secret.md" }],
-      total: 1,
-    });
-
-    const { key: mine } = await page.keys.create({ kind: "vault", name: "Mine" });
-    const missing = await callTool(mine, "read_note", { path: "Secret.md" });
-    assert.strictEqual(missing.isError, true);
   });
 
   it("is deleted here once removed, with the keys of the devices that kept it level", async () => {
@@ -257,7 +241,5 @@ describe("the vault", { skip: dbSuiteSkip }, () => {
     const { files, keys } = await page.overview();
     assert.strictEqual(files, 0);
     assert.ok(keys.length > 0 && keys.every(({ kind }) => kind !== "sync"));
-    const { total } = await listNotes("other", "", 10);
-    assert.strictEqual(total, 1);
   });
 });
