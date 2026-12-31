@@ -21,9 +21,9 @@ jobs:
       TURBO_TELEMETRY_DISABLED: 1
       TEST_POSTGRES_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
     services:
-      # Same major as local Supabase (packages/db/supabase/config.toml).
+      # Same major as local Supabase (packages/db/supabase/config.toml), with pgvector.
       postgres:
-        image: postgres:17-alpine
+        image: pgvector/pgvector:pg17
         env:
           POSTGRES_PASSWORD: postgres
         options: >-
@@ -103,9 +103,9 @@ jobs:
       # better-auth's baseUrl (see packages/service/src/auth/app-url.ts).
       PORT: 3000
     services:
-      # Same major as local Supabase (packages/db/supabase/config.toml).
+      # Same major as local Supabase (packages/db/supabase/config.toml), with pgvector.
       postgres:
-        image: postgres:17-alpine
+        image: pgvector/pgvector:pg17
         env:
           POSTGRES_PASSWORD: postgres
         options: >-

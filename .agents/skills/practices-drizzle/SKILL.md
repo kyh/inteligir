@@ -11,6 +11,7 @@ Each entry is a convention, where it lives, and the upstream page it follows. Re
 
 - **Codebase first, generated migrations** (Drizzle's migrations option 4): the TypeScript schema is the source of truth, `drizzle-kit generate` writes the SQL, and it is applied at run time, because each person's deployment brings its own database up to date. `packages/db/src/drizzle-schema*.ts`, `packages/db/migrations` · [Migrations](https://orm.drizzle.team/docs/migrations)
 - App tables are declared with `snakeCase.table`, which maps camelCase keys to snake_case columns; the auth tables name each column, as better-auth's generator writes them. `packages/db/src/drizzle-schema.ts` · [Schema: casing](https://orm.drizzle.team/docs/sql-schema-declaration#camel-and-snake-casing)
+- A migration that needs an extension makes it itself, so every Postgres it runs on has to offer that extension: CI runs pgvector's own image. `.github/workflows/ci.yml` · [pgvector: Docker](https://github.com/pgvector/pgvector#docker)
 - One function applies them everywhere: the local databases, CI and, before its build, a production deployment. It connects directly, past a pooler, when the host gives such a URL. `packages/db/src/migrate-database.ts`, `apps/web/scripts/prepare-deployment.ts` · [Migrations](https://orm.drizzle.team/docs/migrations)
 - CI writes a migration and fails if there was one to write, so a schema change can't land without it. `.github/workflows/ci.yml` · [drizzle-kit generate](https://orm.drizzle.team/docs/drizzle-kit-generate)
 
