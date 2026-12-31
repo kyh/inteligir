@@ -15,6 +15,8 @@ import {
 } from "./notes.ts";
 import { changeVault, removeVault, vaultRevision } from "./vault-store.ts";
 
+const pathsOf = (hits: readonly { readonly path: string }[]) => hits.map(({ path }) => path);
+
 describe("notes", () => {
   startFromEmptyDatabase();
 
@@ -226,6 +228,22 @@ describe("notes", () => {
     const [hit] = await search("needle");
     assert.match(hit?.lines[0] ?? "", /needle/u);
     assert.ok((hit?.lines[0]?.length ?? 0) <= 200);
+  });
+
+  it("are found by a question before a long note that holds its words far apart", async () => {
+    const filler = "Nothing of note was said here. ".repeat(100);
+
+    await vaultOf({
+      "Compost.md": "---\ntags: [soil]\n---\nHow to turn waste into soil.",
+      "Talk.md": `soil soil soil ${filler}\n\nturn turn turn ${filler}\n\nhow to waste ${filler}`,
+    });
+
+    const hits = await search("how to turn waste into soil");
+    assert.deepStrictEqual(pathsOf(hits), ["Compost.md"]);
+    assert.deepStrictEqual(pathsOf(await search("turn soil")), ["Compost.md", "Talk.md"]);
+    assert.deepStrictEqual(await search("tags soil"), [
+      { lines: ["tags: [soil]", "How to turn waste into soil."], path: "Compost.md" },
+    ]);
   });
 
   it("keep a page once, its images beside it, and fill one saved as its link alone", async () => {

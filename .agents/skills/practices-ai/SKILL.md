@@ -18,7 +18,7 @@ Each entry is a convention, where it lives, and the upstream page it follows. Re
 - A note is embedded in passages, each with the note's name before it, by `embedMany`. `packages/service/src/meaning/passages.ts` · [AI SDK: embeddings](https://ai-sdk.dev/docs/ai-sdk-core/embeddings)
 - They are `F32_BLOB` columns, sent as the bytes of 32-bit floats, compared by `vector_distance_cos` and scanned whole without an index: 6,000 passages take about 30 ms, and an exact scan misses none. `packages/db/src/drizzle-schema-vault.ts` · [Turso: AI and embeddings](https://docs.turso.tech/features/ai-and-embeddings), [Drizzle: custom types](https://orm.drizzle.team/docs/custom-types)
 - The nearest passage of each note comes from `min` beside `group by`, where SQLite answers the other columns from the row that has the least. `packages/service/src/meaning/search-meaning.ts` · [SQLite: bare columns](https://www.sqlite.org/lang_select.html#bare_columns_in_an_aggregate_query)
-- Results by words and by meaning are merged by rank, because their scores can't be compared. `packages/service/src/vault/best-of-both.ts` · [Reciprocal rank fusion](https://supabase.com/docs/guides/ai/hybrid-search#reciprocal-ranked-fusion-rrf)
+- Results by words and by meaning are merged by rank, because their scores can't be compared. A file that holds the words only far apart comes last: a long note holds most words of any question. `packages/service/src/vault/best-of-both.ts` · [Reciprocal rank fusion](https://supabase.com/docs/guides/ai/hybrid-search#reciprocal-ranked-fusion-rrf)
 
 ## Tests
 
