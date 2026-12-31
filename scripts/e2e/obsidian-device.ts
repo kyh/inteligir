@@ -55,11 +55,21 @@ export const openDevice = async (context: BrowserContext, notes: Record<string, 
       .parse(await page.evaluate(`obsidianApp.${method}(...${JSON.stringify(args)}) ?? null`));
 
   return {
+    openNote: async (file: string) => {
+      await ask("openNote", file);
+    },
+    openSettings: async () => {
+      await ask("openSettings");
+    },
+    openedNote: async () => (await ask("openedNote")) ?? null,
     openLink: async (link: string) => {
       await ask("openLink", link);
     },
     page,
     read: async (file: string) => (await ask("read", file)) ?? null,
+    runCommand: async (name: string) => {
+      await ask("runCommand", name);
+    },
     remove: async (file: string) => {
       await ask("remove", file);
     },

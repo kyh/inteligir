@@ -11,6 +11,7 @@ import {
   listNotes,
   moveNote,
   readNote,
+  relatedNotes,
   searchNotes,
 } from "./notes.ts";
 import { sayRefusals } from "./say-refusals.ts";
@@ -78,12 +79,20 @@ const vaultTools = {
         "Read a note or another text file whole. Its `version` is what edit_note needs. A very long file is answered in parts: ask again from `next`.",
       ),
     ),
+    related: notes.related.meta(
+      tagTool(
+        "read",
+        "find_related_notes",
+        "Find related notes",
+        "Notes about the same things as one note, the nearest first, whether or not they link to it or share its words. Works once the person has turned on search by meaning, in the Inteligir plugin's settings in Obsidian. While `ready` is false the note is still being read: ask again in a minute.",
+      ),
+    ),
     search: notes.search.meta(
       tagTool(
         "read",
         "search_notes",
         "Search notes",
-        "Find files whose name and text together hold every word, best match first, with the lines that matched.",
+        "Find files whose name and text together hold every word, best match first, with the lines that matched. Once the person has turned on search by meaning, it also finds notes that say the same in other words, so ask in a phrase or a question.",
       ),
     ),
   },
@@ -131,6 +140,9 @@ export const vaultToolsRouter = {
     ),
     read: os.notes.read.handler(
       async ({ context, input }) => await readNote(context.userId, input.path, input.from),
+    ),
+    related: os.notes.related.handler(
+      async ({ context, input }) => await relatedNotes(context.userId, input.path, input.limit),
     ),
     search: os.notes.search.handler(async ({ context, input }) => ({
       hits: await searchNotes(context.userId, input),

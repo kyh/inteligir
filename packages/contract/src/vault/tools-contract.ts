@@ -16,6 +16,25 @@ const limitOf = (fallback: number, max: number) =>
 const pathAnswer = z.object({ path: z.string() });
 const textAnswer = z.object({ path: z.string(), version: z.string() });
 
+export const searchNotesContract = vaultBase
+  .input(z.object({ folder, limit: limitOf(20, 100), query: z.string().min(1).max(1000) }))
+  .output(z.object({ hits: z.array(z.object({ lines: z.array(z.string()), path: z.string() })) }));
+
+/** `ready` is false while the note at `path` is still to be read for its meaning. */
+export const relatedNotesContract = vaultBase
+  .input(z.object({ limit: limitOf(10, 50), path: vaultPath }))
+  .output(
+    z.object({
+      notes: z.array(
+        z.object({
+          passage: z.string().describe("The part of the note that is nearest."),
+          path: z.string(),
+        }),
+      ),
+      ready: z.boolean(),
+    }),
+  );
+
 /** Saving a web page by its link, for the owner and for an assistant alike. */
 export const savePageContract = vaultBase.input(saveLinkInput).output(savedNoteSchema);
 
@@ -67,11 +86,8 @@ export const vaultToolsContract = {
         }),
       )
       .output(textAnswer.extend({ next: z.int().nullable(), text: z.string() })),
-    search: vaultBase
-      .input(z.object({ folder, limit: limitOf(20, 100), query: z.string().min(1) }))
-      .output(
-        z.object({ hits: z.array(z.object({ lines: z.array(z.string()), path: z.string() })) }),
-      ),
+    related: relatedNotesContract,
+    search: searchNotesContract,
   },
   savePage: savePageContract,
   syncStatus: vaultBase.output(

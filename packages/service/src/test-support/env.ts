@@ -8,8 +8,9 @@ export const setAccountsEnv = (resendUrl: string) => {
   process.env.RESEND_STAND_IN = resendUrl;
 };
 
-/** Has the service, imported after this call, ask a stand-in for X. */
+/** Has the service, imported after this call, ask stand-ins for X and for the AI Gateway. */
 export const setSuiteEnv = () => {
+  process.env.AI_GATEWAY_STAND_IN = "http://127.0.0.1:39797";
   process.env.OWNER_PASSWORD = OWNER_PASSWORD;
   process.env.X_STAND_IN = "http://127.0.0.1:39799";
 };

@@ -28,6 +28,10 @@ const PASSWORD_MIN = 12;
 const configSchema = z.object({
   ACCOUNTS_EMAIL_FROM: optionalText,
 
+  AI_GATEWAY_API_KEY: optionalText,
+
+  AI_GATEWAY_STAND_IN: origin,
+
   BETTER_AUTH_URL: origin,
 
   OWNER_PASSWORD: optionalText.pipe(

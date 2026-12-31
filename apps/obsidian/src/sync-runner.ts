@@ -1,4 +1,5 @@
 import { isORPCError, refusalText } from "@repo/contract/client/orpc-error";
+import type { DeviceClient } from "@repo/contract/vault/device-contract";
 import { createDeviceSync } from "@repo/vault-sync/device-sync";
 import type { DeviceSync, SyncOutcome } from "@repo/vault-sync/device-sync";
 import { Component } from "obsidian";
@@ -38,6 +39,7 @@ const failureOf = (error: Error) => {
 export class SyncRunner extends Component {
   status: SyncState;
 
+  readonly site: DeviceClient;
   readonly #app: App;
   readonly #connection: Connection;
   readonly #onState: (state: SyncState) => void;
@@ -52,6 +54,7 @@ export class SyncRunner extends Component {
     this.#app = app;
     this.#connection = connection;
     this.#onState = onState;
+    this.site = siteClient({ key: readKey(app, connection), site: connection.site });
   }
 
   override onload() {
@@ -59,7 +62,7 @@ export class SyncRunner extends Component {
   }
 
   async #start() {
-    const { site, device, id } = this.#connection;
+    const { device, id } = this.#connection;
     const { close, memory } = await openMemory(id);
     this.register(close);
 
@@ -67,7 +70,7 @@ export class SyncRunner extends Component {
       device,
       files: vaultFiles(this.#app),
       memory,
-      site: siteClient({ key: readKey(this.#app, this.#connection), site }),
+      site: this.site,
     });
 
     this.#watch(this.#device);

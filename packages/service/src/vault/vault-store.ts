@@ -5,10 +5,11 @@ import { FILE_MAX_BYTES } from "@repo/contract/vault/vault-schema";
 import type { Db } from "@repo/db/drizzle-client";
 import { getDb, getVaultDb, isFirstRefused } from "@repo/db/drizzle-client";
 import { accessKey } from "@repo/db/drizzle-schema";
-import { vault, vaultFile } from "@repo/db/drizzle-schema-vault";
+import { meaning, notePassage, noteReading, vault, vaultFile } from "@repo/db/drizzle-schema-vault";
 import { and, eq, inArray, isNotNull, notInArray, sql } from "drizzle-orm";
 
 import { HAS_ACCOUNTS } from "../auth/sign-in-method.ts";
+import { startReading } from "../meaning/read-notes.ts";
 import { RefusalError } from "./refusal-error.ts";
 
 const HELD = isNotNull(vaultFile.hash);
@@ -184,7 +185,8 @@ const refuseOverfull = async (userId: string, sizes: ReadonlyMap<string, number>
 
 /**
  * Changes a person's files, all of `change` or none of it. When another change got in between what it
- * read and what it writes, `change` runs again on the files as they are then.
+ * read and what it writes, `change` runs again on the files as they are then. What it wrote is then
+ * read for its meaning.
  */
 export const changeVault = async <T>(
   userId: string,
@@ -215,6 +217,7 @@ export const changeVault = async <T>(
 
   try {
     await db.batch([claim, ...writes]);
+    startReading(userId);
 
     return answer;
   } catch (error) {
@@ -240,5 +243,12 @@ export const removeVault = async (userId: string) => {
     .where(and(eq(accessKey.userId, userId), eq(accessKey.kind, "sync")));
 
   const db = getVaultDb(userId);
-  await db.batch([db.delete(vault), db.delete(vaultFile)]);
+  // WARNING: left on, search by meaning would send the next vault to the model before anyone was asked.
+  await db.batch([
+    db.delete(meaning),
+    db.delete(noteReading),
+    db.delete(notePassage),
+    db.delete(vault),
+    db.delete(vaultFile),
+  ]);
 };

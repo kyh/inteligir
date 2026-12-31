@@ -1,7 +1,8 @@
 import type { RouterContractClient } from "@orpc/contract";
 import { z } from "zod";
 
-import { vaultBase } from "./vault-base.ts";
+import { relatedNotesContract, searchNotesContract } from "./tools-contract.ts";
+import { doneSchema, vaultBase } from "./vault-base.ts";
 import { isoTimeSchema, FILE_MAX_BYTES } from "./vault-schema.ts";
 
 /** The most files one call sends or reads. */
@@ -38,6 +39,19 @@ const sentSchema = z.object({
   path: z.string(),
 });
 
+const meaningOverviewSchema = z.object({
+  notes: z.int().min(0),
+  on: z.boolean(),
+  problem: z.string().nullable(),
+  read: z.int().min(0),
+});
+
+/**
+ * Whether search by meaning is on, and how many of the vault's notes are read for it. `problem` is why
+ * reading them stopped, or null.
+ */
+export type MeaningOverview = z.infer<typeof meaningOverviewSchema>;
+
 /** What the Obsidian plugin asks, with its device's own key. */
 export const deviceContract = {
   /** `device` is what its key was named. */
@@ -50,6 +64,12 @@ export const deviceContract = {
       more: z.boolean(),
     }),
   ),
+  meaning: {
+    overview: vaultBase.output(meaningOverviewSchema),
+    /** On has a model read every note, and what it made of them is deleted once off. */
+    turn: vaultBase.input(z.strictObject({ on: z.boolean() })).output(doneSchema),
+  },
+  notes: { related: relatedNotesContract, search: searchNotesContract },
   /** These files as they are now. Those that don't fit one answer are left out: ask again. */
   read: vaultBase
     .input(z.object({ paths: z.array(z.string().max(PATH_MAX)).min(1).max(FILES_MAX) }))

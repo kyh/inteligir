@@ -1,7 +1,22 @@
 import { sql } from "drizzle-orm";
-import { check, index, snakeCase, uniqueIndex } from "drizzle-orm/sqlite-core";
+import {
+  check,
+  customType,
+  index,
+  primaryKey,
+  snakeCase,
+  uniqueIndex,
+} from "drizzle-orm/sqlite-core";
 
 const sqliteTable = snakeCase.table;
+
+/** How many numbers the model in the service's `embed.ts` answers for a text. */
+export const EMBEDDING_DIMENSIONS = 1536;
+
+const embedding = customType<{ data: readonly number[]; driverData: Buffer }>({
+  dataType: () => `F32_BLOB(${String(EMBEDDING_DIMENSIONS)})`,
+  toDriver: (numbers) => Buffer.from(new Float32Array(numbers).buffer),
+});
 
 /**
  * A vault's one row. `revision` counts the changes to its files, so a device asks only for what came
@@ -87,4 +102,40 @@ export const bookmark = sqliteTable(
       .on(table.attempts, table.position)
       .where(sql`${table.savedAt} is null`),
   ],
+);
+
+/**
+ * One row while search by meaning is on. `runningUntil` is when a reading of the notes that is under
+ * way gives way to another, and `problem` why the last one stopped, in words for the owner.
+ */
+export const meaning = sqliteTable(
+  "meaning",
+  (t) => ({
+    only: t.integer({ mode: "boolean" }).primaryKey().default(true),
+    problem: t.text(),
+    runningUntil: t.integer({ mode: "timestamp_ms" }),
+  }),
+  (table) => [check("meaning_only_check", sql`${table.only} = 1`)],
+);
+
+/**
+ * A note read for its meaning, as it was at `hash`: empty while its passages are still being kept.
+ * `middle` is the mean of their embeddings, null for a note with no text.
+ */
+export const noteReading = sqliteTable("note_reading", (t) => ({
+  path: t.text().notNull().primaryKey(),
+  hash: t.text().notNull(),
+  middle: embedding(),
+}));
+
+/** A part of a note, and where its meaning lies. */
+export const notePassage = sqliteTable(
+  "note_passage",
+  (t) => ({
+    path: t.text().notNull(),
+    position: t.integer().notNull(),
+    embedding: embedding().notNull(),
+    text: t.text().notNull(),
+  }),
+  (table) => [primaryKey({ columns: [table.path, table.position] })],
 );

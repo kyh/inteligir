@@ -59,6 +59,10 @@ Notes are rows in the database. `pnpm e2e sync` connects two devices to the site
 
 `X_STAND_IN` in `.env` names where a stand-in for X answers, which `pnpm e2e connections` starts itself. Delete the line to connect a real account. X takes `http://127.0.0.1:3000` for a local callback and not `localhost`, so set `BETTER_AUTH_URL` to that.
 
+### The AI model
+
+`AI_GATEWAY_STAND_IN` in `.env` names where a stand-in for Vercel's AI Gateway answers, which `pnpm e2e meaning` starts itself. To ask the real one, delete the line and set `AI_GATEWAY_API_KEY`.
+
 ## Cloud sessions
 
 Start cloud sessions, on this repo alone or in a project thread, on the "kyh" cloud environment; any
@@ -99,7 +103,7 @@ The surfaces here:
 - `/mcp`, the connector: what an agent does in the vault. A tag on a call in `packages/service/src/vault/vault-tools.ts` makes it a tool, for a signed-in agent and one with a key alike.
 - `/dashboard`: what only the vault's owner does. Connecting devices, keys, connections, removal and deleting the account are never tools: an agent let into the vault must not widen its own access.
 - `/api/sync`: what a device with the plugin asks, with a key of its own. `packages/contract/src/vault/device-contract.ts`
-- `apps/obsidian`: keeps a vault level with the site, through `/api/sync`. It has no tools of its own: an agent works on the site's copy.
+- `apps/obsidian`: keeps a vault level with the site, through `/api/sync`, and is where the owner searches by meaning and sees related notes. An agent does both with the connector. Turning search by meaning on or off is the owner's alone and never a tool: it sends every note to a model and costs money.
 - `/api/save`: adds a web page, with a key that opens nothing else. It is also the webhook other apps send links to.
 - `/api/connections/sync`: brings in new bookmarks from the accounts the owner connected. A schedule calls it. Anyone may, because it does nothing until a run is due.
 - `apps/extension`: saves the page in the tab, through `/api/save`.
@@ -116,7 +120,7 @@ apps/
   extension/    # WXT browser extension; own AGENTS.md
 packages/
   contract/     # oRPC contract: zod inputs, outputs, errors, tool meta
-  service/      # Implements the contract; better-auth (src/auth/auth.ts), the connector, keys, connections, env
+  service/      # Implements the contract; better-auth (src/auth/auth.ts), the connector, keys, connections, search by meaning (src/meaning), env
   page-reader/  # A web page's HTML in, Markdown and its images' addresses out; no network
   vault-sync/   # What a device does to stay level with the site: merging, conflicts, deletions; no Obsidian, no DOM
   db/           # Drizzle schema (src/drizzle-schema*.ts) and client
@@ -139,6 +143,7 @@ packages/
 - **The server fetches a stranger's address only through `packages/service/src/pages/page-fetch.ts`**, which refuses this machine and private networks at every redirect.
 - **A saved page is a stranger's text.** Nothing in it may run or load in Obsidian: `packages/page-reader/src/note-article.ts` keeps its tests for that. More in the `practices-pages` skill.
 - **What opens an account elsewhere is encrypted in the database** with a key the site derives (`packages/service/src/connections/x-connection.ts`), and never answered to a client.
+- **A note's text goes to a model only while its owner has search by meaning on**, and only through `packages/service/src/meaning/embed.ts`. More in the `practices-ai` skill.
 - **Never log or answer with a note's text, a path or a password** outside the call that asked.
 - **Follow the upstream guide, and record it.** The `practices-*` skills, one per area, say how this repo does each thing and link the public page it follows. Read the linked page before building: it is the source of truth. Adding or changing a convention means adding or changing its entry in the same commit. No entry without a link; where upstream is silent, the entry says what the choice rests on.
 - **Lint is the rulebook.** Fix the code, not `oxlint.config.ts`. A `// oxlint-disable-next-line rule -- why` needs its reason, and an unused one fails. A recurring review finding becomes a rule in `scripts/lint/repo-plugin.ts`, not a sentence here. Every TypeScript file belongs to a tsconfig, or it lints with `error` types.
