@@ -1,15 +1,15 @@
 import { hkdfSync, randomBytes } from "node:crypto";
 
-import { getDb } from "@repo/db/drizzle-client";
-import { site } from "@repo/db/drizzle-schema";
+import { getSiteDb } from "@repo/db/drizzle-client";
+import { site } from "@repo/db/drizzle-schema-site";
 
 const readOrMake = async () => {
-  await getDb()
+  await getSiteDb()
     .insert(site)
     .values({ secret: randomBytes(32).toString("base64url") })
     .onConflictDoNothing();
 
-  const [row] = await getDb().select({ secret: site.secret }).from(site);
+  const [row] = await getSiteDb().select({ secret: site.secret }).from(site);
 
   if (row === undefined) {
     throw new Error("The site's row is missing.");
@@ -31,8 +31,8 @@ const siteSecret = async () => {
   }
 };
 
-/** A secret for one purpose, the same each time. Another `salt` gives another. */
-export const deriveSecret = async (purpose: string, salt = "") =>
-  Buffer.from(hkdfSync("sha256", await siteSecret(), salt, `inteligir/${purpose}/v1`, 32)).toString(
+/** A secret for one purpose, the same each time. */
+export const deriveSecret = async (purpose: string) =>
+  Buffer.from(hkdfSync("sha256", await siteSecret(), "", `inteligir/${purpose}/v1`, 32)).toString(
     "base64url",
   );

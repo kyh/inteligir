@@ -3,7 +3,7 @@ import { NextResponse } from "next/server.js";
 import { LOGIN_PATH } from "@repo/contract/paths";
 import { getSessionCookie } from "better-auth/cookies";
 
-/** Sends a signed-out request for one of the owner's pages to login, before any page renders. */
+/** Sends a signed-out request for one of the dashboard's pages to login, before any page renders. */
 export const proxy = (request: NextRequest) => {
   const sessionCookie = getSessionCookie(request);
 

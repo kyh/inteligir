@@ -1,6 +1,6 @@
 # AGENTS.md
 
-**Inteligir**: a site a person deploys to their own Vercel account, and a plugin for Obsidian. The site keeps a copy of their vault in its database, which the plugin holds level with their devices, so Claude or any other agent in the cloud can work in it, and web pages can be saved into it. A deployment has one owner with a password or, once it can send email, an account and a vault, in a database of its own, for everyone who signs up. One typed stack (oRPC · better-auth · Drizzle · Turso) shipping to web (Next.js), an Obsidian plugin (Vite) and a browser extension (WXT). Setting one up: [README](README.md). This is the one instruction file for every coding agent; a workspace with rules of its own has a nested `AGENTS.md`. Don't add a `CLAUDE.md` or `CLAUDE.local.md`: Claude Code then reads that file instead of this one.
+**Inteligir**: a site and a plugin for Obsidian. Everyone who signs up to the site has an account, and a copy of their vault in a database of its own, which the plugin holds level with their devices, so Claude or any other agent in the cloud can work in it, and web pages can be saved into it. It runs at inteligir.com, and anyone can run the same site on their own Vercel account. One typed stack (oRPC · better-auth · Drizzle · Turso) shipping to web (Next.js), an Obsidian plugin (Vite) and a browser extension (WXT). Setting one up: [README](README.md). This is the one instruction file for every coding agent; a workspace with rules of its own has a nested `AGENTS.md`. Don't add a `CLAUDE.md` or `CLAUDE.local.md`: Claude Code then reads that file instead of this one.
 
 ## How we work
 
@@ -20,40 +20,33 @@ A stricter rule elsewhere in this repo wins.
 ## Quickstart (headless)
 
 ```sh
-pnpm install && pnpm bootstrap --yes  # writes .env and makes the local database
+pnpm install && pnpm bootstrap --yes  # writes .env and makes the local databases
 pnpm dev:web                          # http://localhost:3000 (/api/health answers {"status":"ok"})
 ```
 
 `pnpm bootstrap --yes` is idempotent: re-run it any time.
 
-- **Each checkout has its own local database**, the file `packages/db/local.db`. There is no server and no token. `pnpm db:reset` makes it again, for a branch whose schema differs.
+- **Each checkout has its own local databases**, files in `packages/db`: `local.db` is the site's, `local.db-ada` is the vault of whoever has the username `ada`, and `local.db-template` is what a new person's is copied from. There is no server and no token. `pnpm db:reset` deletes them all and makes them again, for a branch whose schema differs.
 - **To run against Turso's own server**, start [`sqld`](https://github.com/tursodatabase/libsql/releases) and set `TURSO_DATABASE_URL` to its `http:` address. Do so after changing how the site connects or what it sends at once: a file has no limits on time and size, and never goes through `fetch`.
-- **The test suites use a second file**, `packages/db/test.db`, which `pnpm test` makes afresh and each suite empties. The dev database keeps its rows.
+- **The test suites use files of their own**, `packages/db/test.db` and those beside it, which `pnpm test` makes afresh and each suite empties.
 
 ### Signing in
 
-`OWNER_PASSWORD`, which `pnpm bootstrap` writes into `.env`, signs the one owner in. Without a browser, exchange it for a session cookie:
+Any address signs up, with a code. Without `ACCOUNTS_EMAIL_FROM` and `RESEND_API_KEY` the site emails nobody and writes the code to its logs, which here is the terminal it runs in. `pnpm sign-in-code <email>` prints one too, so this gets a session cookie without a browser:
 
 ```sh
-curl -s -i -X POST localhost:3000/api/auth/sign-in/owner \
+curl -s -i -X POST localhost:3000/api/auth/sign-in/email-otp \
   -H 'content-type: application/json' \
-  -d "{\"password\":\"$(sed -n 's/^OWNER_PASSWORD="\(.*\)"/\1/p' .env)\"}" | grep -i set-cookie
+  -d "{\"email\":\"ada@example.com\",\"otp\":\"$(pnpm -s sign-in-code ada@example.com)\",\"username\":\"ada\"}" | grep -i set-cookie
 ```
 
-A site with accounts has no such password: `hasAccounts` in `packages/db/src/env.ts` decides. Pages are prerendered for one or the other, so build with the same settings you start with. To run one here, which `pnpm e2e accounts` then drives:
-
-```sh
-export OWNER_PASSWORD= ACCOUNTS_EMAIL_FROM=Inteligir RESEND_API_KEY=any
-pnpm -F db push:all && pnpm dev:web
-```
-
-Each person's vault is then a file of its own beside `local.db`, copied as they sign up from the template that `push:all` makes.
+`username` is for the first time only.
 
 From your own Node `fetch`, send an `Origin` header matching the app: without one, better-auth answers 403 and logs nothing.
 
 ### The vault
 
-Notes are rows in the database. `pnpm e2e sync` connects two devices to the site: pages where a stand-in plays Obsidian (`apps/obsidian/src/test-support/obsidian-app.fixture.ts`) and the plugin's built file runs. To try the plugin in Obsidian itself, use a vault made for it: build, copy `apps/obsidian/dist` to `.obsidian/plugins/inteligir` in the vault, and connect it on the dashboard.
+Notes are rows in their owner's database. `pnpm e2e sync` connects two devices to the site: pages where a stand-in plays Obsidian (`apps/obsidian/src/test-support/obsidian-app.fixture.ts`) and the plugin's built file runs. To try the plugin in Obsidian itself, use a vault made for it: build, copy `apps/obsidian/dist` to `.obsidian/plugins/inteligir` in the vault, and connect it on the dashboard.
 
 ### X
 
@@ -77,8 +70,8 @@ Don't stop at typecheck and tests: exercise the actual flow and observe the resu
 - **While you edit**: `pnpm lint --type-check` checks lint and types together, fast. It misses the generated route types, so run `pnpm typecheck` once on a fresh clone first.
 - **Before every push**: `pnpm verify`, the static CI gate.
 - **After touching a page or layout**: `pnpm build` too. `verify` doesn't catch request data read outside `<Suspense>`.
-- **Against a running server**: `pnpm smoke`, the runtime CI gate, over HTTP. It never touches the notes, so it is safe on a deployment: set `SMOKE_URL` and `OWNER_PASSWORD`.
-- **For anything a user can see**: `pnpm e2e <flow>` against `pnpm dev:web`. `--list` is the feature map. It writes `.evidence/<flow>/`: cite it in the PR. No flow covers the change: add one to `scripts/e2e/flows.ts`. Flows write to the vault and empty it, so they run only against a local site and database.
+- **Against a running server**: `pnpm smoke`, the runtime CI gate, over HTTP. It signs somebody up and deletes them after.
+- **For anything a user can see**: `pnpm e2e <flow>` against `pnpm dev:web`. `--list` is the feature map. It writes `.evidence/<flow>/`: cite it in the PR. No flow covers the change: add one to `scripts/e2e/flows.ts`. Each run signs somebody up, whose vault its flows write to, and deletes them after. It drives only a local site and database.
 
 A 429 on sign-in is the auth rate limit (`rateLimit` in `auth.ts`): wait out the window. Where playwright-core's own Chromium is missing, set `E2E_CHROMIUM` to a Chromium binary.
 
@@ -132,26 +125,26 @@ packages/
 - **Mutations go through oRPC or the better-auth client**, never Next Server Actions. Each one invalidates the queries it affects in its `onSuccess`; nothing else does.
 - **Request data is read under `<Suspense>`** (`getSession()`, `params`, `searchParams`), so the rest of the route prerenders. Never plain-`"use cache"` per-user data. Pages, prefetching and the proxy: the `practices-nextjs` skill.
 - **The site compares and the device merges.** The site takes a file only over the version the device last had (`packages/service/src/vault/device-sync.ts`). What both changed is settled on the device (`packages/vault-sync/src/device-sync.ts`).
-- **A production deployment prepares itself**: `apps/web/scripts/prepare-deployment.ts` runs before its build, checks for `OWNER_PASSWORD` or an email sender and pushes the schema to every database. A preview leaves the database alone, so it needs one of its own.
+- **A production deployment prepares itself**: `apps/web/scripts/prepare-deployment.ts` runs before its build, checks that the Turso settings are there and pushes the schema to every database. A preview leaves the databases alone, so it needs some of its own.
 
 ## Rules that matter
 
 - **A device's missing files are not deletions.** A device may be half restored, or emptied by another sync. Only a deletion the plugin saw is passed on, and more than 20 within a minute are asked about. A change to `packages/vault-sync` keeps the tests for that (`packages/service/src/vault/device-sync.test.ts`).
 - **What a device remembers never goes in the vault or the plugin's own files.** Another sync would carry it to a device with fewer files.
 - **The plugin runs on old browsers.** Its bundle targets ES2022, and no newer built-in is polyfilled: phones run whatever their system has.
-- **Every row belongs to somebody.** A site can hold many people's vaults: a query for one names their `userId`, which comes from the session or key that asked, never from the input.
+- **Every row belongs to somebody.** The site holds many people's vaults: a query for one names their `userId`, which comes from the session or key that asked, never from the input.
 - **The server fetches a stranger's address only through `packages/service/src/pages/page-fetch.ts`**, which refuses this machine and private networks at every redirect.
 - **A saved page is a stranger's text.** Nothing in it may run or load in Obsidian: `packages/page-reader/src/note-article.ts` keeps its tests for that. More in the `practices-pages` skill.
 - **What opens an account elsewhere is encrypted in the database** with a key the site derives (`packages/service/src/connections/x-connection.ts`), and never answered to a client.
 - **A note's text goes to a model only while its owner has search by meaning on**, and only through `packages/service/src/meaning/embed.ts`. More in the `practices-ai` skill.
-- **Never log or answer with a note's text, a path or a password** outside the call that asked.
+- **Never log or answer with a note's text, a path or a secret** outside the call that asked. One exception: with nothing to send email, a sign-in code goes to the logs.
 - **Follow the upstream guide, and record it.** The `practices-*` skills, one per area, say how this repo does each thing and link the public page it follows. Read the linked page before building: it is the source of truth. Adding or changing a convention means adding or changing its entry in the same commit. No entry without a link; where upstream is silent, the entry says what the choice rests on.
 - **Lint is the rulebook.** Fix the code, not `oxlint.config.ts`. A `// oxlint-disable-next-line rule -- why` needs its reason, and an unused one fails. A recurring review finding becomes a rule in `scripts/lint/repo-plugin.ts`, not a sentence here. Every TypeScript file belongs to a tsconfig, or it lints with `error` types.
 - **Make illegal states unrepresentable.** No `any`, `!` or `as`. A switch that names every case ends `default: return x satisfies never`.
-- **Env is read only in `env.ts` files**, one per runtime. A new server key goes in the schema in `packages/service/src/env.ts`, `turbo.json` `globalEnv` and `.env.example` together, or `env.test.ts` fails. A server without its password or database still boots and says what is missing.
-- **A vault's tables name nobody.** They stand apart in `packages/db/src/drizzle-schema-vault.ts`, so that one person's vault can be a database of its own. They are reached through `getVaultDb(userId)` alone, and no query or batch touches them and the site's tables together.
+- **Env is read only in `env.ts` files**, one per runtime. A new server key goes in the schema in `packages/service/src/env.ts`, `turbo.json` `globalEnv` and `.env.example` together, or `env.test.ts` fails. A server without its database still boots and says what is missing.
+- **A vault's tables name nobody.** Each person's vault is a database of its own, with the tables in `packages/db/src/drizzle-schema-vault.ts`. They are reached through `getVaultDb(userId)` alone, and no query or batch touches them and the site's tables together.
 - **Statements that belong together go in one `batch`**, never a `transaction`. Every change to the vault's files goes through `changeVault` (`packages/service/src/vault/vault-store.ts`), which may run its callback again: nothing in one reaches outside the vault.
-- **The schema is pushed.** `packages/db/src/drizzle-schema*.ts` is the source of truth and `drizzle-kit push` applies it to every database. `pnpm db:push` is the local one. A production deployment pushes to its own database, and with accounts to everyone's, never with `--force`: a rename, or a change that would lose data, stops it and leaves the live site as it was. Every deployed site is pushed to with real data in it, so a schema change only adds, and a new required column has a default. `pnpm db:push-remote` is the owner's way past a stop: it prints the plan, waits for a typed `yes` and takes `--hints '<json>'`. Agents are denied it. With accounts it reaches the site's own database, not people's, so there a change that a push stops at has no way past.
+- **The schema is pushed.** `packages/db/src/drizzle-schema*.ts` is the source of truth and `drizzle-kit push` applies it to every database. `pnpm db:push` does so here, and a production deployment before its build, to the site's own database, the template and everyone's, never with `--force`: a rename, or a change that would lose data, stops it and leaves the live site as it was. Every deployed site is pushed to with real data in it, so a schema change only adds, and a new required column has a default. In the vault's tables there is no way past a stop. In the site's own, `pnpm db:push-remote` is one, for whoever runs the site: it prints the plan, waits for a typed `yes` and takes `--hints '<json>'`. Agents are denied it.
 - **Tests use real implementations**, database included: no mocks, no component tests. A test sits beside its subject as `*.test.ts`. The `practices-testing` skill has the helpers.
 - **Node runs the TypeScript**: no tsx, loader or build step. Syntax must be erasable (no enums, no parameter properties), a test or script imports no JSX, and imports name the file (`.ts`/`.tsx`).
 - **`#/` subpath imports, never tsconfig `paths`.** Code in another workspace goes through that package's `exports` (`@repo/ui/components/ui/button`).
@@ -164,14 +157,15 @@ packages/
 `pnpm run` lists every script. The ones to know:
 
 ```bash
-pnpm bootstrap --yes    # Provision DB + .env + tables
+pnpm bootstrap --yes    # Provision .env + the local databases
 pnpm verify             # typecheck · lint · format · knip · test (static CI gate)
 pnpm lint:fix           # Autofix lint; pnpm format:fix does formatting
-pnpm test               # node:test, on a database file it makes afresh
+pnpm test               # node:test, on database files it makes afresh
 pnpm smoke              # Drive a running app over HTTP (runtime CI gate)
+pnpm sign-in-code <email> # Print a code that signs them in here
 pnpm e2e <flow>         # Drive a feature on its real surface (--list, --all)
-pnpm db:push            # Push the Drizzle schema to the local database
-pnpm db:push-remote     # A production database: prints the plan, asks for a typed yes. Never from an agent
-pnpm db:reset           # Delete the local database and make it again
+pnpm db:push            # Push the Drizzle schema to the local databases
+pnpm db:push-remote     # A production site's own database: prints the plan, asks for a typed yes. Never from an agent
+pnpm db:reset           # Delete the local databases and make them again
 cd packages/ui && pnpm dlx shadcn@latest add @fluid/base/<component>
 ```

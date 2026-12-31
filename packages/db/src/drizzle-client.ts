@@ -3,7 +3,7 @@ import { drizzle } from "drizzle-orm/libsql";
 import { fetch as undiciFetch } from "undici";
 
 import { relations } from "./drizzle-relations.ts";
-import { databaseAuthToken, databaseUrl, hasAccounts } from "./env.ts";
+import { databaseAuthToken, siteUrl } from "./env.ts";
 import { vaultPlace } from "./vault-url.ts";
 
 const BUSY_TIMEOUT_MS = 5000;
@@ -39,34 +39,19 @@ export type Db = ReturnType<typeof createDb>;
 let instance: Db | undefined;
 
 /**
- * The site's database: who may sign in and what opens a vault. Opened on first use, since a build and
- * a prerender have none.
+ * The site's database: who has an account and what opens their vault. Opened on first use, since a
+ * build and a prerender have none.
  */
-export const getDb = () => {
-  if (instance === undefined) {
-    const url = databaseUrl();
-
-    if (url === undefined) {
-      throw new Error("Missing TURSO_DATABASE_URL");
-    }
-
-    instance = createDb(url);
-  }
+export const getSiteDb = () => {
+  instance ??= createDb(siteUrl());
 
   return instance;
 };
 
 const vaultDbs = new Map<string, Db>();
 
-/**
- * The database that holds one person's vault, whose tables name nobody. On a site with accounts it is
- * theirs alone, made as they sign in. A site with one owner keeps the vault beside its own tables.
- */
+/** The database that holds one person's vault, theirs alone and made as they sign up. */
 export const getVaultDb = (userId: string) => {
-  if (!hasAccounts()) {
-    return getDb();
-  }
-
   const open = vaultDbs.get(userId) ?? createDb(vaultPlace(userId).url);
   vaultDbs.set(userId, open);
 

@@ -16,9 +16,9 @@ Each entry is a convention, where it lives, and the upstream page it follows. Re
 Drizzle publishes no testing guide, so what its pages don't cover rests on the Node pages linked here. The helpers are in `packages/service/src/test-support/`.
 
 - A test that touches the database runs against a real libSQL file made by `drizzle-kit push`, the path production takes: no in-memory database, no driver fake. It inserts its rows through Drizzle and asserts on what a procedure returns, throws and stores, never on SQL text. [drizzle-kit push](https://orm.drizzle.team/docs/drizzle-kit-push)
-- A database suite starts from empty tables: `startFromEmptyDatabase` runs `drizzle-seed`'s `reset` once, before it. It opens its own connection from `TEST_TURSO_DATABASE_URL`, so it can empty no other database, and throws if the app's own connection (`TURSO_DATABASE_URL`, set by the `test` script) differs. `db-suite.test-utils.ts` · [drizzle-seed](https://orm.drizzle.team/docs/seed-overview)
-- The service suite runs one file at a time, because its files share the one test database and a reset empties all of it. `packages/service` `test` · [`--test-concurrency`](https://nodejs.org/api/cli.html#--test-concurrency)
-- The test database is `packages/db/test.db`. Turbo has `push:test` make it afresh before the suite runs, here and in CI, so no database suite is ever skipped. `turbo.json` · [Turborepo: configuring tasks](https://turborepo.dev/docs/crafting-your-repository/configuring-tasks)
+- A database suite starts with nobody signed up: `startFromEmptyDatabase` deletes the last suite's vaults and runs `drizzle-seed`'s `reset` on the site's tables once, before it. It opens its own connection from `TEST_TURSO_DATABASE_URL`, so it can empty no other database, and throws if the app's own connection (`TURSO_DATABASE_URL`, set by the `test` script) differs. `db-suite.test-utils.ts` · [drizzle-seed](https://orm.drizzle.team/docs/seed-overview)
+- The service suite runs one file at a time, because its files share the test databases and a reset empties them. `packages/service` `test` · [`--test-concurrency`](https://nodejs.org/api/cli.html#--test-concurrency)
+- The site's test database is `packages/db/test.db`, and people's are files beside it. Turbo has `push:test` make it and the template afresh before the suite runs, here and in CI, so no database suite is ever skipped. `turbo.json` · [Turborepo: configuring tasks](https://turborepo.dev/docs/crafting-your-repository/configuring-tasks)
 
 ## The vault
 

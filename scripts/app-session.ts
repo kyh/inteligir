@@ -1,6 +1,7 @@
-import { ownerPassword } from "./env.ts";
+import { execFileSync } from "node:child_process";
+import path from "node:path";
 
-const deadline = () => AbortSignal.timeout(15_000);
+const SERVICE_DIR = path.resolve(import.meta.dirname, "../packages/service");
 
 /** What a failed response said, for an error that names the step that broke. */
 export const describeResponse = async (response: Response) => {
@@ -10,27 +11,45 @@ export const describeResponse = async (response: Response) => {
   return `HTTP ${response.status} — ${trimmed.slice(0, 400) || "<empty body>"}`;
 };
 
-/** Signs the owner in through the real endpoint and returns the session cookie header. */
-export const signIn = async (baseUrl: string) => {
-  const response = await fetch(`${baseUrl}/api/auth/sign-in/owner`, {
-    body: JSON.stringify({ password: ownerPassword() }),
-    headers: { "content-type": "application/json", origin: baseUrl },
+/** A code that signs `email` in, made in the database this process and the app both use. */
+export const signInCode = (email: string) =>
+  // WARNING: the database's path counts from a workspace's folder.
+  execFileSync(process.execPath, ["src/auth/print-code.ts", email], {
+    cwd: SERVICE_DIR,
+    encoding: "utf-8",
+  }).trim();
+
+const post = async (baseUrl: string, route: string, body: Record<string, string>, cookie = "") => {
+  const response = await fetch(`${baseUrl}/api/auth${route}`, {
+    body: JSON.stringify(body),
+    headers: { "content-type": "application/json", cookie, origin: baseUrl },
     method: "POST",
-    signal: deadline(),
+    signal: AbortSignal.timeout(15_000),
   });
 
   if (!response.ok) {
-    throw new Error(
-      `sign-in failed: ${await describeResponse(response)}. ` +
-        "Does this shell's OWNER_PASSWORD match the server's?",
-    );
+    throw new Error(`${route} failed: ${await describeResponse(response)}`);
   }
 
+  return response;
+};
+
+/** Signs somebody new up through the real endpoint, for one run: their email and their `cookie` header. */
+export const signUp = async (baseUrl: string) => {
+  const username = `run-${Date.now().toString(36)}`;
+  const email = `${username}@example.com`;
+  const otp = signInCode(email);
+  const response = await post(baseUrl, "/sign-in/email-otp", { email, otp, username });
   const cookies = response.headers.getSetCookie();
 
   if (cookies.length === 0) {
-    throw new Error("sign-in succeeded but set no session cookie");
+    throw new Error("sign-up succeeded but set no session cookie");
   }
 
-  return cookies.map((value) => value.split(";")[0]).join("; ");
+  return { cookie: cookies.map((value) => value.split(";")[0]).join("; "), email };
+};
+
+/** Deletes the account a run signed up, and its database. */
+export const deleteAccount = async (baseUrl: string, cookie: string) => {
+  await post(baseUrl, "/delete-user", {}, cookie);
 };

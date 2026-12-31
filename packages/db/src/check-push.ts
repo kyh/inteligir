@@ -1,16 +1,12 @@
-import { fileURLToPath } from "node:url";
-import { push } from "drizzle-kit/cli";
+import { siteUrl } from "./env.ts";
+import { checkPushed } from "./push-schema.ts";
+import { templatePlace } from "./vault-url.ts";
 
-const report = await push({
-  config: fileURLToPath(new URL("../drizzle.config.ts", import.meta.url)),
-  explain: true,
-});
+await checkPushed(siteUrl(), "site");
 
-if (report.status === "no_changes") {
-  console.log("A second push changes nothing.");
-} else {
-  console.error("A second push would change the tables again:", JSON.stringify(report, null, 2));
-}
+await checkPushed(templatePlace().url, "vault");
 
-// WARNING: drizzle-kit's push keeps its connection open, so only an exit ends the script.
-process.exit(report.status === "no_changes" ? 0 : 1);
+console.log("A second push changes nothing.");
+
+// WARNING: drizzle-kit's push keeps its connections open, so only an exit ends the script.
+process.exit(0);

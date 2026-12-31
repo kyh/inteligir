@@ -29,8 +29,6 @@ const emails = optionalText.transform((list) =>
     : new Set(list.split(",").map((email) => email.trim().toLowerCase())),
 );
 
-const PASSWORD_MIN = 12;
-
 const configSchema = z.object({
   ACCOUNTS_EMAIL_FROM: optionalText,
 
@@ -42,18 +40,9 @@ const configSchema = z.object({
 
   BETTER_AUTH_URL: origin,
 
-  OWNER_PASSWORD: optionalText.pipe(
-    z
-      .string()
-      .min(PASSWORD_MIN, `OWNER_PASSWORD needs ${PASSWORD_MIN} characters or more`)
-      .optional(),
-  ),
-
   PORT: port,
 
   RESEND_API_KEY: optionalText,
-
-  RESEND_STAND_IN: origin,
 
   X_STAND_IN: origin,
 });

@@ -11,7 +11,7 @@ export const site = sqliteTable(
   "site",
   (t) => ({
     only: t.integer({ mode: "boolean" }).primaryKey().default(true),
-    // WARNING: every other secret comes from this one: changing it signs out the owner and every assistant.
+    // WARNING: every other secret comes from this one: changing it signs out everyone and every assistant.
     secret: t.text().notNull(),
   }),
   (table) => [check("site_only_check", sql`${table.only} = 1`)],

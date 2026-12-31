@@ -6,7 +6,7 @@ import { createDeviceSync } from "@repo/vault-sync/device-sync";
 import { memoryDevice } from "@repo/vault-sync/test-support/memory-device.test-utils";
 import { otherSync } from "@repo/vault-sync/test-support/other-sync.test-utils";
 
-import { ownerId } from "../test-support/auth-requests.test-utils.ts";
+import { personId } from "../test-support/auth-requests.test-utils.ts";
 import { startFromEmptyDatabase } from "../test-support/db-suite.test-utils.ts";
 import { createAccessKey, deleteAccessKey, listAccessKeys } from "./access-keys.ts";
 import { deviceRouter } from "./device-router.ts";
@@ -26,7 +26,7 @@ describe("a device's vault", () => {
   let owner = "";
 
   before(async () => {
-    owner = await ownerId();
+    owner = await personId();
   });
 
   const connect = async (name: string, disk = memoryDevice()) => {

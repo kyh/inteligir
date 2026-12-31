@@ -22,9 +22,9 @@ const codeSchema = z.object({ code: z.string().trim().min(1, "Enter the code") }
 const newPersonSchema = z.object({ username: usernameSchema });
 
 const FAILURES: ReadonlyMap<string | undefined, string> = new Map([
-  ["INVALID_OTP", "That isn't the code. Check the newest email."],
-  ["OTP_EXPIRED", "That code has run out. Send a new one."],
-  ["TOO_MANY_ATTEMPTS", "That was one try too many. Send a new code."],
+  ["INVALID_OTP", "That isn't the code. Only the newest one works."],
+  ["OTP_EXPIRED", "That code has run out. Get a new one."],
+  ["TOO_MANY_ATTEMPTS", "That was one try too many. Get a new code."],
 ]);
 
 const failureText = (error: Error) => {
@@ -40,9 +40,10 @@ const sendCode = async (email: string) =>
 
 interface EmailStepProps {
   onSent: (email: string) => void;
+  sendsEmail: boolean;
 }
 
-const EmailStep = ({ onSent }: EmailStepProps) => {
+const EmailStep = ({ onSent, sendsEmail }: EmailStepProps) => {
   const send = useMutation({
     mutationFn: sendCode,
     networkMode: "always",
@@ -63,7 +64,11 @@ const EmailStep = ({ onSent }: EmailStepProps) => {
     <>
       <AuthHeader
         title="Sign in or sign up"
-        description="We’ll email you a code. If you’re new, you then pick a username."
+        description={
+          sendsEmail
+            ? "We’ll email you a code. If you’re new, you’ll pick a username next."
+            : "This site sends no email, so your code goes to its server logs. If you’re new, you’ll pick a username next."
+        }
       />
       <form
         className="grid gap-4"
@@ -80,7 +85,9 @@ const EmailStep = ({ onSent }: EmailStepProps) => {
         </form.AppField>
         {send.isError ? <FieldError>{failureText(send.error)}</FieldError> : null}
         <form.AppForm>
-          <form.SubmitButton loading={send.isPending}>Email me a code</form.SubmitButton>
+          <form.SubmitButton loading={send.isPending}>
+            {sendsEmail ? "Email me a code" : "Make a code"}
+          </form.SubmitButton>
         </form.AppForm>
         <p className="text-caption text-muted-foreground text-center text-balance">
           By continuing you agree to the{" "}
@@ -103,9 +110,10 @@ interface CodeStepProps {
   nextPath: Promise<string>;
   onBack: () => void;
   onNew: (code: string) => void;
+  sendsEmail: boolean;
 }
 
-const CodeStep = ({ email, nextPath, onBack, onNew }: CodeStepProps) => {
+const CodeStep = ({ email, nextPath, onBack, onNew, sendsEmail }: CodeStepProps) => {
   const signIn = useMutation({
     mutationFn: async (otp: string) => {
       await authClient.emailOtp.checkVerificationOtp({ email, otp, type: "sign-in" });
@@ -143,11 +151,21 @@ const CodeStep = ({ email, nextPath, onBack, onNew }: CodeStepProps) => {
 
   const failure = signIn.error ?? resend.error;
 
+  const [ask, done] = sendsEmail
+    ? ["Send a new code", "Sent a new code"]
+    : ["Make a new code", "Made a new code"];
+
   return (
     <>
       <AuthHeader
-        title="Check your email"
-        description={<span className="wrap-anywhere">We sent a code to {email}.</span>}
+        title={sendsEmail ? "Check your email" : "Check the server logs"}
+        description={
+          <span className="wrap-anywhere">
+            {sendsEmail
+              ? `We sent a code to ${email}.`
+              : `The code for ${email} is there, not in your email.`}
+          </span>
+        }
       />
       <form
         className="grid gap-4"
@@ -186,7 +204,7 @@ const CodeStep = ({ email, nextPath, onBack, onNew }: CodeStepProps) => {
               resend.mutate();
             }}
           >
-            {resend.isSuccess ? "Sent a new code" : "Send a new code"}
+            {resend.isSuccess ? done : ask}
           </Button>
         </div>
       </form>
@@ -264,6 +282,8 @@ const UsernameStep = ({ code, email, nextPath, onBack }: UsernameStepProps) => {
 interface EmailFormProps {
   /** A promise, awaited only once signed in, so the form renders without waiting for the URL. */
   nextPath: Promise<string>;
+  /** Whether this site emails its codes. Otherwise whoever runs it finds them in its logs. */
+  sendsEmail: boolean;
 }
 
 type Step =
@@ -271,7 +291,7 @@ type Step =
   | { email: string; name: "code" }
   | { code: string; email: string; name: "username" };
 
-export const EmailForm = ({ nextPath }: EmailFormProps) => {
+export const EmailForm = ({ nextPath, sendsEmail }: EmailFormProps) => {
   const [step, setStep] = useState<Step>({ name: "email" });
 
   const startOver = () => {
@@ -281,6 +301,7 @@ export const EmailForm = ({ nextPath }: EmailFormProps) => {
   if (step.name === "email") {
     return (
       <EmailStep
+        sendsEmail={sendsEmail}
         onSent={(email) => {
           setStep({ email, name: "code" });
         }}
@@ -294,6 +315,7 @@ export const EmailForm = ({ nextPath }: EmailFormProps) => {
     <CodeStep
       email={email}
       nextPath={nextPath}
+      sendsEmail={sendsEmail}
       onBack={startOver}
       onNew={(code) => {
         setStep({ code, email, name: "username" });

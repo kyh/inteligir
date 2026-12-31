@@ -1,10 +1,9 @@
 import { execSync } from "node:child_process";
-import { randomBytes } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { constants, copyFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 
-const USAGE = `pnpm bootstrap --yes  Set up this checkout: .env, local database and its tables`;
+const USAGE = `pnpm bootstrap --yes  Set up this checkout: .env and the local databases`;
 
 const { help } = parseArgs({
   options: { help: { type: "boolean" }, yes: { type: "boolean" } },
@@ -30,16 +29,12 @@ const createEnv = () => {
     return;
   }
 
-  const password = `OWNER_PASSWORD="${randomBytes(12).toString("base64url")}"`;
-
-  const env = readFileSync(at(".env.example"), "utf-8").replace(/^OWNER_PASSWORD=.*$/mu, password);
-
-  writeFileSync(at(".env"), env);
-  console.log("  ✓ .env created from .env.example, with a fresh OWNER_PASSWORD");
+  copyFileSync(at(".env.example"), at(".env"), constants.COPYFILE_EXCL);
+  console.log("  ✓ .env created from .env.example");
 };
 
 const pushSchema = () => {
-  console.log("\nMaking the database's tables...");
+  console.log("\nMaking the local databases...");
 
   try {
     run("pnpm db:push");
@@ -51,7 +46,7 @@ const pushSchema = () => {
     throw error;
   }
 
-  console.log("  ✓ Pushed the schema to packages/db/local.db");
+  console.log("  ✓ Made packages/db/local.db, and the template of each person's beside it");
 };
 
 const checkAgentTooling = () => {
@@ -74,7 +69,7 @@ const provision = () => {
   console.log(
     `  Verify: ${CYAN}pnpm verify${RESET}    (the static CI gate; AGENTS.md lists the rest)`,
   );
-  console.log(`  Login:  the OWNER_PASSWORD in ${CYAN}.env${RESET}`);
+  console.log("  Login:  any email address; the code is in the terminal the site runs in");
   console.log(`  Agents: read ${CYAN}AGENTS.md${RESET}\n`);
 };
 

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 
-import { getDb, getVaultDb } from "@repo/db/drizzle-client";
-import { bookmarkRun } from "@repo/db/drizzle-schema";
+import { getSiteDb, getVaultDb } from "@repo/db/drizzle-client";
+import { bookmarkRun } from "@repo/db/drizzle-schema-site";
 import { bookmark, connection } from "@repo/db/drizzle-schema-vault";
 import { createRouterClient } from "@orpc/server";
 
@@ -10,7 +10,7 @@ import { env } from "../env.ts";
 import { createORPCContext } from "../orpc.ts";
 import { pageFetch } from "../pages/page-fetch.ts";
 import { appRouter } from "../root-router.ts";
-import { ORIGIN, ownerCookie, ownerId } from "../test-support/auth-requests.test-utils.ts";
+import { ORIGIN, signIn, personId } from "../test-support/auth-requests.test-utils.ts";
 import { startFromEmptyDatabase } from "../test-support/db-suite.test-utils.ts";
 import { FAKE_X_APP, startFakeX } from "../test-support/fake-x.test-utils.ts";
 import { serveWeb } from "../test-support/web.test-utils.ts";
@@ -46,7 +46,7 @@ describe("connections", () => {
   };
 
   const hold = async (until: Date | null) => {
-    await getDb()
+    await getSiteDb()
       .insert(bookmarkRun)
       .values({ dueAt: new Date(), runningUntil: until, userId: owner })
       .onConflictDoUpdate({ set: { runningUntil: until }, target: bookmarkRun.userId });
@@ -83,8 +83,8 @@ describe("connections", () => {
   before(async () => {
     const { port } = new URL(env.X_STAND_IN ?? "");
     x = await startFakeX({ port: Number(port) });
-    cookie = await ownerCookie();
-    owner = await ownerId();
+    cookie = await signIn();
+    owner = await personId();
   });
 
   after(async () => {
@@ -192,13 +192,13 @@ describe("connections", () => {
     assert.strictEqual(early.status, 204);
     assert.strictEqual(x.asked.length, 0);
 
-    await getDb()
+    await getSiteDb()
       .update(bookmarkRun)
       .set({ dueAt: new Date(0) });
     await handleSyncBookmarks();
     assert.strictEqual(x.asked.length, 1);
 
-    await getDb()
+    await getSiteDb()
       .update(bookmarkRun)
       .set({
         dueAt: new Date(0),
@@ -206,7 +206,7 @@ describe("connections", () => {
       });
     await syncBookmarks(owner, { asked: true, fetch: OFFLINE });
     assert.strictEqual(x.asked.length, 1);
-    await getDb().update(bookmarkRun).set({ runningUntil: null });
+    await getSiteDb().update(bookmarkRun).set({ runningUntil: null });
   });
 
   it("take TikTok links once, and keep one as its link when TikTok never shows it", async () => {
@@ -224,7 +224,7 @@ describe("connections", () => {
     assert.partialDeepStrictEqual(await site().connections.overview(), { waiting: 2 });
 
     await getVaultDb(owner).update(bookmark).set({ attempts: 3 });
-    await getDb()
+    await getSiteDb()
       .update(bookmarkRun)
       .set({ dueAt: new Date(0) });
     await syncBookmarks(owner, { asked: false, fetch: OFFLINE });
