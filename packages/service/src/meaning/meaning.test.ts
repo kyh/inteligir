@@ -93,7 +93,18 @@ describe("search by meaning", () => {
 
   it("finds the notes related to a note, never itself", async () => {
     await createNote(owner, "Garden/Soil", "soil");
+    await finishReading();
+
+    const anotherReads = async (runningUntil: Date | null) => {
+      await getVaultDb(owner).update(meaning).set({ runningUntil });
+    };
+
+    await anotherReads(new Date(Date.now() + 60_000));
     await createNote(owner, "Garden/Earth", "earth");
+    const early = await related("Garden/Soil.md");
+    await anotherReads(null);
+    assert.ok(!early.ready);
+    assert.ok(!pathsOf(early.notes).includes("Garden/Earth.md"));
     await finishReading();
 
     const { notes, ready } = await related("Garden/Soil.md");

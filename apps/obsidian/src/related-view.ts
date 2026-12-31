@@ -109,7 +109,7 @@ export class RelatedView extends ItemView {
 
   #show(notes: readonly Related[], ready: boolean) {
     if (notes.length === 0) {
-      this.#say(ready ? "No related notes." : "Your site hasn't read this note yet.");
+      this.#say(ready ? "No related notes." : "Your site is still reading your notes.");
 
       return;
     }

@@ -84,7 +84,7 @@ const vaultTools = {
         "read",
         "find_related_notes",
         "Find related notes",
-        "Notes about the same things as one note, the nearest first, whether or not they link to it or share its words. Works once the person has turned on search by meaning, in the Inteligir plugin's settings in Obsidian. While `ready` is false the note is still being read: ask again in a minute.",
+        "Notes about the same things as one note, the nearest first, whether or not they link to it or share its words. Works once the person has turned on search by meaning, in the Inteligir plugin's settings in Obsidian. While `ready` is false some notes are still being read, and more may turn up: ask again in a minute.",
       ),
     ),
     search: notes.search.meta(

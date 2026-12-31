@@ -20,7 +20,7 @@ export const searchNotesContract = vaultBase
   .input(z.object({ folder, limit: limitOf(20, 100), query: z.string().min(1).max(1000) }))
   .output(z.object({ hits: z.array(z.object({ lines: z.array(z.string()), path: z.string() })) }));
 
-/** `ready` is false while the note at `path` is still to be read for its meaning. */
+/** `ready` is false while notes are being read for their meaning, and what is related may still change. */
 export const relatedNotesContract = vaultBase
   .input(z.object({ limit: limitOf(10, 50), path: vaultPath }))
   .output(
