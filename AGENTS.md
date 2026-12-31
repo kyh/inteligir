@@ -27,7 +27,7 @@ pnpm dev:web                          # http://localhost:3000 (/api/health answe
 `pnpm bootstrap --yes` is idempotent: re-run it any time.
 
 - **Each checkout has its own local databases**, files in `packages/db`: `local.db` is the site's, `local.db-ada` is the vault of whoever has the username `ada`, and `local.db-template` is what a new person's is copied from. There is no server and no token. `pnpm db:reset` deletes them all and makes them again, for a branch whose schema differs.
-- **To run against Turso's own server**, start [`sqld`](https://github.com/tursodatabase/libsql/releases) and set `TURSO_DATABASE_URL` to its `http:` address. Do so after changing how the site connects or what it sends at once: a file has no limits on time and size, and never goes through `fetch`.
+- **A file isn't Turso**: it has no limits on time and size, and never goes through `fetch`. After changing how the site connects or what it sends at once, run it against [`sqld`](https://github.com/tursodatabase/libsql/releases), Turso's own server, with something in front of it that answers for `api.turso.tech` and the databases' hosts.
 - **The test suites use files of their own**, `packages/db/test.db` and those beside it, which `pnpm test` makes afresh and each suite empties.
 
 ### Signing in
@@ -125,7 +125,7 @@ packages/
 - **Mutations go through oRPC or the better-auth client**, never Next Server Actions. Each one invalidates the queries it affects in its `onSuccess`; nothing else does.
 - **Request data is read under `<Suspense>`** (`getSession()`, `params`, `searchParams`), so the rest of the route prerenders. Never plain-`"use cache"` per-user data. Pages, prefetching and the proxy: the `practices-nextjs` skill.
 - **The site compares and the device merges.** The site takes a file only over the version the device last had (`packages/service/src/vault/device-sync.ts`). What both changed is settled on the device (`packages/vault-sync/src/device-sync.ts`).
-- **A production deployment prepares itself**: `apps/web/scripts/prepare-deployment.ts` runs before its build, checks that the Turso settings are there and pushes the schema to every database. A preview leaves the databases alone, so it needs some of its own.
+- **A production deployment prepares itself**: `apps/web/scripts/prepare-deployment.ts` runs before its build, checks that the Turso settings are there, makes the site's own database and the template if they aren't, and pushes the schema to every database. A preview does none of that, so it needs settings of its own.
 
 ## Rules that matter
 

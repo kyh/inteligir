@@ -1,4 +1,5 @@
-import { siteUrl, tursoOrg } from "./env.ts";
+import { databaseUrl } from "./env.ts";
+import { TURSO_GROUP, tursoAccess } from "./turso.ts";
 
 const PREFIX = "inteligir";
 
@@ -14,41 +15,33 @@ const RESERVED: ReadonlySet<string> = new Set([TEMPLATE, "journal", "shm", "wal"
 const isSlug = (id: string) =>
   id.length <= SLUG_MAX && /^[\da-z]+(?:-[\da-z]+)*$/u.test(id) && !RESERVED.has(id);
 
-const hostEndOf = (url: string) => {
-  const org = tursoOrg();
+const placeOf = (slug?: string) => {
+  const end = slug === undefined ? "" : `-${slug}`;
+  const local = databaseUrl();
 
-  if (org === undefined) {
-    throw new Error("Set TURSO_ORG to the slug of the Turso organization the database is in.");
+  if (local?.startsWith("file:") === true) {
+    const path = `${local.slice("file:".length)}${end}`;
+
+    return { kind: "file", path, url: `file:${path}` } as const;
   }
+
+  const { org } = tursoAccess();
 
   if (`${PREFIX}--${org}`.length + SLUG_MAX > DNS_LABEL_MAX) {
     throw new Error(`TURSO_ORG, "${org}", is too long to name databases in.`);
   }
 
-  const { host } = new URL(url);
-  const end = host.indexOf(`-${org}.`);
+  const name = `${PREFIX}${end}`;
+  const host = `${name}-${org}.${TURSO_GROUP.location}.turso.io`;
 
-  if (end === -1) {
-    throw new Error(`TURSO_DATABASE_URL is not a database in TURSO_ORG, "${org}".`);
-  }
-
-  return { rest: host.slice(end), site: host.slice(0, end) };
+  return { host, kind: "hosted", name, url: `libsql://${host}` } as const;
 };
 
-const placeOf = (slug: string) => {
-  const url = siteUrl();
+/** Where a database is: a file on this machine when TURSO_DATABASE_URL names one, or at Turso. */
+export type DatabasePlace = ReturnType<typeof placeOf>;
 
-  if (url.startsWith("file:")) {
-    const path = `${url.slice("file:".length)}-${slug}`;
-
-    return { kind: "file", path, url: `file:${path}` } as const;
-  }
-
-  const { rest, site } = hostEndOf(url);
-  const name = `${PREFIX}-${slug}`;
-
-  return { kind: "hosted", name, site, url: `${new URL(url).protocol}//${name}${rest}` } as const;
-};
+/** Where the site's own database is. */
+export const sitePlace = () => placeOf();
 
 /** Where the database that new people's are copied from is. */
 export const templatePlace = () => placeOf(TEMPLATE);

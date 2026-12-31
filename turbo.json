@@ -49,7 +49,6 @@
     "PORT",
     "RESEND_API_KEY",
     "TURSO_API_TOKEN",
-    "TURSO_AUTH_TOKEN",
     "TURSO_DATABASE_URL",
     "TURSO_ORG",
     "X_STAND_IN"

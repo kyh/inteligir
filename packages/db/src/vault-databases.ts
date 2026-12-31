@@ -2,23 +2,11 @@ import { existsSync } from "node:fs";
 import { rm } from "node:fs/promises";
 
 import { createClient } from "@libsql/client";
-import { createClient as createTursoClient } from "@tursodatabase/api";
 
+import { templatePlace, vaultPlace } from "./database-places.ts";
+import type { DatabasePlace } from "./database-places.ts";
 import { closeVaultDb } from "./drizzle-client.ts";
-import { tursoApiToken, tursoOrg } from "./env.ts";
-import { templatePlace, vaultPlace } from "./vault-url.ts";
-
-const turso = () => {
-  const [org, token] = [tursoOrg(), tursoApiToken()];
-
-  if (org === undefined || token === undefined) {
-    throw new Error(
-      "Set TURSO_ORG and TURSO_API_TOKEN: the site makes a database for each person.",
-    );
-  }
-
-  return createTursoClient({ org, token }).databases;
-};
+import { databaseToken, TURSO_GROUP, tursoDatabases } from "./turso.ts";
 
 const ALREADY_THERE = 409;
 
@@ -39,13 +27,25 @@ const isDone = async (asking: Promise<unknown>, status: number) => {
   }
 };
 
-/** Makes the hosted database that new people's are copied from. A local one makes itself. */
-export const makeTemplate = async () => {
-  const template = templatePlace();
+/**
+ * Makes the site's own database, or the one that new people's are copied from, unless it is there. A
+ * local one makes itself.
+ */
+export const makeSharedDatabase = async (place: DatabasePlace) => {
+  if (place.kind === "file") {
+    return;
+  }
 
-  if (template.kind === "hosted") {
-    const { group } = await turso().get(template.site);
-    await isDone(turso().create(template.name, { group }), ALREADY_THERE);
+  // WARNING: first, since a refusal here says which setting to check.
+  await databaseToken();
+  await isDone(tursoDatabases().create(place.name, { group: TURSO_GROUP.name }), ALREADY_THERE);
+
+  const { hostname } = await tursoDatabases().get(place.name);
+
+  if (hostname !== place.host) {
+    throw new Error(
+      `The database "${place.name}" is at ${hostname}, not ${place.host}: the group "${TURSO_GROUP.name}" has to be in ${TURSO_GROUP.location}.`,
+    );
   }
 };
 
@@ -57,10 +57,10 @@ export const makeVaultDatabase = async (userId: string) => {
   const [place, template] = [vaultPlace(userId), templatePlace()];
 
   if (place.kind === "hosted" && template.kind === "hosted") {
-    const { group } = await turso().get(template.name);
     const seed = { name: template.name, type: "database" } as const;
+    const options = { group: TURSO_GROUP.name, seed };
 
-    return await isDone(turso().create(place.name, { group, seed }), ALREADY_THERE);
+    return await isDone(tursoDatabases().create(place.name, options), ALREADY_THERE);
   }
 
   if (place.kind !== "file" || template.kind !== "file" || !existsSync(template.path)) {
@@ -88,7 +88,7 @@ export const deleteVaultDatabase = async (userId: string) => {
   closeVaultDb(userId);
 
   if (place.kind === "hosted") {
-    await isDone(turso().delete(place.name), NOT_THERE);
+    await isDone(tursoDatabases().delete(place.name), NOT_THERE);
 
     return;
   }

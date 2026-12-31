@@ -3,8 +3,8 @@ import { drizzle } from "drizzle-orm/libsql";
 import { fetch as undiciFetch } from "undici";
 
 import { relations } from "./drizzle-relations.ts";
-import { databaseAuthToken, siteUrl } from "./env.ts";
-import { vaultPlace } from "./vault-url.ts";
+import { sitePlace, vaultPlace } from "./database-places.ts";
+import { databaseToken } from "./turso.ts";
 
 const BUSY_TIMEOUT_MS = 5000;
 
@@ -14,14 +14,13 @@ const QUERY_TIMEOUT_MS = 30_000;
 const queryFetch = async (request: Request) =>
   await undiciFetch(request.url, {
     body: request.body === null ? null : await request.arrayBuffer(),
-    headers: [...request.headers],
+    headers: [...request.headers, ["authorization", `Bearer ${await databaseToken()}`]],
     method: request.method,
     signal: AbortSignal.timeout(QUERY_TIMEOUT_MS),
   });
 
 const createDb = (url: string) => {
   const client = createClient({
-    authToken: databaseAuthToken(),
     fetch: queryFetch,
     timeout: BUSY_TIMEOUT_MS,
     url,
@@ -43,7 +42,7 @@ let instance: Db | undefined;
  * build and a prerender have none.
  */
 export const getSiteDb = () => {
-  instance ??= createDb(siteUrl());
+  instance ??= createDb(sitePlace().url);
 
   return instance;
 };

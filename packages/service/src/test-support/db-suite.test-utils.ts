@@ -1,10 +1,10 @@
 import { glob, rm } from "node:fs/promises";
 import { after, before } from "node:test";
+import { templatePlace } from "@repo/db/database-places";
 import { getSiteDb } from "@repo/db/drizzle-client";
 import { databaseUrl, testDatabaseUrl as readTestDatabaseUrl } from "@repo/db/env";
 import * as schemaAuth from "@repo/db/drizzle-schema-auth";
 import * as schemaSite from "@repo/db/drizzle-schema-site";
-import { templatePlace } from "@repo/db/vault-url";
 import { drizzle } from "drizzle-orm/libsql";
 import { reset } from "drizzle-seed";
 

@@ -1,12 +1,12 @@
 import { createClient } from "@libsql/client";
 import { push } from "drizzle-kit/cli";
 
-import { databaseAuthToken } from "./env.ts";
 import { schemaFiles } from "./schema-files.ts";
 import type { DatabaseKind } from "./schema-files.ts";
+import { credentialsAt } from "./turso.ts";
 
 const reach = async (url: string) => {
-  const client = createClient({ authToken: databaseAuthToken(), url });
+  const client = createClient(await credentialsAt(url));
 
   try {
     await client.execute("select 1");
@@ -22,11 +22,10 @@ const pushTo = async (url: string, kind: DatabaseKind, explain: boolean) => {
   await reach(url);
 
   return await push({
-    authToken: databaseAuthToken(),
+    ...(await credentialsAt(url)),
     dialect: "turso",
     explain,
     schema: schemaFiles(kind),
-    url,
   });
 };
 

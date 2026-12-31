@@ -10,7 +10,7 @@ Use it at [inteligir.com](https://www.inteligir.com), or run the same site on yo
 for yourself or for others. Everyone on a site has an account of their own, and a vault in a database
 of its own.
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fkyh%2Finteligir&root-directory=apps%2Fweb&project-name=inteligir&repository-name=inteligir&env=TURSO_DATABASE_URL,TURSO_AUTH_TOKEN,TURSO_ORG,TURSO_API_TOKEN&envDescription=The%20four%20settings%20you%20made%20at%20Turso%2C%20which%20keeps%20the%20notes.&envLink=https%3A%2F%2Fgithub.com%2Fkyh%2Finteligir%23set-it-up)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fkyh%2Finteligir&root-directory=apps%2Fweb&project-name=inteligir&repository-name=inteligir&env=TURSO_ORG,TURSO_API_TOKEN&envDescription=The%20two%20settings%20you%20made%20at%20Turso%2C%20which%20keeps%20the%20notes.&envLink=https%3A%2F%2Fgithub.com%2Fkyh%2Finteligir%23set-it-up)
 
 - **Any agent.** Claude on the web and your phone, or anything else that speaks MCP. An agent signs
   in through your browser, or uses a key when it can't.
@@ -188,28 +188,27 @@ A site of your own is this one, on your Vercel account. The free plans of [Verce
 and [Turso](https://turso.tech/pricing), which keeps the databases, are enough to start. Turso's holds
 5 GB in 100 databases: one for each person and two for the site.
 
-1. **Make the databases' home at Turso.** Install [its command line tool](https://docs.turso.tech/cli),
-   then run these. If you have a group already, use its name and leave out the `group create`, since the
-   free plan has one:
+1. **Make a home for the databases at Turso.** Install
+   [its command line tool](https://docs.turso.tech/cli), then run these:
 
    ```sh
    turso auth signup # or: turso auth login
    turso group create inteligir --location aws-us-east-1 # Virginia, where Vercel runs the site
-   turso db create inteligir --group inteligir
    ```
 
-2. **Deploy** with the button at the top. Vercel copies this repository to your GitHub and asks for four
+   The free plan has one group. If you have one already, put its name and location in
+   `packages/db/src/turso.ts` in your copy of this repository, and use its name below.
+
+2. **Deploy** with the button at the top. Vercel copies this repository to your GitHub and asks for two
    settings:
 
-   | Setting              | What it is                           | What prints it                                                                      |
-   | -------------------- | ------------------------------------ | ----------------------------------------------------------------------------------- |
-   | `TURSO_ORG`          | your organization's slug             | `turso org list`                                                                    |
-   | `TURSO_DATABASE_URL` | the site's own database              | `turso db show inteligir --url`                                                     |
-   | `TURSO_AUTH_TOKEN`   | opens every database in the group    | `turso group tokens create inteligir`                                               |
-   | `TURSO_API_TOKEN`    | makes and deletes people's databases | `turso auth api-tokens mint inteligir --org <slug> --group inteligir --full-access` |
+   | Setting           | What it is                             | What prints it                                                                      |
+   | ----------------- | -------------------------------------- | ----------------------------------------------------------------------------------- |
+   | `TURSO_ORG`       | your organization's slug               | `turso org list`                                                                    |
+   | `TURSO_API_TOKEN` | makes, opens and deletes the databases | `turso auth api-tokens mint inteligir --org <slug> --group inteligir --full-access` |
 
-   The last two open everybody's notes, so keep them to yourself. The databases of other apps in the
-   same group are open to them too.
+   The token opens everybody's notes, and any other app's databases in the same group, so keep it to
+   yourself.
 
 3. **Sign up** on your site. Nothing sends email yet, so the code is in the site's logs: open the
    project on Vercel, then Logs. Then go on from [step 3 above](#start).
