@@ -725,6 +725,9 @@ export const FLOWS = {
       const letGo = await see(mac.page, "This device was disconnected");
       check((await mac.read("Garden/Soil.md")) !== null, "Removing the vault emptied a device");
 
+      await connectDevice(page, mac, `Mac again ${stamp}`);
+      await see(page, "1 file");
+
       return [
         files,
         "an agent's note on a device",
@@ -732,12 +735,14 @@ export const FLOWS = {
         "a note deleted everywhere",
         "the site's copy deleted",
         letGo,
+        "the device connected again from the dashboard",
       ];
     },
     signsInItself: false,
     site: "owner",
     surface: "web",
-    summary: "Connect two devices, sync edits and a deletion with an agent, remove the vault",
+    summary:
+      "Connect two devices, sync edits and a deletion with an agent, remove the vault, connect again",
   },
 } satisfies Record<string, Flow>;
 
