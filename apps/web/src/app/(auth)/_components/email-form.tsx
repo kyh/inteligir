@@ -150,6 +150,7 @@ const CodeStep = ({ email, nextPath, onBack, onNew, sendsEmail }: CodeStepProps)
   });
 
   const failure = signIn.error ?? resend.error;
+
   const [ask, done] = sendsEmail
     ? ["Send a new code", "Sent a new code"]
     : ["Make a new code", "Made a new code"];
