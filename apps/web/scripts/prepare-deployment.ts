@@ -1,11 +1,9 @@
-import { databaseAuthToken, databaseUrl, tursoApiToken, tursoOrg } from "@repo/db/env";
+import { tursoApiToken, tursoOrg } from "@repo/db/env";
 import { pushDatabases } from "@repo/db/push-databases";
 import { env } from "@repo/service/env";
 
 const NEEDED = {
   TURSO_API_TOKEN: tursoApiToken(),
-  TURSO_AUTH_TOKEN: databaseAuthToken(),
-  TURSO_DATABASE_URL: databaseUrl(),
   TURSO_ORG: tursoOrg(),
 };
 

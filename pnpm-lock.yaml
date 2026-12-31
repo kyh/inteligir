@@ -574,6 +574,9 @@ importers:
       undici:
         specifier: 'catalog:'
         version: 8.14.1
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
     devDependencies:
       '@kyh/tsconfig':
         specifier: 'catalog:'

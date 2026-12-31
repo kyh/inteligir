@@ -3,6 +3,7 @@
   "includeEntryExports": true,
   "treatConfigHintsAsErrors": true,
   "ignoreIssues": {
+    "packages/db/drizzle.config.ts": ["exports"],
     "packages/ui/src/{hooks,lib}/**": ["exports", "types"]
   },
   "workspaces": {
@@ -17,6 +18,10 @@
     },
     "apps/obsidian": {
       "entry": ["src/main.ts", "src/test-support/*.fixture.ts"]
+    },
+    "packages/db": {
+      "drizzle": { "config": [] },
+      "entry": ["drizzle.config.ts"]
     },
     "packages/ui": {
       "includeEntryExports": false

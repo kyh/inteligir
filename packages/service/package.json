@@ -23,7 +23,7 @@
   "scripts": {
     "clean": "git clean -xdf .cache .turbo dist node_modules",
     "sign-in-code": "dotenv -e ../../.env -- node src/auth/print-code.ts",
-    "test": "TEST_TURSO_DATABASE_URL=file:../../packages/db/test.db TURSO_DATABASE_URL=file:../../packages/db/test.db TURSO_AUTH_TOKEN= node --test --test-concurrency=1 --import ./src/test-support/suite-env.test-utils.ts \"src/**/*.test.ts\"",
+    "test": "TEST_TURSO_DATABASE_URL=file:../../packages/db/test.db TURSO_DATABASE_URL=file:../../packages/db/test.db node --test --test-concurrency=1 --import ./src/test-support/suite-env.test-utils.ts \"src/**/*.test.ts\"",
     "typecheck": "tsrs --noEmit"
   },
   "dependencies": {

@@ -1,8 +1,7 @@
-import { siteUrl } from "./env.ts";
+import { sitePlace, templatePlace } from "./database-places.ts";
 import { checkPushed } from "./push-schema.ts";
-import { templatePlace } from "./vault-url.ts";
 
-await checkPushed(siteUrl(), "site");
+await checkPushed(sitePlace().url, "site");
 
 await checkPushed(templatePlace().url, "vault");
 

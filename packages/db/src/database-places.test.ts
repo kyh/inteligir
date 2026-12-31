@@ -1,15 +1,16 @@
 import assert from "node:assert/strict";
 import { beforeEach, describe, it } from "node:test";
 
+import { sitePlace, templatePlace, vaultPlace } from "./database-places.ts";
 import { setDatabaseEnv } from "./test-support/env.ts";
-import { templatePlace, vaultPlace } from "./vault-url.ts";
 
-describe("where a person's vault is", () => {
+describe("where the databases are", () => {
   beforeEach(() => {
-    setDatabaseEnv("libsql://inteligir-acme.aws-us-east-1.turso.io", "acme");
+    setDatabaseEnv({ org: "acme" });
   });
 
-  it("is a database at Turso named after their username, where the site's own is", () => {
+  it("is at Turso, a person's named after their username", () => {
+    assert.strictEqual(sitePlace().url, "libsql://inteligir-acme.aws-us-east-1.turso.io");
     assert.strictEqual(vaultPlace("ada").url, "libsql://inteligir-ada-acme.aws-us-east-1.turso.io");
     assert.strictEqual(
       templatePlace().url,
@@ -17,9 +18,10 @@ describe("where a person's vault is", () => {
     );
   });
 
-  it("is a file beside the site's own", () => {
-    setDatabaseEnv("file:../../packages/db/local.db", "");
+  it("is a local file and those beside it, whatever is set for Turso", () => {
+    setDatabaseEnv({ org: "acme", url: "file:../../packages/db/local.db" });
 
+    assert.strictEqual(sitePlace().url, "file:../../packages/db/local.db");
     assert.strictEqual(vaultPlace("ada").url, "file:../../packages/db/local.db-ada");
   });
 
@@ -29,12 +31,11 @@ describe("where a person's vault is", () => {
     }
   });
 
-  it("is nowhere in another organization, or in one whose name leaves no room in a host", () => {
-    setDatabaseEnv("libsql://inteligir-acme.turso.io", "other");
-    assert.throws(() => vaultPlace("ada"), /not a database in TURSO_ORG/u);
+  it("is nowhere without an organization, or in one whose name leaves no room in a host", () => {
+    setDatabaseEnv({ org: "" });
+    assert.throws(() => sitePlace(), /Set TURSO_ORG/u);
 
-    const long = "a".repeat(37);
-    setDatabaseEnv(`libsql://inteligir-${long}.turso.io`, long);
+    setDatabaseEnv({ org: "a".repeat(37) });
     assert.throws(() => templatePlace(), /too long/u);
   });
 });

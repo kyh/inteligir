@@ -1,16 +1,16 @@
 import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
 
+import { sitePlace, templatePlace, vaultPlace } from "./database-places.ts";
 import { user } from "./drizzle-schema-auth.ts";
-import { databaseAuthToken, siteUrl } from "./env.ts";
 import { pushSchema } from "./push-schema.ts";
-import { makeTemplate, makeVaultDatabase } from "./vault-databases.ts";
-import { templatePlace, vaultPlace } from "./vault-url.ts";
+import { credentialsAt } from "./turso.ts";
+import { makeSharedDatabase, makeVaultDatabase } from "./vault-databases.ts";
 
 const AT_ONCE = 10;
 
 const everyone = async () => {
-  const db = drizzle({ client: createClient({ authToken: databaseAuthToken(), url: siteUrl() }) });
+  const db = drizzle({ client: createClient(await credentialsAt(sitePlace().url)) });
 
   try {
     return await db.select({ id: user.id }).from(user);
@@ -32,14 +32,15 @@ const pushPerson = async (userId: string) => {
 };
 
 /**
- * Makes every database's tables, or brings them up to date: the site's own, the template and each
- * person's. Turso takes a while over each, so this is for a deployment, never a request.
+ * Makes the site's own database and the template where there are none, and brings every database's
+ * tables up to date: theirs and each person's. Turso takes a while over each, so this is for a deployment, never a request.
  */
 export const pushDatabases = async () => {
-  await pushSchema(siteUrl(), "site");
+  await makeSharedDatabase(sitePlace());
+  await pushSchema(sitePlace().url, "site");
 
   // WARNING: the template comes first: whoever signs up from here on gets a database that is up to date.
-  await makeTemplate();
+  await makeSharedDatabase(templatePlace());
   await pushSchema(templatePlace().url, "vault");
 
   const people = await everyone();
