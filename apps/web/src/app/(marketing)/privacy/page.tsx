@@ -32,6 +32,7 @@ const PARTS = [
       "Your notes are in a database of their own, apart from everybody else's. They are not end-to-end encrypted, because agents could not work in them if they were. Whoever runs this site is able to read them, and does so only when you ask for help with something that needs it, or when the law requires it.",
       "Three companies handle data for this site: Vercel runs it, Turso keeps its databases, and Resend emails the sign-in codes.",
       "A fourth, OpenAI, gets the names and text of your notes, and what you search for, while you have search by meaning on. It is off until you turn it on in the plugin's settings. They go there through Vercel, under terms that they aren't used to train AI.",
+      "A fifth, Anthropic, gets the topic, and the names and parts of the notes nearest to it, each time you have a topic page written. They go there the same way, under the same terms.",
       "When this site saves a page or checks a link for you, the site it asks sees a request from this server, not from you.",
     ],
   },

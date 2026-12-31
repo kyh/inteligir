@@ -3,6 +3,7 @@ import { deviceContract } from "@repo/contract/vault/device-contract";
 
 import { spendAccessKey } from "./access-keys.ts";
 import { readingOverview, turnMeaning } from "../meaning/read-notes.ts";
+import { writeTopic } from "../topics/write-topic.ts";
 import { changesSince, readFiles, takeChanges } from "./device-sync.ts";
 import { relatedNotes, searchNotes } from "./notes.ts";
 import { sayRefusals } from "./say-refusals.ts";
@@ -61,4 +62,9 @@ export const deviceRouter = {
   send: os.send.handler(async ({ context, input }) => ({
     files: await takeChanges(context.userId, input.changes),
   })),
+  topics: {
+    write: os.topics.write.handler(
+      async ({ context, input }) => await writeTopic(context.userId, input),
+    ),
+  },
 };

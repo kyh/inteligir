@@ -115,6 +115,23 @@ describe("search by meaning", () => {
     await assert.rejects(related("Garden/None.md"), /There is no/u);
   });
 
+  it("leaves out a note about something else that touches on the same thing once", async () => {
+    const paths = ["Ground.md", "Beds turned.md", "Walks.md"];
+    await createNote(owner, "Ground", "earth");
+    await createNote(owner, "Beds turned", "soil");
+    await createNote(owner, "Walks", `${"puppy. ".repeat(1200)}\n\n# Soil`);
+    await finishReading();
+
+    const { notes } = await related("Ground.md");
+    assert.deepStrictEqual(
+      pathsOf(notes).filter((path) => paths.includes(path)),
+      ["Beds turned.md"],
+    );
+
+    await Promise.all(paths.map(async (path) => await deleteNote(owner, path)));
+    await finishReading();
+  });
+
   it("follows a note that is edited, moved or deleted, and reads no other again", async () => {
     model.asked.length = 0;
     const { version } = await readNote(owner, "Garden/Beds.md", 0);

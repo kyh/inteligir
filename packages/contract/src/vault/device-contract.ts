@@ -39,6 +39,9 @@ const sentSchema = z.object({
   path: z.string(),
 });
 
+/** The longest topic a page is written on. */
+export const TOPIC_MAX = 200;
+
 const meaningOverviewSchema = z.object({
   notes: z.int().min(0),
   on: z.boolean(),
@@ -82,6 +85,15 @@ export const deviceContract = {
   send: vaultBase
     .input(z.object({ changes: z.array(deviceChangeSchema).min(1).max(FILES_MAX) }))
     .output(z.object({ files: z.array(sentSchema) })),
+  topics: {
+    /**
+     * Has a model write a page on a topic from the notes about it. Not `written` when there is one
+     * at `path` already: that is replaced only when asked `again`.
+     */
+    write: vaultBase
+      .input(z.strictObject({ again: z.boolean(), topic: z.string().trim().min(1).max(TOPIC_MAX) }))
+      .output(z.object({ path: z.string(), written: z.boolean() })),
+  },
 };
 
 export type DeviceClient = RouterContractClient<typeof deviceContract>;

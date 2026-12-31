@@ -1,25 +1,33 @@
-import type { SearchHit } from "./search.ts";
+import type { SearchHit, WordHit } from "./search.ts";
 
 const RANK_DAMPING = 60;
 
 /**
- * Two rankings as one, by reciprocal rank fusion
- * (https://learn.microsoft.com/en-us/azure/search/hybrid-search-ranking). A file both found adds up its places, and shows the lines of the first list
- * that has it.
+ * What a search by words and one by meaning found as one ranking, by reciprocal rank fusion
+ * (https://learn.microsoft.com/en-us/azure/search/hybrid-search-ranking). A file both found adds up
+ * its places. One that holds the words only far apart comes after the rest: a long text holds most
+ * words of any question.
  */
 export const bestOfBoth = (
-  first: readonly SearchHit[],
-  second: readonly SearchHit[],
+  worded: readonly WordHit[],
+  meant: readonly SearchHit[],
   limit: number,
 ) => {
   const found = new Map<string, { hit: SearchHit; score: number }>();
 
-  for (const hits of [first, second]) {
+  const add = ({ lines, path }: SearchHit, score: number) => {
+    const known = found.get(path);
+    found.set(path, { hit: known?.hit ?? { lines, path }, score: (known?.score ?? 0) + score });
+  };
+
+  for (const hits of [worded.filter(({ isTogether }) => isTogether), meant]) {
     for (const [place, hit] of hits.entries()) {
-      const known = found.get(hit.path);
-      const score = 1 / (RANK_DAMPING + place + 1);
-      found.set(hit.path, { hit: known?.hit ?? hit, score: (known?.score ?? 0) + score });
+      add(hit, 1 / (RANK_DAMPING + place + 1));
     }
+  }
+
+  for (const hit of worded) {
+    add(hit, 0);
   }
 
   return [...found.values()]

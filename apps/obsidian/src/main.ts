@@ -10,9 +10,10 @@ import { RELATED_VIEW, RelatedView } from "./related-view.ts";
 import { say } from "./say.ts";
 import { SearchModal } from "./search-modal.ts";
 import { SettingsTab, stateText } from "./settings-tab.ts";
-import { NOT_CONNECTED, siteClient } from "./site.ts";
+import { MEANING_OFF, NOT_CONNECTED, siteClient, whyNoAnswer } from "./site.ts";
 import { SyncRunner } from "./sync-runner.ts";
 import type { SyncState } from "./sync-runner.ts";
+import { TopicModal } from "./topic-modal.ts";
 
 export default class InteligirPlugin extends Plugin {
   connection: Connection | null = null;
@@ -52,6 +53,14 @@ export default class InteligirPlugin extends Plugin {
       name: "Search by meaning",
     });
 
+    this.addCommand({
+      callback: () => {
+        void this.offerTopicPage();
+      },
+      id: "write-topic-page",
+      name: "Write topic page",
+    });
+
     this.registerView(
       RELATED_VIEW,
       (leaf) => new RelatedView(leaf, () => this.runner?.site ?? null),
@@ -87,6 +96,29 @@ export default class InteligirPlugin extends Plugin {
 
   async showRelated() {
     await this.app.workspace.ensureSideLeaf(RELATED_VIEW, "right", { active: true });
+  }
+
+  async offerTopicPage() {
+    if (this.runner === null) {
+      say(NOT_CONNECTED);
+
+      return;
+    }
+
+    const { runner } = this;
+    const selected = this.app.workspace.activeEditor?.editor?.getSelection() ?? "";
+
+    try {
+      const overview = await runner.site.meaning.overview();
+
+      if (overview.on) {
+        new TopicModal(this.app, { overview, runner, topic: selected }).open();
+      } else {
+        say(MEANING_OFF);
+      }
+    } catch (error) {
+      say(error instanceof Error ? whyNoAnswer(error) : "");
+    }
   }
 
   lookForRelated() {

@@ -3,7 +3,7 @@ import { SuggestModal } from "obsidian";
 import type { App } from "obsidian";
 
 import { noteName, openNote } from "./open-note.ts";
-import { whyNoAnswer } from "./site.ts";
+import { MEANING_OFF, whyNoAnswer } from "./site.ts";
 
 const TYPING_MS = 300;
 
@@ -16,7 +16,7 @@ const whyNot = async (site: DeviceClient) => {
   try {
     const { on } = await site.meaning.overview();
 
-    return on ? null : "Search by meaning is off. Turn it on in the plugin's settings.";
+    return on ? null : MEANING_OFF;
   } catch (error) {
     return error instanceof Error ? whyNoAnswer(error) : "";
   }

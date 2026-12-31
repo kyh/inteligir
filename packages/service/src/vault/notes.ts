@@ -25,6 +25,10 @@ import { bestOfBoth } from "./best-of-both.ts";
 import { changeVault, findFile, listFiles } from "./vault-store.ts";
 import type { VaultChanges } from "./vault-store.ts";
 
+/** Why nothing is found or written by what notes are about. */
+export const MEANING_OFF =
+  "Search by meaning is off. It is turned on in the Inteligir plugin's settings, in Obsidian.";
+
 const TEXT_MAX = 200_000;
 
 const versionOf = (hash: string) => hash.slice(0, 16);
@@ -66,6 +70,17 @@ const freePath = (spelled: string, taken: readonly string[]) => {
   }
 
   return path;
+};
+
+/** Where topic pages go, which are written from every other note. */
+export const TOPICS_FOLDER = "Topics";
+
+const topicPath = (name: string) => `${TOPICS_FOLDER}/${name}.md`;
+
+const topicPageIn = (files: readonly { readonly path: string }[], name: string) => {
+  const asked = topicPath(name).toLowerCase();
+
+  return files.find(({ path }) => path.toLowerCase() === asked)?.path ?? null;
 };
 
 const pathsIn = async (files: VaultChanges) => {
@@ -214,6 +229,35 @@ export const searchNotes = async (
   );
 };
 
+/** The topic page of this name, whatever its case, or null. */
+export const findTopicPage = async (userId: string, name: string) =>
+  topicPageIn(await listFiles(userId), name);
+
+/** Keeps a topic's page. One that is there already is replaced only when asked `again`. */
+export const keepTopicPage = async (
+  userId: string,
+  { again, name, text }: { again: boolean; name: string; text: string },
+) =>
+  await changeVault(userId, async (files) => {
+    const held = await files.list();
+    const there = topicPageIn(held, name);
+
+    if (there !== null && !again) {
+      return { path: there, written: false };
+    }
+
+    const path =
+      there ??
+      freePath(
+        topicPath(name),
+        held.map((file) => file.path),
+      );
+
+    files.putText(path, text);
+
+    return { path, written: true };
+  });
+
 export const relatedNotes = async (userId: string, spelled: string, limit: number) => {
   const path = parseVaultPath(spelled);
   textOf(path, await findFile(userId, path));
@@ -222,9 +266,7 @@ export const relatedNotes = async (userId: string, spelled: string, limit: numbe
   const { notes: all, on, problem, read } = await readingOverview(userId);
 
   if (!on) {
-    throw new RefusalError(
-      "Search by meaning is off. It is turned on in the Inteligir plugin's settings, in Obsidian.",
-    );
+    throw new RefusalError(MEANING_OFF);
   }
 
   const notes = await notesRelatedTo(userId, path, limit);

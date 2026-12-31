@@ -39,6 +39,9 @@ export const siteClient = ({ key, site }: Offer) => {
 /** What to do where a site is needed and there is none. */
 export const NOT_CONNECTED = "Connect this vault to your site first, in the plugin's settings.";
 
+/** What to do where search by meaning is needed and off. */
+export const MEANING_OFF = "Search by meaning is off. Turn it on in the plugin's settings.";
+
 /** Why the site gave no answer, in words for whoever asked. */
 export const whyNoAnswer = (error: Error) => {
   const isOlder = isORPCError(error) && !error.defined && error.code === "NOT_FOUND";

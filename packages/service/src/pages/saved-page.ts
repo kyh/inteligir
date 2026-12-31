@@ -54,7 +54,8 @@ export const linkIn = (text: string) => {
   }
 };
 
-const fileNameOf = (text: string) =>
+/** What a file called `text` is named, with nothing in it a file or a link can't hold. Empty when that is all of it. */
+export const fileNameOf = (text: string) =>
   text
     .normalize("NFC")
     .replaceAll(/[\\/:*?"<>|#^[\]\p{Cc}]/gu, " ")
