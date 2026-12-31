@@ -9,16 +9,17 @@
     "./drizzle-schema-auth": "./src/drizzle-schema-auth.ts",
     "./drizzle-schema-vault": "./src/drizzle-schema-vault.ts",
     "./env": "./src/env.ts",
-    "./migrate-database": "./src/migrate-database.ts"
+    "./push-schema": "./src/push-schema.ts"
   },
   "scripts": {
     "clean": "git clean -xdf .cache .turbo dist node_modules",
     "typecheck": "tsrs --noEmit",
     "drizzle:kit": "pnpm with-env drizzle-kit",
-    "reset": "rm -f local.db local.db-* && pnpm migrate",
-    "make-migration": "drizzle-kit generate && drizzle-kit generate --config drizzle-vault.config.ts",
-    "migrate": "pnpm with-env node src/migrate.ts",
-    "migrate:test": "rm -f test.db test.db-* && TURSO_DATABASE_URL=file:../../packages/db/test.db TURSO_AUTH_TOKEN= node src/migrate.ts",
+    "reset": "rm -f local.db local.db-* && pnpm push",
+    "push": "pnpm with-env drizzle-kit push",
+    "push:check": "pnpm with-env node src/check-push.ts",
+    "push:remote": "dotenv -e ../../.env.production.local -- sh -c 'drizzle-kit push --explain \"$@\" && printf \"Apply the plan above to PRODUCTION? Type yes: \" && read answer && [ \"$answer\" = yes ] && drizzle-kit push \"$@\"' push",
+    "push:test": "rm -f test.db test.db-* && TURSO_DATABASE_URL=file:../../packages/db/test.db TURSO_AUTH_TOKEN= drizzle-kit push",
     "studio": "pnpm with-env drizzle-kit studio",
     "with-env": "dotenv -e ../../.env --"
   },

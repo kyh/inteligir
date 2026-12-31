@@ -26,7 +26,7 @@ pnpm dev:web                          # http://localhost:3000 (/api/health answe
 
 `pnpm bootstrap --yes` is idempotent: re-run it any time.
 
-- **Each checkout has its own local database**, the file `packages/db/local.db`. There is no server and no token. `pnpm db:reset` makes it again, for a branch whose migrations differ.
+- **Each checkout has its own local database**, the file `packages/db/local.db`. There is no server and no token. `pnpm db:reset` makes it again, for a branch whose schema differs.
 - **To run against Turso's own server**, start [`sqld`](https://github.com/tursodatabase/libsql/releases) and set `TURSO_DATABASE_URL` to its `http:` address. Do so after changing how the site connects or what it sends at once: a file has no limits on time and size, and never goes through `fetch`.
 - **The test suites use a second file**, `packages/db/test.db`, which `pnpm test` makes afresh and each suite empties. The dev database keeps its rows.
 
@@ -110,7 +110,7 @@ packages/
   service/      # Implements the contract; better-auth (src/auth/auth.ts), the connector, keys, connections, env
   page-reader/  # A web page's HTML in, Markdown and its images' addresses out; no network
   vault-sync/   # What a device does to stay level with the site: merging, conflicts, deletions; no Obsidian, no DOM
-  db/           # Drizzle schema (src/drizzle-schema.ts), migrations and client
+  db/           # Drizzle schema (src/drizzle-schema*.ts) and client
   ui/           # Shared React components (Fluid Functionalism, shadcn layout); own AGENTS.md
 .agents/skills/ # practices-*: the upstream practice behind each convention
 ```
@@ -119,7 +119,7 @@ packages/
 - **Mutations go through oRPC or the better-auth client**, never Next Server Actions. Each one invalidates the queries it affects in its `onSuccess`; nothing else does.
 - **Request data is read under `<Suspense>`** (`getSession()`, `params`, `searchParams`), so the rest of the route prerenders. Never plain-`"use cache"` per-user data. Pages, prefetching and the proxy: the `practices-nextjs` skill.
 - **The site compares and the device merges.** The site takes a file only over the version the device last had (`packages/service/src/vault/device-sync.ts`). What both changed is settled on the device (`packages/vault-sync/src/device-sync.ts`).
-- **A production deployment prepares itself**: `apps/web/scripts/prepare-deployment.ts` runs before its build, checks for `OWNER_PASSWORD` and applies the migrations. A preview leaves the database alone, so it needs one of its own.
+- **A production deployment prepares itself**: `apps/web/scripts/prepare-deployment.ts` runs before its build, checks for `OWNER_PASSWORD` and pushes the schema. A preview leaves the database alone, so it needs one of its own.
 
 ## Rules that matter
 
@@ -134,9 +134,9 @@ packages/
 - **Lint is the rulebook.** Fix the code, not `oxlint.config.ts`. A `// oxlint-disable-next-line rule -- why` needs its reason, and an unused one fails. A recurring review finding becomes a rule in `scripts/lint/repo-plugin.ts`, not a sentence here. Every TypeScript file belongs to a tsconfig, or it lints with `error` types.
 - **Make illegal states unrepresentable.** No `any`, `!` or `as`. A switch that names every case ends `default: return x satisfies never`.
 - **Env is read only in `env.ts` files**, one per runtime. A new server key goes in the schema in `packages/service/src/env.ts`, `turbo.json` `globalEnv` and `.env.example` together, or `env.test.ts` fails. A server without its password or database still boots and says what is missing.
-- **A vault's tables name nobody.** They stand apart in `packages/db/src/drizzle-schema-vault.ts`, with migrations of their own, so that one person's vault can be a database of its own. They are reached through `getVaultDb(userId)` alone, and no query or batch touches them and the site's tables together.
+- **A vault's tables name nobody.** They stand apart in `packages/db/src/drizzle-schema-vault.ts`, so that one person's vault can be a database of its own. They are reached through `getVaultDb(userId)` alone, and no query or batch touches them and the site's tables together.
 - **Statements that belong together go in one `batch`**, never a `transaction`. Every change to the vault's files goes through `changeVault` (`packages/service/src/vault/vault-store.ts`), which may run its callback again: nothing in one reaches outside the vault.
-- **The schema is migrated.** `packages/db/src/drizzle-schema*.ts` is the source of truth. After changing it, `pnpm db:make-migration` writes the migration and `pnpm db:migrate` applies it here. Every deployed site applies it to real data, so a migration only adds, or moves what it takes away. Only a deployment writes to a production database.
+- **The schema is pushed.** `packages/db/src/drizzle-schema*.ts` is the source of truth and `drizzle-kit push` applies it to every database. `pnpm db:push` is the local one. A production deployment pushes to its own database, never with `--force`: a rename, or a change that would lose data, stops it and leaves the live site as it was. Every deployed site is pushed to with real data in it, so a schema change only adds, and a new required column has a default. `pnpm db:push-remote` is the owner's way past a stop: it prints the plan, waits for a typed `yes` and takes `--hints '<json>'`. Agents are denied it.
 - **Tests use real implementations**, database included: no mocks, no component tests. A test sits beside its subject as `*.test.ts`. The `practices-testing` skill has the helpers.
 - **Node runs the TypeScript**: no tsx, loader or build step. Syntax must be erasable (no enums, no parameter properties), a test or script imports no JSX, and imports name the file (`.ts`/`.tsx`).
 - **`#/` subpath imports, never tsconfig `paths`.** Code in another workspace goes through that package's `exports` (`@repo/ui/components/ui/button`).
@@ -155,8 +155,8 @@ pnpm lint:fix           # Autofix lint; pnpm format:fix does formatting
 pnpm test               # node:test, on a database file it makes afresh
 pnpm smoke              # Drive a running app over HTTP (runtime CI gate)
 pnpm e2e <flow>         # Drive a feature on its real surface (--list, --all)
-pnpm db:make-migration  # Write the migration for a schema change
-pnpm db:migrate         # Apply migrations to the local database
+pnpm db:push            # Push the Drizzle schema to the local database
+pnpm db:push-remote     # A production database: prints the plan, asks for a typed yes. Never from an agent
 pnpm db:reset           # Delete the local database and make it again
 cd packages/ui && pnpm dlx shadcn@latest add @fluid/base/<component>
 ```

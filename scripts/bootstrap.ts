@@ -38,20 +38,20 @@ const createEnv = () => {
   console.log("  ✓ .env created from .env.example, with a fresh OWNER_PASSWORD");
 };
 
-const migrate = () => {
+const pushSchema = () => {
   console.log("\nMaking the database's tables...");
 
   try {
-    run("pnpm db:migrate");
+    run("pnpm db:push");
   } catch (error) {
     console.log(
-      `\n  ${DIM}✗ A migration failed.${RESET} If another version of the schema made this ` +
+      `\n  ${DIM}✗ The push stopped.${RESET} If another version of the schema made this ` +
         "database, run 'pnpm db:reset' to rebuild it, then re-run 'pnpm bootstrap --yes'.",
     );
     throw error;
   }
 
-  console.log("  ✓ Migrated packages/db/local.db");
+  console.log("  ✓ Pushed the schema to packages/db/local.db");
 };
 
 const checkAgentTooling = () => {
@@ -66,7 +66,7 @@ const checkAgentTooling = () => {
 const provision = () => {
   console.log("\nConfiguring environment...");
   createEnv();
-  migrate();
+  pushSchema();
   checkAgentTooling();
 
   console.log(`\n  ${GREEN}Setup complete!${RESET}\n`);

@@ -1,5 +1,5 @@
 import { databaseUrl } from "@repo/db/env";
-import { migrateDatabase } from "@repo/db/migrate-database";
+import { pushSchema } from "@repo/db/push-schema";
 import { env } from "@repo/service/env";
 
 // WARNING: a preview leaves the database alone, since it may well be the live site's.
@@ -18,5 +18,7 @@ if (env.VERCEL_ENV === "production") {
     );
   }
 
-  await migrateDatabase(url);
+  await pushSchema(url, ["site", "vault"]);
+
+  console.log("Pushed the schema.");
 }
