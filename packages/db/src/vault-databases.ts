@@ -62,7 +62,7 @@ export const makeVaultDatabase = async (userId: string) => {
   }
 
   if (place.kind !== "file" || template.kind !== "file" || !existsSync(template.path)) {
-    throw new Error("There is no database to copy for a new person: run pnpm db:migrate.");
+    throw new Error("There is no database to copy for a new person: run pnpm -F db push:all.");
   }
 
   if (existsSync(place.path)) {

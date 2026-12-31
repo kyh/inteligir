@@ -9,7 +9,7 @@ import { getDb, getVaultDb } from "@repo/db/drizzle-client";
 import { accessKey } from "@repo/db/drizzle-schema";
 import { session, user } from "@repo/db/drizzle-schema-auth";
 import { vaultFile } from "@repo/db/drizzle-schema-vault";
-import { migrateDatabases } from "@repo/db/migrate-database";
+import { pushDatabases } from "@repo/db/push-databases";
 import { deleteVaultDatabase } from "@repo/db/vault-databases";
 import { applySetCookies } from "better-auth/cookies";
 import { eq } from "drizzle-orm";
@@ -54,7 +54,7 @@ describe("a site with accounts", () => {
   let resend: Awaited<ReturnType<typeof startFakeResend>>;
 
   before(async () => {
-    await migrateDatabases();
+    await pushDatabases();
     resend = await startFakeResend(RESEND_PORT);
   });
 
@@ -171,7 +171,7 @@ describe("a site with accounts", () => {
     await deleteVaultDatabase(bo);
     await assert.rejects(getVaultDb(bo).$count(vaultFile));
 
-    await migrateDatabases();
+    await pushDatabases();
 
     assert.strictEqual(await getVaultDb(bo).$count(vaultFile), 0);
     assert.strictEqual(await getVaultDb(ada).$count(vaultFile), 1);

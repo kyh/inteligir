@@ -1,5 +1,5 @@
 import { databaseUrl } from "@repo/db/env";
-import { migrateDatabases } from "@repo/db/migrate-database";
+import { pushDatabases } from "@repo/db/push-databases";
 import { HAS_ACCOUNTS } from "@repo/service/auth/sign-in-method";
 import { env } from "@repo/service/env";
 
@@ -17,5 +17,7 @@ if (env.VERCEL_ENV === "production") {
     );
   }
 
-  await migrateDatabases();
+  await pushDatabases();
+
+  console.log("Pushed the schema.");
 }

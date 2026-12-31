@@ -50,12 +50,6 @@ jobs:
       - name: Knip
         run: pnpm knip
 
-      # Writes a migration when the schema has changed without one.
-      - name: Check that the migrations match the schema
-        run: |
-          pnpm db:make-migration
-          test -z "$(git status --porcelain packages/db/migrations)"
-
       - name: Test
         run: pnpm test
 
@@ -109,8 +103,12 @@ jobs:
           PORT=3000
           EOF
 
-      - name: Migrate the database
-        run: pnpm db:migrate
+      - name: Push the schema
+        run: pnpm db:push
+
+      # A push that never settles would rebuild a table at every deployment.
+      - name: Check that a second push changes nothing
+        run: pnpm -F @repo/db push:check
 
       - name: Build web
         run: pnpm turbo run build -F @repo/web

@@ -1,6 +1,6 @@
 ---
 name: practices-drizzle
-description: This repo's Drizzle conventions, each with the upstream page it follows: the schema flow, migrations, connections. Use before changing the database schema, a migration, the drizzle config or connection options.
+description: This repo's Drizzle conventions, each with the upstream page it follows: the schema flow, connections, SQLite. Use before changing the database schema, the drizzle config or connection options.
 ---
 
 # Drizzle practices
@@ -9,12 +9,12 @@ Each entry is a convention, where it lives, and the upstream page it follows. Re
 
 ## Schema flow
 
-- **Codebase first, generated migrations** (Drizzle's migrations option 4): the TypeScript schema is the source of truth, `drizzle-kit generate` writes the SQL, and it is applied at run time, because each person's deployment brings its own database up to date. `packages/db/src/drizzle-schema*.ts`, `packages/db/migrations` · [Migrations](https://orm.drizzle.team/docs/migrations)
+- **Codebase first, pushed** (Drizzle's migrations option 2): the TypeScript schema is the source of truth and `drizzle-kit push` applies it to each database: the local one, the tests', CI's and, before its build, a production deployment's. `packages/db/src/drizzle-schema*.ts`, `packages/db/src/push-schema.ts` · [Migrations](https://orm.drizzle.team/docs/migrations)
 - App tables are declared with `snakeCase.table`, which maps camelCase keys to snake_case columns; the auth tables name each column, as better-auth's generator writes them. `packages/db/src/drizzle-schema.ts` · [Schema: casing](https://orm.drizzle.team/docs/sql-schema-declaration#camel-and-snake-casing)
-- There are two sets of tables and migrations: the site's, and the vault's, which name no person, so that each person's vault can be a database of its own. A database records each set in a table of its own, and one owner's site holds both. `packages/db/drizzle.config.ts`, `packages/db/drizzle-vault.config.ts` · [Multiple configs](https://orm.drizzle.team/docs/drizzle-config-file), [Turso: database per tenant](https://turso.tech/multi-tenancy)
-- On a site with accounts each person's vault is a database of its own, `getVaultDb`, named `inteligir-` and their slug, which is also their id. It is copied from a template as they sign up, so it is whole from the start and no request runs a migration. A deployment brings the template up to date first, then everyone's. `packages/db/src/vault-databases.ts`, `packages/db/src/vault-url.ts` · [Turso: create a database](https://docs.turso.tech/api-reference/databases/create), [group tokens](https://docs.turso.tech/api-reference/groups/create-token)
-- One function applies them everywhere: the local databases, CI and, before its build, a production deployment. `packages/db/src/migrate-database.ts`, `apps/web/scripts/prepare-deployment.ts` · [Migrations](https://orm.drizzle.team/docs/migrations)
-- CI writes a migration and fails if there was one to write, so a schema change can't land without it. `.github/workflows/ci.yml` · [drizzle-kit generate](https://orm.drizzle.team/docs/drizzle-kit-generate)
+- There are two sets of tables: the site's, and the vault's, which name no person, so that each person's vault can be a database of its own. A push removes the empty tables its config doesn't name, so the site's database, which holds one owner's vault too, is pushed both at once, and a person's only the vault's. `packages/db/src/schema-files.ts`, `packages/db/drizzle.config.ts` · [Config file](https://orm.drizzle.team/docs/drizzle-config-file), [Turso: database per tenant](https://turso.tech/multi-tenancy)
+- On a site with accounts each person's vault is a database of its own, `getVaultDb`, named `inteligir-` and their slug, which is also their id. It is copied from a template as they sign up, so it is whole from the start and no request changes a schema. A deployment pushes the template first, then everyone's. `packages/db/src/vault-databases.ts`, `packages/db/src/push-databases.ts`, `packages/db/src/vault-url.ts` · [Turso: create a database](https://docs.turso.tech/api-reference/databases/create), [group tokens](https://docs.turso.tech/api-reference/groups/create-token)
+- Never `--force`: a push that would lose data, or can't tell a rename from a new column, then stops with exit code 2 and prints the hints that settle it. SQLite adds a required column only with a default; without one, a push asks to empty the table. `pnpm db:push-remote --hints '<json>'` · [drizzle-kit push](https://orm.drizzle.team/docs/drizzle-kit-push)
+- CI pushes twice, and fails if the second push has anything to change. `packages/db/src/check-push.ts` · [drizzle-kit push](https://orm.drizzle.team/docs/drizzle-kit-push)
 
 ## Connections
 
