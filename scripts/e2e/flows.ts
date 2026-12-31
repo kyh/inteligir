@@ -536,8 +536,10 @@ export const FLOWS = {
       "apps/obsidian/src/settings-tab.ts",
       "apps/obsidian/src/related-view.ts",
       "apps/obsidian/src/search-modal.ts",
+      "apps/obsidian/src/topic-modal.ts",
       "packages/service/src/meaning/read-notes.ts",
       "packages/service/src/meaning/search-meaning.ts",
+      "packages/service/src/topics/write-topic.ts",
     ],
     route: DASHBOARD_PATH,
     run: async ({ baseUrl, newDevice, page, stamp }) => {
@@ -587,6 +589,24 @@ export const FLOWS = {
         const near = await callTool(baseUrl, key, "find_related_notes", related);
         check(near.text.includes("Garden/Worms.md"), near.text);
 
+        const writeTopic = async () => {
+          await mac.runCommand("Write topic page");
+          const asking = mac.page.getByRole("dialog");
+          await asking.getByRole("textbox").fill("Dog");
+          await asking.getByRole("button", { name: "Write the page" }).click();
+
+          return asking;
+        };
+
+        await writeTopic();
+        await onDevice(mac, "Topics/Dog.md", (text) => text?.includes("[[Pets|Pets]]") === true);
+        await mac.page.getByRole("dialog").waitFor({ state: "detached", timeout: SEEN_WITHIN_MS });
+        check((await mac.openedNote()) === "Topics/Dog.md", "The topic page didn't open");
+
+        const asking = await writeTopic();
+        const there = await see(mac.page, "There is a page called “Dog” already.");
+        await asking.getByRole("button", { name: "Open it" }).click();
+
         await mac.page.getByRole("checkbox").uncheck();
         await mac.page
           .getByRole("button", { name: "Show in the sidebar" })
@@ -600,6 +620,8 @@ export const FLOWS = {
           "a related note opened from the sidebar",
           "a note about a puppy found by asking for a dog",
           "an agent's search and related notes",
+          "a topic page that links its note, open on the device",
+          there,
           "refused once off",
         ];
       } finally {
@@ -608,7 +630,8 @@ export const FLOWS = {
     },
     signsInItself: false,
     surface: "web",
-    summary: "Turn on search by meaning in the plugin, open a related note, search, turn it off",
+    summary:
+      "Turn on search by meaning in the plugin, open a related note, search, write a topic page, turn it off",
   },
   share: {
     files: [

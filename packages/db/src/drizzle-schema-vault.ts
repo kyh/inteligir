@@ -10,7 +10,7 @@ import {
 
 const sqliteTable = snakeCase.table;
 
-/** How many numbers the model in the service's `embed.ts` answers for a text. */
+/** How many numbers the model in the service's `model.ts` answers for a text. */
 export const EMBEDDING_DIMENSIONS = 1536;
 
 const embedding = customType<{ data: readonly number[]; driverData: Buffer }>({

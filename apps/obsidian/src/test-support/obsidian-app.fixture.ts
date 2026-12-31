@@ -302,11 +302,13 @@ class ItemView extends Component {
 }
 
 class Modal {
+  readonly app: App;
   readonly contentEl: HTMLElement;
   readonly #dialog: HTMLElement;
   readonly #title: HTMLElement;
 
-  constructor() {
+  constructor(app: App) {
+    this.app = app;
     this.#dialog = document.body.createEl("section");
     this.#dialog.hidden = true;
     this.#dialog.setAttribute("role", "dialog");
@@ -316,7 +318,10 @@ class Modal {
 
   close() {
     this.#dialog.remove();
+    this.onClose();
   }
+
+  onClose() {}
 
   open() {
     this.#dialog.hidden = false;
@@ -328,14 +333,12 @@ class Modal {
 }
 
 abstract class SuggestModal<T> extends Modal {
-  readonly app: App;
   readonly inputEl: HTMLInputElement;
   readonly #results: HTMLElement;
   emptyStateText: string;
 
   constructor(app: App) {
-    super();
-    this.app = app;
+    super(app);
     this.emptyStateText = "";
     this.inputEl = this.contentEl.createEl("input");
     this.#results = this.contentEl.createEl("div");
@@ -418,6 +421,11 @@ const textOf = (parent: HTMLElement) => {
     },
     setPlaceholder: (placeholder: string) => {
       inputEl.placeholder = placeholder;
+
+      return text;
+    },
+    setValue: (value: string) => {
+      inputEl.value = value;
 
       return text;
     },

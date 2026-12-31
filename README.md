@@ -20,6 +20,8 @@ of its own.
   same lines, both versions are kept. A burst of deletions waits until you confirm it.
 - **Search by meaning.** Ask for a note in your own words, in Obsidian or through an agent, and see
   the notes related to the one you have open. It is off until you turn it on.
+- **Topic pages.** Name a topic and get a page on it from what your notes say, where every sentence
+  links the notes behind it.
 - **Bookmarks.** Save a page from your browser, your phone or an agent, and have your X bookmarks
   come in by themselves. Their text and images become notes in `Bookmarks`.
 
@@ -74,6 +76,18 @@ For this, the site sends the text of your notes to OpenAI's `text-embedding-3-sm
 models. Whoever runs the site pays
 [$0.02 for a million tokens](https://vercel.com/ai-gateway/models/text-embedding-3-small), or roughly
 750,000 words. Turning it off deletes what the site made of the notes.
+
+### Topic pages
+
+With search by meaning on, the command **Write topic page** asks for a topic and writes a page on it in
+`Topics`, from what your notes say. Each sentence has footnotes that link the notes behind it. A page
+changes only when you write it again, which replaces all of it. An agent can write such a page itself,
+with `search_notes` and `create_note`.
+
+For each page, the site sends the names of the notes nearest to the topic, and up to 40 passages of
+them, to Anthropic's Claude Sonnet 5.6, also through the gateway and not for training. Whoever runs the
+site pays [$2 for a million tokens read and $10 for a million
+written](https://vercel.com/ai-gateway/models/claude-sonnet-5.6), which should come to less than $0.15 a page.
 
 ### Other agents
 
@@ -154,8 +168,9 @@ they know.
 - **Undo is Obsidian's.** Its [file recovery](https://obsidian.md/help/plugins/file-recovery) keeps
   earlier versions of a note on each device, for a week unless you change that. A note deleted
   elsewhere goes to the trash you chose in Obsidian's settings.
-- **Your notes stay between you, the site and the agents you let in**, and OpenAI while
-  [search by meaning](#search-by-meaning) is on. A site of your own sends nothing to the makers of
+- **Your notes stay between you, the site and the agents you let in**, OpenAI while
+  [search by meaning](#search-by-meaning) is on, and Anthropic for the
+  [topic pages](#topic-pages) you ask for. A site of your own sends nothing to the makers of
   Inteligir.
 - **Whoever runs the site can read your notes.** They are in its databases, as text. Deleting the copy
   on the dashboard deletes them there and leaves the ones on your devices. Deleting your account takes
@@ -211,7 +226,7 @@ Nobody else can sign in while only you can read the logs.
 3. **Say who you are.** You can read people's notes, so put your own name, contact and promises in
    `apps/web/src/lib/site-config.ts` and in the pages at `/privacy` and `/terms`.
 4. **Limit what you spend.** You pay for everyone's [search by meaning](#search-by-meaning), which each
-   person turns on for themselves. Set the project a
+   person turns on for themselves, and for each [topic page](#topic-pages) they write. Set the project a
    [budget](https://vercel.com/docs/ai-gateway/observability-and-spend/budgets) for Vercel's AI
    Gateway.
 

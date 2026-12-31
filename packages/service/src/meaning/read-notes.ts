@@ -4,7 +4,7 @@ import { and, count, desc, eq, isNotNull, isNull, lte, notInArray, or, sql } fro
 
 import { startBackground } from "../background.ts";
 import { errorFields } from "../log.ts";
-import { embedTexts } from "./embed.ts";
+import { embedTexts } from "./model.ts";
 import { ModelRefusalError } from "./model-refusal-error.ts";
 import { passagesOf } from "./passages.ts";
 

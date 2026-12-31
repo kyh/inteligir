@@ -44,8 +44,8 @@ export class SyncRunner extends Component {
   readonly #connection: Connection;
   readonly #onState: (state: SyncState) => void;
   #device: DeviceSync | null = null;
-  #running = false;
   #askedAgain = false;
+  #round: Promise<void> | null = null;
   #waiting: number | null = null;
 
   constructor(app: App, connection: Connection, onState: (state: SyncState) => void) {
@@ -134,27 +134,31 @@ export class SyncRunner extends Component {
     this.#onState(state);
   }
 
+  /** Makes this vault level with the site as both are now, and answers once it is. */
   async sync() {
-    this.#askedAgain = this.#running;
-
-    if (this.#device === null || this.#running || this.status.kind === "let-go") {
+    if (this.#device === null || this.status.kind === "let-go") {
       return;
     }
 
-    this.#running = true;
+    // WARNING: a note changed while a round runs may have been passed already, so another follows it.
+    this.#askedAgain = this.#round !== null;
+    this.#round ??= this.#runRounds(this.#device);
+    await this.#round;
+  }
 
+  async #runRounds(device: DeviceSync) {
     try {
-      const outcome = await this.#device.sync();
+      const outcome = await device.sync();
       this.#say({ at: new Date(), kind: "synced", outcome });
     } catch (error) {
       this.#say(failureOf(error instanceof Error ? error : new Error("The sync broke")));
-    } finally {
-      this.#running = false;
     }
 
-    // WARNING: a note changed while the round ran may have been passed already.
-    if (this.#askedAgain) {
-      await this.sync();
+    if (this.#askedAgain && this.status.kind !== "let-go") {
+      this.#askedAgain = false;
+      await this.#runRounds(device);
+    } else {
+      this.#round = null;
     }
   }
 
