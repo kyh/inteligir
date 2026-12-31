@@ -3,14 +3,14 @@ import { describe, it } from "node:test";
 
 import { LOGIN_PATH } from "@repo/contract/paths";
 import { user } from "@repo/db/drizzle-schema-auth";
-import { db } from "@repo/db/drizzle-client";
+import { getDb } from "@repo/db/drizzle-client";
 import { z } from "zod";
 
 import { CALLER_IP_HEADER, ownerCookie, signIn } from "../test-support/auth-requests.test-utils.ts";
 import { connectSignedOut } from "../test-support/connector-grants.test-utils.ts";
 import { OWNER_PASSWORD } from "../test-support/env.ts";
 import { readSession } from "./auth.ts";
-import { dbSuiteSkip, startFromEmptyDatabase } from "../test-support/db-suite.test-utils.ts";
+import { startFromEmptyDatabase } from "../test-support/db-suite.test-utils.ts";
 
 const TRIES = 10;
 
@@ -20,7 +20,7 @@ const guess = async () => {
   return response.status;
 };
 
-describe("the owner's sign-in", { skip: dbSuiteSkip }, () => {
+describe("the owner's sign-in", () => {
   startFromEmptyDatabase();
 
   it("takes the site's password alone, and is one person however often", async () => {
@@ -33,7 +33,7 @@ describe("the owner's sign-in", { skip: dbSuiteSkip }, () => {
 
     assert.notStrictEqual(await readSession(new Headers({ cookie: first })), null);
     assert.notStrictEqual(await readSession(new Headers({ cookie: second })), null);
-    assert.strictEqual(await db.$count(user), 1);
+    assert.strictEqual(await getDb().$count(user), 1);
   });
 
   it("answers no page of another site", async () => {

@@ -15,7 +15,7 @@
     "start": "pnpm with-env next start",
     "test": "node --test \"src/**/*.test.ts\"",
     "typecheck": "tsrs --noEmit",
-    "with-env": "dotenv -e ../../.env.database -e ../../.env --"
+    "with-env": "dotenv -e ../../.env --"
   },
   "dependencies": {
     "@better-auth/oauth-provider": "catalog:",

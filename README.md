@@ -6,7 +6,7 @@ Inteligir is a small site you deploy to your own Vercel account, and a plugin fo
 plugin keeps your vault and the site's copy the same, so an agent in the cloud can search, read and
 edit your notes while your computer is off. Web pages can be saved into the vault too.
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fkyh%2Finteligir&root-directory=apps%2Fweb&project-name=inteligir&repository-name=inteligir&env=OWNER_PASSWORD&envDescription=The%20password%20you%27ll%20sign%20in%20with.%2012%20characters%20or%20more.&envLink=https%3A%2F%2Fgithub.com%2Fkyh%2Finteligir%23set-it-up&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%2C%22protocol%22%3A%22storage%22%7D%5D)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fkyh%2Finteligir&root-directory=apps%2Fweb&project-name=inteligir&repository-name=inteligir&env=OWNER_PASSWORD&envDescription=The%20password%20you%27ll%20sign%20in%20with.%2012%20characters%20or%20more.&envLink=https%3A%2F%2Fgithub.com%2Fkyh%2Finteligir%23set-it-up&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22tursocloud%22%2C%22productSlug%22%3A%22database%22%2C%22protocol%22%3A%22storage%22%7D%5D)
 
 - **Any agent.** Claude on the web and your phone, or anything else that speaks MCP. An agent signs
   in through your browser, or uses a key when it can't.
@@ -23,7 +23,7 @@ You need a [Vercel](https://vercel.com) account, where the free Hobby plan is en
 Obsidian 1.11.4 or later.
 
 1. **Copy your vault's folder somewhere safe.** The plugin is new.
-2. **Deploy** with the button. Vercel copies this repository to your GitHub, makes a Postgres database
+2. **Deploy** with the button. Vercel copies this repository to your GitHub, makes a Turso database
    and asks for one thing: `OWNER_PASSWORD`, the password you'll sign in with, 12 characters or more.
 3. **[Install the plugin](#in-obsidian)** in Obsidian, on each device you want to sync.
 4. **Connect each device.** On the device, open your site and choose Open your vault. Sign in, name
@@ -141,9 +141,8 @@ they know.
 - **A phone syncs while Obsidian is open.** Phones stop apps in the background.
 - **Copy bookmarks for yourself only.** X's and TikTok's terms limit what may be done with what is on
   them, and X asks that a copy goes when its post does. Your notes are yours to delete.
-- **Costs.** The free plans of Vercel and Neon cover a vault of ordinary size.
-  [Neon's](https://neon.com/pricing) holds 1 GB, saved images included, and about 400 hours a month
-  awake. It's awake while Obsidian is on your screen or an agent works.
+- **Costs.** The free plans of Vercel and Turso cover a vault of ordinary size.
+  [Turso's](https://turso.tech/pricing) holds 5 GB, saved images included.
 - **To change the password**, change `OWNER_PASSWORD` on Vercel and redeploy. Every browser is
   signed out.
 
@@ -162,10 +161,10 @@ Vercel then deploys it and updates the database's tables.
 
 ## Work on it
 
-You need [pnpm](https://pnpm.io/installation), at the version `packageManager` names in `package.json`, and a platform the Supabase CLI's [native runtime](https://supabase.com/docs/guides/local-development/docker-and-native-runtimes) supports, for the local database.
+You need [pnpm](https://pnpm.io/installation), at the version `packageManager` names in `package.json`. The local database is a file.
 
 ```sh
-pnpm install && pnpm bootstrap --yes # writes .env, starts Postgres and makes its tables
+pnpm install && pnpm bootstrap --yes # writes .env and makes the local database
 pnpm dev:web                         # http://localhost:3000
 ```
 

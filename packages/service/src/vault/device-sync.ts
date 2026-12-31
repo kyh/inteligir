@@ -1,8 +1,8 @@
 import type { DeviceChange, VaultFile } from "@repo/contract/vault/device-contract";
 import { isTextPath, isVaultPath } from "@repo/contract/vault/vault-path";
-import { db } from "@repo/db/drizzle-client";
-import { vaultFile } from "@repo/db/drizzle-schema";
-import { and, asc, eq, gt, inArray } from "drizzle-orm";
+import { getVaultDb } from "@repo/db/drizzle-client";
+import { vaultFile } from "@repo/db/drizzle-schema-vault";
+import { asc, eq, gt, inArray } from "drizzle-orm";
 
 import { RefusalError } from "./refusal-error.ts";
 import { canKeep, changeVault, hashOf, vaultRevision } from "./vault-store.ts";
@@ -14,10 +14,10 @@ const CHANGES_AT_ONCE = 2000;
 const READ_BYTES_MAX = 2_500_000;
 
 export const changesSince = async (userId: string, after: number) => {
-  const rows = await db
+  const rows = await getVaultDb(userId)
     .select({ hash: vaultFile.hash, path: vaultFile.path, revision: vaultFile.revision })
     .from(vaultFile)
-    .where(and(eq(vaultFile.userId, userId), gt(vaultFile.revision, after)))
+    .where(gt(vaultFile.revision, after))
     .orderBy(asc(vaultFile.revision))
     .limit(CHANGES_AT_ONCE);
 
@@ -35,10 +35,10 @@ export const changesSince = async (userId: string, after: number) => {
 };
 
 const fileAt = async (userId: string, path: string) => {
-  const [file] = await db
+  const [file] = await getVaultDb(userId)
     .select({ data: vaultFile.data, hash: vaultFile.hash, text: vaultFile.text })
     .from(vaultFile)
-    .where(and(eq(vaultFile.userId, userId), eq(vaultFile.path, path)));
+    .where(eq(vaultFile.path, path));
 
   if (file === undefined || file.hash === null) {
     return { kind: "deleted", path } satisfies VaultFile;
@@ -55,10 +55,10 @@ const fileAt = async (userId: string, path: string) => {
 
 /** These files as they are now, as many as one answer carries. */
 export const readFiles = async (userId: string, paths: readonly string[]) => {
-  const sizes = await db
+  const sizes = await getVaultDb(userId)
     .select({ bytes: vaultFile.bytes, path: vaultFile.path })
     .from(vaultFile)
-    .where(and(eq(vaultFile.userId, userId), inArray(vaultFile.path, [...paths])));
+    .where(inArray(vaultFile.path, [...paths]));
 
   const bytesOf = new Map(sizes.map(({ bytes, path }) => [path, bytes]));
   const fitting: string[] = [];
@@ -77,32 +77,41 @@ export const readFiles = async (userId: string, paths: readonly string[]) => {
   return await Promise.all(fitting.map(async (path) => await fileAt(userId, path)));
 };
 
-const takeChange = async (files: VaultChanges, held: string | null, change: DeviceChange) => {
-  const { base, modified, path, text } = change;
+type HeldFile = Awaited<ReturnType<VaultChanges["named"]>>[number];
 
+const takeChange = (
+  files: VaultChanges,
+  held: Map<string, HeldFile>,
+  { base, modified, path, text }: DeviceChange,
+) => {
   if (!isVaultPath(path) || !isTextPath(path) || (text !== null && !canKeep(text))) {
     return "refused";
   }
 
-  if ((text === null ? null : hashOf(text)) === held) {
+  const name = path.toLowerCase();
+  const namesake = held.get(name);
+  const holds = namesake?.path === path ? namesake.hash : null;
+
+  if ((text === null ? null : hashOf(text)) === holds) {
     return "kept";
   }
 
-  if (held !== base) {
+  if (holds !== base) {
     return "behind";
   }
 
   if (text === null) {
-    await files.remove(path);
+    files.remove(path);
+    held.delete(name);
 
     return "kept";
   }
 
-  if (held === null && (await files.namesake(path)) !== null) {
+  if (holds === null && namesake !== undefined) {
     return "refused";
   }
 
-  await files.putText(path, text, new Date(modified));
+  held.set(name, { hash: files.putText(path, text, new Date(modified)), path });
 
   return "kept";
 };
@@ -110,14 +119,10 @@ const takeChange = async (files: VaultChanges, held: string | null, change: Devi
 /** Takes each file whose version here is the one the device changed, and no other. */
 export const takeChanges = async (userId: string, changes: readonly DeviceChange[]) =>
   await changeVault(userId, async (files) => {
-    const held = await files.hashesOf(changes.map(({ path }) => path));
-    const answers = [];
+    const rows = await files.named(changes.map(({ path }) => path));
+    const held = new Map(rows.map((file) => [file.path.toLowerCase(), file]));
 
-    for (const change of changes) {
-      // oxlint-disable-next-line no-await-in-loop -- one transaction does one thing at a time
-      const answer = await takeChange(files, held.get(change.path) ?? null, change);
-      answers.push({ answer, path: change.path } as const);
-    }
-
-    return answers;
+    return changes.map(
+      (change) => ({ answer: takeChange(files, held, change), path: change.path }) as const,
+    );
   });

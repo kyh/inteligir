@@ -6,11 +6,9 @@
     "build": "turbo run build",
     "clean": "git clean -xdf node_modules",
     "clean:workspaces": "turbo run clean",
-    "db:start": "pnpm -F db start",
-    "db:stop": "pnpm -F db stop",
     "db:reset": "pnpm -F db reset",
-    "db:migrate": "pnpm -F db migrate",
-    "db:make-migration": "pnpm -F db make-migration",
+    "db:push": "pnpm -F db push",
+    "db:push-remote": "pnpm -F db push:remote",
     "dev": "turbo watch dev --continue",
     "dev:extension": "turbo watch dev -F @repo/extension...",
     "dev:web": "turbo watch dev -F @repo/web...",
@@ -22,9 +20,9 @@
     "typecheck": "tsrs --noEmit && turbo run typecheck",
     "test": "turbo run test",
     "verify": "pnpm typecheck && pnpm lint && pnpm format && pnpm knip && pnpm test",
-    "smoke": "dotenv -e .env.database -e .env -- node --test scripts/smoke.test.ts",
+    "smoke": "dotenv -e .env -- node --test scripts/smoke.test.ts",
     "bootstrap": "node scripts/bootstrap.ts",
-    "e2e": "dotenv -e .env.database -e .env -- node scripts/e2e/run.ts"
+    "e2e": "dotenv -e .env -- node scripts/e2e/run.ts"
   },
   "devDependencies": {
     "@interfere/landmines": "^0.5.0",

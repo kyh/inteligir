@@ -13,13 +13,12 @@ Each entry is a convention, where it lives, and the upstream page it follows. Re
 
 ## Database suites
 
-Drizzle publishes no testing guide, so what its pages don't cover rests on the Node and Postgres pages linked here. The helpers are in `packages/service/src/test-support/`.
+Drizzle publishes no testing guide, so what its pages don't cover rests on the Node pages linked here. The helpers are in `packages/service/src/test-support/`.
 
-- A test that touches the database runs against a real Postgres made by the migrations, the path production takes: no in-memory database, no driver fake. It inserts its rows through Drizzle and asserts on what a procedure returns, throws and stores, never on SQL text. [Migrations](https://orm.drizzle.team/docs/migrations)
-- A database suite starts from empty tables: `startFromEmptyDatabase` runs `drizzle-seed`'s `reset` once, before it. It opens its own connection from `TEST_POSTGRES_URL`, so it can truncate no other database, and throws if the app's own connection (`POSTGRES_URL`, set by the `test:node` script) differs. `db-suite.test-utils.ts` · [drizzle-seed](https://orm.drizzle.team/docs/seed-overview)
-- The service suite runs one file at a time, because its files share the one test database and a reset empties all of it. `packages/service` `test:node` · [`--test-concurrency`](https://nodejs.org/api/cli.html#--test-concurrency)
-- A database suite is gated by `{ skip: dbSuiteSkip }`: without `TEST_POSTGRES_URL` it is reported skipped, and in CI it throws instead. A test that needs no database sits in an ungated suite. `db-suite.test-utils.ts` · [Node.js test runner](https://nodejs.org/api/test.html)
-- The test database is a second one, `test`, on the branch's local Postgres. `pnpm db:start` writes its URL into `.env.database`; `pnpm db:migrate`, in CI too, creates it when missing and migrates it. `packages/db/src/migrate-test.ts` · [Creating a database](https://www.postgresql.org/docs/current/manage-ag-createdb.html)
+- A test that touches the database runs against a real libSQL file made by `drizzle-kit push`, the path production takes: no in-memory database, no driver fake. It inserts its rows through Drizzle and asserts on what a procedure returns, throws and stores, never on SQL text. [drizzle-kit push](https://orm.drizzle.team/docs/drizzle-kit-push)
+- A database suite starts from empty tables: `startFromEmptyDatabase` runs `drizzle-seed`'s `reset` once, before it. It opens its own connection from `TEST_TURSO_DATABASE_URL`, so it can empty no other database, and throws if the app's own connection (`TURSO_DATABASE_URL`, set by the `test` script) differs. `db-suite.test-utils.ts` · [drizzle-seed](https://orm.drizzle.team/docs/seed-overview)
+- The service suite runs one file at a time, because its files share the one test database and a reset empties all of it. `packages/service` `test` · [`--test-concurrency`](https://nodejs.org/api/cli.html#--test-concurrency)
+- The test database is `packages/db/test.db`. Turbo has `push:test` make it afresh before the suite runs, here and in CI, so no database suite is ever skipped. `turbo.json` · [Turborepo: configuring tasks](https://turborepo.dev/docs/crafting-your-repository/configuring-tasks)
 
 ## The vault
 

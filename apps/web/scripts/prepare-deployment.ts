@@ -1,5 +1,5 @@
-import { directPostgresUrl } from "@repo/db/env";
-import { migrateDatabase } from "@repo/db/migrate-database";
+import { databaseUrl } from "@repo/db/env";
+import { pushSchema } from "@repo/db/push-schema";
 import { env } from "@repo/service/env";
 
 // WARNING: a preview leaves the database alone, since it may well be the live site's.
@@ -10,13 +10,15 @@ if (env.VERCEL_ENV === "production") {
     );
   }
 
-  const url = directPostgresUrl();
+  const url = databaseUrl();
 
   if (url === undefined) {
     throw new Error(
-      "Connect a Postgres database under Storage in this Vercel project, then redeploy.",
+      "Connect a Turso database under Storage in this Vercel project, then redeploy.",
     );
   }
 
-  await migrateDatabase(url);
+  await pushSchema(url, ["site", "vault"]);
+
+  console.log("Pushed the schema.");
 }

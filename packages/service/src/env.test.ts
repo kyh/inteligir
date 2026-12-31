@@ -5,7 +5,7 @@ import { z } from "zod";
 
 import { ENV_KEYS, PLATFORM_ENV_KEYS, parseEnv } from "./env.ts";
 
-const DATABASE_KEYS = ["DATABASE_URL", "POSTGRES_URL"];
+const DATABASE_KEYS = ["TURSO_AUTH_TOKEN", "TURSO_DATABASE_URL"];
 
 const turboSchema = z.object({
   globalEnv: z.array(z.string()),
@@ -54,10 +54,11 @@ describe("env", () => {
   });
 
   test("turbo.json's globalEnv and .env.example name every key the schema reads, and nothing else", () => {
+    const keys = [...ENV_KEYS, ...DATABASE_KEYS].toSorted();
     const { globalEnv } = turboSchema.parse(JSON.parse(repoFile("turbo.json")));
 
-    assert.deepEqual(globalEnv.toSorted(), [...ENV_KEYS, ...DATABASE_KEYS].toSorted());
-    assert.deepEqual(exampleKeys(repoFile(".env.example")).toSorted(), [...ENV_KEYS].toSorted());
+    assert.deepEqual(globalEnv.toSorted(), keys);
+    assert.deepEqual(exampleKeys(repoFile(".env.example")).toSorted(), keys);
   });
 
   test("turbo.json lets every platform key through to a task", () => {

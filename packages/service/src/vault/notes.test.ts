@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { before, describe, it } from "node:test";
 
 import { ownerId } from "../test-support/auth-requests.test-utils.ts";
-import { dbSuiteSkip, startFromEmptyDatabase } from "../test-support/db-suite.test-utils.ts";
+import { startFromEmptyDatabase } from "../test-support/db-suite.test-utils.ts";
 import {
   createNote,
   deleteNote,
@@ -13,9 +13,9 @@ import {
   readNote,
   searchNotes,
 } from "./notes.ts";
-import { changeVault, removeVault } from "./vault-store.ts";
+import { changeVault, removeVault, vaultRevision } from "./vault-store.ts";
 
-describe("notes", { skip: dbSuiteSkip }, () => {
+describe("notes", () => {
   startFromEmptyDatabase();
 
   let owner = "";
@@ -29,7 +29,7 @@ describe("notes", { skip: dbSuiteSkip }, () => {
 
     for (const [path, text] of Object.entries(files)) {
       // oxlint-disable-next-line no-await-in-loop -- the order they are written in is the test's
-      await changeVault(owner, async (vault) => await vault.putText(path, text));
+      await changeVault(owner, (vault) => vault.putText(path, text));
     }
   };
 
@@ -85,7 +85,10 @@ describe("notes", { skip: dbSuiteSkip }, () => {
   it("refuse an edit once the note changed, and leave that change alone", async () => {
     await vaultOf({ "Garden.md": "soil\n" });
     const version = await versionOf("Garden.md");
-    await changeVault(owner, async (vault) => await vault.putText("Garden.md", "soil and sand\n"));
+    await editNote(owner, "Garden.md", {
+      edits: [{ newText: "soil and sand", oldText: "soil" }],
+      version,
+    });
 
     await assert.rejects(
       editNote(owner, "Garden.md", { edits: [{ newText: "clay", oldText: "soil" }], version }),
@@ -110,6 +113,15 @@ describe("notes", { skip: dbSuiteSkip }, () => {
       "fulfilled",
       "rejected",
     ]);
+  });
+
+  it("keep every one of several changes made at once", async () => {
+    await vaultOf({ "Garden.md": "soil\n" });
+    const names = Array.from({ length: 8 }, (_, index) => `Note ${String(index)}.md`);
+    await Promise.all(names.map(async (name) => await createNote(owner, name, name)));
+
+    assert.deepStrictEqual(await paths(), ["Garden.md", ...names]);
+    assert.strictEqual(await vaultRevision(owner), 1 + names.length);
   });
 
   it("refuse an edit whose passage is gone or is there twice, and change nothing", async () => {
@@ -143,6 +155,15 @@ describe("notes", { skip: dbSuiteSkip }, () => {
     await assert.rejects(moveNote(owner, "Projects/Shed.md", "Projects/GARDEN.md"), /exists/u);
     await assert.rejects(createNote(owner, "Projects/Garden.md/Soil.md", ""), /is a file/u);
     await assert.rejects(moveNote(owner, "Projects/Shed.md", "Projects/Shed.png"), /text file/u);
+  });
+
+  it("have one name and are found in any case, whatever the alphabet", async () => {
+    await vaultOf({ "Été.md": "Une ÉCOLE à Αθήνα", "Fall.md": "a School" });
+
+    await assert.rejects(createNote(owner, "été.md", ""), /already exists/u);
+    assert.strictEqual(await countHits("école ΑΘΉΝΑ"), 1);
+    assert.strictEqual(await countHits("ÉTÉ"), 1);
+    assert.strictEqual(await countHits("SCHOOL"), 1);
   });
 
   it("go into the folder that differs only in case, as on a Mac", async () => {

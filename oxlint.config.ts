@@ -8,7 +8,7 @@ import react from "ultracite/oxlint/react";
 
 const noDatabase = {
   group: ["@repo/db", "@repo/db/**"],
-  message: "Only @repo/service talks to Postgres. Go through an oRPC procedure.",
+  message: "Only @repo/service talks to the database. Go through an oRPC procedure.",
 };
 
 const noService = {
@@ -72,10 +72,6 @@ export default defineConfig({
     {
       files: ["apps/extension/**", "apps/obsidian/**", "packages/ui/**", "packages/vault-sync/**"],
       rules: { "no-restricted-imports": ["error", { patterns: [noDatabase, noService] }] },
-    },
-    {
-      files: ["packages/db/src/**"],
-      rules: { "repo/rls-tables": "error" },
     },
     {
       files: ["packages/contract/**"],

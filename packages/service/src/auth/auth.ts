@@ -1,5 +1,5 @@
 import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2";
-import { db } from "@repo/db/drizzle-client";
+import { getDb } from "@repo/db/drizzle-client";
 import { betterAuth } from "better-auth";
 
 import { startBackground } from "../background.ts";
@@ -33,8 +33,8 @@ const createAuth = (secret: string) =>
       ipAddress: clientIpOptionsOf(env),
     },
     baseURL: APP_URL,
-    database: drizzleAdapter(db, {
-      provider: "pg",
+    database: drizzleAdapter(getDb(), {
+      provider: "sqlite",
     }),
     plugins: [ownerSignIn(), ...oauthPlugins()],
     rateLimit: {

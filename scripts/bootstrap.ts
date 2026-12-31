@@ -12,8 +12,6 @@ const { help } = parseArgs({
 
 const ROOT_DIR = path.resolve(import.meta.dirname, "..");
 
-const SLOW_DOWNLOAD_MS = 4.5 * 60 * 1000;
-
 const CYAN = "\u001B[36m";
 const DIM = "\u001B[2m";
 const RESET = "\u001B[0m";
@@ -40,56 +38,20 @@ const createEnv = () => {
   console.log("  ✓ .env created from .env.example, with a fresh OWNER_PASSWORD");
 };
 
-const startOrDownload = () => {
-  const startedAt = Date.now();
-
-  try {
-    run("pnpm db:start");
-  } catch (error) {
-    if (Date.now() - startedAt < SLOW_DOWNLOAD_MS) {
-      throw error;
-    }
-
-    console.log(
-      "\n  The download of Postgres was too slow for the 5 minutes that a start waits.\n" +
-        "  Downloading without a limit, then starting again. This one fetches every Supabase\n" +
-        "  service (about 400 MB), and keeps each it finishes if you stop and run this again.\n",
-    );
-    run("pnpm -F db download");
-    run("pnpm db:start");
-  }
-};
-
-const startPostgres = () => {
-  console.log("\nStarting local Supabase (the first time, this downloads Postgres)...");
-
-  try {
-    startOrDownload();
-  } catch (error) {
-    console.log(
-      `\n  ${DIM}✗ Local Supabase didn't start.${RESET} The CLI's message above says why. Its native ` +
-        "runtime needs macOS 14+ on Apple silicon or Linux (glibc 2.35+).",
-    );
-    throw error;
-  }
-
-  console.log("  ✓ Postgres ready");
-};
-
-const migrate = () => {
+const pushSchema = () => {
   console.log("\nMaking the database's tables...");
 
   try {
-    run("pnpm db:migrate");
+    run("pnpm db:push");
   } catch (error) {
     console.log(
-      `\n  ${DIM}✗ A migration failed.${RESET} If this branch's database was made by another ` +
-        "version of the schema, run 'pnpm db:reset' to rebuild it, then re-run 'pnpm bootstrap --yes'.",
+      `\n  ${DIM}✗ The push stopped.${RESET} If another version of the schema made this ` +
+        "database, run 'pnpm db:reset' to rebuild it, then re-run 'pnpm bootstrap --yes'.",
     );
     throw error;
   }
 
-  console.log("  ✓ Migrated the dev and test databases");
+  console.log("  ✓ Pushed the schema to packages/db/local.db");
 };
 
 const checkAgentTooling = () => {
@@ -104,8 +66,7 @@ const checkAgentTooling = () => {
 const provision = () => {
   console.log("\nConfiguring environment...");
   createEnv();
-  startPostgres();
-  migrate();
+  pushSchema();
   checkAgentTooling();
 
   console.log(`\n  ${GREEN}Setup complete!${RESET}\n`);

@@ -4,7 +4,7 @@ import { getColumns, is, Table } from "drizzle-orm";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { dbSuiteSkip, startFromEmptyDatabase } from "../test-support/db-suite.test-utils.ts";
+import { startFromEmptyDatabase } from "../test-support/db-suite.test-utils.ts";
 import { getAuth } from "./auth.ts";
 
 const drizzleTables = new Map<string, Table>(
@@ -26,7 +26,7 @@ const tableOf = (authTable: AuthTable) => {
   return table;
 };
 
-describe("the auth tables", { skip: dbSuiteSkip }, () => {
+describe("the auth tables", () => {
   startFromEmptyDatabase();
 
   it("hold every table and column Better Auth writes", async () => {

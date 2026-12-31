@@ -1,7 +1,7 @@
 import type { TikTokLink } from "@repo/contract/connections/connections-schema";
 import { VIDEO_LINK } from "@repo/contract/connections/connections-schema";
-import { db } from "@repo/db/drizzle-client";
-import { bookmark } from "@repo/db/drizzle-schema";
+import { getVaultDb } from "@repo/db/drizzle-client";
+import { bookmark } from "@repo/db/drizzle-schema-vault";
 import { and, asc, count, desc, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
 
 import type { WaitingPost } from "./x-bookmark.ts";
@@ -17,29 +17,35 @@ const WAITING = and(UNSAVED, lt(bookmark.attempts, ATTEMPTS_MAX));
 
 type NewBookmark = typeof bookmark.$inferInsert;
 
-const addNew = async (rows: readonly NewBookmark[]) =>
-  await db.transaction(async (tx) => {
-    let added = 0;
+const addNew = async (userId: string, rows: readonly NewBookmark[]) => {
+  const db = getVaultDb(userId);
 
-    for (let at = 0; at < rows.length; at += ROWS_AT_ONCE) {
-      // oxlint-disable-next-line no-await-in-loop -- one transaction does one thing at a time
-      const some = await tx
-        .insert(bookmark)
-        .values(rows.slice(at, at + ROWS_AT_ONCE))
-        .onConflictDoNothing()
-        .returning({ externalId: bookmark.externalId });
+  const insert = (from: number) =>
+    db
+      .insert(bookmark)
+      .values(rows.slice(from, from + ROWS_AT_ONCE))
+      .onConflictDoNothing()
+      .returning({ externalId: bookmark.externalId });
 
-      added += some.length;
-    }
+  if (rows.length === 0) {
+    return 0;
+  }
 
-    return added;
-  });
+  const rest = Array.from({ length: Math.ceil(rows.length / ROWS_AT_ONCE) - 1 }, (_, index) =>
+    insert((index + 1) * ROWS_AT_ONCE),
+  );
+
+  const added = await db.batch([insert(0), ...rest]);
+
+  return added.flat().length;
+};
 
 const oldestFirst = (a: TikTokLink, b: TikTokLink) =>
   (a.bookmarkedAt ?? "").localeCompare(b.bookmarkedAt ?? "");
 
 export const addTikTokLinks = async (userId: string, links: readonly TikTokLink[]) =>
   await addNew(
+    userId,
     links.toSorted(oldestFirst).flatMap(({ bookmarkedAt, url }) => {
       const externalId = VIDEO_LINK.exec(url)?.groups?.id;
 
@@ -51,7 +57,6 @@ export const addTikTokLinks = async (userId: string, links: readonly TikTokLink[
               externalId,
               source: "tiktok",
               url,
-              userId,
             } satisfies NewBookmark,
           ];
     }),
@@ -66,27 +71,28 @@ export interface FoundPost {
 /** Takes posts the last bookmarked first, as X answers them. */
 export const addXPosts = async (userId: string, posts: readonly FoundPost[]) =>
   await addNew(
+    userId,
     posts
       .toReversed()
       .map(
-        ({ id, post, url }) =>
-          ({ externalId: id, post, source: "x", url, userId }) satisfies NewBookmark,
+        ({ id, post, url }) => ({ externalId: id, post, source: "x", url }) satisfies NewBookmark,
       ),
   );
 
-const isX = (userId: string) => and(eq(bookmark.userId, userId), eq(bookmark.source, "x"));
+const IS_X = eq(bookmark.source, "x");
 
 /** Which of these X posts were found before. */
 export const knownXPosts = async (userId: string, ids: readonly string[]) => {
-  const rows = await db
+  const rows = await getVaultDb(userId)
     .select({ id: bookmark.externalId })
     .from(bookmark)
-    .where(and(isX(userId), inArray(bookmark.externalId, [...ids])));
+    .where(and(IS_X, inArray(bookmark.externalId, [...ids])));
 
   return new Set(rows.map(({ id }) => id));
 };
 
-export const hasXPosts = async (userId: string) => (await db.$count(bookmark, isX(userId))) > 0;
+export const hasXPosts = async (userId: string) =>
+  (await getVaultDb(userId).$count(bookmark, IS_X)) > 0;
 
 const SELECTED = {
   attempts: bookmark.attempts,
@@ -95,33 +101,31 @@ const SELECTED = {
   post: bookmark.post,
   source: bookmark.source,
   url: bookmark.url,
-  userId: bookmark.userId,
 };
 
 /** The next to save: those that never failed first, and of those the last bookmarked. */
 export const waitingBookmarks = async (userId: string, limit: number) =>
-  await db
+  await getVaultDb(userId)
     .select(SELECTED)
     .from(bookmark)
-    .where(and(eq(bookmark.userId, userId), WAITING))
+    .where(WAITING)
     .orderBy(asc(bookmark.attempts), desc(bookmark.position))
     .limit(limit);
 
 export type WaitingBookmark = Awaited<ReturnType<typeof waitingBookmarks>>[number];
 
-const itself = ({ externalId, source, userId }: WaitingBookmark) =>
-  and(
-    eq(bookmark.userId, userId),
-    eq(bookmark.source, source),
-    eq(bookmark.externalId, externalId),
-  );
+const itself = ({ externalId, source }: WaitingBookmark) =>
+  and(eq(bookmark.source, source), eq(bookmark.externalId, externalId));
 
-export const markSaved = async (item: WaitingBookmark) => {
-  await db.update(bookmark).set({ post: null, savedAt: new Date() }).where(itself(item));
+export const markSaved = async (userId: string, item: WaitingBookmark) => {
+  await getVaultDb(userId)
+    .update(bookmark)
+    .set({ post: null, savedAt: new Date() })
+    .where(itself(item));
 };
 
-export const markFailed = async (item: WaitingBookmark) => {
-  await db
+export const markFailed = async (userId: string, item: WaitingBookmark) => {
+  await getVaultDb(userId)
     .update(bookmark)
     .set({ attempts: sql`${bookmark.attempts} + 1` })
     .where(itself(item));
@@ -129,14 +133,14 @@ export const markFailed = async (item: WaitingBookmark) => {
 
 /** Gives what was given up on another chance. */
 export const retryFailed = async (userId: string) => {
-  await db
+  await getVaultDb(userId)
     .update(bookmark)
     .set({ attempts: 0 })
-    .where(and(eq(bookmark.userId, userId), UNSAVED, gte(bookmark.attempts, 1)));
+    .where(and(UNSAVED, gte(bookmark.attempts, 1)));
 };
 
 export const countUnsaved = async (userId: string) => {
-  const [row] = await db
+  const [row] = await getVaultDb(userId)
     .select({
       all: count(),
       waiting: sql<number>`count(*) filter (where ${bookmark.attempts} < ${ATTEMPTS_MAX})`.mapWith(
@@ -144,7 +148,7 @@ export const countUnsaved = async (userId: string) => {
       ),
     })
     .from(bookmark)
-    .where(and(eq(bookmark.userId, userId), UNSAVED));
+    .where(UNSAVED);
 
   const { all = 0, waiting = 0 } = row ?? {};
 

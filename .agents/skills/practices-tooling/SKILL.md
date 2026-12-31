@@ -16,7 +16,7 @@ Each entry is a convention, where it lives, and the upstream page it follows. Re
 ## Turborepo
 
 - Code generation is its own cached task, `generate`, that `typecheck` depends on (`next typegen`). `turbo.json`, per-app `turbo.json` · [Package configurations](https://turborepo.dev/docs/reference/package-configurations)
-- The web build's cache key includes the root `.env` and `.env.database`, since the build loads them. `apps/web/turbo.json` · [Configuration](https://turborepo.dev/docs/reference/configuration)
+- The web build's cache key includes the root `.env`, since the build loads it. `apps/web/turbo.json` · [Configuration](https://turborepo.dev/docs/reference/configuration)
 - Server env keys are declared in `globalEnv`; `env.test.ts` holds the list equal to the env schema and `.env.example`. `turbo.json` · [Configuration](https://turborepo.dev/docs/reference/configuration)
 
 ## TypeScript
@@ -43,7 +43,7 @@ All in `oxlint.config.ts`.
 - Type assertions are banned; `as const` and `satisfies` remain. The preset's safety-comment rule is off because every assertion it would comment on is already an error. [consistent-type-assertions](https://oxc.rs/docs/guide/usage/linter/rules/typescript/consistent-type-assertions.html)
 - A `switch` over a union names every member or has a `default`. One that names every member ends `default: return x satisfies never`, so a new member fails to compile there. [switch-exhaustiveness-check](https://oxc.rs/docs/guide/usage/linter/rules/typescript/switch-exhaustiveness-check.html)
 - `process.env` is read only in a file named `env.ts`, one per runtime. Each reader turns a blank value into `undefined`, so `??` fallbacks work. [node/no-process-env](https://oxc.rs/docs/guide/usage/linter/rules/node/no-process-env.html)
-- Rules only this repo needs are a JS plugin, `repo/*`: one better-auth call style, one mutation path, row-level security on every app table. `scripts/lint/repo-plugin.ts` · [JS plugins](https://oxc.rs/docs/guide/usage/linter/js-plugins.html)
+- Rules only this repo needs are a JS plugin, `repo/*`: one better-auth call style and one mutation path. `scripts/lint/repo-plugin.ts` · [JS plugins](https://oxc.rs/docs/guide/usage/linter/js-plugins.html)
 - Strictness lives in the config's `options`, not in flags, so the CLI, `lint:fix` and the editor agree. [Config file reference](https://oxc.rs/docs/guide/usage/linter/config-file-reference.html)
 - Type-aware rules run on tsrs, which oxlint uses whenever it is installed. `typeCheck` stays off in the config: it covers only the files oxlint lints and needs the generated route types. [Type-aware linting](https://oxc.rs/docs/guide/usage/linter/type-aware.html)
 - Interface rules are outtrue's `strict` preset, on `apps/` and `packages/`. Off or loosened: `logical-properties`, which upstream says to turn on only for a project that ships a right-to-left language; `index-in-sync`, since there is no component index; `text-contrast` measures WCAG AA, not the default APCA; in `packages/ui`, the two rules against restyling a primitive, since primitives there build on each other. Fluid's own files are ignored, as for every rule. [outtrue: rules](https://github.com/jakubkrehel/outtrue#rules), [options](https://github.com/jakubkrehel/outtrue/blob/main/OPTIONS.md)

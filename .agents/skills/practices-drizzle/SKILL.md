@@ -1,6 +1,6 @@
 ---
 name: practices-drizzle
-description: This repo's Drizzle conventions, each with the upstream page it follows: the schema flow, migrations, connections. Use before changing the database schema, a migration, the drizzle config or connection options.
+description: This repo's Drizzle conventions, each with the upstream page it follows: the schema flow, connections, SQLite. Use before changing the database schema, the drizzle config or connection options.
 ---
 
 # Drizzle practices
@@ -9,12 +9,23 @@ Each entry is a convention, where it lives, and the upstream page it follows. Re
 
 ## Schema flow
 
-- **Codebase first, generated migrations** (Drizzle's migrations option 4): the TypeScript schema is the source of truth, `drizzle-kit generate` writes the SQL, and it is applied at run time, because each person's deployment brings its own database up to date. `packages/db/src/drizzle-schema*.ts`, `packages/db/migrations` · [Migrations](https://orm.drizzle.team/docs/migrations)
+- **Codebase first, pushed** (Drizzle's migrations option 2): the TypeScript schema is the source of truth and `drizzle-kit push` applies it to each database: the local one, the tests', CI's and, before its build, a production deployment's. `packages/db/src/drizzle-schema*.ts`, `packages/db/src/push-schema.ts` · [Migrations](https://orm.drizzle.team/docs/migrations)
 - App tables are declared with `snakeCase.table`, which maps camelCase keys to snake_case columns; the auth tables name each column, as better-auth's generator writes them. `packages/db/src/drizzle-schema.ts` · [Schema: casing](https://orm.drizzle.team/docs/sql-schema-declaration#camel-and-snake-casing)
-- One function applies them everywhere: the local databases, CI and, before its build, a production deployment. It connects directly, past a pooler, when the host gives such a URL. `packages/db/src/migrate-database.ts`, `apps/web/scripts/prepare-deployment.ts` · [Migrations](https://orm.drizzle.team/docs/migrations)
-- CI writes a migration and fails if there was one to write, so a schema change can't land without it. `.github/workflows/ci.yml` · [drizzle-kit generate](https://orm.drizzle.team/docs/drizzle-kit-generate)
+- There are two sets of tables: the site's, and the vault's, which name no person, so that each person's vault can be a database of its own. A push removes the empty tables its config doesn't name, so one owner's database, which holds both sets, is pushed both at once. `packages/db/src/schema-files.ts`, `packages/db/drizzle.config.ts` · [Config file](https://orm.drizzle.team/docs/drizzle-config-file), [Turso: database per tenant](https://turso.tech/multi-tenancy)
+- Never `--force`: a push that would lose data, or can't tell a rename from a new column, then stops with exit code 2 and prints the hints that settle it. SQLite adds a required column only with a default; without one, a push asks to empty the table. `pnpm db:push-remote --hints '<json>'` · [drizzle-kit push](https://orm.drizzle.team/docs/drizzle-kit-push)
+- CI pushes twice, and fails if the second push has anything to change. `packages/db/src/check-push.ts` · [drizzle-kit push](https://orm.drizzle.team/docs/drizzle-kit-push)
 
 ## Connections
 
-- The runtime client is postgres.js with `prepare: false`, because production sits behind a transaction-mode pooler, and a capped pool. Each connection carries one query at a time (`max_pipeline: 1`), because Supabase's pooler can leave queries sent together unanswered, and `query_timeout`, in seconds, ends a query that gets no answer, so the asker can try again. `packages/db/src/drizzle-client.ts` · [postgres.js](https://github.com/porsager/postgres), [Supabase: transaction mode limitations](https://supabase.com/docs/guides/database/connecting-to-postgres#transaction-mode-limitations)
-- A migration connects with a 5s `lock_timeout`, so it fails fast instead of queueing behind a lock. `packages/db/src/migrate-database.ts` · [Postgres: lock_timeout](https://www.postgresql.org/docs/current/runtime-config-client.html#GUC-LOCK-TIMEOUT)
+- The client is the default `@libsql/client` through `drizzle-orm/libsql`. It opens `file:` URLs, so development, tests and CI use a file with no server and no token, and production a `libsql://` URL and its token. It is opened on first use, because libSQL refuses a missing URL and a build has none. `packages/db/src/drizzle-client.ts` · [Connect: Turso](https://orm.drizzle.team/docs/connect-turso), [libSQL TS reference](https://docs.turso.tech/sdk/ts/reference)
+- A relative `file:` URL counts from the working directory. Every workspace that opens the database sits two levels down, so `file:../../packages/db/local.db` names one file from each. `.env.example` · [libSQL TS reference](https://docs.turso.tech/sdk/ts/reference)
+- Queries go through undici's `fetch` and not the global one, which Next replaces with its own: that one fails a query still open when a prerender ends. Each ends after 30 seconds, so the asker can try again. `packages/db/src/drizzle-client.ts` · [Next.js: fetch](https://nextjs.org/docs/app/api-reference/functions/fetch), [undici](https://undici.nodejs.org/#/docs/api/Fetch)
+- Statements that belong together are one `batch`, never a `transaction`. Turso ends an interactive one after 5 seconds, and it holds every other write back meanwhile. On a local file the driver waits for a lock without letting go of the thread, so two at once in one process fail. `packages/service/src/vault/vault-store.ts` · [Batch API](https://orm.drizzle.team/docs/batch-api), [libSQL: interactive transactions](https://docs.turso.tech/sdk/ts/reference#interactive-transactions)
+- A change that reads before it writes claims the vault's next revision as its batch's first statement, which fails if another change took it, and then starts over. `changeVault` · [SQLite: upsert](https://www.sqlite.org/lang_upsert.html)
+- One query never reads the texts of many files: Turso's server answers 10 MB at once by default. `packages/service/src/vault/search.ts` · [libsql-server](https://github.com/tursodatabase/libsql/blob/main/docs/USER_GUIDE.md), whose `--max-response-size` sets it
+
+## SQLite
+
+- `lower` changes A to Z alone, so what is compared in any case is kept in lower case by the app: a file's `name`, and `folded`, its text, where that differs from what `lower` gives. `packages/db/src/drizzle-schema-vault.ts` · [SQLite: lower](https://www.sqlite.org/lang_corefunc.html#lower)
+- A row's long columns are declared last, because SQLite reads through them to reach the ones after. `vault_file` · [SQLite: file format, overflow pages](https://www.sqlite.org/fileformat2.html#cell_payload_overflow_pages)
+- Times are `integer` in milliseconds, and lists and objects `text` as JSON: better-auth's adapter doesn't write arrays for SQLite itself. `packages/db/src/drizzle-schema-auth.ts` · [SQLite column types](https://orm.drizzle.team/docs/column-types/sqlite)
