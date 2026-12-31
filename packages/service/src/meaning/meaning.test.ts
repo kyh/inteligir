@@ -131,7 +131,7 @@ describe("search by meaning", () => {
     await createNote(owner, "Pets", "A puppy came home.");
     await finishReading();
     const { notes, problem, read: done } = await device().meaning.overview();
-    assert.match(problem ?? "", /Check the credits/u);
+    assert.match(problem ?? "", /check its credits/u);
     assert.deepStrictEqual([notes, done], [5, 4]);
     assert.deepStrictEqual(pathsOf(await search("puppy")), ["Pets.md"]);
     assert.deepStrictEqual(await related("Pets.md"), { notes: [], ready: false });

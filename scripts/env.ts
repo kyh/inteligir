@@ -28,5 +28,8 @@ export const xStandIn = () => text(process.env.X_STAND_IN);
 /** Where the server asks a stand-in for the AI model, or undefined when it asks the model itself. */
 export const modelStandIn = () => text(process.env.AI_GATEWAY_STAND_IN);
 
+/** Where the server sends its email when a stand-in for Resend takes it, or undefined. */
+export const resendStandIn = () => text(process.env.RESEND_STAND_IN);
+
 /** A Chromium for `pnpm e2e` other than the one playwright-core installed, such as a system one. */
 export const chromiumPath = () => text(process.env.E2E_CHROMIUM);

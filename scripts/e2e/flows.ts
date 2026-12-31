@@ -11,10 +11,11 @@ import {
 } from "@repo/contract/paths";
 import { FAKE_X_APP, startFakeX } from "@repo/service/test-support/fake-x.test-utils";
 import { startFakeModel } from "@repo/service/test-support/fake-model.test-utils";
+import { startFakeResend } from "@repo/service/test-support/fake-resend.test-utils";
 import type { Page } from "playwright-core";
 import { z } from "zod";
 
-import { modelStandIn, ownerPassword, xStandIn } from "../env.ts";
+import { modelStandIn, ownerPassword, resendStandIn, xStandIn } from "../env.ts";
 import type { Device } from "./obsidian-device.ts";
 import type { PageSurfaceName } from "./surfaces.ts";
 
@@ -31,6 +32,8 @@ interface FlowBase {
   readonly summary: string;
   readonly route: string;
   readonly files: readonly string[];
+  /** The kind of site it drives, which `pnpm e2e --all` goes by. */
+  readonly site: "accounts" | "owner";
 }
 
 interface PageFlow extends FlowBase {
@@ -287,12 +290,83 @@ const authorizeUrl = (baseUrl: string, clientId: string) => {
   return `${baseUrl}/api/auth/oauth2/authorize?${query.toString()}`;
 };
 
+const codeSentTo = async (
+  resend: Awaited<ReturnType<typeof startFakeResend>>,
+  email: string,
+  startedAt = performance.now(),
+): Promise<string> => {
+  const code = resend.takeCode(email);
+
+  if (code !== null) {
+    return code;
+  }
+
+  check(performance.now() - startedAt < SEEN_WITHIN_MS, `No code was sent to ${email}`);
+  await sleep(100);
+
+  return await codeSentTo(resend, email, startedAt);
+};
+
 const hasBothEdits = (text: string | null) => text === "Dig deep\n\nWater\n\nWait a week\n";
 
 /** Every flow `pnpm e2e` can drive, by name. `pnpm e2e --list` prints this map. */
 export const FLOWS = {
+  accounts: {
+    files: [
+      `${AUTH}/email-form.tsx`,
+      `${DASHBOARD}/account-section.tsx`,
+      "packages/service/src/auth/email-code.ts",
+    ],
+    route: LOGIN_PATH,
+    run: async ({ baseUrl, page, stamp }) => {
+      const standIn = resendStandIn();
+
+      if (standIn === undefined) {
+        throw new Error("Set RESEND_STAND_IN, as .env.example does: this flow sends no real email");
+      }
+
+      const resend = await startFakeResend(Number(new URL(standIn).port));
+      const email = `ada-${stamp}@example.com`;
+
+      try {
+        await openHydrated(page, `${baseUrl}${LOGIN_PATH}`);
+        await page.getByLabel("Email").fill(email);
+        await page.getByRole("button", { name: "Email me a code" }).click();
+        await see(page, `We sent a code to ${email}`);
+
+        await page.getByLabel("Code").fill("00000000");
+        await page.getByRole("button", { exact: true, name: "Sign in" }).click();
+        const refused = await see(page, "That isn't the code");
+
+        await page.getByLabel("Code").fill(await codeSentTo(resend, email));
+        await page.getByRole("button", { exact: true, name: "Sign in" }).click();
+        await heading(page, "Account").waitFor({ timeout: SEEN_WITHIN_MS });
+        const own = await see(page, email);
+
+        await page.getByRole("button", { name: "Delete my account" }).click();
+        await page
+          .getByRole("alertdialog")
+          .getByRole("button", { name: "Delete my account" })
+          .click();
+        await page
+          .getByRole("link", { name: "Get started" })
+          .or(page.getByRole("button", { name: "Get started" }))
+          .waitFor({ timeout: SEEN_WITHIN_MS });
+        await page.goto(`${baseUrl}${DASHBOARD_PATH}`);
+        const out = await see(page, "Sign in or sign up");
+
+        return [refused, own, "account deleted", out];
+      } finally {
+        await resend.close();
+      }
+    },
+    signsInItself: true,
+    site: "accounts",
+    surface: "web",
+    summary: "Sign up with an emailed code, see the account, delete it",
+  },
   connect: {
-    files: [`${AUTH}/consent-form.tsx`, `${AUTH}/auth-form.tsx`, `${DASHBOARD}/agents.tsx`],
+    files: [`${AUTH}/consent-form.tsx`, `${AUTH}/password-form.tsx`, `${DASHBOARD}/agents.tsx`],
     route: LOGIN_PATH,
     run: async ({ baseUrl, page, stamp }) => {
       const name = `Assistant ${stamp}`;
@@ -319,6 +393,7 @@ export const FLOWS = {
       return [asked, listed, scope, "disconnected"];
     },
     signsInItself: true,
+    site: "owner",
     surface: "web",
     summary: "Let an assistant in to read through sign-in, find it listed, disconnect it",
   },
@@ -393,6 +468,7 @@ export const FLOWS = {
       }
     },
     signsInItself: false,
+    site: "owner",
     surface: "web",
     summary: "Connect X, find a bookmark in the vault, bring in TikTok favorites, disconnect X",
   },
@@ -427,6 +503,7 @@ export const FLOWS = {
       return [connected, title, "the page's note found in the vault"];
     },
     signsInItself: false,
+    site: "owner",
     surface: "extension",
     summary: "Connect the extension with a save key, save the page in the tab, find its note",
   },
@@ -465,6 +542,7 @@ export const FLOWS = {
       return ["a page saved and read back", "a deleted key refused"];
     },
     signsInItself: false,
+    site: "owner",
     surface: "web",
     summary: "Make an agent's key and a save key, save a page, read it back, delete both",
   },
@@ -544,6 +622,7 @@ export const FLOWS = {
       }
     },
     signsInItself: false,
+    site: "owner",
     surface: "web",
     summary: "Turn on search by meaning in the plugin, open a related note, search, turn it off",
   },
@@ -569,13 +648,14 @@ export const FLOWS = {
       return [asked, link, saved];
     },
     signsInItself: true,
+    site: "owner",
     surface: "web",
     summary: "Share a link from a phone while signed out, sign in, save it",
   },
   "sign-in": {
     files: [
       "apps/web/src/app/(marketing)/page.tsx",
-      `${AUTH}/auth-form.tsx`,
+      `${AUTH}/password-form.tsx`,
       "apps/web/src/app/(dashboard)/_components/app-sidebar.tsx",
     ],
     route: "/",
@@ -594,6 +674,7 @@ export const FLOWS = {
       return [refused, "signed out to an empty sign-in form"];
     },
     signsInItself: true,
+    site: "owner",
     surface: "web",
     summary: "From the home page, get the password wrong, sign in, then sign out",
   },
@@ -654,6 +735,7 @@ export const FLOWS = {
       ];
     },
     signsInItself: false,
+    site: "owner",
     surface: "web",
     summary: "Connect two devices, sync edits and a deletion with an agent, remove the vault",
   },

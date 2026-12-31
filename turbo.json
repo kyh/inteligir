@@ -41,13 +41,18 @@
     }
   },
   "globalEnv": [
+    "ACCOUNTS_EMAIL_FROM",
     "AI_GATEWAY_API_KEY",
     "AI_GATEWAY_STAND_IN",
     "BETTER_AUTH_URL",
     "OWNER_PASSWORD",
     "PORT",
+    "RESEND_API_KEY",
+    "RESEND_STAND_IN",
+    "TURSO_API_TOKEN",
     "TURSO_AUTH_TOKEN",
     "TURSO_DATABASE_URL",
+    "TURSO_ORG",
     "X_STAND_IN"
   ],
   "globalPassThroughEnv": [

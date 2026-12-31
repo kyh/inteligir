@@ -3,7 +3,8 @@ import { drizzle } from "drizzle-orm/libsql";
 import { fetch as undiciFetch } from "undici";
 
 import { relations } from "./drizzle-relations.ts";
-import { databaseAuthToken, databaseUrl } from "./env.ts";
+import { databaseAuthToken, databaseUrl, hasAccounts } from "./env.ts";
+import { vaultPlace } from "./vault-url.ts";
 
 const BUSY_TIMEOUT_MS = 5000;
 
@@ -18,13 +19,7 @@ const queryFetch = async (request: Request) =>
     signal: AbortSignal.timeout(QUERY_TIMEOUT_MS),
   });
 
-const createDb = () => {
-  const url = databaseUrl();
-
-  if (url === undefined) {
-    throw new Error("Missing TURSO_DATABASE_URL");
-  }
-
+const createDb = (url: string) => {
   const client = createClient({
     authToken: databaseAuthToken(),
     fetch: queryFetch,
@@ -48,17 +43,41 @@ let instance: Db | undefined;
  * a prerender have none.
  */
 export const getDb = () => {
-  instance ??= createDb();
+  if (instance === undefined) {
+    const url = databaseUrl();
+
+    if (url === undefined) {
+      throw new Error("Missing TURSO_DATABASE_URL");
+    }
+
+    instance = createDb(url);
+  }
 
   return instance;
 };
 
+const vaultDbs = new Map<string, Db>();
+
 /**
- * The database that holds one person's vault, whose tables name nobody. A site with one owner keeps it
- * beside its own tables.
+ * The database that holds one person's vault, whose tables name nobody. On a site with accounts it is
+ * theirs alone, made as they sign in. A site with one owner keeps the vault beside its own tables.
  */
-// oxlint-disable-next-line no-unused-vars -- every caller says whose vault it means, so each can have a database of their own
-export const getVaultDb = (userId: string) => getDb();
+export const getVaultDb = (userId: string) => {
+  if (!hasAccounts()) {
+    return getDb();
+  }
+
+  const open = vaultDbs.get(userId) ?? createDb(vaultPlace(userId).url);
+  vaultDbs.set(userId, open);
+
+  return open;
+};
+
+/** Lets go of a person's database, before it is deleted. */
+export const closeVaultDb = (userId: string) => {
+  vaultDbs.get(userId)?.$client.close();
+  vaultDbs.delete(userId);
+};
 
 /** Whether a batch was refused by a constraint on its first statement. */
 export const isFirstRefused = (cause: unknown) =>

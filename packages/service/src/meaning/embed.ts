@@ -18,7 +18,7 @@ const gateway = createGateway(
 const MODEL = gateway.embeddingModel("openai/text-embedding-3-small");
 
 const NO_CREDIT =
-  "Vercel's AI Gateway turned this site down. Check the credits and card under AI Gateway in your Vercel account.";
+  "Vercel's AI Gateway turned this site down. Whoever runs the site can check its credits and card there.";
 
 const REFUSALS: ReadonlyMap<number, string> = new Map([
   [

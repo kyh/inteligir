@@ -163,6 +163,33 @@ they know.
 - **To change the password**, change `OWNER_PASSWORD` on Vercel and redeploy. Every browser is
   signed out.
 
+## Host it for others
+
+One site can give everyone an account of their own, with keys and connections nobody else on it sees,
+and a vault in a database of its own. Deploy it as above, then in the Vercel project's settings:
+
+1. Set `RESEND_API_KEY` to a key from [Resend](https://resend.com), and `ACCOUNTS_EMAIL_FROM` to a
+   sender on a domain you verified there, such as `Inteligir <hello@example.com>`.
+2. Let the site make databases at [Turso](https://docs.turso.tech/cli). Set `TURSO_ORG` to your
+   organization's slug, which `turso org list` shows, `TURSO_API_TOKEN` to what
+   `turso auth api-tokens mint inteligir --org <slug>` prints, and `TURSO_AUTH_TOKEN` to what
+   `turso group tokens create <group>` prints for the group the site's database is in, since a token
+   for that database alone opens no other.
+3. Remove `OWNER_PASSWORD` and redeploy. While it is set, the site has one owner. That owner can't sign
+   in after this, so first delete the site's copy, the keys and the connections on the dashboard.
+
+People then sign in with a code sent to their email, and a new address gets a new account. Its database
+is `inteligir-` and a slug of the address: `inteligir-ada` for ada@example.com, with a few letters more
+if that is taken. Each holds 1 GB, and its owner can delete it, database and all, on the Vault page. Turso's free plan has 100
+databases, one for each person and two for the site, and its paid plans have no such limit. **You can read their notes**, so put your own
+name, contact and promises in `apps/web/src/lib/site-config.ts` and in the pages at `/privacy` and
+`/terms`.
+
+You pay for everyone's [search by meaning](#search-by-meaning), which each person turns on for
+themselves. Set the project a
+[budget](https://vercel.com/docs/ai-gateway/observability-and-spend/budgets) for Vercel's AI Gateway,
+so that nobody can spend more than you allow.
+
 ## Update
 
 Your copy doesn't update by itself. This replaces its files with the latest, so keep changes of your
