@@ -9,9 +9,9 @@ Each entry is a convention, where it lives, and the upstream page it follows. Re
 
 ## The model
 
-- Models are asked through Vercel's AI Gateway with the AI SDK. On Vercel a deployment signs in with its own token, so an owner sets no key; anywhere else takes `AI_GATEWAY_API_KEY`. `packages/service/src/meaning/embed.ts` · [AI Gateway: OIDC](https://vercel.com/docs/ai-gateway/authentication-and-byok/oidc)
+- Models are asked through Vercel's AI Gateway with the AI SDK. On Vercel a deployment signs in with its own token, so whoever runs a site sets no key; anywhere else takes `AI_GATEWAY_API_KEY`. `packages/service/src/meaning/embed.ts` · [AI Gateway: OIDC](https://vercel.com/docs/ai-gateway/authentication-and-byok/oidc)
 - Every call asks for providers that don't train on what they are sent. [Disallow prompt training](https://vercel.com/docs/ai-gateway/security-and-compliance/disallow-prompt-training)
-- A refusal is told to the owner in words that say what to do, by its status, and never breaks a search: words alone still find notes. `packages/service/src/meaning/embed.ts` · [AI SDK: error handling](https://ai-sdk.dev/docs/ai-sdk-core/error-handling)
+- A refusal is told to the vault's owner in words that say what to do, by its status, and never breaks a search: words alone still find notes. `packages/service/src/meaning/embed.ts` · [AI SDK: error handling](https://ai-sdk.dev/docs/ai-sdk-core/error-handling)
 
 ## Embeddings
 

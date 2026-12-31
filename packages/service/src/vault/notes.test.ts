@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { before, describe, it } from "node:test";
 
-import { ownerId } from "../test-support/auth-requests.test-utils.ts";
+import { personId } from "../test-support/auth-requests.test-utils.ts";
 import { startFromEmptyDatabase } from "../test-support/db-suite.test-utils.ts";
 import {
   createNote,
@@ -21,7 +21,7 @@ describe("notes", () => {
   let owner = "";
 
   before(async () => {
-    owner = await ownerId();
+    owner = await personId();
   });
 
   const vaultOf = async (files: Readonly<Record<string, string>>) => {

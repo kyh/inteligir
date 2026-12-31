@@ -13,7 +13,7 @@ interface DashboardPageProps {
   title: string;
 }
 
-const ForOwner = async ({ children, path }: Pick<DashboardPageProps, "children" | "path">) => {
+const SignedIn = async ({ children, path }: Pick<DashboardPageProps, "children" | "path">) => {
   if ((await getSession()) === null) {
     return redirect(`${LOGIN_PATH}?nextPath=${path}`);
   }
@@ -24,7 +24,7 @@ const ForOwner = async ({ children, path }: Pick<DashboardPageProps, "children" 
   return <HydrateClient>{children}</HydrateClient>;
 };
 
-/** A page of the dashboard: its title, then what only the signed-in owner sees. */
+/** A page of the dashboard: its title, then what only somebody signed in sees. */
 export const DashboardPage = ({ children, description, path, title }: DashboardPageProps) => (
   <div className="mx-auto flex w-full max-w-xl flex-col gap-10 px-6 pt-6 pb-16 md:pt-10">
     <header className="space-y-2">
@@ -32,7 +32,7 @@ export const DashboardPage = ({ children, description, path, title }: DashboardP
       <p className="text-muted-foreground text-pretty">{description}</p>
     </header>
     <Suspense fallback={<Waiting>Opening</Waiting>}>
-      <ForOwner path={path}>{children}</ForOwner>
+      <SignedIn path={path}>{children}</SignedIn>
     </Suspense>
   </div>
 );

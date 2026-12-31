@@ -4,13 +4,13 @@ import {
   oauthConsent,
   oauthRefreshToken,
 } from "@repo/db/drizzle-schema-auth";
-import { getDb } from "@repo/db/drizzle-client";
+import { getSiteDb } from "@repo/db/drizzle-client";
 import { and, desc, eq, lt, notExists } from "drizzle-orm";
 
 import { assistantIdentity, CHANGE_SCOPE } from "./connector-token.ts";
 
 export const listAssistants = async (userId: string) => {
-  const rows = await getDb()
+  const rows = await getSiteDb()
     .select({
       clientDiscoveryId: oauthClient.clientDiscoveryId,
       clientId: oauthClient.clientId,
@@ -34,7 +34,7 @@ export const listAssistants = async (userId: string) => {
 
 /** Ends an assistant's access at once, with every token it holds. */
 export const disconnectAssistant = async (userId: string, id: string) => {
-  const db = getDb();
+  const db = getSiteDb();
   const isIt = and(eq(oauthConsent.id, id), eq(oauthConsent.userId, userId));
 
   const [consent] = await db
@@ -66,7 +66,7 @@ const unnamedBy = (
   table: typeof oauthConsent | typeof oauthAccessToken | typeof oauthRefreshToken,
 ) =>
   notExists(
-    getDb()
+    getSiteDb()
       .select({ clientId: table.clientId })
       .from(table)
       .where(eq(table.clientId, oauthClient.clientId)),
@@ -74,7 +74,7 @@ const unnamedBy = (
 
 /** Anyone can register as an assistant. One that nobody let in is forgotten after a day. */
 export const pruneUnnamedRegistrations = async (now: number) => {
-  await getDb()
+  await getSiteDb()
     .delete(oauthClient)
     .where(
       and(

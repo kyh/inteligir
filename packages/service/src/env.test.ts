@@ -26,16 +26,11 @@ const authUrl = (value: string) => parseEnv({ BETTER_AUTH_URL: value }).BETTER_A
 
 describe("env", () => {
   test("runs with nothing set, and reads a blank value as unset", () => {
-    const blank = parseEnv({ OWNER_PASSWORD: "  ", VERCEL_URL: "" });
+    const blank = parseEnv({ RESEND_API_KEY: "  ", VERCEL_URL: "" });
 
-    assert.equal(blank.OWNER_PASSWORD, undefined);
+    assert.equal(blank.RESEND_API_KEY, undefined);
     assert.equal(blank.VERCEL_URL, undefined);
     assert.deepEqual({ ...blank }, { ...blank, ...parseEnv({}) });
-  });
-
-  test("OWNER_PASSWORD: refused when short enough to guess", () => {
-    assert.throws(() => parseEnv({ OWNER_PASSWORD: "hunter2" }), /12 characters/u);
-    assert.equal(parseEnv({ OWNER_PASSWORD: " twelve chars " }).OWNER_PASSWORD, "twelve chars");
   });
 
   test("BETTER_AUTH_URL: blank is unset, a URL is its origin, anything else is refused", () => {

@@ -1,5 +1,5 @@
 import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2";
-import { getDb } from "@repo/db/drizzle-client";
+import { getSiteDb } from "@repo/db/drizzle-client";
 import { deleteVaultDatabase } from "@repo/db/vault-databases";
 import { betterAuth } from "better-auth";
 import { emailOTP } from "better-auth/plugins";
@@ -12,8 +12,6 @@ import { pruneUnnamedRegistrations } from "./connected-assistants.ts";
 import { CODE_MINUTES, sendCode } from "./email-code.ts";
 import { checkNewPerson, makePerson, signInSchema } from "./new-person.ts";
 import { oauthPlugins } from "./oauth.ts";
-import { ownerSignIn } from "./owner-sign-in.ts";
-import { HAS_ACCOUNTS } from "./sign-in-method.ts";
 import { deriveSecret } from "./site-secret.ts";
 
 const SESSION_DAYS = 60;
@@ -44,7 +42,7 @@ const createAuth = (secret: string) =>
       ipAddress: clientIpOptionsOf(env),
     },
     baseURL: APP_URL,
-    database: drizzleAdapter(getDb(), {
+    database: drizzleAdapter(getSiteDb(), {
       provider: "sqlite",
     }),
     databaseHooks: {
@@ -62,16 +60,14 @@ const createAuth = (secret: string) =>
       user: {
         create: {
           // WARNING: before the account, so nobody has one without a vault: a sign-in that fails here can be tried again.
-          before: async (_, request) =>
-            HAS_ACCOUNTS
-              ? { data: { id: await makePerson(signInSchema.parse(request?.body).username) } }
-              : undefined,
+          before: async (_, request) => ({
+            data: { id: await makePerson(signInSchema.parse(request?.body).username) },
+          }),
         },
       },
     },
     hooks: { before: checkNewPerson },
     plugins: [
-      ownerSignIn(),
       emailOTP({
         expiresIn: CODE_MINUTES * 60,
         otpLength: CODE_LENGTH,
@@ -86,7 +82,6 @@ const createAuth = (secret: string) =>
       customRules: {
         "/email-otp/check-verification-otp": TRIES,
         "/sign-in/email-otp": TRIES,
-        "/sign-in/owner": TRIES,
       },
       enabled: true,
       max: 60,
@@ -102,7 +97,7 @@ const createAuth = (secret: string) =>
         beforeDelete: async ({ id }) => {
           await deleteVaultDatabase(id);
         },
-        enabled: HAS_ACCOUNTS,
+        enabled: true,
       },
     },
   });
@@ -113,13 +108,9 @@ export type Session = Auth["$Infer"]["Session"];
 
 let instance: Auth | undefined;
 
-/**
- * better-auth, built on first use, so importing this module (a build, a prerender) constructs
- * nothing. Its secret comes from the owner's password too, where there is one, so changing that signs
- * every browser out.
- */
+/** better-auth, built on first use, so importing this module (a build, a prerender) constructs nothing. */
 export const getAuth = async () => {
-  instance ??= createAuth(await deriveSecret("auth", env.OWNER_PASSWORD));
+  instance ??= createAuth(await deriveSecret("auth"));
 
   return instance;
 };

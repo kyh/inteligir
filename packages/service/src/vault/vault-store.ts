@@ -3,12 +3,11 @@ import { setTimeout } from "node:timers/promises";
 
 import { FILE_MAX_BYTES } from "@repo/contract/vault/vault-schema";
 import type { Db } from "@repo/db/drizzle-client";
-import { getDb, getVaultDb, isFirstRefused } from "@repo/db/drizzle-client";
-import { accessKey } from "@repo/db/drizzle-schema";
+import { getSiteDb, getVaultDb, isFirstRefused } from "@repo/db/drizzle-client";
+import { accessKey } from "@repo/db/drizzle-schema-site";
 import { meaning, notePassage, noteReading, vault, vaultFile } from "@repo/db/drizzle-schema-vault";
 import { and, eq, inArray, isNotNull, notInArray, sql } from "drizzle-orm";
 
-import { HAS_ACCOUNTS } from "../auth/sign-in-method.ts";
 import { startReading } from "../meaning/read-notes.ts";
 import { RefusalError } from "./refusal-error.ts";
 
@@ -201,9 +200,7 @@ export const changeVault = async <T>(
     return answer;
   }
 
-  if (HAS_ACCOUNTS) {
-    await refuseOverfull(userId, sizes);
-  }
+  await refuseOverfull(userId, sizes);
 
   const db = getVaultDb(userId);
   const now = sql`coalesce((select ${vault.revision} from ${vault}), 0)`;
@@ -238,7 +235,7 @@ export const changeVault = async <T>(
 /** Deletes a person's copy here, and lets go of the devices that kept it level with theirs. */
 export const removeVault = async (userId: string) => {
   // WARNING: this comes first: a device still connected would take the empty copy for its own notes deleted.
-  await getDb()
+  await getSiteDb()
     .delete(accessKey)
     .where(and(eq(accessKey.userId, userId), eq(accessKey.kind, "sync")));
 

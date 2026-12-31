@@ -3,14 +3,14 @@ import { before, describe, it } from "node:test";
 
 import { SAVE_PATH } from "@repo/contract/paths";
 import { user } from "@repo/db/drizzle-schema-auth";
-import { getDb } from "@repo/db/drizzle-client";
+import { getSiteDb } from "@repo/db/drizzle-client";
 import { createRouterClient } from "@orpc/server";
 import { z } from "zod";
 
 import { CONNECTOR } from "../auth/connector-token.ts";
 import { createORPCContext } from "../orpc.ts";
 import { appRouter } from "../root-router.ts";
-import { ORIGIN, ownerCookie, ownerId } from "../test-support/auth-requests.test-utils.ts";
+import { ORIGIN, signIn, personId } from "../test-support/auth-requests.test-utils.ts";
 import {
   connectAssistant,
   connectorFetch,
@@ -91,7 +91,7 @@ const dashboardOf = (headers: Record<string, string>) =>
     context: async () => await createORPCContext({ headers: new Headers(headers) }),
   }).vault;
 
-const ownersDashboard = async () => dashboardOf({ cookie: await ownerCookie() });
+const adasDashboard = async () => dashboardOf({ cookie: await signIn() });
 
 const SIGNED_OUT = { code: "UNAUTHORIZED", defined: true };
 
@@ -101,7 +101,7 @@ describe("the vault", () => {
   let owner = "";
 
   before(async () => {
-    owner = await ownerId();
+    owner = await personId();
   });
 
   const textOf = async (path: string) => {
@@ -115,7 +115,7 @@ describe("the vault", () => {
   });
 
   it("takes a page only from a save key, and once", async () => {
-    const page = await ownersDashboard();
+    const page = await adasDashboard();
     const { key } = await page.keys.create({ kind: "save", name: "Phone" });
     const { key: whole } = await page.keys.create({ kind: "vault", name: "Script" });
     const body = JSON.stringify({ article: "Words.", title: "A page", url: "https://a.example/" });
@@ -143,11 +143,11 @@ describe("the vault", () => {
   });
 
   it("is an assistant's to read and change once its owner lets it, until it is disconnected", async () => {
-    const page = await ownersDashboard();
+    const page = await adasDashboard();
 
     const { clientId, tokens } = await connectAssistant("Claude", {
       allowed: FULL,
-      cookie: await ownerCookie(),
+      cookie: await signIn(),
       scope: FULL,
     });
 
@@ -180,7 +180,7 @@ describe("the vault", () => {
   it("gives an assistant that may only read the tools that read", async () => {
     const { tokens } = await connectAssistant("ChatGPT", {
       allowed: "vault:read offline_access",
-      cookie: await ownerCookie(),
+      cookie: await signIn(),
       scope: FULL,
     });
 
@@ -188,7 +188,7 @@ describe("the vault", () => {
   });
 
   it("opens to an agent that holds a vault key, until the key is deleted", async () => {
-    const page = await ownersDashboard();
+    const page = await adasDashboard();
     const { key } = await page.keys.create({ kind: "vault", name: "Nightly" });
     const { key: saving } = await page.keys.create({ kind: "save", name: "Shortcut" });
 
@@ -208,7 +208,7 @@ describe("the vault", () => {
 
     const { tokens } = await connectAssistant("Bound", {
       allowed: FULL,
-      cookie: await ownerCookie(),
+      cookie: await signIn(),
       dpop,
       scope: FULL,
     });
@@ -226,15 +226,17 @@ describe("the vault", () => {
   });
 
   it("shows a person no one else's keys", async () => {
-    await getDb().insert(user).values({ email: "other@example.com", id: "other", name: "Other" });
+    await getSiteDb()
+      .insert(user)
+      .values({ email: "other@example.com", id: "other", name: "Other" });
     await createAccessKey("other", "vault", "Theirs");
-    const page = await ownersDashboard();
+    const page = await adasDashboard();
     const { keys } = await page.overview();
     assert.ok(keys.every(({ name }) => name !== "Theirs"));
   });
 
   it("is deleted here once removed, with the keys of the devices that kept it level", async () => {
-    const page = await ownersDashboard();
+    const page = await adasDashboard();
     await page.keys.create({ kind: "sync", name: "Laptop" });
     await page.remove();
 

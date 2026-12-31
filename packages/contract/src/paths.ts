@@ -1,6 +1,6 @@
 export const LOGIN_PATH = "/auth/login";
 
-/** What a site with accounts promises about people's data, and what it asks of them. */
+/** What the site promises about people's data, and what it asks of them. */
 export const PRIVACY_PATH = "/privacy";
 
 export const TERMS_PATH = "/terms";

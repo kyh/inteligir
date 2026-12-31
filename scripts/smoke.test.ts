@@ -6,7 +6,7 @@ import { RPCLink } from "@orpc/client/fetch";
 import type { ContractClient } from "@repo/contract";
 import { z } from "zod";
 
-import { describeResponse, signIn } from "./app-session.ts";
+import { deleteAccount, describeResponse, signUp } from "./app-session.ts";
 import { appUrl } from "./env.ts";
 import { mcpConformance } from "./mcp-conformance.ts";
 
@@ -75,12 +75,16 @@ describe(`smoke → ${BASE_URL}`, () => {
   before(
     async () => {
       await waitForServer();
-      cookie = await signIn(BASE_URL);
+      ({ cookie } = await signUp(BASE_URL));
     },
     { timeout: BOOT_BUDGET_MS + 30_000 },
   );
 
-  test("the owner's calls are refused without a session", async () => {
+  after(async () => {
+    await deleteAccount(BASE_URL, cookie);
+  });
+
+  test("a person's calls are refused without a session", async () => {
     const response = await fetch(url("/api/orpc/vault/overview"), {
       body: JSON.stringify({ json: {} }),
       headers: { ...BROWSER_HEADERS, "content-type": "application/json" },
@@ -131,7 +135,7 @@ describe(`smoke → ${BASE_URL}`, () => {
     });
   });
 
-  test("the dashboard renders for the owner alone", async () => {
+  test("the dashboard renders only for somebody signed in", async () => {
     const signedIn = await fetch(url("/dashboard"), {
       headers: { ...BROWSER_HEADERS, cookie },
       signal: deadline(),

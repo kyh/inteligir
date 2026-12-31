@@ -8,7 +8,7 @@ import { eq } from "drizzle-orm";
 
 import { deferBackgroundWith } from "../background.ts";
 import { env } from "../env.ts";
-import { ownerId } from "../test-support/auth-requests.test-utils.ts";
+import { personId } from "../test-support/auth-requests.test-utils.ts";
 import { startFromEmptyDatabase } from "../test-support/db-suite.test-utils.ts";
 import { startFakeModel } from "../test-support/fake-model.test-utils.ts";
 import { createAccessKey } from "../vault/access-keys.ts";
@@ -50,7 +50,7 @@ describe("search by meaning", () => {
       started.push(task());
     });
     model = await startFakeModel({ port: Number(new URL(env.AI_GATEWAY_STAND_IN ?? "").port) });
-    owner = await ownerId();
+    owner = await personId();
     key = await createAccessKey(owner, "sync", "Laptop");
 
     await createNote(owner, "Garden/Loam", "Loam drains well.");

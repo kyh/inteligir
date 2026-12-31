@@ -1,6 +1,6 @@
 import { verifyOAuthQueryParams } from "@better-auth/oauth-provider";
 import { oauthClient } from "@repo/db/drizzle-schema-auth";
-import { getDb } from "@repo/db/drizzle-client";
+import { getSiteDb } from "@repo/db/drizzle-client";
 import { eq } from "drizzle-orm";
 
 import { getAuth } from "./auth.ts";
@@ -53,7 +53,7 @@ export const readConsentRequest = async (query: string) => {
     return { kind: "refused", sentence: START_AGAIN } satisfies ConsentRequest;
   }
 
-  const [client] = await getDb()
+  const [client] = await getSiteDb()
     .select({
       clientDiscoveryId: oauthClient.clientDiscoveryId,
       clientId: oauthClient.clientId,

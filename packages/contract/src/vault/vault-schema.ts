@@ -67,8 +67,7 @@ export const disconnectAssistantInput = z.strictObject({ id: z.string().min(1) }
 export const vaultOverviewSchema = z.object({
   assistants: z.array(assistantSchema),
   connectorUrl: z.string(),
-  /** Whose account this is. Null on a site with one owner. */
-  account: z.object({ email: z.string(), username: z.string() }).nullable(),
+  account: z.object({ email: z.string(), username: z.string() }),
   files: z.int().min(0),
   keys: z.array(accessKeySchema),
   /** The site a device connects to. */

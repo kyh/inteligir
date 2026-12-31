@@ -1,10 +1,10 @@
 import { oauthClient } from "@repo/db/drizzle-schema-auth";
-import { getDb } from "@repo/db/drizzle-client";
+import { getSiteDb } from "@repo/db/drizzle-client";
 import { inArray } from "drizzle-orm";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { ownerCookie, ownerId } from "../test-support/auth-requests.test-utils.ts";
+import { signIn, personId } from "../test-support/auth-requests.test-utils.ts";
 import {
   connectAssistant,
   registerAssistant,
@@ -23,7 +23,7 @@ const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 
 const registered = async (clientIds: readonly string[]) => {
-  const rows = await getDb()
+  const rows = await getSiteDb()
     .select({ clientId: oauthClient.clientId })
     .from(oauthClient)
     .where(inArray(oauthClient.clientId, [...clientIds]));
@@ -32,14 +32,14 @@ const registered = async (clientIds: readonly string[]) => {
 };
 
 const registeredDayAgo = async (clientIds: readonly string[]) => {
-  await getDb()
+  await getSiteDb()
     .update(oauthClient)
     .set({ updatedAt: new Date(Date.now() - DAY_MS - 60_000) })
     .where(inArray(oauthClient.clientId, [...clientIds]));
 };
 
 const disconnect = async (assistant: string) => {
-  const owner = await ownerId();
+  const owner = await personId();
   const assistants = await listAssistants(owner);
   await disconnectAssistant(owner, assistants.find(({ name }) => name === assistant)?.id ?? "");
 };
@@ -48,7 +48,7 @@ describe("the assistants that registered", () => {
   startFromEmptyDatabase();
 
   it("removes a registration nothing names a day on, and keeps one a grant names or a newer one", async () => {
-    const cookie = await ownerCookie();
+    const cookie = await signIn();
     const stale = await registerAssistant("Stale", "https://stale.example/callback");
 
     const { clientId: connected } = await connectAssistant("Connected", {
@@ -68,7 +68,7 @@ describe("the assistants that registered", () => {
   });
 
   it("removes a disconnected assistant's registration a day after the disconnect", async () => {
-    const cookie = await ownerCookie();
+    const cookie = await signIn();
 
     const { clientId } = await connectAssistant("Disconnected", {
       allowed: FULL,
@@ -86,7 +86,7 @@ describe("the assistants that registered", () => {
   });
 
   it("connects an assistant disconnected an hour ago again on the registration it kept", async () => {
-    const cookie = await ownerCookie();
+    const cookie = await signIn();
 
     const { clientId } = await connectAssistant("Reconnected", {
       allowed: FULL,
@@ -107,7 +107,7 @@ describe("the assistants that registered", () => {
     });
 
     assert.strictEqual(again.clientId, clientId);
-    const assistants = await listAssistants(await ownerId());
+    const assistants = await listAssistants(await personId());
     assert.strictEqual(assistants.filter(({ name }) => name === "Reconnected").length, 1);
   });
 });

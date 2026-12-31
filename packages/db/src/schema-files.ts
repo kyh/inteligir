@@ -1,13 +1,13 @@
 import { fileURLToPath } from "node:url";
 
-const SETS = {
-  site: ["drizzle-schema-auth", "drizzle-schema"],
-  vault: ["drizzle-schema-vault"],
+const FILES = {
+  site: "drizzle-schema-{auth,site}.ts",
+  vault: "drizzle-schema-vault.ts",
 };
 
-/** The site's own tables, or those of one person's vault. */
-export type TableSet = keyof typeof SETS;
+/** The two kinds of database: the site's own, and one for each person's vault. */
+export type DatabaseKind = keyof typeof FILES;
 
-/** A glob for the files that declare `sets`. */
-export const schemaFiles = (sets: readonly TableSet[]) =>
-  fileURLToPath(new URL(`@(${sets.flatMap((set) => SETS[set]).join("|")}).ts`, import.meta.url));
+/** The files that declare the tables of one kind of database, as a glob. */
+export const schemaFiles = (kind: DatabaseKind) =>
+  fileURLToPath(new URL(FILES[kind], import.meta.url));
