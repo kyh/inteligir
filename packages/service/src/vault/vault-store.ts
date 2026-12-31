@@ -6,11 +6,17 @@ import type { Db } from "@repo/db/drizzle-client";
 import { getDb, getVaultDb, isFirstRefused } from "@repo/db/drizzle-client";
 import { accessKey } from "@repo/db/drizzle-schema";
 import { vault, vaultFile } from "@repo/db/drizzle-schema-vault";
-import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, notInArray, sql } from "drizzle-orm";
 
+import { HAS_ACCOUNTS } from "../auth/sign-in-method.ts";
 import { RefusalError } from "./refusal-error.ts";
 
 const HELD = isNotNull(vaultFile.hash);
+
+const ACCOUNT_MAX_BYTES = 1_000_000_000;
+
+// WARNING: each row counts for this much at least, deleted files too, or a vault of empty notes never fills.
+const ROW_MIN_BYTES = 1000;
 
 /** A file's text in lower case. */
 export const FOLDED_TEXT = sql`coalesce(${vaultFile.folded}, lower(${vaultFile.text}), '')`;
@@ -71,6 +77,7 @@ const writeOf = (db: Db, row: typeof vaultFile.$inferInsert) =>
 
 const changesIn = (userId: string, first: number) => {
   const db = getVaultDb(userId);
+  const sizes = new Map<string, number>();
   const writes: ReturnType<typeof writeOf>[] = [];
 
   const write = (
@@ -79,6 +86,7 @@ const changesIn = (userId: string, first: number) => {
     modifiedAt = new Date(),
   ) => {
     const revision = first + writes.length + 1;
+    sizes.set(path, content.bytes);
     writes.push(writeOf(db, { ...content, modifiedAt, name: nameOf(path), path, revision }));
   };
 
@@ -139,7 +147,7 @@ const changesIn = (userId: string, first: number) => {
     },
   };
 
-  return { files, writes };
+  return { files, sizes, writes };
 };
 
 /**
@@ -153,6 +161,27 @@ const TRIES = 12;
 
 const PAUSE_MS = 40;
 
+const refuseOverfull = async (userId: string, sizes: ReadonlyMap<string, number>) => {
+  const [untouched] = await getVaultDb(userId)
+    .select({
+      bytes: sql`coalesce(sum(max(${vaultFile.bytes}, ${ROW_MIN_BYTES})), 0)`.mapWith(Number),
+    })
+    .from(vaultFile)
+    .where(notInArray(vaultFile.path, [...sizes.keys()]));
+
+  let bytes = untouched?.bytes ?? 0;
+
+  for (const size of sizes.values()) {
+    bytes += Math.max(size, ROW_MIN_BYTES);
+  }
+
+  if (bytes > ACCOUNT_MAX_BYTES) {
+    throw new RefusalError(
+      "Your vault is full here: this site keeps 1 GB for each account. Delete some notes or saved images first.",
+    );
+  }
+};
+
 /**
  * Changes a person's files, all of `change` or none of it. When another change got in between what it
  * read and what it writes, `change` runs again on the files as they are then.
@@ -163,11 +192,15 @@ export const changeVault = async <T>(
   tries = TRIES,
 ): Promise<T> => {
   const first = await vaultRevision(userId);
-  const { files, writes } = changesIn(userId, first);
+  const { files, sizes, writes } = changesIn(userId, first);
   const answer = await change(files);
 
   if (writes.length === 0) {
     return answer;
+  }
+
+  if (HAS_ACCOUNTS) {
+    await refuseOverfull(userId, sizes);
   }
 
   const db = getVaultDb(userId);

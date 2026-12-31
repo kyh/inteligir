@@ -9,11 +9,13 @@
     "./auth/auth-route": "./src/auth/auth-route.ts",
     "./auth/consent-request": "./src/auth/consent-request.ts",
     "./auth/oauth-discovery": "./src/auth/oauth-discovery.ts",
+    "./auth/sign-in-method": "./src/auth/sign-in-method.ts",
     "./background": "./src/background.ts",
     "./connections/connection-routes": "./src/connections/connection-routes.ts",
     "./env": "./src/env.ts",
     "./log-orpc-errors": "./src/log-orpc-errors.ts",
     "./mcp/vault-connector": "./src/mcp/vault-connector.ts",
+    "./test-support/fake-resend.test-utils": "./src/test-support/fake-resend.test-utils.ts",
     "./test-support/fake-x.test-utils": "./src/test-support/fake-x.test-utils.ts",
     "./vault/device-router": "./src/vault/device-router.ts",
     "./vault/save-page": "./src/vault/save-page.ts"

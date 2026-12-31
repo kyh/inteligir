@@ -5,7 +5,7 @@ import { z } from "zod";
 
 import { ENV_KEYS, PLATFORM_ENV_KEYS, parseEnv } from "./env.ts";
 
-const DATABASE_KEYS = ["TURSO_AUTH_TOKEN", "TURSO_DATABASE_URL"];
+const DATABASE_KEYS = ["TURSO_API_TOKEN", "TURSO_AUTH_TOKEN", "TURSO_DATABASE_URL", "TURSO_ORG"];
 
 const turboSchema = z.object({
   globalEnv: z.array(z.string()),

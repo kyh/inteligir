@@ -16,12 +16,17 @@ const LOCAL_HOSTS = new Set(["127.0.0.1", "localhost"]);
 
 const USAGE = `pnpm e2e --list          the feature map: every flow, its route and its files
 pnpm e2e <flow> [flow...]  drive those flows, each on the surface --list names
-pnpm e2e --all            drive every flow
+pnpm e2e --all            drive every flow of a site with one owner
 
 Evidence lands in .evidence/<flow>/: before.png, after.png, a11y.txt, result.json.
-Needs the dev server (pnpm dev:web).`;
+Needs the dev server (pnpm dev:web). The accounts flow needs it started as a site with accounts, as
+AGENTS.md says under "Signing in".`;
 
 const isFlowName = (name: string): name is FlowName => Object.hasOwn(FLOWS, name);
+
+const OWNER_FLOWS = Object.entries(FLOWS).flatMap(([name, { site }]) =>
+  site === "owner" ? [name] : [],
+);
 
 const printMap = () => {
   const rows = Object.entries(FLOWS).map(([name, flow]) =>
@@ -239,7 +244,7 @@ const main = async () => {
     return 0;
   }
 
-  const names = values.all === true ? Object.keys(FLOWS) : positionals;
+  const names = values.all === true ? OWNER_FLOWS : positionals;
   const unknown = names.filter((name) => !isFlowName(name));
 
   if (values.help === true || names.length === 0 || unknown.length > 0) {
@@ -258,11 +263,12 @@ const main = async () => {
     return 2;
   }
 
-  const cookie = await signIn(BASE_URL);
+  const flows = names.filter(isFlowName);
+  const cookie = flows.every((name) => FLOWS[name].signsInItself) ? "" : await signIn(BASE_URL);
   const opened = surfaces(BASE_URL);
 
   try {
-    const results = await runAll(opened, names.filter(isFlowName), cookie);
+    const results = await runAll(opened, flows, cookie);
 
     return results.every((result) => result.passed) ? 0 : 1;
   } finally {

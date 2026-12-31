@@ -7,6 +7,7 @@ import { CopyField } from "@repo/ui/components/copy-field";
 import { Panel, Row } from "#/components/panel.tsx";
 import { Section } from "#/components/section.tsx";
 import { siteConfig } from "#/lib/site-config.ts";
+import { AccountSection } from "./account-section.tsx";
 import { Keys } from "./keys.tsx";
 import { RemoveSection } from "./remove-section.tsx";
 import { useOverview } from "./use-overview.ts";
@@ -57,7 +58,7 @@ export const Vault = () => {
         </Panel>
       </Section>
       <Keys
-        description="Open this page on the device, name it and connect. A disconnected device keeps its notes."
+        description="With the plugin installed, open this page on the device, name it and connect. A disconnected device keeps its notes."
         keys={overview.keys}
         kind="sync"
         title="Devices"
@@ -69,6 +70,7 @@ export const Vault = () => {
       {overview.files === 0 && !overview.keys.some(({ kind }) => kind === "sync") ? null : (
         <RemoveSection files={overview.files} />
       )}
+      {overview.email === null ? null : <AccountSection email={overview.email} />}
     </>
   );
 };

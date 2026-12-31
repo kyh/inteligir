@@ -9,7 +9,9 @@
     "./drizzle-schema-auth": "./src/drizzle-schema-auth.ts",
     "./drizzle-schema-vault": "./src/drizzle-schema-vault.ts",
     "./env": "./src/env.ts",
-    "./push-schema": "./src/push-schema.ts"
+    "./push-databases": "./src/push-databases.ts",
+    "./vault-databases": "./src/vault-databases.ts",
+    "./vault-url": "./src/vault-url.ts"
   },
   "scripts": {
     "clean": "git clean -xdf .cache .turbo dist node_modules",
@@ -17,14 +19,17 @@
     "drizzle:kit": "pnpm with-env drizzle-kit",
     "reset": "rm -f local.db local.db-* && pnpm push",
     "push": "pnpm with-env drizzle-kit push",
+    "push:all": "pnpm with-env node src/push-all.ts",
     "push:check": "pnpm with-env node src/check-push.ts",
     "push:remote": "dotenv -e ../../.env.production.local -- sh -c 'drizzle-kit push --explain \"$@\" && printf \"Apply the plan above to PRODUCTION? Type yes: \" && read answer && [ \"$answer\" = yes ] && drizzle-kit push \"$@\"' push",
     "push:test": "rm -f test.db test.db-* && TURSO_DATABASE_URL=file:../../packages/db/test.db TURSO_AUTH_TOKEN= drizzle-kit push",
+    "test": "node --test \"src/**/*.test.ts\"",
     "studio": "pnpm with-env drizzle-kit studio",
     "with-env": "dotenv -e ../../.env --"
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",
+    "@tursodatabase/api": "^2.0.6",
     "drizzle-orm": "catalog:",
     "undici": "catalog:"
   },

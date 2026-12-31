@@ -3,6 +3,7 @@ import { SAVE_PATH } from "@repo/contract/paths";
 import { APP_URL } from "../auth/app-url.ts";
 import { disconnectAssistant, listAssistants } from "../auth/connected-assistants.ts";
 import { CONNECTOR } from "../auth/connector-token.ts";
+import { HAS_ACCOUNTS } from "../auth/sign-in-method.ts";
 import { os, requireSession } from "../orpc.ts";
 import { saveLink } from "../pages/save-web-page.ts";
 import { createAccessKey, deleteAccessKey, listAccessKeys } from "./access-keys.ts";
@@ -34,11 +35,12 @@ export const vaultRouter = {
     }),
   },
   overview: overview.handler(async ({ context }) => {
-    const { id } = context.session.user;
+    const { email, id } = context.session.user;
 
     return {
       assistants: await listAssistants(id),
       connectorUrl: CONNECTOR.url,
+      email: HAS_ACCOUNTS ? email : null,
       files: await countFiles(id),
       keys: await listAccessKeys(id),
       saveUrl: `${APP_URL}${SAVE_PATH}`,
