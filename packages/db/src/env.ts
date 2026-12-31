@@ -4,14 +4,26 @@ const text = (value: string | undefined) => {
   return trimmed === "" ? undefined : trimmed;
 };
 
-/** The app's database, or undefined when unset or blank. Neon names it `DATABASE_URL`. */
-export const postgresUrl = () => text(process.env.POSTGRES_URL) ?? text(process.env.DATABASE_URL);
+/** The site's database, or undefined when unset or blank. */
+export const databaseUrl = () => text(process.env.TURSO_DATABASE_URL);
 
-/** The direct, non-pooling URL a migration needs, or the app's database without one. */
-export const directPostgresUrl = () =>
-  text(process.env.POSTGRES_URL_NON_POOLING) ??
-  text(process.env.DATABASE_URL_UNPOOLED) ??
-  postgresUrl();
+/** The hosted databases' token, or undefined when unset or blank, as for a local file. */
+export const databaseAuthToken = () => text(process.env.TURSO_AUTH_TOKEN);
+
+/** The Turso organization the hosted databases are in, or undefined when unset or blank. */
+export const tursoOrg = () => text(process.env.TURSO_ORG);
+
+/** What lets a site with accounts make and delete databases at Turso, or undefined when unset or blank. */
+export const tursoApiToken = () => text(process.env.TURSO_API_TOKEN);
 
 /** The disposable database the test suites run on, or undefined when unset or blank. */
-export const testPostgresUrl = () => text(process.env.TEST_POSTGRES_URL);
+export const testDatabaseUrl = () => text(process.env.TEST_TURSO_DATABASE_URL);
+
+/**
+ * Whether everyone gets an account here, with a vault in a database of its own. Otherwise the site has
+ * one owner, whose password always decides, and one database.
+ */
+export const hasAccounts = () =>
+  text(process.env.OWNER_PASSWORD) === undefined &&
+  text(process.env.ACCOUNTS_EMAIL_FROM) !== undefined &&
+  text(process.env.RESEND_API_KEY) !== undefined;

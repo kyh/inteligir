@@ -1,0 +1,90 @@
+import { sql } from "drizzle-orm";
+import { check, index, snakeCase, uniqueIndex } from "drizzle-orm/sqlite-core";
+
+const sqliteTable = snakeCase.table;
+
+/**
+ * A vault's one row. `revision` counts the changes to its files, so a device asks only for what came
+ * after the last it has. A change is taken only at the revision it was made from: revisions are then
+ * seen in the order they were given.
+ */
+export const vault = sqliteTable(
+  "vault",
+  (t) => ({
+    only: t.integer({ mode: "boolean" }).primaryKey().default(true),
+    revision: t.integer().notNull(),
+  }),
+  (table) => [check("vault_only_check", sql`${table.only} = 1`)],
+);
+
+/**
+ * A file in the vault: `text`, or the bytes of an image a saved page brought. All three of `hash`,
+ * `text` and `data` are null once it is deleted, and the row stays to tell the devices. SQLite's own
+ * `lower` changes A to Z alone, so `name` is the path in lower case, and `folded` the text in lower
+ * case, null where `lower` gives the same.
+ */
+export const vaultFile = sqliteTable(
+  "vault_file",
+  (t) => ({
+    path: t.text().notNull().primaryKey(),
+    name: t.text().notNull(),
+    hash: t.text(),
+    revision: t.integer().notNull(),
+    bytes: t.integer().notNull(),
+    modifiedAt: t.integer({ mode: "timestamp_ms" }).notNull(),
+    // WARNING: these stay last: SQLite reads through a row's long values to reach the columns after them.
+    text: t.text(),
+    folded: t.text(),
+    data: t.blob({ mode: "buffer" }),
+  }),
+  (table) => [
+    uniqueIndex("vault_file_revision_idx").on(table.revision),
+    // WARNING: two names that differ only in case are one file on a Mac, an iPhone and Windows.
+    uniqueIndex("vault_file_name_idx")
+      .on(table.name)
+      .where(sql`${table.hash} is not null`),
+    check(
+      "vault_file_content_check",
+      sql`(${table.text} is not null) + (${table.data} is not null) = (${table.hash} is not null)`,
+    ),
+  ],
+);
+
+/**
+ * An account elsewhere whose bookmarks come into the vault. `account` is its name there, null until
+ * its owner has let this site in. `sealed` is what opens it, encrypted with a key the site derives.
+ */
+export const connection = sqliteTable("connection", (t) => ({
+  account: t.text(),
+  checkedAt: t.integer({ mode: "timestamp_ms" }),
+  problem: t.text(),
+  sealed: t.text().notNull(),
+  source: t
+    .text({ enum: ["x"] })
+    .notNull()
+    .primaryKey(),
+}));
+
+/**
+ * A bookmark found elsewhere, and whether the vault has it. `position` follows the order they were
+ * made in. `post` is what the source told of it, null when only its page does, and once it is saved.
+ */
+export const bookmark = sqliteTable(
+  "bookmark",
+  (t) => ({
+    attempts: t.integer().notNull().default(0),
+    bookmarkedAt: t.integer({ mode: "timestamp_ms" }),
+    externalId: t.text().notNull(),
+    position: t.integer().primaryKey({ autoIncrement: true }),
+    post: t.text({ mode: "json" }),
+    savedAt: t.integer({ mode: "timestamp_ms" }),
+    source: t.text({ enum: ["tiktok", "x"] }).notNull(),
+    url: t.text().notNull(),
+  }),
+  (table) => [
+    uniqueIndex("bookmark_source_idx").on(table.source, table.externalId),
+    index("bookmark_waiting_idx")
+      .on(table.attempts, table.position)
+      .where(sql`${table.savedAt} is null`),
+  ],
+);

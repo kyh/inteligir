@@ -1,5 +1,6 @@
 import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2";
-import { db } from "@repo/db/drizzle-client";
+import { getDb } from "@repo/db/drizzle-client";
+import { deleteVaultDatabase, ensureVaultDatabase } from "@repo/db/vault-databases";
 import { betterAuth } from "better-auth";
 import { emailOTP } from "better-auth/plugins";
 
@@ -11,6 +12,7 @@ import { pruneUnnamedRegistrations } from "./connected-assistants.ts";
 import { CODE_MINUTES, sendCode } from "./email-code.ts";
 import { oauthPlugins } from "./oauth.ts";
 import { ownerSignIn } from "./owner-sign-in.ts";
+import { HAS_ACCOUNTS } from "./sign-in-method.ts";
 import { deriveSecret } from "./site-secret.ts";
 
 const SESSION_DAYS = 60;
@@ -39,8 +41,8 @@ const createAuth = (secret: string) =>
       ipAddress: clientIpOptionsOf(env),
     },
     baseURL: APP_URL,
-    database: drizzleAdapter(db, {
-      provider: "pg",
+    database: drizzleAdapter(getDb(), {
+      provider: "sqlite",
     }),
     databaseHooks: {
       session: {
@@ -51,6 +53,12 @@ const createAuth = (secret: string) =>
             }, "registrations");
 
             await Promise.resolve();
+          },
+          // WARNING: before the session, not after the account: a sign-in that fails here can be tried again.
+          before: async ({ userId }) => {
+            if (HAS_ACCOUNTS) {
+              await ensureVaultDatabase(userId);
+            }
           },
         },
       },
@@ -77,7 +85,15 @@ const createAuth = (secret: string) =>
     secret,
     session: { expiresIn: SESSION_DAYS * 24 * 60 * 60 },
     trustedOrigins,
-    user: { deleteUser: { enabled: true } },
+    user: {
+      deleteUser: {
+        // WARNING: the vault goes first: with the account gone, nothing would say whose it was.
+        beforeDelete: async ({ id }) => {
+          await deleteVaultDatabase(id);
+        },
+        enabled: HAS_ACCOUNTS,
+      },
+    },
   });
 
 type Auth = ReturnType<typeof createAuth>;

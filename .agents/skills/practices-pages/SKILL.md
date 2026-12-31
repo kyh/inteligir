@@ -17,7 +17,7 @@ Each entry is a convention, where it lives, and the upstream page it follows. Re
 ## Fetching
 
 - An address a page or a person gives is fetched with undici's own `fetch` and an `Agent` whose lookup refuses private addresses, so the name that was checked is the one connected to. Each redirect is checked again. `packages/service/src/pages/page-fetch.ts`, `packages/service/src/pages/public-dispatcher.ts` · [OWASP: SSRF prevention](https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html), [undici: Agent](https://undici.nodejs.org/#/docs/api/Agent)
-- Images become WebP of at most 1600 pixels a side and 6 MB a page, because they are kept in the site's database, which holds 1 GB on Neon's free plan. Each is named by its content, so one on two pages is one file. `packages/service/src/pages/keep-images.ts` · [sharp: output](https://sharp.pixelplumbing.com/api-output/), [Neon: pricing](https://neon.com/pricing)
+- Images become WebP of at most 1600 pixels a side and 6 MB a page, because they are kept in the site's database, which holds 5 GB on Turso's free plan. Each is named by its content, so one on two pages is one file. `packages/service/src/pages/keep-images.ts` · [sharp: output](https://sharp.pixelplumbing.com/api-output/), [Turso: pricing](https://turso.tech/pricing)
 
 ## The extension
 

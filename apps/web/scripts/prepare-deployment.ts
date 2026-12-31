@@ -1,5 +1,5 @@
-import { directPostgresUrl } from "@repo/db/env";
-import { migrateDatabase } from "@repo/db/migrate-database";
+import { databaseUrl } from "@repo/db/env";
+import { migrateDatabases } from "@repo/db/migrate-database";
 import { HAS_ACCOUNTS } from "@repo/service/auth/sign-in-method";
 import { env } from "@repo/service/env";
 
@@ -11,13 +11,11 @@ if (env.VERCEL_ENV === "production") {
     );
   }
 
-  const url = directPostgresUrl();
-
-  if (url === undefined) {
+  if (databaseUrl() === undefined) {
     throw new Error(
-      "Connect a Postgres database under Storage in this Vercel project, then redeploy.",
+      "Connect a Turso database under Storage in this Vercel project, then redeploy.",
     );
   }
 
-  await migrateDatabase(url);
+  await migrateDatabases();
 }

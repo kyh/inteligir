@@ -28,15 +28,15 @@ const PARTS = [
     heading: "Who can read it",
     paragraphs: [
       "An agent you let in can read your notes, and change them unless you let it only read. What it reads goes to whoever runs that agent, under their terms. You can disconnect it at any time.",
-      "Your notes are not end-to-end encrypted, because agents could not work in them if they were. Whoever runs this site is able to read them, and does so only when you ask for help with something that needs it, or when the law requires it.",
-      "Three companies handle data for this site: Vercel runs it, Supabase keeps its database, and Resend emails the sign-in codes.",
+      "Your notes are in a database of their own, apart from everybody else's. They are not end-to-end encrypted, because agents could not work in them if they were. Whoever runs this site is able to read them, and does so only when you ask for help with something that needs it, or when the law requires it.",
+      "Three companies handle data for this site: Vercel runs it, Turso keeps its databases, and Resend emails the sign-in codes.",
       "When this site saves a page or checks a link for you, the site it asks sees a request from this server, not from you.",
     ],
   },
   {
     heading: "Keeping and deleting",
     paragraphs: [
-      "Your data is kept while you have an account. Delete it yourself on the Vault page: the copy of your notes alone, once there is one, or your account with everything in it. It is gone from the site at once, and from the database's backups within 30 days. The notes on your devices are never touched by that.",
+      "Your data is kept while you have an account. Delete it yourself on the Vault page: the copy of your notes alone, once there is one, or your account with everything in it. It is gone from the site at once, and from the databases' backups within 30 days. The notes on your devices are never touched by that.",
       "Your notes stay in your own vault as ordinary files, so there is nothing to export.",
     ],
   },
@@ -59,7 +59,7 @@ const Page = () => (
     parts={PARTS}
     summary={`What ${siteConfig.name} keeps about you when you have an account here, and who can read it. ${siteConfig.operator} runs this site.`}
     title="Privacy"
-    updated="December 29, 2026"
+    updated="December 31, 2026"
   />
 );
 

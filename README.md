@@ -6,7 +6,7 @@ Inteligir is a small site you deploy to your own Vercel account, and a plugin fo
 plugin keeps your vault and the site's copy the same, so an agent in the cloud can search, read and
 edit your notes while your computer is off. Web pages can be saved into the vault too.
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fkyh%2Finteligir&root-directory=apps%2Fweb&project-name=inteligir&repository-name=inteligir&env=OWNER_PASSWORD&envDescription=The%20password%20you%27ll%20sign%20in%20with.%2012%20characters%20or%20more.&envLink=https%3A%2F%2Fgithub.com%2Fkyh%2Finteligir%23set-it-up&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%2C%22protocol%22%3A%22storage%22%7D%5D)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fkyh%2Finteligir&root-directory=apps%2Fweb&project-name=inteligir&repository-name=inteligir&env=OWNER_PASSWORD&envDescription=The%20password%20you%27ll%20sign%20in%20with.%2012%20characters%20or%20more.&envLink=https%3A%2F%2Fgithub.com%2Fkyh%2Finteligir%23set-it-up&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22tursocloud%22%2C%22productSlug%22%3A%22database%22%2C%22protocol%22%3A%22storage%22%7D%5D)
 
 - **Any agent.** Claude on the web and your phone, or anything else that speaks MCP. An agent signs
   in through your browser, or uses a key when it can't.
@@ -23,7 +23,7 @@ You need a [Vercel](https://vercel.com) account, where the free Hobby plan is en
 Obsidian 1.11.4 or later.
 
 1. **Copy your vault's folder somewhere safe.** The plugin is new.
-2. **Deploy** with the button. Vercel copies this repository to your GitHub, makes a Postgres database
+2. **Deploy** with the button. Vercel copies this repository to your GitHub, makes a Turso database
    and asks for one thing: `OWNER_PASSWORD`, the password you'll sign in with, 12 characters or more.
 3. **[Install the plugin](#in-obsidian)** in Obsidian, on each device you want to sync.
 4. **Connect each device.** On the device, open your site and choose Open your vault. Sign in, name
@@ -141,24 +141,29 @@ they know.
 - **A phone syncs while Obsidian is open.** Phones stop apps in the background.
 - **Copy bookmarks for yourself only.** X's and TikTok's terms limit what may be done with what is on
   them, and X asks that a copy goes when its post does. Your notes are yours to delete.
-- **Costs.** The free plans of Vercel and Neon cover a vault of ordinary size.
-  [Neon's](https://neon.com/pricing) holds 1 GB, saved images included, and about 400 hours a month
-  awake. It's awake while Obsidian is on your screen or an agent works.
+- **Costs.** The free plans of Vercel and Turso cover a vault of ordinary size.
+  [Turso's](https://turso.tech/pricing) holds 5 GB, saved images included.
 - **To change the password**, change `OWNER_PASSWORD` on Vercel and redeploy. Every browser is
   signed out.
 
 ## Host it for others
 
-One site can give everyone an account of their own, with a vault, keys and connections nobody else on
-it sees. Deploy it as above, then in the Vercel project's settings:
+One site can give everyone an account of their own, with keys and connections nobody else on it sees,
+and a vault in a database of its own. Deploy it as above, then in the Vercel project's settings:
 
 1. Set `RESEND_API_KEY` to a key from [Resend](https://resend.com), and `ACCOUNTS_EMAIL_FROM` to a
    sender on a domain you verified there, such as `Inteligir <hello@example.com>`.
-2. Remove `OWNER_PASSWORD` and redeploy. While it is set, the site has one owner. That owner can't sign
+2. Let the site make databases at [Turso](https://docs.turso.tech/cli). Set `TURSO_ORG` to your
+   organization's slug, which `turso org list` shows, `TURSO_API_TOKEN` to what
+   `turso auth api-tokens mint inteligir --org <slug>` prints, and `TURSO_AUTH_TOKEN` to what
+   `turso group tokens create <group>` prints for the group the site's database is in, since a token
+   for that database alone opens no other.
+3. Remove `OWNER_PASSWORD` and redeploy. While it is set, the site has one owner. That owner can't sign
    in after this, so first delete the site's copy, the keys and the connections on the dashboard.
 
 People then sign in with a code sent to their email, and a new address gets a new account. Each holds
-1 GB, and its owner can delete it on the Vault page. **You can read their notes**, so put your own
+1 GB, and its owner can delete it, database and all, on the Vault page. Turso's free plan has 100
+databases, one for each person and two for the site, and its paid plans have no such limit. **You can read their notes**, so put your own
 name, contact and promises in `apps/web/src/lib/site-config.ts` and in the pages at `/privacy` and
 `/terms`.
 
@@ -177,10 +182,10 @@ Vercel then deploys it and updates the database's tables.
 
 ## Work on it
 
-You need [pnpm](https://pnpm.io/installation), at the version `packageManager` names in `package.json`, and a platform the Supabase CLI's [native runtime](https://supabase.com/docs/guides/local-development/docker-and-native-runtimes) supports, for the local database.
+You need [pnpm](https://pnpm.io/installation), at the version `packageManager` names in `package.json`. The local database is a file.
 
 ```sh
-pnpm install && pnpm bootstrap --yes # writes .env, starts Postgres and makes its tables
+pnpm install && pnpm bootstrap --yes # writes .env and makes the local database
 pnpm dev:web                         # http://localhost:3000
 ```
 

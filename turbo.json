@@ -24,7 +24,13 @@
     },
     "test": {
       "dependsOn": ["^build", "^topo"],
-      "passThroughEnv": ["TEST_POSTGRES_URL"],
+      "cache": false
+    },
+    "@repo/service#test": {
+      "dependsOn": ["^build", "^topo", "@repo/db#migrate:test"],
+      "cache": false
+    },
+    "@repo/db#migrate:test": {
       "cache": false
     },
     "clean": {
@@ -37,20 +43,20 @@
   "globalEnv": [
     "ACCOUNTS_EMAIL_FROM",
     "BETTER_AUTH_URL",
-    "DATABASE_URL",
     "OWNER_PASSWORD",
     "PORT",
-    "POSTGRES_URL",
     "RESEND_API_KEY",
     "RESEND_STAND_IN",
+    "TURSO_API_TOKEN",
+    "TURSO_AUTH_TOKEN",
+    "TURSO_DATABASE_URL",
+    "TURSO_ORG",
     "X_STAND_IN"
   ],
   "globalPassThroughEnv": [
     "CI",
-    "DATABASE_URL_UNPOOLED",
     "NODE_ENV",
     "PATH",
-    "POSTGRES_URL_NON_POOLING",
     "VERCEL",
     "VERCEL_ENV",
     "VERCEL_PROJECT_PRODUCTION_URL",

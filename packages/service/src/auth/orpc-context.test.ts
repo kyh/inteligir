@@ -3,7 +3,7 @@ import { describe, test } from "node:test";
 
 import { createORPCContext } from "../orpc.ts";
 import { ownerCookie } from "../test-support/auth-requests.test-utils.ts";
-import { dbSuiteSkip, startFromEmptyDatabase } from "../test-support/db-suite.test-utils.ts";
+import { startFromEmptyDatabase } from "../test-support/db-suite.test-utils.ts";
 import { signedInSession } from "../test-support/session.fixture.ts";
 
 describe("createORPCContext", () => {
@@ -24,7 +24,7 @@ describe("createORPCContext", () => {
   });
 });
 
-describe("createORPCContext session lookup", { skip: dbSuiteSkip }, () => {
+describe("createORPCContext session lookup", () => {
   startFromEmptyDatabase();
 
   test("resolves the session the request's cookie names", async () => {

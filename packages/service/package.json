@@ -22,8 +22,7 @@
   },
   "scripts": {
     "clean": "git clean -xdf .cache .turbo dist node_modules",
-    "test": "dotenv -e ../../.env.database -- pnpm test:node",
-    "test:node": "POSTGRES_URL=${TEST_POSTGRES_URL:-postgresql://placeholder@127.0.0.1:5432/placeholder} node --test --test-concurrency=1 --import ./src/test-support/suite-env.test-utils.ts \"src/**/*.test.ts\"",
+    "test": "TEST_TURSO_DATABASE_URL=file:../../packages/db/test.db TURSO_DATABASE_URL=file:../../packages/db/test.db TURSO_AUTH_TOKEN= node --test --test-concurrency=1 --import ./src/test-support/suite-env.test-utils.ts \"src/**/*.test.ts\"",
     "typecheck": "tsrs --noEmit"
   },
   "dependencies": {

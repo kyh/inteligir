@@ -5,9 +5,12 @@ import { after, before, describe, it } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { createRouterClient, ORPCError } from "@orpc/server";
-import { db } from "@repo/db/drizzle-client";
-import { accessKey, vault, vaultFile } from "@repo/db/drizzle-schema";
+import { getDb, getVaultDb } from "@repo/db/drizzle-client";
+import { accessKey } from "@repo/db/drizzle-schema";
 import { session, user } from "@repo/db/drizzle-schema-auth";
+import { vaultFile } from "@repo/db/drizzle-schema-vault";
+import { migrateDatabases } from "@repo/db/migrate-database";
+import { deleteVaultDatabase } from "@repo/db/vault-databases";
 import { applySetCookies } from "better-auth/cookies";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
@@ -16,10 +19,9 @@ import { createORPCContext } from "../orpc.ts";
 import { appRouter } from "../root-router.ts";
 import { authFetch, ORIGIN } from "../test-support/auth-requests.test-utils.ts";
 import { connectSignedOut } from "../test-support/connector-grants.test-utils.ts";
-import { dbSuiteSkip, startFromEmptyDatabase } from "../test-support/db-suite.test-utils.ts";
+import { startFromEmptyDatabase } from "../test-support/db-suite.test-utils.ts";
 import { startFakeResend } from "../test-support/fake-resend.test-utils.ts";
-import { createNote } from "../vault/notes.ts";
-import { changeVault } from "../vault/vault-store.ts";
+import { createNote, deleteNote } from "../vault/notes.ts";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -40,18 +42,19 @@ const siteOf = (cookie: string) =>
   });
 
 const idOf = async (email: string) => {
-  const [found] = await db.select({ id: user.id }).from(user).where(eq(user.email, email));
+  const [found] = await getDb().select({ id: user.id }).from(user).where(eq(user.email, email));
   assert.ok(found);
 
   return found.id;
 };
 
-describe("a site with accounts", { skip: dbSuiteSkip }, () => {
+describe("a site with accounts", () => {
   startFromEmptyDatabase();
 
   let resend: Awaited<ReturnType<typeof startFakeResend>>;
 
   before(async () => {
+    await migrateDatabases();
     resend = await startFakeResend(RESEND_PORT);
   });
 
@@ -97,7 +100,7 @@ describe("a site with accounts", { skip: dbSuiteSkip }, () => {
     assert.strictEqual(again.status, 400);
 
     await signIn(ADA);
-    assert.strictEqual(await db.$count(user), 1);
+    assert.strictEqual(await getDb().$count(user), 1);
   });
 
   it("has no owner's password", async () => {
@@ -129,29 +132,40 @@ describe("a site with accounts", { skip: dbSuiteSkip }, () => {
     assert.strictEqual(hers.keys.length, 1);
     assert.partialDeepStrictEqual(theirs, { email: BO, files: 0, keys: [] });
 
+    assert.strictEqual(await getVaultDb(await idOf(ADA)).$count(vaultFile), 1);
+    assert.strictEqual(await getVaultDb(await idOf(BO)).$count(vaultFile), 0);
+
     const [key] = hers.keys;
     await siteOf(bo).vault.keys.delete({ id: key?.id ?? "" });
-    assert.strictEqual(await db.$count(accessKey), 1);
+    assert.strictEqual(await getDb().$count(accessKey), 1);
   });
 
   it("holds an account to 1 GB, and lets a full one delete", async () => {
     await signIn(BO);
     const userId = await idOf(BO);
 
-    await changeVault(userId, async (files) => {
-      await files.putText("Big.md", "big");
-      await files.putText("Small.md", "small");
-    });
+    await createNote(userId, "Big.md", "big");
 
-    await db.update(vaultFile).set({ bytes: 999_999_000 }).where(eq(vaultFile.path, "Big.md"));
+    const theirs = getVaultDb(userId);
+    await theirs.update(vaultFile).set({ bytes: 999_999_500 }).where(eq(vaultFile.path, "Big.md"));
 
     await assert.rejects(createNote(userId, "More.md", "more"), /Your vault is full/u);
-    assert.strictEqual(await db.$count(vaultFile, eq(vaultFile.path, "More.md")), 0);
+    assert.strictEqual(await theirs.$count(vaultFile, eq(vaultFile.path, "More.md")), 0);
 
-    await changeVault(userId, async (files) => {
-      await files.remove("Big.md");
-    });
+    await deleteNote(userId, "Big.md");
     await createNote(userId, "More.md", "more");
+  });
+
+  it("gives whoever has no database one as the site is deployed, and leaves the others' alone", async () => {
+    await signIn(ADA);
+    const [ada, bo] = [await idOf(ADA), await idOf(BO)];
+    await deleteVaultDatabase(bo);
+    await assert.rejects(getVaultDb(bo).$count(vaultFile));
+
+    await migrateDatabases();
+
+    assert.strictEqual(await getVaultDb(bo).$count(vaultFile), 0);
+    assert.strictEqual(await getVaultDb(ada).$count(vaultFile), 1);
   });
 
   it("deletes an account with everything in it, and nobody else's, soon after a sign-in", async () => {
@@ -159,7 +173,7 @@ describe("a site with accounts", { skip: dbSuiteSkip }, () => {
     const id = await idOf(ADA);
 
     const signedInAt = async (at: Date) => {
-      await db.update(session).set({ createdAt: at }).where(eq(session.userId, id));
+      await getDb().update(session).set({ createdAt: at }).where(eq(session.userId, id));
     };
 
     await signedInAt(new Date(Date.now() - 2 * DAY_MS));
@@ -171,12 +185,9 @@ describe("a site with accounts", { skip: dbSuiteSkip }, () => {
     const deleted = await post("/delete-user", {}, cookie);
     assert.strictEqual(deleted.status, 200);
 
-    for (const table of [vault, vaultFile, accessKey]) {
-      // oxlint-disable-next-line no-await-in-loop -- one table at a time names the one that kept a row
-      assert.strictEqual(await db.$count(table, eq(table.userId, id)), 0);
-    }
-
+    await assert.rejects(getVaultDb(id).$count(vaultFile));
+    assert.strictEqual(await getDb().$count(accessKey, eq(accessKey.userId, id)), 0);
     await assert.rejects(siteOf(cookie).vault.overview(), ORPCError);
-    assert.deepStrictEqual(await db.select({ email: user.email }).from(user), [{ email: BO }]);
+    assert.deepStrictEqual(await getDb().select({ email: user.email }).from(user), [{ email: BO }]);
   });
 });

@@ -91,7 +91,7 @@ export const createNote = async (userId: string, spelled: string, text: string) 
   return await changeVault(userId, async (files) => {
     const path = freePath(asked, await pathsIn(files));
 
-    return { path, version: versionOf(await files.putText(path, text)) };
+    return { path, version: versionOf(files.putText(path, text)) };
   });
 };
 
@@ -103,7 +103,7 @@ export const deleteNote = async (userId: string, spelled: string) => {
       throw noSuchFile(path);
     }
 
-    await files.remove(path);
+    files.remove(path);
 
     return { path };
   });
@@ -125,7 +125,7 @@ export const editNote = async (
       );
     }
 
-    return { path, version: versionOf(await files.putText(path, replaceIn(text, edits))) };
+    return { path, version: versionOf(files.putText(path, replaceIn(text, edits))) };
   });
 };
 
@@ -171,11 +171,13 @@ export const moveNote = async (userId: string, from: string, to: string) => {
     );
 
     if (path !== source) {
-      await files.remove(source);
+      files.remove(source);
 
-      await (file.data === null
-        ? files.putText(path, file.text ?? "")
-        : files.putImage(path, file.data));
+      if (file.data === null) {
+        files.putText(path, file.text ?? "");
+      } else {
+        files.putImage(path, file.data);
+      }
     }
 
     return { path };
@@ -204,13 +206,11 @@ const savedFrom = async (files: VaultChanges, link: string) => {
   const { host, pathname } = new URL(link);
   const part = `${host}${pathname.replace(/\/$/u, "")}`;
 
-  for (const { path, text } of await files.notesHolding(`${BOOKMARKS_FOLDER}/`, part)) {
-    if (linkIn(text) === link) {
-      return { path, text };
-    }
-  }
+  const notes = await files.notesHolding(`${BOOKMARKS_FOLDER}/`, part);
+  const path = notes.find(({ top }) => linkIn(top) === link)?.path;
+  const file = path === undefined ? null : await files.find(path);
 
-  return null;
+  return path === undefined || file === null ? null : { path, text: file.text ?? "" };
 };
 
 const freeNoteName = (paths: readonly string[], page: SavedPage) => {
@@ -232,8 +232,7 @@ const putImagesBeside = async (files: VaultChanges, note: string, page: SavedPag
 
   for (const { bytes, name } of page.images) {
     if (!held.has(`${folder}/${name}`)) {
-      // oxlint-disable-next-line no-await-in-loop -- one transaction does one thing at a time
-      await files.putImage(`${folder}/${name}`, bytes);
+      files.putImage(`${folder}/${name}`, bytes);
     }
   }
 };
@@ -250,7 +249,7 @@ export const keepPage = async (userId: string, page: SavedPage) => {
 
       if (filled !== null) {
         await putImagesBeside(files, saved.path, page);
-        await files.putText(saved.path, replaceIn(saved.text, [{ newText: filled, oldText: "" }]));
+        files.putText(saved.path, replaceIn(saved.text, [{ newText: filled, oldText: "" }]));
       }
 
       return { created: false, path: saved.path };
@@ -259,7 +258,7 @@ export const keepPage = async (userId: string, page: SavedPage) => {
     const paths = await pathsIn(files);
     const path = freePath(freeNoteName(paths, page), paths);
     await putImagesBeside(files, path, page);
-    await files.putText(path, noteOf(page, link));
+    files.putText(path, noteOf(page, link));
 
     return { created: true, path };
   });

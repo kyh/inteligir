@@ -1,11 +1,10 @@
 import type { Config } from "drizzle-kit";
 
-import { directPostgresUrl } from "./src/env.ts";
+import { databaseAuthToken, databaseUrl } from "./src/env.ts";
 
 export default {
-  dbCredentials: { url: directPostgresUrl() ?? "" },
-  dialect: "postgresql",
-  out: "./migrations",
+  dbCredentials: { authToken: databaseAuthToken(), url: databaseUrl() ?? "" },
+  dialect: "turso",
+  out: "./migrations/site",
   schema: ["./src/drizzle-schema-auth.ts", "./src/drizzle-schema.ts"],
-  schemaFilter: ["public"],
 } satisfies Config;

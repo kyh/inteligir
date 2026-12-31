@@ -19,8 +19,8 @@ pnpm e2e <flow> [flow...]  drive those flows, each on the surface --list names
 pnpm e2e --all            drive every flow of a site with one owner
 
 Evidence lands in .evidence/<flow>/: before.png, after.png, a11y.txt, result.json.
-Needs the dev server (pnpm dev:web). The accounts flow needs it started as a site with accounts:
-OWNER_PASSWORD= ACCOUNTS_EMAIL_FROM=Inteligir RESEND_API_KEY=any pnpm dev:web`;
+Needs the dev server (pnpm dev:web). The accounts flow needs it started as a site with accounts, as
+AGENTS.md says under "Signing in".`;
 
 const isFlowName = (name: string): name is FlowName => Object.hasOwn(FLOWS, name);
 
@@ -225,10 +225,8 @@ const refusalOfTarget = () => {
     return `${BASE_URL} is not this machine: flows write to the app they drive, so e2e drives only a local one`;
   }
 
-  const databaseHost = URL.parse(databaseUrl() ?? "")?.hostname ?? "";
-
-  if (!LOCAL_HOSTS.has(databaseHost)) {
-    return "POSTGRES_URL is not this machine's: flows write to the database, so e2e uses only a local one";
+  if (databaseUrl()?.startsWith("file:") !== true) {
+    return "TURSO_DATABASE_URL is not a local file: flows write to the database, so e2e uses only one";
   }
 
   return null;

@@ -1,5 +1,6 @@
-import { db } from "@repo/db/drizzle-client";
-import { bookmarkRun, connection } from "@repo/db/drizzle-schema";
+import { getDb, getVaultDb } from "@repo/db/drizzle-client";
+import { bookmarkRun } from "@repo/db/drizzle-schema";
+import { connection } from "@repo/db/drizzle-schema-vault";
 import { noteArticle } from "@repo/page-reader/note-article";
 import { and, asc, eq, isNull, lte, or } from "drizzle-orm";
 
@@ -56,7 +57,7 @@ const claimRun = async (userId: string, asked: boolean) => {
   const claimed = { dueAt: now, runningUntil: new Date(now.getTime() + LEASE_MS) };
   const idle = or(isNull(bookmarkRun.runningUntil), lte(bookmarkRun.runningUntil, now));
 
-  const rows = await db
+  const rows = await getDb()
     .insert(bookmarkRun)
     .values({ ...claimed, userId })
     .onConflictDoUpdate({
@@ -70,14 +71,14 @@ const claimRun = async (userId: string, asked: boolean) => {
 };
 
 const endRun = async (userId: string) => {
-  await db
+  await getDb()
     .update(bookmarkRun)
     .set({ dueAt: new Date(Date.now() + NEXT_MS), runningUntil: null })
     .where(eq(bookmarkRun.userId, userId));
 };
 
 export const isSyncing = async (userId: string) => {
-  const [run] = await db
+  const [run] = await getDb()
     .select({ until: bookmarkRun.runningUntil })
     .from(bookmarkRun)
     .where(eq(bookmarkRun.userId, userId));
@@ -129,10 +130,10 @@ const collectFromX = async (userId: string) => {
     }
 
     await addXPosts(userId, await newXPosts(userId, signIn));
-    await db
+    await getVaultDb(userId)
       .update(connection)
       .set({ checkedAt: new Date(), problem: null })
-      .where(and(eq(connection.userId, userId), eq(connection.source, "x")));
+      .where(eq(connection.source, "x"));
   } catch (error) {
     if (!(error instanceof XRefusalError)) {
       throw error;
@@ -204,11 +205,11 @@ const saveWaiting = async (userId: string, fetch: PageFetch) => {
         // oxlint-disable-next-line no-await-in-loop -- each worker takes one at a time
         await keepPage(userId, await savedPage(fetch, item));
         // oxlint-disable-next-line no-await-in-loop -- each worker takes one at a time
-        await markSaved(item);
+        await markSaved(userId, item);
       } catch (error) {
         console.error({ event: "bookmark-failed", source: item.source, ...errorFields(error) });
         // oxlint-disable-next-line no-await-in-loop -- each worker takes one at a time
-        await markFailed(item);
+        await markFailed(userId, item);
       }
     }
   };
@@ -247,7 +248,7 @@ export const syncBookmarks = async (
 export const syncDueBookmarks = async () => {
   const until = performance.now() + STARTING_MS;
 
-  const due = await db
+  const due = await getDb()
     .select({ userId: bookmarkRun.userId })
     .from(bookmarkRun)
     .where(lte(bookmarkRun.dueAt, new Date()))
