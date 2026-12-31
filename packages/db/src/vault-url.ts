@@ -1,4 +1,4 @@
-import { databaseUrl, tursoOrg } from "./env.ts";
+import { siteUrl, tursoOrg } from "./env.ts";
 
 const PREFIX = "inteligir";
 
@@ -11,8 +11,7 @@ const TEMPLATE = "template";
 // WARNING: a local vault is named after the site's file, as SQLite names what it keeps beside one.
 const RESERVED: ReadonlySet<string> = new Set([TEMPLATE, "journal", "shm", "wal"]);
 
-/** Whether a database can be named after this, as those of people with an account are. */
-export const isSlug = (id: string) =>
+const isSlug = (id: string) =>
   id.length <= SLUG_MAX && /^[\da-z]+(?:-[\da-z]+)*$/u.test(id) && !RESERVED.has(id);
 
 const hostEndOf = (url: string) => {
@@ -37,11 +36,7 @@ const hostEndOf = (url: string) => {
 };
 
 const placeOf = (slug: string) => {
-  const url = databaseUrl();
-
-  if (url === undefined) {
-    throw new Error("Missing TURSO_DATABASE_URL");
-  }
+  const url = siteUrl();
 
   if (url.startsWith("file:")) {
     const path = `${url.slice("file:".length)}-${slug}`;
@@ -58,7 +53,7 @@ const placeOf = (slug: string) => {
 /** Where the database that new people's are copied from is. */
 export const templatePlace = () => placeOf(TEMPLATE);
 
-/** Where one person's vault is on a site with accounts: in a database named after their username, their id. */
+/** Where one person's vault is: in a database named after their username, which is their id. */
 export const vaultPlace = (userId: string) => {
   if (!isSlug(userId)) {
     throw new Error("No database is named after this person.");

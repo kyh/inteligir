@@ -12,7 +12,9 @@ const turso = () => {
   const [org, token] = [tursoOrg(), tursoApiToken()];
 
   if (org === undefined || token === undefined) {
-    throw new Error("Set TURSO_ORG and TURSO_API_TOKEN: a site with accounts makes databases.");
+    throw new Error(
+      "Set TURSO_ORG and TURSO_API_TOKEN: the site makes a database for each person.",
+    );
   }
 
   return createTursoClient({ org, token }).databases;
@@ -62,7 +64,7 @@ export const makeVaultDatabase = async (userId: string) => {
   }
 
   if (place.kind !== "file" || template.kind !== "file" || !existsSync(template.path)) {
-    throw new Error("There is no database to copy for a new person: run pnpm -F db push:all.");
+    throw new Error("There is no database to copy for a new person: run pnpm db:push.");
   }
 
   if (existsSync(place.path)) {

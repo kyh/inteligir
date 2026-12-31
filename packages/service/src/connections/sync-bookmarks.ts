@@ -1,5 +1,5 @@
-import { getDb, getVaultDb } from "@repo/db/drizzle-client";
-import { bookmarkRun } from "@repo/db/drizzle-schema";
+import { getSiteDb, getVaultDb } from "@repo/db/drizzle-client";
+import { bookmarkRun } from "@repo/db/drizzle-schema-site";
 import { connection } from "@repo/db/drizzle-schema-vault";
 import { noteArticle } from "@repo/page-reader/note-article";
 import { and, asc, eq, isNull, lte, or } from "drizzle-orm";
@@ -57,7 +57,7 @@ const claimRun = async (userId: string, asked: boolean) => {
   const claimed = { dueAt: now, runningUntil: new Date(now.getTime() + LEASE_MS) };
   const idle = or(isNull(bookmarkRun.runningUntil), lte(bookmarkRun.runningUntil, now));
 
-  const rows = await getDb()
+  const rows = await getSiteDb()
     .insert(bookmarkRun)
     .values({ ...claimed, userId })
     .onConflictDoUpdate({
@@ -71,14 +71,14 @@ const claimRun = async (userId: string, asked: boolean) => {
 };
 
 const endRun = async (userId: string) => {
-  await getDb()
+  await getSiteDb()
     .update(bookmarkRun)
     .set({ dueAt: new Date(Date.now() + NEXT_MS), runningUntil: null })
     .where(eq(bookmarkRun.userId, userId));
 };
 
 export const isSyncing = async (userId: string) => {
-  const [run] = await getDb()
+  const [run] = await getSiteDb()
     .select({ until: bookmarkRun.runningUntil })
     .from(bookmarkRun)
     .where(eq(bookmarkRun.userId, userId));
@@ -248,7 +248,7 @@ export const syncBookmarks = async (
 export const syncDueBookmarks = async () => {
   const until = performance.now() + STARTING_MS;
 
-  const due = await getDb()
+  const due = await getSiteDb()
     .select({ userId: bookmarkRun.userId })
     .from(bookmarkRun)
     .where(lte(bookmarkRun.dueAt, new Date()))

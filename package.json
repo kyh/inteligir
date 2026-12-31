@@ -21,6 +21,7 @@
     "test": "turbo run test",
     "verify": "pnpm typecheck && pnpm lint && pnpm format && pnpm knip && pnpm test",
     "smoke": "dotenv -e .env -- node --test scripts/smoke.test.ts",
+    "sign-in-code": "pnpm -s -F @repo/service sign-in-code",
     "bootstrap": "node scripts/bootstrap.ts",
     "e2e": "dotenv -e .env -- node scripts/e2e/run.ts"
   },

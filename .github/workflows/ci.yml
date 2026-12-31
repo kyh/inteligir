@@ -99,7 +99,6 @@ jobs:
         run: |
           cat > .env <<'EOF'
           TURSO_DATABASE_URL="file:../../packages/db/local.db"
-          OWNER_PASSWORD="ci-only-password-never-leaves-this-job"
           PORT=3000
           EOF
 

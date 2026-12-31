@@ -11,11 +11,11 @@ import {
 } from "@repo/contract/paths";
 import { FAKE_X_APP, startFakeX } from "@repo/service/test-support/fake-x.test-utils";
 import { startFakeModel } from "@repo/service/test-support/fake-model.test-utils";
-import { startFakeResend } from "@repo/service/test-support/fake-resend.test-utils";
 import type { Page } from "playwright-core";
 import { z } from "zod";
 
-import { modelStandIn, ownerPassword, resendStandIn, xStandIn } from "../env.ts";
+import { signInCode } from "../app-session.ts";
+import { modelStandIn, xStandIn } from "../env.ts";
 import type { Device } from "./obsidian-device.ts";
 import type { PageSurfaceName } from "./surfaces.ts";
 
@@ -25,6 +25,8 @@ interface PageFlowContext {
   readonly baseUrl: string;
   readonly origin: string;
   readonly stamp: string;
+  /** Who the run signed up. */
+  readonly email: string;
   readonly newDevice: (notes: Record<string, string>) => Promise<Device>;
 }
 
@@ -32,8 +34,6 @@ interface FlowBase {
   readonly summary: string;
   readonly route: string;
   readonly files: readonly string[];
-  /** The kind of site it drives, which `pnpm e2e --all` goes by. */
-  readonly site: "accounts" | "owner";
 }
 
 interface PageFlow extends FlowBase {
@@ -77,9 +77,20 @@ const check = (holds: boolean, broken: string) => {
   }
 };
 
-const enterPassword = async (page: Page, password: string) => {
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Sign in" }).click();
+const askForCode = async (page: Page, email: string) => {
+  await page.getByLabel("Email").fill(email);
+  await page.getByRole("button", { name: "a code" }).click();
+  await page.getByLabel("Code").waitFor({ timeout: SEEN_WITHIN_MS });
+};
+
+const enterCode = async (page: Page, code: string) => {
+  await page.getByLabel("Code").fill(code);
+  await page.getByRole("button", { exact: true, name: "Sign in" }).click();
+};
+
+const signIn = async (page: Page, email: string) => {
+  await askForCode(page, email);
+  await enterCode(page, signInCode(email));
 };
 
 const heading = (page: Page, name: string) => page.getByRole("heading", { exact: true, name });
@@ -290,101 +301,70 @@ const authorizeUrl = (baseUrl: string, clientId: string) => {
   return `${baseUrl}/api/auth/oauth2/authorize?${query.toString()}`;
 };
 
-const codeSentTo = async (
-  resend: Awaited<ReturnType<typeof startFakeResend>>,
-  email: string,
-  startedAt = performance.now(),
-): Promise<string> => {
-  const code = resend.takeCode(email);
-
-  if (code !== null) {
-    return code;
-  }
-
-  check(performance.now() - startedAt < SEEN_WITHIN_MS, `No code was sent to ${email}`);
-  await sleep(100);
-
-  return await codeSentTo(resend, email, startedAt);
-};
-
 const hasBothEdits = (text: string | null) => text === "Dig deep\n\nWater\n\nWait a week\n";
 
 /** Every flow `pnpm e2e` can drive, by name. `pnpm e2e --list` prints this map. */
 export const FLOWS = {
-  accounts: {
+  account: {
     files: [
+      "apps/web/src/app/(marketing)/page.tsx",
       `${AUTH}/email-form.tsx`,
       `${DASHBOARD}/account-section.tsx`,
-      "packages/service/src/auth/email-code.ts",
+      "packages/service/src/auth/new-person.ts",
     ],
-    route: LOGIN_PATH,
+    route: "/",
     run: async ({ baseUrl, page, stamp }) => {
-      const standIn = resendStandIn();
+      const username = `ada-${stamp}`;
+      const email = `${username}@example.com`;
 
-      if (standIn === undefined) {
-        throw new Error("Set RESEND_STAND_IN, as .env.example does: this flow sends no real email");
-      }
+      await page.goto(baseUrl);
+      await page.getByRole("link", { name: "Get started" }).click();
+      await page.waitForURL(/\/auth\/login/u, { timeout: SEEN_WITHIN_MS });
+      await askForCode(page, email);
+      await enterCode(page, "00000000");
+      const wrong = await see(page, "That isn't the code");
+      await enterCode(page, signInCode(email));
+      await see(page, "Pick a username");
 
-      const resend = await startFakeResend(Number(new URL(standIn).port));
-      const email = `ada-${stamp}@example.com`;
+      await page.getByLabel("Username").fill("no");
+      await page.getByRole("button", { name: "Make my account" }).click();
+      const short = await see(page, "Use 3 characters or more");
+      await page.getByLabel("Username").fill(username);
+      await page.getByRole("button", { name: "Make my account" }).click();
+      await heading(page, "Account").waitFor({ timeout: SEEN_WITHIN_MS });
+      const own = await see(page, username);
 
-      try {
-        await openHydrated(page, `${baseUrl}${LOGIN_PATH}`);
-        await page.getByLabel("Email").fill(email);
-        await page.getByRole("button", { name: "Email me a code" }).click();
-        await see(page, `We sent a code to ${email}`);
+      await page.getByRole("button", { name: "Sign out" }).click();
+      await page.waitForURL(/\/auth\/login/u, { timeout: SEEN_WITHIN_MS });
+      await signIn(page, email);
+      await heading(page, "Account").waitFor({ timeout: SEEN_WITHIN_MS });
 
-        await page.getByLabel("Code").fill("00000000");
-        await page.getByRole("button", { exact: true, name: "Sign in" }).click();
-        const refused = await see(page, "That isn't the code");
+      await page.getByRole("button", { name: "Delete my account" }).click();
+      await page
+        .getByRole("alertdialog")
+        .getByRole("button", { name: "Delete my account" })
+        .click();
+      await page.getByRole("link", { name: "Get started" }).waitFor({ timeout: SEEN_WITHIN_MS });
+      await page.goto(`${baseUrl}${DASHBOARD_PATH}`);
+      const out = await see(page, "Sign in or sign up");
 
-        await page.getByLabel("Code").fill(await codeSentTo(resend, email));
-        await page.getByRole("button", { exact: true, name: "Sign in" }).click();
-        await see(page, "Pick a username");
-
-        await page.getByLabel("Username").fill("no");
-        await page.getByRole("button", { name: "Make my account" }).click();
-        const short = await see(page, "Use 3 characters or more");
-
-        const username = `ada-${stamp}`;
-        await page.getByLabel("Username").fill(username);
-        await page.getByRole("button", { name: "Make my account" }).click();
-        await heading(page, "Account").waitFor({ timeout: SEEN_WITHIN_MS });
-        const own = await see(page, username);
-
-        await page.getByRole("button", { name: "Delete my account" }).click();
-        await page
-          .getByRole("alertdialog")
-          .getByRole("button", { name: "Delete my account" })
-          .click();
-        await page
-          .getByRole("link", { name: "Get started" })
-          .or(page.getByRole("button", { name: "Get started" }))
-          .waitFor({ timeout: SEEN_WITHIN_MS });
-        await page.goto(`${baseUrl}${DASHBOARD_PATH}`);
-        const out = await see(page, "Sign in or sign up");
-
-        return [refused, short, own, "account deleted", out];
-      } finally {
-        await resend.close();
-      }
+      return [wrong, short, own, "signed out and in again", "account deleted", out];
     },
     signsInItself: true,
-    site: "accounts",
     surface: "web",
-    summary: "Sign up with an emailed code, see the account, delete it",
+    summary: "From the home page, sign up with a code, sign out and in again, delete the account",
   },
   connect: {
-    files: [`${AUTH}/consent-form.tsx`, `${AUTH}/password-form.tsx`, `${DASHBOARD}/agents.tsx`],
+    files: [`${AUTH}/consent-form.tsx`, `${AUTH}/email-form.tsx`, `${DASHBOARD}/agents.tsx`],
     route: LOGIN_PATH,
-    run: async ({ baseUrl, page, stamp }) => {
+    run: async ({ baseUrl, email, page, stamp }) => {
       const name = `Assistant ${stamp}`;
 
       await page.route("https://assistant.example/**", async (route) => {
         await route.fulfill({ body: "Connected" });
       });
       await openHydrated(page, authorizeUrl(baseUrl, await registerAssistant(baseUrl, name)));
-      await enterPassword(page, ownerPassword());
+      await signIn(page, email);
       const asked = await see(page, `Allow ${name} to read and change your vault?`);
       await page.getByRole("checkbox", { name: "Only let it read" }).check();
       await page.getByRole("button", { exact: true, name: "Allow" }).click();
@@ -402,7 +382,6 @@ export const FLOWS = {
       return [asked, listed, scope, "disconnected"];
     },
     signsInItself: true,
-    site: "owner",
     surface: "web",
     summary: "Let an assistant in to read through sign-in, find it listed, disconnect it",
   },
@@ -477,7 +456,6 @@ export const FLOWS = {
       }
     },
     signsInItself: false,
-    site: "owner",
     surface: "web",
     summary: "Connect X, find a bookmark in the vault, bring in TikTok favorites, disconnect X",
   },
@@ -512,7 +490,6 @@ export const FLOWS = {
       return [connected, title, "the page's note found in the vault"];
     },
     signsInItself: false,
-    site: "owner",
     surface: "extension",
     summary: "Connect the extension with a save key, save the page in the tab, find its note",
   },
@@ -551,7 +528,6 @@ export const FLOWS = {
       return ["a page saved and read back", "a deleted key refused"];
     },
     signsInItself: false,
-    site: "owner",
     surface: "web",
     summary: "Make an agent's key and a save key, save a page, read it back, delete both",
   },
@@ -631,7 +607,6 @@ export const FLOWS = {
       }
     },
     signsInItself: false,
-    site: "owner",
     surface: "web",
     summary: "Turn on search by meaning in the plugin, open a related note, search, turn it off",
   },
@@ -643,11 +618,11 @@ export const FLOWS = {
       "apps/web/src/lib/shared-link.ts",
     ],
     route: SHARE_PATH,
-    run: async ({ baseUrl, page, stamp }) => {
+    run: async ({ baseUrl, email, page, stamp }) => {
       const shared = new URLSearchParams({ text: `Worth a look http://localhost/${stamp}` });
 
       await openHydrated(page, `${baseUrl}${SHARE_PATH}?${shared.toString()}`);
-      await enterPassword(page, ownerPassword());
+      await signIn(page, email);
       const asked = await see(page, "Save this page?");
       const link = await see(page, `http://localhost/${stamp}`);
 
@@ -657,35 +632,8 @@ export const FLOWS = {
       return [asked, link, saved];
     },
     signsInItself: true,
-    site: "owner",
     surface: "web",
     summary: "Share a link from a phone while signed out, sign in, save it",
-  },
-  "sign-in": {
-    files: [
-      "apps/web/src/app/(marketing)/page.tsx",
-      `${AUTH}/password-form.tsx`,
-      "apps/web/src/app/(dashboard)/_components/app-sidebar.tsx",
-    ],
-    route: "/",
-    run: async ({ baseUrl, page }) => {
-      await page.goto(baseUrl);
-      await page.getByRole("link", { name: "Open your vault" }).click();
-      await page.waitForURL(/\/auth\/login/u, { timeout: SEEN_WITHIN_MS });
-      await enterPassword(page, "not the password");
-      const refused = await see(page, "That isn't the password.");
-      await enterPassword(page, ownerPassword());
-      await page.waitForURL(/\/dashboard$/u, { timeout: SEEN_WITHIN_MS });
-      await page.getByRole("button", { name: "Sign out" }).click();
-      await page.waitForURL(/\/auth\/login/u, { timeout: SEEN_WITHIN_MS });
-      await page.getByLabel("Password").waitFor({ timeout: SEEN_WITHIN_MS });
-
-      return [refused, "signed out to an empty sign-in form"];
-    },
-    signsInItself: true,
-    site: "owner",
-    surface: "web",
-    summary: "From the home page, get the password wrong, sign in, then sign out",
   },
   sync: {
     files: [
@@ -748,7 +696,6 @@ export const FLOWS = {
       ];
     },
     signsInItself: false,
-    site: "owner",
     surface: "web",
     summary:
       "Connect two devices, sync edits and a deletion with an agent, remove the vault, connect again",

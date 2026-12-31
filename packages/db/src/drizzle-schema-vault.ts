@@ -106,7 +106,7 @@ export const bookmark = sqliteTable(
 
 /**
  * One row while search by meaning is on. `runningUntil` is when a reading of the notes that is under
- * way gives way to another, and `problem` why the last one stopped, in words for the owner.
+ * way gives way to another, and `problem` why the last one stopped, in words for whoever reads them.
  */
 export const meaning = sqliteTable(
   "meaning",

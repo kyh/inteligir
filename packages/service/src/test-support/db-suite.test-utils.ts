@@ -1,9 +1,10 @@
+import { glob, rm } from "node:fs/promises";
 import { after, before } from "node:test";
-import { getDb } from "@repo/db/drizzle-client";
+import { getSiteDb } from "@repo/db/drizzle-client";
 import { databaseUrl, testDatabaseUrl as readTestDatabaseUrl } from "@repo/db/env";
-import * as schema from "@repo/db/drizzle-schema";
 import * as schemaAuth from "@repo/db/drizzle-schema-auth";
-import * as schemaVault from "@repo/db/drizzle-schema-vault";
+import * as schemaSite from "@repo/db/drizzle-schema-site";
+import { templatePlace } from "@repo/db/vault-url";
 import { drizzle } from "drizzle-orm/libsql";
 import { reset } from "drizzle-seed";
 
@@ -18,8 +19,20 @@ if (databaseUrl() !== testDatabaseUrl) {
   throw new Error("TURSO_DATABASE_URL must equal TEST_TURSO_DATABASE_URL under test.");
 }
 
+const testDatabasePath = testDatabaseUrl.replace(/^file:/u, "");
+
+const removeVaults = async () => {
+  const template = templatePlace();
+
+  for await (const path of glob(`${testDatabasePath}-*`)) {
+    if (template.kind === "file" && path !== template.path) {
+      await rm(path);
+    }
+  }
+};
+
 /**
- * Call once in a suite that uses the database: the suite starts from empty tables and closes its
+ * Call once in a suite that uses the database: the suite starts with nobody signed up and closes its
  * connections. Its tests share them, since the site's own secret is made once a process. The reset
  * runs on a connection opened from TEST_TURSO_DATABASE_URL itself, so it can empty no other database.
  */
@@ -27,11 +40,12 @@ export const startFromEmptyDatabase = () => {
   const testDb = drizzle({ connection: { url: testDatabaseUrl } });
 
   before(async () => {
-    await reset(testDb, { ...schemaAuth, ...schema, ...schemaVault });
+    await removeVaults();
+    await reset(testDb, { ...schemaAuth, ...schemaSite });
   });
 
   after(() => {
     testDb.$client.close();
-    getDb().$client.close();
+    getSiteDb().$client.close();
   });
 };

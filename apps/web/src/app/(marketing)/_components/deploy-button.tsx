@@ -10,8 +10,8 @@ const VercelIcon = () => (
   </svg>
 );
 
-export const DeployButton = ({ variant }: Pick<React.ComponentProps<typeof Button>, "variant">) => (
-  <Button asChild leadingIcon={VercelIcon} variant={variant}>
+export const DeployButton = () => (
+  <Button asChild leadingIcon={VercelIcon} variant="tertiary">
     <a href={siteConfig.deployUrl}>Deploy to Vercel</a>
   </Button>
 );

@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import { randomInt } from "node:crypto";
 
+import { getSiteDb } from "@repo/db/drizzle-client";
+import { user } from "@repo/db/drizzle-schema-auth";
 import { applySetCookies } from "better-auth/cookies";
+import { eq } from "drizzle-orm";
 
 import { APP_URL } from "../auth/app-url.ts";
-import { readSession } from "../auth/auth.ts";
+import { getAuth } from "../auth/auth.ts";
 import { handleAuthRequest } from "../auth/auth-route.ts";
-import { OWNER_PASSWORD } from "./env.ts";
 
 export const ORIGIN = APP_URL;
 
@@ -33,16 +35,47 @@ export const authFetch = async (
     }),
   );
 
-export const signIn = async (body: Record<string, string>, headers: Record<string, string> = {}) =>
-  await authFetch("/sign-in/owner", {
+export const authPost = async (
+  path: string,
+  body: Record<string, string>,
+  headers: Record<string, string> = {},
+) =>
+  await authFetch(path, {
     body: JSON.stringify(body),
     headers: { "content-type": "application/json", origin: ORIGIN, ...headers },
     method: "POST",
   });
 
-/** The owner's session, as a `cookie` header. */
-export const ownerCookie = async () => {
-  const response = await signIn({ password: OWNER_PASSWORD });
+export const ADA = "ada@example.com";
+
+export const BOB = "bob@example.com";
+
+/** The code that signs somebody in, as the site would send it. */
+export const codeFor = async (email: string) => {
+  const auth = await getAuth();
+
+  return await auth.api.createVerificationOTP({ body: { email, type: "sign-in" } });
+};
+
+const findId = async (email: string) => {
+  const [found] = await getSiteDb().select({ id: user.id }).from(user).where(eq(user.email, email));
+
+  return found?.id ?? null;
+};
+
+/**
+ * Signs somebody in and answers their session, as a `cookie` header. Whoever is new gets an account,
+ * with what comes before the @ as their username.
+ */
+export const signIn = async (email = ADA) => {
+  const known = { email, otp: await codeFor(email) };
+  const isNew = (await findId(email)) === null;
+
+  const response = await authPost(
+    "/sign-in/email-otp",
+    isNew ? { ...known, username: email.replace(/@.*$/u, "") } : known,
+  );
+
   assert.strictEqual(response.status, 200);
   const headers = new Headers();
   applySetCookies(headers, response.headers.getSetCookie());
@@ -50,10 +83,11 @@ export const ownerCookie = async () => {
   return headers.get("cookie") ?? "";
 };
 
-/** The owner's user, as the tables name them. */
-export const ownerId = async () => {
-  const session = await readSession(new Headers({ cookie: await ownerCookie() }));
-  assert.ok(session);
+/** Somebody's id, as the tables name them. Whoever is new gets an account first. */
+export const personId = async (email = ADA) => {
+  if ((await findId(email)) === null) {
+    await signIn(email);
+  }
 
-  return session.user.id;
+  return (await findId(email)) ?? assert.fail(`${email} has no account`);
 };

@@ -2,7 +2,7 @@ import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
 
-import { signIn } from "../app-session.ts";
+import { deleteAccount, signUp } from "../app-session.ts";
 import { appUrl, databaseUrl } from "../env.ts";
 import { FLOWS } from "./flows.ts";
 import type { Flow, FlowName } from "./flows.ts";
@@ -16,17 +16,12 @@ const LOCAL_HOSTS = new Set(["127.0.0.1", "localhost"]);
 
 const USAGE = `pnpm e2e --list          the feature map: every flow, its route and its files
 pnpm e2e <flow> [flow...]  drive those flows, each on the surface --list names
-pnpm e2e --all            drive every flow of a site with one owner
+pnpm e2e --all            drive every flow
 
 Evidence lands in .evidence/<flow>/: before.png, after.png, a11y.txt, result.json.
-Needs the dev server (pnpm dev:web). The accounts flow needs it started as a site with accounts, as
-AGENTS.md says under "Signing in".`;
+Needs the dev server (pnpm dev:web), signs somebody up for the run and deletes them after it.`;
 
 const isFlowName = (name: string): name is FlowName => Object.hasOwn(FLOWS, name);
-
-const OWNER_FLOWS = Object.entries(FLOWS).flatMap(([name, { site }]) =>
-  site === "owner" ? [name] : [],
-);
 
 const printMap = () => {
   const rows = Object.entries(FLOWS).map(([name, flow]) =>
@@ -64,6 +59,8 @@ interface Result {
 
 type Surfaces = ReturnType<typeof surfaces>;
 
+type Person = Awaited<ReturnType<typeof signUp>>;
+
 const rateLimitAddressOfFlow = (index: number) => `198.51.100.${(index % 254) + 1}`;
 
 interface Stage {
@@ -75,11 +72,11 @@ interface Stage {
   readonly url: () => string | null;
 }
 
-const stageOf = async (opened: Surfaces, flow: Flow, cookie: string, clientIp: string) => {
+const stageOf = async (opened: Surfaces, flow: Flow, person: Person, clientIp: string) => {
   const { close, newDevice, origin, page } = await opened.open(
     flow.surface,
     flow.route.replace(/\?.*$/u, ""),
-    flow.signsInItself ? null : cookiesFor(cookie),
+    flow.signsInItself ? null : cookiesFor(person.cookie),
     clientIp,
   );
 
@@ -99,6 +96,7 @@ const stageOf = async (opened: Surfaces, flow: Flow, cookie: string, clientIp: s
     run: async () =>
       await flow.run({
         baseUrl: BASE_URL,
+        email: person.email,
         newDevice,
         origin,
         page,
@@ -123,7 +121,7 @@ const runOne = async (
   opened: Surfaces,
   name: FlowName,
   flow: Flow,
-  cookie: string,
+  person: Person,
   clientIp: string,
 ) => {
   const dir = path.join(EVIDENCE_DIR, name);
@@ -147,7 +145,7 @@ const runOne = async (
   };
 
   const { error: openError, value: stage } = await attempt<Stage | null>(
-    async () => await stageOf(opened, flow, cookie, clientIp),
+    async () => await stageOf(opened, flow, person, clientIp),
     null,
   );
 
@@ -188,7 +186,7 @@ const runOne = async (
 const runAll = async (
   opened: Surfaces,
   names: readonly FlowName[],
-  cookie: string,
+  person: Person,
   done: readonly Result[] = [],
 ) => {
   const [name, ...rest] = names;
@@ -201,7 +199,7 @@ const runAll = async (
     opened,
     name,
     FLOWS[name],
-    cookie,
+    person,
     rateLimitAddressOfFlow(done.length),
   );
 
@@ -217,7 +215,7 @@ const runAll = async (
     process.stdout.write(`  console errors: ${result.consoleErrors.length} (see result.json)\n`);
   }
 
-  return await runAll(opened, rest, cookie, [...done, result]);
+  return await runAll(opened, rest, person, [...done, result]);
 };
 
 const refusalOfTarget = () => {
@@ -244,7 +242,7 @@ const main = async () => {
     return 0;
   }
 
-  const names = values.all === true ? OWNER_FLOWS : positionals;
+  const names = values.all === true ? Object.keys(FLOWS) : positionals;
   const unknown = names.filter((name) => !isFlowName(name));
 
   if (values.help === true || names.length === 0 || unknown.length > 0) {
@@ -264,15 +262,16 @@ const main = async () => {
   }
 
   const flows = names.filter(isFlowName);
-  const cookie = flows.every((name) => FLOWS[name].signsInItself) ? "" : await signIn(BASE_URL);
+  const person = await signUp(BASE_URL);
   const opened = surfaces(BASE_URL);
 
   try {
-    const results = await runAll(opened, flows, cookie);
+    const results = await runAll(opened, flows, person);
 
     return results.every((result) => result.passed) ? 0 : 1;
   } finally {
     await opened.close();
+    await deleteAccount(BASE_URL, person.cookie);
   }
 };
 

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
 import { createORPCContext } from "../orpc.ts";
-import { ownerCookie } from "../test-support/auth-requests.test-utils.ts";
+import { ADA, signIn } from "../test-support/auth-requests.test-utils.ts";
 import { startFromEmptyDatabase } from "../test-support/db-suite.test-utils.ts";
 import { signedInSession } from "../test-support/session.fixture.ts";
 
@@ -28,9 +28,9 @@ describe("createORPCContext session lookup", () => {
   startFromEmptyDatabase();
 
   test("resolves the session the request's cookie names", async () => {
-    const headers = new Headers({ cookie: await ownerCookie() });
+    const headers = new Headers({ cookie: await signIn() });
     const { session } = await createORPCContext({ headers });
 
-    assert.equal(session?.user.name, "Owner");
+    assert.equal(session?.user.email, ADA);
   });
 });
