@@ -1,6 +1,8 @@
-import { db } from "@repo/db/drizzle-client";
-import { vaultFile } from "@repo/db/drizzle-schema";
-import { and, desc, eq, isNotNull, sql } from "drizzle-orm";
+import { getVaultDb } from "@repo/db/drizzle-client";
+import { vaultFile } from "@repo/db/drizzle-schema-vault";
+import { and, desc, isNotNull, sql } from "drizzle-orm";
+
+import { findFile, FOLDED_TEXT } from "./vault-store.ts";
 
 interface SearchHit {
   readonly path: string;
@@ -29,14 +31,19 @@ const cutAround = (line: string, words: readonly string[]) => {
   return line.slice(start, start + LINE_MAX).trim();
 };
 
-const TEXT = sql`lower(coalesce(${vaultFile.text}, ''))`;
-
 const holds = (word: string) =>
-  sql`(position(${word} in lower(${vaultFile.path})) > 0 or position(${word} in ${TEXT}) > 0)`;
+  sql`(instr(${vaultFile.name}, ${word}) > 0 or instr(${FOLDED_TEXT}, ${word}) > 0)`;
 
 const worthOf = (word: string) =>
-  sql`case when position(${word} in lower(${vaultFile.path})) > 0 then 10 else 0 end
-    + least(10, (length(${TEXT}) - length(replace(${TEXT}, ${word}, ''))) / length(${word}))`;
+  sql`case when instr(${vaultFile.name}, ${word}) > 0 then 10 else 0 end
+    + min(10, (length(${FOLDED_TEXT}) - length(replace(${FOLDED_TEXT}, ${word}, ''))) / length(${word}))`;
+
+const linesHolding = (text: string, words: readonly string[]) =>
+  text
+    .split("\n")
+    .filter((line) => words.some((word) => line.toLowerCase().includes(word)))
+    .slice(0, LINES_A_HIT)
+    .map((line) => cutAround(line, words));
 
 /** Files whose name and text together hold every word, the best match first. */
 export const searchVault = async (
@@ -49,23 +56,24 @@ export const searchVault = async (
     return [] satisfies SearchHit[];
   }
 
-  const inFolder = folder === "" ? undefined : sql`starts_with(${vaultFile.path}, ${`${folder}/`})`;
+  const start = `${folder}/`;
 
-  const found = await db
-    .select({ path: vaultFile.path, text: vaultFile.text })
+  const inFolder =
+    folder === "" ? undefined : sql`substr(${vaultFile.path}, 1, length(${start})) = ${start}`;
+
+  const found = await getVaultDb(userId)
+    .select({ path: vaultFile.path })
     .from(vaultFile)
-    .where(
-      and(eq(vaultFile.userId, userId), isNotNull(vaultFile.hash), inFolder, ...words.map(holds)),
-    )
+    .where(and(isNotNull(vaultFile.hash), inFolder, ...words.map(holds)))
     .orderBy(desc(sql.join(words.map(worthOf), sql` + `)), desc(vaultFile.modifiedAt))
     .limit(limit);
 
-  return found.map(({ path, text }) => ({
-    lines: (text ?? "")
-      .split("\n")
-      .filter((line) => words.some((word) => line.toLowerCase().includes(word)))
-      .slice(0, LINES_A_HIT)
-      .map((line) => cutAround(line, words)),
-    path,
-  })) satisfies SearchHit[];
+  // WARNING: each text is read on its own: Turso's server answers 10 MB at most.
+  return await Promise.all(
+    found.map(async ({ path }) => {
+      const file = await findFile(userId, path);
+
+      return { lines: linesHolding(file?.text ?? "", words), path } satisfies SearchHit;
+    }),
+  );
 };

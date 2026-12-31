@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 
 import { MCP_PATH } from "@repo/contract/paths";
 import { oauthAccessToken, oauthClient, oauthConsent } from "@repo/db/drizzle-schema-auth";
-import { db } from "@repo/db/drizzle-client";
+import { getDb } from "@repo/db/drizzle-client";
 import { getConfirmationJkt } from "better-auth/oauth2";
 import { and, eq } from "drizzle-orm";
 
@@ -68,7 +68,7 @@ export const authenticateConnectorToken = async (token: string) => {
     return refuse("That isn't an access token for this vault.");
   }
 
-  const [found] = await db
+  const [found] = await getDb()
     .select({
       client: {
         disabled: oauthClient.disabled,

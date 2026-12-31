@@ -3,10 +3,10 @@ import { randomBytes } from "node:crypto";
 import type { XApp } from "@repo/contract/connections/connections-schema";
 import { xAppInput } from "@repo/contract/connections/connections-schema";
 import { X_CALLBACK_PATH } from "@repo/contract/paths";
-import { db } from "@repo/db/drizzle-client";
-import { bookmark, connection } from "@repo/db/drizzle-schema";
+import { getVaultDb } from "@repo/db/drizzle-client";
+import { bookmark, connection } from "@repo/db/drizzle-schema-vault";
 import { constantTimeEqual, symmetricDecrypt, symmetricEncrypt } from "better-auth/crypto";
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { z } from "zod";
 
 import { APP_URL } from "../auth/app-url.ts";
@@ -21,7 +21,7 @@ import {
 } from "./x-api.ts";
 import { XRefusalError } from "./x-refusal-error.ts";
 
-const isX = (userId: string) => and(eq(connection.userId, userId), eq(connection.source, "x"));
+const IS_X = eq(connection.source, "x");
 
 export const X_CALLBACK_URL = `${APP_URL}${X_CALLBACK_PATH}`;
 
@@ -39,7 +39,10 @@ const seal = async (secrets: XSecrets) =>
   await symmetricEncrypt({ data: JSON.stringify(secrets), key: await sealingKey() });
 
 const readSecrets = async (userId: string) => {
-  const [row] = await db.select({ sealed: connection.sealed }).from(connection).where(isX(userId));
+  const [row] = await getVaultDb(userId)
+    .select({ sealed: connection.sealed })
+    .from(connection)
+    .where(IS_X);
 
   return row === undefined
     ? null
@@ -69,10 +72,10 @@ export const askX = async (userId: string, app: XApp | null) => {
 
   const sealed = await seal({ app: used, asked, signIn: kept?.signIn ?? null });
 
-  await db
+  await getVaultDb(userId)
     .insert(connection)
-    .values({ sealed, source: "x", userId })
-    .onConflictDoUpdate({ set: { sealed }, target: [connection.userId, connection.source] });
+    .values({ sealed, source: "x" })
+    .onConflictDoUpdate({ set: { sealed }, target: connection.source });
 
   return await xAuthorizeUrl(asked.state, {
     app: used,
@@ -85,10 +88,10 @@ export const askX = async (userId: string, app: XApp | null) => {
 export const keepXRefusal = async (userId: string, error: XRefusalError) => {
   const { message: problem, signedOut } = error;
 
-  await db
+  await getVaultDb(userId)
     .update(connection)
     .set(signedOut ? { account: null, problem } : { problem })
-    .where(isX(userId));
+    .where(IS_X);
 };
 
 /** Finishes what `askX` began, with what X sent back. False when it is no answer to that. */
@@ -123,14 +126,14 @@ export const letInByX = async (userId: string, answer: URLSearchParams) => {
 
     const { id, username } = await readXAccount(tokens.accessToken);
 
-    await db
+    await getVaultDb(userId)
       .update(connection)
       .set({
         account: `@${username}`,
         problem: null,
         sealed: await seal({ app, asked: null, signIn: { ...tokens, userId: id } }),
       })
-      .where(isX(userId));
+      .where(IS_X);
 
     return true;
   } catch (error) {
@@ -145,14 +148,14 @@ export const letInByX = async (userId: string, answer: URLSearchParams) => {
 };
 
 export const readXConnection = async (userId: string) => {
-  const [row] = await db
+  const [row] = await getVaultDb(userId)
     .select({
       account: connection.account,
       checkedAt: connection.checkedAt,
       problem: connection.problem,
     })
     .from(connection)
-    .where(isX(userId));
+    .where(IS_X);
 
   return row ?? null;
 };
@@ -177,10 +180,10 @@ export const xSignIn = async (userId: string) => {
   const renewed = { ...(await refreshXTokens(app, signIn.refreshToken)), userId: signIn.userId };
 
   // WARNING: X takes a refresh token once, so the new one is kept before anything else can fail.
-  await db
+  await getVaultDb(userId)
     .update(connection)
     .set({ sealed: await seal({ app, asked, signIn: renewed }) })
-    .where(isX(userId));
+    .where(IS_X);
 
   return renewed;
 };
@@ -189,10 +192,12 @@ export const xSignIn = async (userId: string) => {
 export const disconnectX = async (userId: string) => {
   const secrets = await readSecrets(userId);
 
-  await db.transaction(async (tx) => {
-    await tx.delete(connection).where(isX(userId));
-    await tx.delete(bookmark).where(and(eq(bookmark.userId, userId), eq(bookmark.source, "x")));
-  });
+  const db = getVaultDb(userId);
+
+  await db.batch([
+    db.delete(connection).where(IS_X),
+    db.delete(bookmark).where(eq(bookmark.source, "x")),
+  ]);
 
   if (secrets !== null && secrets.signIn !== null) {
     await revokeXToken(secrets.app, secrets.signIn.refreshToken);

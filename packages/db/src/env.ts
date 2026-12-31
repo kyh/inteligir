@@ -4,14 +4,11 @@ const text = (value: string | undefined) => {
   return trimmed === "" ? undefined : trimmed;
 };
 
-/** The app's database, or undefined when unset or blank. Neon names it `DATABASE_URL`. */
-export const postgresUrl = () => text(process.env.POSTGRES_URL) ?? text(process.env.DATABASE_URL);
+/** The site's database, or undefined when unset or blank. */
+export const databaseUrl = () => text(process.env.TURSO_DATABASE_URL);
 
-/** The direct, non-pooling URL a migration needs, or the app's database without one. */
-export const directPostgresUrl = () =>
-  text(process.env.POSTGRES_URL_NON_POOLING) ??
-  text(process.env.DATABASE_URL_UNPOOLED) ??
-  postgresUrl();
+/** The hosted database's token, or undefined when unset or blank, as for a local file. */
+export const databaseAuthToken = () => text(process.env.TURSO_AUTH_TOKEN);
 
 /** The disposable database the test suites run on, or undefined when unset or blank. */
-export const testPostgresUrl = () => text(process.env.TEST_POSTGRES_URL);
+export const testDatabaseUrl = () => text(process.env.TEST_TURSO_DATABASE_URL);

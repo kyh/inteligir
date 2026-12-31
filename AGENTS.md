@@ -1,6 +1,6 @@
 # AGENTS.md
 
-**Inteligir**: a site a person deploys to their own Vercel account, and a plugin for Obsidian. The site keeps a copy of their vault in its database, which the plugin holds level with their devices, so Claude or any other agent in the cloud can work in it, and web pages can be saved into it. One deployment has one owner and one vault. One typed stack (oRPC · better-auth · Drizzle · Postgres) shipping to web (Next.js), an Obsidian plugin (Vite) and a browser extension (WXT). Setting one up: [README](README.md). This is the one instruction file for every coding agent; a workspace with rules of its own has a nested `AGENTS.md`. Don't add a `CLAUDE.md` or `CLAUDE.local.md`: Claude Code then reads that file instead of this one.
+**Inteligir**: a site a person deploys to their own Vercel account, and a plugin for Obsidian. The site keeps a copy of their vault in its database, which the plugin holds level with their devices, so Claude or any other agent in the cloud can work in it, and web pages can be saved into it. One deployment has one owner and one vault. One typed stack (oRPC · better-auth · Drizzle · Turso) shipping to web (Next.js), an Obsidian plugin (Vite) and a browser extension (WXT). Setting one up: [README](README.md). This is the one instruction file for every coding agent; a workspace with rules of its own has a nested `AGENTS.md`. Don't add a `CLAUDE.md` or `CLAUDE.local.md`: Claude Code then reads that file instead of this one.
 
 ## How we work
 
@@ -20,16 +20,15 @@ A stricter rule elsewhere in this repo wins.
 ## Quickstart (headless)
 
 ```sh
-pnpm install && pnpm bootstrap --yes  # writes .env, starts Postgres, makes its tables
+pnpm install && pnpm bootstrap --yes  # writes .env and makes the local database
 pnpm dev:web                          # http://localhost:3000 (/api/health answers {"status":"ok"})
 ```
 
 `pnpm bootstrap --yes` is idempotent: re-run it any time.
 
-- **Each checkout and git branch has its own local database**, on its own port. A new branch starts with an empty one: re-run `pnpm bootstrap --yes` there. Never pin a port in `packages/db/supabase/config.toml`, or a second branch's stack fails to bind.
-- **`pnpm db:start` writes `.env.database`**, which wins over `.env`; delete it to use a `POSTGRES_URL` of your own. `pnpm db:stop` leaves it in place, so the database suites then fail to connect rather than skip.
-- **The test suites use a second database** (`TEST_POSTGRES_URL`) and empty it before each test. The dev database keeps its rows.
-- **Postgres refuses to run as root**, as cloud sessions do. Their environment names an unprivileged user in `SUPABASE_NATIVE_POSTGRES_USER`; anywhere else that runs as root, do the same.
+- **Each checkout has its own local database**, the file `packages/db/local.db`. There is no server and no token. `pnpm db:reset` makes it again, for a branch whose migrations differ.
+- **To run against Turso's own server**, start [`sqld`](https://github.com/tursodatabase/libsql/releases) and set `TURSO_DATABASE_URL` to its `http:` address. Do so after changing how the site connects or what it sends at once: a file has no limits on time and size, and never goes through `fetch`.
+- **The test suites use a second file**, `packages/db/test.db`, which `pnpm test` makes afresh and each suite empties. The dev database keeps its rows.
 
 ### Signing in
 
@@ -54,8 +53,8 @@ Notes are rows in the database. `pnpm e2e sync` connects two devices to the site
 ## Cloud sessions
 
 Start cloud sessions, on this repo alone or in a project thread, on the "kyh" cloud environment; any
-other sets nothing up. Its setup script installs dependencies, writes `.env` from each `.env.example`
-with fresh secrets and adds the user Postgres runs as (sessions are root). It starts no process: carry on from the quickstart. Whatever else a cloud
+other sets nothing up. Its setup script installs dependencies and writes `.env` from each `.env.example`
+with fresh secrets. It starts no process and makes no database: carry on from the quickstart. Whatever else a cloud
 session needs goes there, not in a `SessionStart` hook, which project threads never run.
 
 ## Verify a change end-to-end
@@ -111,7 +110,7 @@ packages/
   service/      # Implements the contract; better-auth (src/auth/auth.ts), the connector, keys, connections, env
   page-reader/  # A web page's HTML in, Markdown and its images' addresses out; no network
   vault-sync/   # What a device does to stay level with the site: merging, conflicts, deletions; no Obsidian, no DOM
-  db/           # Drizzle schema (src/drizzle-schema.ts), migrations and client, local Supabase config
+  db/           # Drizzle schema (src/drizzle-schema.ts), migrations and client
   ui/           # Shared React components (Fluid Functionalism, shadcn layout); own AGENTS.md
 .agents/skills/ # practices-*: the upstream practice behind each convention
 ```
@@ -135,6 +134,8 @@ packages/
 - **Lint is the rulebook.** Fix the code, not `oxlint.config.ts`. A `// oxlint-disable-next-line rule -- why` needs its reason, and an unused one fails. A recurring review finding becomes a rule in `scripts/lint/repo-plugin.ts`, not a sentence here. Every TypeScript file belongs to a tsconfig, or it lints with `error` types.
 - **Make illegal states unrepresentable.** No `any`, `!` or `as`. A switch that names every case ends `default: return x satisfies never`.
 - **Env is read only in `env.ts` files**, one per runtime. A new server key goes in the schema in `packages/service/src/env.ts`, `turbo.json` `globalEnv` and `.env.example` together, or `env.test.ts` fails. A server without its password or database still boots and says what is missing.
+- **A vault's tables name nobody.** They stand apart in `packages/db/src/drizzle-schema-vault.ts`, with migrations of their own, so that one person's vault can be a database of its own. They are reached through `getVaultDb(userId)` alone, and no query or batch touches them and the site's tables together.
+- **Statements that belong together go in one `batch`**, never a `transaction`. Every change to the vault's files goes through `changeVault` (`packages/service/src/vault/vault-store.ts`), which may run its callback again: nothing in one reaches outside the vault.
 - **The schema is migrated.** `packages/db/src/drizzle-schema*.ts` is the source of truth. After changing it, `pnpm db:make-migration` writes the migration and `pnpm db:migrate` applies it here. Every deployed site applies it to real data, so a migration only adds, or moves what it takes away. Only a deployment writes to a production database.
 - **Tests use real implementations**, database included: no mocks, no component tests. A test sits beside its subject as `*.test.ts`. The `practices-testing` skill has the helpers.
 - **Node runs the TypeScript**: no tsx, loader or build step. Syntax must be erasable (no enums, no parameter properties), a test or script imports no JSX, and imports name the file (`.ts`/`.tsx`).
@@ -151,12 +152,11 @@ packages/
 pnpm bootstrap --yes    # Provision DB + .env + tables
 pnpm verify             # typecheck · lint · format · knip · test (static CI gate)
 pnpm lint:fix           # Autofix lint; pnpm format:fix does formatting
-pnpm test               # node:test; without pnpm db:start the database suites skip
+pnpm test               # node:test, on a database file it makes afresh
 pnpm smoke              # Drive a running app over HTTP (runtime CI gate)
 pnpm e2e <flow>         # Drive a feature on its real surface (--list, --all)
-pnpm db:start           # Start local Postgres; db:stop keeps the data
 pnpm db:make-migration  # Write the migration for a schema change
-pnpm db:migrate         # Apply migrations to the local dev and test databases
-pnpm db:reset           # Empty the dev database and migrate it
+pnpm db:migrate         # Apply migrations to the local database
+pnpm db:reset           # Delete the local database and make it again
 cd packages/ui && pnpm dlx shadcn@latest add @fluid/base/<component>
 ```

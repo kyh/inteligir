@@ -1,22 +1,26 @@
 import { fileURLToPath } from "node:url";
-import { drizzle } from "drizzle-orm/postgres-js";
-import { migrate } from "drizzle-orm/postgres-js/migrator";
-import postgres from "postgres";
+import { createClient } from "@libsql/client";
+import { drizzle } from "drizzle-orm/libsql";
+import { migrate } from "drizzle-orm/libsql/migrator";
 
-const MIGRATIONS = fileURLToPath(new URL("../migrations", import.meta.url));
+import { databaseAuthToken } from "./env.ts";
 
-/** Makes the tables at `url`, or brings them up to date, in one transaction. */
+const BUSY_TIMEOUT_MS = 5000;
+
+const folder = (name: string) => fileURLToPath(new URL(`../migrations/${name}`, import.meta.url));
+
+/**
+ * Makes the tables at `url`, or brings them up to date: the site's, then the vault's. Each set keeps
+ * its own record of what ran, so a database can hold one of them or both.
+ */
 export const migrateDatabase = async (url: string) => {
-  const client = postgres(url, {
-    // WARNING: without a lock timeout a migration queues behind a long transaction and blocks every query on that table behind it.
-    connection: { client_min_messages: "warning", lock_timeout: 5000 },
-    max: 1,
-    prepare: false,
-  });
+  const client = createClient({ authToken: databaseAuthToken(), timeout: BUSY_TIMEOUT_MS, url });
+  const db = drizzle({ client });
 
   try {
-    await migrate(drizzle({ client }), { migrationsFolder: MIGRATIONS });
+    await migrate(db, { migrationsFolder: folder("site"), migrationsTable: "site_migrations" });
+    await migrate(db, { migrationsFolder: folder("vault"), migrationsTable: "vault_migrations" });
   } finally {
-    await client.end();
+    client.close();
   }
 };

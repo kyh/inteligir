@@ -62,32 +62,12 @@ const noServerActions = defineRule({
   },
 });
 
-const rlsTables = defineRule({
-  create(context) {
-    return {
-      CallExpression(node) {
-        if (node.callee.type === "Identifier" && node.callee.name === "pgTable") {
-          context.report({ messageId: "bare", node });
-        }
-      },
-    };
-  },
-  meta: {
-    docs: { description: "Every table turns on Row Level Security." },
-    messages: {
-      bare: "Declare the table with pgTable.withRLS(...): a bare pgTable(...) leaves Row Level Security off, so Supabase's public API can read it.",
-    },
-    type: "problem",
-  },
-});
-
 /** Repo-specific rules, each one a convention a review comment once had to repeat. */
 const plugin = definePlugin({
   meta: { name: "repo" },
   rules: {
     "no-auth-fetch-options": noAuthFetchOptions,
     "no-server-actions": noServerActions,
-    "rls-tables": rlsTables,
   },
 });
 

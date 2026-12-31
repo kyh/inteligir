@@ -9,7 +9,7 @@ export const appUrl = () =>
   text(process.env.SMOKE_URL) ?? `http://localhost:${text(process.env.PORT) ?? "3000"}`;
 
 /** The database this process was pointed at, or undefined when unset or blank. */
-export const databaseUrl = () => text(process.env.POSTGRES_URL);
+export const databaseUrl = () => text(process.env.TURSO_DATABASE_URL);
 
 /** What signs the owner in to the app a script drives. */
 export const ownerPassword = () => {

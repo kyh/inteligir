@@ -7,6 +7,7 @@
     "./drizzle-client": "./src/drizzle-client.ts",
     "./drizzle-schema": "./src/drizzle-schema.ts",
     "./drizzle-schema-auth": "./src/drizzle-schema-auth.ts",
+    "./drizzle-schema-vault": "./src/drizzle-schema-vault.ts",
     "./env": "./src/env.ts",
     "./migrate-database": "./src/migrate-database.ts"
   },
@@ -14,27 +15,22 @@
     "clean": "git clean -xdf .cache .turbo dist node_modules",
     "typecheck": "tsrs --noEmit",
     "drizzle:kit": "pnpm with-env drizzle-kit",
-    "supabase": "pnpm with-env supabase",
-    "start": "supabase start --runtime native --preparation on-demand && supabase status --env --output-format text --override-name DB_URL=POSTGRES_URL > ../../.env.database && dotenv -e ../../.env.database -- node src/test-url.ts >> ../../.env.database",
-    "stop": "supabase stop",
-    "download": "supabase stack install --runtime native --frozen",
-    "reset": "pnpm start && supabase db reset && pnpm migrate",
-    "status": "supabase status",
-    "make-migration": "drizzle-kit generate",
-    "migrate": "pnpm with-env node src/migrate.ts && pnpm migrate:test",
-    "migrate:test": "pnpm with-env node src/migrate-test.ts",
+    "reset": "rm -f local.db local.db-* && pnpm migrate",
+    "make-migration": "drizzle-kit generate && drizzle-kit generate --config drizzle-vault.config.ts",
+    "migrate": "pnpm with-env node src/migrate.ts",
+    "migrate:test": "rm -f test.db test.db-* && TURSO_DATABASE_URL=file:../../packages/db/test.db TURSO_AUTH_TOKEN= node src/migrate.ts",
     "studio": "pnpm with-env drizzle-kit studio",
-    "with-env": "dotenv -e ../../.env.database -e ../../.env --"
+    "with-env": "dotenv -e ../../.env --"
   },
   "dependencies": {
+    "@libsql/client": "^0.18.0",
     "drizzle-orm": "catalog:",
-    "postgres": "^4.3.0"
+    "undici": "catalog:"
   },
   "devDependencies": {
     "@kyh/tsconfig": "catalog:",
     "@types/node": "catalog:",
     "drizzle-kit": "1.0.0-rc.6",
-    "supabase": "^3.8.0",
     "typescript": "catalog:"
   }
 }

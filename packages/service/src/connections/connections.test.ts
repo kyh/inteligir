@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 
-import { db } from "@repo/db/drizzle-client";
-import { bookmark, bookmarkRun, connection } from "@repo/db/drizzle-schema";
+import { getDb, getVaultDb } from "@repo/db/drizzle-client";
+import { bookmarkRun } from "@repo/db/drizzle-schema";
+import { bookmark, connection } from "@repo/db/drizzle-schema-vault";
 import { createRouterClient } from "@orpc/server";
 
 import { env } from "../env.ts";
@@ -10,7 +11,7 @@ import { createORPCContext } from "../orpc.ts";
 import { pageFetch } from "../pages/page-fetch.ts";
 import { appRouter } from "../root-router.ts";
 import { ORIGIN, ownerCookie, ownerId } from "../test-support/auth-requests.test-utils.ts";
-import { dbSuiteSkip, startFromEmptyDatabase } from "../test-support/db-suite.test-utils.ts";
+import { startFromEmptyDatabase } from "../test-support/db-suite.test-utils.ts";
 import { FAKE_X_APP, startFakeX } from "../test-support/fake-x.test-utils.ts";
 import { serveWeb } from "../test-support/web.test-utils.ts";
 import { listNotes, readNote } from "../vault/notes.ts";
@@ -29,7 +30,7 @@ const post = (id: number) => ({ id: String(id), text: `Post number ${String(id)}
 const postsDownTo = (from: number, to: number) =>
   Array.from({ length: from - to + 1 }, (_, index) => post(from - index));
 
-describe("connections", { skip: dbSuiteSkip }, () => {
+describe("connections", () => {
   startFromEmptyDatabase();
 
   let x: Awaited<ReturnType<typeof startFakeX>>;
@@ -45,7 +46,7 @@ describe("connections", { skip: dbSuiteSkip }, () => {
   };
 
   const hold = async (until: Date | null) => {
-    await db
+    await getDb()
       .insert(bookmarkRun)
       .values({ dueAt: new Date(), runningUntil: until, userId: owner })
       .onConflictDoUpdate({ set: { runningUntil: until }, target: bookmarkRun.userId });
@@ -147,7 +148,7 @@ describe("connections", { skip: dbSuiteSkip }, () => {
   });
 
   it("keep what opens the account encrypted", async () => {
-    const [row] = await db.select().from(connection);
+    const [row] = await getVaultDb(owner).select().from(connection);
     assert.ok(row);
     assert.ok(!row.sealed.includes(FAKE_X_APP.clientSecret));
     assert.ok(!Buffer.from(row.sealed, "hex").toString().includes(FAKE_X_APP.clientId));
@@ -191,17 +192,21 @@ describe("connections", { skip: dbSuiteSkip }, () => {
     assert.strictEqual(early.status, 204);
     assert.strictEqual(x.asked.length, 0);
 
-    await db.update(bookmarkRun).set({ dueAt: new Date(0) });
+    await getDb()
+      .update(bookmarkRun)
+      .set({ dueAt: new Date(0) });
     await handleSyncBookmarks();
     assert.strictEqual(x.asked.length, 1);
 
-    await db.update(bookmarkRun).set({
-      dueAt: new Date(0),
-      runningUntil: new Date(Date.now() + 60_000),
-    });
+    await getDb()
+      .update(bookmarkRun)
+      .set({
+        dueAt: new Date(0),
+        runningUntil: new Date(Date.now() + 60_000),
+      });
     await syncBookmarks(owner, { asked: true, fetch: OFFLINE });
     assert.strictEqual(x.asked.length, 1);
-    await db.update(bookmarkRun).set({ runningUntil: null });
+    await getDb().update(bookmarkRun).set({ runningUntil: null });
   });
 
   it("take TikTok links once, and keep one as its link when TikTok never shows it", async () => {
@@ -218,8 +223,10 @@ describe("connections", { skip: dbSuiteSkip }, () => {
     await sync();
     assert.partialDeepStrictEqual(await site().connections.overview(), { waiting: 2 });
 
-    await db.update(bookmark).set({ attempts: 3 });
-    await db.update(bookmarkRun).set({ dueAt: new Date(0) });
+    await getVaultDb(owner).update(bookmark).set({ attempts: 3 });
+    await getDb()
+      .update(bookmarkRun)
+      .set({ dueAt: new Date(0) });
     await syncBookmarks(owner, { asked: false, fetch: OFFLINE });
     assert.partialDeepStrictEqual(await site().connections.overview(), { failed: 0, waiting: 0 });
 
@@ -237,7 +244,7 @@ describe("connections", { skip: dbSuiteSkip }, () => {
   it("forget X and its bookmarks when it is disconnected, and leave the notes", async () => {
     await site().connections.x.disconnect();
     assert.partialDeepStrictEqual(await site().connections.overview(), { x: null });
-    assert.strictEqual(await db.$count(bookmark), 2);
+    assert.strictEqual(await getVaultDb(owner).$count(bookmark), 2);
     const saved = await notes();
     assert.strictEqual(saved.length, 135);
   });

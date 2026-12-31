@@ -1,15 +1,15 @@
 import { hkdfSync, randomBytes } from "node:crypto";
 
-import { db } from "@repo/db/drizzle-client";
+import { getDb } from "@repo/db/drizzle-client";
 import { site } from "@repo/db/drizzle-schema";
 
 const readOrMake = async () => {
-  await db
+  await getDb()
     .insert(site)
     .values({ secret: randomBytes(32).toString("base64url") })
     .onConflictDoNothing();
 
-  const [row] = await db.select({ secret: site.secret }).from(site);
+  const [row] = await getDb().select({ secret: site.secret }).from(site);
 
   if (row === undefined) {
     throw new Error("The site's row is missing.");

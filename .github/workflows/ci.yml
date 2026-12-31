@@ -19,20 +19,6 @@ jobs:
     env:
       TURBO_CACHE_MAX_SIZE: 500MB
       TURBO_TELEMETRY_DISABLED: 1
-      TEST_POSTGRES_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
-    services:
-      # Same major as local Supabase (packages/db/supabase/config.toml).
-      postgres:
-        image: postgres:17-alpine
-        env:
-          POSTGRES_PASSWORD: postgres
-        options: >-
-          --health-cmd "pg_isready -h 127.0.0.1"
-          --health-interval 2s
-          --health-timeout 5s
-          --health-retries 30
-        ports:
-          - 5432:5432
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -63,10 +49,6 @@ jobs:
 
       - name: Knip
         run: pnpm knip
-
-      # The database suites run against TEST_POSTGRES_URL; unset, they throw here instead of skipping.
-      - name: Migrate the test database
-        run: pnpm -F @repo/db migrate:test
 
       # Writes a migration when the schema has changed without one.
       - name: Check that the migrations match the schema
@@ -102,19 +84,6 @@ jobs:
       # Matches the port the web server is started on below, and drives
       # better-auth's baseUrl (see packages/service/src/auth/app-url.ts).
       PORT: 3000
-    services:
-      # Same major as local Supabase (packages/db/supabase/config.toml).
-      postgres:
-        image: postgres:17-alpine
-        env:
-          POSTGRES_PASSWORD: postgres
-        options: >-
-          --health-cmd "pg_isready -h 127.0.0.1"
-          --health-interval 2s
-          --health-timeout 5s
-          --health-retries 30
-        ports:
-          - 5432:5432
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -132,11 +101,10 @@ jobs:
           key: turbo-${{ github.job }}-node${{ steps.pnpm.outputs.runtime-version }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
           restore-keys: turbo-${{ github.job }}-node${{ steps.pnpm.outputs.runtime-version }}-${{ hashFiles('pnpm-lock.yaml') }}-
 
-      # Not `pnpm bootstrap`: the services container above already provides Postgres.
       - name: Write environment
         run: |
           cat > .env <<'EOF'
-          POSTGRES_URL="postgresql://postgres:postgres@127.0.0.1:5432/postgres"
+          TURSO_DATABASE_URL="file:../../packages/db/local.db"
           OWNER_PASSWORD="ci-only-password-never-leaves-this-job"
           PORT=3000
           EOF
