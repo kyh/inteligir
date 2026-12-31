@@ -67,7 +67,7 @@ const notesNear = async (userId: string, { farthest, limit, to, where }: Near) =
   return rows.map(({ passage, path }) => ({ passage: shown(passage), path })) satisfies NoteNear[];
 };
 
-export const hasMeaning = async (userId: string) => (await getVaultDb(userId).$count(meaning)) > 0;
+const hasMeaning = async (userId: string) => (await getVaultDb(userId).$count(meaning)) > 0;
 
 /**
  * Notes that mean what `query` asks, the nearest first. None when the person has this off or the

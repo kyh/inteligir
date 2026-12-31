@@ -5,8 +5,8 @@ import {
   parseVaultPath,
 } from "@repo/contract/vault/vault-path";
 
-import { startReading } from "../meaning/read-notes.ts";
-import { hasMeaning, notesRelatedTo, searchMeaning } from "../meaning/search-meaning.ts";
+import { readingOverview } from "../meaning/read-notes.ts";
+import { notesRelatedTo, searchMeaning } from "../meaning/search-meaning.ts";
 import type { SavedPage } from "../pages/saved-page.ts";
 import {
   BOOKMARKS_FOLDER,
@@ -218,7 +218,10 @@ export const relatedNotes = async (userId: string, spelled: string, limit: numbe
   const path = parseVaultPath(spelled);
   textOf(path, await findFile(userId, path));
 
-  if (!(await hasMeaning(userId))) {
+  // WARNING: asked before the notes: a reading that ends in between then has them asked for once more.
+  const { notes: all, on, problem, read } = await readingOverview(userId);
+
+  if (!on) {
     throw new RefusalError(
       "Search by meaning is off. It is turned on in the Inteligir plugin's settings, in Obsidian.",
     );
@@ -226,11 +229,10 @@ export const relatedNotes = async (userId: string, spelled: string, limit: numbe
 
   const notes = await notesRelatedTo(userId, path, limit);
 
-  if (notes === null) {
-    startReading(userId);
-  }
-
-  return { notes: notes ?? [], ready: notes !== null };
+  return {
+    notes: notes ?? [],
+    ready: notes !== null && (read === all || problem !== null),
+  };
 };
 
 const savedFrom = async (files: VaultChanges, link: string) => {
