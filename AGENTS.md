@@ -136,7 +136,7 @@ packages/
 
 ## Rules that matter
 
-- **A device's missing files are not deletions.** A device may be half restored, or emptied by another sync. Only a deletion the plugin saw is passed on, and more than 20 at once are asked about. A change to `packages/vault-sync` keeps the tests for that (`packages/service/src/vault/device-sync.test.ts`).
+- **A device's missing files are not deletions.** A device may be half restored, or emptied by another sync. Only a deletion the plugin saw is passed on, and more than 20 within a minute are asked about. A change to `packages/vault-sync` keeps the tests for that (`packages/service/src/vault/device-sync.test.ts`).
 - **What a device remembers never goes in the vault or the plugin's own files.** Another sync would carry it to a device with fewer files.
 - **The plugin runs on old browsers.** Its bundle targets ES2022, and no newer built-in is polyfilled: phones run whatever their system has.
 - **Every row belongs to somebody.** A site can hold many people's vaults: a query for one names their `userId`, which comes from the session or key that asked, never from the input.

@@ -7,7 +7,8 @@
   "exports": {
     "./device-sync": "./src/device-sync.ts",
     "./device-ports": "./src/device-ports.ts",
-    "./test-support/memory-device.test-utils": "./src/test-support/memory-device.test-utils.ts"
+    "./test-support/memory-device.test-utils": "./src/test-support/memory-device.test-utils.ts",
+    "./test-support/other-sync.test-utils": "./src/test-support/other-sync.test-utils.ts"
   },
   "scripts": {
     "clean": "git clean -xdf .cache .turbo node_modules",

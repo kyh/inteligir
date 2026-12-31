@@ -9,6 +9,9 @@ import { mergeNotes } from "./merge-notes.ts";
 
 const DELETIONS_MAX = 20;
 
+// WARNING: another sync deletes notes one by one, so a round sees only some of them.
+const DELETIONS_WITHIN_MS = 60_000;
+
 const TRIES = 3;
 
 // WARNING: a request carries 4.5 MB, and a text can near double when its line ends and quotes are escaped.
@@ -99,6 +102,7 @@ export const createDeviceSync = async ({
   let { cursor } = loaded.progress;
   const stuck = new Set(loaded.progress.stuck);
   const refused = new Map<string, string>();
+  const passedOn = new Map<string, number>();
 
   const saveProgress = async () => {
     await memory.saveProgress({ cursor, stuck: [...stuck] });
@@ -375,6 +379,8 @@ export const createDeviceSync = async ({
       edits.flatMap(({ change, hash }) => (change.base === null ? [hash] : [])),
     );
 
+    const kept = new Set([...agreed].flatMap(([path, { hash }]) => (held.has(path) ? [hash] : [])));
+
     const sure: string[] = [];
     const seen: string[] = [];
     const missing: string[] = [];
@@ -387,7 +393,7 @@ export const createDeviceSync = async ({
       if (image) {
         // oxlint-disable-next-line no-await-in-loop -- a few at most: images go one way, to the devices
         await forget(path);
-      } else if (gone === "asked" || moved.has(hash)) {
+      } else if (gone === "asked" || moved.has(hash) || (gone === "seen" && kept.has(hash))) {
         sure.push(path);
       } else if (gone === "seen") {
         seen.push(path);
@@ -396,10 +402,32 @@ export const createDeviceSync = async ({
       }
     }
 
-    if (seen.length > DELETIONS_MAX) {
+    const now = Date.now();
+
+    for (const [path, at] of passedOn) {
+      if (now - at > DELETIONS_WITHIN_MS) {
+        passedOn.delete(path);
+      }
+    }
+
+    if (new Set([...passedOn.keys(), ...seen]).size > DELETIONS_MAX) {
       missing.push(...seen);
+
+      // WARNING: from here on they wait for an answer, also once few enough are left to pass on.
+      for (const path of seen) {
+        const known = agreed.get(path);
+
+        if (known !== undefined) {
+          // oxlint-disable-next-line no-await-in-loop -- the memory is one store
+          await keep(path, { ...known, gone: undefined });
+        }
+      }
     } else {
       sure.push(...seen);
+
+      for (const path of seen) {
+        passedOn.set(path, now);
+      }
     }
 
     const deletions = sure.map(

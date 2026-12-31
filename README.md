@@ -53,7 +53,8 @@ settings say when it last synced.
 attachments stay on your devices, as do Obsidian's settings and hidden files. The images of pages you
 save do reach your devices.
 
-**With another sync:** Obsidian Sync or iCloud can keep running. It still carries your attachments.
+**With another sync:** Obsidian Sync or iCloud can keep running. It still carries your attachments. Of the
+devices it already keeps level, only one needs this plugin.
 
 ### Search by meaning
 
@@ -154,7 +155,7 @@ they know.
 - **Your server can read your notes.** They are in your site's database, as text. Deleting the
   copy on the dashboard deletes them there and leaves the ones on your devices.
 - **Deletions are checked.** The plugin asks before it passes on notes that vanished while Obsidian was
-  closed, or more than 20 deleted at once.
+  closed, or more than 20 deleted within a minute.
 - **A phone syncs while Obsidian is open.** Phones stop apps in the background.
 - **Copy bookmarks for yourself only.** X's and TikTok's terms limit what may be done with what is on
   them, and X asks that a copy goes when its post does. Your notes are yours to delete.
