@@ -11,6 +11,7 @@
     "./client/orpc-error": "./src/client/orpc-error.ts",
     "./connections/connections-schema": "./src/connections/connections-schema.ts",
     "./paths": "./src/paths.ts",
+    "./username": "./src/username.ts",
     "./vault/device-contract": "./src/vault/device-contract.ts",
     "./vault/tools-contract": "./src/vault/tools-contract.ts",
     "./vault/vault-path": "./src/vault/vault-path.ts",

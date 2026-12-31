@@ -10,9 +10,9 @@ import { APP_URL, DEPLOYMENT_URL } from "./app-url.ts";
 import { clientIpOptionsOf } from "./client-ip.ts";
 import { pruneUnnamedRegistrations } from "./connected-assistants.ts";
 import { CODE_MINUTES, sendCode } from "./email-code.ts";
+import { checkNewPerson, makePerson, signInSchema } from "./new-person.ts";
 import { oauthPlugins } from "./oauth.ts";
 import { ownerSignIn } from "./owner-sign-in.ts";
-import { makePerson } from "./person-slug.ts";
 import { HAS_ACCOUNTS } from "./sign-in-method.ts";
 import { deriveSecret } from "./site-secret.ts";
 
@@ -20,6 +20,8 @@ const SESSION_DAYS = 60;
 
 // WARNING: a code is guessed three times and then void, but anyone can ask for another. Eight digits keep that hopeless.
 const CODE_LENGTH = 8;
+
+const TRIES = { max: 10, window: 60 };
 
 const trustedOrigins = DEPLOYMENT_URL === null ? [APP_URL] : [APP_URL, DEPLOYMENT_URL];
 
@@ -60,11 +62,14 @@ const createAuth = (secret: string) =>
       user: {
         create: {
           // WARNING: before the account, so nobody has one without a vault: a sign-in that fails here can be tried again.
-          before: async ({ email }) =>
-            HAS_ACCOUNTS ? { data: { id: await makePerson(email) } } : undefined,
+          before: async (_, request) =>
+            HAS_ACCOUNTS
+              ? { data: { id: await makePerson(signInSchema.parse(request?.body).username) } }
+              : undefined,
         },
       },
     },
+    hooks: { before: checkNewPerson },
     plugins: [
       ownerSignIn(),
       emailOTP({
@@ -78,7 +83,11 @@ const createAuth = (secret: string) =>
       ...oauthPlugins(),
     ],
     rateLimit: {
-      customRules: { "/sign-in/owner": { max: 10, window: 60 } },
+      customRules: {
+        "/email-otp/check-verification-otp": TRIES,
+        "/sign-in/email-otp": TRIES,
+        "/sign-in/owner": TRIES,
+      },
       enabled: true,
       max: 60,
       storage: "database",

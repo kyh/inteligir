@@ -29,6 +29,10 @@ const ADA = "ada@example.com";
 
 const BO = "bo@example.com";
 
+const CY = "cy@example.com";
+
+const DI = "di@example.com";
+
 const post = async (path: string, body: Record<string, string>, cookie = "") =>
   await authFetch(path, {
     body: JSON.stringify(body),
@@ -80,8 +84,9 @@ describe("a site with accounts", () => {
     return assert.fail(`No code came for ${email}`);
   };
 
-  const signIn = async (email: string) => {
-    const response = await post("/sign-in/email-otp", { email, otp: await codeFor(email) });
+  const signIn = async (email: string, picked: Record<string, string> = {}) => {
+    const body = { email, otp: await codeFor(email), ...picked };
+    const response = await post("/sign-in/email-otp", body);
     assert.strictEqual(response.status, 200);
     const headers = new Headers();
     applySetCookies(headers, response.headers.getSetCookie());
@@ -94,7 +99,7 @@ describe("a site with accounts", () => {
     const wrong = await post("/sign-in/email-otp", { email: ADA, otp: "00000000" });
     assert.strictEqual(wrong.status, 400);
 
-    const first = await post("/sign-in/email-otp", { email: ADA, otp: code });
+    const first = await post("/sign-in/email-otp", { email: ADA, otp: code, username: "ada" });
     assert.strictEqual(first.status, 200);
     const again = await post("/sign-in/email-otp", { email: ADA, otp: code });
     assert.strictEqual(again.status, 400);
@@ -103,13 +108,45 @@ describe("a site with accounts", () => {
     assert.strictEqual(await getDb().$count(user), 1);
   });
 
-  it("names two people apart whose addresses begin alike, and nobody after the template", async () => {
-    await signIn("ada@another.example.com");
-    await signIn("template@example.com");
+  it("has a new person pick a free username, with one code for every try", async () => {
+    const otp = await codeFor(CY);
 
-    assert.strictEqual(await idOf(ADA), "ada");
-    assert.match(await idOf("ada@another.example.com"), /^ada-[\da-z]{4}$/u);
-    assert.match(await idOf("template@example.com"), /^template-[\da-z]{4}$/u);
+    const refusalOf = async (path: string, body: Record<string, string>) => {
+      const response = await post(path, { email: CY, otp, ...body });
+      assert.ok(!response.ok);
+
+      return z.object({ code: z.string() }).parse(await response.json()).code;
+    };
+
+    const isNew = await refusalOf("/email-otp/check-verification-otp", { type: "sign-in" });
+    assert.strictEqual(isNew, "USER_NOT_FOUND");
+
+    for (const [username, code] of [
+      ["Ada", "USERNAME_TAKEN"],
+      ["cy", "USERNAME_REFUSED"],
+      ["template", "USERNAME_REFUSED"],
+      ["../cyd", "USERNAME_REFUSED"],
+    ] as const) {
+      // oxlint-disable-next-line no-await-in-loop -- one try after another
+      assert.strictEqual(await refusalOf("/sign-in/email-otp", { username }), code);
+    }
+
+    const made = await post("/sign-in/email-otp", { email: CY, otp, username: " Cyd " });
+    assert.strictEqual(made.status, 200);
+    assert.strictEqual(await idOf(CY), "cyd");
+  });
+
+  it("makes no account without a username, or for whom the site isn't open", async () => {
+    const nameless = await post("/sign-in/email-otp", { email: DI, otp: await codeFor(DI) });
+    assert.strictEqual(nameless.status, 400);
+    assert.partialDeepStrictEqual(await nameless.json(), { code: "USERNAME_NEEDED" });
+
+    const stranger = "stranger@example.com";
+    const body = { email: stranger, otp: await codeFor(stranger), username: "stranger" };
+    const refused = await post("/sign-in/email-otp", body);
+    assert.strictEqual(refused.status, 403);
+    assert.partialDeepStrictEqual(await refused.json(), { code: "SIGN_UP_CLOSED" });
+    assert.strictEqual(await getDb().$count(user, eq(user.email, stranger)), 0);
   });
 
   it("has no owner's password", async () => {
@@ -131,15 +168,15 @@ describe("a site with accounts", () => {
   });
 
   it("keeps each person's vault, keys and count to themselves", async () => {
-    const [ada, bo] = [await signIn(ADA), await signIn(BO)];
+    const [ada, bo] = [await signIn(ADA), await signIn(BO, { username: "bobby" })];
     await createNote(await idOf(ADA), "Diary.md", "Mine");
     await siteOf(ada).vault.keys.create({ kind: "vault", name: "Ada's agent" });
 
     const [hers, theirs] = [await siteOf(ada).vault.overview(), await siteOf(bo).vault.overview()];
 
-    assert.partialDeepStrictEqual(hers, { email: ADA, files: 1 });
+    assert.partialDeepStrictEqual(hers, { account: { email: ADA, username: "ada" }, files: 1 });
     assert.strictEqual(hers.keys.length, 1);
-    assert.partialDeepStrictEqual(theirs, { email: BO, files: 0, keys: [] });
+    assert.partialDeepStrictEqual(theirs, { account: { username: "bobby" }, files: 0, keys: [] });
 
     assert.strictEqual(await getVaultDb(await idOf(ADA)).$count(vaultFile), 1);
     assert.strictEqual(await getVaultDb(await idOf(BO)).$count(vaultFile), 0);

@@ -38,9 +38,9 @@ export const vaultRouter = {
     const { email, id } = context.session.user;
 
     return {
+      account: HAS_ACCOUNTS ? { email, username: id } : null,
       assistants: await listAssistants(id),
       connectorUrl: CONNECTOR.url,
-      email: HAS_ACCOUNTS ? email : null,
       files: await countFiles(id),
       keys: await listAccessKeys(id),
       saveUrl: `${APP_URL}${SAVE_PATH}`,

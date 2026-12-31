@@ -47,6 +47,14 @@ describe("env", () => {
     assert.throws(() => authUrl("app.example.com"));
   });
 
+  test("ACCOUNTS_ONLY_FOR: addresses in any case, or anyone when blank", () => {
+    assert.equal(parseEnv({ ACCOUNTS_ONLY_FOR: " " }).ACCOUNTS_ONLY_FOR, undefined);
+    assert.deepEqual(
+      parseEnv({ ACCOUNTS_ONLY_FOR: "Ada@example.com, bo@example.com" }).ACCOUNTS_ONLY_FOR,
+      new Set(["ada@example.com", "bo@example.com"]),
+    );
+  });
+
   test("PORT: digits only", () => {
     assert.equal(parseEnv({}).PORT, undefined);
     assert.equal(parseEnv({ PORT: " 3001 " }).PORT, "3001");

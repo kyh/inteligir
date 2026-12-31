@@ -42,6 +42,7 @@
   },
   "globalEnv": [
     "ACCOUNTS_EMAIL_FROM",
+    "ACCOUNTS_ONLY_FOR",
     "AI_GATEWAY_API_KEY",
     "AI_GATEWAY_STAND_IN",
     "BETTER_AUTH_URL",

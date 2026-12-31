@@ -19,7 +19,12 @@ const failureText = (error: Error) => {
     : message;
 };
 
-export const AccountSection = ({ email }: { email: string }) => {
+interface AccountSectionProps {
+  email: string;
+  username: string;
+}
+
+export const AccountSection = ({ email, username }: AccountSectionProps) => {
   const remove = useMutation({
     mutationFn: async () => await authClient.deleteUser(),
     networkMode: "always",
@@ -47,9 +52,10 @@ export const AccountSection = ({ email }: { email: string }) => {
   return (
     <Section title="Account">
       <Panel>
+        <Row label={username} hint={`You sign in with ${email}.`} />
         <Row
-          label={email}
-          hint="Deleting your account deletes everything kept here. The notes on your devices stay."
+          label="Delete this account"
+          hint="This deletes everything kept here. The notes on your devices stay."
           action={
             <Button size="compact" variant="destructive" onClick={ask}>
               Delete my account

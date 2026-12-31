@@ -9,7 +9,7 @@ describe("where a person's vault is", () => {
     setDatabaseEnv("libsql://inteligir-acme.aws-us-east-1.turso.io", "acme");
   });
 
-  it("is a database at Turso named after their slug, where the site's own is", () => {
+  it("is a database at Turso named after their username, where the site's own is", () => {
     assert.strictEqual(vaultPlace("ada").url, "libsql://inteligir-ada-acme.aws-us-east-1.turso.io");
     assert.strictEqual(
       templatePlace().url,

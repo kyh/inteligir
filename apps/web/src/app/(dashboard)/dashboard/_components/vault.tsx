@@ -70,7 +70,7 @@ export const Vault = () => {
       {overview.files === 0 && !overview.keys.some(({ kind }) => kind === "sync") ? null : (
         <RemoveSection files={overview.files} />
       )}
-      {overview.email === null ? null : <AccountSection email={overview.email} />}
+      {overview.account === null ? null : <AccountSection {...overview.account} />}
     </>
   );
 };
