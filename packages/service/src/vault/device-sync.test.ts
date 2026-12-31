@@ -65,6 +65,7 @@ describe("a device's vault", () => {
       },
       key,
       restart: async () => await connect(name, disk),
+      sawDeleted,
       sync,
     };
   };
@@ -305,6 +306,23 @@ describe("a device's vault", () => {
 
     assert.strictEqual(missing.length, 10);
     assert.deepStrictEqual(await sitePaths(), [...missing].toSorted());
+  });
+
+  it("doesn't ask about a note that is being deleted as it looks", async () => {
+    const { laptop } = await pair({ "A.md": "a", "B.md": "b" });
+    laptop.write("B.md", "b, edited");
+    laptop.remove("A.md");
+    const told: Promise<void>[] = [];
+
+    laptop.beforeNextSend(async () => {
+      told.push(laptop.sawDeleted("A.md"));
+      await Promise.resolve();
+    });
+
+    assert.deepStrictEqual(await laptop.sync(), NOTHING_LEFT);
+    await Promise.all(told);
+    assert.deepStrictEqual(await laptop.sync(), NOTHING_LEFT);
+    assert.deepStrictEqual(await sitePaths(), ["B.md"]);
   });
 
   it("waits for the answer it asked for, also once fewer notes are gone", async () => {

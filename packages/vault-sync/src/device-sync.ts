@@ -79,6 +79,8 @@ const conflictName = (path: string, device: string, count: number) => {
   return `${path.slice(0, dot)} (conflict from ${from} ${day}${more})${path.slice(dot)}`;
 };
 
+const isWithin = (path: string, gone: string) => path === gone || path.startsWith(`${gone}/`);
+
 /**
  * Keeps this device's vault level with the site's copy. The site takes a file only over the version
  * this device last had, so what both changed is settled here: merged when they touched different
@@ -103,6 +105,7 @@ export const createDeviceSync = async ({
   const stuck = new Set(loaded.progress.stuck);
   const refused = new Map<string, string>();
   const passedOn = new Map<string, number>();
+  const leaving = new Set<string>();
 
   const saveProgress = async () => {
     await memory.saveProgress({ cursor, stuck: [...stuck] });
@@ -501,7 +504,10 @@ export const createDeviceSync = async ({
 
     await saveProgress();
 
-    return { missing, stuck: [...stuck], unsynced } satisfies SyncOutcome;
+    // WARNING: a note deleted while the round ran is off the disk before `sawDeleted` gets its turn.
+    const vanished = missing.filter((path) => ![...leaving].some((gone) => isWithin(path, gone)));
+
+    return { missing: vanished, stuck: [...stuck], unsynced } satisfies SyncOutcome;
   };
 
   return {
@@ -531,9 +537,13 @@ export const createDeviceSync = async ({
     },
 
     sawDeleted: async (path: string) => {
+      leaving.add(path);
+
       await inTurn(async () => {
+        leaving.delete(path);
+
         for (const [held, known] of agreed) {
-          if ((held === path || held.startsWith(`${path}/`)) && known.gone === undefined) {
+          if (isWithin(held, path) && known.gone === undefined) {
             // oxlint-disable-next-line no-await-in-loop -- the memory is one store
             await keep(held, { ...known, gone: "seen" });
           }
