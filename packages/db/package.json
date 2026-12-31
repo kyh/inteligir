@@ -10,7 +10,8 @@
     "./drizzle-schema-vault": "./src/drizzle-schema-vault.ts",
     "./env": "./src/env.ts",
     "./migrate-database": "./src/migrate-database.ts",
-    "./vault-databases": "./src/vault-databases.ts"
+    "./vault-databases": "./src/vault-databases.ts",
+    "./vault-url": "./src/vault-url.ts"
   },
   "scripts": {
     "clean": "git clean -xdf .cache .turbo dist node_modules",

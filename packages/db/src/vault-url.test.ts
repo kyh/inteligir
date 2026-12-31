@@ -9,32 +9,32 @@ describe("where a person's vault is", () => {
     setDatabaseEnv("libsql://inteligir-acme.aws-us-east-1.turso.io", "acme");
   });
 
-  it("is beside the site's own database at Turso, under a name Turso takes", () => {
-    const { url } = vaultPlace("aB3");
-
-    assert.match(url, /^libsql:\/\/inteligir-[\da-z]{20}-acme\.aws-us-east-1\.turso\.io$/u);
-    assert.strictEqual(vaultPlace("aB3").url, url);
+  it("is a database at Turso named after their slug, where the site's own is", () => {
+    assert.strictEqual(vaultPlace("ada").url, "libsql://inteligir-ada-acme.aws-us-east-1.turso.io");
     assert.strictEqual(
       templatePlace().url,
       "libsql://inteligir-template-acme.aws-us-east-1.turso.io",
     );
   });
 
-  it("is another for an id that differs only in case", () => {
-    assert.notStrictEqual(vaultPlace("aB3").url, vaultPlace("ab3").url);
-  });
-
   it("is a file beside the site's own", () => {
     setDatabaseEnv("file:../../packages/db/local.db", "");
 
-    assert.match(vaultPlace("aB3").url, /^file:\.\.\/\.\.\/packages\/db\/local\.db-[\da-z]{20}$/u);
+    assert.strictEqual(vaultPlace("ada").url, "file:../../packages/db/local.db-ada");
   });
 
-  it("is nowhere in another organization, or under a name too long for a host", () => {
-    setDatabaseEnv("libsql://inteligir-acme.turso.io", "other");
-    assert.throws(() => vaultPlace("aB3"), /not a database in TURSO_ORG/u);
+  it("is never the template, nor what SQLite keeps beside a file, nor under another kind of id", () => {
+    for (const id of ["template", "wal", "aB3", "../ada", "ada-", "", "a".repeat(17)]) {
+      assert.throws(() => vaultPlace(id), /No database is named after/u);
+    }
+  });
 
-    setDatabaseEnv(`libsql://${"a".repeat(38)}-acme.turso.io`, "acme");
+  it("is nowhere in another organization, or in one whose name leaves no room in a host", () => {
+    setDatabaseEnv("libsql://inteligir-acme.turso.io", "other");
+    assert.throws(() => vaultPlace("ada"), /not a database in TURSO_ORG/u);
+
+    const long = "a".repeat(37);
+    setDatabaseEnv(`libsql://inteligir-${long}.turso.io`, long);
     assert.throws(() => templatePlace(), /too long/u);
   });
 });

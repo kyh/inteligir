@@ -6,7 +6,7 @@ import { migrate } from "drizzle-orm/libsql/migrator";
 import { user } from "./drizzle-schema-auth.ts";
 import { databaseAuthToken, databaseUrl, hasAccounts } from "./env.ts";
 import { makeTemplate, makeVaultDatabase } from "./vault-databases.ts";
-import { templatePlace, vaultPlace } from "./vault-url.ts";
+import { isSlug, templatePlace, vaultPlace } from "./vault-url.ts";
 
 const BUSY_TIMEOUT_MS = 5000;
 
@@ -36,7 +36,9 @@ const everyone = async (url: string) => {
   const db = connect(url);
 
   try {
-    return await db.select({ id: user.id }).from(user);
+    const people = await db.select({ id: user.id }).from(user);
+
+    return people.filter(({ id }) => isSlug(id));
   } finally {
     db.$client.close();
   }
@@ -48,7 +50,7 @@ const migratePerson = async (userId: string) => {
   try {
     await migrateAt(url, ["vault"]);
   } catch {
-    // WARNING: someone whose first sign-in failed halfway has no database yet.
+    // WARNING: someone whose account was only half deleted has no database.
     await makeVaultDatabase(userId);
     await migrateAt(url, ["vault"]);
   }

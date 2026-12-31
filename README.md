@@ -161,8 +161,9 @@ and a vault in a database of its own. Deploy it as above, then in the Vercel pro
 3. Remove `OWNER_PASSWORD` and redeploy. While it is set, the site has one owner. That owner can't sign
    in after this, so first delete the site's copy, the keys and the connections on the dashboard.
 
-People then sign in with a code sent to their email, and a new address gets a new account. Each holds
-1 GB, and its owner can delete it, database and all, on the Vault page. Turso's free plan has 100
+People then sign in with a code sent to their email, and a new address gets a new account. Its database
+is `inteligir-` and a slug of the address: `inteligir-ada` for ada@example.com, with a few letters more
+if that is taken. Each holds 1 GB, and its owner can delete it, database and all, on the Vault page. Turso's free plan has 100
 databases, one for each person and two for the site, and its paid plans have no such limit. **You can read their notes**, so put your own
 name, contact and promises in `apps/web/src/lib/site-config.ts` and in the pages at `/privacy` and
 `/terms`.

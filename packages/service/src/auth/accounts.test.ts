@@ -103,6 +103,15 @@ describe("a site with accounts", () => {
     assert.strictEqual(await getDb().$count(user), 1);
   });
 
+  it("names two people apart whose addresses begin alike, and nobody after the template", async () => {
+    await signIn("ada@another.example.com");
+    await signIn("template@example.com");
+
+    assert.strictEqual(await idOf(ADA), "ada");
+    assert.match(await idOf("ada@another.example.com"), /^ada-[\da-z]{4}$/u);
+    assert.match(await idOf("template@example.com"), /^template-[\da-z]{4}$/u);
+  });
+
   it("has no owner's password", async () => {
     const response = await post("/sign-in/owner", { password: "" });
 
@@ -188,6 +197,7 @@ describe("a site with accounts", () => {
     await assert.rejects(getVaultDb(id).$count(vaultFile));
     assert.strictEqual(await getDb().$count(accessKey, eq(accessKey.userId, id)), 0);
     await assert.rejects(siteOf(cookie).vault.overview(), ORPCError);
-    assert.deepStrictEqual(await getDb().select({ email: user.email }).from(user), [{ email: BO }]);
+    assert.strictEqual(await getDb().$count(user, eq(user.email, ADA)), 0);
+    assert.strictEqual(await getVaultDb(await idOf(BO)).$count(vaultFile), 0);
   });
 });

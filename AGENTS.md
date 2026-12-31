@@ -47,7 +47,7 @@ export OWNER_PASSWORD= ACCOUNTS_EMAIL_FROM=Inteligir RESEND_API_KEY=any
 pnpm db:migrate && pnpm dev:web
 ```
 
-Each person's vault is then a file of its own beside `local.db`, copied as they sign in from the template that `pnpm db:migrate` makes.
+Each person's vault is then a file of its own beside `local.db`, copied as they sign up from the template that `pnpm db:migrate` makes.
 
 From your own Node `fetch`, send an `Origin` header matching the app: without one, better-auth answers 403 and logs nothing.
 

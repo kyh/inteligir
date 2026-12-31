@@ -1,6 +1,6 @@
 import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2";
 import { getDb } from "@repo/db/drizzle-client";
-import { deleteVaultDatabase, ensureVaultDatabase } from "@repo/db/vault-databases";
+import { deleteVaultDatabase } from "@repo/db/vault-databases";
 import { betterAuth } from "better-auth";
 import { emailOTP } from "better-auth/plugins";
 
@@ -12,6 +12,7 @@ import { pruneUnnamedRegistrations } from "./connected-assistants.ts";
 import { CODE_MINUTES, sendCode } from "./email-code.ts";
 import { oauthPlugins } from "./oauth.ts";
 import { ownerSignIn } from "./owner-sign-in.ts";
+import { makePerson } from "./person-slug.ts";
 import { HAS_ACCOUNTS } from "./sign-in-method.ts";
 import { deriveSecret } from "./site-secret.ts";
 
@@ -54,12 +55,13 @@ const createAuth = (secret: string) =>
 
             await Promise.resolve();
           },
-          // WARNING: before the session, not after the account: a sign-in that fails here can be tried again.
-          before: async ({ userId }) => {
-            if (HAS_ACCOUNTS) {
-              await ensureVaultDatabase(userId);
-            }
-          },
+        },
+      },
+      user: {
+        create: {
+          // WARNING: before the account, so nobody has one without a vault: a sign-in that fails here can be tried again.
+          before: async ({ email }) =>
+            HAS_ACCOUNTS ? { data: { id: await makePerson(email) } } : undefined,
         },
       },
     },
