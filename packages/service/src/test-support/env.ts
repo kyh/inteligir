@@ -4,6 +4,7 @@ export const OWNER_PASSWORD = "a suite's own password";
 export const setAccountsEnv = (resendUrl: string) => {
   delete process.env.OWNER_PASSWORD;
   process.env.ACCOUNTS_EMAIL_FROM = "Inteligir <hello@inteligir.example>";
+  process.env.ACCOUNTS_ONLY_FOR = "ada@example.com, bo@example.com, cy@example.com, di@example.com";
   process.env.RESEND_API_KEY = "a key";
   process.env.RESEND_STAND_IN = resendUrl;
 };

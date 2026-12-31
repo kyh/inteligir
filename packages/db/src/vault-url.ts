@@ -4,8 +4,7 @@ const PREFIX = "inteligir";
 
 const DNS_LABEL_MAX = 63;
 
-/** The longest a person's slug may be, so that a host has room for it. */
-export const SLUG_MAX = 16;
+const SLUG_MAX = 16;
 
 const TEMPLATE = "template";
 
@@ -59,7 +58,7 @@ const placeOf = (slug: string) => {
 /** Where the database that new people's are copied from is. */
 export const templatePlace = () => placeOf(TEMPLATE);
 
-/** Where one person's vault is on a site with accounts: in a database named after their slug, their id. */
+/** Where one person's vault is on a site with accounts: in a database named after their username, their id. */
 export const vaultPlace = (userId: string) => {
   if (!isSlug(userId)) {
     throw new Error("No database is named after this person.");

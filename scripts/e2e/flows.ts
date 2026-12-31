@@ -340,8 +340,17 @@ export const FLOWS = {
 
         await page.getByLabel("Code").fill(await codeSentTo(resend, email));
         await page.getByRole("button", { exact: true, name: "Sign in" }).click();
+        await see(page, "Pick a username");
+
+        await page.getByLabel("Username").fill("no");
+        await page.getByRole("button", { name: "Make my account" }).click();
+        const short = await see(page, "Use 3 characters or more");
+
+        const username = `ada-${stamp}`;
+        await page.getByLabel("Username").fill(username);
+        await page.getByRole("button", { name: "Make my account" }).click();
         await heading(page, "Account").waitFor({ timeout: SEEN_WITHIN_MS });
-        const own = await see(page, email);
+        const own = await see(page, username);
 
         await page.getByRole("button", { name: "Delete my account" }).click();
         await page
@@ -355,7 +364,7 @@ export const FLOWS = {
         await page.goto(`${baseUrl}${DASHBOARD_PATH}`);
         const out = await see(page, "Sign in or sign up");
 
-        return [refused, own, "account deleted", out];
+        return [refused, short, own, "account deleted", out];
       } finally {
         await resend.close();
       }

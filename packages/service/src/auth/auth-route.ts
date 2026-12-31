@@ -12,6 +12,7 @@ const CLIENT_ROUTES: ReadonlySet<string> = new Set([
   ...(HAS_ACCOUNTS
     ? [
         "POST /api/auth/delete-user",
+        "POST /api/auth/email-otp/check-verification-otp",
         "POST /api/auth/email-otp/send-verification-otp",
         "POST /api/auth/sign-in/email-otp",
       ]

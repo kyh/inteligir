@@ -23,10 +23,18 @@ const port = optionalText.pipe(
     .optional(),
 );
 
+const emails = optionalText.transform((list) =>
+  list === undefined
+    ? undefined
+    : new Set(list.split(",").map((email) => email.trim().toLowerCase())),
+);
+
 const PASSWORD_MIN = 12;
 
 const configSchema = z.object({
   ACCOUNTS_EMAIL_FROM: optionalText,
+
+  ACCOUNTS_ONLY_FOR: emails,
 
   AI_GATEWAY_API_KEY: optionalText,
 
