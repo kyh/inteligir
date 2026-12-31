@@ -14,6 +14,8 @@ edit your notes while your computer is off. Web pages can be saved into the vaul
   a device within half a minute while Obsidian's window is showing there, or when it next is.
 - **Careful with your notes.** Edits to different lines of one note are merged. When two change the
   same lines, both versions are kept. A burst of deletions waits until you confirm it.
+- **Search by meaning.** Ask for a note in your own words, in Obsidian or through an agent, and see
+  the notes related to the one you have open. It is off until you turn it on.
 - **Bookmarks.** Save a page from your browser, your phone or an agent, and have your X bookmarks
   come in by themselves. Their text and images become notes in `Bookmarks`.
 
@@ -52,6 +54,21 @@ attachments stay on your devices, as do Obsidian's settings and hidden files. Th
 save do reach your devices.
 
 **With another sync:** Obsidian Sync or iCloud can keep running. It still carries your attachments.
+
+### Search by meaning
+
+Turn it on in the plugin's settings. Your site then reads every note, and each one again when it
+changes. In Obsidian's command palette:
+
+- **Show related notes** lists, in the sidebar, the notes on what the open one is about.
+- **Search by meaning** finds notes from a description, whichever words they use.
+
+Agents search the same way, with `search_notes` and `find_related_notes`.
+
+For this, your site sends the text of your notes to OpenAI's `text-embedding-3-small` through
+[Vercel's AI Gateway](https://vercel.com/docs/ai-gateway), on your Vercel account, and asks that it
+isn't used to train models. It costs [$0.02 for a million tokens](https://vercel.com/ai-gateway/models/text-embedding-3-small),
+or roughly 750,000 words. Turning it off deletes what your site made of the notes.
 
 ### Other agents
 
@@ -132,8 +149,8 @@ they know.
 - **Undo is Obsidian's.** Its [file recovery](https://obsidian.md/help/plugins/file-recovery) keeps
   earlier versions of a note on each device, for a week unless you change that. A note deleted
   elsewhere goes to the trash you chose in Obsidian's settings.
-- **Your notes stay between you, your Vercel account and the agents you let in.** Nothing is sent to
-  the makers of Inteligir.
+- **Your notes stay between you, your Vercel account and the agents you let in**, and OpenAI while
+  [search by meaning](#search-by-meaning) is on. Nothing is sent to the makers of Inteligir.
 - **Your server can read your notes.** They are in your site's database, as text. Deleting the
   copy on the dashboard deletes them there and leaves the ones on your devices.
 - **Deletions are checked.** The plugin asks before it passes on notes that vanished while Obsidian was
@@ -144,6 +161,8 @@ they know.
 - **Costs.** The free plans of Vercel and Neon cover a vault of ordinary size.
   [Neon's](https://neon.com/pricing) holds 1 GB, saved images included, and about 400 hours a month
   awake. It's awake while Obsidian is on your screen or an agent works.
+- **Any Postgres works** that has the [pgvector](https://github.com/pgvector/pgvector#hosted-postgres)
+  extension, as Neon's and Supabase's do.
 - **To change the password**, change `OWNER_PASSWORD` on Vercel and redeploy. Every browser is
   signed out.
 

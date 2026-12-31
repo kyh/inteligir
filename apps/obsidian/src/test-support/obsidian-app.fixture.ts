@@ -27,15 +27,28 @@ declare global {
 
 interface StandInFile {
   bytes: Uint8Array<ArrayBuffer>;
+  readonly extension: string;
   path: string;
   readonly stat: { mtime: number; size: number };
 }
 
 type Listener = (file: { readonly path: string }, from?: string) => void;
 
+interface ElementOptions {
+  readonly cls?: string;
+  readonly text?: string;
+}
+
 Object.assign(HTMLElement.prototype, {
-  createEl(this: HTMLElement, tag: string, options?: { readonly text?: string }) {
+  addClass(this: HTMLElement, name: string) {
+    this.classList.add(name);
+  },
+  createDiv(this: HTMLElement, options?: ElementOptions) {
+    return this.createEl("div", options);
+  },
+  createEl(this: HTMLElement, tag: string, options?: ElementOptions) {
     const child = document.createElement(tag);
+    child.className = options?.cls ?? "";
     child.textContent = options?.text ?? "";
     this.append(child);
 
@@ -43,6 +56,9 @@ Object.assign(HTMLElement.prototype, {
   },
   empty(this: HTMLElement) {
     this.replaceChildren();
+  },
+  isShown(this: HTMLElement) {
+    return this.checkVisibility();
   },
   setText(this: HTMLElement, text: string) {
     this.textContent = text;
@@ -64,7 +80,14 @@ const memoryVault = () => {
 
   const put = (path: string, bytes: Uint8Array<ArrayBuffer>) => {
     const event = files.has(path) ? "modify" : "create";
-    const file = { bytes, path, stat: { mtime: Date.now(), size: bytes.length } };
+
+    const file = {
+      bytes,
+      extension: path.slice(path.lastIndexOf(".") + 1),
+      path,
+      stat: { mtime: Date.now(), size: bytes.length },
+    };
+
     files.set(path, file);
     say(event, file);
   };
@@ -204,8 +227,12 @@ const memoryStorage = () => {
 
 type App = ReturnType<typeof makeApp>;
 
+type ViewMaker = (leaf: Leaf) => ItemView;
+
+const views = new Map<string, ViewMaker>();
 const protocols = new Map<string, (params: Record<string, string>) => void>();
 const commands = new Map<string, () => void>();
+const settingTabs = new Set<{ display: () => void }>();
 
 class Plugin extends Component {
   readonly app: App;
@@ -222,8 +249,11 @@ class Plugin extends Component {
     });
   }
 
-  addSettingTab({ display }: { display: () => void }) {
-    this.register(display);
+  addSettingTab(tab: { display: () => void }) {
+    settingTabs.add(tab);
+    this.register(() => {
+      settingTabs.delete(tab);
+    });
   }
 
   addStatusBarItem() {
@@ -232,11 +262,42 @@ class Plugin extends Component {
     return document.body.createEl("footer");
   }
 
+  registerView(type: string, make: ViewMaker) {
+    views.set(type, make);
+    this.register(() => {
+      views.delete(type);
+    });
+  }
+
   registerObsidianProtocolHandler(name: string, handler: (params: Record<string, string>) => void) {
     protocols.set(name, handler);
     this.register(() => {
       protocols.delete(name);
     });
+  }
+}
+
+let loadedApp: App | null = null;
+
+interface Leaf {
+  readonly app: App | null;
+  view: ItemView | null;
+}
+
+class ItemView extends Component {
+  readonly app: App | null;
+  readonly containerEl: HTMLElement;
+  readonly contentEl: HTMLElement;
+
+  constructor({ app }: Leaf) {
+    super();
+    this.app = app;
+    this.containerEl = document.body.createEl("nav");
+    this.contentEl = this.containerEl.createEl("div");
+  }
+
+  async onOpen() {
+    await Promise.resolve();
   }
 }
 
@@ -263,6 +324,62 @@ class Modal {
 
   setTitle(title: string) {
     this.#title.setText(title);
+  }
+}
+
+abstract class SuggestModal<T> extends Modal {
+  readonly app: App;
+  readonly inputEl: HTMLInputElement;
+  readonly #results: HTMLElement;
+  emptyStateText: string;
+
+  constructor(app: App) {
+    super();
+    this.app = app;
+    this.emptyStateText = "";
+    this.inputEl = this.contentEl.createEl("input");
+    this.#results = this.contentEl.createEl("div");
+    const close = this.contentEl.createEl("button", { text: "Close" });
+    close.addEventListener("click", () => {
+      this.close();
+    });
+    this.inputEl.addEventListener("input", () => {
+      void this.#suggest();
+    });
+  }
+
+  abstract getSuggestions(query: string): Promise<T[]>;
+
+  abstract onChooseSuggestion(choice: T, event: MouseEvent): void;
+
+  override open() {
+    super.open();
+    void this.#suggest();
+  }
+
+  abstract renderSuggestion(choice: T, el: HTMLElement): void;
+
+  setPlaceholder(placeholder: string) {
+    this.inputEl.placeholder = placeholder;
+  }
+
+  async #suggest() {
+    const choices = await this.getSuggestions(this.inputEl.value);
+    this.#results.empty();
+
+    if (choices.length === 0) {
+      this.#results.setText(this.emptyStateText);
+    }
+
+    for (const choice of choices) {
+      const row = this.#results.createEl("div");
+      row.setAttribute("role", "option");
+      this.renderSuggestion(choice, row);
+      row.addEventListener("click", (event) => {
+        this.close();
+        this.onChooseSuggestion(choice, event);
+      });
+    }
   }
 }
 
@@ -309,6 +426,28 @@ const textOf = (parent: HTMLElement) => {
   return text;
 };
 
+const toggleOf = (parent: HTMLElement) => {
+  const box = parent.createEl("input");
+  box.type = "checkbox";
+
+  const toggle = {
+    onChange: (handler: (on: boolean) => void) => {
+      box.addEventListener("change", () => {
+        handler(box.checked);
+      });
+
+      return toggle;
+    },
+    setValue: (on: boolean) => {
+      box.checked = on;
+
+      return toggle;
+    },
+  };
+
+  return toggle;
+};
+
 class Setting {
   readonly #row: HTMLElement;
 
@@ -324,6 +463,12 @@ class Setting {
 
   addText(make: (text: ReturnType<typeof textOf>) => void) {
     make(textOf(this.#row));
+
+    return this;
+  }
+
+  addToggle(make: (toggle: ReturnType<typeof toggleOf>) => void) {
+    make(toggleOf(this.#row));
 
     return this;
   }
@@ -346,6 +491,10 @@ class PluginSettingTab {
 
   constructor() {
     this.containerEl = document.body.createEl("aside");
+  }
+
+  hide() {
+    this.containerEl.empty();
   }
 }
 
@@ -378,7 +527,63 @@ const requestUrl = async ({ body, contentType, headers, method, url }: AskedRequ
   };
 };
 
-const obsidian = { Component, Modal, Notice, Plugin, PluginSettingTab, Setting, requestUrl };
+const Keymap = { isModEvent: (event: MouseEvent) => event.ctrlKey || event.metaKey };
+
+const obsidian = {
+  Component,
+  ItemView,
+  Keymap,
+  Modal,
+  Notice,
+  Plugin,
+  PluginSettingTab,
+  Setting,
+  SuggestModal,
+  requestUrl,
+};
+
+const openWorkspace = (vault: ReturnType<typeof memoryVault>["vault"]) => {
+  const leaves = new Map<string, Leaf>();
+  const listeners = new Set<() => void>();
+  let active: string | null = null;
+
+  const show = (path: string) => {
+    active = path;
+
+    for (const listener of listeners) {
+      listener();
+    }
+  };
+
+  return {
+    ensureSideLeaf: async (type: string) => {
+      const leaf: Leaf = leaves.get(type) ?? { app: loadedApp, view: null };
+      leaves.set(type, leaf);
+
+      if (leaf.view === null) {
+        leaf.view = views.get(type)?.(leaf) ?? null;
+        await leaf.view?.onOpen();
+      }
+    },
+    getActiveFile: () => (active === null ? null : vault.getFileByPath(active)),
+    getLeavesOfType: (type: string) =>
+      [...leaves].flatMap(([of, leaf]) => (of === type ? [leaf] : [])),
+    on: (_event: "file-open", listener: () => void) => {
+      listeners.add(listener);
+
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    onLayoutReady: (ready: () => void) => {
+      ready();
+    },
+    openLinkText: async (path: string) => {
+      show(path);
+      await Promise.resolve();
+    },
+  };
+};
 
 const makeApp = () => {
   const { remove, textOf: read, vault, write } = memoryVault();
@@ -393,11 +598,7 @@ const makeApp = () => {
     },
     page: { read, remove, write },
     vault,
-    workspace: {
-      onLayoutReady: (ready: () => void) => {
-        ready();
-      },
-    },
+    workspace: openWorkspace(vault),
   };
 };
 
@@ -420,10 +621,20 @@ const openObsidian = (notes: Record<string, string>) => {
     app.page.write(path, text);
   }
 
+  loadedApp = app;
   new Loaded(app).onload();
 
   return {
     ...app.page,
+    openNote: async (path: string) => {
+      await app.workspace.openLinkText(path);
+    },
+    openSettings: () => {
+      for (const tab of settingTabs) {
+        tab.display();
+      }
+    },
+    openedNote: () => app.workspace.getActiveFile()?.path ?? null,
     openLink: (link: string) => {
       const { host, searchParams } = new URL(link);
       protocols.get(host)?.(Object.fromEntries(searchParams));
@@ -440,5 +651,11 @@ Object.assign(globalThis, {
   exports: module.exports,
   module,
   require: () => obsidian,
+  sleep: async (ms: number) => {
+    // oxlint-disable-next-line promise/avoid-new -- a page's timers take a callback
+    await new Promise((resolve) => {
+      window.setTimeout(resolve, ms);
+    });
+  },
   startObsidian: openObsidian,
 });

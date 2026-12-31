@@ -2,9 +2,9 @@ import { db } from "@repo/db/drizzle-client";
 import { vaultFile } from "@repo/db/drizzle-schema";
 import { and, desc, eq, isNotNull, sql } from "drizzle-orm";
 
-interface SearchHit {
+export interface SearchHit {
   readonly path: string;
-  readonly lines: readonly string[];
+  readonly lines: string[];
 }
 
 const LINES_A_HIT = 3;
@@ -39,7 +39,7 @@ const worthOf = (word: string) =>
     + least(10, (length(${TEXT}) - length(replace(${TEXT}, ${word}, ''))) / length(${word}))`;
 
 /** Files whose name and text together hold every word, the best match first. */
-export const searchVault = async (
+export const searchWords = async (
   userId: string,
   { folder, limit, query }: { folder: string; limit: number; query: string },
 ) => {

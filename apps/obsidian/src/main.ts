@@ -1,17 +1,18 @@
 import { refusalText } from "@repo/contract/client/orpc-error";
-import { Notice, Plugin } from "obsidian";
+import { Plugin } from "obsidian";
 
 import { ConnectModal } from "./connect-modal.ts";
 import { forgetConnection, offerSchema, readConnection, saveConnection } from "./connection.ts";
 import type { Connection, Offer } from "./connection.ts";
 import { deleteMemory } from "./device-memory.ts";
 import { MissingModal } from "./missing-modal.ts";
+import { RELATED_VIEW, RelatedView } from "./related-view.ts";
+import { say } from "./say.ts";
+import { SearchModal } from "./search-modal.ts";
 import { SettingsTab, stateText } from "./settings-tab.ts";
-import { siteClient } from "./site.ts";
+import { NOT_CONNECTED, siteClient } from "./site.ts";
 import { SyncRunner } from "./sync-runner.ts";
 import type { SyncState } from "./sync-runner.ts";
-
-const say = (text: string) => new Notice(text);
 
 export default class InteligirPlugin extends Plugin {
   connection: Connection | null = null;
@@ -38,6 +39,31 @@ export default class InteligirPlugin extends Plugin {
       name: "Sync now",
     });
 
+    this.addCommand({
+      callback: () => {
+        if (this.runner === null) {
+          say(NOT_CONNECTED);
+        } else {
+          new SearchModal(this.app, this.runner.site).open();
+        }
+      },
+      id: "search-by-meaning",
+      name: "Search by meaning",
+    });
+
+    this.registerView(
+      RELATED_VIEW,
+      (leaf) => new RelatedView(leaf, () => this.runner?.site ?? null),
+    );
+
+    this.addCommand({
+      callback: () => {
+        void this.showRelated();
+      },
+      id: "show-related-notes",
+      name: "Show related notes",
+    });
+
     // WARNING: before the layout is ready Obsidian hasn't listed the files, and all would look deleted.
     this.app.workspace.onLayoutReady(() => {
       this.connection = readConnection(this.app);
@@ -54,7 +80,25 @@ export default class InteligirPlugin extends Plugin {
       );
     }
 
-    this.#settings?.refresh();
+    this.#settings?.look();
+    this.lookForRelated();
+  }
+
+  async showRelated() {
+    await this.app.workspace.ensureSideLeaf(RELATED_VIEW, "right", { active: true });
+  }
+
+  lookForRelated() {
+    for (const view of this.#relatedViews()) {
+      void view.look();
+    }
+  }
+
+  #relatedViews() {
+    return this.app.workspace
+      .getLeavesOfType(RELATED_VIEW)
+      .map(({ view }) => view)
+      .filter((view) => view instanceof RelatedView);
   }
 
   #show(state: SyncState) {
@@ -62,6 +106,10 @@ export default class InteligirPlugin extends Plugin {
     this.#settings?.refresh();
 
     if (state.kind === "synced") {
+      for (const view of this.#relatedViews()) {
+        view.synced();
+      }
+
       const { missing } = state.outcome;
       const asked = missing.join("\n");
 
@@ -136,7 +184,8 @@ export default class InteligirPlugin extends Plugin {
     this.runner = null;
     this.#statusBar?.setText("");
     forgetConnection(this.app, connection);
-    this.#settings?.refresh();
+    this.#settings?.look();
+    this.lookForRelated();
     await deleteMemory(connection.id);
   }
 }

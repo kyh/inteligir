@@ -24,7 +24,15 @@ import { createNote, listNotes, readNote } from "./notes.ts";
 import { dbSuiteSkip, startFromEmptyDatabase } from "../test-support/db-suite.test-utils.ts";
 
 const FULL = "vault:read vault offline_access";
-const READING = ["list_notes", "read_note", "read_sync_status", "search_notes"];
+
+const READING = [
+  "find_related_notes",
+  "list_notes",
+  "read_note",
+  "read_sync_status",
+  "search_notes",
+];
+
 const CHANGING = ["create_note", "delete_note", "edit_note", "move_note", "save_page"];
 
 const answeredSchema = z.object({

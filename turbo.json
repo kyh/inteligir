@@ -35,6 +35,8 @@
     }
   },
   "globalEnv": [
+    "AI_GATEWAY_API_KEY",
+    "AI_GATEWAY_STAND_IN",
     "BETTER_AUTH_URL",
     "DATABASE_URL",
     "OWNER_PASSWORD",

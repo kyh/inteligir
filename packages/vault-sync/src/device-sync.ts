@@ -91,7 +91,7 @@ export const createDeviceSync = async ({
   device: string;
   files: DeviceFiles;
   memory: DeviceMemory;
-  site: DeviceClient;
+  site: Pick<DeviceClient, "about" | "changes" | "read" | "send">;
 }) => {
   const inTurn = createQueue();
   const loaded = await memory.load();

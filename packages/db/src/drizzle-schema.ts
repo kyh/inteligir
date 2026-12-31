@@ -2,6 +2,8 @@ import { sql } from "drizzle-orm";
 import {
   check,
   customType,
+  foreignKey,
+  halfvec,
   index,
   primaryKey,
   snakeCase,
@@ -137,4 +139,53 @@ export const bookmarkRun = pgTable.withRLS(
     userId: userId().primaryKey(),
   }),
   (table) => [index("bookmark_run_due_idx").on(table.dueAt)],
+);
+
+/**
+ * A person who has search by meaning on, and the lease that keeps two readings of their notes from
+ * overlapping. `problem` is why the last reading stopped, null when it got through.
+ */
+export const meaning = pgTable.withRLS("meaning", (t) => ({
+  problem: t.text(),
+  runningUntil: t.timestamp({ withTimezone: true }),
+  userId: userId().primaryKey(),
+}));
+
+/** A note read for its meaning. It is read again once the file's hash is no longer this `hash`. */
+export const noteReading = pgTable.withRLS(
+  "note_reading",
+  (t) => ({
+    hash: t.text().notNull(),
+    path: t.text().notNull(),
+    userId: t
+      .text()
+      .notNull()
+      .references(() => meaning.userId, { onDelete: "cascade" }),
+  }),
+  (table) => [primaryKey({ columns: [table.userId, table.path] })],
+);
+
+/** The numbers in an embedding, as the model in `packages/service/src/meaning/embed.ts` gives them. */
+export const EMBEDDING_DIMENSIONS = 1536;
+
+/**
+ * A part of a note, and where its meaning lies. Searched whole, with no index over the embeddings: a
+ * person has thousands of these, not millions, and an index would miss some.
+ */
+export const notePassage = pgTable.withRLS(
+  "note_passage",
+  (t) => ({
+    embedding: halfvec({ dimensions: EMBEDDING_DIMENSIONS }).notNull(),
+    path: t.text().notNull(),
+    position: t.integer().notNull(),
+    text: t.text().notNull(),
+    userId: t.text().notNull(),
+  }),
+  (table) => [
+    primaryKey({ columns: [table.userId, table.path, table.position] }),
+    foreignKey({
+      columns: [table.userId, table.path],
+      foreignColumns: [noteReading.userId, noteReading.path],
+    }).onDelete("cascade"),
+  ],
 );

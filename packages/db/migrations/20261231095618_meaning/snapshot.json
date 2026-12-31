@@ -1,0 +1,393 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "4c17986b-91a7-4c40-8e76-45320f434fa0",
+  "prevIds": ["3f4a86e4-304c-424a-b603-20cfec657de7"],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "meaning"],
+      "writes": [
+        "s|tbl|public.meaning",
+        "n|tbl|public.meaning",
+        "e|tbl|public.meaning",
+        "n|rel|public.meaning",
+        "n|type|public.meaning",
+        "n|rel|public.meaning_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "note_passage"],
+      "writes": [
+        "s|tbl|public.note_passage",
+        "n|tbl|public.note_passage",
+        "e|tbl|public.note_passage",
+        "n|rel|public.note_passage",
+        "n|type|public.note_passage",
+        "n|rel|public.note_passage_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "note_reading"],
+      "writes": [
+        "s|tbl|public.note_reading",
+        "n|tbl|public.note_reading",
+        "e|tbl|public.note_reading",
+        "n|rel|public.note_reading",
+        "n|type|public.note_reading",
+        "n|rel|public.note_reading_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "meaning"],
+      "writes": [
+        "s|fk|public.meaning.meaning_user_id_user_id_fkey",
+        "n|fk|public.meaning.meaning_user_id_user_id_fkey",
+        "e|fk|public.meaning.meaning_user_id_user_id_fkey",
+        "n|con|public.meaning.meaning_user_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.meaning",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.meaning.user_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "note_passage"],
+      "writes": [
+        "s|fk|public.note_passage.note_passage_user_id_path_note_reading_user_id_path_fkey",
+        "n|fk|public.note_passage.note_passage_user_id_path_note_reading_user_id_path_fkey",
+        "e|fk|public.note_passage.note_passage_user_id_path_note_reading_user_id_path_fkey",
+        "n|con|public.note_passage.note_passage_user_id_path_note_reading_user_id_path_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.note_passage",
+        "n|sch|public",
+        "n|tbl|public.note_reading",
+        "n|sch|public",
+        "n|col|public.note_passage.user_id",
+        "n|col|public.note_passage.path",
+        "n|col|public.note_reading.user_id",
+        "n|col|public.note_reading.path",
+        "e|uniqueness|public.note_reading.path.user_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "note_reading"],
+      "writes": [
+        "s|fk|public.note_reading.note_reading_user_id_meaning_user_id_fkey",
+        "n|fk|public.note_reading.note_reading_user_id_meaning_user_id_fkey",
+        "e|fk|public.note_reading.note_reading_user_id_meaning_user_id_fkey",
+        "n|con|public.note_reading.note_reading_user_id_meaning_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.note_reading",
+        "n|sch|public",
+        "n|tbl|public.meaning",
+        "n|sch|public",
+        "n|col|public.note_reading.user_id",
+        "n|col|public.meaning.user_id",
+        "e|uniqueness|public.meaning.user_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "meaning",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "note_passage",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "note_reading",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "meaning",
+        "name": "problem",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "meaning",
+        "name": "running_until",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "meaning",
+        "name": "user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "note_passage",
+        "name": "embedding",
+        "type": "halfvec(1536)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "note_passage",
+        "name": "path",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "note_passage",
+        "name": "position",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "note_passage",
+        "name": "text",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "note_passage",
+        "name": "user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "note_reading",
+        "name": "hash",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "note_reading",
+        "name": "path",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "note_reading",
+        "name": "user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "meaning",
+        "name": "meaning_user_id_user_id_fkey",
+        "nameExplicit": false,
+        "columns": ["user_id"],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "note_passage",
+        "name": "note_passage_user_id_path_note_reading_user_id_path_fkey",
+        "nameExplicit": false,
+        "columns": ["user_id", "path"],
+        "schemaTo": "public",
+        "tableTo": "note_reading",
+        "columnsTo": ["user_id", "path"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "note_reading",
+        "name": "note_reading_user_id_meaning_user_id_fkey",
+        "nameExplicit": false,
+        "columns": ["user_id"],
+        "schemaTo": "public",
+        "tableTo": "meaning",
+        "columnsTo": ["user_id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "note_passage",
+        "name": "note_passage_pkey",
+        "columns": ["user_id", "path", "position"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "note_reading",
+        "name": "note_reading_pkey",
+        "columns": ["user_id", "path"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "meaning",
+        "name": "meaning_pkey",
+        "columns": ["user_id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

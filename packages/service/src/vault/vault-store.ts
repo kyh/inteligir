@@ -3,9 +3,10 @@ import { createHash } from "node:crypto";
 import { FILE_MAX_BYTES } from "@repo/contract/vault/vault-schema";
 import type { DbExecutor, DbTransaction } from "@repo/db/drizzle-client";
 import { db } from "@repo/db/drizzle-client";
-import { accessKey, vault, vaultFile } from "@repo/db/drizzle-schema";
+import { accessKey, meaning, vault, vaultFile } from "@repo/db/drizzle-schema";
 import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
 
+import { startReading } from "../meaning/read-notes.ts";
 import { RefusalError } from "./refusal-error.ts";
 
 const HELD = isNotNull(vaultFile.hash);
@@ -147,29 +148,43 @@ export type VaultChanges = ReturnType<typeof changesIn>;
 
 /**
  * Changes a person's files, all of `change` or none of it. One change goes at a time, so nothing
- * comes between what it reads and what it writes.
+ * comes between what it reads and what it writes. What changed is then read for its meaning.
  */
-export const changeVault = async <T>(userId: string, change: (files: VaultChanges) => Promise<T>) =>
-  await db.transaction(async (tx) => {
+export const changeVault = async <T>(
+  userId: string,
+  change: (files: VaultChanges) => Promise<T>,
+) => {
+  const { answer, changed } = await db.transaction(async (tx) => {
     const [held] = await tx
       .insert(vault)
       .values({ userId })
       .onConflictDoUpdate({ set: { revision: sql`${vault.revision}` }, target: vault.userId })
       .returning({ revision: vault.revision });
 
-    const files = changesIn(userId, held?.revision ?? 0, tx);
-    const answer = await change(files);
+    const before = held?.revision ?? 0;
+    const files = changesIn(userId, before, tx);
+    const answered = await change(files);
+    const revision = files.revision();
 
-    await tx.update(vault).set({ revision: files.revision() }).where(eq(vault.userId, userId));
+    await tx.update(vault).set({ revision }).where(eq(vault.userId, userId));
 
-    return answer;
+    return { answer: answered, changed: revision > before };
   });
+
+  if (changed) {
+    startReading(userId);
+  }
+
+  return answer;
+};
 
 /** Deletes a person's copy here, and lets go of the devices that kept it level with theirs. */
 export const removeVault = async (userId: string) => {
   await db.transaction(async (tx) => {
     // WARNING: a device still connected would take the empty copy for its own notes deleted.
     await tx.delete(accessKey).where(and(eq(accessKey.userId, userId), eq(accessKey.kind, "sync")));
+    // WARNING: left on, the next vault connected would go to the model before anyone was asked.
+    await tx.delete(meaning).where(eq(meaning.userId, userId));
     await tx.delete(vault).where(eq(vault.userId, userId));
     await tx.delete(vaultFile).where(eq(vaultFile.userId, userId));
   });

@@ -1,8 +1,13 @@
+import type { MeaningOverview } from "@repo/contract/vault/device-contract";
 import { PluginSettingTab, Setting } from "obsidian";
 import type { App } from "obsidian";
 
 import type InteligirPlugin from "./main.ts";
+import { say } from "./say.ts";
+import { whyNoAnswer } from "./site.ts";
 import type { SyncState } from "./sync-runner.ts";
+
+const READING_LOOK_MS = 2000;
 
 export const stateText = (state: SyncState) => {
   switch (state.kind) {
@@ -25,8 +30,22 @@ export const stateText = (state: SyncState) => {
   }
 };
 
+const readText = ({ notes, problem, read }: MeaningOverview) => {
+  if (problem !== null) {
+    return problem;
+  }
+
+  return read < notes
+    ? `Read ${String(read)} of ${String(notes)} notes so far.`
+    : "Every note is read.";
+};
+
 export class SettingsTab extends PluginSettingTab {
   readonly #plugin: InteligirPlugin;
+  #meaning: MeaningOverview | null = null;
+  #meaningProblem = "";
+  #isOpen = false;
+  #lookingAgain: number | null = null;
 
   constructor(app: App, plugin: InteligirPlugin) {
     super(app, plugin);
@@ -34,7 +53,66 @@ export class SettingsTab extends PluginSettingTab {
   }
 
   override display() {
+    this.#isOpen = true;
+    this.look();
+  }
+
+  /** Shows the connection as it is now, and asks the site what it is set to when someone looks on. */
+  look() {
     this.refresh();
+
+    if (this.#isOpen) {
+      void this.#lookAtMeaning();
+    }
+  }
+
+  override hide() {
+    this.#isOpen = false;
+    window.clearTimeout(this.#lookingAgain ?? undefined);
+    super.hide();
+  }
+
+  async #lookAtMeaning() {
+    const site = this.#plugin.runner?.site;
+    window.clearTimeout(this.#lookingAgain ?? undefined);
+
+    if (site === undefined) {
+      this.#meaning = null;
+
+      return;
+    }
+
+    try {
+      this.#meaning = await site.meaning.overview();
+      this.#meaningProblem = "";
+    } catch (error) {
+      this.#meaning = null;
+      this.#meaningProblem = error instanceof Error ? whyNoAnswer(error) : "";
+    }
+
+    if (!this.#isOpen) {
+      return;
+    }
+
+    this.refresh();
+    const { notes, problem, read } = this.#meaning ?? { notes: 0, problem: null, read: 0 };
+
+    if (read < notes && problem === null) {
+      this.#lookingAgain = window.setTimeout(() => {
+        void this.#lookAtMeaning();
+      }, READING_LOOK_MS);
+    }
+  }
+
+  async #turnMeaning(on: boolean) {
+    try {
+      await this.#plugin.runner?.site.meaning.turn({ on });
+    } catch (error) {
+      say(error instanceof Error ? whyNoAnswer(error) : "");
+    }
+
+    await this.#lookAtMeaning();
+    this.#plugin.lookForRelated();
   }
 
   refresh() {
@@ -82,6 +160,41 @@ export class SettingsTab extends PluginSettingTab {
     );
   }
 
+  #showMeaning() {
+    const meaning = this.#meaning;
+
+    const setting = new Setting(this.containerEl)
+      .setName("Search by meaning")
+      .setDesc(
+        "Finds notes by what they are about, for you and your agents, and shows the notes related to the one you have open. For this, your site sends the text of every note to an AI model of OpenAI's, through its Vercel account, which pays for it.",
+      );
+
+    if (meaning === null) {
+      if (this.#meaningProblem !== "") {
+        new Setting(this.containerEl).setDesc(this.#meaningProblem);
+      }
+
+      return;
+    }
+
+    setting.addToggle((toggle) =>
+      toggle.setValue(meaning.on).onChange(async (on) => {
+        await this.#turnMeaning(on);
+      }),
+    );
+
+    if (meaning.on) {
+      new Setting(this.containerEl)
+        .setName("Related notes")
+        .setDesc(readText(meaning))
+        .addButton((button) =>
+          button.setButtonText("Show in the sidebar").onClick(async () => {
+            await this.#plugin.showRelated();
+          }),
+        );
+    }
+  }
+
   #showConnection(host: string, state: SyncState) {
     new Setting(this.containerEl)
       .setName(`Connected to ${host}`)
@@ -96,6 +209,8 @@ export class SettingsTab extends PluginSettingTab {
           await this.#plugin.disconnect();
         }),
       );
+
+    this.#showMeaning();
 
     if (state.kind !== "synced") {
       return;

@@ -5,6 +5,8 @@ import {
   parseVaultPath,
 } from "@repo/contract/vault/vault-path";
 
+import { startReading } from "../meaning/read-notes.ts";
+import { hasMeaning, notesRelatedTo, searchMeaning } from "../meaning/search-meaning.ts";
 import type { SavedPage } from "../pages/saved-page.ts";
 import {
   BOOKMARKS_FOLDER,
@@ -18,7 +20,8 @@ import {
 import { replaceIn } from "./note-text.ts";
 import type { Replacement } from "./note-text.ts";
 import { RefusalError } from "./refusal-error.ts";
-import { searchVault } from "./search.ts";
+import { searchWords } from "./search.ts";
+import { bestOfBoth } from "./best-of-both.ts";
 import { changeVault, findFile, listFiles } from "./vault-store.ts";
 import type { VaultChanges } from "./vault-store.ts";
 
@@ -198,7 +201,35 @@ export const readNote = async (userId: string, spelled: string, from: number) =>
 export const searchNotes = async (
   userId: string,
   { folder, limit, query }: { folder: string; limit: number; query: string },
-) => await searchVault(userId, { folder: parseFolderPath(folder), limit, query });
+) => {
+  const ask = { folder: parseFolderPath(folder), limit, query };
+  const [worded, meant] = await Promise.all([searchWords(userId, ask), searchMeaning(userId, ask)]);
+
+  return bestOfBoth(
+    worded,
+    meant.map(({ passage, path }) => ({ lines: [passage], path })),
+    limit,
+  );
+};
+
+export const relatedNotes = async (userId: string, spelled: string, limit: number) => {
+  const path = parseVaultPath(spelled);
+  textOf(path, await findFile(userId, path));
+
+  if (!(await hasMeaning(userId))) {
+    throw new RefusalError(
+      "Search by meaning is off. It is turned on in the Inteligir plugin's settings, in Obsidian.",
+    );
+  }
+
+  const notes = await notesRelatedTo(userId, path, limit);
+
+  if (notes === null) {
+    startReading(userId);
+  }
+
+  return { notes: notes ?? [], ready: notes !== null };
+};
 
 const savedFrom = async (files: VaultChanges, link: string) => {
   const { host, pathname } = new URL(link);

@@ -2,7 +2,9 @@ import { implement, ORPCError } from "@orpc/server";
 import { deviceContract } from "@repo/contract/vault/device-contract";
 
 import { spendAccessKey } from "./access-keys.ts";
+import { readingOverview, turnMeaning } from "../meaning/read-notes.ts";
 import { changesSince, readFiles, takeChanges } from "./device-sync.ts";
+import { relatedNotes, searchNotes } from "./notes.ts";
 import { sayRefusals } from "./say-refusals.ts";
 import { countFiles } from "./vault-store.ts";
 
@@ -35,6 +37,24 @@ export const deviceRouter = {
   changes: os.changes.handler(
     async ({ context, input }) => await changesSince(context.userId, input.after),
   ),
+  meaning: {
+    overview: os.meaning.overview.handler(
+      async ({ context }) => await readingOverview(context.userId),
+    ),
+    turn: os.meaning.turn.handler(async ({ context, input }) => {
+      await turnMeaning(context.userId, input.on);
+
+      return { done: true };
+    }),
+  },
+  notes: {
+    related: os.notes.related.handler(
+      async ({ context, input }) => await relatedNotes(context.userId, input.path, input.limit),
+    ),
+    search: os.notes.search.handler(async ({ context, input }) => ({
+      hits: await searchNotes(context.userId, input),
+    })),
+  },
   read: os.read.handler(async ({ context, input }) => ({
     files: await readFiles(context.userId, input.paths),
   })),

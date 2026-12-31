@@ -10,10 +10,11 @@ import {
   SHARE_PATH,
 } from "@repo/contract/paths";
 import { FAKE_X_APP, startFakeX } from "@repo/service/test-support/fake-x.test-utils";
+import { startFakeModel } from "@repo/service/test-support/fake-model.test-utils";
 import type { Page } from "playwright-core";
 import { z } from "zod";
 
-import { ownerPassword, xStandIn } from "../env.ts";
+import { modelStandIn, ownerPassword, xStandIn } from "../env.ts";
 import type { Device } from "./obsidian-device.ts";
 import type { PageSurfaceName } from "./surfaces.ts";
 
@@ -466,6 +467,85 @@ export const FLOWS = {
     signsInItself: false,
     surface: "web",
     summary: "Make an agent's key and a save key, save a page, read it back, delete both",
+  },
+  meaning: {
+    files: [
+      "apps/obsidian/src/settings-tab.ts",
+      "apps/obsidian/src/related-view.ts",
+      "apps/obsidian/src/search-modal.ts",
+      "packages/service/src/meaning/read-notes.ts",
+      "packages/service/src/meaning/search-meaning.ts",
+    ],
+    route: DASHBOARD_PATH,
+    run: async ({ baseUrl, newDevice, page, stamp }) => {
+      const standIn = modelStandIn();
+
+      if (standIn === undefined) {
+        throw new Error("Set AI_GATEWAY_STAND_IN, as .env.example does: this flow asks no model");
+      }
+
+      const model = await startFakeModel({ port: Number(new URL(standIn).port) });
+
+      try {
+        await openDashboard(page, baseUrl);
+        await removeVault(page);
+
+        const mac = await newDevice({
+          "Baking.md": "Feed the sourdough",
+          "Garden/Soil.md": "Loam holds water",
+          "Garden/Worms.md": "Worms turn the earth",
+          "Pets.md": "The puppy sleeps",
+        });
+
+        await connectDevice(page, mac, `Mac ${stamp}`);
+        await mac.runCommand("Search by meaning");
+        const off = await see(mac.page, "Search by meaning is off.");
+        await mac.page.getByRole("button", { name: "Close" }).click();
+        check(model.asked.length === 0, "The model was sent notes while search by meaning is off");
+
+        await mac.openSettings();
+        await mac.page.getByRole("checkbox").check();
+        const read = await see(mac.page, "Every note is read.");
+
+        await mac.openNote("Garden/Soil.md");
+        await mac.page.getByRole("button", { name: "Show in the sidebar" }).click();
+        await mac.page.getByRole("navigation").getByText("Worms", { exact: true }).click();
+        check((await mac.openedNote()) === "Garden/Worms.md", "The related note didn't open");
+
+        await mac.runCommand("Search by meaning");
+        await mac.page.getByPlaceholder("What is the note about?").fill("dog");
+        await mac.page.getByRole("option", { name: "Pets" }).click();
+        check((await mac.openedNote()) === "Pets.md", "The note found didn't open");
+
+        const key = await makeKey(page, "agent", `Agent ${stamp}`);
+        const found = await callTool(baseUrl, key, "search_notes", { query: "bread" });
+        check(found.text.includes("Baking.md"), found.text);
+        const related = { path: "Garden/Soil.md" };
+        const near = await callTool(baseUrl, key, "find_related_notes", related);
+        check(near.text.includes("Garden/Worms.md"), near.text);
+
+        await mac.page.getByRole("checkbox").uncheck();
+        await mac.page
+          .getByRole("button", { name: "Show in the sidebar" })
+          .waitFor({ state: "detached", timeout: SEEN_WITHIN_MS });
+        const refused = await callTool(baseUrl, key, "find_related_notes", related);
+        check(refused.refused, "Related notes were found after search by meaning was turned off");
+
+        return [
+          off,
+          read,
+          "a related note opened from the sidebar",
+          "a note about a puppy found by asking for a dog",
+          "an agent's search and related notes",
+          "refused once off",
+        ];
+      } finally {
+        await model.close();
+      }
+    },
+    signsInItself: false,
+    surface: "web",
+    summary: "Turn on search by meaning in the plugin, open a related note, search, turn it off",
   },
   share: {
     files: [
