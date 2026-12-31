@@ -21,6 +21,7 @@ export default class InteligirPlugin extends Plugin {
   #settings: SettingsTab | null = null;
   #statusBar: HTMLElement | null = null;
   #askedAbout = "";
+  #asking: MissingModal | null = null;
 
   override onload() {
     this.#settings = new SettingsTab(this.app, this);
@@ -113,8 +114,12 @@ export default class InteligirPlugin extends Plugin {
       const { missing } = state.outcome;
       const asked = missing.join("\n");
 
-      if (missing.length > 0 && asked !== this.#askedAbout) {
-        this.askAboutMissing(missing);
+      if (asked !== this.#askedAbout) {
+        this.#asking?.close();
+
+        if (missing.length > 0) {
+          this.askAboutMissing(missing);
+        }
       }
 
       this.#askedAbout = asked;
@@ -122,7 +127,7 @@ export default class InteligirPlugin extends Plugin {
   }
 
   askAboutMissing(paths: readonly string[]) {
-    new MissingModal(this.app, {
+    this.#asking = new MissingModal(this.app, {
       onBringBack: () => {
         void this.runner?.bringBack(paths);
       },
@@ -130,7 +135,8 @@ export default class InteligirPlugin extends Plugin {
         void this.runner?.deleteEverywhere(paths);
       },
       paths,
-    }).open();
+    });
+    this.#asking.open();
   }
 
   async considerOffer(given: Offer) {

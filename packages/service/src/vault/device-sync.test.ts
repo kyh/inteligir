@@ -4,6 +4,7 @@ import { before, describe, it } from "node:test";
 import { createRouterClient } from "@orpc/server";
 import { createDeviceSync } from "@repo/vault-sync/device-sync";
 import { memoryDevice } from "@repo/vault-sync/test-support/memory-device.test-utils";
+import { otherSync } from "@repo/vault-sync/test-support/other-sync.test-utils";
 
 import { personId } from "../test-support/auth-requests.test-utils.ts";
 import { startFromEmptyDatabase } from "../test-support/db-suite.test-utils.ts";
@@ -64,6 +65,7 @@ describe("a device's vault", () => {
       },
       key,
       restart: async () => await connect(name, disk),
+      sawDeleted,
       sync,
     };
   };
@@ -286,6 +288,111 @@ describe("a device's vault", () => {
     assert.strictEqual(kept.length, 21);
   });
 
+  it("asks once deletions keep coming, however few come at a time", async () => {
+    const names = Array.from({ length: 30 }, (_, index) => `Note ${String(index)}.md`);
+
+    const { laptop } = await pair(
+      Object.fromEntries(names.map((name) => [name, `text of ${name}`])),
+    );
+
+    let missing: readonly string[] = [];
+
+    for (const name of names) {
+      // oxlint-disable-next-line no-await-in-loop -- as another sync passes them on
+      await laptop.deleteHere(name);
+      // oxlint-disable-next-line no-await-in-loop -- as another sync passes them on
+      ({ missing } = await laptop.sync());
+    }
+
+    assert.strictEqual(missing.length, 10);
+    assert.deepStrictEqual(await sitePaths(), [...missing].toSorted());
+  });
+
+  it("doesn't ask about a note that is being deleted as it looks", async () => {
+    const { laptop } = await pair({ "A.md": "a", "B.md": "b" });
+    laptop.write("B.md", "b, edited");
+    laptop.remove("A.md");
+    const told: Promise<void>[] = [];
+
+    laptop.beforeNextSend(async () => {
+      told.push(laptop.sawDeleted("A.md"));
+      await Promise.resolve();
+    });
+
+    assert.deepStrictEqual(await laptop.sync(), NOTHING_LEFT);
+    await Promise.all(told);
+    assert.deepStrictEqual(await laptop.sync(), NOTHING_LEFT);
+    assert.deepStrictEqual(await sitePaths(), ["B.md"]);
+  });
+
+  it("waits for the answer it asked for, also once fewer notes are gone", async () => {
+    const names = Array.from({ length: 21 }, (_, index) => `Note ${String(index)}.md`);
+
+    const { laptop } = await pair(
+      Object.fromEntries(names.map((name) => [name, `text of ${name}`])),
+    );
+
+    for (const name of names) {
+      // oxlint-disable-next-line no-await-in-loop -- as Obsidian tells of them, one by one
+      await laptop.deleteHere(name);
+    }
+
+    await laptop.sync();
+    laptop.write("Note 0.md", "text of Note 0.md");
+    const { missing } = await laptop.sync();
+    assert.strictEqual(missing.length, 20);
+    const kept = await sitePaths();
+    assert.strictEqual(kept.length, 21);
+  });
+
+  it("follows a folder another sync moves, whichever half it does first", async () => {
+    const names = Array.from({ length: 21 }, (_, index) => `Note ${String(index)}.md`);
+
+    const { laptop } = await pair(
+      Object.fromEntries(names.map((name) => [name, `text of ${name}`])),
+    );
+
+    const move = async (from: string, to: string, first: "delete" | "write") => {
+      for (const half of first === "write" ? ["write", "delete"] : ["delete", "write"]) {
+        for (const name of names) {
+          if (half === "write") {
+            laptop.write(`${to}${name}`, `text of ${name}`);
+          } else {
+            // oxlint-disable-next-line no-await-in-loop -- as Obsidian tells of them, one by one
+            await laptop.deleteHere(`${from}${name}`);
+          }
+        }
+
+        // oxlint-disable-next-line no-await-in-loop -- the second half comes after a sync
+        await laptop.sync();
+      }
+    };
+
+    await move("", "Moved/", "write");
+    assert.deepStrictEqual(await laptop.sync(), NOTHING_LEFT);
+    assert.deepStrictEqual(await sitePaths(), laptop.paths());
+
+    await move("Moved/", "Again/", "delete");
+    assert.deepStrictEqual(await laptop.sync(), NOTHING_LEFT);
+    const again = await sitePaths();
+    assert.ok(again.length === 21 && again.every((path) => path.startsWith("Again/")));
+  });
+
+  it("deletes nothing while another sync has brought only some of the notes", async () => {
+    const { laptop } = await pair({ "A.md": "a", "B.md": "b", "C.md": "c" });
+    laptop.remove("A.md");
+    laptop.remove("B.md");
+    const half = await laptop.restart();
+    const { missing } = await half.sync();
+    assert.deepStrictEqual([...missing].toSorted(), ["A.md", "B.md"]);
+
+    half.write("A.md", "a");
+    half.write("B.md", "b, edited on a phone");
+    assert.deepStrictEqual(await half.sync(), NOTHING_LEFT);
+    assert.deepStrictEqual(await sitePaths(), ["A.md", "B.md", "C.md"]);
+    assert.strictEqual(await siteText("B.md"), "b, edited on a phone");
+  });
+
   it("lets an edit outlive a deletion made elsewhere", async () => {
     const { laptop, phone } = await pair({ "A.md": "a", "B.md": "b" });
     await laptop.deleteHere("A.md");
@@ -329,6 +436,103 @@ describe("a device's vault", () => {
     const keys = await listAccessKeys(owner);
     await deleteAccessKey(owner, keys.find(({ name }) => name === "Laptop")?.id ?? "");
     await assert.rejects(laptop.sync(), refused);
+  });
+
+  it("works beside another sync, which carries the notes on to a device without this one", async () => {
+    const { laptop } = await pair({ "0.md": "a\nb\nc\nd\n", "1.md": "a\nb\nc\nd\n" });
+    const phone = memoryDevice();
+    let seed = 11;
+
+    const random = (below: number) => {
+      seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648;
+
+      return Math.floor((seed / 2_147_483_648) * below);
+    };
+
+    const carry = otherSync({ deleteHere: laptop.deleteHere, here: laptop, there: phone });
+
+    const lost = new Set<string>();
+    const typed: string[] = [];
+
+    const type = (device: typeof phone, path: string, line: string) => {
+      const lines = (device.text(path) ?? "").split("\n");
+      lines.splice(random(lines.length + 1), 0, line);
+      device.write(path, lines.join("\n"));
+      typed.push(line);
+    };
+
+    const step = async (turn: number) => {
+      const path = `${String(random(4))}.md`;
+      const line = `line ${String(turn)}`;
+
+      switch (random(8)) {
+        case 0:
+        case 1: {
+          type(phone, path, line);
+          break;
+        }
+
+        case 2: {
+          type(laptop, path, line);
+          break;
+        }
+
+        case 3: {
+          const paths = await sitePaths();
+
+          await (paths.includes(path)
+            ? agentWrites(path, "", line)
+            : createNote(owner, path, line));
+
+          typed.push(line);
+          break;
+        }
+
+        case 4: {
+          for (const gone of (phone.text(path) ?? "").split("\n")) {
+            lost.add(gone);
+          }
+
+          phone.remove(path);
+          break;
+        }
+
+        case 5: {
+          await carry();
+          break;
+        }
+
+        default: {
+          await laptop.sync();
+        }
+      }
+    };
+
+    for (let turn = 0; turn < 400; turn += 1) {
+      // oxlint-disable-next-line no-await-in-loop -- the order is what is tested
+      await step(turn);
+    }
+
+    for (let round = 0; round < 3; round += 1) {
+      // oxlint-disable-next-line no-await-in-loop -- the order is what is tested
+      await carry();
+      // oxlint-disable-next-line no-await-in-loop -- the order is what is tested
+      assert.deepStrictEqual(await laptop.sync(), NOTHING_LEFT);
+    }
+
+    const paths = await sitePaths();
+    const texts = await Promise.all(paths.map(siteText));
+
+    for (const device of [laptop, phone]) {
+      assert.deepStrictEqual(device.paths(), paths);
+      assert.deepStrictEqual(paths.map(device.text), texts);
+    }
+
+    const lines = new Set(texts.flatMap((text) => text.split("\n")));
+    assert.deepStrictEqual(
+      typed.filter((line) => !lines.has(line) && !lost.has(line)),
+      [],
+    );
   });
 
   it("ends level on every device whatever happened, with every line still somewhere", async () => {
