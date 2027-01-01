@@ -144,8 +144,8 @@ const onDevice = async (
   return await onDevice(device, path, holds, startedAt);
 };
 
-const goTo = async (page: Page, name: "Agents" | "Bookmarks" | "Vault") => {
-  await page.getByRole("link", { exact: true, name }).click();
+const goTo = async (page: Page, name: "Agents" | "Bookmarks" | "Notes" | "Vault") => {
+  await page.getByRole("list", { name: "Pages" }).getByRole("link", { exact: true, name }).click();
   await page
     .getByRole("heading", { exact: true, level: 1, name })
     .waitFor({ timeout: SEEN_WITHIN_MS });
@@ -204,7 +204,7 @@ const callTool = async (
   baseUrl: string,
   key: string,
   name: string,
-  args: Record<string, string>,
+  args: Record<string, string | readonly Record<string, string>[]>,
 ) => {
   const response = await fetch(`${baseUrl}${MCP_PATH}`, {
     body: JSON.stringify({
@@ -657,6 +657,57 @@ export const FLOWS = {
     signsInItself: true,
     surface: "web",
     summary: "Share a link from a phone while signed out, sign in, save it",
+  },
+  notes: {
+    files: [
+      `${DASHBOARD}/notes.tsx`,
+      `${DASHBOARD}/note.tsx`,
+      `${DASHBOARD}/note-text.tsx`,
+      "packages/vault-sync/src/save-edit.ts",
+    ],
+    route: "/dashboard/notes",
+    run: async ({ baseUrl, page, stamp }) => {
+      const key = await makeKey(page, "agent", `Agent ${stamp}`);
+
+      const text =
+        "---\ntags: [garden]\n---\n## Beds\n\n- soil\n- seeds\n\n![Map](https://a.example/map.png)\n";
+
+      const note = { path: "Projects/Garden plan.md", text };
+      const made = await callTool(baseUrl, key, "create_note", note);
+      check(!made.refused, made.text);
+
+      await goTo(page, "Notes");
+      await page.getByLabel("Search your notes").fill("seeds");
+      await page.getByRole("button", { name: "Search" }).click();
+      const found = await see(page, "Projects · - seeds");
+      await page.getByRole("link", { name: "Garden plan" }).click();
+      await heading(page, "Beds").waitFor({ timeout: SEEN_WITHIN_MS });
+      check((await page.locator("main img").count()) === 0, "A note's image was asked for");
+
+      await page.getByRole("button", { name: "Edit" }).click();
+      await page.getByLabel("Text of the note").fill(text.replace("- seeds", "- tomato seeds"));
+      const read = await callTool(baseUrl, key, "read_note", { path: note.path });
+      const { version } = z.object({ version: z.string() }).parse(JSON.parse(read.text));
+      const edits = [{ newText: "- good soil", oldText: "- soil" }];
+      const edited = await callTool(baseUrl, key, "edit_note", { edits, path: note.path, version });
+      check(!edited.refused, edited.text);
+      await page.getByRole("button", { name: "Save" }).click();
+      const mine = await see(page, "tomato seeds");
+      const agents = await see(page, "good soil");
+
+      await goTo(page, "Notes");
+      await page.getByLabel("Name, with its folder").fill("Projects/Shed");
+      await page.getByRole("button", { name: "Create" }).click();
+      await heading(page, "Shed").waitFor({ timeout: SEEN_WITHIN_MS });
+      await page.getByLabel("Text of the note").fill("# Wood");
+      await page.getByRole("button", { name: "Save" }).click();
+      await heading(page, "Wood").waitFor({ timeout: SEEN_WITHIN_MS });
+
+      return [found, "the note as it reads", mine, agents, "a new note"];
+    },
+    signsInItself: false,
+    surface: "web",
+    summary: "Search the notes, edit one an agent edits meanwhile, make another",
   },
   sync: {
     files: [

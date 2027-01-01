@@ -10,6 +10,9 @@ export const CONNECT_PATH = "/auth/connect";
 
 export const DASHBOARD_PATH = "/dashboard";
 
+/** Where the owner reads and edits their notes. A note's own page is below it, at its path. */
+export const NOTES_PATH = "/dashboard/notes";
+
 /** Where the owner lets agents in, and sees which are. */
 export const AGENTS_PATH = "/dashboard/agents";
 

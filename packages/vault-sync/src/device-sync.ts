@@ -4,6 +4,7 @@ import { isTextPath, isVaultPath } from "@repo/contract/vault/vault-path";
 import { ATTACHMENT_MAX_BYTES, FILE_MAX_BYTES } from "@repo/contract/vault/vault-schema";
 
 import type { Agreed, DeviceFiles, DeviceMemory, FileStat } from "./device-ports.ts";
+import { conflictName } from "./conflict-name.ts";
 import { decode, fromBase64, hashOf, toBase64 } from "./file-text.ts";
 import { mergeNotes } from "./merge-notes.ts";
 
@@ -74,16 +75,6 @@ const chunksOf = (found: readonly Found[]) => {
   }
 
   return chunks;
-};
-
-const conflictName = (path: string, device: string, count: number) => {
-  const from = device.replaceAll(/[\\/:*?"<>|#^[\]\p{Cc}]/gu, " ").trim();
-  const extension = /[^/](?<extension>\.[^./]+)$/u.exec(path)?.groups?.extension ?? "";
-  const dot = path.length - extension.length;
-  const day = new Date().toISOString().slice(0, 10);
-  const more = count === 1 ? "" : ` ${String(count)}`;
-
-  return `${path.slice(0, dot)} (conflict from ${from} ${day}${more})${path.slice(dot)}`;
 };
 
 const maxBytesOf = (path: string) => (isTextPath(path) ? FILE_MAX_BYTES : ATTACHMENT_MAX_BYTES);

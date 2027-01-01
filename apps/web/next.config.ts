@@ -23,7 +23,13 @@ const config: NextConfig = {
     { headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }], source: "/:path+" },
   ],
   partialPrefetching: true,
-  transpilePackages: ["@repo/contract", "@repo/db", "@repo/service", "@repo/ui"],
+  transpilePackages: [
+    "@repo/contract",
+    "@repo/db",
+    "@repo/service",
+    "@repo/ui",
+    "@repo/vault-sync",
+  ],
 };
 
 export default config;

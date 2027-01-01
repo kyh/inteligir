@@ -1,6 +1,6 @@
 /**
  * A client interceptor that logs every failed call while `enabled` (a dev build), then rethrows it
- * unchanged, so queries and mutations still see the error.
+ * unchanged, so queries and mutations still see the error. One given up on hasn't failed.
  */
 export const logErrorsWhen =
   (enabled: boolean) =>
@@ -8,7 +8,7 @@ export const logErrorsWhen =
     try {
       return await next();
     } catch (error) {
-      if (enabled) {
+      if (enabled && !(error instanceof Error && error.name === "AbortError")) {
         console.error(error);
       }
 

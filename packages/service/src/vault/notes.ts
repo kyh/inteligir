@@ -217,6 +217,37 @@ export const readNote = async (userId: string, spelled: string, from: number) =>
   };
 };
 
+const RECENT_MAX = 100;
+
+/** The notes changed last, without the attachments beside them. */
+export const recentNotes = async (userId: string) => {
+  const files = await listFiles(userId);
+  const notes = files.filter(({ path }) => isTextPath(path));
+
+  return {
+    notes: notes
+      .toSorted((a, b) => b.modifiedAt.getTime() - a.modifiedAt.getTime())
+      .slice(0, RECENT_MAX)
+      .map(({ modifiedAt, path }) => ({ modified: modifiedAt.toISOString(), path })),
+    total: notes.length,
+  };
+};
+
+/** Writes a note over the version somebody read, or answers null when it has changed since. */
+export const saveNote = async (
+  userId: string,
+  spelled: string,
+  { text, version }: { text: string; version: string },
+) => {
+  const path = parseVaultPath(spelled);
+
+  return await changeVault(userId, async (files) => {
+    const { hash } = textOf(path, await files.find(path));
+
+    return { version: versionOf(hash) === version ? versionOf(files.putText(path, text)) : null };
+  });
+};
+
 export const searchNotes = async (
   userId: string,
   { folder, limit, query }: { folder: string; limit: number; query: string },

@@ -6,10 +6,11 @@ import { CONNECTOR } from "../auth/connector-token.ts";
 import { os, requireSession } from "../orpc.ts";
 import { saveLink } from "../pages/save-web-page.ts";
 import { createAccessKey, deleteAccessKey, listAccessKeys } from "./access-keys.ts";
+import { createNote, readNote, recentNotes, saveNote, searchNotes } from "./notes.ts";
 import { sayRefusals } from "./say-refusals.ts";
 import { countFiles, removeVault } from "./vault-store.ts";
 
-const { assistants, keys, overview, remove, savePage } = os.vault
+const { assistants, keys, notes, overview, remove, savePage } = os.vault
   .use(requireSession)
   .use(sayRefusals);
 
@@ -32,6 +33,22 @@ export const vaultRouter = {
 
       return DONE;
     }),
+  },
+  notes: {
+    create: notes.create.handler(
+      async ({ context, input }) =>
+        await createNote(context.session.user.id, input.path, input.text),
+    ),
+    read: notes.read.handler(
+      async ({ context, input }) => await readNote(context.session.user.id, input.path, input.from),
+    ),
+    recent: notes.recent.handler(async ({ context }) => await recentNotes(context.session.user.id)),
+    save: notes.save.handler(
+      async ({ context, input }) => await saveNote(context.session.user.id, input.path, input),
+    ),
+    search: notes.search.handler(async ({ context, input }) => ({
+      hits: await searchNotes(context.session.user.id, input),
+    })),
   },
   overview: overview.handler(async ({ context }) => {
     const { email, id } = context.session.user;

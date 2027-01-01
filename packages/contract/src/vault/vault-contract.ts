@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { savePageContract } from "./tools-contract.ts";
+import { notesContract, savePageContract } from "./tools-contract.ts";
 import { doneSchema, vaultBase } from "./vault-base.ts";
 import {
   createKeyInput,
@@ -16,6 +16,7 @@ export const vaultContract = {
     create: vaultBase.input(createKeyInput).output(z.object({ key: z.string() })),
     delete: vaultBase.input(deleteKeyInput).output(doneSchema),
   },
+  notes: notesContract,
   overview: vaultBase.output(vaultOverviewSchema),
   /** Deletes the site's copy and disconnects every device. The vault on them stays. */
   remove: vaultBase.output(doneSchema),
