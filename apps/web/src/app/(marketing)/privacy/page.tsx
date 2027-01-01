@@ -12,7 +12,7 @@ const PARTS = [
     heading: "What is kept",
     paragraphs: [
       "Your email address, which is how you sign in, and the username you picked.",
-      "The notes and other text files the plugin sends from your vault, their names, and the pages you save with their images. Pictures, PDFs and other attachments in your vault are never sent.",
+      "The notes the plugin sends from your vault, their names, and the pages you save with their images. Pictures, PDFs and other attachments too, from each device where syncing them is on in the plugin's settings.",
       "The names you give your devices, agents and keys, and when each was last used.",
       "If you connect X, your app's keys and its sign-in, encrypted, and the bookmarks found there. If you bring in TikTok favorites, the links of the videos.",
       "If you turn on search by meaning, what this site worked out about each note's subject. Turning it off deletes that.",

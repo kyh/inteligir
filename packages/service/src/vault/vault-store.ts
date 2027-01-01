@@ -1,14 +1,25 @@
-import { createHash } from "node:crypto";
 import { setTimeout } from "node:timers/promises";
 
 import { FILE_MAX_BYTES } from "@repo/contract/vault/vault-schema";
 import type { Db } from "@repo/db/drizzle-client";
 import { getSiteDb, getVaultDb, isFirstRefused } from "@repo/db/drizzle-client";
 import { accessKey } from "@repo/db/drizzle-schema-site";
-import { meaning, notePassage, noteReading, vault, vaultFile } from "@repo/db/drizzle-schema-vault";
+import {
+  meaning,
+  notePassage,
+  noteReading,
+  vault,
+  vaultFile,
+  vaultUpload,
+} from "@repo/db/drizzle-schema-vault";
 import { and, eq, inArray, isNotNull, notInArray, sql } from "drizzle-orm";
+import type { SQL } from "drizzle-orm";
+import type { BatchItem } from "drizzle-orm/batch";
 
 import { startReading } from "../meaning/read-notes.ts";
+import { arrivedAttachments, attachmentData, forgetUpload, keepForMove } from "./attachments.ts";
+import type { Attachment } from "./attachments.ts";
+import { hashOf } from "./content-hash.ts";
 import { RefusalError } from "./refusal-error.ts";
 
 const HELD = isNotNull(vaultFile.hash);
@@ -35,9 +46,6 @@ const foldedOf = (text: string) => {
   return folded === lowerAsSqlite(text) ? null : folded;
 };
 
-export const hashOf = (content: Buffer | string) =>
-  createHash("sha256").update(content).digest("hex");
-
 // WARNING: SQLite's functions stop at a NUL, and a file as UTF-8 can't hold half a character.
 const isKeepable = (text: string) => !text.includes("\0") && !/\p{Surrogate}/u.test(text);
 
@@ -59,7 +67,7 @@ export const countFiles = async (userId: string) =>
 
 export const findFile = async (userId: string, path: string) => {
   const [file] = await getVaultDb(userId)
-    .select({ data: vaultFile.data, hash: vaultFile.hash, text: vaultFile.text })
+    .select({ bytes: vaultFile.bytes, hash: vaultFile.hash, text: vaultFile.text })
     .from(vaultFile)
     .where(and(eq(vaultFile.path, path), HELD));
 
@@ -72,25 +80,31 @@ export const vaultRevision = async (userId: string) => {
   return held?.revision ?? 0;
 };
 
-const writeOf = (db: Db, row: typeof vaultFile.$inferInsert) =>
+type FileRow = Omit<typeof vaultFile.$inferInsert, "data"> & { data: Buffer | SQL<Buffer> | null };
+
+const writeOf = (db: Db, row: FileRow) =>
   db.insert(vaultFile).values(row).onConflictDoUpdate({ set: row, target: vaultFile.path });
 
 const changesIn = (userId: string, first: number) => {
   const db = getVaultDb(userId);
   const sizes = new Map<string, number>();
-  const writes: ReturnType<typeof writeOf>[] = [];
+  const writes: BatchItem<"sqlite">[] = [];
+  let last = first;
 
   const write = (
     path: string,
-    content: Pick<typeof vaultFile.$inferInsert, "bytes" | "data" | "folded" | "hash" | "text">,
+    content: Pick<FileRow, "bytes" | "data" | "folded" | "hash" | "text">,
     modifiedAt = new Date(),
   ) => {
-    const revision = first + writes.length + 1;
+    last += 1;
+    const revision = last;
     sizes.set(path, content.bytes);
     writes.push(writeOf(db, { ...content, modifiedAt, name: nameOf(path), path, revision }));
   };
 
   const files = {
+    arrived: async (wanted: readonly Attachment[]) => await arrivedAttachments(userId, wanted),
+
     find: async (path: string) => await findFile(userId, path),
 
     list: async () => await listFiles(userId),
@@ -116,11 +130,14 @@ const changesIn = (userId: string, first: number) => {
         );
     },
 
-    putImage(path: string, data: Buffer) {
-      const hash = hashOf(data);
-      write(path, { bytes: data.length, data, folded: null, hash, text: null });
+    putAttachment(path: string, { bytes, hash }: Attachment, modifiedAt?: Date) {
+      const data = attachmentData(userId, hash);
+      write(path, { bytes, data, folded: null, hash, text: null }, modifiedAt);
+      writes.push(forgetUpload(userId, hash));
+    },
 
-      return hash;
+    putImage(path: string, data: Buffer) {
+      write(path, { bytes: data.length, data, folded: null, hash: hashOf(data), text: null });
     },
 
     putText(path: string, text: string, modifiedAt?: Date) {
@@ -143,11 +160,12 @@ const changesIn = (userId: string, first: number) => {
     },
 
     remove(path: string) {
+      writes.push(...keepForMove(userId, path));
       write(path, { bytes: 0, data: null, folded: null, hash: null, text: null });
     },
   };
 
-  return { files, sizes, writes };
+  return { files, last: () => last, sizes, writes };
 };
 
 /**
@@ -177,7 +195,7 @@ const refuseOverfull = async (userId: string, sizes: ReadonlyMap<string, number>
 
   if (bytes > ACCOUNT_MAX_BYTES) {
     throw new RefusalError(
-      "Your vault is full here: this site keeps 1 GB for each account. Delete some notes or saved images first.",
+      "Your vault is full here: this site keeps 1 GB for each account. Delete some notes or attachments first.",
     );
   }
 };
@@ -193,7 +211,7 @@ export const changeVault = async <T>(
   tries = TRIES,
 ): Promise<T> => {
   const first = await vaultRevision(userId);
-  const { files, sizes, writes } = changesIn(userId, first);
+  const { files, last, sizes, writes } = changesIn(userId, first);
   const answer = await change(files);
 
   if (writes.length === 0) {
@@ -205,7 +223,7 @@ export const changeVault = async <T>(
   const db = getVaultDb(userId);
   const now = sql`coalesce((select ${vault.revision} from ${vault}), 0)`;
   // WARNING: this comes first and gives NULL, which the column refuses, once the revision has moved on.
-  const revision = sql`case when ${now} = ${first} then ${first + writes.length} end`;
+  const revision = sql`case when ${now} = ${first} then ${last()} end`;
 
   const claim = db
     .insert(vault)
@@ -247,5 +265,6 @@ export const removeVault = async (userId: string) => {
     db.delete(notePassage),
     db.delete(vault),
     db.delete(vaultFile),
+    db.delete(vaultUpload),
   ]);
 };

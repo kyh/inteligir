@@ -1,8 +1,14 @@
 import { refusalText } from "@repo/contract/client/orpc-error";
-import { Plugin } from "obsidian";
+import { Plugin, setTooltip } from "obsidian";
 
 import { ConnectModal } from "./connect-modal.ts";
-import { forgetConnection, offerSchema, readConnection, saveConnection } from "./connection.ts";
+import {
+  forgetConnection,
+  keepConnection,
+  offerSchema,
+  readConnection,
+  saveConnection,
+} from "./connection.ts";
 import type { Connection, Offer } from "./connection.ts";
 import { deleteMemory } from "./device-memory.ts";
 import { MissingModal } from "./missing-modal.ts";
@@ -15,12 +21,15 @@ import { SyncRunner } from "./sync-runner.ts";
 import type { SyncState } from "./sync-runner.ts";
 import { TopicModal } from "./topic-modal.ts";
 
+const SYNC_NOW = "Sync now";
+
 export default class InteligirPlugin extends Plugin {
   connection: Connection | null = null;
   runner: SyncRunner | null = null;
 
   #settings: SettingsTab | null = null;
   #statusBar: HTMLElement | null = null;
+  #ribbonIcon: HTMLElement | null = null;
   #askedAbout = "";
   #asking: MissingModal | null = null;
 
@@ -28,6 +37,15 @@ export default class InteligirPlugin extends Plugin {
     this.#settings = new SettingsTab(this.app, this);
     this.addSettingTab(this.#settings);
     this.#statusBar = this.addStatusBarItem();
+
+    // WARNING: a phone shows no status bar, so this is where its state is seen there.
+    this.#ribbonIcon = this.addRibbonIcon("refresh-cw", SYNC_NOW, () => {
+      if (this.runner === null) {
+        say(NOT_CONNECTED);
+      } else {
+        void this.runner.sync();
+      }
+    });
 
     this.registerObsidianProtocolHandler("inteligir", ({ key = "", site = "" }) => {
       void this.considerOffer({ key, site });
@@ -38,7 +56,7 @@ export default class InteligirPlugin extends Plugin {
         void this.runner?.sync();
       },
       id: "sync-now",
-      name: "Sync now",
+      name: SYNC_NOW,
     });
 
     this.addCommand({
@@ -134,8 +152,16 @@ export default class InteligirPlugin extends Plugin {
       .filter((view) => view instanceof RelatedView);
   }
 
+  #showText(text: string) {
+    this.#statusBar?.setText(text);
+
+    if (this.#ribbonIcon !== null) {
+      setTooltip(this.#ribbonIcon, text === "" ? SYNC_NOW : text);
+    }
+  }
+
   #show(state: SyncState) {
-    this.#statusBar?.setText(`Inteligir: ${stateText(state)}`);
+    this.#showText(`Inteligir: ${stateText(state)}`);
     this.#settings?.refresh();
 
     if (state.kind === "synced") {
@@ -211,6 +237,17 @@ export default class InteligirPlugin extends Plugin {
     this.#run();
   }
 
+  async sendAttachments(on: boolean) {
+    if (this.connection === null || this.runner === null) {
+      return;
+    }
+
+    this.connection = { ...this.connection, attachments: on };
+    keepConnection(this.app, this.connection);
+    this.runner.sendsAttachments = on;
+    await this.runner.sync();
+  }
+
   async disconnect() {
     const { connection, runner } = this;
 
@@ -225,7 +262,7 @@ export default class InteligirPlugin extends Plugin {
 
     this.connection = null;
     this.runner = null;
-    this.#statusBar?.setText("");
+    this.#showText("");
     forgetConnection(this.app, connection);
     this.#settings?.look();
     this.lookForRelated();

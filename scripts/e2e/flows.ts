@@ -694,6 +694,13 @@ export const FLOWS = {
       await onDevice(mac, "Garden/Soil.md", hasBothEdits);
       await onDevice(phone, "Garden/Soil.md", hasBothEdits);
 
+      await mac.attach("Files/Scan.pdf", 4_000_000);
+      const scan = await mac.hashOf("Files/Scan.pdf");
+      await onDevice(phone, "Files/Scan.pdf", (text) => text !== null);
+      check((await phone.hashOf("Files/Scan.pdf")) === scan, "The PDF changed on its way");
+      await mac.remove("Files/Scan.pdf");
+      await onDevice(phone, "Files/Scan.pdf", (text) => text === null);
+
       await mac.remove(plan.path);
       await onDevice(phone, plan.path, (text) => text === null);
       const gone = await callTool(baseUrl, key, "read_note", { path: plan.path });
@@ -712,6 +719,7 @@ export const FLOWS = {
         files,
         "an agent's note on a device",
         "two devices' edits to one note, both kept",
+        "a 4 MB PDF on both devices, then on neither",
         "a note deleted everywhere",
         "the site's copy deleted",
         letGo,
@@ -721,7 +729,7 @@ export const FLOWS = {
     signsInItself: false,
     surface: "web",
     summary:
-      "Connect two devices, sync edits and a deletion with an agent, remove the vault, connect again",
+      "Connect two devices, sync edits, a PDF and a deletion with an agent, remove the vault, connect again",
   },
 } satisfies Record<string, Flow>;
 

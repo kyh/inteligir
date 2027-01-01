@@ -33,7 +33,7 @@ export const vault = sqliteTable(
 );
 
 /**
- * A file in the vault: `text`, or the bytes of an image a saved page brought. All three of `hash`,
+ * A file in the vault: `text`, or the `data` of an attachment. All three of `hash`,
  * `text` and `data` are null once it is deleted, and the row stays to tell the devices. SQLite's own
  * `lower` changes A to Z alone, so `name` is the path in lower case, and `folded` the text in lower
  * case, null where `lower` gives the same.
@@ -63,6 +63,21 @@ export const vaultFile = sqliteTable(
       sql`(${table.text} is not null) + (${table.data} is not null) = (${table.hash} is not null)`,
     ),
   ],
+);
+
+/**
+ * The bytes of attachments no file has yet, or has any more: a device uploads them in parts before the
+ * change that names their hash, and a moved file is one deleted and another made. Kept for a day.
+ */
+export const vaultUpload = sqliteTable(
+  "vault_upload",
+  (t) => ({
+    hash: t.text().notNull(),
+    position: t.integer().notNull(),
+    uploadedAt: t.integer({ mode: "timestamp_ms" }).notNull(),
+    data: t.blob({ mode: "buffer" }).notNull(),
+  }),
+  (table) => [primaryKey({ columns: [table.hash, table.position] })],
 );
 
 /**

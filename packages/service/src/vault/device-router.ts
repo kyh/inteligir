@@ -2,6 +2,7 @@ import { implement, ORPCError } from "@orpc/server";
 import { deviceContract } from "@repo/contract/vault/device-contract";
 
 import { spendAccessKey } from "./access-keys.ts";
+import { keepPart, readPart } from "./attachments.ts";
 import { readingOverview, turnMeaning } from "../meaning/read-notes.ts";
 import { writeTopic } from "../topics/write-topic.ts";
 import { changesSince, readFiles, takeChanges } from "./device-sync.ts";
@@ -56,6 +57,11 @@ export const deviceRouter = {
       hits: await searchNotes(context.userId, input),
     })),
   },
+  part: os.part.handler(async ({ context, input }) => {
+    const part = await readPart(context.userId, input);
+
+    return { data: part?.toString("base64") ?? null };
+  }),
   read: os.read.handler(async ({ context, input }) => ({
     files: await readFiles(context.userId, input.paths),
   })),
@@ -67,4 +73,10 @@ export const deviceRouter = {
       async ({ context, input }) => await writeTopic(context.userId, input),
     ),
   },
+  upload: os.upload.handler(async ({ context, input }) => {
+    const { data, hash, position } = input;
+    await keepPart(context.userId, { data: Buffer.from(data, "base64"), hash, position });
+
+    return { done: true };
+  }),
 };

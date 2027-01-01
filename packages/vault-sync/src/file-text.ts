@@ -18,5 +18,18 @@ export const hashOf = async (bytes: Uint8Array) => {
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 };
 
+// WARNING: a call takes so many arguments and no more, so the bytes go a slice at a time.
+const SLICE_BYTES = 8192;
+
+export const toBase64 = (bytes: Uint8Array) => {
+  let characters = "";
+
+  for (let start = 0; start < bytes.length; start += SLICE_BYTES) {
+    characters += String.fromCodePoint(...bytes.subarray(start, start + SLICE_BYTES));
+  }
+
+  return btoa(characters);
+};
+
 export const fromBase64 = (data: string) =>
   Uint8Array.from(atob(data), (character) => character.codePointAt(0) ?? 0);

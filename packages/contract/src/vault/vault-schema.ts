@@ -4,8 +4,11 @@ export const isoTimeSchema = z.iso.datetime();
 
 const PAGE_MAX = 4_000_000;
 
-/** The largest file the vault takes, in bytes: Vercel lets one request carry 4.5 MB. */
+/** The largest text file the vault takes, in bytes: Vercel lets one request carry 4.5 MB. */
 export const FILE_MAX_BYTES = 2_000_000;
+
+/** The largest attachment the vault takes, in bytes: a picture, a PDF or any other file that isn't text. */
+export const ATTACHMENT_MAX_BYTES = 5_000_000;
 
 const pageSchema = z.strictObject({
   article: z.string().max(PAGE_MAX).default(""),

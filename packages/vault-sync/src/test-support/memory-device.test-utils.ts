@@ -46,12 +46,17 @@ export const memoryDevice = () => {
       trashed.push(path);
       await Promise.resolve();
     },
-    writeImage: async (path, bytes) => {
-      if (!disk.has(path)) {
+    writeBytes: async (path, bytes, expected) => {
+      const meanwhile = beforeWrite;
+      beforeWrite = null;
+      meanwhile?.();
+      const free = disk.get(path)?.modified === expected?.modified;
+
+      if (free) {
         put(path, bytes);
       }
 
-      await Promise.resolve();
+      return await Promise.resolve(free);
     },
     writeText: async (path, text, expected) => {
       const meanwhile = beforeWrite;

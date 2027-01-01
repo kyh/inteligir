@@ -13,8 +13,12 @@ export interface DeviceFiles {
   readonly stat: (path: string) => Promise<FileStat | null>;
   /** Puts the file where the person can bring it back from. */
   readonly trash: (path: string) => Promise<void>;
-  /** Makes an image, unless something is there. */
-  readonly writeImage: (path: string, bytes: Uint8Array) => Promise<void>;
+  /** Writes over the file as it was at `expected`, or over nothing for null. False when it changed. */
+  readonly writeBytes: (
+    path: string,
+    bytes: Uint8Array,
+    expected: FileStat | null,
+  ) => Promise<boolean>;
   /** Writes over exactly `expected`, or over nothing for null. False when something else is there. */
   readonly writeText: (path: string, text: string, expected: string | null) => Promise<boolean>;
 }
@@ -24,7 +28,6 @@ export interface Agreed extends FileStat {
   /** `seen` when it was deleted here while this ran, and `asked` when the person said so. */
   readonly gone?: "asked" | "seen" | undefined;
   readonly hash: string;
-  readonly image: boolean;
 }
 
 export interface Progress {

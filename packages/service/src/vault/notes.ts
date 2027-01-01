@@ -97,7 +97,7 @@ const textOf = (path: string, file: Awaited<ReturnType<typeof findFile>>) => {
   }
 
   if (file.text === null) {
-    throw new RefusalError(`"${path}" is an image, so it can't be read as a note.`);
+    throw new RefusalError(`"${path}" isn't a text file, so it can't be read as a note.`);
   }
 
   return { hash: file.hash, text: file.text };
@@ -176,9 +176,11 @@ export const moveNote = async (userId: string, from: string, to: string) => {
       throw noSuchFile(source);
     }
 
-    // WARNING: a device takes text files alone, so a note renamed to another kind would be stuck here.
-    if (file.text !== null && !isTextPath(target)) {
-      throw new RefusalError(`"${target}" isn't the name of a text file. Keep the extension.`);
+    // WARNING: a device tells a note from an attachment by its name, so a renamed one would be stuck here.
+    if ((file.text !== null) !== isTextPath(target)) {
+      throw new RefusalError(
+        `"${target}" is the name of another kind of file. Keep the extension.`,
+      );
     }
 
     const paths = await pathsIn(files);
@@ -191,10 +193,10 @@ export const moveNote = async (userId: string, from: string, to: string) => {
     if (path !== source) {
       files.remove(source);
 
-      if (file.data === null) {
-        files.putText(path, file.text ?? "");
-      } else {
-        files.putImage(path, file.data);
+      if (file.text !== null) {
+        files.putText(path, file.text);
+      } else if (file.hash !== null) {
+        files.putAttachment(path, { bytes: file.bytes, hash: file.hash });
       }
     }
 

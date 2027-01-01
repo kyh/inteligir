@@ -51,15 +51,18 @@ to date:
 3. Turn on Inteligir under Community plugins.
 
 It needs an account on an Inteligir site, yours or one you trust, and a device key from that site. It
-sends the names and text of your notes there and nowhere else, and reports nothing to anyone. Its
+sends your notes and attachments there and nowhere else, and reports nothing to anyone. Its
 status bar and settings say when it last synced.
 
-**What syncs:** notes, canvases, bases and other text files up to 2 MB each. Pictures, PDFs and other
-attachments stay on your devices, as do Obsidian's settings and hidden files. The images of pages you
-save do reach your devices.
+**What syncs:** notes, canvases, bases and other text files up to 2 MB each, and pictures, PDFs and other
+attachments up to 5 MB each. **Sync attachments** in the plugin's settings says whether a device sends its
+own. Obsidian's settings and hidden files stay on each device.
 
-**With another sync:** Obsidian Sync or iCloud can keep running. It still carries your attachments. Of the
-devices it already keeps level, only one needs this plugin.
+**On a phone:** iOS and Android stop Obsidian in the background, so a phone syncs while Obsidian is open.
+The plugin keeps the screen on during a long sync. Its button in the ribbon says when it last synced.
+
+**With another sync:** Obsidian Sync or iCloud can keep running. Of the devices it already keeps level,
+only one needs this plugin.
 
 ### Search by meaning
 

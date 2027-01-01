@@ -156,7 +156,10 @@ describe("notes", () => {
     await assert.rejects(createNote(owner, "Projects/garden.md", ""), /already exists/u);
     await assert.rejects(moveNote(owner, "Projects/Shed.md", "Projects/GARDEN.md"), /exists/u);
     await assert.rejects(createNote(owner, "Projects/Garden.md/Soil.md", ""), /is a file/u);
-    await assert.rejects(moveNote(owner, "Projects/Shed.md", "Projects/Shed.png"), /text file/u);
+    await assert.rejects(
+      moveNote(owner, "Projects/Shed.md", "Projects/Shed.png"),
+      /another kind of file/u,
+    );
   });
 
   it("have one name and are found in any case, whatever the alphabet", async () => {
