@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { withWorkflow } from "workflow/next";
 
 // WARNING: frame-ancestors stays the only CSP directive: a strict script-src needs per-request nonces, which cacheComponents' prerendered shells cannot carry.
 const SECURITY_HEADERS = [
@@ -32,4 +33,4 @@ const config: NextConfig = {
   ],
 };
 
-export default config;
+export default withWorkflow(config);

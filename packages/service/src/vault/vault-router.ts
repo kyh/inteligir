@@ -1,4 +1,4 @@
-import { SAVE_PATH } from "@repo/contract/paths";
+import { HOOKS_PATH, SAVE_PATH } from "@repo/contract/paths";
 
 import { APP_URL } from "../auth/app-url.ts";
 import { disconnectAssistant, listAssistants } from "../auth/connected-assistants.ts";
@@ -58,6 +58,7 @@ export const vaultRouter = {
       assistants: await listAssistants(id),
       connectorUrl: CONNECTOR.url,
       files: await countFiles(id),
+      hooksUrl: `${APP_URL}${HOOKS_PATH}/`,
       keys: await listAccessKeys(id),
       saveUrl: `${APP_URL}${SAVE_PATH}`,
       siteUrl: APP_URL,

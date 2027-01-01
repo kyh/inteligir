@@ -31,6 +31,7 @@ const KEY_WORDS = {
 } as const satisfies KeyWords;
 
 const WORDS = {
+  hook: { ...KEY_WORDS, make: "Make an address" },
   save: KEY_WORDS,
   sync: {
     hide: "Hide the key",

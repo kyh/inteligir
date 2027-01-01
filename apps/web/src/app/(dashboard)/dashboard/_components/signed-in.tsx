@@ -18,7 +18,7 @@ export const SignedIn = async ({ children, path, prepare }: SignedInProps) => {
   }
 
   prefetch(orpc.vault.overview.queryOptions());
-  prefetch(orpc.connections.overview.queryOptions());
+  prefetch(orpc.plugins.overview.queryOptions());
   prepare?.();
 
   return <HydrateClient>{children}</HydrateClient>;

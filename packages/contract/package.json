@@ -9,13 +9,15 @@
     "./client/log-errors": "./src/client/log-errors.ts",
     "./client/query-retry": "./src/client/query-retry.ts",
     "./client/orpc-error": "./src/client/orpc-error.ts",
-    "./connections/connections-schema": "./src/connections/connections-schema.ts",
     "./paths": "./src/paths.ts",
+    "./plugins/plugins-schema": "./src/plugins/plugins-schema.ts",
     "./username": "./src/username.ts",
     "./vault/device-contract": "./src/vault/device-contract.ts",
     "./vault/tools-contract": "./src/vault/tools-contract.ts",
     "./vault/vault-path": "./src/vault/vault-path.ts",
-    "./vault/vault-schema": "./src/vault/vault-schema.ts"
+    "./vault/vault-schema": "./src/vault/vault-schema.ts",
+    "./workflows/workflow-graph": "./src/workflows/workflow-graph.ts",
+    "./workflows/workflows-schema": "./src/workflows/workflows-schema.ts"
   },
   "scripts": {
     "clean": "git clean -xdf .cache .turbo dist node_modules",

@@ -16,14 +16,20 @@ export const NOTES_PATH = "/dashboard/notes";
 /** Where the owner lets agents in, and sees which are. */
 export const AGENTS_PATH = "/dashboard/agents";
 
-/** Where the owner sets up what saves pages: connected accounts and save keys. */
-export const BOOKMARKS_PATH = "/dashboard/bookmarks";
+/** Where the owner connects what brings things in: accounts elsewhere, save keys and webhooks. */
+export const PLUGINS_PATH = "/dashboard/plugins";
+
+/** Where the owner says what is done when something comes in. A workflow's own page is below it. */
+export const WORKFLOWS_PATH = "/dashboard/workflows";
 
 /** Where an agent connects, as an MCP server. */
 export const MCP_PATH = "/mcp";
 
 /** Where a page is saved into the vault with a key. */
 export const SAVE_PATH = "/api/save";
+
+/** Where another app sends what happened. Each webhook's own address is below it. */
+export const HOOKS_PATH = "/api/hooks";
 
 /** Where the Obsidian plugin keeps a device level with the vault here. */
 export const SYNC_PATH = "/api/sync";
@@ -32,4 +38,4 @@ export const SYNC_PATH = "/api/sync";
 export const SHARE_PATH = "/share";
 
 /** Where X sends the owner back to, once they have let this site read their bookmarks. */
-export const X_CALLBACK_PATH = "/api/connections/x";
+export const X_CALLBACK_PATH = "/api/plugins/x";

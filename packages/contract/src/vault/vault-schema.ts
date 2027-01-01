@@ -36,9 +36,12 @@ export type SaveLinkInput = z.infer<typeof saveLinkInput>;
 /** `created` is false for a link that has its note already. */
 export const savedNoteSchema = z.object({ created: z.boolean(), path: z.string() });
 
-const accessKeyKindSchema = z.enum(["save", "sync", "vault"]);
+const accessKeyKindSchema = z.enum(["hook", "save", "sync", "vault"]);
 
-/** `sync` is a device with the Obsidian plugin, `vault` an agent, and `save` an app that adds pages. */
+/**
+ * `sync` is a device with the Obsidian plugin, `vault` an agent, `save` an app that adds pages, and
+ * `hook` a webhook, whose key is the end of its address.
+ */
 export type AccessKeyKind = z.infer<typeof accessKeyKindSchema>;
 
 const accessKeySchema = z.object({
@@ -72,6 +75,8 @@ export const vaultOverviewSchema = z.object({
   connectorUrl: z.string(),
   account: z.object({ email: z.string(), username: z.string() }),
   files: z.int().min(0),
+  /** Where webhooks are: each address ends in its key. */
+  hooksUrl: z.string(),
   keys: z.array(accessKeySchema),
   /** The site a device connects to. */
   siteUrl: z.string(),

@@ -38,6 +38,7 @@ catalog:
   typescript: ^7.1.2
   undici: ^8.14.1
   vite: ^8.3.8
+  workflow: ^5.13.2
   zod: ^4.6.7
 
 linkWorkspacePackages: true
@@ -49,7 +50,9 @@ runtimeOnFail: download
 verifyDepsBeforeRun: install
 
 allowBuilds:
+  "@swc/core": false
   "@tailwindcss/oxide": true
+  cbor-extract: false
   esbuild: true
   sharp: true
   spawn-sync: true

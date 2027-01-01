@@ -10,7 +10,8 @@ export const useVaultRefresh = () => {
   return async () => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: orpc.vault.key() }),
-      queryClient.invalidateQueries({ queryKey: orpc.connections.key() }),
+      queryClient.invalidateQueries({ queryKey: orpc.plugins.key() }),
+      queryClient.invalidateQueries({ queryKey: orpc.workflows.key() }),
     ]);
   };
 };

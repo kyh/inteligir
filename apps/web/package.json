@@ -32,6 +32,7 @@
     "@tanstack/react-query": "catalog:",
     "@tanstack/react-query-devtools": "^5.108.9",
     "@untitledui/icons": "catalog:",
+    "@xyflow/react": "^13.1.0",
     "better-auth": "catalog:",
     "next": "catalog:",
     "next-themes": "catalog:",
@@ -42,6 +43,7 @@
     "remark-gfm": "^4.0.1",
     "server-only": "^0.0.1",
     "three": "^0.187.0",
+    "workflow": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

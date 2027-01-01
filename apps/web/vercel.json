@@ -4,9 +4,9 @@
   "regions": ["iad1"],
   "buildCommand": "cd ../.. && pnpm --filter @repo/web prepare-deployment && pnpm turbo run build --filter=@repo/web",
   "schedules": {
-    "sync-bookmarks": {
+    "bring-in": {
       "schedule": "0 * * * *",
-      "path": "/api/connections/sync"
+      "path": "/api/plugins/sync"
     }
   }
 }

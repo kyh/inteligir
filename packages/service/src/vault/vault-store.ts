@@ -5,12 +5,16 @@ import type { Db } from "@repo/db/drizzle-client";
 import { getSiteDb, getVaultDb, isFirstRefused } from "@repo/db/drizzle-client";
 import { accessKey } from "@repo/db/drizzle-schema-site";
 import {
+  event,
   meaning,
   notePassage,
   noteReading,
   vault,
   vaultFile,
   vaultUpload,
+  workflowChange,
+  workflowRun,
+  workflowRunStep,
 } from "@repo/db/drizzle-schema-vault";
 import { and, eq, inArray, isNotNull, notInArray, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
@@ -203,12 +207,15 @@ const refuseOverfull = async (userId: string, sizes: ReadonlyMap<string, number>
 /**
  * Changes a person's files, all of `change` or none of it. When another change got in between what it
  * read and what it writes, `change` runs again on the files as they are then. What it wrote is then
- * read for its meaning.
+ * read for its meaning. `along` is kept with it or not at all.
  */
 export const changeVault = async <T>(
   userId: string,
   change: (files: VaultChanges) => Promise<T> | T,
-  tries = TRIES,
+  {
+    along,
+    tries = TRIES,
+  }: { along?: (answer: T) => readonly BatchItem<"sqlite">[]; tries?: number } = {},
 ): Promise<T> => {
   const first = await vaultRevision(userId);
   const { files, last, sizes, writes } = changesIn(userId, first);
@@ -231,7 +238,7 @@ export const changeVault = async <T>(
     .onConflictDoUpdate({ set: { revision: sql`excluded.revision` }, target: vault.only });
 
   try {
-    await db.batch([claim, ...writes]);
+    await db.batch([claim, ...writes, ...(along?.(answer) ?? [])]);
     startReading(userId);
 
     return answer;
@@ -247,7 +254,7 @@ export const changeVault = async <T>(
 
   await setTimeout(Math.random() * PAUSE_MS * (TRIES - tries + 1));
 
-  return await changeVault(userId, change, tries - 1);
+  return await changeVault(userId, change, { along, tries: tries - 1 });
 };
 
 /** Deletes a person's copy here, and lets go of the devices that kept it level with theirs. */
@@ -266,5 +273,9 @@ export const removeVault = async (userId: string) => {
     db.delete(vault),
     db.delete(vaultFile),
     db.delete(vaultUpload),
+    db.delete(event),
+    db.delete(workflowChange),
+    db.delete(workflowRun),
+    db.delete(workflowRunStep),
   ]);
 };

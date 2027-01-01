@@ -13,7 +13,7 @@
       "includeEntryExports": false
     },
     "apps/web": {
-      "ignoreDependencies": ["@tailwindcss/postcss", "postcss", "tailwindcss"],
+      "ignoreDependencies": ["@tailwindcss/postcss", "postcss"],
       "entry": ["scripts/*.ts"]
     },
     "apps/obsidian": {
