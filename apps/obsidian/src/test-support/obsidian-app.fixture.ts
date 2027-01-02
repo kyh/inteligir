@@ -548,7 +548,8 @@ interface AskedRequest {
 const requestUrl = async ({ body, contentType, headers, method, url }: AskedRequest) => {
   const answer = await globalThis.siteRequest({
     body: new TextDecoder().decode(body),
-    headers: contentType === undefined ? headers : { ...headers, "content-type": contentType },
+    // WARNING: as Obsidian on Android does, where a request with no type is sent as a form.
+    headers: { ...headers, "content-type": contentType ?? "application/x-www-form-urlencoded" },
     method,
     url,
   });
@@ -561,10 +562,6 @@ const requestUrl = async ({ body, contentType, headers, method, url }: AskedRequ
 };
 
 const Platform = { isMobile: false };
-
-const setTooltip = (element: HTMLElement, tooltip: string) => {
-  element.ariaLabel = tooltip;
-};
 
 const Keymap = { isModEvent: (event: MouseEvent) => event.ctrlKey || event.metaKey };
 
@@ -580,7 +577,6 @@ const obsidian = {
   Setting,
   SuggestModal,
   requestUrl,
-  setTooltip,
 };
 
 const openWorkspace = (vault: ReturnType<typeof memoryVault>["vault"]) => {

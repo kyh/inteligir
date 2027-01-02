@@ -31,5 +31,6 @@ export const appUrlOf = (source: AppUrlEnv) => {
 
 export const APP_URL = appUrlOf(env);
 
-/** This one deployment's own address on Vercel, which its owner may open instead. */
-export const DEPLOYMENT_URL = env.VERCEL_URL === undefined ? null : `https://${env.VERCEL_URL}`;
+/** Where its pages may ask from: on Vercel its owner may open the one deployment's own address too. */
+export const TRUSTED_ORIGINS =
+  env.VERCEL_URL === undefined ? [APP_URL] : [APP_URL, `https://${env.VERCEL_URL}`];

@@ -1,5 +1,5 @@
 import { refusalText } from "@repo/contract/client/orpc-error";
-import { Plugin, setTooltip } from "obsidian";
+import { Plugin } from "obsidian";
 
 import { ConnectModal } from "./connect-modal.ts";
 import {
@@ -29,7 +29,6 @@ export default class InteligirPlugin extends Plugin {
 
   #settings: SettingsTab | null = null;
   #statusBar: HTMLElement | null = null;
-  #ribbonIcon: HTMLElement | null = null;
   #askedAbout = "";
   #asking: MissingModal | null = null;
 
@@ -38,13 +37,8 @@ export default class InteligirPlugin extends Plugin {
     this.addSettingTab(this.#settings);
     this.#statusBar = this.addStatusBarItem();
 
-    // WARNING: a phone shows no status bar, so this is where its state is seen there.
-    this.#ribbonIcon = this.addRibbonIcon("refresh-cw", SYNC_NOW, () => {
-      if (this.runner === null) {
-        say(NOT_CONNECTED);
-      } else {
-        void this.runner.sync();
-      }
+    this.addRibbonIcon("refresh-cw", SYNC_NOW, () => {
+      void this.syncNow();
     });
 
     this.registerObsidianProtocolHandler("inteligir", ({ key = "", site = "" }) => {
@@ -53,7 +47,7 @@ export default class InteligirPlugin extends Plugin {
 
     this.addCommand({
       callback: () => {
-        void this.runner?.sync();
+        void this.syncNow();
       },
       id: "sync-now",
       name: SYNC_NOW,
@@ -112,6 +106,19 @@ export default class InteligirPlugin extends Plugin {
     this.lookForRelated();
   }
 
+  /** Syncs because someone asked, and says how it went: a phone has no status bar to show it. */
+  async syncNow() {
+    if (this.runner === null) {
+      say(NOT_CONNECTED);
+
+      return;
+    }
+
+    const { runner } = this;
+    await runner.sync();
+    say(stateText(runner.status));
+  }
+
   async showRelated() {
     await this.app.workspace.ensureSideLeaf(RELATED_VIEW, "right", { active: true });
   }
@@ -152,16 +159,8 @@ export default class InteligirPlugin extends Plugin {
       .filter((view) => view instanceof RelatedView);
   }
 
-  #showText(text: string) {
-    this.#statusBar?.setText(text);
-
-    if (this.#ribbonIcon !== null) {
-      setTooltip(this.#ribbonIcon, text === "" ? SYNC_NOW : text);
-    }
-  }
-
   #show(state: SyncState) {
-    this.#showText(`Inteligir: ${stateText(state)}`);
+    this.#statusBar?.setText(`Inteligir: ${stateText(state)}`);
     this.#settings?.refresh();
 
     if (state.kind === "synced") {
@@ -262,7 +261,7 @@ export default class InteligirPlugin extends Plugin {
 
     this.connection = null;
     this.runner = null;
-    this.#showText("");
+    this.#statusBar?.setText("");
     forgetConnection(this.app, connection);
     this.#settings?.look();
     this.lookForRelated();

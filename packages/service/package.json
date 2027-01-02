@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./auth/app-url": "./src/auth/app-url.ts",
     "./auth/auth": "./src/auth/auth.ts",
     "./auth/auth-route": "./src/auth/auth-route.ts",
     "./auth/consent-request": "./src/auth/consent-request.ts",

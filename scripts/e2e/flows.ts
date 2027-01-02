@@ -143,7 +143,7 @@ const onDevice = async (
   }
 
   check(performance.now() - startedAt < SEEN_WITHIN_MS, `${path} on the device: ${String(text)}`);
-  await device.page.getByRole("button", { name: "Sync now" }).click();
+  await device.page.getByRole("button", { name: "Sync now" }).first().click();
   await sleep(250);
 
   return await onDevice(device, path, holds, startedAt);
@@ -719,7 +719,7 @@ export const FLOWS = {
 
       await goTo(page, "Vault");
       await removeVault(page);
-      await mac.page.getByRole("button", { name: "Sync now" }).click();
+      await mac.page.getByRole("button", { name: "Sync now" }).first().click();
       const letGo = await see(mac.page, "This device was disconnected");
       check((await mac.read("Garden/Soil.md")) !== null, "Removing the vault emptied a device");
 

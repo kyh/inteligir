@@ -61,7 +61,7 @@ attachments up to 5 MB each. **Sync attachments** in the plugin's settings says 
 own. Obsidian's settings and hidden files stay on each device.
 
 **On a phone:** iOS and Android stop Obsidian in the background, so a phone syncs while Obsidian is open.
-The plugin keeps the screen on during a long sync. Its button in the ribbon says when it last synced.
+The plugin keeps the screen on during a long sync. **Sync now**, in its menu, says how the last sync went.
 
 **With another sync:** Obsidian Sync or iCloud can keep running. Of the devices it already keeps level,
 only one needs this plugin.

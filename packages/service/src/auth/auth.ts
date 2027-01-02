@@ -6,7 +6,7 @@ import { emailOTP } from "better-auth/plugins";
 
 import { startBackground } from "../background.ts";
 import { env } from "../env.ts";
-import { APP_URL, DEPLOYMENT_URL } from "./app-url.ts";
+import { APP_URL, TRUSTED_ORIGINS } from "./app-url.ts";
 import { clientIpOptionsOf } from "./client-ip.ts";
 import { pruneUnnamedRegistrations } from "./connected-assistants.ts";
 import { CODE_MINUTES, sendCode } from "./email-code.ts";
@@ -20,8 +20,6 @@ const SESSION_DAYS = 60;
 const CODE_LENGTH = 8;
 
 const TRIES = { max: 10, window: 60 };
-
-const trustedOrigins = DEPLOYMENT_URL === null ? [APP_URL] : [APP_URL, DEPLOYMENT_URL];
 
 const createAuth = (secret: string) =>
   betterAuth({
@@ -90,7 +88,7 @@ const createAuth = (secret: string) =>
     },
     secret,
     session: { expiresIn: SESSION_DAYS * 24 * 60 * 60 },
-    trustedOrigins,
+    trustedOrigins: TRUSTED_ORIGINS,
     user: {
       deleteUser: {
         // WARNING: the vault goes first: with the account gone, nothing would say whose it was.

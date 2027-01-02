@@ -13,7 +13,8 @@ const obsidianFetch = async (url: string, init: RequestInit) => {
 
   const { arrayBuffer, headers, status } = await requestUrl({
     body: await request.arrayBuffer(),
-    contentType: request.headers.get("content-type") ?? undefined,
+    // WARNING: Android calls a request with no type a form, which the site can't read, even with nothing in it.
+    contentType: request.headers.get("content-type") ?? "application/json",
     headers: Object.fromEntries(request.headers),
     method: request.method,
     throw: false,

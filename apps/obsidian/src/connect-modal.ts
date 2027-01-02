@@ -16,10 +16,10 @@ export class ConnectModal extends Modal {
   ) {
     super(app);
     const { host } = new URL(site);
-    this.setTitle(`Sync “${app.vault.getName()}” with ${host}?`);
+    this.setTitle("Sync this vault?");
 
     this.contentEl.createEl("p", {
-      text: `Every note and attachment in this vault goes to ${host}, where whoever runs the site and the agents you connect there can read it. Go on only if that is your site.`,
+      text: `Every note and attachment in “${app.vault.getName()}” goes to ${host}, where whoever runs the site and the agents you connect there can read it. Go on only if that is your site.`,
     });
 
     this.contentEl.createEl("p", {
