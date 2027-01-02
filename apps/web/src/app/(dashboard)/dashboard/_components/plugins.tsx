@@ -41,7 +41,7 @@ export const Plugins = () => {
       <PluginsSection overview={overview} />
       <SavingSection />
       <Keys
-        description="An app saves pages with a key. Make one for each: it can’t read anything."
+        description="Make a key for each app. It can only save pages, not read your notes."
         keys={overview.keys}
         kind="save"
         title="Save keys"

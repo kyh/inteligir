@@ -15,12 +15,14 @@ import type {
 } from "@xyflow/react";
 import { Background, Controls, Handle, Position, ReactFlow } from "@xyflow/react";
 
-import { connect, removeStep, waysOut } from "#/lib/workflow-canvas.ts";
-import { KIND_WORDS, stepWords } from "#/lib/workflow-words.ts";
+import { canvasHeight, connect, removeStep, waysOut } from "#/lib/workflow-canvas.ts";
+import { KIND_WORDS, stepName } from "#/lib/workflow-words.ts";
 
 type StepNode = Node<{ step: WorkflowStep }, "step">;
 
-const FIT = { maxZoom: 1, padding: "8%" } as const;
+const FIT = { maxZoom: 1, minZoom: 0.75, padding: "24px" } as const;
+
+const HANDLE = "size-3 rounded-full before:absolute before:-inset-x-3";
 
 const WAY_WORDS = { no: "No", yes: "Yes" } as const;
 
@@ -32,7 +34,12 @@ const WayOut = ({ way }: { way: Answer | null }) => (
     id={way ?? "then"}
     type="source"
     position={Position.Bottom}
-    className={cn("size-3 rounded-full", way === "yes" && "left-1/4", way === "no" && "left-3/4")}
+    className={cn(
+      HANDLE,
+      "before:top-0 before:-bottom-5",
+      way === "yes" && "left-1/4",
+      way === "no" && "left-3/4",
+    )}
   >
     {way === null ? null : (
       <span className="text-caption text-muted-foreground pointer-events-none absolute top-1.5 left-full pl-1">
@@ -53,12 +60,15 @@ const StepCard = ({ data: { step }, selected }: NodeProps<StepNode>) => {
       )}
     >
       {step.kind === "when" ? null : (
-        <Handle type="target" position={Position.Top} className="size-3 rounded-full" />
+        <Handle
+          type="target"
+          position={Position.Top}
+          className={cn(HANDLE, "before:-top-5 before:bottom-0")}
+        />
       )}
       <p className="text-caption text-muted-foreground">{KIND_WORDS[step.kind]}</p>
-      <p className={cn("line-clamp-3 text-pretty", missing !== null && "text-muted-foreground")}>
-        {missing ?? stepWords(step)}
-      </p>
+      <p className="line-clamp-3 text-pretty">{stepName(step)}</p>
+      {missing === null ? null : <p className="text-caption text-destructive">{missing}</p>}
       {waysOut(step).map((way) => (
         <WayOut key={way} way={way} />
       ))}
@@ -83,19 +93,24 @@ export const WorkflowCanvas = ({ graph, onChange, onSelect, selected }: Workflow
   const [sizes, setSizes] = useState<ReadonlyMap<string, StepNode["measured"]>>(new Map());
   const [selectedEdge, setSelectedEdge] = useState<string | null>(null);
   const count = graph.steps.length;
+  const [fit, setFit] = useState({ count, height: canvasHeight(graph) });
+
+  if (fit.count !== count) {
+    setFit({ count, height: canvasHeight(graph) });
+  }
 
   useEffect(() => {
-    if (count > 0) {
+    if (fit.count > 0) {
       void flow?.fitView({ ...FIT, duration: 200 });
     }
-  }, [count, flow]);
+  }, [fit, flow]);
 
   const nodes = useMemo(
     () =>
       graph.steps.map(
         (step) =>
           ({
-            ariaLabel: `${KIND_WORDS[step.kind]}: ${missingIn(step) ?? stepWords(step)}`,
+            ariaLabel: `${KIND_WORDS[step.kind]}: ${missingIn(step) ?? stepName(step)}`,
             data: { step },
             deletable: step.kind !== "when",
             id: step.id,
@@ -184,7 +199,10 @@ export const WorkflowCanvas = ({ graph, onChange, onSelect, selected }: Workflow
   };
 
   return (
-    <div className="bg-muted/40 border-border h-104 overflow-hidden rounded-xl border">
+    <div
+      className="bg-muted/40 border-border overflow-hidden rounded-xl border"
+      style={{ height: fit.height }}
+    >
       <ReactFlow
         aria-label="Steps of the workflow"
         edges={edges}

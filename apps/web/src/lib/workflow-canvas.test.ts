@@ -4,7 +4,7 @@ import { describe, it } from "node:test";
 import { unready, workflowGraphSchema } from "@repo/contract/workflows/workflow-graph";
 
 import { addStep, changeStep, connect, removeStep, stepsToLeadTo } from "./workflow-canvas.ts";
-import { STARTERS } from "./workflow-starters.ts";
+import { newName, STARTERS } from "./workflow-starters.ts";
 
 const BLANK = workflowGraphSchema.parse({
   edges: [],
@@ -39,8 +39,8 @@ describe("a workflow on the canvas", () => {
       between.steps.map(({ id, y }) => [id, y]),
       [
         ["when", 0],
-        ["file", 320],
-        ["look", 160],
+        ["file", 300],
+        ["look", 150],
       ],
     );
   });
@@ -83,6 +83,11 @@ describe("a workflow on the canvas", () => {
     });
 
     assert.strictEqual(unready(filled), "Say what to do.");
+  });
+
+  it("gets a name no other has", () => {
+    assert.strictEqual(newName("Log", ["Mail"]), "Log");
+    assert.strictEqual(newName("Log", ["Log", "Log 2"]), "Log 3");
   });
 
   it("can begin from every starter", () => {

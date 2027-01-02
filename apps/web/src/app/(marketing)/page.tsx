@@ -20,9 +20,9 @@ const Page = () => (
       <div className="space-y-2">
         <h1 className="text-display text-strong text-balance">{siteConfig.tagline}</h1>
         <p className="text-muted-foreground text-pretty">
-          The agents you let in can read and edit your notes, and your bookmarks are saved into
-          them. Use it here, or run it on your own Vercel account. A plugin keeps it in step with
-          Obsidian.
+          The agents you let in can read and edit your notes. Bookmarks and pages come in by
+          themselves, and workflows do with them what you say. Use it here, or run it on your own
+          Vercel account. A plugin keeps it in step with Obsidian.
         </p>
       </div>
       <div className="flex flex-wrap justify-center gap-2">

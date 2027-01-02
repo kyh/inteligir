@@ -3,6 +3,8 @@ import type { WorkflowGraph } from "@repo/contract/workflows/workflow-graph";
 interface Starter {
   readonly graph: WorkflowGraph;
   readonly hint: string;
+  /** What it is called in the list, where that isn't the name it gives. */
+  readonly label?: string;
   readonly name: string;
 }
 
@@ -21,7 +23,7 @@ export const STARTERS: readonly Starter[] = [
           order:
             "Find the note in Library on the topic this bookmark is about, and add a link to the bookmark's note there with one line on what it says. Make a new note when no topic fits.",
           x: 0,
-          y: 160,
+          y: 150,
         },
       ],
     },
@@ -36,7 +38,7 @@ export const STARTERS: readonly Starter[] = [
       ],
       steps: [
         { id: "when", kind: "when", origin: null, source: "page", x: 0, y: 0 },
-        { id: "ask", kind: "ask", question: "Is this a recipe?", x: 0, y: 160 },
+        { id: "ask", kind: "ask", question: "Is this a recipe?", x: 0, y: 150 },
         {
           folders: ["Recipes"],
           id: "move",
@@ -44,7 +46,7 @@ export const STARTERS: readonly Starter[] = [
           mayRemove: false,
           order: "Move the note to Recipes, and tag it with the meal and the main ingredient.",
           x: -140,
-          y: 320,
+          y: 310,
         },
       ],
     },
@@ -63,7 +65,7 @@ export const STARTERS: readonly Starter[] = [
           mayRemove: false,
           order: "Add a line to Inbox/Log that says what arrived and from where.",
           x: 0,
-          y: 160,
+          y: 150,
         },
       ],
     },
@@ -75,7 +77,19 @@ export const STARTERS: readonly Starter[] = [
       edges: [],
       steps: [{ id: "when", kind: "when", origin: null, source: "page", x: 0, y: 0 }],
     },
-    hint: "Only the trigger, to add your own steps to.",
+    hint: "Pick what starts it, then add steps.",
+    label: "Start from scratch",
     name: "New workflow",
   },
 ];
+
+/** A name for a workflow that no other has. */
+export const newName = (name: string, taken: readonly string[]) => {
+  let candidate = name;
+
+  for (let count = 2; taken.includes(candidate); count += 1) {
+    candidate = `${name} ${String(count)}`;
+  }
+
+  return candidate;
+};

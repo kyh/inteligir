@@ -28,8 +28,7 @@ export interface Change extends Entry {
   readonly path: string;
 }
 
-/** The vault moved on while a step worked on its draft. Taken again, the step finds it as it is. */
-export class DraftOutdatedError extends Error {
+class DraftOutdatedError extends Error {
   override readonly name = "DraftOutdatedError";
 }
 

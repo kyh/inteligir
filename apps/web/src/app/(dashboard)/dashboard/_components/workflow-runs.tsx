@@ -129,7 +129,7 @@ export const WorkflowRuns = ({ graph, id }: { graph: WorkflowGraph; id: string }
   return (
     <Section
       title="Runs"
-      description={<p>Kept for 30 days. Until then you can undo what a run changed.</p>}
+      description={<p>Kept for 30 days. Until then you can undo what each changed.</p>}
     >
       {data.runs.length === 0 ? (
         <p className="text-muted-foreground">It hasn’t run yet.</p>

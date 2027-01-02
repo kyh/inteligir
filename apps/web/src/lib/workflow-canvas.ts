@@ -11,13 +11,13 @@ import {
   STEPS_MAX,
 } from "@repo/contract/workflows/workflow-graph";
 
-const BELOW = 160;
+const BELOW = 150;
 
 const ASIDE = 140;
 
 const WIDE = 270;
 
-const TALL = 140;
+const TALL = 130;
 
 const ANSWERED: readonly (Answer | null)[] = ["yes", "no"];
 
@@ -142,6 +142,22 @@ export const changeStep = (graph: WorkflowGraph, changed: WorkflowStep) => ({
   ...graph,
   steps: graph.steps.map((step) => (step.id === changed.id ? changed : step)),
 });
+
+const CARD = 110;
+
+const MARGIN = 100;
+
+const HEIGHT_MIN = 320;
+
+const HEIGHT_MAX = 720;
+
+/** How tall a canvas has to be to show every step without making them small. */
+export const canvasHeight = ({ steps }: WorkflowGraph) => {
+  const tops = steps.map(({ y }) => y);
+  const height = Math.max(...tops) - Math.min(...tops) + CARD + MARGIN;
+
+  return Math.min(HEIGHT_MAX, Math.max(HEIGHT_MIN, height));
+};
 
 /** The parts of a list somebody writes one on each line. */
 export const linesOf = (text: string) =>

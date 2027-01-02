@@ -218,5 +218,3 @@ export const readXBookmarks = async ({ accessToken, count, next, userId }: Bookm
     bookmarksSchema,
   );
 };
-
-export type XBookmarksPage = Awaited<ReturnType<typeof readXBookmarks>>;

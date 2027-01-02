@@ -3,7 +3,7 @@
 import { useEffect, useId, useState } from "react";
 import { refusalText } from "@repo/contract/client/orpc-error";
 import { WORKFLOWS_PATH } from "@repo/contract/paths";
-import { STEPS_MAX, unready } from "@repo/contract/workflows/workflow-graph";
+import { STEPS_MAX, triggerOf, unready } from "@repo/contract/workflows/workflow-graph";
 import type { WorkflowGraph } from "@repo/contract/workflows/workflow-graph";
 import type { Workflow } from "@repo/contract/workflows/workflows-schema";
 import { alertDialog } from "@repo/ui/components/alert-dialog";
@@ -17,6 +17,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { addStep } from "#/lib/workflow-canvas.ts";
+import { LAST_WORDS } from "#/lib/workflow-words.ts";
 import { orpc } from "#/orpc/browser.ts";
 import { useOverview } from "./use-overview.ts";
 import { useVaultRefresh } from "./use-vault-change.ts";
@@ -155,7 +156,7 @@ const Editor = ({ workflow }: { workflow: Workflow }) => {
       <header className="space-y-4">
         <p className="text-muted-foreground">
           <Link href={WORKFLOWS_PATH} className="hover:text-foreground">
-            Workflows
+            ← Workflows
           </Link>
         </p>
         <h1 className="sr-only">{name}</h1>
@@ -180,6 +181,9 @@ const Editor = ({ workflow }: { workflow: Workflow }) => {
             }}
           />
         </div>
+        {missing === null ? null : (
+          <p className="text-muted-foreground">Before you can turn it on: {missing}</p>
+        )}
         {problem === null ? null : (
           <p role="alert" className="text-destructive">
             {problem}
@@ -187,6 +191,10 @@ const Editor = ({ workflow }: { workflow: Workflow }) => {
         )}
       </header>
       <div className="flex flex-col gap-3">
+        <p className="text-muted-foreground">
+          Pick a step to change it below. A new step goes after the one you picked. Drag from a dot
+          to another step to connect them.
+        </p>
         <WorkflowCanvas
           graph={graph}
           selected={step?.id ?? ""}
@@ -219,7 +227,7 @@ const Editor = ({ workflow }: { workflow: Workflow }) => {
             act.mutate("nothing");
           }}
         >
-          Save
+          {isChanged ? "Save" : "Saved"}
         </Button>
         <Button
           variant="tertiary"
@@ -228,13 +236,12 @@ const Editor = ({ workflow }: { workflow: Workflow }) => {
             act.mutate("try");
           }}
         >
-          Try it on the last one
+          Try it
         </Button>
         <DeleteWorkflow id={id} name={saved.name} />
         <p className="text-caption text-muted-foreground basis-full">
-          {missing === null
-            ? "A trial says what it would do and changes nothing."
-            : `Before you turn it on: ${missing}`}
+          Try it on {LAST_WORDS[triggerOf(graph).source]}: it says what it would do and changes
+          nothing.
         </p>
       </div>
       <WorkflowRuns graph={graph} id={id} />

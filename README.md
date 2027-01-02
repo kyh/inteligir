@@ -22,8 +22,10 @@ of its own.
   the notes related to the one you have open. It is off until you turn it on.
 - **Topic pages.** Name a topic and get a page on it from what your notes say, where every sentence
   links the notes behind it.
-- **Bookmarks.** Save a page from your browser, your phone or an agent, and have your X bookmarks
-  come in by themselves. Their text and images become notes in `Bookmarks`.
+- **Plugins.** Save a page from your browser, your phone or an agent, and have your X and Raindrop
+  bookmarks come in by themselves. Their text and images become notes in `Bookmarks`.
+- **Workflows.** Say in your own words what to do with your notes when something comes in: a bookmark, a
+  page you saved, or whatever another app sends. See what each run did, and undo it.
 
 ## Start
 
@@ -112,7 +114,7 @@ Brave and Arc. It isn't in a store yet, so build it:
 1. Run `pnpm install`, then `pnpm -F @repo/extension build`.
 2. On `chrome://extensions`, turn on Developer mode, press Load unpacked and pick
    `apps/extension/.output/chrome-mv3`.
-3. Give it the site's address and a save key, which you make on the dashboard under Bookmarks.
+3. Give it the site's address and a save key, which you make on the dashboard under Plugins.
 
 ### On Android
 
@@ -134,10 +136,10 @@ The site reads the page at `url`. To send the page yourself, add `html`, or `art
 `title`, `description` and `savedAt` are taken too. `201` is a new note and `200` a page saved
 already.
 
-## Connect other apps
+## Plugins
 
-Open Bookmarks on the dashboard and find Connections. The site looks for new bookmarks every hour,
-and at once when you press Check now.
+Open Plugins on the dashboard. The site looks for new bookmarks every hour, and at once when you press
+Check now.
 
 ### X
 
@@ -154,6 +156,12 @@ So you make your own:
 each one read. The site reads the newest 20 again each day, so expect about $1 a month, and up to
 $0.80 once for the bookmarks you have. X shows an app the newest 800 only.
 
+### Raindrop
+
+On [Raindrop's integrations page](https://app.raindrop.io/settings/integrations), create an app, have it
+make a test token and paste that on the dashboard. It opens your account alone. Each bookmark keeps your
+note and tags.
+
 ### TikTok
 
 TikTok [only lets apps read favorites in Europe](https://developers.tiktok.com/products/data-portability-api),
@@ -163,8 +171,35 @@ dashboard. A long list takes some hours.
 
 ### Anything that sends webhooks
 
-IFTTT, Zapier, Make and the like can call the save address above whenever something happens in an app
-they know.
+IFTTT, Zapier, Make and the like can call the save address above to keep a page. To have a workflow act
+on what they send, make an address for each under Webhooks, and have them send anything to it:
+
+```sh
+curl https://www.inteligir.com/api/hooks/hook_… -d '{"title": "Ada wrote through the contact form"}'
+```
+
+Whoever has the address can start your workflows, so keep it to yourself. It takes 100 KB at a time.
+
+## Workflows
+
+Open Workflows on the dashboard and start from one that is there. Its steps are on a canvas, where you
+add, drag and connect them:
+
+- **When** is what starts it: a new bookmark on X or in Raindrop, a page you save, or a webhook.
+- **Look for words** goes one way if what came in has one of your words, and the other if not.
+- **Ask** has Claude answer a question of yours with yes or no, and goes that way.
+- **Do** has Claude change your notes as you say, in the folders you choose.
+
+**Try it** shows what it would do with the last thing that came in, and changes nothing. Then turn it on.
+
+**What keeps it safe:** a step changes at most 30 notes, only in the folders you chose and the note that
+came in, and removes at most five, if you let it. You can undo a run for 30 days, except in notes that
+changed since. A workflow pauses after five failed runs in a row, or 200 in a day. Agents can't set up
+workflows: only you can, on the site.
+
+For each Ask and Do, the site sends what came in and the notes Claude looks at to Anthropic's Claude
+Sonnet 5.6, as for [topic pages](#topic-pages). Whoever runs the site pays, up to $5 a month for each
+person.
 
 ## Good to know
 
@@ -173,7 +208,7 @@ they know.
   elsewhere goes to the trash you chose in Obsidian's settings.
 - **Your notes stay between you, the site and the agents you let in**, OpenAI while
   [search by meaning](#search-by-meaning) is on, and Anthropic for the
-  [topic pages](#topic-pages) you ask for. A site of your own sends nothing to the makers of
+  [topic pages](#topic-pages) you ask for and the [workflows](#workflows) you turn on. A site of your own sends nothing to the makers of
   Inteligir.
 - **Whoever runs the site can read your notes.** They are in its databases, as text. Deleting the copy
   on the dashboard deletes them there and leaves the ones on your devices. Deleting your account takes
@@ -228,7 +263,8 @@ Nobody else can sign in while only you can read the logs.
 3. **Say who you are.** You can read people's notes, so put your own name, contact and promises in
    `apps/web/src/lib/site-config.ts` and in the pages at `/privacy` and `/terms`.
 4. **Limit what you spend.** You pay for everyone's [search by meaning](#search-by-meaning), which each
-   person turns on for themselves, and for each [topic page](#topic-pages) they write. Set the project a
+   person turns on for themselves, and each [topic page](#topic-pages) they write, and up to $5 a month of
+   [workflows](#workflows). Set the project a
    [budget](https://vercel.com/docs/ai-gateway/observability-and-spend/budgets) for Vercel's AI
    Gateway.
 

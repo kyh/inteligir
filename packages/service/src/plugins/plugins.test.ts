@@ -365,6 +365,23 @@ describe("plugins", () => {
       { body: "just words", title: "Shop" },
     ]);
 
+    const monthOld = new Date(Date.now() - 31 * 86_400_000);
+    const bulky = { body: "x".repeat(10_000_000), source: "webhook", title: "Large" } as const;
+
+    await getVaultDb(owner)
+      .insert(event)
+      .values([
+        { happenedAt: monthOld, source: "webhook", title: "Old" },
+        { ...bulky, happenedAt: new Date(Date.now() - 1000) },
+      ]);
+
+    const full = await send(key, "{}");
+    assert.strictEqual(full.status, 429);
+
+    await getVaultDb(owner).delete(event).where(eq(event.title, "Large"));
+    await send(key, "{}");
+    assert.strictEqual(await getVaultDb(owner).$count(event, eq(event.title, "Old")), 0);
+
     const keys = await listAccessKeys(owner);
     await deleteAccessKey(owner, keys.find(({ kind }) => kind === "hook")?.id ?? "");
     const gone = await send(key, "{}");

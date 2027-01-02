@@ -887,7 +887,7 @@ export const FLOWS = {
 
         model.writeNext("I added it to your log.");
         model.callNext(makesNote);
-        await page.getByRole("button", { name: "Try it on the last one" }).click();
+        await page.getByRole("button", { exact: true, name: "Try it" }).click();
         const tried = await see(page, `Would make ${path}`);
         const absent = await callTool(baseUrl, key, "read_note", { path });
         check(absent.refused, "A trial changed the vault");

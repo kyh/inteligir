@@ -1,6 +1,6 @@
 # AGENTS.md
 
-**Inteligir**: a site and a plugin for Obsidian. Everyone who signs up to the site has an account, and a copy of their vault in a database of its own, which the plugin holds level with their devices, so Claude or any other agent in the cloud can work in it, and web pages can be saved into it. It runs at inteligir.com, and anyone can run the same site on their own Vercel account. One typed stack (oRPC · better-auth · Drizzle · Turso) shipping to web (Next.js), an Obsidian plugin (Vite) and a browser extension (WXT). Setting one up: [README](README.md). This is the one instruction file for every coding agent; a workspace with rules of its own has a nested `AGENTS.md`. Don't add a `CLAUDE.md` or `CLAUDE.local.md`: Claude Code then reads that file instead of this one.
+**Inteligir**: a site and a plugin for Obsidian. Everyone who signs up to the site has an account, and a copy of their vault in a database of its own, which the plugin holds level with their devices, so Claude or any other agent in the cloud can work in it, its owner can read and edit it on the web, and what happens elsewhere comes in through plugins and starts workflows. It runs at inteligir.com, and anyone can run the same site on their own Vercel account. One typed stack (oRPC · better-auth · Drizzle · Turso) shipping to web (Next.js), an Obsidian plugin (Vite) and a browser extension (WXT). Setting one up: [README](README.md). This is the one instruction file for every coding agent; a workspace with rules of its own has a nested `AGENTS.md`. Don't add a `CLAUDE.md` or `CLAUDE.local.md`: Claude Code then reads that file instead of this one.
 
 ## How we work
 
@@ -48,13 +48,13 @@ From your own Node `fetch`, send an `Origin` header matching the app: without on
 
 Notes are rows in their owner's database. `pnpm e2e sync` connects two devices to the site: pages where a stand-in plays Obsidian (`apps/obsidian/src/test-support/obsidian-app.fixture.ts`) and the plugin's built file runs. To try the plugin in Obsidian itself, use a vault made for it: build, copy `apps/obsidian/dist` to `.obsidian/plugins/inteligir` in the vault, and connect it on the dashboard.
 
-### X
+### X and Raindrop
 
-`X_STAND_IN` in `.env` names where a stand-in for X answers, which `pnpm e2e connections` starts itself. Delete the line to connect a real account. X takes `http://127.0.0.1:3000` for a local callback and not `localhost`, so set `BETTER_AUTH_URL` to that.
+`X_STAND_IN` and `RAINDROP_STAND_IN` in `.env` name where stand-ins for them answer, which `pnpm e2e plugins` starts itself. Delete a line to connect a real account. X takes `http://127.0.0.1:3000` for a local callback and not `localhost`, so set `BETTER_AUTH_URL` to that.
 
 ### The AI model
 
-`AI_GATEWAY_STAND_IN` in `.env` names where a stand-in for Vercel's AI Gateway answers, which `pnpm e2e meaning` starts itself. To ask the real one, delete the line and set `AI_GATEWAY_API_KEY`.
+`AI_GATEWAY_STAND_IN` in `.env` names where a stand-in for Vercel's AI Gateway answers, which `pnpm e2e meaning` and `pnpm e2e workflows` start themselves. To ask the real one, delete the line and set `AI_GATEWAY_API_KEY`.
 
 ## Cloud sessions
 
@@ -94,11 +94,12 @@ A 429 on sign-in is the auth rate limit (`rateLimit` in `auth.ts`): wait out the
 The surfaces here:
 
 - `/mcp`, the connector: what an agent does in the vault. A tag on a call in `packages/service/src/vault/vault-tools.ts` makes it a tool, for a signed-in agent and one with a key alike.
-- `/dashboard`: what only the vault's owner does. Connecting devices, keys, connections, removal and deleting the account are never tools: an agent let into the vault must not widen its own access.
+- `/dashboard`: what only the vault's owner does. Connecting devices, keys, plugins, workflows, removal and deleting the account are never tools: an agent let into the vault must not widen its own access, nor leave orders that outlast it. Reading and editing notes is here and in the connector alike.
 - `/api/sync`: what a device with the plugin asks, with a key of its own. `packages/contract/src/vault/device-contract.ts`
 - `apps/obsidian`: keeps a vault level with the site, through `/api/sync`, and is where the owner searches by meaning, sees related notes and has topic pages written. An agent does the first two with the connector, and writes a topic page itself with `search_notes` and `create_note`: it is a model already, and needs no second one paid for. Turning search by meaning on or off is the owner's alone and never a tool: it sends every note to a model and costs money.
 - `/api/save`: adds a web page, with a key that opens nothing else. It is also the webhook other apps send links to.
-- `/api/connections/sync`: brings in new bookmarks from the accounts the owner connected. A schedule calls it. Anyone may, because it does nothing until a run is due.
+- `/api/hooks/<key>`: takes what another app sends and keeps it as an event, for workflows. Its key is in the address and opens nothing else.
+- `/api/plugins/sync`: brings in what is new in the accounts people connected. A schedule calls it. Anyone may, because it does nothing until a run is due.
 - `apps/extension`: saves the page in the tab, through `/api/save`.
 - `/share`: saves a link Android's Share menu brings, as the signed-in owner. It asks first, because any page can link to it.
 
@@ -113,7 +114,7 @@ apps/
   extension/    # WXT browser extension; own AGENTS.md
 packages/
   contract/     # oRPC contract: zod inputs, outputs, errors, tool meta
-  service/      # Implements the contract; better-auth (src/auth/auth.ts), the connector, keys, connections, search by meaning (src/meaning), topic pages (src/topics), env
+  service/      # Implements the contract; better-auth (src/auth/auth.ts), the connector, keys, plugins (src/plugins), the event log (src/events), workflows (src/workflows), search by meaning (src/meaning), topic pages (src/topics), env
   page-reader/  # A web page's HTML in, Markdown and its images' addresses out; no network
   vault-sync/   # What a device does to stay level with the site: merging, conflicts, deletions; no Obsidian, no DOM
   db/           # Drizzle schema (src/drizzle-schema*.ts) and client
@@ -125,6 +126,7 @@ packages/
 - **Mutations go through oRPC or the better-auth client**, never Next Server Actions. Each one invalidates the queries it affects in its `onSuccess`; nothing else does.
 - **Request data is read under `<Suspense>`** (`getSession()`, `params`, `searchParams`), so the rest of the route prerenders. Never plain-`"use cache"` per-user data. Pages, prefetching and the proxy: the `practices-nextjs` skill.
 - **The site compares and the device merges.** The site takes a file only over the version the device last had (`packages/service/src/vault/device-sync.ts`). What both changed is settled on the device (`packages/vault-sync/src/device-sync.ts`).
+- **The site's copy is the one store, and what connects to it can be swapped.** Obsidian is the first: whatever keeps files level through `/api/sync` can be another, and a source of events is a plugin in `packages/service/src/plugins`.
 - **A production deployment prepares itself**: `apps/web/scripts/prepare-deployment.ts` runs before its build, checks that the Turso settings are there, makes the site's own database and the template if they aren't, and pushes the schema to every database. A preview does none of that, so it needs settings of its own.
 
 ## Rules that matter
@@ -135,8 +137,9 @@ packages/
 - **Every row belongs to somebody.** The site holds many people's vaults: a query for one names their `userId`, which comes from the session or key that asked, never from the input.
 - **The server fetches a stranger's address only through `packages/service/src/pages/page-fetch.ts`**, which refuses this machine and private networks at every redirect.
 - **A saved page is a stranger's text.** Nothing in it may run or load in Obsidian: `packages/page-reader/src/note-article.ts` keeps its tests for that. More in the `practices-pages` skill.
-- **What opens an account elsewhere is encrypted in the database** with a key the site derives (`packages/service/src/connections/x-connection.ts`), and never answered to a client.
-- **A note's text goes to a model only while its owner has search by meaning on**, and only through `packages/service/src/meaning/model.ts`. More in the `practices-ai` skill.
+- **What opens an account elsewhere is encrypted in the database** with a key the site derives (`packages/service/src/plugins/connection-store.ts`), and never answered to a client.
+- **A note's text goes to a model only while its owner has search by meaning on, or a workflow that asks one**, and only through `packages/service/src/meaning/model.ts`. More in the `practices-ai` skill.
+- **A workflow acts on a stranger's text.** What it can change, write and link is held by code, not by its prompt: `packages/service/src/workflows` keeps its tests for that. What Vercel logs of a run is ids alone. More in the `practices-workflows` skill.
 - **Never log or answer with a note's text, a path or a secret** outside the call that asked. One exception: with nothing to send email, a sign-in code goes to the logs.
 - **Follow the upstream guide, and record it.** The `practices-*` skills, one per area, say how this repo does each thing and link the public page it follows. Read the linked page before building: it is the source of truth. Adding or changing a convention means adding or changing its entry in the same commit. No entry without a link; where upstream is silent, the entry says what the choice rests on.
 - **Lint is the rulebook.** Fix the code, not `oxlint.config.ts`. A `// oxlint-disable-next-line rule -- why` needs its reason, and an unused one fails. A recurring review finding becomes a rule in `scripts/lint/repo-plugin.ts`, not a sentence here. Every TypeScript file belongs to a tsconfig, or it lints with `error` types.

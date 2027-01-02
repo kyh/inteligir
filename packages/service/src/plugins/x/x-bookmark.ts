@@ -38,7 +38,7 @@ export const waitingPostSchema = z.object({
   title: z.string(),
 });
 
-export type WaitingPost = z.infer<typeof waitingPostSchema>;
+type WaitingPost = z.infer<typeof waitingPostSchema>;
 
 const unescaped = (text: string) =>
   text.replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");

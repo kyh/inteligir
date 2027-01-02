@@ -27,7 +27,7 @@ import {
   stepsToLeadTo,
   waysOut,
 } from "#/lib/workflow-canvas.ts";
-import { KIND_WORDS, stepWords, TRIGGER_WORDS } from "#/lib/workflow-words.ts";
+import { KIND_WORDS, stepName, TRIGGER_WORDS } from "#/lib/workflow-words.ts";
 
 interface ChoiceProps {
   label: string;
@@ -234,7 +234,7 @@ const NextStep = ({ from, graph, onChange, way }: NextStepProps) => (
     options={[
       { label: "Stop", value: NOWHERE },
       ...stepsToLeadTo(graph, from, way).map((step) => ({
-        label: `${KIND_WORDS[step.kind]}: ${stepWords(step) || "not filled in yet"}`,
+        label: `${KIND_WORDS[step.kind]}: ${stepName(step)}`,
         value: step.id,
       })),
     ]}

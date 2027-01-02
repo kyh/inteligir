@@ -21,7 +21,8 @@ const MINUTE_MS = 60_000;
 
 const DAY_MS = 86_400_000;
 
-const KEPT_MS = 30 * DAY_MS;
+/** How long an event is kept, and what workflows did with it. */
+export const KEPT_MS = 30 * DAY_MS;
 
 const LATE_MS = 10 * MINUTE_MS;
 

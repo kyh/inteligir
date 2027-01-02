@@ -13,8 +13,8 @@ import { useRouter } from "next/navigation";
 import { Panel, Row } from "#/components/panel.tsx";
 import { Section } from "#/components/section.tsx";
 import { timeAgo } from "#/lib/time-ago.ts";
-import { STARTERS } from "#/lib/workflow-starters.ts";
-import { STATE_WORDS, stepWords } from "#/lib/workflow-words.ts";
+import { newName, STARTERS } from "#/lib/workflow-starters.ts";
+import { STATE_WORDS, stepName } from "#/lib/workflow-words.ts";
 import { orpc } from "#/orpc/browser.ts";
 import { throwPermanentError } from "#/orpc/throw-permanent-error.ts";
 import { useVaultChange, useVaultRefresh } from "./use-vault-change.ts";
@@ -37,7 +37,7 @@ const WorkflowRow = ({ workflow }: { workflow: WorkflowSummary }) => {
       }
       hint={
         <>
-          <p>{stepWords(trigger)}</p>
+          <p>{stepName(trigger)}</p>
           <p>
             {lastRun === null
               ? "Hasn’t run yet"
@@ -61,7 +61,7 @@ const WorkflowRow = ({ workflow }: { workflow: WorkflowSummary }) => {
   );
 };
 
-const NewWorkflow = () => {
+const NewWorkflow = ({ taken }: { taken: readonly string[] }) => {
   const router = useRouter();
   const refresh = useVaultRefresh();
 
@@ -83,20 +83,20 @@ const NewWorkflow = () => {
       description={<p>Start from one of these, and change it as you like.</p>}
     >
       <Panel>
-        {STARTERS.map(({ graph, hint, name }) => (
+        {STARTERS.map(({ graph, hint, label, name }) => (
           <Row
             key={name}
-            label={name}
+            label={label ?? name}
             hint={hint}
             action={
               <Button
                 size="compact"
                 variant="tertiary"
-                aria-label={`Use ${name}`}
+                aria-label={`Use ${label ?? name}`}
                 disabled={create.isPending}
-                loading={create.isPending && create.variables.name === name}
+                loading={create.isPending && create.variables.graph === graph}
                 onClick={() => {
-                  create.mutate({ graph, name });
+                  create.mutate({ graph, name: newName(name, taken) });
                 }}
               >
                 Use
@@ -127,12 +127,12 @@ export const Workflows = () => {
           </Panel>
         </Section>
       )}
-      <NewWorkflow />
+      <NewWorkflow taken={workflows.map(({ name }) => name)} />
       <Section title="AI this month">
         <Panel>
           <Row
             label={`${dollars(spending.spent)} of ${dollars(spending.limit)}`}
-            hint="Questions and steps that do something use Claude, which then reads what came in and the folders you chose. At the limit they stop until next month."
+            hint="Ask and Do steps use Claude, which reads what came in and the folders you chose. At the limit they stop until next month."
           />
         </Panel>
       </Section>
