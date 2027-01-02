@@ -34,6 +34,7 @@
     "@untitledui/icons": "catalog:",
     "@xyflow/react": "^13.1.0",
     "better-auth": "catalog:",
+    "cn": "catalog:",
     "next": "catalog:",
     "next-themes": "catalog:",
     "react": "catalog:",

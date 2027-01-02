@@ -1,3 +1,17 @@
+@layer theme, base, xyflow, components, utilities;
+
+@import "@xyflow/react/dist/base.css";
 @import "@repo/ui/globals.css";
 
 @plugin "@tailwindcss/typography";
+
+.react-flow {
+  --xy-background-color: transparent;
+  --xy-background-pattern-color: var(--border);
+  --xy-connectionline-stroke: var(--muted-foreground);
+  --xy-edge-stroke: var(--muted-foreground);
+  --xy-edge-stroke-selected: var(--foreground);
+  --xy-edge-stroke-width: 1.5;
+  --xy-handle-background-color: var(--muted-foreground);
+  --xy-attribution-background-color: transparent;
+}

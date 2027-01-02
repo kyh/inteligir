@@ -2,20 +2,25 @@ import { createHash, randomBytes } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
 import {
   AGENTS_PATH,
-  BOOKMARKS_PATH,
   DASHBOARD_PATH,
   LOGIN_PATH,
   MCP_PATH,
+  PLUGINS_PATH,
   SAVE_PATH,
   SHARE_PATH,
+  WORKFLOWS_PATH,
 } from "@repo/contract/paths";
+import {
+  RAINDROP_TOKEN,
+  startFakeRaindrop,
+} from "@repo/service/test-support/fake-raindrop.test-utils";
 import { FAKE_X_APP, startFakeX } from "@repo/service/test-support/fake-x.test-utils";
 import { startFakeModel } from "@repo/service/test-support/fake-model.test-utils";
 import type { Page } from "playwright-core";
 import { z } from "zod";
 
 import { signInCode } from "../app-session.ts";
-import { modelStandIn, xStandIn } from "../env.ts";
+import { modelStandIn, raindropStandIn, xStandIn } from "../env.ts";
 import type { Device } from "./obsidian-device.ts";
 import type { PageSurfaceName } from "./surfaces.ts";
 
@@ -144,7 +149,7 @@ const onDevice = async (
   return await onDevice(device, path, holds, startedAt);
 };
 
-const goTo = async (page: Page, name: "Agents" | "Bookmarks" | "Notes" | "Vault") => {
+const goTo = async (page: Page, name: "Agents" | "Notes" | "Plugins" | "Vault" | "Workflows") => {
   await page.getByRole("list", { name: "Pages" }).getByRole("link", { exact: true, name }).click();
   await page
     .getByRole("heading", { exact: true, level: 1, name })
@@ -153,7 +158,7 @@ const goTo = async (page: Page, name: "Agents" | "Bookmarks" | "Notes" | "Vault"
 
 const KEYS = {
   agent: { field: "Name of the agent", page: "Agents" },
-  save: { field: "Name of the app", page: "Bookmarks" },
+  save: { field: "Name of the app", page: "Plugins" },
 } as const;
 
 const makeKey = async (page: Page, kind: keyof typeof KEYS, name: string) => {
@@ -187,10 +192,31 @@ const deleteKey = async (page: Page, name: string) => {
   await page.getByText(name, { exact: true }).waitFor({ state: "detached" });
 };
 
-const disconnectX = async (page: Page) => {
-  await page.getByRole("button", { name: "Disconnect X" }).click();
+const disconnectPlugin = async (page: Page, name: "Raindrop" | "X") => {
+  await page.getByRole("button", { name: `Disconnect ${name}` }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Disconnect" }).click();
-  await page.getByRole("button", { name: "Set up X" }).waitFor({ timeout: SEEN_WITHIN_MS });
+  await page.getByRole("button", { name: `Set up ${name}` }).waitFor({ timeout: SEEN_WITHIN_MS });
+};
+
+const makeWebhook = async (page: Page, name: string) => {
+  await goTo(page, "Plugins");
+  await page.getByLabel("Name of what sends it", { exact: true }).fill(name);
+  await page.getByRole("button", { name: "Make an address" }).click();
+
+  const address = await page
+    .getByRole("button", { name: "Copy Address to send to" })
+    .locator("mark")
+    .textContent({ timeout: SEEN_WITHIN_MS });
+
+  await page.getByRole("button", { name: "Done" }).click();
+  await see(page, name);
+
+  return address ?? "";
+};
+
+const sendToWebhook = async (address: string, title: string) => {
+  const { status } = await fetch(address, { body: JSON.stringify({ title }), method: "POST" });
+  check(status === 202, `The webhook answered ${status}`);
 };
 
 const toolAnswerSchema = z.object({
@@ -384,80 +410,6 @@ export const FLOWS = {
     signsInItself: true,
     surface: "web",
     summary: "Let an assistant in to read through sign-in, find it listed, disconnect it",
-  },
-  connections: {
-    files: [
-      `${DASHBOARD}/connections-section.tsx`,
-      `${DASHBOARD}/x-connection.tsx`,
-      `${DASHBOARD}/tiktok-import.tsx`,
-      "packages/service/src/connections/sync-bookmarks.ts",
-    ],
-    route: BOOKMARKS_PATH,
-    run: async ({ baseUrl, page, stamp }) => {
-      const standIn = xStandIn();
-
-      if (standIn === undefined) {
-        throw new Error("Set X_STAND_IN, as .env.example does: this flow never asks X itself");
-      }
-
-      const x = await startFakeX({ port: Number(new URL(standIn).port) });
-
-      try {
-        await openDashboard(page, baseUrl);
-        await goTo(page, "Bookmarks");
-        await heading(page, "Connections").waitFor({ timeout: SEEN_WITHIN_MS });
-
-        if (await page.getByRole("button", { name: "Disconnect X" }).isVisible()) {
-          await disconnectX(page);
-        }
-
-        x.setBookmarks([{ id: String(Date.now()), text: `Worms ${stamp}\nDig` }]);
-        await page.getByRole("button", { name: "Set up X" }).click();
-        await page.getByLabel("Client ID").fill(FAKE_X_APP.clientId);
-        await page.getByLabel("Client secret").fill(FAKE_X_APP.clientSecret);
-        await page.getByRole("button", { name: "Continue to X" }).click();
-        const connected = await see(page, "Connected as @ada");
-        await page
-          .getByText(/Everything found is saved|waiting to be saved|couldn't be saved/u)
-          .waitFor({ timeout: SEEN_WITHIN_MS });
-
-        const key = await makeKey(page, "agent", `Agent ${stamp}`);
-        const path = `Bookmarks/Worms ${stamp}.md`;
-        const note = await callTool(baseUrl, key, "read_note", { path });
-        check(note.text.includes("Dig"), note.text);
-        await goTo(page, "Bookmarks");
-
-        await page.getByLabel("Your TikTok data").setInputFiles({
-          buffer: Buffer.from(JSON.stringify({ "Like List": [] })),
-          mimeType: "application/json",
-          name: "user_data_tiktok.json",
-        });
-        const none = await see(page, "There are no favorite videos in that file");
-        await page.getByLabel("Your TikTok data").setInputFiles({
-          buffer: Buffer.from(
-            JSON.stringify({
-              "Favorite Videos": {
-                FavoriteVideoList: [
-                  { Date: "", Link: `https://www.tiktokv.com/share/video/${String(Date.now())}/` },
-                ],
-              },
-            }),
-          ),
-          mimeType: "application/json",
-          name: "user_data_tiktok.json",
-        });
-        const added = await see(page, "1 video added");
-
-        await disconnectX(page);
-
-        return [connected, "a post read back as a note", none, added, "disconnected"];
-      } finally {
-        await x.close();
-      }
-    },
-    signsInItself: false,
-    surface: "web",
-    summary: "Connect X, find a bookmark in the vault, bring in TikTok favorites, disconnect X",
   },
   extension: {
     files: [
@@ -781,6 +733,195 @@ export const FLOWS = {
     surface: "web",
     summary:
       "Connect two devices, sync edits, a PDF and a deletion with an agent, remove the vault, connect again",
+  },
+  plugins: {
+    files: [
+      `${DASHBOARD}/plugins.tsx`,
+      `${DASHBOARD}/plugins-section.tsx`,
+      `${DASHBOARD}/x-plugin.tsx`,
+      `${DASHBOARD}/raindrop-plugin.tsx`,
+      `${DASHBOARD}/tiktok-plugin.tsx`,
+      "packages/service/src/plugins/bring-in.ts",
+    ],
+    route: PLUGINS_PATH,
+    run: async ({ baseUrl, page, stamp }) => {
+      const xPlace = xStandIn();
+      const raindropPlace = raindropStandIn();
+
+      if (xPlace === undefined || raindropPlace === undefined) {
+        throw new Error(
+          "Set X_STAND_IN and RAINDROP_STAND_IN, as .env.example does: this flow never asks the real ones",
+        );
+      }
+
+      const x = await startFakeX({ port: Number(new URL(xPlace).port) });
+      const raindrop = await startFakeRaindrop({ port: Number(new URL(raindropPlace).port) });
+
+      try {
+        await openDashboard(page, baseUrl);
+        await goTo(page, "Plugins");
+        x.setBookmarks([{ id: String(Date.now()), text: `Worms ${stamp}\nDig` }]);
+        await page.getByRole("button", { name: "Set up X" }).click();
+        await page.getByLabel("Client ID").fill(FAKE_X_APP.clientId);
+        await page.getByLabel("Client secret").fill(FAKE_X_APP.clientSecret);
+        await page.getByRole("button", { name: "Continue to X" }).click();
+        const connected = await see(page, "Connected as @ada");
+        await page
+          .getByText(/Everything found is saved|waiting to be saved|couldn't be saved/u)
+          .waitFor({ timeout: SEEN_WITHIN_MS });
+
+        const key = await makeKey(page, "agent", `Agent ${stamp}`);
+        const path = `Bookmarks/Worms ${stamp}.md`;
+        const note = await callTool(baseUrl, key, "read_note", { path });
+        check(note.text.includes("Dig"), note.text);
+        await goTo(page, "Plugins");
+
+        await page.getByLabel("Your TikTok data").setInputFiles({
+          buffer: Buffer.from(JSON.stringify({ "Like List": [] })),
+          mimeType: "application/json",
+          name: "user_data_tiktok.json",
+        });
+        const none = await see(page, "There are no favorite videos in that file");
+        await page.getByLabel("Your TikTok data").setInputFiles({
+          buffer: Buffer.from(
+            JSON.stringify({
+              "Favorite Videos": {
+                FavoriteVideoList: [
+                  { Date: "", Link: `https://www.tiktokv.com/share/video/${String(Date.now())}/` },
+                ],
+              },
+            }),
+          ),
+          mimeType: "application/json",
+          name: "user_data_tiktok.json",
+        });
+        const added = await see(page, "1 video added");
+
+        await disconnectPlugin(page, "X");
+
+        raindrop.setItems([
+          {
+            id: 1,
+            link: `${baseUrl}/?${stamp}`,
+            note: "For the spring",
+            tags: ["garden"],
+            title: `Compost ${stamp}`,
+          },
+        ]);
+
+        await page.getByRole("button", { name: "Set up Raindrop" }).click();
+        await page.getByLabel("Test token").fill(RAINDROP_TOKEN);
+        await page.getByRole("button", { name: "Connect Raindrop" }).click();
+        const signedIn = await see(page, "Connected as Ada Lovelace");
+        const list = { folder: "Bookmarks" };
+
+        for (let tries = 0; tries < 30; tries += 1) {
+          // oxlint-disable-next-line no-await-in-loop -- asks again until the bookmark is saved
+          const { text } = await callTool(baseUrl, key, "list_notes", list);
+
+          if (text.includes("Compost")) {
+            break;
+          }
+
+          // oxlint-disable-next-line no-await-in-loop -- as above
+          await sleep(500);
+        }
+
+        const kept = await callTool(baseUrl, key, "search_notes", { query: "spring" });
+        check(kept.text.includes("Compost"), kept.text);
+        await disconnectPlugin(page, "Raindrop");
+
+        return [connected, "a post read back as a note", none, added, signedIn, "disconnected"];
+      } finally {
+        await x.close();
+        await raindrop.close();
+      }
+    },
+    signsInItself: false,
+    surface: "web",
+    summary:
+      "Connect X and Raindrop, find a bookmark of each in the vault, bring in TikTok favorites",
+  },
+  workflows: {
+    files: [
+      `${DASHBOARD}/workflows.tsx`,
+      `${DASHBOARD}/workflow.tsx`,
+      `${DASHBOARD}/workflow-canvas.tsx`,
+      `${DASHBOARD}/workflow-step.tsx`,
+      `${DASHBOARD}/workflow-runs.tsx`,
+      "apps/web/src/lib/workflow-canvas.ts",
+      "packages/service/src/workflows/run-workflow.ts",
+      "packages/service/src/workflows/run-steps.ts",
+      "packages/service/src/plugins/webhook/receive-webhook.ts",
+    ],
+    route: WORKFLOWS_PATH,
+    run: async ({ baseUrl, page, stamp }) => {
+      const standIn = modelStandIn();
+
+      if (standIn === undefined) {
+        throw new Error("Set AI_GATEWAY_STAND_IN, as .env.example does: this flow asks no model");
+      }
+
+      const model = await startFakeModel({ port: Number(new URL(standIn).port) });
+      const path = `Inbox/Log ${stamp}.md`;
+      const makesNote = { input: { path, text: `- Worms ${stamp}\n` }, tool: "create_note" };
+
+      try {
+        await openDashboard(page, baseUrl);
+        const key = await makeKey(page, "agent", `Agent ${stamp}`);
+        const address = await makeWebhook(page, `Form ${stamp}`);
+        await sendToWebhook(address, `Worms ${stamp}`);
+
+        await goTo(page, "Workflows");
+        await page.getByRole("button", { name: "Use Log what webhooks send" }).click();
+        await page.getByLabel("Name", { exact: true }).fill(`Log ${stamp}`);
+        const steps = page.getByLabel("Steps of the workflow");
+        await steps.getByText("Something a webhook sends").click();
+
+        await page.getByRole("button", { name: "Look for words" }).click();
+        await page.getByRole("textbox", { name: "Words to look for" }).fill("worms");
+        await page.getByLabel("If yes").click();
+        await page.getByRole("option", { name: "Stop" }).click();
+        await page.getByLabel("If yes").click();
+        await page.getByRole("option", { name: /^Do:/u }).click();
+
+        model.writeNext("I added it to your log.");
+        model.callNext(makesNote);
+        await page.getByRole("button", { name: "Try it on the last one" }).click();
+        const tried = await see(page, `Would make ${path}`);
+        const absent = await callTool(baseUrl, key, "read_note", { path });
+        check(absent.refused, "A trial changed the vault");
+
+        await page.getByRole("switch", { name: "Off" }).click();
+        await page.getByRole("switch", { name: "On" }).waitFor({ timeout: SEEN_WITHIN_MS });
+        model.callNext(makesNote);
+        await sendToWebhook(address, `More worms ${stamp}`);
+        await page.reload();
+        const made = await see(page, `Made ${path}`);
+        const note = await callTool(baseUrl, key, "read_note", { path });
+        check(note.text.includes("Worms"), note.text);
+
+        await sendToWebhook(address, `Slugs ${stamp}`);
+        await page.reload();
+        await see(page, `Slugs ${stamp}`);
+
+        await page.getByRole("button", { name: `Undo the run on More worms ${stamp}` }).click();
+        await page.getByRole("alertdialog").getByRole("button", { name: "Undo" }).click();
+        const undone = await see(page, "Undone");
+        const gone = await callTool(baseUrl, key, "read_note", { path });
+        check(gone.refused, "The undone note is still there");
+
+        await page.getByRole("link", { exact: true, name: "Workflows" }).first().click();
+        await see(page, `Log ${stamp}`);
+
+        return [tried, made, undone];
+      } finally {
+        await model.close();
+      }
+    },
+    signsInItself: false,
+    surface: "web",
+    summary: "Build a workflow on a webhook, try it, turn it on, see what it did, undo it",
   },
 } satisfies Record<string, Flow>;
 

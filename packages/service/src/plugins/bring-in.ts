@@ -35,12 +35,14 @@ const STARTING_MS = MINUTE_MS;
 // WARNING: less than the schedule's hour, which Vercel moves by up to 15 minutes each time.
 const NEXT_MS = 30 * MINUTE_MS;
 
+// WARNING: a run that took longer leaves no time for another in one function, so the schedule takes it.
+const AGAIN_WITHIN_MS = MINUTE_MS;
+
 const RUN_MAX = 500;
 
 const AT_ONCE = 3;
 
-const claimRun = async (userId: string, asked: boolean) => {
-  const now = new Date();
+const claimRun = async (userId: string, { asked, now }: { asked: boolean; now: Date }) => {
   const claimed = { dueAt: now, runningUntil: new Date(now.getTime() + LEASE_MS) };
   const idle = or(isNull(bookmarkRun.runningUntil), lte(bookmarkRun.runningUntil, now));
 
@@ -57,11 +59,30 @@ const claimRun = async (userId: string, asked: boolean) => {
   return rows.length > 0;
 };
 
-const endRun = async (userId: string) => {
+const askAgain = async (userId: string) => {
   await getSiteDb()
     .update(bookmarkRun)
-    .set({ dueAt: new Date(Date.now() + NEXT_MS), runningUntil: null })
+    .set({ dueAt: new Date() })
     .where(eq(bookmarkRun.userId, userId));
+};
+
+const endRun = async (userId: string, startedAt: Date) => {
+  const db = getSiteDb();
+  const itself = eq(bookmarkRun.userId, userId);
+
+  const [, ended] = await db.batch([
+    db
+      .update(bookmarkRun)
+      .set({ dueAt: new Date(Date.now() + NEXT_MS) })
+      .where(and(itself, lte(bookmarkRun.dueAt, startedAt))),
+    db
+      .update(bookmarkRun)
+      .set({ runningUntil: null })
+      .where(itself)
+      .returning({ dueAt: bookmarkRun.dueAt }),
+  ]);
+
+  return ended.some(({ dueAt }) => dueAt <= new Date());
 };
 
 /** Has the schedule look after a person from now on, if it didn't. */
@@ -147,16 +168,24 @@ const saveWaiting = async (userId: string, fetch: PageFetch) => {
 };
 
 /**
- * Brings what is new in a person's plugins into their vault. Does nothing while another run of theirs
- * is on, nor before the next is due unless they asked.
+ * Brings what is new in a person's plugins into their vault, unless the next run isn't due and they
+ * didn't ask. Asked for while another run of theirs is on, it follows that one.
  */
 export const bringIn = async (
   userId: string,
   { asked, fetch = fetchPage }: { asked: boolean; fetch?: PageFetch },
-) => {
-  if (!(await claimRun(userId, asked))) {
+): Promise<void> => {
+  const startedAt = new Date();
+
+  if (!(await claimRun(userId, { asked, now: startedAt }))) {
+    if (asked) {
+      await askAgain(userId);
+    }
+
     return;
   }
+
+  let isAskedAgain = false;
 
   try {
     if (asked) {
@@ -171,7 +200,11 @@ export const bringIn = async (
     await saveWaiting(userId, fetch);
     await tidyRuns(userId);
   } finally {
-    await endRun(userId);
+    isAskedAgain = await endRun(userId, startedAt);
+  }
+
+  if (isAskedAgain && Date.now() - startedAt.getTime() < AGAIN_WITHIN_MS) {
+    await bringIn(userId, { asked: true, fetch });
   }
 };
 

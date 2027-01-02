@@ -17,6 +17,7 @@
     "./plugins/plugin-routes": "./src/plugins/plugin-routes.ts",
     "./plugins/receive-webhook": "./src/plugins/webhook/receive-webhook.ts",
     "./test-support/fake-model.test-utils": "./src/test-support/fake-model.test-utils.ts",
+    "./test-support/fake-raindrop.test-utils": "./src/test-support/fake-raindrop.test-utils.ts",
     "./test-support/fake-x.test-utils": "./src/test-support/fake-x.test-utils.ts",
     "./vault/device-router": "./src/vault/device-router.ts",
     "./vault/save-page": "./src/vault/save-page.ts"

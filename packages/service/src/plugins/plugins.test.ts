@@ -298,6 +298,29 @@ describe("plugins", () => {
       assert.match(text, /food/u);
       assert.match(text, /Cook \\\*this\\\*/u);
 
+      const more = ["Three", "Four"].map((title, index) => ({
+        id: index + 3,
+        link: `https://a.example/${title}`,
+        note: "",
+        tags: [],
+        title,
+      }));
+
+      raindrop.setItems(more.slice(0, 1));
+
+      await bringIn(owner, {
+        asked: true,
+        fetch: async (request) => {
+          raindrop.setItems(more.toReversed());
+          await sync();
+
+          return await OFFLINE(request);
+        },
+      });
+
+      const saved = await notes();
+      assert.ok(saved.includes("Bookmarks/Four.md"), "what was asked for during a run follows it");
+
       raindrop.refuse();
       await sync();
 
