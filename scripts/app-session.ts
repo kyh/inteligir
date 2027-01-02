@@ -1,8 +1,6 @@
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 
-const SERVICE_DIR = path.resolve(import.meta.dirname, "../packages/service");
-
 /** What a failed response said, for an error that names the step that broke. */
 export const describeResponse = async (response: Response) => {
   const body = await response.text().catch(() => "<unreadable body>");
@@ -13,9 +11,7 @@ export const describeResponse = async (response: Response) => {
 
 /** A code that signs `email` in, made in the database this process and the app both use. */
 export const signInCode = (email: string) =>
-  // WARNING: the database's path counts from a workspace's folder.
-  execFileSync(process.execPath, ["src/auth/print-code.ts", email], {
-    cwd: SERVICE_DIR,
+  execFileSync(process.execPath, [path.join(import.meta.dirname, "sign-in-code.ts"), email], {
     encoding: "utf-8",
   }).trim();
 

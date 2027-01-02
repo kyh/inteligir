@@ -32,12 +32,12 @@ pnpm dev:web                          # http://localhost:3000 (/api/health answe
 
 ### Signing in
 
-Any address signs up, with a code. Without `ACCOUNTS_EMAIL_FROM` and `RESEND_API_KEY` the site emails nobody and writes the code to its logs, which here is the terminal it runs in. `pnpm sign-in-code <email>` prints one too, so this gets a session cookie without a browser:
+Any address signs up, with a code. Without `ACCOUNTS_EMAIL_FROM` and `RESEND_API_KEY` the site emails nobody and writes the code to its logs, which here is the terminal it runs in. `pnpm exec dotenv -e .env -- node scripts/sign-in-code.ts <email>` mints one without the site's output, so this gets a session cookie without a browser:
 
 ```sh
 curl -s -i -X POST localhost:3000/api/auth/sign-in/email-otp \
   -H 'content-type: application/json' \
-  -d "{\"email\":\"ada@example.com\",\"otp\":\"$(pnpm -s sign-in-code ada@example.com)\",\"username\":\"ada\"}" | grep -i set-cookie
+  -d "{\"email\":\"ada@example.com\",\"otp\":\"$(pnpm exec dotenv -e .env -- node scripts/sign-in-code.ts ada@example.com)\",\"username\":\"ada\"}" | grep -i set-cookie
 ```
 
 `username` is for the first time only.
@@ -119,6 +119,7 @@ packages/
   vault-sync/   # What a device does to stay level with the site: merging, conflicts, deletions; no Obsidian, no DOM
   db/           # Drizzle schema (src/drizzle-schema*.ts) and client
   ui/           # Shared React components (Fluid Functionalism, shadcn layout); own AGENTS.md
+scripts/       # What you run by hand: bootstrap, sign-in code, smoke, e2e
 .agents/skills/ # practices-*: the upstream practice behind each convention
 ```
 
@@ -149,6 +150,7 @@ packages/
 - **Statements that belong together go in one `batch`**, never a `transaction`. Every change to the vault's files goes through `changeVault` (`packages/service/src/vault/vault-store.ts`), which may run its callback again: nothing in one reaches outside the vault.
 - **The schema is pushed.** `packages/db/src/drizzle-schema*.ts` is the source of truth and `drizzle-kit push` applies it to every database. `pnpm db:push` does so here, and a production deployment before its build, to the site's own database, the template and everyone's, never with `--force`: a rename, or a change that would lose data, stops it and leaves the live site as it was. Every deployed site is pushed to with real data in it, so a schema change only adds, and a new required column has a default. In the vault's tables there is no way past a stop. In the site's own, `pnpm db:push-remote` is one, for whoever runs the site: it prints the plan, waits for a typed `yes` and takes `--hints '<json>'`. Agents are denied it.
 - **Tests use real implementations**, database included: no mocks, no component tests. A test sits beside its subject as `*.test.ts`. The `practices-testing` skill has the helpers.
+- **Scripts live in the root `scripts/`.** One stays in its workspace only when it is a step of that workspace's own command, or runs on its code and packages.
 - **Node runs the TypeScript**: no tsx, loader or build step. Syntax must be erasable (no enums, no parameter properties), a test or script imports no JSX, and imports name the file (`.ts`/`.tsx`).
 - **`#/` subpath imports, never tsconfig `paths`.** Code in another workspace goes through that package's `exports` (`@repo/ui/components/ui/button`).
 - **knip is a gate.** An export meant for code yet to be written carries `@public` in its TSDoc.
@@ -165,7 +167,6 @@ pnpm verify             # typecheck · lint · format · knip · test (static CI
 pnpm lint:fix           # Autofix lint; pnpm format:fix does formatting
 pnpm test               # node:test, on database files it makes afresh
 pnpm smoke              # Drive a running app over HTTP (runtime CI gate)
-pnpm sign-in-code <email> # Print a code that signs them in here
 pnpm e2e <flow>         # Drive a feature on its real surface (--list, --all)
 pnpm db:push            # Push the Drizzle schema to the local databases
 pnpm db:push-remote     # A production site's own database: prints the plan, asks for a typed yes. Never from an agent
