@@ -2,22 +2,15 @@
 
 # dependencies
 node_modules
-.pnp
-.pnp.js
-
-# testing
-coverage
 
 # pnpm e2e output
 .evidence/
 
 # next.js
 .next/
-out/
 next-env.d.ts
-
-# the local copy of the vault, and the engine beside it
-.data/
+# what compiles the workflows
+.swc/
 
 # build output
 dist/
@@ -32,8 +25,6 @@ dist/
 
 # debug
 npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
 .pnpm-debug.log*
 
 # env files, except the one that lists the settings
