@@ -7,6 +7,9 @@
     "packages/ui/src/{hooks,lib}/**": ["exports", "types"]
   },
   "workspaces": {
+    ".": {
+      "entry": ["scripts/sign-in-code.ts"]
+    },
     "apps/extension": {
       "entry": ["src/entrypoints/*/index.ts", "src/entrypoints/*/main.tsx"],
       "ignoreDependencies": ["tailwindcss"],
