@@ -60,7 +60,7 @@ All in `.github/workflows/`.
 - `pnpm/setup` gets no `runtime` input: it installs the Node `devEngines.runtime` names. A job that needs no workspace packages sets `install: false`. `ci.yml` · [pnpm/setup](https://github.com/pnpm/setup)
 - Turborepo's cache lasts between runs through `actions/cache`, one entry per job and commit. Its key includes the Node version, which Turborepo doesn't hash, and `TURBO_CACHE_MAX_SIZE` keeps an entry from growing without end. Tests are never cached. `ci.yml` · [Turborepo: GitHub Actions](https://turborepo.dev/docs/guides/ci-vendors/github-actions), [cacheMaxSize](https://turborepo.dev/docs/reference/configuration)
 
-- CI publishes the plugin: when `main` has a version in `manifest.json` with no tag, a job that waits for every check builds it and makes the release. The tag is the bare version, and `main.js` and `manifest.json` are attached, as Obsidian and BRAT read them. BRAT takes the highest version among all the repo's releases. `ci.yml` · [Obsidian: submit your plugin](https://docs.obsidian.md/Plugins/Releasing/Submit+your+plugin), [BRAT for developers](https://github.com/TfTHacker/obsidian42-brat/blob/main/BRAT-DEVELOPER-GUIDE.md)
+- CI publishes the plugin: when `main` has a version in `manifest.json` with no release, a job that waits for every check builds it and makes the release. The tag is the bare version, and `main.js` and `manifest.json` are attached, as Obsidian and BRAT read them. BRAT takes the highest version among all the repo's releases. `ci.yml` · [Obsidian: submit your plugin](https://docs.obsidian.md/Plugins/Releasing/Submit+your+plugin), [BRAT for developers](https://github.com/TfTHacker/obsidian42-brat/blob/main/BRAT-DEVELOPER-GUIDE.md)
 
 ## Obsidian plugin
 
