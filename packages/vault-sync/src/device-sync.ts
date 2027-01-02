@@ -1,10 +1,11 @@
-import { FILES_MAX } from "@repo/contract/vault/device-contract";
+import { FILES_MAX, PART_MAX_BYTES } from "@repo/contract/vault/device-contract";
 import type { DeviceChange, DeviceClient, VaultFile } from "@repo/contract/vault/device-contract";
 import { isTextPath, isVaultPath } from "@repo/contract/vault/vault-path";
-import { FILE_MAX_BYTES } from "@repo/contract/vault/vault-schema";
+import { ATTACHMENT_MAX_BYTES, FILE_MAX_BYTES } from "@repo/contract/vault/vault-schema";
 
 import type { Agreed, DeviceFiles, DeviceMemory, FileStat } from "./device-ports.ts";
-import { decode, fromBase64, hashOf } from "./file-text.ts";
+import { conflictName } from "./conflict-name.ts";
+import { decode, fromBase64, hashOf, toBase64 } from "./file-text.ts";
 import { mergeNotes } from "./merge-notes.ts";
 
 const DELETIONS_MAX = 20;
@@ -17,18 +18,24 @@ const TRIES = 3;
 // WARNING: a request carries 4.5 MB, and a text can near double when its line ends and quotes are escaped.
 const SEND_BYTES_MAX = 2_000_000;
 
+// WARNING: a round that uploads for longer keeps what changed on the site waiting.
+const UPLOADING_MS = 30_000;
+
 const NO_STAT: FileStat = { bytes: -1, modified: -1 };
 
 export interface SyncOutcome {
+  /** Attachments are still waiting to be sent: sync again. */
+  readonly isUnfinished: boolean;
   /** Notes that are gone from this device, with nobody seen deleting them, or too many at once. */
   readonly missing: readonly string[];
-  /** Files that stay on this device alone: their name, their size or what they hold can't sync. */
+  /** Files whose changes stay on this device alone: their name, size or what they hold can't sync. */
   readonly unsynced: readonly string[];
   /** Files of the site's that couldn't be written here. */
   readonly stuck: readonly string[];
 }
 
 interface LocalFile {
+  readonly bytes: Uint8Array;
   readonly hash: string;
   readonly text: string | null;
 }
@@ -56,7 +63,7 @@ const chunksOf = (found: readonly Found[]) => {
 
   for (const file of found) {
     const chunk = chunks.at(-1);
-    const { bytes } = file.stat;
+    const bytes = "text" in file.change ? file.stat.bytes : 0;
 
     if (chunk === undefined || chunk.length === FILES_MAX || bytes > room) {
       chunks.push([file]);
@@ -70,14 +77,10 @@ const chunksOf = (found: readonly Found[]) => {
   return chunks;
 };
 
-const conflictName = (path: string, device: string, count: number) => {
-  const from = device.replaceAll(/[\\/:*?"<>|#^[\]\p{Cc}]/gu, " ").trim();
-  const dot = path.lastIndexOf(".");
-  const day = new Date().toISOString().slice(0, 10);
-  const more = count === 1 ? "" : ` ${String(count)}`;
+const maxBytesOf = (path: string) => (isTextPath(path) ? FILE_MAX_BYTES : ATTACHMENT_MAX_BYTES);
 
-  return `${path.slice(0, dot)} (conflict from ${from} ${day}${more})${path.slice(dot)}`;
-};
+const isBroken = (path: string, { text }: LocalFile) =>
+  isTextPath(path) && (text === null || text.includes("\0"));
 
 const isWithin = (path: string, gone: string) => path === gone || path.startsWith(`${gone}/`);
 
@@ -90,13 +93,16 @@ export const createDeviceSync = async ({
   device,
   files,
   memory,
+  sendsAttachments,
   site,
 }: {
   /** What a note kept twice is named after. */
   device: string;
   files: DeviceFiles;
   memory: DeviceMemory;
-  site: Pick<DeviceClient, "about" | "changes" | "read" | "send">;
+  /** Whether this device's own attachments go to the site. Those the site has come down either way. */
+  sendsAttachments: () => boolean;
+  site: Pick<DeviceClient, "about" | "changes" | "part" | "read" | "send" | "upload">;
 }) => {
   const inTurn = createQueue();
   const loaded = await memory.load();
@@ -127,7 +133,7 @@ export const createDeviceSync = async ({
 
     return bytes === null
       ? null
-      : ({ hash: await hashOf(bytes), text: decode(bytes) } satisfies LocalFile);
+      : ({ bytes, hash: await hashOf(bytes), text: decode(bytes) } satisfies LocalFile);
   };
 
   const agree = async (path: string, hash: string, text: string | null) => {
@@ -136,7 +142,7 @@ export const createDeviceSync = async ({
     const local = await localFile(path);
     const same = stat !== null && local?.hash === hash;
 
-    await keep(path, { ...(same ? stat : NO_STAT), hash, image: text === null }, text ?? undefined);
+    await keep(path, { ...(same ? stat : NO_STAT), hash }, text ?? undefined);
   };
 
   const freeConflictName = (path: string) => {
@@ -184,10 +190,69 @@ export const createDeviceSync = async ({
     await forget(path);
   };
 
-  const takeImage = async (file: VaultFile & { kind: "image" }) => {
-    const { data, hash, path } = file;
-    await files.writeImage(path, fromBase64(data));
-    await agree(path, hash, null);
+  const download = async ({ bytes, data, hash, path }: VaultFile & { kind: "attachment" }) => {
+    const whole = new Uint8Array(bytes);
+    let part = fromBase64(data);
+    let from = 0;
+
+    while (part.length > 0 && from + part.length <= bytes) {
+      whole.set(part, from);
+      from += part.length;
+
+      if (from === bytes) {
+        break;
+      }
+
+      // oxlint-disable-next-line no-await-in-loop -- each part starts where the last ended
+      const next = await site.part({ from, hash, path });
+      part = fromBase64(next.data ?? "");
+    }
+
+    // WARNING: the site may take a new version between two parts, and half of each is no file.
+    return (await hashOf(whole)) === hash ? whole : null;
+  };
+
+  const takeAttachment = async (file: VaultFile & { kind: "attachment" }) => {
+    const { hash, path } = file;
+    await adoptSpelling(path);
+    const known = agreed.get(path);
+    // WARNING: the stat comes first: a change between the two then shows as one.
+    const stat = await files.stat(path);
+    const local = await localFile(path);
+
+    if (local?.hash === hash) {
+      await agree(path, hash, null);
+
+      return true;
+    }
+
+    if (local !== null && known?.hash === hash) {
+      return true;
+    }
+
+    const bytes = await download(file);
+
+    if (bytes === null) {
+      return false;
+    }
+
+    // WARNING: what this device has goes nowhere else, so it is written over only once it is copied.
+    const isSafe =
+      local === null ||
+      local.hash === known?.hash ||
+      (await files.writeBytes(freeConflictName(path), local.bytes, null));
+
+    if (!isSafe) {
+      return false;
+    }
+
+    const written = await files.writeBytes(path, bytes, local === null ? null : stat);
+
+    if (written) {
+      await agree(path, hash, null);
+    }
+
+    return written;
   };
 
   const takeText = async ({ hash, path, text }: VaultFile & { kind: "text" }) => {
@@ -228,8 +293,8 @@ export const createDeviceSync = async ({
     const merged =
       before === null ? null : mergeNotes(path, { before, here: local.text, there: text });
 
-    if (merged === null) {
-      await files.writeText(freeConflictName(path), local.text, null);
+    if (merged === null && !(await files.writeText(freeConflictName(path), local.text, null))) {
+      return false;
     }
 
     const written = await files.writeText(path, merged ?? text, local.text);
@@ -243,14 +308,12 @@ export const createDeviceSync = async ({
 
   const takeFile = async (file: VaultFile) => {
     switch (file.kind) {
-      case "deleted": {
-        await takeDeletion(file.path);
-
-        return true;
+      case "attachment": {
+        return await takeAttachment(file);
       }
 
-      case "image": {
-        await takeImage(file);
+      case "deleted": {
+        await takeDeletion(file.path);
 
         return true;
       }
@@ -325,13 +388,11 @@ export const createDeviceSync = async ({
   };
 
   const findEdits = async (unsynced: string[]) => {
-    const edits: Found[] = [];
+    const notes: Found[] = [];
+    const attachments: Found[] = [];
+    const held = [...files.list()].filter(([path]) => isTextPath(path) || sendsAttachments());
 
-    for (const [path, stat] of files.list()) {
-      if (!isTextPath(path)) {
-        continue;
-      }
-
+    for (const [path, stat] of held) {
       const known = agreed.get(path);
 
       if (known?.bytes === stat.bytes && known.modified === stat.modified) {
@@ -343,7 +404,7 @@ export const createDeviceSync = async ({
         continue;
       }
 
-      if (!isVaultPath(path) || stat.bytes > FILE_MAX_BYTES) {
+      if (!isVaultPath(path) || stat.bytes > maxBytesOf(path)) {
         unsynced.push(path);
         continue;
       }
@@ -355,24 +416,25 @@ export const createDeviceSync = async ({
         continue;
       }
 
-      if (local.text === null || local.text.includes("\0") || refused.get(path) === local.hash) {
+      if (isBroken(path, local) || refused.get(path) === local.hash) {
         unsynced.push(path);
       } else if (known !== undefined && local.hash === known.hash) {
         // oxlint-disable-next-line no-await-in-loop -- one file at a time keeps one text in memory
         await keep(path, { ...known, ...stat, gone: undefined });
       } else {
+        const { hash } = local;
         const modified = new Date(stat.modified).toISOString();
-        const base = known?.hash ?? null;
+        const file = { base: known?.hash ?? null, modified, path };
 
-        edits.push({
-          change: { base, modified, path, text: local.text },
-          hash: local.hash,
-          stat,
-        });
+        if (isTextPath(path)) {
+          notes.push({ change: { ...file, text: local.text }, hash, stat });
+        } else {
+          attachments.push({ change: { ...file, bytes: local.bytes.length, hash }, hash, stat });
+        }
       }
     }
 
-    return edits;
+    return [...notes, ...attachments];
   };
 
   const findDeletions = async (edits: readonly Found[]) => {
@@ -388,13 +450,13 @@ export const createDeviceSync = async ({
     const seen: string[] = [];
     const missing: string[] = [];
 
-    for (const [path, { gone, hash, image }] of agreed) {
+    for (const [path, { gone, hash }] of agreed) {
       if (held.has(path)) {
         continue;
       }
 
-      if (image) {
-        // oxlint-disable-next-line no-await-in-loop -- a few at most: images go one way, to the devices
+      if (!isTextPath(path) && !sendsAttachments()) {
+        // oxlint-disable-next-line no-await-in-loop -- the memory is one store
         await forget(path);
       } else if (gone === "asked" || moved.has(hash) || (gone === "seen" && kept.has(hash))) {
         sure.push(path);
@@ -454,25 +516,70 @@ export const createDeviceSync = async ({
     const { files: sent } = await site.send({ changes: chunk.map(({ change }) => change) });
     const answers = new Map(sent.map(({ answer, path }) => [path, answer]));
     const behind: string[] = [];
+    const wanted: Found[] = [];
 
-    for (const { change, hash, stat } of chunk) {
-      const { path, text } = change;
+    for (const found of chunk) {
+      const { change, hash, stat } = found;
+      const { path } = change;
       const answer = answers.get(path);
 
       if (answer === "behind") {
         behind.push(path);
+      } else if (answer === "wanted") {
+        wanted.push(found);
       } else if (answer === "refused") {
         refused.set(path, hash ?? "");
-      } else if (answer === "kept" && (hash === null || text === null)) {
+      } else if (answer === "kept" && hash === null) {
         // oxlint-disable-next-line no-await-in-loop -- the memory is one store
         await forget(path);
-      } else if (answer === "kept" && hash !== null && text !== null) {
+      } else if (answer === "kept" && hash !== null) {
+        const text = "text" in change ? change.text : null;
         // oxlint-disable-next-line no-await-in-loop -- the memory is one store
-        await keep(path, { ...stat, hash, image: false }, text);
+        await keep(path, { ...stat, hash }, text ?? undefined);
       }
     }
 
-    return behind;
+    return { behind, wanted };
+  };
+
+  const upload = async ({ change: { path }, hash }: Found) => {
+    const local = await localFile(path);
+
+    if (local === null || local.hash !== hash) {
+      return false;
+    }
+
+    // WARNING: an empty file is one empty part, or the site would have nothing to keep.
+    const parts = Math.max(1, Math.ceil(local.bytes.length / PART_MAX_BYTES));
+
+    for (let position = 0; position < parts; position += 1) {
+      const from = position * PART_MAX_BYTES;
+      const data = toBase64(local.bytes.subarray(from, from + PART_MAX_BYTES));
+      // oxlint-disable-next-line no-await-in-loop -- one part at a time: a phone has little memory
+      await site.upload({ data, hash, position });
+    }
+
+    return true;
+  };
+
+  const sendWanted = async (wanted: readonly Found[]) => {
+    const until = Date.now() + UPLOADING_MS;
+    const behind: string[] = [];
+
+    for (const found of wanted) {
+      if (Date.now() > until) {
+        return { behind, isUnfinished: true };
+      }
+
+      // oxlint-disable-next-line no-await-in-loop -- each is kept before the next goes up, so a phone that stops loses one
+      if (await upload(found)) {
+        // oxlint-disable-next-line no-await-in-loop -- each is kept before the next goes up, so a phone that stops loses one
+        const sent = await sendChunk([found]);
+        behind.push(...sent.behind);
+      }
+    }
+
+    return { behind, isUnfinished: false };
   };
 
   const push = async () => {
@@ -480,26 +587,32 @@ export const createDeviceSync = async ({
     const edits = await findEdits(unsynced);
     const { deletions, missing } = await findDeletions(edits);
     const behind: string[] = [];
+    const wanted: Found[] = [];
 
     // WARNING: deletions go first: a note renamed by case alone is refused while its old name is there.
     for (const chunk of chunksOf([...deletions, ...edits])) {
       // oxlint-disable-next-line no-await-in-loop -- the site takes one change at a time
-      behind.push(...(await sendChunk(chunk)));
+      const sent = await sendChunk(chunk);
+      behind.push(...sent.behind);
+      wanted.push(...sent.wanted);
     }
 
-    return { behind, missing, unsynced };
+    const uploaded = await sendWanted(wanted);
+    behind.push(...uploaded.behind);
+
+    return { behind, isUnfinished: uploaded.isUnfinished, missing, unsynced };
   };
 
   const round = async () => {
     await readAndTake([...stuck]);
     await pull();
-    let { behind, missing, unsynced } = await push();
+    let { behind, isUnfinished, missing, unsynced } = await push();
 
     for (let tries = 1; behind.length > 0 && tries < TRIES; tries += 1) {
       // oxlint-disable-next-line no-await-in-loop -- what the site had first is settled before sending again
       await readAndTake(behind);
       // oxlint-disable-next-line no-await-in-loop -- what the site had first is settled before sending again
-      ({ behind, missing, unsynced } = await push());
+      ({ behind, isUnfinished, missing, unsynced } = await push());
     }
 
     await saveProgress();
@@ -507,7 +620,12 @@ export const createDeviceSync = async ({
     // WARNING: a note deleted while the round ran is off the disk before `sawDeleted` gets its turn.
     const vanished = missing.filter((path) => ![...leaving].some((gone) => isWithin(path, gone)));
 
-    return { missing: vanished, stuck: [...stuck], unsynced } satisfies SyncOutcome;
+    return {
+      isUnfinished,
+      missing: vanished,
+      stuck: [...stuck],
+      unsynced,
+    } satisfies SyncOutcome;
   };
 
   return {

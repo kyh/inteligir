@@ -42,6 +42,8 @@ const configSchema = z.object({
 
   PORT: port,
 
+  RAINDROP_STAND_IN: origin,
+
   RESEND_API_KEY: optionalText,
 
   X_STAND_IN: origin,

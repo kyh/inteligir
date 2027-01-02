@@ -17,6 +17,7 @@ import {
   noteNameOf,
   noteOf,
 } from "../pages/saved-page.ts";
+import { freePath } from "./free-path.ts";
 import { replaceIn } from "./note-text.ts";
 import type { Replacement } from "./note-text.ts";
 import { RefusalError } from "./refusal-error.ts";
@@ -32,45 +33,6 @@ export const MEANING_OFF =
 const TEXT_MAX = 200_000;
 
 const versionOf = (hash: string) => hash.slice(0, 16);
-
-const foldersOf = (path: string) => {
-  const segments = path.split("/").slice(0, -1);
-
-  return segments.map((_, index) => segments.slice(0, index + 1).join("/"));
-};
-
-const freePath = (spelled: string, taken: readonly string[]) => {
-  const files = new Map(taken.map((path) => [path.toLowerCase(), path]));
-
-  const folders = new Map(taken.flatMap(foldersOf).map((folder) => [folder.toLowerCase(), folder]));
-
-  let folder = "";
-
-  for (const segment of spelled.split("/").slice(0, -1)) {
-    const next = folder === "" ? segment : `${folder}/${segment}`;
-    const file = files.get(next.toLowerCase());
-
-    if (file !== undefined) {
-      throw new RefusalError(`"${file}" is a file, so nothing can go inside it.`);
-    }
-
-    folder = folders.get(next.toLowerCase()) ?? next;
-  }
-
-  const name = spelled.slice(spelled.lastIndexOf("/") + 1);
-  const path = folder === "" ? name : `${folder}/${name}`;
-  const file = files.get(path.toLowerCase());
-
-  if (file !== undefined) {
-    throw new RefusalError(`"${file}" already exists.`);
-  }
-
-  if (folders.has(path.toLowerCase())) {
-    throw new RefusalError(`"${path}" already exists, as a folder.`);
-  }
-
-  return path;
-};
 
 /** Where topic pages go, which are written from every other note. */
 export const TOPICS_FOLDER = "Topics";
@@ -97,7 +59,7 @@ const textOf = (path: string, file: Awaited<ReturnType<typeof findFile>>) => {
   }
 
   if (file.text === null) {
-    throw new RefusalError(`"${path}" is an image, so it can't be read as a note.`);
+    throw new RefusalError(`"${path}" isn't a text file, so it can't be read as a note.`);
   }
 
   return { hash: file.hash, text: file.text };
@@ -176,9 +138,11 @@ export const moveNote = async (userId: string, from: string, to: string) => {
       throw noSuchFile(source);
     }
 
-    // WARNING: a device takes text files alone, so a note renamed to another kind would be stuck here.
-    if (file.text !== null && !isTextPath(target)) {
-      throw new RefusalError(`"${target}" isn't the name of a text file. Keep the extension.`);
+    // WARNING: a device tells a note from an attachment by its name, so a renamed one would be stuck here.
+    if ((file.text !== null) !== isTextPath(target)) {
+      throw new RefusalError(
+        `"${target}" is the name of another kind of file. Keep the extension.`,
+      );
     }
 
     const paths = await pathsIn(files);
@@ -191,10 +155,10 @@ export const moveNote = async (userId: string, from: string, to: string) => {
     if (path !== source) {
       files.remove(source);
 
-      if (file.data === null) {
-        files.putText(path, file.text ?? "");
-      } else {
-        files.putImage(path, file.data);
+      if (file.text !== null) {
+        files.putText(path, file.text);
+      } else if (file.hash !== null) {
+        files.putAttachment(path, { bytes: file.bytes, hash: file.hash });
       }
     }
 
@@ -213,6 +177,37 @@ export const readNote = async (userId: string, spelled: string, from: number) =>
     text: text.slice(from, end),
     version: versionOf(hash),
   };
+};
+
+const RECENT_MAX = 100;
+
+/** The notes changed last, without the attachments beside them. */
+export const recentNotes = async (userId: string) => {
+  const files = await listFiles(userId);
+  const notes = files.filter(({ path }) => isTextPath(path));
+
+  return {
+    notes: notes
+      .toSorted((a, b) => b.modifiedAt.getTime() - a.modifiedAt.getTime())
+      .slice(0, RECENT_MAX)
+      .map(({ modifiedAt, path }) => ({ modified: modifiedAt.toISOString(), path })),
+    total: notes.length,
+  };
+};
+
+/** Writes a note over the version somebody read, or answers null when it has changed since. */
+export const saveNote = async (
+  userId: string,
+  spelled: string,
+  { text, version }: { text: string; version: string },
+) => {
+  const path = parseVaultPath(spelled);
+
+  return await changeVault(userId, async (files) => {
+    const { hash } = textOf(path, await files.find(path));
+
+    return { version: versionOf(hash) === version ? versionOf(files.putText(path, text)) : null };
+  });
 };
 
 export const searchNotes = async (

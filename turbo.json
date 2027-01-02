@@ -8,7 +8,7 @@
     },
     "build": {
       "dependsOn": ["^build", "^topo"],
-      "outputs": [".next/**", "!.next/cache/**", "dist/**"]
+      "outputs": [".next/**", "!.next/cache/**", "dist/**", "src/app/.well-known/workflow/**"]
     },
     "dev": {
       "dependsOn": ["^build", "^dev"],
@@ -47,6 +47,7 @@
     "AI_GATEWAY_STAND_IN",
     "BETTER_AUTH_URL",
     "PORT",
+    "RAINDROP_STAND_IN",
     "RESEND_API_KEY",
     "TURSO_API_TOKEN",
     "TURSO_DATABASE_URL",

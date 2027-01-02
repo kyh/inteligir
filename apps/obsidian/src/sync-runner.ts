@@ -8,6 +8,7 @@ import type { App } from "obsidian";
 import type { Connection } from "./connection.ts";
 import { readKey } from "./connection.ts";
 import { openMemory } from "./device-memory.ts";
+import { keepAwake } from "./keep-awake.ts";
 import { siteClient } from "./site.ts";
 import { vaultFiles } from "./vault-files.ts";
 
@@ -37,6 +38,7 @@ const failureOf = (error: Error) => {
 
 /** Keeps this vault level with the site for as long as it is loaded. */
 export class SyncRunner extends Component {
+  sendsAttachments: boolean;
   status: SyncState;
 
   readonly site: DeviceClient;
@@ -50,6 +52,7 @@ export class SyncRunner extends Component {
 
   constructor(app: App, connection: Connection, onState: (state: SyncState) => void) {
     super();
+    this.sendsAttachments = connection.attachments;
     this.status = { kind: "syncing" };
     this.#app = app;
     this.#connection = connection;
@@ -70,6 +73,7 @@ export class SyncRunner extends Component {
       device,
       files: vaultFiles(this.#app),
       memory,
+      sendsAttachments: () => this.sendsAttachments,
       site: this.site,
     });
 
@@ -148,8 +152,14 @@ export class SyncRunner extends Component {
 
   async #runRounds(device: DeviceSync) {
     try {
-      const outcome = await device.sync();
-      this.#say({ at: new Date(), kind: "synced", outcome });
+      const outcome = await keepAwake(device.sync);
+
+      if (outcome.isUnfinished) {
+        this.#askedAgain = true;
+        this.#say({ kind: "syncing" });
+      } else {
+        this.#say({ at: new Date(), kind: "synced", outcome });
+      }
     } catch (error) {
       this.#say(failureOf(error instanceof Error ? error : new Error("The sync broke")));
     }

@@ -1,6 +1,6 @@
 ---
 name: practices-ai
-description: This repo's conventions for calling AI models, each with the upstream page it follows: Vercel's AI Gateway, embeddings, storing and comparing them in Turso, having a model write, the stand-in for tests. Use before changing packages/service/src/meaning or packages/service/src/topics, or adding a call to a model.
+description: This repo's conventions for calling AI models, each with the upstream page it follows: Vercel's AI Gateway, embeddings, storing and comparing them in Turso, having a model write, the stand-in for tests. Use before changing packages/service/src/meaning packages/service/src/topics or packages/service/src/workflows, or adding a call to a model.
 ---
 
 # AI practices
@@ -26,6 +26,8 @@ Each entry is a convention, where it lives, and the upstream page it follows. Re
 - The writing model is asked at the one company people are told about, because others run it too. `packages/service/src/meaning/model.ts` · [AI Gateway: provider options](https://vercel.com/docs/ai-gateway/models-and-providers/provider-options)
 - Notes go to it as JSON in the prompt, apart from the instructions, which say that they are material. The words alone don't stop an instruction hidden in a saved page, so the site's own Markdown is what keeps one harmless. `packages/service/src/topics/write-topic.ts` · [Claude: prompt injections](https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks)
 
+- A workflow's step is a loop of tools with a deadline and a most of 20 turns. Its rules are in the `practices-workflows` skill. `packages/service/src/workflows/carry-out.ts` · [AI SDK: loop control](https://ai-sdk.dev/docs/agents/loop-control)
+
 ## Tests
 
-- No test asks a real model. A stand-in answers the gateway's HTTP calls, and its embeddings say which words a text holds. How near two real notes must be is judged by hand, against the real model. `packages/service/src/test-support/fake-model.test-utils.ts` · [AI SDK: gateway provider](https://ai-sdk.dev/providers/ai-sdk-providers/ai-gateway)
+- No test asks a real model. A stand-in answers the gateway's HTTP calls, and its embeddings say which words a text holds. Given tools, it makes the calls a test lined up. How near two real notes must be is judged by hand, against the real model. `packages/service/src/test-support/fake-model.test-utils.ts` · [AI SDK: gateway provider](https://ai-sdk.dev/providers/ai-sdk-providers/ai-gateway)

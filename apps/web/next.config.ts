@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { withWorkflow } from "workflow/next";
 
 // WARNING: frame-ancestors stays the only CSP directive: a strict script-src needs per-request nonces, which cacheComponents' prerendered shells cannot carry.
 const SECURITY_HEADERS = [
@@ -23,7 +24,13 @@ const config: NextConfig = {
     { headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }], source: "/:path+" },
   ],
   partialPrefetching: true,
-  transpilePackages: ["@repo/contract", "@repo/db", "@repo/service", "@repo/ui"],
+  transpilePackages: [
+    "@repo/contract",
+    "@repo/db",
+    "@repo/service",
+    "@repo/ui",
+    "@repo/vault-sync",
+  ],
 };
 
-export default config;
+export default withWorkflow(config);

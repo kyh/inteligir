@@ -10,7 +10,15 @@ import { personId } from "../test-support/auth-requests.test-utils.ts";
 import { startFromEmptyDatabase } from "../test-support/db-suite.test-utils.ts";
 import { createAccessKey, deleteAccessKey, listAccessKeys } from "./access-keys.ts";
 import { deviceRouter } from "./device-router.ts";
-import { createNote, deleteNote, editNote, keepPage, listNotes, readNote } from "./notes.ts";
+import {
+  createNote,
+  deleteNote,
+  editNote,
+  keepPage,
+  listNotes,
+  moveNote,
+  readNote,
+} from "./notes.ts";
 import { removeVault } from "./vault-store.ts";
 
 const siteFor = (key: string) =>
@@ -18,7 +26,13 @@ const siteFor = (key: string) =>
     context: { headers: new Headers({ authorization: `Bearer ${key}` }) },
   });
 
-const NOTHING_LEFT = { missing: [], stuck: [], unsynced: [] };
+const attachment = (bytes: number, seed: number) =>
+  Uint8Array.from(
+    { length: bytes },
+    (_, index) => (index * 31 + Math.floor(index / 251) + seed) % 256,
+  );
+
+const NOTHING_LEFT = { isUnfinished: false, missing: [], stuck: [], unsynced: [] };
 
 describe("a device's vault", () => {
   startFromEmptyDatabase();
@@ -29,18 +43,21 @@ describe("a device's vault", () => {
     owner = await personId();
   });
 
-  const connect = async (name: string, disk = memoryDevice()) => {
+  const connect = async (name: string, disk = memoryDevice(), attachments = true) => {
     const key = await createAccessKey(owner, "sync", name);
     const site = siteFor(key);
     let beforeSend: (() => Promise<void>) | null = null;
+    const uploads: string[] = [];
 
     const { bringBack, deleteEverywhere, sawDeleted, sync } = await createDeviceSync({
       device: name,
       files: disk.files,
       memory: disk.memory,
+      sendsAttachments: () => attachments,
       site: {
         about: site.about,
         changes: site.changes,
+        part: site.part,
         read: site.read,
         send: async (input) => {
           const meanwhile = beforeSend;
@@ -48,6 +65,11 @@ describe("a device's vault", () => {
           await meanwhile?.();
 
           return await site.send(input);
+        },
+        upload: async (input) => {
+          uploads.push(input.hash);
+
+          return await site.upload(input);
         },
       },
     });
@@ -64,9 +86,10 @@ describe("a device's vault", () => {
         await sawDeleted(path);
       },
       key,
-      restart: async () => await connect(name, disk),
+      restart: async () => await connect(name, disk, attachments),
       sawDeleted,
       sync,
+      uploads,
     };
   };
 
@@ -126,16 +149,122 @@ describe("a device's vault", () => {
 
   it("leaves on the device what can't sync, and says so", async () => {
     const { laptop } = await pair({ "Garden.md": "soil" });
-    laptop.writeBytes("photo.png", new Uint8Array([1]));
+    laptop.writeBytes("huge.mov", new Uint8Array(5_000_001));
     laptop.writeBytes("Broken.md", new Uint8Array([0xff, 0xfe]));
     laptop.write("Huge.md", "a".repeat(2_000_001));
     laptop.write("garden.md", "a second file, on a system that tells case apart");
 
     const { unsynced } = await laptop.sync();
-    assert.deepStrictEqual(unsynced.toSorted(), ["Broken.md", "Huge.md"]);
+    assert.deepStrictEqual(unsynced.toSorted(), ["Broken.md", "Huge.md", "huge.mov"]);
     const again = await laptop.sync();
-    assert.deepStrictEqual(again.unsynced.toSorted(), ["Broken.md", "Huge.md", "garden.md"]);
+
+    assert.deepStrictEqual(again.unsynced.toSorted(), [
+      "Broken.md",
+      "Huge.md",
+      "garden.md",
+      "huge.mov",
+    ]);
+
     assert.deepStrictEqual(await sitePaths(), ["Garden.md"]);
+  });
+
+  it("carries an attachment of any size up and down, and moves and deletes it", async () => {
+    const { laptop, phone } = await pair({ "Garden.md": "soil" });
+    const scan = attachment(5_000_000, 1);
+    laptop.writeBytes("Files/Scan.pdf", scan);
+    laptop.writeBytes("Files/empty", new Uint8Array());
+    laptop.writeBytes("Files/dot.png", attachment(3, 2));
+    assert.deepStrictEqual(await laptop.sync(), NOTHING_LEFT);
+    assert.deepStrictEqual(await phone.sync(), NOTHING_LEFT);
+    assert.deepStrictEqual(await phone.files.read("Files/Scan.pdf"), scan);
+    assert.deepStrictEqual(await phone.files.read("Files/empty"), new Uint8Array());
+
+    const uploaded = laptop.uploads.length;
+    laptop.writeBytes("Archive/Scan.pdf", scan);
+    await laptop.deleteHere("Files/Scan.pdf");
+    await laptop.deleteHere("Files/dot.png");
+    assert.deepStrictEqual(await laptop.sync(), NOTHING_LEFT);
+    assert.strictEqual(laptop.uploads.length, uploaded);
+    await moveNote(owner, "Archive/Scan.pdf", "Scans/scan.pdf");
+    assert.deepStrictEqual(await phone.sync(), NOTHING_LEFT);
+    assert.deepStrictEqual(await laptop.sync(), NOTHING_LEFT);
+
+    for (const device of [laptop, phone]) {
+      assert.deepStrictEqual(device.paths(), ["Files/empty", "Garden.md", "Scans/scan.pdf"]);
+      // oxlint-disable-next-line no-await-in-loop -- one device after the other
+      assert.deepStrictEqual(await device.files.read("Scans/scan.pdf"), scan);
+    }
+  });
+
+  it("keeps an attachment twice when two devices changed it", async () => {
+    const { laptop, phone } = await pair({});
+    laptop.writeBytes("plan.png", attachment(10, 1));
+    await laptop.sync();
+    await phone.sync();
+    laptop.writeBytes("plan.png", attachment(10, 2));
+    phone.writeBytes("plan.png", attachment(10, 3));
+    await laptop.sync();
+    await phone.sync();
+    await laptop.sync();
+
+    const [copy = "", kept] = await sitePaths();
+    assert.match(copy, /^plan \(conflict from Phone \d{4}-\d\d-\d\d\)\.png$/u);
+    assert.strictEqual(kept, "plan.png");
+
+    for (const { files } of [laptop, phone]) {
+      // oxlint-disable-next-line no-await-in-loop -- one device after the other
+      assert.deepStrictEqual(await files.read("plan.png"), attachment(10, 2));
+      // oxlint-disable-next-line no-await-in-loop -- one device after the other
+      assert.deepStrictEqual(await files.read(copy), attachment(10, 3));
+    }
+  });
+
+  it("keeps the synced copy of an attachment that grows past the limit, and says so", async () => {
+    const { laptop, phone } = await pair({});
+    laptop.writeBytes("talk.mp3", attachment(10, 1));
+    await laptop.sync();
+    laptop.writeBytes("talk.mp3", attachment(5_000_001, 1));
+    assert.deepStrictEqual(await laptop.sync(), { ...NOTHING_LEFT, unsynced: ["talk.mp3"] });
+    await phone.sync();
+    assert.deepStrictEqual(await phone.files.read("talk.mp3"), attachment(10, 1));
+  });
+
+  it("sends none of a device's own attachments until it is told to, and then all", async () => {
+    await pair({ "Garden.md": "soil" });
+    const disk = memoryDevice();
+    disk.writeBytes("photo.png", attachment(10, 1));
+    const shy = await connect("Shy", disk, false);
+    assert.deepStrictEqual(await shy.sync(), NOTHING_LEFT);
+    assert.deepStrictEqual(await sitePaths(), ["Garden.md"]);
+
+    const open = await connect("Open", disk, true);
+    assert.deepStrictEqual(await open.sync(), NOTHING_LEFT);
+    assert.deepStrictEqual(await sitePaths(), ["Garden.md", "photo.png"]);
+  });
+
+  it("loses no attachment when a device forgets what it knew", async () => {
+    const { laptop, phone } = await pair({});
+    laptop.writeBytes("a.png", attachment(10, 1));
+    laptop.writeBytes("b.png", attachment(10, 2));
+    await laptop.sync();
+    await phone.sync();
+    laptop.writeBytes("b.png", attachment(10, 3));
+    await laptop.sync();
+
+    const blank = memoryDevice();
+
+    for (const path of phone.paths()) {
+      // oxlint-disable-next-line no-await-in-loop -- one file after the other
+      blank.writeBytes(path, (await phone.files.read(path)) ?? new Uint8Array());
+    }
+
+    const again = await connect("Phone", blank);
+    assert.deepStrictEqual(await again.sync(), NOTHING_LEFT);
+    assert.strictEqual(again.paths().length, 3);
+    assert.deepStrictEqual(await again.files.read("a.png"), attachment(10, 1));
+    assert.deepStrictEqual(await again.files.read("b.png"), attachment(10, 3));
+    const copy = again.paths().find((path) => path.includes("conflict")) ?? "";
+    assert.deepStrictEqual(await again.files.read(copy), attachment(10, 2));
   });
 
   it("merges edits of different lines, whoever made them", async () => {

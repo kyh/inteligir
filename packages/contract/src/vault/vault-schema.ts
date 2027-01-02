@@ -4,8 +4,11 @@ export const isoTimeSchema = z.iso.datetime();
 
 const PAGE_MAX = 4_000_000;
 
-/** The largest file the vault takes, in bytes: Vercel lets one request carry 4.5 MB. */
+/** The largest text file the vault takes, in bytes: Vercel lets one request carry 4.5 MB. */
 export const FILE_MAX_BYTES = 2_000_000;
+
+/** The largest attachment the vault takes, in bytes: a picture, a PDF or any other file that isn't text. */
+export const ATTACHMENT_MAX_BYTES = 5_000_000;
 
 const pageSchema = z.strictObject({
   article: z.string().max(PAGE_MAX).default(""),
@@ -33,9 +36,12 @@ export type SaveLinkInput = z.infer<typeof saveLinkInput>;
 /** `created` is false for a link that has its note already. */
 export const savedNoteSchema = z.object({ created: z.boolean(), path: z.string() });
 
-const accessKeyKindSchema = z.enum(["save", "sync", "vault"]);
+const accessKeyKindSchema = z.enum(["hook", "save", "sync", "vault"]);
 
-/** `sync` is a device with the Obsidian plugin, `vault` an agent, and `save` an app that adds pages. */
+/**
+ * `sync` is a device with the Obsidian plugin, `vault` an agent, `save` an app that adds pages, and
+ * `hook` a webhook, whose key is the end of its address.
+ */
 export type AccessKeyKind = z.infer<typeof accessKeyKindSchema>;
 
 const accessKeySchema = z.object({
@@ -69,6 +75,8 @@ export const vaultOverviewSchema = z.object({
   connectorUrl: z.string(),
   account: z.object({ email: z.string(), username: z.string() }),
   files: z.int().min(0),
+  /** Where webhooks are: each address ends in its key. */
+  hooksUrl: z.string(),
   keys: z.array(accessKeySchema),
   /** The site a device connects to. */
   siteUrl: z.string(),

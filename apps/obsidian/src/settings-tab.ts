@@ -122,7 +122,8 @@ export class SettingsTab extends PluginSettingTab {
     if (connection === null || runner === null) {
       this.#offerToConnect();
     } else {
-      this.#showConnection(new URL(connection.site).host, runner.status);
+      const { attachments, site } = connection;
+      this.#showConnection(new URL(site).host, runner.status, attachments);
     }
   }
 
@@ -195,7 +196,7 @@ export class SettingsTab extends PluginSettingTab {
     }
   }
 
-  #showConnection(host: string, state: SyncState) {
+  #showConnection(host: string, state: SyncState, attachments: boolean) {
     new Setting(this.containerEl)
       .setName(`Connected to ${host}`)
       .setDesc(stateText(state))
@@ -207,6 +208,17 @@ export class SettingsTab extends PluginSettingTab {
       .addButton((button) =>
         button.setButtonText("Disconnect").onClick(async () => {
           await this.#plugin.disconnect();
+        }),
+      );
+
+    new Setting(this.containerEl)
+      .setName("Sync attachments")
+      .setDesc(
+        "Sends the pictures, PDFs and other files of this device to your site, up to 5 MB each, and on to your other devices.",
+      )
+      .addToggle((toggle) =>
+        toggle.setValue(attachments).onChange(async (on) => {
+          await this.#plugin.sendAttachments(on);
         }),
       );
 
@@ -236,7 +248,7 @@ export class SettingsTab extends PluginSettingTab {
       new Setting(this.containerEl)
         .setName("On this device alone")
         .setDesc(
-          `${unsynced.join(", ")}. A note syncs when it is text of 2 MB or less and its name works on every system.`,
+          `${unsynced.join(", ")}. Text syncs up to 2 MB and an attachment up to 5 MB, when its name works on every system.`,
         );
     }
 

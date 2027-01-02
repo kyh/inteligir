@@ -17,7 +17,10 @@ export const site = sqliteTable(
   (table) => [check("site_only_check", sql`${table.only} = 1`)],
 );
 
-/** What opens a vault with no sign-in: a device that syncs it, an agent, or an app that adds pages. */
+/**
+ * What opens a vault with no sign-in: a device that syncs it, an agent, an app that adds pages, or a
+ * webhook's address.
+ */
 export const accessKey = sqliteTable(
   "access_key",
   (t) => ({
@@ -28,7 +31,7 @@ export const accessKey = sqliteTable(
       .notNull()
       .primaryKey()
       .$defaultFn(() => crypto.randomUUID()),
-    kind: t.text({ enum: ["save", "sync", "vault"] }).notNull(),
+    kind: t.text({ enum: ["hook", "save", "sync", "vault"] }).notNull(),
     name: t.text().notNull(),
     usedAt: t.integer({ mode: "timestamp_ms" }),
     userId: t
@@ -39,7 +42,7 @@ export const accessKey = sqliteTable(
   (table) => [index("access_key_user_idx").on(table.userId)],
 );
 
-/** When a person's bookmarks are next brought in, and the lease that keeps two runs from overlapping. */
+/** When a person's plugins are next looked at, and the lease that keeps two looks from overlapping. */
 export const bookmarkRun = sqliteTable(
   "bookmark_run",
   (t) => ({

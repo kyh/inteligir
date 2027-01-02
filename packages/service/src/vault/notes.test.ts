@@ -1,8 +1,13 @@
 import assert from "node:assert/strict";
 import { before, describe, it } from "node:test";
 
+import { createRouterClient } from "@orpc/server";
+import { saveEdit } from "@repo/vault-sync/save-edit";
+
 import { personId } from "../test-support/auth-requests.test-utils.ts";
 import { startFromEmptyDatabase } from "../test-support/db-suite.test-utils.ts";
+import { signedInSession } from "../test-support/session.fixture.ts";
+import { vaultRouter } from "./vault-router.ts";
 import {
   createNote,
   deleteNote,
@@ -150,13 +155,40 @@ describe("notes", () => {
     assert.strictEqual(await read("List.md"), "one\ntwo\ntwo\n");
   });
 
+  it("take an edit made on a page, and merge it with what changed meanwhile", async () => {
+    await vaultOf({ "Garden.md": "soil\r\nseeds\r\nwater\r\n" });
+    const session = { ...signedInSession, user: { ...signedInSession.user, id: owner } };
+    const site = createRouterClient(vaultRouter, { context: { session } }).notes;
+    const opened = await readNote(owner, "Garden.md", 0);
+
+    const saved = async (edited: string) => {
+      const { path } = await saveEdit(site, { edited, from: "site", opened, path: "Garden.md" });
+
+      return path;
+    };
+
+    assert.strictEqual(await saved("good soil\nseeds\nwater\n"), "Garden.md");
+    assert.strictEqual(await read("Garden.md"), "good soil\r\nseeds\r\nwater\r\n");
+    assert.strictEqual(await saved("soil\nseeds\nrain\n"), "Garden.md");
+    assert.strictEqual(await read("Garden.md"), "good soil\r\nseeds\r\nrain\r\n");
+
+    const first = await saved("bad soil\nseeds\nwater\n");
+    const second = await saved("no soil\nseeds\nwater\n");
+    assert.match(first, /^Garden \(conflict from site \d{4}-\d\d-\d\d\)\.md$/u);
+    assert.strictEqual(await read(second), "no soil\r\nseeds\r\nwater\r\n");
+    assert.strictEqual(await read("Garden.md"), "good soil\r\nseeds\r\nrain\r\n");
+  });
+
   it("refuse a name that is taken, whatever its case, by a file or a folder", async () => {
     await vaultOf({ "Projects/Garden.md": "soil", "Projects/Shed.md": "wood" });
 
     await assert.rejects(createNote(owner, "Projects/garden.md", ""), /already exists/u);
     await assert.rejects(moveNote(owner, "Projects/Shed.md", "Projects/GARDEN.md"), /exists/u);
     await assert.rejects(createNote(owner, "Projects/Garden.md/Soil.md", ""), /is a file/u);
-    await assert.rejects(moveNote(owner, "Projects/Shed.md", "Projects/Shed.png"), /text file/u);
+    await assert.rejects(
+      moveNote(owner, "Projects/Shed.md", "Projects/Shed.png"),
+      /another kind of file/u,
+    );
   });
 
   it("have one name and are found in any case, whatever the alphabet", async () => {

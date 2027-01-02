@@ -124,6 +124,10 @@ const memoryVault = () => {
     getFiles: () => [...files.values()],
     getFolderByPath: (path: string) => (folders.has(path) ? { path } : null),
     getName: () => "Garden",
+    modifyBinary: async (file: StandInFile, bytes: ArrayBuffer) => {
+      put(file.path, new Uint8Array(bytes));
+      await Promise.resolve();
+    },
     on: (event: string, listener: Listener) => {
       const heard = listeners.get(event) ?? new Set();
       listeners.set(event, heard.add(listener));
@@ -147,6 +151,19 @@ const memoryVault = () => {
   };
 
   return {
+    attach: (path: string, bytes: string) => {
+      put(
+        path,
+        Uint8Array.from({ length: Number(bytes) }, (_, index) => (index * 31) % 251),
+      );
+    },
+    hashOf: async (path: string) => {
+      const bytes = files.get(path)?.bytes;
+
+      return bytes === undefined
+        ? null
+        : new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)).join(" ");
+    },
     remove,
     textOf,
     vault,
@@ -247,6 +264,14 @@ class Plugin extends Component {
     this.register(() => {
       commands.delete(name);
     });
+  }
+
+  addRibbonIcon(_icon: string, title: string, onClick: () => void) {
+    const icon = document.body.createEl("button");
+    icon.ariaLabel = title;
+    icon.addEventListener("click", onClick);
+
+    return icon;
   }
 
   addSettingTab(tab: { display: () => void }) {
@@ -523,7 +548,8 @@ interface AskedRequest {
 const requestUrl = async ({ body, contentType, headers, method, url }: AskedRequest) => {
   const answer = await globalThis.siteRequest({
     body: new TextDecoder().decode(body),
-    headers: contentType === undefined ? headers : { ...headers, "content-type": contentType },
+    // WARNING: as Obsidian on Android does, where a request with no type is sent as a form.
+    headers: { ...headers, "content-type": contentType ?? "application/x-www-form-urlencoded" },
     method,
     url,
   });
@@ -535,6 +561,8 @@ const requestUrl = async ({ body, contentType, headers, method, url }: AskedRequ
   };
 };
 
+const Platform = { isMobile: false };
+
 const Keymap = { isModEvent: (event: MouseEvent) => event.ctrlKey || event.metaKey };
 
 const obsidian = {
@@ -543,6 +571,7 @@ const obsidian = {
   Keymap,
   Modal,
   Notice,
+  Platform,
   Plugin,
   PluginSettingTab,
   Setting,
@@ -594,7 +623,7 @@ const openWorkspace = (vault: ReturnType<typeof memoryVault>["vault"]) => {
 };
 
 const makeApp = () => {
-  const { remove, textOf: read, vault, write } = memoryVault();
+  const { attach, hashOf, remove, textOf: read, vault, write } = memoryVault();
 
   return {
     ...memoryStorage(),
@@ -604,7 +633,7 @@ const makeApp = () => {
         await Promise.resolve();
       },
     },
-    page: { read, remove, write },
+    page: { attach, hashOf, read, remove, write },
     vault,
     workspace: openWorkspace(vault),
   };

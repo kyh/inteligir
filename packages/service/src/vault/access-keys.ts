@@ -37,7 +37,7 @@ export const deleteAccessKey = async (userId: string, id: string) => {
     .where(and(eq(accessKey.userId, userId), eq(accessKey.id, id)));
 };
 
-/** Whose key of this kind it is and what they named it, or null. Says that it was used now. */
+/** Which key of this kind it is, whose, and what they named it, or null. Says that it was used now. */
 export const spendAccessKey = async (kind: AccessKeyKind, key: string) => {
   if (!key.startsWith(prefixOf(kind))) {
     return null;
@@ -47,7 +47,7 @@ export const spendAccessKey = async (kind: AccessKeyKind, key: string) => {
     .update(accessKey)
     .set({ usedAt: new Date() })
     .where(and(eq(accessKey.hash, hashOf(key)), eq(accessKey.kind, kind)))
-    .returning({ name: accessKey.name, userId: accessKey.userId });
+    .returning({ id: accessKey.id, name: accessKey.name, userId: accessKey.userId });
 
   return used ?? null;
 };

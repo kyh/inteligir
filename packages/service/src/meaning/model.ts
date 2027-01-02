@@ -3,11 +3,13 @@ import {
   createGateway,
   embedMany,
   generateText,
+  isStepCount,
   NoObjectGeneratedError,
   NoOutputGeneratedError,
   Output,
   RetryError,
 } from "ai";
+import type { LanguageModelUsage, ToolSet } from "ai";
 import { z } from "zod";
 
 import { env } from "../env.ts";
@@ -98,25 +100,81 @@ export const embedTexts = async (
   }
 };
 
+/** What a call took, in tokens. */
+export interface ModelUsage {
+  readonly input: number;
+  readonly output: number;
+}
+
+type OnUsage = (usage: ModelUsage) => Promise<void>;
+
+const usageOf = ({ inputTokens, outputTokens }: LanguageModelUsage) =>
+  ({ input: inputTokens ?? 0, output: outputTokens ?? 0 }) satisfies ModelUsage;
+
+// WARNING: other companies run this model too, and people are told that Anthropic gets their notes.
+const WRITING = {
+  maxOutputTokens: WRITTEN_MAX_TOKENS,
+  model: WRITER,
+  providerOptions: { gateway: { disallowPromptTraining: true, only: ["anthropic"] } },
+  reasoning: "low",
+} as const;
+
 /** What the writing model makes of `prompt`, told by `instructions` what to do with it. */
 export const writeFrom = async <Answer>(
   schema: z.ZodType<Answer>,
-  { instructions, prompt }: { instructions: string; prompt: string },
+  { instructions, onUsage, prompt }: { instructions: string; onUsage?: OnUsage; prompt: string },
 ) => {
   try {
-    const { output } = await generateText({
+    const { output, usage } = await generateText({
+      ...WRITING,
       abortSignal: AbortSignal.timeout(WRITING_MS),
       instructions,
-      maxOutputTokens: WRITTEN_MAX_TOKENS,
-      model: WRITER,
       output: Output.object({ schema }),
       prompt,
-      // WARNING: other companies run this model too, and people are told that Anthropic gets their notes.
-      providerOptions: { gateway: { disallowPromptTraining: true, only: ["anthropic"] } },
-      reasoning: "low",
     });
 
+    await onUsage?.(usageOf(usage));
+
     return output;
+  } catch (error) {
+    throw refusalFor(error, TRY_AGAIN);
+  }
+};
+
+/**
+ * Has the writing model do what `instructions` and `prompt` say with `tools`, in `steps` turns at most,
+ * and answers what it says at the end.
+ */
+export const workWith = async (
+  tools: ToolSet,
+  {
+    deadlineMs,
+    instructions,
+    onUsage,
+    prompt,
+    steps,
+  }: {
+    deadlineMs: number;
+    instructions: string;
+    onUsage: OnUsage;
+    prompt: string;
+    steps: number;
+  },
+) => {
+  try {
+    const { finishReason, text } = await generateText({
+      ...WRITING,
+      abortSignal: AbortSignal.timeout(deadlineMs),
+      instructions,
+      onStepEnd: async ({ usage }) => {
+        await onUsage(usageOf(usage));
+      },
+      prompt,
+      stopWhen: isStepCount(steps),
+      tools,
+    });
+
+    return { isDone: finishReason === "stop", text };
   } catch (error) {
     throw refusalFor(error, TRY_AGAIN);
   }

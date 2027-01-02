@@ -60,7 +60,7 @@ const vaultTools = {
         "read",
         "list_notes",
         "List notes",
-        "List files, the last changed first. Attachments stay on the person's devices, except the images of saved pages.",
+        "List files, the last changed first. Pictures, PDFs and other attachments are listed too, but only text can be read.",
       ),
     ),
     move: notes.move.meta(

@@ -12,60 +12,105 @@ const PROGRESS = "progress";
 
 const nameOf = (connection: string) => `inteligir-${connection}`;
 
-/** What one connection remembers, in this device's own database. */
-export const openMemory = async (connection: string) => {
-  const db = await openDB<Schema>(nameOf(connection), 1, {
-    upgrade: (fresh) => {
-      fresh.createObjectStore("agreed");
-      fresh.createObjectStore("progress");
-      fresh.createObjectStore("text");
+const open = async (connection: string, onLost: () => void) =>
+  await openDB<Schema>(nameOf(connection), 2, {
+    terminated: onLost,
+    upgrade: (db, version, _next, tx) => {
+      if (version < 1) {
+        db.createObjectStore("agreed");
+        db.createObjectStore("progress");
+        db.createObjectStore("text");
+      }
+
+      // WARNING: version 1 passed attachments by, so what the site has is gone through once more.
+      if (version === 1) {
+        void tx.objectStore("progress").clear();
+      }
     },
   });
 
-  const memory: DeviceMemory = {
-    forget: async (path) => {
-      const tx = db.transaction(["agreed", "text"], "readwrite");
+/** What one connection remembers, in this device's own database. */
+export const openMemory = async (connection: string) => {
+  let lost = false;
 
-      await Promise.all([
-        tx.objectStore("agreed").delete(path),
-        tx.objectStore("text").delete(path),
-        tx.done,
-      ]);
-    },
-    keep: async (path, agreed, text) => {
-      const tx = db.transaction(["agreed", "text"], "readwrite");
+  const reopen = async () => {
+    lost = false;
 
-      await Promise.all([
-        tx.objectStore("agreed").put(agreed, path),
-        ...(text === undefined ? [] : [tx.objectStore("text").put(text, path)]),
-        tx.done,
-      ]);
-    },
-    load: async () => {
-      const tx = db.transaction(["agreed", "progress"]);
+    return await open(connection, () => {
+      lost = true;
+    });
+  };
 
-      const [paths, agreed, progress] = await Promise.all([
-        tx.objectStore("agreed").getAllKeys(),
-        tx.objectStore("agreed").getAll(),
-        tx.objectStore("progress").get(PROGRESS),
-      ]);
+  let db = await reopen();
 
-      const known = new Map<string, Agreed>();
+  // WARNING: a phone closes the database of an app it put aside, and may say so only when it is used.
+  const withDb = async <T>(ask: (held: typeof db) => Promise<T>) => {
+    if (lost) {
+      db = await reopen();
+    }
 
-      for (const [index, path] of paths.entries()) {
-        const value = agreed[index];
-
-        if (value !== undefined) {
-          known.set(path, value);
-        }
+    try {
+      return await ask(db);
+    } catch (error) {
+      if (!(error instanceof DOMException) || error.name !== "InvalidStateError") {
+        throw error;
       }
 
-      return { agreed: known, progress: progress ?? { cursor: 0, stuck: [] } };
+      db = await reopen();
+
+      return await ask(db);
+    }
+  };
+
+  const memory: DeviceMemory = {
+    forget: async (path) => {
+      await withDb(async (held) => {
+        const tx = held.transaction(["agreed", "text"], "readwrite");
+
+        await Promise.all([
+          tx.objectStore("agreed").delete(path),
+          tx.objectStore("text").delete(path),
+          tx.done,
+        ]);
+      });
     },
+    keep: async (path, agreed, text) => {
+      await withDb(async (held) => {
+        const tx = held.transaction(["agreed", "text"], "readwrite");
+
+        await Promise.all([
+          tx.objectStore("agreed").put(agreed, path),
+          ...(text === undefined ? [] : [tx.objectStore("text").put(text, path)]),
+          tx.done,
+        ]);
+      });
+    },
+    load: async () =>
+      await withDb(async (held) => {
+        const tx = held.transaction(["agreed", "progress"]);
+
+        const [paths, agreed, progress] = await Promise.all([
+          tx.objectStore("agreed").getAllKeys(),
+          tx.objectStore("agreed").getAll(),
+          tx.objectStore("progress").get(PROGRESS),
+        ]);
+
+        const known = new Map<string, Agreed>();
+
+        for (const [index, path] of paths.entries()) {
+          const value = agreed[index];
+
+          if (value !== undefined) {
+            known.set(path, value);
+          }
+        }
+
+        return { agreed: known, progress: progress ?? { cursor: 0, stuck: [] } };
+      }),
     saveProgress: async (progress) => {
-      await db.put("progress", progress, PROGRESS);
+      await withDb(async (held) => await held.put("progress", progress, PROGRESS));
     },
-    textOf: async (path) => (await db.get("text", path)) ?? null,
+    textOf: async (path) => (await withDb(async (held) => await held.get("text", path))) ?? null,
   };
 
   return {

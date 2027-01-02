@@ -55,6 +55,10 @@ export const openDevice = async (context: BrowserContext, notes: Record<string, 
       .parse(await page.evaluate(`obsidianApp.${method}(...${JSON.stringify(args)}) ?? null`));
 
   return {
+    attach: async (file: string, bytes: number) => {
+      await ask("attach", file, String(bytes));
+    },
+    hashOf: async (file: string) => (await ask("hashOf", file)) ?? null,
     openNote: async (file: string) => {
       await ask("openNote", file);
     },

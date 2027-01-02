@@ -1,38 +1,23 @@
 import { Suspense } from "react";
-import { redirect } from "next/navigation";
-import { LOGIN_PATH } from "@repo/contract/paths";
 
-import { getSession } from "#/lib/auth-server.ts";
-import { HydrateClient, orpc, prefetch } from "#/orpc/server.tsx";
+import { SignedIn } from "./signed-in.tsx";
+import type { SignedInProps } from "./signed-in.tsx";
 import { Waiting } from "./waiting.tsx";
 
-interface DashboardPageProps {
-  children: React.ReactNode;
+interface DashboardPageProps extends SignedInProps {
   description: string;
-  path: string;
   title: string;
 }
 
-const SignedIn = async ({ children, path }: Pick<DashboardPageProps, "children" | "path">) => {
-  if ((await getSession()) === null) {
-    return redirect(`${LOGIN_PATH}?nextPath=${path}`);
-  }
-
-  prefetch(orpc.vault.overview.queryOptions());
-  prefetch(orpc.connections.overview.queryOptions());
-
-  return <HydrateClient>{children}</HydrateClient>;
-};
-
 /** A page of the dashboard: its title, then what only somebody signed in sees. */
-export const DashboardPage = ({ children, description, path, title }: DashboardPageProps) => (
+export const DashboardPage = ({ description, title, ...signedIn }: DashboardPageProps) => (
   <div className="mx-auto flex w-full max-w-xl flex-col gap-10 px-6 pt-6 pb-16 md:pt-10">
     <header className="space-y-2">
       <h1 className="text-display text-strong">{title}</h1>
       <p className="text-muted-foreground text-pretty">{description}</p>
     </header>
     <Suspense fallback={<Waiting>Opening</Waiting>}>
-      <SignedIn path={path}>{children}</SignedIn>
+      <SignedIn {...signedIn} />
     </Suspense>
   </div>
 );

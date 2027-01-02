@@ -2,6 +2,7 @@ import type { App } from "obsidian";
 import { z } from "zod";
 
 const connectionSchema = z.object({
+  attachments: z.boolean().default(false),
   device: z.string(),
   id: z.uuid(),
   site: z.url(),
@@ -38,11 +39,15 @@ export const readConnection = (app: App) => {
 export const readKey = (app: App, { id }: Connection) =>
   app.secretStorage.getSecret(secretOf(id)) ?? "";
 
+export const keepConnection = (app: App, connection: Connection) => {
+  app.saveLocalStorage(STORED, connection);
+};
+
 export const saveConnection = (app: App, { key, site }: Offer, device: string) => {
   // WARNING: a new id each time: what an earlier connection remembered would pass for this one's.
-  const connection = { device, id: crypto.randomUUID(), site } satisfies Connection;
+  const connection = { attachments: true, device, id: crypto.randomUUID(), site };
   app.secretStorage.setSecret(secretOf(connection.id), key);
-  app.saveLocalStorage(STORED, connection);
+  keepConnection(app, connection);
 
   return connection;
 };

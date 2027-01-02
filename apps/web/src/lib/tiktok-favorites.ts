@@ -1,5 +1,5 @@
-import type { TikTokLink } from "@repo/contract/connections/connections-schema";
-import { VIDEO_LINK } from "@repo/contract/connections/connections-schema";
+import type { TikTokLink } from "@repo/contract/plugins/plugins-schema";
+import { VIDEO_LINK } from "@repo/contract/plugins/plugins-schema";
 import { z } from "zod";
 
 const FAVORITES = /^favou?rite\s?videos$/iu;

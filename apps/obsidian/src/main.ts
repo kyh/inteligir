@@ -2,7 +2,13 @@ import { refusalText } from "@repo/contract/client/orpc-error";
 import { Plugin } from "obsidian";
 
 import { ConnectModal } from "./connect-modal.ts";
-import { forgetConnection, offerSchema, readConnection, saveConnection } from "./connection.ts";
+import {
+  forgetConnection,
+  keepConnection,
+  offerSchema,
+  readConnection,
+  saveConnection,
+} from "./connection.ts";
 import type { Connection, Offer } from "./connection.ts";
 import { deleteMemory } from "./device-memory.ts";
 import { MissingModal } from "./missing-modal.ts";
@@ -14,6 +20,8 @@ import { MEANING_OFF, NOT_CONNECTED, siteClient, whyNoAnswer } from "./site.ts";
 import { SyncRunner } from "./sync-runner.ts";
 import type { SyncState } from "./sync-runner.ts";
 import { TopicModal } from "./topic-modal.ts";
+
+const SYNC_NOW = "Sync now";
 
 export default class InteligirPlugin extends Plugin {
   connection: Connection | null = null;
@@ -29,16 +37,20 @@ export default class InteligirPlugin extends Plugin {
     this.addSettingTab(this.#settings);
     this.#statusBar = this.addStatusBarItem();
 
+    this.addRibbonIcon("refresh-cw", SYNC_NOW, () => {
+      void this.syncNow();
+    });
+
     this.registerObsidianProtocolHandler("inteligir", ({ key = "", site = "" }) => {
       void this.considerOffer({ key, site });
     });
 
     this.addCommand({
       callback: () => {
-        void this.runner?.sync();
+        void this.syncNow();
       },
       id: "sync-now",
-      name: "Sync now",
+      name: SYNC_NOW,
     });
 
     this.addCommand({
@@ -92,6 +104,19 @@ export default class InteligirPlugin extends Plugin {
 
     this.#settings?.look();
     this.lookForRelated();
+  }
+
+  /** Syncs because someone asked, and says how it went: a phone has no status bar to show it. */
+  async syncNow() {
+    if (this.runner === null) {
+      say(NOT_CONNECTED);
+
+      return;
+    }
+
+    const { runner } = this;
+    await runner.sync();
+    say(stateText(runner.status));
   }
 
   async showRelated() {
@@ -209,6 +234,17 @@ export default class InteligirPlugin extends Plugin {
     await this.disconnect();
     this.connection = saveConnection(this.app, offer, device);
     this.#run();
+  }
+
+  async sendAttachments(on: boolean) {
+    if (this.connection === null || this.runner === null) {
+      return;
+    }
+
+    this.connection = { ...this.connection, attachments: on };
+    keepConnection(this.app, this.connection);
+    this.runner.sendsAttachments = on;
+    await this.runner.sync();
   }
 
   async disconnect() {

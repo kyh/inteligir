@@ -52,13 +52,30 @@ export const vaultFiles = ({ fileManager, vault }: App) => {
       }
     },
 
-    writeImage: async (path, bytes) => {
-      if (await vault.adapter.exists(path)) {
-        return;
+    writeBytes: async (path, bytes, expected) => {
+      const file = vault.getFileByPath(path);
+      const data = new Uint8Array(bytes).buffer;
+
+      if (file === null || expected === null) {
+        if (expected !== null || (await vault.adapter.exists(path))) {
+          return false;
+        }
+
+        await makeFolder(folderOf(path));
+        await vault.createBinary(path, data);
+
+        return true;
       }
 
-      await makeFolder(folderOf(path));
-      await vault.createBinary(path, new Uint8Array(bytes).buffer);
+      const stat = await vault.adapter.stat(path);
+
+      if (stat?.mtime !== expected.modified || stat.size !== expected.bytes) {
+        return false;
+      }
+
+      await vault.modifyBinary(file, data);
+
+      return true;
     },
 
     writeText: async (path, text, expected) => {

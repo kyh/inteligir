@@ -35,20 +35,53 @@ export const relatedNotesContract = vaultBase
     }),
   );
 
+const openNoteSchema = textAnswer.extend({ next: z.int().nullable(), text: z.string() });
+
+/** A note as it was read. `next` is where its next part starts, null when this is all of it. */
+export type OpenNote = z.infer<typeof openNoteSchema>;
+
+const readNoteContract = vaultBase
+  .input(
+    z.object({
+      from: z.int().min(0).default(0).describe("The character to start at."),
+      path: vaultPath,
+    }),
+  )
+  .output(openNoteSchema);
+
+const createNoteContract = vaultBase
+  .input(
+    z.object({
+      path: z.string().min(1).describe("Where it goes, such as Projects/Garden.md."),
+      text: z.string().max(FILE_MAX_BYTES),
+    }),
+  )
+  .output(textAnswer);
+
+/** What the owner does with their notes on the site. */
+export const notesContract = {
+  create: createNoteContract,
+  read: readNoteContract,
+  recent: vaultBase.output(
+    z.object({
+      notes: z.array(z.object({ modified: isoTimeSchema, path: z.string() })),
+      total: z.int().min(0),
+    }),
+  ),
+  /** Writes the note over the version that was read, and answers null when that isn't the one here. */
+  save: vaultBase
+    .input(z.object({ path: vaultPath, text: z.string().max(FILE_MAX_BYTES), version: z.string() }))
+    .output(z.object({ version: z.string().nullable() })),
+  search: searchNotesContract,
+};
+
 /** Saving a web page by its link, for the owner and for an assistant alike. */
 export const savePageContract = vaultBase.input(saveLinkInput).output(savedNoteSchema);
 
 /** What an assistant does in the vault. */
 export const vaultToolsContract = {
   notes: {
-    create: vaultBase
-      .input(
-        z.object({
-          path: z.string().min(1).describe("Where it goes, such as Projects/Garden.md."),
-          text: z.string().max(FILE_MAX_BYTES),
-        }),
-      )
-      .output(textAnswer),
+    create: createNoteContract,
     delete: vaultBase.input(z.object({ path: vaultPath })).output(pathAnswer),
     edit: vaultBase
       .input(
@@ -78,14 +111,7 @@ export const vaultToolsContract = {
         }),
       )
       .output(pathAnswer),
-    read: vaultBase
-      .input(
-        z.object({
-          from: z.int().min(0).default(0).describe("The character to start at."),
-          path: vaultPath,
-        }),
-      )
-      .output(textAnswer.extend({ next: z.int().nullable(), text: z.string() })),
+    read: readNoteContract,
     related: relatedNotesContract,
     search: searchNotesContract,
   },
