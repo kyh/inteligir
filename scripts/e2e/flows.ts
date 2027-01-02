@@ -521,7 +521,15 @@ export const FLOWS = {
         check(model.asked.length === 0, "The model was sent notes while search by meaning is off");
 
         await mac.openSettings();
-        await mac.page.getByRole("checkbox").check();
+
+        const meaning = mac.page
+          .locator("div:has(> h3)")
+          .filter({
+            has: mac.page.getByRole("heading", { exact: true, name: "Search by meaning" }),
+          })
+          .getByRole("checkbox");
+
+        await meaning.check();
         const read = await see(mac.page, "Every note is read.");
 
         await mac.openNote("Garden/Soil.md");
@@ -559,7 +567,7 @@ export const FLOWS = {
         const there = await see(mac.page, "There is a page called “Dog” already.");
         await asking.getByRole("button", { name: "Open it" }).click();
 
-        await mac.page.getByRole("checkbox").uncheck();
+        await meaning.uncheck();
         await mac.page
           .getByRole("button", { name: "Show in the sidebar" })
           .waitFor({ state: "detached", timeout: SEEN_WITHIN_MS });
