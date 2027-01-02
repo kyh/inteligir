@@ -2,9 +2,10 @@
 
 > Your Obsidian vault, open to Claude and other agents.
 
-Inteligir is a site and a plugin for Obsidian. The plugin keeps your vault and the site's copy the
-same, so an agent in the cloud can search, read and edit your notes while your computer is off. Web
-pages can be saved into the vault too.
+Inteligir is a site and a plugin for Obsidian. You keep writing in Obsidian, in plain Markdown files,
+and the plugin keeps your computers, your phone and the site's copy the same. So agents can work in your
+notes while your computer is off, you can edit them in any browser, and what you save elsewhere comes in
+and is filed the way you say.
 
 Use it at [inteligir.com](https://www.inteligir.com), or run the same site on your own Vercel account,
 for yourself or for others. Everyone on a site has an account of their own, and a vault in a database
@@ -16,6 +17,7 @@ of its own.
   in through your browser, or uses a key when it can't.
 - **Your devices stay in step.** The plugin works on computers, phones and tablets. A change reaches
   a device within half a minute while Obsidian's window is showing there, or when it next is.
+- **Any browser.** Find, read and edit your notes on the site, wherever Obsidian isn't installed.
 - **Careful with your notes.** Edits to different lines of one note are merged. When two change the
   same lines, both versions are kept. A burst of deletions waits until you confirm it.
 - **Search by meaning.** Ask for a note in your own words, in Obsidian or through an agent, and see
@@ -52,6 +54,10 @@ to date:
    version.
 3. Turn on Inteligir under Community plugins.
 
+Without BRAT, download `main.js` and `manifest.json` from the
+[latest release](https://github.com/kyh/inteligir/releases/latest) into `.obsidian/plugins/inteligir` in
+your vault, and turn it on the same way. It then stays at that version until you replace the files.
+
 It needs an account on an Inteligir site, yours or one you trust, and a device key from that site. It
 sends your notes and attachments there and nowhere else, and reports nothing to anyone. Its
 status bar and settings say when it last synced.
@@ -61,10 +67,17 @@ attachments up to 5 MB each. **Sync attachments** in the plugin's settings says 
 own. Obsidian's settings and hidden files stay on each device.
 
 **On a phone:** iOS and Android stop Obsidian in the background, so a phone syncs while Obsidian is open.
-The plugin keeps the screen on during a long sync. The command **Sync now** says how it went.
+The plugin keeps the screen on during a long sync. The command **Sync now** says how it went. It hasn't
+been tried on an iPhone or iPad yet.
 
 **With another sync:** Obsidian Sync or iCloud can keep running. Of the devices it already keeps level,
 only one needs this plugin.
+
+### In a browser
+
+Open Notes on the dashboard to find a note, read it and edit its Markdown. If it changed in Obsidian
+meanwhile, both edits are merged, or yours is kept beside it when they touch the same lines. Attachments
+don't show there.
 
 ### Search by meaning
 
